@@ -93,7 +93,8 @@ Rotta `/settings/seasons` · vista `views/settings/seasons/` (`Seasons`, `app-se
   uno per riga).
 - Una sottosezione apribile (`app-expansion-panel`) per ogni periodo della stagione della tab, nell'ordine del
   backend (per primo giorno): `GET /api/catalog/tariff-periods` (Stagione Corrente) o
-  `GET /api/catalog/next-season/tariff-periods` (Prossima Stagione), API del backend usate così come sono, all'apertura
+  `GET /api/catalog/next-season/tariff-periods` (Prossima Stagione), API del backend a cui si chiede la `version` di ogni
+  periodo (sezione 5 di `Stagioni e periodi - Frontend requests.md`), all'apertura
   della tab, al cambio lingua e dopo ogni modifica dei periodi.
   - Senza periodi compare "Nessun periodo inserito" (`management.settings.seasons.periods.empty`).
   - Se la lettura fallisce, il messaggio del `code` compare sotto il titolo "Periodi".
@@ -183,7 +184,8 @@ Rotta `/settings/seasons` · vista `views/settings/seasons/` (`Seasons`, `app-se
     `invalidate.seasons.season_required` / `next_season_required` ("Imposta e salva prima le date di inizio e fine
     della stagione corrente." / "… della prossima stagione.") e Salva resta spento, come chiederebbe il backend.
   - Salva manda `SeasonPeriodAddRequest` (`name`, `ranges` come giorni) all'API del backend
-    `POST /api/catalog/tariff-periods` (o `/api/catalog/next-season/tariff-periods`), usata così com'è: risponde 201
+    `POST /api/catalog/tariff-periods` (o `/api/catalog/next-season/tariff-periods`), API del backend (con la `key` mai
+    riusata chiesta in `Stagioni e periodi - Frontend requests.md`): risponde 201
     con il periodo creato (con la sua `key`), che la tab non usa: ricarica i periodi.
   - Errori del backend: `name`, `pricing.period_name_taken` e `validation.max_length` sotto il nome; `ranges`,
     `ranges[i]` e `pricing.period_outside_season` sotto il calendario; gli altri (es.

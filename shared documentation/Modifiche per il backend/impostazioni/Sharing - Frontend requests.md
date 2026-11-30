@@ -86,8 +86,8 @@ stato o un altro codice la pagina non rileggerebbe i dati.
 - **`If-Match` nel salvataggio**: il frontend manda la versione letta nell'header `If-Match: "<version>"`; il corpo della `PUT` non la contiene. Se
   non è più quella attuale, il backend non salva niente e risponde **409 `resource.version_conflict`**, senza `errors[]`. Con un `If-Match` assente
   o illeggibile risponde allo stesso modo: il frontend lo manda sempre.
-- **`ETag` nella risposta**: il salvataggio riuscito risponde 200 con le impostazioni salvate, come oggi, e con la nuova versione nell'header
-  `ETag: "<version>"`. La pagina resta aperta e la usa per il salvataggio successivo. Frontend e API stanno sulla stessa origine (`/api`): se non
+- **`ETag` nella risposta**: il salvataggio riuscito risponde 200 con le impostazioni salvate nella forma della lettura, con la nuova
+  `version` anche nel corpo, e con la nuova versione nell'header `ETag: "<version>"`. La pagina resta aperta e la usa per il salvataggio successivo. Frontend e API stanno sulla stessa origine (`/api`): se non
   fosse così, il CORS dovrebbe esporre l'header `ETag`.
 - **Impostazioni mai salvate**: il primo salvataggio con la versione letta riesce. Se un altro utente salva per primo, chi salva dopo con la stessa
   versione riceve il 409.

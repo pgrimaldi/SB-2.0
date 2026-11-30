@@ -151,7 +151,8 @@ In `WarehouseService` (lo stabilimento lo prende il backend dal token):
   un'altra rotta e la regola dell'avviso (acceso solo con una soglia maggiore di 0, altrimenti 400 `validation.invalid`
   su `lowStockAlertEnabled`), chiesta in
   `shared documentation/Modifiche per il backend/impostazioni/Impostazioni magazzino - Frontend requests.md`
-  (sezione 4); in locale risponde il mock. La GET invece è un'API del backend usata così com'è.
+  (sezione 4); in locale risponde il mock. La GET è un'API del backend a cui si chiede la `version` (sezione 7 dello stesso
+  documento).
 - `POST /api/catalog/inventory-items/delete-warehouse-item` (`deleteArticles(idItems)`): corpo `{ idItems }` (un id per il cestino di
   una riga, tutti quelli scelti per "Elimina selezione"), tutto o niente, 204; 404 `inventory.item_not_found`, 409
   `inventory.item_in_use` con `articleName`, `priceLists` e `agreementPriceLists` (il service aggiunge `usedIn`, i due

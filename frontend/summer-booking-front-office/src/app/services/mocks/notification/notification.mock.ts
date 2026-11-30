@@ -70,6 +70,10 @@ export const sendTestEmailMock = (
     return unauthorized(request);
   }
   const body = (request.body ?? {}) as Partial<EmailConfigurationRequest>;
+  // As the backend's rate limiter: before the body is looked at.
+  if (body.smtpHost?.startsWith('attesa')) {
+    return problem(request, 429, ApiErrorCode.AuthTooManyAttempts);
+  }
   const errors = configurationErrors(body);
   if (body.testRecipients?.length === 0) {
     errors.push({ field: 'testRecipients', code: ApiErrorCode.ValidationRequired });
@@ -77,9 +81,6 @@ export const sendTestEmailMock = (
   const wrong = errors.length ? errors : connectionErrors(body);
   if (wrong.length) {
     return problem(request, 400, ApiErrorCode.ValidationFailed, { errors: wrong });
-  }
-  if (body.smtpHost?.startsWith('attesa')) {
-    return problem(request, 429, ApiErrorCode.AuthTooManyAttempts);
   }
   if (body.smtpHost?.startsWith('spento')) {
     return problem(request, 503, ApiErrorCode.NotificationUnavailable);

@@ -316,7 +316,8 @@ Rotta `/settings/services` · vista `views/settings/services/` (`Services`, `app
     restano finché non si sceglie un valore. La prima voce, "Nessun intervallo", lo toglie (`null`);
   - Numero minimo e massimo di articoli per prenotazione.
 - Ogni opzione ha anche `weekdays` (enum `Weekday`) e `maxPerSlot`, che il form non mostra: tornano al backend come letti
-  (`[]` e `null` per le opzioni nuove), così un Salva non li cancella.
+  (`[]` e `null` per le opzioni nuove), così un Salva non li cancella. In Servizi Bar e Servizi il backend li vuole sempre
+  vuoti (`[]` e `null`), quindi lì sono vuoti anche in lettura.
 - I campi delle coppie sono larghi uguali (8.5rem) e le parole Dal / al / Dalle / alle hanno una larghezza comune,
   così stanno in due colonne allineate; un campo da solo (numeri e Intervallo di tempo) occupa lo spazio di una
   coppia. Su telefono i campi riempiono la riga.

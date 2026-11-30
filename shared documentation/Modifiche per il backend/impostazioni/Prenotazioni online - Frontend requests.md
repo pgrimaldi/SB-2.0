@@ -237,7 +237,8 @@ più:
 - Il corpo della `PUT` ha gli stessi campi, senza `isSuspendedByPlatform` e `version`; gli orari arrivano come `HH:mm`. La
   risposta è 200 con le opzioni salvate nella forma della lettura, come oggi, con la `version` nuova.
 - Il frontend manda **sempre tutti i campi e tutte le righe**, anche quello che il pannello non mostra (`allowedSpotIds`, i
-  periodi e gli orari di un'opzione spenta): tornano come sono arrivati. `isBlocked` è l'interruttore "Blocca i pagamenti
+  periodi e gli orari di un'opzione già spenta alla lettura): tornano come sono arrivati. Se il gestore spegne un'opzione letta
+  accesa, i suoi periodi arrivano `[]` e i suoi orari `null`. `isBlocked` è l'interruttore "Blocca i pagamenti
   online" del pannello, che il gestore cambia: si salva come oggi (`OnlineSettingsService.cs:68`).
 - **Liste assenti o `null`**: `stayLimits` e `legend` assenti o `null` danno 400 `validation.required` su quel campo; solo
   `[]` svuota. Oggi una lista `null` vale vuota (`OnlineSettingsService.cs:59` e `:76`): con i limiti e la legenda un corpo

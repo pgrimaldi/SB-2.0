@@ -276,8 +276,7 @@ Stato: 201 Created (l'utente creato).
   "phoneCountryCode": "39",
   "phone": "3401112299",
   "phoneIsContact": false,
-  "role": "waiter",
-  "version": "a36e06e9"
+  "role": "waiter"
 }
 ```
 
@@ -290,7 +289,6 @@ Stato: 201 Created (l'utente creato).
 | `phone` | string \| null | `3401112299` |
 | `phoneIsContact` | boolean | `false` |
 | `role` | string (enum UserRole) | `waiter` |
-| `version` | string | `a36e06e9` |
 
 ### GET `/api/identity/property-users/get-selected-user?idUser={idUser}`
 
@@ -378,8 +376,7 @@ Stato: 200 OK (l'utente aggiornato).
   "phoneCountryCode": "41",
   "phone": "79 123 45 67",
   "phoneIsContact": false,
-  "role": "manager",
-  "version": "d433d493"
+  "role": "manager"
 }
 ```
 
@@ -392,7 +389,6 @@ Stato: 200 OK (l'utente aggiornato).
 | `phone` | string \| null | `79 123 45 67` |
 | `phoneIsContact` | boolean | `false` |
 | `role` | string (enum UserRole) | `manager` |
-| `version` | string | `d433d493` |
 
 ### DELETE `/api/identity/property-users/{id}`
 
@@ -1353,9 +1349,9 @@ Fiscalizzazione: account dello scontrino elettronico.
 | `streetNumber` | string (al massimo 16 caratteri) | `1` |
 | `postalCode` | string (al massimo 5 caratteri) | `00100` |
 | `city` | string (al massimo 128 caratteri) | `Roma` |
-| `country` | string \| null | `Italia` |
+| `country` | string | `Italia` |
 | `taxCode` | string (al massimo 16 caratteri) | `XXXXXXXXXXXXXXXX` |
-| `revenueAgencyCode` | string \| null | `AE00000000` |
+| `revenueAgencyCode` | string | `AE00000000` |
 | `vatNumber` | string (al massimo 13 caratteri) | `00000000000` |
 | `pin` | string \| null | `0000000000` |
 | `password` | string \| null | `password-digitata` |
@@ -3382,17 +3378,14 @@ Stato: 200 OK.
     {
       "dateFrom": "2026-07-01T00:00:00.000Z",
       "dateTo": "2026-07-31T00:00:00.000Z",
-      "weekdays": [
-        "Saturday",
-        "Sunday"
-      ],
+      "weekdays": [],
       "managementStartTime": "08:00",
       "managementEndTime": "12:00",
       "onlineStartTime": "08:30",
       "onlineEndTime": "11:30",
       "maxBookingPerHourQuantity": 20,
       "maxBookingPerDayQuantity": 80,
-      "maxPerSlot": 5,
+      "maxPerSlot": null,
       "intervalMinutes": 30,
       "minItemPerBookingQuantity": 1,
       "maxItemPerBookingQuantity": 4
@@ -3404,17 +3397,17 @@ Stato: 200 OK.
 
 | Property | Tipo | Esempio |
 |---|---|---|
-| `bookingOptions[]` | ServiceBookingOption[] (array di oggetti) | `[{"dateFrom": "2026-07-01T00:00:00.000Z", "dateTo": "2026-07-31T00:00:00.000Z", "weekdays": ["Saturday", "Sunday"], "managementStartTime": "08:00", "managementEndTime": "12:00", "onlineStartTime": "08:30", "onlineEndTime": "11:30", "maxBookingPerHourQuantity": 20, "maxBookingPerDayQuantity": 80, "maxPerSlot": 5, "intervalMinutes": 30, "minItemPerBookingQuantity": 1, "maxItemPerBookingQuantity": 4}]` |
+| `bookingOptions[]` | ServiceBookingOption[] (array di oggetti) | `[{"dateFrom": "2026-07-01T00:00:00.000Z", "dateTo": "2026-07-31T00:00:00.000Z", "weekdays": [], "managementStartTime": "08:00", "managementEndTime": "12:00", "onlineStartTime": "08:30", "onlineEndTime": "11:30", "maxBookingPerHourQuantity": 20, "maxBookingPerDayQuantity": 80, "maxPerSlot": null, "intervalMinutes": 30, "minItemPerBookingQuantity": 1, "maxItemPerBookingQuantity": 4}]` |
 | `bookingOptions[].dateFrom` | string (ISO 8601, mezzanotte UTC) \| null | `2026-07-01T00:00:00.000Z` |
 | `bookingOptions[].dateTo` | string (ISO 8601, mezzanotte UTC) \| null | `2026-07-31T00:00:00.000Z` |
-| `bookingOptions[].weekdays` | string[] (enum Weekday) | `["Saturday", "Sunday"]` |
+| `bookingOptions[].weekdays` | string[] (enum Weekday) | `[]` |
 | `bookingOptions[].managementStartTime` | string (HH:mm) \| null | `08:00` |
 | `bookingOptions[].managementEndTime` | string (HH:mm) \| null | `12:00` |
 | `bookingOptions[].onlineStartTime` | string (HH:mm) \| null | `08:30` |
 | `bookingOptions[].onlineEndTime` | string (HH:mm) \| null | `11:30` |
 | `bookingOptions[].maxBookingPerHourQuantity` | number (intero) \| null | `20` |
 | `bookingOptions[].maxBookingPerDayQuantity` | number (intero) \| null | `80` |
-| `bookingOptions[].maxPerSlot` | number (intero) \| null | `5` |
+| `bookingOptions[].maxPerSlot` | number (intero) \| null | `null` |
 | `bookingOptions[].intervalMinutes` | number (intero) \| null | `30` |
 | `bookingOptions[].minItemPerBookingQuantity` | number (intero) \| null | `1` |
 | `bookingOptions[].maxItemPerBookingQuantity` | number (intero) \| null | `4` |
@@ -3558,17 +3551,14 @@ Servizi: servizio bar, salvataggio Prenotazioni.
     {
       "dateFrom": "2026-07-01T00:00:00.000Z",
       "dateTo": "2026-07-31T00:00:00.000Z",
-      "weekdays": [
-        "Saturday",
-        "Sunday"
-      ],
+      "weekdays": [],
       "managementStartTime": "08:00",
       "managementEndTime": "12:00",
       "onlineStartTime": "08:30",
       "onlineEndTime": "11:30",
       "maxBookingPerHourQuantity": 20,
       "maxBookingPerDayQuantity": 80,
-      "maxPerSlot": 5,
+      "maxPerSlot": null,
       "intervalMinutes": 30,
       "minItemPerBookingQuantity": 1,
       "maxItemPerBookingQuantity": 4
@@ -3580,17 +3570,17 @@ Servizi: servizio bar, salvataggio Prenotazioni.
 | Property | Tipo | Esempio |
 |---|---|---|
 | `idBarService` | string (UUID) | `8a2c4e6f-1b3d-4f5a-9c7e-2d4f6a8b0c01` |
-| `bookingOptions[]` | ServiceBookingOption[] (array di oggetti) | `[{"dateFrom": "2026-07-01T00:00:00.000Z", "dateTo": "2026-07-31T00:00:00.000Z", "weekdays": ["Saturday", "Sunday"], "managementStartTime": "08:00", "managementEndTime": "12:00", "onlineStartTime": "08:30", "onlineEndTime": "11:30", "maxBookingPerHourQuantity": 20, "maxBookingPerDayQuantity": 80, "maxPerSlot": 5, "intervalMinutes": 30, "minItemPerBookingQuantity": 1, "maxItemPerBookingQuantity": 4}]` |
+| `bookingOptions[]` | ServiceBookingOption[] (array di oggetti) | `[{"dateFrom": "2026-07-01T00:00:00.000Z", "dateTo": "2026-07-31T00:00:00.000Z", "weekdays": [], "managementStartTime": "08:00", "managementEndTime": "12:00", "onlineStartTime": "08:30", "onlineEndTime": "11:30", "maxBookingPerHourQuantity": 20, "maxBookingPerDayQuantity": 80, "maxPerSlot": null, "intervalMinutes": 30, "minItemPerBookingQuantity": 1, "maxItemPerBookingQuantity": 4}]` |
 | `bookingOptions[].dateFrom` | string (ISO 8601, mezzanotte UTC) \| null | `2026-07-01T00:00:00.000Z` |
 | `bookingOptions[].dateTo` | string (ISO 8601, mezzanotte UTC) \| null | `2026-07-31T00:00:00.000Z` |
-| `bookingOptions[].weekdays` | string[] (enum Weekday) | `["Saturday", "Sunday"]` |
+| `bookingOptions[].weekdays` | string[] (enum Weekday) | `[]` |
 | `bookingOptions[].managementStartTime` | string (HH:mm) \| null | `08:00` |
 | `bookingOptions[].managementEndTime` | string (HH:mm) \| null | `12:00` |
 | `bookingOptions[].onlineStartTime` | string (HH:mm) \| null | `08:30` |
 | `bookingOptions[].onlineEndTime` | string (HH:mm) \| null | `11:30` |
 | `bookingOptions[].maxBookingPerHourQuantity` | number (intero) \| null | `20` |
 | `bookingOptions[].maxBookingPerDayQuantity` | number (intero) \| null | `80` |
-| `bookingOptions[].maxPerSlot` | number (intero) \| null | `5` |
+| `bookingOptions[].maxPerSlot` | number (intero) \| null | `null` |
 | `bookingOptions[].intervalMinutes` | number (intero) \| null | `30` |
 | `bookingOptions[].minItemPerBookingQuantity` | number (intero) \| null | `1` |
 | `bookingOptions[].maxItemPerBookingQuantity` | number (intero) \| null | `4` |
@@ -3957,10 +3947,7 @@ Stato: 200 OK.
     {
       "dateFrom": "2026-06-15T00:00:00.000Z",
       "dateTo": "2026-09-15T00:00:00.000Z",
-      "weekdays": [
-        "Saturday",
-        "Sunday"
-      ],
+      "weekdays": [],
       "managementStartTime": "09:00",
       "managementEndTime": "19:00",
       "onlineStartTime": "09:00",
@@ -3979,10 +3966,10 @@ Stato: 200 OK.
 
 | Property | Tipo | Esempio |
 |---|---|---|
-| `bookingOptions[]` | ServiceBookingOption[] (array di oggetti) | `[{"dateFrom": "2026-06-15T00:00:00.000Z", "dateTo": "2026-09-15T00:00:00.000Z", "weekdays": ["Saturday", "Sunday"], "managementStartTime": "09:00", "managementEndTime": "19:00", "onlineStartTime": "09:00", "onlineEndTime": "18:00", "maxBookingPerHourQuantity": 6, "maxBookingPerDayQuantity": 50, "maxPerSlot": null, "intervalMinutes": 15, "minItemPerBookingQuantity": 1, "maxItemPerBookingQuantity": 2}]` |
+| `bookingOptions[]` | ServiceBookingOption[] (array di oggetti) | `[{"dateFrom": "2026-06-15T00:00:00.000Z", "dateTo": "2026-09-15T00:00:00.000Z", "weekdays": [], "managementStartTime": "09:00", "managementEndTime": "19:00", "onlineStartTime": "09:00", "onlineEndTime": "18:00", "maxBookingPerHourQuantity": 6, "maxBookingPerDayQuantity": 50, "maxPerSlot": null, "intervalMinutes": 15, "minItemPerBookingQuantity": 1, "maxItemPerBookingQuantity": 2}]` |
 | `bookingOptions[].dateFrom` | string (ISO 8601, mezzanotte UTC) \| null | `2026-06-15T00:00:00.000Z` |
 | `bookingOptions[].dateTo` | string (ISO 8601, mezzanotte UTC) \| null | `2026-09-15T00:00:00.000Z` |
-| `bookingOptions[].weekdays` | string[] (enum Weekday) | `["Saturday", "Sunday"]` |
+| `bookingOptions[].weekdays` | string[] (enum Weekday) | `[]` |
 | `bookingOptions[].managementStartTime` | string (HH:mm) \| null | `09:00` |
 | `bookingOptions[].managementEndTime` | string (HH:mm) \| null | `19:00` |
 | `bookingOptions[].onlineStartTime` | string (HH:mm) \| null | `09:00` |
@@ -4122,10 +4109,7 @@ Servizi: servizio, salvataggio Prenotazioni.
     {
       "dateFrom": "2026-06-15T00:00:00.000Z",
       "dateTo": "2026-09-15T00:00:00.000Z",
-      "weekdays": [
-        "Saturday",
-        "Sunday"
-      ],
+      "weekdays": [],
       "managementStartTime": "09:00",
       "managementEndTime": "19:00",
       "onlineStartTime": "09:00",
@@ -4144,10 +4128,10 @@ Servizi: servizio, salvataggio Prenotazioni.
 | Property | Tipo | Esempio |
 |---|---|---|
 | `idStandardService` | string (UUID) | `9b3d5f7a-2c4e-4a6b-8d0f-3e5a7b9c1d01` |
-| `bookingOptions[]` | ServiceBookingOption[] (array di oggetti) | `[{"dateFrom": "2026-06-15T00:00:00.000Z", "dateTo": "2026-09-15T00:00:00.000Z", "weekdays": ["Saturday", "Sunday"], "managementStartTime": "09:00", "managementEndTime": "19:00", "onlineStartTime": "09:00", "onlineEndTime": "18:00", "maxBookingPerHourQuantity": 6, "maxBookingPerDayQuantity": 50, "maxPerSlot": null, "intervalMinutes": 15, "minItemPerBookingQuantity": 1, "maxItemPerBookingQuantity": 2}]` |
+| `bookingOptions[]` | ServiceBookingOption[] (array di oggetti) | `[{"dateFrom": "2026-06-15T00:00:00.000Z", "dateTo": "2026-09-15T00:00:00.000Z", "weekdays": [], "managementStartTime": "09:00", "managementEndTime": "19:00", "onlineStartTime": "09:00", "onlineEndTime": "18:00", "maxBookingPerHourQuantity": 6, "maxBookingPerDayQuantity": 50, "maxPerSlot": null, "intervalMinutes": 15, "minItemPerBookingQuantity": 1, "maxItemPerBookingQuantity": 2}]` |
 | `bookingOptions[].dateFrom` | string (ISO 8601, mezzanotte UTC) \| null | `2026-06-15T00:00:00.000Z` |
 | `bookingOptions[].dateTo` | string (ISO 8601, mezzanotte UTC) \| null | `2026-09-15T00:00:00.000Z` |
-| `bookingOptions[].weekdays` | string[] (enum Weekday) | `["Saturday", "Sunday"]` |
+| `bookingOptions[].weekdays` | string[] (enum Weekday) | `[]` |
 | `bookingOptions[].managementStartTime` | string (HH:mm) \| null | `09:00` |
 | `bookingOptions[].managementEndTime` | string (HH:mm) \| null | `19:00` |
 | `bookingOptions[].onlineStartTime` | string (HH:mm) \| null | `09:00` |

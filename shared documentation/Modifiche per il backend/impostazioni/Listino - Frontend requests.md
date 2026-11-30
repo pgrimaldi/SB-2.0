@@ -1312,7 +1312,7 @@ non ci sono si vedono, spente, con la scritta "Non in magazzino".
 
 401 `auth.unauthenticated`, 403 `auth.forbidden` (senza `CatalogRead`), 403 `catalog.property_required`, 404
 `catalog.property_not_found`. Se fallisce nel pannello di modifica vale la regola delle sue letture (si chiude, avviso con
-"Riprova"); in quello di aggiunta il messaggio compare sopra i bottoni e si riprova alla prossima apertura della tab.
+il testo del `code` e "Riprova", senza "Riprova" per 403 e 404); in quello di aggiunta il messaggio compare sopra i bottoni e si riprova alla prossima apertura della tab.
 
 ## 18. POST /api/catalog/quotes: un listino solo online non si vende dal gestionale
 

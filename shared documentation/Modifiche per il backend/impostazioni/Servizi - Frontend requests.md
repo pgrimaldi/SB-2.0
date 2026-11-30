@@ -15,7 +15,7 @@ Le API della pagina (`/api/catalog/services/bar-service-list`, `/api/catalog/ser
 (`shared documentation/API_CONTRACTS.docx` e `shared documentation/API - Full list.md`); questo documento chiede quello
 che va aggiunto a quei contratti e, una sezione alla volta, le API che il backend deve creare (sezioni 2-6, le tabelle
 delle cinque tab; sezioni 7-11, le eliminazioni; sezioni 12-16, le duplicazioni; sezioni 17-24, i pannelli di Servizi
-Bar; sezione 25, la tendina dei settori, che serve anche a Listino e Prenotazioni online; sezioni 26-32, i pannelli di
+Bar; sezione 25, la tendina dei settori, che serve anche a Listino, Sconti e voucher e Prenotazioni online; sezioni 26-32, i pannelli di
 Servizi; sezioni 33-39, i pannelli di Servizi Orari; sezioni 40-46, i pannelli di Prezzi Automatici;
 sezioni 47-51, i pannelli di Prenotazione tavoli).
 
@@ -113,14 +113,14 @@ l'`If-Match` è un numero, se manca o non si legge non si controlla niente, e il
     {
       "dateFrom": "2026-07-01T00:00:00.000Z",
       "dateTo": "2026-07-31T00:00:00.000Z",
-      "weekdays": ["Saturday", "Sunday"],
+      "weekdays": [],
       "managementStartTime": "08:00",
       "managementEndTime": "12:00",
       "onlineStartTime": "08:30",
       "onlineEndTime": "11:30",
       "maxBookingPerHourQuantity": 20,
       "maxBookingPerDayQuantity": 80,
-      "maxPerSlot": 5,
+      "maxPerSlot": null,
       "intervalMinutes": 30,
       "minItemPerBookingQuantity": 1,
       "maxItemPerBookingQuantity": 4
@@ -649,7 +649,7 @@ in una sola chiamata, tutto o niente**, come `POST /api/catalog/inventory-items/
   righe della tabella), almeno uno; uno solo per il bottone "Duplica" di una riga, tutti quelli scelti per "Duplica
   selezione". La selezione può comprendere righe di più pagine. Per un eventuale tetto al numero di id vale la nota
   delle eliminazioni.
-- Risposta: 204 senza corpo. Dopo il 204 la selezione si svuota e la tabella si ricarica: le copie compaiono al loro
+- Risposta: 204 senza corpo. Dopo il 204 la selezione si svuota (solo per "Duplica selezione") e la tabella si ricarica: le copie compaiono al loro
   posto nell'ordine della tabella.
 - Errori: gli stessi delle eliminazioni, nello stesso ordine (401, 403 `auth.forbidden` senza `CatalogSettings`, 400
   `validation.failed` con `validation.required` sul campo degli id assente o vuoto, 403 `catalog.property_required`, 404
@@ -772,8 +772,10 @@ salvataggio.
   (`icon_asset_id`). Il `PUT /api/catalog/services/{id}` di oggi invece riscrive tutto il servizio
   (`ServiceItemsService.ApplyAsync`), quindi non si può riusare così com'è.
 - **Quello che il form non mostra torna com'era**: le letture danno anche i dati che il pannello non fa vedere (i giorni
-  `weekdays`, il massimo per fascia `maxPerSlot`, un intervallo diverso da quelli della tendina, un'icona fuori dalle 22
-  del frontend) e il pannello li rimanda uguali, finché l'utente non sceglie un altro valore. Un Salva non li toglie mai.
+  `weekdays` e il massimo per fascia `maxPerSlot` delle opzioni dei Servizi Orari, un intervallo diverso da quelli della
+  tendina, un'icona fuori dalle 22 del frontend) e il pannello li rimanda uguali, finché l'utente non sceglie un altro valore.
+  Un Salva non li toglie mai. In Servizi Bar e Servizi `weekdays` è sempre `[]` e `maxPerSlot` sempre `null`, come vuole oggi
+  il backend (`ServiceValidators.cs:132-136`): la regola resta.
 - **Settori eliminati**: `idSectors` dà tutti i settori a cui l'elemento è limitato, **anche quelli eliminati** (oggi `ToDtoAsync`
   li esclude): il pannello li mostra come "Settore/fila non più disponibile" e li rimanda finché l'utente non li toglie. Un
   salvataggio che ne contiene uno risponde 404 `catalog.sector_not_found`. Così un limite non diventa mai "tutti i settori"
@@ -1035,14 +1037,14 @@ Risposta 200, un oggetto con le opzioni nell'ordine salvato (`[]` se non ce ne s
     {
       "dateFrom": "2026-07-01T00:00:00.000Z",
       "dateTo": "2026-07-31T00:00:00.000Z",
-      "weekdays": ["Saturday", "Sunday"],
+      "weekdays": [],
       "managementStartTime": "08:00",
       "managementEndTime": "12:00",
       "onlineStartTime": "08:30",
       "onlineEndTime": "11:30",
       "maxBookingPerHourQuantity": 20,
       "maxBookingPerDayQuantity": 80,
-      "maxPerSlot": 5,
+      "maxPerSlot": null,
       "intervalMinutes": 30,
       "minItemPerBookingQuantity": 1,
       "maxItemPerBookingQuantity": 4
@@ -1126,14 +1128,14 @@ prenotazione.
     {
       "dateFrom": "2026-07-01T00:00:00.000Z",
       "dateTo": "2026-07-31T00:00:00.000Z",
-      "weekdays": ["Saturday", "Sunday"],
+      "weekdays": [],
       "managementStartTime": "08:00",
       "managementEndTime": "12:00",
       "onlineStartTime": "08:30",
       "onlineEndTime": "11:30",
       "maxBookingPerHourQuantity": 20,
       "maxBookingPerDayQuantity": 80,
-      "maxPerSlot": 5,
+      "maxPerSlot": null,
       "intervalMinutes": 30,
       "minItemPerBookingQuantity": 1,
       "maxItemPerBookingQuantity": 4
@@ -1532,6 +1534,22 @@ letta, finché l'utente non la toglie.
 | `vatRate` | number o `null` | `vat_rate`; `null` = quella del servizio |
 | `maxBookingPerTimeSlotQuantity` | number (intero) o `null` | `max_per_slot` |
 | `hasFixedTimeSlots` | boolean | `has_fixed_time_slots`. Quello del servizio (`ServiceSaleItem.HasFixedTimeSlots`) è vero se lo è una disponibilità qualsiasi (`ReplaceHourly`): il salvataggio di una tab lo ricalcola su **tutte**, quelle dei prezzi e quelle delle opzioni di prenotazione, non solo sulle sue. |
+
+### Massimo per fascia e fasce fisse: valgono per ogni disponibilità (serve una modifica a Booking)
+
+Il pannello fa scrivere "Numero massimo di prenotazioni per fascia" (`maxBookingPerTimeSlotQuantity`) e "Fasce fisse"
+(`hasFixedTimeSlots`) per **ogni disponibilità**, nei prezzi e nelle opzioni di prenotazione: per esempio 5 nei giorni feriali
+e 10 nel weekend. Oggi Booking ne usa uno solo per opzione, e uno solo per tutte le disponibilità dei prezzi: il massimo
+dell'opzione (`max_per_slot` di `catalog.service_booking_options`, che il pannello non mostra e rimanda come l'ha letto) e,
+se manca, quello della prima disponibilità; le fasce fisse, se le ha una disponibilità qualsiasi (`BookingCatalog.cs:66-68`
+e `:74-75`). Così il valore che il gestore scrive su una disponibilità può non valere.
+
+- `HourlyRule` (`Shared/Contracts/Catalog/IBookingServices.cs:8`) porta anche `MaxPerSlot` e `HasFixedTimeSlots` della sua
+  disponibilità (`BookingCatalog.Rule`, righe 55-58).
+- Booking usa quelli della disponibilità del giorno (`hours` in `ServiceWriter.cs:182-194` e in
+  `ServicePlannerService.cs:46-55`): il massimo per fascia è quello della disponibilità, o quello dell'opzione se la
+  disponibilità non ne ha; le fasce fisse sono quelle della disponibilità. Vale anche per le disponibilità dei prezzi.
+- Il salvataggio resta quello delle sezioni 35 e 38: ogni disponibilità tiene i suoi valori.
 
 ### Durate non integrate
 
@@ -2266,10 +2284,10 @@ API 17-24, con un token con `CatalogRead` e `CatalogSettings`:
     `update-bar-service-general` con la stessa icona e poi il `POST` di `image`: l'icona non c'è più e c'è l'immagine; se il
     `POST` fallisce (per esempio 422 con un PDF) l'icona resta. `DELETE` di `image`: 200, `imageUrl` `null` e la stessa
     `version` di prima.
-45. Su un'opzione con `weekdays` sabato e domenica, `max_per_slot` 5 e `interval_minutes` 20:
-    `get-bar-service-booking-options` li restituisce (`["Saturday", "Sunday"]`, 5, 20) e `update-bar-service-booking` con
-    gli stessi valori e un `maxBookingPerHourQuantity` diverso cambia solo quest'ultimo. `weekdays` con `"Lunedi"`: 400 con
-    `validation.invalid` su `bookingOptions[0].weekdays`.
+45. Su un'opzione con `interval_minutes` 20 (fuori dalla tendina): `get-bar-service-booking-options` lo restituisce,
+    con `weekdays` `[]` e `maxPerSlot` `null`, e `update-bar-service-booking` con gli stessi valori e un
+    `maxBookingPerHourQuantity` diverso cambia solo quest'ultimo. `weekdays` non vuoto o `maxPerSlot` valorizzato: 400 con
+    `validation.invalid` su `bookingOptions`, come oggi (`ServiceValidators.cs:132-136`).
 46. Su un servizio con un'icona fuori dalle 22: `get-bar-service-general-info` ne dà il nome in `icon`, e
     `update-bar-service-general` con quel nome cambia il nome del servizio ma non l'icona; con `"Cake"` l'icona cambia.
 
@@ -2332,7 +2350,9 @@ API 33-39, con un token con `CatalogRead` e `CatalogSettings`:
     stessi valori letti non li cambia. Un'opzione senza disponibilità: la lettura dà `availabilityOptions` `[]`, e rimandata
     con `[]` resta senza. Un'opzione con due disponibilità (giorni feriali e weekend): la lettura le dà tutte e due, e
     rimandate uguali restano tutte e due; 21 disponibilità in un'opzione → 400 `validation.invalid` su
-    `bookingOptions[i].availabilityOptions`.
+    `bookingOptions[i].availabilityOptions`. Con massimo per fascia 5 sulla disponibilità dei feriali e 10 su quella del
+    weekend, Booking ne accetta 10 per fascia di sabato e 5 di lunedì, anche con un massimo diverso già salvato
+    sull'opzione; fasce fisse accese solo sui feriali: di sabato una prenotazione fuori fascia si accetta.
 
 API 40-46, con un token con `CatalogRead` e `CatalogSettings`:
 

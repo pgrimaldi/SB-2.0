@@ -5,7 +5,6 @@ import { isEmailAddress } from '../../../components/shared/forms/validators';
 import { ComboboxItem } from '../../../entities/combobox/combobox-item';
 import { BarServiceCategory } from '../../../entities/enums/bar-service-category';
 import { BarServiceIcon } from '../../../entities/enums/bar-service-icon';
-import { Weekday } from '../../../entities/enums/weekday';
 import { StandardServiceIcon } from '../../../entities/enums/standard-service-icon';
 import { TableServiceAvailabilityMode } from '../../../entities/enums/table-service-availability-mode';
 import { TableServiceBookingPayment } from '../../../entities/enums/table-service-booking-payment';
@@ -1405,8 +1404,8 @@ const BAR_SERVICE_DETAILS = new Map<string, BarServiceAddItemRequest>([
           onlineEndTime: '11:30',
           maxBookingPerHourQuantity: 20,
           maxBookingPerDayQuantity: 80,
-          weekdays: [Weekday.Saturday, Weekday.Sunday],
-          maxPerSlot: 5,
+          weekdays: [],
+          maxPerSlot: null,
           intervalMinutes: 30,
           minItemPerBookingQuantity: 1,
           maxItemPerBookingQuantity: 4,

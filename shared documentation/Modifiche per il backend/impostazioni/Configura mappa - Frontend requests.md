@@ -79,18 +79,17 @@ immagini stanno nell'app: al backend manda il nome e dal backend vuole indietro 
     non va usato: rifiuterebbe un'icona valida con 422 `map.icon_not_allowed`, che dalle API 1 e 2 non esce mai (il
     frontend non conosce quel codice).
 
-  Quale strada usare lo decide lo sviluppatore backend: l'agente gli presenta le due strade e glielo chiede prima di
-  scrivere codice. Il contratto di questo documento resta fisso.
-- **Attenzione: la strada «colonne nuove», così come la descrivono le sezioni 1, 2 e 3, non funziona.** Le sezioni 1 e 2
-  fanno azzerare i riferimenti alle immagini (`template_asset_id`, `umbrella_free_asset_id`, `umbrella_occupied_asset_id`, le
-  righe di `catalog.map_layout_special_icons`), ma la lettura costruisce sfondo e icone proprio da quei riferimenti
-  (`MapProjection.SettingsAsync`): lo sfondo esiste solo se c'è `TemplateAssetId` (righe 71-74) e la funzione `Slot`
-  (righe 53-59), senza riferimento, risponde con l'icona predefinita (`isDefault` vero, `name` `null`). Così, con i nomi
-  salvati nelle colonne nuove:
+  Quale strada usare lo decide lo sviluppatore backend: l'agente gli presenta le strade (vedi "Attenzione" qui sotto) e
+  glielo chiede prima di scrivere codice. Il contratto di questo documento resta fisso.
+- **Attenzione: la strada «colonne nuove» con i riferimenti azzerati non funziona con la lettura di oggi.** La lettura
+  (`MapProjection.SettingsAsync`) costruisce sfondo e icone dai riferimenti alle immagini (`template_asset_id`,
+  `umbrella_free_asset_id`, `umbrella_occupied_asset_id`, le righe di `catalog.map_layout_special_icons`): lo sfondo esiste
+  solo se c'è `TemplateAssetId` (righe 71-74) e la funzione `Slot` (righe 53-59), senza riferimento, risponde con l'icona
+  predefinita (`isDefault` vero, `name` `null`). Così, se i riferimenti si azzerano e i nomi stanno nelle colonne nuove:
   - dopo `update-background` la lettura dà `background` `null`, e la pagina non mostra lo sfondo scelto;
   - dopo `update-configuration` tutte le icone tornano vuote, e il Salva successivo di "Imposta reticolo" (anche solo per
     cambiare le file) manda `null` su ogni icona e le cancella davvero;
-  - manca l'`url` con l'immagine vera che il punto sopra chiede "con qualunque strada".
+  - manca l'`url` con l'immagine vera che il punto "Sito pubblico e snapshot" qui sotto chiede "con qualunque strada".
 
   **Decisione da prendere prima di scrivere codice.** L'agente non sceglie da solo: spiega questo problema allo
   sviluppatore backend, gli presenta le strade qui sotto e aspetta la sua risposta. La configurazione dettagliata della
@@ -101,7 +100,7 @@ immagini stanno nell'app: al backend manda il nome e dal backend vuole indietro 
      I riferimenti alle immagini si azzerano, come dicono le sezioni 1 e 2.
   2. **Colonne nuove, nome più riferimento**: si salva il nome e anche il riferimento all'immagine di quel nome caricata
      fra i media; la lettura resta quella di oggi più il nome. I riferimenti non si azzerano: le frasi "Con le colonne
-     nuove si azzera…" delle sezioni 1 e 2 non valgono.
+     nuove si azzera…" delle sezioni 1 e 2 non valgono. Un'icona tolta (`null`) toglie anche il suo riferimento.
   3. **Legame con il catalogo**: la seconda strada del punto sopra, senza colonne nuove.
   4. **Rimandare** le sezioni 1, 2 e 3 finché la configurazione della mappa non è definita, d'accordo con lo sviluppatore
      del frontend.

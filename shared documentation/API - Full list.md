@@ -943,8 +943,7 @@ Nessun payload.
   "phoneCountryCode": "string | null",
   "phone": "string | null",
   "phoneIsContact": "boolean",
-  "role": "string (enum UserRole)",
-  "version": "string"
+  "role": "string (enum UserRole)"
 }
 ```
 
@@ -971,7 +970,6 @@ Nessun payload.
 | `phone` | string \| null |
 | `phoneIsContact` | boolean |
 | `role` | string (enum UserRole) |
-| `version` | string |
 
 ### GET `/api/identity/property-users/get-selected-user?idUser={idUser}`
 
@@ -1044,8 +1042,7 @@ Nessun payload.
   "phoneCountryCode": "string | null",
   "phone": "string | null",
   "phoneIsContact": "boolean",
-  "role": "string (enum UserRole)",
-  "version": "string"
+  "role": "string (enum UserRole)"
 }
 ```
 
@@ -1073,7 +1070,6 @@ Nessun payload.
 | `phone` | string \| null |
 | `phoneIsContact` | boolean |
 | `role` | string (enum UserRole) |
-| `version` | string |
 
 ### DELETE `/api/identity/property-users/{id}`
 
@@ -7976,9 +7972,9 @@ File (binario), non JSON.
   "streetNumber": "string (al massimo 16 caratteri)",
   "postalCode": "string (al massimo 5 caratteri)",
   "city": "string (al massimo 128 caratteri)",
-  "country": "string | null",
+  "country": "string",
   "taxCode": "string (al massimo 16 caratteri)",
-  "revenueAgencyCode": "string | null",
+  "revenueAgencyCode": "string",
   "vatNumber": "string (al massimo 13 caratteri)",
   "pin": "string | null",
   "password": "string | null"
@@ -7998,9 +7994,9 @@ Nessun corpo (204).
 | `streetNumber` | string (al massimo 16 caratteri) |
 | `postalCode` | string (al massimo 5 caratteri) |
 | `city` | string (al massimo 128 caratteri) |
-| `country` | string \| null |
+| `country` | string |
 | `taxCode` | string (al massimo 16 caratteri) |
-| `revenueAgencyCode` | string \| null |
+| `revenueAgencyCode` | string |
 | `vatNumber` | string (al massimo 13 caratteri) |
 | `pin` | string \| null |
 | `password` | string \| null |

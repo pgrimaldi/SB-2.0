@@ -61,14 +61,15 @@ export const contactSupportMock = (
     return unauthorized(request);
   }
   const body = (request.body ?? {}) as Partial<ContactSupportRequest>;
+  // As the backend's rate limiter: before the body is looked at.
+  if (body.message?.startsWith('attesa')) {
+    return problem(request, 429, ApiErrorCode.AuthTooManyAttempts);
+  }
   const errors = (Object.keys(MAX_LENGTHS) as (keyof ContactSupportRequest)[]).flatMap((field) =>
     fieldErrors(field, trimmedText(body[field] ?? null)),
   );
   if (errors.length) {
     return problem(request, 400, ApiErrorCode.ValidationFailed, { errors });
-  }
-  if (body.message?.startsWith('attesa')) {
-    return problem(request, 429, ApiErrorCode.AuthTooManyAttempts);
   }
   if (body.message?.startsWith('spento')) {
     return problem(request, 503, ApiErrorCode.NotificationUnavailable);
