@@ -12,6 +12,14 @@ export interface AuthUser {
   propertyId: string | null;
 }
 
+/** The answer of the sign-in when the account has two-step verification: no session yet. */
+export interface TwoFactorRequired {
+  twoFactorRequired: true;
+  mfaToken: string;
+  /** Seconds `mfaToken` is valid for. */
+  expiresIn: number;
+}
+
 export interface AuthSession {
   accessToken: string;
   /** Seconds the access token is valid for. */

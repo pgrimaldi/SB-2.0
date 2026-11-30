@@ -33,6 +33,7 @@ import {
   shareReplay,
 } from 'rxjs';
 import { AuthBehaviour } from '../../../../../behaviours/auth/auth.behaviour';
+import { VatRateBehaviour } from '../../../../../behaviours/settings/vat-rate.behaviour';
 import { ErrorTextBehaviour } from '../../../../../behaviours/errors/error-text.behaviour';
 import { DropdownList } from '../../../../../behaviours/forms/dropdown-list';
 import {
@@ -118,6 +119,9 @@ export class PackageAddItemPanel implements UnsavedChanges, OnDestroy {
   private readonly sectorService = inject(SectorService);
   private readonly priceLists = inject(PriceListService);
   private readonly seasons = inject(SeasonService);
+  private readonly vatRate = inject(VatRateBehaviour);
+  /** The VAT the item starts from (`VatRateBehaviour`), null until it is read. */
+  private startVatRate: number | null = null;
   private readonly language = inject(LanguageBehaviour);
   private readonly translateService = inject(TranslateService);
   private readonly unsaved = inject(UnsavedChangesBehaviour);
@@ -325,6 +329,7 @@ export class PackageAddItemPanel implements UnsavedChanges, OnDestroy {
     this.error.set(null);
     this.articlesError.set(null);
     this.priceListError.set(null);
+    this.startVatRate = null;
     this.draft.set(newDraft());
     this.draftForm().reset();
     this.pristine.set(comparableJson(newDraft()));
@@ -372,10 +377,15 @@ export class PackageAddItemPanel implements UnsavedChanges, OnDestroy {
     }
     this.priceListError.set(null);
     this.isFetching.set(true);
-    this.fetching = forkJoin([this.sectorRead, this.seasons.periodList(false)])
+    this.fetching = forkJoin([
+      this.sectorRead,
+      this.seasons.periodList(false),
+      this.vatRate.firstRate(),
+    ])
       .pipe(finalize(() => this.isFetching.set(false)))
       .subscribe({
-        next: ([sectors, periods]) => {
+        next: ([sectors, periods, vatRate]) => {
+          this.setStartVatRate(vatRate);
           this.setPriceRows(sectors, periods);
           this.isPriceListLoaded.set(true);
         },
@@ -400,7 +410,19 @@ export class PackageAddItemPanel implements UnsavedChanges, OnDestroy {
     this.periods.set(periods);
     this.draftForm.sectorPrices().value.set(sectorPrices);
     this.draftForm.periodPrices().value.set(periodPrices);
-    this.pristine.set(comparableJson(Object.assign(newDraft(), { sectorPrices, periodPrices })));
+    this.pristine.set(
+      comparableJson(
+        Object.assign(newDraft(), { vatRate: this.startVatRate, sectorPrices, periodPrices }),
+      ),
+    );
+  }
+
+  /** The VAT the form starts from, unless one is written already. */
+  private setStartVatRate(rate: number | null): void {
+    this.startVatRate = rate;
+    if (this.draftForm.vatRate().value() === null) {
+      this.draftForm.vatRate().value.set(rate);
+    }
   }
 
   ngOnDestroy(): void {

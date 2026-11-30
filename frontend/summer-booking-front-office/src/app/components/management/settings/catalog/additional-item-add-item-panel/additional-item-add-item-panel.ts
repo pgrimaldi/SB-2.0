@@ -16,6 +16,7 @@ import { FormField, TreeValidationResult, form, required, submit } from '@angula
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Observable, Subscription, finalize, firstValueFrom, forkJoin } from 'rxjs';
 import { AuthBehaviour } from '../../../../../behaviours/auth/auth.behaviour';
+import { VatRateBehaviour } from '../../../../../behaviours/settings/vat-rate.behaviour';
 import { ErrorTextBehaviour } from '../../../../../behaviours/errors/error-text.behaviour';
 import { DropdownList } from '../../../../../behaviours/forms/dropdown-list';
 import {
@@ -89,6 +90,9 @@ export class AdditionalItemAddItemPanel implements UnsavedChanges, OnDestroy {
   private readonly warehouse = inject(WarehouseService);
   private readonly sectorService = inject(SectorService);
   private readonly seasons = inject(SeasonService);
+  private readonly vatRate = inject(VatRateBehaviour);
+  /** The VAT the item starts from (`VatRateBehaviour`), null until it is read. */
+  private startVatRate: number | null = null;
   private readonly translateService = inject(TranslateService);
   private readonly unsaved = inject(UnsavedChangesBehaviour);
   private readonly errorText = inject(ErrorTextBehaviour);
@@ -211,6 +215,7 @@ export class AdditionalItemAddItemPanel implements UnsavedChanges, OnDestroy {
     this.isFetching.set(false);
     this.isSaving.set(false);
     this.error.set(null);
+    this.startVatRate = null;
     this.draft.set(new AdditionalItemAddItemRequest());
     this.draftForm().reset();
     this.pristine.set(comparableJson(new AdditionalItemAddItemRequest()));
@@ -231,10 +236,15 @@ export class AdditionalItemAddItemPanel implements UnsavedChanges, OnDestroy {
     this.packages.load();
     this.isFetching.set(true);
     this.loadings.add(
-      forkJoin([this.sectorService.sectorCombobox(), this.seasons.periodList(false)])
+      forkJoin([
+        this.sectorService.sectorCombobox(),
+        this.seasons.periodList(false),
+        this.vatRate.firstRate(),
+      ])
         .pipe(finalize(() => this.isFetching.set(false)))
         .subscribe({
-          next: ([sectors, periods]) => {
+          next: ([sectors, periods, vatRate]) => {
+            this.setStartVatRate(vatRate);
             this.setPriceRows(sectors, periods);
             this.isPriceListLoaded.set(true);
           },
@@ -262,9 +272,21 @@ export class AdditionalItemAddItemPanel implements UnsavedChanges, OnDestroy {
     this.draftForm.periodPrices().value.set(periodPrices);
     this.pristine.set(
       comparableJson(
-        Object.assign(new AdditionalItemAddItemRequest(), { sectorPrices, periodPrices }),
+        Object.assign(new AdditionalItemAddItemRequest(), {
+          vatRate: this.startVatRate,
+          sectorPrices,
+          periodPrices,
+        }),
       ),
     );
+  }
+
+  /** The VAT the form starts from, unless one is written already. */
+  private setStartVatRate(rate: number | null): void {
+    this.startVatRate = rate;
+    if (this.draftForm.vatRate().value() === null) {
+      this.draftForm.vatRate().value.set(rate);
+    }
   }
 
   ngOnDestroy(): void {

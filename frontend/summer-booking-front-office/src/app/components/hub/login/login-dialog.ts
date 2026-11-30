@@ -24,7 +24,7 @@ import { ErrorTextBehaviour } from '../../../behaviours/errors/error-text.behavi
 import { apiFieldErrorsOrGeneral } from '../../../behaviours/validation/api-field-errors';
 import { ValidationTextBehaviour } from '../../../behaviours/validation/validation-text.behaviour';
 import { LoginRequest } from '../../../entities/auth/credentials';
-import { ApiProblem } from '../../../entities/errors/api-problem';
+import { ApiProblem, FRONTEND_ERROR_CODES } from '../../../entities/errors/api-problem';
 import { toApiProblem } from '../../../services/api/errors/to-api-problem';
 import { requiredText } from '../../shared/forms/validators';
 import { I18nText } from '../../i18n/i18n-text/i18n-text';
@@ -134,13 +134,19 @@ export class LoginDialog implements OnDestroy {
     this.error.set(null);
     const credentials = this.credentials();
     try {
-      await firstValueFrom(
+      const isSignedIn = await firstValueFrom(
         this.authBehaviour.login({
           ...credentials,
           username: credentials.username?.trim() ?? null,
         }),
       );
       this.pending.set(false);
+      if (!isSignedIn) {
+        if (this.dialogRef && opening === this.opening) {
+          this.error.set({ status: 200, code: FRONTEND_ERROR_CODES.twoFactor });
+        }
+        return;
+      }
       this.close();
       void this.router.navigateByUrl('/beachmap');
     } catch (error: unknown) {

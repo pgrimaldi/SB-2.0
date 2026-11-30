@@ -22,8 +22,9 @@ import {
   submit,
 } from '@angular/forms/signals';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { Observable, Subscription, finalize, firstValueFrom } from 'rxjs';
+import { Observable, Subscription, finalize, firstValueFrom, forkJoin } from 'rxjs';
 import { AuthBehaviour } from '../../../../../behaviours/auth/auth.behaviour';
+import { VatRateBehaviour } from '../../../../../behaviours/settings/vat-rate.behaviour';
 import { ErrorTextBehaviour } from '../../../../../behaviours/errors/error-text.behaviour';
 import {
   UnsavedChanges,
@@ -103,6 +104,9 @@ export class AutomaticPriceAddItemPanel implements UnsavedChanges, OnDestroy {
   readonly created = output<void>();
 
   private readonly auth = inject(AuthBehaviour);
+  private readonly vatRate = inject(VatRateBehaviour);
+  /** The VAT the item starts from (`VatRateBehaviour`), null until it is read. */
+  private startVatRate: number | null = null;
   private readonly catalog = inject(CatalogService);
   private readonly language = inject(LanguageBehaviour);
   private readonly translateService = inject(TranslateService);
@@ -144,7 +148,7 @@ export class AutomaticPriceAddItemPanel implements UnsavedChanges, OnDestroy {
     automaticPriceRules(path);
   });
   /** The form as it was when the panel opened. */
-  private readonly pristine = comparableAutomaticPrice(newDraft());
+  private readonly pristine = signal(comparableAutomaticPrice(newDraft()));
   /** The services of the property for "Validità sui servizi"; null until they are read. */
   protected readonly services = signal<AutomaticPriceServices | null>(null);
   protected readonly sectorsVersion = signal(0);
@@ -173,7 +177,7 @@ export class AutomaticPriceAddItemPanel implements UnsavedChanges, OnDestroy {
   hasUnsavedChanges(): boolean {
     return (
       this.open() &&
-      (this.image() !== null || comparableAutomaticPrice(this.draft()) !== this.pristine)
+      (this.image() !== null || comparableAutomaticPrice(this.draft()) !== this.pristine())
     );
   }
 
@@ -266,7 +270,9 @@ export class AutomaticPriceAddItemPanel implements UnsavedChanges, OnDestroy {
   }
 
   private reset(): void {
+    this.startVatRate = null;
     this.draft.set(newDraft());
+    this.pristine.set(comparableAutomaticPrice(newDraft()));
     this.draftForm().reset();
     this.services.set(null);
     this.setImage(null);
@@ -285,11 +291,14 @@ export class AutomaticPriceAddItemPanel implements UnsavedChanges, OnDestroy {
       return;
     }
     this.isFetching.set(true);
-    this.fetching = this.catalog
-      .automaticPriceServices()
+    this.fetching = forkJoin([this.catalog.automaticPriceServices(), this.vatRate.firstRate()])
       .pipe(finalize(() => this.isFetching.set(false)))
       .subscribe({
-        next: (services) => {
+        next: ([services, vatRate]) => {
+          this.setStartVatRate(vatRate);
+          this.pristine.set(
+            comparableAutomaticPrice({ ...newDraft(), vatRate: this.startVatRate }),
+          );
           this.services.set(services);
           this.draft.update((draft) => withExistingServices(draft, services));
         },
@@ -304,6 +313,14 @@ export class AutomaticPriceAddItemPanel implements UnsavedChanges, OnDestroy {
     }
     this.image.set(image);
     this.imagePreviewUrl.set(image ? URL.createObjectURL(image) : null);
+  }
+
+  /** The VAT the form starts from, unless one is written already. */
+  private setStartVatRate(rate: number | null): void {
+    this.startVatRate = rate;
+    if (this.draftForm.vatRate().value() === null) {
+      this.draftForm.vatRate().value.set(rate);
+    }
   }
 
   ngOnDestroy(): void {

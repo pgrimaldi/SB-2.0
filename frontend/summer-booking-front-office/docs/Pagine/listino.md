@@ -60,7 +60,7 @@ Rotta `/settings/catalog` · vista `views/settings/catalog/` (`Catalog`, `app-ca
 - I prezzi salvati che il pannello non mostra (righe per tutte le file, senza periodo o di un periodo sconosciuto) restano da parte e
   ripartono invariati con "Salva".
 - Se la lettura fallisce il pannello si chiude e compare `app-read-error-popup` (il messaggio del `code`, Chiudi e
-  Riprova, che riapre il pannello e rilegge; per un 404 solo Chiudi).
+  Riprova, che riapre il pannello e rilegge; per un 404 o un 403 solo Chiudi).
 - "Modifica" sblocca tutte e due le tab (un solo salvataggio) e segna subito i campi letti già sbagliati (es. il nome che manca
   nella lingua dell'utente); "Annulla" riporta i valori letti, chiedendo prima se ci sono modifiche.
 - Chiudendo il pannello la lettura in corso si interrompe. L'ordine di settori e aree non conta come modifica.
@@ -177,7 +177,8 @@ Rotta `/settings/catalog` · vista `views/settings/catalog/` (`Catalog`, `app-ca
 
 - "Calcolo del prezzo" (`calculationMethod`, enum `PriceCalculationMethod`: Prezzo proporzionale, giornaliero,
   logaritmico, giornaliero con weekend).
-- "IVA (%)" (`vatRate`, `price_list.vat`), come in Servizi: parte vuota, vuota vuol dire senza aliquota; deve essere maggiore
+- "IVA (%)" (`vatRate`, `price_list.vat`), come in Servizi: parte dalla prima aliquota del Paese (in Italia 22,
+  `VatRateBehaviour`, letta con i settori e i periodi), vuota vuol dire esente e lo mostra ("Esente"); deve essere maggiore
   di 0 e minore di 100 (`vatRange`, `invalidate.catalog.vat.range`).
 - Le tre tendine qui sotto cominciano con la scelta vuota ("Nessun calcolo", "Nessuna impostazione"), che le riporta a `null`.
 - "Impostazione del mensile" (`monthlySetting`, `PriceMonthlySetting`: Durata effettiva del mese, che per il backend sono 31

@@ -210,7 +210,7 @@ export class BarServiceEditItemPanel implements UnsavedChanges, OnDestroy {
       (prices) => {
         required(prices.price);
         max(prices.price, MAX_SERVICE_PRICE);
-        applyEach(prices.variants, serviceVariantRules);
+        applyEach(prices.variants, (variant) => serviceVariantRules(variant, prices.variants));
         applyEach(prices.periodPrices, (periodPrice) => max(periodPrice.price, MAX_SERVICE_PRICE));
       },
     );

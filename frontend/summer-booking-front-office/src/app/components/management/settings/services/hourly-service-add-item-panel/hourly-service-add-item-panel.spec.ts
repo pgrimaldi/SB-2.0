@@ -5,11 +5,13 @@ import { MATERIAL_ANIMATIONS, provideNativeDateAdapter } from '@angular/material
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { Observable, of, throwError } from 'rxjs';
 import { AuthBehaviour } from '../../../../../behaviours/auth/auth.behaviour';
+import { VatRateBehaviour } from '../../../../../behaviours/settings/vat-rate.behaviour';
 import { LanguageBehaviour } from '../../../../../behaviours/i18n/language.behaviour';
 import { ApiErrorCode } from '../../../../../entities/errors/api-error-codes';
 import { SeasonPeriodItem } from '../../../../../entities/settings/seasons/season-period-item';
 import { HourlyServiceAddItemRequest } from '../../../../../entities/settings/services/hourly-service-add-item-request';
 import { HourlyServiceBookingOptionDraft } from '../../../../../entities/settings/services/hourly-service-booking-option-draft';
+import { ServiceAvailabilityOptionDraft } from '../../../../../entities/settings/services/service-availability-option-draft';
 import { Language } from '../../../../../entities/shared/language';
 import { CatalogService } from '../../../../../services/api/catalog/catalog.service';
 import { SectorService } from '../../../../../services/api/catalog/sector.service';
@@ -44,6 +46,7 @@ describe('HourlyServiceAddItemPanel', () => {
         provideTranslateService(),
         { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
         { provide: AuthBehaviour, useValue: { user: signal({ propertyId: 'p1' }) } },
+        { provide: VatRateBehaviour, useValue: { firstRate: () => of(null) } },
         { provide: CatalogService, useValue: { createHourlyService, uploadServiceImage } },
         { provide: LanguageBehaviour, useValue: { current: signal(Language.It) } },
         {
@@ -136,9 +139,9 @@ describe('HourlyServiceAddItemPanel', () => {
     expect(panel['isSaveDisabled']()).toBe(false);
     form.bookingOptions().value.set([new HourlyServiceBookingOptionDraft()]);
     expect(panel['isSaveDisabled']()).toBe(false);
-    form.bookingOptions[0].availabilityOption.startTime().value.set('09:00');
+    form.bookingOptions[0].availabilityOptions[0].startTime().value.set('09:00');
     expect(panel['isSaveDisabled']()).toBe(true);
-    form.bookingOptions[0].availabilityOption.vatRate().value.set(10);
+    form.bookingOptions[0].availabilityOptions[0].vatRate().value.set(10);
     expect(panel['isSaveDisabled']()).toBe(false);
 
     form.isPeriodPricingEnabled().value.set(true);
@@ -158,7 +161,7 @@ describe('HourlyServiceAddItemPanel', () => {
     panel['selectedTab'].set(2);
     form.bookingOptions().value.set([new HourlyServiceBookingOptionDraft()]);
     await fixture.whenStable();
-    const { startTime, vatRate } = form.bookingOptions[0].availabilityOption;
+    const { startTime, vatRate } = form.bookingOptions[0].availabilityOptions[0];
     expect(vatRate().errors()).toHaveLength(0);
     startTime().value.set('09:00');
     await fixture.whenStable();
@@ -251,17 +254,23 @@ describe('HourlyServiceAddItemPanel', () => {
     expect(createHourlyService.mock.lastCall?.[0]).toMatchObject({
       availabilityOptions: [],
       periodAvailabilities: [],
-      bookingOptions: [{ availabilityOption: null }],
+      bookingOptions: [{ availabilityOptions: [] }],
     });
 
     form.availabilityOptions[0].startTime().value.set('09:00');
     form.periodAvailabilities[0].availabilityOptions[0].startTime().value.set('10:00');
-    form.bookingOptions[0].availabilityOption.startTime().value.set('11:00');
+    form.bookingOptions[0].availabilityOptions[0].startTime().value.set('11:00');
+    form.bookingOptions[0]
+      .availabilityOptions()
+      .value.update((options) => [
+        ...options,
+        Object.assign(new ServiceAvailabilityOptionDraft(), { startTime: '15:00' }),
+      ]);
     await save();
     expect(createHourlyService.mock.lastCall?.[0]).toMatchObject({
       availabilityOptions: [{ startTime: '09:00', daysOfWeek: [1, 2, 3, 4, 5, 6, 7] }],
       periodAvailabilities: [],
-      bookingOptions: [{ availabilityOption: { startTime: '11:00' } }],
+      bookingOptions: [{ availabilityOptions: [{ startTime: '11:00' }, { startTime: '15:00' }] }],
     });
 
     form.isPeriodPricingEnabled().value.set(true);

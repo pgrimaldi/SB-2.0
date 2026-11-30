@@ -79,7 +79,7 @@ Rotta `/settings/user-management`, vista `views/settings/user-management/` (`Use
 - All'apertura legge l'utente e riempie il form, con i campi bloccati durante la chiamata. Se la lettura fallisce
   (es. 404 `account.not_found`, 422 `account.cannot_modify_self` per l'utente collegato, 403
   `account.role_not_assignable` per un ruolo che non si gestisce dal pannello) il popup si chiude e compare
-  `app-read-error-popup` con il messaggio del `code`, Chiudi e Riprova (per un 404 solo Chiudi). Ogni errore della
+  `app-read-error-popup` con il messaggio del `code`, Chiudi e Riprova (per un 404 o un 403 solo Chiudi). Ogni errore della
   lettura e del salvataggio passa alla pagina con `(failed)`: dopo un 404 la tabella si ricarica.
 - Il prefisso è quello letto; se l'utente ha il cellulare ma non il prefisso, la tendina mostra l'Italia e Salva manda
   `39`, cioè quello che l'utente vede.
@@ -134,15 +134,14 @@ Rotta `/settings/user-management`, vista `views/settings/user-management/` (`Use
 - `app-audit-log-filters-popup` (`components/management/settings/user-management/audit-log-filters-popup/`), copia di
   quello del Database: Azione e Utente a scelta multipla, Annulla / Applica. Largo 48rem, Azione più larga di Utente.
   Annulla e la X chiedono prima di perdere le scelte cambiate.
-- Le azioni sono le 102 del catalogo `AUDIT_ACTIONS` (`components/management/settings/user-management/audit-actions.ts`):
+- Le azioni sono le 140 del catalogo `AUDIT_ACTIONS` (`components/management/settings/user-management/audit-actions.ts`):
   i codici che il backend scrive nel registro dello stabilimento (`AuditActionCodes`, categorie operatore e sicurezza:
-  `identity.*`, `catalog.*`, `audit.*`), con un'icona `UserManagement_Action<Nome>.svg` o
+  `identity.*`, `catalog.*`, `booking.*`, `payment.*`, `audit.*`), con un'icona `UserManagement_Action<Nome>.svg` o
   `GeneralIcon_CalendarFilled.svg` scelta per tipo di azione (aggiunta, modifica, eliminazione, duplicazione,
-  ripristino, accesso…), nome tradotto in `logs.actions.<modulo>.<azione>` con l'icona prima (`SelectOption.icon`). Si
-  possono scegliere tutte.
-- Mancano i codici di prenotazioni e pagamenti (`booking.*`, `payment.*`) che il backend scrive già: il Log li mostra come
-  codice e il filtro non li ha (`docs/TODO.md`). Quelli che nessun modulo registra ancora (`booking.arrival_reported`,
-  `cash.*`, `order.*`) sono nella sezione 9 del documento di richieste della pagina.
+  ripristino, spostamento, pagamento, accesso…), nome tradotto in `logs.actions.<modulo>.<azione>` con l'icona prima
+  (`SelectOption.icon`). Si possono scegliere tutte.
+- Le azioni che nessun modulo registra ancora (`booking.arrival_reported`, `cash.*`, `order.*`) hanno già i testi ma non
+  sono nel filtro: i loro codici sono nella sezione 9 del documento di richieste della pagina.
 - L'elenco scorre, è largo quanto il nome più lungo e mai meno del campo, con ogni nome su una riga sola in ogni lingua
   (`isPanelSizedToOptions` di `app-filled-multi-select`).
 - Gli utenti arrivano da `user-combobox` a ogni apertura (`DropdownList`), con la tendina vuota finché arriva la

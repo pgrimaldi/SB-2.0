@@ -46,17 +46,13 @@
     [id]="id"
     [value]="text()"
     [name]="name() ?? ''"
+    [placeholder]="placeholder() ?? ''"
     [errorStateMatcher]="errorMatcher"
     (input)="changeValue(field)"
     (blur)="touch.emit()"
   />
   @if (isMasked()) {
-    <button
-      matSuffix
-      class="filled__number__field__toggle"
-      type="button"
-      (click)="toggleVisible()"
-    >
+    <button matSuffix class="filled__number__field__toggle" type="button" (click)="toggleVisible()">
       @if (icons().list[visible() ? 1 : 2]; as icon) {
         @if (icons().material) {
           <mat-icon>{{ icon }}</mat-icon>

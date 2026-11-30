@@ -39,4 +39,6 @@ export const FRONTEND_ERROR_CODES = {
   unexpected: ApiErrorCode.ServerUnexpected,
   /** An error raised in the browser, not by a call. */
   client: 'client.unexpected',
+  /** The account signs in with two-step verification, not handled by the app yet. */
+  twoFactor: 'client.two_factor_unsupported',
 } as const;

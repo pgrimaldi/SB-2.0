@@ -8,7 +8,7 @@ import { DuplicateItemsPopup } from '../../../../components/management/duplicate
 import { TableServiceAddItemPanel } from '../../../../components/management/settings/services/table-service-add-item-panel/table-service-add-item-panel';
 import { TableServiceEditItemPanel } from '../../../../components/management/settings/services/table-service-edit-item-panel/table-service-edit-item-panel';
 import { standardRowActions } from '../../../../components/shared/tables/standard-row-actions';
-import { TableErrorPopup } from '../../../../components/shared/ui/dialogs/table-error-popup/table-error-popup';
+import { ReadErrorPopup } from '../../../../components/management/read-error-popup/read-error-popup';
 import {
   Table,
   TableColumn,
@@ -19,6 +19,7 @@ import { ApiErrorCode } from '../../../../entities/errors/api-error-codes';
 import { ApiProblem } from '../../../../entities/errors/api-problem';
 import { TableServiceItem } from '../../../../entities/settings/services/table-service-item';
 import { CatalogService } from '../../../../services/api/catalog/catalog.service';
+import { toApiProblem } from '../../../../services/api/errors/to-api-problem';
 
 interface TableBookingTexts {
   service_name: string;
@@ -31,7 +32,7 @@ interface TableBookingTexts {
     DuplicateItemsPopup,
     PageTitle,
     Table,
-    TableErrorPopup,
+    ReadErrorPopup,
     TableServiceAddItemPanel,
     TableServiceEditItemPanel,
     TranslatePipe,
@@ -45,7 +46,7 @@ export class TableBooking {
   protected readonly catalog = inject(CatalogService);
   private readonly translateService = inject(TranslateService);
 
-  protected readonly loadFailed = signal(false);
+  protected readonly loadProblem = signal<ApiProblem | null>(null);
   protected readonly adding = signal(false);
   protected readonly editing = signal(false);
   protected readonly idTableServiceToEdit = signal<string | null>(null);
@@ -95,6 +96,10 @@ export class TableBooking {
     this.catalog.deleteTableServiceItems(idTableServices);
   protected readonly duplicateTableServices = (idTableServices: string[]) =>
     this.catalog.duplicateTableServiceItems(idTableServices);
+
+  protected showLoadError(error: unknown): void {
+    this.loadProblem.set(toApiProblem(error));
+  }
 
   protected openEdit(idTableService: string): void {
     this.idTableServiceToEdit.set(idTableService);

@@ -1,9 +1,10 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MATERIAL_ANIMATIONS, provideNativeDateAdapter } from '@angular/material/core';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { AuthBehaviour } from '../../../behaviours/auth/auth.behaviour';
 import { MAX_BOOKING_IDS } from '../../../entities/database/move-to-trash-request';
 import { ApiErrorCode } from '../../../entities/errors/api-error-codes';
@@ -104,6 +105,30 @@ describe('Database', () => {
     await fixture.whenStable();
     expect(document.querySelector('.alert__popup')?.textContent).toContain('error.unknown');
     expect(restore().disabled).toBe(true);
+  });
+
+  it('should leave nothing chosen and read the trash again when an action fails half-way', async () => {
+    const { fixture, select, restore, trashItemList, restoreBookingItem } = await setup({
+      succeeded: [],
+      failed: [],
+    });
+    restoreBookingItem.mockReturnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 409,
+            error: { status: 409, code: ApiErrorCode.BookingVersionConflict },
+          }),
+      ),
+    );
+    await select(['b1', 'b2']);
+    trashItemList.mockClear();
+
+    restore().click();
+    await fixture.whenStable();
+    expect(trashItemList).toHaveBeenCalledTimes(1);
+    expect(restore().disabled).toBe(true);
+    expect(document.querySelector('.alert__popup')).not.toBeNull();
   });
 
   it('should delete for good and empty the trash only once confirmed', async () => {

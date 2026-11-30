@@ -855,7 +855,7 @@ Errori di campo del 400, con `field` uguale al nome nel corpo:
 | `vatRate` | `validation.invalid` | Non maggiore di 0 e minore di 100 (`ContentRules.Vat`). |
 | `variants` | `validation.invalid` | Più di 50 (`ServiceSaleItem.MaxVariants`). |
 | `variants[i].variantName` | `validation.required` | Vuoto o di soli spazi. |
-| `variants[i].variantName` | `validation.max_length` | Oltre 120 caratteri (`ServiceSaleItemVariant.NameMaxLength`). |
+| `variants[i].variantName` | `validation.max_length` | Oltre 120 caratteri (`ServiceSaleItemVariant.NameMaxLength`). Il frontend ne manda al massimo 100, quanti ne prende Booking (`ReservationValidators`). |
 | `variants[i].price` | `validation.required` | `null` o assente. |
 | `variants[i].price` | `validation.out_of_range` | Fuori da 0-100.000. |
 | `periodPrices` | `validation.invalid` | Un `price` fuori da 0-100.000, o lo stesso `idPeriod` due volte. |
@@ -1488,7 +1488,7 @@ dell'altro tipo non ci sono più.
 
 **Arrivano solo le disponibilità in cui l'utente ha scritto qualcosa**: il pannello mostra un riquadro vuoto dove non ce ne
 sono, ma non lo manda. `availabilityOptions` può essere `[]`, `periodAvailabilities` ha solo i periodi con almeno una
-disponibilità (`[]` se nessuno) e `availabilityOption` di un'opzione di prenotazione può essere `null`, come il backend
+disponibilità (`[]` se nessuno) e `availabilityOptions` di un'opzione di prenotazione può essere `[]`, come il backend
 accetta già (`SaveServiceRequestValidator`, `HourlyOptions`). Una disponibilità vuota che era già salvata torna come è stata
 letta, finché l'utente non la toglie.
 
@@ -1536,11 +1536,13 @@ permette), si accetta com'è, perché l'utente non può correggerla.
 
 ### Opzioni di prenotazione
 
-Ogni elemento di `bookingOptions` ha **tutti i campi della sezione 17** più `availabilityOption`, la sua disponibilità (la
-riga di `catalog.service_hourly_options` con il suo `booking_option_id`, `Hourly` di `BookingOptionDto`). Il pannello mostra
-solo `dateFrom`, `dateTo` e `availabilityOption`: gli altri campi li rimanda come li ha letti, e per un'opzione nuova sono
-`null` (`weekdays` `[]`). `availabilityOption` è `null` per un'opzione che non l'ha, in lettura e nel salvataggio: il
-pannello ne mostra una vuota e la manda solo se l'utente ci scrive qualcosa.
+Ogni elemento di `bookingOptions` ha **tutti i campi della sezione 17** più `availabilityOptions`, **l'elenco** delle sue
+disponibilità (le righe di `catalog.service_hourly_options` con il suo `booking_option_id`, `Hourly` di `BookingOptionDto`,
+nell'ordine salvato): per esempio una per i giorni feriali e una per il weekend, al massimo 20, come nei prezzi. Il pannello
+mostra solo `dateFrom`, `dateTo` e le disponibilità, con "Aggiungi" e la X per ognuna: gli altri campi li rimanda come li ha
+letti, e per un'opzione nuova sono `null` (`weekdays` `[]`). `availabilityOptions` è `[]` per un'opzione che non ne ha, in
+lettura e nel salvataggio: il pannello ne mostra una vuota e la manda solo se l'utente ci scrive qualcosa. Il salvataggio le
+rimanda **tutte**: nessuna disponibilità salvata si perde.
 
 ### Le fasce che restano tengono il loro id
 
@@ -1566,6 +1568,7 @@ delle opzioni di prenotazione, in `update-hourly-service-prices`) si fanno dopo 
 | `vatRate` | `validation.invalid` | Non maggiore di 0 e minore di 100, oppure `null` quando non può esserlo (regole qui sopra). |
 | `availabilityOptions` | `validation.invalid` | Più di 20 (`ContentRules.MaxHourlyOptions`), o non vuoto con `isPeriodPricingEnabled` vero. |
 | `periodAvailabilities` | `validation.invalid` | Più di 50 periodi, lo stesso `idPeriod` due volte, più di 20 disponibilità in un periodo, o non vuoto con `isPeriodPricingEnabled` falso. |
+| `bookingOptions[i].availabilityOptions` | `validation.invalid` | Più di 20 disponibilità in un'opzione (`ContentRules.MaxHourlyOptions`). |
 | `bookingOptions` | `validation.invalid` | Più di 20 (`ServiceSaleItem.MaxBookingOptions`). |
 | `bookingOptions[i].dateTo` | `validation.end_before_start` | Prima di `dateFrom`. |
 | `bookingOptions[i].managementEndTime`, `.onlineEndTime`, `.weekdays`, `.maxBookingPerHourQuantity`, `.maxBookingPerDayQuantity`, `.maxPerSlot`, `.intervalMinutes`, `.minItemPerBookingQuantity`, `.maxItemPerBookingQuantity` | `validation.invalid` | Come Servizi Bar. Il pannello non li mostra: li rimanda come li ha letti. |
@@ -1578,7 +1581,7 @@ delle opzioni di prenotazione, in `update-hourly-service-prices`) si fanno dopo 
 | `<disponibilità>.maxBookingPerTimeSlotQuantity` | `validation.out_of_range` | Fuori da 1-32.767 (`smallint`). |
 
 `<disponibilità>` è `availabilityOptions[i]`, `periodAvailabilities[i].availabilityOptions[j]` o
-`bookingOptions[i].availabilityOption`. Il frontend controlla già tutto tranne i limiti dell'IVA e i numeri massimi di
+`bookingOptions[i].availabilityOptions[j]`. Il frontend controlla già tutto tranne i limiti dell'IVA e i numeri massimi di
 elementi. Mostra sotto il campo gli errori dei campi di primo livello e `service.icon_not_found` (sotto le icone), sopra i
 bottoni tutti gli altri con il testo del loro `code`, compreso `catalog.vat_rate_not_allowed`, che non dice di quale
 aliquota parla.
@@ -1622,7 +1625,7 @@ Salva del pannello "Aggiungi nuovo servizio orario". Crea un servizio con `kind`
       "intervalMinutes": null,
       "minItemPerBookingQuantity": null,
       "maxItemPerBookingQuantity": null,
-      "availabilityOption": "…una disponibilità…"
+      "availabilityOptions": ["…le sue disponibilità…"]
     }
   ]
 }
@@ -1636,7 +1639,7 @@ Salva del pannello "Aggiungi nuovo servizio orario". Crea un servizio con `kind`
 | `availabilityOptions` | `catalog.service_hourly_options` senza `period_group_key` né `booking_option_id` | "Disponibilità"; nell'ordine ricevuto. |
 | `periodAvailabilities` | `catalog.service_hourly_options` con `period_group_key` | `idPeriod` = la `key` di `catalog/tariff-periods`; una voce per ogni periodo della stagione corrente che ha almeno una disponibilità, con le sue disponibilità nell'ordine ricevuto. |
 | `idSectors`, `isOnlinePurchaseEnabled` | come la sezione 17 | |
-| `bookingOptions` | `catalog.service_booking_options` con la disponibilità in `catalog.service_hourly_options` (`booking_option_id`) | "Opzioni di prenotazione"; nell'ordine ricevuto. `availabilityOption` `null` = senza disponibilità. |
+| `bookingOptions` | `catalog.service_booking_options` con la disponibilità in `catalog.service_hourly_options` (`booking_option_id`) | "Opzioni di prenotazione"; nell'ordine ricevuto. `availabilityOptions` `[]` = senza disponibilità; al massimo 20 per opzione. |
 
 Risposta: **201 con il solo id del servizio creato**, come stringa JSON, come la sezione 17. Serve all'immagine (sezione 24).
 
@@ -1670,7 +1673,7 @@ corrente** (non quelli eliminati): il frontend non li mostra ma li rimanda con i
 
 Tab Prenotazioni, letta la prima volta che si apre, con `idHourlyService` nella query string. Risposta 200:
 `{ "bookingOptions": [...], "version": "..." }`, con le opzioni come nella sezione 33 (`[]` se non ce ne sono;
-`availabilityOption` `null` dove non c'è), nell'ordine salvato. Errori: 404 `service.not_found` e gli altri comuni.
+`availabilityOptions` `[]` dove non ce ne sono), nell'ordine salvato. Errori: 404 `service.not_found` e gli altri comuni.
 
 ## 37. POST /api/catalog/services/update-hourly-service-general
 
@@ -1973,8 +1976,10 @@ Ogni elemento di `availabilities` è una riga di `catalog.table_service_availabi
   `deposit_mode` `total` o `per_person`, secondo `depositMode` (`Total` o `PerPerson`). La lettura con `None` dà `depositMode`
   `Total`.
 - La caparra è una **percentuale** (`depositPercentage`, `deposit_type` `percentage`) oppure un **importo** in euro
-  (`depositAmount`, `deposit_type` `amount`), mai tutti e due: il pannello fa scrivere solo la percentuale. Un importo già
-  salvato torna uguale in `depositAmount` finché l'utente non scrive la percentuale; allora `depositAmount` è `null`.
+  (`depositAmount`, `deposit_type` `amount`), mai tutti e due. **Il pannello fa scrivere solo l'importo in euro**: un tavolo non ha
+  un prezzo su cui calcolare una percentuale, e Booking applica solo l'importo (`ServiceWriter`: con `Total` l'importo una volta,
+  con `PerPerson` l'importo per ogni coperto). Una percentuale già salvata si legge in `depositPercentage`, e il pannello chiede
+  di scrivere l'importo: allora `depositPercentage` è `null`. Il frontend non manda mai una percentuale.
 
 ### Durata media del pasto: serve una modifica al backend
 
@@ -2317,8 +2322,10 @@ API 33-39, con un token con `CatalogRead` e `CatalogSettings`:
     anche accesa senza prezzo.
     Una disponibilità salvata senza giorni: la lettura dà `daysOfWeek` `[]`.
 65. Un'opzione di prenotazione con giorni, orari, massimi e intervallo già salvati: `update-hourly-service-booking` con gli
-    stessi valori letti non li cambia. Un'opzione senza disponibilità: la lettura dà `availabilityOption` `null`, e rimandata
-    con `null` resta senza.
+    stessi valori letti non li cambia. Un'opzione senza disponibilità: la lettura dà `availabilityOptions` `[]`, e rimandata
+    con `[]` resta senza. Un'opzione con due disponibilità (giorni feriali e weekend): la lettura le dà tutte e due, e
+    rimandate uguali restano tutte e due; 21 disponibilità in un'opzione → 400 `validation.invalid` su
+    `bookingOptions[i].availabilityOptions`.
 
 API 40-46, con un token con `CatalogRead` e `CatalogSettings`:
 

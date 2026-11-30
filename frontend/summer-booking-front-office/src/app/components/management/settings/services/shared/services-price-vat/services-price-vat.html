@@ -14,6 +14,7 @@
   [label]="'management.settings.services.form.prices.vat' | translate"
   [isMandatory]="isVatMandatory()"
   [isDecimal]="true"
+  [placeholder]="isEmptyVatExempt() ? ('management.settings.vat_exempt' | translate) : ''"
   [formField]="vatRate()"
   [error]="validationText.text(vatRate())"
 />

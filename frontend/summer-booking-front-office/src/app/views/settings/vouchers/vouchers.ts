@@ -13,7 +13,7 @@ import { VoucherAddItemPanel } from '../../../components/management/settings/vou
 import { VoucherEditItemPanel } from '../../../components/management/settings/vouchers/voucher-edit-item-panel/voucher-edit-item-panel';
 import { standardRowActions } from '../../../components/shared/tables/standard-row-actions';
 import { PageTitle } from '../../../components/shared/ui/titles/page-title/page-title';
-import { TableErrorPopup } from '../../../components/shared/ui/dialogs/table-error-popup/table-error-popup';
+import { ReadErrorPopup } from '../../../components/management/read-error-popup/read-error-popup';
 import {
   Table,
   TableColumn,
@@ -24,6 +24,7 @@ import { DiscountType } from '../../../entities/enums/discount-type';
 import { ApiErrorCode } from '../../../entities/errors/api-error-codes';
 import { ApiProblem } from '../../../entities/errors/api-problem';
 import { VoucherService } from '../../../services/api/vouchers/voucher.service';
+import { toApiProblem } from '../../../services/api/errors/to-api-problem';
 
 interface VouchersTexts {
   table: {
@@ -60,7 +61,7 @@ const DISCOUNT_TYPE_KEYS: Record<DiscountType, keyof VouchersTexts['discount_typ
     DuplicateItemsPopup,
     PageTitle,
     Table,
-    TableErrorPopup,
+    ReadErrorPopup,
     TranslatePipe,
     VoucherAddItemPanel,
     VoucherEditItemPanel,
@@ -75,7 +76,7 @@ export class Vouchers {
   private readonly translateService = inject(TranslateService);
   private readonly dateLanguage = inject(DateLanguageBehaviour);
 
-  protected readonly loadFailed = signal(false);
+  protected readonly loadProblem = signal<ApiProblem | null>(null);
   protected readonly adding = signal(false);
   protected readonly editing = signal(false);
   protected readonly idVoucherToEdit = signal<string | null>(null);
@@ -180,6 +181,10 @@ export class Vouchers {
     this.vouchers.deleteVoucherItems(idVouchers);
   protected readonly duplicateVouchers = (idVouchers: string[]) =>
     this.vouchers.duplicateVoucherItems(idVouchers);
+
+  protected showLoadError(error: unknown): void {
+    this.loadProblem.set(toApiProblem(error));
+  }
 
   protected askDelete(idVouchers: readonly TableRowId[], voucherName: string | null = null): void {
     this.idVouchersToDelete.set(idVouchers.map(String));

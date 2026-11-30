@@ -134,6 +134,29 @@ describe('TableServiceEditItemPanel', () => {
     expect(request.availabilities[0].days[5]).toMatchObject({ dayOfWeek: 6, otherTimeSlots });
   });
 
+  it('should want in euros a deposit saved as a percentage, which Booking does not take', async () => {
+    const { panel, save, updateTableServiceAvailabilityBookings } = await setup({
+      bookingPayment: TableServiceBookingPayment.Deposit,
+      depositPercentage: 20,
+    });
+
+    panel['startEdit']();
+    const { depositAmount } = panel['draftForm'];
+    expect(depositAmount().errors()).toEqual([
+      expect.objectContaining({ kind: 'services.tables.deposit_in_euro' }),
+    ]);
+    expect(panel['isSaveDisabled']()).toBe(true);
+    depositAmount().value.set(15);
+    panel['draftForm'].depositPercentage().value.set(null);
+    expect(panel['isSaveDisabled']()).toBe(false);
+    await save();
+
+    expect(updateTableServiceAvailabilityBookings.mock.calls[0][0]).toMatchObject({
+      depositAmount: 15,
+      depositPercentage: null,
+    });
+  });
+
   it('should say above the buttons an error on a field with no place for it, with Salva on', async () => {
     const { panel, save, updateTableServiceAvailabilityBookings } = await setup({
       minSeatPerBookingQuantity: 2,

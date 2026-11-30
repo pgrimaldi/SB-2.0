@@ -11,6 +11,8 @@ const ATTACHMENT = '/assets/images/UserManagement_ActionAttachment.svg';
 const AGREEMENT = '/assets/images/UserManagement_ActionAgreement.svg';
 const REPEAT = '/assets/images/UserManagement_ActionRepeat.svg';
 const CALENDAR = '/assets/images/GeneralIcon_CalendarFilled.svg';
+const MOVE = '/assets/images/UserManagement_ActionMove.svg';
+const PAYMENT = '/assets/images/UserManagement_ActionPayment.svg';
 
 /** The actions the backend writes in the log of the property: its code and the icon of the Azione filter. */
 export const AUDIT_ACTIONS: readonly { code: string; icon: string }[] = [
@@ -115,5 +117,43 @@ export const AUDIT_ACTIONS: readonly { code: string; icon: string }[] = [
   { code: 'catalog.service_duplicated', icon: DUPLICATE },
   { code: 'catalog.automatic_price_duplicated', icon: DUPLICATE },
   { code: 'catalog.table_service_duplicated', icon: DUPLICATE },
+  { code: 'booking.reservation_created', icon: ADD },
+  { code: 'booking.reservation_updated', icon: EDIT },
+  { code: 'booking.reservation_moved', icon: MOVE },
+  { code: 'booking.reservation_price_set', icon: PAYMENT },
+  { code: 'booking.reservation_trashed', icon: DELETE },
+  { code: 'booking.reservation_restored', icon: RESTORE },
+  { code: 'booking.reservation_purged', icon: DELETE },
+  { code: 'booking.reservation_checked_in', icon: CHECK },
+  { code: 'booking.reservation_checked_out', icon: CHECK },
+  { code: 'booking.entrance_removed', icon: CANCEL },
+  { code: 'booking.spot_hold_created', icon: CANCEL },
+  { code: 'booking.spot_hold_removed', icon: RESTORE },
+  { code: 'booking.reservations_cleaned_up', icon: DELETE },
+  { code: 'booking.reservation_renewed', icon: REPEAT },
+  { code: 'booking.reservation_split', icon: DUPLICATE },
+  { code: 'booking.reservations_swapped', icon: MOVE },
+  { code: 'booking.group_created', icon: USERS },
+  { code: 'booking.group_renamed', icon: EDIT },
+  { code: 'booking.group_members_changed', icon: USERS },
+  { code: 'booking.group_deleted', icon: DELETE },
+  { code: 'booking.group_payment_recorded', icon: PAYMENT },
+  { code: 'booking.reservation_cancelled_spot_removed', icon: CANCEL },
+  { code: 'booking.reservation_relinked', icon: EDIT },
+  { code: 'booking.attachment_added', icon: ATTACHMENT },
+  { code: 'booking.attachment_removed', icon: DELETE },
+  { code: 'booking.online_confirmed', icon: CHECK },
+  { code: 'booking.online_rejected', icon: CANCEL },
+  { code: 'booking.online_expired', icon: CANCEL },
+  { code: 'booking.online_payment_expired', icon: CANCEL },
+  { code: 'booking.customer_cancelled', icon: CANCEL },
+  { code: 'booking.days_released', icon: CALENDAR },
+  { code: 'booking.days_withdrawn', icon: CALENDAR },
+  { code: 'booking.sharing_settings_updated', icon: EDIT },
+  { code: 'booking.sharing_credit_adjusted', icon: PAYMENT },
+  { code: 'payment.payment_recorded', icon: PAYMENT },
+  { code: 'payment.payment_voided', icon: CANCEL },
+  { code: 'payment.payments_refunded', icon: PAYMENT },
+  { code: 'payment.payments_transferred', icon: MOVE },
   { code: 'audit.entries_exported', icon: PRINT },
 ];

@@ -283,7 +283,7 @@ describe('HourlyServiceEditItemPanel', () => {
         dateFrom: '2026-07-01T00:00:00.000Z',
         dateTo: '2026-07-31T00:00:00.000Z',
         ...hidden,
-        availabilityOption: null,
+        availabilityOptions: [],
       },
     ]);
   });
@@ -309,7 +309,7 @@ describe('HourlyServiceEditItemPanel', () => {
     await panel['requestTab'](BOOKINGS);
     await fixture.whenStable();
     panel['startEdit']();
-    panel['draftForm'].bookingOptions[0].availabilityOption.vatRate().value.set(7);
+    panel['draftForm'].bookingOptions[0].availabilityOptions[0].vatRate().value.set(7);
     await save();
 
     expect(panel['error']()?.code).toBe(ApiErrorCode.CatalogVatRateNotAllowed);

@@ -58,7 +58,6 @@ import { ServicePeriodAvailability } from '../../../entities/settings/services/s
 import { ServicePeriodPrice } from '../../../entities/settings/services/service-period-price';
 import { MAX_SERVICE_PRICE } from '../../../entities/settings/services/service-price';
 import { ServiceTranslation } from '../../../entities/settings/services/service-translation';
-import { MAX_SERVICE_VARIANT_NAME_LENGTH } from '../../../entities/settings/services/service-variant';
 import { StandardServiceAddItemRequest } from '../../../entities/settings/services/standard-service-add-item-request';
 import { StandardServiceItem } from '../../../entities/settings/services/standard-service-item';
 import { StandardServiceSelectedBookingOptions } from '../../../entities/settings/services/standard-service-selected-booking-options';
@@ -93,6 +92,7 @@ import {
   resourceNotFound,
 } from '../errors/problem.mock';
 import { DEMO_PROPERTY } from '../properties/properties.mock';
+import { VatOptions } from '../../../entities/shared/vat-options';
 import { DELETED_SECTOR } from './sectors-data.mock';
 import {
   bookingOptionErrors,
@@ -146,6 +146,23 @@ export const lookupCountriesMock = (
     name: names.of(code) ?? code,
   }));
   return of(new HttpResponse({ status: 200, url: request.url, body: countries })).pipe(delay(150));
+};
+
+/**
+ * `GET /api/catalog/lookups/vat-options`: the VAT of the country of the property, the rate proposed
+ * first (Italy: 22) and the exempt natures, `n4` the default one. 401 without a valid access token.
+ */
+export const vatOptionsMock = (request: HttpRequest<unknown>): Observable<HttpEvent<unknown>> => {
+  if (!isAuthorized(request)) {
+    return unauthorized(request);
+  }
+  const options: VatOptions = {
+    countryCode: 'IT',
+    rates: [...VAT_RATES].sort((first, second) => second - first),
+    exemptNatures: ['n1', 'n2', 'n3', 'n4', 'n5', 'n6'],
+    defaultExemptNature: 'n4',
+  };
+  return of(new HttpResponse({ status: 200, url: request.url, body: options })).pipe(delay(150));
 };
 
 const SERVICE_LANGUAGES = ['it', 'en', 'fr', 'es', 'de', 'zh', 'ar'] as const;
@@ -1762,16 +1779,19 @@ function requiredPriceErrors(field: string, price: number | null | undefined): M
       ];
 }
 
+/** As Catalog (`ServiceSaleItemVariant.NameMaxLength`): Booking takes 100, the frontend's limit. */
+const MAX_CATALOG_VARIANT_NAME_LENGTH = 120;
+
 function variantNameErrors(field: string, name: string | null): MockFieldError[] {
   if (!name?.trim()) {
     return [{ field, code: ApiErrorCode.ValidationRequired }];
   }
-  return name.trim().length > MAX_SERVICE_VARIANT_NAME_LENGTH
+  return name.trim().length > MAX_CATALOG_VARIANT_NAME_LENGTH
     ? [
         {
           field,
           code: ApiErrorCode.ValidationMaxLength,
-          args: { max: MAX_SERVICE_VARIANT_NAME_LENGTH },
+          args: { max: MAX_CATALOG_VARIANT_NAME_LENGTH },
         },
       ]
     : [];
@@ -2428,7 +2448,7 @@ const HOURLY_SERVICE_DETAILS = new Map<string, HourlyServiceAddItemRequest>([
         Object.assign(new HourlyServiceBookingOption(), {
           dateFrom: '2026-06-01T00:00:00.000Z',
           dateTo: '2026-09-15T00:00:00.000Z',
-          availabilityOption: exampleAvailability(),
+          availabilityOptions: [exampleAvailability()],
         }),
       ],
     }),
@@ -2683,7 +2703,7 @@ function availabilitiesOf(body: CreateHourlyServiceBody): ServiceAvailabilityOpt
     ...(body.isPeriodPricingEnabled
       ? (body.periodAvailabilities ?? []).flatMap((period) => period.availabilityOptions)
       : (body.availabilityOptions ?? [])),
-    ...(body.bookingOptions ?? []).flatMap(({ availabilityOption }) => availabilityOption ?? []),
+    ...(body.bookingOptions ?? []).flatMap(({ availabilityOptions }) => availabilityOptions ?? []),
   ];
 }
 
@@ -2776,10 +2796,20 @@ function hourlyPriceErrors(body: CreateHourlyServiceBody): MockFieldError[] {
 function hourlyBookingErrors(body: CreateHourlyServiceBody): MockFieldError[] {
   return [
     ...bookingOptionErrors(body.bookingOptions),
-    ...(body.bookingOptions ?? []).flatMap(({ availabilityOption }, index) =>
-      availabilityOption
-        ? availabilityErrors(availabilityOption, `bookingOptions[${index}].availabilityOption`)
-        : [],
+    ...(body.bookingOptions ?? []).flatMap(({ availabilityOptions }, index): MockFieldError[] =>
+      Array.isArray(availabilityOptions) && availabilityOptions.length <= MAX_AVAILABILITY_QUANTITY
+        ? availabilityOptions.flatMap((availability, availabilityIndex) =>
+            availabilityErrors(
+              availability,
+              `bookingOptions[${index}].availabilityOptions[${availabilityIndex}]`,
+            ),
+          )
+        : [
+            {
+              field: `bookingOptions[${index}].availabilityOptions`,
+              code: ApiErrorCode.ValidationInvalid,
+            },
+          ],
     ),
   ];
 }

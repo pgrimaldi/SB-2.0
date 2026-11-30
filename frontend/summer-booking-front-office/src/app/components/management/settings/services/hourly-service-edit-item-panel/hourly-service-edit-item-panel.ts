@@ -219,7 +219,9 @@ export class HourlyServiceEditItemPanel implements UnsavedChanges, OnDestroy {
       path.bookingOptions,
       () => this.selectedTab() === PanelTab.Bookings,
       (options) =>
-        applyEach(options, (option) => serviceAvailabilityRules(option.availabilityOption)),
+        applyEach(options, (option) =>
+          applyEach(option.availabilityOptions, serviceAvailabilityRules),
+        ),
     );
   });
   /** The values as the APIs gave them, tab by tab: the form is compared with them. */
@@ -738,9 +740,7 @@ export class HourlyServiceEditItemPanel implements UnsavedChanges, OnDestroy {
     this.applyLoaded({
       bookingOptions: answer.bookingOptions.map((option) =>
         Object.assign(new HourlyServiceBookingOptionDraft(), option, {
-          availabilityOption: option.availabilityOption
-            ? availabilityOf(option.availabilityOption)
-            : new ServiceAvailabilityOptionDraft(),
+          availabilityOptions: availabilitiesOf(option.availabilityOptions),
         }),
       ),
     });

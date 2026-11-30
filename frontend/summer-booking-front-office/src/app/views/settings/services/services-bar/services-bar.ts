@@ -9,7 +9,7 @@ import { BarServiceAddItemPanel } from '../../../../components/management/settin
 import { BarServiceEditItemPanel } from '../../../../components/management/settings/services/bar-service-edit-item-panel/bar-service-edit-item-panel';
 import { DuplicateItemsPopup } from '../../../../components/management/duplicate-items-popup/duplicate-items-popup';
 import { standardRowActions } from '../../../../components/shared/tables/standard-row-actions';
-import { TableErrorPopup } from '../../../../components/shared/ui/dialogs/table-error-popup/table-error-popup';
+import { ReadErrorPopup } from '../../../../components/management/read-error-popup/read-error-popup';
 import {
   Table,
   TableColumn,
@@ -21,6 +21,7 @@ import { BarServiceCategory } from '../../../../entities/enums/bar-service-categ
 import { ApiErrorCode } from '../../../../entities/errors/api-error-codes';
 import { ApiProblem } from '../../../../entities/errors/api-problem';
 import { CatalogService } from '../../../../services/api/catalog/catalog.service';
+import { toApiProblem } from '../../../../services/api/errors/to-api-problem';
 
 interface ServicesBarTexts {
   service: string;
@@ -76,7 +77,7 @@ const BAR_SERVICE_CATEGORY_KEYS: Readonly<
     DuplicateItemsPopup,
     PageTitle,
     Table,
-    TableErrorPopup,
+    ReadErrorPopup,
     TranslatePipe,
   ],
   templateUrl: './services-bar.html',
@@ -89,7 +90,7 @@ export class ServicesBar {
   private readonly translateService = inject(TranslateService);
   private readonly dateLanguage = inject(DateLanguageBehaviour);
 
-  protected readonly loadFailed = signal(false);
+  protected readonly loadProblem = signal<ApiProblem | null>(null);
   protected readonly adding = signal(false);
   protected readonly editing = signal(false);
   protected readonly idBarServiceToEdit = signal<string | null>(null);
@@ -169,6 +170,10 @@ export class ServicesBar {
     this.catalog.deleteBarServiceItems(idBarServices);
   protected readonly duplicateBarServices = (idBarServices: string[]) =>
     this.catalog.duplicateBarServiceItems(idBarServices);
+
+  protected showLoadError(error: unknown): void {
+    this.loadProblem.set(toApiProblem(error));
+  }
 
   protected askDelete(
     idBarServices: readonly TableRowId[],

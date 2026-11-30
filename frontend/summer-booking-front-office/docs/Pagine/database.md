@@ -16,7 +16,7 @@ Rotta `/settings/database`, vista `views/settings/database/` (`Database`). Il Ce
 - La pagina scrive le date (giorni a mezzanotte UTC, mostrati in UTC nel formato della lingua) e traduce gli enum
   `ReservationKind` (`spot`, `service`) e `ReservationStatus` (`pending`, `confirmed`, `cancelled`), che hanno i codici del backend,
   prima di darli alla tabella.
-- Errore di caricamento in `app-table-error-popup`.
+- Errore di caricamento in `app-read-error-popup`: il messaggio del `code`, con Riprova tranne per 404 e 403.
 
 ## Periodo
 
@@ -67,8 +67,11 @@ Rotta `/settings/database`, vista `views/settings/database/` (`Database`). Il Ce
 - Il clic su "Cancella dati" apre `app-confirm-delete-booking-popup` (`components/management/settings/database/`), cioè
   `app-confirm-popup` con la X e il campo password (`app-filled-text-field`, `autocomplete="current-password"`,
   obbligatorio): titolo "Inserisci password per completare l'operazione", Annulla e Conferma (rosso).
-- Conferma chiama lo spostamento nel cestino con lo spinner su Conferma e il popup bloccato. Password sbagliata sotto il
-  campo (`booking.password_invalid`), altri errori sopra i bottoni.
+- Conferma chiama lo spostamento nel cestino con lo spinner su Conferma e il popup bloccato. Password sbagliata ed
+  errori del campo password restano sotto il campo (`booking.password_invalid`). Ogni altro errore chiude il popup, e la
+  password si cancella: anche a metà, quando alcune prenotazioni sono già nel cestino (per esempio 409
+  `booking.version_conflict`). Il popup emette `failed` e la pagina (`afterTrashError`) mostra il messaggio in "Operazione
+  non riuscita", svuota la selezione e ricarica la tabella: per riprovare si rifà la scelta e si riscrive la password.
 - Con 2xx il popup si chiude ed emette `confirmed` con il risultato: la pagina svuota la selezione, ricarica la tabella e
   mostra `app-message-popup` senza titolo, "Gli elementi selezionati sono stati spostati nel cestino", con il solo bottone Ok (se
   qualcuna non è riuscita, il motivo al posto del messaggio: vedi "Azioni sulle righe scelte").
@@ -81,7 +84,8 @@ Rotta `/settings/database`, vista `views/settings/database/` (`Database`). Il Ce
 ## Azioni sulle righe scelte
 
 - Cancella dati, Ripristina ed Elimina definitivamente fanno quello che si può: se qualche prenotazione non riesce, il primo
-  motivo compare in "Operazione non riuscita" (`showFailure`), la selezione si svuota e la tabella si ricarica. Motivi:
+  motivo compare in "Operazione non riuscita" (`showFailure`), la selezione si svuota e la tabella si ricarica. Lo stesso
+  quando la chiamata stessa fallisce, anche a metà: nessuna riga resta scelta. Motivi:
   `booking.reservation_not_found`, `booking.reservation_not_in_trash`, `booking.restore_window_expired` (più di 30 giorni nel
   cestino), `booking.spot_unavailable` (postazione non più libera).
 - Il backend accetta al massimo 300 prenotazioni per volta (`MAX_BOOKING_IDS`): con più righe scelte i tre bottoni sono spenti e

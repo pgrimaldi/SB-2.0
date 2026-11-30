@@ -1,5 +1,8 @@
 import {
   MAX_LENGTH,
+  PathKind,
+  SchemaPath,
+  SchemaPathRules,
   SchemaPathTree,
   ValidationError,
   applyEach,
@@ -40,8 +43,9 @@ import {
   ServiceVariant,
 } from '../../../../entities/settings/services/service-variant';
 import { onlyFieldsOf } from '../../../../services/api/only-fields-of';
-import { comparableJson } from '../../../shared/forms/text-comparison';
+import { comparableJson, sameTextIgnoringCase } from '../../../shared/forms/text-comparison';
 import {
+  MaxLengthError,
   MinItemsError,
   greaterThan,
   minItems,
@@ -71,6 +75,11 @@ export interface SeatsTakenError extends ValidationError {
   readonly kind: 'services.tables.seats_taken';
 }
 
+/** A percentage saved before: Booking takes the deposit only as an amount. */
+export interface DepositInEuroError extends ValidationError {
+  readonly kind: 'services.tables.deposit_in_euro';
+}
+
 /** Another language as the backend wants it: where there is a description there is the name too. */
 export function otherTranslationRules(translation: SchemaPathTree<ServiceTranslation>): void {
   applyWhen(
@@ -85,10 +94,33 @@ export function otherTranslationRules(translation: SchemaPathTree<ServiceTransla
   );
 }
 
-/** A variant as the backend wants it: name and price, always. */
-export function serviceVariantRules(variant: SchemaPathTree<ServiceVariant>): void {
+export interface VariantNameTakenError extends ValidationError {
+  readonly kind: 'services.variant.name_taken';
+}
+
+/**
+ * A variant as the backend wants it: name and price, always. Booking finds the chosen variant by its
+ * name, spaces at the sides and case aside: a name already used by an earlier variant is an error.
+ */
+export function serviceVariantRules<TPathKind extends PathKind>(
+  variant: SchemaPathTree<ServiceVariant, PathKind.Item>,
+  variants: SchemaPath<ServiceVariant[], SchemaPathRules.Supported, TPathKind>,
+): void {
   requiredText(variant.variantName);
   metadata(variant.variantName, MAX_LENGTH, () => MAX_SERVICE_VARIANT_NAME_LENGTH);
+  validate(variant.variantName, ({ value }): MaxLengthError | undefined =>
+    (value()?.length ?? 0) > MAX_SERVICE_VARIANT_NAME_LENGTH
+      ? { kind: 'max_length', max: MAX_SERVICE_VARIANT_NAME_LENGTH }
+      : undefined,
+  );
+  validate(variant.variantName, ({ value, valueOf }): VariantNameTakenError | undefined => {
+    const list = valueOf(variants);
+    const earlier = list.slice(0, list.indexOf(valueOf(variant)));
+    return value()?.trim() &&
+      earlier.some(({ variantName }) => sameTextIgnoringCase(variantName, value()))
+      ? { kind: 'services.variant.name_taken' }
+      : undefined;
+  });
   required(variant.price);
   max(variant.price, MAX_SERVICE_PRICE);
 }
@@ -175,16 +207,16 @@ export function hourlyServicePriceRules(
     },
   });
   applyEach(path.bookingOptions, (option) =>
-    validate(
-      option.availabilityOption.vatRate,
-      ({ value, valueOf }): MissingVatError | undefined =>
+    applyEach(option.availabilityOptions, (availability) =>
+      validate(availability.vatRate, ({ value, valueOf }): MissingVatError | undefined =>
         value() === null &&
         valueOf(path.vatRate) === null &&
         !vat().canLackVat &&
-        isAvailabilitySent(valueOf(option.availabilityOption)) &&
+        isAvailabilitySent(valueOf(availability)) &&
         sentAvailabilities(valueOf(path)).some(({ vatRate }) => vatRate !== null)
           ? { kind: 'services.availability.vat_missing' }
           : undefined,
+      ),
     ),
   );
   applyWhen(
@@ -274,11 +306,11 @@ function sentAvailabilities(
           ...hiddenAvailabilities,
         ]
       : values.availabilityOptions),
-    ...values.bookingOptions.map((option) => option.availabilityOption),
+    ...values.bookingOptions.flatMap((option) => option.availabilityOptions),
   ].filter(isAvailabilitySent);
 }
 
-/** The availabilities to send: a period without any is left out, a booking option has `null`. */
+/** The availabilities to send: a period without any is left out, a booking option has `[]`. */
 export function withoutEmptyAvailabilities(
   values: HourlyServiceDraft,
 ): HourlyServiceAddItemRequest {
@@ -293,9 +325,7 @@ export function withoutEmptyAvailabilities(
       .filter(({ availabilityOptions }) => availabilityOptions.length > 0),
     bookingOptions: values.bookingOptions.map((option) => ({
       ...option,
-      availabilityOption: isAvailabilitySent(option.availabilityOption)
-        ? option.availabilityOption
-        : null,
+      availabilityOptions: option.availabilityOptions.filter(isAvailabilitySent),
     })),
   };
 }
@@ -307,8 +337,6 @@ export function withAvailabilitiesInForce(values: HourlyServiceDraft): HourlySer
     ? { ...sent, availabilityOptions: [] }
     : { ...sent, periodAvailabilities: [] };
 }
-
-const MAX_PERCENTAGE = 100;
 
 /**
  * A table service as the backend wants it: the days of every availability with their hours, the
@@ -370,14 +398,19 @@ export function tableServiceRules(path: SchemaPathTree<TableServiceAddItemReques
     path,
     ({ valueOf }) => valueOf(path.bookingPayment) === TableServiceBookingPayment.Deposit,
     (deposit) => {
-      required(deposit.depositPercentage, {
-        when: ({ valueOf }) => valueOf(deposit.depositAmount) === null,
+      required(deposit.depositAmount, {
+        when: ({ valueOf }) => valueOf(deposit.depositPercentage) === null,
       });
-      max(deposit.depositPercentage, MAX_PERCENTAGE);
+      validate(deposit.depositAmount, ({ value, valueOf }): DepositInEuroError | undefined =>
+        value() === null && valueOf(deposit.depositPercentage) !== null
+          ? { kind: 'services.tables.deposit_in_euro' }
+          : undefined,
+      );
+      max(deposit.depositAmount, MAX_SERVICE_PRICE);
       applyWhen(
         deposit,
-        ({ valueOf }) => valueOf(deposit.depositPercentage) !== null,
-        (written) => greaterThan(written.depositPercentage, 0),
+        ({ valueOf }) => valueOf(deposit.depositAmount) !== null,
+        (written) => greaterThan(written.depositAmount, 0),
       );
     },
   );

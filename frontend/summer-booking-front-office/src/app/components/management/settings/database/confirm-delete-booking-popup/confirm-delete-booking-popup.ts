@@ -14,10 +14,9 @@ import { FormField, TreeValidationResult, form, readonly, submit } from '@angula
 import { TranslatePipe } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
 import { AuthBehaviour } from '../../../../../behaviours/auth/auth.behaviour';
-import { ErrorTextBehaviour } from '../../../../../behaviours/errors/error-text.behaviour';
 import {
   apiFieldError,
-  apiFieldErrorsOrGeneral,
+  apiFieldErrors,
 } from '../../../../../behaviours/validation/api-field-errors';
 import { ValidationTextBehaviour } from '../../../../../behaviours/validation/validation-text.behaviour';
 import { MoveToTrashRequest } from '../../../../../entities/database/move-to-trash-request';
@@ -41,10 +40,14 @@ export class ConfirmDeleteBookingPopup {
   readonly open = model(false);
   readonly idBookings = input<readonly string[]>([]);
   readonly confirmed = output<BulkResult>();
+  /**
+   * Any error but those of the password: the popup closes, the typed password goes, and the page
+   * reads the bookings again (some may already be in the trash).
+   */
+  readonly failed = output<ApiProblem>();
 
   private readonly database = inject(DatabaseService);
   private readonly auth = inject(AuthBehaviour);
-  private readonly errorText = inject(ErrorTextBehaviour);
   private readonly validationText = inject(ValidationTextBehaviour);
 
   protected readonly closeIcon = ['/assets/images/GeneralIcon_Close.svg'] as const;
@@ -60,8 +63,6 @@ export class ConfirmDeleteBookingPopup {
     readonly(path, () => this.isLoading());
   });
   protected readonly passwordError = this.validationText.message(this.requestForm.password);
-  private readonly error = signal<ApiProblem | null>(null);
-  protected readonly errorMessage = this.errorText.message(this.error);
 
   constructor() {
     // The typed password never stays in memory once the popup is closed.
@@ -79,7 +80,6 @@ export class ConfirmDeleteBookingPopup {
     }
     void submit(this.requestForm, async (): Promise<TreeValidationResult> => {
       this.isLoading.set(true);
-      this.error.set(null);
       try {
         const result = await firstValueFrom(this.database.moveToTrash({ ...this.request(), ids }));
         this.isLoading.set(false);
@@ -87,14 +87,17 @@ export class ConfirmDeleteBookingPopup {
         this.confirmed.emit(result);
       } catch (error: unknown) {
         const problem = toApiProblem(error);
-        return problem.code === ApiErrorCode.BookingPasswordInvalid
-          ? apiFieldError(this.requestForm.password, problem.code)
-          : apiFieldErrorsOrGeneral(
-              problem,
-              this.requestForm,
-              (general) => this.error.set(general),
-              ['ids'],
-            );
+        if (problem.code === ApiErrorCode.BookingPasswordInvalid) {
+          return apiFieldError(this.requestForm.password, problem.code);
+        }
+        const passwordErrors = apiFieldErrors(problem, this.requestForm, ['ids']);
+        if (passwordErrors.length) {
+          return passwordErrors;
+        }
+        this.isLoading.set(false);
+        this.open.set(false);
+        this.failed.emit(problem);
+        return undefined;
       } finally {
         this.isLoading.set(false);
       }
@@ -104,6 +107,5 @@ export class ConfirmDeleteBookingPopup {
   private reset(): void {
     this.request.set(new MoveToTrashRequest());
     this.requestForm().reset();
-    this.error.set(null);
   }
 }

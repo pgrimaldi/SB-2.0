@@ -266,6 +266,11 @@
             'management.settings.online_booking_configuration.booking_options.max_bookings_per_day'
               | translate
           }}
+          <app-icon-button
+            class="online__booking__options__panel__info"
+            [pathIcon]="infoIcon"
+            (click)="showingDailyLimitInfo.set(true)"
+          />
         </span>
         <app-filled-number-field
           class="online__booking__options__panel__field"
@@ -391,12 +396,16 @@
         @for (payment of paymentMethods; track payment.method) {
           <app-checkbox
             [checked]="isAccepted(payment.method)"
+            [disabled]="isPaymentLocked(payment.method)"
             (checkedChange)="accept(payment.method, $event)"
           >
             {{ payment.label | translate }}
           </app-checkbox>
         }
       </div>
+      @if (stripeNotice(); as notice) {
+        <p class="online__booking__options__panel__payment__notice">{{ notice | translate }}</p>
+      }
       @if (fieldErrors.paymentMethods(); as error) {
         <p class="online__booking__options__panel__error">{{ error }}</p>
       }
@@ -537,6 +546,18 @@
   [open]="isPickerOpen()"
   (openChange)="pickerChanged($event)"
   (iconChosen)="chooseIcon($event)"
+/>
+<app-info-popup
+  [title]="
+    'management.settings.online_booking_configuration.booking_options.max_bookings_per_day'
+      | translate
+  "
+  [text]="
+    'management.settings.online_booking_configuration.booking_options.max_bookings_per_day_info'
+      | translate
+  "
+  [pathIcon]="infoPopupIcons"
+  [(open)]="showingDailyLimitInfo"
 />
 <app-read-error-popup [pathIcon]="pathIcon()" [(problem)]="readError" (retry)="retryRead()" />
 <app-version-conflict-popup [pathIcon]="pathIcon()" [(open)]="isConflictShown" />

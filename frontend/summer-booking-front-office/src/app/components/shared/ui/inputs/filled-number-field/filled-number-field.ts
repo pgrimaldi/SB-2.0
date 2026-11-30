@@ -33,6 +33,8 @@ const CURRENCY_DECIMALS = 2;
 })
 export class FilledNumberField {
   readonly label = input<string>();
+  /** Grey text shown while the field is empty. */
+  readonly placeholder = input<string>();
   /** Asterisk after the label. */
   readonly isMandatory = input(false);
   /** Shown but not editable; a Signal Forms `[formField]` sets it from the `readonly` rule. */

@@ -77,7 +77,8 @@
       "unexpected": "Der Dienst hat unerwartet geantwortet. Bitte versuchen Sie es später erneut."
     },
     "client": {
-      "unexpected": "In der Anwendung ist ein Fehler aufgetreten. Laden Sie die Seite neu und versuchen Sie es erneut."
+      "unexpected": "In der Anwendung ist ein Fehler aufgetreten. Laden Sie die Seite neu und versuchen Sie es erneut.",
+      "two_factor_unsupported": "Dieses Konto nutzt die Zwei-Faktor-Authentifizierung, die hier noch nicht verfügbar ist."
     },
     "auth": {
       "invalid_credentials": "Ungültige Zugangsdaten",
@@ -496,7 +497,8 @@
             "all": "Alle",
             "contacts_only": "Nur Kontakte"
           },
-          "max_bookings_per_day": "Max. Buchungen pro Tag",
+          "max_bookings_per_day": "Plätze pro Tag und Kunde",
+          "max_bookings_per_day_info": "Wie viele Plätze ein Kunde online für denselben Tag buchen kann, einschließlich der bereits online gebuchten. Jeder Kunde hat sein eigenes Limit; Buchungen aus der Verwaltung zählen nicht. Mit einem Limit muss der Kunde E-Mail und Telefon angeben, damit er erkannt wird. Leer: kein Limit.",
           "good_to_know": {
             "title": "Gut zu wissen",
             "description": "Die hier eingegebenen Informationen sieht der Kunde vor der Buchung."
@@ -565,6 +567,10 @@
             "title": "Nützliche Informationen",
             "description": "Die hier eingegebenen Informationen sehen die Kunden auf der Seite des Strandbads."
           }
+        },
+        "payment_stripe": {
+          "needed": "Um Jetzt bezahlen und Anzahlung anzubieten, verbinde zuerst dein Stripe-Konto.",
+          "not_working": "Ohne verbundenes Stripe-Konto werden Buchungen mit Jetzt bezahlen oder Anzahlung von selbst storniert."
         }
       },
       "warehouse": {
@@ -1182,42 +1188,51 @@
               "entries_exported": "Protokoll exportiert"
             },
             "booking": {
-              "checked_in": "Check-in",
-              "checked_out": "Check-out",
-              "arrival_reported": "Ankunft gemeldet",
-              "guest_added": "Gast hinzugefügt",
-              "dates_changed": "Buchungsdaten geändert",
-              "agreement_added": "Vereinbarung hinzugefügt",
-              "repeated": "Buchung wiederholt",
-              "spot_added": "Platz hinzugefügt",
-              "absences_added": "Geplante Abwesenheiten hinzugefügt",
-              "moved": "Buchung verschoben",
-              "file_attached": "Datei angehängt",
-              "extra_added": "Extra hinzugefügt",
-              "renewed": "Buchung verlängert",
-              "cancelled": "Buchung storniert"
+              "reservation_created": "Buchung hinzugefügt",
+              "reservation_updated": "Buchung geändert",
+              "reservation_moved": "Buchung verschoben",
+              "reservation_price_set": "Buchungspreis festgelegt",
+              "reservation_trashed": "Buchung in den Papierkorb verschoben",
+              "reservation_restored": "Datenbankdaten wiederhergestellt",
+              "reservation_purged": "Buchung endgültig gelöscht",
+              "reservation_checked_in": "Check-in",
+              "reservation_checked_out": "Check-out",
+              "entrance_removed": "Eintritt entfernt",
+              "spot_hold_created": "Platz gesperrt",
+              "spot_hold_removed": "Platz entsperrt",
+              "reservations_cleaned_up": "Datenbankdaten gelöscht",
+              "reservation_renewed": "Buchung verlängert",
+              "reservation_split": "Buchung geteilt",
+              "reservations_swapped": "Buchungen getauscht",
+              "group_created": "Gruppe hinzugefügt",
+              "group_renamed": "Gruppe umbenannt",
+              "group_members_changed": "Buchungen der Gruppe geändert",
+              "group_deleted": "Gruppe gelöscht",
+              "group_payment_recorded": "Gruppenzahlung erfasst",
+              "reservation_cancelled_spot_removed": "Buchung storniert, Platz entfernt",
+              "reservation_relinked": "Buchung neu verknüpft",
+              "attachment_added": "Datei angehängt",
+              "attachment_removed": "Anhang entfernt",
+              "online_confirmed": "Online-Buchung bestätigt",
+              "online_rejected": "Online-Buchung abgelehnt",
+              "online_expired": "Online-Buchung abgelaufen",
+              "online_payment_expired": "Online-Zahlung abgelaufen",
+              "customer_cancelled": "Buchung vom Kunden storniert",
+              "days_released": "Tage freigegeben",
+              "days_withdrawn": "Tage zurückgenommen",
+              "sharing_settings_updated": "Sharing-Einstellungen geändert",
+              "sharing_credit_adjusted": "Sharing-Guthaben geändert",
+              "arrival_reported": "Ankunft gemeldet"
             },
             "payment": {
-              "deposit_added": "Anzahlung hinzugefügt",
-              "balance_added": "Restzahlung hinzugefügt",
-              "bill_split": "Rechnung geteilt",
-              "discount_code_applied": "Rabattcode angewendet",
-              "discount_applied": "Rabatt angewendet",
-              "increase_added": "Aufschlag hinzugefügt"
+              "payment_recorded": "Zahlung erfasst",
+              "payment_voided": "Zahlung storniert",
+              "payments_refunded": "Zahlungen erstattet",
+              "payments_transferred": "Zahlungen übertragen"
             },
             "cash": {
               "pre_bill_printed": "Zwischenrechnung gedruckt",
               "receipt_printed": "Kassenbon gedruckt"
-            },
-            "database": {
-              "bookings_trashed": "Datenbankdaten gelöscht",
-              "bookings_restored": "Datenbankdaten wiederhergestellt",
-              "trash_emptied": "Datenbank-Papierkorb geleert"
-            },
-            "table_booking": {
-              "created": "Tischreservierung hinzugefügt",
-              "deleted": "Tischreservierung gelöscht",
-              "updated": "Tischreservierung geändert"
             },
             "order": {
               "marked_done": "Bestellung als erledigt markiert",
@@ -2063,7 +2078,8 @@
             }
           }
         }
-      }
+      },
+      "vat_exempt": "Steuerfrei"
     }
   },
   "home": {
@@ -2232,11 +2248,15 @@
       "translation": {
         "name_missing": "Gib auch den Namen in dieser Sprache ein"
       },
+      "variant": {
+        "name_taken": "Eine Variante mit diesem Namen gibt es bereits."
+      },
       "availability": {
         "vat_missing": "Gib die MwSt. dieser Verfügbarkeit ein, oder die der Leistung im Tab Preise"
       },
       "tables": {
-        "seats_taken": "Plätze schon verwendet"
+        "seats_taken": "Plätze schon verwendet",
+        "deposit_in_euro": "Die Anzahlung wird jetzt in Euro angegeben: gib den Betrag ein."
       }
     },
     "online_booking_configuration": {

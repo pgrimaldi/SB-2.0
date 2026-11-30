@@ -4,7 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MATERIAL_ANIMATIONS } from '@angular/material/core';
 import { MatDialog } from '@angular/material/dialog';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
-import { Observable, Subject, throwError } from 'rxjs';
+import { Observable, Subject, of, throwError } from 'rxjs';
 import { AuthBehaviour } from '../../../behaviours/auth/auth.behaviour';
 import { ApiErrorCode } from '../../../entities/errors/api-error-codes';
 import { LoginDialog } from './login-dialog';
@@ -61,7 +61,7 @@ describe('LoginDialog', () => {
     await fixture.whenStable();
   };
 
-  const loginError = async (answer: () => Observable<never>) => {
+  const loginError = async (answer: () => Observable<boolean>) => {
     TestBed.overrideProvider(AuthBehaviour, { useValue: { login: answer } });
     const { fixture } = await setup(false);
     const translate = TestBed.inject(TranslateService);
@@ -69,6 +69,7 @@ describe('LoginDialog', () => {
       error: {
         unknown: 'Si è verificato un errore. Riprova.',
         network: { unavailable: 'Connessione assente. Controlla la rete e riprova.' },
+        client: { two_factor_unsupported: 'Verifica in due passaggi non ancora disponibile' },
         auth: { invalid_credentials: 'Credenziali non valide' },
         validation: { failed: 'Richiesta non valida', max_length: 'Al massimo {{max}} caratteri.' },
       },
@@ -96,6 +97,13 @@ describe('LoginDialog', () => {
       );
 
     expect(await loginError(wrongCredentials)).toBe('Credenziali non valide');
+  });
+
+  it('should stay open with its message when the account asks for two-step verification', async () => {
+    expect(await loginError(() => of(false))).toBe(
+      'Verifica in due passaggi non ancora disponibile',
+    );
+    expect(document.querySelector('mat-dialog-container')).not.toBeNull();
   });
 
   it('should show an error of the backend on a field under that field, not as a general message', async () => {

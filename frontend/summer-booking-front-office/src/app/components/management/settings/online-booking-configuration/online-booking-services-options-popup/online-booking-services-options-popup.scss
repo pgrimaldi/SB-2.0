@@ -102,3 +102,10 @@ app-online-booking-services-options-popup {
   grid-template-columns: 1fr 1fr;
   gap: 1rem;
 }
+
+.online__booking__services__options__popup__payment__notice {
+  margin: 0;
+  color: var(--color__layout__muted__strong);
+  font-size: 0.75rem;
+  line-height: 1rem;
+}

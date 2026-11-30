@@ -19,6 +19,9 @@ const SPOTS_CREATED = 'catalog.map_spots_created';
 const PERIOD_UPDATED = 'catalog.tariff_period_updated';
 const SPOT_UPDATED = 'catalog.map_spot_updated';
 const SEASON_UPDATED = 'catalog.season_updated';
+const CHECKED_IN = 'booking.reservation_checked_in';
+const PAYMENT_RECORDED = 'payment.payment_recorded';
+const ONLINE_CONFIRMED = 'booking.online_confirmed';
 
 /** The same ids as the users of identity.mock.ts. */
 const USER_NUMBERS: Record<string, string> = {
@@ -36,6 +39,9 @@ const USER_NUMBERS: Record<string, string> = {
 };
 
 const AUDIT_ENTRIES: AuditEntryRow[] = [
+  entry(1, 1206, '6612', 'Sara Conti', 'B2', CHECKED_IN, 0.5),
+  entry(1, 1204, '6612', 'Sara Conti', 'B2', PAYMENT_RECORDED, 0.8),
+  entry(1, 1150, '7741', 'Elena Gallo', 'C1', ONLINE_CONFIRMED, 160),
   entry(1, 1201, '1234', 'Giulia Ferri', 'A1', SPOTS_CREATED, 1),
   entry(1, 1199, '5678', 'Marco Bianchi', 'A2', PERIOD_UPDATED, 3),
   entry(1, 1187, '9123', 'Sara Conti', 'A6', SPOT_UPDATED, 20),

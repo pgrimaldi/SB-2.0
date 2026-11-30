@@ -68,6 +68,7 @@ import {
   standardServiceListMock,
   tableServiceListMock,
   propertyInfoMock,
+  vatOptionsMock,
 } from './catalog/catalog.mock';
 import {
   mapSettingsMock,
@@ -579,6 +580,13 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
     request.url === `${environment.apiBaseUrl}/catalog/lookups/countries`
   ) {
     return lookupCountriesMock(request);
+  }
+
+  if (
+    request.method === 'GET' &&
+    request.url === `${environment.apiBaseUrl}/catalog/lookups/vat-options`
+  ) {
+    return vatOptionsMock(request);
   }
 
   if (

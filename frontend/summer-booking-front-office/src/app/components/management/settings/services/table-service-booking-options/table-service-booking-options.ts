@@ -144,10 +144,10 @@ export class TableServiceBookingOptions {
     field.markAsDirty();
   }
 
-  /** The percentage written takes the place of the amount read. */
-  protected changeDepositPercentage(percentage: number | null): void {
-    if (percentage !== null) {
-      this.depositAmount()().value.set(null);
+  /** The amount written takes the place of a percentage read, which Booking does not take. */
+  protected changeDepositAmount(amount: number | null): void {
+    if (amount !== null) {
+      this.depositPercentage()().value.set(null);
     }
   }
 

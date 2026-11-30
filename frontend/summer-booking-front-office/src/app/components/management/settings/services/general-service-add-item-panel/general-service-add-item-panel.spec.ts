@@ -5,6 +5,7 @@ import { MATERIAL_ANIMATIONS, provideNativeDateAdapter } from '@angular/material
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { Observable, of, throwError } from 'rxjs';
 import { AuthBehaviour } from '../../../../../behaviours/auth/auth.behaviour';
+import { VatRateBehaviour } from '../../../../../behaviours/settings/vat-rate.behaviour';
 import { LanguageBehaviour } from '../../../../../behaviours/i18n/language.behaviour';
 import { ApiErrorCode } from '../../../../../entities/errors/api-error-codes';
 import { Language } from '../../../../../entities/shared/language';
@@ -39,6 +40,7 @@ describe('GeneralServiceAddItemPanel', () => {
         provideTranslateService(),
         { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
         { provide: AuthBehaviour, useValue: { user: signal({ propertyId: 'p1' }) } },
+        { provide: VatRateBehaviour, useValue: { firstRate: () => of(null) } },
         { provide: CatalogService, useValue: { createStandardService, uploadServiceImage } },
         { provide: LanguageBehaviour, useValue: { current: signal(Language.It) } },
         { provide: SeasonService, useValue: { periodList: () => of([]) } },

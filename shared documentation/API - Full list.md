@@ -2652,6 +2652,36 @@ Nessun corpo (204).
 
 ## Listino
 
+### GET `/api/catalog/lookups/vat-options`
+
+**Payload JSON**
+
+Nessun payload.
+
+**Response JSON**
+
+```json
+{
+  "countryCode": "string (ISO 3166-1 alpha-2)",
+  "rates": "number[]",
+  "exemptNatures": "string[]",
+  "defaultExemptNature": "string"
+}
+```
+
+**Payload tabella**
+
+Nessun payload.
+
+**Response tabella**
+
+| Campo | Tipo |
+|---|---|
+| `countryCode` | string (ISO 3166-1 alpha-2) |
+| `rates` | number[] |
+| `exemptNatures` | string[] |
+| `defaultExemptNature` | string |
+
 ### POST `/api/catalog/price-lists/packages-list`
 
 **Payload JSON**
@@ -4136,6 +4166,36 @@ Nessun corpo (204).
 
 ## Servizi
 
+### GET `/api/catalog/lookups/vat-options`
+
+**Payload JSON**
+
+Nessun payload.
+
+**Response JSON**
+
+```json
+{
+  "countryCode": "string (ISO 3166-1 alpha-2)",
+  "rates": "number[]",
+  "exemptNatures": "string[]",
+  "defaultExemptNature": "string"
+}
+```
+
+**Payload tabella**
+
+Nessun payload.
+
+**Response tabella**
+
+| Campo | Tipo |
+|---|---|
+| `countryCode` | string (ISO 3166-1 alpha-2) |
+| `rates` | number[] |
+| `exemptNatures` | string[] |
+| `defaultExemptNature` | string |
+
 ### POST `/api/catalog/services/bar-service-list`
 
 **Payload JSON**
@@ -5450,24 +5510,26 @@ Nessun corpo (204).
       "intervalMinutes": "number (intero) | null",
       "minItemPerBookingQuantity": "number (intero) | null",
       "maxItemPerBookingQuantity": "number (intero) | null",
-      "availabilityOption": {
-        "startTime": "string (HH:mm) | null",
-        "endTime": "string (HH:mm) | null",
-        "daysOfWeek": "number[] (interi ISO 8601: 1 = lunedì … 7 = domenica)",
-        "timeSlotPrices": [
-          {
-            "timeSlot": "string (enum ServiceTimeSlot)",
-            "isEnabled": "boolean",
-            "price": "number (decimale, €) | null"
-          }
-        ],
-        "isCustomTimeSlotEnabled": "boolean",
-        "customTimeSlotMinuteQuantity": "number (intero, minuti) | null",
-        "customTimeSlotPrice": "number (decimale, €) | null",
-        "vatRate": "number (decimale, %) | null",
-        "maxBookingPerTimeSlotQuantity": "number (intero) | null",
-        "hasFixedTimeSlots": "boolean"
-      }
+      "availabilityOptions": [
+        {
+          "startTime": "string (HH:mm) | null",
+          "endTime": "string (HH:mm) | null",
+          "daysOfWeek": "number[] (interi ISO 8601: 1 = lunedì … 7 = domenica)",
+          "timeSlotPrices": [
+            {
+              "timeSlot": "string (enum ServiceTimeSlot)",
+              "isEnabled": "boolean",
+              "price": "number (decimale, €) | null"
+            }
+          ],
+          "isCustomTimeSlotEnabled": "boolean",
+          "customTimeSlotMinuteQuantity": "number (intero, minuti) | null",
+          "customTimeSlotPrice": "number (decimale, €) | null",
+          "vatRate": "number (decimale, %) | null",
+          "maxBookingPerTimeSlotQuantity": "number (intero) | null",
+          "hasFixedTimeSlots": "boolean"
+        }
+      ]
     }
   ]
 }
@@ -5538,20 +5600,20 @@ Nessun corpo (204).
 | `bookingOptions[].intervalMinutes` | number (intero) \| null |
 | `bookingOptions[].minItemPerBookingQuantity` | number (intero) \| null |
 | `bookingOptions[].maxItemPerBookingQuantity` | number (intero) \| null |
-| `bookingOptions[].availabilityOption` | ServiceAvailabilityOption (oggetto) \| null |
-| `bookingOptions[].availabilityOption.startTime` | string (HH:mm) \| null |
-| `bookingOptions[].availabilityOption.endTime` | string (HH:mm) \| null |
-| `bookingOptions[].availabilityOption.daysOfWeek` | number[] (interi ISO 8601: 1 = lunedì … 7 = domenica) |
-| `bookingOptions[].availabilityOption.timeSlotPrices[]` | ServiceTimeSlotPrice[] (array di oggetti) |
-| `bookingOptions[].availabilityOption.timeSlotPrices[].timeSlot` | string (enum ServiceTimeSlot) |
-| `bookingOptions[].availabilityOption.timeSlotPrices[].isEnabled` | boolean |
-| `bookingOptions[].availabilityOption.timeSlotPrices[].price` | number (decimale, €) \| null |
-| `bookingOptions[].availabilityOption.isCustomTimeSlotEnabled` | boolean |
-| `bookingOptions[].availabilityOption.customTimeSlotMinuteQuantity` | number (intero, minuti) \| null |
-| `bookingOptions[].availabilityOption.customTimeSlotPrice` | number (decimale, €) \| null |
-| `bookingOptions[].availabilityOption.vatRate` | number (decimale, %) \| null |
-| `bookingOptions[].availabilityOption.maxBookingPerTimeSlotQuantity` | number (intero) \| null |
-| `bookingOptions[].availabilityOption.hasFixedTimeSlots` | boolean |
+| `bookingOptions[].availabilityOptions[]` | ServiceAvailabilityOption[] (anche vuoto, al massimo 20) |
+| `bookingOptions[].availabilityOptions[].startTime` | string (HH:mm) \| null |
+| `bookingOptions[].availabilityOptions[].endTime` | string (HH:mm) \| null |
+| `bookingOptions[].availabilityOptions[].daysOfWeek` | number[] (interi ISO 8601: 1 = lunedì … 7 = domenica) |
+| `bookingOptions[].availabilityOptions[].timeSlotPrices[]` | ServiceTimeSlotPrice[] (array di oggetti) |
+| `bookingOptions[].availabilityOptions[].timeSlotPrices[].timeSlot` | string (enum ServiceTimeSlot) |
+| `bookingOptions[].availabilityOptions[].timeSlotPrices[].isEnabled` | boolean |
+| `bookingOptions[].availabilityOptions[].timeSlotPrices[].price` | number (decimale, €) \| null |
+| `bookingOptions[].availabilityOptions[].isCustomTimeSlotEnabled` | boolean |
+| `bookingOptions[].availabilityOptions[].customTimeSlotMinuteQuantity` | number (intero, minuti) \| null |
+| `bookingOptions[].availabilityOptions[].customTimeSlotPrice` | number (decimale, €) \| null |
+| `bookingOptions[].availabilityOptions[].vatRate` | number (decimale, %) \| null |
+| `bookingOptions[].availabilityOptions[].maxBookingPerTimeSlotQuantity` | number (intero) \| null |
+| `bookingOptions[].availabilityOptions[].hasFixedTimeSlots` | boolean |
 
 **Response tabella**
 
@@ -5752,24 +5814,26 @@ Nessun corpo (204).
       "intervalMinutes": "number (intero) | null",
       "minItemPerBookingQuantity": "number (intero) | null",
       "maxItemPerBookingQuantity": "number (intero) | null",
-      "availabilityOption": {
-        "startTime": "string (HH:mm) | null",
-        "endTime": "string (HH:mm) | null",
-        "daysOfWeek": "number[] (interi ISO 8601: 1 = lunedì … 7 = domenica)",
-        "timeSlotPrices": [
-          {
-            "timeSlot": "string (enum ServiceTimeSlot)",
-            "isEnabled": "boolean",
-            "price": "number (decimale, €) | null"
-          }
-        ],
-        "isCustomTimeSlotEnabled": "boolean",
-        "customTimeSlotMinuteQuantity": "number (intero, minuti) | null",
-        "customTimeSlotPrice": "number (decimale, €) | null",
-        "vatRate": "number (decimale, %) | null",
-        "maxBookingPerTimeSlotQuantity": "number (intero) | null",
-        "hasFixedTimeSlots": "boolean"
-      }
+      "availabilityOptions": [
+        {
+          "startTime": "string (HH:mm) | null",
+          "endTime": "string (HH:mm) | null",
+          "daysOfWeek": "number[] (interi ISO 8601: 1 = lunedì … 7 = domenica)",
+          "timeSlotPrices": [
+            {
+              "timeSlot": "string (enum ServiceTimeSlot)",
+              "isEnabled": "boolean",
+              "price": "number (decimale, €) | null"
+            }
+          ],
+          "isCustomTimeSlotEnabled": "boolean",
+          "customTimeSlotMinuteQuantity": "number (intero, minuti) | null",
+          "customTimeSlotPrice": "number (decimale, €) | null",
+          "vatRate": "number (decimale, %) | null",
+          "maxBookingPerTimeSlotQuantity": "number (intero) | null",
+          "hasFixedTimeSlots": "boolean"
+        }
+      ]
     }
   ],
   "version": "string"
@@ -5800,20 +5864,20 @@ Nessun corpo (204).
 | `bookingOptions[].intervalMinutes` | number (intero) \| null |
 | `bookingOptions[].minItemPerBookingQuantity` | number (intero) \| null |
 | `bookingOptions[].maxItemPerBookingQuantity` | number (intero) \| null |
-| `bookingOptions[].availabilityOption` | ServiceAvailabilityOption (oggetto) \| null |
-| `bookingOptions[].availabilityOption.startTime` | string (HH:mm) \| null |
-| `bookingOptions[].availabilityOption.endTime` | string (HH:mm) \| null |
-| `bookingOptions[].availabilityOption.daysOfWeek` | number[] (interi ISO 8601: 1 = lunedì … 7 = domenica) |
-| `bookingOptions[].availabilityOption.timeSlotPrices[]` | ServiceTimeSlotPrice[] (array di oggetti) |
-| `bookingOptions[].availabilityOption.timeSlotPrices[].timeSlot` | string (enum ServiceTimeSlot) |
-| `bookingOptions[].availabilityOption.timeSlotPrices[].isEnabled` | boolean |
-| `bookingOptions[].availabilityOption.timeSlotPrices[].price` | number (decimale, €) \| null |
-| `bookingOptions[].availabilityOption.isCustomTimeSlotEnabled` | boolean |
-| `bookingOptions[].availabilityOption.customTimeSlotMinuteQuantity` | number (intero, minuti) \| null |
-| `bookingOptions[].availabilityOption.customTimeSlotPrice` | number (decimale, €) \| null |
-| `bookingOptions[].availabilityOption.vatRate` | number (decimale, %) \| null |
-| `bookingOptions[].availabilityOption.maxBookingPerTimeSlotQuantity` | number (intero) \| null |
-| `bookingOptions[].availabilityOption.hasFixedTimeSlots` | boolean |
+| `bookingOptions[].availabilityOptions[]` | ServiceAvailabilityOption[] (anche vuoto, al massimo 20) |
+| `bookingOptions[].availabilityOptions[].startTime` | string (HH:mm) \| null |
+| `bookingOptions[].availabilityOptions[].endTime` | string (HH:mm) \| null |
+| `bookingOptions[].availabilityOptions[].daysOfWeek` | number[] (interi ISO 8601: 1 = lunedì … 7 = domenica) |
+| `bookingOptions[].availabilityOptions[].timeSlotPrices[]` | ServiceTimeSlotPrice[] (array di oggetti) |
+| `bookingOptions[].availabilityOptions[].timeSlotPrices[].timeSlot` | string (enum ServiceTimeSlot) |
+| `bookingOptions[].availabilityOptions[].timeSlotPrices[].isEnabled` | boolean |
+| `bookingOptions[].availabilityOptions[].timeSlotPrices[].price` | number (decimale, €) \| null |
+| `bookingOptions[].availabilityOptions[].isCustomTimeSlotEnabled` | boolean |
+| `bookingOptions[].availabilityOptions[].customTimeSlotMinuteQuantity` | number (intero, minuti) \| null |
+| `bookingOptions[].availabilityOptions[].customTimeSlotPrice` | number (decimale, €) \| null |
+| `bookingOptions[].availabilityOptions[].vatRate` | number (decimale, %) \| null |
+| `bookingOptions[].availabilityOptions[].maxBookingPerTimeSlotQuantity` | number (intero) \| null |
+| `bookingOptions[].availabilityOptions[].hasFixedTimeSlots` | boolean |
 | `version` | string |
 
 ### POST `/api/catalog/services/update-hourly-service-general`
@@ -5986,24 +6050,26 @@ Nessun corpo (204).
       "intervalMinutes": "number (intero) | null",
       "minItemPerBookingQuantity": "number (intero) | null",
       "maxItemPerBookingQuantity": "number (intero) | null",
-      "availabilityOption": {
-        "startTime": "string (HH:mm) | null",
-        "endTime": "string (HH:mm) | null",
-        "daysOfWeek": "number[] (interi ISO 8601: 1 = lunedì … 7 = domenica)",
-        "timeSlotPrices": [
-          {
-            "timeSlot": "string (enum ServiceTimeSlot)",
-            "isEnabled": "boolean",
-            "price": "number (decimale, €) | null"
-          }
-        ],
-        "isCustomTimeSlotEnabled": "boolean",
-        "customTimeSlotMinuteQuantity": "number (intero, minuti) | null",
-        "customTimeSlotPrice": "number (decimale, €) | null",
-        "vatRate": "number (decimale, %) | null",
-        "maxBookingPerTimeSlotQuantity": "number (intero) | null",
-        "hasFixedTimeSlots": "boolean"
-      }
+      "availabilityOptions": [
+        {
+          "startTime": "string (HH:mm) | null",
+          "endTime": "string (HH:mm) | null",
+          "daysOfWeek": "number[] (interi ISO 8601: 1 = lunedì … 7 = domenica)",
+          "timeSlotPrices": [
+            {
+              "timeSlot": "string (enum ServiceTimeSlot)",
+              "isEnabled": "boolean",
+              "price": "number (decimale, €) | null"
+            }
+          ],
+          "isCustomTimeSlotEnabled": "boolean",
+          "customTimeSlotMinuteQuantity": "number (intero, minuti) | null",
+          "customTimeSlotPrice": "number (decimale, €) | null",
+          "vatRate": "number (decimale, %) | null",
+          "maxBookingPerTimeSlotQuantity": "number (intero) | null",
+          "hasFixedTimeSlots": "boolean"
+        }
+      ]
     }
   ]
 }
@@ -6032,20 +6098,20 @@ Nessun corpo (204).
 | `bookingOptions[].intervalMinutes` | number (intero) \| null |
 | `bookingOptions[].minItemPerBookingQuantity` | number (intero) \| null |
 | `bookingOptions[].maxItemPerBookingQuantity` | number (intero) \| null |
-| `bookingOptions[].availabilityOption` | ServiceAvailabilityOption (oggetto) \| null |
-| `bookingOptions[].availabilityOption.startTime` | string (HH:mm) \| null |
-| `bookingOptions[].availabilityOption.endTime` | string (HH:mm) \| null |
-| `bookingOptions[].availabilityOption.daysOfWeek` | number[] (interi ISO 8601: 1 = lunedì … 7 = domenica) |
-| `bookingOptions[].availabilityOption.timeSlotPrices[]` | ServiceTimeSlotPrice[] (array di oggetti) |
-| `bookingOptions[].availabilityOption.timeSlotPrices[].timeSlot` | string (enum ServiceTimeSlot) |
-| `bookingOptions[].availabilityOption.timeSlotPrices[].isEnabled` | boolean |
-| `bookingOptions[].availabilityOption.timeSlotPrices[].price` | number (decimale, €) \| null |
-| `bookingOptions[].availabilityOption.isCustomTimeSlotEnabled` | boolean |
-| `bookingOptions[].availabilityOption.customTimeSlotMinuteQuantity` | number (intero, minuti) \| null |
-| `bookingOptions[].availabilityOption.customTimeSlotPrice` | number (decimale, €) \| null |
-| `bookingOptions[].availabilityOption.vatRate` | number (decimale, %) \| null |
-| `bookingOptions[].availabilityOption.maxBookingPerTimeSlotQuantity` | number (intero) \| null |
-| `bookingOptions[].availabilityOption.hasFixedTimeSlots` | boolean |
+| `bookingOptions[].availabilityOptions[]` | ServiceAvailabilityOption[] (anche vuoto, al massimo 20) |
+| `bookingOptions[].availabilityOptions[].startTime` | string (HH:mm) \| null |
+| `bookingOptions[].availabilityOptions[].endTime` | string (HH:mm) \| null |
+| `bookingOptions[].availabilityOptions[].daysOfWeek` | number[] (interi ISO 8601: 1 = lunedì … 7 = domenica) |
+| `bookingOptions[].availabilityOptions[].timeSlotPrices[]` | ServiceTimeSlotPrice[] (array di oggetti) |
+| `bookingOptions[].availabilityOptions[].timeSlotPrices[].timeSlot` | string (enum ServiceTimeSlot) |
+| `bookingOptions[].availabilityOptions[].timeSlotPrices[].isEnabled` | boolean |
+| `bookingOptions[].availabilityOptions[].timeSlotPrices[].price` | number (decimale, €) \| null |
+| `bookingOptions[].availabilityOptions[].isCustomTimeSlotEnabled` | boolean |
+| `bookingOptions[].availabilityOptions[].customTimeSlotMinuteQuantity` | number (intero, minuti) \| null |
+| `bookingOptions[].availabilityOptions[].customTimeSlotPrice` | number (decimale, €) \| null |
+| `bookingOptions[].availabilityOptions[].vatRate` | number (decimale, %) \| null |
+| `bookingOptions[].availabilityOptions[].maxBookingPerTimeSlotQuantity` | number (intero) \| null |
+| `bookingOptions[].availabilityOptions[].hasFixedTimeSlots` | boolean |
 
 **Response tabella**
 

@@ -515,7 +515,7 @@ e le 2 del primo giorno e mostrerebbe quelle tra mezzanotte e le 2 del giorno do
 
 ### Limiti
 
-- `actionCode`: il popup Filtri permette di scegliere tutte le azioni del catalogo che il frontend conosce (oggi 102 di quelle di
+- `actionCode`: il popup Filtri permette di scegliere tutte le azioni del catalogo che il frontend conosce (oggi tutte le 140 di
   `GET /api/audit/action-codes`), quindi qui non vale il tetto di 50 codici di `GET /api/audit/entries`
   (`AuditQueryRules.MaxActionCodes` in `Module.Audit/Application/Validators/AuditValidators.cs`, 400 oltre 50). Il
   massimo è il numero di codici di `AuditActionCodes.All` (oggi 149, cresce con il catalogo); oltre, o con un codice
@@ -787,7 +787,7 @@ La schermata del registro (`/settings/user-management/logs`) traduce e filtra le
 - **I codici che ci sono non si rinominano** e non se ne aggiungono altri per le stesse azioni. Prenotazioni e pagamenti hanno già i loro
   (34 `booking.*`, per esempio `booking.reservation_checked_in`, `booking.reservations_cleaned_up`,
   `booking.sharing_settings_updated`, e 4 `payment.*`): le pagine Database e Sharing usano quelle API così come sono, con quelle voci. Il
-  frontend aggiungerà al suo elenco quelli che non conosce.
+  frontend li ha già tutti, con i loro testi.
 - **Le azioni che oggi nessuno registra**, quando i loro moduli le scriveranno, usano **questi codici** (categoria `Operator`, come le
   azioni degli operatori di oggi), che il frontend ha già tradotto:
 
@@ -918,7 +918,7 @@ Il frontend si aspetta 204 senza corpo e questi errori, che mostra nel popup "Op
   dell'utente modificato in `identity.access_refresh_tokens` restano con `revoked_at` `null` e `POST
   /api/identity/auth/refresh` continua a funzionare per lui; con un ruolo diverso si revocano con `revoked_reason`
   `manual`; con una password nuova con `revoked_reason` `password_changed`.
-- `entries-list` filtra più utenti e più azioni insieme, accetta `actionCode` con tutti i 102 codici del filtro, ordina
+- `entries-list` filtra più utenti e più azioni insieme, accetta `actionCode` con tutti i 140 codici del filtro, ordina
   le quattro colonne ordinabili nei due versi e restituisce righe con solo i sei campi; `search` di 101 caratteri dà
   400 `validation.max_length` su `search`; `datetimeTo` di un giorno prima di `datetimeFrom` dà 400
   `validation.end_before_start` su `filters`; `pageSize` 25 dà 400 `validation.invalid` su `pageSize` e `page` 0 dà

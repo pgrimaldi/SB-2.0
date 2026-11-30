@@ -77,7 +77,8 @@
       "unexpected": "服务返回了意外的响应，请稍后重试。"
     },
     "client": {
-      "unexpected": "应用程序出错。请刷新页面后重试。"
+      "unexpected": "应用程序出错。请刷新页面后重试。",
+      "two_factor_unsupported": "此账户启用了两步验证，此处暂不支持。"
     },
     "auth": {
       "invalid_credentials": "凭据无效",
@@ -496,7 +497,8 @@
             "all": "所有人",
             "contacts_only": "仅限联系人"
           },
-          "max_bookings_per_day": "每天最多预订数",
+          "max_bookings_per_day": "每位客户每天位置数",
+          "max_bookings_per_day_info": "一位客户在同一天可在线预订的位置数，包括其已在线预订的位置。每位客户各有自己的上限；管理端的预订不计入。设置上限后，客户须填写邮箱和电话以便识别。留空：不限。",
           "good_to_know": {
             "title": "须知",
             "description": "此处输入的信息将在客户预订前显示。"
@@ -565,6 +567,10 @@
             "title": "实用信息",
             "description": "在此填写的信息将在本店页面上向客户显示。"
           }
+        },
+        "payment_stripe": {
+          "needed": "要提供立即付款和定金，请先关联 Stripe 账户。",
+          "not_working": "未关联 Stripe 账户时，选择立即付款或定金的预订会自动取消。"
         }
       },
       "warehouse": {
@@ -1182,42 +1188,51 @@
               "entries_exported": "已导出日志"
             },
             "booking": {
-              "checked_in": "入住",
-              "checked_out": "退房",
-              "arrival_reported": "已登记到达",
-              "guest_added": "已添加客人",
-              "dates_changed": "已修改预订日期",
-              "agreement_added": "已添加协议",
-              "repeated": "预订已重复",
-              "spot_added": "已添加位置",
-              "absences_added": "已添加计划缺席",
-              "moved": "预订已移动",
-              "file_attached": "已附加文件",
-              "extra_added": "已添加额外项目",
-              "renewed": "预订已续订",
-              "cancelled": "预订已取消"
+              "reservation_created": "已添加预订",
+              "reservation_updated": "已修改预订",
+              "reservation_moved": "预订已移动",
+              "reservation_price_set": "已设置预订价格",
+              "reservation_trashed": "预订已移至回收站",
+              "reservation_restored": "已恢复数据库数据",
+              "reservation_purged": "已永久删除预订",
+              "reservation_checked_in": "入住",
+              "reservation_checked_out": "退房",
+              "entrance_removed": "已删除入场",
+              "spot_hold_created": "已锁定位置",
+              "spot_hold_removed": "已解锁位置",
+              "reservations_cleaned_up": "已删除数据库数据",
+              "reservation_renewed": "预订已续订",
+              "reservation_split": "已拆分预订",
+              "reservations_swapped": "已交换预订",
+              "group_created": "已添加分组",
+              "group_renamed": "已重命名分组",
+              "group_members_changed": "已修改分组预订",
+              "group_deleted": "已删除分组",
+              "group_payment_recorded": "已登记分组付款",
+              "reservation_cancelled_spot_removed": "因位置删除已取消预订",
+              "reservation_relinked": "已重新关联预订",
+              "attachment_added": "已附加文件",
+              "attachment_removed": "已删除附件",
+              "online_confirmed": "已确认在线预订",
+              "online_rejected": "已拒绝在线预订",
+              "online_expired": "在线预订已过期",
+              "online_payment_expired": "在线付款已过期",
+              "customer_cancelled": "客户已取消预订",
+              "days_released": "已让出天数",
+              "days_withdrawn": "已收回天数",
+              "sharing_settings_updated": "已修改 Sharing 设置",
+              "sharing_credit_adjusted": "已修改 Sharing 积分",
+              "arrival_reported": "已登记到达"
             },
             "payment": {
-              "deposit_added": "已添加定金",
-              "balance_added": "已添加尾款",
-              "bill_split": "账单已拆分",
-              "discount_code_applied": "已使用折扣码",
-              "discount_applied": "已应用折扣",
-              "increase_added": "已添加附加费"
+              "payment_recorded": "已登记付款",
+              "payment_voided": "已作废付款",
+              "payments_refunded": "已退还付款",
+              "payments_transferred": "已转移付款"
             },
             "cash": {
               "pre_bill_printed": "已打印预结单",
               "receipt_printed": "已打印收据"
-            },
-            "database": {
-              "bookings_trashed": "已删除数据库数据",
-              "bookings_restored": "已恢复数据库数据",
-              "trash_emptied": "已清空数据库回收站"
-            },
-            "table_booking": {
-              "created": "已添加餐桌预订",
-              "deleted": "已删除餐桌预订",
-              "updated": "已修改餐桌预订"
             },
             "order": {
               "marked_done": "订单已标记为完成",
@@ -2063,7 +2078,8 @@
             }
           }
         }
-      }
+      },
+      "vat_exempt": "免税"
     }
   },
   "home": {
@@ -2232,11 +2248,15 @@
       "translation": {
         "name_missing": "请同时填写该语言的名称"
       },
+      "variant": {
+        "name_taken": "已有同名规格。"
+      },
       "availability": {
         "vat_missing": "请填写此可用时段的增值税，或在价格选项卡中填写服务的增值税"
       },
       "tables": {
-        "seats_taken": "座位数重复"
+        "seats_taken": "座位数重复",
+        "deposit_in_euro": "定金现以欧元计：请输入金额。"
       }
     },
     "online_booking_configuration": {

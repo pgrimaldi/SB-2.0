@@ -77,7 +77,8 @@
       "unexpected": "The service answered unexpectedly. Please try again later."
     },
     "client": {
-      "unexpected": "Something went wrong in the application. Reload the page and try again."
+      "unexpected": "Something went wrong in the application. Reload the page and try again.",
+      "two_factor_unsupported": "This account uses two-step verification, which is not available here yet."
     },
     "auth": {
       "invalid_credentials": "Invalid credentials",
@@ -496,7 +497,8 @@
             "all": "Everyone",
             "contacts_only": "Contacts only"
           },
-          "max_bookings_per_day": "Max bookings per day",
+          "max_bookings_per_day": "Spots per day per customer",
+          "max_bookings_per_day_info": "How many spots a customer can book online for the same day, counting those already booked online. Each customer has their own limit; bookings made in the management app do not count. With a limit the customer must give email and phone, to be recognised. Empty: no limit.",
           "good_to_know": {
             "title": "Good to know",
             "description": "The information entered in this field will be shown to the customer before booking."
@@ -565,6 +567,10 @@
             "title": "Useful information",
             "description": "The information entered in this field will be visible to customers on the property page."
           }
+        },
+        "payment_stripe": {
+          "needed": "To offer Pay now and Deposit, connect your Stripe account first.",
+          "not_working": "Without a connected Stripe account, bookings with Pay now or Deposit cancel themselves."
         }
       },
       "warehouse": {
@@ -1182,42 +1188,51 @@
               "entries_exported": "Log exported"
             },
             "booking": {
-              "checked_in": "Check-in",
-              "checked_out": "Check-out",
-              "arrival_reported": "Arrival reported",
-              "guest_added": "Guest added",
-              "dates_changed": "Booking dates changed",
-              "agreement_added": "Agreement added",
-              "repeated": "Booking repeated",
-              "spot_added": "Spot added",
-              "absences_added": "Scheduled absences added",
-              "moved": "Booking moved",
-              "file_attached": "File attached",
-              "extra_added": "Extra added",
-              "renewed": "Booking renewed",
-              "cancelled": "Booking cancelled"
+              "reservation_created": "Booking added",
+              "reservation_updated": "Booking changed",
+              "reservation_moved": "Booking moved",
+              "reservation_price_set": "Booking price set",
+              "reservation_trashed": "Booking moved to the trash",
+              "reservation_restored": "Database data restored",
+              "reservation_purged": "Booking permanently deleted",
+              "reservation_checked_in": "Check-in",
+              "reservation_checked_out": "Check-out",
+              "entrance_removed": "Entry removed",
+              "spot_hold_created": "Spot blocked",
+              "spot_hold_removed": "Spot unblocked",
+              "reservations_cleaned_up": "Database data deleted",
+              "reservation_renewed": "Booking renewed",
+              "reservation_split": "Booking split",
+              "reservations_swapped": "Bookings swapped",
+              "group_created": "Group added",
+              "group_renamed": "Group renamed",
+              "group_members_changed": "Group bookings changed",
+              "group_deleted": "Group deleted",
+              "group_payment_recorded": "Group payment recorded",
+              "reservation_cancelled_spot_removed": "Booking cancelled, spot removed",
+              "reservation_relinked": "Booking relinked",
+              "attachment_added": "File attached",
+              "attachment_removed": "Attachment removed",
+              "online_confirmed": "Online booking confirmed",
+              "online_rejected": "Online booking rejected",
+              "online_expired": "Online booking expired",
+              "online_payment_expired": "Online payment expired",
+              "customer_cancelled": "Booking cancelled by the customer",
+              "days_released": "Days released",
+              "days_withdrawn": "Days taken back",
+              "sharing_settings_updated": "Sharing settings changed",
+              "sharing_credit_adjusted": "Sharing credit changed",
+              "arrival_reported": "Arrival reported"
             },
             "payment": {
-              "deposit_added": "Deposit added",
-              "balance_added": "Balance added",
-              "bill_split": "Bill split",
-              "discount_code_applied": "Discount code applied",
-              "discount_applied": "Discount applied",
-              "increase_added": "Surcharge added"
+              "payment_recorded": "Payment recorded",
+              "payment_voided": "Payment voided",
+              "payments_refunded": "Payments refunded",
+              "payments_transferred": "Payments transferred"
             },
             "cash": {
               "pre_bill_printed": "Pre-bill printed",
               "receipt_printed": "Receipt printed"
-            },
-            "database": {
-              "bookings_trashed": "Database data deleted",
-              "bookings_restored": "Database data restored",
-              "trash_emptied": "Database trash emptied"
-            },
-            "table_booking": {
-              "created": "Table booking added",
-              "deleted": "Table booking deleted",
-              "updated": "Table booking changed"
             },
             "order": {
               "marked_done": "Order marked as fulfilled",
@@ -2063,7 +2078,8 @@
             }
           }
         }
-      }
+      },
+      "vat_exempt": "Exempt"
     }
   },
   "home": {
@@ -2232,11 +2248,15 @@
       "translation": {
         "name_missing": "Write the name in this language too"
       },
+      "variant": {
+        "name_taken": "A variant with this name already exists."
+      },
       "availability": {
         "vat_missing": "Enter the VAT of this availability, or the VAT of the service in the Prices tab"
       },
       "tables": {
-        "seats_taken": "Seats already used"
+        "seats_taken": "Seats already used",
+        "deposit_in_euro": "The deposit is now set in euros: enter the amount."
       }
     },
     "online_booking_configuration": {

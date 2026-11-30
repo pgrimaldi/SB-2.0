@@ -3,7 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Observable } from 'rxjs';
 import { AuthBehaviour } from '../../behaviours/auth/auth.behaviour';
-import { TableErrorPopup } from '../../components/shared/ui/dialogs/table-error-popup/table-error-popup';
+import { ReadErrorPopup } from '../../components/management/read-error-popup/read-error-popup';
 import {
   Table,
   TableColumn,
@@ -12,6 +12,8 @@ import {
 import { PageTitle } from '../../components/shared/ui/titles/page-title/page-title';
 import { WarehouseItem } from '../../entities/warehouse/warehouse-item';
 import { WarehouseService } from '../../services/api/warehouse/warehouse.service';
+import { toApiProblem } from '../../services/api/errors/to-api-problem';
+import { ApiProblem } from '../../entities/errors/api-problem';
 
 interface WarehouseHeaders {
   name: string;
@@ -21,7 +23,7 @@ interface WarehouseHeaders {
 
 @Component({
   selector: 'app-warehouse',
-  imports: [PageTitle, Table, TableErrorPopup, TranslatePipe],
+  imports: [PageTitle, ReadErrorPopup, Table, TranslatePipe],
   templateUrl: './warehouse.html',
   styleUrl: './warehouse.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -31,7 +33,7 @@ export class Warehouse {
   protected readonly warehouse = inject(WarehouseService);
   private readonly translateService = inject(TranslateService);
 
-  protected readonly loadFailed = signal(false);
+  protected readonly loadProblem = signal<ApiProblem | null>(null);
   protected readonly params = computed<object | null>(() =>
     this.auth.user()?.propertyId ? {} : null,
   );
@@ -68,4 +70,8 @@ export class Warehouse {
       sortable: true,
     },
   ]);
+
+  protected showLoadError(error: unknown): void {
+    this.loadProblem.set(toApiProblem(error));
+  }
 }

@@ -19,7 +19,8 @@ Rotta `/settings/warehouse-setting`, vista `views/settings/warehouse-setting/` (
   stanno sempre in fondo.
 - Colonne Articoli, Totale e Soglia (`totalQuantity` e `lowStockThreshold`, intestazione
   `management.warehouse.table.threshold`).
-- Se la lettura della tabella fallisce compare `app-table-error-popup` con Riprova (`(loadError)` della tabella).
+- Se la lettura della tabella fallisce compare `app-read-error-popup` con il messaggio del `code` e Riprova, tranne per
+  404 e 403 (`(loadError)` della tabella).
 
 ## Popup "Aggiungi articolo"
 
@@ -63,7 +64,7 @@ Rotta `/settings/warehouse-setting`, vista `views/settings/warehouse-setting/` (
 - A ogni apertura legge l'articolo con `GET /api/catalog/inventory-items/{id}` (`selectedArticle`, con l'`idArticle`
   della riga `[item]`): finché la risposta non arriva i campi sono bloccati e Salva è spento. Se la lettura fallisce il
   popup si chiude e compare `app-read-error-popup` (il messaggio del `code`, Chiudi e Riprova, che riapre il popup e
-  rilegge; per un 404 solo Chiudi).
+  rilegge; per un 404 o un 403 solo Chiudi).
 - Il form (`WarehouseItemStock`) parte da totale, soglia e avviso letti (`totalQuantity`, `lowStockThreshold`,
   `lowStockAlertEnabled`, l'avviso spento se la soglia non è maggiore di 0); codice e nome letti restano da parte.
 - L'articolo è mostrato ma bloccato (`[disabled]` di `app-filled-select`, con il nome della riga), senza chiamare

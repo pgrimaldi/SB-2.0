@@ -11,7 +11,7 @@ import { ApiProblem } from '../../../../entities/errors/api-problem';
 import { AutomaticPriceAddItemPanel } from '../../../../components/management/settings/services/automatic-price-add-item-panel/automatic-price-add-item-panel';
 import { AutomaticPriceEditItemPanel } from '../../../../components/management/settings/services/automatic-price-edit-item-panel/automatic-price-edit-item-panel';
 import { standardRowActions } from '../../../../components/shared/tables/standard-row-actions';
-import { TableErrorPopup } from '../../../../components/shared/ui/dialogs/table-error-popup/table-error-popup';
+import { ReadErrorPopup } from '../../../../components/management/read-error-popup/read-error-popup';
 import {
   Table,
   TableColumn,
@@ -20,6 +20,7 @@ import {
 } from '../../../../components/shared/ui/tables/table/table';
 import { PageTitle } from '../../../../components/shared/ui/titles/page-title/page-title';
 import { CatalogService } from '../../../../services/api/catalog/catalog.service';
+import { toApiProblem } from '../../../../services/api/errors/to-api-problem';
 
 interface AutomaticPricesTexts {
   service: string;
@@ -41,7 +42,7 @@ interface AutomaticPriceRow {
     DuplicateItemsPopup,
     PageTitle,
     Table,
-    TableErrorPopup,
+    ReadErrorPopup,
     TranslatePipe,
   ],
   templateUrl: './automatic-prices.html',
@@ -54,7 +55,7 @@ export class AutomaticPrices {
   private readonly translateService = inject(TranslateService);
   private readonly dateLanguage = inject(DateLanguageBehaviour);
 
-  protected readonly loadFailed = signal(false);
+  protected readonly loadProblem = signal<ApiProblem | null>(null);
   protected readonly adding = signal(false);
   protected readonly editing = signal(false);
   protected readonly idAutomaticPriceToEdit = signal<string | null>(null);
@@ -122,6 +123,10 @@ export class AutomaticPrices {
     this.catalog.deleteAutomaticPriceItems(idAutomaticPrices);
   protected readonly duplicateAutomaticPrices = (idAutomaticPrices: string[]) =>
     this.catalog.duplicateAutomaticPriceItems(idAutomaticPrices);
+
+  protected showLoadError(error: unknown): void {
+    this.loadProblem.set(toApiProblem(error));
+  }
 
   protected openEdit(idAutomaticPrice: string): void {
     this.idAutomaticPriceToEdit.set(idAutomaticPrice);

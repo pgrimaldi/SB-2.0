@@ -77,7 +77,7 @@ Rotta `/settings/vouchers`, vista `views/settings/vouchers/` (`Vouchers`).
 - All'apertura (effect su `open`, perché il componente nasce con la pagina e `ngOnInit` scatta una volta sola) legge lo
   sconto e riempie il form campo per campo, senza valori di ripiego. Durante il caricamento i campi sono spenti (grigi) e
   Salva è spento; se fallisce il popup si chiude e compare `app-read-error-popup` (il messaggio del `code`, Chiudi e
-  Riprova, che riapre il popup e rilegge; per un 404 solo Chiudi).
+  Riprova, che riapre il popup e rilegge; per un 404 o un 403 solo Chiudi).
 - Le modifiche non salvate si confrontano con i dati caricati, senza guardare l'ordine di categorie e settori
   (`comparableVoucher`, `voucher-scope/comparable-voucher.ts`, nei due popup).
 - Per il resto è una copia identica del popup di aggiunta (codice duplicato voluto, accorpamento nel TODO), con tutti i

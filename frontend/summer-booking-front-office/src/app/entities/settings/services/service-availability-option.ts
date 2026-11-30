@@ -3,6 +3,8 @@ import { DAYS_OF_WEEK } from '../../shared/days-of-week';
 import { ServiceTimeSlotPrice } from './service-time-slot-price';
 
 export const MAX_CUSTOM_TIME_SLOT_MINUTES = 1_440;
+/** Availabilities of a period, of the whole season or of a booking option (`ContentRules.MaxHourlyOptions`). */
+export const MAX_SERVICE_AVAILABILITY_QUANTITY = 20;
 
 export class ServiceAvailabilityOption {
   startTime: string | null = null;

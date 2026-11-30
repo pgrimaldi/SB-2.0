@@ -26,7 +26,7 @@ import { Button, ButtonSize } from '../../../components/shared/ui/buttons/button
 import { IconButton } from '../../../components/shared/ui/buttons/icon-button/icon-button';
 import { Checkbox } from '../../../components/shared/ui/checkboxes/checkbox/checkbox';
 import { AlertPopup } from '../../../components/shared/ui/dialogs/alert-popup/alert-popup';
-import { TableErrorPopup } from '../../../components/shared/ui/dialogs/table-error-popup/table-error-popup';
+import { ReadErrorPopup } from '../../../components/management/read-error-popup/read-error-popup';
 import { DATA_RELOAD } from '../../../components/shared/ui/data/data-reload';
 import { ExpansionPanel } from '../../../components/shared/ui/expansion-panels/expansion-panel/expansion-panel';
 import { PageSpinner } from '../../../components/shared/ui/spinners/page-spinner/page-spinner';
@@ -75,7 +75,7 @@ interface PrinterRow {
     PageSpinner,
     Spinner,
     Table,
-    TableErrorPopup,
+    ReadErrorPopup,
     TranslatePipe,
   ],
   templateUrl: './taxation.html',
@@ -139,7 +139,7 @@ export class Taxation implements OnDestroy {
   protected readonly isReadingTerms = signal(false);
   protected readonly termsAndConditions = signal<string | null>(null);
   protected readonly areTermsRead = computed(() => !!this.termsAndConditions()?.trim());
-  protected readonly printersLoadFailed = signal(false);
+  protected readonly printersLoadProblem = signal<ApiProblem | null>(null);
   protected readonly isGuideDownloading = signal(false);
   private guideDownload: Subscription | null = null;
   protected readonly isAcceptChosen = signal(false);
@@ -187,6 +187,10 @@ export class Taxation implements OnDestroy {
       });
       onCleanup(() => subscription.unsubscribe());
     });
+  }
+
+  protected showPrintersLoadError(error: unknown): void {
+    this.printersLoadProblem.set(toApiProblem(error));
   }
 
   protected readonly loadPrinters: TableLoad<object, PrinterRow> = (request) =>

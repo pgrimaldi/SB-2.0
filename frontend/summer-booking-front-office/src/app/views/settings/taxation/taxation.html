@@ -24,7 +24,7 @@
       [isPageSizeSelectorHidden]="true"
       [rowActions]="printerActions()"
       [rowToggle]="setPrinterEnabled"
-      (loadError)="printersLoadFailed.set(true)"
+      (loadError)="showPrintersLoadError($event)"
     />
     <app-button
       [size]="ButtonSize.Small"
@@ -152,12 +152,9 @@
   [(open)]="isAddPrinterOpen"
   (added)="printersTable.reload()"
 />
-<app-table-error-popup
+<app-read-error-popup
   [pathIcon]="closeIcon"
-  [title]="'table.load_error.title' | translate"
-  [text]="'table.load_error.text' | translate"
-  [texts]="'table.load_error' | translate"
-  [(open)]="printersLoadFailed"
+  [(problem)]="printersLoadProblem"
   (retry)="printersTable.reload()"
 />
 <app-page-spinner [isLoading]="isPrinterActionRunning()" />

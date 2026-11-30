@@ -132,6 +132,19 @@ describe('OnlineBookingOptionsPanel', () => {
     };
   };
 
+  it('should let Pay now and the deposit be taken away, not chosen, without a Stripe account', async () => {
+    const { component, form } = await setup();
+    const isLocked = (method: OnlinePaymentMethod) => component['isPaymentLocked'](method);
+
+    expect(isLocked(OnlinePaymentMethod.PayNow)).toBe(false);
+    expect(isLocked(OnlinePaymentMethod.Deposit)).toBe(true);
+    expect(isLocked(OnlinePaymentMethod.PayAtProperty)).toBe(false);
+    expect(component['stripeNotice']()).toContain('payment_stripe.not_working');
+    form.paymentMethods().value.set([]);
+    expect(isLocked(OnlinePaymentMethod.PayNow)).toBe(true);
+    expect(component['stripeNotice']()).toContain('payment_stripe.needed');
+  });
+
   it('should send back everything it read, also what it does not show', async () => {
     const { fixture, panel, checkboxes, save, updateOnlineBookingOptions } = await setup();
 
@@ -154,7 +167,7 @@ describe('OnlineBookingOptionsPanel', () => {
   });
 
   it('should close and tell it when the options cannot be read', async () => {
-    const { panel } = await setup(vi.fn(() => problem(403, ApiErrorCode.AuthForbidden)));
+    const { panel } = await setup(vi.fn(() => problem(500, ApiErrorCode.ServerUnexpected)));
 
     expect(panel()).toBeNull();
     expect(document.body.textContent).toContain('Riprova');

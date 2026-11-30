@@ -55,7 +55,7 @@
     [(selection)]="idSelectedBookings"
     [isCreateButtonHidden]="true"
     [pathIcon]="tableIcons"
-    (loadError)="loadFailed.set(true)"
+    (loadError)="showLoadError($event)"
   >
     <app-date-range-select
       appTableHeadingAction
@@ -132,6 +132,7 @@
   [idBookings]="idBookings()"
   [(open)]="isDeleteAsked"
   (confirmed)="afterTrash($event); table.reload()"
+  (failed)="afterTrashError($event, table)"
 />
 
 <app-message-popup
@@ -177,11 +178,4 @@
   [(open)]="isActionErrorShown"
 />
 
-<app-table-error-popup
-  [pathIcon]="closeIcon"
-  [title]="'table.load_error.title' | translate"
-  [text]="'table.load_error.text' | translate"
-  [texts]="'table.load_error' | translate"
-  [(open)]="loadFailed"
-  (retry)="table.reload()"
-/>
+<app-read-error-popup [pathIcon]="closeIcon" [(problem)]="loadProblem" (retry)="table.reload()" />

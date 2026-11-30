@@ -20,7 +20,7 @@ Rotta `/settings/rows-and-sectors` · vista `views/settings/rows-and-sectors/` (
 - È un'API nuova, chiesta al backend in
   `shared documentation/Modifiche per il backend/impostazioni/Settori e file - Frontend requests.md` (sezione 1); in
   locale rispondono i mock (`services/mocks/catalog/sectors.mock.ts`), per tutte le API della pagina.
-- Errore di caricamento in `app-table-error-popup`.
+- Errore di caricamento in `app-read-error-popup`: il messaggio del `code`, con Riprova tranne per 404 e 403.
 
 ## Azioni di riga e sui selezionati
 

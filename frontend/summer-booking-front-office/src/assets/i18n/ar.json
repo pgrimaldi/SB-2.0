@@ -77,7 +77,8 @@
       "unexpected": "ردّت الخدمة بشكل غير متوقع. أعد المحاولة لاحقًا."
     },
     "client": {
-      "unexpected": "حدث خطأ في التطبيق. أعد تحميل الصفحة وحاول مجددًا."
+      "unexpected": "حدث خطأ في التطبيق. أعد تحميل الصفحة وحاول مجددًا.",
+      "two_factor_unsupported": "يستخدم هذا الحساب التحقق بخطوتين، وهو غير متاح هنا بعد."
     },
     "auth": {
       "invalid_credentials": "بيانات الدخول غير صحيحة",
@@ -496,7 +497,8 @@
             "all": "الجميع",
             "contacts_only": "جهات الاتصال فقط"
           },
-          "max_bookings_per_day": "الحد الأقصى للحجوزات في اليوم",
+          "max_bookings_per_day": "المواقع يوميًا لكل عميل",
+          "max_bookings_per_day_info": "عدد المواقع التي يمكن للعميل حجزها عبر الإنترنت لليوم نفسه، بما في ذلك ما حجزه عبر الإنترنت مسبقًا. لكل عميل حدّه الخاص، ولا تُحتسب الحجوزات من نظام الإدارة. مع وجود حدّ يجب على العميل ترك البريد الإلكتروني والهاتف ليتم التعرّف عليه. فارغ: بلا حدّ.",
           "good_to_know": {
             "title": "معلومات مهمة",
             "description": "ستظهر المعلومات المدخلة في هذا الحقل للعميل قبل إجراء الحجز."
@@ -565,6 +567,10 @@
             "title": "معلومات مفيدة",
             "description": "ستظهر المعلومات المدخلة في هذا الحقل للعملاء على صفحة المنشأة."
           }
+        },
+        "payment_stripe": {
+          "needed": "لتقديم الدفع الآن والدفعة المقدمة، اربط حساب Stripe أولًا.",
+          "not_working": "بدون حساب Stripe مرتبط، تُلغى الحجوزات المدفوعة الآن أو بدفعة مقدمة تلقائيًا."
         }
       },
       "warehouse": {
@@ -1182,42 +1188,51 @@
               "entries_exported": "تم تصدير السجل"
             },
             "booking": {
-              "checked_in": "تسجيل الوصول",
-              "checked_out": "تسجيل المغادرة",
-              "arrival_reported": "تم تسجيل الدخول",
-              "guest_added": "تمت إضافة ضيف",
-              "dates_changed": "تم تعديل تواريخ الحجز",
-              "agreement_added": "تمت إضافة اتفاقية",
-              "repeated": "تم تكرار الحجز",
-              "spot_added": "تمت إضافة موقع",
-              "absences_added": "تمت إضافة غيابات مجدولة",
-              "moved": "تم نقل الحجز",
-              "file_attached": "تم إرفاق ملف",
-              "extra_added": "تمت إضافة إضافي",
-              "renewed": "تم تجديد الحجز",
-              "cancelled": "تم إلغاء الحجز"
+              "reservation_created": "تمت إضافة حجز",
+              "reservation_updated": "تم تعديل الحجز",
+              "reservation_moved": "تم نقل الحجز",
+              "reservation_price_set": "تم تحديد سعر الحجز",
+              "reservation_trashed": "تم نقل الحجز إلى السلة",
+              "reservation_restored": "تمت استعادة بيانات قاعدة البيانات",
+              "reservation_purged": "تم حذف الحجز نهائيًا",
+              "reservation_checked_in": "تسجيل الوصول",
+              "reservation_checked_out": "تسجيل المغادرة",
+              "entrance_removed": "تمت إزالة الدخول",
+              "spot_hold_created": "تم حجب موقع",
+              "spot_hold_removed": "تم إلغاء حجب موقع",
+              "reservations_cleaned_up": "تم حذف بيانات قاعدة البيانات",
+              "reservation_renewed": "تم تجديد الحجز",
+              "reservation_split": "تم تقسيم الحجز",
+              "reservations_swapped": "تم تبادل الحجوزات",
+              "group_created": "تمت إضافة مجموعة",
+              "group_renamed": "تمت إعادة تسمية المجموعة",
+              "group_members_changed": "تم تعديل حجوزات المجموعة",
+              "group_deleted": "تم حذف مجموعة",
+              "group_payment_recorded": "تم تسجيل دفعة المجموعة",
+              "reservation_cancelled_spot_removed": "تم إلغاء الحجز لإزالة الموقع",
+              "reservation_relinked": "تمت إعادة ربط الحجز",
+              "attachment_added": "تم إرفاق ملف",
+              "attachment_removed": "تمت إزالة مرفق",
+              "online_confirmed": "تم تأكيد الحجز عبر الإنترنت",
+              "online_rejected": "تم رفض الحجز عبر الإنترنت",
+              "online_expired": "انتهت صلاحية الحجز عبر الإنترنت",
+              "online_payment_expired": "انتهت صلاحية الدفع عبر الإنترنت",
+              "customer_cancelled": "ألغى العميل الحجز",
+              "days_released": "تم التنازل عن أيام",
+              "days_withdrawn": "تم استرجاع أيام",
+              "sharing_settings_updated": "تم تعديل إعدادات Sharing",
+              "sharing_credit_adjusted": "تم تعديل رصيد Sharing",
+              "arrival_reported": "تم تسجيل الدخول"
             },
             "payment": {
-              "deposit_added": "تمت إضافة عربون",
-              "balance_added": "تمت إضافة الرصيد",
-              "bill_split": "تم تقسيم الفاتورة",
-              "discount_code_applied": "تم تطبيق رمز الخصم",
-              "discount_applied": "تم تطبيق الخصم",
-              "increase_added": "تمت إضافة زيادة"
+              "payment_recorded": "تم تسجيل دفعة",
+              "payment_voided": "تم إلغاء دفعة",
+              "payments_refunded": "تم استرداد المدفوعات",
+              "payments_transferred": "تم تحويل المدفوعات"
             },
             "cash": {
               "pre_bill_printed": "تمت طباعة الفاتورة المبدئية",
               "receipt_printed": "تمت طباعة الإيصال"
-            },
-            "database": {
-              "bookings_trashed": "تم حذف بيانات قاعدة البيانات",
-              "bookings_restored": "تمت استعادة بيانات قاعدة البيانات",
-              "trash_emptied": "تم إفراغ سلة قاعدة البيانات"
-            },
-            "table_booking": {
-              "created": "تمت إضافة حجز طاولة",
-              "deleted": "تم حذف حجز طاولة",
-              "updated": "تم تعديل حجز طاولة"
             },
             "order": {
               "marked_done": "تم تعليم الطلب كمنجز",
@@ -2063,7 +2078,8 @@
             }
           }
         }
-      }
+      },
+      "vat_exempt": "معفى"
     }
   },
   "home": {
@@ -2232,11 +2248,15 @@
       "translation": {
         "name_missing": "اكتب أيضًا الاسم بهذه اللغة"
       },
+      "variant": {
+        "name_taken": "يوجد متغير بهذا الاسم بالفعل."
+      },
       "availability": {
         "vat_missing": "اكتب ضريبة هذا التوفر، أو ضريبة الخدمة في تبويب الأسعار"
       },
       "tables": {
-        "seats_taken": "عدد المقاعد مكرر"
+        "seats_taken": "عدد المقاعد مكرر",
+        "deposit_in_euro": "يُحدَّد العربون الآن باليورو: أدخل المبلغ."
       }
     },
     "online_booking_configuration": {

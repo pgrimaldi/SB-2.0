@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
-import { AuthSession, LoginRequest } from '../../../entities/auth/credentials';
+import { AuthSession, LoginRequest, TwoFactorRequired } from '../../../entities/auth/credentials';
 import { onlyFieldsOf } from '../only-fields-of';
 
 /**
@@ -14,8 +14,8 @@ export class AuthService {
   private readonly httpClient = inject(HttpClient);
   private readonly endpoint = `${environment.apiBaseUrl}/identity/auth`;
 
-  login(request: LoginRequest): Observable<AuthSession> {
-    return this.httpClient.post<AuthSession>(`${this.endpoint}/login`, {
+  login(request: LoginRequest): Observable<AuthSession | TwoFactorRequired> {
+    return this.httpClient.post<AuthSession | TwoFactorRequired>(`${this.endpoint}/login`, {
       ...onlyFieldsOf(LoginRequest, request),
       app: environment.authApp,
     });

@@ -77,10 +77,16 @@
           @for (payment of paymentMethods; track payment.method) {
             <app-checkbox
               [checked]="isAccepted(payment.method)"
+              [disabled]="isPaymentLocked(payment.method)"
               (checkedChange)="accept(payment.method, $event)"
             >
               {{ payment.label | translate }}
             </app-checkbox>
+          }
+          @if (stripeNotice(); as notice) {
+            <p class="online__booking__services__options__popup__payment__notice">
+              {{ notice | translate }}
+            </p>
           }
           @if (fieldErrors.paymentMethods(); as error) {
             <p class="online__booking__services__options__popup__error">{{ error }}</p>

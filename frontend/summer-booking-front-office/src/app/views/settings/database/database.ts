@@ -37,7 +37,7 @@ import {
 import { AlertPopup } from '../../../components/shared/ui/dialogs/alert-popup/alert-popup';
 import { ConfirmPopup } from '../../../components/shared/ui/dialogs/confirm-popup/confirm-popup';
 import { MessagePopup } from '../../../components/shared/ui/dialogs/message-popup/message-popup';
-import { TableErrorPopup } from '../../../components/shared/ui/dialogs/table-error-popup/table-error-popup';
+import { ReadErrorPopup } from '../../../components/management/read-error-popup/read-error-popup';
 import { PageSpinner } from '../../../components/shared/ui/spinners/page-spinner/page-spinner';
 import {
   DateRangeSelect,
@@ -122,7 +122,7 @@ interface ExistingBookingRow {
     PageTitle,
     RouterLink,
     Table,
-    TableErrorPopup,
+    ReadErrorPopup,
     TableFilterBar,
     TableHeadingAction,
     TranslatePipe,
@@ -142,7 +142,7 @@ export class Database {
 
   protected readonly ButtonAppearance = ButtonAppearance;
   protected readonly ButtonSize = ButtonSize;
-  protected readonly loadFailed = signal(false);
+  protected readonly loadProblem = signal<ApiProblem | null>(null);
   /** The same page shows the trash too, on its own route (settings/database/trash). */
   protected readonly isTrash = inject(ActivatedRoute).snapshot.data['isTrash'] === true;
   protected readonly trashIcon = ['/assets/images/GeneralIcon_DeleteWhite.svg'] as const;
@@ -328,6 +328,10 @@ export class Database {
       ),
     );
 
+  protected showLoadError(error: unknown): void {
+    this.loadProblem.set(toApiProblem(error));
+  }
+
   protected removeChip(chip: BookingFilterChip): void {
     this.bookingFilters.update((filters) => ({ ...filters, ...chip.emptied }));
   }
@@ -337,6 +341,13 @@ export class Database {
     if (!this.showFailure(result)) {
       this.isTrashedShown.set(true);
     }
+  }
+
+  /** Some bookings may already be in the trash: the table shows them where they are now. */
+  protected afterTrashError(problem: ApiProblem, table: Table<ExistingBookingRow, object>): void {
+    this.idSelectedBookings.set([]);
+    this.showError(problem);
+    table.reload();
   }
 
   protected openTrash(): void {
@@ -364,7 +375,10 @@ export class Database {
     );
   }
 
-  /** The page waits under a spinner; then the table is read again, whatever the answer. */
+  /**
+   * The page waits under a spinner; then the table is read again and nothing stays chosen, whatever
+   * the answer: after an error some bookings may already have been done.
+   */
   private run<T>(
     call: Observable<T>,
     table: Table<ExistingBookingRow, object>,
@@ -383,6 +397,7 @@ export class Database {
       },
       error: (error: unknown) => {
         this.isRunning.set(false);
+        this.idSelectedBookings.set([]);
         this.showError(toApiProblem(error));
         table.reload();
       },

@@ -47,7 +47,10 @@
         </div>
       </app-form-row>
 
-      <app-services-availability-option [form]="option.availabilityOption" />
+      <app-services-availability-options
+        [form]="option.availabilityOptions"
+        [isReadonly]="isReadonly()"
+      />
     </div>
   }
   @if (validationText.text(form()); as error) {

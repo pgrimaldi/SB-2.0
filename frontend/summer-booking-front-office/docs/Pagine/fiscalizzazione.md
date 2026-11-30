@@ -20,7 +20,8 @@ Rotta `/settings/taxation`, vista `views/settings/taxation/` (`Taxation`).
   `table.actions`.
 - 5 stampanti alla volta, numero fisso senza selettore (`isPageSizeSelectorHidden`): il paginatore compare solo oltre 5
   stampanti. L'API restituisce la pagina chiesta, come le altre tabelle.
-- Se la lettura fallisce compare `app-table-error-popup` "Errore" con Chiudi e Riprova.
+- Se la lettura fallisce compare `app-read-error-popup` "Errore" con il messaggio del `code`, Chiudi e Riprova (non per
+  404 e 403).
 - Sotto la tabella il bottone "Aggiungi stampante".
 
 ### Interruttore e cestino

@@ -15,11 +15,12 @@ import { standardRowActions } from '../../../components/shared/tables/standard-r
 import { WarehouseSettingItem } from '../../../entities/warehouse/warehouse-setting-item';
 import { AuthBehaviour } from '../../../behaviours/auth/auth.behaviour';
 import { PageTitle } from '../../../components/shared/ui/titles/page-title/page-title';
-import { TableErrorPopup } from '../../../components/shared/ui/dialogs/table-error-popup/table-error-popup';
+import { ReadErrorPopup } from '../../../components/management/read-error-popup/read-error-popup';
 import { DeleteItemsPopup } from '../../../components/management/delete-items-popup/delete-items-popup';
 import { DuplicateItemsPopup } from '../../../components/management/duplicate-items-popup/duplicate-items-popup';
 import { FormWarehouseAddItemPopup } from '../../../components/management/settings/warehouse-setting/form-warehouse-add-item-popup/form-warehouse-add-item-popup';
 import { FormWarehouseEditItemPopup } from '../../../components/management/settings/warehouse-setting/form-warehouse-edit-item-popup/form-warehouse-edit-item-popup';
+import { toApiProblem } from '../../../services/api/errors/to-api-problem';
 
 interface WarehouseSettingsHeaders {
   name: string;
@@ -36,7 +37,7 @@ interface WarehouseSettingsHeaders {
     FormWarehouseEditItemPopup,
     PageTitle,
     Table,
-    TableErrorPopup,
+    ReadErrorPopup,
     TranslatePipe,
   ],
   templateUrl: './warehouse-setting.html',
@@ -48,7 +49,7 @@ export class WarehouseSetting {
   protected readonly warehouse = inject(WarehouseService);
   private readonly translateService = inject(TranslateService);
 
-  protected readonly loadFailed = signal(false);
+  protected readonly loadProblem = signal<ApiProblem | null>(null);
   protected readonly params = computed<object | null>(() =>
     this.auth.user()?.propertyId ? {} : null,
   );
@@ -110,6 +111,10 @@ export class WarehouseSetting {
   protected readonly deleteItems = (idItems: string[]) => this.warehouse.deleteArticles(idItems);
   protected readonly duplicateItems = (idItems: string[]) =>
     this.warehouse.duplicateWarehouseItems(idItems);
+
+  protected showLoadError(error: unknown): void {
+    this.loadProblem.set(toApiProblem(error));
+  }
 
   protected askDelete(idItems: readonly TableRowId[], itemName: string | null = null): void {
     this.idItemsToDelete.set(idItems.map(String));

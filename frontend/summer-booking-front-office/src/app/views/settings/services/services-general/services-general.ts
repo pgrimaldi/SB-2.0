@@ -11,7 +11,7 @@ import { ApiProblem } from '../../../../entities/errors/api-problem';
 import { GeneralServiceAddItemPanel } from '../../../../components/management/settings/services/general-service-add-item-panel/general-service-add-item-panel';
 import { GeneralServiceEditItemPanel } from '../../../../components/management/settings/services/general-service-edit-item-panel/general-service-edit-item-panel';
 import { standardRowActions } from '../../../../components/shared/tables/standard-row-actions';
-import { TableErrorPopup } from '../../../../components/shared/ui/dialogs/table-error-popup/table-error-popup';
+import { ReadErrorPopup } from '../../../../components/management/read-error-popup/read-error-popup';
 import {
   Table,
   TableColumn,
@@ -20,6 +20,7 @@ import {
 } from '../../../../components/shared/ui/tables/table/table';
 import { PageTitle } from '../../../../components/shared/ui/titles/page-title/page-title';
 import { CatalogService } from '../../../../services/api/catalog/catalog.service';
+import { toApiProblem } from '../../../../services/api/errors/to-api-problem';
 
 interface ServicesGeneralTexts {
   service: string;
@@ -41,7 +42,7 @@ interface StandardServiceRow {
     GeneralServiceEditItemPanel,
     PageTitle,
     Table,
-    TableErrorPopup,
+    ReadErrorPopup,
     TranslatePipe,
   ],
   templateUrl: './services-general.html',
@@ -54,7 +55,7 @@ export class ServicesGeneral {
   private readonly translateService = inject(TranslateService);
   private readonly dateLanguage = inject(DateLanguageBehaviour);
 
-  protected readonly loadFailed = signal(false);
+  protected readonly loadProblem = signal<ApiProblem | null>(null);
   protected readonly adding = signal(false);
   protected readonly editing = signal(false);
   protected readonly idStandardServiceToEdit = signal<string | null>(null);
@@ -122,6 +123,10 @@ export class ServicesGeneral {
     this.catalog.deleteStandardServiceItems(idStandardServices);
   protected readonly duplicateStandardServices = (idStandardServices: string[]) =>
     this.catalog.duplicateStandardServiceItems(idStandardServices);
+
+  protected showLoadError(error: unknown): void {
+    this.loadProblem.set(toApiProblem(error));
+  }
 
   protected openEdit(idStandardService: string): void {
     this.idStandardServiceToEdit.set(idStandardService);

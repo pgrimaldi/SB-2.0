@@ -8,7 +8,7 @@ import { AdditionalItemAddItemPanel } from '../../../../components/management/se
 import { AdditionalItemEditItemPanel } from '../../../../components/management/settings/catalog/additional-item-edit-item-panel/additional-item-edit-item-panel';
 import { DuplicateItemsPopup } from '../../../../components/management/duplicate-items-popup/duplicate-items-popup';
 import { standardRowActions } from '../../../../components/shared/tables/standard-row-actions';
-import { TableErrorPopup } from '../../../../components/shared/ui/dialogs/table-error-popup/table-error-popup';
+import { ReadErrorPopup } from '../../../../components/management/read-error-popup/read-error-popup';
 import {
   Table,
   TableColumn,
@@ -20,6 +20,7 @@ import { ApiErrorCode } from '../../../../entities/errors/api-error-codes';
 import { ApiProblem } from '../../../../entities/errors/api-problem';
 import { AdditionalItem } from '../../../../entities/settings/catalog/additional-item';
 import { PriceListService } from '../../../../services/api/catalog/price-list.service';
+import { toApiProblem } from '../../../../services/api/errors/to-api-problem';
 
 interface AdditionalItemsTableTexts {
   additional_item_name: string;
@@ -34,7 +35,7 @@ interface AdditionalItemsTableTexts {
     DuplicateItemsPopup,
     PageTitle,
     Table,
-    TableErrorPopup,
+    ReadErrorPopup,
     TranslatePipe,
   ],
   templateUrl: './additional-items.html',
@@ -46,7 +47,7 @@ export class AdditionalItems {
   private readonly priceLists = inject(PriceListService);
   private readonly translateService = inject(TranslateService);
 
-  protected readonly loadFailed = signal(false);
+  protected readonly loadProblem = signal<ApiProblem | null>(null);
   protected readonly adding = signal(false);
   protected readonly editing = signal(false);
   protected readonly idAdditionalItemToEdit = signal<string | null>(null);
@@ -98,6 +99,10 @@ export class AdditionalItems {
     this.priceLists.deleteAdditionalItems(idAdditionalItems);
   protected readonly duplicateAdditionalItems = (idAdditionalItems: string[]) =>
     this.priceLists.duplicateAdditionalItems(idAdditionalItems);
+
+  protected showLoadError(error: unknown): void {
+    this.loadProblem.set(toApiProblem(error));
+  }
 
   protected askEdit(idAdditionalItem: string): void {
     this.idAdditionalItemToEdit.set(idAdditionalItem);

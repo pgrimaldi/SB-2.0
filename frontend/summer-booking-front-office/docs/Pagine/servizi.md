@@ -95,9 +95,12 @@ Rotta `/settings/services` · vista `views/settings/services/` (`Services`, `app
     riquadro compare "Il file supera i 5 MB"; un file vuoto non passa (`isUploadable`) e compare il messaggio di
     `catalog.invalid_image`, come lo darebbe il backend; l'input `error` mostra lì sotto un errore dell'icona;
   - `app-services-popup-alternatives`: sezione Varianti, sull'elenco `variants` del form; nome e sovrapprezzo
-    (`price`) di ogni variante sono obbligatori (asterisco);
+    (`price`) di ogni variante sono obbligatori (asterisco); il nome ha al massimo 100 caratteri, quanti ne prende Booking
+    (Catalog ne salverebbe 120), e non può ripetere quello di una variante prima, senza contare maiuscole e spazi ai lati
+    (`services.variant.name_taken`): il preventivo trova la variante per nome;
   - `app-services-price-vat`: Prezzo e IVA (%) affiancati, sui campi `price` e `vatRate`; con `isPriceMandatory`
-    l'asterisco sul prezzo;
+    l'asterisco sul prezzo; l'IVA vuota mostra "Esente", tranne nei servizi orari (`isEmptyVatExempt` falso), dove vuol
+    dire quella delle disponibilità;
   - `app-services-period-prices`: "Abilita variazioni di prezzo per periodo" con la sua (i) e un pannello per
     periodo; riceve `isPeriodPricingEnabled`, `periodPrices` e i periodi della stagione;
   - `app-services-limits`: sezione Limiti, sul campo `idSectors`; un settore scelto che non c'è più resta nell'elenco come
@@ -201,7 +204,7 @@ Rotta `/settings/services` · vista `views/settings/services/` (`Services`, `app
 - Una GET per tab, con l'id nella query string, chiamata la prima volta che la tab si apre e non più finché il
   pannello resta aperto. Durante una GET i campi della sua tab sono bloccati e Modifica è spento. Se fallisce la
   lettura all'apertura il pannello si chiude e compare `app-read-error-popup` (il messaggio del `code`, Chiudi e
-  Riprova, che riapre il pannello; per un 404 solo Chiudi); se fallisce una tab letta dopo, al posto dei suoi campi
+  Riprova, che riapre il pannello; per un 404 o un 403 solo Chiudi); se fallisce una tab letta dopo, al posto dei suoi campi
   compaiono il messaggio e Riprova (`retryTab()`), e il pannello resta aperto; anche tornando sulla tab si rilegge. Il
   messaggio sparisce quando comincia la rilettura (`loadTab`).
 - I dati letti sono il confronto per le modifiche non salvate (`pristine`, aggiornato tab per tab).
@@ -283,7 +286,7 @@ Rotta `/settings/services` · vista `views/settings/services/` (`Services`, `app
 - Fatta con `app-services-price-vat`, `app-services-popup-alternatives`, `app-services-period-prices` e
   `app-services-limits`, in quest'ordine, poi l'interruttore "Abilita acquisto online" (`isOnlinePurchaseEnabled`).
 - Prezzo (obbligatorio) e IVA (%) affiancati, con "€" scritto accanto ai campi in euro, come nelle altre pagine. L'IVA
-  vuota vuol dire senza aliquota; un'aliquota non ammessa la rifiuta il backend (`catalog.vat_rate_not_allowed`).
+  vuota vuol dire esente; un'aliquota non ammessa la rifiuta il backend (`catalog.vat_rate_not_allowed`). Negli "Aggiungi" (pacchetti, articoli aggiuntivi, servizi bar, servizi, servizi orari e prezzi automatici) l'IVA parte dalla prima aliquota del Paese dello stabilimento (`GET /api/catalog/lookups/vat-options`, letta una volta per stabilimento da `VatRateBehaviour`, insieme alle altre letture dell'apertura): in Italia 22. Il campo vuoto mostra "Esente" (`management.settings.vat_exempt`).
 - Varianti: "Aggiungi nuova variante", righe Nome variante + Sovrapprezzo (tutti e due obbligatori) + cestino. Il
   sovrapprezzo (`price`) si somma al prezzo del servizio, o a quello del periodo: 0 per una variante che costa uguale. Su
   telefono il nome sta su una riga, sovrapprezzo e cestino su quella sotto.
@@ -391,15 +394,17 @@ Rotta `/settings/services` · vista `views/settings/services/` (`Services`, `app
   tipo solo.
 - Una disponibilità lasciata vuota (tutti i giorni e nient'altro) non si manda, non conta per l'IVA e non è una modifica
   da perdere (`withoutEmptyAvailabilities`): un periodo senza disponibilità non è nell'elenco, un'opzione di prenotazione
-  ha `availabilityOption` `null`. Fa eccezione quella che era già salvata così, che torna come letta finché non la si toglie
+  ha `availabilityOptions` `[]`. Fa eccezione quella che era già salvata così, che torna come letta finché non la si toglie
   (`isSaved` di `ServiceAvailabilityOptionDraft`, che non si manda). Il form è `HourlyServiceDraft`, le richieste restano
   quelle del contratto.
 - Prenotazioni (`app-hourly-service-bookings-tab`): sezione "Opzioni di prenotazione" come negli altri servizi
   (titolo, bottone blu "Aggiungi opzioni di prenotazione", un riquadro per opzione con la X, nessuno all'apertura).
   - Ogni riquadro ha la riga Periodo Dal/al (`app-filled-date-field`, "al" con `minDate` = "Dal", allineati con
-    Dalle/alle) e sotto lo stesso blocco `app-services-availability-option` dei periodi.
+    Dalle/alle) e sotto lo stesso elenco `app-services-availability-options` dei periodi: una o più disponibilità (per
+    esempio feriali e weekend), con "Aggiungi" e la X, al massimo 20 (`MAX_SERVICE_AVAILABILITY_QUANTITY`, poi "Aggiungi"
+    si spegne, anche nei prezzi). Tutte le disponibilità lette tornano nel salvataggio.
   - Entità `HourlyServiceBookingOption` (nel form `HourlyServiceBookingOptionDraft`), elenco `bookingOptions`:
-    `ServiceBookingOption` più `availabilityOption`. Il form mostra solo date e disponibilità; gli altri campi tornano
+    `ServiceBookingOption` più `availabilityOptions`. Il form mostra solo date e disponibilità; gli altri campi tornano
     come sono stati letti.
   - Sul telefono la sezione e i riquadri hanno meno margini ai lati.
 - Salva: `POST /api/catalog/services/create-hourly-service` (`CatalogService.createHourlyService`), ripulito a ogni livello
@@ -439,7 +444,7 @@ Rotta `/settings/services` · vista `views/settings/services/` (`Services`, `app
 - Il form si blocca con `disabled(path, …)` (caselle e interruttori non hanno `readonly`); le tab Prezzi e
   Prenotazioni ricevono `isReadonly` per spegnere "Aggiungi" e le X.
 - Le opzioni lette si completano con tutte le otto fasce (`availabilityOf`); senza giorni valgono tutti, e dove non ce ne
-  sono se ne mostra una vuota, come nell'aggiunta (anche in un'opzione di prenotazione con `availabilityOption` `null`).
+  sono se ne mostra una vuota, come nell'aggiunta (anche in un'opzione di prenotazione senza disponibilità, `availabilityOptions` `[]`).
 - Un servizio letto senza IVA (esente) può restare senza: resta esente anche se le disponibilità hanno la loro aliquota.
 
 ## Prezzi Automatici
@@ -548,10 +553,12 @@ Rotta `/settings/services` · vista `views/settings/services/` (`Services`, `app
   e tornano come letti.
 - "Consenti prenotazione": `app-radio-group` sull'enum `TableServiceBookingPayment` (`None`, `Deposit`).
 - Solo con "Con caparra confirmatoria", sotto una riga: "Gestione caparra" con la sua (i) e la tendina sull'enum
-  `TableServiceDepositMode` (`Total`, `PerPerson`, Totale di default) e "Importo caparra" in %.
+  `TableServiceDepositMode` (`Total`, `PerPerson`, Totale di default) e "Importo caparra" in € (`depositAmount`).
   - La (i): Totale, una sola volta per il totale delle persone/posti; A persona, per ogni persona/posto.
-  - La percentuale è obbligatoria, maggiore di 0 e fino a 100. Un importo fisso già salvato (`depositAmount`) torna com'è
-    finché non si scrive la percentuale.
+  - L'importo è obbligatorio, maggiore di 0 e fino a 100.000 € (`MAX_SERVICE_PRICE`), con 2 decimali. Un tavolo non ha un
+    prezzo su cui calcolare una percentuale, e Booking applica solo l'importo (Totale una volta, A persona per ogni
+    coperto). Una percentuale già salvata (`depositPercentage`) si legge con l'errore "La caparra ora si indica in euro"
+    (`services.tables.deposit_in_euro`) e Salva resta spento finché non si scrive l'importo, che la toglie.
 - Passando a "Senza alcun pagamento" con dati scritti nella caparra (importo, o "A persona") chiede conferma con
   `app-confirm-popup` ("Attenzione", testi in `form.tables.payment_change`): Cambia rimette Totale e svuota
   l'importo; Annulla, X o Esc tornano alla caparra con i suoi dati. Da "Senza alcun pagamento" alla caparra

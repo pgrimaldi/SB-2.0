@@ -51,7 +51,10 @@ import { ValidationTextBehaviour } from '../../../../../behaviours/validation/va
 import { MapIconCategory } from '../../../../../entities/enums/map-icon-category';
 import { OnlineBookingAudience } from '../../../../../entities/enums/online-booking-audience';
 import { OnlineBookingBlock } from '../../../../../entities/enums/online-booking-block';
-import { OnlinePaymentMethod } from '../../../../../entities/enums/online-payment-method';
+import {
+  OnlinePaymentMethod,
+  PAID_ONLINE_METHODS,
+} from '../../../../../entities/enums/online-payment-method';
 import { SupplementType } from '../../../../../entities/enums/supplement-type';
 import { ApiErrorCode } from '../../../../../entities/errors/api-error-codes';
 import { ApiProblem } from '../../../../../entities/errors/api-problem';
@@ -100,6 +103,7 @@ import {
   IconPickerPopup,
   IconPickerPopupIcon,
 } from '../../../../shared/ui/dialogs/icon-picker-popup/icon-picker-popup';
+import { InfoPopup } from '../../../../shared/ui/dialogs/info-popup/info-popup';
 import { SidePanel } from '../../../../shared/ui/dialogs/side-panel/side-panel';
 import { FormRow } from '../../../../shared/ui/forms/form-row/form-row';
 import { FormRowLabel } from '../../../../shared/ui/forms/form-row/form-row-label';
@@ -161,6 +165,7 @@ enum Answer {
     FormRowLabel,
     IconButton,
     IconPickerPopup,
+    InfoPopup,
     PeriodCalendar,
     ReadErrorPopup,
     RichTextField,
@@ -178,6 +183,8 @@ export class OnlineBookingOptionsPanel implements UnsavedChanges, OnDestroy {
   readonly open = model(false);
   /** Icons as image paths: [X]. */
   readonly pathIcon = input<readonly string[] | null>();
+  /** A Stripe account is connected: Pay now and the deposit can be chosen. */
+  readonly isStripeConnected = input(false);
 
   private readonly translateService = inject(TranslateService);
   private readonly auth = inject(AuthBehaviour);
@@ -200,6 +207,13 @@ export class OnlineBookingOptionsPanel implements UnsavedChanges, OnDestroy {
     '/assets/images/GeneralIcon_Close.svg',
   ] as const;
   protected readonly clockIcon = ['/assets/images/GeneralIcon_Clock.svg'] as const;
+  protected readonly infoIcon = ['/assets/images/GeneralIcon_Info.svg'] as const;
+  /** [X, before the title]. */
+  protected readonly infoPopupIcons = [
+    '/assets/images/GeneralIcon_Close.svg',
+    '/assets/images/GeneralIcon_InfoTitle.svg',
+  ] as const;
+  protected readonly showingDailyLimitInfo = signal(false);
   protected readonly calendarIcon = ['/assets/images/GeneralIcon_Calendar.svg'] as const;
   protected readonly addIcon = ['/assets/images/OnlineBookingConfiguration_AddRule.svg'] as const;
   protected readonly removeIcon = ['/assets/images/GeneralIcon_Delete.svg'] as const;
@@ -213,6 +227,19 @@ export class OnlineBookingOptionsPanel implements UnsavedChanges, OnDestroy {
     '/assets/images/GeneralIcon_OrderedList.svg',
     '/assets/images/GeneralIcon_TextLink.svg',
   ] as const;
+  /** Without Stripe: why Pay now and the deposit are off, or why those chosen do not work. */
+  protected readonly stripeNotice = computed(() => {
+    if (this.isStripeConnected()) {
+      return null;
+    }
+    const isPaidOnlineChosen = this.draftForm
+      .paymentMethods()
+      .value()
+      .some((method) => PAID_ONLINE_METHODS.includes(method));
+    return isPaidOnlineChosen
+      ? 'management.settings.online_booking_configuration.payment_stripe.not_working'
+      : 'management.settings.online_booking_configuration.payment_stripe.needed';
+  });
   protected readonly paymentMethods = [
     {
       method: OnlinePaymentMethod.PayNow,
@@ -537,6 +564,13 @@ export class OnlineBookingOptionsPanel implements UnsavedChanges, OnDestroy {
 
   protected isAccepted(method: OnlinePaymentMethod): boolean {
     return this.draftForm.paymentMethods().value().includes(method);
+  }
+
+  /** Pay now and the deposit need Stripe: without it they can be taken away, not chosen. */
+  protected isPaymentLocked(method: OnlinePaymentMethod): boolean {
+    return (
+      !this.isStripeConnected() && PAID_ONLINE_METHODS.includes(method) && !this.isAccepted(method)
+    );
   }
 
   protected accept(method: OnlinePaymentMethod, isAccepted: boolean): void {

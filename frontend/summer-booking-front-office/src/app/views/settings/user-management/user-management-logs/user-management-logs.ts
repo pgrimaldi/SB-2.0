@@ -36,7 +36,7 @@ import {
   FilterChips,
 } from '../../../../components/shared/ui/chips/filter-chips/filter-chips';
 import { AlertPopup } from '../../../../components/shared/ui/dialogs/alert-popup/alert-popup';
-import { TableErrorPopup } from '../../../../components/shared/ui/dialogs/table-error-popup/table-error-popup';
+import { ReadErrorPopup } from '../../../../components/management/read-error-popup/read-error-popup';
 import {
   DateRangeSelect,
   DateRangeSelectOption,
@@ -110,7 +110,7 @@ const PRINT_FALLBACK_NAME = 'log-print.xlsx';
     PageTitle,
     RouterLink,
     Table,
-    TableErrorPopup,
+    ReadErrorPopup,
     TableFilterBar,
     TableHeadingAction,
     TranslatePipe,
@@ -133,7 +133,7 @@ export class UserManagementLogs {
 
   protected readonly ButtonAppearance = ButtonAppearance;
   protected readonly ButtonSize = ButtonSize;
-  protected readonly loadFailed = signal(false);
+  protected readonly loadProblem = signal<ApiProblem | null>(null);
   protected readonly isExporting = signal(false);
   protected readonly isPrinting = signal(false);
   private readonly downloadError = signal<ApiProblem | null>(null);
@@ -271,6 +271,10 @@ export class UserManagementLogs {
 
   constructor() {
     this.nameLogUser();
+  }
+
+  protected showLoadError(error: unknown): void {
+    this.loadProblem.set(toApiProblem(error));
   }
 
   protected readonly load: TableLoad<object, AuditEntryRow> = (request) =>

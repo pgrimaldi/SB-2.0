@@ -834,7 +834,7 @@ describe('CatalogService', () => {
           dateTo: '2026-07-31T00:00:00.000Z',
           weekdays: [Weekday.Saturday],
           intervalMinutes: 20,
-          availabilityOption: bookingOption.clean,
+          availabilityOptions: [bookingOption.clean],
         }),
       ],
     };
@@ -855,7 +855,7 @@ describe('CatalogService', () => {
           bookingOptions: [
             {
               ...request.bookingOptions[0],
-              availabilityOption: bookingOption.sent,
+              availabilityOptions: [bookingOption.sent],
               unexpectedFlag: 'extra-field',
             },
           ],
@@ -942,7 +942,7 @@ describe('CatalogService', () => {
       dateFrom: '2026-07-01T00:00:00.000Z',
       dateTo: '2026-07-31T00:00:00.000Z',
       maxPerSlot: 3,
-      availabilityOption: option.clean,
+      availabilityOptions: [option.clean],
     });
     const withoutAvailability = new HourlyServiceBookingOption();
     const request = {
@@ -955,7 +955,7 @@ describe('CatalogService', () => {
         Object.assign(new HourlyServiceUpdateBookingRequest(), {
           ...request,
           bookingOptions: [
-            { ...bookingOption, availabilityOption: option.sent },
+            { ...bookingOption, availabilityOptions: [option.sent] },
             withoutAvailability,
           ],
           unexpectedFlag: 'extra-field',

@@ -1,6 +1,11 @@
 import { HttpEvent, HttpRequest, HttpResponse } from '@angular/common/http';
 import { Observable, delay, from, of, switchMap } from 'rxjs';
-import { AuthSession, AuthUser, LoginRequest } from '../../../entities/auth/credentials';
+import {
+  AuthSession,
+  AuthUser,
+  LoginRequest,
+  TwoFactorRequired,
+} from '../../../entities/auth/credentials';
 import { ApiErrorCode } from '../../../entities/errors/api-error-codes';
 import { UserRole } from '../../../entities/enums/user-role';
 import { problem } from '../errors/problem.mock';
@@ -16,6 +21,11 @@ const MOCK_ACCOUNT = {
   role: UserRole.Admin,
   passwordSha256: '42862e8e5e2e0915ad980297cc224059dcc424323ea325a9754839c79bca93f5',
 };
+
+/** With any password: two-step verification, as the backend answers it (no real account behind it). */
+const TWO_FACTOR_USERNAME = 'duepassaggi@example.com';
+/** As the backend's second-step ticket. */
+const MFA_TOKEN_SECONDS = 300;
 
 /** The test account as a user of its property, e.g. a row of the users mock. */
 export const MOCK_SIGNED_IN_USER = {
@@ -46,13 +56,26 @@ interface SimulatedCookie {
 /** Expiry of each issued access token; the real server validates the JWT instead. */
 const accessTokens = new Map<string, number>();
 
-/** `POST /api/identity/auth/login`: session and refresh cookie for the test account, 401 otherwise. */
+/**
+ * `POST /api/identity/auth/login`: session and refresh cookie for the test account; with
+ * `TWO_FACTOR_USERNAME` `twoFactorRequired`, without a session nor a cookie; 401 otherwise.
+ */
 export const loginMock = (request: HttpRequest<unknown>): Observable<HttpEvent<unknown>> => {
   const { username, password, remember = false } = (request.body ?? {}) as Partial<LoginRequest>;
 
   return from(sha256(password ?? '')).pipe(
     delay(400),
     switchMap((passwordSha256) => {
+      if (sameTextIgnoringCase(username, TWO_FACTOR_USERNAME)) {
+        const answer: TwoFactorRequired = {
+          twoFactorRequired: true,
+          mfaToken: randomToken(),
+          expiresIn: MFA_TOKEN_SECONDS,
+        };
+        return of(new HttpResponse({ status: 200, url: request.url, body: answer })).pipe(
+          delay(150),
+        );
+      }
       const valid =
         sameTextIgnoringCase(username, MOCK_ACCOUNT.username) &&
         passwordSha256 === MOCK_ACCOUNT.passwordSha256;

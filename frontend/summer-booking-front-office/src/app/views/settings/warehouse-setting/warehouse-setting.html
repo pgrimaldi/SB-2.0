@@ -19,7 +19,7 @@
     [rowActions]="rowActions()"
     [(selection)]="idSelectedItems"
     [pathIcon]="tableIcons"
-    (loadError)="loadFailed.set(true)"
+    (loadError)="showLoadError($event)"
     (create)="adding.set(true)"
     (deleteSelected)="askDelete($event)"
     (duplicateSelected)="askDuplicate($event)"
@@ -61,11 +61,4 @@
   (failed)="reloadIfGone($event, table, idItemsToDuplicate())"
 />
 
-<app-table-error-popup
-  [pathIcon]="closeIcon"
-  [title]="'table.load_error.title' | translate"
-  [text]="'table.load_error.text' | translate"
-  [texts]="'table.load_error' | translate"
-  [(open)]="loadFailed"
-  (retry)="table.reload()"
-/>
+<app-read-error-popup [pathIcon]="closeIcon" [(problem)]="loadProblem" (retry)="table.reload()" />

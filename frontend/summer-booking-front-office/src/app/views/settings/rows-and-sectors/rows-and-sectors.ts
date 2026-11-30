@@ -8,7 +8,7 @@ import { SectorAddPopup } from '../../../components/management/settings/rows-and
 import { SectorEditPopup } from '../../../components/management/settings/rows-and-sectors/sector-edit-popup/sector-edit-popup';
 import { DuplicateItemsPopup } from '../../../components/management/duplicate-items-popup/duplicate-items-popup';
 import { standardRowActions } from '../../../components/shared/tables/standard-row-actions';
-import { TableErrorPopup } from '../../../components/shared/ui/dialogs/table-error-popup/table-error-popup';
+import { ReadErrorPopup } from '../../../components/management/read-error-popup/read-error-popup';
 import {
   Table,
   TableColumn,
@@ -20,6 +20,7 @@ import { ApiErrorCode } from '../../../entities/errors/api-error-codes';
 import { ApiProblem } from '../../../entities/errors/api-problem';
 import { SectorItem } from '../../../entities/settings/rows-and-sectors/sector-item';
 import { SectorService } from '../../../services/api/catalog/sector.service';
+import { toApiProblem } from '../../../services/api/errors/to-api-problem';
 
 interface RowsAndSectorsTableTexts {
   sector_name: string;
@@ -34,7 +35,7 @@ interface RowsAndSectorsTableTexts {
     SectorAddPopup,
     SectorEditPopup,
     Table,
-    TableErrorPopup,
+    ReadErrorPopup,
     TranslatePipe,
   ],
   templateUrl: './rows-and-sectors.html',
@@ -46,7 +47,7 @@ export class RowsAndSectors {
   private readonly sectors = inject(SectorService);
   private readonly translateService = inject(TranslateService);
 
-  protected readonly loadFailed = signal(false);
+  protected readonly loadProblem = signal<ApiProblem | null>(null);
   protected readonly adding = signal(false);
   protected readonly editing = signal(false);
   protected readonly sectorToEdit = signal<SectorItem | null>(null);
@@ -96,6 +97,10 @@ export class RowsAndSectors {
   protected readonly deleteSectors = (idSectors: string[]) => this.sectors.deleteSectors(idSectors);
   protected readonly duplicateSectors = (idSectors: string[]) =>
     this.sectors.duplicateSectors(idSectors);
+
+  protected showLoadError(error: unknown): void {
+    this.loadProblem.set(toApiProblem(error));
+  }
 
   protected askDelete(idSectors: readonly TableRowId[], sectorName: string | null = null): void {
     this.idSectorsToDelete.set(idSectors.map(String));

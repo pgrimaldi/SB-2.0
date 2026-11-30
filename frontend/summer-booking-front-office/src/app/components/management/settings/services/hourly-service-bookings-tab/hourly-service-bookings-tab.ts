@@ -17,11 +17,11 @@ import { FormRowLabel } from '../../../../shared/ui/forms/form-row/form-row-labe
 import { FilledDateField } from '../../../../shared/ui/inputs/filled-date-field/filled-date-field';
 import { SectionTitle } from '../../../../shared/ui/titles/section-title/section-title';
 import { MissingVatError } from '../service-form-rules';
-import { ServicesAvailabilityOption } from '../shared/services-availability-option/services-availability-option';
+import { ServicesAvailabilityOptions } from '../shared/services-availability-options/services-availability-options';
 
 const VAT_MISSING: MissingVatError['kind'] = 'services.availability.vat_missing';
 
-/** "Opzioni di prenotazione" of an hourly service: a period and its availability in each box. */
+/** "Opzioni di prenotazione" of an hourly service: a period and its availabilities in each box. */
 @Component({
   selector: 'app-hourly-service-bookings-tab',
   imports: [
@@ -32,7 +32,7 @@ const VAT_MISSING: MissingVatError['kind'] = 'services.availability.vat_missing'
     FormRowLabel,
     IconButton,
     SectionTitle,
-    ServicesAvailabilityOption,
+    ServicesAvailabilityOptions,
     TranslatePipe,
   ],
   templateUrl: './hourly-service-bookings-tab.html',
@@ -56,9 +56,11 @@ export class HourlyServiceBookingsTab {
   constructor() {
     effect(() => {
       for (const option of this.form()) {
-        const vatRate = option.availabilityOption.vatRate();
-        if (vatRate.errors().some(({ kind }) => kind === VAT_MISSING)) {
-          untracked(() => vatRate.markAsTouched());
+        for (const availability of option.availabilityOptions) {
+          const vatRate = availability.vatRate();
+          if (vatRate.errors().some(({ kind }) => kind === VAT_MISSING)) {
+            untracked(() => vatRate.markAsTouched());
+          }
         }
       }
     });

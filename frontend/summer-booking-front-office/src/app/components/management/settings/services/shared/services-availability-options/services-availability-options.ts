@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { FieldTree } from '@angular/forms/signals';
 import { TranslatePipe } from '@ngx-translate/core';
+import { MAX_SERVICE_AVAILABILITY_QUANTITY } from '../../../../../../entities/settings/services/service-availability-option';
 import { ServiceAvailabilityOptionDraft } from '../../../../../../entities/settings/services/service-availability-option-draft';
 import {
   Button,
@@ -11,7 +12,7 @@ import { IconButton } from '../../../../../shared/ui/buttons/icon-button/icon-bu
 import { SectionTitle } from '../../../../../shared/ui/titles/section-title/section-title';
 import { ServicesAvailabilityOption } from '../services-availability-option/services-availability-option';
 
-/** "Opzioni disponibilità" of a period: one box per option, each with its X. */
+/** "Opzioni disponibilità" of a period or of a booking option: one box per option, each with its X, up to 20. */
 @Component({
   selector: 'app-services-availability-options',
   imports: [Button, IconButton, SectionTitle, ServicesAvailabilityOption, TranslatePipe],
@@ -25,6 +26,7 @@ export class ServicesAvailabilityOptions {
   /** Only to look at: adding and removing an option are off. */
   readonly isReadonly = input(false);
 
+  protected readonly MAX_SERVICE_AVAILABILITY_QUANTITY = MAX_SERVICE_AVAILABILITY_QUANTITY;
   protected readonly ButtonAppearance = ButtonAppearance;
   protected readonly ButtonSize = ButtonSize;
   protected readonly addIcon = ['/assets/images/GeneralIcon_AddBlue.svg'] as const;

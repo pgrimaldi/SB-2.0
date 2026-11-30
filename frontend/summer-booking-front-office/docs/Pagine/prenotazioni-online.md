@@ -30,6 +30,10 @@ Rotta `/settings/online-booking-configuration`, vista `views/settings/online-boo
   il valore letto senza supplemento, o 0.
 - "Metodi di pagamento accettati": una casella per ogni codice di `OnlinePaymentMethod`, legata alla lista
   `paymentMethods`; un codice che il popup non conosce resta nella lista. L'ordine non conta come modifica.
+- Paga ora e Acconto (`PAID_ONLINE_METHODS`) si pagano con la carta sul sito: senza un conto Stripe collegato (la pagina
+  passa `isStripeConnected`, da `stripeAccountId`) le loro caselle sono spente, se non sono già spuntate (allora si
+  possono togliere), e sotto compare il motivo (`payment_stripe.needed`), o con una delle due spuntata che le prenotazioni
+  con quei pagamenti si annullano da sole (`payment_stripe.not_working`).
 - "Titolo del pannello prenotazione servizi" e "Informazioni utili" sono testi formattati (`app-rich-text-field`) con al
   massimo 2.000 e 10.000 caratteri, formattazione compresa (`maxHtmlLength`).
 - Dopo la lettura i campi sono già segnati come toccati: un valore letto fuori dai limiti mostra subito il suo errore.
@@ -60,7 +64,11 @@ Rotta `/settings/online-booking-configuration`, vista `views/settings/online-boo
 - Mezza giornata: la fine dopo l'inizio. Conversione pomeridiana: con l'interruttore acceso l'orario è obbligatorio.
 - Supplemento come nel popup dei servizi (da 0 a 100% o a 10.000 €, 2 decimali).
 - "Blocco prenotazioni online" (`OnlineBookingBlock`), chiesto al backend.
-- Postazioni per prenotazione e prenotazioni al giorno da 1 a 32.767, giorni di anticipo da 0 a 730.
+- Postazioni per prenotazione e postazioni al giorno per cliente da 1 a 32.767, giorni di anticipo da 0 a 730.
+- "Postazioni al giorno per cliente" (`maxBookingsPerDay`) ha la sua (i) (`app-info-popup`): il backend lo usa come il massimo
+  di postazioni che un cliente prenota online nello stesso giorno, contando le sue prenotazioni online già fatte; ogni cliente ha
+  il suo limite, quelle del gestionale non contano, e con un limite il cliente deve lasciare email e telefono
+  (`OnlineBookingService`). Vuoto: nessun limite.
 - Limiti di booking (`BookingLimitRule`): fila/settore, Dal e Al obbligatori, giorni minimi e massimi da 1 a 366, almeno uno
   dei due, il massimo non sotto il minimo, nessun giorno in comune con un'altra regola della stessa fila; l'errore della
   riga sta sotto la riga. I giorni già presi dalle altre regole della stessa fila sono spenti (`disabledPeriods`). Una fila

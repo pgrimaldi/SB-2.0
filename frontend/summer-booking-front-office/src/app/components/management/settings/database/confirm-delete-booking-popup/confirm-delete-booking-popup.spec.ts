@@ -6,6 +6,7 @@ import { provideTranslateService } from '@ngx-translate/core';
 import { Subject, throwError } from 'rxjs';
 import { AuthBehaviour } from '../../../../../behaviours/auth/auth.behaviour';
 import { ApiErrorCode } from '../../../../../entities/errors/api-error-codes';
+import { ApiProblem } from '../../../../../entities/errors/api-problem';
 import { BulkResult } from '../../../../../entities/shared/bulk-result';
 import { DatabaseService } from '../../../../../services/api/database/database.service';
 import { ConfirmDeleteBookingPopup } from './confirm-delete-booking-popup';
@@ -16,12 +17,14 @@ import { ConfirmDeleteBookingPopup } from './confirm-delete-booking-popup';
     [idBookings]="idBookings"
     [(open)]="open"
     (confirmed)="confirmed.push($event)"
+    (failed)="failed.push($event)"
   />`,
 })
 class ConfirmDeleteBookingPopupHost {
   readonly open = signal(true);
   readonly idBookings = ['b1', 'b2'];
   readonly confirmed: BulkResult[] = [];
+  readonly failed: ApiProblem[] = [];
 }
 
 describe('ConfirmDeleteBookingPopup', () => {
@@ -116,6 +119,32 @@ describe('ConfirmDeleteBookingPopup', () => {
     expect(popup()!.querySelector('.confirm__popup__error')).toBeNull();
     expect(host.open()).toBe(true);
     expect(host.confirmed).toEqual([]);
+  });
+
+  it('should close, forget the password and tell the page an error that is not about the password', async () => {
+    const { fixture, host, popup, input, confirm, settle, type, moveToTrash } = await setup();
+    moveToTrash.mockReturnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 409,
+            error: { status: 409, code: ApiErrorCode.BookingVersionConflict },
+          }),
+      ),
+    );
+
+    await type('segreta');
+    confirm().click();
+    await settle();
+    expect(host.open()).toBe(false);
+    expect(popup()).toBeNull();
+    expect(host.confirmed).toEqual([]);
+    expect(host.failed).toEqual([
+      expect.objectContaining({ status: 409, code: ApiErrorCode.BookingVersionConflict }),
+    ]);
+    host.open.set(true);
+    await fixture.whenStable();
+    expect(input().value).toBe('');
   });
 
   it('should forget the typed password when closed', async () => {

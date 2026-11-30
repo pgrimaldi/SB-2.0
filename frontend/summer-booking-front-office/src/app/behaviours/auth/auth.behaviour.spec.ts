@@ -78,7 +78,7 @@ describe('AuthBehaviour', () => {
     server.login.mockReturnValue(of(session('first')));
     const credentials = { username: 'user@example.com', password: 'secret', remember: true };
 
-    await firstValueFrom(auth.login(credentials));
+    expect(await firstValueFrom(auth.login(credentials))).toBe(true);
 
     expect(server.login).toHaveBeenCalledWith(credentials);
     expect(auth.token()).toBe('first');
@@ -95,6 +95,22 @@ describe('AuthBehaviour', () => {
 
     expect((failure as HttpErrorResponse).status).toBe(401);
     expect(auth.isAuthenticated()).toBe(false);
+  });
+
+  it('should start no session and keep nothing when the account asks for two-step verification', async () => {
+    const auth = load();
+    server.login.mockReturnValue(
+      of({ twoFactorRequired: true, mfaToken: 'ticket', expiresIn: 300 }),
+    );
+
+    const isSignedIn = await firstValueFrom(
+      auth.login({ username: 'user@example.com', password: 'secret', remember: true }),
+    );
+
+    expect(isSignedIn).toBe(false);
+    expect(auth.isAuthenticated()).toBe(false);
+    expect(localStorage.getItem('sb.signed-in')).toBeNull();
+    expect(storedValues()).not.toContain('ticket');
   });
 
   it('should keep the access token only in memory, never in browser storage', () => {

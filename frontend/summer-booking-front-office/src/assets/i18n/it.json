@@ -77,7 +77,8 @@
       "unexpected": "Il servizio ha risposto in modo imprevisto. Riprova più tardi."
     },
     "client": {
-      "unexpected": "Si è verificato un errore nell'applicazione. Ricarica la pagina e riprova."
+      "unexpected": "Si è verificato un errore nell'applicazione. Ricarica la pagina e riprova.",
+      "two_factor_unsupported": "Questo account usa la verifica in due passaggi, che qui non è ancora disponibile."
     },
     "auth": {
       "invalid_credentials": "Credenziali non valide",
@@ -496,7 +497,8 @@
             "all": "Tutti",
             "contacts_only": "Solo contatti"
           },
-          "max_bookings_per_day": "Max prenotazioni per giorno",
+          "max_bookings_per_day": "Postazioni al giorno per cliente",
+          "max_bookings_per_day_info": "Quante postazioni un cliente può prenotare online nello stesso giorno, contando quelle che ha già prenotato online. Ogni cliente ha il suo limite; le prenotazioni fatte dal gestionale non contano. Con un limite il cliente deve lasciare email e telefono, per essere riconosciuto. Vuoto: nessun limite.",
           "good_to_know": {
             "title": "Da sapere",
             "description": "Le informazioni inserite in questo campo saranno visibili al cliente prima di effettuare la prenotazione."
@@ -565,6 +567,10 @@
             "title": "Informazioni utili",
             "description": "Le informazioni inserite in questo campo saranno visibili ai clienti sulla pagina dello stabilimento."
           }
+        },
+        "payment_stripe": {
+          "needed": "Per offrire Paga ora e Acconto collega prima il conto Stripe.",
+          "not_working": "Senza un conto Stripe collegato le prenotazioni con Paga ora o Acconto si annullano da sole."
         }
       },
       "warehouse": {
@@ -1182,42 +1188,51 @@
               "entries_exported": "Registro esportato"
             },
             "booking": {
-              "checked_in": "Check-in",
-              "checked_out": "Check-out",
-              "arrival_reported": "Ingresso segnalato",
-              "guest_added": "Ospite aggiunto",
-              "dates_changed": "Date prenotazione modificate",
-              "agreement_added": "Convenzione aggiunta",
-              "repeated": "Prenotazione ripetuta",
-              "spot_added": "Postazione aggiunta",
-              "absences_added": "Assenze programmate aggiunte",
-              "moved": "Prenotazione spostata",
-              "file_attached": "File allegato",
-              "extra_added": "Extra aggiunto",
-              "renewed": "Prenotazione rinnovata",
-              "cancelled": "Prenotazione cancellata"
+              "reservation_created": "Prenotazione aggiunta",
+              "reservation_updated": "Prenotazione modificata",
+              "reservation_moved": "Prenotazione spostata",
+              "reservation_price_set": "Prezzo della prenotazione impostato",
+              "reservation_trashed": "Prenotazione spostata nel cestino",
+              "reservation_restored": "Dati database ripristinati",
+              "reservation_purged": "Prenotazione eliminata definitivamente",
+              "reservation_checked_in": "Check-in",
+              "reservation_checked_out": "Check-out",
+              "entrance_removed": "Ingresso rimosso",
+              "spot_hold_created": "Postazione bloccata",
+              "spot_hold_removed": "Postazione sbloccata",
+              "reservations_cleaned_up": "Dati database eliminati",
+              "reservation_renewed": "Prenotazione rinnovata",
+              "reservation_split": "Prenotazione divisa",
+              "reservations_swapped": "Prenotazioni scambiate",
+              "group_created": "Gruppo aggiunto",
+              "group_renamed": "Gruppo rinominato",
+              "group_members_changed": "Prenotazioni del gruppo modificate",
+              "group_deleted": "Gruppo eliminato",
+              "group_payment_recorded": "Pagamento del gruppo registrato",
+              "reservation_cancelled_spot_removed": "Prenotazione annullata per postazione rimossa",
+              "reservation_relinked": "Prenotazione ricollegata",
+              "attachment_added": "File allegato",
+              "attachment_removed": "Allegato rimosso",
+              "online_confirmed": "Prenotazione online confermata",
+              "online_rejected": "Prenotazione online rifiutata",
+              "online_expired": "Prenotazione online scaduta",
+              "online_payment_expired": "Pagamento online scaduto",
+              "customer_cancelled": "Prenotazione cancellata dal cliente",
+              "days_released": "Giorni ceduti",
+              "days_withdrawn": "Giorni ripresi",
+              "sharing_settings_updated": "Impostazioni Sharing modificate",
+              "sharing_credit_adjusted": "Credito Sharing modificato",
+              "arrival_reported": "Ingresso segnalato"
             },
             "payment": {
-              "deposit_added": "Acconto aggiunto",
-              "balance_added": "Saldo aggiunto",
-              "bill_split": "Conto diviso",
-              "discount_code_applied": "Codice sconto applicato",
-              "discount_applied": "Sconto applicato",
-              "increase_added": "Incremento aggiunto"
+              "payment_recorded": "Pagamento registrato",
+              "payment_voided": "Pagamento annullato",
+              "payments_refunded": "Pagamenti rimborsati",
+              "payments_transferred": "Pagamenti trasferiti"
             },
             "cash": {
               "pre_bill_printed": "Preconto stampato",
               "receipt_printed": "Scontrino stampato"
-            },
-            "database": {
-              "bookings_trashed": "Dati database eliminati",
-              "bookings_restored": "Dati database ripristinati",
-              "trash_emptied": "Cestino database svuotato"
-            },
-            "table_booking": {
-              "created": "Prenotazione servizio tavoli aggiunta",
-              "deleted": "Prenotazione servizio tavoli eliminata",
-              "updated": "Prenotazione servizio tavoli modificata"
             },
             "order": {
               "marked_done": "Ordine segnalato come evaso",
@@ -2063,7 +2078,8 @@
             }
           }
         }
-      }
+      },
+      "vat_exempt": "Esente"
     }
   },
   "home": {
@@ -2232,11 +2248,15 @@
       "translation": {
         "name_missing": "Scrivi anche il nome in questa lingua"
       },
+      "variant": {
+        "name_taken": "Esiste già una variante con questo nome."
+      },
       "availability": {
         "vat_missing": "Scrivi l'IVA di questa disponibilità, oppure quella del servizio nella tab Prezzi"
       },
       "tables": {
-        "seats_taken": "Posti già usati"
+        "seats_taken": "Posti già usati",
+        "deposit_in_euro": "La caparra ora si indica in euro: scrivi l'importo."
       }
     },
     "online_booking_configuration": {

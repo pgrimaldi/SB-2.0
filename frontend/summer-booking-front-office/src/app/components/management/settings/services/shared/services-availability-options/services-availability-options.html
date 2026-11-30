@@ -3,7 +3,7 @@
     [appearance]="ButtonAppearance.Light"
     [size]="ButtonSize.Small"
     [pathIcon]="addIcon"
-    [disabled]="isReadonly()"
+    [disabled]="isReadonly() || form()().value().length >= MAX_SERVICE_AVAILABILITY_QUANTITY"
     (clicked)="addOption()"
   >
     {{ 'management.settings.services.form.bookings.add' | translate }}

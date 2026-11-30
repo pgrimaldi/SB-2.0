@@ -120,9 +120,14 @@
   </section>
 </main>
 
-<app-online-booking-options-panel [pathIcon]="closeIcon" [(open)]="isBookingOptionsOpen" />
+<app-online-booking-options-panel
+  [pathIcon]="closeIcon"
+  [isStripeConnected]="stripeAccountId() !== null"
+  [(open)]="isBookingOptionsOpen"
+/>
 <app-online-booking-services-options-popup
   [pathIcon]="closeIcon"
+  [isStripeConnected]="stripeAccountId() !== null"
   [(open)]="isServicesOptionsOpen"
 />
 <app-message-popup

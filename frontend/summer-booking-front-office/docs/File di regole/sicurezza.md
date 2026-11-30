@@ -39,8 +39,11 @@ header di sicurezza e CSP.
 - Risposta: `AuthSession` = `{ accessToken, expiresIn, user: { id, email, role, propertyId } }`. Le pagine leggono
   `user.propertyId` solo per sapere che l'utente è pronto: lo stabilimento non si manda mai alle API, il backend lo
   prende dal token.
-- La verifica in due passaggi del backend (`twoFactorRequired`, `mfaToken`, `login/verify-otp`) non è ancora gestita:
-  vedi `docs/TODO.md`.
+- Con la verifica in due passaggi il backend risponde al login 200 con `{ twoFactorRequired, mfaToken, expiresIn }`
+  (`TwoFactorRequired`), senza sessione né cookie. L'app non la gestisce ancora: `AuthBehaviour.login` dà `false`, non
+  apre la sessione e scarta `mfaToken`; il popup resta aperto con `error.client.two_factor_unsupported`. Il secondo
+  passaggio (`login/verify-otp`) è in `docs/TODO.md`. Nei mock risponde così `duepassaggi@example.com`, con qualunque
+  password.
 
 ## Token
 

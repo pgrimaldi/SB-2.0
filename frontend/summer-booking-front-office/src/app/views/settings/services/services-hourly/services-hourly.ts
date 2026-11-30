@@ -8,7 +8,7 @@ import { DuplicateItemsPopup } from '../../../../components/management/duplicate
 import { HourlyServiceAddItemPanel } from '../../../../components/management/settings/services/hourly-service-add-item-panel/hourly-service-add-item-panel';
 import { HourlyServiceEditItemPanel } from '../../../../components/management/settings/services/hourly-service-edit-item-panel/hourly-service-edit-item-panel';
 import { standardRowActions } from '../../../../components/shared/tables/standard-row-actions';
-import { TableErrorPopup } from '../../../../components/shared/ui/dialogs/table-error-popup/table-error-popup';
+import { ReadErrorPopup } from '../../../../components/management/read-error-popup/read-error-popup';
 import {
   Table,
   TableColumn,
@@ -19,6 +19,7 @@ import { ApiErrorCode } from '../../../../entities/errors/api-error-codes';
 import { ApiProblem } from '../../../../entities/errors/api-problem';
 import { HourlyServiceItem } from '../../../../entities/settings/services/hourly-service-item';
 import { CatalogService } from '../../../../services/api/catalog/catalog.service';
+import { toApiProblem } from '../../../../services/api/errors/to-api-problem';
 
 interface ServicesHourlyTexts {
   service: string;
@@ -33,7 +34,7 @@ interface ServicesHourlyTexts {
     HourlyServiceEditItemPanel,
     PageTitle,
     Table,
-    TableErrorPopup,
+    ReadErrorPopup,
     TranslatePipe,
   ],
   templateUrl: './services-hourly.html',
@@ -45,7 +46,7 @@ export class ServicesHourly {
   protected readonly catalog = inject(CatalogService);
   private readonly translateService = inject(TranslateService);
 
-  protected readonly loadFailed = signal(false);
+  protected readonly loadProblem = signal<ApiProblem | null>(null);
   protected readonly adding = signal(false);
   protected readonly editing = signal(false);
   protected readonly idHourlyServiceToEdit = signal<string | null>(null);
@@ -95,6 +96,10 @@ export class ServicesHourly {
     this.catalog.deleteHourlyServiceItems(idHourlyServices);
   protected readonly duplicateHourlyServices = (idHourlyServices: string[]) =>
     this.catalog.duplicateHourlyServiceItems(idHourlyServices);
+
+  protected showLoadError(error: unknown): void {
+    this.loadProblem.set(toApiProblem(error));
+  }
 
   protected openEdit(idHourlyService: string): void {
     this.idHourlyServiceToEdit.set(idHourlyService);

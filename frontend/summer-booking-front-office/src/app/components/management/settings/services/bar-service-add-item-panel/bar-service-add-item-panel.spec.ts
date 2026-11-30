@@ -5,6 +5,7 @@ import { MATERIAL_ANIMATIONS, provideNativeDateAdapter } from '@angular/material
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { Observable, of, throwError } from 'rxjs';
 import { AuthBehaviour } from '../../../../../behaviours/auth/auth.behaviour';
+import { VatRateBehaviour } from '../../../../../behaviours/settings/vat-rate.behaviour';
 import { LanguageBehaviour } from '../../../../../behaviours/i18n/language.behaviour';
 import { ApiErrorCode } from '../../../../../entities/errors/api-error-codes';
 import { ServiceBookingOption } from '../../../../../entities/settings/services/service-booking-option';
@@ -21,6 +22,7 @@ describe('BarServiceAddItemPanel', () => {
   const setup = async ({
     createBarService = vi.fn((): Observable<string> => of('b9')),
     uploadServiceImage = vi.fn((): Observable<void> => of(undefined)),
+    firstVatRate = null as number | null,
   } = {}) => {
     vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:image');
     vi.spyOn(URL, 'revokeObjectURL').mockReturnValue();
@@ -41,6 +43,7 @@ describe('BarServiceAddItemPanel', () => {
         provideTranslateService(),
         { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
         { provide: AuthBehaviour, useValue: { user: signal({ propertyId: 'p1' }) } },
+        { provide: VatRateBehaviour, useValue: { firstRate: () => of(firstVatRate) } },
         { provide: CatalogService, useValue: { createBarService, uploadServiceImage } },
         { provide: LanguageBehaviour, useValue: { current: signal(Language.It) } },
         { provide: SeasonService, useValue: { periodList: () => of([]) } },
@@ -87,6 +90,15 @@ describe('BarServiceAddItemPanel', () => {
     document.querySelectorAll('.cdk-overlay-container').forEach((overlay) => overlay.remove()),
   );
 
+  it('should start from the first VAT rate of the country, with nothing to lose yet', async () => {
+    const { panel, form } = await setup({ firstVatRate: 22 });
+
+    expect(form.vatRate().value()).toBe(22);
+    expect(panel.hasUnsavedChanges()).toBe(false);
+    form.vatRate().value.set(null);
+    expect(panel.hasUnsavedChanges()).toBe(true);
+  });
+
   it('should keep Salva off until the price and every variant are filled', async () => {
     const { fixture, panel, form, fill } = await setup();
 
@@ -105,6 +117,29 @@ describe('BarServiceAddItemPanel', () => {
     form.variants[0].variantName().value.set('Doppio');
     expect(panel['isSaveDisabled']()).toBe(true);
     form.variants[0].price().value.set(1.8);
+    expect(panel['isSaveDisabled']()).toBe(false);
+  });
+
+  it('should want variant names Booking can take: at most 100 characters, none used twice', async () => {
+    const { fixture, panel, form, fill } = await setup();
+
+    await fill();
+    form
+      .variants()
+      .value.set([
+        Object.assign(new ServiceVariant(), { variantName: 'Doppio', price: 1 }),
+        Object.assign(new ServiceVariant(), { variantName: ' doppio ', price: 2 }),
+      ]);
+    await fixture.whenStable();
+    const second = form.variants[1].variantName;
+    expect(form.variants[0].variantName().errors()).toEqual([]);
+    expect(second().errors()).toEqual([
+      expect.objectContaining({ kind: 'services.variant.name_taken' }),
+    ]);
+    expect(panel['isSaveDisabled']()).toBe(true);
+    second().value.set('x'.repeat(101));
+    expect(second().errors()).toEqual([expect.objectContaining({ kind: 'max_length', max: 100 })]);
+    second().value.set('Triplo');
     expect(panel['isSaveDisabled']()).toBe(false);
   });
 

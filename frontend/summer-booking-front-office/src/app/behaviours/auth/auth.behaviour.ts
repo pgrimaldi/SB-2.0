@@ -101,9 +101,19 @@ export class AuthBehaviour implements OnDestroy {
     return this.generation;
   }
 
-  login(request: LoginRequest): Observable<void> {
+  /**
+   * False, with no session, when the account asks for the second step of two-step verification:
+   * the app does not handle it yet, and its `mfaToken` is not kept.
+   */
+  login(request: LoginRequest): Observable<boolean> {
     return this.oneAtATime(() => this.authService.login(request)).pipe(
-      map((session) => this.start(session, request.remember)),
+      map((answer) => {
+        if ('twoFactorRequired' in answer) {
+          return false;
+        }
+        this.start(answer, request.remember);
+        return true;
+      }),
     );
   }
 

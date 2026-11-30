@@ -10,7 +10,7 @@ import { UserAddItemPopup } from '../../../components/management/settings/user-m
 import { UserEditItemPopup } from '../../../components/management/settings/user-management/user-edit-item-popup/user-edit-item-popup';
 import { Button, ButtonSize } from '../../../components/shared/ui/buttons/button/button';
 import { standardRowActions } from '../../../components/shared/tables/standard-row-actions';
-import { TableErrorPopup } from '../../../components/shared/ui/dialogs/table-error-popup/table-error-popup';
+import { ReadErrorPopup } from '../../../components/management/read-error-popup/read-error-popup';
 import {
   Table,
   TableColumn,
@@ -23,6 +23,7 @@ import { ApiErrorCode } from '../../../entities/errors/api-error-codes';
 import { ApiProblem } from '../../../entities/errors/api-problem';
 import { AuditLogUserState } from '../../../entities/settings/user-management/audit-log-user-state';
 import { IdentityService } from '../../../services/api/identity/identity.service';
+import { toApiProblem } from '../../../services/api/errors/to-api-problem';
 
 interface UserManagementTexts {
   table: {
@@ -80,7 +81,7 @@ const USER_ROLE_KEYS: Record<UserRole, keyof UserManagementTexts['role']> = {
     DeleteItemsPopup,
     PageTitle,
     Table,
-    TableErrorPopup,
+    ReadErrorPopup,
     TranslatePipe,
     UserAddItemPopup,
     UserEditItemPopup,
@@ -96,7 +97,7 @@ export class UserManagement {
   private readonly router = inject(Router);
 
   protected readonly ButtonSize = ButtonSize;
-  protected readonly loadFailed = signal(false);
+  protected readonly loadProblem = signal<ApiProblem | null>(null);
   protected readonly adding = signal(false);
   protected readonly editing = signal(false);
   protected readonly idUserToEdit = signal<string | null>(null);
@@ -195,6 +196,10 @@ export class UserManagement {
         ),
       ),
     );
+
+  protected showLoadError(error: unknown): void {
+    this.loadProblem.set(toApiProblem(error));
+  }
 
   protected askDelete(idUser: string, email: string | null): void {
     this.idUsersToDelete.set([idUser]);

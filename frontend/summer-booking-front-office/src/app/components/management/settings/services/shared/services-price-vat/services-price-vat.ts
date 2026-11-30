@@ -20,6 +20,8 @@ export class ServicesPriceVat {
   readonly isPriceMandatory = input(false);
   /** Asterisk after the label of the VAT. */
   readonly isVatMandatory = input(false);
+  /** An empty VAT is an exempt item, and says it; not where it is that of the availabilities. */
+  readonly isEmptyVatExempt = input(true);
 
   protected readonly validationText = inject(ValidationTextBehaviour);
 }

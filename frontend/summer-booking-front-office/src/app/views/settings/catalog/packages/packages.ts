@@ -8,7 +8,7 @@ import { DuplicateItemsPopup } from '../../../../components/management/duplicate
 import { PackageAddItemPanel } from '../../../../components/management/settings/catalog/package-add-item-panel/package-add-item-panel';
 import { PackageEditItemPanel } from '../../../../components/management/settings/catalog/package-edit-item-panel/package-edit-item-panel';
 import { standardRowActions } from '../../../../components/shared/tables/standard-row-actions';
-import { TableErrorPopup } from '../../../../components/shared/ui/dialogs/table-error-popup/table-error-popup';
+import { ReadErrorPopup } from '../../../../components/management/read-error-popup/read-error-popup';
 import {
   Table,
   TableColumn,
@@ -20,6 +20,7 @@ import { ApiErrorCode } from '../../../../entities/errors/api-error-codes';
 import { ApiProblem } from '../../../../entities/errors/api-problem';
 import { PackageItem } from '../../../../entities/settings/catalog/package-item';
 import { PriceListService } from '../../../../services/api/catalog/price-list.service';
+import { toApiProblem } from '../../../../services/api/errors/to-api-problem';
 
 interface PackagesTableTexts {
   package_name: string;
@@ -34,7 +35,7 @@ interface PackagesTableTexts {
     PackageEditItemPanel,
     PageTitle,
     Table,
-    TableErrorPopup,
+    ReadErrorPopup,
     TranslatePipe,
   ],
   templateUrl: './packages.html',
@@ -46,7 +47,7 @@ export class Packages {
   private readonly priceLists = inject(PriceListService);
   private readonly translateService = inject(TranslateService);
 
-  protected readonly loadFailed = signal(false);
+  protected readonly loadProblem = signal<ApiProblem | null>(null);
   protected readonly adding = signal(false);
   protected readonly editing = signal(false);
   protected readonly idPackageToEdit = signal<string | null>(null);
@@ -97,6 +98,10 @@ export class Packages {
     this.priceLists.deletePackageItems(idPackages);
   protected readonly duplicatePackages = (idPackages: string[]) =>
     this.priceLists.duplicatePackageItems(idPackages);
+
+  protected showLoadError(error: unknown): void {
+    this.loadProblem.set(toApiProblem(error));
+  }
 
   protected askDelete(idPackages: readonly TableRowId[], packageName: string | null = null): void {
     this.idPackagesToDelete.set(idPackages.map(String));

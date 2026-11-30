@@ -49,13 +49,13 @@ export function hiddenTableServiceFields({
   return [
     'availabilityMode',
     'bookingPayment',
-    'depositAmount',
+    'depositPercentage',
     'minSeatPerBookingQuantity',
     'maxSeatPerBookingQuantity',
     availabilityMode === TableServiceAvailabilityMode.Tables ? 'totalSeatQuantity' : 'tableGroups',
     ...(bookingPayment === TableServiceBookingPayment.Deposit
       ? []
-      : (['depositMode', 'depositPercentage'] as const)),
+      : (['depositMode', 'depositAmount'] as const)),
   ];
 }
 

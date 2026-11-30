@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { environment } from '../../../../environments/environment';
+import { VatOptions } from '../../../entities/shared/vat-options';
 import { Country } from '../../../entities/shared/country';
 import { Page, PageRequest } from '../../../entities/pagination/page';
 import { BathhouseGeneralInformation } from '../../../entities/settings/bathhouse-configuration/bathhouse-general-information';
@@ -81,6 +82,20 @@ export class CatalogService {
           Array.isArray(answer) ? answer.map((country) => onlyFieldsOf(Country, country)) : [],
         ),
       );
+
+  /** The VAT rates of the country of the property of the token: `rates`, `countryCode` and the exempt natures. */
+  readonly vatOptions = (): Observable<VatOptions> =>
+    this.httpClient.get<VatOptions | null>(`${this.endpoint}/lookups/vat-options`).pipe(
+      map((answer) => {
+        const options = onlyFieldsOf(VatOptions, answer ?? new VatOptions());
+        return {
+          ...options,
+          rates: Array.isArray(options.rates)
+            ? options.rates.filter((rate) => typeof rate === 'number')
+            : [],
+        };
+      }),
+    );
 
   /** The property comes from the access token, as in the other calls of the page. */
   readonly bathhouseConfigurationGeneral = (): Observable<BathhouseSelectedGeneralInformation> =>
@@ -809,9 +824,7 @@ function hourlyBookingOptionFields(
 ): HourlyServiceBookingOption {
   return {
     ...onlyFieldsOf(HourlyServiceBookingOption, bookingOption),
-    availabilityOption:
-      bookingOption.availabilityOption &&
-      availabilityOptionFields(bookingOption.availabilityOption),
+    availabilityOptions: bookingOption.availabilityOptions.map(availabilityOptionFields),
   };
 }
 

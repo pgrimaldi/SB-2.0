@@ -25,8 +25,9 @@ import {
   submit,
 } from '@angular/forms/signals';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { Observable, Subscription, finalize, firstValueFrom } from 'rxjs';
+import { Observable, Subscription, finalize, forkJoin, firstValueFrom } from 'rxjs';
 import { AuthBehaviour } from '../../../../../behaviours/auth/auth.behaviour';
+import { VatRateBehaviour } from '../../../../../behaviours/settings/vat-rate.behaviour';
 import { ErrorTextBehaviour } from '../../../../../behaviours/errors/error-text.behaviour';
 import {
   UnsavedChanges,
@@ -114,6 +115,9 @@ export class GeneralServiceAddItemPanel implements UnsavedChanges, OnDestroy {
   private readonly auth = inject(AuthBehaviour);
   private readonly catalog = inject(CatalogService);
   private readonly seasons = inject(SeasonService);
+  private readonly vatRate = inject(VatRateBehaviour);
+  /** The VAT the item starts from (`VatRateBehaviour`), null until it is read. */
+  private startVatRate: number | null = null;
   private readonly language = inject(LanguageBehaviour);
   private readonly translateService = inject(TranslateService);
   private readonly unsaved = inject(UnsavedChangesBehaviour);
@@ -275,6 +279,7 @@ export class GeneralServiceAddItemPanel implements UnsavedChanges, OnDestroy {
   }
 
   private reset(): void {
+    this.startVatRate = null;
     this.draft.set(newDraft());
     this.draftForm().reset();
     this.setPeriods([]);
@@ -292,11 +297,11 @@ export class GeneralServiceAddItemPanel implements UnsavedChanges, OnDestroy {
       return;
     }
     this.isFetching.set(true);
-    this.fetching = this.seasons
-      .periodList(false)
+    this.fetching = forkJoin([this.seasons.periodList(false), this.vatRate.firstRate()])
       .pipe(finalize(() => this.isFetching.set(false)))
       .subscribe({
-        next: (periods) => {
+        next: ([periods, vatRate]) => {
+          this.setStartVatRate(vatRate);
           this.setPeriods(periods);
           this.arePeriodsLoaded.set(true);
         },
@@ -316,7 +321,9 @@ export class GeneralServiceAddItemPanel implements UnsavedChanges, OnDestroy {
       .value.set(
         empty.map((row) => written.find(({ idPeriod }) => idPeriod === row.idPeriod) ?? row),
       );
-    this.pristine.set(comparableJson({ ...newDraft(), periodPrices: empty }));
+    this.pristine.set(
+      comparableJson({ ...newDraft(), vatRate: this.startVatRate, periodPrices: empty }),
+    );
   }
 
   private setImage(image: File | null): void {
@@ -326,6 +333,14 @@ export class GeneralServiceAddItemPanel implements UnsavedChanges, OnDestroy {
     }
     this.image.set(image);
     this.imagePreviewUrl.set(image ? URL.createObjectURL(image) : null);
+  }
+
+  /** The VAT the form starts from, unless one is written already. */
+  private setStartVatRate(rate: number | null): void {
+    this.startVatRate = rate;
+    if (this.draftForm.vatRate().value() === null) {
+      this.draftForm.vatRate().value.set(rate);
+    }
   }
 
   ngOnDestroy(): void {

@@ -112,6 +112,11 @@ campi bloccati durante le chiamate API, campi data e coppie Dal / Al.
 - I campi riempiti dal riempimento automatico del browser (nomi, indirizzi, password salvate) tengono i colori
   dell'app (regola globale in `styles.scss`, contro l'azzurro o il giallo di Chrome, Edge e Safari e il filtro di
   Firefox). Il riempimento automatico resta attivo.
+- IVA: un nuovo elemento (pacchetto, articolo aggiuntivo, servizio, prezzo automatico) parte dalla prima aliquota del Paese
+  dello stabilimento (`VatRateBehaviour`, `GET /api/catalog/lookups/vat-options`, letta una volta per stabilimento con le
+  altre letture dell'apertura). Il campo vuoto vuol dire esente e lo dice con il segnaposto "Esente"
+  (`management.settings.vat_exempt`, `placeholder` di `app-filled-number-field`), tranne dove vuoto vuol dire altro (servizi
+  orari: l'IVA delle disponibilità).
 
 ## Mai salvare sopra dati non letti
 
@@ -128,7 +133,8 @@ campi bloccati durante le chiamate API, campi data e coppie Dal / Al.
   delle richieste.
 - Un popup o pannello di modifica non mostra mai il form vuoto: se la lettura all'apertura fallisce si chiude e
   compare `app-read-error-popup` (`components/management/read-error-popup/`: "Errore", il messaggio del `code`,
-  Chiudi e Riprova, che riapre la modifica e rilegge; per un 404, quando l'elemento non c'è più, solo Chiudi). Il
+  Chiudi e Riprova, che riapre la modifica e rilegge; per un 404, quando l'elemento non c'è più, e per un 403, quando
+  l'utente non può leggerlo, solo Chiudi). Il
   componente ha `readError` (passato a `[(problem)]`) e `retryRead()`, che riapre il popup. Nei pannelli che leggono
   una tab alla volta (Servizi) questo vale per la lettura all'apertura; una tab letta dopo che fallisce mostra al
   posto dei campi il messaggio e Riprova (`retryTab()`), senza chiudere il pannello.

@@ -9,6 +9,7 @@ import {
   computed,
   effect,
   inject,
+  input,
   signal,
   untracked,
   viewChild,
@@ -38,7 +39,10 @@ import {
   clearApiFieldErrors,
 } from '../../../../../behaviours/validation/api-field-errors';
 import { ValidationTextBehaviour } from '../../../../../behaviours/validation/validation-text.behaviour';
-import { OnlinePaymentMethod } from '../../../../../entities/enums/online-payment-method';
+import {
+  OnlinePaymentMethod,
+  PAID_ONLINE_METHODS,
+} from '../../../../../entities/enums/online-payment-method';
 import { SupplementType } from '../../../../../entities/enums/supplement-type';
 import { ApiErrorCode } from '../../../../../entities/errors/api-error-codes';
 import { ApiProblem } from '../../../../../entities/errors/api-problem';
@@ -104,6 +108,9 @@ export class OnlineBookingServicesOptionsPopup
   extends BasePopup
   implements UnsavedChanges, OnDestroy
 {
+  /** A Stripe account is connected: Pay now and the deposit can be chosen. */
+  readonly isStripeConnected = input(false);
+
   private readonly auth = inject(AuthBehaviour);
   private readonly dataReload = inject(DATA_RELOAD, { optional: true });
   private readonly injector = inject(EnvironmentInjector);
@@ -115,6 +122,19 @@ export class OnlineBookingServicesOptionsPopup
 
   protected readonly ButtonAppearance = ButtonAppearance;
   protected readonly ButtonSize = ButtonSize;
+  /** Without Stripe: why Pay now and the deposit are off, or why those chosen do not work. */
+  protected readonly stripeNotice = computed(() => {
+    if (this.isStripeConnected()) {
+      return null;
+    }
+    const isPaidOnlineChosen = this.draftForm
+      .paymentMethods()
+      .value()
+      .some((method) => PAID_ONLINE_METHODS.includes(method));
+    return isPaidOnlineChosen
+      ? 'management.settings.online_booking_configuration.payment_stripe.not_working'
+      : 'management.settings.online_booking_configuration.payment_stripe.needed';
+  });
   protected readonly paymentMethods = [
     {
       method: OnlinePaymentMethod.PayNow,
@@ -243,6 +263,13 @@ export class OnlineBookingServicesOptionsPopup
 
   protected isAccepted(method: OnlinePaymentMethod): boolean {
     return this.draftForm.paymentMethods().value().includes(method);
+  }
+
+  /** Pay now and the deposit need Stripe: without it they can be taken away, not chosen. */
+  protected isPaymentLocked(method: OnlinePaymentMethod): boolean {
+    return (
+      !this.isStripeConnected() && PAID_ONLINE_METHODS.includes(method) && !this.isAccepted(method)
+    );
   }
 
   protected accept(method: OnlinePaymentMethod, isAccepted: boolean): void {

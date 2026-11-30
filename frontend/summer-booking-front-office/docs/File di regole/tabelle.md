@@ -98,13 +98,13 @@ azioni di riga, errore di caricamento, misure e campi di ricerca.
 
 ## Errore di caricamento
 
-- Ogni pagina con `app-table` ascolta `(loadError)` e mostra `app-table-error-popup`
-  (`components/shared/ui/dialogs/table-error-popup/`) con i testi `table.load_error.*` (titolo "Errore", testo,
-  Chiudi, Riprova).
+- Ogni pagina con `app-table` ascolta `(loadError)` (`showLoadError($event)`, che tiene l'errore come `ApiProblem` in
+  `loadProblem`) e mostra `app-read-error-popup` (`components/management/read-error-popup/`): titolo "Errore", il
+  messaggio del `code` (per esempio "Non hai i permessi per questa operazione."), Chiudi e Riprova.
 - Riprova chiama `reload()` della tabella (`<app-table #table …>` e `(retry)="table.reload()"`), che rifà la stessa
-  richiesta mantenendo pagina, ricerca e ordinamento.
-- Il popup è generico: titolo e testi arrivano già tradotti e i bottoni si nascondono con `isCloseButtonHidden` /
-  `isRetryButtonHidden`.
+  richiesta mantenendo pagina, ricerca e ordinamento. Non c'è per un 404 e per un 403: rileggere non cambierebbe niente.
+- Sotto c'è `app-table-error-popup` (`components/shared/ui/dialogs/table-error-popup/`), il popup generico: titolo e testi
+  arrivano già tradotti e i bottoni si nascondono con `isCloseButtonHidden` / `isRetryButtonHidden`.
 
 ## Misure e schermo
 

@@ -116,17 +116,17 @@ describe('TableServiceAddItemPanel', () => {
     expect(isSaveDisabled()).toBe(true);
   });
 
-  it('should want the percentage of a deposit and the bookings per time slot in their limits', async () => {
+  it('should want the deposit in euros and the bookings per time slot in their limits', async () => {
     const { form, isSaveDisabled } = await setup();
 
     form.bookingPayment().value.set(TableServiceBookingPayment.Deposit);
-    for (const [percentage, isDisabled] of [
+    for (const [amount, isDisabled] of [
       [null, true],
       [0, true],
-      [100.5, true],
-      [100, false],
+      [100_001, true],
+      [15.5, false],
     ] as const) {
-      form.depositPercentage().value.set(percentage);
+      form.depositAmount().value.set(amount);
       expect(isSaveDisabled()).toBe(isDisabled);
     }
     form.maxBookingPerTimeSlotQuantity().value.set(0);
