@@ -8,6 +8,8 @@ import { DuplicateItemsPopup } from '../../../../components/management/duplicate
 import { PackageAddItemPanel } from '../../../../components/management/settings/catalog/package-add-item-panel/package-add-item-panel';
 import { PackageEditItemPanel } from '../../../../components/management/settings/catalog/package-edit-item-panel/package-edit-item-panel';
 import { standardRowActions } from '../../../../components/shared/tables/standard-row-actions';
+import { PermissionBehaviour } from '../../../../behaviours/auth/permission.behaviour';
+import { Permission } from '../../../../entities/auth/permission';
 import { ReadErrorPopup } from '../../../../components/management/read-error-popup/read-error-popup';
 import {
   Table,
@@ -84,12 +86,17 @@ export class Packages {
   protected readonly columns = computed<readonly TableColumn<PackageItem>[]>(() => [
     { field: 'packageName', header: this.headers().package_name, sortable: true },
   ]);
-  protected readonly rowActions = standardRowActions<PackageItem>({
-    delete: ({ idPackage, packageName }) => idPackage && this.askDelete([idPackage], packageName),
-    duplicate: ({ idPackage, packageName }) =>
-      idPackage && this.askDuplicate([idPackage], packageName),
-    edit: ({ idPackage }) => idPackage && this.askEdit(idPackage),
-  });
+  protected readonly isReadOnly = inject(PermissionBehaviour).isDenied(Permission.CatalogPricing);
+  protected readonly rowActions = standardRowActions<PackageItem>(
+    {
+      delete: ({ idPackage, packageName }) => idPackage && this.askDelete([idPackage], packageName),
+      duplicate: ({ idPackage, packageName }) =>
+        idPackage && this.askDuplicate([idPackage], packageName),
+      edit: ({ idPackage }) => idPackage && this.askEdit(idPackage),
+    },
+    {},
+    Permission.CatalogPricing,
+  );
 
   protected readonly load: TableLoad<object, PackageItem> = (request) =>
     this.priceLists.packageList(request);

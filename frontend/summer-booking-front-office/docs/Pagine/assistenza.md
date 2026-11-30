@@ -10,6 +10,10 @@ Rotta `/settings/contact-support`, vista `views/settings/contact-support/` (`Con
 - Sotto, il form "Contattaci": Nome, Cognome, Email, Cellulare (campi di testo, con esempi grigi come placeholder) e
   Messaggio (`app-filled-textarea`), poi il bottone "Invia messaggio".
 
+## Permessi
+
+- Nessun permesso: la leggono tutti. Vedi "Permessi" in `routing-e-autenticazione.md`.
+
 ## Riquadro "Hai bisogno di aiuto?"
 
 - I dati arrivano dall'API delle informazioni di assistenza, chiamata all'apertura e di nuovo quando cambia la lingua

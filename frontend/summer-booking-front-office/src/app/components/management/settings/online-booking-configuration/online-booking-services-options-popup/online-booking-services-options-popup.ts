@@ -14,6 +14,8 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { PermissionBehaviour } from '../../../../../behaviours/auth/permission.behaviour';
+import { Permission } from '../../../../../entities/auth/permission';
 import { toSignal } from '@angular/core/rxjs-interop';
 import {
   FormField,
@@ -108,6 +110,7 @@ export class OnlineBookingServicesOptionsPopup
   extends BasePopup
   implements UnsavedChanges, OnDestroy
 {
+  private readonly isReadOnly = inject(PermissionBehaviour).isDenied(Permission.CatalogSettings);
   /** A Stripe account is connected: Pay now and the deposit can be chosen. */
   readonly isStripeConnected = input(false);
 
@@ -211,7 +214,7 @@ export class OnlineBookingServicesOptionsPopup
   protected readonly isLoaded = signal(false);
   protected readonly isSaving = signal(false);
   protected readonly isSaveDisabled = computed(
-    () => this.isReading() || !this.isLoaded() || this.draftForm().invalid(),
+    () => this.isReadOnly() || this.isReading() || !this.isLoaded() || this.draftForm().invalid(),
   );
   private readonly error = signal<ApiProblem | null>(null);
   protected readonly readError = signal<ApiProblem | null>(null);

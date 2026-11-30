@@ -392,6 +392,19 @@
             | translate
         "
       />
+      <div class="online__booking__options__panel__blocked">
+        <app-toggle [formField]="draftForm.isBlocked" [error]="fieldErrors.isBlocked()">
+          {{
+            'management.settings.online_booking_configuration.booking_options.payments_blocked'
+              | translate
+          }}
+        </app-toggle>
+        <app-icon-button
+          class="online__booking__options__panel__info"
+          [pathIcon]="infoIcon"
+          (click)="showingPaymentsBlockedInfo.set(true)"
+        />
+      </div>
       <div class="online__booking__options__panel__choices">
         @for (payment of paymentMethods; track payment.method) {
           <app-checkbox
@@ -403,7 +416,7 @@
           </app-checkbox>
         }
       </div>
-      @if (stripeNotice(); as notice) {
+      @if (paymentNotice(); as notice) {
         <p class="online__booking__options__panel__payment__notice">{{ notice | translate }}</p>
       }
       @if (fieldErrors.paymentMethods(); as error) {
@@ -558,6 +571,17 @@
   "
   [pathIcon]="infoPopupIcons"
   [(open)]="showingDailyLimitInfo"
+/>
+<app-info-popup
+  [title]="
+    'management.settings.online_booking_configuration.booking_options.payments_blocked' | translate
+  "
+  [text]="
+    'management.settings.online_booking_configuration.booking_options.payments_blocked_info'
+      | translate
+  "
+  [pathIcon]="infoPopupIcons"
+  [(open)]="showingPaymentsBlockedInfo"
 />
 <app-read-error-popup [pathIcon]="pathIcon()" [(problem)]="readError" (retry)="retryRead()" />
 <app-version-conflict-popup [pathIcon]="pathIcon()" [(open)]="isConflictShown" />

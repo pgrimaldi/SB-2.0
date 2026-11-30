@@ -9,6 +9,12 @@ Rotta `/settings/vouchers`, vista `views/settings/vouchers/` (`Vouchers`).
 - La tabella ha il bottone "Aggiungi sconto/voucher", le caselle con duplica ed elimina selezionati e le azioni di riga
   elimina, duplica e modifica (`standardRowActions`). Niente ricerca.
 
+## Permessi
+
+- Lettura con `catalog.read`. Senza `catalog.pricing` sono spenti Aggiungi, Elimina e Duplica (di riga e sui
+  selezionati) e Salva del pannello di modifica; la matita apre il pannello. Vedi "Permessi" in
+  `routing-e-autenticazione.md`.
+
 ## Tabella
 
 - Righe `VoucherItem` (`entities/settings/vouchers/`; `DiscountType` in `entities/enums/`).

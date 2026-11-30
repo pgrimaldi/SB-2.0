@@ -8,6 +8,8 @@ import { SectorAddPopup } from '../../../components/management/settings/rows-and
 import { SectorEditPopup } from '../../../components/management/settings/rows-and-sectors/sector-edit-popup/sector-edit-popup';
 import { DuplicateItemsPopup } from '../../../components/management/duplicate-items-popup/duplicate-items-popup';
 import { standardRowActions } from '../../../components/shared/tables/standard-row-actions';
+import { PermissionBehaviour } from '../../../behaviours/auth/permission.behaviour';
+import { Permission } from '../../../entities/auth/permission';
 import { ReadErrorPopup } from '../../../components/management/read-error-popup/read-error-popup';
 import {
   Table,
@@ -85,11 +87,17 @@ export class RowsAndSectors {
   protected readonly columns = computed<readonly TableColumn<SectorItem>[]>(() => [
     { field: 'sectorName', header: this.headers().sector_name, sortable: true },
   ]);
-  protected readonly rowActions = standardRowActions<SectorItem>({
-    delete: ({ idSector, sectorName }) => idSector && this.askDelete([idSector], sectorName),
-    duplicate: ({ idSector, sectorName }) => idSector && this.askDuplicate([idSector], sectorName),
-    edit: (sector) => this.openEdit(sector),
-  });
+  protected readonly isReadOnly = inject(PermissionBehaviour).isDenied(Permission.CatalogSettings);
+  protected readonly rowActions = standardRowActions<SectorItem>(
+    {
+      delete: ({ idSector, sectorName }) => idSector && this.askDelete([idSector], sectorName),
+      duplicate: ({ idSector, sectorName }) =>
+        idSector && this.askDuplicate([idSector], sectorName),
+      edit: (sector) => this.openEdit(sector),
+    },
+    {},
+    Permission.CatalogSettings,
+  );
 
   protected readonly load: TableLoad<object, SectorItem> = (request) =>
     this.sectors.sectorList(request);

@@ -9,6 +9,8 @@ import { BarServiceAddItemPanel } from '../../../../components/management/settin
 import { BarServiceEditItemPanel } from '../../../../components/management/settings/services/bar-service-edit-item-panel/bar-service-edit-item-panel';
 import { DuplicateItemsPopup } from '../../../../components/management/duplicate-items-popup/duplicate-items-popup';
 import { standardRowActions } from '../../../../components/shared/tables/standard-row-actions';
+import { PermissionBehaviour } from '../../../../behaviours/auth/permission.behaviour';
+import { Permission } from '../../../../entities/auth/permission';
 import { ReadErrorPopup } from '../../../../components/management/read-error-popup/read-error-popup';
 import {
   Table,
@@ -130,13 +132,18 @@ export class ServicesBar {
     { field: 'category', header: this.headers().category, sortable: true },
     { field: 'price', header: this.headers().price, sortable: true },
   ]);
-  protected readonly rowActions = standardRowActions<BarServiceRow>({
-    delete: ({ idBarService, serviceName }) =>
-      idBarService && this.askDelete([idBarService], serviceName),
-    duplicate: ({ idBarService, serviceName }) =>
-      idBarService && this.askDuplicate([idBarService], serviceName),
-    edit: ({ idBarService }) => idBarService && this.openEdit(idBarService),
-  });
+  protected readonly isReadOnly = inject(PermissionBehaviour).isDenied(Permission.CatalogSettings);
+  protected readonly rowActions = standardRowActions<BarServiceRow>(
+    {
+      delete: ({ idBarService, serviceName }) =>
+        idBarService && this.askDelete([idBarService], serviceName),
+      duplicate: ({ idBarService, serviceName }) =>
+        idBarService && this.askDuplicate([idBarService], serviceName),
+      edit: ({ idBarService }) => idBarService && this.openEdit(idBarService),
+    },
+    {},
+    Permission.CatalogSettings,
+  );
 
   protected readonly load: TableLoad<object, BarServiceRow> = (request) =>
     this.catalog.barServiceList(request).pipe(

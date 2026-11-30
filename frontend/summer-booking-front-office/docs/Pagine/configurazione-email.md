@@ -29,6 +29,11 @@ Rotta `/settings/email-configuration`, vista `views/settings/email-configuration
 - Il resto è più grande del mockup: colonna fino a 64rem, titoli 0.875rem, spiegazioni 0.8125rem, campi alti 2.25rem con
   testo 0.875rem (variabili `--filled-field-*`).
 
+## Permessi
+
+- Solo con `catalog.settings`: senza, la pagina non è nel menu e il suo indirizzo porta alla prima pagina permessa. Vedi
+  "Permessi" in `routing-e-autenticazione.md`.
+
 ## Sola lettura e "Sì"
 
 - Finché non si preme "Sì" tutti i campi sono in sola lettura (regola `readonly` dei Signal Forms sul form intero, che i

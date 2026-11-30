@@ -8,6 +8,8 @@ import { DuplicateItemsPopup } from '../../../../components/management/duplicate
 import { TableServiceAddItemPanel } from '../../../../components/management/settings/services/table-service-add-item-panel/table-service-add-item-panel';
 import { TableServiceEditItemPanel } from '../../../../components/management/settings/services/table-service-edit-item-panel/table-service-edit-item-panel';
 import { standardRowActions } from '../../../../components/shared/tables/standard-row-actions';
+import { PermissionBehaviour } from '../../../../behaviours/auth/permission.behaviour';
+import { Permission } from '../../../../entities/auth/permission';
 import { ReadErrorPopup } from '../../../../components/management/read-error-popup/read-error-popup';
 import {
   Table,
@@ -84,13 +86,18 @@ export class TableBooking {
   protected readonly columns = computed<readonly TableColumn<TableServiceItem>[]>(() => [
     { field: 'serviceName', header: this.headers().service_name, sortable: true },
   ]);
-  protected readonly rowActions = standardRowActions<TableServiceItem>({
-    delete: ({ idTableService, serviceName }) =>
-      idTableService && this.askDelete([idTableService], serviceName),
-    duplicate: ({ idTableService, serviceName }) =>
-      idTableService && this.askDuplicate([idTableService], serviceName),
-    edit: ({ idTableService }) => idTableService && this.openEdit(idTableService),
-  });
+  protected readonly isReadOnly = inject(PermissionBehaviour).isDenied(Permission.CatalogSettings);
+  protected readonly rowActions = standardRowActions<TableServiceItem>(
+    {
+      delete: ({ idTableService, serviceName }) =>
+        idTableService && this.askDelete([idTableService], serviceName),
+      duplicate: ({ idTableService, serviceName }) =>
+        idTableService && this.askDuplicate([idTableService], serviceName),
+      edit: ({ idTableService }) => idTableService && this.openEdit(idTableService),
+    },
+    {},
+    Permission.CatalogSettings,
+  );
 
   protected readonly deleteTableServices = (idTableServices: string[]) =>
     this.catalog.deleteTableServiceItems(idTableServices);

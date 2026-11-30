@@ -4,13 +4,15 @@ import { fileURLToPath } from 'node:url';
 const configuration = process.env.BUILD_CONFIGURATION;
 const apiKey = process.env.GOOGLE_MAPS_API_KEY_DEV?.trim();
 
-if (configuration !== 'dev' && configuration !== 'production') {
-  console.error('BUILD_CONFIGURATION must be dev or production.');
+if (!['dev', 'dev-backend', 'production'].includes(configuration)) {
+  console.error('BUILD_CONFIGURATION must be dev, dev-backend or production.');
   process.exit(1);
 }
 
 if (!apiKey || !/^AIza[\w-]{35}$/.test(apiKey)) {
-  console.error('GOOGLE_MAPS_API_KEY_DEV is missing or invalid. Check the CodeBuild secret reference.');
+  console.error(
+    'GOOGLE_MAPS_API_KEY_DEV is missing or invalid. Check the CodeBuild secret reference.',
+  );
   process.exit(1);
 }
 

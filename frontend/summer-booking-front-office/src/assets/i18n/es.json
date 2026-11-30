@@ -499,6 +499,8 @@
           },
           "max_bookings_per_day": "Puestos por día por cliente",
           "max_bookings_per_day_info": "Cuántos puestos puede reservar online un cliente para el mismo día, contando los que ya reservó online. Cada cliente tiene su propio límite; las reservas hechas desde la gestión no cuentan. Con un límite, el cliente debe dejar correo y teléfono para ser reconocido. Vacío: sin límite.",
+          "payments_blocked": "Bloquear los pagos online",
+          "payments_blocked_info": "Los clientes pueden seguir reservando online, pero no pagar con tarjeta: Pagar ahora y Anticipo no se pueden usar. Los demás métodos de pago se mantienen.",
           "good_to_know": {
             "title": "Conviene saber",
             "description": "La información introducida en este campo será visible para el cliente antes de reservar."
@@ -570,7 +572,8 @@
         },
         "payment_stripe": {
           "needed": "Para ofrecer Pagar ahora y Anticipo, conecta primero tu cuenta de Stripe.",
-          "not_working": "Sin una cuenta de Stripe conectada, las reservas con Pagar ahora o Anticipo se cancelan solas."
+          "not_working": "Sin una cuenta de Stripe conectada, las reservas con Pagar ahora o Anticipo se cancelan solas.",
+          "blocked": "Con los pagos online bloqueados, Pagar ahora y Anticipo no se pueden usar."
         }
       },
       "warehouse": {

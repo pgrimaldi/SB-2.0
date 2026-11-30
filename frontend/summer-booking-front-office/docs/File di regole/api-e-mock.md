@@ -24,8 +24,11 @@ Regole per le chiamate al backend: servizi e mock, ambienti, contratti, date e h
 ## Configurazioni di build e ambienti
 
 - Configurazioni di `angular.json`: `development` (serve locale, mock attivi), `dev` (ambiente DEV pubblicato,
-  ottimizzato, mock attivi), `production` (mock spenti) e `local-backend` (sviluppo contro il backend vero, mock
-  spenti: vedi `test-e-verifiche.md`).
+  ottimizzato, mock attivi), `dev-backend` (ambiente DEV pubblicato, ottimizzato, mock spenti: chiama il backend vero),
+  `production` (mock spenti) e `local-backend` (sviluppo contro il backend vero, mock spenti: vedi
+  `test-e-verifiche.md`).
+- DEV passa da `dev` a `dev-backend` quando il backend è pubblicato su DEV: si cambia `BUILD_CONFIGURATION` nel progetto
+  CodeBuild, dopo aver creato il comportamento `/api/*` della distribuzione (`README_DEPLOY.md`).
 - La pipeline sceglie la configurazione con la variabile `BUILD_CONFIGURATION` del progetto CodeBuild (vedi
   `git-e-deploy.md`).
 - I file `environment` (`environment.ts`, `environment.dev.ts`, `environment.prod.ts`) tengono URL del backend, flag e

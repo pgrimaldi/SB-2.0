@@ -316,6 +316,26 @@ describe('BarServiceEditItemPanel', () => {
     expect(panel.open()).toBe(true);
   });
 
+  it('should close on a later tab gone (404) and keep a 403 in the tab without Riprova', async () => {
+    const prices = vi.fn((): Observable<BarServiceSelectedPrices> =>
+      throwError(() => new HttpErrorResponse({ status: 403, error: null })),
+    );
+    const { fixture, panel } = await setup({ prices });
+
+    await panel['requestTab'](1);
+    await fixture.whenStable();
+    expect(panel['tabErrorMessage']()).not.toBeNull();
+    expect(panel['isTabRetryUseless']()).toBe(true);
+    expect(panel.open()).toBe(true);
+
+    await panel['requestTab'](0);
+    prices.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 404, error: null })));
+    await panel['requestTab'](1);
+    await fixture.whenStable();
+    expect(panel.open()).toBe(false);
+    expect(panel['readError']()?.status).toBe(404);
+  });
+
   it('should forget a read still running when the panel is closed', async () => {
     const { fixture, panel } = await setup();
     const answer = new Subject<BarServiceSelectedGeneralInfo>();

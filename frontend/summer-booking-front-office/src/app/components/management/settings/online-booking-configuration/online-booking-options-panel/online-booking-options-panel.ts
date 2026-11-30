@@ -14,6 +14,8 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { PermissionBehaviour } from '../../../../../behaviours/auth/permission.behaviour';
+import { Permission } from '../../../../../entities/auth/permission';
 import { DOCUMENT } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import {
@@ -180,6 +182,7 @@ enum Answer {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OnlineBookingOptionsPanel implements UnsavedChanges, OnDestroy {
+  private readonly isReadOnly = inject(PermissionBehaviour).isDenied(Permission.CatalogSettings);
   readonly open = model(false);
   /** Icons as image paths: [X]. */
   readonly pathIcon = input<readonly string[] | null>();
@@ -214,6 +217,7 @@ export class OnlineBookingOptionsPanel implements UnsavedChanges, OnDestroy {
     '/assets/images/GeneralIcon_InfoTitle.svg',
   ] as const;
   protected readonly showingDailyLimitInfo = signal(false);
+  protected readonly showingPaymentsBlockedInfo = signal(false);
   protected readonly calendarIcon = ['/assets/images/GeneralIcon_Calendar.svg'] as const;
   protected readonly addIcon = ['/assets/images/OnlineBookingConfiguration_AddRule.svg'] as const;
   protected readonly removeIcon = ['/assets/images/GeneralIcon_Delete.svg'] as const;
@@ -227,8 +231,14 @@ export class OnlineBookingOptionsPanel implements UnsavedChanges, OnDestroy {
     '/assets/images/GeneralIcon_OrderedList.svg',
     '/assets/images/GeneralIcon_TextLink.svg',
   ] as const;
-  /** Without Stripe: why Pay now and the deposit are off, or why those chosen do not work. */
-  protected readonly stripeNotice = computed(() => {
+  /**
+   * With the online payments blocked, or without Stripe: why Pay now and the deposit are off, or why
+   * those chosen do not work.
+   */
+  protected readonly paymentNotice = computed(() => {
+    if (this.draftForm.isBlocked().value()) {
+      return 'management.settings.online_booking_configuration.payment_stripe.blocked';
+    }
     if (this.isStripeConnected()) {
       return null;
     }
@@ -448,7 +458,7 @@ export class OnlineBookingOptionsPanel implements UnsavedChanges, OnDestroy {
   protected readonly isLoaded = signal(false);
   protected readonly isSaving = signal(false);
   protected readonly isSaveDisabled = computed(
-    () => this.isReading() || !this.isLoaded() || this.draftForm().invalid(),
+    () => this.isReadOnly() || this.isReading() || !this.isLoaded() || this.draftForm().invalid(),
   );
   private readonly error = signal<ApiProblem | null>(null);
   protected readonly readError = signal<ApiProblem | null>(null);
@@ -566,10 +576,15 @@ export class OnlineBookingOptionsPanel implements UnsavedChanges, OnDestroy {
     return this.draftForm.paymentMethods().value().includes(method);
   }
 
-  /** Pay now and the deposit need Stripe: without it they can be taken away, not chosen. */
+  /**
+   * Pay now and the deposit need Stripe and the online payments not blocked: otherwise they can be
+   * taken away, not chosen.
+   */
   protected isPaymentLocked(method: OnlinePaymentMethod): boolean {
     return (
-      !this.isStripeConnected() && PAID_ONLINE_METHODS.includes(method) && !this.isAccepted(method)
+      (!this.isStripeConnected() || this.draftForm.isBlocked().value()) &&
+      PAID_ONLINE_METHODS.includes(method) &&
+      !this.isAccepted(method)
     );
   }
 
@@ -794,7 +809,6 @@ function hiddenFieldsOf(
 ): readonly (keyof OnlineBookingOptionsDraft)[] {
   return [
     'allowedSpotIds',
-    'isBlocked',
     ...(draft.isPeriodRestricted ? [] : (['allowedPeriods'] as const)),
     ...(draft.allowsHalfDay
       ? []

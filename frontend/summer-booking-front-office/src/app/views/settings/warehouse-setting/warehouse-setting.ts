@@ -12,6 +12,8 @@ import {
   TableRowId,
 } from '../../../components/shared/ui/tables/table/table';
 import { standardRowActions } from '../../../components/shared/tables/standard-row-actions';
+import { PermissionBehaviour } from '../../../behaviours/auth/permission.behaviour';
+import { Permission } from '../../../entities/auth/permission';
 import { WarehouseSettingItem } from '../../../entities/warehouse/warehouse-setting-item';
 import { AuthBehaviour } from '../../../behaviours/auth/auth.behaviour';
 import { PageTitle } from '../../../components/shared/ui/titles/page-title/page-title';
@@ -102,11 +104,16 @@ export class WarehouseSetting {
       sortable: true,
     },
   ]);
-  protected readonly rowActions = standardRowActions<WarehouseSettingItem>({
-    delete: ({ idArticle, name }) => idArticle && this.askDelete([idArticle], name),
-    duplicate: ({ idArticle, name }) => idArticle && this.askDuplicate([idArticle], name),
-    edit: (item) => this.editItem(item),
-  });
+  protected readonly isReadOnly = inject(PermissionBehaviour).isDenied(Permission.InventoryManage);
+  protected readonly rowActions = standardRowActions<WarehouseSettingItem>(
+    {
+      delete: ({ idArticle, name }) => idArticle && this.askDelete([idArticle], name),
+      duplicate: ({ idArticle, name }) => idArticle && this.askDuplicate([idArticle], name),
+      edit: (item) => this.editItem(item),
+    },
+    {},
+    Permission.InventoryManage,
+  );
 
   protected readonly deleteItems = (idItems: string[]) => this.warehouse.deleteArticles(idItems);
   protected readonly duplicateItems = (idItems: string[]) =>

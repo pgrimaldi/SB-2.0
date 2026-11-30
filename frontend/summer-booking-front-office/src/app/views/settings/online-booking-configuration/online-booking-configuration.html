@@ -24,7 +24,7 @@
       </div>
       <app-button
         [pathIcon]="configureStripeIcon"
-        [disabled]="!canConnectStripe"
+        [disabled]="isReadOnly() || !canConnectStripe"
         (clicked)="openStripePage()"
       >
         {{ 'management.settings.online_booking_configuration.stripe.configure' | translate }}

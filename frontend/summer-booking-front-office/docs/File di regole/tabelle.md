@@ -50,6 +50,8 @@ azioni di riga, errore di caricamento, misure e campi di ricerca.
 - La tabella base mostra tutte le sue parti già pronte; ogni tabella nasconde quelle che non le servono mettendo a
   `true` i flag (tutti `false` per default): `areMassiveActionsHidden` (caselle delle righe e, con più righe scelte,
   duplica ed elimina delle righe scelte) e `isCreateButtonHidden` (bottone crea accanto al titolo).
+- Gli stessi bottoni restano visibili ma spenti con `areMassiveActionsDisabled` e `isCreateButtonDisabled`: si usano
+  per chi non ha il permesso di cambiare i dati (vedi "Permessi" in `routing-e-autenticazione.md`).
 - Caselle delle righe senza duplica ed elimina: `[isSelectable]="true"`; le righe scelte con `[(selection)]`.
 - Il titolo (`[title]`, sempre con il binding) e la sua icona, quella della sezione, si passano solo se servono.
 - Le azioni della barra sopra le righe si scrivono dentro `<app-table>`: `appTableIconAction` (a icona, a sinistra) e
@@ -67,6 +69,8 @@ azioni di riga, errore di caricamento, misure e campi di ricerca.
   sempre in quell'ordine (es. `standardRowActions<Item>({ edit: (item) => … })` dà il solo "Modifica").
 - Un secondo parametro facoltativo dice, bottone per bottone, su quali righe il bottone non c'è (`isHidden`, il suo
   spazio resta) o è spento (`isDisabled`, con il tooltip `disabledLabel`).
+- Il terzo parametro facoltativo è il permesso di scrittura della pagina: senza, elimina e duplica sono spenti su tutte
+  le righe; modifica resta, per leggere la riga.
 - L'interruttore di riga è `rowToggle`, prima dei bottoni: mostra sempre `isEnabled` della riga.
 
 ## Azioni di tabella

@@ -8,6 +8,8 @@ import { DuplicateItemsPopup } from '../../../../components/management/duplicate
 import { HourlyServiceAddItemPanel } from '../../../../components/management/settings/services/hourly-service-add-item-panel/hourly-service-add-item-panel';
 import { HourlyServiceEditItemPanel } from '../../../../components/management/settings/services/hourly-service-edit-item-panel/hourly-service-edit-item-panel';
 import { standardRowActions } from '../../../../components/shared/tables/standard-row-actions';
+import { PermissionBehaviour } from '../../../../behaviours/auth/permission.behaviour';
+import { Permission } from '../../../../entities/auth/permission';
 import { ReadErrorPopup } from '../../../../components/management/read-error-popup/read-error-popup';
 import {
   Table,
@@ -84,13 +86,18 @@ export class ServicesHourly {
   protected readonly columns = computed<readonly TableColumn<HourlyServiceItem>[]>(() => [
     { field: 'serviceName', header: this.headers().service, sortable: true },
   ]);
-  protected readonly rowActions = standardRowActions<HourlyServiceItem>({
-    delete: ({ idHourlyService, serviceName }) =>
-      idHourlyService && this.askDelete([idHourlyService], serviceName),
-    duplicate: ({ idHourlyService, serviceName }) =>
-      idHourlyService && this.askDuplicate([idHourlyService], serviceName),
-    edit: ({ idHourlyService }) => idHourlyService && this.openEdit(idHourlyService),
-  });
+  protected readonly isReadOnly = inject(PermissionBehaviour).isDenied(Permission.CatalogSettings);
+  protected readonly rowActions = standardRowActions<HourlyServiceItem>(
+    {
+      delete: ({ idHourlyService, serviceName }) =>
+        idHourlyService && this.askDelete([idHourlyService], serviceName),
+      duplicate: ({ idHourlyService, serviceName }) =>
+        idHourlyService && this.askDuplicate([idHourlyService], serviceName),
+      edit: ({ idHourlyService }) => idHourlyService && this.openEdit(idHourlyService),
+    },
+    {},
+    Permission.CatalogSettings,
+  );
 
   protected readonly deleteHourlyServices = (idHourlyServices: string[]) =>
     this.catalog.deleteHourlyServiceItems(idHourlyServices);

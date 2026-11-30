@@ -14,9 +14,11 @@
     @if (tabErrorMessage(); as tabErrorMessage) {
       <div class="bar__service__edit__item__panel__tab__error">
         <p class="bar__service__edit__item__panel__error">{{ tabErrorMessage }}</p>
-        <app-button [size]="ButtonSize.Small" (clicked)="retryTab()">{{
-          'table.load_error.retry' | translate
-        }}</app-button>
+        @if (!isTabRetryUseless()) {
+          <app-button [size]="ButtonSize.Small" (clicked)="retryTab()">{{
+            'table.load_error.retry' | translate
+          }}</app-button>
+        }
       </div>
     } @else if (selectedTab() === PanelTab.GeneralInfo) {
       <app-service-general-info-tab

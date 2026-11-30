@@ -233,7 +233,7 @@
         [size]="ButtonSize.Small"
         [isFullWidth]="true"
         [isLoading]="isLoading()"
-        [disabled]="!isLoaded()"
+        [disabled]="isReadOnly() || !isLoaded()"
         (clicked)="save()"
       >
         {{ 'management.settings.vouchers.form.save' | translate }}

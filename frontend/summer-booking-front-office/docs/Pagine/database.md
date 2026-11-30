@@ -18,6 +18,11 @@ Rotta `/settings/database`, vista `views/settings/database/` (`Database`). Il Ce
   prima di darli alla tabella.
 - Errore di caricamento in `app-read-error-popup`: il messaggio del `code`, con Riprova tranne per 404 e 403.
 
+## Permessi
+
+- Lettura con `bookings.list`, Cestino con `bookings.delete`. Senza `bookings.cleanup` sono spenti Cancella dati, Svuota
+  cestino ed Elimina definitivamente; Ripristina resta. Vedi "Permessi" in `routing-e-autenticazione.md`.
+
 ## Periodo
 
 - A sinistra della ricerca, la scelta del periodo (`app-date-range-select`, nello spazio `appTableHeadingAction`).

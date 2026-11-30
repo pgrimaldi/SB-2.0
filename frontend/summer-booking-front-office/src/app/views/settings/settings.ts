@@ -1,7 +1,11 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { SettingsLink, SettingsMenu } from '../../components/management/settings/settings-menu/settings-menu';
+import {
+  SettingsLink,
+  SettingsMenu,
+} from '../../components/management/settings/settings-menu/settings-menu';
 import { SETTINGS_PAGES } from './settings-pages';
+import { PermissionBehaviour } from '../../behaviours/auth/permission.behaviour';
 
 @Component({
   selector: 'app-settings',
@@ -11,8 +15,11 @@ import { SETTINGS_PAGES } from './settings-pages';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Settings {
-  protected readonly links: readonly SettingsLink[] = SETTINGS_PAGES.map(({ path, label }) => ({
-    route: `/settings/${path}`,
-    label,
-  }));
+  private readonly permissions = inject(PermissionBehaviour);
+
+  protected readonly links = computed<readonly SettingsLink[]>(() =>
+    SETTINGS_PAGES.filter(({ readPermission }) => this.permissions.can(readPermission)).map(
+      ({ path, label }) => ({ route: `/settings/${path}`, label }),
+    ),
+  );
 }

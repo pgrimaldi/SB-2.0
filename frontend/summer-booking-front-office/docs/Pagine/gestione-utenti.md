@@ -10,6 +10,11 @@ Rotta `/settings/user-management`, vista `views/settings/user-management/` (`Use
 - A destra del titolo, sopra "Aggiungi utente", il bottone "Vedi tutti i log" con la cartellina bianca
   `UserManagement_LogWhite.svg` (stesso disegno della "Log" di riga), che apre la schermata Log.
 
+## Permessi
+
+- Solo con `staff.manage`; il Log con `audit.read`. Senza, la pagina non è nel menu e il suo indirizzo porta alla prima
+  pagina permessa. Vedi "Permessi" in `routing-e-autenticazione.md`.
+
 ## Tabella
 
 - Colonne Email, Cellulare (prefisso con un solo `+` e numero, es. `+39 3401112201`, anche se il valore salvato ha già

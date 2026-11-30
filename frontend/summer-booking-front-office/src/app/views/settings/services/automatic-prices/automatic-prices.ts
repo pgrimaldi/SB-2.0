@@ -11,6 +11,8 @@ import { ApiProblem } from '../../../../entities/errors/api-problem';
 import { AutomaticPriceAddItemPanel } from '../../../../components/management/settings/services/automatic-price-add-item-panel/automatic-price-add-item-panel';
 import { AutomaticPriceEditItemPanel } from '../../../../components/management/settings/services/automatic-price-edit-item-panel/automatic-price-edit-item-panel';
 import { standardRowActions } from '../../../../components/shared/tables/standard-row-actions';
+import { PermissionBehaviour } from '../../../../behaviours/auth/permission.behaviour';
+import { Permission } from '../../../../entities/auth/permission';
 import { ReadErrorPopup } from '../../../../components/management/read-error-popup/read-error-popup';
 import {
   Table,
@@ -94,13 +96,18 @@ export class AutomaticPrices {
     { field: 'serviceName', header: this.headers().service, sortable: true },
     { field: 'price', header: this.headers().price, sortable: true },
   ]);
-  protected readonly rowActions = standardRowActions<AutomaticPriceRow>({
-    delete: ({ idAutomaticPrice, serviceName }) =>
-      idAutomaticPrice && this.askDelete([idAutomaticPrice], serviceName),
-    duplicate: ({ idAutomaticPrice, serviceName }) =>
-      idAutomaticPrice && this.askDuplicate([idAutomaticPrice], serviceName),
-    edit: ({ idAutomaticPrice }) => idAutomaticPrice && this.openEdit(idAutomaticPrice),
-  });
+  protected readonly isReadOnly = inject(PermissionBehaviour).isDenied(Permission.CatalogSettings);
+  protected readonly rowActions = standardRowActions<AutomaticPriceRow>(
+    {
+      delete: ({ idAutomaticPrice, serviceName }) =>
+        idAutomaticPrice && this.askDelete([idAutomaticPrice], serviceName),
+      duplicate: ({ idAutomaticPrice, serviceName }) =>
+        idAutomaticPrice && this.askDuplicate([idAutomaticPrice], serviceName),
+      edit: ({ idAutomaticPrice }) => idAutomaticPrice && this.openEdit(idAutomaticPrice),
+    },
+    {},
+    Permission.CatalogSettings,
+  );
 
   protected readonly load: TableLoad<object, AutomaticPriceRow> = (request) =>
     this.catalog.automaticPriceList(request).pipe(

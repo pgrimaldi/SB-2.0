@@ -3,6 +3,7 @@ import { MATERIAL_ANIMATIONS } from '@angular/material/core';
 import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { AuthBehaviour } from '../../../behaviours/auth/auth.behaviour';
+import { PermissionBehaviour } from '../../../behaviours/auth/permission.behaviour';
 import { UnsavedChangesBehaviour } from '../../../behaviours/forms/unsaved-changes.behaviour';
 import { ManagementMenu } from './management-menu';
 
@@ -14,6 +15,7 @@ describe('ManagementMenu', () => {
         provideRouter([]),
         provideTranslateService(),
         { provide: AuthBehaviour, useValue: { logout } },
+        { provide: PermissionBehaviour, useValue: { can: () => true } },
         { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
       ],
     });

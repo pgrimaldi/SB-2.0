@@ -8,6 +8,8 @@ import { AdditionalItemAddItemPanel } from '../../../../components/management/se
 import { AdditionalItemEditItemPanel } from '../../../../components/management/settings/catalog/additional-item-edit-item-panel/additional-item-edit-item-panel';
 import { DuplicateItemsPopup } from '../../../../components/management/duplicate-items-popup/duplicate-items-popup';
 import { standardRowActions } from '../../../../components/shared/tables/standard-row-actions';
+import { PermissionBehaviour } from '../../../../behaviours/auth/permission.behaviour';
+import { Permission } from '../../../../entities/auth/permission';
 import { ReadErrorPopup } from '../../../../components/management/read-error-popup/read-error-popup';
 import {
   Table,
@@ -84,13 +86,18 @@ export class AdditionalItems {
   protected readonly columns = computed<readonly TableColumn<AdditionalItem>[]>(() => [
     { field: 'additionalItemName', header: this.headers().additional_item_name, sortable: true },
   ]);
-  protected readonly rowActions = standardRowActions<AdditionalItem>({
-    delete: ({ idAdditionalItem, additionalItemName }) =>
-      idAdditionalItem && this.askDelete([idAdditionalItem], additionalItemName),
-    duplicate: ({ idAdditionalItem, additionalItemName }) =>
-      idAdditionalItem && this.askDuplicate([idAdditionalItem], additionalItemName),
-    edit: ({ idAdditionalItem }) => idAdditionalItem && this.askEdit(idAdditionalItem),
-  });
+  protected readonly isReadOnly = inject(PermissionBehaviour).isDenied(Permission.CatalogPricing);
+  protected readonly rowActions = standardRowActions<AdditionalItem>(
+    {
+      delete: ({ idAdditionalItem, additionalItemName }) =>
+        idAdditionalItem && this.askDelete([idAdditionalItem], additionalItemName),
+      duplicate: ({ idAdditionalItem, additionalItemName }) =>
+        idAdditionalItem && this.askDuplicate([idAdditionalItem], additionalItemName),
+      edit: ({ idAdditionalItem }) => idAdditionalItem && this.askEdit(idAdditionalItem),
+    },
+    {},
+    Permission.CatalogPricing,
+  );
 
   protected readonly load: TableLoad<object, AdditionalItem> = (request) =>
     this.priceLists.additionalItemList(request);

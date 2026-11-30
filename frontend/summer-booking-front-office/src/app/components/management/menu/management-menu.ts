@@ -1,7 +1,9 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AuthBehaviour } from '../../../behaviours/auth/auth.behaviour';
+import { PermissionBehaviour } from '../../../behaviours/auth/permission.behaviour';
+import { Permission } from '../../../entities/auth/permission';
 import { UnsavedChangesBehaviour } from '../../../behaviours/forms/unsaved-changes.behaviour';
 import { I18nText } from '../../i18n/i18n-text/i18n-text';
 import { AlertPopup } from '../../shared/ui/dialogs/alert-popup/alert-popup';
@@ -17,14 +19,18 @@ import { Spinner } from '../../shared/ui/spinners/spinner/spinner';
 export class ManagementMenu {
   private readonly authBehaviour = inject(AuthBehaviour);
   private readonly unsaved = inject(UnsavedChangesBehaviour);
+  private readonly permissions = inject(PermissionBehaviour);
 
-  protected readonly links = [
-    {
-      route: '/warehouse',
-      icon: '/assets/images/Manager_Menu_Warehouse.svg',
-      label: 'management.menu.warehouse',
-    },
-  ] as const;
+  protected readonly links = computed(() =>
+    [
+      {
+        route: '/warehouse',
+        icon: '/assets/images/Manager_Menu_Warehouse.svg',
+        label: 'management.menu.warehouse',
+        permission: Permission.InventoryRead,
+      },
+    ].filter(({ permission }) => this.permissions.can(permission)),
+  );
 
   protected readonly loggingOut = signal(false);
   protected readonly logoutFailed = signal(false);

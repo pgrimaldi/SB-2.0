@@ -11,6 +11,12 @@ Rotta `/settings/catalog` · vista `views/settings/catalog/` (`Catalog`, `app-ca
 - Ogni tab ha `unsavedChangesGuard` (`canDeactivate` in `catalog.routes.ts`), come le tab di Servizi.
 - Mock: `services/mocks/catalog/price-lists.mock.ts`.
 
+## Permessi
+
+- Lettura con `catalog.read`. Senza `catalog.pricing` sono spenti, nelle due tab, Aggiungi, Elimina e Duplica (di riga e
+  sui selezionati) e Modifica dei pannelli; la matita apre il pannello. Vedi "Permessi" in
+  `routing-e-autenticazione.md`.
+
 ## Tab Pacchetti
 
 - Titolo "Pacchetti" (`app-page-title` senza icona) e `app-table` come Settori e file: ricerca, selezione,

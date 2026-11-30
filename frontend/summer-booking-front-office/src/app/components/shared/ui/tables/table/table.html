@@ -25,7 +25,12 @@
       />
     }
     @if (!isCreateButtonHidden()) {
-      <button class="table__create" type="button" (click)="create.emit()">
+      <button
+        class="table__create"
+        type="button"
+        [disabled]="isCreateButtonDisabled()"
+        (click)="create.emit()"
+      >
         @if (icons().list[4]; as icon) {
           @if (icons().material) {
             <mat-icon>{{ icon }}</mat-icon>
@@ -56,6 +61,7 @@
             type="button"
             [class.table__massive__framed]="icons().material"
             [matTooltip]="texts()?.selection?.duplicate ?? ''"
+            [disabled]="areMassiveActionsDisabled()"
             (click)="duplicateSelected.emit([...selection()])"
           >
             @if (icons().list[2]; as icon) {
@@ -71,6 +77,7 @@
             type="button"
             [class.table__massive__framed]="icons().material"
             [matTooltip]="texts()?.selection?.delete ?? ''"
+            [disabled]="areMassiveActionsDisabled()"
             (click)="deleteSelected.emit([...selection()])"
           >
             @if (icons().list[3]; as icon) {

@@ -499,6 +499,8 @@
           },
           "max_bookings_per_day": "Spots per day per customer",
           "max_bookings_per_day_info": "How many spots a customer can book online for the same day, counting those already booked online. Each customer has their own limit; bookings made in the management app do not count. With a limit the customer must give email and phone, to be recognised. Empty: no limit.",
+          "payments_blocked": "Block online payments",
+          "payments_blocked_info": "Customers can still book online, but not pay by card: Pay now and Deposit cannot be used. The other payment methods stay.",
           "good_to_know": {
             "title": "Good to know",
             "description": "The information entered in this field will be shown to the customer before booking."
@@ -570,7 +572,8 @@
         },
         "payment_stripe": {
           "needed": "To offer Pay now and Deposit, connect your Stripe account first.",
-          "not_working": "Without a connected Stripe account, bookings with Pay now or Deposit cancel themselves."
+          "not_working": "Without a connected Stripe account, bookings with Pay now or Deposit cancel themselves.",
+          "blocked": "With online payments blocked, Pay now and Deposit cannot be used."
         }
       },
       "warehouse": {

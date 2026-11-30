@@ -132,17 +132,20 @@ describe('OnlineBookingOptionsPanel', () => {
     };
   };
 
-  it('should let Pay now and the deposit be taken away, not chosen, without a Stripe account', async () => {
+  it('should let Pay now and the deposit be taken away, not chosen, without Stripe or with the online payments blocked', async () => {
     const { component, form } = await setup();
     const isLocked = (method: OnlinePaymentMethod) => component['isPaymentLocked'](method);
 
+    form.isBlocked().value.set(false);
     expect(isLocked(OnlinePaymentMethod.PayNow)).toBe(false);
     expect(isLocked(OnlinePaymentMethod.Deposit)).toBe(true);
     expect(isLocked(OnlinePaymentMethod.PayAtProperty)).toBe(false);
-    expect(component['stripeNotice']()).toContain('payment_stripe.not_working');
+    expect(component['paymentNotice']()).toContain('payment_stripe.not_working');
     form.paymentMethods().value.set([]);
     expect(isLocked(OnlinePaymentMethod.PayNow)).toBe(true);
-    expect(component['stripeNotice']()).toContain('payment_stripe.needed');
+    expect(component['paymentNotice']()).toContain('payment_stripe.needed');
+    form.isBlocked().value.set(true);
+    expect(component['paymentNotice']()).toContain('payment_stripe.blocked');
   });
 
   it('should send back everything it read, also what it does not show', async () => {

@@ -11,6 +11,8 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { PermissionBehaviour } from '../../../../../behaviours/auth/permission.behaviour';
+import { Permission } from '../../../../../entities/auth/permission';
 import {
   FormField,
   TreeValidationResult,
@@ -81,7 +83,8 @@ export class SectorEditPopup extends BasePopup implements UnsavedChanges, OnDest
     readonly(path, () => this.isLoading());
   });
   protected readonly nameError = this.validationText.message(this.sectorForm.name);
-  protected readonly canSave = computed(() => this.sectorForm().valid());
+  private readonly isReadOnly = inject(PermissionBehaviour).isDenied(Permission.CatalogSettings);
+  protected readonly canSave = computed(() => !this.isReadOnly() && this.sectorForm().valid());
   private readonly error = signal<ApiProblem | null>(null);
   protected readonly isConflictShown = signal(false);
   protected readonly errorMessage = this.errorText.message(this.error);

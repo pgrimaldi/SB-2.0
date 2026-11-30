@@ -31,6 +31,30 @@ pannello.
 - La home dell'hub ha `guestGuard`: chi ha già una sessione aperta (ripresa all'avvio con il refresh) va direttamente
   su `/beachmap`.
 
+## Permessi
+
+- I permessi dell'utente sono quelli di `GET /api/identity/me` (`permissions`, codici del backend nell'enum
+  `Permission`, `entities/auth/permission.ts`): `PermissionBehaviour` (`behaviours/auth/`) li legge una volta per utente
+  quando si apre la sessione e li tiene solo in memoria. Finché non sono letti, o se la lettura fallisce, è tutto
+  permesso: decide comunque il backend, che risponde 403.
+- Menu: una pagina si vede solo con il suo permesso di lettura. Nelle Impostazioni è `readPermission` della voce di
+  `SETTINGS_PAGES` (senza, la leggono tutti); Magazzino vuole `inventory.read`.
+- Indirizzi: `permissionGuard(permesso)` aspetta i permessi e, senza quello chiesto, porta alla mappa;
+  `settingsPageGuard(permesso)` porta alla prima pagina delle Impostazioni che l'utente può leggere. Le route delle
+  Impostazioni ce l'hanno da `readPermission`, le `subPages` lo mettono da sé (Log: `audit.read`, Cestino:
+  `bookings.delete`).
+- Senza il permesso di scrittura i bottoni che cambiano i dati sono spenti, non nascosti: Aggiungi e i bottoni sulle
+  righe scelte (`isCreateButtonDisabled`, `areMassiveActionsDisabled`, vedi `tabelle.md`), Elimina e Duplica di riga
+  (`standardRowActions` con il permesso), Modifica o Salva di pannelli, popup e pagine, caricamenti ed eliminazioni di
+  file. La matita di riga resta accesa: il pannello si apre e si legge. Ogni componente prende il permesso con
+  `inject(PermissionBehaviour).isDenied(Permission.…)`, quello delle API che chiama.
+- Permessi delle pagine (backend): lettura `catalog.read` e scrittura `catalog.settings` per Informazioni stabilimento,
+  Stagioni, Settori e file, Configura mappa, Servizi e Prenotazioni online; scrittura `catalog.pricing` per Listino e
+  Sconti e voucher; Impostazioni magazzino `inventory.read` e `inventory.manage`; Gestione utenti `staff.manage`;
+  Sharing lettura `bookings.read` e scrittura `catalog.settings`; Fiscalizzazione e Configurazione email
+  `catalog.settings`; Database `bookings.list` (Cancella dati, Svuota cestino ed Elimina definitivamente
+  `bookings.cleanup`); Assistenza e guide nessuno.
+
 ## Layout del gestionale
 
 - `Layout` mostra `app-management-header` e `app-management-menu` (`components/management/`) e le pagine (es.

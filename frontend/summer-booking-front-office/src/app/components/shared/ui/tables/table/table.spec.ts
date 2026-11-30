@@ -581,6 +581,19 @@ describe('Table title, create button and chosen rows', () => {
     expect(host.events).toEqual(['duplicate Row 1,Row 3', 'delete Row 1,Row 3']);
   });
 
+  it('should keep create and the buttons on the chosen rows off when the data cannot change', async () => {
+    const { fixture, host, element, boxes, massive, click } = await setup(true);
+    host.isReadOnly.set(true);
+    await click(boxes()[0]);
+    await click(boxes()[2]);
+
+    element.querySelector<HTMLButtonElement>('.table__create')!.click();
+    massive().forEach((button) => button.click());
+    await fixture.whenStable();
+    expect(massive().every((button) => button.disabled)).toBe(true);
+    expect(host.events).toEqual([]);
+  });
+
   it('should choose all the rows of the page, or none, from the header', async () => {
     const { boxes, all, massive, click } = await setup(true);
 
@@ -693,6 +706,8 @@ describe('Table title, create button and chosen rows', () => {
     [createLabel]="'Aggiungi articolo'"
     [areMassiveActionsHidden]="!show()"
     [isCreateButtonHidden]="!show()"
+    [isCreateButtonDisabled]="isReadOnly()"
+    [areMassiveActionsDisabled]="isReadOnly()"
     [pathIcon]="icons()"
     (duplicateSelected)="events.push('duplicate ' + $event.join(','))"
     (deleteSelected)="events.push('delete ' + $event.join(','))"
@@ -701,6 +716,7 @@ describe('Table title, create button and chosen rows', () => {
 })
 class TableMassiveHost {
   readonly show = signal(false);
+  readonly isReadOnly = signal(false);
   readonly icons = signal([
     'search.svg',
     'clear.svg',

@@ -16,6 +16,12 @@ Rotta `/settings/seasons` · vista `views/settings/seasons/` (`Seasons`, `app-se
 - I popup della pagina sono in `components/management/settings/seasons/`.
 - Lo stabilimento non viaggia mai: tutte le API della pagina lo prendono dal token.
 
+## Permessi
+
+- Lettura con `catalog.read`. Senza `catalog.settings` sono spenti Modifica delle date e tutti i bottoni dei periodi e
+  degli intervalli (aggiungi, modifica, elimina, anche sui selezionati). Vedi "Permessi" in
+  `routing-e-autenticazione.md`.
+
 ## Date delle stagioni (`app-season-dates-panel`)
 
 - Titolo "Impostazione inizio e fine di Stagione" (`app-section-title` senza icona, testo 1rem).

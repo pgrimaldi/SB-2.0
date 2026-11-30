@@ -499,6 +499,8 @@
           },
           "max_bookings_per_day": "Postazioni al giorno per cliente",
           "max_bookings_per_day_info": "Quante postazioni un cliente può prenotare online nello stesso giorno, contando quelle che ha già prenotato online. Ogni cliente ha il suo limite; le prenotazioni fatte dal gestionale non contano. Con un limite il cliente deve lasciare email e telefono, per essere riconosciuto. Vuoto: nessun limite.",
+          "payments_blocked": "Blocca i pagamenti online",
+          "payments_blocked_info": "I clienti possono ancora prenotare online, ma non pagare con la carta: Paga ora e Acconto non si possono usare. Gli altri metodi di pagamento restano.",
           "good_to_know": {
             "title": "Da sapere",
             "description": "Le informazioni inserite in questo campo saranno visibili al cliente prima di effettuare la prenotazione."
@@ -570,7 +572,8 @@
         },
         "payment_stripe": {
           "needed": "Per offrire Paga ora e Acconto collega prima il conto Stripe.",
-          "not_working": "Senza un conto Stripe collegato le prenotazioni con Paga ora o Acconto si annullano da sole."
+          "not_working": "Senza un conto Stripe collegato le prenotazioni con Paga ora o Acconto si annullano da sole.",
+          "blocked": "Con i pagamenti online bloccati Paga ora e Acconto non si possono usare."
         }
       },
       "warehouse": {

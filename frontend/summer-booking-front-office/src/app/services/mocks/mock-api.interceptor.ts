@@ -122,6 +122,7 @@ import {
 import {
   createUserMock,
   deleteUserMock,
+  meMock,
   selectedUserMock,
   updateUserMock,
   userComboboxMock,
@@ -203,6 +204,10 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
     request.url === `${environment.apiBaseUrl}/identity/auth/logout`
   ) {
     return logoutMock(request);
+  }
+
+  if (request.method === 'GET' && request.url === `${environment.apiBaseUrl}/identity/me`) {
+    return meMock(request);
   }
 
   if (

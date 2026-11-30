@@ -23,7 +23,7 @@ header di sicurezza e CSP.
   `--define GOOGLE_MAPS_API_KEY_DEV=…` tramite `npm run build:codebuild` (`scripts/build-codebuild.mjs`, che fallisce
   se la chiave manca o è malformata).
 - Il codice la legge da `environments/google-maps-api-key.ts`. Senza chiave (`npm start`, `build:dev-env`,
-  `build:prod` lanciati da soli) `GoogleMapsBehaviour` non contatta Google e la tab Media mostra il messaggio di mappa
+  `build:dev-backend-env`, `build:prod` lanciati da soli) `GoogleMapsBehaviour` non contatta Google e la tab Media mostra il messaggio di mappa
   non disponibile.
 - La chiave resta visibile nel browser: la proteggono le restrizioni in Google Cloud (solo i nostri domini, solo Maps
   JavaScript API), le quote e gli avvisi di budget.
@@ -131,6 +131,11 @@ header di sicurezza e CSP.
   solo se il browser ricorda la nuova sessione con "Ricordami", come una scheda nuova.
 - Limite noto: la specifica HTML non garantisce che una scrittura in `localStorage` sia subito visibile alle altre
   schede; la garanzia assoluta può darla solo un server che revoca la sessione indicata dalla richiesta.
+
+## Permessi
+
+- I permessi dell'utente (`GET /api/identity/me`) restano solo in memoria e servono solo a menu, indirizzi e bottoni:
+  non sono una protezione, che resta del backend (403). Vedi "Permessi" in `routing-e-autenticazione.md`.
 
 ## Logout
 

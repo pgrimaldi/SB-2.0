@@ -44,7 +44,7 @@
       <app-button
         [size]="ButtonSize.Small"
         [isFullWidth]="true"
-        [disabled]="!isLoaded()"
+        [disabled]="isReadOnly() || !isLoaded()"
         (clicked)="edit()"
       >
         {{ 'management.settings.bathhouse_configuration.services.edit' | translate }}

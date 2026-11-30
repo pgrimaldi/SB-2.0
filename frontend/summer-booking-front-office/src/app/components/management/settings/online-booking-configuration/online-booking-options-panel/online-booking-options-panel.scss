@@ -246,3 +246,10 @@
 .online__booking__options__panel__info {
   @include info.info-button;
 }
+
+.online__booking__options__panel__blocked {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}

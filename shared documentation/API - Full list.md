@@ -104,6 +104,30 @@ Nessun corpo: il browser manda il cookie `sb_rt`.
 
 Nessun corpo (204).
 
+## GET `/api/identity/me`
+
+**Payload JSON**
+
+Nessun payload.
+
+**Response JSON**
+
+```json
+{
+  "permissions": "string[]"
+}
+```
+
+**Payload tabella**
+
+Nessun payload.
+
+**Response tabella**
+
+| Campo | Tipo |
+|---|---|
+| `permissions` | string[] |
+
 # Magazzino
 
 ## POST `/api/warehouse/list`

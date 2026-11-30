@@ -8,6 +8,8 @@ import {
   untracked,
   viewChildren,
 } from '@angular/core';
+import { PermissionBehaviour } from '../../../../behaviours/auth/permission.behaviour';
+import { Permission } from '../../../../entities/auth/permission';
 import { HttpStatusCode } from '@angular/common/http';
 import { ActivatedRoute } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -94,6 +96,7 @@ const STALE_STATUSES: readonly number[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SeasonPeriods {
+  private readonly isReadOnly = inject(PermissionBehaviour).isDenied(Permission.CatalogSettings);
   private readonly auth = inject(AuthBehaviour);
   private readonly seasons = inject(SeasonService);
   private readonly errorText = inject(ErrorTextBehaviour);
@@ -147,7 +150,9 @@ export class SeasonPeriods {
   /** The list was read: while it is read again, or if that fails, nothing starts from it. */
   private readonly isLoaded = signal(false);
   /** The periods and the season dates (the limits of the popups) were both read. */
-  protected readonly canAct = computed(() => this.isLoaded() && this.seasonDates.isLoaded());
+  protected readonly canAct = computed(
+    () => !this.isReadOnly() && this.isLoaded() && this.seasonDates.isLoaded(),
+  );
   protected readonly periods = computed<SeasonPeriodRow[] | null>(() => {
     const items = this.periodItems();
     if (!items) {

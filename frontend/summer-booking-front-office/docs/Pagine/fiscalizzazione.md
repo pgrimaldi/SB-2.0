@@ -10,6 +10,11 @@ Rotta `/settings/taxation`, vista `views/settings/taxation/` (`Taxation`).
 - All'apertura partono la lettura delle stampanti e quella dei termini dello scontrino elettronico.
 - Le icone sono solo della pagina (`Taxation_*.svg`).
 
+## Permessi
+
+- Solo con `catalog.settings`: senza, la pagina non è nel menu e il suo indirizzo porta alla prima pagina permessa. Vedi
+  "Permessi" in `routing-e-autenticazione.md`.
+
 ## Riquadro "Stampante"
 
 - Le stampanti stanno sotto "Stampanti aggiunte" in un `app-table` con lo stile di default, senza ricerca, caselle e

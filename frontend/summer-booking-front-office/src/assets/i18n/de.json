@@ -499,6 +499,8 @@
           },
           "max_bookings_per_day": "Plätze pro Tag und Kunde",
           "max_bookings_per_day_info": "Wie viele Plätze ein Kunde online für denselben Tag buchen kann, einschließlich der bereits online gebuchten. Jeder Kunde hat sein eigenes Limit; Buchungen aus der Verwaltung zählen nicht. Mit einem Limit muss der Kunde E-Mail und Telefon angeben, damit er erkannt wird. Leer: kein Limit.",
+          "payments_blocked": "Online-Zahlungen sperren",
+          "payments_blocked_info": "Kunden können weiterhin online buchen, aber nicht mit Karte zahlen: Jetzt bezahlen und Anzahlung sind nicht nutzbar. Die anderen Zahlungsarten bleiben.",
           "good_to_know": {
             "title": "Gut zu wissen",
             "description": "Die hier eingegebenen Informationen sieht der Kunde vor der Buchung."
@@ -570,7 +572,8 @@
         },
         "payment_stripe": {
           "needed": "Um Jetzt bezahlen und Anzahlung anzubieten, verbinde zuerst dein Stripe-Konto.",
-          "not_working": "Ohne verbundenes Stripe-Konto werden Buchungen mit Jetzt bezahlen oder Anzahlung von selbst storniert."
+          "not_working": "Ohne verbundenes Stripe-Konto werden Buchungen mit Jetzt bezahlen oder Anzahlung von selbst storniert.",
+          "blocked": "Bei gesperrten Online-Zahlungen sind Jetzt bezahlen und Anzahlung nicht nutzbar."
         }
       },
       "warehouse": {

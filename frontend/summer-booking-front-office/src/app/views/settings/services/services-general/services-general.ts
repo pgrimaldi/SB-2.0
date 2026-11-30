@@ -11,6 +11,8 @@ import { ApiProblem } from '../../../../entities/errors/api-problem';
 import { GeneralServiceAddItemPanel } from '../../../../components/management/settings/services/general-service-add-item-panel/general-service-add-item-panel';
 import { GeneralServiceEditItemPanel } from '../../../../components/management/settings/services/general-service-edit-item-panel/general-service-edit-item-panel';
 import { standardRowActions } from '../../../../components/shared/tables/standard-row-actions';
+import { PermissionBehaviour } from '../../../../behaviours/auth/permission.behaviour';
+import { Permission } from '../../../../entities/auth/permission';
 import { ReadErrorPopup } from '../../../../components/management/read-error-popup/read-error-popup';
 import {
   Table,
@@ -94,13 +96,18 @@ export class ServicesGeneral {
     { field: 'serviceName', header: this.headers().service, sortable: true },
     { field: 'price', header: this.headers().price, sortable: true },
   ]);
-  protected readonly rowActions = standardRowActions<StandardServiceRow>({
-    delete: ({ idStandardService, serviceName }) =>
-      idStandardService && this.askDelete([idStandardService], serviceName),
-    duplicate: ({ idStandardService, serviceName }) =>
-      idStandardService && this.askDuplicate([idStandardService], serviceName),
-    edit: ({ idStandardService }) => idStandardService && this.openEdit(idStandardService),
-  });
+  protected readonly isReadOnly = inject(PermissionBehaviour).isDenied(Permission.CatalogSettings);
+  protected readonly rowActions = standardRowActions<StandardServiceRow>(
+    {
+      delete: ({ idStandardService, serviceName }) =>
+        idStandardService && this.askDelete([idStandardService], serviceName),
+      duplicate: ({ idStandardService, serviceName }) =>
+        idStandardService && this.askDuplicate([idStandardService], serviceName),
+      edit: ({ idStandardService }) => idStandardService && this.openEdit(idStandardService),
+    },
+    {},
+    Permission.CatalogSettings,
+  );
 
   protected readonly load: TableLoad<object, StandardServiceRow> = (request) =>
     this.catalog.standardServiceList(request).pipe(

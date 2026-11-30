@@ -14,6 +14,8 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { PermissionBehaviour } from '../../../../../behaviours/auth/permission.behaviour';
+import { Permission } from '../../../../../entities/auth/permission';
 import { toSignal } from '@angular/core/rxjs-interop';
 import {
   FieldTree,
@@ -195,6 +197,7 @@ export class VoucherEditItemPanel extends BasePopup implements UnsavedChanges, O
   protected readonly isEnabledError = this.validationText.message(this.draftForm.isEnabled);
   protected readonly voucherNameError = this.validationText.message(this.draftForm.voucherName);
   protected readonly voucherCodeError = this.validationText.message(this.draftForm.voucherCode);
+  protected readonly isReadOnly = inject(PermissionBehaviour).isDenied(Permission.CatalogPricing);
   protected readonly canAddPeriod = computed(
     () => this.draftForm.validityPeriods().value().length < MAX_VOUCHER_PERIOD_QUANTITY,
   );

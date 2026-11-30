@@ -15,6 +15,11 @@ Rotta `/settings/sharing`, vista `views/settings/sharing/` (`Sharing`).
 - Il bottone "Salva" sta a destra sotto i riquadri.
 - Il mockup mostra le frecce su/giù nel campo dei crediti: `app-filled-number-field` non le ha.
 
+## Permessi
+
+- Lettura con `bookings.read`. Senza `catalog.settings` Salva è spento. Vedi "Permessi" in
+  `routing-e-autenticazione.md`.
+
 ## Comportamenti
 
 - Tutto è sempre modificabile (nessun bottone Modifica). I campi sono bloccati (`disabled`, perché interruttore e casella

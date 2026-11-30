@@ -9,6 +9,8 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { PermissionBehaviour } from '../../../behaviours/auth/permission.behaviour';
+import { Permission } from '../../../entities/auth/permission';
 import {
   FormField,
   TreeValidationResult,
@@ -90,6 +92,7 @@ const HIDDEN_DAYS: readonly (keyof SharingDraft)[] = ['minBookingDays'];
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Sharing implements UnsavedChanges, OnDestroy {
+  private readonly isReadOnly = inject(PermissionBehaviour).isDenied(Permission.CatalogSettings);
   private readonly sharing = inject(SharingService);
   private readonly auth = inject(AuthBehaviour);
   private readonly errorText = inject(ErrorTextBehaviour);
@@ -134,7 +137,9 @@ export class Sharing implements UnsavedChanges, OnDestroy {
       this.validationText.message(this.informationForm[name], FIELD_NAMES[name]),
     ]),
   ) as Readonly<Record<keyof SharingDraft, Signal<string | null>>>;
-  protected readonly canSave = computed(() => this.loaded() && !this.isSaving());
+  protected readonly canSave = computed(
+    () => !this.isReadOnly() && this.loaded() && !this.isSaving(),
+  );
   private readonly error = signal<ApiProblem | null>(null);
   protected readonly isConflictShown = signal(false);
   protected readonly errorMessage = this.errorText.message(this.error);

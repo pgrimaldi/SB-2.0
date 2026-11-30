@@ -9,6 +9,8 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { PermissionBehaviour } from '../../../behaviours/auth/permission.behaviour';
+import { Permission } from '../../../entities/auth/permission';
 import { TranslatePipe } from '@ngx-translate/core';
 import { environment } from '../../../../environments/environment';
 import { AuthBehaviour, STRIPE_CONNECT_STATE_KEY } from '../../../behaviours/auth/auth.behaviour';
@@ -48,6 +50,7 @@ const PUBLIC_PROPERTY_URL = 'https://summerbooking.it/property-details';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OnlineBookingConfiguration {
+  protected readonly isReadOnly = inject(PermissionBehaviour).isDenied(Permission.CatalogSettings);
   private readonly auth = inject(AuthBehaviour);
   private readonly catalog = inject(CatalogService);
   private readonly clipboard = inject(Clipboard);

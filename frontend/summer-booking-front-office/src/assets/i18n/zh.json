@@ -499,6 +499,8 @@
           },
           "max_bookings_per_day": "每位客户每天位置数",
           "max_bookings_per_day_info": "一位客户在同一天可在线预订的位置数，包括其已在线预订的位置。每位客户各有自己的上限；管理端的预订不计入。设置上限后，客户须填写邮箱和电话以便识别。留空：不限。",
+          "payments_blocked": "暂停在线支付",
+          "payments_blocked_info": "客户仍可在线预订，但不能用卡支付：立即付款和定金不可用。其他支付方式保留。",
           "good_to_know": {
             "title": "须知",
             "description": "此处输入的信息将在客户预订前显示。"
@@ -570,7 +572,8 @@
         },
         "payment_stripe": {
           "needed": "要提供立即付款和定金，请先关联 Stripe 账户。",
-          "not_working": "未关联 Stripe 账户时，选择立即付款或定金的预订会自动取消。"
+          "not_working": "未关联 Stripe 账户时，选择立即付款或定金的预订会自动取消。",
+          "blocked": "在线支付已暂停，立即付款和定金不可用。"
         }
       },
       "warehouse": {

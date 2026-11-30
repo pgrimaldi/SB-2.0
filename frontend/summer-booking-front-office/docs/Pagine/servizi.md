@@ -23,6 +23,12 @@ Rotta `/settings/services` · vista `views/settings/services/` (`Services`, `app
 - I pannelli sono in `components/management/settings/services/`, le parti comuni in
   `components/management/settings/services/shared/`.
 
+## Permessi
+
+- Lettura con `catalog.read`. Senza `catalog.settings` sono spenti, in tutte le tab, Aggiungi, Elimina e Duplica (di
+  riga e sui selezionati) e Modifica dei pannelli; la matita apre il pannello. Vedi "Permessi" in
+  `routing-e-autenticazione.md`.
+
 ## Tabelle
 
 - Ogni tab è fatta come Gestione Utenti: sopra `app-page-title` con l'icona della tab, sotto `app-table` con
@@ -204,8 +210,10 @@ Rotta `/settings/services` · vista `views/settings/services/` (`Services`, `app
 - Una GET per tab, con l'id nella query string, chiamata la prima volta che la tab si apre e non più finché il
   pannello resta aperto. Durante una GET i campi della sua tab sono bloccati e Modifica è spento. Se fallisce la
   lettura all'apertura il pannello si chiude e compare `app-read-error-popup` (il messaggio del `code`, Chiudi e
-  Riprova, che riapre il pannello; per un 404 o un 403 solo Chiudi); se fallisce una tab letta dopo, al posto dei suoi campi
-  compaiono il messaggio e Riprova (`retryTab()`), e il pannello resta aperto; anche tornando sulla tab si rilegge. Il
+  Riprova, che riapre il pannello; per un 404 o un 403 solo Chiudi). Se fallisce una tab letta dopo con un 404 (elemento
+  eliminato) succede lo stesso: il pannello si chiude e compare `app-read-error-popup` con solo Chiudi, mentre la pagina
+  ricarica la tabella. Con gli altri errori, al posto dei campi della tab compaiono il messaggio e Riprova (`retryTab()`;
+  per un 403 solo il messaggio, `isTabRetryUseless`), e il pannello resta aperto; anche tornando sulla tab si rilegge. Il
   messaggio sparisce quando comincia la rilettura (`loadTab`).
 - I dati letti sono il confronto per le modifiche non salvate (`pristine`, aggiornato tab per tab).
 - Controllo di versione, una versione per tab: ogni GET di tab porta `version`, che il pannello tiene per quella tab

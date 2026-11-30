@@ -9,6 +9,8 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { PermissionBehaviour } from '../../../../behaviours/auth/permission.behaviour';
+import { Permission } from '../../../../entities/auth/permission';
 import { toSignal } from '@angular/core/rxjs-interop';
 import {
   FormField,
@@ -100,6 +102,7 @@ const NOTICE_HOURS: Readonly<Record<CancellationPolicy, number | null>> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BathhouseGeneralSettings implements UnsavedChanges, OnDestroy {
+  protected readonly isReadOnly = inject(PermissionBehaviour).isDenied(Permission.CatalogSettings);
   private readonly auth = inject(AuthBehaviour);
   private readonly dataReload = inject(DATA_RELOAD, { optional: true });
   private readonly cache = inject(BathhouseConfigurationCacheBehaviour);

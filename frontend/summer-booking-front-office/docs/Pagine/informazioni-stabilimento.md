@@ -18,6 +18,11 @@ Rotta `/settings/bathhouse-configuration/1` … `/3`, vista `views/settings/bath
 - Ogni tab legge e salva da sé, con la sua API e i suoi bottoni sotto a destra: "Modifica" sblocca la tab e lascia il
   posto ad "Annulla" e "Salva". I bottoni sono piccoli e larghi 8rem.
 
+## Permessi
+
+- Lettura con `catalog.read`. Senza `catalog.settings` sono spenti Modifica delle tre tab e i caricamenti e le
+  eliminazioni di foto e documenti. Vedi "Permessi" in `routing-e-autenticazione.md`.
+
 ## Tab
 
 - Tre tab: "Informazioni Generali", "Servizi", "Media"

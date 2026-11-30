@@ -9,6 +9,8 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { PermissionBehaviour } from '../../../behaviours/auth/permission.behaviour';
+import { Permission } from '../../../entities/auth/permission';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Subscription } from 'rxjs';
 import { AuthBehaviour } from '../../../behaviours/auth/auth.behaviour';
@@ -39,6 +41,7 @@ import { toApiProblem } from '../../../services/api/errors/to-api-problem';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MapConfiguration implements OnDestroy {
+  protected readonly isReadOnly = inject(PermissionBehaviour).isDenied(Permission.CatalogSettings);
   private readonly auth = inject(AuthBehaviour);
   private readonly mapService = inject(MapService);
   private readonly dataReload = inject(DATA_RELOAD, { optional: true });

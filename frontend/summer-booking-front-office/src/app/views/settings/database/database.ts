@@ -1,4 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { PermissionBehaviour } from '../../../behaviours/auth/permission.behaviour';
+import { Permission } from '../../../entities/auth/permission';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { DateAdapter } from '@angular/material/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -152,6 +154,10 @@ export class Database {
   protected readonly idBookings = computed(() => this.idSelectedBookings().map(String));
   protected readonly maxBookings = MAX_BOOKING_IDS;
   protected readonly isOverLimit = computed(() => this.idBookings().length > MAX_BOOKING_IDS);
+  /** Moving to the trash, emptying it and deleting for ever: restoring needs less. */
+  protected readonly isCleanupDenied = inject(PermissionBehaviour).isDenied(
+    Permission.BookingsCleanup,
+  );
   protected readonly canAct = computed(() => !!this.idBookings().length && !this.isOverLimit());
   protected readonly isDeleteAsked = signal(false);
   protected readonly isTrashedShown = signal(false);

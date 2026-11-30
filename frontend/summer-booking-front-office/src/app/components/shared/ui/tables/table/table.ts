@@ -234,9 +234,12 @@ export class Table<T, P extends object> implements OnDestroy {
   readonly rowToggle = input<TableRowToggle<T> | null>(null);
   /** Hides the row checkboxes and the buttons on the chosen rows (duplicate, delete). */
   readonly areMassiveActionsHidden = input(false);
+  /** The buttons on the chosen rows are there but off (e.g. the user may not change the data). */
+  readonly areMassiveActionsDisabled = input(false);
   /** Row checkboxes even with `areMassiveActionsHidden`, for pages with their own actions. */
   readonly isSelectable = input(false);
   readonly isCreateButtonHidden = input(false);
+  readonly isCreateButtonDisabled = input(false);
   /**
    * Icons as Material icon names (Material Symbols font): [search magnifier, search X, duplicate
    * chosen, delete chosen, create, title].

@@ -12,6 +12,8 @@ import { DuplicateItemsPopup } from '../../../components/management/duplicate-it
 import { VoucherAddItemPanel } from '../../../components/management/settings/vouchers/voucher-add-item-panel/voucher-add-item-panel';
 import { VoucherEditItemPanel } from '../../../components/management/settings/vouchers/voucher-edit-item-panel/voucher-edit-item-panel';
 import { standardRowActions } from '../../../components/shared/tables/standard-row-actions';
+import { PermissionBehaviour } from '../../../behaviours/auth/permission.behaviour';
+import { Permission } from '../../../entities/auth/permission';
 import { PageTitle } from '../../../components/shared/ui/titles/page-title/page-title';
 import { ReadErrorPopup } from '../../../components/management/read-error-popup/read-error-popup';
 import {
@@ -126,12 +128,17 @@ export class Vouchers {
     { field: 'discountType', header: this.headers().discount_type, sortable: true },
     { field: 'discountValue', header: this.headers().discount_value, sortable: true },
   ]);
-  protected readonly rowActions = standardRowActions<VoucherRow>({
-    delete: ({ idVoucher, voucherName }) => idVoucher && this.askDelete([idVoucher], voucherName),
-    duplicate: ({ idVoucher, voucherName }) =>
-      idVoucher && this.askDuplicate([idVoucher], voucherName),
-    edit: ({ idVoucher }) => idVoucher && this.openEdit(idVoucher),
-  });
+  protected readonly isReadOnly = inject(PermissionBehaviour).isDenied(Permission.CatalogPricing);
+  protected readonly rowActions = standardRowActions<VoucherRow>(
+    {
+      delete: ({ idVoucher, voucherName }) => idVoucher && this.askDelete([idVoucher], voucherName),
+      duplicate: ({ idVoucher, voucherName }) =>
+        idVoucher && this.askDuplicate([idVoucher], voucherName),
+      edit: ({ idVoucher }) => idVoucher && this.openEdit(idVoucher),
+    },
+    {},
+    Permission.CatalogPricing,
+  );
 
   protected readonly load: TableLoad<object, VoucherRow> = (request) =>
     this.vouchers.voucherList(request).pipe(

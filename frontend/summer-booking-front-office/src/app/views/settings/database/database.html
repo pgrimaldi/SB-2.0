@@ -18,7 +18,7 @@
       <app-button
         class="database__empty__trash"
         [size]="ButtonSize.Small"
-        [disabled]="isTrashEmpty()"
+        [disabled]="isCleanupDenied() || isTrashEmpty()"
         (clicked)="isEmptyTrashAsked.set(true)"
       >
         <span appI18nText="management.settings.database.trash_page.empty"></span>
@@ -99,7 +99,7 @@
           class="database__delete__forever"
           [size]="ButtonSize.Small"
           [pathIcon]="trashIcon"
-          [disabled]="!canAct()"
+          [disabled]="isCleanupDenied() || !canAct()"
           (clicked)="isDeleteForeverAsked.set(true)"
         >
           <span appI18nText="management.settings.database.trash_page.delete_forever"></span>
@@ -108,7 +108,7 @@
         <app-button
           class="database__delete"
           [size]="ButtonSize.Small"
-          [disabled]="!canAct()"
+          [disabled]="isCleanupDenied() || !canAct()"
           (clicked)="isDeleteAsked.set(true)"
         >
           <span appI18nText="management.settings.database.delete"></span>

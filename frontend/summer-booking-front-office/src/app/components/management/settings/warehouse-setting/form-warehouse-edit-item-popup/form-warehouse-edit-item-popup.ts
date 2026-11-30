@@ -11,6 +11,8 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { PermissionBehaviour } from '../../../../../behaviours/auth/permission.behaviour';
+import { Permission } from '../../../../../entities/auth/permission';
 import {
   FormField,
   TreeValidationResult,
@@ -109,7 +111,10 @@ export class FormWarehouseEditItemPopup extends BasePopup implements UnsavedChan
   protected readonly lowStockAlertEnabledError = this.validationText.message(
     this.draftForm.lowStockAlertEnabled,
   );
-  protected readonly canSave = computed(() => this.loaded() !== null && this.draftForm().valid());
+  private readonly isReadOnly = inject(PermissionBehaviour).isDenied(Permission.InventoryManage);
+  protected readonly canSave = computed(
+    () => !this.isReadOnly() && this.loaded() !== null && this.draftForm().valid(),
+  );
   private readonly error = signal<ApiProblem | null>(null);
   protected readonly readError = signal<ApiProblem | null>(null);
   protected readonly isConflictShown = signal(false);

@@ -1,3 +1,4 @@
+import { HttpStatusCode } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -11,6 +12,8 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { PermissionBehaviour } from '../../../../../behaviours/auth/permission.behaviour';
+import { Permission } from '../../../../../entities/auth/permission';
 import { toSignal } from '@angular/core/rxjs-interop';
 import {
   MAX_LENGTH,
@@ -238,9 +241,10 @@ export class HourlyServiceEditItemPanel implements UnsavedChanges, OnDestroy {
   private readonly loadingTabs = signal<ReadonlySet<PanelTab>>(new Set());
   /** The version of each tab read: its save sends it back. */
   private readonly versions = new Map<PanelTab, string | null>();
+  private readonly isReadOnly = inject(PermissionBehaviour).isDenied(Permission.CatalogSettings);
   protected readonly isEditDisabled = computed(() => {
     const tab = this.selectedTab() as PanelTab;
-    return this.loadingTabs().has(tab) || !this.loadedTabs().has(tab);
+    return this.isReadOnly() || this.loadingTabs().has(tab) || !this.loadedTabs().has(tab);
   });
   protected readonly isSaveDisabled = computed(
     () =>
@@ -265,8 +269,12 @@ export class HourlyServiceEditItemPanel implements UnsavedChanges, OnDestroy {
   protected readonly readError = signal<ApiProblem | null>(null);
   protected readonly isConflictShown = signal(false);
   private readonly tabErrors = signal<ReadonlyMap<PanelTab, ApiProblem>>(new Map());
-  protected readonly tabErrorMessage = this.errorText.message(
-    computed(() => this.tabErrors().get(this.selectedTab() as PanelTab) ?? null),
+  private readonly tabError = computed(
+    () => this.tabErrors().get(this.selectedTab() as PanelTab) ?? null,
+  );
+  protected readonly tabErrorMessage = this.errorText.message(this.tabError);
+  protected readonly isTabRetryUseless = computed(
+    () => this.tabError()?.status === HttpStatusCode.Forbidden,
   );
   protected readonly errorMessage = this.errorText.message(this.error);
   private readonly loadings = new Map<PanelTab, Subscription>();
@@ -507,8 +515,8 @@ export class HourlyServiceEditItemPanel implements UnsavedChanges, OnDestroy {
   }
 
   /**
-   * At the opening (no tab read yet) the panel closes for the read-error popup; later the error stays
-   * in the tab, with Riprova.
+   * At the opening (no tab read yet) or when the item is gone (404) the panel closes for the
+   * read-error popup; otherwise the error stays in the tab, with Riprova unless it is a 403.
    */
   private loadFailed(tab: PanelTab, error: unknown): void {
     this.loadedTabs.update((tabs) => {
@@ -519,7 +527,7 @@ export class HourlyServiceEditItemPanel implements UnsavedChanges, OnDestroy {
     this.isConflictPending = false;
     const problem = toApiProblem(error);
     this.failed.emit(problem);
-    if (this.loadedTabs().size === 0) {
+    if (this.loadedTabs().size === 0 || problem.status === HttpStatusCode.NotFound) {
       this.readError.set(problem);
       this.open.set(false);
       return;

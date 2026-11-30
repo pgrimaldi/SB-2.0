@@ -1,6 +1,8 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
+import { PermissionBehaviour } from '../../../behaviours/auth/permission.behaviour';
+import { Permission } from '../../../entities/auth/permission';
 import { standardRowActions } from './standard-row-actions';
 
 interface Item {
@@ -9,7 +11,15 @@ interface Item {
 
 describe('standardRowActions', () => {
   const setup = () => {
-    TestBed.configureTestingModule({ providers: [provideTranslateService()] });
+    TestBed.configureTestingModule({
+      providers: [
+        provideTranslateService(),
+        {
+          provide: PermissionBehaviour,
+          useValue: { can: (permission?: Permission) => permission !== Permission.CatalogSettings },
+        },
+      ],
+    });
     const translate = TestBed.inject(TranslateService);
     translate.setTranslation('it', {
       table: { actions: { delete: 'Elimina', duplicate: 'Duplica', edit: 'Modifica' } },
@@ -53,5 +63,22 @@ describe('standardRowActions', () => {
     expect(deleteAction.isHidden?.({ name: 'Bagnino' })).toBe(false);
     expect(editAction.isDisabled?.({ name: 'Titolare' })).toBe(true);
     expect(editAction.disabledLabel).toBe('Non modificabile');
+  });
+
+  it('should turn off delete and duplicate without the permission to write, keeping edit to read', () => {
+    setup();
+    const actions = TestBed.runInInjectionContext(() =>
+      standardRowActions<Item>(
+        { delete: () => undefined, duplicate: () => undefined, edit: () => undefined },
+        { delete: { isDisabled: () => false, disabledLabel: signal('Non eliminabile') } },
+        Permission.CatalogSettings,
+      ),
+    );
+
+    const [deleteAction, duplicateAction, editAction] = actions();
+    expect(deleteAction.isDisabled?.({ name: 'Ombrellone' })).toBe(true);
+    expect(deleteAction.disabledLabel).toBeUndefined();
+    expect(duplicateAction.isDisabled?.({ name: 'Ombrellone' })).toBe(true);
+    expect(editAction.isDisabled).toBeUndefined();
   });
 });

@@ -17,6 +17,11 @@ Rotta `/settings/online-booking-configuration`, vista `views/settings/online-boo
 - Il conto Stripe collegato si legge all'apertura e resta in `stripeAccountId`, non ancora mostrato; se la lettura
   fallisce la pagina resta com'è.
 
+## Permessi
+
+- Lettura con `catalog.read`. Senza `catalog.settings` sono spenti Salva del pannello e del popup e "Configura il tuo
+  account Stripe". Vedi "Permessi" in `routing-e-autenticazione.md`.
+
 ## Popup "Opzioni prenotazioni online servizi"
 
 `app-online-booking-services-options-popup`, un form su `OnlineBookingServicesOptionsUpdateRequest` (i campi del backend).
@@ -30,10 +35,13 @@ Rotta `/settings/online-booking-configuration`, vista `views/settings/online-boo
   il valore letto senza supplemento, o 0.
 - "Metodi di pagamento accettati": una casella per ogni codice di `OnlinePaymentMethod`, legata alla lista
   `paymentMethods`; un codice che il popup non conosce resta nella lista. L'ordine non conta come modifica.
-- Paga ora e Acconto (`PAID_ONLINE_METHODS`) si pagano con la carta sul sito: senza un conto Stripe collegato (la pagina
-  passa `isStripeConnected`, da `stripeAccountId`) le loro caselle sono spente, se non sono già spuntate (allora si
-  possono togliere), e sotto compare il motivo (`payment_stripe.needed`), o con una delle due spuntata che le prenotazioni
-  con quei pagamenti si annullano da sole (`payment_stripe.not_working`).
+- Sopra le caselle l'interruttore "Blocca i pagamenti online" (`isBlocked`), con la sua (i) (`app-info-popup`): acceso, i
+  clienti prenotano online ma non pagano con la carta.
+- Paga ora e Acconto (`PAID_ONLINE_METHODS`) si pagano con la carta sul sito: con i pagamenti online bloccati o senza un
+  conto Stripe collegato (la pagina passa `isStripeConnected`, da `stripeAccountId`) le loro caselle sono spente, se non
+  sono già spuntate (allora si possono togliere), e sotto compare il motivo: `payment_stripe.blocked` con il blocco,
+  altrimenti `payment_stripe.needed`, o con una delle due spuntata che le prenotazioni con quei pagamenti si annullano da
+  sole (`payment_stripe.not_working`).
 - "Titolo del pannello prenotazione servizi" e "Informazioni utili" sono testi formattati (`app-rich-text-field`) con al
   massimo 2.000 e 10.000 caratteri, formattazione compresa (`maxHtmlLength`).
 - Dopo la lettura i campi sono già segnati come toccati: un valore letto fuori dai limiti mostra subito il suo errore.
@@ -51,7 +59,7 @@ Rotta `/settings/online-booking-configuration`, vista `views/settings/online-boo
 - A ogni apertura legge tutto con una sola `GET` e Salva rimanda tutto con una sola `PUT` (opzioni, limiti e legenda), con la
   versione letta. Durante le chiamate i campi sono bloccati; Salva è spento finché la lettura non è riuscita e finché il
   form non è valido. Se la lettura fallisce il pannello si chiude e compare `app-read-error-popup`.
-- Quello che il pannello non mostra torna com'è arrivato: `allowedSpotIds`, `isBlocked`, i periodi e gli orari di
+- Quello che il pannello non mostra torna com'è arrivato: `allowedSpotIds`, i periodi e gli orari di
   un'opzione letta spenta. Spegnendo un'opzione letta accesa i suoi valori si svuotano; riportandola spenta com'era tornano
   quelli letti.
 - "Solo per le postazioni selezionate" non si accende finché non c'è nessuna postazione in `allowedSpotIds` ("Vedi

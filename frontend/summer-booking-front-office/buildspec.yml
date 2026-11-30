@@ -10,8 +10,9 @@ phases:
       - npm ci --prefix frontend/summer-booking-front-office
   pre_build:
     commands:
-      # Angular build configuration of the environment: dev (mock API on) or production.
-      - test "$BUILD_CONFIGURATION" = "dev" -o "$BUILD_CONFIGURATION" = "production"
+      # Angular build configuration of the environment: dev (mock API on), dev-backend (DEV with the
+      # real backend) or production.
+      - test "$BUILD_CONFIGURATION" = "dev" -o "$BUILD_CONFIGURATION" = "dev-backend" -o "$BUILD_CONFIGURATION" = "production"
       - test -n "$S3_BUCKET"
       - test -n "$CLOUDFRONT_DISTRIBUTION_ID"
       # Resolved by CodeBuild from Secrets Manager. Never echo its value.

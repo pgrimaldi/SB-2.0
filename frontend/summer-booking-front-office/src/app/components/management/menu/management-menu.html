@@ -1,6 +1,6 @@
 <aside class="management__menu">
   <nav class="management__menu__links">
-    @for (link of links; track link.route) {
+    @for (link of links(); track link.route) {
       <a
         class="management__menu__item"
         routerLinkActive="management__menu__item__active"
@@ -12,12 +12,7 @@
     }
   </nav>
 
-  <button
-    class="management__menu__item"
-    type="button"
-    [disabled]="loggingOut()"
-    (click)="logout()"
-  >
+  <button class="management__menu__item" type="button" [disabled]="loggingOut()" (click)="logout()">
     @if (loggingOut()) {
       <app-spinner class="management__menu__icon" [diameter]="16" />
     } @else {

@@ -16,6 +16,12 @@ export class IdentityService {
   private readonly httpClient = inject(HttpClient);
   private readonly endpoint = `${environment.apiBaseUrl}/identity`;
 
+  /** GET: of the profile of the signed-in user only the permissions are read. */
+  readonly myPermissions = (): Observable<string[]> =>
+    this.httpClient
+      .get<{ permissions: string[] }>(`${this.endpoint}/me`)
+      .pipe(map(({ permissions }) => permissions));
+
   readonly usersList = (request: PageRequest): Observable<Page<UserItem>> =>
     this.httpClient.post<Page<UserItem>>(`${this.endpoint}/users-list`, request);
 

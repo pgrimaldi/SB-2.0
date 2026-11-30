@@ -2,6 +2,7 @@ import { HttpEvent, HttpRequest, HttpResponse } from '@angular/common/http';
 import { Observable, delay, of } from 'rxjs';
 import { isEmailAddress } from '../../../components/shared/forms/validators';
 import { TABLE_PAGE_SIZE_OPTIONS } from '../../../components/shared/ui/tables/table/table';
+import { Permission } from '../../../entities/auth/permission';
 import { ComboboxItem } from '../../../entities/combobox/combobox-item';
 import { UserRole } from '../../../entities/enums/user-role';
 import { ApiErrorCode } from '../../../entities/errors/api-error-codes';
@@ -186,6 +187,43 @@ export const deleteUserMock = (request: HttpRequest<unknown>): Observable<HttpEv
  * field of the edit popup and its version, never the password. 200 with `UserSelectedItem`; 401
  * without a valid access token; then the checks of `manageableUser`.
  */
+/**
+ * `GET /api/identity/me`: the profile of the test account, an admin, with the permissions the backend
+ * gives that role (all but the platform one). 401 without a valid access token.
+ */
+export const meMock = (request: HttpRequest<unknown>): Observable<HttpEvent<unknown>> => {
+  if (!isAuthorized(request)) {
+    return unauthorized(request);
+  }
+  const body = {
+    id: MOCK_SIGNED_IN_USER.id,
+    email: MOCK_SIGNED_IN_USER.email,
+    username: null,
+    firstName: 'Ada',
+    lastName: 'Prova',
+    phoneCountryCode: null,
+    phone: null,
+    language: 'it',
+    profilePictureUrl: null,
+    role: MOCK_SIGNED_IN_USER.role,
+    propertyId: DEMO_PROPERTY.publicId,
+    permissions: Object.values(Permission).filter(
+      (permission) => permission !== Permission.PlatformManage,
+    ),
+    hasPassword: true,
+    loginMethod: 'normal',
+    notificationSounds: [],
+    newsSectionEnabled: true,
+    isResourceScopeRestricted: false,
+    resourceScopes: [],
+    twoFactorEnabled: false,
+    subscription: null,
+    allFeaturesUnlocked: true,
+    impersonatedBy: null,
+  };
+  return of(new HttpResponse({ status: 200, url: request.url, body })).pipe(delay(150));
+};
+
 export const selectedUserMock = (request: HttpRequest<unknown>): Observable<HttpEvent<unknown>> => {
   if (!isAuthorized(request)) {
     return unauthorized(request);

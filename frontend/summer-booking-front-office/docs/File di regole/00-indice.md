@@ -64,7 +64,7 @@ Leggi i file della riga che corrisponde alla richiesta (anche più righe se la r
 | Immagini, icone, font, asset, bandiere | `asset-e-icone.md` |
 | Login, token, sessione, password, CSP, header di sicurezza, link esterni, chiavi | `sicurezza.md` |
 | Test, verifiche, lint, Prettier, backend locale, consegna | `test-e-verifiche.md` |
-| Rotte, nuova pagina, menu, layout del gestionale, sezione Impostazioni, guard | `routing-e-autenticazione.md` e `architettura.md` |
+| Rotte, nuova pagina, menu, layout del gestionale, sezione Impostazioni, guard, permessi | `routing-e-autenticazione.md` e `architettura.md` |
 | Git, `.gitignore`, build per ambiente, deploy, CloudFront, PWA | `git-e-deploy.md` |
 | SEO, pagine pubbliche, home dell'hub | `seo.md` |
 | Una pagina per nome (es. "Gestione utenti", "Listino") | la pagina in `docs/Pagine/` (tabella sotto) e i file dei temi toccati |

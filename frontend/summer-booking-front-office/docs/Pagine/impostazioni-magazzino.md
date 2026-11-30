@@ -10,6 +10,11 @@ Rotta `/settings/warehouse-setting`, vista `views/settings/warehouse-setting/` (
 - `app-table` con tutte le parti visibili: ricerca, caselle con "Duplica selezione" ed "Elimina selezione", azioni di
   riga e il bottone "Aggiungi articolo" (`management.settings.warehouse.create`).
 
+## Permessi
+
+- Lettura con `inventory.read`. Senza `inventory.manage` sono spenti Aggiungi, Elimina e Duplica (di riga e sui
+  selezionati) e Salva del popup di modifica; la matita apre il popup. Vedi "Permessi" in `routing-e-autenticazione.md`.
+
 ## Tabella
 
 - Righe da `POST /api/catalog/inventory-items-list` (`WarehouseService.inventoryItemsList`, righe
@@ -41,7 +46,7 @@ Rotta `/settings/warehouse-setting`, vista `views/settings/warehouse-setting/` (
   limite del backend, un intero a 32 bit (`MAX_WAREHOUSE_QUANTITY` = 2.147.483.647 in
   `entities/warehouse/warehouse-limits.ts`, errore `invalidate.max` sotto il campo). Che la nuova quantità totale
   resti entro il limite lo controlla il backend (`validation.out_of_range` sotto la quantità).
-  **Somma la quantità** al totale dell'articolo scelto: non crea un articolo.
+  **Somma la quantità** al totale dell'articolo scelto: non crea un articolo. Gli articoli, per ora, li creano e li rinominano i gestori di Summer Booking, non l'utente: per questo la pagina non ha la creazione e nella modifica il nome non si cambia.
 - Il form è `WarehouseItemAddStock` (`entities/warehouse/warehouse-item-add-stock.ts`): articolo, quantità, soglia e
   avviso, che parte spento.
 - Il popup non mostra soglia e avviso dell'articolo: il corpo è `WarehouseItemAddRequest`

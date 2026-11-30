@@ -8,6 +8,8 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { PermissionBehaviour } from '../../../../../behaviours/auth/permission.behaviour';
+import { Permission } from '../../../../../entities/auth/permission';
 import {
   FormField,
   TreeValidationResult,
@@ -62,6 +64,7 @@ import { VersionConflictPopup } from '../../../version-conflict-popup/version-co
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SeasonDatesPanel implements UnsavedChanges, OnDestroy {
+  protected readonly isReadOnly = inject(PermissionBehaviour).isDenied(Permission.CatalogSettings);
   private readonly auth = inject(AuthBehaviour);
   private readonly seasons = inject(SeasonService);
   private readonly seasonDates = inject(SeasonDatesBehaviour);

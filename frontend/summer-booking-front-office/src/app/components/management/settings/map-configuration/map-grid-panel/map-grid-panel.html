@@ -159,7 +159,7 @@
     <app-button
       [size]="ButtonSize.Small"
       [isFullWidth]="true"
-      [disabled]="!isLoaded()"
+      [disabled]="isReadOnly() || !isLoaded()"
       (clicked)="edit()"
     >
       {{ 'management.settings.map_configuration.edit' | translate }}

@@ -16,6 +16,11 @@ Rotta `/settings/map-configuration` · vista `views/settings/map-configuration/`
 - In fondo alla pagina, fuori dai riquadri e allineato alla fine, il bottone rosso "Reimposta mappa".
 - Testi `management.settings.map_configuration.*`.
 
+## Permessi
+
+- Lettura con `catalog.read`. Senza `catalog.settings` sono spenti Modifica dei due pannelli e Ripristina. Vedi
+  "Permessi" in `routing-e-autenticazione.md`.
+
 ## Caricamento
 
 - All'apertura la pagina fa una sola chiamata, `MapService.settings` (`GET /api/catalog/map/settings`, in un effetto

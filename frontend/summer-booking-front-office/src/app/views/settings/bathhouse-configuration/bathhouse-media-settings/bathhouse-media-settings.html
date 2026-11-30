@@ -43,6 +43,7 @@
         "
         [pathIcon]="hasMainPhoto() ? imagesIcon : addImageIcon"
         [previewUrl]="mainPhotoUrl()"
+        [disabled]="isReadOnly()"
         (filesSelected)="uploadMainPhoto($event)"
       />
       @if (hasMainPhoto()) {
@@ -50,6 +51,7 @@
           class="bathhouse__media__settings__remove"
           [label]="'table.actions.delete' | translate"
           [pathIcon]="removeIcon"
+          [disabled]="isReadOnly()"
           (click)="askMainPhotoDeletion()"
         />
       }
@@ -65,6 +67,7 @@
             class="bathhouse__media__settings__remove"
             [label]="'table.actions.delete' | translate"
             [pathIcon]="removeIcon"
+            [disabled]="isReadOnly()"
             (click)="askPhotoDeletion(photo.idPhoto)"
           />
         </div>
@@ -75,6 +78,7 @@
           [isMultiple]="true"
           [text]="'management.settings.bathhouse_configuration.media.images.add' | translate"
           [pathIcon]="addImageIcon"
+          [disabled]="isReadOnly()"
           (filesSelected)="addPhotos($event)"
         />
       }
@@ -135,6 +139,7 @@
                 class="bathhouse__media__settings__document__remove"
                 [label]="'table.actions.delete' | translate"
                 [pathIcon]="removeIcon"
+                [disabled]="isReadOnly()"
                 (click)="askDocumentDeletion(document.kind)"
               />
             </span>
@@ -156,6 +161,7 @@
         <app-button
           [size]="ButtonSize.Small"
           [pathIcon]="uploadIcon"
+          [disabled]="isReadOnly()"
           (clicked)="documentInput.click()"
         >
           {{ 'management.settings.bathhouse_configuration.media.documents.upload' | translate }}
@@ -191,7 +197,7 @@
       <app-button
         [size]="ButtonSize.Small"
         [isFullWidth]="true"
-        [disabled]="!isLoaded()"
+        [disabled]="isReadOnly() || !isLoaded()"
         (clicked)="edit()"
       >
         {{ 'management.settings.bathhouse_configuration.media.edit' | translate }}

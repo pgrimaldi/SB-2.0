@@ -9,6 +9,11 @@ Rotta `/settings/rows-and-sectors` · vista `views/settings/rows-and-sectors/` (
   `GeneralIcon_CalendarFilled.svg`, poi `app-table`.
 - Testi `management.settings.rows_and_sectors.*`.
 
+## Permessi
+
+- Lettura con `catalog.read`. Senza `catalog.settings` sono spenti Aggiungi, Elimina e Duplica (di riga e sui
+  selezionati) e Salva del popup di modifica; la matita apre il popup. Vedi "Permessi" in `routing-e-autenticazione.md`.
+
 ## Tabella
 
 - Ricerca, selezione per le azioni multiple, bottone "Aggiungi settore/fila", colonna Nome ordinabile in ordine

@@ -112,6 +112,68 @@ Nessun corpo.
 
 ## /identity
 
+### GET `/api/identity/me`
+
+Permessi dell'utente collegato.
+
+#### Payload
+
+Nessun corpo e nessun parametro: è una GET, l'utente viene dal token.
+
+#### Response
+
+Stato: 200 OK.
+
+```json
+{
+  "id": "0f3c2a1b-7d6e-4f5a-9b8c-1d2e3f4a5b6c",
+  "email": "sara.conti@example.com",
+  "username": null,
+  "firstName": "Sara",
+  "lastName": "Conti",
+  "phoneCountryCode": null,
+  "phone": null,
+  "language": "it",
+  "profilePictureUrl": null,
+  "role": "manager",
+  "propertyId": "8d2f4b6a-1c3e-4a5b-9c7d-2e4f6a8b0c1d",
+  "permissions": [
+    "customers.read",
+    "customers.contacts",
+    "customers.write",
+    "catalog.read",
+    "inventory.read",
+    "agreements.manage",
+    "revenue.manage",
+    "bookings.read",
+    "bookings.list",
+    "bookings.planner",
+    "bookings.amounts",
+    "bookings.write",
+    "bookings.move",
+    "bookings.online",
+    "bookings.pricing",
+    "bookings.checkin",
+    "bookings.delete",
+    "payments.record"
+  ],
+  "hasPassword": true,
+  "loginMethod": "normal",
+  "notificationSounds": [],
+  "newsSectionEnabled": true,
+  "isResourceScopeRestricted": false,
+  "resourceScopes": [],
+  "twoFactorEnabled": false,
+  "subscription": null,
+  "allFeaturesUnlocked": true,
+  "impersonatedBy": null
+}
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `permissions` | string[] | `["customers.read", "customers.contacts", "customers.write", "catalog.read", "inventory.read", "agreements.manage", "revenue.manage", "bookings.read", "bookings.list", "bookings.planner", "bookings.amounts", "bookings.write", "bookings.move", "bookings.online", "bookings.pricing", "bookings.checkin", "bookings.delete", "payments.record"]` |
+
 ### POST `/api/identity/users-list`
 
 Gestione utenti: elenco.

@@ -499,6 +499,8 @@
           },
           "max_bookings_per_day": "Emplacements par jour et par client",
           "max_bookings_per_day_info": "Nombre d'emplacements qu'un client peut réserver en ligne pour le même jour, en comptant ceux déjà réservés en ligne. Chaque client a sa propre limite ; les réservations faites depuis la gestion ne comptent pas. Avec une limite, le client doit indiquer e-mail et téléphone pour être reconnu. Vide : aucune limite.",
+          "payments_blocked": "Bloquer les paiements en ligne",
+          "payments_blocked_info": "Les clients peuvent toujours réserver en ligne, mais pas payer par carte : Payer maintenant et Acompte ne sont pas utilisables. Les autres modes de paiement restent.",
           "good_to_know": {
             "title": "Bon à savoir",
             "description": "Les informations saisies dans ce champ seront visibles par le client avant la réservation."
@@ -570,7 +572,8 @@
         },
         "payment_stripe": {
           "needed": "Pour proposer Payer maintenant et Acompte, connectez d'abord votre compte Stripe.",
-          "not_working": "Sans compte Stripe connecté, les réservations avec Payer maintenant ou Acompte s'annulent d'elles-mêmes."
+          "not_working": "Sans compte Stripe connecté, les réservations avec Payer maintenant ou Acompte s'annulent d'elles-mêmes.",
+          "blocked": "Avec les paiements en ligne bloqués, Payer maintenant et Acompte ne sont pas utilisables."
         }
       },
       "warehouse": {

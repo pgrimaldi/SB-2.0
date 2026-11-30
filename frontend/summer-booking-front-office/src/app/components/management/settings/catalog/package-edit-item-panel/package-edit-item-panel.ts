@@ -11,6 +11,8 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { PermissionBehaviour } from '../../../../../behaviours/auth/permission.behaviour';
+import { Permission } from '../../../../../entities/auth/permission';
 import { toSignal } from '@angular/core/rxjs-interop';
 import {
   MAX_LENGTH,
@@ -220,7 +222,10 @@ export class PackageEditItemPanel implements UnsavedChanges, OnDestroy {
   private readonly hiddenPeriodPrices = signal<readonly PackagePeriodPrice[]>([]);
   protected readonly isLoading = signal(false);
   protected readonly isLoaded = signal(false);
-  protected readonly isEditDisabled = computed(() => this.isLoading() || !this.isLoaded());
+  private readonly isReadOnly = inject(PermissionBehaviour).isDenied(Permission.CatalogPricing);
+  protected readonly isEditDisabled = computed(
+    () => this.isReadOnly() || this.isLoading() || !this.isLoaded(),
+  );
   protected readonly packageName = computed(
     () =>
       this.draft()

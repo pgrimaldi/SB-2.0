@@ -12,6 +12,8 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { PermissionBehaviour } from '../../../../../behaviours/auth/permission.behaviour';
+import { Permission } from '../../../../../entities/auth/permission';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Subscription } from 'rxjs';
 import { ErrorTextBehaviour } from '../../../../../behaviours/errors/error-text.behaviour';
@@ -80,6 +82,7 @@ const PREVIEW_POSITIONS: ConnectedPosition[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MapBackgroundPanel implements UnsavedChanges, OnDestroy {
+  protected readonly isReadOnly = inject(PermissionBehaviour).isDenied(Permission.CatalogSettings);
   private readonly unsaved = inject(UnsavedChangesBehaviour);
   private readonly mapService = inject(MapService);
   private readonly errorText = inject(ErrorTextBehaviour);

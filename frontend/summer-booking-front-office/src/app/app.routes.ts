@@ -6,7 +6,9 @@ import {
   redirectToPreferredLanguage,
 } from './behaviours/i18n/language.guards';
 import { unsavedChangesGuard } from './behaviours/forms/unsaved-changes.guard';
-import { SETTINGS_PAGES } from './views/settings/settings-pages';
+import { SETTINGS_PAGES, settingsPageGuard } from './views/settings/settings-pages';
+import { permissionGuard } from './behaviours/auth/permission.guard';
+import { Permission } from './entities/auth/permission';
 
 export const routes: Routes = [
   {
@@ -52,6 +54,7 @@ export const routes: Routes = [
       },
       {
         path: 'warehouse',
+        canActivate: [permissionGuard(Permission.InventoryRead)],
         canDeactivate: [unsavedChangesGuard],
         loadComponent: () =>
           import('./views/warehouse/warehouse').then((component) => component.Warehouse),
@@ -62,14 +65,20 @@ export const routes: Routes = [
         path: 'settings',
         loadComponent: () =>
           import('./views/settings/settings').then((component) => component.Settings),
-        children: SETTINGS_PAGES.flatMap(({ path, loadComponent, loadChildren, subPages = [] }) => [
-          loadChildren
-            ? { path, loadChildren }
-            : loadComponent
-              ? { path, loadComponent, canDeactivate: [unsavedChangesGuard] }
-              : { path, children: [] },
-          ...subPages.map((subPage) => ({ ...subPage, canDeactivate: [unsavedChangesGuard] })),
-        ]),
+        children: SETTINGS_PAGES.flatMap(
+          ({ path, readPermission, loadComponent, loadChildren, subPages = [] }) => [
+            {
+              path,
+              canActivate: readPermission ? [settingsPageGuard(readPermission)] : [],
+              ...(loadChildren
+                ? { loadChildren }
+                : loadComponent
+                  ? { loadComponent, canDeactivate: [unsavedChangesGuard] }
+                  : { children: [] }),
+            },
+            ...subPages.map((subPage) => ({ ...subPage, canDeactivate: [unsavedChangesGuard] })),
+          ],
+        ),
       },
     ],
   },

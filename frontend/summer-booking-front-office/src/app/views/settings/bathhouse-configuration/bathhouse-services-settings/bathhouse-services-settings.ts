@@ -8,6 +8,8 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { PermissionBehaviour } from '../../../../behaviours/auth/permission.behaviour';
+import { Permission } from '../../../../entities/auth/permission';
 import { FormField, disabled, form } from '@angular/forms/signals';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Subscription, firstValueFrom } from 'rxjs';
@@ -57,6 +59,7 @@ interface ServiceCheckbox {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BathhouseServicesSettings implements UnsavedChanges, OnDestroy {
+  protected readonly isReadOnly = inject(PermissionBehaviour).isDenied(Permission.CatalogSettings);
   private readonly auth = inject(AuthBehaviour);
   private readonly dataReload = inject(DATA_RELOAD, { optional: true });
   private readonly cache = inject(BathhouseConfigurationCacheBehaviour);

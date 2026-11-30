@@ -10,6 +10,8 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { PermissionBehaviour } from '../../../../../behaviours/auth/permission.behaviour';
+import { Permission } from '../../../../../entities/auth/permission';
 import {
   FormField,
   TreeValidationResult,
@@ -107,6 +109,7 @@ function iconsOf<K extends string>(icons: readonly K[]): IconPickerPopupIcon<K>[
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MapGridPanel implements UnsavedChanges, OnDestroy {
+  protected readonly isReadOnly = inject(PermissionBehaviour).isDenied(Permission.CatalogSettings);
   private readonly unsaved = inject(UnsavedChangesBehaviour);
   private readonly validationText = inject(ValidationTextBehaviour);
   private readonly mapService = inject(MapService);
