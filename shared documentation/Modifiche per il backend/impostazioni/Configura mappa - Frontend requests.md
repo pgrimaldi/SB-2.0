@@ -21,6 +21,9 @@ Caricamento ed eliminazione dello sfondo personalizzato e "Reimposta mappa" usan
 (sotto, "API esistenti usate così come sono"), salvo il campo `name` della sezione 3 e le due versioni della sezione 4
 nelle loro risposte.
 
+**Prima di scrivere codice** va presa una decisione su come salvare sfondi e icone: vedi "Attenzione" in "Sfondi e icone
+sono nomi del frontend" (Regole comuni). La prende lo sviluppatore backend, dopo aver sentito lo sviluppatore del frontend.
+
 ## Regole comuni
 
 - **Modulo**: le API stanno in Catalog (`Module.Catalog`), accanto alle altre della mappa (`Endpoints/MapEndpoints.cs`,
@@ -78,6 +81,32 @@ immagini stanno nell'app: al backend manda il nome e dal backend vuole indietro 
 
   Quale strada usare lo decide lo sviluppatore backend: l'agente gli presenta le due strade e glielo chiede prima di
   scrivere codice. Il contratto di questo documento resta fisso.
+- **Attenzione: la strada «colonne nuove», così come la descrivono le sezioni 1, 2 e 3, non funziona.** Le sezioni 1 e 2
+  fanno azzerare i riferimenti alle immagini (`template_asset_id`, `umbrella_free_asset_id`, `umbrella_occupied_asset_id`, le
+  righe di `catalog.map_layout_special_icons`), ma la lettura costruisce sfondo e icone proprio da quei riferimenti
+  (`MapProjection.SettingsAsync`): lo sfondo esiste solo se c'è `TemplateAssetId` (righe 71-74) e la funzione `Slot`
+  (righe 53-59), senza riferimento, risponde con l'icona predefinita (`isDefault` vero, `name` `null`). Così, con i nomi
+  salvati nelle colonne nuove:
+  - dopo `update-background` la lettura dà `background` `null`, e la pagina non mostra lo sfondo scelto;
+  - dopo `update-configuration` tutte le icone tornano vuote, e il Salva successivo di "Imposta reticolo" (anche solo per
+    cambiare le file) manda `null` su ogni icona e le cancella davvero;
+  - manca l'`url` con l'immagine vera che il punto sopra chiede "con qualunque strada".
+
+  **Decisione da prendere prima di scrivere codice.** L'agente non sceglie da solo: spiega questo problema allo
+  sviluppatore backend, gli presenta le strade qui sotto e aspetta la sua risposta. La configurazione dettagliata della
+  mappa (sfondi, icone, postazioni) lo sviluppatore del frontend la deve ancora definire: prima di decidere, lo
+  sviluppatore backend lo contatta, e insieme possono anche scegliere di rimandare le sezioni 1, 2 e 3 di questo documento.
+  1. **Colonne nuove, lettura dal nome**: `Slot` e il ramo dello sfondo partono dal nome salvato, se c'è (`name` = quel
+     nome, `isDefault` falso, `url` = l'immagine di quel nome caricata fra i media); senza nome si comportano come oggi.
+     I riferimenti alle immagini si azzerano, come dicono le sezioni 1 e 2.
+  2. **Colonne nuove, nome più riferimento**: si salva il nome e anche il riferimento all'immagine di quel nome caricata
+     fra i media; la lettura resta quella di oggi più il nome. I riferimenti non si azzerano: le frasi "Con le colonne
+     nuove si azzera…" delle sezioni 1 e 2 non valgono.
+  3. **Legame con il catalogo**: la seconda strada del punto sopra, senza colonne nuove.
+  4. **Rimandare** le sezioni 1, 2 e 3 finché la configurazione della mappa non è definita, d'accordo con lo sviluppatore
+     del frontend.
+
+  Qualunque sia la scelta, il frontend non cambia: manda e vuole indietro i nomi come dice questo documento.
 - **Sito pubblico e snapshot**: la stessa `MapSettingsDto` va in `GET /api/catalog/public/bathhouses/{slug}/map`
   (`PublicBathhouseService.MapAsync`, `MapProjection.MapAsync`) e nello snapshot `beach_map` (`ConfigSnapshotBuilder`).
   Le immagini dei nomi stanno solo nell'app del gestionale: con le colonne nuove il sito riceverebbe un'icona scelta con
@@ -116,7 +145,7 @@ sfondo (sezione 4).
 1. Lo sfondo della mappa diventa quello con quel nome, **non** caricato dal gestore (`isCustom` falso): lo sfondo
    caricato, se c'era, non si usa più, come oggi quando `PUT /api/catalog/map/settings` riceve `BackgroundIconId`.
    Se cancellare l'immagine caricata lo decide lo sviluppatore backend. Con le colonne nuove si azzera anche il
-   riferimento di prima (`template_asset_id`).
+   riferimento di prima (`template_asset_id`), solo con la strada 1 di "Attenzione" (Regole comuni).
 2. Reticolo, inclinazione, colore di sfondo, icone e `resetDeletesBookings` non cambiano.
 3. Nel registro una voce `catalog.map_background_updated`, come `UploadBackgroundAsync` e `RemoveBackgroundAsync`, con
    il nome dello sfondo nei metadati.
@@ -226,9 +255,9 @@ In una sola transazione, tutto o niente:
    elimina postazioni.
 5. Reticolo: file = `rowQuantity`, colonne = `maxRowItemQuantity`, inclinazione = `tiltDegrees`.
 6. Icone: Libero e Occupato dell'ombrellone e, per ogni `variant`, Libero e Occupato dell'articolo personalizzato,
-   salvati come nomi (vedi "Sfondi e icone sono nomi del frontend"); `null` toglie l'icona scelta. Con le colonne nuove
-   si azzerano anche i riferimenti di prima: `umbrella_free_asset_id`, `umbrella_occupied_asset_id` e le righe di
-   `catalog.map_layout_special_icons`. Se restano, `MapProjection.SettingsAsync` (funzione `Slot`) ridà un'icona scelta
+   salvati come nomi (vedi "Sfondi e icone sono nomi del frontend"); `null` toglie l'icona scelta. Con le colonne nuove,
+   solo con la strada 1 di "Attenzione" (Regole comuni), si azzerano anche i riferimenti di prima: `umbrella_free_asset_id`,
+   `umbrella_occupied_asset_id` e le righe di `catalog.map_layout_special_icons`. Se restano, `MapProjection.SettingsAsync` (funzione `Slot`) ridà un'icona scelta
    senza nome (`isDefault` falso) e la pagina la mostra come "Icona non esistente", con Salva spento, a ogni rilettura.
 7. Sfondo, colore di sfondo e `resetDeletesBookings` non cambiano.
 8. Nel registro, come le tre API che sostituisce: `catalog.map_settings_updated` con `rows`, `columns` e
@@ -367,7 +396,9 @@ gestore:
    - riga 56, icona scelta: `Name` = il nome salvato per quella casella;
    - riga 59, nessuna icona scelta (icona predefinita del backend): `Name` = `null`;
    - riga 72, sfondo: `Name` = il nome salvato, `null` con `IsCustomTemplate`.
-   Tutte le API dell'elenco sopra passano da qui, quindi non serve altro.
+   Tutte le API dell'elenco sopra passano da qui, quindi non serve altro. Con le colonne nuove e i riferimenti azzerati
+   (strada 1 di "Attenzione", Regole comuni) questi rami non bastano: `Slot` e il ramo dello sfondo partono dal nome
+   salvato.
 4. **Mappe salvate prima di questa modifica**, o con `PUT /api/catalog/map/settings` e le API `PUT /api/catalog/map/icons/...`,
    che lavorano con gli id del catalogo: `name` è il nome del frontend se la scelta del punto 1 lega le icone del
    catalogo ai nomi, altrimenti `null` con `isDefault` falso (vedi sopra). Uno sfondo del catalogo senza nome non

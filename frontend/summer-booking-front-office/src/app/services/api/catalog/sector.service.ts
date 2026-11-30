@@ -14,7 +14,7 @@ export class SectorService {
   private readonly endpoint = `${environment.apiBaseUrl}/catalog`;
 
   readonly sectorList = (request: PageRequest): Observable<Page<SectorItem>> =>
-    this.httpClient.post<Page<SectorItem>>(`${this.endpoint}/sectors-list`, request);
+    this.httpClient.post<Page<SectorItem>>(`${this.endpoint}/sectors/sectors-list`, request);
 
   /** Every sector of the property, in its order: `id` is the idSector, `value` the name. */
   readonly sectorCombobox = (): Observable<ComboboxItem[]> =>

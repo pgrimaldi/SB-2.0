@@ -191,7 +191,7 @@ Regole per le chiamate al backend: servizi e mock, ambienti, contratti, date e h
 - Fanno eccezione gli elenchi che il backend ha già (`GET /api/catalog/lookups/...`), usati così come sono con la loro
   entità: es. le nazioni, `GET /api/catalog/lookups/countries` → `Country` (`code`, `name`); la pagina fa le opzioni
   della tendina dai loro campi.
-- Una sola tendina degli utenti per tutta l'app: `POST /api/identity/user-combobox`. Quali utenti restituire lo
+- Una sola tendina degli utenti per tutta l'app: `POST /api/identity/property-users/user-combobox`. Quali utenti restituire lo
   decide il backend.
 - La risposta è un array di `ComboboxItem` (`entities/combobox/combobox-item.ts`, `{ id, value }`: `id` è quello che
   si salva, `value` il testo mostrato), che il componente trasforma in `SelectOption`.

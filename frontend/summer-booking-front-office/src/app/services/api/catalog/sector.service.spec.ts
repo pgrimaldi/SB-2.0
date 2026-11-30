@@ -32,7 +32,7 @@ describe('SectorService', () => {
 
     const call = controller.expectOne(
       ({ method, url }) =>
-        method === 'POST' && url === `${environment.apiBaseUrl}/catalog/sectors-list`,
+        method === 'POST' && url === `${environment.apiBaseUrl}/catalog/sectors/sectors-list`,
     );
     expect(call.request.body).toEqual(request);
     call.flush(page);

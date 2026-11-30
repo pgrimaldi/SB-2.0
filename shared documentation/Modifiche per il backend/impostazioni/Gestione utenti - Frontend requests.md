@@ -12,24 +12,26 @@ registro, `/settings/user-management/logs`.
 
 | # | Metodo | Rotta | Cosa fa |
 |---|---|---|---|
-| 1 | POST | `/api/identity/users-list` | Elenco degli utenti per la tabella, a pagine |
-| 2 | POST | `/api/identity/create-user` | Crea un utente con i campi del popup "Aggiungi nuovo utente" |
-| 3 | GET | `/api/identity/get-selected-user` | Legge l'utente da modificare |
-| 4 | POST | `/api/identity/update-user` | Salva i campi del popup "Modifica utente" |
+| 1 | POST | `/api/identity/property-users/users-list` | Elenco degli utenti per la tabella, a pagine |
+| 2 | POST | `/api/identity/property-users/create-user` | Crea un utente con i campi del popup "Aggiungi nuovo utente" |
+| 3 | GET | `/api/identity/property-users/get-selected-user` | Legge l'utente da modificare |
+| 4 | POST | `/api/identity/property-users/update-user` | Salva i campi del popup "Modifica utente" |
 | 5 | POST | `/api/audit/entries-list` | Voci del registro per la tabella, a pagine |
-| 6 | POST | `/api/identity/user-combobox` | La tendina degli utenti (qui: filtro del registro) |
+| 6 | POST | `/api/identity/property-users/user-combobox` | La tendina degli utenti (qui: filtro del registro) |
 | 7 | POST | `/api/audit/print-log` | File Excel (`xlsx`) da stampare con le voci del registro filtrate |
 | 8 | POST | `/api/audit/export-log` | File Excel con le voci del registro filtrate |
-| 10 | GET + POST | `/api/identity/get-selected-user` e `/api/identity/update-user` | Controllo di versione: `version` nella lettura, `If-Match` ed `ETag` nel salvataggio, 409 `resource.version_conflict` |
+| 10 | GET + POST | `/api/identity/property-users/get-selected-user` e `/api/identity/property-users/update-user` | Controllo di versione: `version` nella lettura, `If-Match` ed `ETag` nel salvataggio, 409 `resource.version_conflict` |
 
 Oltre alle API, la sezione 9 dice quali codici di azione del registro usare per le azioni che nessun modulo registra ancora
-(cassa, ordini, ingresso segnalato). La sezione 10 aggiunge il controllo di versione alle API
+(cassa, ordini, ingresso segnalato) e chiede una modifica: le 4 voci `payment.*` del registro devono avere `bookingNumber` e
+`spotLabel`, come quelle di Booking. La sezione 10 aggiunge il controllo di versione alle API
 3 e 4.
 
 ## Regole comuni
 
-- **Moduli**: le API `/api/identity/*` stanno in Identity (`Module.Identity`), accanto a `/api/identity/property-users`
-  (`Endpoints/PropertyEndpoints.cs`, `StaffService`), con i dati di `StaffUserDto`; le API `/api/audit/*` stanno in Audit
+- **Moduli**: le API `/api/identity/property-users/*` stanno in Identity (`Module.Identity`), sotto la radice che il backend ha
+  già per gli utenti dello stabilimento, `/api/identity/property-users` (`Endpoints/PropertyEndpoints.cs`, `StaffService`), con
+  i dati di `StaffUserDto`; le API `/api/audit/*` stanno in Audit
   (`Module.Audit`), accanto a `/api/audit/entries` (`Endpoints/PropertyAuditEndpoints.cs`, `AuditEntryService`), con le
   voci di `AuditEntryDto`.
 - **Le API esistenti non cambiano**: `/api/identity/property-users` con le sue sotto-rotte, `/api/audit/entries`,
@@ -50,8 +52,8 @@ Oltre alle API, la sezione 9 dice quali codici di azione del registro usare per 
   - Valori non validi: 400 `validation.failed` con un errore `validation.invalid` sul campo: `page` (meno di 1),
     `pageSize` (non 10, 20, 50 o 100), `sortField` (non tra quelli della sezione), `sortDirection` (non `Ascending` o
     `Descending`), `filters` (un `field` non previsto o ripetuto, un valore che non si legge). Il frontend non li manda.
-  - Il frontend mostra ogni errore di `users-list` ed `entries-list` nel popup di errore della tabella (testo fisso,
-    con "Riprova"), senza il testo del codice.
+  - Il frontend mostra ogni errore di `users-list` ed `entries-list` nel popup di errore della tabella, con il testo del
+    `code` e "Riprova" (senza "Riprova" per 403 e 404).
 - **Stabilimento**: tutte le API lo prendono dal token, comprese le tabelle (l'elenco degli utenti, il registro, la sua
   stampa e la sua esportazione) e le tendine (`*-combobox`), che sono POST senza corpo: nessuna richiesta lo contiene.
 - **Permessi**: le API degli utenti come `/api/identity/property-users` (`StaffManage`), quelle del registro come
@@ -76,7 +78,7 @@ Oltre alle API, la sezione 9 dice quali codici di azione del registro usare per 
   `args.from` e `args.to` (provato con FluentValidation 12.1.1, la versione del backend). Il frontend usa solo gli args
   dei suoi testi, quelli scritti nelle tabelle di questo documento.
 
-## 1. POST /api/identity/users-list
+## 1. POST /api/identity/property-users/users-list
 
 Tabella della pagina: il frontend la chiama all'apertura e ogni volta che cambiano pagina, numero di righe, ricerca o
 ordinamento. Sostituisce, per il frontend, `GET /api/identity/property-users`, che restituisce tutti gli utenti insieme,
@@ -161,7 +163,7 @@ l'utente collegato, riconosciuto da `idUser` uguale all'`id` dell'utente del tok
 | 403 | `account.property_required` | Token senza stabilimento. |
 | 401 | `auth.unauthenticated` | Token assente, scaduto o non valido. |
 
-## 2. POST /api/identity/create-user
+## 2. POST /api/identity/property-users/create-user
 
 Bottone "Salva" del popup "Aggiungi nuovo utente". È un'**API nuova** con solo i campi del popup:
 `POST /api/identity/property-users` resta com'è (ha in più `username`, `firstName`, `lastName`, `language`,
@@ -271,7 +273,7 @@ ferma e chiede allo sviluppatore backend quale delle due strade seguire, e imple
 
 Qualunque sia la scelta, il contratto delle API resta quello di questo documento: stessi campi, stessi valori.
 
-## 3. GET /api/identity/get-selected-user
+## 3. GET /api/identity/property-users/get-selected-user
 
 Apertura del popup "Modifica utente" (matita di una riga): il frontend chiede l'utente e riempie il form. È un'**API
 nuova**: oggi il backend non ha una lettura di un solo utente.
@@ -281,7 +283,7 @@ nuova**: oggi il backend non ha una lettura di un solo utente.
 È una GET senza corpo: l'utente va nella query string, lo stabilimento lo prende dal token.
 
 ```
-GET /api/identity/get-selected-user?idUser=3b8f1c2d-5e6a-4b7c-9d0e-1f2a3b4c5d03
+GET /api/identity/property-users/get-selected-user?idUser=3b8f1c2d-5e6a-4b7c-9d0e-1f2a3b4c5d03
 ```
 
 | Parametro | Tipo | Regola |
@@ -327,10 +329,10 @@ Ordine dei controlli, come `StaffService.GetManageableAsync`: stabilimento del t
 `account.property_required`), account dell'utente collegato (401), utente nello stabilimento (404), se stesso (422),
 ruolo gestibile dal pannello (403 `account.role_not_assignable`).
 
-Con ogni errore il popup si chiude e compare l'avviso di errore con il testo del `code`, Chiudi e Riprova (per un 404
-solo Chiudi); la pagina riceve l'errore e con un 404 ricarica la tabella.
+Con ogni errore il popup si chiude e compare l'avviso di errore con il testo del `code`, Chiudi e Riprova (per un 404 o un
+403 solo Chiudi); la pagina riceve l'errore e con un 404 ricarica la tabella.
 
-## 4. POST /api/identity/update-user
+## 4. POST /api/identity/property-users/update-user
 
 Bottone "Salva" del popup "Modifica utente". È un'**API nuova** con solo i campi del popup:
 `PATCH /api/identity/property-users/{userId}` resta com'è (ha in più `username`, `firstName`, `lastName`, `language`,
@@ -582,7 +584,7 @@ Le voci sono le stesse di `GET /api/audit/entries` (categorie `Operator` e `Secu
 | 403 | `audit.property_required` | Token senza stabilimento. |
 | 401 | `auth.unauthenticated` | Token assente, scaduto o non valido. |
 
-## 6. POST /api/identity/user-combobox
+## 6. POST /api/identity/property-users/user-combobox
 
 La tendina degli utenti del frontend: **una sola per tutta l'app**, usata ovunque serva scegliere un utente (salvo
 diversa indicazione). In questa pagina è la tendina "Utente" del popup Filtri della schermata del registro, chiamata
@@ -596,7 +598,8 @@ rimanda nel filtro `idUser` di `entries-list`, `print-log` ed `export-log`.
 
 Permesso: `AuditRead`, come la schermata del registro che la usa: chi apre il registro deve poter scegliere i suoi
 utenti. Oggi `AuditRead` e `StaffManage` li hanno gli stessi ruoli, `superadmin` e `admin`
-(`Shared/Security/RolePermissions.cs`).
+(`Shared/Security/RolePermissions.cs`). La rotta sta sotto `/api/identity/property-users`, ma non nel gruppo `users` di
+`PropertyEndpoints.cs:25-27`, che chiede `StaffManage` a tutte le sue API: questa chiede solo `AuditRead`.
 
 ### Richiesta
 
@@ -660,7 +663,7 @@ Gli stessi filtri che la tabella del registro sta mostrando, senza pagina e righ
 |---|---|---|
 | `search` | string | Come in `entries-list` (sezione 5): `""` = nessuna ricerca, al massimo 100 caratteri; si cerca in nome dell'operatore, numero della prenotazione e postazione. |
 | `filters` | array | Come in `entries-list` (sezione 5): un elemento per campo, `value` sempre un array di stringhe, `[]` se non ci sono filtri. `datetimeFrom` / `datetimeTo`: il periodo, giorni nel fuso di `X-Time-Zone` ("Periodo"). `actionCode`: i codici delle azioni scelte (una qualsiasi), fino a tutti quelli del filtro ("Limiti"). `idUser`: gli utenti scelti (uno qualsiasi). |
-| `sortField` | string | Come in `entries-list`: `bookingNumber`, `actorName`, `spotLabel`, `actionCode` o `occurredAt`; `""` = le più recenti prima. |
+| `sortField` | string | Come in `entries-list`: `bookingNumber`, `actorName`, `spotLabel` o `occurredAt`; `""` = le più recenti prima. |
 | `sortDirection` | string | `Ascending` o `Descending`; conta solo con `sortField` non vuoto. |
 
 ### Risposta
@@ -851,7 +854,7 @@ l'`If-Match` è un numero, se manca o non si legge non si controlla niente, e il
 
 | Lettura (restituisce `version`) | Salvataggio (manda `If-Match`, risponde `ETag`) | Dati coperti dalla versione |
 |---|---|---|
-| `GET /api/identity/get-selected-user` (sezione 3) | `POST /api/identity/update-user` (sezione 4) | I dati dell'utente che il popup legge e rimanda: email, caselle "Abilita" (`emailIsContact`, `phoneIsContact`), prefisso, cellulare e ruolo; non la password |
+| `GET /api/identity/property-users/get-selected-user` (sezione 3) | `POST /api/identity/property-users/update-user` (sezione 4) | I dati dell'utente che il popup legge e rimanda: email, caselle "Abilita" (`emailIsContact`, `phoneIsContact`), prefisso, cellulare e ruolo; non la password |
 
 Le altre API di questo documento non ne hanno bisogno: `create-user` crea un utente nuovo, le tabelle, la tendina, la
 stampa e l'esportazione leggono soltanto, e `DELETE /api/identity/property-users/{id}` non rimanda dati letti.

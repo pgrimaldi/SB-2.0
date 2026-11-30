@@ -87,13 +87,17 @@ export class OnlineBookingConfiguration {
     !!environment.stripeClientId && !!environment.stripeConnectReturnUrl;
   protected readonly isStripeBlocked = signal(false);
   protected readonly stripeAccountId = signal<string | null>(null);
+  /** Read only with the permission to change the page: without it nothing can be chosen, so no notice. */
+  protected readonly isStripeConnected = computed(
+    () => this.isReadOnly() || this.stripeAccountId() !== null,
+  );
   protected readonly isBookingOptionsOpen = signal(false);
   protected readonly isServicesOptionsOpen = signal(false);
 
   constructor() {
     effect((onCleanup) => {
       this.dataReload?.();
-      if (!this.auth.user()?.propertyId) {
+      if (!this.auth.user()?.propertyId || this.isReadOnly()) {
         return;
       }
       const subscription = untracked(() =>

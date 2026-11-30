@@ -17,7 +17,7 @@ Rotta `/settings/warehouse-setting`, vista `views/settings/warehouse-setting/` (
 
 ## Tabella
 
-- Righe da `POST /api/catalog/inventory-items-list` (`WarehouseService.inventoryItemsList`, righe
+- Righe da `POST /api/catalog/inventory-items/inventory-items-list` (`WarehouseService.inventoryItemsList`, righe
   `WarehouseSettingItem`), con la richiesta standard delle tabelle e `filters: []`. La pagina Magazzino usa invece
   `warehouse/list`, che ha anche la disponibilità.
 - Senza un ordinamento scelto gli articoli sono per nome, in ordine naturale; ordinando per Soglia quelli senza soglia
@@ -74,7 +74,7 @@ Rotta `/settings/warehouse-setting`, vista `views/settings/warehouse-setting/` (
   `lowStockAlertEnabled`, l'avviso spento se la soglia non è maggiore di 0); codice e nome letti restano da parte.
 - L'articolo è mostrato ma bloccato (`[disabled]` di `app-filled-select`, con il nome della riga), senza chiamare
   `article-combobox`.
-- Salva chiama `PUT /api/catalog/edit-warehouse-item/{id}` (`updateArticle`), che sostituisce tutto l'articolo: manda
+- Salva chiama `PUT /api/catalog/inventory-items/edit-warehouse-item/{id}` (`updateArticle`), che sostituisce tutto l'articolo: manda
   `WarehouseItemUpdateRequest` con `articleCode` e `name` letti, invariati, e totale, soglia e avviso del popup. Stesso
   spinner e stessa gestione degli errori (sotto i campi quelli su `totalQuantity`, `lowStockThreshold`,
   `lowStockAlertEnabled`); se riesce emette `saved` e la pagina ricarica la tabella.
@@ -98,7 +98,7 @@ Rotta `/settings/warehouse-setting`, vista `views/settings/warehouse-setting/` (
   che chiama la sua API) e `pathIcon` (l'icona d'errore della pagina).
 - Il popup usa `app-confirm-popup`: "Vuoi eliminare l'articolo Lettino?" per una riga, "Vuoi eliminare i 3 articoli
   selezionati?" per la selezione (testi `management.settings.warehouse.delete.*`).
-- Una sola API per entrambi: `POST /api/catalog/delete-warehouse-item` (`deleteArticles`), con l'id della riga per il
+- Una sola API per entrambi: `POST /api/catalog/inventory-items/delete-warehouse-item` (`deleteArticles`), con l'id della riga per il
   cestino e con tutti gli id scelti per "Elimina selezione", tutto o niente.
 - Un articolo usato nei listini non si elimina: 409 `inventory.item_in_use` ("L'articolo Lettino è usato nei listini
   … e non si può eliminare…"), con il nome dell'articolo in `articleName`. Il messaggio ha in `usedIn` i nomi di
@@ -115,7 +115,7 @@ Rotta `/settings/warehouse-setting`, vista `views/settings/warehouse-setting/` (
 - Il bottone duplica di una riga e "Duplica selezione" aprono `app-duplicate-items-popup`
   (`components/management/duplicate-items-popup/`, stessi input; conferma con il bottone blu, testi
   `management.settings.warehouse.duplicate.*`).
-- Una sola API per entrambi: `POST /api/catalog/duplicate-warehouse-item` (`duplicateWarehouseItems`), con l'id della
+- Una sola API per entrambi: `POST /api/catalog/inventory-items/duplicate-warehouse-item` (`duplicateWarehouseItems`), con l'id della
   riga per il bottone duplica e con tutti gli id scelti per "Duplica selezione", tutto o niente.
 - Ogni copia ha lo stesso tipo di articolo, la stessa quantità totale, la stessa soglia e lo stesso avviso, e non è in
   nessun listino; il nome lo decide il backend ("Lettino copia", poi "Lettino copia 2"). Stesso spinner a pagina
@@ -128,23 +128,23 @@ Rotta `/settings/warehouse-setting`, vista `views/settings/warehouse-setting/` (
 
 In `WarehouseService` (lo stabilimento lo prende il backend dal token):
 
-- `POST /api/catalog/inventory-items-list` (`inventoryItemsList`): corpo standard delle tabelle, risposta
+- `POST /api/catalog/inventory-items/inventory-items-list` (`inventoryItemsList`): corpo standard delle tabelle, risposta
   `Page<WarehouseSettingItem>` (`idArticle`, `name`, `totalQuantity`, `lowStockThreshold`).
   È un'API nuova, chiesta al backend in
   `shared documentation/Modifiche per il backend/impostazioni/Impostazioni magazzino - Frontend requests.md`
   (sezione 1); in locale risponde il mock.
-- `POST /api/catalog/article-combobox` (`articleCombobox`): POST senza corpo, gli articoli della tendina in ordine
+- `POST /api/catalog/inventory-items/article-combobox` (`articleCombobox`): POST senza corpo, gli articoli della tendina in ordine
   naturale di nome (la usa anche il Listino). È un'API nuova, chiesta al backend in
   `shared documentation/Modifiche per il backend/impostazioni/Impostazioni magazzino - Frontend requests.md`
   (sezione 2); in locale risponde il mock (`services/mocks/warehouse/warehouse.mock.ts`).
-- `POST /api/catalog/add-warehouse-item` (`addWarehouseItem(request)`): corpo `WarehouseItemAddRequest`
+- `POST /api/catalog/inventory-items/add-warehouse-item` (`addWarehouseItem(request)`): corpo `WarehouseItemAddRequest`
   (`idArticle`, `totalQuantity` da aggiungere, `lowStockThreshold` e `lowStockAlertEnabled`, `null` = lascia com'è),
   risposta 204; 404 `inventory.item_not_found` per un articolo che non c'è più. È un'API nuova, chiesta al backend in
   `shared documentation/Modifiche per il backend/impostazioni/Impostazioni magazzino - Frontend requests.md`
   (sezione 3); in locale risponde il mock (`services/mocks/warehouse/warehouse.mock.ts`).
 - `GET /api/catalog/inventory-items/{id}` (`selectedArticle(idArticle)`): risposta `WarehouseSelectedItem`
   (`InventoryItemDto` del backend); 404 `inventory.item_not_found`.
-- `PUT /api/catalog/edit-warehouse-item/{id}` (`updateArticle(idArticle, request, version)`): corpo
+- `PUT /api/catalog/inventory-items/edit-warehouse-item/{id}` (`updateArticle(idArticle, request, version)`): corpo
   `WarehouseItemUpdateRequest` (`SaveInventoryItemRequest` del backend: tutto l'articolo) e header `If-Match` con la
   versione letta; risposta 200 con l'articolo e l'header `ETag` della nuova versione; 404 `inventory.item_not_found`,
   409 `resource.version_conflict`, 409 `inventory.name_taken`. È `PUT /api/catalog/inventory-items/{id}` del backend con
@@ -152,13 +152,13 @@ In `WarehouseService` (lo stabilimento lo prende il backend dal token):
   su `lowStockAlertEnabled`), chiesta in
   `shared documentation/Modifiche per il backend/impostazioni/Impostazioni magazzino - Frontend requests.md`
   (sezione 4); in locale risponde il mock. La GET invece è un'API del backend usata così com'è.
-- `POST /api/catalog/delete-warehouse-item` (`deleteArticles(idItems)`): corpo `{ idItems }` (un id per il cestino di
+- `POST /api/catalog/inventory-items/delete-warehouse-item` (`deleteArticles(idItems)`): corpo `{ idItems }` (un id per il cestino di
   una riga, tutti quelli scelti per "Elimina selezione"), tutto o niente, 204; 404 `inventory.item_not_found`, 409
   `inventory.item_in_use` con `articleName`, `priceLists` e `agreementPriceLists` (il service aggiunge `usedIn`, i due
   elenchi uniti). È un'API nuova, chiesta al backend in
   `shared documentation/Modifiche per il backend/impostazioni/Impostazioni magazzino - Frontend requests.md`
   (sezione 5); in locale risponde il mock.
-- `POST /api/catalog/duplicate-warehouse-item` (`duplicateWarehouseItems(idItems)`): corpo `{ idItems }` (un id per il
+- `POST /api/catalog/inventory-items/duplicate-warehouse-item` (`duplicateWarehouseItems(idItems)`): corpo `{ idItems }` (un id per il
   bottone duplica di una riga, tutti quelli scelti per "Duplica selezione"), tutto o niente, 204; 404
   `inventory.item_not_found`. È un'API nuova, chiesta al backend in
   `shared documentation/Modifiche per il backend/impostazioni/Impostazioni magazzino - Frontend requests.md`

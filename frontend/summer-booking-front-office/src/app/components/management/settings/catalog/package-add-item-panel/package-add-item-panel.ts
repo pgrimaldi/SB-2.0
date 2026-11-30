@@ -199,9 +199,12 @@ export class PackageAddItemPanel implements UnsavedChanges, OnDestroy {
         ?.packageName?.trim() ?? '',
   );
   protected readonly isSaving = signal(false);
+  /** The VAT the package starts from is read at the opening, whatever tab is shown. */
+  private readonly isReadingVatRate = signal(false);
   /** Also while the reduced seasonal price box is open: its values are not in the package yet. */
   protected readonly isSaveDisabled = computed(
     () =>
+      this.isReadingVatRate() ||
       this.isFetching() ||
       this.isFetchingArticles() ||
       this.draftForm().invalid() ||
@@ -219,6 +222,7 @@ export class PackageAddItemPanel implements UnsavedChanges, OnDestroy {
   protected readonly errorMessage = this.errorText.message(this.shownError);
   private fetching?: Subscription;
   private fetchingArticles?: Subscription;
+  private readingVatRate?: Subscription;
 
   constructor() {
     this.unsaved.watch(this);
@@ -347,6 +351,7 @@ export class PackageAddItemPanel implements UnsavedChanges, OnDestroy {
     this.sectorList.clear();
     this.sectorAreaList.clear();
     this.loadSectors();
+    this.readStartVatRate();
   }
 
   /** What the warehouse has for the package; a chosen item that is no longer there goes away. */
@@ -377,15 +382,10 @@ export class PackageAddItemPanel implements UnsavedChanges, OnDestroy {
     }
     this.priceListError.set(null);
     this.isFetching.set(true);
-    this.fetching = forkJoin([
-      this.sectorRead,
-      this.seasons.periodList(false),
-      this.vatRate.firstRate(),
-    ])
+    this.fetching = forkJoin([this.sectorRead, this.seasons.periodList(false)])
       .pipe(finalize(() => this.isFetching.set(false)))
       .subscribe({
-        next: ([sectors, periods, vatRate]) => {
-          this.setStartVatRate(vatRate);
+        next: ([sectors, periods]) => {
           this.setPriceRows(sectors, periods);
           this.isPriceListLoaded.set(true);
         },
@@ -417,12 +417,22 @@ export class PackageAddItemPanel implements UnsavedChanges, OnDestroy {
     );
   }
 
-  /** The VAT the form starts from, unless one is written already. */
+  private readStartVatRate(): void {
+    this.readingVatRate?.unsubscribe();
+    this.isReadingVatRate.set(true);
+    this.readingVatRate = this.vatRate
+      .firstRate()
+      .pipe(finalize(() => this.isReadingVatRate.set(false)))
+      .subscribe((rate) => this.setStartVatRate(rate));
+  }
+
+  /** The VAT the form starts from, unless one is written already: nothing to lose yet. */
   private setStartVatRate(rate: number | null): void {
     this.startVatRate = rate;
     if (this.draftForm.vatRate().value() === null) {
       this.draftForm.vatRate().value.set(rate);
     }
+    this.pristine.update((json) => comparableJson({ ...JSON.parse(json), vatRate: rate }));
   }
 
   ngOnDestroy(): void {
@@ -431,6 +441,7 @@ export class PackageAddItemPanel implements UnsavedChanges, OnDestroy {
     this.sectorAreaList.destroy();
     this.fetching?.unsubscribe();
     this.fetchingArticles?.unsubscribe();
+    this.readingVatRate?.unsubscribe();
   }
 }
 

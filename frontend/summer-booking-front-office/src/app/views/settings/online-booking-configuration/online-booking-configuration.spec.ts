@@ -7,6 +7,7 @@ import { MATERIAL_ANIMATIONS } from '@angular/material/core';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { Observable, of, throwError } from 'rxjs';
 import { AuthBehaviour, STRIPE_CONNECT_STATE_KEY } from '../../../behaviours/auth/auth.behaviour';
+import { PermissionBehaviour } from '../../../behaviours/auth/permission.behaviour';
 import { OnlineBookingOptionsPanel } from '../../../components/management/settings/online-booking-configuration/online-booking-options-panel/online-booking-options-panel';
 import { OnlineBookingServicesOptionsPopup } from '../../../components/management/settings/online-booking-configuration/online-booking-services-options-popup/online-booking-services-options-popup';
 import { ApiErrorCode } from '../../../entities/errors/api-error-codes';
@@ -15,8 +16,12 @@ import { PaymentService } from '../../../services/api/payment/payment.service';
 import { OnlineBookingConfiguration } from './online-booking-configuration';
 
 describe('OnlineBookingConfiguration', () => {
-  const setup = async (propertySlug: () => Observable<string | null> = () => of('lido-demo')) => {
+  const setup = async (
+    propertySlug: () => Observable<string | null> = () => of('lido-demo'),
+    isReadOnly = false,
+  ) => {
     const copy = vi.fn(() => true);
+    const stripeInformation = vi.fn(() => of('acct_1'));
     const assign = vi.fn();
     const setItem = vi.fn();
     TestBed.configureTestingModule({
@@ -25,7 +30,8 @@ describe('OnlineBookingConfiguration', () => {
         { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
         { provide: AuthBehaviour, useValue: { user: signal({ propertyId: 'p1' }) } },
         { provide: CatalogService, useValue: { propertySlug } },
-        { provide: PaymentService, useValue: { stripeInformation: () => of(null) } },
+        { provide: PaymentService, useValue: { stripeInformation } },
+        { provide: PermissionBehaviour, useValue: { isDenied: () => signal(isReadOnly) } },
         { provide: Clipboard, useValue: { copy } },
       ],
     });
@@ -47,7 +53,7 @@ describe('OnlineBookingConfiguration', () => {
         location: { assign },
       },
     });
-    return { fixture, page, copy, assign, setItem };
+    return { fixture, page, copy, assign, setItem, stripeInformation };
   };
 
   it('should write the code with the address of the property, whatever its characters, and copy it', async () => {
@@ -101,5 +107,16 @@ describe('OnlineBookingConfiguration', () => {
     page['openStripePage']();
     expect(assign).toHaveBeenCalledTimes(1);
     expect(page['isStripeBlocked']()).toBe(true);
+  });
+
+  it('should read the Stripe account only for who may change the page, without notices for the others', async () => {
+    const reader = await setup(undefined, true);
+    expect(reader.stripeInformation).not.toHaveBeenCalled();
+    expect(reader.page['isStripeConnected']()).toBe(true);
+
+    TestBed.resetTestingModule();
+    const admin = await setup();
+    expect(admin.stripeInformation).toHaveBeenCalledTimes(1);
+    expect(admin.page['stripeAccountId']()).toBe('acct_1');
   });
 });

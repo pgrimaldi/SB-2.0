@@ -137,6 +137,9 @@ Rotta `/settings/map-configuration` · vista `views/settings/map-configuration/`
   `variant`, che lega ogni icona alla sua riga anche nella GET).
 - Passa da `submit()`: errori del backend sotto i campi, gli altri sopra i bottoni. Con i valori uguali a quelli
   salvati (`comparableJson`, anche dopo averli cambiati e rimessi) chiude la Modifica senza chiamate. Spinner sul bottone e campi bloccati durante la chiamata.
+- Con file o articoli per fila sotto le postazioni già sulla mappa: 409 `map.spots_outside_grid`, sopra i bottoni con le
+  misure minime (`args.rows`, `args.columns`). Nei mock ci sono postazioni fino alla fila 5 e alla colonna 14 (dopo
+  "Reimposta mappa" nessuna).
 
 ## Controllo di versione
 

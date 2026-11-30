@@ -174,7 +174,7 @@ Stato: 200 OK.
 |---|---|---|
 | `permissions` | string[] | `["customers.read", "customers.contacts", "customers.write", "catalog.read", "inventory.read", "agreements.manage", "revenue.manage", "bookings.read", "bookings.list", "bookings.planner", "bookings.amounts", "bookings.write", "bookings.move", "bookings.online", "bookings.pricing", "bookings.checkin", "bookings.delete", "payments.record"]` |
 
-### POST `/api/identity/users-list`
+### POST `/api/identity/property-users/users-list`
 
 Gestione utenti: elenco.
 
@@ -236,7 +236,7 @@ Stato: 200 OK.
 | `rows[].phone` | string \| null | `3401112201` |
 | `rows[].role` | string (enum UserRole) | `superadmin` |
 
-### POST `/api/identity/create-user`
+### POST `/api/identity/property-users/create-user`
 
 Gestione utenti: nuovo utente.
 
@@ -292,7 +292,7 @@ Stato: 201 Created (l'utente creato).
 | `role` | string (enum UserRole) | `waiter` |
 | `version` | string | `a36e06e9` |
 
-### GET `/api/identity/get-selected-user?idUser={idUser}`
+### GET `/api/identity/property-users/get-selected-user?idUser={idUser}`
 
 Gestione utenti: dati di un utente.
 
@@ -301,7 +301,7 @@ Gestione utenti: dati di un utente.
 Nessun corpo: è una GET, l'utente va nella query string.
 
 ```text
-/api/identity/get-selected-user?idUser=3b8f1c2d-5e6a-4b7c-9d0e-1f2a3b4c5d03
+/api/identity/property-users/get-selected-user?idUser=3b8f1c2d-5e6a-4b7c-9d0e-1f2a3b4c5d03
 ```
 
 | Property | Tipo | Esempio |
@@ -336,7 +336,7 @@ Stato: 200 OK.
 | `role` | string (enum UserRole) | `manager` |
 | `version` | string | `4a685fa7` |
 
-### POST `/api/identity/update-user`
+### POST `/api/identity/property-users/update-user`
 
 Gestione utenti: modifica utente.
 
@@ -408,7 +408,7 @@ Stato: 204 No Content (nessun corpo).
 
 Nessun corpo.
 
-### POST `/api/identity/user-combobox`
+### POST `/api/identity/property-users/user-combobox`
 
 Gestione utenti: utenti del filtro dei log.
 
@@ -2377,7 +2377,7 @@ Stato: 204 No Content (nessun corpo).
 
 Nessun corpo.
 
-### POST `/api/catalog/inventory-items-list`
+### POST `/api/catalog/inventory-items/inventory-items-list`
 
 Impostazioni magazzino: elenco articoli.
 
@@ -2436,7 +2436,7 @@ Stato: 200 OK.
 | `rows[].totalQuantity` | number (intero) | `120` |
 | `rows[].lowStockThreshold` | number (intero) \| null | `5` |
 
-### POST `/api/catalog/article-combobox`
+### POST `/api/catalog/inventory-items/article-combobox`
 
 Impostazioni magazzino: articoli per la tendina.
 
@@ -2474,7 +2474,7 @@ Stato: 200 OK.
 | `id` | string (UUID) | `4a9e2c1f-7b3d-4e8a-9c6b-2d1f5e7a8b9c` |
 | `value` | string | `Cabina` |
 
-### POST `/api/catalog/add-warehouse-item`
+### POST `/api/catalog/inventory-items/add-warehouse-item`
 
 Impostazioni magazzino: aggiunta di pezzi a un articolo.
 
@@ -2538,7 +2538,7 @@ Stato: 200 OK.
 | `mapPlaceable` | boolean | `true` |
 | `version` | string | `4f1c9a27` |
 
-### PUT `/api/catalog/edit-warehouse-item/{id}`
+### PUT `/api/catalog/inventory-items/edit-warehouse-item/{id}`
 
 Impostazioni magazzino: modifica di un articolo.
 
@@ -2590,7 +2590,7 @@ Stato: 200 OK (l'articolo salvato).
 | `mapPlaceable` | boolean | `true` |
 | `version` | string | `9b03e6d1` |
 
-### POST `/api/catalog/delete-warehouse-item`
+### POST `/api/catalog/inventory-items/delete-warehouse-item`
 
 Impostazioni magazzino: eliminazione di articoli.
 
@@ -2615,7 +2615,7 @@ Stato: 204 No Content (nessun corpo).
 
 Nessun corpo.
 
-### POST `/api/catalog/duplicate-warehouse-item`
+### POST `/api/catalog/inventory-items/duplicate-warehouse-item`
 
 Impostazioni magazzino: duplicazione di articoli.
 
@@ -2696,7 +2696,6 @@ Stato: 200 OK.
   "rates": [
     22,
     10,
-    5,
     4
   ],
   "exemptNatures": [
@@ -2714,7 +2713,7 @@ Stato: 200 OK.
 | Property | Tipo | Esempio |
 |---|---|---|
 | `countryCode` | string (ISO 3166-1 alpha-2) | `IT` |
-| `rates` | number[] | `[22, 10, 5, 4]` |
+| `rates` | number[] | `[22, 10, 4]` |
 | `exemptNatures` | string[] | `["n1", "n2", "n3", "n4", "n5", "n6"]` |
 | `defaultExemptNature` | string | `n4` |
 
@@ -7535,7 +7534,7 @@ Stato: 200 OK.
 | `sectors` | array di oggetti | `[{"id": "3f6b2a1c-8d4e-4c7a-9b5f-2e1d0c9a8b71", "name": "Fila A", "sortOrder": 1}]` |
 | `beachElements` | array di oggetti | `[]` |
 
-### POST `/api/catalog/sectors-list`
+### POST `/api/catalog/sectors/sectors-list`
 
 Settori e file: elenco.
 

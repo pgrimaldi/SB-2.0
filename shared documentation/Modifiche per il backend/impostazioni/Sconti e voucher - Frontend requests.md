@@ -135,7 +135,7 @@ il `total` vero.
 
 Nell'ordine in cui si controllano: 401 `auth.unauthenticated`, 403 `auth.forbidden`, 400 `validation.failed` con `errors[]`,
 403 `catalog.property_required`, 404 `catalog.property_not_found`. Il frontend mostra ogni errore nel popup di errore della
-tabella (testo fisso, con "Riprova").
+tabella, con il testo del `code` e "Riprova" (senza "Riprova" per 403 e 404).
 
 ## 2. POST /api/catalog/discounts/delete-voucher-item
 
@@ -291,8 +291,8 @@ scegliere **in ogni periodo**.
 - **Snapshot offline** `price_catalog` (`ConfigSnapshotBuilder.cs:153`): contiene `DiscountDto`, quindi deve dire i giorni e le fasce di
   ogni periodo. Si rigenera già quando cambiano le entità che cominciano con `Discount` (`SnapshotTriggers.cs:28`); se la tabella nuova ha
   un altro prefisso, va aggiunta. **Dopo la migrazione** gli snapshot di tutti gli stabilimenti vanno rigenerati: una migrazione SQL non
-  passa da `SnapshotTriggers`, e all'avvio si costruiscono solo quelli mancanti (`CatalogNightlyJob.cs:41`); gli altri resterebbero
-  vecchi fino alla notte o a `POST /admin/snapshots/rebuild` (`SnapshotEndpoints.cs:54`). Se la forma cambia, lo sviluppatore decide se
+  passa da `SnapshotTriggers`, e all'avvio si costruiscono solo quelli mancanti (`CatalogNightlyJob.cs:43-44`); gli altri resterebbero
+  vecchi fino alla notte o a `POST /admin/snapshots/rebuild` (`SnapshotEndpoints.cs:41`). Se la forma cambia, lo sviluppatore decide se
   alzare `ConfigSnapshot.CurrentSchema`. Restano nello snapshot i primi 300 sconti per codice, come oggi.
 
 ### Dati già salvati fuori dai limiti
@@ -338,7 +338,7 @@ cambiano:
 | `Custom` | `custom` | Solo alcune scelte | Le righe il cui settore è fra gli `idSectors` **oppure** la cui categoria è fra le `serviceCategories` |
 | `WithoutCustom` | `without_custom` | Tutto tranne alcune scelte | Tutte le altre righe |
 
-Le righe sono quelle della prenotazione, tranne il supplemento online (`QuoteService.cs:398`).
+Le righe sono quelle della prenotazione, tranne il supplemento online (`QuoteService.cs:465`).
 
 - `serviceCategories`: `Bar` ("Servizi Bar"), `Normal` ("Servizi"), `Hourly` ("Servizi Orari"), `Additional` ("Articoli/Servizi aggiuntivi"): i
   nomi di `DiscountServiceCategory`.

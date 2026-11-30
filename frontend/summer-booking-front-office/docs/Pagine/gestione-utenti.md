@@ -175,18 +175,18 @@ Rotta `/settings/user-management`, vista `views/settings/user-management/` (`Use
 
 `IdentityService` (lo stabilimento lo prende il backend dal token), mock in `services/mocks/identity/identity.mock.ts`:
 
-- `POST /api/identity/users-list` (`usersList`): corpo standard delle tabelle, risposta `Page<UserItem>`.
-- `POST /api/identity/create-user` (`createUser`): corpo `CreateUserRequest`; risposta 201 con l'utente creato
+- `POST /api/identity/property-users/users-list` (`usersList`): corpo standard delle tabelle, risposta `Page<UserItem>`.
+- `POST /api/identity/property-users/create-user` (`createUser`): corpo `CreateUserRequest`; risposta 201 con l'utente creato
   (`UserSelectedItem`), che il popup non usa.
-- `GET /api/identity/get-selected-user?idUser=…` (`selectedUser`): risposta `UserSelectedItem` con `version`, mai la
+- `GET /api/identity/property-users/get-selected-user?idUser=…` (`selectedUser`): risposta `UserSelectedItem` con `version`, mai la
   password.
-- `POST /api/identity/update-user` (`updateUser(request, version)`): corpo `UpdateUserRequest`, sempre con tutti i
+- `POST /api/identity/property-users/update-user` (`updateUser(request, version)`): corpo `UpdateUserRequest`, sempre con tutti i
   campi del popup, e header `If-Match` con la versione letta; risposta 200 con l'utente aggiornato, che il popup non
   usa, e l'header `ETag` della nuova versione (`updateUser` restituisce la versione); 409
   `resource.version_conflict`.
 - `DELETE /api/identity/property-users/{id}` (`deleteUser(idUser)`): API del backend così com'è, id nell'indirizzo,
   risposta 204.
-- `POST /api/identity/user-combobox` (`userCombobox`): POST senza corpo, risposta `ComboboxItem[]` (`{ id, value }`):
+- `POST /api/identity/property-users/user-combobox` (`userCombobox`): POST senza corpo, risposta `ComboboxItem[]` (`{ id, value }`):
   gli utenti della tendina Utente del popup Filtri e il nome dell'utente aperto da una riga.
 
 `AuditService`, mock in `services/mocks/audit/audit.mock.ts`:

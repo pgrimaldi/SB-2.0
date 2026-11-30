@@ -50,7 +50,7 @@ Le rotte nuove stanno sempre **sotto la radice che il backend ha già per quei d
 | 22 | POST | `/api/catalog/services/update-bar-service-prices` | Salva la tab Prezzi di un servizio bar |
 | 23 | POST | `/api/catalog/services/update-bar-service-booking` | Salva la tab Prenotazioni di un servizio bar |
 | 24 | POST + DELETE | `/api/catalog/services/{id}/image` | Ci sono già e restano come sono: il frontend le usa per caricare e togliere l'immagine del servizio |
-| 25 | POST | `/api/catalog/sectors/sector-combobox` | Settori e file per le tendine, tutti insieme (anche Listino e Prenotazioni online) |
+| 25 | POST | `/api/catalog/sectors/sector-combobox` | Settori e file per le tendine, tutti insieme (anche Listino, Sconti e voucher e Prenotazioni online) |
 | 26 | POST | `/api/catalog/services/create-standard-service` | Crea un servizio con i dati delle tre tab e risponde con il suo id |
 | 27 | GET | `/api/catalog/services/get-standard-service-general-info` | Legge la tab Info Generali di un servizio |
 | 28 | GET | `/api/catalog/services/get-standard-service-prices` | Legge la tab Prezzi di un servizio |
@@ -77,6 +77,12 @@ Le rotte nuove stanno sempre **sotto la radice che il backend ha già per quei d
 | 49 | GET | `/api/catalog/table-services/get-table-service-availability-bookings` | Legge la tab Disponibilità e Prenotazioni di un servizio tavoli |
 | 50 | POST | `/api/catalog/table-services/update-table-service-general` | Salva la tab Info Generali di un servizio tavoli |
 | 51 | POST | `/api/catalog/table-services/update-table-service-availability-bookings` | Salva la tab Disponibilità e Prenotazioni di un servizio tavoli |
+
+API esistenti usate così come sono: `GET /api/catalog/tariff-periods` (i periodi della stagione corrente, per i prezzi e le
+disponibilità per periodo) e `GET /api/catalog/lookups/vat-options` (`LookupService`, permesso `catalog.read`). I pannelli
+"Aggiungi" di Servizi Bar, Servizi, Servizi Orari e Prezzi Automatici partono dalla prima aliquota di `rates` (`rates[0]`, per
+l'Italia 22); se la lettura fallisce o `rates` è vuoto il campo parte vuoto. Non vanno cambiate: l'ordine delle aliquote
+(`sort_order` di `catalog.country_vat_rates`) decide l'IVA di partenza.
 
 ## 1. Controllo di versione sui salvataggi dei pannelli di modifica
 
@@ -212,7 +218,7 @@ tab.
 ### Richiesta
 
 Il corpo è la richiesta standard delle tabelle del frontend, uguale per tutte le tabelle del gestionale (per esempio
-`POST /api/catalog/inventory-items-list` di `Impostazioni magazzino - Frontend requests.md`, sezione 1):
+`POST /api/catalog/inventory-items/inventory-items-list` di `Impostazioni magazzino - Frontend requests.md`, sezione 1):
 
 ```json
 {
@@ -287,8 +293,7 @@ Nell'ordine in cui si controllano:
 | 403 | `catalog.property_required` | Token senza stabilimento. |
 | 404 | `catalog.property_not_found` | Lo stabilimento del token non esiste. |
 
-Il frontend mostra ogni errore di queste API nel popup di errore della tabella (testo fisso, con "Riprova"), senza il
-testo del codice.
+Il frontend mostra ogni errore di queste API nel popup di errore della tabella, con il testo del `code` e "Riprova" (senza "Riprova" per 403 e 404).
 
 ## 2. POST /api/catalog/services/bar-service-list
 
@@ -446,7 +451,7 @@ tutti i dati di `TableServiceDto`.
 
 **L'unica API con cui il frontend elimina le righe di una tab**, dopo la conferma nel popup: il cestino di una riga la
 chiama con un id, "Elimina selezione" della tabella (compare con almeno due righe scelte) con tutti gli id scelti.
-Elimina **uno o più elementi in una sola chiamata, tutto o niente**, come `POST /api/catalog/delete-warehouse-item`
+Elimina **uno o più elementi in una sola chiamata, tutto o niente**, come `POST /api/catalog/inventory-items/delete-warehouse-item`
 (`Impostazioni magazzino - Frontend requests.md`, sezione 5).
 
 ### Cosa ci serve
@@ -591,7 +596,7 @@ Cestino e "Elimina selezione" della tab Prenotazione tavoli.
 
 **L'unica API con cui il frontend duplica le righe di una tab**, dopo la conferma nel popup: il bottone "Duplica" di
 una riga la chiama con un id, "Duplica selezione" della tabella con tutti gli id scelti. Duplica **uno o più elementi
-in una sola chiamata, tutto o niente**, come `POST /api/catalog/duplicate-warehouse-item`
+in una sola chiamata, tutto o niente**, come `POST /api/catalog/inventory-items/duplicate-warehouse-item`
 (`Impostazioni magazzino - Frontend requests.md`, sezione 6).
 
 ### Cosa ci serve
@@ -833,7 +838,7 @@ sezione lo dice.
 | 404 | `catalog.property_not_found` | Lo stabilimento del token non esiste. |
 | 404 | `service.not_found` | `idBarService` non è un servizio bar dello stabilimento (anche perché già eliminato). Niente cambia. |
 | 409 | `resource.version_conflict` | `If-Match` non è più la versione dei dati della tab (sezione 1). Niente cambia. |
-| 422 | `catalog.vat_rate_not_allowed` | `vatRate` non è un'aliquota del Paese dello stabilimento, con `args` `{ "rates": [4, 5, 10, 22] }` come oggi (`VatPolicy.ResolveAsync`). Niente cambia. |
+| 422 | `catalog.vat_rate_not_allowed` | `vatRate` non è un'aliquota del Paese dello stabilimento, con `args` `{ "rates": [22, 10, 4] }` come oggi per l'Italia (`VatPolicy.ResolveAsync`). Niente cambia. |
 | 404 | `service.icon_not_found` | `icon` non ha un'icona corrispondente nel catalogo (`CatalogErrors.ServiceIconNotFound`). Niente cambia. |
 | 422 | `pricing.period_not_found` | Un `idPeriod` di `periodPrices` non è un periodo della stagione corrente e non è già salvato su quel servizio. Niente cambia. |
 | 404 | `catalog.sector_not_found` | Un id di `idSectors` non è un settore dello stabilimento (`ContentMapping.SectorIdsAsync`). Niente cambia. |
@@ -867,7 +872,8 @@ Errori di campo del 400, con `field` uguale al nome nel corpo:
 | `bookingOptions[i].maxBookingPerHourQuantity`, `.maxBookingPerDayQuantity`, `.maxPerSlot`, `.intervalMinutes`, `.minItemPerBookingQuantity`, `.maxItemPerBookingQuantity` | `validation.invalid` | Non un intero da 1 a 32.767, oppure massimo di articoli minore del minimo (sul massimo). |
 
 Il frontend controlla già prima di mandare: testi obbligatori e loro lunghezza (anche il nome nelle lingue con una
-descrizione), prezzo e varianti, prezzi massimi, orari, numeri delle opzioni di prenotazione. Non controlla i limiti
+descrizione), prezzo e varianti (nome obbligatorio, al massimo 100 caratteri e diverso da quello delle altre varianti dello
+stesso elemento, senza badare a maiuscole e spazi ai lati), prezzi massimi, orari, numeri delle opzioni di prenotazione. Non controlla i limiti
 dell'IVA (tra 0 e 100), delle varianti (50), dei settori (500) e delle opzioni di prenotazione (20): lì mostra l'errore del
 backend. Gli errori dei campi di primo livello (per esempio `price`) vanno sotto il campo, come
 `catalog.vat_rate_not_allowed` (sotto IVA, con le aliquote di `rates`) e `service.icon_not_found` (sotto le icone); tutti
@@ -1182,8 +1188,9 @@ Tutti i settori (le file) dello stabilimento, per le tendine. È **una sola API 
 - **Servizi**: tendina a scelta multipla "Servizio acquistabile nelle seguenti file/settori" (sezione Limiti) della tab
   Prezzi dei pannelli di Servizi Bar, Servizi e Servizi Orari e della tab Prezzi e Validità di quelli dei Prezzi
   Automatici, riletta ogni volta che la tab si apre;
-- **Listino**: tendina "Settori e file" della tab Info Generali dei pannelli dei pacchetti, riletta ogni volta che la tab
-  si apre, e righe dei prezzi per settore dei pannelli dei pacchetti e degli articoli aggiuntivi
+- **Listino**: tendina "Settori e file" della tab Info Generali dei pannelli dei pacchetti, letta una volta a ogni apertura
+  del pannello e di nuovo dopo un 404 `catalog.sector_not_found` o `map.spot_not_found`, e righe dei prezzi per settore dei
+  pannelli dei pacchetti e degli articoli aggiuntivi
   (`Listino - Frontend requests.md`);
 - **Sconti e voucher**: tendina a scelta multipla "Settori e file" dei popup, letta la prima volta che compare in ogni apertura
   (`Sconti e voucher - Frontend requests.md`);
@@ -2015,8 +2022,8 @@ corpo:
 | `averageMealMinutes` | `validation.out_of_range` | Fuori da 10-600. |
 | `maxBookingPerTimeSlotQuantity` | `validation.out_of_range` | Fuori da 1-32.767 (`smallint`). |
 | `minSeatPerBookingQuantity`, `maxSeatPerBookingQuantity` | `validation.out_of_range` | Non maggiore di 0, o il massimo minore del minimo. |
-| `depositPercentage` | `validation.required` o `validation.out_of_range` | Con `Deposit`: assente senza `depositAmount`; oppure non maggiore di 0 o oltre 100. Il frontend manda al massimo due decimali, come la colonna (`numeric(12,2)`). |
-| `depositAmount` | `validation.out_of_range` o `validation.invalid` | Non maggiore di 0, o insieme a `depositPercentage`. |
+| `depositPercentage` | `validation.required` o `validation.out_of_range` | Con `Deposit`: assente senza `depositAmount`; oppure non maggiore di 0 o oltre 100. |
+| `depositAmount` | `validation.out_of_range` o `validation.invalid` | Non maggiore di 0, o insieme a `depositPercentage`. Il frontend lo manda sempre con `Deposit`, maggiore di 0, al massimo 100.000 e con al massimo due decimali, come la colonna (`numeric(12,2)`). |
 | `availabilities` | `validation.invalid` | Più di 20. |
 | `availabilities[i].dateFrom`, `availabilities[i].dateTo` | `validation.required` | Assente. |
 | `availabilities[i].dateTo` | `validation.end_before_start` | Prima di `dateFrom`. |
@@ -2060,8 +2067,8 @@ Salva del pannello "Aggiungi nuovo servizio tavoli".
   "maxSeatPerBookingQuantity": null,
   "bookingPayment": "Deposit",
   "depositMode": "PerPerson",
-  "depositPercentage": 20,
-  "depositAmount": null,
+  "depositPercentage": null,
+  "depositAmount": 15,
   "isOnlineBookingEnabled": true
 }
 ```

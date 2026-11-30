@@ -71,7 +71,7 @@ const ASSIGNABLE_ROLES: readonly unknown[] = Object.values(UserRole).filter(
 );
 
 /**
- * `POST /api/identity/users-list`: one page of the users of the property of the token, the signed-in
+ * `POST /api/identity/property-users/users-list`: one page of the users of the property of the token, the signed-in
  * one and the owner too, by role (in the backend's order) then email unless sorted; `role` sorts by
  * the same order, `null` values go last ascending and first descending (PostgreSQL), equal values by
  * email. 400 `validation.invalid` on `page`, `pageSize`, `sortField`, `sortDirection` or `filters`
@@ -111,7 +111,7 @@ export const usersListMock = (request: HttpRequest<unknown>): Observable<HttpEve
 };
 
 /**
- * `POST /api/identity/user-combobox` without a body: the users of the property, id and name, sorted
+ * `POST /api/identity/property-users/user-combobox` without a body: the users of the property, id and name, sorted
  * by name; here those that appear in its log (`auditUsers`), the only list the mocks use. 401
  * without a valid access token.
  */
@@ -126,7 +126,7 @@ export const userComboboxMock = (request: HttpRequest<unknown>): Observable<Http
 };
 
 /**
- * `POST /api/identity/create-user` with `CreateUserRequest`: a new user of the property of the token,
+ * `POST /api/identity/property-users/create-user` with `CreateUserRequest`: a new user of the property of the token,
  * with the checks of the backend (see `userErrors`; the list of too common passwords is only in the
  * backend). The password is not kept. In this order: 400 with one error per wrong field; 422
  * `account.role_not_assignable` for a role not given from the panel; 409 `account.email_taken` for an
@@ -183,7 +183,7 @@ export const deleteUserMock = (request: HttpRequest<unknown>): Observable<HttpEv
 };
 
 /**
- * `GET /api/identity/get-selected-user?idUser=…`: the user of the property of the token with every
+ * `GET /api/identity/property-users/get-selected-user?idUser=…`: the user of the property of the token with every
  * field of the edit popup and its version, never the password. 200 with `UserSelectedItem`; 401
  * without a valid access token; then the checks of `manageableUser`.
  */
@@ -238,7 +238,7 @@ export const selectedUserMock = (request: HttpRequest<unknown>): Observable<Http
 };
 
 /**
- * `POST /api/identity/update-user` with `UpdateUserRequest`: the user `idUser` of the property of the
+ * `POST /api/identity/property-users/update-user` with `UpdateUserRequest`: the user `idUser` of the property of the
  * token takes the new values; the password is optional: null keeps the saved one, and the mock never
  * keeps it. In this order: 400 with one error per wrong field (see `userErrors`); the checks of
  * `manageableUser`; 409 `resource.version_conflict` when `If-Match` is not the version of the user;

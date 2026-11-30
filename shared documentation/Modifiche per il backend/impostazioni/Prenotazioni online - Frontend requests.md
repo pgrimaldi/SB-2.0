@@ -137,7 +137,9 @@ il popup rilegge opzioni e versione con la `GET`.
 
 ## 2. GET `/api/payment/get-stripe-information`
 
-Il conto Stripe collegato allo stabilimento. La pagina la chiama all'apertura per sapere se Stripe è già collegato.
+Il conto Stripe collegato allo stabilimento. La pagina la chiama all'apertura per sapere se Stripe è già collegato: senza un
+conto Paga ora e Acconto non si possono scegliere. La chiama solo chi ha `catalog.settings`: chi apre la pagina in sola lettura
+(`catalog.read`) non la chiama e non vede avvisi su Stripe.
 
 - **Dove**: nel gruppo `/api/payment` di `Module.Payment/Endpoints/Endpoints.cs`. I dati sono in
   `payment.gateway_connected_accounts` (`ConnectedAccount`), al massimo una riga **non eliminata** per stabilimento
@@ -158,7 +160,8 @@ Il conto Stripe collegato allo stabilimento. La pagina la chiama all'apertura pe
 | 403 | `auth.forbidden` | Utente senza il permesso |
 | 403 | `payment.property_required` | Token senza stabilimento (`PropertyOf`, come le altre API di Payment) |
 
-Se la chiamata fallisce la pagina resta com'è, senza messaggi.
+Se la chiamata fallisce il frontend fa come senza conto: Paga ora e Acconto non si possono scegliere (se già scelti si possono
+togliere) e sotto compare il motivo.
 
 ## 3. GET + PUT `/api/catalog/online-settings`: tutte le opzioni del pannello
 
@@ -233,8 +236,9 @@ più:
 
 - Il corpo della `PUT` ha gli stessi campi, senza `isSuspendedByPlatform` e `version`; gli orari arrivano come `HH:mm`. La
   risposta è 200 con le opzioni salvate nella forma della lettura, come oggi, con la `version` nuova.
-- Il frontend manda **sempre tutti i campi e tutte le righe**, anche quello che il pannello non mostra (`allowedSpotIds`,
-  `isBlocked`, i periodi e gli orari di un'opzione spenta): tornano come sono arrivati.
+- Il frontend manda **sempre tutti i campi e tutte le righe**, anche quello che il pannello non mostra (`allowedSpotIds`, i
+  periodi e gli orari di un'opzione spenta): tornano come sono arrivati. `isBlocked` è l'interruttore "Blocca i pagamenti
+  online" del pannello, che il gestore cambia: si salva come oggi (`OnlineSettingsService.cs:68`).
 - **Liste assenti o `null`**: `stayLimits` e `legend` assenti o `null` danno 400 `validation.required` su quel campo; solo
   `[]` svuota. Oggi una lista `null` vale vuota (`OnlineSettingsService.cs:59` e `:76`): con i limiti e la legenda un corpo
   incompleto cancellerebbe tutto.
@@ -309,7 +313,8 @@ più:
   ordine), preferendo quella attiva; "la stessa icona" si confronta sul file salvato.
 - **Catalogo delle icone**: la legenda sceglie fra quelle di `GET /api/catalog/map/icon-catalog`, senza gli sfondi
   (`template`). Il catalogo deve quindi essere popolato, anche se per Configura mappa si sceglie la strada senza catalogo
-  (`Configura mappa - Frontend requests.md`, scelta 1): le icone della legenda possono essere diverse da quelle della mappa.
+  (`Configura mappa - Frontend requests.md`, strada «colonne nuove con il nome»): le icone della legenda possono essere diverse
+  da quelle della mappa.
 
 ### Blocco delle prenotazioni online (`onlineBookingBlock`)
 

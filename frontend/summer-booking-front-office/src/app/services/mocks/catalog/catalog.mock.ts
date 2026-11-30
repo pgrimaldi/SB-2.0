@@ -158,7 +158,7 @@ export const vatOptionsMock = (request: HttpRequest<unknown>): Observable<HttpEv
   }
   const options: VatOptions = {
     countryCode: 'IT',
-    rates: [...VAT_RATES].sort((first, second) => second - first),
+    rates: [...VAT_RATES],
     exemptNatures: ['n1', 'n2', 'n3', 'n4', 'n5', 'n6'],
     defaultExemptNature: 'n4',
   };

@@ -177,7 +177,7 @@ il `total` vero. È un DTO con `total` e `rows`, non `PagedResult`.
 ### Errori
 
 Nell'ordine in cui si controllano: 401 `auth.unauthenticated`, 403 `auth.forbidden`, 400 `validation.failed` con `errors[]`, 403
-`booking.property_required`. Il frontend mostra ogni errore nel popup di errore della tabella (testo fisso, con "Riprova").
+`booking.property_required`. Il frontend mostra ogni errore nel popup di errore della tabella, con il testo del `code` e "Riprova" (senza "Riprova" per 403 e 404).
 
 ## 2. POST /api/booking/trash/trash-list
 

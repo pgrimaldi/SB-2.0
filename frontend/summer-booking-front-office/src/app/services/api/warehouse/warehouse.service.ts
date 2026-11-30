@@ -17,7 +17,7 @@ import { ifMatch, versionOf } from '../versions/version-headers';
 export class WarehouseService {
   private readonly httpClient = inject(HttpClient);
   private readonly endpoint = `${environment.apiBaseUrl}/warehouse`;
-  private readonly catalogEndpoint = `${environment.apiBaseUrl}/catalog`;
+  private readonly inventoryEndpoint = `${environment.apiBaseUrl}/catalog/inventory-items`;
 
   /**
    * An arrow property, not a method, on purpose: pages hand it to `app-table` as its loader
@@ -29,24 +29,24 @@ export class WarehouseService {
 
   readonly inventoryItemsList = (request: PageRequest): Observable<Page<WarehouseSettingItem>> =>
     this.httpClient.post<Page<WarehouseSettingItem>>(
-      `${this.catalogEndpoint}/inventory-items-list`,
+      `${this.inventoryEndpoint}/inventory-items-list`,
       request,
     );
 
   /** All the articles of the property, not paged, by name in natural order. */
   readonly articleCombobox = (): Observable<ComboboxItem[]> =>
-    this.httpClient.post<ComboboxItem[]>(`${this.catalogEndpoint}/article-combobox`, null);
+    this.httpClient.post<ComboboxItem[]>(`${this.inventoryEndpoint}/article-combobox`, null);
 
   /** Adds pieces to an article; a null threshold or alert stays as it is. Answers 204 with no body. */
   readonly addWarehouseItem = (request: WarehouseItemAddRequest): Observable<void> =>
     this.httpClient.post<void>(
-      `${this.catalogEndpoint}/add-warehouse-item`,
+      `${this.inventoryEndpoint}/add-warehouse-item`,
       onlyFieldsOf(WarehouseItemAddRequest, request),
     );
 
   readonly selectedArticle = (idArticle: string): Observable<WarehouseSelectedItem> =>
     this.httpClient.get<WarehouseSelectedItem>(
-      `${this.catalogEndpoint}/inventory-items/${encodeURIComponent(idArticle)}`,
+      `${this.inventoryEndpoint}/${encodeURIComponent(idArticle)}`,
     );
 
   /**
@@ -60,7 +60,7 @@ export class WarehouseService {
   ): Observable<string | null> =>
     this.httpClient
       .put<WarehouseSelectedItem>(
-        `${this.catalogEndpoint}/edit-warehouse-item/${encodeURIComponent(idArticle)}`,
+        `${this.inventoryEndpoint}/edit-warehouse-item/${encodeURIComponent(idArticle)}`,
         onlyFieldsOf(WarehouseItemUpdateRequest, request),
         { headers: ifMatch(version), observe: 'response' },
       )
@@ -72,7 +72,7 @@ export class WarehouseService {
    */
   readonly deleteArticles = (idItems: string[]): Observable<void> =>
     this.httpClient
-      .post<void>(`${this.catalogEndpoint}/delete-warehouse-item`, { idItems })
+      .post<void>(`${this.inventoryEndpoint}/delete-warehouse-item`, { idItems })
       .pipe(catchError((error: unknown) => throwError(() => withUsedIn(error))));
 
   /**
@@ -80,7 +80,7 @@ export class WarehouseService {
    * The backend names the copies. Answers 204 with no body.
    */
   readonly duplicateWarehouseItems = (idItems: string[]): Observable<void> =>
-    this.httpClient.post<void>(`${this.catalogEndpoint}/duplicate-warehouse-item`, { idItems });
+    this.httpClient.post<void>(`${this.inventoryEndpoint}/duplicate-warehouse-item`, { idItems });
 }
 
 /** `inventory.item_in_use` with `usedIn`: the price lists and the agreement price lists together. */

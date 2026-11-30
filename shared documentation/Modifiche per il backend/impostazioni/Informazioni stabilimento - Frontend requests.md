@@ -381,8 +381,8 @@ Bottone "Salva" della tab Servizi.
 | 400 | `validation.failed` con `errors[]` = `[{ "field": "services", "code": "validation.invalid", "args": {} }]` | Più di 200 elementi, o lo stesso `idService` ripetuto. |
 | 400 | `validation.failed` con `errors[]` = `[{ "field": "services[i].isSelected", "code": "validation.required", "args": {} }]` | `isSelected` mancante o non boolean nell'elemento `i`, non `null`. I tre 400 arrivano insieme in `errors[]`, prima di ogni 404. |
 | 403, 404 | `catalog.property_required`, `catalog.property_not_found` | Regole comuni. |
-| 404 | `resource.not_found`, senza `errors[]` | Un elemento `null` o senza `idService`, o con un `idService` che la API 3 non restituirebbe (non esiste, è cancellato, non è attivo o non ha sezione). |
 | 409 | `resource.version_conflict`, senza `errors[]` | La versione in `If-Match` non è più quella della selezione (sezione 10). Niente cambia. |
+| 404 | `resource.not_found`, senza `errors[]` | Un elemento `null` o senza `idService`, o con un `idService` che la API 3 non restituirebbe (non esiste, è cancellato, non è attivo o non ha sezione). |
 
 Per gli id sbagliati vale 404 `resource.not_found`, non il 422 `catalog.amenity_not_found` di
 `PUT /property-info/amenities`, che oggi non guarda `is_active` (`PropertyInfoRepository.FindAmenityIdsAsync`). Il

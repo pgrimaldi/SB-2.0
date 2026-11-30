@@ -27,7 +27,7 @@ const SORT_FIELDS = ['sectorName'] as const;
 const SORT_DIRECTIONS: readonly SortDirection[] = ['Ascending', 'Descending'];
 
 /**
- * `POST /api/catalog/sectors-list`: one page of the sectors (rows) of the property of the token, in
+ * `POST /api/catalog/sectors/sectors-list`: one page of the sectors (rows) of the property of the token, in
  * their own order unless sorted, each with its version. 400 `validation.invalid` on `page`, `pageSize`, `sortField`,
  * `sortDirection` or `filters` out of the table's rules and `validation.max_length` on a `search`
  * over 100 characters; 401 without a valid access token.

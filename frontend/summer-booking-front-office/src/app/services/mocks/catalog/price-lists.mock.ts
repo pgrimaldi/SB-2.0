@@ -46,7 +46,6 @@ import { DELETED_SECTOR } from './sectors-data.mock';
 import {
   VAT_RATES,
   isAreaOfProperty,
-  isPeriodOfSeason,
   isSectorOfProperty,
   missingSector,
   vatRateNotAllowed,
@@ -132,6 +131,15 @@ const PACKAGE_DETAILS = new Map<string, PackageAddItemRequest>([
           seasonalHalfDayPrice: 600,
           seasonalPrice: 1100,
         },
+      ],
+      // As after an import: a row for every sector and one without a period.
+      periodPrices: [
+        Object.assign(new PackagePeriodPrice(), { idSector: null, idPeriod: 0, dailyPrice: 30 }),
+        Object.assign(new PackagePeriodPrice(), {
+          idSector: '5c2a7e10-3b4d-4e6f-8a9b-0c1d2e3f4a01',
+          idPeriod: null,
+          dailyPrice: 28,
+        }),
       ],
       calculationMethod: PriceCalculationMethod.Daily,
       monthlySetting: PriceMonthlySetting.EffectiveMonthDuration,
@@ -343,23 +351,40 @@ export const duplicatePackageItemsMock = (
 /** What a copy checks and a save tidies up, of a package or of an additional item. */
 type PriceListDetails = Pick<
   AdditionalItemAddItemRequest,
-  'vatRate' | 'sectorPrices' | 'periodPrices'
+  'vatRate' | 'sectorPrices' | 'periodPrices' | 'intermediatePrices'
 > &
   Partial<Pick<PackageAddItemRequest, 'idSectorAreas' | 'idSectors' | 'reducedSeasonalPrices'>>;
 
+/**
+ * As the backend: a deleted sector or period makes the copy fail; the rows for every sector or
+ * without a period (`null`, from imports) and the unknown periods are copied as they are.
+ */
 function copyError(details: PriceListDetails | undefined): ApiErrorCode | null {
   if (details?.vatRate != null && !VAT_RATES.includes(details.vatRate)) {
     return ApiErrorCode.PricingDuplicateVatRateNotAllowed;
   }
-  if (details?.periodPrices.some(({ idPeriod }) => !isPeriodOfSeason(idPeriod))) {
+  if (
+    details &&
+    [...details.periodPrices, ...details.intermediatePrices].some(({ idPeriod }) =>
+      isDeletedPeriod(idPeriod),
+    )
+  ) {
     return ApiErrorCode.PricingDuplicatePeriodNotFound;
   }
   if (details?.idSectorAreas?.some((id) => !isAreaOfProperty(id))) {
     return ApiErrorCode.PricingDuplicateAreaNotFound;
   }
-  return details && !sectorsOf(details).every(isSectorOfProperty)
+  return details && sectorsOf(details).some(isDeletedSector)
     ? ApiErrorCode.PricingDuplicateSectorNotFound
     : null;
+}
+
+function isDeletedPeriod(idPeriod: number | null): boolean {
+  return idPeriod === DELETED_PERIOD;
+}
+
+function isDeletedSector(idSector: string | null): boolean {
+  return idSector !== null && !isSectorOfProperty(idSector);
 }
 
 function copyErrorArgs(
@@ -384,15 +409,35 @@ function sectorsOf(details: PriceListDetails): (string | null)[] {
   ];
 }
 
-/** As the backend: the rows of a deleted sector or period, or without prices, are not saved. */
+/**
+ * As the backend: the rows of a deleted sector or period, or without prices, are not saved; those
+ * for every sector or without a period (`null`) are kept as they arrive.
+ */
 function savedRows<T extends PriceListDetails>(details: T): T {
-  const isKept = (row: PackageSectorPrice | PackagePeriodPrice): boolean =>
-    isSectorOfProperty(row.idSector) && hasPrice(row);
+  const kept = withoutDeletedRows(details);
+  return {
+    ...kept,
+    sectorPrices: kept.sectorPrices.filter(hasPrice),
+    periodPrices: kept.periodPrices.filter(hasPrice),
+    ...(kept.reducedSeasonalPrices && {
+      reducedSeasonalPrices: kept.reducedSeasonalPrices.map((price) => ({
+        ...price,
+        sectorPrices: price.sectorPrices.filter(hasPrice),
+      })),
+    }),
+  };
+}
+
+/** As the backend: never a row of a deleted sector or period, in a save or in a read. */
+function withoutDeletedRows<T extends PriceListDetails>(details: T): T {
+  const isKept = (row: { idSector: string | null; idPeriod?: number | null }): boolean =>
+    !isDeletedSector(row.idSector) && !isDeletedPeriod(row.idPeriod ?? null);
   return {
     ...details,
     sectorPrices: details.sectorPrices.filter(isKept),
-    periodPrices: details.periodPrices.filter(
-      (price) => isKept(price) && isPeriodOfSeason(price.idPeriod),
+    periodPrices: details.periodPrices.filter(isKept),
+    intermediatePrices: details.intermediatePrices.filter(
+      ({ idPeriod }) => !isDeletedPeriod(idPeriod),
     ),
     ...(details.reducedSeasonalPrices && {
       reducedSeasonalPrices: details.reducedSeasonalPrices.map((price) => ({
@@ -741,7 +786,7 @@ function packageData(row: PackageRow): Omit<PackageSelectedItem, 'version'> {
       translations: [{ language: Language.It, packageName: row.packageName }],
     });
   return {
-    ...structuredClone(detail),
+    ...withoutDeletedRows(structuredClone(detail)),
     translations: detail.translations.filter(({ packageName }) => packageName),
     idPackage: row.idPackage,
   };
@@ -1225,7 +1270,10 @@ export const selectedAdditionalItemMock = (
 function additionalItemData(row: AdditionalItemRow): Omit<AdditionalItemSelectedItem, 'version'> {
   const details =
     ADDITIONAL_ITEM_DETAILS.get(row.idAdditionalItem ?? '') ?? new AdditionalItemAddItemRequest();
-  return { ...structuredClone(details), idAdditionalItem: row.idAdditionalItem };
+  return {
+    ...withoutDeletedRows(structuredClone(details)),
+    idAdditionalItem: row.idAdditionalItem,
+  };
 }
 
 /**

@@ -14,13 +14,14 @@ Rotta `/settings/online-booking-configuration`, vista `views/settings/online-boo
   `sessionStorage` (`STRIPE_CONNECT_STATE_KEY` = `sb.stripe-connect-state`, tolto alla fine della sessione); la pagina di
   ritorno non c'è ancora. Senza `stripeClientId` o `stripeConnectReturnUrl` nell'environment il bottone è spento; se il
   browser non lascia scrivere in `sessionStorage` compare l'avviso `stripe.blocked`.
-- Il conto Stripe collegato si legge all'apertura e resta in `stripeAccountId`, non ancora mostrato; se la lettura
-  fallisce la pagina resta com'è.
+- Il conto Stripe collegato si legge all'apertura (`stripeAccountId`), solo con `catalog.settings`, e la pagina passa a
+  pannello e popup `isStripeConnected`; se la lettura fallisce vale come senza conto. In sola lettura non si legge,
+  `isStripeConnected` è vero e non ci sono avvisi su Stripe.
 
 ## Permessi
 
 - Lettura con `catalog.read`. Senza `catalog.settings` sono spenti Salva del pannello e del popup e "Configura il tuo
-  account Stripe". Vedi "Permessi" in `routing-e-autenticazione.md`.
+  account Stripe", e il conto Stripe non si legge (niente avvisi su Stripe). Vedi "Permessi" in `routing-e-autenticazione.md`.
 
 ## Popup "Opzioni prenotazioni online servizi"
 
@@ -35,13 +36,10 @@ Rotta `/settings/online-booking-configuration`, vista `views/settings/online-boo
   il valore letto senza supplemento, o 0.
 - "Metodi di pagamento accettati": una casella per ogni codice di `OnlinePaymentMethod`, legata alla lista
   `paymentMethods`; un codice che il popup non conosce resta nella lista. L'ordine non conta come modifica.
-- Sopra le caselle l'interruttore "Blocca i pagamenti online" (`isBlocked`), con la sua (i) (`app-info-popup`): acceso, i
-  clienti prenotano online ma non pagano con la carta.
-- Paga ora e Acconto (`PAID_ONLINE_METHODS`) si pagano con la carta sul sito: con i pagamenti online bloccati o senza un
-  conto Stripe collegato (la pagina passa `isStripeConnected`, da `stripeAccountId`) le loro caselle sono spente, se non
-  sono già spuntate (allora si possono togliere), e sotto compare il motivo: `payment_stripe.blocked` con il blocco,
-  altrimenti `payment_stripe.needed`, o con una delle due spuntata che le prenotazioni con quei pagamenti si annullano da
-  sole (`payment_stripe.not_working`).
+- Paga ora e Acconto (`PAID_ONLINE_METHODS`) si pagano con la carta sul sito: senza un conto Stripe collegato (la pagina
+  passa `isStripeConnected`) le loro caselle sono spente, se non sono già spuntate (allora si possono togliere), e sotto
+  compare il motivo (`payment_stripe.needed`), o con una delle due spuntata che le prenotazioni con quei pagamenti si
+  annullano da sole (`payment_stripe.not_working`).
 - "Titolo del pannello prenotazione servizi" e "Informazioni utili" sono testi formattati (`app-rich-text-field`) con al
   massimo 2.000 e 10.000 caratteri, formattazione compresa (`maxHtmlLength`).
 - Dopo la lettura i campi sono già segnati come toccati: un valore letto fuori dai limiti mostra subito il suo errore.
@@ -81,7 +79,10 @@ Rotta `/settings/online-booking-configuration`, vista `views/settings/online-boo
   dei due, il massimo non sotto il minimo, nessun giorno in comune con un'altra regola della stessa fila; l'errore della
   riga sta sotto la riga. I giorni già presi dalle altre regole della stessa fila sono spenti (`disabledPeriods`). Una fila
   salvata che non c'è più resta scelta come "Settore/fila non più disponibile". Le righe nuove mostrano subito cosa manca.
-- Metodi di pagamento come nel popup dei servizi.
+- Metodi di pagamento come nel popup dei servizi, più l'interruttore "Blocca i pagamenti online" (`isBlocked`) sopra le
+  caselle, con la sua (i) (`app-info-popup`): acceso, i clienti prenotano online ma non pagano con la carta. Con il blocco
+  Paga ora e Acconto si spengono come senza Stripe (se già spuntate si possono togliere) e il motivo è
+  `payment_stripe.blocked`, che vale prima di quelli di Stripe.
 - Legenda (`LegendItem`): al massimo 30 elementi (poi "Aggiungi elemento" si spegne), nome obbligatorio fino a 100
   caratteri. "Seleziona icona" apre `app-icon-picker-popup` con le icone del catalogo della mappa, senza gli sfondi, lette la
   prima volta che serve (spinner sul bottone e gli altri bottoni spenti; se la lettura fallisce il messaggio sta sotto la

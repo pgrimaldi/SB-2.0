@@ -57,13 +57,7 @@ const AUDIT_ENTRIES: AuditEntryRow[] = [
   entry(2, 1190, '7012', 'Laura Testa', 'A3', SPOTS_CREATED, 10),
 ];
 
-const SORT_FIELDS = [
-  'bookingNumber',
-  'actorName',
-  'spotLabel',
-  'actionCode',
-  'occurredAt',
-] as const;
+const SORT_FIELDS = ['bookingNumber', 'actorName', 'spotLabel', 'occurredAt'] as const;
 const SORT_DIRECTIONS: readonly SortDirection[] = ['Ascending', 'Descending'];
 const FILTER_FIELDS: readonly string[] = [
   FilterField.DatetimeFrom,

@@ -1,6 +1,12 @@
 import { HttpEvent, HttpRequest, HttpResponse } from '@angular/common/http';
 import { Observable, delay, from, of, switchMap } from 'rxjs';
+import { TABLE_PAGE_SIZE_OPTIONS } from '../../../components/shared/ui/tables/table/table';
 import { ComboboxItem } from '../../../entities/combobox/combobox-item';
+import {
+  AgreementBookingFilter,
+  BookingTypologyFilter,
+  PaymentStatusFilter,
+} from '../../../entities/database/existing-booking-filters';
 import { ExistingBookingItem } from '../../../entities/database/existing-booking-item';
 import { MAX_BOOKING_IDS } from '../../../entities/database/move-to-trash-request';
 import { FilterField } from '../../../entities/enums/filter-field';
@@ -15,7 +21,7 @@ import {
 } from '../../../entities/pagination/page';
 import { BulkResult } from '../../../entities/shared/bulk-result';
 import { isAuthorized, isMockPassword, unauthorized } from '../auth/auth.mock';
-import { problem } from '../errors/problem.mock';
+import { MockFieldError, problem } from '../errors/problem.mock';
 import { DEMO_PROPERTY } from '../properties/properties.mock';
 
 type ReservationRow = Omit<ExistingBookingItem, 'isTrashed'> & { propertyId: number };
@@ -237,7 +243,6 @@ const trashedBookings = new Set<string>([
 /** In the trash for more than 30 days: it cannot be restored. */
 const EXPIRED_BOOKING = '0b6f1c2e-3a4d-4e5f-8a9b-1c2d3e4f5a19';
 
-const MAX_PAGE_SIZE = 100;
 const SORT_FIELDS = [
   'customerName',
   'reservationKind',
@@ -247,15 +252,33 @@ const SORT_FIELDS = [
   'reservationStatus',
 ] as const;
 
+const KIND_ORDER: readonly (ReservationKind | null)[] = [
+  ReservationKind.Spot,
+  ReservationKind.Service,
+];
+const STATUS_ORDER: readonly (ReservationStatus | null)[] = [
+  ReservationStatus.Pending,
+  ReservationStatus.Confirmed,
+  ReservationStatus.Cancelled,
+];
+const FILTER_VALUES: Partial<Record<FilterField, readonly string[]>> = {
+  [FilterField.BookingTypology]: Object.values(BookingTypologyFilter),
+  [FilterField.AgreementBooking]: Object.values(AgreementBookingFilter),
+  [FilterField.PaymentStatus]: Object.values(PaymentStatusFilter),
+};
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const DAY = 86_400_000;
+
 /**
  * `POST /api/booking/reservations/reservation-list`: one page of the bookings of the property of the token
- * (never of other properties) that are not in the trash. 401 without a valid access token.
+ * (never of other properties) that are not in the trash, with search, filters and order as the requests
+ * doc says. 400 for a wrong table request; 401 without a valid access token.
  */
 export const existingBookingListMock = (
   request: HttpRequest<unknown>,
 ): Observable<HttpEvent<unknown>> => bookingPageMock(request, false);
 
-/** `POST /api/booking/trash/trash-list`: the same, for the bookings in the trash. */
+/** `POST /api/booking/trash/trash-list`: the same, for the bookings in the trash, last trashed first by default. */
 export const trashItemListMock = (request: HttpRequest<unknown>): Observable<HttpEvent<unknown>> =>
   bookingPageMock(request, true);
 
@@ -267,13 +290,18 @@ function bookingPageMock(
     return unauthorized(request);
   }
   const body = (request.body ?? {}) as Partial<PageRequest>;
+  const errors = tableRequestErrors(body);
+  if (errors.length) {
+    return problem(request, 400, ApiErrorCode.ValidationFailed, { errors });
+  }
   const property = DEMO_PROPERTY;
 
-  const page = positiveInteger(body.page, 1);
-  const pageSize = Math.min(positiveInteger(body.pageSize, DEFAULT_PAGE_SIZE), MAX_PAGE_SIZE);
-  const bookings = RESERVATIONS.filter(
+  const page = body.page ?? 1;
+  const pageSize = body.pageSize ?? DEFAULT_PAGE_SIZE;
+  const rows = RESERVATIONS.filter(
     (row) => row.propertyId === property.id && trashedBookings.has(row.idBooking ?? '') === isTrash,
-  ).map((row): ExistingBookingItem => ({
+  );
+  const bookings = rows.map((row): ExistingBookingItem => ({
     idBooking: row.idBooking,
     customerName: row.customerName,
     reservationKind: row.reservationKind,
@@ -287,18 +315,49 @@ function bookingPageMock(
   const search = typeof body.search === 'string' ? body.search.trim().toLowerCase() : '';
   const from = filterValue(body.filters, FilterField.DatetimeFrom);
   const to = filterValue(body.filters, FilterField.DatetimeTo);
-  // A booking is in the period when some of its days are.
-  const found = bookings.filter(
-    (item) =>
-      (!search || item.customerName?.trim().toLowerCase().includes(search)) &&
-      (!from || (item.dateTo ?? '') >= from) &&
-      (!to || (item.dateFrom ?? '') <= to),
-  );
-  const field = SORT_FIELDS.find((name) => name === body.sortField);
-  if (field) {
-    const sign = body.sortDirection === 'Descending' ? -1 : 1;
-    found.sort((first, second) => sign * compare(first[field], second[field]));
-  }
+  const typologies = filterValues(body.filters, FilterField.BookingTypology);
+  const agreements = filterValues(body.filters, FilterField.AgreementBooking);
+  const hotels = filterValues(body.filters, FilterField.IdAffiliatedHotel);
+  const payments = filterValues(body.filters, FilterField.PaymentStatus);
+  const found = bookings.filter((item, index) => {
+    const row = rows[index];
+    const hidden = hiddenDataOf(row);
+    const typology = typologyOf(row);
+    const hasAgreement = hidden.idAgreementPartner !== null || row.agreementName !== null;
+    return (
+      (!search ||
+        [hidden.bookingNumber, row.customerName, ...hidden.texts].some((text) =>
+          text?.trim().toLowerCase().includes(search),
+        )) &&
+      // A booking is in the period when some of its days are; one without dates is in none.
+      (!from || (!!item.dateTo && item.dateTo >= from)) &&
+      (!to || (!!item.dateFrom && item.dateFrom <= to)) &&
+      (!typologies.length || (typology !== null && typologies.includes(typology))) &&
+      (!agreements.length ||
+        agreements.includes(
+          hasAgreement ? AgreementBookingFilter.Yes : AgreementBookingFilter.No,
+        )) &&
+      (!hotels.length || hotels.includes(hidden.idAgreementPartner ?? '')) &&
+      (!payments.length || payments.includes(hidden.paymentStatus))
+    );
+  });
+  const field = SORT_FIELDS.find((name) => name === body.sortField) ?? null;
+  const sign = body.sortDirection === 'Descending' ? -1 : 1;
+  const trashOrder = [...trashedBookings];
+  found.sort((first, second) => {
+    if (field) {
+      const order = compareLast(sortValue(first, field), sortValue(second, field), sign);
+      if (order) {
+        return order;
+      }
+    } else if (isTrash) {
+      return trashOrder.indexOf(second.idBooking ?? '') - trashOrder.indexOf(first.idBooking ?? '');
+    }
+    return (
+      compareLast(first.dateFrom, second.dateFrom, 1) ||
+      (first.idBooking ?? '').localeCompare(second.idBooking ?? '')
+    );
+  });
 
   const answer: Page<ExistingBookingItem> = {
     total: found.length,
@@ -425,12 +484,140 @@ function bulkResult(
   return of(new HttpResponse({ status: 200, url: request.url, body })).pipe(delay(600));
 }
 
-/** Texts alphabetically, ignoring case; a missing value first ascending, last descending. */
-function compare(first: string | null, second: string | null): number {
+/** Texts alphabetically, ignoring case and accents; a missing value last in both directions. */
+function compareLast(
+  first: string | number | null,
+  second: string | number | null,
+  sign: number,
+): number {
   if (first === null || second === null) {
-    return first === second ? 0 : first === null ? -1 : 1;
+    return first === second ? 0 : first === null ? 1 : -1;
   }
-  return first.trim().localeCompare(second.trim(), 'it', { sensitivity: 'base' });
+  return (
+    sign *
+    (typeof first === 'number' && typeof second === 'number'
+      ? first - second
+      : String(first).trim().localeCompare(String(second).trim(), 'it', { sensitivity: 'base' }))
+  );
+}
+
+function sortValue(
+  item: ExistingBookingItem,
+  field: (typeof SORT_FIELDS)[number],
+): string | number | null {
+  switch (field) {
+    case 'reservationKind':
+      return KIND_ORDER.indexOf(item.reservationKind);
+    case 'reservationStatus':
+      return STATUS_ORDER.indexOf(item.reservationStatus);
+    default:
+      return item[field];
+  }
+}
+
+/** What the table does not show but the search and the filters look at: invented from the row. */
+function hiddenDataOf(row: ReservationRow): {
+  bookingNumber: string;
+  texts: (string | null)[];
+  idAgreementPartner: string | null;
+  paymentStatus: PaymentStatusFilter;
+} {
+  const index = RESERVATIONS.indexOf(row);
+  const number = String(index + 1).padStart(2, '0');
+  const statuses = Object.values(PaymentStatusFilter);
+  return {
+    bookingNumber: `2026-00${number}`,
+    texts: [
+      row.customerName ? `cliente${number}@example.com` : null,
+      row.customerName ? `34011122${number}` : null,
+      row.reservationKind === ReservationKind.Spot ? `A${index + 1}` : null,
+    ],
+    idAgreementPartner:
+      AFFILIATED_HOTELS.find(({ value }) => value === row.agreementName)?.id ?? null,
+    paymentStatus: statuses[index % statuses.length],
+  };
+}
+
+/** As the requests doc proposes, on the days of the booking; here the long stays have the seasonal pass. */
+function typologyOf({ dateFrom, dateTo }: ReservationRow): BookingTypologyFilter | null {
+  if (!dateFrom || !dateTo) {
+    return null;
+  }
+  const days = Math.round((Date.parse(dateTo) - Date.parse(dateFrom)) / DAY) + 1;
+  if (days > 60) {
+    return BookingTypologyFilter.Seasonal;
+  }
+  if (days >= 28 && days <= 31) {
+    return BookingTypologyFilter.Monthly;
+  }
+  return (
+    {
+      1: BookingTypologyFilter.Daily,
+      7: BookingTypologyFilter.SevenDays,
+      14: BookingTypologyFilter.FourteenDays,
+    }[days] ?? BookingTypologyFilter.MultiDay
+  );
+}
+
+function tableRequestErrors(body: Partial<PageRequest>): MockFieldError[] {
+  const filters: unknown[] = Array.isArray(body.filters) ? body.filters : [];
+  const fields = filters.map((filter) => (filter as Partial<PageFilter> | null)?.field);
+  const isFilterWrong =
+    !Array.isArray(body.filters) ||
+    new Set(fields).size !== fields.length ||
+    filters.some((filter) => {
+      const { field, value } = (filter ?? {}) as Partial<PageFilter>;
+      const values: unknown[] = Array.isArray(value) ? value : [];
+      const allowed = FILTER_VALUES[field as FilterField];
+      return (
+        !Object.values(FilterField).includes(field as FilterField) ||
+        !values.length ||
+        values.some((item) => typeof item !== 'string') ||
+        (allowed && values.some((item) => !allowed.includes(item as string))) ||
+        (field === FilterField.IdAffiliatedHotel &&
+          values.some((item) => !UUID.test(item as string))) ||
+        ((field === FilterField.DatetimeFrom || field === FilterField.DatetimeTo) &&
+          (values.length !== 1 || Number.isNaN(Date.parse(values[0] as string))))
+      );
+    });
+  const from = filterValue(body.filters, FilterField.DatetimeFrom);
+  const to = filterValue(body.filters, FilterField.DatetimeTo);
+  const wrong = [
+    {
+      field: 'page',
+      code: ApiErrorCode.ValidationInvalid,
+      isWrong: !Number.isInteger(body.page) || (body.page ?? 0) < 1,
+    },
+    {
+      field: 'pageSize',
+      code: ApiErrorCode.ValidationInvalid,
+      isWrong: !TABLE_PAGE_SIZE_OPTIONS.includes(body.pageSize ?? 0),
+    },
+    {
+      field: 'search',
+      code: ApiErrorCode.ValidationMaxLength,
+      isWrong: (body.search ?? '').length > 100,
+    },
+    {
+      field: 'sortField',
+      code: ApiErrorCode.ValidationInvalid,
+      isWrong: !!body.sortField && !SORT_FIELDS.some((name) => name === body.sortField),
+    },
+    { field: 'filters', code: ApiErrorCode.ValidationInvalid, isWrong: isFilterWrong },
+    {
+      field: 'filters',
+      code: ApiErrorCode.ValidationEndBeforeStart,
+      isWrong: !isFilterWrong && !!from && !!to && to.slice(0, 10) < from.slice(0, 10),
+    },
+  ];
+  return wrong.filter(({ isWrong }) => isWrong).map(({ field, code }) => ({ field, code }));
+}
+
+function filterValues(filters: unknown, field: FilterField): string[] {
+  const filter = Array.isArray(filters)
+    ? (filters as Partial<PageFilter>[]).find((item) => item.field === field)
+    : undefined;
+  return Array.isArray(filter?.value) ? filter.value : [];
 }
 
 function filterValue(filters: unknown, field: FilterField): string | null {
@@ -439,8 +626,4 @@ function filterValue(filters: unknown, field: FilterField): string | null {
     : undefined;
   const [value] = Array.isArray(filter?.value) ? filter.value : [];
   return typeof value === 'string' ? value : null;
-}
-
-function positiveInteger(value: unknown, fallback: number): number {
-  return Number.isInteger(value) && (value as number) >= 1 ? (value as number) : fallback;
 }

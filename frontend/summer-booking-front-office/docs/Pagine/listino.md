@@ -64,7 +64,8 @@ Rotta `/settings/catalog` · vista `views/settings/catalog/` (`Catalog`, `app-ca
 - Le lingue senza nome restano vuote; le righe dei prezzi sono una per settore e una per settore e periodo, con i
   prezzi salvati o vuote.
 - I prezzi salvati che il pannello non mostra (righe per tutte le file, senza periodo o di un periodo sconosciuto) restano da parte e
-  ripartono invariati con "Salva".
+  ripartono invariati con "Salva". Nei mock: "Ombrellone e 2 lettini" ne ha una per tutte le file e una senza periodo, che restano
+  dopo Salva e si copiano con Duplica.
 - Se la lettura fallisce il pannello si chiude e compare `app-read-error-popup` (il messaggio del `code`, Chiudi e
   Riprova, che riapre il pannello e rilegge; per un 404 o un 403 solo Chiudi).
 - "Modifica" sblocca tutte e due le tab (un solo salvataggio) e segna subito i campi letti già sbagliati (es. il nome che manca
@@ -184,7 +185,8 @@ Rotta `/settings/catalog` · vista `views/settings/catalog/` (`Catalog`, `app-ca
 - "Calcolo del prezzo" (`calculationMethod`, enum `PriceCalculationMethod`: Prezzo proporzionale, giornaliero,
   logaritmico, giornaliero con weekend).
 - "IVA (%)" (`vatRate`, `price_list.vat`), come in Servizi: parte dalla prima aliquota del Paese (in Italia 22,
-  `VatRateBehaviour`, letta con i settori e i periodi), vuota vuol dire esente e lo mostra ("Esente"); deve essere maggiore
+  `VatRateBehaviour`, letta all'apertura del pannello, in quello degli articoli aggiuntivi insieme a settori e periodi;
+  Crea resta spento finché non arriva, anche se il pacchetto si crea senza aprire la tab Listino), vuota vuol dire esente e lo mostra ("Esente"); deve essere maggiore
   di 0 e minore di 100 (`vatRange`, `invalidate.catalog.vat.range`).
 - Le tre tendine qui sotto cominciano con la scelta vuota ("Nessun calcolo", "Nessuna impostazione"), che le riporta a `null`.
 - "Impostazione del mensile" (`monthlySetting`, `PriceMonthlySetting`: Durata effettiva del mese, che per il backend sono 31
@@ -276,7 +278,7 @@ Rotta `/settings/catalog` · vista `views/settings/catalog/` (`Catalog`, `app-ca
 
 - In `components/management/settings/catalog/additional-item-add-item-panel/`: `app-side-panel` senza tab, modulo
   `AdditionalItemAddItemRequest`, conferma "Modifiche non salvate".
-- "Seleziona articolo", obbligatoria: articoli del magazzino da `POST /api/catalog/article-combobox`
+- "Seleziona articolo", obbligatoria: articoli del magazzino da `POST /api/catalog/inventory-items/article-combobox`
   (`idArticle`).
 - "Pacchetti": scelta multipla da `POST /api/catalog/price-lists/package-combobox` (`idPackages`; vuota = "Tutti i pacchetti").
 - Un articolo o un pacchetto scelti che non ci sono più restano nelle loro tendine come "Articolo non più disponibile"

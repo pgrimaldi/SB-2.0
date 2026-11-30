@@ -228,7 +228,7 @@ const TODAY_CONSUMPTIONS: { resourceId: string; quantity: number; state: Consump
 ];
 
 /**
- * `POST /api/catalog/article-combobox` without a body: the active articles of the property (never
+ * `POST /api/catalog/inventory-items/article-combobox` without a body: the active articles of the property (never
  * of other properties), id and name only, by name in natural order (Gazebo 2 before Gazebo 10),
  * then id. 401 without a valid access token.
  */
@@ -256,7 +256,7 @@ export const articleComboboxMock = (
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
- * `POST /api/catalog/add-warehouse-item`: adds `totalQuantity` pieces to the total of an article that
+ * `POST /api/catalog/inventory-items/add-warehouse-item`: adds `totalQuantity` pieces to the total of an article that
  * exists already; a null threshold or alert stays as it is (until the page is reloaded). 204 without
  * a body. 401 without a valid access token; 400 without `errors[]` for an `idArticle` that is not a
  * UUID (the backend cannot read it); 400 with one error per wrong field (see `addErrors`), also a new
@@ -355,7 +355,7 @@ export const selectedArticleMock = (
 };
 
 /**
- * `PUT /api/catalog/edit-warehouse-item/{id}` with `SaveInventoryItemRequest`: replaces the whole article
+ * `PUT /api/catalog/inventory-items/edit-warehouse-item/{id}` with `SaveInventoryItemRequest`: replaces the whole article
  * (until the page is reloaded) and answers 200 with it. 401 without a valid access token; 400 with
  * one error per wrong field (see `updateErrors`); 404 `inventory.item_not_found`; 409
  * `inventory.name_taken` for a name another article of the property has, ignoring case.
@@ -457,7 +457,7 @@ function updateErrors(body: Partial<WarehouseItemUpdateRequest>): MockFieldError
 }
 
 /**
- * `POST /api/catalog/delete-warehouse-item` with `{ idItems }`, one id or more: all or nothing. 400
+ * `POST /api/catalog/inventory-items/delete-warehouse-item` with `{ idItems }`, one id or more: all or nothing. 400
  * `validation.required` without ids; 404 `inventory.item_not_found` when one id is not an active
  * article of the property; 409 `inventory.item_in_use` for the first article in use, with its
  * `articleName`; nothing is deleted then. Otherwise every row gets `deletedAt`; 204 without a body.
@@ -496,7 +496,7 @@ export const deleteArticlesMock = (
 };
 
 /**
- * `POST /api/catalog/duplicate-warehouse-item` with `{ idItems }`, one id or more: all or nothing.
+ * `POST /api/catalog/inventory-items/duplicate-warehouse-item` with `{ idItems }`, one id or more: all or nothing.
  * 400 `validation.required` without ids; 404 `inventory.item_not_found` when one id is not an
  * active article of the property, and nothing is copied. Each copy keeps code, total, threshold and
  * alert and is in no price list; 204 without a body. Repeated ids count once; 401 without a valid
@@ -676,7 +676,7 @@ export const warehouseMock = (request: HttpRequest<unknown>): Observable<HttpEve
 const SORT_FIELDS = ['name', 'totalQuantity', 'availableQuantity', 'thresholdQuantity'] as const;
 
 /**
- * `POST /api/catalog/inventory-items-list`: one page of the active articles of the property of the
+ * `POST /api/catalog/inventory-items/inventory-items-list`: one page of the active articles of the property of the
  * token, by name in natural order unless sorted; without a threshold always last when sorted by
  * threshold; ties by name, then id. 400 `validation.invalid` on `page`, `pageSize`, `sortField`,
  * `sortDirection` or `filters` out of the table's rules and `validation.max_length` on a `search`

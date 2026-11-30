@@ -19,7 +19,7 @@ Rotta `/settings/rows-and-sectors` · vista `views/settings/rows-and-sectors/` (
 - Ricerca, selezione per le azioni multiple, bottone "Aggiungi settore/fila", colonna Nome ordinabile in ordine
   naturale (Fila 2 prima di Fila 10, chiesto al backend nella sezione 1 del documento delle richieste; il mock fa lo
   stesso), azioni di riga elimina, duplica e modifica.
-- Si carica con `SectorService.sectorList` (`POST /api/catalog/sectors-list`, richiesta e risposta standard delle
+- Si carica con `SectorService.sectorList` (`POST /api/catalog/sectors/sectors-list`, richiesta e risposta standard delle
   tabelle, righe `SectorItem` { idSector, sectorName, version }: `version` è la versione del settore, che il popup
   Modifica rimanda con il Salva).
 - È un'API nuova, chiesta al backend in

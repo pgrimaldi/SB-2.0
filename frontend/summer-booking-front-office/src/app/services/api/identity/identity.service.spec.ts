@@ -21,7 +21,7 @@ describe('IdentityService', () => {
     identity.userCombobox().subscribe();
 
     const request = controller.expectOne(
-      `${environment.apiBaseUrl}/identity/user-combobox`,
+      `${environment.apiBaseUrl}/identity/property-users/user-combobox`,
     ).request;
     expect(request.method).toBe('POST');
     expect(request.body).toBeNull();
@@ -48,7 +48,9 @@ describe('IdentityService', () => {
 
     identity.createUser(request).subscribe((answer) => (created = answer));
 
-    const call = controller.expectOne(`${environment.apiBaseUrl}/identity/create-user`);
+    const call = controller.expectOne(
+      `${environment.apiBaseUrl}/identity/property-users/create-user`,
+    );
     expect(call.request.body).toEqual({
       email: 'nuovo.utente@example.com',
       emailIsContact: true,
@@ -87,7 +89,9 @@ describe('IdentityService', () => {
 
     identity.updateUser(request, 'v1').subscribe((answer) => (version = answer));
 
-    const call = controller.expectOne(`${environment.apiBaseUrl}/identity/update-user`);
+    const call = controller.expectOne(
+      `${environment.apiBaseUrl}/identity/property-users/update-user`,
+    );
     expect(call.request.body).toEqual({
       idUser: 'u7',
       email: 'utente.modificato@example.com',
@@ -117,7 +121,7 @@ describe('IdentityService', () => {
     const call = controller.expectOne(
       ({ method, url, params }) =>
         method === 'GET' &&
-        url === `${environment.apiBaseUrl}/identity/get-selected-user` &&
+        url === `${environment.apiBaseUrl}/identity/property-users/get-selected-user` &&
         params.get('idUser') === 'u7',
     );
     expect(call.request.body).toBeNull();
@@ -173,7 +177,9 @@ describe('IdentityService', () => {
 
     identity.usersList(pageRequest).subscribe((value) => (answer = value));
 
-    const call = controller.expectOne(`${environment.apiBaseUrl}/identity/users-list`);
+    const call = controller.expectOne(
+      `${environment.apiBaseUrl}/identity/property-users/users-list`,
+    );
     expect(call.request.method).toBe('POST');
     expect(call.request.body).toEqual(pageRequest);
     call.flush(page);

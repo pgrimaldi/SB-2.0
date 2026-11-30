@@ -11,10 +11,10 @@ ordinamento per nome e pagine, e i comandi per aggiungere, rinominare, duplicare
 
 | # | Metodo | Rotta | Cosa fa |
 |---|---|---|---|
-| 1 | POST | `/api/catalog/sectors-list` | Elenco dei settori per la tabella, a pagine |
+| 1 | POST | `/api/catalog/sectors/sectors-list` | Elenco dei settori per la tabella, a pagine |
 | 2 | POST | `/api/catalog/sectors/bulk-delete` | Elimina uno o più settori, tutto o niente |
 | 3 | POST | `/api/catalog/sectors/bulk-duplicate` | Duplica uno o più settori, tutto o niente |
-| 4 | POST + PUT | `/api/catalog/sectors-list` e `/api/catalog/sectors/{id}` | Controllo di versione: `version` nelle righe della tabella, `If-Match` ed `ETag` nella `PUT`, 409 `resource.version_conflict` |
+| 4 | POST + PUT | `/api/catalog/sectors/sectors-list` e `/api/catalog/sectors/{id}` | Controllo di versione: `version` nelle righe della tabella, `If-Match` ed `ETag` nella `PUT`, 409 `resource.version_conflict` |
 
 Aggiungi e Modifica di una riga usano le API che ci sono già: `POST /api/catalog/sectors` così com'è,
 `PUT /api/catalog/sectors/{id}` con in più il controllo di versione (sezione 4). Per eliminare, anche una riga sola,
@@ -22,7 +22,8 @@ il frontend usa solo l'API 2.
 
 ## Regole comuni
 
-- **Modulo**: le API stanno in Catalog (`Module.Catalog`), accanto a `/api/catalog/sectors` (`Endpoints/SeasonEndpoints.cs`,
+- **Modulo**: le API stanno in Catalog (`Module.Catalog`), sotto la radice che il backend ha già per i settori,
+  `/api/catalog/sectors` (`Endpoints/SeasonEndpoints.cs`,
   `Application/Services/SectorService.cs`), con i dati di `MapSector` (`catalog.map_sectors`).
 - **Le API esistenti non cambiano**: `GET`, `POST`, `PUT` e `DELETE /api/catalog/sectors` restano come sono (il
   frontend non usa la `DELETE`: per eliminare usa solo la sezione 2): stesse rotte, richieste, risposte e
@@ -46,7 +47,7 @@ il frontend usa solo l'API 2.
   FluentValidation 12.1.1, la versione del backend). Il frontend non mostra il testo dei singoli errori di validazione
   di queste API.
 
-## 1. POST /api/catalog/sectors-list
+## 1. POST /api/catalog/sectors/sectors-list
 
 Tabella della pagina: il frontend la chiama all'apertura e ogni volta che cambiano pagina, numero di righe, ricerca o
 ordinamento. È un'**API nuova**: per il frontend sostituisce `GET /api/catalog/sectors`, che restituisce tutti i
@@ -136,8 +137,7 @@ Nell'ordine in cui si controllano:
 | 403 | `catalog.property_required` | Token senza stabilimento. |
 | 404 | `catalog.property_not_found` | Lo stabilimento del token non esiste. |
 
-Il frontend mostra ogni errore di questa API nel popup di errore della tabella (testo fisso, con "Riprova"), senza il
-testo del codice.
+Il frontend mostra ogni errore di questa API nel popup di errore della tabella, con il testo del `code` e "Riprova" (senza "Riprova" per 403 e 404).
 
 ## 2. POST /api/catalog/sectors/bulk-delete
 
@@ -333,7 +333,7 @@ l'`If-Match` è un numero, se manca o non si legge non si controlla niente, e il
 
 | Lettura (restituisce `version`) | Salvataggio (manda `If-Match`, risponde `ETag`) | Dati coperti dalla versione |
 |---|---|---|
-| `POST /api/catalog/sectors-list` (sezione 1), una `version` per riga | `PUT /api/catalog/sectors/{id}` | Il nome del settore |
+| `POST /api/catalog/sectors/sectors-list` (sezione 1), una `version` per riga | `PUT /api/catalog/sectors/{id}` | Il nome del settore |
 
 Le altre API di questo documento e `POST /api/catalog/sectors` non ne hanno bisogno: l'aggiunta non rimanda dati
 letti, eliminazione e duplicazione (sezioni 2 e 3) lavorano solo con gli id.

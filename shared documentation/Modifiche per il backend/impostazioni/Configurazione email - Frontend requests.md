@@ -38,7 +38,13 @@ Sono tutte API nuove.
 - **`none` al primo salvataggio**: `security` ha `HasDefaultValueSql("'ssl'")` e `SmtpSecurity.None` vale 0, quindi nell'`INSERT` EF
   omette la colonna e il database scrive `ssl`. Serve `.HasSentinel((SmtpSecurity)(-1))`, come in
   `ResourceConsumptionConfiguration.cs:81-85` e in `Informazioni stabilimento - Frontend requests.md`, sezione 8. Non ne nasce
-  nessuna migration. `verify_certificate` e `is_active` non hanno il problema.
+  nessuna migration.
+- **`false` al primo salvataggio**: lo stesso problema hanno `verify_certificate` e `is_active`, `bool` con `HasDefaultValue(true)`
+  (`EmailChannelSettingsConfiguration.cs:70` e `:83`): nell'`INSERT` EF omette `false`, il valore predefinito di `bool`, e il
+  database scrive `true`. Il gestore spegne "Usa questa configurazione" o "Verifica il certificato" e se li ritrova accesi: le email
+  partono dal suo server invece che dal mittente di piattaforma, o un server con un certificato suo non riesce a inviare. Serve
+  `.HasSentinel(true)` sui due campi (EF omette solo `true`, che il database scriverebbe comunque, e manda sempre `false`), o
+  un'altra soluzione equivalente scelta dallo sviluppatore. Nemmeno qui nasce una migration.
 - **Vecchi dati**: le righe importate hanno `smtp_password_secret_ref` preso dalla migrazione. Che i segreti esistano davvero l'agente
   lo chiede allo sviluppatore. Nel vecchio sistema 13 stabilimenti usavano la **casella e la password di piattaforma**: con quelle
   righe un utente può cambiare `fromEmail` e mandare la prova con la password di Summer Booking. Cosa farne (per esempio non
@@ -400,6 +406,7 @@ usati.
    versione: uno 204 e uno 409, una sola riga.
 4. Senza `If-Match`, o illeggibile: 409. Due `GET` senza salvataggi in mezzo: la stessa `version`. Un salvataggio di un altro
    stabilimento, o che non cambia niente, non la cambia. Primo salvataggio con `none` e la porta 25: la `GET` risponde `none`.
+   Primo salvataggio con `isActive` e `verifyCertificate` `false`: la `GET` risponde `false` per tutti e due.
 5. 400 con il suo `errors[]`, e niente cambia: ogni campo obbligatorio assente, `null` o vuoto; `fromEmail` di 321 caratteri e senza
    chiocciola; `fromName` di 161; `smtpHost` di 256; `smtpUsername` di 321; porta 0 e 65536; `security` sconosciuto, `starttls` con 465,
    `ssl` e `none` con 587; 11 destinatari, un destinatario `null`, vuoto, non valido e uno di 321 caratteri; un a capo in

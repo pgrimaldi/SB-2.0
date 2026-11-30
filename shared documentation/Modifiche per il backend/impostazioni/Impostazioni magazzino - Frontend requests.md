@@ -12,17 +12,18 @@ articoli.
 
 | # | Metodo | Rotta | Cosa fa |
 |---|---|---|---|
-| 1 | POST | `/api/catalog/inventory-items-list` | Elenco degli articoli per la tabella, a pagine |
-| 2 | POST | `/api/catalog/article-combobox` | Articoli per le tendine, tutti insieme |
-| 3 | POST | `/api/catalog/add-warehouse-item` | Aggiunge pezzi a un articolo che esiste già |
-| 4 | PUT | `/api/catalog/edit-warehouse-item/{id}` | Nuova rotta di `PUT /api/catalog/inventory-items/{id}`, con una regola in più sull'avviso |
-| 5 | POST | `/api/catalog/delete-warehouse-item` | Elimina uno o più articoli, tutto o niente |
-| 6 | POST | `/api/catalog/duplicate-warehouse-item` | Duplica uno o più articoli, tutto o niente |
-| 7 | GET + PUT | `/api/catalog/inventory-items/{id}` e `/api/catalog/edit-warehouse-item/{id}` | Controllo di versione: `version` nella lettura, `If-Match` ed `ETag` nel salvataggio, 409 `resource.version_conflict` |
+| 1 | POST | `/api/catalog/inventory-items/inventory-items-list` | Elenco degli articoli per la tabella, a pagine |
+| 2 | POST | `/api/catalog/inventory-items/article-combobox` | Articoli per le tendine, tutti insieme |
+| 3 | POST | `/api/catalog/inventory-items/add-warehouse-item` | Aggiunge pezzi a un articolo che esiste già |
+| 4 | PUT | `/api/catalog/inventory-items/edit-warehouse-item/{id}` | Nuova rotta di `PUT /api/catalog/inventory-items/{id}`, con una regola in più sull'avviso |
+| 5 | POST | `/api/catalog/inventory-items/delete-warehouse-item` | Elimina uno o più articoli, tutto o niente |
+| 6 | POST | `/api/catalog/inventory-items/duplicate-warehouse-item` | Duplica uno o più articoli, tutto o niente |
+| 7 | GET + PUT | `/api/catalog/inventory-items/{id}` e `/api/catalog/inventory-items/edit-warehouse-item/{id}` | Controllo di versione: `version` nella lettura, `If-Match` ed `ETag` nel salvataggio, 409 `resource.version_conflict` |
 
 ## Regole comuni
 
-- **Modulo**: le API stanno in Catalog (`Module.Catalog`), accanto a `/api/catalog/inventory-items`
+- **Modulo**: le API stanno in Catalog (`Module.Catalog`), sotto la radice che il backend ha già per gli articoli,
+  `/api/catalog/inventory-items`
   (`Endpoints/InventoryEndpoints.cs`, `Application/Services/InventoryService.cs`, `InventoryItemRepository` in
   `Infrastructure/Repositories/CatalogRepositories.cs`), con i dati di `InventoryItem` (`catalog.inventory_items`).
 - **Le API esistenti non cambiano**: `GET` e `POST /api/catalog/inventory-items`, `GET` e
@@ -67,7 +68,7 @@ articoli.
   modificare quelle prenotazioni chiede conferma (409 `booking.service_capacity_exceeded`). L'agente chiede allo sviluppatore se
   serve un controllo; se ne nasce un errore nuovo, va scritto qui con status e `code`, perché il frontend lo mostri.
 
-## 1. POST /api/catalog/inventory-items-list
+## 1. POST /api/catalog/inventory-items/inventory-items-list
 
 Tabella della pagina: il frontend la chiama all'apertura e ogni volta che cambiano pagina, numero di righe, ricerca o
 ordinamento. È un'**API nuova**: per il frontend sostituisce `GET /api/catalog/inventory-items`, che ha la stessa
@@ -183,10 +184,9 @@ Nell'ordine in cui si controllano:
 | 403 | `catalog.property_required` | Token senza stabilimento. |
 | 404 | `catalog.property_not_found` | Lo stabilimento del token non esiste. |
 
-Il frontend mostra ogni errore di questa API nel popup di errore della tabella (testo fisso, con "Riprova"), senza il
-testo del codice.
+Il frontend mostra ogni errore di questa API nel popup di errore della tabella, con il testo del `code` e "Riprova" (senza "Riprova" per 403 e 404).
 
-## 2. POST /api/catalog/article-combobox
+## 2. POST /api/catalog/inventory-items/article-combobox
 
 Tendina degli articoli del magazzino: il frontend la chiama a ogni apertura del popup "Aggiungi articolo" di questa
 pagina e dei pannelli "Aggiungi nuovo articolo/servizio aggiuntivo" e "Modifica articolo/servizio aggiuntivo" del
@@ -202,7 +202,9 @@ Listino (tendina "Seleziona articolo"). È **una sola API per le due pagine**: l
   quelli dello stabilimento, senza gli eliminati.
 - **Permesso**: `CatalogRead`, come le altre tendine del Listino. Ogni ruolo con `InventoryRead` ha anche
   `CatalogRead` (`Shared/Security/RolePermissions.cs`), quindi la tendina la vede chi apre il Listino o le Impostazioni
-  magazzino.
+  magazzino. La rotta sta sotto `/api/catalog/inventory-items`, ma non nei gruppi `read` (`InventoryRead`) e `write`
+  (`InventoryManage`) di `InventoryEndpoints.cs:21-35`: chiede solo `CatalogRead`, altrimenti chi legge il Listino senza
+  `InventoryRead` (per esempio `waiter`, `affiliate`, `marketing`) riceverebbe 403.
 
 ### Richiesta
 
@@ -241,7 +243,7 @@ Nessun altro campo. Ordine: **ordine naturale del nome**, come `sortField` `name
 Il frontend mostra ogni errore di questa API sotto il campo della tendina, con il testo del suo `code`, e la richiede
 alla prossima apertura.
 
-## 3. POST /api/catalog/add-warehouse-item
+## 3. POST /api/catalog/inventory-items/add-warehouse-item
 
 Bottone "Aggiungi" del popup "Aggiungi articolo" di questa pagina: l'utente sceglie un articolo **che esiste già** nella
 tendina (sezione 2) e scrive quanti pezzi aggiungere. È un'**API nuova**: **non crea un articolo**, aumenta la quantità
@@ -316,7 +318,7 @@ Nell'ordine in cui si controllano:
 Con ogni errore l'articolo resta com'era. Il frontend mostra gli errori senza campo sopra i bottoni del popup, che
 resta aperto con i dati scritti.
 
-## 4. PUT /api/catalog/edit-warehouse-item/{id}
+## 4. PUT /api/catalog/inventory-items/edit-warehouse-item/{id}
 
 Bottone Salva del popup "Modifica articolo". È **la stessa API di `PUT /api/catalog/inventory-items/{id}`
 con un'altra rotta e una regola in più sull'avviso di soglia**: si rinomina la rotta, nello stesso dominio delle altre
@@ -325,7 +327,7 @@ API di questa pagina (`add-warehouse-item` della sezione 3). Il frontend chiama 
 ### Cosa ci serve
 
 - In `Endpoints/InventoryEndpoints.cs` la `MapPut("/{id:guid}", ...)` del gruppo `/inventory-items` (scrittura,
-  permesso `InventoryManage`) diventa `PUT /api/catalog/edit-warehouse-item/{id}`, con `{id}` sempre un UUID. La rotta
+  permesso `InventoryManage`) diventa `PUT /api/catalog/inventory-items/edit-warehouse-item/{id}`, con `{id}` sempre un UUID. La rotta
   vecchia `PUT /api/catalog/inventory-items/{id}` non resta. Con il vincolo `{id:guid}` un `{id}` che non è un UUID
   risponde 404 senza corpo, prima di `inventory.item_not_found`: il frontend manda sempre l'`id` letto.
 - **Regola nuova sull'avviso di soglia**, la stessa dell'aggiunta (sezione 3): `lowStockAlertEnabled` può essere
@@ -383,7 +385,7 @@ Gli stessi di oggi, più la regola sull'avviso:
 Il frontend mostra sotto il loro campo gli errori su `totalQuantity`, `lowStockThreshold` e `lowStockAlertEnabled`;
 gli altri (anche su `name` e `articleCode`, 404 e 409) sopra i bottoni del popup.
 
-## 5. POST /api/catalog/delete-warehouse-item
+## 5. POST /api/catalog/inventory-items/delete-warehouse-item
 
 **L'unica API con cui il frontend elimina gli articoli**, dopo la conferma nel popup: il cestino di una riga la chiama
 con un id, "Elimina selezione" della tabella (compare con almeno due righe scelte) con tutti gli id scelti. Elimina
@@ -462,7 +464,7 @@ Il frontend mostra ogni errore di questa API nell'avviso "Operazione non riuscit
 `inventory.item_in_use` "L'articolo {{articleName}} è usato nei listini {{usedIn}} e non si può eliminare: toglilo
 prima da questi listini.", dove `usedIn` sono i nomi di `priceLists` e `agreementPriceLists` uniti dal frontend.
 
-## 6. POST /api/catalog/duplicate-warehouse-item
+## 6. POST /api/catalog/inventory-items/duplicate-warehouse-item
 
 **L'unica API con cui il frontend duplica gli articoli**, dopo la conferma nel popup: il bottone "Duplica" di una riga
 la chiama con un id, "Duplica selezione" della tabella con tutti gli id scelti. Duplica **uno o più articoli in una
@@ -567,7 +569,7 @@ l'`If-Match` è un numero, se manca o non si legge non si controlla niente, e il
 
 | Lettura (restituisce `version`) | Salvataggio (manda `If-Match`, risponde `ETag`) | Dati coperti dalla versione |
 |---|---|---|
-| `GET /api/catalog/inventory-items/{id}` (`InventoryItemDto` con in più `version`) | `PUT /api/catalog/edit-warehouse-item/{id}` (sezione 4) | Tutto l'articolo |
+| `GET /api/catalog/inventory-items/{id}` (`InventoryItemDto` con in più `version`) | `PUT /api/catalog/inventory-items/edit-warehouse-item/{id}` (sezione 4) | Tutto l'articolo |
 
 Le altre API di questo documento non ne hanno bisogno: l'aggiunta di pezzi (sezione 3) somma nel database, eliminazione
 e duplicazione (sezioni 5 e 6) non rimandano dati letti.
@@ -584,7 +586,7 @@ Il frontend le chiama senza modifiche; qui solo come le usa e dove mostra le ris
 
 | Azione | API | Corpo | Risposta | Errori e dove li mostra il frontend |
 |---|---|---|---|---|
-| Apertura del popup "Modifica articolo" (matita di una riga) | `GET /api/catalog/inventory-items/{id}`, con l'`idArticle` della riga | Nessuno | 200 con `InventoryItemDto` (più `version`, sezione 7): il popup mostra totale, soglia e avviso e tiene da parte `articleCode`, `name` e `version` | Il popup si chiude e compare l'avviso di errore con il testo del `code`, Chiudi e Riprova (per un 404 `inventory.item_not_found` solo Chiudi). |
+| Apertura del popup "Modifica articolo" (matita di una riga) | `GET /api/catalog/inventory-items/{id}`, con l'`idArticle` della riga | Nessuno | 200 con `InventoryItemDto` (più `version`, sezione 7): il popup mostra totale, soglia e avviso e tiene da parte `articleCode`, `name` e `version` | Il popup si chiude e compare l'avviso di errore con il testo del `code`, Chiudi e Riprova (per un 404 `inventory.item_not_found` o un 403 solo Chiudi). |
 
 ## Verifica
 
@@ -641,7 +643,7 @@ API 3, con un token con `inventory.manage` e un articolo con quantità 100, sogl
 
 API 4, con un token con `inventory.manage`:
 
-1. `PUT /api/catalog/edit-warehouse-item/{id}` con il corpo di un articolo letto e il totale cambiato: 200 con
+1. `PUT /api/catalog/inventory-items/edit-warehouse-item/{id}` con il corpo di un articolo letto e il totale cambiato: 200 con
    l'articolo salvato, come rispondeva `PUT /api/catalog/inventory-items/{id}`; nel registro una voce
    `catalog.inventory_item_updated`.
 2. Soglia oltre il totale: 400 con `validation.out_of_range` su `lowStockThreshold`; `{id}` di un altro stabilimento:
@@ -687,7 +689,7 @@ avviso acceso e usato in un listino:
 
 API 7, con un token con `inventory.manage`:
 
-1. `GET /api/catalog/inventory-items/{id}` risponde con `version` (per esempio `v1`); `PUT /api/catalog/edit-warehouse-item/{id}`
+1. `GET /api/catalog/inventory-items/{id}` risponde con `version` (per esempio `v1`); `PUT /api/catalog/inventory-items/edit-warehouse-item/{id}`
    con `If-Match: "v1"`: 200 con l'header `ETag` di una versione nuova, diversa da `v1`; una nuova `GET` risponde con
    quella versione.
 2. Lo stesso `PUT` con `If-Match: "v1"` dopo il primo: 409 `resource.version_conflict` senza `errors[]`; l'articolo non

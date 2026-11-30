@@ -855,7 +855,7 @@ Nessun payload.
 
 ## Gestione utenti
 
-### POST `/api/identity/users-list`
+### POST `/api/identity/property-users/users-list`
 
 **Payload JSON**
 
@@ -917,7 +917,7 @@ Nessun payload.
 | `rows[].phone` | string \| null |
 | `rows[].role` | string (enum UserRole) |
 
-### POST `/api/identity/create-user`
+### POST `/api/identity/property-users/create-user`
 
 **Payload JSON**
 
@@ -973,7 +973,7 @@ Nessun payload.
 | `role` | string (enum UserRole) |
 | `version` | string |
 
-### GET `/api/identity/get-selected-user?idUser={idUser}`
+### GET `/api/identity/property-users/get-selected-user?idUser={idUser}`
 
 **Payload JSON** (query string)
 
@@ -1017,7 +1017,7 @@ Nessun payload.
 | `role` | string (enum UserRole) |
 | `version` | string |
 
-### POST `/api/identity/update-user`
+### POST `/api/identity/property-users/update-user`
 
 **Payload JSON**
 
@@ -1157,7 +1157,7 @@ Nessun corpo (204).
 | `rows[].actionCode` | string |
 | `rows[].occurredAt` | string (data e ora ISO 8601 UTC) |
 
-### POST `/api/identity/user-combobox`
+### POST `/api/identity/property-users/user-combobox`
 
 **Payload JSON**
 
@@ -1727,7 +1727,7 @@ Nessun corpo (204).
 
 ## Settori e file
 
-### POST `/api/catalog/sectors-list`
+### POST `/api/catalog/sectors/sectors-list`
 
 **Payload JSON**
 
@@ -2418,7 +2418,7 @@ Nessun payload.
 
 ## Impostazioni magazzino
 
-### POST `/api/catalog/inventory-items-list`
+### POST `/api/catalog/inventory-items/inventory-items-list`
 
 **Payload JSON**
 
@@ -2478,7 +2478,7 @@ Nessun payload.
 | `rows[].totalQuantity` | number (intero) |
 | `rows[].lowStockThreshold` | number (intero) \| null |
 
-### POST `/api/catalog/article-combobox`
+### POST `/api/catalog/inventory-items/article-combobox`
 
 **Payload JSON**
 
@@ -2506,7 +2506,7 @@ Nessun payload.
 | `[].id` | string (UUID) |
 | `[].value` | string |
 
-### POST `/api/catalog/add-warehouse-item`
+### POST `/api/catalog/inventory-items/add-warehouse-item`
 
 **Payload JSON**
 
@@ -2574,7 +2574,7 @@ Nessun payload.
 | `mapPlaceable` | boolean |
 | `version` | string |
 
-### PUT `/api/catalog/edit-warehouse-item/{id}`
+### PUT `/api/catalog/inventory-items/edit-warehouse-item/{id}`
 
 **Payload JSON**
 
@@ -2626,7 +2626,7 @@ Nessun payload.
 | `mapPlaceable` | boolean |
 | `version` | string |
 
-### POST `/api/catalog/delete-warehouse-item`
+### POST `/api/catalog/inventory-items/delete-warehouse-item`
 
 **Payload JSON**
 
@@ -2650,7 +2650,7 @@ Nessun corpo (204).
 
 Nessun corpo (204).
 
-### POST `/api/catalog/duplicate-warehouse-item`
+### POST `/api/catalog/inventory-items/duplicate-warehouse-item`
 
 **Payload JSON**
 
@@ -3257,7 +3257,7 @@ Nessun payload.
 | `[].id` | string (UUID) |
 | `[].value` | string |
 
-### POST `/api/catalog/article-combobox`
+### POST `/api/catalog/inventory-items/article-combobox`
 
 **Payload JSON**
 

@@ -60,6 +60,12 @@ function article(
   return { variant, icons: { free: icon(free), occupied: icon(occupied) } };
 }
 
+/** Spots already on the map, invented (row and column from 1): the grid cannot get smaller than them. */
+let placedSpots: readonly { row: number; column: number }[] = [
+  { row: 5, column: 14 },
+  { row: 2, column: 3 },
+];
+
 /** The settings as the backend keeps them: the versions are worked out for every answer. */
 let settings: Omit<MapSettings, 'backgroundVersion' | 'configurationVersion'> = {
   rows: 6,
@@ -252,6 +258,7 @@ export const resetMapMock = (request: HttpRequest<unknown>): Observable<HttpEven
     return unauthorized(request);
   }
   settings = { ...settings, rows: 0, columns: 0 };
+  placedSpots = [];
   return of(
     new HttpResponse({
       status: 200,
@@ -266,7 +273,9 @@ export const resetMapMock = (request: HttpRequest<unknown>): Observable<HttpEven
  * items per row, tilt and the icons of the umbrella and of the 8 custom articles. 204 with the new
  * `configurationVersion` in `ETag`; 400 with validation.required / validation.out_of_range on a
  * number or validation.invalid on an unknown icon name; 409 `resource.version_conflict` when
- * `If-Match` is not `configurationVersion`; 401 without a valid access token.
+ * `If-Match` is not `configurationVersion`; 409 `map.spots_outside_grid` with `args.rows` and
+ * `args.columns`, the smallest grid, when a spot on the map would stay outside; 401 without a valid
+ * access token.
  */
 export const updateMapConfigurationMock = (
   request: HttpRequest<unknown>,
@@ -311,6 +320,11 @@ export const updateMapConfigurationMock = (
   const conflict = versionConflict(request, configurationData());
   if (conflict) {
     return conflict;
+  }
+  const rows = Math.max(0, ...placedSpots.map(({ row }) => row));
+  const columns = Math.max(0, ...placedSpots.map(({ column }) => column));
+  if ((grid.rowQuantity ?? 0) < rows || (grid.maxRowItemQuantity ?? 0) < columns) {
+    return problem(request, 409, ApiErrorCode.MapSpotsOutsideGrid, { args: { rows, columns } });
   }
   settings = {
     ...settings,

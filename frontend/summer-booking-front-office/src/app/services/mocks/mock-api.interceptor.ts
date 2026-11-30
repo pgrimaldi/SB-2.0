@@ -181,7 +181,7 @@ const TARIFF_PERIODS_URL =
 /** The sectors: the add, one sector by id, or the bulk delete and duplicate. */
 const SECTORS_URL = /^\/catalog\/sectors(?:\/(bulk-delete|bulk-duplicate)|\/([^/]+))?$/;
 const INVENTORY_ITEM_URL = /^\/catalog\/inventory-items\/([^/]+)$/;
-const EDIT_WAREHOUSE_ITEM_URL = /^\/catalog\/edit-warehouse-item\/([^/]+)$/;
+const EDIT_WAREHOUSE_ITEM_URL = /^\/catalog\/inventory-items\/edit-warehouse-item\/([^/]+)$/;
 
 /** Answers the mocked endpoints; included only in builds with mocks (see `mock-interceptors.ts`). */
 export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
@@ -212,14 +212,14 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
 
   if (
     request.method === 'POST' &&
-    request.url === `${environment.apiBaseUrl}/identity/users-list`
+    request.url === `${environment.apiBaseUrl}/identity/property-users/users-list`
   ) {
     return usersListMock(request);
   }
 
   if (
     request.method === 'POST' &&
-    request.url === `${environment.apiBaseUrl}/identity/create-user`
+    request.url === `${environment.apiBaseUrl}/identity/property-users/create-user`
   ) {
     return createUserMock(request);
   }
@@ -233,14 +233,14 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
 
   if (
     request.method === 'GET' &&
-    request.url === `${environment.apiBaseUrl}/identity/get-selected-user`
+    request.url === `${environment.apiBaseUrl}/identity/property-users/get-selected-user`
   ) {
     return selectedUserMock(request);
   }
 
   if (
     request.method === 'POST' &&
-    request.url === `${environment.apiBaseUrl}/identity/update-user`
+    request.url === `${environment.apiBaseUrl}/identity/property-users/update-user`
   ) {
     return updateUserMock(request);
   }
@@ -251,7 +251,7 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
 
   if (
     request.method === 'POST' &&
-    request.url === `${environment.apiBaseUrl}/identity/user-combobox`
+    request.url === `${environment.apiBaseUrl}/identity/property-users/user-combobox`
   ) {
     return userComboboxMock(request);
   }
@@ -262,21 +262,21 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
 
   if (
     request.method === 'POST' &&
-    request.url === `${environment.apiBaseUrl}/catalog/inventory-items-list`
+    request.url === `${environment.apiBaseUrl}/catalog/inventory-items/inventory-items-list`
   ) {
     return inventoryItemsListMock(request);
   }
 
   if (
     request.method === 'POST' &&
-    request.url === `${environment.apiBaseUrl}/catalog/article-combobox`
+    request.url === `${environment.apiBaseUrl}/catalog/inventory-items/article-combobox`
   ) {
     return articleComboboxMock(request);
   }
 
   if (
     request.method === 'POST' &&
-    request.url === `${environment.apiBaseUrl}/catalog/add-warehouse-item`
+    request.url === `${environment.apiBaseUrl}/catalog/inventory-items/add-warehouse-item`
   ) {
     return warehouseAddMock(request);
   }
@@ -296,14 +296,14 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
 
   if (
     request.method === 'POST' &&
-    request.url === `${environment.apiBaseUrl}/catalog/delete-warehouse-item`
+    request.url === `${environment.apiBaseUrl}/catalog/inventory-items/delete-warehouse-item`
   ) {
     return deleteArticlesMock(request);
   }
 
   if (
     request.method === 'POST' &&
-    request.url === `${environment.apiBaseUrl}/catalog/duplicate-warehouse-item`
+    request.url === `${environment.apiBaseUrl}/catalog/inventory-items/duplicate-warehouse-item`
   ) {
     return warehouseDuplicateMock(request);
   }
@@ -1037,7 +1037,7 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
 
   if (
     request.method === 'POST' &&
-    request.url === `${environment.apiBaseUrl}/catalog/sectors-list`
+    request.url === `${environment.apiBaseUrl}/catalog/sectors/sectors-list`
   ) {
     return sectorListMock(request);
   }

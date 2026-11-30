@@ -122,12 +122,12 @@
 
 <app-online-booking-options-panel
   [pathIcon]="closeIcon"
-  [isStripeConnected]="stripeAccountId() !== null"
+  [isStripeConnected]="isStripeConnected()"
   [(open)]="isBookingOptionsOpen"
 />
 <app-online-booking-services-options-popup
   [pathIcon]="closeIcon"
-  [isStripeConnected]="stripeAccountId() !== null"
+  [isStripeConnected]="isStripeConnected()"
   [(open)]="isServicesOptionsOpen"
 />
 <app-message-popup

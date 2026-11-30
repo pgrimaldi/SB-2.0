@@ -41,7 +41,8 @@ describe('WarehouseService', () => {
 
     const call = controller.expectOne(
       ({ method, url }) =>
-        method === 'POST' && url === `${environment.apiBaseUrl}/catalog/inventory-items-list`,
+        method === 'POST' &&
+        url === `${environment.apiBaseUrl}/catalog/inventory-items/inventory-items-list`,
     );
     expect(call.request.body).toEqual(request);
     call.flush(page);
@@ -65,7 +66,8 @@ describe('WarehouseService', () => {
 
     const call = controller.expectOne(
       ({ method, url }) =>
-        method === 'POST' && url === `${environment.apiBaseUrl}/catalog/add-warehouse-item`,
+        method === 'POST' &&
+        url === `${environment.apiBaseUrl}/catalog/inventory-items/add-warehouse-item`,
     );
     expect(call.request.body).toEqual({
       idArticle: 'a1',
@@ -83,7 +85,7 @@ describe('WarehouseService', () => {
     const warehouse = TestBed.inject(WarehouseService);
     const controller = TestBed.inject(HttpTestingController);
     const url = `${environment.apiBaseUrl}/catalog/inventory-items/a%2F1`;
-    const putUrl = `${environment.apiBaseUrl}/catalog/edit-warehouse-item/a%2F1`;
+    const putUrl = `${environment.apiBaseUrl}/catalog/inventory-items/edit-warehouse-item/a%2F1`;
     // The article read, with more than the request: its id and mapPlaceable stay out.
     const article = Object.assign(new WarehouseSelectedItem(), {
       id: 'a/1',
@@ -135,7 +137,8 @@ describe('WarehouseService', () => {
 
     const calls = controller.match(
       ({ method, url }) =>
-        method === 'POST' && url === `${environment.apiBaseUrl}/catalog/delete-warehouse-item`,
+        method === 'POST' &&
+        url === `${environment.apiBaseUrl}/catalog/inventory-items/delete-warehouse-item`,
     );
     expect(calls.map((call) => call.request.body)).toEqual([
       { idItems: ['a1'] },
@@ -155,7 +158,7 @@ describe('WarehouseService', () => {
     warehouse.deleteArticles(['a1']).subscribe({ error: (error: unknown) => errors.push(error) });
     warehouse.deleteArticles(['a2']).subscribe({ error: (error: unknown) => errors.push(error) });
     const [inUse, notFound] = controller.match(
-      `${environment.apiBaseUrl}/catalog/delete-warehouse-item`,
+      `${environment.apiBaseUrl}/catalog/inventory-items/delete-warehouse-item`,
     );
     inUse.flush(
       {
@@ -200,7 +203,8 @@ describe('WarehouseService', () => {
 
     const calls = controller.match(
       ({ method, url }) =>
-        method === 'POST' && url === `${environment.apiBaseUrl}/catalog/duplicate-warehouse-item`,
+        method === 'POST' &&
+        url === `${environment.apiBaseUrl}/catalog/inventory-items/duplicate-warehouse-item`,
     );
     expect(calls.map((call) => call.request.body)).toEqual([
       { idItems: ['a1'] },
@@ -219,7 +223,7 @@ describe('WarehouseService', () => {
     warehouse.articleCombobox().subscribe();
 
     const request = controller.expectOne(
-      `${environment.apiBaseUrl}/catalog/article-combobox`,
+      `${environment.apiBaseUrl}/catalog/inventory-items/article-combobox`,
     ).request;
     expect(request.method).toBe('POST');
     expect(request.body).toBeNull();

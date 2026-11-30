@@ -15,6 +15,7 @@ import { ifMatch, versionOf } from '../versions/version-headers';
 export class IdentityService {
   private readonly httpClient = inject(HttpClient);
   private readonly endpoint = `${environment.apiBaseUrl}/identity`;
+  private readonly usersEndpoint = `${this.endpoint}/property-users`;
 
   /** GET: of the profile of the signed-in user only the permissions are read. */
   readonly myPermissions = (): Observable<string[]> =>
@@ -23,22 +24,22 @@ export class IdentityService {
       .pipe(map(({ permissions }) => permissions));
 
   readonly usersList = (request: PageRequest): Observable<Page<UserItem>> =>
-    this.httpClient.post<Page<UserItem>>(`${this.endpoint}/users-list`, request);
+    this.httpClient.post<Page<UserItem>>(`${this.usersEndpoint}/users-list`, request);
 
   /** The users to choose from, as the backend decides them (e.g. those of the log filter). */
   readonly userCombobox = (): Observable<ComboboxItem[]> =>
-    this.httpClient.post<ComboboxItem[]>(`${this.endpoint}/user-combobox`, null);
+    this.httpClient.post<ComboboxItem[]>(`${this.usersEndpoint}/user-combobox`, null);
 
   /** For the property of the token. Answers 201 with the new user. */
   readonly createUser = (request: CreateUserRequest): Observable<UserSelectedItem> =>
     this.httpClient.post<UserSelectedItem>(
-      `${this.endpoint}/create-user`,
+      `${this.usersEndpoint}/create-user`,
       onlyFieldsOf(CreateUserRequest, request),
     );
 
   /** GET: the user travels in the query string (`?idUser=…`). Never the password. */
   readonly selectedUser = (idUser: string): Observable<UserSelectedItem> =>
-    this.httpClient.get<UserSelectedItem>(`${this.endpoint}/get-selected-user`, {
+    this.httpClient.get<UserSelectedItem>(`${this.usersEndpoint}/get-selected-user`, {
       params: { idUser },
     });
 
@@ -52,7 +53,7 @@ export class IdentityService {
   ): Observable<string | null> =>
     this.httpClient
       .post<UserSelectedItem>(
-        `${this.endpoint}/update-user`,
+        `${this.usersEndpoint}/update-user`,
         onlyFieldsOf(UpdateUserRequest, request),
         { headers: ifMatch(version), observe: 'response' },
       )
@@ -60,5 +61,5 @@ export class IdentityService {
 
   /** For the property of the token. Answers 204 with no body. */
   readonly deleteUser = (idUser: string): Observable<void> =>
-    this.httpClient.delete<void>(`${this.endpoint}/property-users/${encodeURIComponent(idUser)}`);
+    this.httpClient.delete<void>(`${this.usersEndpoint}/${encodeURIComponent(idUser)}`);
 }

@@ -25,7 +25,7 @@ periodo, festivi, prezzi intermedi).
 | 9 | POST | `/api/catalog/price-lists/delete-additional-services-article-item` | Elimina uno o più articoli aggiuntivi, tutti o nessuno |
 | 10 | POST | `/api/catalog/price-lists/duplicate-additional-services-article-item` | Duplica uno o più articoli aggiuntivi, tutti o nessuno |
 | 11 | POST | `/api/catalog/price-lists/package-combobox` | Tendina "Pacchetti" dei pannelli degli articoli aggiuntivi |
-| 12 | POST | `/api/catalog/article-combobox` e `/api/catalog/sectors/sector-combobox` | Richieste in altri documenti |
+| 12 | POST | `/api/catalog/inventory-items/article-combobox` e `/api/catalog/sectors/sector-combobox` | Richieste in altri documenti |
 | 13 | POST | `/api/catalog/price-lists/create-additional-services-article-item` | Crea un articolo aggiuntivo |
 | 14 | GET | `/api/catalog/price-lists/get-additional-services-article-item` | Legge un articolo aggiuntivo per il pannello di modifica |
 | 15 | POST | `/api/catalog/price-lists/update-additional-services-article-item` | Salva un articolo aggiuntivo modificato |
@@ -161,7 +161,7 @@ Nell'ordine in cui si controllano:
 | 403 | `catalog.property_required` | Token senza stabilimento. |
 | 404 | `catalog.property_not_found` | Lo stabilimento del token non esiste. |
 
-Il frontend mostra ogni errore nel popup di errore della tabella (testo fisso, con "Riprova"), senza il testo del codice.
+Il frontend mostra ogni errore nel popup di errore della tabella, con il testo del `code` e "Riprova" (senza "Riprova" per 403 e 404).
 
 ## 2. POST /api/catalog/price-lists/delete-package-item
 
@@ -184,7 +184,7 @@ pacchetti in una sola chiamata, tutto o niente**, come `POST /api/catalog/servic
   pacchetto esce dagli articoli aggiuntivi a cui è legato, una voce `catalog.price_list_deleted` nel registro per
   pacchetto.
 - **L'ultimo pacchetto di un articolo aggiuntivo non si elimina**: oggi `RemoveAsync` toglie il legame anche quando è l'unico,
-  e un articolo aggiuntivo senza legami vale per **tutti** i pacchetti (`QuoteService.cs:156-157`): da quel momento si
+  e un articolo aggiuntivo senza legami vale per **tutti** i pacchetti (`QuoteService.cs:220-221`): da quel momento si
   venderebbe con qualunque pacchetto, senza che nessuno l'abbia scelto. Con questa API, se un articolo aggiuntivo dello
   stabilimento (non eliminato) è legato **solo** a pacchetti della lista, 409 `pricing.price_list_in_use` (codice nuovo) e
   non si elimina niente. Vale anche con più pacchetti insieme: un articolo legato a due pacchetti si blocca se sono tutti e
@@ -409,7 +409,7 @@ Nell'ordine in cui si controllano. Le righe 404 `pricing.price_list_not_found` e
 | 404 | `catalog.property_not_found` | Lo stabilimento del token non esiste. |
 | 404 | `pricing.price_list_not_found` | `idPackage` non è un pacchetto dello stabilimento (anche perché già eliminato). Niente cambia. |
 | 409 | `resource.version_conflict` | `If-Match` manca o non è più la versione del pacchetto (sezione 16). Niente cambia. |
-| 422 | `catalog.vat_rate_not_allowed` | `vatRate` non è un'aliquota del Paese dello stabilimento, con `args` `{ "rates": [4, 5, 10, 22] }` come oggi (`VatPolicy.ResolveAsync`). Niente cambia. |
+| 422 | `catalog.vat_rate_not_allowed` | `vatRate` non è un'aliquota del Paese dello stabilimento, con `args` `{ "rates": [22, 10, 4] }` come oggi per l'Italia (`VatPolicy.ResolveAsync`). Niente cambia. |
 | 422 | `pricing.calculation_method_not_found` | Il metodo di `calculationMethod` non è nel catalogo (`CatalogErrors.CalculationMethodNotFound`). Niente cambia. |
 | 404 | `catalog.sector_not_found` | Un id di `idSectors` non è un settore dello stabilimento, anche perché eliminato. Niente cambia. |
 | 404 | `map.spot_not_found` | Un id di `idSectorAreas` non è un'area della mappa dello stabilimento, anche perché eliminata (`CatalogErrors.MapSpotNotFound`). Niente cambia. |
@@ -1016,7 +1016,7 @@ documento.
 
 | API | A cosa serve qui | Dove è richiesta |
 |---|---|---|
-| `POST /api/catalog/article-combobox` | Tendina "Seleziona articolo": l'`id` è l'`idArticle` delle sezioni 13-15 | `Impostazioni magazzino - Frontend requests.md`, sezione 2 |
+| `POST /api/catalog/inventory-items/article-combobox` | Tendina "Seleziona articolo": l'`id` è l'`idArticle` delle sezioni 13-15 | `Impostazioni magazzino - Frontend requests.md`, sezione 2 |
 | `POST /api/catalog/sectors/sector-combobox` | Le righe dei prezzi, una per settore | `Servizi - Frontend requests.md`, sezione 25 |
 
 ## Regole comuni dei pannelli degli articoli/servizi aggiuntivi (sezioni 13-15)
@@ -1368,6 +1368,11 @@ I pannelli dei pacchetti e degli articoli aggiuntivi leggono i periodi della sta
 e dei prezzi intermedi. Per il Listino **non va cambiata**: la `version` chiesta in `Stagioni e periodi - Frontend
 requests.md` (sezione 5) serve solo a quella pagina, e il Listino non la usa. Vale anche qui la sezione 3 di quel documento:
 la `key` di un periodo eliminato non si riusa, altrimenti i prezzi salvati passerebbero al periodo nuovo.
+
+I pannelli "Aggiungi" dei pacchetti e degli articoli aggiuntivi leggono anche `GET /api/catalog/lookups/vat-options`
+(`LookupService`, permesso `catalog.read`) e il campo IVA parte dalla prima aliquota di `rates` (`rates[0]`, per l'Italia 22);
+se la lettura fallisce o `rates` è vuoto parte vuoto, cioè esente. Per il Listino **non va cambiata**: l'ordine delle aliquote
+(`sort_order` di `catalog.country_vat_rates`) decide l'IVA di partenza.
 
 ## Verifica
 

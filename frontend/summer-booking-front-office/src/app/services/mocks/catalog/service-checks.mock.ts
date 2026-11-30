@@ -16,7 +16,8 @@ import { DEMO_PROPERTY } from '../properties/properties.mock';
 import { PERIODS } from '../seasons/periods-data.mock';
 import { SECTOR_AREAS, SECTORS } from './sectors-data.mock';
 
-export const VAT_RATES: readonly number[] = [4, 5, 10, 22];
+/** As the backend for Italy: `catalog.country_vat_rates` in `sort_order`, without 5. */
+export const VAT_RATES: readonly number[] = [22, 10, 4];
 const MAX_SECTOR_QUANTITY = 500;
 const MAX_BOOKING_OPTION_QUANTITY = 20;
 
