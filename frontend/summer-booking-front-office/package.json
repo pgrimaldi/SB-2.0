@@ -10,7 +10,7 @@
     "build:dev": "ng build --configuration development",
     "build:prod": "ng build --configuration production",
     "build:dev-env": "ng build --configuration dev",
-    "build:dev-backend-env": "ng build --configuration dev-backend",
+    "build:dev-mockup-env": "ng build --configuration dev-mockup",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "test:ci": "ng test --no-watch",

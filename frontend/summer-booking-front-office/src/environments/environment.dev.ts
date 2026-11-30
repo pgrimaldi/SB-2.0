@@ -1,7 +1,7 @@
 import { googleMapsApiKey } from './google-maps-api-key';
 
-// Published DEV environment, optimized like production: the `dev` build answers with the mock API,
-// `dev-backend` calls the real backend (angular.json, fileReplacements).
+// Published DEV environment, optimized like production: the `dev` build calls the real backend,
+// `dev-mockup` answers with the mock API (angular.json, fileReplacements).
 export const environment = {
   production: true,
   apiBaseUrl: '/api',

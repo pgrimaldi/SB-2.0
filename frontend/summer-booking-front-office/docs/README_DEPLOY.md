@@ -124,7 +124,7 @@ Poiché CloudFront non ha il permesso `s3:ListBucket`, un file inesistente resti
 
 ### Comportamento per le API (`/api/*`)
 
-Da creare quando l'ambiente passa dai mock al backend (su DEV, `BUILD_CONFIGURATION` da `dev` a `dev-backend`): oggi su DEV non c'è e le API sono finte. Il frontend chiama `/api` sul **suo stesso dominio** (`apiBaseUrl` in `environment.prod.ts`) e non funziona con le API su un altro dominio: il cookie della sessione è `SameSite=Strict` e la CSP consente solo `'self'`. Nella stessa distribuzione:
+Serve in ogni ambiente con il backend vero (`BUILD_CONFIGURATION` `dev` o `production`; con `dev-mockup` le API sono finte e non serve). Il frontend chiama `/api` sul **suo stesso dominio** (`apiBaseUrl` in `environment.prod.ts`) e non funziona con le API su un altro dominio: il cookie della sessione è `SameSite=Strict` e la CSP consente solo `'self'`. Nella stessa distribuzione:
 
 1. **Origini → Crea origine**: il backend (per esempio il load balancer), con protocollo **solo HTTPS**.
 2. **Comportamenti → Crea comportamento**, modello di percorso `/api/*`, **prima** di `Default (*)`:
@@ -255,7 +255,7 @@ Non aggiungere uno stage Deploy: il caricamento su S3 lo fa già la build.
 - versione immagine: **usa sempre l'immagine più recente per questa versione di runtime**. Il `buildspec.yml` installa poi con `n` la versione esatta di Node indicata in `.nvmrc`;
 - ruolo di servizio: **Nuovo ruolo di servizio**;
 - **Configurazione aggiuntiva** → **Variabili d'ambiente**, tipo **Testo normale**:
-  - `BUILD_CONFIGURATION`: configurazione Angular dell'ambiente: `dev` per DEV con le API mock, `dev-backend` per DEV con il backend vero (mock spenti, serve il comportamento `/api/*`) o `production` per PROD (mock spenti). Qualsiasi altro valore ferma la build prima di toccare il bucket;
+  - `BUILD_CONFIGURATION`: configurazione Angular dell'ambiente: `dev` per DEV con il backend vero (mock spenti, serve il comportamento `/api/*`), `dev-mockup` per DEV con le API mock o `production` per PROD (mock spenti). Qualsiasi altro valore ferma la build prima di toccare il bucket;
   - `S3_BUCKET`: nome del bucket;
   - `CLOUDFRONT_DISTRIBUTION_ID`: ID della distribuzione.
 
@@ -359,8 +359,8 @@ aws iam put-role-policy --role-name NOME_RUOLO --policy-name NOME_POLICY --polic
 ## 7. Cosa fa il deploy (`buildspec.yml`)
 
 1. **install**: installa la versione di Node indicata in `.nvmrc` ed esegue `npm ci`.
-2. **pre_build**: verifica che `BUILD_CONFIGURATION` sia `dev`, `dev-backend` o `production` e che `S3_BUCKET`, `CLOUDFRONT_DISTRIBUTION_ID` e `GOOGLE_MAPS_API_KEY_DEV` siano impostate.
-3. **build**: prima `npm run verify` (lint, controllo dei tipi dei test con `tsc -p tsconfig.spec.json --noEmit`, test unitari con `ng test --no-watch`): se una verifica fallisce la build non parte e nel passo successivo non si pubblica nulla, il sito online resta quello precedente (dal 07/10/2026, Q03 dell'audit esterno; prima si pubblicava anche con test rotti). Poi `npm run build:codebuild` controlla la chiave e avvia Angular con la configurazione scelta e il valore Maps definito in build, controllando anche i tipi dell'app e dei template. Entrambe le configurazioni sono ottimizzate; `dev` usa `environment.dev.ts` e include le API mock (es. login di test), `production` usa `environment.prod.ts` e sostituisce `src/app/services/mocks/mock-interceptors.ts` con `mock-interceptors.none.ts` (`fileReplacements` in `angular.json`): il codice dei mock, account di test compreso, non entra nel bundle di produzione.
+2. **pre_build**: verifica che `BUILD_CONFIGURATION` sia `dev`, `dev-mockup` o `production` e che `S3_BUCKET`, `CLOUDFRONT_DISTRIBUTION_ID` e `GOOGLE_MAPS_API_KEY_DEV` siano impostate.
+3. **build**: prima `npm run verify` (lint, controllo dei tipi dei test con `tsc -p tsconfig.spec.json --noEmit`, test unitari con `ng test --no-watch`): se una verifica fallisce la build non parte e nel passo successivo non si pubblica nulla, il sito online resta quello precedente (dal 07/10/2026, Q03 dell'audit esterno; prima si pubblicava anche con test rotti). Poi `npm run build:codebuild` controlla la chiave e avvia Angular con la configurazione scelta e il valore Maps definito in build, controllando anche i tipi dell'app e dei template. Le tre configurazioni sono ottimizzate; `dev` e `dev-mockup` usano `environment.dev.ts`, `production` usa `environment.prod.ts`. `dev-mockup` include le API mock (es. login di test); `dev` e `production` sostituiscono `src/app/services/mocks/mock-interceptors.ts` con `mock-interceptors.none.ts` (`fileReplacements` in `angular.json`): il codice dei mock, account di test compreso, non entra nei loro bundle.
 4. **post_build**: se la build è fallita si ferma senza toccare il bucket e il sito online resta quello precedente. Altrimenti carica i file con intestazioni `Cache-Control` diverse, che CloudFront inoltra al browser:
    - bundle con hash nel nome (`main-*.js`, `chunk-*.js`, `polyfills-*.js`, `styles-*.css`): `public, max-age=31536000, immutable`;
    - immagini e font in `assets/`: `public, max-age=86400`, perché mantengono lo stesso nome quando vengono sostituiti;
@@ -413,7 +413,7 @@ Verificare le prestazioni con Lighthouse in una finestra in incognito: le estens
 |---|---|---|
 | La pipeline non parte al push | Nessun trigger sullo stage Source | Aggiungere il trigger sul push del branch |
 | `not authorized to perform: codebuild:StartBuild` | Il ruolo della pipeline non può avviare la build | Policy del ruolo della pipeline (passo 6) |
-| `test "$BUILD_CONFIGURATION" = …` fallisce | Variabile `BUILD_CONFIGURATION` mancante o diversa da `dev`/`dev-backend`/`production` | Aggiungerla nel progetto CodeBuild |
+| `test "$BUILD_CONFIGURATION" = …` fallisce | Variabile `BUILD_CONFIGURATION` mancante o diversa da `dev`/`dev-mockup`/`production` | Aggiungerla nel progetto CodeBuild |
 | `test -n "$S3_BUCKET"` fallisce | Variabili d'ambiente mancanti nel progetto CodeBuild | Progetto → Modifica → Ambiente → Configurazione aggiuntiva |
 | `AccessDenied` su `s3:PutObject` | Policy di deploy mancante sul ruolo della build | Policy del ruolo della build (passo 6) |
 | `access-analyzer:ValidatePolicy` … `service control policy` | SCP dell'organizzazione sull'editor IAM | Proseguire comunque, editor visivo o AWS CLI |
@@ -493,4 +493,4 @@ npm run verify
 npm run build:codebuild
 ```
 
-Prima della build impostare nell'ambiente del processo `BUILD_CONFIGURATION` (`dev`, `dev-backend` o `production`) e `GOOGLE_MAPS_API_KEY_DEV`, recuperata dal segreto con strumenti autorizzati, senza stamparla né salvarla in file versionati o nella cronologia dei comandi. I comandi `build:prod`, `build:dev-env` e `build:dev-backend-env` da soli non iniettano la chiave Maps. Poi eseguire gli stessi comandi di caricamento e invalidazione del `post_build` in `buildspec.yml`, sostituendo `$DIST`, `$S3_BUCKET` e `$CLOUDFRONT_DISTRIBUTION_ID`. Un semplice `aws s3 sync` non imposta le intestazioni di cache. Verificare sempre il nome del bucket prima di eseguire comandi con `--delete`.
+Prima della build impostare nell'ambiente del processo `BUILD_CONFIGURATION` (`dev`, `dev-mockup` o `production`) e `GOOGLE_MAPS_API_KEY_DEV`, recuperata dal segreto con strumenti autorizzati, senza stamparla né salvarla in file versionati o nella cronologia dei comandi. I comandi `build:prod`, `build:dev-env` e `build:dev-mockup-env` da soli non iniettano la chiave Maps. Poi eseguire gli stessi comandi di caricamento e invalidazione del `post_build` in `buildspec.yml`, sostituendo `$DIST`, `$S3_BUCKET` e `$CLOUDFRONT_DISTRIBUTION_ID`. Un semplice `aws s3 sync` non imposta le intestazioni di cache. Verificare sempre il nome del bucket prima di eseguire comandi con `--delete`.

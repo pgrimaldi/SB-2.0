@@ -23,7 +23,7 @@ header di sicurezza e CSP.
   `--define GOOGLE_MAPS_API_KEY_DEV=…` tramite `npm run build:codebuild` (`scripts/build-codebuild.mjs`, che fallisce
   se la chiave manca o è malformata).
 - Il codice la legge da `environments/google-maps-api-key.ts`. Senza chiave (`npm start`, `build:dev-env`,
-  `build:dev-backend-env`, `build:prod` lanciati da soli) `GoogleMapsBehaviour` non contatta Google e la tab Media mostra il messaggio di mappa
+  `build:dev-mockup-env`, `build:prod` lanciati da soli) `GoogleMapsBehaviour` non contatta Google e la tab Media mostra il messaggio di mappa
   non disponibile.
 - La chiave resta visibile nel browser: la proteggono le restrizioni in Google Cloud (solo i nostri domini, solo Maps
   JavaScript API), le quote e gli avvisi di budget.
