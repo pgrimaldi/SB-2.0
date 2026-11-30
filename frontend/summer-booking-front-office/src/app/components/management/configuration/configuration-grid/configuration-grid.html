@@ -1,0 +1,20 @@
+@if (grid(); as grid) {
+  <div
+    class="configuration__grid__frame"
+    [style.--map-rows]="grid.rows"
+    [style.--map-columns]="grid.columns"
+    [style.--map-tilt]="grid.tilt"
+    [style.--map-angle]="grid.angle"
+  >
+    <div class="configuration__grid__map">
+      @for (cell of grid.cells; track cell) {
+        <div
+          class="configuration__grid__cell"
+          [class.configuration__grid__cell__selected]="cell === selectedCell()"
+        >
+          <div class="configuration__grid__ring" (click)="selectedCell.set(cell)"></div>
+        </div>
+      }
+    </div>
+  </div>
+}

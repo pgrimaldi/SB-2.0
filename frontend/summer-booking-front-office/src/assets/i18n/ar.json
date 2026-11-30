@@ -2083,6 +2083,61 @@
         }
       },
       "vat_exempt": "معفى"
+    },
+    "configuration": {
+      "panel": {
+        "title": "الإعداد",
+        "edit": "تعديل",
+        "cancel": "إلغاء",
+        "save": "حفظ",
+        "tabs": {
+          "article": "اختر العنصر",
+          "beach_element": "اختر عنصر الشاطئ"
+        },
+        "max": "الحد الأقصى",
+        "first_label": "أدخل رقم/اسم الموقع",
+        "sector": "اختر الصف/القطاع",
+        "no_sector": "-",
+        "horizontal_order": {
+          "title": "اختر الترتيب الأفقي",
+          "left_to_right": "من اليسار إلى اليمين",
+          "right_to_left": "من اليمين إلى اليسار"
+        },
+        "vertical_order": {
+          "title": "اختر الترتيب العمودي",
+          "sea_to_inland": "من البحر إلى الداخل",
+          "inland_to_sea": "من الداخل إلى البحر"
+        },
+        "agreement_only": {
+          "label": "حجز للهياكل المتعاقدة",
+          "note": "لن تكون العناصر المحجوزة للهياكل المتعاقدة متاحة للحجز عبر الإنترنت على www.summerbooking.it"
+        },
+        "field_names": {
+          "area_seat_count": "الحد الأقصى"
+        },
+        "articles": {
+          "umbrella": "مظلة",
+          "sunbed": "سرير شمسي",
+          "sunbed_xl": "سرير شمسي XL",
+          "tent": "خيمة",
+          "cabin": "كابينة",
+          "custom_cabin": "كابينة مخصصة",
+          "parking": "موقف سيارات",
+          "ticket": "تذكرة",
+          "sunbed_area": "منطقة الأسرّة",
+          "umbrella_area": "منطقة المظلات",
+          "parking_area": "منطقة المواقف",
+          "cabin_area": "منطقة الكبائن",
+          "custom_article1": "عنصر مخصص 1",
+          "custom_article2": "عنصر مخصص 2",
+          "custom_article3": "عنصر مخصص 3",
+          "custom_article4": "عنصر مخصص 4",
+          "custom_article5": "عنصر مخصص 5",
+          "custom_article6": "عنصر مخصص 6",
+          "custom_article7": "عنصر مخصص 7",
+          "custom_article8": "عنصر مخصص 8"
+        }
+      }
     }
   },
   "home": {

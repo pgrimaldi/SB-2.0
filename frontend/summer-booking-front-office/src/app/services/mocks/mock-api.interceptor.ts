@@ -71,6 +71,7 @@ import {
   vatOptionsMock,
 } from './catalog/catalog.mock';
 import {
+  mapLayoutMock,
   mapSettingsMock,
   removeMapBackgroundMock,
   resetMapMock,
@@ -167,6 +168,7 @@ import {
   warehouseAddMock,
   articleComboboxMock,
   deleteArticlesMock,
+  inventoryArticlesMock,
   inventoryItemsListMock,
   warehouseDuplicateMock,
   selectedArticleMock,
@@ -1177,6 +1179,17 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
     request.url === `${environment.apiBaseUrl}/catalog/price-lists/get-package`
   ) {
     return selectedPackageMock(request);
+  }
+
+  if (
+    request.method === 'GET' &&
+    request.url === `${environment.apiBaseUrl}/catalog/inventory-articles`
+  ) {
+    return inventoryArticlesMock(request);
+  }
+
+  if (request.method === 'GET' && request.url === `${environment.apiBaseUrl}/catalog/map`) {
+    return mapLayoutMock(request);
   }
 
   if (

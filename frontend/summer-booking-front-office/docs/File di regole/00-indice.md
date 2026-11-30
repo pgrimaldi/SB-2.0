@@ -78,6 +78,7 @@ Leggi i file della riga che corrisponde alla richiesta (anche più righe se la r
 | Stagioni e periodi | `docs/Pagine/stagioni-e-periodi.md` |
 | Settori e file | `docs/Pagine/settori-e-file.md` |
 | Configura mappa | `docs/Pagine/configura-mappa.md` |
+| Configurazione (reticolo della mappa) | `docs/Pagine/configurazione.md` |
 | Listino | `docs/Pagine/listino.md` |
 | Servizi | `docs/Pagine/servizi.md` |
 | Sconti e voucher | `docs/Pagine/sconti-e-voucher.md` |

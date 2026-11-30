@@ -1,0 +1,59 @@
+<app-side-panel
+  [title]="'management.configuration.panel.title' | translate"
+  [pathIcon]="pathIcon()"
+  [widthPercent]="25"
+  [minWidthRem]="30"
+  [(open)]="open"
+  (closeRequest)="leave()"
+>
+  <app-tab-group class="configuration__panel__tabs" [tabs]="tabs()" [(selectedIndex)]="selectedTab">
+    @if (selectedTab() === PanelTab.Article) {
+      @if (articlesErrorMessage(); as articlesErrorMessage) {
+        <div class="configuration__panel__error">
+          <p class="configuration__panel__error__text">{{ articlesErrorMessage }}</p>
+          @if (!isArticlesRetryUseless()) {
+            <app-button [size]="ButtonSize.Small" (clicked)="readArticles()">{{
+              'table.load_error.retry' | translate
+            }}</app-button>
+          }
+        </div>
+      } @else if (articles(); as articles) {
+        <app-configuration-article-tab
+          [form]="draftForm"
+          [articles]="articles"
+          [sectorOptions]="sectorOptions()"
+          [sectorsError]="sectors.loadError()"
+          (sectorsRetry)="sectors.retry()"
+        />
+      } @else {
+        <app-spinner class="configuration__panel__reading" [diameter]="32" />
+      }
+    }
+  </app-tab-group>
+
+  <div appSidePanelButtons>
+    @if (isEditing()) {
+      <app-button
+        [appearance]="ButtonAppearance.Light"
+        [size]="ButtonSize.Small"
+        [isFullWidth]="true"
+        (clicked)="requestCancel()"
+      >
+        {{ 'management.configuration.panel.cancel' | translate }}
+      </app-button>
+      <app-button [size]="ButtonSize.Small" [isFullWidth]="true" [disabled]="isSaveDisabled()">
+        {{ 'management.configuration.panel.save' | translate }}
+      </app-button>
+    } @else {
+      <app-button
+        class="configuration__panel__edit"
+        [size]="ButtonSize.Small"
+        [isFullWidth]="true"
+        [disabled]="isEditDisabled()"
+        (clicked)="startEdit()"
+      >
+        {{ 'management.configuration.panel.edit' | translate }}
+      </app-button>
+    }
+  </div>
+</app-side-panel>

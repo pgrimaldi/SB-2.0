@@ -12,6 +12,7 @@ import {
   PageRequest,
   SortDirection,
 } from '../../../entities/pagination/page';
+import { WarehouseArticle } from '../../../entities/warehouse/warehouse-article';
 import { WarehouseItem } from '../../../entities/warehouse/warehouse-item';
 import { WarehouseItemAddRequest } from '../../../entities/warehouse/warehouse-item-add-request';
 import { MAX_WAREHOUSE_QUANTITY } from '../../../entities/warehouse/warehouse-limits';
@@ -226,6 +227,45 @@ const TODAY_CONSUMPTIONS: { resourceId: string; quantity: number; state: Consump
   { resourceId: '2ae86856-ad2a-4dcd-81c7-fc77a97ee053', quantity: 3, state: 'held' },
   { resourceId: '62bf4a2c-db53-4140-b885-4f9c62ae40d4', quantity: 2, state: 'confirmed' },
 ];
+
+/** The fixed list of the backend (`InventoryArticle`), in its order: codes, not data of a property. */
+const INVENTORY_ARTICLES: readonly WarehouseArticle[] = [
+  { code: 'umbrella', mapPlaceable: true, isArea: false },
+  { code: 'sunbed', mapPlaceable: true, isArea: false },
+  { code: 'sunbed_xl', mapPlaceable: true, isArea: false },
+  { code: 'sunbed_maxi', mapPlaceable: false, isArea: false },
+  { code: 'deckchair', mapPlaceable: false, isArea: false },
+  { code: 'directors_chair', mapPlaceable: false, isArea: false },
+  { code: 'tent', mapPlaceable: true, isArea: false },
+  { code: 'gazebo', mapPlaceable: false, isArea: false },
+  { code: 'cabin', mapPlaceable: true, isArea: false },
+  { code: 'custom_cabin', mapPlaceable: true, isArea: false },
+  { code: 'parking', mapPlaceable: true, isArea: false },
+  { code: 'ticket', mapPlaceable: true, isArea: true },
+  { code: 'sunbed_area', mapPlaceable: true, isArea: true },
+  { code: 'umbrella_area', mapPlaceable: true, isArea: true },
+  { code: 'parking_area', mapPlaceable: true, isArea: true },
+  { code: 'cabin_area', mapPlaceable: true, isArea: true },
+  ...[1, 2, 3, 4, 5, 6, 7, 8].map((number) => ({
+    code: `custom_article${number}`,
+    mapPlaceable: true,
+    isArea: false,
+  })),
+];
+
+/**
+ * `GET /api/catalog/inventory-articles`: the fixed list of the articles, with those that go on the
+ * map and those that are areas there (`isArea`, asked to the backend). 401 without a valid access
+ * token.
+ */
+export const inventoryArticlesMock = (
+  request: HttpRequest<unknown>,
+): Observable<HttpEvent<unknown>> =>
+  isAuthorized(request)
+    ? of(new HttpResponse({ status: 200, url: request.url, body: INVENTORY_ARTICLES })).pipe(
+        delay(300),
+      )
+    : unauthorized(request);
 
 /**
  * `POST /api/catalog/inventory-items/article-combobox` without a body: the active articles of the property (never

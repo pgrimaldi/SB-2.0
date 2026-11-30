@@ -59,6 +59,14 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./views/warehouse/warehouse').then((component) => component.Warehouse),
       },
+      {
+        path: 'configuration',
+        canActivate: [permissionGuard(Permission.CatalogRead)],
+        loadComponent: () =>
+          import('./views/configuration/configuration').then(
+            (component) => component.Configuration,
+          ),
+      },
       // Every menu page has its route already; a page not built yet (no `loadComponent` in
       // SETTINGS_PAGES) gets an empty one.
       {

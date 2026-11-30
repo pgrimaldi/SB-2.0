@@ -1,0 +1,130 @@
+<div class="configuration__article__tab__articles">
+  @for (code of singles(); track code) {
+    <app-checkbox
+      [checked]="code === selectedSpotType()"
+      [disabled]="isReadonly()"
+      (checkedChange)="choose(code, $event)"
+    >
+      {{ names()[code] ?? code }}
+    </app-checkbox>
+  }
+</div>
+
+@if (areas().length) {
+  <div class="configuration__article__tab__areas">
+    @for (code of areas(); track code) {
+      <div class="configuration__article__tab__area">
+        <div class="configuration__article__tab__area__row">
+          <app-checkbox
+            [checked]="code === selectedSpotType()"
+            [disabled]="isReadonly()"
+            (checkedChange)="choose(code, $event)"
+          >
+            {{ names()[code] ?? code }}
+          </app-checkbox>
+          <span class="configuration__article__tab__max">
+            {{ 'management.configuration.panel.max' | translate }}
+            @if (code === selectedSpotType()) {
+              <app-filled-number-field
+                class="configuration__article__tab__max__field"
+                [formField]="form().areaSeatCount"
+              />
+            } @else {
+              <app-filled-number-field
+                class="configuration__article__tab__max__field"
+                [disabled]="true"
+              />
+            }
+          </span>
+        </div>
+        <!-- Under the whole row: in a field 4rem wide the message would wrap. -->
+        @if (
+          code === selectedSpotType() &&
+            validationText.text(form().areaSeatCount, AREA_SEAT_COUNT_NAME);
+          as error
+        ) {
+          <p class="configuration__article__tab__error">{{ error }}</p>
+        }
+      </div>
+    }
+  </div>
+}
+
+<div class="configuration__article__tab__fields">
+  <app-filled-text-field
+    [label]="'management.configuration.panel.first_label' | translate"
+    [isMandatory]="true"
+    [formField]="form().firstLabel"
+    [error]="validationText.text(form().firstLabel)"
+  />
+  <app-filled-select
+    [label]="'management.configuration.panel.sector' | translate"
+    [isMandatory]="true"
+    [placeholder]="sectorsError() ? '' : ('management.configuration.panel.no_sector' | translate)"
+    [options]="sectorOptions()"
+    [formField]="form().sectorId"
+    [error]="sectorsError() || validationText.text(form().sectorId)"
+    (openRequest)="sectorsRetry.emit()"
+  />
+</div>
+
+<!-- Only the buttons for now: what they do comes later. -->
+<div class="configuration__article__tab__orders">
+  <p class="configuration__article__tab__heading">
+    {{ 'management.configuration.panel.horizontal_order.title' | translate }}
+  </p>
+  <div class="configuration__article__tab__buttons">
+    <app-button
+      [appearance]="ButtonAppearance.Light"
+      [size]="ButtonSize.Small"
+      [isFullWidth]="true"
+      [pathIcon]="leftToRightIcon"
+      [disabled]="isReadonly()"
+    >
+      {{ 'management.configuration.panel.horizontal_order.left_to_right' | translate }}
+    </app-button>
+    <app-button
+      [appearance]="ButtonAppearance.Light"
+      [size]="ButtonSize.Small"
+      [isFullWidth]="true"
+      [pathIcon]="rightToLeftIcon"
+      [disabled]="isReadonly()"
+    >
+      {{ 'management.configuration.panel.horizontal_order.right_to_left' | translate }}
+    </app-button>
+  </div>
+  <p class="configuration__article__tab__heading">
+    {{ 'management.configuration.panel.vertical_order.title' | translate }}
+  </p>
+  <div class="configuration__article__tab__buttons">
+    <app-button
+      [appearance]="ButtonAppearance.Light"
+      [size]="ButtonSize.Small"
+      [isFullWidth]="true"
+      [pathIcon]="seaToInlandIcon"
+      [disabled]="isReadonly()"
+    >
+      {{ 'management.configuration.panel.vertical_order.sea_to_inland' | translate }}
+    </app-button>
+    <app-button
+      [appearance]="ButtonAppearance.Light"
+      [size]="ButtonSize.Small"
+      [isFullWidth]="true"
+      [pathIcon]="inlandToSeaIcon"
+      [disabled]="isReadonly()"
+    >
+      {{ 'management.configuration.panel.vertical_order.inland_to_sea' | translate }}
+    </app-button>
+  </div>
+</div>
+
+<div class="configuration__article__tab__agreement">
+  <app-checkbox [formField]="form().isAgreementOnly">
+    <span class="configuration__article__tab__agreement__label">
+      {{ 'management.configuration.panel.agreement_only.label' | translate }}
+    </span>
+  </app-checkbox>
+  <p class="configuration__article__tab__agreement__note">
+    {{ 'management.configuration.panel.agreement_only.note' | translate }}
+  </p>
+</div>

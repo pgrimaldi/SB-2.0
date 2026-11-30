@@ -45,7 +45,9 @@ Regole per le chiamate al backend: servizi e mock, ambienti, contratti, date e h
     risposta con i cookie, errori);
   - `API - Full list.md`: le API raggruppate per pagina, con rotta, payload e risposta in JSON e in tabella con i tipi;
   - `Modifiche per il backend/<area>/<Pagina> - Frontend requests.md`: le richieste al backend di una pagina, cioè
-    cosa deve creare o cambiare perché la pagina funzioni (payload, risposta, regole, errori attesi).
+    cosa deve creare o cambiare perché la pagina funzioni (payload, risposta, regole, errori attesi). Le pagine delle
+    Impostazioni stanno in `impostazioni/`; quello della pagina Configurazione è `Configurazione Mappa - Frontend
+    requests.md`, direttamente in `Modifiche per il backend/`.
 - `docs/API_CONTRACTS.md` (versionato): tutte le API usate dal frontend, divise per sezione, con rotta, payload e
   risposta in JSON e in tabella.
 - Per ogni API: payload e risposta con la tabella (nome, tipo, descrizione) e l'esempio JSON; un corpo vuoto si

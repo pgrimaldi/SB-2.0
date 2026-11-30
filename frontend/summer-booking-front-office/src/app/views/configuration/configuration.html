@@ -1,0 +1,20 @@
+<main
+  class="configuration"
+  [class.configuration__with__sea]="hasSea()"
+  [style.background-image]="backgroundImage()"
+>
+  <div class="configuration__viewport">
+    @if (settings(); as settings) {
+      <app-configuration-grid [settings]="settings" [(selectedCell)]="selectedCell" />
+    } @else if (isReading()) {
+      <app-spinner class="configuration__reading" [diameter]="32" />
+    }
+  </div>
+</main>
+
+<app-configuration-panel
+  [pathIcon]="closeIcon"
+  [open]="isPanelOpen()"
+  (openChange)="panelOpenChanged($event)"
+/>
+<app-read-error-popup [pathIcon]="closeIcon" [(problem)]="readError" (retry)="retryRead()" />

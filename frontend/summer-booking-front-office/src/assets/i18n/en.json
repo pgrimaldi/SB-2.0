@@ -2083,6 +2083,61 @@
         }
       },
       "vat_exempt": "Exempt"
+    },
+    "configuration": {
+      "panel": {
+        "title": "Configuration",
+        "edit": "Edit",
+        "cancel": "Cancel",
+        "save": "Save",
+        "tabs": {
+          "article": "Select item",
+          "beach_element": "Select beach element"
+        },
+        "max": "Max",
+        "first_label": "Enter spot number/name",
+        "sector": "Choose its row/sector",
+        "no_sector": "-",
+        "horizontal_order": {
+          "title": "Choose the horizontal order",
+          "left_to_right": "Left to right",
+          "right_to_left": "Right to left"
+        },
+        "vertical_order": {
+          "title": "Choose the vertical order",
+          "sea_to_inland": "From the sea inland",
+          "inland_to_sea": "From inland to the sea"
+        },
+        "agreement_only": {
+          "label": "Reserve for partner structures",
+          "note": "Items reserved for partner structures cannot be booked online on www.summerbooking.it"
+        },
+        "field_names": {
+          "area_seat_count": "maximum"
+        },
+        "articles": {
+          "umbrella": "Umbrella",
+          "sunbed": "Sunbed",
+          "sunbed_xl": "Sunbed XL",
+          "tent": "Tent",
+          "cabin": "Cabin",
+          "custom_cabin": "Custom cabin",
+          "parking": "Parking",
+          "ticket": "Ticket",
+          "sunbed_area": "Sunbed area",
+          "umbrella_area": "Umbrella area",
+          "parking_area": "Parking area",
+          "cabin_area": "Cabin area",
+          "custom_article1": "Custom item 1",
+          "custom_article2": "Custom item 2",
+          "custom_article3": "Custom item 3",
+          "custom_article4": "Custom item 4",
+          "custom_article5": "Custom item 5",
+          "custom_article6": "Custom item 6",
+          "custom_article7": "Custom item 7",
+          "custom_article8": "Custom item 8"
+        }
+      }
     }
   },
   "home": {

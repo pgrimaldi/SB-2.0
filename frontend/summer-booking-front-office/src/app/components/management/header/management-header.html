@@ -49,10 +49,13 @@
   </div>
 
   <div class="management__header__actions">
-    <app-icon-button
-      [label]="'management.header.actions.configuration' | translate"
-      [pathIcon]="['/assets/images/Manager_Header_Configuration.svg']"
-    />
+    @if (canOpenConfiguration()) {
+      <app-icon-button
+        [label]="'management.header.actions.configuration' | translate"
+        [pathIcon]="['/assets/images/Manager_Header_Configuration.svg']"
+        (click)="openConfiguration()"
+      />
+    }
     <app-icon-button
       [label]="'management.header.actions.settings' | translate"
       [pathIcon]="['/assets/images/Manager_Header_Settings.svg']"

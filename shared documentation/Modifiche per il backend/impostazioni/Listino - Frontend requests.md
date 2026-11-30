@@ -1270,7 +1270,8 @@ non ci sono si vedono, spente, con la scritta "Non in magazzino".
 ### Cosa ci serve
 
 - **Un'API nuova nel gruppo `/api/catalog/price-lists`** (`Endpoints/PriceListEndpoints.cs:19`). `GET /inventory-articles` e
-  `GET /inventory-items/lookup` restano come sono: vogliono `InventoryRead`, che chi può leggere il listino (`CatalogRead`) può non
+  `GET /inventory-items/lookup` restano come sono per il Listino (a `GET /inventory-articles` si aggiunge solo il campo
+  `isArea`, chiesto in `../Configurazione Mappa - Frontend requests.md`): vogliono `InventoryRead`, che chi può leggere il listino (`CatalogRead`) può non
   avere, e non danno le quantità.
 - **Tutti i 24 articoli dell'elenco fisso** (`InventoryArticle`), sempre, nell'ordine dell'enum, con il nome .NET; per ognuno
   gli articoli del magazzino dello stabilimento con quel codice (`catalog.inventory_items`, `article_code`), senza gli

@@ -41,7 +41,7 @@ describe('ManagementHeader', () => {
     expect(today.disabled).toBe(true);
     expect(dates()).toEqual([todayText, todayText]);
   });
-  it('should open the settings with the gear', async () => {
+  it('should open the configuration and the settings with their buttons', async () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
@@ -59,8 +59,10 @@ describe('ManagementHeader', () => {
       ),
     ];
 
-    buttons[1].click(); // the gear, after the configuration button
+    buttons[0].click();
+    expect(navigate).toHaveBeenLastCalledWith('/configuration');
 
-    expect(navigate).toHaveBeenCalledWith('/settings');
+    buttons[1].click(); // the gear
+    expect(navigate).toHaveBeenLastCalledWith('/settings');
   });
 });

@@ -1,0 +1,28 @@
+// The two tabs take half of the bar each: their names a little smaller fit even in the narrowest panel.
+.configuration__panel__tabs {
+  --tab-group-text-size: 0.75rem;
+}
+
+.configuration__panel__error {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.configuration__panel__error__text {
+  margin: 1rem 0 0;
+  color: var(--color__layout__error);
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+// Alone, Modifica takes both columns of the buttons.
+.configuration__panel__edit {
+  grid-column: 1 / -1;
+}
+
+.configuration__panel__reading {
+  display: flex;
+  justify-content: center;
+}

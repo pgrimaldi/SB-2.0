@@ -15,6 +15,9 @@ export class MapService {
   private readonly httpClient = inject(HttpClient);
   private readonly endpoint = `${environment.apiBaseUrl}/catalog/map`;
 
+  /** The whole map: grid settings and the spots placed on it. */
+  readonly layout = (): Observable<MapLayout> => this.httpClient.get<MapLayout>(this.endpoint);
+
   readonly settings = (): Observable<MapSettings> =>
     this.httpClient.get<MapSettings>(`${this.endpoint}/settings`);
 

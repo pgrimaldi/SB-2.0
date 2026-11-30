@@ -1,0 +1,131 @@
+# Configurazione
+
+Rotta `/configuration` · vista `views/configuration/` (`Configuration`, `app-configuration`). Si apre con il bottone
+circolare "Configurazione" dell'header, a sinistra dell'ingranaggio.
+
+## Struttura
+
+- La pagina legge la mappa, mette lo sfondo e fa scorrere il reticolo. I suoi componenti sono in
+  `components/management/configuration/`:
+  - `app-configuration-grid` (`ConfigurationGrid`): il reticolo, con `[settings]` e la casella scelta
+    `[(selectedCell)]`;
+  - `app-configuration-panel` (`ConfigurationPanel`): il pannello laterale della casella scelta;
+  - `app-configuration-article-tab` (`ConfigurationArticleTab`): la tab "Seleziona l'articolo" del pannello.
+- Testi `management.configuration.*`.
+
+## Permessi
+
+- Lettura con `catalog.read`, il permesso di `GET /api/catalog/map`: senza, il bottone dell'header non c'è e la rotta
+  porta alla mappa (`permissionGuard`). Vedi "Permessi" in `routing-e-autenticazione.md`.
+- L'elenco degli articoli del pannello (`GET /api/catalog/inventory-articles`) vuole invece `inventory.read`: chi non
+  ce l'ha vede nella tab il messaggio di `auth.forbidden`, senza Riprova.
+- Modifica del pannello vuole `catalog.settings`, il permesso con cui il backend mette gli articoli sulla mappa
+  (`POST /api/catalog/map/spots`): senza, il pannello si apre e si legge ma Modifica è spento.
+
+## Caricamento
+
+- All'apertura la pagina fa una sola chiamata, `MapService.layout` (`GET /api/catalog/map`, in un effetto con
+  `DATA_RELOAD`), che risponde con tutta la mappa (`MapLayout`): delle impostazioni (`settings`, come
+  `GET /api/catalog/map/settings`) usa file (`rows`), postazioni per fila (`columns`), inclinazione (`tiltDegrees`)
+  e sfondo (`background`), cioè quello che si sceglie in Configura mappa.
+- Durante la lettura al centro della pagina c'è lo spinner. Se fallisce compare `app-read-error-popup` con Riprova
+  (senza Riprova per 403 e 404).
+- In locale risponde il mock `mapLayoutMock` (`services/mocks/catalog/map.mock.ts`), con le impostazioni di
+  Configura mappa (inclinazione 0°) e nessuna postazione.
+
+## Reticolo
+
+- Una casella per ogni postazione di ogni fila, quadrata e di misura fissa (`$cell`, 3.125rem): il reticolo è grande
+  quanto file e postazioni, non quanto la pagina. Con 0 file o 0 postazioni non c'è reticolo.
+- Le linee delle caselle non si vedono: al centro di ognuna c'è un cerchio vuoto con il bordo di 1px (raggio
+  `$ring-radius`, 0.5625rem) e intorno si vede lo sfondo.
+- Ogni casella è un elemento (`configuration__grid__cell`, in una griglia CSS di `columns` colonne) con il suo
+  cerchio (`configuration__grid__ring`). Sul cerchio il puntatore diventa la manina e tutta la casella, quadrata, si
+  copre di un grigio leggero; solo dove c'è un mouse (`hover: hover`), perché sugli schermi touch il colore resterebbe
+  dopo il tocco.
+- Il clic su un cerchio sceglie la sua casella (`selectedCell`, l'indice fila per fila dall'alto a sinistra): resta
+  grigia e si apre il pannello laterale. Quando il pannello si chiude la casella torna normale.
+- La fila 1 è in alto (lato mare) e la colonna 1 a sinistra in tutte le lingue (`direction: ltr`).
+- Il reticolo è ruotato di `tiltDegrees` gradi attorno al suo centro.
+- È sempre al centro della pagina. Se è più grande, scorre in verticale e in orizzontale dentro
+  `configuration__viewport`: il riquadro `configuration__grid__frame` ha la misura del reticolo ruotato (`cos` e
+  `sin` dell'inclinazione) e i margini `auto` lo centrano finché ci sta.
+- La pagina occupa lo spazio fra l'header e la barra del menu in basso: header, menu e sfondo restano fermi, scorre
+  solo il reticolo.
+
+## Sfondo
+
+- Lo sfondo copre tutta la pagina (`cover`, allineato in alto), fermo mentre il reticolo scorre.
+- Gli sfondi del frontend (1256 × 614 pixel) hanno il mare nelle prime 20 righe: con loro (`configuration__with__sea`)
+  la zona che scorre parte sotto il mare, così il reticolo non lo copre mai, anche su un telefono in orizzontale.
+  L'altezza del mare si calcola con le unità del contenitore (`cqw`, `cqh`): l'immagine è alta quanto la pagina o,
+  se di più, quanto la sua altezza alla larghezza della pagina. Uno sfondo caricato non ha una zona riservata.
+- Uno sfondo del frontend si riconosce dal nome (`background.name`, uno di `MapBackgroundImage`) e usa la sua immagine
+  `assets/images/MapConfiguration_<nome>.png`; un nome sconosciuto non mostra nessuno sfondo. Lo sfondo caricato
+  (`isCustom`) usa `background.url`, solo se è https o del nostro dominio (`fileLinkOf`).
+- Senza sfondo la pagina è bianca.
+
+## Pannello laterale
+
+- `app-side-panel` largo un quarto della pagina (`widthPercent` 25) ma mai meno di 30rem (`minWidthRem`), perché le
+  due tab ci stiano in tutte le lingue anche accanto alla barra di scorrimento dell'elenco: a 1280px è il 37,5%, da
+  1920px in su un quarto. Entra da destra (da
+  sinistra in arabo); sugli schermi piccoli è un popup al centro, come gli altri pannelli.
+- Le due tab (`app-tab-group`), "Seleziona l'articolo" e "Seleziona elemento spiaggia" (per ora vuota), occupano metà
+  della barra ciascuna (`widthPercent` 50); i loro nomi sono un po' più piccoli del solito (`--tab-group-text-size`
+  0.75rem) perché ci stiano in tutte le lingue.
+- Titolo "Configurazione" e X. Si apre **solo da guardare**: caselle, campi e tendina sono spenti e in fondo c'è solo
+  Modifica, su tutte e due le colonne dei bottoni (`appSidePanelButtons`). Modifica è spento senza `catalog.settings` e
+  finché l'elenco degli articoli non è stato letto.
+- Modifica rende modificabili tutte le caselle, i campi e la tendina, e al suo posto compaiono Annulla e Salva. Annulla
+  svuota quello che si è scelto e torna alla sola lettura.
+- Il form è Signal Forms (`draftForm`) sul modello `FillMapCellsRequest` (`entities/configuration/`), con i nomi del
+  corpo di `POST /api/catalog/map/spots`: `spotType`, `firstLabel`, `sectorId`, `areaSeatCount`, `isAgreementOnly`. In
+  sola lettura è `readonly`. Salva si accende solo quando il form è valido:
+  - un articolo scelto (`spotType`);
+  - "Inserisci numero/nome postazione" scritto (`requiredText`: soli spazi non bastano), al massimo 32 caratteri;
+  - una fila scelta (`sectorId`; per il backend è facoltativa, la pagina la vuole);
+  - per un articolo con `isArea` vero, anche "Max" maggiore di 0 (`greaterThan`) e al massimo 32767
+    (`MAX_MAP_AREA_SEAT_COUNT`), come il backend.
+- Gli errori compaiono sotto il campo appena lo si tocca (`invalidate.*`); quello di "Max" sotto tutta la riga
+  dell'area, perché nel campo largo 4rem andrebbe a capo. Per ora Salva non chiama ancora nessuna API.
+- Annulla, la X, Esc e il clic fuori, con qualcosa di scelto o scritto, chiedono prima se perderlo (popup delle
+  modifiche non salvate). X, Esc e il clic fuori chiudono il pannello, che si riapre sulla prima tab, senza articolo
+  scelto e da guardare.
+
+## Tab "Seleziona l'articolo"
+
+- Alla prima apertura il pannello legge l'elenco fisso degli articoli del magazzino,
+  `WarehouseService.inventoryArticles` (`GET /api/catalog/inventory-articles`, `[{ code, mapPlaceable, isArea }]`), e lo
+  tiene per le aperture successive: è uguale per tutti gli stabilimenti e non dipende dalla lingua.
+- La tab mostra una casella (`app-checkbox`) per ogni articolo con `mapPlaceable` true, nell'ordine della risposta:
+  frontend e backend restano così sempre allineati. Gli articoli solo di magazzino (Lettino maxi, Sdraio, Sedia regista,
+  Gazebo) non ci sono.
+- Gli articoli con `isArea` vero (le quattro aree e il Ticket, che il backend mette sulla mappa con un numero massimo
+  di posti) stanno in un blocco sotto, ognuno con accanto "Max" e un campo numerico (`app-filled-number-field`, largo 4rem). Si scrive solo nel campo
+  dell'area scelta, gli altri sono spenti (grigi); il valore è `areaSeatCount` del pannello e si svuota a ogni nuova
+  scelta e alla chiusura.
+- Il nome è `management.configuration.panel.articles.<code>` (es. `sunbed_xl`, `custom_article1`); un codice senza
+  traduzione, nuovo nel backend, si mostra così com'è.
+- Durante la lettura nella tab c'è lo spinner. Se fallisce, al posto delle caselle compaiono il messaggio del `code` e
+  Riprova, che rilegge; con 403 senza Riprova.
+- Se ne sceglie uno alla volta: spuntarne uno toglie gli altri, rispuntarlo lo toglie. Le caselle si aggiornano subito
+  a ogni scelta (`detectChanges`), così due clic ravvicinati non lasciano due caselle spuntate. Il pannello tiene il
+  codice scelto (`spotType`) e lo azzera quando si chiude.
+- Sotto, due campi:
+  - "Inserisci numero/nome postazione" (`app-filled-text-field`, `firstLabel`), per esempio A1: al massimo 32 caratteri
+    (`MAX_MAP_SPOT_LABEL_LENGTH`, `entities/configuration/map-spot-limits.ts`), come il backend (`MapSpot.LabelMaxLength`);
+  - "Scegli la fila/settore di appartenenza" (`app-filled-select`, `sectorId`, segnaposto "-"): le file dello
+    stabilimento di `POST /api/catalog/sectors/sector-combobox`, lette dal pannello alla prima apertura con
+    `DropdownList`. Se la lettura fallisce il messaggio compare sotto la tendina e aprirla la rilegge.
+- Il pannello tiene anche nome e fila e li svuota quando si chiude.
+- Sotto, "Scegli l'ordine orizzontale" con i bottoni "Da sinistra a destra" e "Da destra a sinistra", e "Scegli l'ordine
+  verticale" con "Dal mare all'interno" e "Dall'interno al mare": `app-button` chiari e piccoli, due per riga, con le
+  frecce `Configuration_ArrowRight/Left/Down/Up.svg`, spenti in sola lettura. Per ora non fanno nulla.
+- In fondo la casella "Riserva per strutture convenzionate" (`isAgreementOnly`, in grassetto) e sotto, allineata al suo
+  testo, la nota "Gli articoli riservati alle strutture convenzionate non saranno prenotabili online su
+  www.summerbooking.it". La casella non ha uno stato di sola lettura: in sola lettura è spenta (`disabled`).
+- In locale risponde il mock `inventoryArticlesMock` (`services/mocks/warehouse/warehouse.mock.ts`).
+- Il campo `isArea`, e il Ticket come area con il suo massimo, sono chiesti al backend in
+  `shared documentation/Modifiche per il backend/Configurazione Mappa - Frontend requests.md`: finché non ci sono, con
+  il backend vero nessun articolo va nel blocco delle aree.

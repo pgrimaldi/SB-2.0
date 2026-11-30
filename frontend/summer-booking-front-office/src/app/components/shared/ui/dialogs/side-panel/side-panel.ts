@@ -45,6 +45,8 @@ export class SidePanel extends BasePopup {
   readonly isSaveDisabled = input(false);
   /** Width of the panel, as a percentage of the page; on small screens it is a popup instead. */
   readonly widthPercent = input(60);
+  /** The panel never gets narrower than this, in rem (e.g. so that its tabs fit); none by default. */
+  readonly minWidthRem = input<number | null>(null);
   readonly closeRequest = output<void>();
   readonly save = output<void>();
 
@@ -80,8 +82,10 @@ export class SidePanel extends BasePopup {
         autoFocus: 'dialog',
       };
     }
+    const minWidthRem = this.minWidthRem();
     return {
       width: `${this.widthPercent()}vw`,
+      minWidth: minWidthRem === null ? undefined : `${minWidthRem}rem`,
       maxWidth: 'none',
       height: '100%',
       maxHeight: 'none',

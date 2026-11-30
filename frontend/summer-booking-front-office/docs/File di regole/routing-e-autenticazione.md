@@ -38,7 +38,8 @@ pannello.
   quando si apre la sessione e li tiene solo in memoria. Finché non sono letti, o se la lettura fallisce, è tutto
   permesso: decide comunque il backend, che risponde 403.
 - Menu: una pagina si vede solo con il suo permesso di lettura. Nelle Impostazioni è `readPermission` della voce di
-  `SETTINGS_PAGES` (senza, la leggono tutti); Magazzino vuole `inventory.read`.
+  `SETTINGS_PAGES` (senza, la leggono tutti); Magazzino vuole `inventory.read`, Configurazione (bottone dell'header)
+  `catalog.read`.
 - Indirizzi: `permissionGuard(permesso)` aspetta i permessi e, senza quello chiesto, porta alla mappa;
   `settingsPageGuard(permesso)` porta alla prima pagina delle Impostazioni che l'utente può leggere. Le route delle
   Impostazioni ce l'hanno da `readPermission`, le `subPages` lo mettono da sé (Log: `audit.read`, Cestino:
@@ -53,7 +54,7 @@ pannello.
   Sconti e voucher; Impostazioni magazzino `inventory.read` e `inventory.manage`; Gestione utenti `staff.manage`;
   Sharing lettura `bookings.read` e scrittura `catalog.settings`; Fiscalizzazione e Configurazione email
   `catalog.settings`; Database `bookings.list` (Cancella dati, Svuota cestino ed Elimina definitivamente
-  `bookings.cleanup`); Assistenza e guide nessuno.
+  `bookings.cleanup`); Configurazione `catalog.read`; Assistenza e guide nessuno.
 
 ## Layout del gestionale
 
@@ -73,7 +74,8 @@ pannello.
 - `ManagementFiltersBehaviour` dà le scelte dell'header come `filters` (`FilterField.DatetimeFrom`, `DatetimeTo`,
   `BookingDayType`), ma nessuna tabella lo usa: le tabelle mandano solo i filtri della loro pagina (es. Database e
   Log), le altre `filters: []`.
-- L'ingranaggio dell'header apre la sezione Impostazioni.
+- Il bottone Configurazione dell'header apre `/configuration` (`docs/Pagine/configurazione.md`), l'ingranaggio la
+  sezione Impostazioni.
 
 ## Sezione Impostazioni
 

@@ -2083,6 +2083,61 @@
         }
       },
       "vat_exempt": "Esente"
+    },
+    "configuration": {
+      "panel": {
+        "title": "Configurazione",
+        "edit": "Modifica",
+        "cancel": "Annulla",
+        "save": "Salva",
+        "tabs": {
+          "article": "Seleziona l'articolo",
+          "beach_element": "Seleziona elemento spiaggia"
+        },
+        "max": "Max",
+        "first_label": "Inserisci numero/nome postazione",
+        "sector": "Scegli la fila/settore di appartenenza",
+        "no_sector": "-",
+        "horizontal_order": {
+          "title": "Scegli l'ordine orizzontale",
+          "left_to_right": "Da sinistra a destra",
+          "right_to_left": "Da destra a sinistra"
+        },
+        "vertical_order": {
+          "title": "Scegli l'ordine verticale",
+          "sea_to_inland": "Dal mare all'interno",
+          "inland_to_sea": "Dall'interno al mare"
+        },
+        "agreement_only": {
+          "label": "Riserva per strutture convenzionate",
+          "note": "Gli articoli riservati alle strutture convenzionate non saranno prenotabili online su www.summerbooking.it"
+        },
+        "field_names": {
+          "area_seat_count": "del massimo"
+        },
+        "articles": {
+          "umbrella": "Ombrellone",
+          "sunbed": "Lettino",
+          "sunbed_xl": "Lettino XL",
+          "tent": "Tenda",
+          "cabin": "Cabina",
+          "custom_cabin": "Cabina personalizzata",
+          "parking": "Parcheggio",
+          "ticket": "Ticket",
+          "sunbed_area": "Area lettini",
+          "umbrella_area": "Area ombrelloni",
+          "parking_area": "Area parcheggi",
+          "cabin_area": "Area cabine",
+          "custom_article1": "Articolo personalizzato 1",
+          "custom_article2": "Articolo personalizzato 2",
+          "custom_article3": "Articolo personalizzato 3",
+          "custom_article4": "Articolo personalizzato 4",
+          "custom_article5": "Articolo personalizzato 5",
+          "custom_article6": "Articolo personalizzato 6",
+          "custom_article7": "Articolo personalizzato 7",
+          "custom_article8": "Articolo personalizzato 8"
+        }
+      }
     }
   },
   "home": {

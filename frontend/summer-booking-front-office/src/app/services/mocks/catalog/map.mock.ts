@@ -70,7 +70,7 @@ let placedSpots: readonly { row: number; column: number }[] = [
 let settings: Omit<MapSettings, 'backgroundVersion' | 'configurationVersion'> = {
   rows: 6,
   columns: 16,
-  tiltDegrees: 8,
+  tiltDegrees: 0,
   backgroundColor: null,
   background: background(MapBackgroundImage.BackgroundBeach),
   icons: {
@@ -174,6 +174,21 @@ export const mapIconCatalogMock = (
  */
 export const mapSettingsMock = (request: HttpRequest<unknown>): Observable<HttpEvent<unknown>> =>
   isAuthorized(request) ? answer(request) : unauthorized(request);
+
+/**
+ * `GET /api/catalog/map`: the whole map, settings as `GET /api/catalog/map/settings` and no spots.
+ * 401 without a valid access token.
+ */
+export const mapLayoutMock = (request: HttpRequest<unknown>): Observable<HttpEvent<unknown>> =>
+  isAuthorized(request)
+    ? of(
+        new HttpResponse({
+          status: 200,
+          url: request.url,
+          body: { settings: settingsAnswer(), spots: [], sectors: [], beachElements: [] },
+        }),
+      ).pipe(delay(300))
+    : unauthorized(request);
 
 /**
  * `POST /api/catalog/map/background` with the image in the multipart field `file`: it becomes the

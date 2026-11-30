@@ -29,7 +29,9 @@ articoli.
 - **Le API esistenti non cambiano**: `GET` e `POST /api/catalog/inventory-items`, `GET` e
   `DELETE /api/catalog/inventory-items/{id}` (il frontend usa la `GET` per il popup "Modifica articolo", non usa la
   `DELETE`: per eliminare usa solo la sezione 5), `POST /api/catalog/inventory-items/bulk-delete` e
-  `GET /api/catalog/inventory-articles` restano come sono: stesse rotte, richieste, risposte e comportamento. Anche
+  `GET /api/catalog/inventory-articles` restano come sono: stesse rotte, richieste, risposte e comportamento (alla
+  risposta di `GET /api/catalog/inventory-articles` si aggiunge solo il campo `isArea`, chiesto in
+  `../Configurazione Mappa - Frontend requests.md`). Anche
   `GET /api/catalog/inventory-items/lookup` resta com'è, salvo che lo sviluppatore scelga l'alternativa della sezione 2.
   `PUT /api/catalog/inventory-items/{id}` cambia rotta e ha una regola in più sull'avviso, che vale anche per
   `POST /api/catalog/inventory-items` perché usano lo stesso validatore (sezione 4). La lettura

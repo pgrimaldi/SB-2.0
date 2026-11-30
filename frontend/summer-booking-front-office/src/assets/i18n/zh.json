@@ -2083,6 +2083,61 @@
         }
       },
       "vat_exempt": "免税"
+    },
+    "configuration": {
+      "panel": {
+        "title": "配置",
+        "edit": "编辑",
+        "cancel": "取消",
+        "save": "保存",
+        "tabs": {
+          "article": "选择物品",
+          "beach_element": "选择海滩元素"
+        },
+        "max": "最多",
+        "first_label": "输入位置编号/名称",
+        "sector": "选择所属排/区域",
+        "no_sector": "-",
+        "horizontal_order": {
+          "title": "选择水平顺序",
+          "left_to_right": "从左到右",
+          "right_to_left": "从右到左"
+        },
+        "vertical_order": {
+          "title": "选择垂直顺序",
+          "sea_to_inland": "从海边向内",
+          "inland_to_sea": "从内向海边"
+        },
+        "agreement_only": {
+          "label": "保留给协议机构",
+          "note": "保留给协议机构的物品无法在 www.summerbooking.it 上在线预订"
+        },
+        "field_names": {
+          "area_seat_count": "最大值"
+        },
+        "articles": {
+          "umbrella": "遮阳伞",
+          "sunbed": "躺椅",
+          "sunbed_xl": "加大躺椅",
+          "tent": "帐篷",
+          "cabin": "更衣室",
+          "custom_cabin": "自定义更衣室",
+          "parking": "停车位",
+          "ticket": "门票",
+          "sunbed_area": "躺椅区",
+          "umbrella_area": "遮阳伞区",
+          "parking_area": "停车区",
+          "cabin_area": "更衣室区",
+          "custom_article1": "自定义物品 1",
+          "custom_article2": "自定义物品 2",
+          "custom_article3": "自定义物品 3",
+          "custom_article4": "自定义物品 4",
+          "custom_article5": "自定义物品 5",
+          "custom_article6": "自定义物品 6",
+          "custom_article7": "自定义物品 7",
+          "custom_article8": "自定义物品 8"
+        }
+      }
     }
   },
   "home": {

@@ -7396,9 +7396,9 @@ Stato: 200 OK.
 ```json
 {
   "settings": {
-    "rows": 1,
-    "columns": 1,
-    "tiltDegrees": 0,
+    "rows": 0,
+    "columns": 0,
+    "tiltDegrees": 8,
     "backgroundColor": "#F0D8CC",
     "background": {
       "iconId": null,
@@ -7476,10 +7476,10 @@ Stato: 200 OK.
 
 | Property | Tipo | Esempio |
 |---|---|---|
-| `settings` | MapSettings | `{"rows": 1, "columns": 1, "tiltDegrees": 0, "backgroundColor": "#F0D8CC", "background": {"iconId": null, "name": "BackgroundBeach", "url": "https://cdn.summerbooking.it/backgrounds/BackgroundBeach.png", "isCustom": false}, "icons": {"umbrella": {"free": {"iconId": null, "name": "Umbrella3", "url": "https://cdn.summerbooking.it/icons/Umbrella3.svg", "isDefault": false}, "occupied": {"iconId": null, "name": "MixedSpot4", "url": "https://cdn.summerbooking.it/icons/MixedSpot4.svg", "isDefault": false}}, "customArticles": [{"variant": 1, "icons": {"free": {"iconId": null, "name": "MixedSpot1", "url": "https://cdn.summerbooking.it/icons/MixedSpot1.svg", "isDefault": false}, "occupied": {"iconId": null, "name": "MixedSpot13", "url": "https://cdn.summerbooking.it/icons/MixedSpot13.svg", "isDefault": false}}}, {"variant": 2, "icons": {"free": {"iconId": null, "name": "MixedSpot8", "url": "https://cdn.summerbooking.it/icons/MixedSpot8.svg", "isDefault": false}, "occupied": {"iconId": null, "name": null, "url": null, "isDefault": true}}}]}, "resetDeletesBookings": false, "backgroundVersion": "953d1375", "configurationVersion": "76b811ec"}` |
-| `settings.rows` | number (intero) | `1` |
-| `settings.columns` | number (intero) | `1` |
-| `settings.tiltDegrees` | number (intero) | `0` |
+| `settings` | MapSettings | `{"rows": 0, "columns": 0, "tiltDegrees": 8, "backgroundColor": "#F0D8CC", "background": {"iconId": null, "name": "BackgroundBeach", "url": "https://cdn.summerbooking.it/backgrounds/BackgroundBeach.png", "isCustom": false}, "icons": {"umbrella": {"free": {"iconId": null, "name": "Umbrella3", "url": "https://cdn.summerbooking.it/icons/Umbrella3.svg", "isDefault": false}, "occupied": {"iconId": null, "name": "MixedSpot4", "url": "https://cdn.summerbooking.it/icons/MixedSpot4.svg", "isDefault": false}}, "customArticles": [{"variant": 1, "icons": {"free": {"iconId": null, "name": "MixedSpot1", "url": "https://cdn.summerbooking.it/icons/MixedSpot1.svg", "isDefault": false}, "occupied": {"iconId": null, "name": "MixedSpot13", "url": "https://cdn.summerbooking.it/icons/MixedSpot13.svg", "isDefault": false}}}, {"variant": 2, "icons": {"free": {"iconId": null, "name": "MixedSpot8", "url": "https://cdn.summerbooking.it/icons/MixedSpot8.svg", "isDefault": false}, "occupied": {"iconId": null, "name": null, "url": null, "isDefault": true}}}]}, "resetDeletesBookings": false, "backgroundVersion": "953d1375", "configurationVersion": "76b811ec"}` |
+| `settings.rows` | number (intero) | `0` |
+| `settings.columns` | number (intero) | `0` |
+| `settings.tiltDegrees` | number (intero) | `8` |
 | `settings.backgroundColor` | string (#RRGGBB) \| null | `#F0D8CC` |
 | `settings.background` | MapBackground \| null | `{"iconId": null, "name": "BackgroundBeach", "url": "https://cdn.summerbooking.it/backgrounds/BackgroundBeach.png", "isCustom": false}` |
 | `settings.background.iconId` | string (UUID) \| null | `null` |
@@ -7517,6 +7517,191 @@ Stato: 200 OK.
 | `spots` | array di oggetti | `[]` |
 | `sectors` | array di oggetti | `[{"id": "3f6b2a1c-8d4e-4c7a-9b5f-2e1d0c9a8b71", "name": "Fila A", "sortOrder": 1}]` |
 | `beachElements` | array di oggetti | `[]` |
+
+### GET `/api/catalog/map`
+
+Configurazione: mappa.
+
+#### Payload
+
+Nessun corpo né parametri: lo stabilimento viene dal token.
+
+#### Response
+
+Stato: 200 OK.
+
+```json
+{
+  "settings": {
+    "rows": 6,
+    "columns": 16,
+    "tiltDegrees": 8,
+    "backgroundColor": "#F0D8CC",
+    "background": {
+      "iconId": null,
+      "name": "BackgroundBeach",
+      "url": "https://cdn.summerbooking.it/backgrounds/BackgroundBeach.png",
+      "isCustom": false
+    },
+    "icons": {
+      "umbrella": {
+        "free": {
+          "iconId": null,
+          "name": "Umbrella3",
+          "url": "https://cdn.summerbooking.it/icons/Umbrella3.svg",
+          "isDefault": false
+        },
+        "occupied": {
+          "iconId": null,
+          "name": "MixedSpot4",
+          "url": "https://cdn.summerbooking.it/icons/MixedSpot4.svg",
+          "isDefault": false
+        }
+      },
+      "customArticles": [
+        {
+          "variant": 1,
+          "icons": {
+            "free": {
+              "iconId": null,
+              "name": "MixedSpot1",
+              "url": "https://cdn.summerbooking.it/icons/MixedSpot1.svg",
+              "isDefault": false
+            },
+            "occupied": {
+              "iconId": null,
+              "name": "MixedSpot13",
+              "url": "https://cdn.summerbooking.it/icons/MixedSpot13.svg",
+              "isDefault": false
+            }
+          }
+        },
+        {
+          "variant": 2,
+          "icons": {
+            "free": {
+              "iconId": null,
+              "name": "MixedSpot8",
+              "url": "https://cdn.summerbooking.it/icons/MixedSpot8.svg",
+              "isDefault": false
+            },
+            "occupied": {
+              "iconId": null,
+              "name": null,
+              "url": null,
+              "isDefault": true
+            }
+          }
+        }
+      ]
+    },
+    "resetDeletesBookings": false,
+    "backgroundVersion": "953d1375",
+    "configurationVersion": "74bc5be3"
+  },
+  "spots": [],
+  "sectors": [
+    {
+      "id": "3f6b2a1c-8d4e-4c7a-9b5f-2e1d0c9a8b71",
+      "name": "Fila A",
+      "sortOrder": 1
+    }
+  ],
+  "beachElements": []
+}
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `settings` | MapSettings | `{"rows": 6, "columns": 16, "tiltDegrees": 8, "backgroundColor": "#F0D8CC", "background": {"iconId": null, "name": "BackgroundBeach", "url": "https://cdn.summerbooking.it/backgrounds/BackgroundBeach.png", "isCustom": false}, "icons": {"umbrella": {"free": {"iconId": null, "name": "Umbrella3", "url": "https://cdn.summerbooking.it/icons/Umbrella3.svg", "isDefault": false}, "occupied": {"iconId": null, "name": "MixedSpot4", "url": "https://cdn.summerbooking.it/icons/MixedSpot4.svg", "isDefault": false}}, "customArticles": [{"variant": 1, "icons": {"free": {"iconId": null, "name": "MixedSpot1", "url": "https://cdn.summerbooking.it/icons/MixedSpot1.svg", "isDefault": false}, "occupied": {"iconId": null, "name": "MixedSpot13", "url": "https://cdn.summerbooking.it/icons/MixedSpot13.svg", "isDefault": false}}}, {"variant": 2, "icons": {"free": {"iconId": null, "name": "MixedSpot8", "url": "https://cdn.summerbooking.it/icons/MixedSpot8.svg", "isDefault": false}, "occupied": {"iconId": null, "name": null, "url": null, "isDefault": true}}}]}, "resetDeletesBookings": false, "backgroundVersion": "953d1375", "configurationVersion": "74bc5be3"}` |
+| `settings.rows` | number (intero) | `6` |
+| `settings.columns` | number (intero) | `16` |
+| `settings.tiltDegrees` | number (intero) | `8` |
+| `settings.backgroundColor` | string (#RRGGBB) \| null | `#F0D8CC` |
+| `settings.background` | MapBackground \| null | `{"iconId": null, "name": "BackgroundBeach", "url": "https://cdn.summerbooking.it/backgrounds/BackgroundBeach.png", "isCustom": false}` |
+| `settings.background.iconId` | string (UUID) \| null | `null` |
+| `settings.background.name` | string \| null | `BackgroundBeach` |
+| `settings.background.url` | string (URL) \| null | `https://cdn.summerbooking.it/backgrounds/BackgroundBeach.png` |
+| `settings.background.isCustom` | boolean | `false` |
+| `settings.icons` | MapIcons | `{"umbrella": {"free": {"iconId": null, "name": "Umbrella3", "url": "https://cdn.summerbooking.it/icons/Umbrella3.svg", "isDefault": false}, "occupied": {"iconId": null, "name": "MixedSpot4", "url": "https://cdn.summerbooking.it/icons/MixedSpot4.svg", "isDefault": false}}, "customArticles": [{"variant": 1, "icons": {"free": {"iconId": null, "name": "MixedSpot1", "url": "https://cdn.summerbooking.it/icons/MixedSpot1.svg", "isDefault": false}, "occupied": {"iconId": null, "name": "MixedSpot13", "url": "https://cdn.summerbooking.it/icons/MixedSpot13.svg", "isDefault": false}}}, {"variant": 2, "icons": {"free": {"iconId": null, "name": "MixedSpot8", "url": "https://cdn.summerbooking.it/icons/MixedSpot8.svg", "isDefault": false}, "occupied": {"iconId": null, "name": null, "url": null, "isDefault": true}}}]}` |
+| `settings.icons.umbrella` | MapIconPair | `{"free": {"iconId": null, "name": "Umbrella3", "url": "https://cdn.summerbooking.it/icons/Umbrella3.svg", "isDefault": false}, "occupied": {"iconId": null, "name": "MixedSpot4", "url": "https://cdn.summerbooking.it/icons/MixedSpot4.svg", "isDefault": false}}` |
+| `settings.icons.umbrella.free` | MapIcon | `{"iconId": null, "name": "Umbrella3", "url": "https://cdn.summerbooking.it/icons/Umbrella3.svg", "isDefault": false}` |
+| `settings.icons.umbrella.free.iconId` | string (UUID) \| null | `null` |
+| `settings.icons.umbrella.free.name` | string \| null | `Umbrella3` |
+| `settings.icons.umbrella.free.url` | string (URL) \| null | `https://cdn.summerbooking.it/icons/Umbrella3.svg` |
+| `settings.icons.umbrella.free.isDefault` | boolean | `false` |
+| `settings.icons.umbrella.occupied` | MapIcon | `{"iconId": null, "name": "MixedSpot4", "url": "https://cdn.summerbooking.it/icons/MixedSpot4.svg", "isDefault": false}` |
+| `settings.icons.umbrella.occupied.iconId` | string (UUID) \| null | `null` |
+| `settings.icons.umbrella.occupied.name` | string \| null | `MixedSpot4` |
+| `settings.icons.umbrella.occupied.url` | string (URL) \| null | `https://cdn.summerbooking.it/icons/MixedSpot4.svg` |
+| `settings.icons.umbrella.occupied.isDefault` | boolean | `false` |
+| `settings.icons.customArticles[]` | MapCustomArticleIcons[] (array di oggetti) | `[{"variant": 1, "icons": {"free": {"iconId": null, "name": "MixedSpot1", "url": "https://cdn.summerbooking.it/icons/MixedSpot1.svg", "isDefault": false}, "occupied": {"iconId": null, "name": "MixedSpot13", "url": "https://cdn.summerbooking.it/icons/MixedSpot13.svg", "isDefault": false}}}, {"variant": 2, "icons": {"free": {"iconId": null, "name": "MixedSpot8", "url": "https://cdn.summerbooking.it/icons/MixedSpot8.svg", "isDefault": false}, "occupied": {"iconId": null, "name": null, "url": null, "isDefault": true}}}]` |
+| `settings.icons.customArticles[].variant` | number (intero) | `1` |
+| `settings.icons.customArticles[].icons` | MapIconPair | `{"free": {"iconId": null, "name": "MixedSpot1", "url": "https://cdn.summerbooking.it/icons/MixedSpot1.svg", "isDefault": false}, "occupied": {"iconId": null, "name": "MixedSpot13", "url": "https://cdn.summerbooking.it/icons/MixedSpot13.svg", "isDefault": false}}` |
+| `settings.icons.customArticles[].icons.free` | MapIcon | `{"iconId": null, "name": "MixedSpot1", "url": "https://cdn.summerbooking.it/icons/MixedSpot1.svg", "isDefault": false}` |
+| `settings.icons.customArticles[].icons.free.iconId` | string (UUID) \| null | `null` |
+| `settings.icons.customArticles[].icons.free.name` | string \| null | `MixedSpot1` |
+| `settings.icons.customArticles[].icons.free.url` | string (URL) \| null | `https://cdn.summerbooking.it/icons/MixedSpot1.svg` |
+| `settings.icons.customArticles[].icons.free.isDefault` | boolean | `false` |
+| `settings.icons.customArticles[].icons.occupied` | MapIcon | `{"iconId": null, "name": "MixedSpot13", "url": "https://cdn.summerbooking.it/icons/MixedSpot13.svg", "isDefault": false}` |
+| `settings.icons.customArticles[].icons.occupied.iconId` | string (UUID) \| null | `null` |
+| `settings.icons.customArticles[].icons.occupied.name` | string \| null | `MixedSpot13` |
+| `settings.icons.customArticles[].icons.occupied.url` | string (URL) \| null | `https://cdn.summerbooking.it/icons/MixedSpot13.svg` |
+| `settings.icons.customArticles[].icons.occupied.isDefault` | boolean | `false` |
+| `settings.resetDeletesBookings` | boolean | `false` |
+| `settings.backgroundVersion` | string | `953d1375` |
+| `settings.configurationVersion` | string | `74bc5be3` |
+| `spots` | array di oggetti | `[]` |
+| `sectors` | array di oggetti | `[{"id": "3f6b2a1c-8d4e-4c7a-9b5f-2e1d0c9a8b71", "name": "Fila A", "sortOrder": 1}]` |
+| `beachElements` | array di oggetti | `[]` |
+
+### GET `/api/catalog/inventory-articles`
+
+Configurazione: articoli della mappa.
+
+#### Payload
+
+Nessun corpo né parametri.
+
+#### Response
+
+Stato: 200 OK.
+
+```json
+[
+  {
+    "code": "umbrella",
+    "mapPlaceable": true,
+    "isArea": false
+  },
+  {
+    "code": "sunbed_maxi",
+    "mapPlaceable": false,
+    "isArea": false
+  },
+  {
+    "code": "ticket",
+    "mapPlaceable": true,
+    "isArea": true
+  },
+  {
+    "code": "sunbed_area",
+    "mapPlaceable": true,
+    "isArea": true
+  },
+  {
+    "code": "custom_article1",
+    "mapPlaceable": true,
+    "isArea": false
+  }
+]
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `code` | string | `umbrella` |
+| `mapPlaceable` | boolean | `true` |
+| `isArea` | boolean | `false` |
 
 ### POST `/api/catalog/sectors/sectors-list`
 

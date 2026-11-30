@@ -6,6 +6,7 @@ import { MapBackgroundImage } from '../../../entities/enums/map-background-image
 import { MapMixedSpotIcon } from '../../../entities/enums/map-mixed-spot-icon';
 import { MapUmbrellaIcon } from '../../../entities/enums/map-umbrella-icon';
 import { DEFAULT_MAP_GRID, MapGrid } from '../../../entities/settings/map-configuration/map-grid';
+import { MapLayout } from '../../../entities/settings/map-configuration/map-layout';
 import { MapSettings } from '../../../entities/settings/map-configuration/map-settings';
 import { MapService } from './map.service';
 
@@ -19,6 +20,24 @@ describe('MapService', () => {
       controller: TestBed.inject(HttpTestingController),
     };
   };
+
+  it('should read the whole map without parameters', () => {
+    const { map, controller } = setup();
+    const layout: MapLayout = {
+      settings: { ...new MapSettings(), rows: 6, columns: 16, tiltDegrees: 8 },
+    };
+    let answer: MapLayout | undefined;
+
+    map.layout().subscribe((read) => (answer = read));
+
+    const request = controller.expectOne(
+      ({ method, url }) => method === 'GET' && url === `${environment.apiBaseUrl}/catalog/map`,
+    );
+    expect(request.request.params.keys()).toEqual([]);
+    request.flush(layout);
+    expect(answer).toEqual(layout);
+    controller.verify();
+  });
 
   it('should read the settings without parameters', () => {
     const { map, controller } = setup();

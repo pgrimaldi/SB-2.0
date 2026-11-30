@@ -2083,6 +2083,61 @@
         }
       },
       "vat_exempt": "Steuerfrei"
+    },
+    "configuration": {
+      "panel": {
+        "title": "Konfiguration",
+        "edit": "Bearbeiten",
+        "cancel": "Abbrechen",
+        "save": "Speichern",
+        "tabs": {
+          "article": "Artikel wählen",
+          "beach_element": "Strandelement wählen"
+        },
+        "max": "Max.",
+        "first_label": "Platznummer/-name eingeben",
+        "sector": "Reihe/Sektor wählen",
+        "no_sector": "-",
+        "horizontal_order": {
+          "title": "Horizontale Reihenfolge wählen",
+          "left_to_right": "Von links nach rechts",
+          "right_to_left": "Von rechts nach links"
+        },
+        "vertical_order": {
+          "title": "Vertikale Reihenfolge wählen",
+          "sea_to_inland": "Vom Meer nach innen",
+          "inland_to_sea": "Von innen zum Meer"
+        },
+        "agreement_only": {
+          "label": "Für Partnerstrukturen reservieren",
+          "note": "Für Partnerstrukturen reservierte Artikel sind auf www.summerbooking.it nicht online buchbar"
+        },
+        "field_names": {
+          "area_seat_count": "des Maximums"
+        },
+        "articles": {
+          "umbrella": "Sonnenschirm",
+          "sunbed": "Liege",
+          "sunbed_xl": "Liege XL",
+          "tent": "Zelt",
+          "cabin": "Kabine",
+          "custom_cabin": "Eigene Kabine",
+          "parking": "Parkplatz",
+          "ticket": "Ticket",
+          "sunbed_area": "Liegenbereich",
+          "umbrella_area": "Schirmbereich",
+          "parking_area": "Parkbereich",
+          "cabin_area": "Kabinenbereich",
+          "custom_article1": "Eigener Artikel 1",
+          "custom_article2": "Eigener Artikel 2",
+          "custom_article3": "Eigener Artikel 3",
+          "custom_article4": "Eigener Artikel 4",
+          "custom_article5": "Eigener Artikel 5",
+          "custom_article6": "Eigener Artikel 6",
+          "custom_article7": "Eigener Artikel 7",
+          "custom_article8": "Eigener Artikel 8"
+        }
+      }
     }
   },
   "home": {

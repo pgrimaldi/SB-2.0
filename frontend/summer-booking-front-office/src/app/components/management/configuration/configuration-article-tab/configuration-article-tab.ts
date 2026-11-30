@@ -1,0 +1,106 @@
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  computed,
+  inject,
+  input,
+  output,
+} from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { FieldTree, FormField } from '@angular/forms/signals';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { Observable } from 'rxjs';
+import { ValidationTextBehaviour } from '../../../../behaviours/validation/validation-text.behaviour';
+import { FillMapCellsRequest } from '../../../../entities/configuration/fill-map-cells-request';
+import { WarehouseArticle } from '../../../../entities/warehouse/warehouse-article';
+import { Button, ButtonAppearance, ButtonSize } from '../../../shared/ui/buttons/button/button';
+import { Checkbox } from '../../../shared/ui/checkboxes/checkbox/checkbox';
+import { FilledNumberField } from '../../../shared/ui/inputs/filled-number-field/filled-number-field';
+import { FilledTextField } from '../../../shared/ui/inputs/filled-text-field/filled-text-field';
+import { FilledSelect } from '../../../shared/ui/selects/filled-select/filled-select';
+import { SelectOption } from '../../../shared/ui/selects/select/select';
+
+/** Translation group `management.configuration.panel.articles`: the names by code of the backend. */
+interface ArticleNames {
+  readonly [code: string]: string;
+}
+
+/** Codes of the articles that go on the map, areas or not, in the order of the backend. */
+function codesOf(articles: readonly WarehouseArticle[], isArea: boolean): string[] {
+  return articles.flatMap((article) =>
+    article.mapPlaceable && article.isArea === isArea && article.code ? [article.code] : [],
+  );
+}
+
+/**
+ * Tab "Seleziona l'articolo": the article of the chosen cell, one at a time (ticking one unticks the
+ * others). The areas are in a block of their own, each with the maximum number of seats; under them
+ * the number or name of the spot and its row, the orders of the numbering and the reservation for the
+ * partner structures.
+ */
+@Component({
+  selector: 'app-configuration-article-tab',
+  imports: [
+    Button,
+    Checkbox,
+    FilledNumberField,
+    FilledSelect,
+    FilledTextField,
+    FormField,
+    TranslatePipe,
+  ],
+  templateUrl: './configuration-article-tab.html',
+  styleUrl: './configuration-article-tab.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class ConfigurationArticleTab {
+  /** The form of the panel, which validates and keeps it. */
+  readonly form = input.required<FieldTree<FillMapCellsRequest>>();
+  /** The fixed list of the articles (`GET /api/catalog/inventory-articles`), in the order of the backend. */
+  readonly articles = input.required<readonly WarehouseArticle[]>();
+  /** The rows and sectors of the property (`sector-combobox`), read by the panel. */
+  readonly sectorOptions = input<readonly SelectOption[]>([]);
+  /** The read of the rows and sectors failed: under the field; opening it reads them again. */
+  readonly sectorsError = input<string | null>(null);
+  readonly sectorsRetry = output<void>();
+
+  private readonly changeDetector = inject(ChangeDetectorRef);
+  private readonly translateService = inject(TranslateService);
+  protected readonly validationText = inject(ValidationTextBehaviour);
+
+  protected readonly ButtonAppearance = ButtonAppearance;
+  protected readonly ButtonSize = ButtonSize;
+  protected readonly leftToRightIcon = ['/assets/images/Configuration_ArrowRight.svg'] as const;
+  protected readonly rightToLeftIcon = ['/assets/images/Configuration_ArrowLeft.svg'] as const;
+  protected readonly seaToInlandIcon = ['/assets/images/Configuration_ArrowDown.svg'] as const;
+  protected readonly inlandToSeaIcon = ['/assets/images/Configuration_ArrowUp.svg'] as const;
+  /** The name of "Max" in its messages, e.g. "Il valore del massimo deve essere superiore a 0". */
+  protected readonly AREA_SEAT_COUNT_NAME =
+    'management.configuration.panel.field_names.area_seat_count';
+
+  protected readonly singles = computed(() => codesOf(this.articles(), false));
+  protected readonly areas = computed(() => codesOf(this.articles(), true));
+  protected readonly selectedSpotType = computed(() => this.form().spotType().value());
+  /** Only to look at: boxes and fields cannot be changed. */
+  protected readonly isReadonly = computed(() => this.form()().readonly());
+  /** A code without a name of its own (new in the backend) shows the code. */
+  protected readonly names = toSignal<ArticleNames, ArticleNames>(
+    this.translateService.stream(
+      'management.configuration.panel.articles',
+    ) as Observable<ArticleNames>,
+    { initialValue: {} },
+  );
+
+  /**
+   * The boxes follow the choice at once: with a second click before the page is drawn again the box
+   * ticked first would keep its tick. The maximum belongs to one area: it starts empty at every choice.
+   */
+  protected choose(code: string, isChecked: boolean): void {
+    this.form()
+      .spotType()
+      .value.set(isChecked ? code : null);
+    this.form().areaSeatCount().value.set(null);
+    this.changeDetector.detectChanges();
+  }
+}

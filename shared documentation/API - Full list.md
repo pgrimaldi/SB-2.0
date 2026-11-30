@@ -194,6 +194,182 @@ Nessun payload.
 | `rows[].thresholdQuantity` | number (intero) \| null |
 | `rows[].isThresholdWarningActive` | boolean |
 
+# Configurazione
+
+## GET `/api/catalog/map`
+
+**Payload JSON**
+
+Nessun payload.
+
+**Response JSON**
+
+```json
+{
+  "settings": {
+    "rows": "number (intero)",
+    "columns": "number (intero)",
+    "tiltDegrees": "number (intero)",
+    "backgroundColor": "string (#RRGGBB) | null",
+    "background": {
+      "iconId": "string (UUID) | null",
+      "name": "string | null",
+      "url": "string (URL) | null",
+      "isCustom": "boolean"
+    },
+    "icons": {
+      "umbrella": {
+        "free": {
+          "iconId": "string (UUID) | null",
+          "name": "string | null",
+          "url": "string (URL) | null",
+          "isDefault": "boolean"
+        },
+        "occupied": {
+          "iconId": "string (UUID) | null",
+          "name": "string | null",
+          "url": "string (URL) | null",
+          "isDefault": "boolean"
+        }
+      },
+      "customArticles": [
+        {
+          "variant": "number (intero)",
+          "icons": {
+            "free": {
+              "iconId": "string (UUID) | null",
+              "name": "string | null",
+              "url": "string (URL) | null",
+              "isDefault": "boolean"
+            },
+            "occupied": {
+              "iconId": "string (UUID) | null",
+              "name": "string | null",
+              "url": "string (URL) | null",
+              "isDefault": "boolean"
+            }
+          }
+        }
+      ]
+    },
+    "resetDeletesBookings": "boolean",
+    "backgroundVersion": "string",
+    "configurationVersion": "string"
+  },
+  "spots": "array di oggetti",
+  "sectors": "array di oggetti",
+  "beachElements": "array di oggetti"
+}
+```
+
+**Payload tabella**
+
+Nessun payload.
+
+**Response tabella**
+
+| Campo | Tipo |
+|---|---|
+| `settings` | MapSettings |
+| `settings.rows` | number (intero) |
+| `settings.columns` | number (intero) |
+| `settings.tiltDegrees` | number (intero) |
+| `settings.backgroundColor` | string (#RRGGBB) \| null |
+| `settings.background` | MapBackground \| null |
+| `settings.background.iconId` | string (UUID) \| null |
+| `settings.background.name` | string \| null |
+| `settings.background.url` | string (URL) \| null |
+| `settings.background.isCustom` | boolean |
+| `settings.icons` | MapIcons |
+| `settings.icons.umbrella` | MapIconPair |
+| `settings.icons.umbrella.free` | MapIcon |
+| `settings.icons.umbrella.free.iconId` | string (UUID) \| null |
+| `settings.icons.umbrella.free.name` | string \| null |
+| `settings.icons.umbrella.free.url` | string (URL) \| null |
+| `settings.icons.umbrella.free.isDefault` | boolean |
+| `settings.icons.umbrella.occupied` | MapIcon |
+| `settings.icons.umbrella.occupied.iconId` | string (UUID) \| null |
+| `settings.icons.umbrella.occupied.name` | string \| null |
+| `settings.icons.umbrella.occupied.url` | string (URL) \| null |
+| `settings.icons.umbrella.occupied.isDefault` | boolean |
+| `settings.icons.customArticles[]` | MapCustomArticleIcons[] (array di oggetti) |
+| `settings.icons.customArticles[].variant` | number (intero) |
+| `settings.icons.customArticles[].icons` | MapIconPair |
+| `settings.icons.customArticles[].icons.free` | MapIcon |
+| `settings.icons.customArticles[].icons.free.iconId` | string (UUID) \| null |
+| `settings.icons.customArticles[].icons.free.name` | string \| null |
+| `settings.icons.customArticles[].icons.free.url` | string (URL) \| null |
+| `settings.icons.customArticles[].icons.free.isDefault` | boolean |
+| `settings.icons.customArticles[].icons.occupied` | MapIcon |
+| `settings.icons.customArticles[].icons.occupied.iconId` | string (UUID) \| null |
+| `settings.icons.customArticles[].icons.occupied.name` | string \| null |
+| `settings.icons.customArticles[].icons.occupied.url` | string (URL) \| null |
+| `settings.icons.customArticles[].icons.occupied.isDefault` | boolean |
+| `settings.resetDeletesBookings` | boolean |
+| `settings.backgroundVersion` | string |
+| `settings.configurationVersion` | string |
+| `spots` | array di oggetti |
+| `sectors` | array di oggetti |
+| `beachElements` | array di oggetti |
+
+## GET `/api/catalog/inventory-articles`
+
+**Payload JSON**
+
+Nessun payload.
+
+**Response JSON**
+
+```json
+[
+  {
+    "code": "string",
+    "mapPlaceable": "boolean",
+    "isArea": "boolean"
+  }
+]
+```
+
+**Payload tabella**
+
+Nessun payload.
+
+**Response tabella**
+
+| Campo | Tipo |
+|---|---|
+| `[].code` | string |
+| `[].mapPlaceable` | boolean |
+| `[].isArea` | boolean |
+
+## POST `/api/catalog/sectors/sector-combobox`
+
+**Payload JSON**
+
+Nessun payload.
+
+**Response JSON**
+
+```json
+[
+  {
+    "id": "string (UUID)",
+    "value": "string"
+  }
+]
+```
+
+**Payload tabella**
+
+Nessun payload.
+
+**Response tabella**
+
+| Campo | Tipo |
+|---|---|
+| `[].id` | string (UUID) |
+| `[].value` | string |
+
 # Impostazioni
 
 ## Informazioni stabilimento

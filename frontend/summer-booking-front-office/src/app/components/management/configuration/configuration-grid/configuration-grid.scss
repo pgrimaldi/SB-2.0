@@ -1,0 +1,69 @@
+$cell: 3.125rem;
+$ring-radius: 0.5625rem;
+
+// The frame is laid out by the page: it centres it and scrolls it.
+:host {
+  display: contents;
+}
+
+// As big as the tilted grid, so that it scrolls whole; the auto margins centre it while it fits.
+.configuration__grid__frame {
+  --map-width: calc(var(--map-columns) * #{$cell});
+  --map-height: calc(var(--map-rows) * #{$cell});
+
+  position: relative;
+  width: calc(var(--map-width) * cos(var(--map-angle)) + var(--map-height) * sin(var(--map-angle)));
+  height: calc(
+    var(--map-width) * sin(var(--map-angle)) + var(--map-height) * cos(var(--map-angle))
+  );
+  flex: none;
+  margin: auto;
+}
+
+// Row 1 is the sea side and column 1 the left one in every language.
+.configuration__grid__map {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  width: var(--map-width);
+  height: var(--map-height);
+  direction: ltr;
+  grid-auto-rows: $cell;
+  grid-template-columns: repeat(var(--map-columns), $cell);
+  transform: translate(-50%, -50%) rotate(var(--map-tilt));
+}
+
+// No lines: an empty circle, 1px thick, in the middle of every cell.
+.configuration__grid__cell {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.configuration__grid__ring {
+  width: 2 * $ring-radius;
+  height: 2 * $ring-radius;
+  border: 1px solid color-mix(in srgb, var(--color__main__theme__two) 75%, transparent);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+// The whole cell turns a little grey: the chosen one, and the one under the mouse while it is over
+// the circle (only where there is a mouse: on touch screens the colour would stay after the tap).
+.configuration__grid__ring::before {
+  position: absolute;
+  content: '';
+  inset: 0;
+  pointer-events: none;
+}
+
+.configuration__grid__cell__selected .configuration__grid__ring::before {
+  background: color-mix(in srgb, var(--color__main__theme__two) 10%, transparent);
+}
+
+@media (hover: hover) {
+  .configuration__grid__ring:hover::before {
+    background: color-mix(in srgb, var(--color__main__theme__two) 10%, transparent);
+  }
+}
