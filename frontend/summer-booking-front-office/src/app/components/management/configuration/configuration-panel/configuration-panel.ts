@@ -224,6 +224,8 @@ export class ConfigurationPanel implements UnsavedChanges, OnDestroy {
       ''
     );
   });
+  /** More cells with an article: the buttons of the order are on. */
+  protected readonly canOrder = computed(() => this.cells().length > 1 && !this.isChoiceOnly());
   /** The chosen article is an area: its maximum number of seats is needed. */
   private readonly isAreaChosen = computed(() => {
     const spotType = this.draft().spotType;

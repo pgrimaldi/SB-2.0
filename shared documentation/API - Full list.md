@@ -461,6 +461,11 @@ Nessun payload.
   "sectorId": "string (UUID)",
   "areaSeatCount": "number | null",
   "isAgreementOnly": "boolean",
+  "numbering": {
+    "vertical": "boolean",
+    "leftToRight": "boolean",
+    "seaToInland": "boolean"
+  },
   "beachElementId": "string (UUID) | null"
 }
 ```
@@ -500,6 +505,10 @@ Nessun payload.
 | `sectorId` | string (UUID) |
 | `areaSeatCount` | number \| null |
 | `isAgreementOnly` | boolean |
+| `numbering` | MapNumbering (oggetto) |
+| `numbering.vertical` | boolean |
+| `numbering.leftToRight` | boolean |
+| `numbering.seaToInland` | boolean |
 | `beachElementId` | string (UUID) \| null |
 
 **Response tabella**

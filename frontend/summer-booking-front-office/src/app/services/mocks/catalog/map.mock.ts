@@ -424,7 +424,8 @@ function isCell(cell: unknown): cell is { row: number; column: number } {
 /**
  * `POST /api/catalog/map/spots`: an article in the chosen cells, one spot each, as the backend's
  * `MapEditorService.FillAsync` (a beach element goes to `fillWithBeachElementMock`). With one cell the
- * spot takes `firstLabel` as it is, with more the numbers follow it (`labelSequence`) row by row. 400 validation.failed on the fields (`cells`, `spotType`,
+ * spot takes `firstLabel` as it is, with more the numbers follow it (`labelSequence`) in the order of
+ * `numbering`. 400 validation.failed on the fields (`cells`, `spotType`,
  * `firstLabel`, `areaSeatCount` of an area), 422 map.cell_outside_grid, 409 map.cell_occupied, 409
  * map.label_taken with `{ label }` (without telling capitals from small letters), 404
  * catalog.sector_not_found, 401 without a valid access token. 201 with the spots created.
@@ -514,8 +515,18 @@ export const fillMapCellsMock = (request: HttpRequest<unknown>): Observable<Http
   ) {
     return problem(request, 404, ApiErrorCode.CatalogSectorNotFound);
   }
-  // The backend's numbering when none is sent: row by row from the sea, each from the left.
-  const ordered = cells.filter(isCell).sort((a, b) => a.row - b.row || a.column - b.column);
+  // As the backend's `Order`: row by row (or column by column with `vertical`), the rows from the sea
+  // or from inland, each from the left or from the right; without `numbering` row by row, sea, left.
+  const { vertical = false, leftToRight = true, seaToInland = true } = body.numbering ?? {};
+  const rowKey = ({ row }: { row: number }) => (seaToInland ? row : -row);
+  const columnKey = ({ column }: { column: number }) => (leftToRight ? column : -column);
+  const ordered = cells
+    .filter(isCell)
+    .sort((a, b) =>
+      vertical
+        ? columnKey(a) - columnKey(b) || rowKey(a) - rowKey(b)
+        : rowKey(a) - rowKey(b) || columnKey(a) - columnKey(b),
+    );
   const labels = labelSequence(label, ordered.length);
   if (labels.some(({ length }) => length > MAX_MAP_SPOT_LABEL_LENGTH)) {
     return problem(request, 400, ApiErrorCode.ValidationInvalid);

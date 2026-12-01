@@ -53,6 +53,7 @@ describe('MapService', () => {
       areaSeatCount: 30,
       isAgreementOnly: true,
       beachElementId: null,
+      numbering: { vertical: false, leftToRight: false, seaToInland: true },
     };
 
     map.fillCells({ ...request, extra: true } as FillMapCellsRequest).subscribe();

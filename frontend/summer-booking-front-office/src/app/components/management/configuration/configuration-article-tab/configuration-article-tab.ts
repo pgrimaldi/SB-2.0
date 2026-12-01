@@ -7,7 +7,6 @@ import {
   input,
   model,
   output,
-  signal,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FieldTree, FormField } from '@angular/forms/signals';
@@ -87,6 +86,8 @@ export class ConfigurationArticleTab {
   readonly canBeFreed = input(false);
   /** Libero is chosen: the spot goes away. */
   readonly isFree = model(false);
+  /** More cells with an article: their order can be chosen (with one there is nothing to order). */
+  readonly canOrder = input(false);
 
   private readonly changeDetector = inject(ChangeDetectorRef);
   private readonly translateService = inject(TranslateService);
@@ -105,6 +106,8 @@ export class ConfigurationArticleTab {
   protected readonly singles = computed(() => codesOf(this.articles(), false));
   protected readonly areas = computed(() => codesOf(this.articles(), true));
   protected readonly selectedSpotType = computed(() => this.form().spotType().value());
+  protected readonly HorizontalOrder = HorizontalOrder;
+  protected readonly VerticalOrder = VerticalOrder;
   /** Only to look at: boxes and fields cannot be changed. */
   protected readonly isReadonly = computed(() => this.form()().readonly());
   private readonly orderTexts = toSignal(
@@ -123,9 +126,24 @@ export class ConfigurationArticleTab {
       label: this.orderTexts()?.vertical_order[value] ?? '',
     })),
   );
-  /** The orders chosen in the dropdowns of the portrait screens: what they do comes later. */
-  protected readonly horizontalOrder = signal<HorizontalOrder | null>(null);
-  protected readonly verticalOrder = signal<VerticalOrder | null>(null);
+  /** Both orders are always chosen: from the left and from the sea unless changed. */
+  protected readonly isLeftToRight = computed(() => this.form().numbering.leftToRight().value());
+  protected readonly isSeaToInland = computed(() => this.form().numbering.seaToInland().value());
+  /** The same choices in the dropdowns of the portrait screens; empty with nothing to order. */
+  protected readonly horizontalOrder = computed(() =>
+    !this.canOrder()
+      ? null
+      : this.isLeftToRight()
+        ? HorizontalOrder.LeftToRight
+        : HorizontalOrder.RightToLeft,
+  );
+  protected readonly verticalOrder = computed(() =>
+    !this.canOrder()
+      ? null
+      : this.isSeaToInland()
+        ? VerticalOrder.SeaToInland
+        : VerticalOrder.InlandToSea,
+  );
   /** A code without a name of its own (new in the backend) shows the code. */
   protected readonly names = toSignal<ArticleNames, ArticleNames>(
     this.translateService.stream(
@@ -148,6 +166,22 @@ export class ConfigurationArticleTab {
       this.isFree.set(false);
     }
     this.changeDetector.detectChanges();
+  }
+
+  protected orderHorizontally(order: HorizontalOrder | null): void {
+    if (order !== null) {
+      this.form()
+        .numbering.leftToRight()
+        .value.set(order === HorizontalOrder.LeftToRight);
+    }
+  }
+
+  protected orderVertically(order: VerticalOrder | null): void {
+    if (order !== null) {
+      this.form()
+        .numbering.seaToInland()
+        .value.set(order === VerticalOrder.SeaToInland);
+    }
   }
 
   /** Libero takes the place of the chosen article. */

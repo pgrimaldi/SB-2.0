@@ -26,6 +26,7 @@
           [sectorOptions]="sectorOptions()"
           [sectorsError]="sectors.loadError()"
           [canBeFreed]="spot() !== null"
+          [canOrder]="canOrder()"
           [(isFree)]="isFreeing"
           (sectorsRetry)="sectors.retry()"
         />

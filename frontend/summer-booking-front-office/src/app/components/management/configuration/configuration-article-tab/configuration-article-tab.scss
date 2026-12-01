@@ -71,6 +71,11 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
+// The chosen order of the line: the border of the light button turns blue.
+.configuration__article__tab__order__chosen {
+  --button-border-color: var(--color__main__theme__one);
+}
+
 .configuration__article__tab__order__selects {
   display: none;
   flex-direction: column;

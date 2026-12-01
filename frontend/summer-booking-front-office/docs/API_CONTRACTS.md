@@ -7753,7 +7753,12 @@ Configurazione: articolo nella casella.
   "sectorId": "5c2a7e10-3b4d-4e6f-8a9b-0c1d2e3f4a01",
   "areaSeatCount": null,
   "isAgreementOnly": false,
-  "beachElementId": null
+  "beachElementId": null,
+  "numbering": {
+    "vertical": false,
+    "leftToRight": true,
+    "seaToInland": true
+  }
 }
 ```
 
@@ -7767,6 +7772,10 @@ Configurazione: articolo nella casella.
 | `sectorId` | string (UUID) | `5c2a7e10-3b4d-4e6f-8a9b-0c1d2e3f4a01` |
 | `areaSeatCount` | number \| null | `null` |
 | `isAgreementOnly` | boolean | `false` |
+| `numbering` | MapNumbering (oggetto) | `{"vertical": false, "leftToRight": true, "seaToInland": true}` |
+| `numbering.vertical` | boolean | `false` |
+| `numbering.leftToRight` | boolean | `true` |
+| `numbering.seaToInland` | boolean | `true` |
 | `beachElementId` | string (UUID) \| null | `null` |
 
 #### Response

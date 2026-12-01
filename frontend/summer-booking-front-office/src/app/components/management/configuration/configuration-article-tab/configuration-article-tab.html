@@ -77,7 +77,7 @@
   />
 </div>
 
-<!-- Only the buttons for now: what they do comes later. -->
+<!-- With more cells: one order on each line, always chosen (blue border), from the left and from the sea unless changed. -->
 <div class="configuration__article__tab__orders">
   <p class="configuration__article__tab__heading">
     {{ 'management.configuration.panel.horizontal_order.title' | translate }}
@@ -88,7 +88,9 @@
       [size]="ButtonSize.Small"
       [isFullWidth]="true"
       [pathIcon]="leftToRightIcon"
-      [disabled]="isReadonly() || isFree()"
+      [class.configuration__article__tab__order__chosen]="canOrder() && isLeftToRight()"
+      [disabled]="!canOrder() || isReadonly()"
+      (clicked)="orderHorizontally(HorizontalOrder.LeftToRight)"
     >
       {{ 'management.configuration.panel.horizontal_order.left_to_right' | translate }}
     </app-button>
@@ -97,7 +99,9 @@
       [size]="ButtonSize.Small"
       [isFullWidth]="true"
       [pathIcon]="rightToLeftIcon"
-      [disabled]="isReadonly() || isFree()"
+      [class.configuration__article__tab__order__chosen]="canOrder() && !isLeftToRight()"
+      [disabled]="!canOrder() || isReadonly()"
+      (clicked)="orderHorizontally(HorizontalOrder.RightToLeft)"
     >
       {{ 'management.configuration.panel.horizontal_order.right_to_left' | translate }}
     </app-button>
@@ -111,7 +115,9 @@
       [size]="ButtonSize.Small"
       [isFullWidth]="true"
       [pathIcon]="seaToInlandIcon"
-      [disabled]="isReadonly() || isFree()"
+      [class.configuration__article__tab__order__chosen]="canOrder() && isSeaToInland()"
+      [disabled]="!canOrder() || isReadonly()"
+      (clicked)="orderVertically(VerticalOrder.SeaToInland)"
     >
       {{ 'management.configuration.panel.vertical_order.sea_to_inland' | translate }}
     </app-button>
@@ -120,7 +126,9 @@
       [size]="ButtonSize.Small"
       [isFullWidth]="true"
       [pathIcon]="inlandToSeaIcon"
-      [disabled]="isReadonly() || isFree()"
+      [class.configuration__article__tab__order__chosen]="canOrder() && !isSeaToInland()"
+      [disabled]="!canOrder() || isReadonly()"
+      (clicked)="orderVertically(VerticalOrder.InlandToSea)"
     >
       {{ 'management.configuration.panel.vertical_order.inland_to_sea' | translate }}
     </app-button>
@@ -133,15 +141,19 @@
     [label]="'management.configuration.panel.horizontal_order.title' | translate"
     [placeholder]="'management.configuration.panel.no_order' | translate"
     [options]="horizontalOptions()"
-    [readonly]="isReadonly() || isFree()"
-    [(value)]="horizontalOrder"
+    [disabled]="!canOrder()"
+    [readonly]="isReadonly()"
+    [value]="horizontalOrder()"
+    (valueChange)="orderHorizontally($event)"
   />
   <app-filled-select
     [label]="'management.configuration.panel.vertical_order.title' | translate"
     [placeholder]="'management.configuration.panel.no_order' | translate"
     [options]="verticalOptions()"
-    [readonly]="isReadonly() || isFree()"
-    [(value)]="verticalOrder"
+    [disabled]="!canOrder()"
+    [readonly]="isReadonly()"
+    [value]="verticalOrder()"
+    (valueChange)="orderVertically($event)"
   />
 </div>
 

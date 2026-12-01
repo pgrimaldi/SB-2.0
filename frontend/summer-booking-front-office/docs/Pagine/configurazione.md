@@ -120,10 +120,11 @@ circolare "Configurazione" dell'header, a sinistra dell'ingranaggio.
   dell'area, perché nel campo largo 4rem andrebbe a capo.
 - Su caselle vuote Salva chiama `MapService.fillCells` (`POST /api/catalog/map/spots`, API del backend usata così
   com'è) con tutto il form e in `cells` le caselle scelte (`MapCell`, riga e colonna da 1: la pagina le ricava dagli
-  indici del reticolo, `selectedMapCells`, e le passa al pannello con `cells`), una postazione per casella. L'ordine dei
-  quattro bottoni (`numbering`) non si manda ancora: con una casella sola il backend usa il numero/nome così com'è, con
-  più caselle numera da quello (A1, A2, A3…) fila per fila dal mare, ogni fila da sinistra. Un elemento spiaggia su più
-  caselle è una sola postazione che le copre, e il backend vuole che formino un rettangolo
+  indici del reticolo, `selectedMapCells`, e le passa al pannello con `cells`), una postazione per casella. Con più
+  caselle il backend numera dal numero/nome scritto: un numero continua (5 → 5, 6, 7), un testo senza numero finale
+  prende 1, 2, 3 (A → A1, A2, A3), un testo con un numero finale lo continua (A1 → A1, A2, A3: scelta dell'utente, come
+  fa già il backend), fila per fila nell'ordine dei bottoni (`numbering`, sempre mandato; con una casella sola il
+  numero/nome resta com'è). Un elemento spiaggia su più caselle è una sola postazione che le copre, e il backend vuole che formino un rettangolo
   (`map.selection_not_rectangular`, sotto le tab).
 - Su una casella con una postazione Salva chiama `MapService.updateSpot` (`PUT /api/catalog/map/spots/{id}`) con tutto
   il modello `UpdateMapSpotRequest` (`spotType`, `label`, `sectorId`, `areaSeatCount`, `isAgreementOnly`), anche i campi
@@ -180,11 +181,16 @@ circolare "Configurazione" dell'header, a sinistra dell'ingranaggio.
 - Il pannello tiene anche nome e fila e li riporta a com'erano all'apertura quando si chiude.
 - Sotto, "Scegli l'ordine orizzontale" con i bottoni "Da sinistra a destra" e "Da destra a sinistra", e "Scegli l'ordine
   verticale" con "Dal mare all'interno" e "Dall'interno al mare": `app-button` chiari e piccoli, due per riga, con le
-  frecce `Configuration_ArrowRight/Left/Down/Up.svg`, spenti in sola lettura. Per ora non fanno nulla.
+  frecce `Configuration_ArrowRight/Left/Down/Up.svg`. Scelgono l'ordine dei numeri quando le caselle scelte sono più
+  di una (`canOrder` del pannello: più caselle e un articolo, non Libero né un elemento spiaggia); altrimenti sono
+  spenti e nessuno è segnato. Uno per riga è sempre scelto, con il bordo blu (`configuration__article__tab__order__chosen`,
+  `--button-border-color` del bottone chiaro): predefiniti "Da sinistra a destra" e "Dal mare all'interno"; un clic sul
+  bottone scelto non lo spegne. La scelta sta nel form, `numbering` (`MapNumbering`: `vertical` sempre false, cioè
+  fila per fila come ha deciso l'utente, `leftToRight`, `seaToInland`), e torna ai predefiniti alla chiusura.
 - In verticale (`orientation: portrait`, soprattutto sui telefoni) i testi dei bottoni non ci stanno: al loro posto ci
   sono due tendine (`app-filled-select`, senza icone), "Scegli l'ordine orizzontale" e "Scegli l'ordine verticale", con
-  le stesse scelte (enum `HorizontalOrder` e `VerticalOrder` del tab, con i nomi delle traduzioni) e segnaposto "-";
-  in sola lettura e con Libero sono grigie. Per ora la scelta resta nel tab e non fa nulla.
+  le stesse scelte (enum `HorizontalOrder` e `VerticalOrder` del tab, con i nomi delle traduzioni), legate allo stesso
+  `numbering`: con una casella sola sono spente e mostrano "-", con più caselle mostrano l'ordine scelto.
 - In fondo la casella "Riserva per strutture convenzionate" (`isAgreementOnly`, in grassetto) e sotto, allineata al suo
   testo, la nota "Gli articoli riservati alle strutture convenzionate non saranno prenotabili online su
   www.summerbooking.it". La casella non ha uno stato di sola lettura: in sola lettura è spenta (`disabled`).

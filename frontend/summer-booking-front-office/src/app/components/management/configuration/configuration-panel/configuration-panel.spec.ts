@@ -305,25 +305,45 @@ describe('ConfigurationPanel', () => {
     await open(false);
   });
 
-  it('should save the whole form with the chosen cells, close the panel and say so', async () => {
+  it('should save the whole form with the chosen cells and their order, close the panel and say so', async () => {
     const { fixture, open, buttons, click, tick, typeLabel, chooseSector, fillCells } = await setup(
       [of(ARTICLES)],
       [of(SECTORS)],
       false,
       [of([new MapSpot()])],
     );
-    fixture.componentRef.setInput('cells', [
-      { row: 2, column: 3 },
-      { row: 2, column: 4 },
-    ]);
+    fixture.componentRef.setInput('cells', [{ row: 2, column: 3 }]);
     const saved = vi.fn();
     fixture.componentInstance.saved.subscribe(saved);
+    const orders = () => [
+      ...document.querySelectorAll<HTMLElement>('.configuration__article__tab__buttons app-button'),
+    ];
+    const chosenOrders = () =>
+      orders().flatMap((order, index) =>
+        order.classList.contains('configuration__article__tab__order__chosen') ? [index] : [],
+      );
+    const isOrderOff = () => orders().map((order) => order.querySelector('button')!.disabled);
 
     await open(true);
     await click(buttons()[0]);
     await tick('Ombrellone');
     await typeLabel('A1');
     await chooseSector();
+    expect(isOrderOff()).toEqual([true, true, true, true]);
+    expect(chosenOrders()).toEqual([]);
+
+    fixture.componentRef.setInput('cells', [
+      { row: 2, column: 3 },
+      { row: 2, column: 4 },
+    ]);
+    await fixture.whenStable();
+    expect(isOrderOff()).toEqual([false, false, false, false]);
+    expect(chosenOrders()).toEqual([0, 2]);
+
+    await click(orders()[1].querySelector('button')!);
+    await click(orders()[3].querySelector('button')!);
+    await click(orders()[3].querySelector('button')!);
+    expect(chosenOrders()).toEqual([1, 3]);
     await click(buttons()[1]);
 
     expect(saved).toHaveBeenCalledTimes(1);
@@ -338,6 +358,7 @@ describe('ConfigurationPanel', () => {
       areaSeatCount: null,
       isAgreementOnly: false,
       beachElementId: null,
+      numbering: { vertical: false, leftToRight: false, seaToInland: false },
     });
     expect(fixture.componentInstance.open()).toBe(false);
   });

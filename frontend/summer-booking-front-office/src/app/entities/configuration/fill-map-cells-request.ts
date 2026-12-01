@@ -1,9 +1,9 @@
 import { MapCell } from './map-cell';
+import { MapNumbering } from './map-numbering';
 
 /**
  * What goes in the chosen cell of the map, with the names of the backend (`FillMapCellsRequest` of
- * `POST /api/catalog/map/spots`): the form of the panel of Configurazione. The order of the
- * numbering (`numbering`) is not sent yet: the backend uses its own.
+ * `POST /api/catalog/map/spots`): the form of the panel of Configurazione.
  */
 export class FillMapCellsRequest {
   /** The cells to fill: the panel sends the chosen one when it saves. */
@@ -19,4 +19,6 @@ export class FillMapCellsRequest {
   isAgreementOnly = false;
   /** The element of `GET /api/catalog/map/beach-elements`, only with `spotType` `beach_element`. */
   beachElementId: string | null = null;
+  /** The order of the numbers of more cells, chosen with the buttons of the order. */
+  numbering = new MapNumbering();
 }
