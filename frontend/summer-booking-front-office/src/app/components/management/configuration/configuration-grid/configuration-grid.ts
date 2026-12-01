@@ -39,7 +39,8 @@ function iconOf(spotType: string | null, icons: MapIcons): string {
 /**
  * The cells of the map, `rows` × `columns`, tilted by `tiltDegrees`: a click on a circle chooses its
  * cell. A cell with a spot shows its icon instead of the circle, with its number or name under it, and
- * a click on it chooses the cell too.
+ * a click on it chooses the cell too. Empty cells can be chosen together, a cell with a spot only on
+ * its own.
  */
 @Component({
   selector: 'app-configuration-grid',
@@ -54,8 +55,8 @@ export class ConfigurationGrid {
   readonly beachElements = input<readonly MapBeachElement[]>([]);
 
   private readonly origin = inject(DOCUMENT).location.origin;
-  /** Index of the chosen cell, row by row from the top left; null when none is chosen. */
-  readonly selectedCell = model<number | null>(null);
+  /** Indexes of the chosen cells, row by row from the top left; empty when none is chosen. */
+  readonly selectedCells = model<readonly number[]>([]);
 
   /** null without rows or columns: there is no grid to draw. */
   protected readonly grid = computed(() => {
@@ -104,4 +105,36 @@ export class ConfigurationGrid {
     }
     return { corners, covered };
   });
+
+  protected readonly chosen = computed(() => new Set(this.selectedCells()));
+  /** A cell with a spot is chosen: no other cell can be added to it. */
+  private readonly isSpotChosen = computed(() =>
+    this.selectedCells().some((cell) => this.spotCells().corners.has(cell)),
+  );
+  /** Empty cells can be chosen unless a cell with a spot is. */
+  protected readonly canChooseCircles = computed(() => !this.isSpotChosen());
+  /** A cell with a spot can be chosen only when nothing else is. */
+  protected readonly canChooseSpots = computed(() => this.selectedCells().length === 0);
+
+  /**
+   * An empty cell joins the chosen ones, or leaves them on a second click; the last one stays (the
+   * panel closes with X or Annulla, which ask before losing what was written).
+   */
+  protected chooseCircle(cell: number): void {
+    if (!this.canChooseCircles()) {
+      return;
+    }
+    const cells = this.selectedCells();
+    if (!cells.includes(cell)) {
+      this.selectedCells.set([...cells, cell]);
+    } else if (cells.length > 1) {
+      this.selectedCells.set(cells.filter((chosen) => chosen !== cell));
+    }
+  }
+
+  protected chooseSpot(cell: number): void {
+    if (this.canChooseSpots()) {
+      this.selectedCells.set([cell]);
+    }
+  }
 }

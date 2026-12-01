@@ -11,7 +11,11 @@ import {
 import { AuthBehaviour } from '../../behaviours/auth/auth.behaviour';
 import { fileLinkOf } from '../../behaviours/files/file-link';
 import { ConfigurationGrid } from '../../components/management/configuration/configuration-grid/configuration-grid';
-import { ConfigurationPanel } from '../../components/management/configuration/configuration-panel/configuration-panel';
+import {
+  ConfigurationPanel,
+  PANEL_MIN_WIDTH_REM,
+  PANEL_WIDTH_PERCENT,
+} from '../../components/management/configuration/configuration-panel/configuration-panel';
 import { ReadErrorPopup } from '../../components/management/read-error-popup/read-error-popup';
 import { DATA_RELOAD } from '../../components/shared/ui/data/data-reload';
 import { Spinner } from '../../components/shared/ui/spinners/spinner/spinner';
@@ -47,25 +51,30 @@ export class Configuration {
   protected readonly isReading = signal(false);
   protected readonly readError = signal<ApiProblem | null>(null);
   private readonly readAttempt = signal(0);
-  /** The cell clicked on the grid: it stays highlighted while its panel is open. */
-  protected readonly selectedCell = signal<number | null>(null);
-  protected readonly isPanelOpen = computed(() => this.selectedCell() !== null);
-  /** The spot whose top left cell is the chosen one, if any. */
+  /** The cells clicked on the grid: they stay highlighted while their panel is open. */
+  protected readonly selectedCells = signal<readonly number[]>([]);
+  protected readonly isPanelOpen = computed(() => this.selectedCells().length > 0);
+  /** The room of the open panel on the side of the page, where the map does not go. */
+  protected readonly panelWidth = `max(${PANEL_WIDTH_PERCENT}vw, ${PANEL_MIN_WIDTH_REM}rem)`;
+  /** The same cells as row and column from 1, as the backend wants them. */
+  protected readonly selectedMapCells = computed<readonly MapCell[]>(() => {
+    const columns = this.settings()?.columns;
+    return columns
+      ? this.selectedCells().map((cell) => ({
+          row: Math.floor(cell / columns) + 1,
+          column: (cell % columns) + 1,
+        }))
+      : [];
+  });
+  /** The spot whose top left cell is the one chosen, if any. */
   protected readonly selectedSpot = computed(() => {
-    const cell = this.selectedMapCell();
+    const cells = this.selectedMapCells();
+    const [cell] = cells;
     return (
-      (cell &&
-        this.spots().find(({ row, column }) => row === cell.row && column === cell.column)) ??
+      (cells.length === 1 &&
+        this.spots().find(({ row, column }) => row === cell.row && column === cell.column)) ||
       null
     );
-  });
-  /** The same cell as row and column from 1, as the backend wants it. */
-  protected readonly selectedMapCell = computed<MapCell | null>(() => {
-    const cell = this.selectedCell();
-    const columns = this.settings()?.columns;
-    return cell === null || !columns
-      ? null
-      : { row: Math.floor(cell / columns) + 1, column: (cell % columns) + 1 };
   });
 
   /** One of the frontend's backgrounds; null for the uploaded one or a name this page does not know. */
@@ -120,7 +129,7 @@ export class Configuration {
 
   protected panelOpenChanged(isOpen: boolean): void {
     if (!isOpen) {
-      this.selectedCell.set(null);
+      this.selectedCells.set([]);
     }
   }
 

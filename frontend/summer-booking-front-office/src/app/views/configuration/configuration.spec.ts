@@ -213,7 +213,7 @@ describe('Configuration', () => {
     expect(element.querySelector('.configuration__grid__frame')).not.toBeNull();
   });
 
-  it('should keep the cell of the clicked circle chosen while its panel is open', async () => {
+  it('should choose more empty cells together, and a cell with a spot only on its own', async () => {
     // jsdom has no matchMedia.
     vi.stubGlobal(
       'matchMedia',
@@ -225,23 +225,48 @@ describe('Configuration', () => {
         removeListener: () => undefined,
       })),
     );
-    const { fixture, element } = await setup([of(LAYOUT)]);
+    const spot: MapSpot = { ...new MapSpot(), id: 's1', row: 3, column: 1, label: 'C1' };
+    const { fixture, element } = await setup([of({ ...LAYOUT, spots: [spot] })]);
+    const cells = () => [...element.querySelectorAll<HTMLElement>('.configuration__grid__cell')];
     const selected = () =>
-      [...element.querySelectorAll('.configuration__grid__cell')].findIndex((cell) =>
-        cell.classList.contains('configuration__grid__cell__selected'),
+      cells().flatMap((cell, index) =>
+        cell.classList.contains('configuration__grid__cell__selected') ? [index] : [],
       );
+    const click = async (target: HTMLElement) => {
+      target.click();
+      await fixture.whenStable();
+    };
+    const ring = (cell: number) =>
+      cells()[cell].querySelector<HTMLElement>('.configuration__grid__ring')!;
+    const spotIcon = () => element.querySelector<HTMLElement>('.configuration__grid__spot')!;
+    const close = () => click(document.querySelector<HTMLButtonElement>('.popup__frame__close')!);
+    const panel = () =>
+      fixture.debugElement.query(By.directive(ConfigurationPanel)).componentInstance;
 
-    element.querySelectorAll<HTMLElement>('.configuration__grid__ring')[17].click();
-    await fixture.whenStable();
+    await click(ring(17));
+    await click(ring(18));
+    expect(selected()).toEqual([17, 18]);
+    expect(panel().cells()).toEqual([
+      { row: 2, column: 2 },
+      { row: 2, column: 3 },
+    ]);
 
-    expect(selected()).toBe(17);
-    const close = document.querySelector<HTMLButtonElement>('.popup__frame__close')!;
-    expect(close).not.toBeNull();
+    await click(spotIcon());
+    expect(selected()).toEqual([17, 18]);
 
-    close.click();
-    await fixture.whenStable();
+    await click(ring(17));
+    expect(selected()).toEqual([18]);
+    await click(ring(18));
+    expect(selected()).toEqual([18]);
 
-    expect(selected()).toBe(-1);
+    await close();
+    expect(selected()).toEqual([]);
     expect(document.querySelector('.side__panel')).toBeNull();
+
+    await click(spotIcon());
+    await click(ring(0));
+    expect(selected()).toEqual([32]);
+    expect(panel().spot()).toEqual(spot);
+    await close();
   });
 });

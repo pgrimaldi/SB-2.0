@@ -2,3 +2,7 @@
 // every page); from it, the column of icons on the left. 86rem (1376px) takes in the "720p" screens
 // and similar, 1280×720 and 1366×768, besides tablets and phones.
 $menu-bar: 86rem;
+
+// Where the side panel is a popup in the middle of the page instead of a panel on the side: the same
+// media query as `SMALL_SCREEN` of `side-panel.ts`.
+$side-panel-popup: '(orientation: portrait), (max-width: 47.99rem), (max-height: 29.99rem)';

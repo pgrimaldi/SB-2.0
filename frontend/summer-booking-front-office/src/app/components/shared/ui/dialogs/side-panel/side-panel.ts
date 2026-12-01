@@ -47,6 +47,12 @@ export class SidePanel extends BasePopup {
   readonly widthPercent = input(60);
   /** The panel never gets narrower than this, in rem (e.g. so that its tabs fit); none by default. */
   readonly minWidthRem = input<number | null>(null);
+  /**
+   * The page behind the side panel is veiled and a click on it asks to close the panel. false leaves
+   * the page usable while the panel is open (e.g. to choose more cells of a map); the popup of the
+   * small screens always has the veil.
+   */
+  readonly hasBackdrop = input(true);
   readonly closeRequest = output<void>();
   readonly save = output<void>();
 
@@ -90,6 +96,7 @@ export class SidePanel extends BasePopup {
       height: '100%',
       maxHeight: 'none',
       position: this.directionality.value === 'rtl' ? { left: '0' } : { right: '0' },
+      hasBackdrop: this.hasBackdrop(),
       panelClass: 'side__panel__panel',
       enterAnimationDuration: 0,
       exitAnimationDuration: 0,

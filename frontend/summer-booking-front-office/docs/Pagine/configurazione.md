@@ -55,15 +55,25 @@ circolare "Configurazione" dell'header, a sinistra dell'ingranaggio.
   articoli non hanno un'icona nel backend e, come un nome che il frontend non conosce o che manca, mostrano per ora
   `MapConfiguration_MixedSpot1.svg`. Il nome delle icone il backend non lo manda ancora (chiesto in Configura mappa -
   Frontend requests.md, sezione 3): fino ad allora con il backend vero ogni postazione ha MixedSpot1.
-- Il clic su un cerchio o su un'icona sceglie la sua casella (`selectedCell`, l'indice fila per fila dall'alto a
+- Il clic su un cerchio o su un'icona sceglie la sua casella (`selectedCells`, gli indici fila per fila dall'alto a
   sinistra): resta grigia e si apre il pannello laterale, per una postazione con i suoi dati (`selectedSpot`, la
-  postazione con la casella in alto a sinistra uguale a quella scelta). Quando il pannello si chiude la casella torna
-  normale.
+  postazione con la casella in alto a sinistra uguale a quella scelta, solo se la casella scelta è una). Quando il
+  pannello si chiude le caselle tornano normali.
+- Le caselle vuote si scelgono insieme: con il pannello aperto il clic su un altro cerchio aggiunge la sua casella, un
+  secondo clic la toglie, ma l'ultima resta (il pannello si chiude con X o Annulla, che chiedono prima di perdere quello
+  che si è scritto). Una casella con una postazione si sceglie solo da sola: mentre ci sono caselle vuote scelte le
+  icone non si scelgono, e mentre è scelta una postazione non si sceglie nient'altro. Quello che non si può scegliere
+  non ha la manina né il grigio sotto il mouse (`configuration__grid__off`).
 - La fila 1 è in alto (lato mare) e la colonna 1 a sinistra in tutte le lingue (`direction: ltr`).
 - Il reticolo è ruotato di `tiltDegrees` gradi attorno al suo centro.
 - È sempre al centro della pagina. Se è più grande, scorre in verticale e in orizzontale dentro
   `configuration__viewport`: il riquadro `configuration__grid__frame` ha la misura del reticolo ruotato (`cos` e
   `sin` dell'inclinazione) e i margini `auto` lo centrano finché ci sta.
+- Con il pannello aperto il pannello non copre mai la mappa: `configuration__viewport` finisce dove inizia il
+  pannello (margine sul suo lato grande quanto lo spazio che occupa (`--configuration-panel-width`, `max(25vw, 30rem)` da `PANEL_WIDTH_PERCENT` e
+  `PANEL_MIN_WIDTH_REM` del pannello) e la mappa si centra nel resto, scorrendo lì se non ci sta, mai sotto il pannello (scelta dell'utente:
+  non si rimpicciolisce). Dove il pannello è un popup (`breakpoints.$side-panel-popup`, come `SMALL_SCREEN` del
+  wrapper) lo spazio non si tiene.
 - La pagina occupa lo spazio fra l'header e la barra del menu in basso: header, menu e sfondo restano fermi, scorre
   solo il reticolo.
 
@@ -84,7 +94,9 @@ circolare "Configurazione" dell'header, a sinistra dell'ingranaggio.
 - `app-side-panel` largo un quarto della pagina (`widthPercent` 25) ma mai meno di 30rem (`minWidthRem`), perché le
   due tab ci stiano in tutte le lingue anche accanto alla barra di scorrimento dell'elenco: a 1280px è il 37,5%, da
   1920px in su un quarto. Entra da destra (da
-  sinistra in arabo); sugli schermi piccoli è un popup al centro, come gli altri pannelli.
+  sinistra in arabo) e non vela la pagina (`[hasBackdrop]="false"`): la mappa resta cliccabile per scegliere altre
+  caselle. Sugli schermi piccoli è un popup al centro, con il velo, come gli altri pannelli (scelta dell'utente): lì
+  la mappa è coperta e si sceglie una casella alla volta.
 - Le due tab (`app-tab-group`), "Seleziona l'articolo" e "Seleziona elemento spiaggia", occupano metà
   della barra ciascuna (`widthPercent` 50); i loro nomi sono un po' più piccoli del solito (`--tab-group-text-size`
   0.75rem) perché ci stiano in tutte le lingue.
@@ -106,10 +118,13 @@ circolare "Configurazione" dell'header, a sinistra dell'ingranaggio.
     (`MAX_MAP_AREA_SEAT_COUNT`), come il backend.
 - Gli errori compaiono sotto il campo appena lo si tocca (`invalidate.*`); quello di "Max" sotto tutta la riga
   dell'area, perché nel campo largo 4rem andrebbe a capo.
-- Su una casella vuota Salva chiama `MapService.fillCells` (`POST /api/catalog/map/spots`, API del backend usata così
-  com'è) con tutto il form e in `cells` la sola casella cliccata (`MapCell`, riga e colonna da 1: la pagina la ricava
-  dall'indice del reticolo, `selectedMapCell`, e la passa al pannello con `cell`). L'ordine dei quattro bottoni
-  (`numbering`) non si manda: con una casella sola il backend usa il numero/nome così com'è.
+- Su caselle vuote Salva chiama `MapService.fillCells` (`POST /api/catalog/map/spots`, API del backend usata così
+  com'è) con tutto il form e in `cells` le caselle scelte (`MapCell`, riga e colonna da 1: la pagina le ricava dagli
+  indici del reticolo, `selectedMapCells`, e le passa al pannello con `cells`), una postazione per casella. L'ordine dei
+  quattro bottoni (`numbering`) non si manda ancora: con una casella sola il backend usa il numero/nome così com'è, con
+  più caselle numera da quello (A1, A2, A3…) fila per fila dal mare, ogni fila da sinistra. Un elemento spiaggia su più
+  caselle è una sola postazione che le copre, e il backend vuole che formino un rettangolo
+  (`map.selection_not_rectangular`, sotto le tab).
 - Su una casella con una postazione Salva chiama `MapService.updateSpot` (`PUT /api/catalog/map/spots/{id}`) con tutto
   il modello `UpdateMapSpotRequest` (`spotType`, `label`, `sectorId`, `areaSeatCount`, `isAgreementOnly`), anche i campi
   non cambiati; senza modifiche chiude il pannello senza chiamate. `spotType`, per cambiare articolo (es. da ombrellone
@@ -133,8 +148,9 @@ circolare "Configurazione" dell'header, a sinistra dell'ingranaggio.
 - In locale rispondono i mock `fillMapCellsMock`, `updateMapSpotMock` e `deleteMapSpotMock`
   (`services/mocks/catalog/map.mock.ts`), con i controlli del backend (la modifica anche con `spotType`); le postazioni
   create, cambiate o tolte restano nel mock fino al ricaricamento.
-- Annulla, la X, Esc e il clic fuori, con qualcosa di scelto o scritto, chiedono prima se perderlo (popup delle
-  modifiche non salvate). X, Esc e il clic fuori chiudono il pannello, che si riapre sulla prima tab e da guardare.
+- Annulla, la X ed Esc (e, solo nel popup degli schermi piccoli, il clic fuori), con qualcosa di scelto o scritto,
+  chiedono prima se perderlo (popup delle modifiche non salvate). X ed Esc chiudono il pannello, che si riapre sulla
+  prima tab e da guardare.
 
 ## Tab "Seleziona l'articolo"
 

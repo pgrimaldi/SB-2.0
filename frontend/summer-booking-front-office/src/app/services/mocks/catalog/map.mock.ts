@@ -423,12 +423,27 @@ function isCell(cell: unknown): cell is { row: number; column: number } {
 
 /**
  * `POST /api/catalog/map/spots`: an article in the chosen cells, one spot each, as the backend's
- * `MapEditorService.FillAsync` (articles only: the beach elements are not mocked yet). With one cell
- * the spot takes `firstLabel` as it is. 400 validation.failed on the fields (`cells`, `spotType`,
+ * `MapEditorService.FillAsync` (a beach element goes to `fillWithBeachElementMock`). With one cell the
+ * spot takes `firstLabel` as it is, with more the numbers follow it (`labelSequence`) row by row. 400 validation.failed on the fields (`cells`, `spotType`,
  * `firstLabel`, `areaSeatCount` of an area), 422 map.cell_outside_grid, 409 map.cell_occupied, 409
  * map.label_taken with `{ label }` (without telling capitals from small letters), 404
  * catalog.sector_not_found, 401 without a valid access token. 201 with the spots created.
  */
+/**
+ * The numbers or names of `count` spots from the first, as the backend's `MapLabelSequence`: A1 gives
+ * A1, A2…, A01 gives A01, A02…, A gives A1, A2…; one spot keeps the first as it is.
+ */
+function labelSequence(first: string, count: number): string[] {
+  if (count === 1) {
+    return [first];
+  }
+  const match = /^(.*?)(\d{1,9})$/.exec(first);
+  const prefix = match ? match[1] : first;
+  const start = match ? Number(match[2]) : 1;
+  const width = match?.[2].startsWith('0') ? match[2].length : 1;
+  return Array.from({ length: count }, (_, i) => prefix + String(start + i).padStart(width, '0'));
+}
+
 export const fillMapCellsMock = (request: HttpRequest<unknown>): Observable<HttpEvent<unknown>> => {
   if (!isAuthorized(request)) {
     return unauthorized(request);
@@ -445,7 +460,10 @@ export const fillMapCellsMock = (request: HttpRequest<unknown>): Observable<Http
   const errors: MockFieldError[] = [];
   if (cells.length === 0) {
     errors.push({ field: 'cells', code: ApiErrorCode.ValidationRequired });
-  } else if (!cells.every(isCell)) {
+  } else if (
+    !cells.every(isCell) ||
+    new Set(cells.filter(isCell).map(({ row, column }) => `${row}-${column}`)).size !== cells.length
+  ) {
     errors.push({ field: 'cells', code: ApiErrorCode.ValidationInvalid });
   }
   if (!article) {
@@ -496,11 +514,20 @@ export const fillMapCellsMock = (request: HttpRequest<unknown>): Observable<Http
   ) {
     return problem(request, 404, ApiErrorCode.CatalogSectorNotFound);
   }
-  if (placedSpots.some((placed) => placed.label?.toLowerCase() === label.toLowerCase())) {
-    return problem(request, 409, ApiErrorCode.MapLabelTaken, { args: { label } });
+  // The backend's numbering when none is sent: row by row from the sea, each from the left.
+  const ordered = cells.filter(isCell).sort((a, b) => a.row - b.row || a.column - b.column);
+  const labels = labelSequence(label, ordered.length);
+  if (labels.some(({ length }) => length > MAX_MAP_SPOT_LABEL_LENGTH)) {
+    return problem(request, 400, ApiErrorCode.ValidationInvalid);
   }
-  const created = cells.filter(isCell).map((cell): MapSpot => ({
-    ...spot(crypto.randomUUID(), cell.row, cell.column, article?.code ?? '', label),
+  const taken = labels.find((generated) =>
+    placedSpots.some((placed) => placed.label?.toLowerCase() === generated.toLowerCase()),
+  );
+  if (taken !== undefined) {
+    return problem(request, 409, ApiErrorCode.MapLabelTaken, { args: { label: taken } });
+  }
+  const created = ordered.map((cell, index): MapSpot => ({
+    ...spot(crypto.randomUUID(), cell.row, cell.column, article?.code ?? '', labels[index]),
     sectorId,
     areaSeatCount: article?.isArea ? (body.areaSeatCount ?? null) : null,
     isAgreementOnly: body.isAgreementOnly === true,

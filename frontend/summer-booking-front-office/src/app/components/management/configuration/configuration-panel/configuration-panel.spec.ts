@@ -265,7 +265,7 @@ describe('ConfigurationPanel', () => {
     const { fixture, open, buttons, click, tab, tick, type, typeLabel, chooseSector } = await setup(
       [of(ARTICLES)],
     );
-    fixture.componentRef.setInput('cell', { row: 1, column: 1 });
+    fixture.componentRef.setInput('cells', [{ row: 1, column: 1 }]);
     const isSaveOff = () => buttons()[1].disabled;
 
     await open(true);
@@ -305,14 +305,17 @@ describe('ConfigurationPanel', () => {
     await open(false);
   });
 
-  it('should save the whole form with the chosen cell, close the panel and say so', async () => {
+  it('should save the whole form with the chosen cells, close the panel and say so', async () => {
     const { fixture, open, buttons, click, tick, typeLabel, chooseSector, fillCells } = await setup(
       [of(ARTICLES)],
       [of(SECTORS)],
       false,
       [of([new MapSpot()])],
     );
-    fixture.componentRef.setInput('cell', { row: 2, column: 3 });
+    fixture.componentRef.setInput('cells', [
+      { row: 2, column: 3 },
+      { row: 2, column: 4 },
+    ]);
     const saved = vi.fn();
     fixture.componentInstance.saved.subscribe(saved);
 
@@ -325,7 +328,10 @@ describe('ConfigurationPanel', () => {
 
     expect(saved).toHaveBeenCalledTimes(1);
     expect(fillCells).toHaveBeenCalledExactlyOnceWith({
-      cells: [{ row: 2, column: 3 }],
+      cells: [
+        { row: 2, column: 3 },
+        { row: 2, column: 4 },
+      ],
       spotType: 'umbrella',
       firstLabel: 'A1',
       sectorId: 'f1',
@@ -339,7 +345,7 @@ describe('ConfigurationPanel', () => {
   it('should show the spot of the cell and send its change with the whole model', async () => {
     const { fixture, open, articles, buttons, click, tick, typeLabel, labelField, updateSpot } =
       await setup([of(ARTICLES)], [of(SECTORS)], false, [], [of(SPOT)]);
-    fixture.componentRef.setInput('cell', { row: 2, column: 3 });
+    fixture.componentRef.setInput('cells', [{ row: 2, column: 3 }]);
     fixture.componentRef.setInput('spot', SPOT);
     const saved = vi.fn();
     fixture.componentInstance.saved.subscribe(saved);
@@ -378,7 +384,7 @@ describe('ConfigurationPanel', () => {
       false,
       [of([new MapSpot()])],
     );
-    fixture.componentRef.setInput('cell', { row: 1, column: 4 });
+    fixture.componentRef.setInput('cells', [{ row: 1, column: 4 }]);
     const tiles = () => [
       ...document.querySelectorAll<HTMLButtonElement>(
         'app-configuration-beach-element-tab .configuration__beach__element__tab__tile',
@@ -417,7 +423,7 @@ describe('ConfigurationPanel', () => {
       [],
       [of(undefined)],
     );
-    fixture.componentRef.setInput('cell', { row: 2, column: 3 });
+    fixture.componentRef.setInput('cells', [{ row: 2, column: 3 }]);
     fixture.componentRef.setInput('spot', SPOT);
     const saved = vi.fn();
     fixture.componentInstance.saved.subscribe(saved);
@@ -449,7 +455,7 @@ describe('ConfigurationPanel', () => {
       [],
       [refusal(404, ApiErrorCode.MapSpotNotFound)],
     );
-    fixture.componentRef.setInput('cell', { row: 2, column: 3 });
+    fixture.componentRef.setInput('cells', [{ row: 2, column: 3 }]);
     fixture.componentRef.setInput('spot', SPOT);
     const saved = vi.fn();
     fixture.componentInstance.saved.subscribe(saved);
@@ -470,7 +476,7 @@ describe('ConfigurationPanel', () => {
         refusal(409, ApiErrorCode.MapLabelTaken, { label: 'A1' }),
         refusal(409, ApiErrorCode.MapCellOccupied, { row: 2, column: 3 }),
       ]);
-    fixture.componentRef.setInput('cell', { row: 2, column: 3 });
+    fixture.componentRef.setInput('cells', [{ row: 2, column: 3 }]);
 
     await open(true);
     await click(buttons()[0]);

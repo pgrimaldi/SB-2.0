@@ -1,8 +1,9 @@
 <app-side-panel
   [title]="'management.configuration.panel.title' | translate"
   [pathIcon]="pathIcon()"
-  [widthPercent]="25"
-  [minWidthRem]="30"
+  [widthPercent]="PANEL_WIDTH_PERCENT"
+  [minWidthRem]="PANEL_MIN_WIDTH_REM"
+  [hasBackdrop]="false"
   [isLoading]="isSaving()"
   [(open)]="open"
   (closeRequest)="leave()"

@@ -2,6 +2,7 @@
   class="configuration"
   [class.configuration__with__sea]="hasSea()"
   [style.background-image]="backgroundImage()"
+  [style.--configuration-panel-width]="isPanelOpen() ? panelWidth : null"
 >
   <div class="configuration__viewport">
     @if (settings(); as settings) {
@@ -9,7 +10,7 @@
         [settings]="settings"
         [spots]="spots()"
         [beachElements]="beachElements()"
-        [(selectedCell)]="selectedCell"
+        [(selectedCells)]="selectedCells"
       />
     } @else if (isReading()) {
       <app-spinner class="configuration__reading" [diameter]="32" />
@@ -19,7 +20,7 @@
 
 <app-configuration-panel
   [pathIcon]="closeIcon"
-  [cell]="selectedMapCell()"
+  [cells]="selectedMapCells()"
   [spot]="selectedSpot()"
   [open]="isPanelOpen()"
   (openChange)="panelOpenChanged($event)"

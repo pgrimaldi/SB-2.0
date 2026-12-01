@@ -92,8 +92,13 @@ $ring-radius: 0.5625rem;
 }
 
 @media (hover: hover) {
-  .configuration__grid__ring:hover::before,
-  .configuration__grid__spot:hover::before {
+  .configuration__grid__ring:not(.configuration__grid__off):hover::before,
+  .configuration__grid__spot:not(.configuration__grid__off):hover::before {
     background: color-mix(in srgb, var(--color__main__theme__two) 10%, transparent);
   }
+}
+
+// A cell that cannot join the chosen ones: no hand and no grey under the mouse.
+.configuration__grid__off {
+  cursor: default;
 }

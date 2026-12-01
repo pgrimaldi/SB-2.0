@@ -11,17 +11,25 @@
       @for (cell of grid.cells; track cell) {
         <div
           class="configuration__grid__cell"
-          [class.configuration__grid__cell__selected]="cell === selectedCell()"
+          [class.configuration__grid__cell__selected]="chosen().has(cell)"
         >
           @if (spots.corners.get(cell); as spot) {
-            <div class="configuration__grid__spot" (click)="selectedCell.set(cell)">
+            <div
+              class="configuration__grid__spot"
+              [class.configuration__grid__off]="!canChooseSpots()"
+              (click)="chooseSpot(cell)"
+            >
               <img class="configuration__grid__spot__icon" [src]="spot.icon" alt="" />
               @if (spot.label) {
                 <span class="configuration__grid__spot__label">{{ spot.label }}</span>
               }
             </div>
           } @else if (!spots.covered.has(cell)) {
-            <div class="configuration__grid__ring" (click)="selectedCell.set(cell)"></div>
+            <div
+              class="configuration__grid__ring"
+              [class.configuration__grid__off]="!canChooseCircles()"
+              (click)="chooseCircle(cell)"
+            ></div>
           }
         </div>
       }

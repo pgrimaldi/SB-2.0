@@ -75,6 +75,10 @@ enum PanelTab {
   BeachElement,
 }
 
+/** Width of the panel: a quarter of the page, never narrower than 30rem so that its two tabs fit. */
+export const PANEL_WIDTH_PERCENT = 25;
+export const PANEL_MIN_WIDTH_REM = 30;
+
 /** Fields of the request with no place for their error under them: it goes to the general message. */
 const HIDDEN_FIELDS: readonly (keyof FillMapCellsRequest)[] = [
   'cells',
@@ -96,11 +100,12 @@ interface ConfigurationPanelTexts {
 }
 
 /**
- * Side panel of the chosen cell of the map: a quarter of the page, never narrower than 30rem so that
- * its two tabs fit, also next to the scroll bar of a long list. An article or a beach element goes in the cell.
+ * Side panel of the chosen cells of the map: a quarter of the page, never narrower than 30rem so that
+ * its two tabs fit, also next to the scroll bar of a long list. It leaves the map usable, to choose
+ * more empty cells. An article or a beach element goes in the cells.
  * It opens only to look at: Modifica lets the fields be changed, Annulla goes back, Salva puts the
- * article in the cell, or changes the spot already there, and closes the panel. Libero, in a cell with
- * a spot, takes it away after asking.
+ * article in the cells, or changes the spot already in the one chosen, and closes the panel. Libero,
+ * in a cell with a spot, takes it away after asking.
  */
 @Component({
   selector: 'app-configuration-panel',
@@ -124,9 +129,9 @@ export class ConfigurationPanel implements UnsavedChanges, OnDestroy {
   readonly open = model(false);
   /** Icons as image paths: [X]. */
   readonly pathIcon = input<readonly string[] | null>();
-  /** The cell clicked on the grid, where Salva puts the article. */
-  readonly cell = input<MapCell | null>(null);
-  /** The spot already in that cell, if any: the panel shows it and Salva changes it. */
+  /** The cells chosen on the grid, where Salva puts the article (one spot each). */
+  readonly cells = input<readonly MapCell[]>([]);
+  /** The spot already in the one cell chosen, if any: the panel shows it and Salva changes it. */
   readonly spot = input<MapSpot | null>(null);
   /** The map has changed (or a spot was no longer there): it is read again. */
   readonly saved = output<void>();
@@ -141,6 +146,8 @@ export class ConfigurationPanel implements UnsavedChanges, OnDestroy {
   private readonly isReadOnly = inject(PermissionBehaviour).isDenied(Permission.CatalogSettings);
 
   protected readonly PanelTab = PanelTab;
+  protected readonly PANEL_WIDTH_PERCENT = PANEL_WIDTH_PERCENT;
+  protected readonly PANEL_MIN_WIDTH_REM = PANEL_MIN_WIDTH_REM;
   protected readonly ButtonAppearance = ButtonAppearance;
   protected readonly ButtonSize = ButtonSize;
   protected readonly isEditing = signal(false);
@@ -262,7 +269,7 @@ export class ConfigurationPanel implements UnsavedChanges, OnDestroy {
   });
   protected readonly isSaveDisabled = computed(
     () =>
-      this.cell() === null ||
+      this.cells().length === 0 ||
       this.draftForm().invalid() ||
       (this.isBeachElementSpot() && !this.isFreeing()),
   );
@@ -321,13 +328,14 @@ export class ConfigurationPanel implements UnsavedChanges, OnDestroy {
   }
 
   /**
-   * The whole form: in an empty cell the backend makes a spot of it, in a cell with a spot it changes
-   * that spot (nothing changed: the panel only closes); with Libero it asks before taking it away.
+   * The whole form: in empty cells the backend makes a spot of it in each, in a cell with a spot it
+   * changes that spot (nothing changed: the panel only closes); with Libero it asks before taking it
+   * away.
    */
   protected save(): void {
-    const cell = this.cell();
+    const cells = this.cells();
     const idSpot = this.spot()?.id ?? null;
-    if (this.isSaving() || cell === null) {
+    if (this.isSaving() || cells.length === 0) {
       return;
     }
     if (idSpot !== null && this.isFreeing()) {
@@ -346,7 +354,7 @@ export class ConfigurationPanel implements UnsavedChanges, OnDestroy {
       const { spotType, firstLabel, sectorId, areaSeatCount, isAgreementOnly } = this.draft();
       try {
         if (idSpot === null) {
-          await firstValueFrom(this.mapService.fillCells({ ...this.draft(), cells: [cell] }));
+          await firstValueFrom(this.mapService.fillCells({ ...this.draft(), cells: [...cells] }));
         } else {
           await firstValueFrom(
             this.mapService.updateSpot(idSpot, {
