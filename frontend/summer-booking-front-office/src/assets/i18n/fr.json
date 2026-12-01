@@ -467,6 +467,10 @@
           "selected_periods_only_enabled": "Activer les réservations en ligne uniquement sur les périodes choisies",
           "selected_spots_only_enabled": "Activer les réservations en ligne uniquement pour les places choisies",
           "view_spots": "Voir les places",
+          "spots": {
+            "title": "Places",
+            "choose": "Choisir"
+          },
           "half_day_enabled": "Activer la réservation à la demi-journée",
           "morning": "Matin",
           "afternoon": "Après-midi",
@@ -2346,6 +2350,9 @@
       }
     },
     "online_booking_configuration": {
+      "spots": {
+        "required": "Choisissez au moins une place."
+      },
       "periods": {
         "overlap": "Deux plages de dates se chevauchent.",
         "max": "Au maximum {{max}} plages de dates.",

@@ -30,13 +30,8 @@ import { rangesOverlap } from '../../../components/shared/forms/validators';
 import { isAuthorized, unauthorized } from '../auth/auth.mock';
 import { MockFieldError, problem } from '../errors/problem.mock';
 import { savedWithVersion, versionConflict, versionOf } from '../versions/versions.mock';
-import { mapCatalogIcon } from './map.mock';
+import { mapCatalogIcon, mapSpotIds } from './map.mock';
 import { SECTORS } from './sectors-data.mock';
-
-const SPOTS: readonly string[] = [
-  '7d1e2f30-4a5b-4c6d-8e9f-0a1b2c3d4e01',
-  '7d1e2f30-4a5b-4c6d-8e9f-0a1b2c3d4e02',
-];
 
 /** As the backend keeps them: days without the time, times with the seconds. */
 let bookingOptions: OnlineBookingOptionsUpdateRequest = {
@@ -44,7 +39,7 @@ let bookingOptions: OnlineBookingOptionsUpdateRequest = {
   isEnabled: true,
   isMapPick: true,
   isLocationRestricted: true,
-  allowedSpotIds: [...SPOTS],
+  allowedSpotIds: [...mapSpotIds()],
   isPeriodRestricted: true,
   allowedPeriods: [{ startsOn: '2027-05-15', endsOn: '2027-09-20' }],
   allowsHalfDay: true,
@@ -279,7 +274,7 @@ function referenceProblem(
   ) {
     return problem(request, 404, ApiErrorCode.MapIconNotFound);
   }
-  const ids = allowedSpotIds.filter((id) => !SPOTS.includes(id));
+  const ids = allowedSpotIds.filter((id) => !mapSpotIds().includes(id));
   if (ids.length) {
     return problem(request, 422, ApiErrorCode.MapSpotNotFound);
   }

@@ -467,6 +467,10 @@
           "selected_periods_only_enabled": "Abilita le prenotazioni online solo nei periodi selezionati",
           "selected_spots_only_enabled": "Abilita le prenotazioni online solo per le postazioni selezionate",
           "view_spots": "Vedi postazioni",
+          "spots": {
+            "title": "Postazioni",
+            "choose": "Scegli"
+          },
           "half_day_enabled": "Abilita prenotazione mezza giornata",
           "morning": "Mattina",
           "afternoon": "Pomeriggio",
@@ -2346,6 +2350,9 @@
       }
     },
     "online_booking_configuration": {
+      "spots": {
+        "required": "Scegli almeno una postazione."
+      },
       "periods": {
         "overlap": "Due intervalli di date si sovrappongono.",
         "max": "Al massimo {{max}} intervalli di date.",

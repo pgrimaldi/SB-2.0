@@ -49,6 +49,8 @@ export class ConfigurationGrid {
   readonly spots = input<readonly MapSpot[]>([]);
   readonly beachElements = input<readonly MapBeachElement[]>([]);
   readonly disabled = input(false);
+  /** Only spots are chosen, more together; beach elements, which are not booked, stay off. */
+  readonly choosesSpots = input(false);
   /** Row by row from the top left. */
   readonly selectedCells = model<readonly number[]>([]);
 
@@ -72,7 +74,10 @@ export class ConfigurationGrid {
   /** Until the backend sends `isArea`, a spot is an area when it has a maximum of seats. */
   protected readonly spotCells = computed(() => {
     const { rows, columns, icons } = this.settings();
-    const corners = new Map<number, { icon: string; label: string | null; isArea: boolean }>();
+    const corners = new Map<
+      number,
+      { icon: string; label: string | null; isArea: boolean; isElement: boolean }
+    >();
     const covered = new Set<number>();
     for (const {
       row,
@@ -94,6 +99,7 @@ export class ConfigurationGrid {
         icon,
         label,
         isArea: !element && (isArea ?? areaSeatCount !== null),
+        isElement: beachElementId !== null,
       });
       for (let r = row; r < row + (rowSpan ?? 1) && r <= rows; r++) {
         for (let c = column; c < column + (columnSpan ?? 1) && c <= columns; c++) {
@@ -107,9 +113,11 @@ export class ConfigurationGrid {
   private readonly isSpotChosen = computed(() =>
     this.selectedCells().some((cell) => this.spotCells().corners.has(cell)),
   );
-  protected readonly canChooseFreeCells = computed(() => !this.disabled() && !this.isSpotChosen());
+  protected readonly canChooseFreeCells = computed(
+    () => !this.disabled() && !this.choosesSpots() && !this.isSpotChosen(),
+  );
   protected readonly canChooseSpots = computed(
-    () => !this.disabled() && this.selectedCells().length === 0,
+    () => !this.disabled() && (this.choosesSpots() || this.selectedCells().length === 0),
   );
 
   /** The last chosen cell stays: the panel closes with X or Annulla, which ask first. */
@@ -126,8 +134,19 @@ export class ConfigurationGrid {
   }
 
   protected chooseSpot(cell: number): void {
-    if (this.canChooseSpots()) {
-      this.selectedCells.set([cell]);
+    if (!this.canChooseSpots()) {
+      return;
     }
+    if (!this.choosesSpots()) {
+      this.selectedCells.set([cell]);
+      return;
+    }
+    if (this.spotCells().corners.get(cell)?.isElement) {
+      return;
+    }
+    const cells = this.selectedCells();
+    this.selectedCells.set(
+      cells.includes(cell) ? cells.filter((chosen) => chosen !== cell) : [...cells, cell],
+    );
   }
 }

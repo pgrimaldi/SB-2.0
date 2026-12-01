@@ -467,6 +467,10 @@
           "selected_periods_only_enabled": "تفعيل الحجز عبر الإنترنت في الفترات المحددة فقط",
           "selected_spots_only_enabled": "تفعيل الحجز عبر الإنترنت للأماكن المحددة فقط",
           "view_spots": "عرض الأماكن",
+          "spots": {
+            "title": "الأماكن",
+            "choose": "اختيار"
+          },
           "half_day_enabled": "تفعيل الحجز لنصف يوم",
           "morning": "الصباح",
           "afternoon": "بعد الظهر",
@@ -2346,6 +2350,9 @@
       }
     },
     "online_booking_configuration": {
+      "spots": {
+        "required": "اختر مكانًا واحدًا على الأقل."
+      },
       "periods": {
         "overlap": "يتداخل نطاقان من التواريخ.",
         "max": "{{max}} نطاقات تواريخ كحد أقصى.",

@@ -9,26 +9,26 @@ import {
   untracked,
 } from '@angular/core';
 import { AuthBehaviour } from '../../behaviours/auth/auth.behaviour';
-import { fileLinkOf } from '../../behaviours/files/file-link';
 import { ConfigurationGrid } from '../../components/management/configuration/configuration-grid/configuration-grid';
 import {
   ConfigurationPanel,
   PANEL_MIN_WIDTH_REM,
   PANEL_WIDTH_PERCENT,
 } from '../../components/management/configuration/configuration-panel/configuration-panel';
+import {
+  mapBackgroundImageOf,
+  mapBackgroundNameOf,
+} from '../../components/management/configuration/map-background';
 import { ReadErrorPopup } from '../../components/management/read-error-popup/read-error-popup';
 import { DATA_RELOAD } from '../../components/shared/ui/data/data-reload';
 import { Spinner } from '../../components/shared/ui/spinners/spinner/spinner';
 import { MapBeachElement } from '../../entities/configuration/map-beach-element';
 import { MapCell } from '../../entities/configuration/map-cell';
 import { MapSpot } from '../../entities/configuration/map-spot';
-import { MapBackgroundImage } from '../../entities/enums/map-background-image';
 import { ApiProblem } from '../../entities/errors/api-problem';
 import { MapSettings } from '../../entities/settings/map-configuration/map-settings';
 import { MapService } from '../../services/api/catalog/map.service';
 import { toApiProblem } from '../../services/api/errors/to-api-problem';
-
-const BACKGROUND_NAMES: readonly string[] = Object.values(MapBackgroundImage);
 
 @Component({
   selector: 'app-configuration',
@@ -73,26 +73,16 @@ export class Configuration {
     );
   });
 
-  private readonly backgroundName = computed(() => {
-    const background = this.settings()?.background;
-    return background && !background.isCustom && background.name
-      ? (BACKGROUND_NAMES.find((name) => name === background.name) ?? null)
-      : null;
-  });
+  private readonly backgroundName = computed(() =>
+    mapBackgroundNameOf(this.settings()?.background),
+  );
 
   /** The frontend's backgrounds have the sea at the top: the grid never goes over it. */
   protected readonly hasSea = computed(() => this.backgroundName() !== null);
 
-  protected readonly backgroundImage = computed(() => {
-    const background = this.settings()?.background;
-    const name = this.backgroundName();
-    const link = name
-      ? `/assets/images/MapConfiguration_${name}.png`
-      : background?.isCustom
-        ? fileLinkOf(background.url, this.origin)
-        : null;
-    return link && `url("${link}")`;
-  });
+  protected readonly backgroundImage = computed(() =>
+    mapBackgroundImageOf(this.settings()?.background, this.origin),
+  );
 
   constructor() {
     effect((onCleanup) => {

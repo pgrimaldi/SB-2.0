@@ -57,12 +57,23 @@ Rotta `/settings/online-booking-configuration`, vista `views/settings/online-boo
 - A ogni apertura legge tutto con una sola `GET` e Salva rimanda tutto con una sola `PUT` (opzioni, limiti e legenda), con la
   versione letta. Durante le chiamate i campi sono bloccati; Salva è spento finché la lettura non è riuscita e finché il
   form non è valido. Se la lettura fallisce il pannello si chiude e compare `app-read-error-popup`.
-- Quello che il pannello non mostra torna com'è arrivato: `allowedSpotIds`, i periodi e gli orari di
-  un'opzione letta spenta. Spegnendo un'opzione letta accesa i suoi valori si svuotano; riportandola spenta com'era tornano
-  quelli letti.
-- "Solo per le postazioni selezionate" non si accende finché non c'è nessuna postazione in `allowedSpotIds` ("Vedi
-  postazioni" non fa ancora nulla, vedi `docs/TODO.md`): con l'opzione accesa e nessuna postazione il backend rifiuterebbe
-  ogni prenotazione online.
+- Quello che il pannello non mostra torna com'è arrivato: le postazioni, i periodi e gli orari di un'opzione letta
+  spenta. Spegnendo un'opzione letta accesa i suoi valori si svuotano; riportandola spenta com'era tornano quelli letti.
+- "Solo per le postazioni selezionate" acceso vuole almeno una postazione in `allowedSpotIds`: senza, sotto la riga
+  compare "Scegli almeno una postazione." e Salva è spento (il backend rifiuterebbe ogni prenotazione online).
+- "Vedi postazioni", acceso con quell'interruttore, apre `app-online-booking-spots-popup`
+  (`online-booking-configuration/online-booking-spots-popup/`): la mappa com'è ora, letta a ogni apertura con
+  `GET /api/catalog/map` (`MapService.layout`), con lo sfondo di Configura mappa (`mapBackgroundImageOf`) e il reticolo
+  della pagina Configurazione (`app-configuration-grid` con `[choosesSpots]`: aree, articoli, elementi spiaggia e
+  numeri/nomi come lì). Il reticolo scorre dentro il popup quando è più grande. Durante la lettura c'è lo spinner; se
+  fallisce, il messaggio e Riprova (con 403 senza Riprova, la lettura vuole `catalog.read`).
+- Nel popup si scelgono le postazioni prenotabili online: parte da quelle di `allowedSpotIds` (in un grigio più scuro
+  di quello di Configurazione, `configuration__grid__choosing`, perché si vedano su tutta la mappa), un clic su
+  una postazione la aggiunge o la toglie; le caselle vuote e gli elementi spiaggia, che non si prenotano, non si
+  scelgono. "Scegli", in basso a destra, mette le postazioni scelte in `allowedSpotIds` del form e chiude il popup:
+  vanno al backend con tutto il resto quando si preme Salva del pannello. La X ed Esc, con una scelta cambiata, chiedono
+  prima di perderla. Senza `catalog.settings` o prima che le opzioni siano lette il popup è solo da guardare e "Scegli"
+  è spento.
 - Con `isSuspendedByPlatform` in cima compare l'avviso della vendita online sospesa.
 - "Solo nei periodi selezionati": almeno un periodo e al massimo 50 (`MAX_ONLINE_BOOKING_PERIOD_QUANTITY`) senza giorni in
   comune, l'errore sotto il calendario; i giorni già presi sono spenti (`disabledPeriods`). I controlli dei periodi e degli

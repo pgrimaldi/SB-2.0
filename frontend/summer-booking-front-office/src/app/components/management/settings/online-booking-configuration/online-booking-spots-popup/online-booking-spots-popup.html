@@ -1,0 +1,46 @@
+<ng-template #content>
+  <div class="online__booking__spots__popup">
+    <h2 class="online__booking__spots__popup__title">
+      {{
+        'management.settings.online_booking_configuration.booking_options.spots.title' | translate
+      }}
+    </h2>
+
+    @if (errorMessage(); as errorMessage) {
+      <div class="online__booking__spots__popup__error">
+        <p class="online__booking__spots__popup__error__text">{{ errorMessage }}</p>
+        @if (!isRetryUseless()) {
+          <app-button [size]="ButtonSize.Small" (clicked)="read()">
+            {{ 'table.load_error.retry' | translate }}
+          </app-button>
+        }
+      </div>
+    } @else if (layout(); as layout) {
+      <div class="online__booking__spots__popup__map" [style.background-image]="backgroundImage()">
+        <app-configuration-grid
+          [settings]="layout.settings"
+          [spots]="layout.spots"
+          [beachElements]="layout.beachElements"
+          [choosesSpots]="true"
+          [disabled]="readonly()"
+          [(selectedCells)]="selectedCells"
+        />
+      </div>
+    } @else {
+      <app-spinner class="online__booking__spots__popup__reading" [diameter]="32" />
+    }
+
+    <div class="online__booking__spots__popup__buttons">
+      <app-button
+        [size]="ButtonSize.Small"
+        [disabled]="readonly() || layout() === null"
+        (clicked)="choose()"
+      >
+        {{
+          'management.settings.online_booking_configuration.booking_options.spots.choose'
+            | translate
+        }}
+      </app-button>
+    </div>
+  </div>
+</ng-template>

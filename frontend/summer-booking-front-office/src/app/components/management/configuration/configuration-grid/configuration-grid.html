@@ -6,7 +6,7 @@
     [style.--map-tilt]="grid.tilt"
     [style.--map-angle]="grid.angle"
   >
-    <div class="configuration__grid__map">
+    <div class="configuration__grid__map" [class.configuration__grid__choosing]="choosesSpots()">
       @let spots = spotCells();
       @for (cell of grid.cells; track cell) {
         <div
@@ -17,7 +17,7 @@
             <button
               type="button"
               class="configuration__grid__spot"
-              [disabled]="!canChooseSpots()"
+              [disabled]="!canChooseSpots() || (choosesSpots() && spot.isElement)"
               (click)="chooseSpot(cell)"
             >
               @if (spot.isArea) {

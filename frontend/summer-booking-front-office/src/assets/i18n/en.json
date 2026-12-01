@@ -467,6 +467,10 @@
           "selected_periods_only_enabled": "Enable online bookings only in the selected periods",
           "selected_spots_only_enabled": "Enable online bookings only for the selected spots",
           "view_spots": "View spots",
+          "spots": {
+            "title": "Spots",
+            "choose": "Choose"
+          },
           "half_day_enabled": "Enable half-day booking",
           "morning": "Morning",
           "afternoon": "Afternoon",
@@ -2346,6 +2350,9 @@
       }
     },
     "online_booking_configuration": {
+      "spots": {
+        "required": "Choose at least one spot."
+      },
       "periods": {
         "overlap": "Two date ranges overlap.",
         "max": "At most {{max}} date ranges.",

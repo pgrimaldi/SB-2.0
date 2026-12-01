@@ -120,6 +120,13 @@ let placedSpots: readonly MapSpot[] = [
   spot('7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e01', 5, 14, 'umbrella', 'E14'),
   spot('7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e02', 2, 3, 'sunbed', 'B3'),
 ];
+/** The spots on the map now that can be booked (not the beach elements), for the other mocks. */
+export function mapSpotIds(): readonly string[] {
+  return placedSpots.flatMap(({ id, beachElementId }) =>
+    id !== null && beachElementId === null ? [id] : [],
+  );
+}
+
 /** What the change of a spot writes: its version covers these data only. */
 function spotData({
   spotType,

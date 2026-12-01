@@ -467,6 +467,10 @@
           "selected_periods_only_enabled": "仅在所选期间启用在线预订",
           "selected_spots_only_enabled": "仅为所选位置启用在线预订",
           "view_spots": "查看位置",
+          "spots": {
+            "title": "位置",
+            "choose": "选择"
+          },
           "half_day_enabled": "启用半天预订",
           "morning": "上午",
           "afternoon": "下午",
@@ -2346,6 +2350,9 @@
       }
     },
     "online_booking_configuration": {
+      "spots": {
+        "required": "请至少选择一个位置。"
+      },
       "periods": {
         "overlap": "有两个日期区间重叠。",
         "max": "最多 {{max}} 个日期区间。",
