@@ -270,7 +270,7 @@ describe('ConfigurationPanel', () => {
     await open(false);
   });
 
-  it('should turn Salva on with an article, the number or name of the spot and its row, and the maximum of an area', async () => {
+  it('should turn Salva on with an article, the number or name of the spot and its row; the maximum of an area, if written, above 0', async () => {
     const { fixture, open, buttons, click, tab, tick, type, typeLabel, chooseSector } = await setup(
       [of(ARTICLES)],
     );
@@ -289,7 +289,7 @@ describe('ConfigurationPanel', () => {
     expect(isSaveOff()).toBe(false);
 
     await tick('Area lettini');
-    expect(isSaveOff()).toBe(true);
+    expect(isSaveOff()).toBe(false);
 
     const max = () =>
       tab().querySelector<HTMLInputElement>(
@@ -565,8 +565,9 @@ describe('ConfigurationPanel', () => {
     await open(false);
   });
 
-  it('should leave the areas off with more cells: an area takes one', async () => {
-    const { fixture, open, buttons, click, isOff } = await setup([of(ARTICLES)]);
+  it('should put an area in every chosen cell, as an article, with its maximum', async () => {
+    const { fixture, open, buttons, click, tick, type, typeLabel, chooseSector, fillCells } =
+      await setup([of(ARTICLES)], [of(SECTORS)], false, [of([new MapSpot()])]);
     fixture.componentRef.setInput('cells', [
       { row: 1, column: 1 },
       { row: 1, column: 2 },
@@ -574,13 +575,28 @@ describe('ConfigurationPanel', () => {
 
     await open(true);
     await click(buttons()[0]);
-    expect(isOff('Ombrellone')).toBe(false);
-    expect(isOff('Area lettini')).toBe(true);
+    await tick('Area lettini');
+    await type(
+      document.querySelector<HTMLInputElement>(
+        '.configuration__article__tab__area app-filled-number-field input:not([disabled])',
+      )!,
+      '10',
+    );
+    await typeLabel('L1');
+    await chooseSector();
+    await click(buttons()[1]);
 
-    fixture.componentRef.setInput('cells', [{ row: 1, column: 1 }]);
-    await fixture.whenStable();
-    expect(isOff('Area lettini')).toBe(false);
-    await open(false);
+    expect(fillCells).toHaveBeenCalledExactlyOnceWith({
+      ...new FillMapCellsRequest(),
+      cells: [
+        { row: 1, column: 1 },
+        { row: 1, column: 2 },
+      ],
+      spotType: 'sunbed_area',
+      firstLabel: 'L1',
+      sectorId: 'f1',
+      areaSeatCount: 10,
+    });
   });
 
   it('should take the spot away with Libero, after asking', async () => {

@@ -69,7 +69,7 @@ export class ConfigurationGrid {
       cells: Array.from({ length: rows * columns }, (_, cell) => cell),
     };
   });
-  /** A spot is an area when it has a maximum of seats: the backend keeps one only for its areas. */
+  /** Until the backend sends `isArea`, a spot is an area when it has a maximum of seats. */
   protected readonly spotCells = computed(() => {
     const { rows, columns, icons } = this.settings();
     const corners = new Map<number, { icon: string; label: string | null; isArea: boolean }>();
@@ -81,6 +81,7 @@ export class ConfigurationGrid {
       columnSpan,
       spotType,
       label,
+      isArea,
       areaSeatCount,
       beachElementId,
     } of this.spots()) {
@@ -92,7 +93,7 @@ export class ConfigurationGrid {
       corners.set((row - 1) * columns + column - 1, {
         icon,
         label,
-        isArea: !element && areaSeatCount !== null,
+        isArea: !element && (isArea ?? areaSeatCount !== null),
       });
       for (let r = row; r < row + (rowSpan ?? 1) && r <= rows; r++) {
         for (let c = column; c < column + (columnSpan ?? 1) && c <= columns; c++) {
@@ -106,14 +107,14 @@ export class ConfigurationGrid {
   private readonly isSpotChosen = computed(() =>
     this.selectedCells().some((cell) => this.spotCells().corners.has(cell)),
   );
-  protected readonly canChooseCircles = computed(() => !this.disabled() && !this.isSpotChosen());
+  protected readonly canChooseFreeCells = computed(() => !this.disabled() && !this.isSpotChosen());
   protected readonly canChooseSpots = computed(
     () => !this.disabled() && this.selectedCells().length === 0,
   );
 
   /** The last chosen cell stays: the panel closes with X or Annulla, which ask first. */
-  protected chooseCircle(cell: number): void {
-    if (!this.canChooseCircles()) {
+  protected chooseFreeCell(cell: number): void {
+    if (!this.canChooseFreeCells()) {
       return;
     }
     const cells = this.selectedCells();

@@ -266,6 +266,7 @@ Nessun payload.
       "spotType": "string",
       "label": "string | null",
       "sectorId": "string (UUID) | null",
+      "isArea": "boolean",
       "areaSeatCount": "number | null",
       "isAgreementOnly": "boolean",
       "rotationDegrees": "number",
@@ -342,6 +343,7 @@ Nessun payload.
 | `spots[].spotType` | string |
 | `spots[].label` | string \| null |
 | `spots[].sectorId` | string (UUID) \| null |
+| `spots[].isArea` | boolean |
 | `spots[].areaSeatCount` | number \| null |
 | `spots[].isAgreementOnly` | boolean |
 | `spots[].rotationDegrees` | number |
@@ -485,6 +487,7 @@ Nessun payload.
     "spotType": "string",
     "label": "string | null",
     "sectorId": "string (UUID) | null",
+    "isArea": "boolean",
     "areaSeatCount": "number | null",
     "isAgreementOnly": "boolean",
     "rotationDegrees": "number",
@@ -526,6 +529,7 @@ Nessun payload.
 | `[].spotType` | string |
 | `[].label` | string \| null |
 | `[].sectorId` | string (UUID) \| null |
+| `[].isArea` | boolean |
 | `[].areaSeatCount` | number \| null |
 | `[].isAgreementOnly` | boolean |
 | `[].rotationDegrees` | number |
@@ -561,6 +565,7 @@ Nessun payload.
   "spotType": "string",
   "label": "string | null",
   "sectorId": "string (UUID) | null",
+  "isArea": "boolean",
   "areaSeatCount": "number | null",
   "isAgreementOnly": "boolean",
   "rotationDegrees": "number",
@@ -594,6 +599,7 @@ Nessun payload.
 | `spotType` | string |
 | `label` | string \| null |
 | `sectorId` | string (UUID) \| null |
+| `isArea` | boolean |
 | `areaSeatCount` | number \| null |
 | `isAgreementOnly` | boolean |
 | `rotationDegrees` | number |
@@ -2792,6 +2798,7 @@ Nessun payload.
       "spotType": "string",
       "label": "string | null",
       "sectorId": "string (UUID) | null",
+      "isArea": "boolean",
       "areaSeatCount": "number | null",
       "isAgreementOnly": "boolean",
       "rotationDegrees": "number",
@@ -2868,6 +2875,7 @@ Nessun payload.
 | `spots[].spotType` | string |
 | `spots[].label` | string \| null |
 | `spots[].sectorId` | string (UUID) \| null |
+| `spots[].isArea` | boolean |
 | `spots[].areaSeatCount` | number \| null |
 | `spots[].isAgreementOnly` | boolean |
 | `spots[].rotationDegrees` | number |

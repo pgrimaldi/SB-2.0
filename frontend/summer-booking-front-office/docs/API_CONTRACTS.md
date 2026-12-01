@@ -7609,6 +7609,7 @@ Stato: 200 OK.
       "spotType": "umbrella",
       "label": "A1",
       "sectorId": "5c2a7e10-3b4d-4e6f-8a9b-0c1d2e3f4a01",
+      "isArea": false,
       "areaSeatCount": null,
       "isAgreementOnly": false,
       "rotationDegrees": 0,
@@ -7669,7 +7670,7 @@ Stato: 200 OK.
 | `settings.resetDeletesBookings` | boolean | `false` |
 | `settings.backgroundVersion` | string | `953d1375` |
 | `settings.configurationVersion` | string | `74bc5be3` |
-| `spots[]` | MapSpot[] (array di oggetti) | `[{"id": "7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e03", "row": 2, "column": 3, "rowSpan": 1, "columnSpan": 1, "spotType": "umbrella", "label": "A1", "sectorId": "5c2a7e10-3b4d-4e6f-8a9b-0c1d2e3f4a01", "areaSeatCount": null, "isAgreementOnly": false, "rotationDegrees": 0, "offsetX": 0, "offsetY": 0, "beachElementId": null, "version": "5f0c2a9e"}]` |
+| `spots[]` | MapSpot[] (array di oggetti) | `[{"id": "7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e03", "row": 2, "column": 3, "rowSpan": 1, "columnSpan": 1, "spotType": "umbrella", "label": "A1", "sectorId": "5c2a7e10-3b4d-4e6f-8a9b-0c1d2e3f4a01", "isArea": false, "areaSeatCount": null, "isAgreementOnly": false, "rotationDegrees": 0, "offsetX": 0, "offsetY": 0, "beachElementId": null, "version": "5f0c2a9e"}]` |
 | `spots[].id` | string (UUID) | `7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e03` |
 | `spots[].row` | number | `2` |
 | `spots[].column` | number | `3` |
@@ -7678,6 +7679,7 @@ Stato: 200 OK.
 | `spots[].spotType` | string | `umbrella` |
 | `spots[].label` | string \| null | `A1` |
 | `spots[].sectorId` | string (UUID) \| null | `5c2a7e10-3b4d-4e6f-8a9b-0c1d2e3f4a01` |
+| `spots[].isArea` | boolean | `false` |
 | `spots[].areaSeatCount` | number \| null | `null` |
 | `spots[].isAgreementOnly` | boolean | `false` |
 | `spots[].rotationDegrees` | number | `0` |
@@ -7795,6 +7797,7 @@ Stato: 201 Created (le postazioni create).
     "spotType": "umbrella",
     "label": "A1",
     "sectorId": "5c2a7e10-3b4d-4e6f-8a9b-0c1d2e3f4a01",
+    "isArea": false,
     "areaSeatCount": null,
     "isAgreementOnly": false,
     "rotationDegrees": 0,
@@ -7816,6 +7819,7 @@ Stato: 201 Created (le postazioni create).
 | `spotType` | string | `umbrella` |
 | `label` | string \| null | `A1` |
 | `sectorId` | string (UUID) \| null | `5c2a7e10-3b4d-4e6f-8a9b-0c1d2e3f4a01` |
+| `isArea` | boolean | `false` |
 | `areaSeatCount` | number \| null | `null` |
 | `isAgreementOnly` | boolean | `false` |
 | `rotationDegrees` | number | `0` |
@@ -7864,6 +7868,7 @@ Stato: 200 OK (la postazione salvata).
   "spotType": "tent",
   "label": "A1",
   "sectorId": "5c2a7e10-3b4d-4e6f-8a9b-0c1d2e3f4a01",
+  "isArea": false,
   "areaSeatCount": null,
   "isAgreementOnly": false,
   "rotationDegrees": 0,
@@ -7884,6 +7889,7 @@ Stato: 200 OK (la postazione salvata).
 | `spotType` | string | `tent` |
 | `label` | string \| null | `A1` |
 | `sectorId` | string (UUID) \| null | `5c2a7e10-3b4d-4e6f-8a9b-0c1d2e3f4a01` |
+| `isArea` | boolean | `false` |
 | `areaSeatCount` | number \| null | `null` |
 | `isAgreementOnly` | boolean | `false` |
 | `rotationDegrees` | number | `0` |

@@ -20,13 +20,14 @@ articolo.
 | # | Metodo | Rotta | Cosa cambia |
 |---|---|---|---|
 | 1 | GET | `/api/catalog/inventory-articles` | Un campo in più, `isArea`: dice quali articoli sulla mappa sono aree con un numero massimo di posti |
-| 2 | POST | `/api/catalog/map/spots` | Il Ticket sulla mappa diventa un'area: vuole `areaSeatCount` come le altre aree |
+| 2 | POST | `/api/catalog/map/spots` | Il Ticket sulla mappa diventa un'area, con `areaSeatCount` come le altre aree |
 | 3 | PUT | `/api/catalog/map/spots/{id}` | Due campi in più nel corpo, `spotType` e `beachElementId`: la postazione può cambiare articolo, diventare un elemento spiaggia, cambiare elemento o tornare un articolo; con prenotazioni il cambio si rifiuta (409 `map.spot_booked`) |
 | 4 | GET | `/api/catalog/map/beach-elements` (e `beachElements` di `GET /api/catalog/map`) | Un campo in più, `code`: un codice fisso per ogni elemento spiaggia |
 | 5 | POST | `/api/catalog/map/spots` | Un elemento spiaggia su più caselle: uno per casella, non uno solo che le copre |
 | 6 | GET, PUT | `/api/catalog/map` e `/api/catalog/map/spots/{id}` | Controllo di versione: `version` in ogni postazione, `If-Match` nella `PUT`, 409 `resource.version_conflict` |
+| 7 | POST, PUT, GET | `/api/catalog/map/spots`, `/api/catalog/map/spots/{id}`, `/api/catalog/map` | Un'area anche senza numero massimo di posti (`areaSeatCount` `null`, senza limite in Booking); `isArea` in ogni postazione |
 
-Nessuna rotta nuova. Le sezioni 1-3 e 5 non vogliono colonne nuove: l'elenco degli articoli e i tipi di postazione sono
+Nessuna rotta nuova. Le sezioni 1-3, 5 e 7 non vogliono colonne nuove: l'elenco degli articoli e i tipi di postazione sono
 enum nel codice, e la postazione ha già `is_area` e `area_seat_count` (`catalog.map_spots`). La sezione 4 vuole un dato
 in più per ogni elemento spiaggia: come salvarlo lo decide lo sviluppatore.
 
@@ -62,6 +63,11 @@ restano fissi.
   `catalog.map_beach_elements` (unica, vuota per gli elementi aggiunti dal systemadmin) con una migration che la
   riempie per i 10 elementi iniziali, oppure un enum nel codice legato al loro `public_id`. Se il systemadmin può dare
   o cambiare il `code` dal suo pannello (`/api/catalog/admin/beach-elements`) e se `AdminBeachElementDto` lo mostra.
+- **Un'area senza massimo** (sezione 7): come la rappresenta `MapSpot` (oggi `CreateArticle` lo rifiuta,
+  `Domain/Entities/MapSpot.cs:51-53`) e come Booking tratta "nessun limite" nei controlli che oggi usano
+  `AreaSeatCount ?? 0` (`Module.Booking/Application/Services/MapService.cs:121`, `ReservationWriter.cs:537`,
+  `SearchService.cs:153`), e se altre parti di Booking (Sharing, report) leggono `AreaSeatCount`. Il risultato è
+  fisso (sezione 7).
 - **Come Catalog sa se una postazione ha prenotazioni** (sezione 3, 409 `map.spot_booked`): oggi Booking non espone
   a Catalog un modo per chiederlo (in `Shared/Contracts/Booking` c'è solo `IOnlineBookingPayments`); per esempio un
   contratto nuovo in `Shared/Contracts/Booking` implementato da Booking. Il risultato è fisso (sezione 3), il modo lo
@@ -140,9 +146,9 @@ Un estratto della risposta di oggi di `GET /api/catalog/inventory-articles`:
   cui `MapSpot.IsAreaType` è vero: con la sezione 2 `sunbed_area`, `umbrella_area`, `parking_area`, `cabin_area` e
   `ticket`. Per tutti gli altri è `false`, compresi gli articoli con `mapPlaceable` falso.
 - Un articolo con `isArea` vero ha sempre `mapPlaceable` vero.
-- `isArea` segue la stessa regola di `areaSeatCount`: è vero esattamente per i codici per cui `POST /api/catalog/map/spots`
-  vuole `areaSeatCount` maggiore di 0. Se in futuro si aggiunge un'area, l'enum e la regola cambiano insieme e il
-  frontend la mostra fra le aree senza modifiche.
+- `isArea` è vero esattamente per i codici che sulla mappa sono aree (`MapSpot.IsAreaType`), quelli per cui
+  `POST /api/catalog/map/spots` accetta `areaSeatCount` (sezione 7). Se in futuro si aggiunge un'area, l'enum e la
+  regola cambiano insieme e il frontend la mostra fra le aree senza modifiche.
 - Tutto il resto **resta com'è**: rotta, metodo, permesso `InventoryRead`, nessun parametro, i 24 elementi nell'ordine
   dell'enum, `code` e `mapPlaceable` con gli stessi valori, risposta 200. Senza token valido 401 `auth.unauthenticated`,
   senza `InventoryRead` 403 `auth.forbidden`, come oggi.
@@ -162,7 +168,7 @@ Un estratto della risposta di oggi di `GET /api/catalog/inventory-articles`:
 |---|---|---|
 | `code` | string | Codice dell'articolo (`Codes.Of`), come oggi |
 | `mapPlaceable` | boolean | L'articolo si mette sulla mappa, come oggi |
-| `isArea` | boolean | **Nuovo.** Sulla mappa è un'area con un numero massimo di posti (`areaSeatCount`) |
+| `isArea` | boolean | **Nuovo.** Sulla mappa è un'area, con o senza un numero massimo di posti (`areaSeatCount`) |
 
 ## 2. POST `/api/catalog/map/spots`: il Ticket è un'area
 
@@ -173,12 +179,14 @@ backend lo ignorerebbe, perché per lui il Ticket non è un'area.
 
 - Sulla mappa `ticket` è un'area come `sunbed_area`, `umbrella_area`, `parking_area` e `cabin_area`, ovunque il backend
   distingue le aree dagli altri tipi (`MapSpot.IsAreaType` o quello che lo sostituisce).
-- `POST /api/catalog/map/spots` con `spotType` `ticket` vuole `areaSeatCount` maggiore di 0: senza, o con 0, risponde 400
-  `validation.failed` con l'errore su `areaSeatCount`, con lo stesso `code` che dà oggi per le altre aree. Con un valore
-  valido salva la postazione con `is_area` vero e il numero di posti, e risponde 201 come oggi.
+- `POST /api/catalog/map/spots` con `spotType` `ticket` tratta `areaSeatCount` come per le altre aree (sezione 7):
+  `null` vuol dire senza massimo, un valore dev'essere maggiore di 0 (con 0 risponde 400 `validation.failed` con
+  l'errore su `areaSeatCount`, con lo stesso `code` che dà oggi per le altre aree). Salva la postazione con `is_area`
+  vero e risponde 201 come oggi.
 - `GET /api/catalog/map` restituisce le postazioni Ticket con il loro `areaSeatCount`, come le altre aree.
-- Per Booking una postazione Ticket diventa un'area come le altre: si prenota a posti fino a `areaSeatCount` al giorno e
-  segue le stesse regole che Booking applica oggi alle aree (vedi "Come è oggi").
+- Per Booking una postazione Ticket diventa un'area come le altre: si prenota a posti fino a `areaSeatCount` al giorno
+  (senza limite se non c'è, sezione 7) e segue le stesse regole che Booking applica oggi alle aree (vedi "Come è
+  oggi").
 - Tutto il resto di `POST /api/catalog/map/spots` resta com'è: rotta, permesso `CatalogSettings`, corpo, risposta e le
   regole degli altri tipi.
 
@@ -201,13 +209,12 @@ la seconda chiamata fallisse la casella resterebbe vuota.
   `isAgreementOnly` (`label` obbligatorio, al massimo 32 caratteri), `beachElementId` ignorato.
   - Stesso `spotType` della postazione: tutto come oggi, tranne quando `IsArea` della postazione non corrisponde più
     al suo tipo (`MapSpot.IsAreaType`; oggi solo i Ticket creati prima della sezione 2, con `is_area` falso): la `PUT`
-    la riallinea, cioè diventa un'area e vuole `areaSeatCount` maggiore di 0 come un cambio di tipo verso un'area
-    (senza: 400 `validation.failed` con `validation.required` su `areaSeatCount`).
+    la riallinea, cioè diventa un'area con l'`areaSeatCount` del corpo (anche `null`, senza massimo: sezione 7), come
+    un cambio di tipo verso un'area.
   - `spotType` diverso: la postazione prende il nuovo tipo, insieme agli altri campi del corpo; `isArea` segue il nuovo
-    tipo come in `POST` (`MapSpot.IsAreaType`, con la sezione 2 anche `ticket`). Se il nuovo tipo è un'area vuole
-    `areaSeatCount` maggiore di 0, come `POST`: senza risponde 400 `validation.failed` con l'errore
-    `validation.required` su `areaSeatCount`. Se il nuovo tipo non è un'area la postazione non ha più un numero di
-    posti (`areaSeatCount` `null`).
+    tipo come in `POST` (`MapSpot.IsAreaType`, con la sezione 2 anche `ticket`). Se il nuovo tipo è un'area prende
+    l'`areaSeatCount` del corpo, anche `null` (senza massimo, sezione 7). Se il nuovo tipo non è un'area la postazione
+    non ha più un numero di posti (`areaSeatCount` `null`).
   - La postazione è un elemento spiaggia: torna un articolo con i campi del corpo, e `beachElementId` diventa `null`.
     Solo se l'elemento copre una casella sola: con `rowSpan` o `columnSpan` maggiore di 1 risponde **422
     `map.spot_spans_cells`** (code nuovo, perché un articolo occupa una sola casella) e la postazione non cambia.
@@ -260,7 +267,7 @@ Un ombrellone che diventa una passerella (il frontend manda tutto il modello, co
 | `spotType` | string | **Nuovo.** Codice dell'articolo della postazione, o `beach_element`, come in `POST /api/catalog/map/spots` |
 | `label` | string \| null | Numero o nome della postazione: obbligatorio per un articolo, ignorato per un elemento spiaggia |
 | `sectorId` | string (UUID) \| null | Fila/settore, come oggi; ignorato per un elemento spiaggia |
-| `areaSeatCount` | number \| null | Numero massimo di posti di un'area, come oggi; obbligatorio quando la postazione diventa un'area |
+| `areaSeatCount` | number \| null | Numero massimo di posti di un'area: `null` senza massimo (sezione 7), altrimenti maggiore di 0 |
 | `isAgreementOnly` | boolean | Riservata alle strutture convenzionate, come oggi; ignorato per un elemento spiaggia |
 | `beachElementId` | string (UUID) \| null | **Nuovo.** Elemento spiaggia del catalogo: obbligatorio con `spotType` `beach_element`, ignorato altrimenti |
 
@@ -280,7 +287,6 @@ dipendono da `spotType`: per un articolo le righe "articolo", per `beach_element
 | 409 | `resource.version_conflict` | `If-Match` manca o non è più la versione della postazione (sezione 6). |
 | 409 | `map.spot_booked` | `spotType` diverso con prenotazioni da oggi in poi, senza `args`. |
 | 422 | `map.spot_spans_cells` | Articolo: la postazione è un elemento su più caselle, senza `args`. |
-| 400 | `validation.failed` | Articolo: la postazione diventa un'area (o il Ticket si riallinea) senza `areaSeatCount`, con `validation.required` su `areaSeatCount`. |
 | 409 | `map.label_taken` | Articolo: `label` è il numero/nome di un'altra postazione, con `args.label`. |
 | 404 | `catalog.sector_not_found` | Articolo: `sectorId` non è un settore dello stabilimento. |
 | 404 | `map.beach_element_not_found` | Elemento: `beachElementId` non è un elemento attivo del catalogo. |
@@ -421,6 +427,56 @@ questi dati: li abbiamo ricaricati. Rifai le tue modifiche." e la pagina rilegge
 lettura, perché non c'è una lettura della singola postazione. L'utente riapre la postazione, che parte dai dati e dalla
 versione nuovi.
 
+## 7. Aree senza numero massimo di posti
+
+Nella pagina il campo "Max" di un'area (e del Ticket) è facoltativo: vuoto vuol dire che l'area non ha un numero
+massimo di posti; se c'è, è maggiore di 0. Oggi il backend lo vuole sempre (`Application/Validators/MapValidators.cs:39`,
+`Domain/Entities/MapSpot.cs:51-53`) e Booking tratta un'area senza massimo come piena, con 0 posti (`AreaSeatCount ?? 0`
+in `Module.Booking/Application/Services/MapService.cs:121`, `ReservationWriter.cs:537`, `SearchService.cs:153`). La
+mappa, poi, riconosce un'area solo dal suo `areaSeatCount`, perché `MapSpotDto` non dice se è un'area
+(`Application/Dtos/MapDtos.cs:31-33`).
+
+### Cosa ci serve
+
+- `POST /api/catalog/map/spots` e `PUT /api/catalog/map/spots/{id}` (sezione 3) accettano per un'area
+  `areaSeatCount` `null`: la postazione è un'area (`is_area` vero) senza un numero massimo di posti. Un valore presente
+  resta maggiore di 0 e al massimo 32767, come oggi (400 `validation.failed` con lo stesso `code` di oggi su
+  `areaSeatCount`). Non esiste più il 400 `validation.required` su `areaSeatCount` per le aree.
+- Per Booking un'area senza massimo si prenota **senza limite di posti al giorno**: nessun controllo di capienza la
+  considera piena (né la mappa delle prenotazioni, né la scrittura delle prenotazioni, né la ricerca). Le aree con un
+  massimo restano come oggi.
+- `MapSpotDto` ha un campo in più, **`isArea`** (boolean), il valore di `is_area` della postazione: vero per le aree,
+  con o senza massimo, falso per gli altri articoli e per gli elementi spiaggia. C'è in ogni risposta con `MapSpotDto`
+  (`spots` di `GET /api/catalog/map`, `POST` e `PUT` delle postazioni).
+- Tutto il resto **resta com'è**: rotte, permessi, gli altri campi e le regole degli articoli che non sono aree.
+
+```json
+{
+  "id": "7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e03",
+  "row": 1,
+  "column": 1,
+  "rowSpan": 1,
+  "columnSpan": 1,
+  "spotType": "sunbed_area",
+  "label": "AL1",
+  "sectorId": "5c2a7e10-3b4d-4e6f-8a9b-0c1d2e3f4a01",
+  "isArea": true,
+  "areaSeatCount": null,
+  "isAgreementOnly": false,
+  "rotationDegrees": 0,
+  "offsetX": 0,
+  "offsetY": 0,
+  "beachElementId": null,
+  "version": "5f0c2a9e"
+}
+```
+
+### Cosa fa il frontend
+
+Il campo "Max" di un'area si può lasciare vuoto: il frontend manda `areaSeatCount` `null`. Sulla mappa un'area (con le
+sue quattro icone piccole) si riconosce da `isArea`; finché il backend non lo manda, la riconosce dal suo
+`areaSeatCount`, quindi un'area senza massimo comparirebbe come un articolo normale.
+
 ## API esistenti usate così come sono
 
 - `DELETE /api/catalog/map/spots/{id}` (Libero, dopo la conferma): così com'è; il frontend non usa la risposta (204).
@@ -478,19 +534,19 @@ Con un token che ha `inventory.read`:
    a quello che lo sostituisce) del `SpotType` con lo stesso codice (falso se non c'è un `SpotType` con quel codice), e
    che ogni articolo con `isArea` vero abbia `mapPlaceable` vero.
 4. Con un token che ha anche `catalog.settings`, e un corpo per il resto valido (celle libere del reticolo e
-   `firstLabel`): `POST /api/catalog/map/spots` con un `spotType` che ha `isArea` vero e senza `areaSeatCount` risponde
-   400 `validation.failed` con l'errore su `areaSeatCount`; con un `spotType` che ha `mapPlaceable` vero e `isArea`
-   falso, sempre senza `areaSeatCount`, risponde 201.
-5. `POST /api/catalog/map/spots` con `spotType` `ticket`: senza `areaSeatCount` o con 0, 400 `validation.failed` su
-   `areaSeatCount`; con `areaSeatCount` 30, 201, e `GET /api/catalog/map` restituisce la postazione con
+   `firstLabel`): `POST /api/catalog/map/spots` con un `spotType` che ha `isArea` vero e `areaSeatCount` 0 risponde
+   400 `validation.failed` con l'errore su `areaSeatCount`, senza `areaSeatCount` risponde 201 (sezione 7); con un
+   `spotType` che ha `mapPlaceable` vero e `isArea` falso, senza `areaSeatCount`, risponde 201.
+5. `POST /api/catalog/map/spots` con `spotType` `ticket`: con `areaSeatCount` 0, 400 `validation.failed` su
+   `areaSeatCount`; senza, 201 senza massimo; con `areaSeatCount` 30, 201, e `GET /api/catalog/map` restituisce la postazione con
    `areaSeatCount` 30. Per quella postazione Booking accetta prenotazioni dello stesso giorno fino a 30 posti in tutto e
    rifiuta la successiva con 409 `booking.area_full` (`ReservationWriter.cs:535-543`), come per le altre aree.
 6. Senza `inventory.read` la `GET` risponde 403 `auth.forbidden`; senza token valido 401 `auth.unauthenticated`, come oggi.
 7. Con `catalog.settings`, su un ombrellone già sulla mappa: `PUT /api/catalog/map/spots/{id}` con `spotType` `tent` e
    gli altri campi validi risponde 200 con lo stesso `id` e `spotType` `tent`, e `GET /api/catalog/map` restituisce la
    postazione nella stessa casella come tenda.
-8. Sulla stessa postazione `PUT` con `spotType` `sunbed_area` senza `areaSeatCount` risponde 400 `validation.failed`
-   con `validation.required` su `areaSeatCount`; con `areaSeatCount` 20 risponde 200 con `areaSeatCount` 20. Tornando a
+8. Sulla stessa postazione `PUT` con `spotType` `sunbed_area` senza `areaSeatCount` risponde 200 con `isArea` vero e
+   `areaSeatCount` `null`; con `areaSeatCount` 20 risponde 200 con `areaSeatCount` 20. Tornando a
    `umbrella`, la risposta ha `areaSeatCount` `null`.
 9. `PUT` con un codice sconosciuto risponde 400 `validation.failed` con `validation.invalid` su `spotType`; con lo
    stesso `spotType` della postazione si comporta come oggi.
@@ -539,6 +595,12 @@ Con un token che ha `inventory.read`:
     `sectorId` che non esiste risponde 409 `map.label_taken` (prima di `catalog.sector_not_found`); la stessa con
     `If-Match` vecchio risponde 409 `resource.version_conflict`; su un elemento su due caselle, `PUT` con `spotType`
     `umbrella` e il `label` di un'altra postazione risponde 422 `map.spot_spans_cells`.
-25. Un Ticket con `is_area` falso (creato prima della sezione 2): `PUT` con `spotType` `ticket` senza `areaSeatCount`
-    risponde 400 `validation.failed` con `validation.required` su `areaSeatCount`; con `areaSeatCount` 30 risponde 200
-    con `areaSeatCount` 30 e `GET /api/catalog/map` lo restituisce come area.
+25. Un Ticket con `is_area` falso (creato prima della sezione 2): `PUT` con `spotType` `ticket` e `areaSeatCount` 30
+    risponde 200 con `isArea` vero e `areaSeatCount` 30, e `GET /api/catalog/map` lo restituisce come area; senza
+    `areaSeatCount` diventa un'area senza massimo.
+26. `POST /api/catalog/map/spots` con `spotType` `sunbed_area`, due caselle e senza `areaSeatCount` risponde 201 con due
+    postazioni, `isArea` vero e `areaSeatCount` `null`; `GET /api/catalog/map` dà `isArea` per ogni postazione (vero
+    per le aree, falso per gli altri articoli e gli elementi spiaggia).
+27. Su un'area senza massimo Booking accetta prenotazioni dello stesso giorno per qualunque numero di posti (per esempio
+    500 in tutto), senza `booking.area_full`; un'area con `areaSeatCount` 30 rifiuta ancora la prenotazione oltre i 30
+    posti.

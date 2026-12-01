@@ -80,6 +80,7 @@ function spot(id: string, row: number, column: number, spotType: string, label: 
     spotType,
     label,
     sectorId: null,
+    isArea: false,
     areaSeatCount: null,
     isAgreementOnly: false,
     rotationDegrees: 0,
@@ -525,10 +526,9 @@ export const fillMapCellsMock = (request: HttpRequest<unknown>): Observable<Http
       args: { max: MAX_MAP_SPOT_LABEL_LENGTH },
     });
   }
-  if (article?.isArea) {
-    if (body.areaSeatCount === null || body.areaSeatCount === undefined) {
-      errors.push({ field: 'areaSeatCount', code: ApiErrorCode.ValidationRequired });
-    } else if (!Number.isInteger(body.areaSeatCount) || body.areaSeatCount <= 0) {
+  const areaSeatCount = body.areaSeatCount ?? null;
+  if (article?.isArea && areaSeatCount !== null) {
+    if (!Number.isInteger(areaSeatCount) || areaSeatCount <= 0) {
       errors.push({
         field: 'areaSeatCount',
         code: ApiErrorCode.ValidationOutOfRange,
@@ -586,7 +586,8 @@ export const fillMapCellsMock = (request: HttpRequest<unknown>): Observable<Http
   const created = ordered.map((cell, index): MapSpot => ({
     ...spot(crypto.randomUUID(), cell.row, cell.column, article?.code ?? '', labels[index]),
     sectorId,
-    areaSeatCount: article?.isArea ? (body.areaSeatCount ?? null) : null,
+    isArea: !!article?.isArea,
+    areaSeatCount: article?.isArea ? areaSeatCount : null,
     isAgreementOnly: body.isAgreementOnly === true,
   }));
   placedSpots = [...placedSpots, ...created];
@@ -721,12 +722,6 @@ export const updateMapSpotMock = (
   if ((spot.rowSpan ?? 1) > 1 || (spot.columnSpan ?? 1) > 1) {
     return problem(request, 422, ApiErrorCode.MapSpotSpansCells);
   }
-  // An article that becomes an area wants its maximum; the same area keeps it without one.
-  if (article?.isArea && seats === null && article.code !== spot.spotType) {
-    return problem(request, 400, ApiErrorCode.ValidationFailed, {
-      errors: [{ field: 'areaSeatCount', code: ApiErrorCode.ValidationRequired }],
-    });
-  }
   if (
     placedSpots.some(
       (placed) => placed.id !== idSpot && placed.label?.toLowerCase() === label.toLowerCase(),
@@ -748,7 +743,8 @@ export const updateMapSpotMock = (
     spotType: article?.code ?? spot.spotType,
     label,
     sectorId,
-    areaSeatCount: article?.isArea ? (seats ?? spot.areaSeatCount) : null,
+    isArea: !!article?.isArea,
+    areaSeatCount: article?.isArea ? seats : null,
     isAgreementOnly: body.isAgreementOnly === true,
     beachElementId: null,
   });
@@ -789,6 +785,7 @@ function changeToBeachElementMock(
     spotType: BEACH_ELEMENT_SPOT_TYPE,
     label: null,
     sectorId: null,
+    isArea: false,
     areaSeatCount: null,
     isAgreementOnly: false,
     beachElementId: element.id,

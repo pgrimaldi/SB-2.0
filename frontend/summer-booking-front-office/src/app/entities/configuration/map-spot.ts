@@ -7,6 +7,7 @@ export class MapSpot {
   spotType: string | null = null;
   label: string | null = null;
   sectorId: string | null = null;
+  isArea: boolean | null = null;
   areaSeatCount: number | null = null;
   isAgreementOnly = false;
   rotationDegrees: number | null = null;

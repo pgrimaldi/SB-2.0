@@ -81,7 +81,7 @@ describe('Configuration', () => {
       await fixture.whenStable();
     };
     const ring = (cell: number) =>
-      cells()[cell].querySelector<HTMLElement>('.configuration__grid__ring')!;
+      cells()[cell].querySelector<HTMLElement>('.configuration__grid__free')!;
     const close = () => click(document.querySelector<HTMLButtonElement>('.popup__frame__close')!);
     return { fixture, element, layout, selected, click, ring, close };
   };
@@ -228,26 +228,6 @@ describe('Configuration', () => {
     await click(ring(0));
     expect(selected()).toEqual([32]);
     expect(panel().spot()).toEqual(spot);
-    await close();
-  });
-
-  it('should add no other cell while the chosen one gets an area', async () => {
-    const { selected, click, ring, close } = await setup(
-      [of(LAYOUT)],
-      [{ code: 'sunbed_area', mapPlaceable: true, isArea: true }],
-    );
-    const area = () =>
-      document.querySelector<HTMLInputElement>('.configuration__article__tab__area input')!;
-
-    await click(ring(0));
-    await click(document.querySelector<HTMLButtonElement>('.side__panel__buttons button')!);
-    await click(area());
-    await click(ring(1));
-    expect(selected()).toEqual([0]);
-
-    await click(area());
-    await click(ring(1));
-    expect(selected()).toEqual([0, 1]);
     await close();
   });
 });

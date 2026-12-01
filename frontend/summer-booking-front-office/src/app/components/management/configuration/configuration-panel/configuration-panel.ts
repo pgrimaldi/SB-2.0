@@ -224,13 +224,11 @@ export class ConfigurationPanel implements UnsavedChanges, OnDestroy {
     );
   });
   protected readonly canOrder = computed(() => this.cells().length > 1 && !this.isChoiceOnly());
-  /** An area takes one cell. */
-  protected readonly canChooseArea = computed(() => this.cells().length <= 1);
   private readonly isAreaChosen = computed(() => {
     const spotType = this.draft().spotType;
     return !!this.articles()?.some(({ code, isArea }) => isArea && code === spotType);
   });
-  readonly keepsCells = computed(() => this.isAreaChosen() || this.isSaving());
+  readonly keepsCells = computed(() => this.isSaving());
   private readonly draft = signal(new FillMapCellsRequest());
   private readonly pristine = signal(comparableJson(new FillMapCellsRequest()));
   protected readonly draftForm = form(this.draft, (path) => {
@@ -261,8 +259,13 @@ export class ConfigurationPanel implements UnsavedChanges, OnDestroy {
       path,
       () => this.isAreaChosen(),
       (area) => {
-        greaterThan(area.areaSeatCount, 0);
         max(area.areaSeatCount, MAX_MAP_AREA_SEAT_COUNT);
+        // Empty: an area without a maximum of seats.
+        applyWhen(
+          area,
+          ({ valueOf }) => valueOf(area.areaSeatCount) !== null,
+          (written) => greaterThan(written.areaSeatCount, 0),
+        );
       },
     );
   });

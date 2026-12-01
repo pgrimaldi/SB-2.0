@@ -36,9 +36,9 @@
           } @else if (!spots.covered.has(cell)) {
             <button
               type="button"
-              class="configuration__grid__ring"
-              [disabled]="!canChooseCircles()"
-              (click)="chooseCircle(cell)"
+              class="configuration__grid__free"
+              [disabled]="!canChooseFreeCells()"
+              (click)="chooseFreeCell(cell)"
             ></button>
           }
         </div>

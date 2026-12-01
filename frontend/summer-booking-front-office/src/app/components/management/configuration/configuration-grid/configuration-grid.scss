@@ -1,5 +1,5 @@
 $cell: 3.125rem;
-$ring-radius: 0.5625rem;
+$line: 1px solid var(--color__black);
 
 // The frame is laid out by the page: it centres it and scrolls it.
 :host {
@@ -29,18 +29,24 @@ $ring-radius: 0.5625rem;
   width: var(--map-width);
   height: var(--map-height);
   direction: ltr;
+  border-top: $line;
+  border-left: $line;
   grid-auto-rows: $cell;
   grid-template-columns: repeat(var(--map-columns), $cell);
   transform: translate(-50%, -50%) rotate(var(--map-tilt));
 }
 
+// The lines of the grid: each cell draws its right and bottom one, the map the first ones.
 .configuration__grid__cell {
   position: relative;
   display: grid;
+  box-sizing: border-box;
+  border-right: $line;
+  border-bottom: $line;
   place-items: center;
 }
 
-.configuration__grid__ring,
+.configuration__grid__free,
 .configuration__grid__spot {
   padding: 0;
   background: none;
@@ -52,11 +58,10 @@ $ring-radius: 0.5625rem;
   }
 }
 
-.configuration__grid__ring {
-  width: 2 * $ring-radius;
-  height: 2 * $ring-radius;
-  border: 1px solid color-mix(in srgb, var(--color__main__theme__two) 75%, transparent);
-  border-radius: 50%;
+.configuration__grid__free {
+  width: 100%;
+  height: 100%;
+  border: none;
 }
 
 .configuration__grid__spot {
@@ -99,7 +104,7 @@ $ring-radius: 0.5625rem;
   white-space: nowrap;
 }
 
-.configuration__grid__ring::before,
+.configuration__grid__free::before,
 .configuration__grid__spot::before {
   position: absolute;
   content: '';
@@ -107,14 +112,14 @@ $ring-radius: 0.5625rem;
   pointer-events: none;
 }
 
-.configuration__grid__cell__selected .configuration__grid__ring::before,
+.configuration__grid__cell__selected .configuration__grid__free::before,
 .configuration__grid__cell__selected .configuration__grid__spot::before {
   background: color-mix(in srgb, var(--color__main__theme__two) 10%, transparent);
 }
 
 // Only where there is a mouse: on touch screens the grey would stay after the tap.
 @media (hover: hover) {
-  .configuration__grid__ring:not(:disabled):hover::before,
+  .configuration__grid__free:not(:disabled):hover::before,
   .configuration__grid__spot:not(:disabled):hover::before {
     background: color-mix(in srgb, var(--color__main__theme__two) 10%, transparent);
   }

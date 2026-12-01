@@ -75,7 +75,6 @@ export class ConfigurationArticleTab {
   readonly isFree = model(false);
   readonly canOrder = input(false);
   readonly canChooseArticle = input(true);
-  readonly canChooseArea = input(true);
 
   private readonly changeDetector = inject(ChangeDetectorRef);
   private readonly translateService = inject(TranslateService);
@@ -98,7 +97,6 @@ export class ConfigurationArticleTab {
   protected readonly VerticalOrder = VerticalOrder;
   protected readonly isReadonly = computed(() => this.form()().readonly());
   protected readonly areArticlesOff = computed(() => this.isReadonly() || !this.canChooseArticle());
-  protected readonly areAreasOff = computed(() => this.areArticlesOff() || !this.canChooseArea());
   private readonly orderTexts = toSignal(
     this.translateService.stream('management.configuration.panel') as Observable<OrderTexts>,
     { initialValue: null },

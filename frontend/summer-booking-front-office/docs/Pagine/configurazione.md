@@ -42,18 +42,18 @@ circolare "Configurazione" dell'header, a sinistra dell'ingranaggio.
 
 - Una casella per ogni postazione di ogni fila, quadrata e di misura fissa (`$cell`, 3.125rem): il reticolo è grande
   quanto file e postazioni, non quanto la pagina. Con 0 file o 0 postazioni non c'è reticolo.
-- Le linee delle caselle non si vedono: al centro di ognuna c'è un cerchio vuoto con il bordo di 1px (raggio
-  `$ring-radius`, 0.5625rem) e intorno si vede lo sfondo.
-- Ogni casella è un elemento (`configuration__grid__cell`, in una griglia CSS di `columns` colonne) con il suo
-  cerchio (`configuration__grid__ring`, un `button`, quindi si usa anche da tastiera). Sul cerchio il puntatore diventa
-  la manina e tutta la casella, quadrata, si
-  copre di un grigio leggero; solo dove c'è un mouse (`hover: hover`), perché sugli schermi touch il colore resterebbe
+- Le caselle hanno i bordi visibili: linee nere di 1px (`--color__black`) fra una casella e l'altra e intorno al
+  reticolo (ogni casella disegna il bordo destro e quello in basso, il reticolo il primo in alto e a sinistra); dentro
+  si vede lo sfondo.
+- Ogni casella è un elemento (`configuration__grid__cell`, in una griglia CSS di `columns` colonne); una casella vuota
+  è tutta un bottone (`configuration__grid__free`, un `button`, quindi si usa anche da tastiera). Sulla casella il
+  puntatore diventa la manina e la casella si copre di un grigio leggero; solo dove c'è un mouse (`hover: hover`), perché sugli schermi touch il colore resterebbe
   dopo il tocco.
-- Una casella con una postazione mostra al posto del cerchio l'icona della postazione (`configuration__grid__spot`,
+- Una casella con una postazione mostra l'icona della postazione (`configuration__grid__spot`,
   anche lui un `button`, icona di 2rem) e sotto il suo numero/nome (`label`, 0.75rem, nel colore del tema; uno più largo della casella
   finisce con "…", quello intero è nel pannello), nella casella in alto a sinistra; le altre caselle che la postazione copre (`rowSpan`,
-  `columnSpan`) restano vuote e non si scelgono. L'icona si comporta come il cerchio: manina, grigio sulla casella e
-  clic che la sceglie.
+  `columnSpan`) restano vuote e non si scelgono. L'icona si comporta come una casella vuota: manina, grigio sulla
+  casella e clic che la sceglie.
 - L'icona è quella "libera" scelta in Configura mappa (`settings.icons`) per l'ombrellone e l'area ombrelloni
   (`umbrella.free`, una di `MapUmbrellaIcon`) e per gli articoli personalizzati (`custom_articleN` → `customArticles` con `variant` N, una di
   `MapMixedSpotIcon`); i codici sono l'enum `MapIconSpotType` (`entities/enums/`), con i valori del backend. Gli altri
@@ -62,20 +62,21 @@ circolare "Configurazione" dell'header, a sinistra dell'ingranaggio.
   Frontend requests.md, sezione 3): fino ad allora con il backend vero ogni postazione ha MixedSpot1.
 - Un'area (e il Ticket) riempie la sua casella con quattro icone piccole del suo articolo, in due righe da due, nello
   spazio di un'icona, con il numero/nome sotto (`configuration__grid__spot__area`). La mappa riconosce un'area da
-  `areaSeatCount`: il backend lo tiene solo per le aree (`MapSpot.CreateArticle` e `SetAreaSeatCount`,
-  `Module.Catalog/Domain/Entities/MapSpot.cs:51-57` e `89-93`), quindi non serve chiedergli altro. Le icone di area
+  `isArea` della postazione, chiesto al backend (sezione 7 delle richieste); finché non c'è, da `areaSeatCount`, che il
+  backend di oggi tiene solo per le aree (`Module.Catalog/Domain/Entities/MapSpot.cs:51-57` e `89-93`): fino ad allora
+  un'area senza "Max" compare come un articolo normale. Le icone di area
   lettini, area cabine, area parcheggi e Ticket non ci sono ancora: finché mancano sono quattro MixedSpot1. Il Ticket
   diventa un'area quando il backend fa la sezione 2 delle richieste: prima ha un'icona sola.
-- Il clic su un cerchio o su un'icona sceglie la sua casella (`selectedCells`, gli indici fila per fila dall'alto a
+- Il clic su una casella vuota o su un'icona sceglie la sua casella (`selectedCells`, gli indici fila per fila dall'alto a
   sinistra): resta grigia e si apre il pannello laterale, per una postazione con i suoi dati (`selectedSpot`, la
   postazione con la casella in alto a sinistra uguale a quella scelta, solo se la casella scelta è una). Quando il
   pannello si chiude le caselle tornano normali.
-- Le caselle vuote si scelgono insieme: con il pannello aperto il clic su un altro cerchio aggiunge la sua casella, un
+- Le caselle vuote si scelgono insieme: con il pannello aperto il clic su un'altra casella vuota la aggiunge, un
   secondo clic la toglie, ma l'ultima resta (il pannello si chiude con X o Annulla, che chiedono prima di perdere quello
   che si è scritto). Una casella con una postazione si sceglie solo da sola: mentre ci sono caselle vuote scelte le
   icone non si scelgono, e mentre è scelta una postazione non si sceglie nient'altro. Il reticolo è spento
   (`disabled`) mentre la mappa si rilegge, anche dopo un salvataggio, e mentre le caselle scelte devono restare come
-  sono (`keepsCells` del pannello): durante il salvataggio e con un'area (o il Ticket), che occupa una sola casella.
+  sono (`keepsCells` del pannello): durante il salvataggio.
   Quello che non si può scegliere è un bottone spento (`disabled`): niente manina né grigio sotto il mouse.
 - La fila 1 è in alto (lato mare) e la colonna 1 a sinistra in tutte le lingue (`direction: ltr`).
 - Il reticolo è ruotato di `tiltDegrees` gradi attorno al suo centro.
@@ -128,8 +129,8 @@ circolare "Configurazione" dell'header, a sinistra dell'ingranaggio.
   - un articolo scelto (`spotType`);
   - "Inserisci numero/nome postazione" scritto (`requiredText`: soli spazi non bastano), al massimo 32 caratteri;
   - una fila scelta (`sectorId`; per il backend è facoltativa, la pagina la vuole);
-  - per un articolo con `isArea` vero, anche "Max" maggiore di 0 (`greaterThan`) e al massimo 32767
-    (`MAX_MAP_AREA_SEAT_COUNT`), come il backend.
+  - per un articolo con `isArea` vero, "Max" è facoltativo (vuoto: un'area senza numero massimo di posti); se è
+    scritto, maggiore di 0 (`greaterThan`) e al massimo 32767 (`MAX_MAP_AREA_SEAT_COUNT`), come il backend.
 - Gli errori compaiono sotto il campo appena lo si tocca (`invalidate.*`); quello di "Max" sotto tutta la riga
   dell'area, perché nel campo largo 4rem andrebbe a capo.
 - Su caselle vuote Salva chiama `MapService.fillCells` (`POST /api/catalog/map/spots`, API del backend usata così
@@ -158,7 +159,7 @@ circolare "Configurazione" dell'header, a sinistra dell'ingranaggio.
   numero/nome, fila e convenzionate restano in sola lettura e non si controllano. Salva apre la conferma "Libera
   casella" (`app-confirm-popup`, rossa) e "Libera" chiama `MapService.deleteSpot` (`DELETE
   /api/catalog/map/spots/{id}`, API del backend usata così com'è); durante la chiamata la conferma mostra lo spinner,
-  se riesce si chiudono conferma e pannello e la pagina rilegge la mappa, che rimette il cerchio. Gli altri errori
+  se riesce si chiudono conferma e pannello e la pagina rilegge la mappa, che mostra la casella vuota. Gli altri errori
   restano nella conferma.
 - Durante la chiamata Salva mostra lo spinner, Annulla è spento e il pannello è bloccato (`isLoading`, campi
   `readonly`). Se riesce il pannello si chiude, la casella non è più evidenziata e la pagina rilegge la mappa
@@ -193,9 +194,11 @@ circolare "Configurazione" dell'header, a sinistra dell'ingranaggio.
 - Gli articoli con `isArea` vero (le quattro aree e il Ticket, che il backend mette sulla mappa con un numero massimo
   di posti) stanno in un blocco sotto, ognuno con accanto "Max" e un campo numerico (`app-filled-number-field`, largo 4rem). Si scrive solo nel campo
   dell'area scelta, gli altri sono spenti (grigi); il valore è `areaSeatCount` del pannello e si svuota a ogni nuova
-  scelta e alla chiusura. Un'area occupa una sola casella: con più caselle scelte il blocco delle aree è spento
-  (`canChooseArea`). Con un'area servono "Max" maggiore di 0, il numero/nome e la fila, come per gli altri articoli;
-  si modifica e si libera come ogni postazione.
+  scelta e alla chiusura. Un'area (e il Ticket) si comporta come gli altri articoli: si sceglie anche con più caselle
+  e se ne crea una per casella, tutte con lo stesso "Max", con i numeri/nomi che seguono quello scritto come per gli
+  articoli e l'ordine dei bottoni. Servono il numero/nome e la fila; "Max" è facoltativo e, se scritto, maggiore di
+  0: vuoto vuol dire nessun limite di posti nelle prenotazioni (chiesto al backend nella sezione 7 delle richieste;
+  oggi il backend lo vuole sempre). Si modifica e si libera come ogni postazione.
 - Il nome è `management.configuration.panel.articles.<code>` (es. `sunbed_xl`, `custom_article1`); un codice senza
   traduzione, nuovo nel backend, si mostra così com'è.
 - Durante la lettura nella tab c'è lo spinner. Se fallisce, al posto delle caselle compaiono il messaggio del `code` e
