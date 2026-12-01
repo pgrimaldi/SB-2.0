@@ -10,6 +10,7 @@
         [settings]="settings"
         [spots]="spots()"
         [beachElements]="beachElements()"
+        [canAddCells]="!panel.isAreaChosen()"
         [(selectedCells)]="selectedCells"
       />
     } @else if (isReading()) {
@@ -19,6 +20,7 @@
 </main>
 
 <app-configuration-panel
+  #panel
   [pathIcon]="closeIcon"
   [cells]="selectedMapCells()"
   [spot]="selectedSpot()"

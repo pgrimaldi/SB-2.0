@@ -7832,17 +7832,19 @@ Configurazione: modifica di una postazione.
   "label": "A1",
   "sectorId": "5c2a7e10-3b4d-4e6f-8a9b-0c1d2e3f4a01",
   "areaSeatCount": null,
-  "isAgreementOnly": false
+  "isAgreementOnly": false,
+  "beachElementId": null
 }
 ```
 
 | Property | Tipo | Esempio |
 |---|---|---|
 | `spotType` | string | `tent` |
-| `label` | string | `A1` |
+| `label` | string \| null | `A1` |
 | `sectorId` | string (UUID) | `5c2a7e10-3b4d-4e6f-8a9b-0c1d2e3f4a01` |
 | `areaSeatCount` | number \| null | `null` |
 | `isAgreementOnly` | boolean | `false` |
+| `beachElementId` | string (UUID) \| null | `null` |
 
 #### Response
 

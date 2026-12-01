@@ -210,10 +210,17 @@ export class ConfigurationPanel implements UnsavedChanges, OnDestroy {
   );
   /** With Libero or a beach element only the choice counts. */
   private readonly isChoiceOnly = computed(() => this.isFreeing() || this.isBeachElementChosen());
-  /** A beach element in the cell: the backend does not change it, it can only be taken away. */
+  /** A beach element in the cell: the panel opens on its tab. */
   private readonly isBeachElementSpot = computed(
     () => this.spot()?.spotType === BEACH_ELEMENT_SPOT_TYPE,
   );
+  /** An element on more cells changes only into another element: an article takes one cell. */
+  protected readonly canChooseArticle = computed(() => {
+    const spot = this.spot();
+    return (
+      !this.isBeachElementSpot() || ((spot?.rowSpan ?? 1) <= 1 && (spot?.columnSpan ?? 1) <= 1)
+    );
+  });
   /** Name of the spot in the question of Libero: its number or name, or the name of its element. */
   protected readonly spotName = computed(() => {
     const spot = this.spot();
@@ -226,8 +233,13 @@ export class ConfigurationPanel implements UnsavedChanges, OnDestroy {
   });
   /** More cells with an article: the buttons of the order are on. */
   protected readonly canOrder = computed(() => this.cells().length > 1 && !this.isChoiceOnly());
-  /** The chosen article is an area: its maximum number of seats is needed. */
-  private readonly isAreaChosen = computed(() => {
+  /** An area takes one cell: with more chosen it cannot be chosen. */
+  protected readonly canChooseArea = computed(() => this.cells().length <= 1);
+  /**
+   * The chosen article is an area: its maximum number of seats is needed, and the page adds no other
+   * cell meanwhile.
+   */
+  readonly isAreaChosen = computed(() => {
     const spotType = this.draft().spotType;
     return !!this.articles()?.some(({ code, isArea }) => isArea && code === spotType);
   });
@@ -270,10 +282,7 @@ export class ConfigurationPanel implements UnsavedChanges, OnDestroy {
     );
   });
   protected readonly isSaveDisabled = computed(
-    () =>
-      this.cells().length === 0 ||
-      this.draftForm().invalid() ||
-      (this.isBeachElementSpot() && !this.isFreeing()),
+    () => this.cells().length === 0 || this.draftForm().invalid(),
   );
   private reading?: Subscription;
   private beachReading?: Subscription;
@@ -353,7 +362,8 @@ export class ConfigurationPanel implements UnsavedChanges, OnDestroy {
     void submit(this.draftForm, async (): Promise<TreeValidationResult> => {
       this.isSaving.set(true);
       this.error.set(null);
-      const { spotType, firstLabel, sectorId, areaSeatCount, isAgreementOnly } = this.draft();
+      const { spotType, firstLabel, sectorId, areaSeatCount, isAgreementOnly, beachElementId } =
+        this.draft();
       try {
         if (idSpot === null) {
           await firstValueFrom(this.mapService.fillCells({ ...this.draft(), cells: [...cells] }));
@@ -365,6 +375,7 @@ export class ConfigurationPanel implements UnsavedChanges, OnDestroy {
               sectorId,
               areaSeatCount,
               isAgreementOnly,
+              beachElementId,
             }),
           );
         }

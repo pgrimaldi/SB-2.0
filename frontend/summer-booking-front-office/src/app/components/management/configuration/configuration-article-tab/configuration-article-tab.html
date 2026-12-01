@@ -11,7 +11,7 @@
   @for (code of singles(); track code) {
     <app-checkbox
       [checked]="code === selectedSpotType()"
-      [disabled]="isReadonly()"
+      [disabled]="areArticlesOff()"
       (checkedChange)="choose(code, $event)"
     >
       {{ names()[code] ?? code }}
@@ -26,7 +26,7 @@
         <div class="configuration__article__tab__area__row">
           <app-checkbox
             [checked]="code === selectedSpotType()"
-            [disabled]="isReadonly()"
+            [disabled]="areAreasOff()"
             (checkedChange)="choose(code, $event)"
           >
             {{ names()[code] ?? code }}

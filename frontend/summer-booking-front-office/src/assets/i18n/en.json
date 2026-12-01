@@ -160,7 +160,8 @@
       "label_taken": "The number/name {{label}} is already used by another spot.",
       "beach_element_not_editable": "This beach element cannot be changed.",
       "beach_element_not_found": "The beach element is no longer available: choose another one.",
-      "selection_not_rectangular": "The chosen cells must form a rectangle."
+      "selection_not_rectangular": "The chosen cells must form a rectangle.",
+      "spot_spans_cells": "This element covers more than one cell and an item takes only one: free it before choosing an item."
     },
     "catalog": {
       "sector_in_use": "The sector/row {{sectorName}} is in use and cannot be deleted: spots on the map {{mapSpots}}, price lists {{priceLists}}, stay limits {{stayLimits}}, discounts {{discounts}}, services {{services}}, automatic prices {{automaticPrices}}.",

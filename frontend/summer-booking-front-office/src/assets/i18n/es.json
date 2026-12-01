@@ -160,7 +160,8 @@
       "label_taken": "El número/nombre {{label}} ya lo usa otro puesto.",
       "beach_element_not_editable": "Este elemento de playa no se puede modificar.",
       "beach_element_not_found": "El elemento de playa ya no está disponible: elige otro.",
-      "selection_not_rectangular": "Las casillas elegidas deben formar un rectángulo."
+      "selection_not_rectangular": "Las casillas elegidas deben formar un rectángulo.",
+      "spot_spans_cells": "Este elemento cubre varias casillas y un artículo ocupa solo una: libéralo antes de elegir un artículo."
     },
     "catalog": {
       "sector_in_use": "El sector/fila {{sectorName}} está en uso y no se puede eliminar: puestos en el mapa {{mapSpots}}, tarifas {{priceLists}}, límites de estancia {{stayLimits}}, descuentos {{discounts}}, servicios {{services}}, precios automáticos {{automaticPrices}}.",

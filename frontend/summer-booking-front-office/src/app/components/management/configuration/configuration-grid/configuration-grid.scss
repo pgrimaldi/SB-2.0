@@ -64,6 +64,22 @@ $ring-radius: 0.5625rem;
   object-fit: contain;
 }
 
+// An area: four small icons of its article in the room of one.
+.configuration__grid__spot__area {
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  gap: 0.125rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+}
+
+.configuration__grid__spot__area__icon {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
 // A name longer than the cell ends with "…": the whole one is in the panel.
 .configuration__grid__spot__label {
   max-width: $cell;

@@ -74,6 +74,7 @@ describe('MapService', () => {
       sectorId: 'f1',
       areaSeatCount: null,
       isAgreementOnly: false,
+      beachElementId: null,
     };
 
     map.updateSpot('s/1', { ...request, extra: true } as UpdateMapSpotRequest).subscribe();

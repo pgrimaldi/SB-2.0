@@ -20,6 +20,7 @@ import { MapLayout } from '../../entities/settings/map-configuration/map-layout'
 import { MapService } from '../../services/api/catalog/map.service';
 import { SectorService } from '../../services/api/catalog/sector.service';
 import { WarehouseService } from '../../services/api/warehouse/warehouse.service';
+import { WarehouseArticle } from '../../entities/warehouse/warehouse-article';
 import { Configuration } from './configuration';
 
 const LAYOUT: MapLayout = {
@@ -40,14 +41,14 @@ const LAYOUT: MapLayout = {
 };
 
 describe('Configuration', () => {
-  const setup = async (answers: Observable<MapLayout>[]) => {
+  const setup = async (answers: Observable<MapLayout>[], articles: WarehouseArticle[] = []) => {
     const layout = vi.fn(() => answers.shift()!);
     TestBed.configureTestingModule({
       providers: [
         provideTranslateService(),
         { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
         { provide: MapService, useValue: { layout } },
-        { provide: WarehouseService, useValue: { inventoryArticles: () => of([]) } },
+        { provide: WarehouseService, useValue: { inventoryArticles: () => of(articles) } },
         { provide: SectorService, useValue: { sectorCombobox: () => of([]) } },
         { provide: AuthBehaviour, useValue: { user: signal({ propertyId: 'p1' }) } },
       ],
@@ -268,5 +269,47 @@ describe('Configuration', () => {
     expect(selected()).toEqual([32]);
     expect(panel().spot()).toEqual(spot);
     await close();
+  });
+
+  it('should add no other cell while the chosen one gets an area', async () => {
+    // jsdom has no matchMedia.
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({
+        matches: false,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+        addListener: () => undefined,
+        removeListener: () => undefined,
+      })),
+    );
+    const { fixture, element } = await setup(
+      [of(LAYOUT)],
+      [{ code: 'sunbed_area', mapPlaceable: true, isArea: true }],
+    );
+    const cells = () => [...element.querySelectorAll<HTMLElement>('.configuration__grid__cell')];
+    const selected = () =>
+      cells().flatMap((cell, index) =>
+        cell.classList.contains('configuration__grid__cell__selected') ? [index] : [],
+      );
+    const click = async (target: HTMLElement) => {
+      target.click();
+      await fixture.whenStable();
+    };
+    const ring = (cell: number) =>
+      cells()[cell].querySelector<HTMLElement>('.configuration__grid__ring')!;
+    const area = () =>
+      document.querySelector<HTMLInputElement>('.configuration__article__tab__area input')!;
+
+    await click(ring(0));
+    await click(document.querySelector<HTMLButtonElement>('.side__panel__buttons button')!);
+    await click(area());
+    await click(ring(1));
+    expect(selected()).toEqual([0]);
+
+    await click(area());
+    await click(ring(1));
+    expect(selected()).toEqual([0, 1]);
+    await click(document.querySelector<HTMLButtonElement>('.popup__frame__close')!);
   });
 });

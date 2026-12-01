@@ -10,7 +10,10 @@ articoli che si mettono sulla mappa, presi da `GET /api/catalog/inventory-articl
 in un blocco a parte, le aree e il Ticket, ognuno con accanto il campo "Max" (il numero massimo di posti). Il clic su
 una casella già occupata apre lo stesso pannello con i dati della postazione: si può cambiarla, anche nell'articolo
 (per esempio un ombrellone che diventa una tenda), oppure liberare la casella. La tab "Seleziona elemento spiaggia"
-mostra gli elementi spiaggia (`GET /api/catalog/map/beach-elements`) come riquadri con icona e nome.
+mostra gli elementi spiaggia (`GET /api/catalog/map/beach-elements`) come riquadri con icona e nome: scegliere un
+elemento su una casella occupata vuol dire che al posto dell'articolo ci sarà quell'elemento (per esempio una
+passerella), e un elemento già sulla mappa si può cambiare con un altro elemento o, se occupa una sola casella, con un
+articolo.
 
 ## Riepilogo
 
@@ -18,10 +21,11 @@ mostra gli elementi spiaggia (`GET /api/catalog/map/beach-elements`) come riquad
 |---|---|---|---|
 | 1 | GET | `/api/catalog/inventory-articles` | Un campo in più, `isArea`: dice quali articoli sulla mappa sono aree con un numero massimo di posti |
 | 2 | POST | `/api/catalog/map/spots` | Il Ticket sulla mappa diventa un'area: vuole `areaSeatCount` come le altre aree |
-| 3 | PUT | `/api/catalog/map/spots/{id}` | Un campo in più nel corpo, `spotType`: la postazione può cambiare articolo |
+| 3 | PUT | `/api/catalog/map/spots/{id}` | Due campi in più nel corpo, `spotType` e `beachElementId`: la postazione può cambiare articolo, diventare un elemento spiaggia, cambiare elemento o tornare un articolo |
 | 4 | GET | `/api/catalog/map/beach-elements` (e `beachElements` di `GET /api/catalog/map`) | Un campo in più, `code`: un codice fisso per ogni elemento spiaggia |
+| 5 | POST | `/api/catalog/map/spots` | Un elemento spiaggia su più caselle: uno per casella, non uno solo che le copre |
 
-Nessuna rotta nuova. Le sezioni 1-3 non vogliono colonne nuove: l'elenco degli articoli e i tipi di postazione sono
+Nessuna rotta nuova. Le sezioni 1-3 e 5 non vogliono colonne nuove: l'elenco degli articoli e i tipi di postazione sono
 enum nel codice, e la postazione ha già `is_area` e `area_seat_count` (`catalog.map_spots`). La sezione 4 vuole un dato
 in più per ogni elemento spiaggia: come salvarlo lo decide lo sviluppatore.
 
@@ -38,14 +42,24 @@ restano fissi.
   lasciarle come sono finché il gestore non le rimette) e cosa fare delle loro prenotazioni.
 - **Come cambiare l'articolo di una postazione** (sezione 3): per esempio un metodo di `MapSpot` accanto a `Edit` che
   cambia `SpotType`, `IsArea` e `AreaSeatCount` insieme, e cosa scrivere nel registro (`MapSpotUpdated`).
-- **Cosa deve sapere Booking del cambio di articolo**: oggi `UpdateAsync` non pubblica eventi, mentre `MapSpotsChanged`
+- **Come trasformare una postazione in elemento spiaggia e viceversa** (sezione 3): per esempio un metodo di `MapSpot`
+  che mette `SpotType.BeachElement` e `BeachElementId` e svuota numero/nome, settore, posti e convenzionate, e uno che
+  fa il contrario; cosa scrivere nel registro. Se tenere la costante `CatalogErrors.MapBeachElementNotEditable`
+  (`Domain/CatalogErrors.cs:99`), che la `PUT` non usa più.
+- **Cosa deve sapere Booking del cambio di articolo** o di una postazione che diventa un elemento spiaggia (che non si
+  prenota) o torna un articolo: oggi `UpdateAsync` non pubblica eventi, mentre `MapSpotsChanged`
   (`Application/Services/MapEditorService.cs:310-317`) porta il tipo della postazione (`MapSpotRef`).
+- **Gli elementi spiaggia su più caselle** (sezione 5): se tenere `MapSpot.CreateBeachElement` con `rowSpan` e
+  `columnSpan` e la costante `CatalogErrors.MapSelectionNotRectangular` (`Domain/CatalogErrors.cs:98`), che `POST` non
+  usa più, e se gli elementi già sulla mappa che coprono più caselle restano così (il frontend li gestisce, vedi la
+  sezione 3) o vanno divisi in un elemento per casella.
 - **Dove tenere il `code` degli elementi spiaggia** (sezione 4): per esempio una colonna `code` in
   `catalog.map_beach_elements` (unica, vuota per gli elementi aggiunti dal systemadmin) con una migration che la
   riempie per i 10 elementi iniziali, oppure un enum nel codice legato al loro `public_id`. Se il systemadmin può dare
   o cambiare il `code` dal suo pannello (`/api/catalog/admin/beach-elements`) e se `AdminBeachElementDto` lo mostra.
 - **Le prenotazioni già fatte su una postazione che cambia articolo** (per esempio un'area prenotata a posti che
-  diventa un ombrellone): se permettere il cambio o rifiutarlo con un code nuovo. In quel caso il code va comunicato al
+  diventa un ombrellone, o un ombrellone prenotato che diventa una passerella): se permettere il cambio o rifiutarlo
+  con un code nuovo. In quel caso il code va comunicato al
   frontend, che lo mostrerà sotto le tab del pannello.
 
 ## Come è oggi
@@ -89,7 +103,12 @@ restano fissi.
   (`MapSpot.SetAreaSeatCount`, `MapSpot.cs:89-94`). `SpotType` e `IsArea` si decidono alla creazione
   (`MapSpot.cs:23-25`, `45-57`) e poi non cambiano più: oggi, per mettere una tenda al posto di un ombrellone, la
   postazione va eliminata (`DELETE /api/catalog/map/spots/{id}`, `MapEndpoints.cs:83-88`) e ricreata con
-  `POST /api/catalog/map/spots`, con un id nuovo.
+  `POST /api/catalog/map/spots`, con un id nuovo. Lo stesso vale per mettere un elemento spiaggia al posto di un
+  articolo, o un altro elemento o un articolo al posto di un elemento.
+- Un elemento spiaggia nasce solo con `POST /api/catalog/map/spots` (`spotType` `beach_element`, `beachElementId`
+  obbligatorio, numero/nome, settore, posti e convenzionate ignorati: `MapValidators.cs:33-40`,
+  `MapEditorService.cs:267-281`) e copre tutte le caselle scelte, che devono formare un rettangolo (`rowSpan` e
+  `columnSpan`). Un articolo occupa sempre una sola casella (`Domain/Entities/MapSpot.cs:118`).
 
 ```json
 [
@@ -151,30 +170,46 @@ backend lo ignorerebbe, perché per lui il Ticket non è un'area.
 - Tutto il resto di `POST /api/catalog/map/spots` resta com'è: rotta, permesso `CatalogSettings`, corpo, risposta e le
   regole degli altri tipi.
 
-## 3. PUT `/api/catalog/map/spots/{id}`: anche l'articolo (`spotType`)
+## 3. PUT `/api/catalog/map/spots/{id}`: anche l'articolo (`spotType`) e l'elemento spiaggia (`beachElementId`)
 
-Nella pagina il pannello di una casella occupata mostra la postazione e permette di cambiarne anche l'articolo. Il
-cambio deve essere una sola operazione sulla stessa postazione (stesso id), non un'eliminazione seguita da una
-creazione: se la seconda chiamata fallisse la casella resterebbe vuota.
+Nella pagina il pannello di una casella occupata mostra la postazione e permette di cambiarne anche l'articolo, di
+metterci un elemento spiaggia al posto dell'articolo, di cambiare l'elemento o di rimetterci un articolo. Il cambio
+deve essere una sola operazione sulla stessa postazione (stesso id), non un'eliminazione seguita da una creazione: se
+la seconda chiamata fallisse la casella resterebbe vuota.
 
 ### Cosa ci serve
 
-- Il corpo ha un campo in più, **`spotType`** (string, obbligatorio), con gli stessi codici di `POST
-  /api/catalog/map/spots` (`SpotType` in snake_case, es. `umbrella`, `tent`, `sunbed_area`). In C#
-  `UpdateMapSpotRequest(string SpotType, string Label, Guid? SectorId, short? AreaSeatCount, bool IsAgreementOnly)`.
-- `spotType` uguale a quello della postazione: tutto come oggi.
-- `spotType` diverso: la postazione resta la stessa (id, casella, `rowSpan`, `columnSpan`, rotazione e spostamento) e
-  prende il nuovo tipo, insieme agli altri campi del corpo; `isArea` segue il nuovo tipo come in `POST`
-  (`MapSpot.IsAreaType`, con la sezione 2 anche `ticket`). Se il nuovo tipo è un'area vuole `areaSeatCount` maggiore di
-  0, come `POST`: senza risponde 400 `validation.failed` con l'errore `validation.required` su `areaSeatCount`. Se il
-  nuovo tipo non è un'area la postazione non ha più un numero di posti (`areaSeatCount` `null`).
-- Un `spotType` che non è un tipo di postazione, o `beach_element` per un articolo: 400 `validation.failed` con
-  l'errore `validation.invalid` su `spotType`, come `POST`.
-- Risposta 200 con la postazione (`MapSpotDto`) con il nuovo `spotType` e il suo `areaSeatCount`; `GET
-  /api/catalog/map` la restituisce così.
-- Tutto il resto **resta com'è**: rotta, permesso `CatalogSettings`, le regole di `label`, `sectorId`, `areaSeatCount` e
-  `isAgreementOnly`, gli errori di oggi (404 `map.spot_not_found`, 422 `map.beach_element_not_editable`, 409
-  `map.label_taken` con `args.label`, 404 `catalog.sector_not_found`, 401 e 403) e il loro ordine.
+- Il corpo ha due campi in più, **`spotType`** (string, obbligatorio), con gli stessi codici di `POST
+  /api/catalog/map/spots` (`SpotType` in snake_case, es. `umbrella`, `tent`, `sunbed_area`, `beach_element`), e
+  **`beachElementId`** (string UUID o `null`), l'elemento del catalogo come in `POST`. `label` diventa facoltativo come
+  `firstLabel` di `POST`, perché un elemento spiaggia non ce l'ha. In C# `UpdateMapSpotRequest(string SpotType,
+  string? Label, Guid? SectorId, short? AreaSeatCount, bool IsAgreementOnly, Guid? BeachElementId)`.
+- La postazione resta sempre la stessa: id, casella, `rowSpan`, `columnSpan`, rotazione e spostamento non cambiano.
+- **`spotType` di un articolo** (non `beach_element`): le regole di oggi per `label`, `sectorId`, `areaSeatCount` e
+  `isAgreementOnly` (`label` obbligatorio, al massimo 32 caratteri), `beachElementId` ignorato.
+  - Stesso `spotType` della postazione: tutto come oggi.
+  - `spotType` diverso: la postazione prende il nuovo tipo, insieme agli altri campi del corpo; `isArea` segue il nuovo
+    tipo come in `POST` (`MapSpot.IsAreaType`, con la sezione 2 anche `ticket`). Se il nuovo tipo è un'area vuole
+    `areaSeatCount` maggiore di 0, come `POST`: senza risponde 400 `validation.failed` con l'errore
+    `validation.required` su `areaSeatCount`. Se il nuovo tipo non è un'area la postazione non ha più un numero di
+    posti (`areaSeatCount` `null`).
+  - La postazione è un elemento spiaggia: torna un articolo con i campi del corpo, e `beachElementId` diventa `null`.
+    Solo se l'elemento copre una casella sola: con `rowSpan` o `columnSpan` maggiore di 1 risponde **422
+    `map.spot_spans_cells`** (code nuovo, perché un articolo occupa una sola casella) e la postazione non cambia.
+- **`spotType` `beach_element`**: vuole `beachElementId`, come `POST` (senza: 400 `validation.failed` con l'errore
+  `validation.required` su `beachElementId`); un elemento che non c'è o non è attivo risponde 404
+  `map.beach_element_not_found`, come `POST`. `label`, `sectorId`, `areaSeatCount` e `isAgreementOnly` sono ignorati
+  e non si controllano (niente `map.label_taken` né `catalog.sector_not_found`), come in `POST`. La postazione diventa
+  quell'elemento: `beachElementId` dell'elemento, `label`, `sectorId` e `areaSeatCount` `null`, `isAgreementOnly`
+  falso, `isArea` falso. Vale sia per un articolo che diventa un elemento sia per un elemento che ne diventa un altro.
+- Un `spotType` che non è un tipo di postazione: 400 `validation.failed` con l'errore `validation.invalid` su
+  `spotType`, come `POST`.
+- La `PUT` non risponde più 422 `map.beach_element_not_editable`.
+- Risposta 200 con la postazione (`MapSpotDto`) con il nuovo `spotType`, `beachElementId`, `label`, `sectorId` e
+  `areaSeatCount`; `GET /api/catalog/map` la restituisce così, con l'elemento in `beachElements`.
+- Tutto il resto **resta com'è**: rotta, permesso `CatalogSettings`, gli altri errori di oggi (404 `map.spot_not_found`,
+  409 `map.label_taken` con `args.label`, 404 `catalog.sector_not_found`, 401 e 403) e il loro ordine; i nuovi
+  `map.spot_spans_cells` e `map.beach_element_not_found` vengono dopo `map.spot_not_found`.
 
 ```json
 {
@@ -182,17 +217,33 @@ creazione: se la seconda chiamata fallisse la casella resterebbe vuota.
   "label": "A1",
   "sectorId": "5c2a7e10-3b4d-4e6f-8a9b-0c1d2e3f4a01",
   "areaSeatCount": null,
-  "isAgreementOnly": false
+  "isAgreementOnly": false,
+  "beachElementId": null
+}
+```
+
+Un ombrellone che diventa una passerella (il frontend manda tutto il modello, con numero/nome e fila svuotati;
+`isAgreementOnly` della postazione viene ignorato):
+
+```json
+{
+  "spotType": "beach_element",
+  "label": null,
+  "sectorId": null,
+  "areaSeatCount": null,
+  "isAgreementOnly": false,
+  "beachElementId": "01a17392-d440-7929-9abe-c52721203dd2"
 }
 ```
 
 | Campo | Tipo | Descrizione |
 |---|---|---|
-| `spotType` | string | **Nuovo.** Codice dell'articolo della postazione, come in `POST /api/catalog/map/spots` |
-| `label` | string | Numero o nome della postazione, come oggi |
-| `sectorId` | string (UUID) \| null | Fila/settore, come oggi |
+| `spotType` | string | **Nuovo.** Codice dell'articolo della postazione, o `beach_element`, come in `POST /api/catalog/map/spots` |
+| `label` | string \| null | Numero o nome della postazione: obbligatorio per un articolo, ignorato per un elemento spiaggia |
+| `sectorId` | string (UUID) \| null | Fila/settore, come oggi; ignorato per un elemento spiaggia |
 | `areaSeatCount` | number \| null | Numero massimo di posti di un'area, come oggi; obbligatorio quando la postazione diventa un'area |
-| `isAgreementOnly` | boolean | Riservata alle strutture convenzionate, come oggi |
+| `isAgreementOnly` | boolean | Riservata alle strutture convenzionate, come oggi; ignorato per un elemento spiaggia |
+| `beachElementId` | string (UUID) \| null | **Nuovo.** Elemento spiaggia del catalogo: obbligatorio con `spotType` `beach_element`, ignorato altrimenti |
 
 ## 4. GET `/api/catalog/map/beach-elements`: campo `code`
 
@@ -239,6 +290,42 @@ sapere quale elemento è, con un dato che non cambia quando il systemadmin rinom
 | `name` | string | Nome del catalogo, come oggi |
 | `iconUrl` | string \| null | Immagine caricata dal systemadmin, come oggi |
 
+## 5. POST `/api/catalog/map/spots`: un elemento spiaggia per casella
+
+Nella pagina si scelgono più caselle vuote e poi un elemento spiaggia: ogni casella scelta deve avere il suo elemento
+(tre caselle, tre passerelle), che poi si cambia o si libera da solo, come gli articoli. Oggi il backend crea un solo
+elemento che copre tutte le caselle e vuole che formino un rettangolo (`Application/Services/MapEditorService.cs:267-281`,
+`Domain/Entities/MapSpot.cs:64-73`).
+
+### Cosa ci serve
+
+- Con `spotType` `beach_element`, `POST /api/catalog/map/spots` crea una postazione per ogni casella di `cells`, tutte
+  con lo stesso `beachElementId`, ognuna su una sola casella (`rowSpan` e `columnSpan` 1), come fa per gli articoli.
+  Come oggi sono senza numero/nome, settore, posti e convenzionate: `firstLabel`, `sectorId`, `areaSeatCount`,
+  `isAgreementOnly` e `numbering` vengono ignorati.
+- Le caselle non devono più formare un rettangolo: il `POST` non risponde più 422 `map.selection_not_rectangular`.
+- Tutto il resto **resta com'è**: rotta, permesso `CatalogSettings`, corpo, i controlli delle caselle (400
+  `validation.failed` su `cells`, 422 `map.cell_outside_grid`, 409 `map.cell_occupied` con `args.row` e
+  `args.column`: se una casella non va bene non si crea niente), `beachElementId` obbligatorio (400 `validation.failed`
+  con `validation.required`), 404 `map.beach_element_not_found`, risposta 201 con le postazioni create, ora una per
+  casella. Gli elementi già sulla mappa che coprono più caselle restano come sono.
+
+```json
+{
+  "cells": [{ "row": 1, "column": 4 }, { "row": 1, "column": 5 }, { "row": 3, "column": 2 }],
+  "spotType": "beach_element",
+  "firstLabel": null,
+  "sectorId": null,
+  "areaSeatCount": null,
+  "isAgreementOnly": false,
+  "beachElementId": "01a17392-d440-7929-9abe-c52721203dd2",
+  "numbering": { "vertical": false, "leftToRight": true, "seaToInland": true }
+}
+```
+
+Risposta 201: tre postazioni, una per casella, ognuna con `spotType` `beach_element`, `beachElementId` di Passerella 1,
+`rowSpan` e `columnSpan` 1, `label`, `sectorId` e `areaSeatCount` `null`.
+
 ## Cosa fa il frontend
 
 - Il pannello della casella scelta chiama `GET /api/catalog/inventory-articles` la prima volta che si apre e tiene la
@@ -249,14 +336,20 @@ sapere quale elemento è, con un dato che non cambia quando il systemadmin rinom
 - Il nome di ogni articolo lo traduce il frontend dal `code`.
 - Sulla mappa ogni postazione di `GET /api/catalog/map` ha la sua icona al posto del cerchio della casella; il clic
   sull'icona apre il pannello con i dati della postazione. Salva manda `PUT /api/catalog/map/spots/{id}` con tutto il
-  modello (`spotType`, `label`, `sectorId`, `areaSeatCount`, `isAgreementOnly`), anche i campi non cambiati; senza
-  modifiche non chiama niente. Finché `spotType` non c'è, con il backend di oggi il cambio di articolo non si applica.
+  modello (`spotType`, `label`, `sectorId`, `areaSeatCount`, `isAgreementOnly`, `beachElementId`), anche i campi non
+  cambiati; senza modifiche non chiama niente. Finché la sezione 3 non c'è, con il backend di oggi il cambio di
+  articolo o di elemento non si applica.
 - Nel pannello di una casella occupata c'è anche "Libero": dopo una conferma il frontend chiama
   `DELETE /api/catalog/map/spots/{id}`, API di oggi usata così com'è.
 - La tab "Seleziona elemento spiaggia" chiama `GET /api/catalog/map/beach-elements` e mostra ogni elemento come un
   riquadro con icona e nome: per un elemento con `code` icona e nome tradotto sono del frontend, per uno senza `code`
-  `iconUrl` e `name` della risposta. Salva su una casella vuota manda `POST /api/catalog/map/spots` con `spotType`
-  `beach_element` e `beachElementId` = `id` dell'elemento scelto.
+  `iconUrl` e `name` della risposta. Scegliere un elemento toglie l'articolo scelto e svuota numero/nome e fila, che
+  con un elemento non sono obbligatori. Salva sulle caselle vuote scelte manda `POST /api/catalog/map/spots` con tutte
+  le caselle in `cells`, `spotType` `beach_element` e `beachElementId` = `id` dell'elemento scelto, e sulla mappa
+  disegna un elemento in ogni casella (sezione 5: finché non c'è, il backend ne crea uno solo e vuole un rettangolo,
+  `map.selection_not_rectangular` sotto le tab); su una casella occupata la `PUT` della sezione 3 con gli stessi due campi. Su un elemento che copre più caselle gli
+  articoli sono spenti (si cambia solo con un altro elemento o con "Libero"); `map.spot_spans_cells` lo mostra sotto
+  le tab del pannello.
 - Dopo ogni salvataggio riuscito rilegge `GET /api/catalog/map`; con 404 `map.spot_not_found` chiude il pannello,
   rilegge la mappa e mostra il messaggio.
 
@@ -286,10 +379,30 @@ Con un token che ha `inventory.read`:
 8. Sulla stessa postazione `PUT` con `spotType` `sunbed_area` senza `areaSeatCount` risponde 400 `validation.failed`
    con `validation.required` su `areaSeatCount`; con `areaSeatCount` 20 risponde 200 con `areaSeatCount` 20. Tornando a
    `umbrella`, la risposta ha `areaSeatCount` `null`.
-9. `PUT` con `spotType` `beach_element` o un codice sconosciuto risponde 400 `validation.failed` con
-   `validation.invalid` su `spotType`; con lo stesso `spotType` della postazione si comporta come oggi.
+9. `PUT` con un codice sconosciuto risponde 400 `validation.failed` con `validation.invalid` su `spotType`; con lo
+   stesso `spotType` della postazione si comporta come oggi.
 10. Con `catalog.read`: `GET /api/catalog/map/beach-elements` risponde 200 con gli elementi attivi, ognuno con `id`,
     `code`, `name` e `iconUrl`; i 10 elementi iniziali hanno i `code` della tabella della sezione 4.
 11. Dopo aver rinominato un elemento dal pannello del systemadmin, il suo `code` non cambia.
 12. Dopo `POST /api/catalog/map/spots` con `spotType` `beach_element` e `beachElementId` di Doccia, `GET
     /api/catalog/map` ha in `beachElements` l'elemento con `code` `shower`.
+13. Su un ombrellone già sulla mappa, `PUT /api/catalog/map/spots/{id}` con `spotType` `beach_element` e senza
+    `beachElementId` risponde 400 `validation.failed` con `validation.required` su `beachElementId`; con un id che non
+    c'è, 404 `map.beach_element_not_found`; con l'id di Passerella 1 (e `label`, `sectorId` e `isAgreementOnly` della
+    postazione) risponde 200 con lo stesso `id`, `spotType` `beach_element`, `beachElementId` di Passerella 1, `label`,
+    `sectorId` e `areaSeatCount` `null`, `isAgreementOnly` falso; `GET /api/catalog/map` restituisce la postazione
+    nella stessa casella con Passerella 1 in `beachElements`. Il suo vecchio numero/nome si può dare a un'altra
+    postazione.
+14. Sulla stessa postazione `PUT` con `spotType` `beach_element` e l'id di Doccia risponde 200 con lo stesso `id` e
+    `beachElementId` di Doccia.
+15. Sulla stessa postazione `PUT` con `spotType` `umbrella`, `label` `A9` e un settore risponde 200 con lo stesso `id`,
+    `spotType` `umbrella`, `label` `A9` e `beachElementId` `null`; senza `label` risponde 400 `validation.failed` con
+    l'errore su `label`.
+16. Su un elemento già sulla mappa che copre due caselle (`rowSpan` o `columnSpan` 2, creato prima della sezione 5), `PUT` con `spotType`
+    `umbrella` e gli altri campi validi risponde 422 `map.spot_spans_cells` e la postazione non cambia; con
+    `spotType` `beach_element` e un altro elemento risponde 200 e copre ancora le due caselle.
+17. `POST /api/catalog/map/spots` con `spotType` `beach_element`, `beachElementId` di Passerella 1 e tre caselle libere
+    che non formano un rettangolo (es. 1-4, 1-5 e 3-2) risponde 201 con tre postazioni, ognuna su una casella
+    (`rowSpan` e `columnSpan` 1) con `beachElementId` di Passerella 1; `GET /api/catalog/map` le restituisce tutte e tre.
+    Ognuna si cambia (`PUT`) o si libera (`DELETE`) senza toccare le altre.
+18. Lo stesso `POST` con una delle tre caselle già occupata risponde 409 `map.cell_occupied` e non crea niente.

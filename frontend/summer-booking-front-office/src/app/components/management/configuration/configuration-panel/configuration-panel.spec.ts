@@ -133,6 +133,10 @@ describe('ConfigurationPanel', () => {
       input.dispatchEvent(new Event('input'));
       await fixture.whenStable();
     };
+    const isOff = (name: string) =>
+      [...tab().querySelectorAll<HTMLElement>('app-checkbox')]
+        .find((box) => box.textContent?.trim() === name)!
+        .querySelector<HTMLInputElement>('input')!.disabled;
     const labelField = () => tab().querySelector<HTMLElement>('app-filled-text-field')!;
     const typeLabel = (text: string) => type(labelField().querySelector('input')!, text);
     const chooseSector = async () => {
@@ -149,6 +153,7 @@ describe('ConfigurationPanel', () => {
       click,
       tab,
       tick,
+      isOff,
       type,
       labelField,
       typeLabel,
@@ -393,19 +398,23 @@ describe('ConfigurationPanel', () => {
       sectorId: 'f1',
       areaSeatCount: null,
       isAgreementOnly: true,
+      beachElementId: null,
     });
     expect(saved).toHaveBeenCalledTimes(1);
     expect(fixture.componentInstance.open()).toBe(false);
   });
 
-  it('should put a beach element in an empty cell, chosen among the tiles with a picture', async () => {
+  it('should put a beach element in the chosen cells, chosen among the tiles with a picture', async () => {
     const { fixture, open, buttons, click, fillCells, beachElements } = await setup(
       [of(ARTICLES)],
       [of(SECTORS)],
       false,
       [of([new MapSpot()])],
     );
-    fixture.componentRef.setInput('cells', [{ row: 1, column: 4 }]);
+    fixture.componentRef.setInput('cells', [
+      { row: 1, column: 4 },
+      { row: 3, column: 2 },
+    ]);
     const tiles = () => [
       ...document.querySelectorAll<HTMLButtonElement>(
         'app-configuration-beach-element-tab .configuration__beach__element__tab__tile',
@@ -428,11 +437,112 @@ describe('ConfigurationPanel', () => {
 
     expect(fillCells).toHaveBeenCalledExactlyOnceWith({
       ...new FillMapCellsRequest(),
-      cells: [{ row: 1, column: 4 }],
+      cells: [
+        { row: 1, column: 4 },
+        { row: 3, column: 2 },
+      ],
       spotType: BEACH_ELEMENT_SPOT_TYPE,
       beachElementId: 'b1',
     });
     expect(fixture.componentInstance.open()).toBe(false);
+  });
+
+  it('should put a beach element in place of the article of a spot, and another in place of it', async () => {
+    const element: MapSpot = {
+      ...SPOT,
+      spotType: BEACH_ELEMENT_SPOT_TYPE,
+      label: null,
+      sectorId: null,
+      isAgreementOnly: false,
+      beachElementId: 'b1',
+    };
+    const { fixture, open, buttons, click, updateSpot } = await setup(
+      [of(ARTICLES)],
+      [of(SECTORS)],
+      false,
+      [],
+      [of(element), of({ ...element, beachElementId: 'b2' })],
+    );
+    fixture.componentRef.setInput('cells', [{ row: 2, column: 3 }]);
+    fixture.componentRef.setInput('spot', SPOT);
+    const tiles = () => [
+      ...document.querySelectorAll<HTMLButtonElement>(
+        'app-configuration-beach-element-tab .configuration__beach__element__tab__tile',
+      ),
+    ];
+
+    await open(true);
+    await click(buttons()[0]);
+    await click(document.querySelectorAll<HTMLElement>('[role="tab"]')[1]);
+    await click(tiles()[0]);
+    await click(buttons()[1]);
+
+    expect(updateSpot).toHaveBeenLastCalledWith('s1', {
+      spotType: BEACH_ELEMENT_SPOT_TYPE,
+      label: null,
+      sectorId: null,
+      areaSeatCount: null,
+      isAgreementOnly: true,
+      beachElementId: 'b1',
+    });
+    expect(fixture.componentInstance.open()).toBe(false);
+
+    fixture.componentRef.setInput('spot', element);
+    await open(false);
+    await open(true);
+    expect(tiles()[0].classList).toContain('configuration__beach__element__tab__tile__chosen');
+    await click(buttons()[0]);
+    await click(tiles()[1]);
+    await click(buttons()[1]);
+
+    expect(updateSpot).toHaveBeenLastCalledWith('s1', {
+      spotType: BEACH_ELEMENT_SPOT_TYPE,
+      label: null,
+      sectorId: null,
+      areaSeatCount: null,
+      isAgreementOnly: false,
+      beachElementId: 'b2',
+    });
+  });
+
+  it('should leave only Libero among the articles of a beach element on more cells', async () => {
+    const { fixture, open, buttons, click, isOff } = await setup([of(ARTICLES)]);
+    fixture.componentRef.setInput('cells', [{ row: 2, column: 3 }]);
+    fixture.componentRef.setInput('spot', {
+      ...SPOT,
+      spotType: BEACH_ELEMENT_SPOT_TYPE,
+      label: null,
+      beachElementId: 'b1',
+      rowSpan: 1,
+      columnSpan: 2,
+    });
+
+    await open(true);
+    await click(buttons()[0]);
+    await click(document.querySelectorAll<HTMLElement>('[role="tab"]')[0]);
+
+    expect(isOff('Libero')).toBe(false);
+    expect(isOff('Ombrellone')).toBe(true);
+    expect(isOff('Area lettini')).toBe(true);
+    await open(false);
+  });
+
+  it('should leave the areas off with more cells: an area takes one', async () => {
+    const { fixture, open, buttons, click, isOff } = await setup([of(ARTICLES)]);
+    fixture.componentRef.setInput('cells', [
+      { row: 1, column: 1 },
+      { row: 1, column: 2 },
+    ]);
+
+    await open(true);
+    await click(buttons()[0]);
+    expect(isOff('Ombrellone')).toBe(false);
+    expect(isOff('Area lettini')).toBe(true);
+
+    fixture.componentRef.setInput('cells', [{ row: 1, column: 1 }]);
+    await fixture.whenStable();
+    expect(isOff('Area lettini')).toBe(false);
+    await open(false);
   });
 
   it('should take the spot away with Libero, after asking', async () => {

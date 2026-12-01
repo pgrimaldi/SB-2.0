@@ -88,6 +88,10 @@ export class ConfigurationArticleTab {
   readonly isFree = model(false);
   /** More cells with an article: their order can be chosen (with one there is nothing to order). */
   readonly canOrder = input(false);
+  /** False on a beach element that covers more cells: an article takes only one. */
+  readonly canChooseArticle = input(true);
+  /** False with more cells: an area (and the Ticket) takes only one. */
+  readonly canChooseArea = input(true);
 
   private readonly changeDetector = inject(ChangeDetectorRef);
   private readonly translateService = inject(TranslateService);
@@ -110,6 +114,8 @@ export class ConfigurationArticleTab {
   protected readonly VerticalOrder = VerticalOrder;
   /** Only to look at: boxes and fields cannot be changed. */
   protected readonly isReadonly = computed(() => this.form()().readonly());
+  protected readonly areArticlesOff = computed(() => this.isReadonly() || !this.canChooseArticle());
+  protected readonly areAreasOff = computed(() => this.areArticlesOff() || !this.canChooseArea());
   private readonly orderTexts = toSignal(
     this.translateService.stream('management.configuration.panel') as Observable<OrderTexts>,
     { initialValue: null },

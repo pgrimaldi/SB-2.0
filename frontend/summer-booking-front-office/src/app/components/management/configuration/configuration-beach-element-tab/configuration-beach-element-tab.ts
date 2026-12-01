@@ -16,7 +16,8 @@ interface BeachElementNames {
 
 /**
  * Tab "Seleziona elemento spiaggia": the elements of the catalogue as tiles, picture and name, one
- * at a time (a click on the chosen one takes it away). A beach element has no number or row.
+ * at a time (a click on the chosen one takes it away). An element takes the place of the article: it
+ * has no number or row.
  */
 @Component({
   selector: 'app-configuration-beach-element-tab',
@@ -29,8 +30,6 @@ export class ConfigurationBeachElementTab {
   readonly form = input.required<FieldTree<FillMapCellsRequest>>();
   /** The elements of the catalogue (`GET /api/catalog/map/beach-elements`), in its order. */
   readonly elements = input.required<readonly MapBeachElement[]>();
-  /** No element can be chosen, e.g. in a cell that has a spot already. */
-  readonly disabled = input(false);
   /** An element was chosen or taken away. */
   readonly chosen = output<void>();
 
@@ -38,7 +37,7 @@ export class ConfigurationBeachElementTab {
   private readonly origin = inject(DOCUMENT).location.origin;
 
   /** Only to look at: the tiles cannot be chosen. */
-  protected readonly isReadonly = computed(() => this.disabled() || this.form()().readonly());
+  protected readonly isReadonly = computed(() => this.form()().readonly());
   protected readonly chosenId = computed(() =>
     this.form().spotType().value() === BEACH_ELEMENT_SPOT_TYPE
       ? this.form().beachElementId().value()
@@ -78,6 +77,11 @@ export class ConfigurationBeachElementTab {
       .beachElementId()
       .value.set(isChosen ? id : null);
     this.form().areaSeatCount().value.set(null);
+    // An element has no number or row: what was written goes away.
+    if (isChosen) {
+      this.form().firstLabel().value.set(null);
+      this.form().sectorId().value.set(null);
+    }
     this.chosen.emit();
   }
 }

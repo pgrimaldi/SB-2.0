@@ -19,7 +19,15 @@
               [class.configuration__grid__off]="!canChooseSpots()"
               (click)="chooseSpot(cell)"
             >
-              <img class="configuration__grid__spot__icon" [src]="spot.icon" alt="" />
+              @if (spot.isArea) {
+                <span class="configuration__grid__spot__area">
+                  @for (areaIcon of areaIcons; track areaIcon) {
+                    <img class="configuration__grid__spot__area__icon" [src]="spot.icon" alt="" />
+                  }
+                </span>
+              } @else {
+                <img class="configuration__grid__spot__icon" [src]="spot.icon" alt="" />
+              }
               @if (spot.label) {
                 <span class="configuration__grid__spot__label">{{ spot.label }}</span>
               }

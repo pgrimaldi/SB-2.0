@@ -537,10 +537,11 @@ Nessun payload.
 ```json
 {
   "spotType": "string",
-  "label": "string",
+  "label": "string | null",
   "sectorId": "string (UUID)",
   "areaSeatCount": "number | null",
-  "isAgreementOnly": "boolean"
+  "isAgreementOnly": "boolean",
+  "beachElementId": "string (UUID) | null"
 }
 ```
 
@@ -570,10 +571,11 @@ Nessun payload.
 | Campo | Tipo |
 |---|---|
 | `spotType` | string |
-| `label` | string |
+| `label` | string \| null |
 | `sectorId` | string (UUID) |
 | `areaSeatCount` | number \| null |
 | `isAgreementOnly` | boolean |
+| `beachElementId` | string (UUID) \| null |
 
 **Response tabella**
 

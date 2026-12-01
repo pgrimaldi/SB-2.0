@@ -49,12 +49,18 @@ circolare "Configurazione" dell'header, a sinistra dell'ingranaggio.
   finisce con "…", quello intero è nel pannello), nella casella in alto a sinistra; le altre caselle che la postazione copre (`rowSpan`,
   `columnSpan`) restano vuote e non si scelgono. L'icona si comporta come il cerchio: manina, grigio sulla casella e
   clic che la sceglie.
-- L'icona è quella "libera" scelta in Configura mappa (`settings.icons`) per l'ombrellone (`umbrella.free`, una di
-  `MapUmbrellaIcon`) e per gli articoli personalizzati (`custom_articleN` → `customArticles` con `variant` N, una di
+- L'icona è quella "libera" scelta in Configura mappa (`settings.icons`) per l'ombrellone e l'area ombrelloni
+  (`umbrella.free`, una di `MapUmbrellaIcon`) e per gli articoli personalizzati (`custom_articleN` → `customArticles` con `variant` N, una di
   `MapMixedSpotIcon`); i codici sono l'enum `MapIconSpotType` (`entities/enums/`), con i valori del backend. Gli altri
   articoli non hanno un'icona nel backend e, come un nome che il frontend non conosce o che manca, mostrano per ora
   `MapConfiguration_MixedSpot1.svg`. Il nome delle icone il backend non lo manda ancora (chiesto in Configura mappa -
   Frontend requests.md, sezione 3): fino ad allora con il backend vero ogni postazione ha MixedSpot1.
+- Un'area (e il Ticket) riempie la sua casella con quattro icone piccole del suo articolo, in due righe da due, nello
+  spazio di un'icona, con il numero/nome sotto (`configuration__grid__spot__area`). La mappa riconosce un'area da
+  `areaSeatCount`: il backend lo tiene solo per le aree (`MapSpot.CreateArticle` e `SetAreaSeatCount`,
+  `Module.Catalog/Domain/Entities/MapSpot.cs:49-55` e `89-93`), quindi non serve chiedergli altro. Le icone di area
+  lettini, area cabine, area parcheggi e Ticket le dà l'utente; finché non ci sono sono quattro MixedSpot1. Il Ticket
+  diventa un'area quando il backend fa la sezione 2 delle richieste: prima ha un'icona sola.
 - Il clic su un cerchio o su un'icona sceglie la sua casella (`selectedCells`, gli indici fila per fila dall'alto a
   sinistra): resta grigia e si apre il pannello laterale, per una postazione con i suoi dati (`selectedSpot`, la
   postazione con la casella in alto a sinistra uguale a quella scelta, solo se la casella scelta è una). Quando il
@@ -62,8 +68,10 @@ circolare "Configurazione" dell'header, a sinistra dell'ingranaggio.
 - Le caselle vuote si scelgono insieme: con il pannello aperto il clic su un altro cerchio aggiunge la sua casella, un
   secondo clic la toglie, ma l'ultima resta (il pannello si chiude con X o Annulla, che chiedono prima di perdere quello
   che si è scritto). Una casella con una postazione si sceglie solo da sola: mentre ci sono caselle vuote scelte le
-  icone non si scelgono, e mentre è scelta una postazione non si sceglie nient'altro. Quello che non si può scegliere
-  non ha la manina né il grigio sotto il mouse (`configuration__grid__off`).
+  icone non si scelgono, e mentre è scelta una postazione non si sceglie nient'altro. Mentre nel pannello è scelta
+  un'area (o il Ticket), che occupa una sola casella, non si aggiungono altre caselle (`canAddCells` del reticolo, da
+  `isAreaChosen` del pannello). Quello che non si può scegliere non ha la manina né il grigio sotto il mouse
+  (`configuration__grid__off`).
 - La fila 1 è in alto (lato mare) e la colonna 1 a sinistra in tutte le lingue (`direction: ltr`).
 - Il reticolo è ruotato di `tiltDegrees` gradi attorno al suo centro.
 - È sempre al centro della pagina. Se è più grande, scorre in verticale e in orizzontale dentro
@@ -124,13 +132,16 @@ circolare "Configurazione" dell'header, a sinistra dell'ingranaggio.
   caselle il backend numera dal numero/nome scritto: un numero continua (5 → 5, 6, 7), un testo senza numero finale
   prende 1, 2, 3 (A → A1, A2, A3), un testo con un numero finale lo continua (A1 → A1, A2, A3: scelta dell'utente, come
   fa già il backend), fila per fila nell'ordine dei bottoni (`numbering`, sempre mandato; con una casella sola il
-  numero/nome resta com'è). Un elemento spiaggia su più caselle è una sola postazione che le copre, e il backend vuole che formino un rettangolo
-  (`map.selection_not_rectangular`, sotto le tab).
+  numero/nome resta com'è). Un elemento spiaggia su più caselle va in ognuna, come gli articoli (sezione 5 delle
+  richieste al backend): finché non c'è, il backend crea un solo elemento che le copre e vuole che formino un
+  rettangolo (`map.selection_not_rectangular`, sotto le tab).
 - Su una casella con una postazione Salva chiama `MapService.updateSpot` (`PUT /api/catalog/map/spots/{id}`) con tutto
-  il modello `UpdateMapSpotRequest` (`spotType`, `label`, `sectorId`, `areaSeatCount`, `isAgreementOnly`), anche i campi
-  non cambiati; senza modifiche chiude il pannello senza chiamate. `spotType`, per cambiare articolo (es. da ombrellone
-  a tenda), è chiesto al backend in `shared documentation/Modifiche per il backend/Configurazione Mappa - Frontend
-  requests.md` (sezione 3): finché non c'è, con il backend vero il cambio di articolo non si applica.
+  il modello `UpdateMapSpotRequest` (`spotType`, `label`, `sectorId`, `areaSeatCount`, `isAgreementOnly`,
+  `beachElementId`), anche i campi non cambiati; senza modifiche chiude il pannello senza chiamate. `spotType` e
+  `beachElementId`, per cambiare articolo (es. da ombrellone a tenda) o mettere un elemento spiaggia al suo posto, sono
+  chiesti al backend in `shared documentation/Modifiche per il backend/Configurazione Mappa - Frontend requests.md`
+  (sezione 3): finché non ci sono, con il backend vero il cambio di articolo o di elemento non si applica (su un
+  elemento spiaggia risponde `map.beach_element_not_editable`, sotto le tab).
 - Su una casella con una postazione il primo articolo dell'elenco è "Libero": sceglierlo toglie l'articolo, e
   numero/nome, fila e convenzionate restano in sola lettura e non si controllano. Salva apre la conferma "Libera
   casella" (`app-confirm-popup`, rossa) e "Libera" chiama `MapService.deleteSpot` (`DELETE
@@ -164,7 +175,9 @@ circolare "Configurazione" dell'header, a sinistra dell'ingranaggio.
 - Gli articoli con `isArea` vero (le quattro aree e il Ticket, che il backend mette sulla mappa con un numero massimo
   di posti) stanno in un blocco sotto, ognuno con accanto "Max" e un campo numerico (`app-filled-number-field`, largo 4rem). Si scrive solo nel campo
   dell'area scelta, gli altri sono spenti (grigi); il valore è `areaSeatCount` del pannello e si svuota a ogni nuova
-  scelta e alla chiusura.
+  scelta e alla chiusura. Un'area occupa una sola casella: con più caselle scelte il blocco delle aree è spento
+  (`canChooseArea`). Con un'area servono "Max" maggiore di 0, il numero/nome e la fila, come per gli altri articoli;
+  si modifica e si libera come ogni postazione.
 - Il nome è `management.configuration.panel.articles.<code>` (es. `sunbed_xl`, `custom_article1`); un codice senza
   traduzione, nuovo nel backend, si mostra così com'è.
 - Durante la lettura nella tab c'è lo spinner. Se fallisce, al posto delle caselle compaiono il messaggio del `code` e
@@ -214,16 +227,24 @@ circolare "Configurazione" dell'header, a sinistra dell'ingranaggio.
   in vettoriale dalle immagini dell'utente. Gli elementi senza icona del frontend usano `iconUrl` del backend (solo se
   https o del nostro dominio); un elemento senza nessuna immagine non si mostra (oggi Bar, Ingresso e Torretta).
 - Se ne sceglie uno alla volta, solo dopo Modifica: il riquadro scelto ha il bordo e il nome blu, un secondo clic lo
-  toglie. Sceglierlo mette `spotType` `beach_element` (`BEACH_ELEMENT_SPOT_TYPE`) e `beachElementId` nel form e toglie
-  l'articolo, il Max e Libero; scegliere un articolo o Libero toglie l'elemento. Con un elemento numero/nome, fila e
-  convenzionate restano in sola lettura e non si controllano: Salva si accende appena c'è l'elemento.
-- Su una casella vuota Salva manda `POST /api/catalog/map/spots` con tutto il form (`spotType` `beach_element`,
-  `beachElementId`, la casella in `cells`). `map.beach_element_not_found` toglie la scelta, rilegge gli elementi e mostra
+  toglie. Prima di Modifica i riquadri sono spenti e grigi (bordo e nome grigi, sfondo grigio chiaro, immagine in
+  bianco e nero), come gli altri campi bloccati. Sceglierlo mette `spotType` `beach_element` (`BEACH_ELEMENT_SPOT_TYPE`)
+  e `beachElementId` nel form, toglie l'articolo, il Max e Libero e svuota numero/nome e fila; scegliere un articolo o
+  Libero toglie l'elemento. Con un elemento numero/nome, fila e convenzionate non sono obbligatori: restano in sola
+  lettura e non si controllano, e Salva si accende appena c'è l'elemento.
+- Sulle caselle vuote scelte Salva manda `POST /api/catalog/map/spots` con tutto il form (`spotType` `beach_element`,
+  `beachElementId`, tutte le caselle in `cells`): ogni casella ha il suo elemento, che poi si cambia o si libera da
+  solo. Un elemento per casella è chiesto al backend in `shared documentation/Modifiche per il backend/Configurazione
+  Mappa - Frontend requests.md` (sezione 5); il mock `fillMapCellsMock` fa già così. `map.beach_element_not_found` toglie la scelta, rilegge gli elementi e mostra
   il messaggio sotto le tab.
-- Su una casella occupata i riquadri sono spenti: il backend non mette un elemento al posto di un articolo né cambia un
-  elemento già sulla mappa. Un elemento già sulla mappa apre il pannello su questa tab, con il suo riquadro scelto; si
-  può solo togliere con Libero (nella prima tab), e Salva resta spento finché Libero non è scelto. Sulla mappa ha la
-  stessa immagine (dall'elemento in `beachElements` di `GET /api/catalog/map`, per `beachElementId`; senza immagine
+- Su una casella occupata scegliere un elemento vuol dire che al posto dell'articolo ci sarà quell'elemento (es. una
+  passerella): Salva manda `PUT /api/catalog/map/spots/{id}` con tutto il modello, `spotType` `beach_element` e
+  `beachElementId` (numero/nome e fila vuoti, convenzionate com'era: il backend li ignora). Un elemento già sulla
+  mappa apre il pannello su questa tab, con il suo riquadro scelto: si cambia con un altro elemento, si toglie con
+  Libero (nella prima tab) o, se copre una sola casella, torna un articolo (con numero/nome e fila da scegliere). Su un
+  elemento che copre più caselle gli articoli della prima tab sono spenti e resta solo Libero (`canChooseArticle`),
+  perché un articolo occupa una casella sola; il backend lo rifiuta comunque con `map.spot_spans_cells`, mostrato sotto
+  le tab. Sulla mappa ha la stessa immagine (dall'elemento in `beachElements` di `GET /api/catalog/map`, per `beachElementId`; senza immagine
   `MapConfiguration_MixedSpot1.svg`), intera anche se non è quadrata (`object-fit: contain`), e nessun nome sotto.
 - Il campo `code` è chiesto al backend in `shared documentation/Modifiche per il backend/Configurazione Mappa - Frontend
   requests.md` (sezione 4). In locale risponde il mock `beachElementsMock` (`services/mocks/catalog/map.mock.ts`), con i

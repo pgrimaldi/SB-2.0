@@ -550,10 +550,10 @@ export const fillMapCellsMock = (request: HttpRequest<unknown>): Observable<Http
 };
 
 /**
- * `POST /api/catalog/map/spots` with a beach element, as the backend's `MapEditorService.BeachElementAsync`:
- * one spot over the chosen cells, which must make a rectangle. 400 validation.failed on `cells` and
- * `beachElementId`, 422 map.cell_outside_grid, 409 map.cell_occupied, 404 map.beach_element_not_found,
- * 422 map.selection_not_rectangular. 201 with the spot created.
+ * `POST /api/catalog/map/spots` with a beach element, as asked to the backend (Configurazione Mappa -
+ * Frontend requests.md, section 5): one spot with the element in each chosen cell. 400
+ * validation.failed on `cells` and `beachElementId`, 422 map.cell_outside_grid, 409 map.cell_occupied,
+ * 404 map.beach_element_not_found. 201 with the spots created.
  */
 function fillWithBeachElementMock(
   request: HttpRequest<unknown>,
@@ -563,7 +563,10 @@ function fillWithBeachElementMock(
   const errors: MockFieldError[] = [];
   if (cells.length === 0) {
     errors.push({ field: 'cells', code: ApiErrorCode.ValidationRequired });
-  } else if (!cells.every(isCell)) {
+  } else if (
+    !cells.every(isCell) ||
+    new Set(cells.filter(isCell).map(({ row, column }) => `${row}-${column}`)).size !== cells.length
+  ) {
     errors.push({ field: 'cells', code: ApiErrorCode.ValidationInvalid });
   }
   if (!body.beachElementId) {
@@ -590,23 +593,14 @@ function fillWithBeachElementMock(
   if (!element) {
     return problem(request, 404, ApiErrorCode.MapBeachElementNotFound);
   }
-  const top = Math.min(...chosen.map(({ row }) => row));
-  const left = Math.min(...chosen.map(({ column }) => column));
-  const rows = Math.max(...chosen.map(({ row }) => row)) - top + 1;
-  const columns = Math.max(...chosen.map(({ column }) => column)) - left + 1;
-  if (rows * columns !== chosen.length) {
-    return problem(request, 422, ApiErrorCode.MapSelectionNotRectangular);
-  }
-  const created: MapSpot = {
-    ...spot(crypto.randomUUID(), top, left, BEACH_ELEMENT_SPOT_TYPE, ''),
+  const created = chosen.map((cell): MapSpot => ({
+    ...spot(crypto.randomUUID(), cell.row, cell.column, BEACH_ELEMENT_SPOT_TYPE, ''),
     label: null,
-    rowSpan: rows,
-    columnSpan: columns,
     beachElementId: element.id,
-  };
-  placedSpots = [...placedSpots, created];
+  }));
+  placedSpots = [...placedSpots, ...created];
   return of(
-    new HttpResponse({ status: 201, url: request.url, body: structuredClone([created]) }),
+    new HttpResponse({ status: 201, url: request.url, body: structuredClone(created) }),
   ).pipe(delay(300));
 }
 
@@ -622,12 +616,13 @@ export const beachElementsMock = (request: HttpRequest<unknown>): Observable<Htt
     : unauthorized(request);
 
 /**
- * `PUT /api/catalog/map/spots/{id}`: number or name, row, maximum of an area, partner structures and,
- * as asked to the backend (Configurazione Mappa - Frontend requests.md, section 3), the article. As
- * the backend's `MapEditorService.UpdateAsync`: 400 validation.failed on `spotType`, `label` and
- * `areaSeatCount`, 404 map.spot_not_found, 422 map.beach_element_not_editable, 409 map.label_taken
- * with `{ label }` (other spots, without telling capitals from small letters), 404
- * catalog.sector_not_found, 401 without a valid access token. 200 with the spot.
+ * `PUT /api/catalog/map/spots/{id}` as asked to the backend (Configurazione Mappa - Frontend
+ * requests.md, section 3): the spot keeps its id and cells and takes the article or the beach element
+ * of the body. An article: 400 validation.failed on `spotType`, `label` and `areaSeatCount`, 422
+ * map.spot_spans_cells on an element that covers more cells, 409 map.label_taken with `{ label }`
+ * (other spots, without telling capitals from small letters), 404 catalog.sector_not_found. A beach
+ * element: `changeToBeachElementMock`. 404 map.spot_not_found, 401 without a valid access token. 200
+ * with the spot.
  */
 export const updateMapSpotMock = (
   request: HttpRequest<unknown>,
@@ -637,6 +632,9 @@ export const updateMapSpotMock = (
     return unauthorized(request);
   }
   const body = (request.body ?? {}) as Partial<UpdateMapSpotRequest>;
+  if (body.spotType === BEACH_ELEMENT_SPOT_TYPE) {
+    return changeToBeachElementMock(request, idSpot, body);
+  }
   const article = INVENTORY_ARTICLES.find(
     ({ code, mapPlaceable }) => mapPlaceable && code === body.spotType,
   );
@@ -669,8 +667,8 @@ export const updateMapSpotMock = (
   if (!spot) {
     return problem(request, 404, ApiErrorCode.MapSpotNotFound);
   }
-  if (spot.beachElementId !== null) {
-    return problem(request, 422, ApiErrorCode.MapBeachElementNotEditable);
+  if ((spot.rowSpan ?? 1) > 1 || (spot.columnSpan ?? 1) > 1) {
+    return problem(request, 422, ApiErrorCode.MapSpotSpansCells);
   }
   // An article that becomes an area wants its maximum; the same area keeps it without one.
   if (article?.isArea && seats === null && article.code !== spot.spotType) {
@@ -694,19 +692,61 @@ export const updateMapSpotMock = (
   ) {
     return problem(request, 404, ApiErrorCode.CatalogSectorNotFound);
   }
-  const changed: MapSpot = {
+  return changedSpot(request, {
     ...spot,
     spotType: article?.code ?? spot.spotType,
     label,
     sectorId,
     areaSeatCount: article?.isArea ? (seats ?? spot.areaSeatCount) : null,
     isAgreementOnly: body.isAgreementOnly === true,
-  };
-  placedSpots = placedSpots.map((placed) => (placed.id === idSpot ? changed : placed));
+    beachElementId: null,
+  });
+};
+
+/**
+ * `PUT /api/catalog/map/spots/{id}` with `spotType` `beach_element`: the spot becomes the element,
+ * without number, row, seats and partner structures (those of the body are ignored). 400
+ * validation.failed on `beachElementId`, 404 map.spot_not_found, 404 map.beach_element_not_found.
+ */
+function changeToBeachElementMock(
+  request: HttpRequest<unknown>,
+  idSpot: string,
+  body: Partial<UpdateMapSpotRequest>,
+): Observable<HttpEvent<unknown>> {
+  if (!body.beachElementId) {
+    return problem(request, 400, ApiErrorCode.ValidationFailed, {
+      errors: [{ field: 'beachElementId', code: ApiErrorCode.ValidationRequired }],
+    });
+  }
+  const spot = placedSpots.find(({ id }) => id === idSpot);
+  if (!spot) {
+    return problem(request, 404, ApiErrorCode.MapSpotNotFound);
+  }
+  const element = BEACH_ELEMENTS.find(({ id }) => id === body.beachElementId);
+  if (!element) {
+    return problem(request, 404, ApiErrorCode.MapBeachElementNotFound);
+  }
+  return changedSpot(request, {
+    ...spot,
+    spotType: BEACH_ELEMENT_SPOT_TYPE,
+    label: null,
+    sectorId: null,
+    areaSeatCount: null,
+    isAgreementOnly: false,
+    beachElementId: element.id,
+  });
+}
+
+/** The spot takes the place of the one with its id: 200 with it. */
+function changedSpot(
+  request: HttpRequest<unknown>,
+  changed: MapSpot,
+): Observable<HttpEvent<unknown>> {
+  placedSpots = placedSpots.map((placed) => (placed.id === changed.id ? changed : placed));
   return of(
     new HttpResponse({ status: 200, url: request.url, body: structuredClone(changed) }),
   ).pipe(delay(300));
-};
+}
 
 /**
  * `DELETE /api/catalog/map/spots/{id}`: the spot goes away and its cell is empty again. 404
