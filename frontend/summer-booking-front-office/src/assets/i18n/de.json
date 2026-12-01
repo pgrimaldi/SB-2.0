@@ -158,7 +158,9 @@
       "cell_outside_grid": "Das Feld liegt außerhalb des Rasters: Reihen oder Artikel pro Reihe haben sich vielleicht geändert.",
       "cell_occupied": "Das Feld ist bereits belegt: Lade die Seite neu, um die aktuelle Karte zu sehen.",
       "label_taken": "Die Nummer/der Name {{label}} wird bereits von einem anderen Platz verwendet.",
-      "beach_element_not_editable": "Dieses Strandelement kann nicht geändert werden."
+      "beach_element_not_editable": "Dieses Strandelement kann nicht geändert werden.",
+      "beach_element_not_found": "Das Strandelement ist nicht mehr verfügbar: Wähle ein anderes.",
+      "selection_not_rectangular": "Die gewählten Felder müssen ein Rechteck bilden."
     },
     "catalog": {
       "sector_in_use": "Der Sektor/die Reihe {{sectorName}} wird verwendet und kann nicht gelöscht werden: Plätze auf der Karte {{mapSpots}}, Preislisten {{priceLists}}, Aufenthaltsgrenzen {{stayLimits}}, Rabatte {{discounts}}, Leistungen {{services}}, automatische Preise {{automaticPrices}}.",
@@ -2113,6 +2115,7 @@
           "sea_to_inland": "Vom Meer nach innen",
           "inland_to_sea": "Von innen zum Meer"
         },
+        "no_order": "-",
         "agreement_only": {
           "label": "Für Partnerstrukturen reservieren",
           "note": "Für Partnerstrukturen reservierte Artikel sind auf www.summerbooking.it nicht online buchbar"
@@ -2141,6 +2144,18 @@
           "custom_article6": "Eigener Artikel 6",
           "custom_article7": "Eigener Artikel 7",
           "custom_article8": "Eigener Artikel 8"
+        },
+        "beach_elements": {
+          "walkway_1": "Steg 1",
+          "walkway_2": "Steg 2",
+          "walkway_3": "Steg 3",
+          "lawn": "Rasen",
+          "shower": "Dusche",
+          "lifeguard": "Rettungsschwimmer",
+          "plant": "Pflanze",
+          "bar": "Bar",
+          "entrance": "Eingang",
+          "tower": "Turm"
         },
         "free_confirm": {
           "title": "Feld freigeben",

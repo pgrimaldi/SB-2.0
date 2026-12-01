@@ -9,7 +9,8 @@ La pagina è `/configuration` e si apre con il bottone "Configurazione" dell'hea
 articoli che si mettono sulla mappa, presi da `GET /api/catalog/inventory-articles`: in alto gli articoli singoli, sotto,
 in un blocco a parte, le aree e il Ticket, ognuno con accanto il campo "Max" (il numero massimo di posti). Il clic su
 una casella già occupata apre lo stesso pannello con i dati della postazione: si può cambiarla, anche nell'articolo
-(per esempio un ombrellone che diventa una tenda), oppure liberare la casella.
+(per esempio un ombrellone che diventa una tenda), oppure liberare la casella. La tab "Seleziona elemento spiaggia"
+mostra gli elementi spiaggia (`GET /api/catalog/map/beach-elements`) come riquadri con icona e nome.
 
 ## Riepilogo
 
@@ -18,9 +19,11 @@ una casella già occupata apre lo stesso pannello con i dati della postazione: s
 | 1 | GET | `/api/catalog/inventory-articles` | Un campo in più, `isArea`: dice quali articoli sulla mappa sono aree con un numero massimo di posti |
 | 2 | POST | `/api/catalog/map/spots` | Il Ticket sulla mappa diventa un'area: vuole `areaSeatCount` come le altre aree |
 | 3 | PUT | `/api/catalog/map/spots/{id}` | Un campo in più nel corpo, `spotType`: la postazione può cambiare articolo |
+| 4 | GET | `/api/catalog/map/beach-elements` (e `beachElements` di `GET /api/catalog/map`) | Un campo in più, `code`: un codice fisso per ogni elemento spiaggia |
 
-Nessuna rotta nuova e nessuna colonna nuova: l'elenco degli articoli e i tipi di postazione sono enum nel codice, e la
-postazione ha già `is_area` e `area_seat_count` (`catalog.map_spots`).
+Nessuna rotta nuova. Le sezioni 1-3 non vogliono colonne nuove: l'elenco degli articoli e i tipi di postazione sono
+enum nel codice, e la postazione ha già `is_area` e `area_seat_count` (`catalog.map_spots`). La sezione 4 vuole un dato
+in più per ogni elemento spiaggia: come salvarlo lo decide lo sviluppatore.
 
 ## Scelte che l'agente chiede allo sviluppatore
 
@@ -37,6 +40,10 @@ restano fissi.
   cambia `SpotType`, `IsArea` e `AreaSeatCount` insieme, e cosa scrivere nel registro (`MapSpotUpdated`).
 - **Cosa deve sapere Booking del cambio di articolo**: oggi `UpdateAsync` non pubblica eventi, mentre `MapSpotsChanged`
   (`Application/Services/MapEditorService.cs:310-317`) porta il tipo della postazione (`MapSpotRef`).
+- **Dove tenere il `code` degli elementi spiaggia** (sezione 4): per esempio una colonna `code` in
+  `catalog.map_beach_elements` (unica, vuota per gli elementi aggiunti dal systemadmin) con una migration che la
+  riempie per i 10 elementi iniziali, oppure un enum nel codice legato al loro `public_id`. Se il systemadmin può dare
+  o cambiare il `code` dal suo pannello (`/api/catalog/admin/beach-elements`) e se `AdminBeachElementDto` lo mostra.
 - **Le prenotazioni già fatte su una postazione che cambia articolo** (per esempio un'area prenotata a posti che
   diventa un ombrellone): se permettere il cambio o rifiutarlo con un code nuovo. In quel caso il code va comunicato al
   frontend, che lo mostrerà sotto le tab del pannello.
@@ -61,6 +68,16 @@ restano fissi.
   e lo Sharing, `SharingLedger.cs:65`).
 - La risposta di `GET /api/catalog/inventory-articles` non dice quali articoli sono aree: oggi il frontend dovrebbe
   tenerne un elenco suo, che resterebbe indietro se il backend ne aggiungesse una.
+- `GET /api/catalog/map/beach-elements` (`Endpoints/MapEndpoints.cs:62-64`, permesso `CatalogRead`) risponde con gli
+  elementi spiaggia attivi del catalogo della piattaforma, nell'ordine del catalogo (`MapSettingsService.ListBeachElementsAsync`,
+  `Application/Services/MapSettingsService.cs:144-151`), come `MapBeachElementDto(Guid Id, string Name, string? IconUrl)`
+  (`Application/Dtos/MapDtos.cs:67`). Lo stesso DTO è in `beachElements` di `GET /api/catalog/map`
+  (`MapDto`, `MapDtos.cs:6`), con gli elementi usati sulla mappa (`Application/Services/MapProjection.cs:28-36`).
+  `name` è un testo libero (al massimo 80 caratteri) che il systemadmin può cambiare
+  (`Domain/Entities/MapBeachElement.cs`); l'icona c'è solo se il systemadmin la carica. La migration
+  `Infrastructure/Migrations/20261025145840_MapEditorLayout.cs:292-302` crea 10 elementi, senza icona: Passerella 1, 2
+  e 3, Prato, Doccia, Guarda spiaggia, Pianta, Bar, Ingresso e Torretta. Niente nella risposta dice quale elemento è
+  quale, se non il nome, che può cambiare e resta in italiano in tutte le lingue.
 - `PUT /api/catalog/map/spots/{id}` (`Endpoints/MapEndpoints.cs:73-76`, permesso `CatalogSettings`) ha il corpo
   `UpdateMapSpotRequest(string Label, Guid? SectorId, short? AreaSeatCount, bool IsAgreementOnly)`
   (`Application/Dtos/MapDtos.cs:56`): non c'è il tipo. Il validatore (`Application/Validators/MapValidators.cs:44-51`)
@@ -177,6 +194,51 @@ creazione: se la seconda chiamata fallisse la casella resterebbe vuota.
 | `areaSeatCount` | number \| null | Numero massimo di posti di un'area, come oggi; obbligatorio quando la postazione diventa un'area |
 | `isAgreementOnly` | boolean | Riservata alle strutture convenzionate, come oggi |
 
+## 4. GET `/api/catalog/map/beach-elements`: campo `code`
+
+Il frontend mostra ogni elemento spiaggia con un'icona sua e con il nome nelle 7 lingue dell'app. Per farlo gli serve
+sapere quale elemento è, con un dato che non cambia quando il systemadmin rinomina l'elemento.
+
+### Cosa ci serve
+
+- Ogni elemento della risposta ha un campo in più, **`code`** (string o `null`), dopo `id`. In C#
+  `MapBeachElementDto(Guid Id, string? Code, string Name, string? IconUrl)`.
+- I 10 elementi iniziali hanno questi `code`, fissi (snake_case, unici, mai cambiati):
+
+| Elemento | `code` |
+|---|---|
+| Passerella 1 | `walkway_1` |
+| Passerella 2 | `walkway_2` |
+| Passerella 3 | `walkway_3` |
+| Prato | `lawn` |
+| Doccia | `shower` |
+| Guarda spiaggia | `lifeguard` |
+| Pianta | `plant` |
+| Bar | `bar` |
+| Ingresso | `entrance` |
+| Torretta | `tower` |
+
+- Un elemento aggiunto dopo dal systemadmin ha `code` `null` (a meno che lo sviluppatore non preveda un modo per
+  darglielo): il frontend lo mostra con `name` e `iconUrl` della risposta.
+- Lo stesso campo, con lo stesso valore, c'è in `beachElements` di `GET /api/catalog/map`, che usa lo stesso DTO.
+- Tutto il resto **resta com'è**: rotte, permesso `CatalogRead`, solo gli elementi attivi nella `GET` del catalogo,
+  ordine, `id`, `name`, `iconUrl`, risposta 200, 401 e 403 come oggi.
+
+```json
+[
+  { "id": "01a17392-d440-7929-9abe-c52721203dd2", "code": "walkway_1", "name": "Passerella 1", "iconUrl": null },
+  { "id": "01a17392-d444-7752-9853-8785b7e8b1da", "code": "shower", "name": "Doccia", "iconUrl": null },
+  { "id": "6f1c2d3e-4a5b-4c6d-8e7f-901234567890", "code": null, "name": "Ombrellone gigante", "iconUrl": "https://cdn.example/beach/umbrella.png" }
+]
+```
+
+| Campo | Tipo | Descrizione |
+|---|---|---|
+| `id` | string (UUID) | Id dell'elemento, come oggi |
+| `code` | string \| null | **Nuovo.** Codice fisso dell'elemento; `null` per un elemento senza codice |
+| `name` | string | Nome del catalogo, come oggi |
+| `iconUrl` | string \| null | Immagine caricata dal systemadmin, come oggi |
+
 ## Cosa fa il frontend
 
 - Il pannello della casella scelta chiama `GET /api/catalog/inventory-articles` la prima volta che si apre e tiene la
@@ -191,6 +253,10 @@ creazione: se la seconda chiamata fallisse la casella resterebbe vuota.
   modifiche non chiama niente. Finché `spotType` non c'è, con il backend di oggi il cambio di articolo non si applica.
 - Nel pannello di una casella occupata c'è anche "Libero": dopo una conferma il frontend chiama
   `DELETE /api/catalog/map/spots/{id}`, API di oggi usata così com'è.
+- La tab "Seleziona elemento spiaggia" chiama `GET /api/catalog/map/beach-elements` e mostra ogni elemento come un
+  riquadro con icona e nome: per un elemento con `code` icona e nome tradotto sono del frontend, per uno senza `code`
+  `iconUrl` e `name` della risposta. Salva su una casella vuota manda `POST /api/catalog/map/spots` con `spotType`
+  `beach_element` e `beachElementId` = `id` dell'elemento scelto.
 - Dopo ogni salvataggio riuscito rilegge `GET /api/catalog/map`; con 404 `map.spot_not_found` chiude il pannello,
   rilegge la mappa e mostra il messaggio.
 
@@ -222,3 +288,8 @@ Con un token che ha `inventory.read`:
    `umbrella`, la risposta ha `areaSeatCount` `null`.
 9. `PUT` con `spotType` `beach_element` o un codice sconosciuto risponde 400 `validation.failed` con
    `validation.invalid` su `spotType`; con lo stesso `spotType` della postazione si comporta come oggi.
+10. Con `catalog.read`: `GET /api/catalog/map/beach-elements` risponde 200 con gli elementi attivi, ognuno con `id`,
+    `code`, `name` e `iconUrl`; i 10 elementi iniziali hanno i `code` della tabella della sezione 4.
+11. Dopo aver rinominato un elemento dal pannello del systemadmin, il suo `code` non cambia.
+12. Dopo `POST /api/catalog/map/spots` con `spotType` `beach_element` e `beachElementId` di Doccia, `GET
+    /api/catalog/map` ha in `beachElements` l'elemento con `code` `shower`.

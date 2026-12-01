@@ -17,4 +17,6 @@ export class FillMapCellsRequest {
   areaSeatCount: number | null = null;
   /** Reserved for the partner structures: it cannot be booked online. */
   isAgreementOnly = false;
+  /** The element of `GET /api/catalog/map/beach-elements`, only with `spotType` `beach_element`. */
+  beachElementId: string | null = null;
 }

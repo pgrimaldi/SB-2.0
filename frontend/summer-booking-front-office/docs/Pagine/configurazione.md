@@ -45,7 +45,8 @@ circolare "Configurazione" dell'header, a sinistra dell'ingranaggio.
   copre di un grigio leggero; solo dove c'è un mouse (`hover: hover`), perché sugli schermi touch il colore resterebbe
   dopo il tocco.
 - Una casella con una postazione mostra al posto del cerchio l'icona della postazione (`configuration__grid__spot`,
-  icona di 2.5rem), nella casella in alto a sinistra; le altre caselle che la postazione copre (`rowSpan`,
+  icona di 2rem) e sotto il suo numero/nome (`label`, 0.75rem, nel colore del tema; uno più largo della casella
+  finisce con "…", quello intero è nel pannello), nella casella in alto a sinistra; le altre caselle che la postazione copre (`rowSpan`,
   `columnSpan`) restano vuote e non si scelgono. L'icona si comporta come il cerchio: manina, grigio sulla casella e
   clic che la sceglie.
 - L'icona è quella "libera" scelta in Configura mappa (`settings.icons`) per l'ombrellone (`umbrella.free`, una di
@@ -84,7 +85,7 @@ circolare "Configurazione" dell'header, a sinistra dell'ingranaggio.
   due tab ci stiano in tutte le lingue anche accanto alla barra di scorrimento dell'elenco: a 1280px è il 37,5%, da
   1920px in su un quarto. Entra da destra (da
   sinistra in arabo); sugli schermi piccoli è un popup al centro, come gli altri pannelli.
-- Le due tab (`app-tab-group`), "Seleziona l'articolo" e "Seleziona elemento spiaggia" (per ora vuota), occupano metà
+- Le due tab (`app-tab-group`), "Seleziona l'articolo" e "Seleziona elemento spiaggia", occupano metà
   della barra ciascuna (`widthPercent` 50); i loro nomi sono un po' più piccoli del solito (`--tab-group-text-size`
   0.75rem) perché ci stiano in tutte le lingue.
 - Titolo "Configurazione" e X. Si apre **solo da guardare**: caselle, campi e tendina sono spenti e in fondo c'è solo
@@ -164,6 +165,10 @@ circolare "Configurazione" dell'header, a sinistra dell'ingranaggio.
 - Sotto, "Scegli l'ordine orizzontale" con i bottoni "Da sinistra a destra" e "Da destra a sinistra", e "Scegli l'ordine
   verticale" con "Dal mare all'interno" e "Dall'interno al mare": `app-button` chiari e piccoli, due per riga, con le
   frecce `Configuration_ArrowRight/Left/Down/Up.svg`, spenti in sola lettura. Per ora non fanno nulla.
+- In verticale (`orientation: portrait`, soprattutto sui telefoni) i testi dei bottoni non ci stanno: al loro posto ci
+  sono due tendine (`app-filled-select`, senza icone), "Scegli l'ordine orizzontale" e "Scegli l'ordine verticale", con
+  le stesse scelte (enum `HorizontalOrder` e `VerticalOrder` del tab, con i nomi delle traduzioni) e segnaposto "-";
+  in sola lettura e con Libero sono grigie. Per ora la scelta resta nel tab e non fa nulla.
 - In fondo la casella "Riserva per strutture convenzionate" (`isAgreementOnly`, in grassetto) e sotto, allineata al suo
   testo, la nota "Gli articoli riservati alle strutture convenzionate non saranno prenotabili online su
   www.summerbooking.it". La casella non ha uno stato di sola lettura: in sola lettura è spenta (`disabled`).
@@ -171,3 +176,33 @@ circolare "Configurazione" dell'header, a sinistra dell'ingranaggio.
 - Il campo `isArea`, e il Ticket come area con il suo massimo, sono chiesti al backend in
   `shared documentation/Modifiche per il backend/Configurazione Mappa - Frontend requests.md`: finché non ci sono, con
   il backend vero nessun articolo va nel blocco delle aree.
+
+## Tab "Seleziona elemento spiaggia"
+
+- La prima volta che la tab si mostra il pannello legge gli elementi spiaggia del catalogo della piattaforma,
+  `MapService.beachElements` (`GET /api/catalog/map/beach-elements`, `[{ id, code, name, iconUrl }]`, `MapBeachElement`),
+  e li tiene per le aperture successive. Durante la lettura c'è lo spinner; se fallisce, il messaggio e Riprova (con
+  403 senza Riprova).
+- Ogni elemento è un riquadro (`app-configuration-beach-element-tab`, un `button`): l'immagine in un quadrato di 3.25rem
+  con il bordo e sotto il nome; tanti per riga quanti ne stanno. Il nome è
+  `management.configuration.panel.beach_elements.<code>` (7 lingue), oppure `name` del backend per un elemento senza
+  `code` o con un `code` senza traduzione. L'immagine è l'icona del frontend per il `code` (`beachElementIconOf`,
+  `components/management/configuration/beach-element-icon.ts`, codici nell'enum `MapBeachElementCode`): sette svg
+  `assets/images/Configuration_<Nome>.svg` (Walkway1, Walkway2, Walkway3, Lawn, Shower, Lifeguard, Plant), disegnati
+  in vettoriale dalle immagini dell'utente. Gli elementi senza icona del frontend usano `iconUrl` del backend (solo se
+  https o del nostro dominio); un elemento senza nessuna immagine non si mostra (oggi Bar, Ingresso e Torretta).
+- Se ne sceglie uno alla volta, solo dopo Modifica: il riquadro scelto ha il bordo e il nome blu, un secondo clic lo
+  toglie. Sceglierlo mette `spotType` `beach_element` (`BEACH_ELEMENT_SPOT_TYPE`) e `beachElementId` nel form e toglie
+  l'articolo, il Max e Libero; scegliere un articolo o Libero toglie l'elemento. Con un elemento numero/nome, fila e
+  convenzionate restano in sola lettura e non si controllano: Salva si accende appena c'è l'elemento.
+- Su una casella vuota Salva manda `POST /api/catalog/map/spots` con tutto il form (`spotType` `beach_element`,
+  `beachElementId`, la casella in `cells`). `map.beach_element_not_found` toglie la scelta, rilegge gli elementi e mostra
+  il messaggio sotto le tab.
+- Su una casella occupata i riquadri sono spenti: il backend non mette un elemento al posto di un articolo né cambia un
+  elemento già sulla mappa. Un elemento già sulla mappa apre il pannello su questa tab, con il suo riquadro scelto; si
+  può solo togliere con Libero (nella prima tab), e Salva resta spento finché Libero non è scelto. Sulla mappa ha la
+  stessa immagine (dall'elemento in `beachElements` di `GET /api/catalog/map`, per `beachElementId`; senza immagine
+  `MapConfiguration_MixedSpot1.svg`), intera anche se non è quadrata (`object-fit: contain`), e nessun nome sotto.
+- Il campo `code` è chiesto al backend in `shared documentation/Modifiche per il backend/Configurazione Mappa - Frontend
+  requests.md` (sezione 4). In locale risponde il mock `beachElementsMock` (`services/mocks/catalog/map.mock.ts`), con i
+  dieci elementi del backend e i loro `code`.

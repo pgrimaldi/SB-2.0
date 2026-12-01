@@ -7,7 +7,9 @@ import { Observable, of, throwError } from 'rxjs';
 import { ApiErrorCode } from '../../../../entities/errors/api-error-codes';
 import { PermissionBehaviour } from '../../../../behaviours/auth/permission.behaviour';
 import { ComboboxItem } from '../../../../entities/combobox/combobox-item';
+import { BEACH_ELEMENT_SPOT_TYPE } from '../../../../entities/configuration/beach-element-spot-type';
 import { FillMapCellsRequest } from '../../../../entities/configuration/fill-map-cells-request';
+import { MapBeachElement } from '../../../../entities/configuration/map-beach-element';
 import { MapSpot } from '../../../../entities/configuration/map-spot';
 import { UpdateMapSpotRequest } from '../../../../entities/configuration/update-map-spot-request';
 import { ApiProblemArgs } from '../../../../entities/errors/api-problem';
@@ -27,6 +29,12 @@ const ARTICLES: WarehouseArticle[] = [
 const SECTORS: ComboboxItem[] = [
   { id: 'f1', value: 'Fila 1' },
   { id: 'f2', value: 'Altre file' },
+];
+
+const BEACH_ELEMENTS: MapBeachElement[] = [
+  { id: 'b1', code: 'shower', name: 'Doccia', iconUrl: null },
+  { id: 'b2', code: null, name: 'Ombrellone gigante', iconUrl: 'https://cdn.example/umbrella.png' },
+  { id: 'b3', code: 'bar', name: 'Bar', iconUrl: null },
 ];
 
 /** An umbrella already on the map, in the cell 2-3. */
@@ -60,6 +68,7 @@ describe('ConfigurationPanel', () => {
       changeAnswers.shift()!,
     );
     const deleteSpot = vi.fn((_idSpot: string) => deleteAnswers.shift()!);
+    const beachElements = vi.fn(() => of(BEACH_ELEMENTS));
     // jsdom has no matchMedia.
     vi.stubGlobal(
       'matchMedia',
@@ -76,7 +85,7 @@ describe('ConfigurationPanel', () => {
         provideTranslateService(),
         { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
         { provide: WarehouseService, useValue: { inventoryArticles } },
-        { provide: MapService, useValue: { fillCells, updateSpot, deleteSpot } },
+        { provide: MapService, useValue: { fillCells, updateSpot, deleteSpot, beachElements } },
         { provide: SectorService, useValue: { sectorCombobox } },
         { provide: PermissionBehaviour, useValue: { isDenied: () => signal(isWriteDenied) } },
       ],
@@ -149,6 +158,7 @@ describe('ConfigurationPanel', () => {
       fillCells,
       updateSpot,
       deleteSpot,
+      beachElements,
     };
   };
 
@@ -321,6 +331,7 @@ describe('ConfigurationPanel', () => {
       sectorId: 'f1',
       areaSeatCount: null,
       isAgreementOnly: false,
+      beachElementId: null,
     });
     expect(fixture.componentInstance.open()).toBe(false);
   });
@@ -357,6 +368,43 @@ describe('ConfigurationPanel', () => {
       isAgreementOnly: true,
     });
     expect(saved).toHaveBeenCalledTimes(1);
+    expect(fixture.componentInstance.open()).toBe(false);
+  });
+
+  it('should put a beach element in an empty cell, chosen among the tiles with a picture', async () => {
+    const { fixture, open, buttons, click, fillCells, beachElements } = await setup(
+      [of(ARTICLES)],
+      [of(SECTORS)],
+      false,
+      [of([new MapSpot()])],
+    );
+    fixture.componentRef.setInput('cell', { row: 1, column: 4 });
+    const tiles = () => [
+      ...document.querySelectorAll<HTMLButtonElement>(
+        'app-configuration-beach-element-tab .configuration__beach__element__tab__tile',
+      ),
+    ];
+
+    await open(true);
+    await click(buttons()[0]);
+    await click(document.querySelectorAll<HTMLElement>('[role="tab"]')[1]);
+    expect(beachElements).toHaveBeenCalledTimes(1);
+    expect(tiles().map((tile) => tile.textContent?.trim())).toEqual([
+      'Doccia',
+      'Ombrellone gigante',
+    ]);
+    expect(buttons()[1].disabled).toBe(true);
+
+    await click(tiles()[0]);
+    expect(tiles()[0].classList).toContain('configuration__beach__element__tab__tile__chosen');
+    await click(buttons()[1]);
+
+    expect(fillCells).toHaveBeenCalledExactlyOnceWith({
+      ...new FillMapCellsRequest(),
+      cells: [{ row: 1, column: 4 }],
+      spotType: BEACH_ELEMENT_SPOT_TYPE,
+      beachElementId: 'b1',
+    });
     expect(fixture.componentInstance.open()).toBe(false);
   });
 

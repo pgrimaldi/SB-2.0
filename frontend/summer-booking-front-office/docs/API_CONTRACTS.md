@@ -7516,7 +7516,7 @@ Stato: 200 OK.
 | `settings.configurationVersion` | string | `76b811ec` |
 | `spots[]` | MapSpot[] (array di oggetti) | `[]` |
 | `sectors` | array di oggetti | `[{"id": "3f6b2a1c-8d4e-4c7a-9b5f-2e1d0c9a8b71", "name": "Fila A", "sortOrder": 1}]` |
-| `beachElements` | array di oggetti | `[]` |
+| `beachElements[]` | MapBeachElement[] (array di oggetti) | `[]` |
 
 ### GET `/api/catalog/map`
 
@@ -7684,7 +7684,7 @@ Stato: 200 OK.
 | `spots[].offsetY` | number | `0` |
 | `spots[].beachElementId` | string (UUID) \| null | `null` |
 | `sectors` | array di oggetti | `[{"id": "3f6b2a1c-8d4e-4c7a-9b5f-2e1d0c9a8b71", "name": "Fila A", "sortOrder": 1}]` |
-| `beachElements` | array di oggetti | `[]` |
+| `beachElements[]` | MapBeachElement[] (array di oggetti) | `[]` |
 
 ### GET `/api/catalog/inventory-articles`
 
@@ -7752,7 +7752,8 @@ Configurazione: articolo nella casella.
   "firstLabel": "A1",
   "sectorId": "5c2a7e10-3b4d-4e6f-8a9b-0c1d2e3f4a01",
   "areaSeatCount": null,
-  "isAgreementOnly": false
+  "isAgreementOnly": false,
+  "beachElementId": null
 }
 ```
 
@@ -7766,6 +7767,7 @@ Configurazione: articolo nella casella.
 | `sectorId` | string (UUID) | `5c2a7e10-3b4d-4e6f-8a9b-0c1d2e3f4a01` |
 | `areaSeatCount` | number \| null | `null` |
 | `isAgreementOnly` | boolean | `false` |
+| `beachElementId` | string (UUID) \| null | `null` |
 
 #### Response
 
@@ -7886,6 +7888,42 @@ Nessun corpo: l'id della postazione va nel percorso.
 Stato: 204 No Content (nessun corpo).
 
 Nessun corpo.
+
+### GET `/api/catalog/map/beach-elements`
+
+Configurazione: elementi spiaggia.
+
+#### Payload
+
+Nessun corpo né parametri.
+
+#### Response
+
+Stato: 200 OK.
+
+```json
+[
+  {
+    "id": "01a17392-d440-7929-9abe-c52721203dd2",
+    "code": "walkway_1",
+    "name": "Passerella 1",
+    "iconUrl": null
+  },
+  {
+    "id": "01a17392-d444-7752-9853-8785b7e8b1da",
+    "code": "shower",
+    "name": "Doccia",
+    "iconUrl": null
+  }
+]
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `id` | string (UUID) | `01a17392-d440-7929-9abe-c52721203dd2` |
+| `code` | string \| null | `walkway_1` |
+| `name` | string | `Passerella 1` |
+| `iconUrl` | string \| null | `null` |
 
 ### POST `/api/catalog/sectors/sectors-list`
 

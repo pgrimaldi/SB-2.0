@@ -13,9 +13,12 @@
           class="configuration__grid__cell"
           [class.configuration__grid__cell__selected]="cell === selectedCell()"
         >
-          @if (spots.corners.get(cell); as icon) {
+          @if (spots.corners.get(cell); as spot) {
             <div class="configuration__grid__spot" (click)="selectedCell.set(cell)">
-              <img class="configuration__grid__spot__icon" [src]="icon" alt="" />
+              <img class="configuration__grid__spot__icon" [src]="spot.icon" alt="" />
+              @if (spot.label) {
+                <span class="configuration__grid__spot__label">{{ spot.label }}</span>
+              }
             </div>
           } @else if (!spots.covered.has(cell)) {
             <div class="configuration__grid__ring" (click)="selectedCell.set(cell)"></div>

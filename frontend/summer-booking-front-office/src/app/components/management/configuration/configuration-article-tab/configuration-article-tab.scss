@@ -71,6 +71,24 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
+.configuration__article__tab__order__selects {
+  display: none;
+  flex-direction: column;
+  gap: 1.5rem;
+  margin-top: 2rem;
+}
+
+// In portrait, mostly on phones, the texts of the buttons do not fit: the dropdowns take their place.
+@media (orientation: portrait) {
+  .configuration__article__tab__orders {
+    display: none;
+  }
+
+  .configuration__article__tab__order__selects {
+    display: flex;
+  }
+}
+
 .configuration__article__tab__agreement {
   margin-top: 2rem;
 }

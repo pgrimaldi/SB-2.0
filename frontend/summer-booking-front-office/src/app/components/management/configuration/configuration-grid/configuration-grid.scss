@@ -49,15 +49,30 @@ $ring-radius: 0.5625rem;
   cursor: pointer;
 }
 
+// The icon with the number or name under it, together inside the cell.
 .configuration__grid__spot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   cursor: pointer;
 }
 
-// In place of the circle, a little smaller than the cell.
+// Square or not (a walkway is taller than wide), the whole picture fits.
 .configuration__grid__spot__icon {
-  display: block;
-  width: 2.5rem;
-  height: 2.5rem;
+  width: 2rem;
+  height: 2rem;
+  object-fit: contain;
+}
+
+// A name longer than the cell ends with "…": the whole one is in the panel.
+.configuration__grid__spot__label {
+  max-width: $cell;
+  overflow: hidden;
+  color: var(--color__main__theme__two);
+  font-size: 0.75rem;
+  line-height: 1rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 // The whole cell turns a little grey: the chosen one, and the one under the mouse while it is over

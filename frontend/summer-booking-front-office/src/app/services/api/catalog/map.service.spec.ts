@@ -28,6 +28,7 @@ describe('MapService', () => {
     const layout: MapLayout = {
       settings: { ...new MapSettings(), rows: 6, columns: 16, tiltDegrees: 8 },
       spots: [],
+      beachElements: [],
     };
     let answer: MapLayout | undefined;
 
@@ -51,6 +52,7 @@ describe('MapService', () => {
       sectorId: 'f1',
       areaSeatCount: 30,
       isAgreementOnly: true,
+      beachElementId: null,
     };
 
     map.fillCells({ ...request, extra: true } as FillMapCellsRequest).subscribe();
@@ -92,6 +94,19 @@ describe('MapService', () => {
       ({ method, url }) =>
         method === 'DELETE' && url === `${environment.apiBaseUrl}/catalog/map/spots/s1`,
     );
+    controller.verify();
+  });
+
+  it('should read the beach elements without parameters', () => {
+    const { map, controller } = setup();
+
+    map.beachElements().subscribe();
+
+    const { request } = controller.expectOne(
+      ({ method, url }) =>
+        method === 'GET' && url === `${environment.apiBaseUrl}/catalog/map/beach-elements`,
+    );
+    expect(request.params.keys()).toEqual([]);
     controller.verify();
   });
 

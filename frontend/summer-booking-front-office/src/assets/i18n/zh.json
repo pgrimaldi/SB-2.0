@@ -158,7 +158,9 @@
       "cell_outside_grid": "该格子不在网格内：排数或每排物品数可能已更改。",
       "cell_occupied": "该格子已被占用：请重新加载页面查看最新地图。",
       "label_taken": "编号/名称 {{label}} 已被另一个位置使用。",
-      "beach_element_not_editable": "该海滩元素无法修改。"
+      "beach_element_not_editable": "该海滩元素无法修改。",
+      "beach_element_not_found": "该海滩元素已不可用：请选择其他元素。",
+      "selection_not_rectangular": "所选格子必须组成一个矩形。"
     },
     "catalog": {
       "sector_in_use": "区域/排 {{sectorName}} 正在使用，无法删除：地图上的位置 {{mapSpots}}，价目表 {{priceLists}}，停留限制 {{stayLimits}}，折扣 {{discounts}}，服务 {{services}}，自动价格 {{automaticPrices}}。",
@@ -2113,6 +2115,7 @@
           "sea_to_inland": "从海边向内",
           "inland_to_sea": "从内向海边"
         },
+        "no_order": "-",
         "agreement_only": {
           "label": "保留给协议机构",
           "note": "保留给协议机构的物品无法在 www.summerbooking.it 上在线预订"
@@ -2141,6 +2144,18 @@
           "custom_article6": "自定义物品 6",
           "custom_article7": "自定义物品 7",
           "custom_article8": "自定义物品 8"
+        },
+        "beach_elements": {
+          "walkway_1": "步道 1",
+          "walkway_2": "步道 2",
+          "walkway_3": "步道 3",
+          "lawn": "草坪",
+          "shower": "淋浴",
+          "lifeguard": "救生员",
+          "plant": "植物",
+          "bar": "酒吧",
+          "entrance": "入口",
+          "tower": "瞭望塔"
         },
         "free_confirm": {
           "title": "清空格子",

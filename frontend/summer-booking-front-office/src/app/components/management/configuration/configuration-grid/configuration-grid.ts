@@ -1,4 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, input, model } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, inject, input, model } from '@angular/core';
+import { MapBeachElement } from '../../../../entities/configuration/map-beach-element';
 import { MapSpot } from '../../../../entities/configuration/map-spot';
 import { MapIconSpotType } from '../../../../entities/enums/map-icon-spot-type';
 import { MapMixedSpotIcon } from '../../../../entities/enums/map-mixed-spot-icon';
@@ -7,6 +9,7 @@ import {
   MapIcons,
   MapSettings,
 } from '../../../../entities/settings/map-configuration/map-settings';
+import { beachElementIconOf } from '../beach-element-icon';
 
 const UMBRELLA_ICONS: readonly string[] = Object.values(MapUmbrellaIcon);
 const MIXED_SPOT_ICONS: readonly string[] = Object.values(MapMixedSpotIcon);
@@ -35,7 +38,8 @@ function iconOf(spotType: string | null, icons: MapIcons): string {
 
 /**
  * The cells of the map, `rows` × `columns`, tilted by `tiltDegrees`: a click on a circle chooses its
- * cell. A cell with a spot shows its icon instead of the circle, and a click on it chooses the cell too.
+ * cell. A cell with a spot shows its icon instead of the circle, with its number or name under it, and
+ * a click on it chooses the cell too.
  */
 @Component({
   selector: 'app-configuration-grid',
@@ -46,6 +50,10 @@ function iconOf(spotType: string | null, icons: MapIcons): string {
 export class ConfigurationGrid {
   readonly settings = input.required<MapSettings>();
   readonly spots = input<readonly MapSpot[]>([]);
+  /** The beach elements of the spots (`beachElements` of the map), for their pictures. */
+  readonly beachElements = input<readonly MapBeachElement[]>([]);
+
+  private readonly origin = inject(DOCUMENT).location.origin;
   /** Index of the chosen cell, row by row from the top left; null when none is chosen. */
   readonly selectedCell = model<number | null>(null);
 
@@ -65,16 +73,29 @@ export class ConfigurationGrid {
     };
   });
 
-  /** The cells with a spot: its icon goes in the top left one, the others it covers stay empty. */
+  /**
+   * The cells with a spot: its icon and its number or name go in the top left one, the others it
+   * covers stay empty.
+   */
   protected readonly spotCells = computed(() => {
     const { rows, columns, icons } = this.settings();
-    const corners = new Map<number, string>();
+    const corners = new Map<number, { icon: string; label: string | null }>();
     const covered = new Set<number>();
-    for (const { row, column, rowSpan, columnSpan, spotType } of this.spots()) {
+    for (const {
+      row,
+      column,
+      rowSpan,
+      columnSpan,
+      spotType,
+      label,
+      beachElementId,
+    } of this.spots()) {
       if (row === null || column === null || !rows || !columns) {
         continue;
       }
-      corners.set((row - 1) * columns + column - 1, iconOf(spotType, icons));
+      const element = this.beachElements().find(({ id }) => id === beachElementId);
+      const icon = (element && beachElementIconOf(element, this.origin)) || iconOf(spotType, icons);
+      corners.set((row - 1) * columns + column - 1, { icon, label });
       for (let r = row; r < row + (rowSpan ?? 1) && r <= rows; r++) {
         for (let c = column; c < column + (columnSpan ?? 1) && c <= columns; c++) {
           covered.add((r - 1) * columns + c - 1);

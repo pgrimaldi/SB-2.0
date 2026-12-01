@@ -15,6 +15,7 @@ import { ConfigurationPanel } from '../../components/management/configuration/co
 import { ReadErrorPopup } from '../../components/management/read-error-popup/read-error-popup';
 import { DATA_RELOAD } from '../../components/shared/ui/data/data-reload';
 import { Spinner } from '../../components/shared/ui/spinners/spinner/spinner';
+import { MapBeachElement } from '../../entities/configuration/map-beach-element';
 import { MapCell } from '../../entities/configuration/map-cell';
 import { MapSpot } from '../../entities/configuration/map-spot';
 import { MapBackgroundImage } from '../../entities/enums/map-background-image';
@@ -42,6 +43,7 @@ export class Configuration {
   /** null until the answer. */
   protected readonly settings = signal<MapSettings | null>(null);
   protected readonly spots = signal<readonly MapSpot[]>([]);
+  protected readonly beachElements = signal<readonly MapBeachElement[]>([]);
   protected readonly isReading = signal(false);
   protected readonly readError = signal<ApiProblem | null>(null);
   private readonly readAttempt = signal(0);
@@ -100,9 +102,10 @@ export class Configuration {
         this.isReading.set(true);
         this.readError.set(null);
         return this.mapService.layout().subscribe({
-          next: ({ settings, spots }) => {
+          next: ({ settings, spots, beachElements }) => {
             this.settings.set(settings);
             this.spots.set(spots);
+            this.beachElements.set(beachElements);
             this.isReading.set(false);
           },
           error: (error: unknown) => {

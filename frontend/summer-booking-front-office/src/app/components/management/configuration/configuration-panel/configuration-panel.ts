@@ -40,7 +40,9 @@ import {
   clearApiFieldErrors,
 } from '../../../../behaviours/validation/api-field-errors';
 import { Permission } from '../../../../entities/auth/permission';
+import { BEACH_ELEMENT_SPOT_TYPE } from '../../../../entities/configuration/beach-element-spot-type';
 import { FillMapCellsRequest } from '../../../../entities/configuration/fill-map-cells-request';
+import { MapBeachElement } from '../../../../entities/configuration/map-beach-element';
 import { MapCell } from '../../../../entities/configuration/map-cell';
 import { MapSpot } from '../../../../entities/configuration/map-spot';
 import { UpdateMapSpotRequest } from '../../../../entities/configuration/update-map-spot-request';
@@ -66,6 +68,7 @@ import { SelectOption } from '../../../shared/ui/selects/select/select';
 import { Spinner } from '../../../shared/ui/spinners/spinner/spinner';
 import { TabGroup, TabGroupTab } from '../../../shared/ui/tabs/tab-group/tab-group';
 import { ConfigurationArticleTab } from '../configuration-article-tab/configuration-article-tab';
+import { ConfigurationBeachElementTab } from '../configuration-beach-element-tab/configuration-beach-element-tab';
 
 enum PanelTab {
   Article,
@@ -77,6 +80,7 @@ const HIDDEN_FIELDS: readonly (keyof FillMapCellsRequest)[] = [
   'cells',
   'spotType',
   'isAgreementOnly',
+  'beachElementId',
 ];
 /** The number or name is `label` in the change of a spot, `firstLabel` in the form. */
 const LABEL_FIELD = 'label' satisfies keyof UpdateMapSpotRequest;
@@ -88,6 +92,7 @@ interface ConfigurationPanelTexts {
     article: string;
     beach_element: string;
   };
+  beach_elements: { readonly [code: string]: string };
 }
 
 /**
@@ -103,6 +108,7 @@ interface ConfigurationPanelTexts {
     AlertPopup,
     Button,
     ConfigurationArticleTab,
+    ConfigurationBeachElementTab,
     ConfirmPopup,
     SidePanel,
     SidePanelButtons,
@@ -171,6 +177,14 @@ export class ConfigurationPanel implements UnsavedChanges, OnDestroy {
   protected readonly isArticlesRetryUseless = computed(
     () => this.articlesError()?.status === HttpStatusCode.Forbidden,
   );
+  /** The beach elements, read the first time their tab is shown: null until the answer. */
+  protected readonly beachElements = signal<readonly MapBeachElement[] | null>(null);
+  private readonly isReadingBeachElements = signal(false);
+  private readonly beachElementsError = signal<ApiProblem | null>(null);
+  protected readonly beachElementsErrorMessage = this.errorText.message(this.beachElementsError);
+  protected readonly isBeachElementsRetryUseless = computed(
+    () => this.beachElementsError()?.status === HttpStatusCode.Forbidden,
+  );
   private readonly texts = toSignal(
     this.translateService.stream(
       'management.configuration.panel',
@@ -183,6 +197,26 @@ export class ConfigurationPanel implements UnsavedChanges, OnDestroy {
   ]);
   /** Modifica wants the list of the articles read. */
   protected readonly isEditDisabled = computed(() => this.isReadOnly() || this.articles() === null);
+  /** A beach element is chosen: it has no number, row or partner structures. */
+  private readonly isBeachElementChosen = computed(
+    () => this.draft().spotType === BEACH_ELEMENT_SPOT_TYPE,
+  );
+  /** With Libero or a beach element only the choice counts. */
+  private readonly isChoiceOnly = computed(() => this.isFreeing() || this.isBeachElementChosen());
+  /** A beach element in the cell: the backend does not change it, it can only be taken away. */
+  private readonly isBeachElementSpot = computed(
+    () => this.spot()?.spotType === BEACH_ELEMENT_SPOT_TYPE,
+  );
+  /** Name of the spot in the question of Libero: its number or name, or the name of its element. */
+  protected readonly spotName = computed(() => {
+    const spot = this.spot();
+    const element = this.beachElements()?.find(({ id }) => id === spot?.beachElementId);
+    return (
+      spot?.label ??
+      ((element?.code && this.texts()?.beach_elements[element.code]) || element?.name) ??
+      ''
+    );
+  });
   /** The chosen article is an area: its maximum number of seats is needed. */
   private readonly isAreaChosen = computed(() => {
     const spotType = this.draft().spotType;
@@ -194,20 +228,28 @@ export class ConfigurationPanel implements UnsavedChanges, OnDestroy {
   private readonly pristine = signal(comparableJson(new FillMapCellsRequest()));
   protected readonly draftForm = form(this.draft, (path) => {
     readonly(path, () => !this.isEditing() || this.isSaving());
-    // With Libero only the choice of the article counts.
-    readonly(path.firstLabel, () => this.isFreeing());
-    readonly(path.sectorId, () => this.isFreeing());
+    // With Libero or a beach element only the choice counts.
+    readonly(path.firstLabel, () => this.isChoiceOnly());
+    readonly(path.sectorId, () => this.isChoiceOnly());
     // A checkbox has no read-only state: it is off instead.
-    disabled(path.isAgreementOnly, () => !this.isEditing() || this.isSaving() || this.isFreeing());
+    disabled(
+      path.isAgreementOnly,
+      () => !this.isEditing() || this.isSaving() || this.isChoiceOnly(),
+    );
     metadata(path.firstLabel, MAX_LENGTH, () => MAX_MAP_SPOT_LABEL_LENGTH);
     applyWhen(
       path,
-      () => !this.isFreeing(),
+      () => !this.isChoiceOnly(),
       (article) => {
         required(article.spotType);
         requiredText(article.firstLabel);
         required(article.sectorId);
       },
+    );
+    applyWhen(
+      path,
+      () => this.isBeachElementChosen(),
+      (element) => required(element.beachElementId),
     );
     applyWhen(
       path,
@@ -219,9 +261,13 @@ export class ConfigurationPanel implements UnsavedChanges, OnDestroy {
     );
   });
   protected readonly isSaveDisabled = computed(
-    () => this.cell() === null || this.draftForm().invalid(),
+    () =>
+      this.cell() === null ||
+      this.draftForm().invalid() ||
+      (this.isBeachElementSpot() && !this.isFreeing()),
   );
   private reading?: Subscription;
+  private beachReading?: Subscription;
   private deletion?: Subscription;
 
   constructor() {
@@ -230,6 +276,9 @@ export class ConfigurationPanel implements UnsavedChanges, OnDestroy {
       if (this.open()) {
         untracked(() => {
           this.showSpot();
+          if (this.isBeachElementSpot()) {
+            this.selectedTab.set(PanelTab.BeachElement);
+          }
           if (this.articles() === null && !this.isReadingArticles()) {
             this.readArticles();
           }
@@ -240,11 +289,21 @@ export class ConfigurationPanel implements UnsavedChanges, OnDestroy {
         });
       }
     });
+    effect(() => {
+      if (this.open() && this.selectedTab() === PanelTab.BeachElement) {
+        untracked(() => {
+          if (this.beachElements() === null && !this.isReadingBeachElements()) {
+            this.readBeachElements();
+          }
+        });
+      }
+    });
   }
 
   ngOnDestroy(): void {
     this.unsaved.unwatch(this);
     this.reading?.unsubscribe();
+    this.beachReading?.unsubscribe();
     this.deletion?.unsubscribe();
     this.sectors.clear();
   }
@@ -375,10 +434,34 @@ export class ConfigurationPanel implements UnsavedChanges, OnDestroy {
     });
   }
 
+  /** The catalogue is the same for every property: once read, it is not read again. */
+  protected readBeachElements(): void {
+    this.isReadingBeachElements.set(true);
+    this.beachElementsError.set(null);
+    this.beachReading = this.mapService.beachElements().subscribe({
+      next: (elements) => {
+        this.beachElements.set(elements);
+        this.isReadingBeachElements.set(false);
+      },
+      error: (error: unknown) => {
+        this.beachElementsError.set(toApiProblem(error));
+        this.isReadingBeachElements.set(false);
+      },
+    });
+  }
+
   /** Under the field it is about, or under the tabs; a spot no longer there closes the panel. */
   private saveErrors(problem: ApiProblem): TreeValidationResult {
     if (problem.code === ApiErrorCode.MapSpotNotFound) {
       this.spotGone();
+      return undefined;
+    }
+    if (problem.code === ApiErrorCode.MapBeachElementNotFound) {
+      this.draftForm.spotType().value.set(null);
+      this.draftForm.beachElementId().value.set(null);
+      this.beachElements.set(null);
+      this.readBeachElements();
+      this.error.set(problem);
       return undefined;
     }
     if (problem.code === ApiErrorCode.MapLabelTaken) {
@@ -425,6 +508,7 @@ export class ConfigurationPanel implements UnsavedChanges, OnDestroy {
             sectorId: spot.sectorId,
             areaSeatCount: spot.areaSeatCount,
             isAgreementOnly: spot.isAgreementOnly,
+            beachElementId: spot.beachElementId,
           });
     this.draft.set(start);
     this.pristine.set(comparableJson(start));

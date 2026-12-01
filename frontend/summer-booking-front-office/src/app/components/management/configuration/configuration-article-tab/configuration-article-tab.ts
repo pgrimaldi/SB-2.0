@@ -7,6 +7,7 @@ import {
   input,
   model,
   output,
+  signal,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FieldTree, FormField } from '@angular/forms/signals';
@@ -25,6 +26,23 @@ import { SelectOption } from '../../../shared/ui/selects/select/select';
 /** Translation group `management.configuration.panel.articles`: the names by code of the backend. */
 interface ArticleNames {
   readonly [code: string]: string;
+}
+
+/** The orders of the numbering, by the keys of their names in `horizontal_order` and `vertical_order`. */
+enum HorizontalOrder {
+  LeftToRight = 'left_to_right',
+  RightToLeft = 'right_to_left',
+}
+
+enum VerticalOrder {
+  SeaToInland = 'sea_to_inland',
+  InlandToSea = 'inland_to_sea',
+}
+
+/** Translation group `management.configuration.panel`: the names of the orders. */
+interface OrderTexts {
+  horizontal_order: Record<HorizontalOrder, string>;
+  vertical_order: Record<VerticalOrder, string>;
 }
 
 /** Codes of the articles that go on the map, areas or not, in the order of the backend. */
@@ -89,6 +107,25 @@ export class ConfigurationArticleTab {
   protected readonly selectedSpotType = computed(() => this.form().spotType().value());
   /** Only to look at: boxes and fields cannot be changed. */
   protected readonly isReadonly = computed(() => this.form()().readonly());
+  private readonly orderTexts = toSignal(
+    this.translateService.stream('management.configuration.panel') as Observable<OrderTexts>,
+    { initialValue: null },
+  );
+  protected readonly horizontalOptions = computed<readonly SelectOption<HorizontalOrder>[]>(() =>
+    Object.values(HorizontalOrder).map((value) => ({
+      value,
+      label: this.orderTexts()?.horizontal_order[value] ?? '',
+    })),
+  );
+  protected readonly verticalOptions = computed<readonly SelectOption<VerticalOrder>[]>(() =>
+    Object.values(VerticalOrder).map((value) => ({
+      value,
+      label: this.orderTexts()?.vertical_order[value] ?? '',
+    })),
+  );
+  /** The orders chosen in the dropdowns of the portrait screens: what they do comes later. */
+  protected readonly horizontalOrder = signal<HorizontalOrder | null>(null);
+  protected readonly verticalOrder = signal<VerticalOrder | null>(null);
   /** A code without a name of its own (new in the backend) shows the code. */
   protected readonly names = toSignal<ArticleNames, ArticleNames>(
     this.translateService.stream(
@@ -106,6 +143,7 @@ export class ConfigurationArticleTab {
       .spotType()
       .value.set(isChecked ? code : null);
     this.form().areaSeatCount().value.set(null);
+    this.form().beachElementId().value.set(null);
     if (isChecked) {
       this.isFree.set(false);
     }
@@ -117,6 +155,7 @@ export class ConfigurationArticleTab {
     if (isChecked) {
       this.form().spotType().value.set(null);
       this.form().areaSeatCount().value.set(null);
+      this.form().beachElementId().value.set(null);
     }
     this.isFree.set(isChecked);
     this.changeDetector.detectChanges();

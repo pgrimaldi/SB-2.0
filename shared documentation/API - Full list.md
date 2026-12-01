@@ -275,7 +275,14 @@ Nessun payload.
     }
   ],
   "sectors": "array di oggetti",
-  "beachElements": "array di oggetti"
+  "beachElements": [
+    {
+      "id": "string (UUID)",
+      "code": "string | null",
+      "name": "string",
+      "iconUrl": "string | null"
+    }
+  ]
 }
 ```
 
@@ -341,7 +348,11 @@ Nessun payload.
 | `spots[].offsetY` | number |
 | `spots[].beachElementId` | string (UUID) \| null |
 | `sectors` | array di oggetti |
-| `beachElements` | array di oggetti |
+| `beachElements[]` | MapBeachElement[] (array di oggetti) |
+| `beachElements[].id` | string (UUID) |
+| `beachElements[].code` | string \| null |
+| `beachElements[].name` | string |
+| `beachElements[].iconUrl` | string \| null |
 
 ## GET `/api/catalog/inventory-articles`
 
@@ -372,6 +383,38 @@ Nessun payload.
 | `[].code` | string |
 | `[].mapPlaceable` | boolean |
 | `[].isArea` | boolean |
+
+## GET `/api/catalog/map/beach-elements`
+
+**Payload JSON**
+
+Nessun payload.
+
+**Response JSON**
+
+```json
+[
+  {
+    "id": "string (UUID)",
+    "code": "string | null",
+    "name": "string",
+    "iconUrl": "string | null"
+  }
+]
+```
+
+**Payload tabella**
+
+Nessun payload.
+
+**Response tabella**
+
+| Campo | Tipo |
+|---|---|
+| `[].id` | string (UUID) |
+| `[].code` | string \| null |
+| `[].name` | string |
+| `[].iconUrl` | string \| null |
 
 ## POST `/api/catalog/sectors/sector-combobox`
 
@@ -417,7 +460,8 @@ Nessun payload.
   "firstLabel": "string",
   "sectorId": "string (UUID)",
   "areaSeatCount": "number | null",
-  "isAgreementOnly": "boolean"
+  "isAgreementOnly": "boolean",
+  "beachElementId": "string (UUID) | null"
 }
 ```
 
@@ -456,6 +500,7 @@ Nessun payload.
 | `sectorId` | string (UUID) |
 | `areaSeatCount` | number \| null |
 | `isAgreementOnly` | boolean |
+| `beachElementId` | string (UUID) \| null |
 
 **Response tabella**
 
@@ -2739,7 +2784,14 @@ Nessun payload.
     }
   ],
   "sectors": "array di oggetti",
-  "beachElements": "array di oggetti"
+  "beachElements": [
+    {
+      "id": "string (UUID)",
+      "code": "string | null",
+      "name": "string",
+      "iconUrl": "string | null"
+    }
+  ]
 }
 ```
 
@@ -2805,7 +2857,11 @@ Nessun payload.
 | `spots[].offsetY` | number |
 | `spots[].beachElementId` | string (UUID) \| null |
 | `sectors` | array di oggetti |
-| `beachElements` | array di oggetti |
+| `beachElements[]` | MapBeachElement[] (array di oggetti) |
+| `beachElements[].id` | string (UUID) |
+| `beachElements[].code` | string \| null |
+| `beachElements[].name` | string |
+| `beachElements[].iconUrl` | string \| null |
 
 ## Impostazioni magazzino
 

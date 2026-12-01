@@ -7,7 +7,9 @@ import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { Observable, of, throwError } from 'rxjs';
 import { AuthBehaviour } from '../../behaviours/auth/auth.behaviour';
 import { ConfigurationPanel } from '../../components/management/configuration/configuration-panel/configuration-panel';
+import { BEACH_ELEMENT_SPOT_TYPE } from '../../entities/configuration/beach-element-spot-type';
 import { MapSpot } from '../../entities/configuration/map-spot';
+import { MapBeachElementCode } from '../../entities/enums/map-beach-element-code';
 import { MapBackgroundImage } from '../../entities/enums/map-background-image';
 import { MapIconSpotType } from '../../entities/enums/map-icon-spot-type';
 import { MapMixedSpotIcon } from '../../entities/enums/map-mixed-spot-icon';
@@ -34,6 +36,7 @@ const LAYOUT: MapLayout = {
     },
   },
   spots: [],
+  beachElements: [],
 };
 
 describe('Configuration', () => {
@@ -92,6 +95,7 @@ describe('Configuration', () => {
       column: 3,
       rowSpan: 1,
       columnSpan: 2,
+      label: 'A1',
     };
     const { fixture, element } = await setup([of({ ...LAYOUT, spots: [spot] })]);
     const cells = [...element.querySelectorAll('.configuration__grid__cell')];
@@ -99,6 +103,9 @@ describe('Configuration', () => {
       [...cells[cell].children].map(({ className }) => className).join();
 
     expect(content(18)).toBe('configuration__grid__spot');
+    expect(cells[18].querySelector('.configuration__grid__spot__label')?.textContent?.trim()).toBe(
+      'A1',
+    );
     expect(content(19)).toBe('');
     expect(content(20)).toBe('configuration__grid__ring');
     expect(element.querySelectorAll('.configuration__grid__ring')).toHaveLength(6 * 16 - 2);
@@ -114,7 +121,7 @@ describe('Configuration', () => {
     await fixture.whenStable();
   });
 
-  it('should show the icon chosen in Configura mappa for the umbrella and the custom articles, MixedSpot1 for the others', async () => {
+  it('should show the icon chosen in Configura mappa for the umbrella and the custom articles, the one of a beach element by its code, MixedSpot1 for the others', async () => {
     const icon = (name: string): MapIcon => ({ ...new MapIcon(), name });
     const spot = (column: number, spotType: string) => ({
       ...new MapSpot(),
@@ -146,6 +153,10 @@ describe('Configuration', () => {
           spot(3, MapIconSpotType.CustomArticle3),
           spot(4, MapIconSpotType.CustomArticle4),
           spot(5, 'sunbed'),
+          { ...spot(6, BEACH_ELEMENT_SPOT_TYPE), beachElementId: 'b1' },
+        ],
+        beachElements: [
+          { id: 'b1', code: MapBeachElementCode.Shower, name: 'Doccia', iconUrl: null },
         ],
       }),
     ]);
@@ -160,6 +171,7 @@ describe('Configuration', () => {
       `/assets/images/MapConfiguration_${MapMixedSpotIcon.MixedSpot1}.svg`,
       `/assets/images/MapConfiguration_${MapMixedSpotIcon.MixedSpot1}.svg`,
       `/assets/images/MapConfiguration_${MapMixedSpotIcon.MixedSpot1}.svg`,
+      '/assets/images/Configuration_Shower.svg',
     ]);
   });
 

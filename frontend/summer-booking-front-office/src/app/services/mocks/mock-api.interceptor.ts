@@ -71,6 +71,7 @@ import {
   vatOptionsMock,
 } from './catalog/catalog.mock';
 import {
+  beachElementsMock,
   deleteMapSpotMock,
   fillMapCellsMock,
   mapLayoutMock,
@@ -1190,6 +1191,13 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
     request.url === `${environment.apiBaseUrl}/catalog/inventory-articles`
   ) {
     return inventoryArticlesMock(request);
+  }
+
+  if (
+    request.method === 'GET' &&
+    request.url === `${environment.apiBaseUrl}/catalog/map/beach-elements`
+  ) {
+    return beachElementsMock(request);
   }
 
   if (request.method === 'GET' && request.url === `${environment.apiBaseUrl}/catalog/map`) {

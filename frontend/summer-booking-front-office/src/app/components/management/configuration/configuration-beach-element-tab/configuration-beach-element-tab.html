@@ -1,0 +1,16 @@
+<div class="configuration__beach__element__tab">
+  @for (tile of tiles(); track tile.id) {
+    <button
+      type="button"
+      class="configuration__beach__element__tab__tile"
+      [class.configuration__beach__element__tab__tile__chosen]="tile.id === chosenId()"
+      [disabled]="isReadonly()"
+      (click)="choose(tile.id)"
+    >
+      <span class="configuration__beach__element__tab__picture">
+        <img class="configuration__beach__element__tab__icon" [src]="tile.icon" alt="" />
+      </span>
+      <span class="configuration__beach__element__tab__name">{{ tile.name }}</span>
+    </button>
+  }
+</div>

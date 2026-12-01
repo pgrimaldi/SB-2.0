@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { FillMapCellsRequest } from '../../../entities/configuration/fill-map-cells-request';
+import { MapBeachElement } from '../../../entities/configuration/map-beach-element';
 import { MapSpot } from '../../../entities/configuration/map-spot';
 import { UpdateMapSpotRequest } from '../../../entities/configuration/update-map-spot-request';
 import { MapBackgroundImage } from '../../../entities/enums/map-background-image';
@@ -20,6 +21,10 @@ export class MapService {
 
   /** The whole map: grid settings and the spots placed on it. */
   readonly layout = (): Observable<MapLayout> => this.httpClient.get<MapLayout>(this.endpoint);
+
+  /** The beach elements of the catalogue that can go on the map, in its order. */
+  readonly beachElements = (): Observable<MapBeachElement[]> =>
+    this.httpClient.get<MapBeachElement[]>(`${this.endpoint}/beach-elements`);
 
   readonly settings = (): Observable<MapSettings> =>
     this.httpClient.get<MapSettings>(`${this.endpoint}/settings`);

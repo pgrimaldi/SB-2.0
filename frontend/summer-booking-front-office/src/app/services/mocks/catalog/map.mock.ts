@@ -6,7 +6,9 @@ import { MapIconCategory } from '../../../entities/enums/map-icon-category';
 import { MapMixedSpotIcon } from '../../../entities/enums/map-mixed-spot-icon';
 import { MapUmbrellaIcon } from '../../../entities/enums/map-umbrella-icon';
 import { ApiErrorCode } from '../../../entities/errors/api-error-codes';
+import { BEACH_ELEMENT_SPOT_TYPE } from '../../../entities/configuration/beach-element-spot-type';
 import { FillMapCellsRequest } from '../../../entities/configuration/fill-map-cells-request';
+import { MapBeachElement } from '../../../entities/configuration/map-beach-element';
 import { MAX_MAP_SPOT_LABEL_LENGTH } from '../../../entities/configuration/map-spot-limits';
 import { MapSpot } from '../../../entities/configuration/map-spot';
 import { UpdateMapSpotRequest } from '../../../entities/configuration/update-map-spot-request';
@@ -85,6 +87,28 @@ function spot(id: string, row: number, column: number, spotType: string, label: 
     beachElementId: null,
   };
 }
+
+/**
+ * The catalogue of the beach elements, with invented ids: the ten elements of the backend, with the
+ * `code` asked to it (Configurazione Mappa - Frontend requests.md, section 4) and no picture.
+ */
+const BEACH_ELEMENTS: readonly MapBeachElement[] = [
+  ['walkway_1', 'Passerella 1'],
+  ['walkway_2', 'Passerella 2'],
+  ['walkway_3', 'Passerella 3'],
+  ['lawn', 'Prato'],
+  ['shower', 'Doccia'],
+  ['lifeguard', 'Guarda spiaggia'],
+  ['plant', 'Pianta'],
+  ['bar', 'Bar'],
+  ['entrance', 'Ingresso'],
+  ['tower', 'Torretta'],
+].map(([code, name], index) => ({
+  id: `3b9e6c40-2d1f-4a8b-9c7e-5f4a3b2c1d${String(index).padStart(2, '0')}`,
+  code,
+  name,
+  iconUrl: null,
+}));
 
 /** Spots already on the map, invented (row and column from 1): the grid cannot get smaller than them. */
 let placedSpots: readonly MapSpot[] = [
@@ -215,7 +239,9 @@ export const mapLayoutMock = (request: HttpRequest<unknown>): Observable<HttpEve
             settings: settingsAnswer(),
             spots: structuredClone(placedSpots),
             sectors: [],
-            beachElements: [],
+            beachElements: BEACH_ELEMENTS.filter(({ id }) =>
+              placedSpots.some(({ beachElementId }) => beachElementId === id),
+            ),
           },
         }),
       ).pipe(delay(300))
@@ -409,6 +435,9 @@ export const fillMapCellsMock = (request: HttpRequest<unknown>): Observable<Http
   }
   const body = (request.body ?? {}) as Partial<FillMapCellsRequest>;
   const cells: unknown[] = Array.isArray(body.cells) ? body.cells : [];
+  if (body.spotType === BEACH_ELEMENT_SPOT_TYPE) {
+    return fillWithBeachElementMock(request, body, cells);
+  }
   const article = INVENTORY_ARTICLES.find(
     ({ code, mapPlaceable }) => mapPlaceable && code === body.spotType,
   );
@@ -481,6 +510,78 @@ export const fillMapCellsMock = (request: HttpRequest<unknown>): Observable<Http
     new HttpResponse({ status: 201, url: request.url, body: structuredClone(created) }),
   ).pipe(delay(300));
 };
+
+/**
+ * `POST /api/catalog/map/spots` with a beach element, as the backend's `MapEditorService.BeachElementAsync`:
+ * one spot over the chosen cells, which must make a rectangle. 400 validation.failed on `cells` and
+ * `beachElementId`, 422 map.cell_outside_grid, 409 map.cell_occupied, 404 map.beach_element_not_found,
+ * 422 map.selection_not_rectangular. 201 with the spot created.
+ */
+function fillWithBeachElementMock(
+  request: HttpRequest<unknown>,
+  body: Partial<FillMapCellsRequest>,
+  cells: unknown[],
+): Observable<HttpEvent<unknown>> {
+  const errors: MockFieldError[] = [];
+  if (cells.length === 0) {
+    errors.push({ field: 'cells', code: ApiErrorCode.ValidationRequired });
+  } else if (!cells.every(isCell)) {
+    errors.push({ field: 'cells', code: ApiErrorCode.ValidationInvalid });
+  }
+  if (!body.beachElementId) {
+    errors.push({ field: 'beachElementId', code: ApiErrorCode.ValidationRequired });
+  }
+  if (errors.length) {
+    return problem(request, 400, ApiErrorCode.ValidationFailed, { errors });
+  }
+  const chosen = cells.filter(isCell);
+  for (const cell of chosen) {
+    if (
+      cell.row < 1 ||
+      cell.row > (settings.rows ?? 0) ||
+      cell.column < 1 ||
+      cell.column > (settings.columns ?? 0)
+    ) {
+      return problem(request, 422, ApiErrorCode.MapCellOutsideGrid, { args: { ...cell } });
+    }
+    if (placedSpots.some(({ row, column }) => row === cell.row && column === cell.column)) {
+      return problem(request, 409, ApiErrorCode.MapCellOccupied, { args: { ...cell } });
+    }
+  }
+  const element = BEACH_ELEMENTS.find(({ id }) => id === body.beachElementId);
+  if (!element) {
+    return problem(request, 404, ApiErrorCode.MapBeachElementNotFound);
+  }
+  const top = Math.min(...chosen.map(({ row }) => row));
+  const left = Math.min(...chosen.map(({ column }) => column));
+  const rows = Math.max(...chosen.map(({ row }) => row)) - top + 1;
+  const columns = Math.max(...chosen.map(({ column }) => column)) - left + 1;
+  if (rows * columns !== chosen.length) {
+    return problem(request, 422, ApiErrorCode.MapSelectionNotRectangular);
+  }
+  const created: MapSpot = {
+    ...spot(crypto.randomUUID(), top, left, BEACH_ELEMENT_SPOT_TYPE, ''),
+    label: null,
+    rowSpan: rows,
+    columnSpan: columns,
+    beachElementId: element.id,
+  };
+  placedSpots = [...placedSpots, created];
+  return of(
+    new HttpResponse({ status: 201, url: request.url, body: structuredClone([created]) }),
+  ).pipe(delay(300));
+}
+
+/**
+ * `GET /api/catalog/map/beach-elements`: the elements of the catalogue, in its order. 401 without a
+ * valid access token.
+ */
+export const beachElementsMock = (request: HttpRequest<unknown>): Observable<HttpEvent<unknown>> =>
+  isAuthorized(request)
+    ? of(
+        new HttpResponse({ status: 200, url: request.url, body: structuredClone(BEACH_ELEMENTS) }),
+      ).pipe(delay(300))
+    : unauthorized(request);
 
 /**
  * `PUT /api/catalog/map/spots/{id}`: number or name, row, maximum of an area, partner structures and,

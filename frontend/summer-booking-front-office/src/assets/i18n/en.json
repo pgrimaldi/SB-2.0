@@ -158,7 +158,9 @@
       "cell_outside_grid": "The cell is outside the grid: the rows or the items per row may have changed.",
       "cell_occupied": "The cell is already taken: reload the page to see the updated map.",
       "label_taken": "The number/name {{label}} is already used by another spot.",
-      "beach_element_not_editable": "This beach element cannot be changed."
+      "beach_element_not_editable": "This beach element cannot be changed.",
+      "beach_element_not_found": "The beach element is no longer available: choose another one.",
+      "selection_not_rectangular": "The chosen cells must form a rectangle."
     },
     "catalog": {
       "sector_in_use": "The sector/row {{sectorName}} is in use and cannot be deleted: spots on the map {{mapSpots}}, price lists {{priceLists}}, stay limits {{stayLimits}}, discounts {{discounts}}, services {{services}}, automatic prices {{automaticPrices}}.",
@@ -2113,6 +2115,7 @@
           "sea_to_inland": "From the sea inland",
           "inland_to_sea": "From inland to the sea"
         },
+        "no_order": "-",
         "agreement_only": {
           "label": "Reserve for partner structures",
           "note": "Items reserved for partner structures cannot be booked online on www.summerbooking.it"
@@ -2141,6 +2144,18 @@
           "custom_article6": "Custom item 6",
           "custom_article7": "Custom item 7",
           "custom_article8": "Custom item 8"
+        },
+        "beach_elements": {
+          "walkway_1": "Walkway 1",
+          "walkway_2": "Walkway 2",
+          "walkway_3": "Walkway 3",
+          "lawn": "Lawn",
+          "shower": "Shower",
+          "lifeguard": "Lifeguard",
+          "plant": "Plant",
+          "bar": "Bar",
+          "entrance": "Entrance",
+          "tower": "Tower"
         },
         "free_confirm": {
           "title": "Free cell",

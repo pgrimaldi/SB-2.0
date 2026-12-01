@@ -158,7 +158,9 @@
       "cell_outside_grid": "الخانة خارج الشبكة: ربما تغيّر عدد الصفوف أو العناصر في كل صف.",
       "cell_occupied": "الخانة مشغولة بالفعل: أعد تحميل الصفحة لرؤية الخريطة المحدّثة.",
       "label_taken": "الرقم/الاسم {{label}} مستخدم بالفعل لموقع آخر.",
-      "beach_element_not_editable": "لا يمكن تعديل عنصر الشاطئ هذا."
+      "beach_element_not_editable": "لا يمكن تعديل عنصر الشاطئ هذا.",
+      "beach_element_not_found": "عنصر الشاطئ لم يعد متاحًا: اختر عنصرًا آخر.",
+      "selection_not_rectangular": "يجب أن تشكّل الخانات المختارة مستطيلًا."
     },
     "catalog": {
       "sector_in_use": "القطاع/الصف {{sectorName}} مستخدم ولا يمكن حذفه: المواقع على الخريطة {{mapSpots}}، قوائم الأسعار {{priceLists}}، حدود الإقامة {{stayLimits}}، الخصومات {{discounts}}، الخدمات {{services}}، الأسعار التلقائية {{automaticPrices}}.",
@@ -2113,6 +2115,7 @@
           "sea_to_inland": "من البحر إلى الداخل",
           "inland_to_sea": "من الداخل إلى البحر"
         },
+        "no_order": "-",
         "agreement_only": {
           "label": "حجز للهياكل المتعاقدة",
           "note": "لن تكون العناصر المحجوزة للهياكل المتعاقدة متاحة للحجز عبر الإنترنت على www.summerbooking.it"
@@ -2141,6 +2144,18 @@
           "custom_article6": "عنصر مخصص 6",
           "custom_article7": "عنصر مخصص 7",
           "custom_article8": "عنصر مخصص 8"
+        },
+        "beach_elements": {
+          "walkway_1": "ممر 1",
+          "walkway_2": "ممر 2",
+          "walkway_3": "ممر 3",
+          "lawn": "عشب",
+          "shower": "دش",
+          "lifeguard": "منقذ",
+          "plant": "نبتة",
+          "bar": "بار",
+          "entrance": "مدخل",
+          "tower": "برج"
         },
         "free_confirm": {
           "title": "إفراغ الخانة",

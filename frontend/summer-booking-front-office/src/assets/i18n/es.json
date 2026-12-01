@@ -158,7 +158,9 @@
       "cell_outside_grid": "La casilla está fuera de la cuadrícula: quizá han cambiado las filas o los artículos por fila.",
       "cell_occupied": "La casilla ya está ocupada: recarga la página para ver el mapa actualizado.",
       "label_taken": "El número/nombre {{label}} ya lo usa otro puesto.",
-      "beach_element_not_editable": "Este elemento de playa no se puede modificar."
+      "beach_element_not_editable": "Este elemento de playa no se puede modificar.",
+      "beach_element_not_found": "El elemento de playa ya no está disponible: elige otro.",
+      "selection_not_rectangular": "Las casillas elegidas deben formar un rectángulo."
     },
     "catalog": {
       "sector_in_use": "El sector/fila {{sectorName}} está en uso y no se puede eliminar: puestos en el mapa {{mapSpots}}, tarifas {{priceLists}}, límites de estancia {{stayLimits}}, descuentos {{discounts}}, servicios {{services}}, precios automáticos {{automaticPrices}}.",
@@ -2113,6 +2115,7 @@
           "sea_to_inland": "Del mar al interior",
           "inland_to_sea": "Del interior al mar"
         },
+        "no_order": "-",
         "agreement_only": {
           "label": "Reservar para estructuras asociadas",
           "note": "Los artículos reservados a estructuras asociadas no se podrán reservar online en www.summerbooking.it"
@@ -2141,6 +2144,18 @@
           "custom_article6": "Artículo personalizado 6",
           "custom_article7": "Artículo personalizado 7",
           "custom_article8": "Artículo personalizado 8"
+        },
+        "beach_elements": {
+          "walkway_1": "Pasarela 1",
+          "walkway_2": "Pasarela 2",
+          "walkway_3": "Pasarela 3",
+          "lawn": "Césped",
+          "shower": "Ducha",
+          "lifeguard": "Socorrista",
+          "plant": "Planta",
+          "bar": "Bar",
+          "entrance": "Entrada",
+          "tower": "Torre"
         },
         "free_confirm": {
           "title": "Liberar casilla",

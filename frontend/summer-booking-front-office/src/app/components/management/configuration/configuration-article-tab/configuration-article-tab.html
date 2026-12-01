@@ -127,6 +127,24 @@
   </div>
 </div>
 
+<!-- In portrait the buttons do not fit: the same choices as two dropdowns, without icons. -->
+<div class="configuration__article__tab__order__selects">
+  <app-filled-select
+    [label]="'management.configuration.panel.horizontal_order.title' | translate"
+    [placeholder]="'management.configuration.panel.no_order' | translate"
+    [options]="horizontalOptions()"
+    [readonly]="isReadonly() || isFree()"
+    [(value)]="horizontalOrder"
+  />
+  <app-filled-select
+    [label]="'management.configuration.panel.vertical_order.title' | translate"
+    [placeholder]="'management.configuration.panel.no_order' | translate"
+    [options]="verticalOptions()"
+    [readonly]="isReadonly() || isFree()"
+    [(value)]="verticalOrder"
+  />
+</div>
+
 <div class="configuration__article__tab__agreement">
   <app-checkbox [formField]="form().isAgreementOnly">
     <span class="configuration__article__tab__agreement__label">

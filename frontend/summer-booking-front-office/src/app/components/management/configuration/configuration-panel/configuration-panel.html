@@ -31,6 +31,26 @@
       } @else {
         <app-spinner class="configuration__panel__reading" [diameter]="32" />
       }
+    } @else if (selectedTab() === PanelTab.BeachElement) {
+      @if (beachElementsErrorMessage(); as beachElementsErrorMessage) {
+        <div class="configuration__panel__error">
+          <p class="configuration__panel__error__text">{{ beachElementsErrorMessage }}</p>
+          @if (!isBeachElementsRetryUseless()) {
+            <app-button [size]="ButtonSize.Small" (clicked)="readBeachElements()">{{
+              'table.load_error.retry' | translate
+            }}</app-button>
+          }
+        </div>
+      } @else if (beachElements(); as beachElements) {
+        <app-configuration-beach-element-tab
+          [form]="draftForm"
+          [elements]="beachElements"
+          [disabled]="spot() !== null"
+          (chosen)="isFreeing.set(false)"
+        />
+      } @else {
+        <app-spinner class="configuration__panel__reading" [diameter]="32" />
+      }
     }
   </app-tab-group>
 
@@ -75,7 +95,7 @@
 <app-confirm-popup
   [pathIcon]="pathIcon()"
   [title]="'management.configuration.panel.free_confirm.title' | translate"
-  [text]="'management.configuration.panel.free_confirm.text' | translate: { label: spot()?.label }"
+  [text]="'management.configuration.panel.free_confirm.text' | translate: { label: spotName() }"
   [texts]="'management.configuration.panel.free_confirm' | translate"
   [danger]="true"
   [isLoading]="isSaving()"
