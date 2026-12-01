@@ -69,6 +69,18 @@ describe('BasePopup', () => {
     expect(panel()).not.toBeNull();
   });
 
+  it('should stay open on Back and Forward of the browser: the page decides whether to leave', async () => {
+    const { fixture, host, panel } = await setup();
+    host.open.set(true);
+    await fixture.whenStable();
+
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    await fixture.whenStable();
+
+    expect(panel()).not.toBeNull();
+    expect(host.open()).toBe(true);
+  });
+
   it('should close when the page that holds it goes away', async () => {
     const { fixture, host, panel } = await setup();
     host.open.set(true);

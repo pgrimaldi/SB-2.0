@@ -157,12 +157,16 @@ circolare "Configurazione" dell'header, a sinistra dell'ingranaggio.
   vanno sotto lo stesso campo.
 - `map.spot_not_found` (la postazione eliminata nel frattempo), nella modifica e in Libero: il pannello si chiude, la
   pagina rilegge la mappa e `app-alert-popup` mostra il messaggio.
+- 409 `map.spot_booked` (la postazione ha prenotazioni da oggi in poi e il suo articolo cambia o diventa un elemento
+  spiaggia; chiesto al backend nella sezione 3 delle richieste): `app-alert-popup` mostra il messaggio e il pannello
+  resta aperto con le scelte.
 - In locale rispondono i mock `fillMapCellsMock`, `updateMapSpotMock` e `deleteMapSpotMock`
   (`services/mocks/catalog/map.mock.ts`), con i controlli del backend (la modifica anche con `spotType`); le postazioni
   create, cambiate o tolte restano nel mock fino al ricaricamento.
 - Annulla, la X ed Esc (e, solo nel popup degli schermi piccoli, il clic fuori), con qualcosa di scelto o scritto,
   chiedono prima se perderlo (popup delle modifiche non salvate). X ed Esc chiudono il pannello, che si riapre sulla
-  prima tab e da guardare.
+  prima tab e da guardare. Anche uscire dalla pagina (menu, header, link) chiede prima (`unsavedChangesGuard` sulla
+  rotta).
 
 ## Tab "Seleziona l'articolo"
 

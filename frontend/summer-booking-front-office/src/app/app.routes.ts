@@ -62,6 +62,7 @@ export const routes: Routes = [
       {
         path: 'configuration',
         canActivate: [permissionGuard(Permission.CatalogRead)],
+        canDeactivate: [unsavedChangesGuard],
         loadComponent: () =>
           import('./views/configuration/configuration').then(
             (component) => component.Configuration,

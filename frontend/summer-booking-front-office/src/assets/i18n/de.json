@@ -161,7 +161,8 @@
       "beach_element_not_editable": "Dieses Strandelement kann nicht geändert werden.",
       "beach_element_not_found": "Das Strandelement ist nicht mehr verfügbar: Wähle ein anderes.",
       "selection_not_rectangular": "Die gewählten Felder müssen ein Rechteck bilden.",
-      "spot_spans_cells": "Dieses Element deckt mehrere Felder ab und ein Artikel belegt nur eines: Gib es frei, bevor du einen Artikel wählst."
+      "spot_spans_cells": "Dieses Element deckt mehrere Felder ab und ein Artikel belegt nur eines: Gib es frei, bevor du einen Artikel wählst.",
+      "spot_booked": "Der Platz hat Buchungen ab heute: Sein Artikel kann nicht geändert oder durch ein Strandelement ersetzt werden."
     },
     "catalog": {
       "sector_in_use": "Der Sektor/die Reihe {{sectorName}} wird verwendet und kann nicht gelöscht werden: Plätze auf der Karte {{mapSpots}}, Preislisten {{priceLists}}, Aufenthaltsgrenzen {{stayLimits}}, Rabatte {{discounts}}, Leistungen {{services}}, automatische Preise {{automaticPrices}}.",

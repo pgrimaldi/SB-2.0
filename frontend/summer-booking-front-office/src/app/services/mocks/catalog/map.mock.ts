@@ -115,6 +115,8 @@ let placedSpots: readonly MapSpot[] = [
   spot('7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e01', 5, 14, 'umbrella', 'E14'),
   spot('7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e02', 2, 3, 'sunbed', 'B3'),
 ];
+/** Spots with bookings from today on (invented: B3): their article cannot change. */
+const BOOKED_SPOT_IDS: readonly string[] = ['7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e02'];
 
 /** The settings as the backend keeps them: the versions are worked out for every answer. */
 let settings: Omit<MapSettings, 'backgroundVersion' | 'configurationVersion'> = {
@@ -667,6 +669,9 @@ export const updateMapSpotMock = (
   if (!spot) {
     return problem(request, 404, ApiErrorCode.MapSpotNotFound);
   }
+  if (article?.code !== spot.spotType && spot.id !== null && BOOKED_SPOT_IDS.includes(spot.id)) {
+    return problem(request, 409, ApiErrorCode.MapSpotBooked);
+  }
   if ((spot.rowSpan ?? 1) > 1 || (spot.columnSpan ?? 1) > 1) {
     return problem(request, 422, ApiErrorCode.MapSpotSpansCells);
   }
@@ -721,6 +726,9 @@ function changeToBeachElementMock(
   const spot = placedSpots.find(({ id }) => id === idSpot);
   if (!spot) {
     return problem(request, 404, ApiErrorCode.MapSpotNotFound);
+  }
+  if (spot.id !== null && BOOKED_SPOT_IDS.includes(spot.id)) {
+    return problem(request, 409, ApiErrorCode.MapSpotBooked);
   }
   const element = BEACH_ELEMENTS.find(({ id }) => id === body.beachElementId);
   if (!element) {

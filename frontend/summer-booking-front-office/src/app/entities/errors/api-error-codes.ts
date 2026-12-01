@@ -49,6 +49,7 @@ export enum ApiErrorCode {
   MapBeachElementNotFound = 'map.beach_element_not_found',
   MapSelectionNotRectangular = 'map.selection_not_rectangular',
   MapSpotSpansCells = 'map.spot_spans_cells',
+  MapSpotBooked = 'map.spot_booked',
   BookingPropertyRequired = 'booking.property_required',
   BookingPasswordInvalid = 'booking.password_invalid',
   BookingReservationNotFound = 'booking.reservation_not_found',

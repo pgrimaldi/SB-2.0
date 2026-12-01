@@ -109,8 +109,8 @@
 />
 <app-alert-popup
   [title]="'alert.error_title' | translate"
-  [text]="'error.map.spot_not_found' | translate"
+  [text]="alertMessage() ?? ''"
   [texts]="'alert' | translate"
   [pathIcon]="alertIcons"
-  [(open)]="isSpotGoneShown"
+  [(open)]="isAlertShown"
 />

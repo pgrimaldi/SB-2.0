@@ -601,6 +601,30 @@ describe('ConfigurationPanel', () => {
     expect(document.body.textContent).toContain("Una postazione o un'area della mappa non c'è più");
   });
 
+  it('should keep the panel open and say so in a popup when the spot has bookings', async () => {
+    const { fixture, open, buttons, click, tick } = await setup(
+      [of(ARTICLES)],
+      [of(SECTORS)],
+      false,
+      [],
+      [refusal(409, ApiErrorCode.MapSpotBooked)],
+    );
+    fixture.componentRef.setInput('cells', [{ row: 2, column: 3 }]);
+    fixture.componentRef.setInput('spot', SPOT);
+    const saved = vi.fn();
+    fixture.componentInstance.saved.subscribe(saved);
+
+    await open(true);
+    await click(buttons()[0]);
+    await tick('Articolo personalizzato 1');
+    await click(buttons()[1]);
+
+    expect(fixture.componentInstance.open()).toBe(true);
+    expect(saved).not.toHaveBeenCalled();
+    expect(document.body.textContent).toContain('La postazione ha prenotazioni da oggi in poi');
+    await open(false);
+  });
+
   it('should show a number or name already used under its field, the other errors under the form', async () => {
     const { fixture, open, buttons, click, tick, labelField, typeLabel, chooseSector } =
       await setup([of(ARTICLES)], [of(SECTORS)], false, [

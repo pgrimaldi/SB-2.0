@@ -21,7 +21,7 @@ articolo.
 |---|---|---|---|
 | 1 | GET | `/api/catalog/inventory-articles` | Un campo in più, `isArea`: dice quali articoli sulla mappa sono aree con un numero massimo di posti |
 | 2 | POST | `/api/catalog/map/spots` | Il Ticket sulla mappa diventa un'area: vuole `areaSeatCount` come le altre aree |
-| 3 | PUT | `/api/catalog/map/spots/{id}` | Due campi in più nel corpo, `spotType` e `beachElementId`: la postazione può cambiare articolo, diventare un elemento spiaggia, cambiare elemento o tornare un articolo |
+| 3 | PUT | `/api/catalog/map/spots/{id}` | Due campi in più nel corpo, `spotType` e `beachElementId`: la postazione può cambiare articolo, diventare un elemento spiaggia, cambiare elemento o tornare un articolo; con prenotazioni il cambio si rifiuta (409 `map.spot_booked`) |
 | 4 | GET | `/api/catalog/map/beach-elements` (e `beachElements` di `GET /api/catalog/map`) | Un campo in più, `code`: un codice fisso per ogni elemento spiaggia |
 | 5 | POST | `/api/catalog/map/spots` | Un elemento spiaggia su più caselle: uno per casella, non uno solo che le copre |
 
@@ -57,10 +57,10 @@ restano fissi.
   `catalog.map_beach_elements` (unica, vuota per gli elementi aggiunti dal systemadmin) con una migration che la
   riempie per i 10 elementi iniziali, oppure un enum nel codice legato al loro `public_id`. Se il systemadmin può dare
   o cambiare il `code` dal suo pannello (`/api/catalog/admin/beach-elements`) e se `AdminBeachElementDto` lo mostra.
-- **Le prenotazioni già fatte su una postazione che cambia articolo** (per esempio un'area prenotata a posti che
-  diventa un ombrellone, o un ombrellone prenotato che diventa una passerella): se permettere il cambio o rifiutarlo
-  con un code nuovo. In quel caso il code va comunicato al
-  frontend, che lo mostrerà sotto le tab del pannello.
+- **Come Catalog sa se una postazione ha prenotazioni** (sezione 3, 409 `map.spot_booked`): oggi Booking non espone
+  a Catalog un modo per chiederlo (in `Shared/Contracts/Booking` c'è solo `IOnlineBookingPayments`); per esempio un
+  contratto nuovo in `Shared/Contracts/Booking` implementato da Booking. Il risultato è fisso (sezione 3), il modo lo
+  sceglie lo sviluppatore.
 
 ## Come è oggi
 
@@ -204,12 +204,17 @@ la seconda chiamata fallisse la casella resterebbe vuota.
   falso, `isArea` falso. Vale sia per un articolo che diventa un elemento sia per un elemento che ne diventa un altro.
 - Un `spotType` che non è un tipo di postazione: 400 `validation.failed` con l'errore `validation.invalid` su
   `spotType`, come `POST`.
+- **Postazione con prenotazioni**: se `spotType` è diverso da quello della postazione (un altro articolo, o
+  `beach_element` al posto di un articolo) e la postazione ha prenotazioni non annullate che finiscono oggi o dopo
+  (oggi nel fuso dell'header `X-Time-Zone`), risponde **409 `map.spot_booked`**, senza `errors[]` né `args`, e la
+  postazione non cambia: le prenotazioni non devono mai restare su un articolo diverso da quello prenotato o su un
+  elemento spiaggia. Con lo stesso `spotType` (numero/nome, fila, posti, convenzionate) la modifica resta permessa.
 - La `PUT` non risponde più 422 `map.beach_element_not_editable`.
 - Risposta 200 con la postazione (`MapSpotDto`) con il nuovo `spotType`, `beachElementId`, `label`, `sectorId` e
   `areaSeatCount`; `GET /api/catalog/map` la restituisce così, con l'elemento in `beachElements`.
 - Tutto il resto **resta com'è**: rotta, permesso `CatalogSettings`, gli altri errori di oggi (404 `map.spot_not_found`,
   409 `map.label_taken` con `args.label`, 404 `catalog.sector_not_found`, 401 e 403) e il loro ordine; i nuovi
-  `map.spot_spans_cells` e `map.beach_element_not_found` vengono dopo `map.spot_not_found`.
+  `map.spot_booked`, `map.spot_spans_cells` e `map.beach_element_not_found` vengono dopo `map.spot_not_found`.
 
 ```json
 {
@@ -341,6 +346,8 @@ Risposta 201: tre postazioni, una per casella, ognuna con `spotType` `beach_elem
   articolo o di elemento non si applica.
 - Nel pannello di una casella occupata c'è anche "Libero": dopo una conferma il frontend chiama
   `DELETE /api/catalog/map/spots/{id}`, API di oggi usata così com'è.
+- Con 409 `map.spot_booked` (sezione 3) il frontend mostra il messaggio in un popup e il pannello resta aperto con le
+  scelte dell'utente.
 - La tab "Seleziona elemento spiaggia" chiama `GET /api/catalog/map/beach-elements` e mostra ogni elemento come un
   riquadro con icona e nome: per un elemento con `code` icona e nome tradotto sono del frontend, per uno senza `code`
   `iconUrl` e `name` della risposta. Scegliere un elemento toglie l'articolo scelto e svuota numero/nome e fila, che
@@ -406,3 +413,7 @@ Con un token che ha `inventory.read`:
     (`rowSpan` e `columnSpan` 1) con `beachElementId` di Passerella 1; `GET /api/catalog/map` le restituisce tutte e tre.
     Ognuna si cambia (`PUT`) o si libera (`DELETE`) senza toccare le altre.
 18. Lo stesso `POST` con una delle tre caselle già occupata risponde 409 `map.cell_occupied` e non crea niente.
+19. Su un ombrellone con una prenotazione non annullata che finisce domani, `PUT /api/catalog/map/spots/{id}` con
+    `spotType` `tent`, o con `spotType` `beach_element` e un elemento, risponde 409 `map.spot_booked` senza `errors[]`
+    e la postazione non cambia; con lo stesso `spotType` `umbrella` e un altro `label` risponde 200. Con la prenotazione
+    annullata, o finita ieri, il cambio in `tent` risponde 200.

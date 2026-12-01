@@ -184,7 +184,8 @@ campi bloccati durante le chiamate API, campi data e coppie Dal / Al.
   (`behaviours/forms/`).
 - Poi, senza altro codice: uscire dalla pagina chiede prima (guard `unsavedChangesGuard` su tutte le pagine del
   gestionale in `app.routes.ts`, con `canceledNavigationResolution: 'computed'` perché anche il tasto indietro del
-  browser resti coerente); anche il logout dal menu chiede prima.
+  browser resti coerente; il tasto indietro non chiude i popup e i pannelli aperti, quindi con "Resta" il form resta
+  com'era); anche il logout dal menu chiede prima.
 - Chiudere o ricaricare la scheda fa comparire la domanda del browser (`beforeunload`).
 - Un popup con form usa `disableClose: true` e chiude X, Esc e clic fuori con `leave()`: durante il salvataggio non fa
   nulla, con modifiche chiede prima (`confirmDiscard`, `closeRequested()` di `BasePopup`).

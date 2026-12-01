@@ -159,8 +159,9 @@ export class ConfigurationPanel implements UnsavedChanges, OnDestroy {
   protected readonly isDeletionAsked = signal(false);
   private readonly deletionError = signal<ApiProblem | null>(null);
   protected readonly deletionErrorMessage = this.errorText.message(this.deletionError);
-  /** The spot was no longer there: the panel closes and the map is read again. */
-  protected readonly isSpotGoneShown = signal(false);
+  private readonly alertError = signal<ApiProblem | null>(null);
+  protected readonly alertMessage = this.errorText.message(this.alertError);
+  protected readonly isAlertShown = signal(false);
   protected readonly alertIcons = [
     '/assets/images/GeneralIcon_Close.svg',
     '/assets/images/GeneralIcon_Warning.svg',
@@ -417,7 +418,7 @@ export class ConfigurationPanel implements UnsavedChanges, OnDestroy {
         const problem = toApiProblem(error);
         if (problem.code === ApiErrorCode.MapSpotNotFound) {
           this.isDeletionAsked.set(false);
-          this.spotGone();
+          this.spotGone(problem);
         } else {
           this.deletionError.set(problem);
         }
@@ -474,7 +475,11 @@ export class ConfigurationPanel implements UnsavedChanges, OnDestroy {
   /** Under the field it is about, or under the tabs; a spot no longer there closes the panel. */
   private saveErrors(problem: ApiProblem): TreeValidationResult {
     if (problem.code === ApiErrorCode.MapSpotNotFound) {
-      this.spotGone();
+      this.spotGone(problem);
+      return undefined;
+    }
+    if (problem.code === ApiErrorCode.MapSpotBooked) {
+      this.showAlert(problem);
       return undefined;
     }
     if (problem.code === ApiErrorCode.MapBeachElementNotFound) {
@@ -504,10 +509,15 @@ export class ConfigurationPanel implements UnsavedChanges, OnDestroy {
   }
 
   /** Deleted by someone else in the meantime: the map is read again and the alert says so. */
-  private spotGone(): void {
+  private spotGone(problem: ApiProblem): void {
     this.close();
     this.saved.emit();
-    this.isSpotGoneShown.set(true);
+    this.showAlert(problem);
+  }
+
+  private showAlert(problem: ApiProblem): void {
+    this.alertError.set(problem);
+    this.isAlertShown.set(true);
   }
 
   /** It opens again on the first tab, only to look at. */
