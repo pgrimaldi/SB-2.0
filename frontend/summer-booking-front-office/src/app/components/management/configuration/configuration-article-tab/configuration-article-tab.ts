@@ -22,7 +22,6 @@ import { FilledTextField } from '../../../shared/ui/inputs/filled-text-field/fil
 import { FilledSelect } from '../../../shared/ui/selects/filled-select/filled-select';
 import { SelectOption } from '../../../shared/ui/selects/select/select';
 
-/** Translation group `management.configuration.panel.articles`: the names by code of the backend. */
 interface ArticleNames {
   readonly [code: string]: string;
 }
@@ -38,25 +37,19 @@ enum VerticalOrder {
   InlandToSea = 'inland_to_sea',
 }
 
-/** Translation group `management.configuration.panel`: the names of the orders. */
 interface OrderTexts {
   horizontal_order: Record<HorizontalOrder, string>;
   vertical_order: Record<VerticalOrder, string>;
 }
 
-/** Codes of the articles that go on the map, areas or not, in the order of the backend. */
+/** In the order of the backend. */
 function codesOf(articles: readonly WarehouseArticle[], isArea: boolean): string[] {
+  // Without `isArea` in the answer (asked to the backend) every article is a single one.
   return articles.flatMap((article) =>
-    article.mapPlaceable && article.isArea === isArea && article.code ? [article.code] : [],
+    article.mapPlaceable && !!article.isArea === isArea && article.code ? [article.code] : [],
   );
 }
 
-/**
- * Tab "Seleziona l'articolo": the article of the chosen cell, one at a time (ticking one unticks the
- * others). The areas are in a block of their own, each with the maximum number of seats; under them
- * the number or name of the spot and its row, the orders of the numbering and the reservation for the
- * partner structures.
- */
 @Component({
   selector: 'app-configuration-article-tab',
   imports: [
@@ -73,24 +66,15 @@ function codesOf(articles: readonly WarehouseArticle[], isArea: boolean): string
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ConfigurationArticleTab {
-  /** The form of the panel, which validates and keeps it. */
   readonly form = input.required<FieldTree<FillMapCellsRequest>>();
-  /** The fixed list of the articles (`GET /api/catalog/inventory-articles`), in the order of the backend. */
   readonly articles = input.required<readonly WarehouseArticle[]>();
-  /** The rows and sectors of the property (`sector-combobox`), read by the panel. */
   readonly sectorOptions = input<readonly SelectOption[]>([]);
-  /** The read of the rows and sectors failed: under the field; opening it reads them again. */
   readonly sectorsError = input<string | null>(null);
   readonly sectorsRetry = output<void>();
-  /** Libero first among the articles: only in a cell with a spot. */
   readonly canBeFreed = input(false);
-  /** Libero is chosen: the spot goes away. */
   readonly isFree = model(false);
-  /** More cells with an article: their order can be chosen (with one there is nothing to order). */
   readonly canOrder = input(false);
-  /** False on a beach element that covers more cells: an article takes only one. */
   readonly canChooseArticle = input(true);
-  /** False with more cells: an area (and the Ticket) takes only one. */
   readonly canChooseArea = input(true);
 
   private readonly changeDetector = inject(ChangeDetectorRef);
@@ -112,7 +96,6 @@ export class ConfigurationArticleTab {
   protected readonly selectedSpotType = computed(() => this.form().spotType().value());
   protected readonly HorizontalOrder = HorizontalOrder;
   protected readonly VerticalOrder = VerticalOrder;
-  /** Only to look at: boxes and fields cannot be changed. */
   protected readonly isReadonly = computed(() => this.form()().readonly());
   protected readonly areArticlesOff = computed(() => this.isReadonly() || !this.canChooseArticle());
   protected readonly areAreasOff = computed(() => this.areArticlesOff() || !this.canChooseArea());
@@ -132,10 +115,8 @@ export class ConfigurationArticleTab {
       label: this.orderTexts()?.vertical_order[value] ?? '',
     })),
   );
-  /** Both orders are always chosen: from the left and from the sea unless changed. */
   protected readonly isLeftToRight = computed(() => this.form().numbering.leftToRight().value());
   protected readonly isSeaToInland = computed(() => this.form().numbering.seaToInland().value());
-  /** The same choices in the dropdowns of the portrait screens; empty with nothing to order. */
   protected readonly horizontalOrder = computed(() =>
     !this.canOrder()
       ? null
@@ -160,7 +141,7 @@ export class ConfigurationArticleTab {
 
   /**
    * The boxes follow the choice at once: with a second click before the page is drawn again the box
-   * ticked first would keep its tick. The maximum belongs to one area: it starts empty at every choice.
+   * ticked first would keep its tick. The maximum belongs to one area.
    */
   protected choose(code: string, isChecked: boolean): void {
     this.form()
@@ -190,7 +171,6 @@ export class ConfigurationArticleTab {
     }
   }
 
-  /** Libero takes the place of the chosen article. */
   protected chooseFree(isChecked: boolean): void {
     if (isChecked) {
       this.form().spotType().value.set(null);

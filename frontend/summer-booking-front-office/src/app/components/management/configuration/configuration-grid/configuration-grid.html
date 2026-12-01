@@ -14,9 +14,10 @@
           [class.configuration__grid__cell__selected]="chosen().has(cell)"
         >
           @if (spots.corners.get(cell); as spot) {
-            <div
+            <button
+              type="button"
               class="configuration__grid__spot"
-              [class.configuration__grid__off]="!canChooseSpots()"
+              [disabled]="!canChooseSpots()"
               (click)="chooseSpot(cell)"
             >
               @if (spot.isArea) {
@@ -31,13 +32,14 @@
               @if (spot.label) {
                 <span class="configuration__grid__spot__label">{{ spot.label }}</span>
               }
-            </div>
+            </button>
           } @else if (!spots.covered.has(cell)) {
-            <div
+            <button
+              type="button"
               class="configuration__grid__ring"
-              [class.configuration__grid__off]="!canChooseCircles()"
+              [disabled]="!canChooseCircles()"
               (click)="chooseCircle(cell)"
-            ></div>
+            ></button>
           }
         </div>
       }

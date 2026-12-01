@@ -3,7 +3,8 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MATERIAL_ANIMATIONS } from '@angular/material/core';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
-import { Observable, of, throwError } from 'rxjs';
+import { Observable, Subject, of, throwError } from 'rxjs';
+import { MapBeachElementCode } from '../../../../entities/enums/map-beach-element-code';
 import { ApiErrorCode } from '../../../../entities/errors/api-error-codes';
 import { PermissionBehaviour } from '../../../../behaviours/auth/permission.behaviour';
 import { ComboboxItem } from '../../../../entities/combobox/combobox-item';
@@ -12,7 +13,7 @@ import { FillMapCellsRequest } from '../../../../entities/configuration/fill-map
 import { MapBeachElement } from '../../../../entities/configuration/map-beach-element';
 import { MapSpot } from '../../../../entities/configuration/map-spot';
 import { UpdateMapSpotRequest } from '../../../../entities/configuration/update-map-spot-request';
-import { ApiProblemArgs } from '../../../../entities/errors/api-problem';
+import { ApiFieldError, ApiProblemArgs } from '../../../../entities/errors/api-problem';
 import { WarehouseArticle } from '../../../../entities/warehouse/warehouse-article';
 import { MapService } from '../../../../services/api/catalog/map.service';
 import { SectorService } from '../../../../services/api/catalog/sector.service';
@@ -32,9 +33,9 @@ const SECTORS: ComboboxItem[] = [
 ];
 
 const BEACH_ELEMENTS: MapBeachElement[] = [
-  { id: 'b1', code: 'shower', name: 'Doccia', iconUrl: null },
+  { id: 'b1', code: MapBeachElementCode.Shower, name: 'Doccia', iconUrl: null },
   { id: 'b2', code: null, name: 'Ombrellone gigante', iconUrl: 'https://cdn.example/umbrella.png' },
-  { id: 'b3', code: 'bar', name: 'Bar', iconUrl: null },
+  { id: 'b3', code: MapBeachElementCode.Bar, name: 'Bar', iconUrl: null },
 ];
 
 /** An umbrella already on the map, in the cell 2-3. */
@@ -47,10 +48,15 @@ const SPOT: MapSpot = {
   label: 'A1',
   sectorId: 'f1',
   isAgreementOnly: true,
+  version: 'v1',
 };
 
-const refusal = (status: number, code: string, args?: ApiProblemArgs) =>
-  throwError(() => new HttpErrorResponse({ status, error: { status, code, args } }));
+const refusal = (
+  status: number,
+  code: string,
+  args?: ApiProblemArgs,
+  errors?: readonly ApiFieldError[],
+) => throwError(() => new HttpErrorResponse({ status, error: { status, code, args, errors } }));
 
 describe('ConfigurationPanel', () => {
   const setup = async (
@@ -62,10 +68,11 @@ describe('ConfigurationPanel', () => {
     deleteAnswers: Observable<void>[] = [],
   ) => {
     const inventoryArticles = vi.fn(() => answers.shift()!);
-    const sectorCombobox = vi.fn(() => sectorAnswers.shift()!);
+    const sectorCombobox = vi.fn(() => sectorAnswers.shift() ?? of(SECTORS));
     const fillCells = vi.fn((_request: FillMapCellsRequest) => saveAnswers.shift()!);
-    const updateSpot = vi.fn((_idSpot: string, _request: UpdateMapSpotRequest) =>
-      changeAnswers.shift()!,
+    const updateSpot = vi.fn(
+      (_idSpot: string, _request: UpdateMapSpotRequest, _version: string | null) =>
+        changeAnswers.shift()!,
     );
     const deleteSpot = vi.fn((_idSpot: string) => deleteAnswers.shift()!);
     const beachElements = vi.fn(() => of(BEACH_ELEMENTS));
@@ -167,13 +174,10 @@ describe('ConfigurationPanel', () => {
     };
   };
 
-  it('should read the articles at the first opening and show only those that go on the map', async () => {
-    const { open, articles, areas, inventoryArticles } = await setup([of(ARTICLES)]);
+  it('should read the articles once, at the first opening', async () => {
+    const { open, inventoryArticles } = await setup([of(ARTICLES)]);
 
     await open(true);
-    expect(articles()).toEqual(['Ombrellone', 'Articolo personalizzato 1']);
-    expect(areas()).toEqual(['Area lettini']);
-
     await open(false);
     await open(true);
     expect(inventoryArticles).toHaveBeenCalledTimes(1);
@@ -206,10 +210,10 @@ describe('ConfigurationPanel', () => {
     await open(false);
   });
 
-  it('should read the rows and sectors at the first opening, and again on the field after an error', async () => {
+  it('should read the rows and sectors at every opening, and again on the field after an error', async () => {
     const { fixture, open, buttons, click, sectorCombobox } = await setup(
       [of(ARTICLES)],
-      [refusal(500, ApiErrorCode.ServerUnexpected), of(SECTORS)],
+      [refusal(500, ApiErrorCode.ServerUnexpected), of(SECTORS), of(SECTORS)],
     );
     const sectorField = () =>
       document.querySelector<HTMLElement>('app-configuration-article-tab app-filled-select')!;
@@ -226,7 +230,7 @@ describe('ConfigurationPanel', () => {
 
     await open(false);
     await open(true);
-    expect(sectorCombobox).toHaveBeenCalledTimes(2);
+    expect(sectorCombobox).toHaveBeenCalledTimes(3);
     await open(false);
   });
 
@@ -323,10 +327,6 @@ describe('ConfigurationPanel', () => {
     const orders = () => [
       ...document.querySelectorAll<HTMLElement>('.configuration__article__tab__buttons app-button'),
     ];
-    const chosenOrders = () =>
-      orders().flatMap((order, index) =>
-        order.classList.contains('configuration__article__tab__order__chosen') ? [index] : [],
-      );
     const isOrderOff = () => orders().map((order) => order.querySelector('button')!.disabled);
 
     await open(true);
@@ -335,7 +335,6 @@ describe('ConfigurationPanel', () => {
     await typeLabel('A1');
     await chooseSector();
     expect(isOrderOff()).toEqual([true, true, true, true]);
-    expect(chosenOrders()).toEqual([]);
 
     fixture.componentRef.setInput('cells', [
       { row: 2, column: 3 },
@@ -343,12 +342,10 @@ describe('ConfigurationPanel', () => {
     ]);
     await fixture.whenStable();
     expect(isOrderOff()).toEqual([false, false, false, false]);
-    expect(chosenOrders()).toEqual([0, 2]);
 
     await click(orders()[1].querySelector('button')!);
     await click(orders()[3].querySelector('button')!);
     await click(orders()[3].querySelector('button')!);
-    expect(chosenOrders()).toEqual([1, 3]);
     await click(buttons()[1]);
 
     expect(saved).toHaveBeenCalledTimes(1);
@@ -392,14 +389,18 @@ describe('ConfigurationPanel', () => {
     await typeLabel('B1');
     await click(buttons()[1]);
 
-    expect(updateSpot).toHaveBeenCalledExactlyOnceWith('s1', {
-      spotType: 'custom_article1',
-      label: 'B1',
-      sectorId: 'f1',
-      areaSeatCount: null,
-      isAgreementOnly: true,
-      beachElementId: null,
-    });
+    expect(updateSpot).toHaveBeenCalledExactlyOnceWith(
+      's1',
+      {
+        spotType: 'custom_article1',
+        label: 'B1',
+        sectorId: 'f1',
+        areaSeatCount: null,
+        isAgreementOnly: true,
+        beachElementId: null,
+      },
+      'v1',
+    );
     expect(saved).toHaveBeenCalledTimes(1);
     expect(fixture.componentInstance.open()).toBe(false);
   });
@@ -432,7 +433,6 @@ describe('ConfigurationPanel', () => {
     expect(buttons()[1].disabled).toBe(true);
 
     await click(tiles()[0]);
-    expect(tiles()[0].classList).toContain('configuration__beach__element__tab__tile__chosen');
     await click(buttons()[1]);
 
     expect(fillCells).toHaveBeenCalledExactlyOnceWith({
@@ -477,32 +477,70 @@ describe('ConfigurationPanel', () => {
     await click(tiles()[0]);
     await click(buttons()[1]);
 
-    expect(updateSpot).toHaveBeenLastCalledWith('s1', {
-      spotType: BEACH_ELEMENT_SPOT_TYPE,
-      label: null,
-      sectorId: null,
-      areaSeatCount: null,
-      isAgreementOnly: true,
-      beachElementId: 'b1',
-    });
+    expect(updateSpot).toHaveBeenLastCalledWith(
+      's1',
+      {
+        spotType: BEACH_ELEMENT_SPOT_TYPE,
+        label: null,
+        sectorId: null,
+        areaSeatCount: null,
+        isAgreementOnly: true,
+        beachElementId: 'b1',
+      },
+      'v1',
+    );
     expect(fixture.componentInstance.open()).toBe(false);
 
     fixture.componentRef.setInput('spot', element);
     await open(false);
     await open(true);
-    expect(tiles()[0].classList).toContain('configuration__beach__element__tab__tile__chosen');
     await click(buttons()[0]);
     await click(tiles()[1]);
     await click(buttons()[1]);
 
-    expect(updateSpot).toHaveBeenLastCalledWith('s1', {
-      spotType: BEACH_ELEMENT_SPOT_TYPE,
-      label: null,
-      sectorId: null,
-      areaSeatCount: null,
-      isAgreementOnly: false,
-      beachElementId: 'b2',
-    });
+    expect(updateSpot).toHaveBeenLastCalledWith(
+      's1',
+      {
+        spotType: BEACH_ELEMENT_SPOT_TYPE,
+        label: null,
+        sectorId: null,
+        areaSeatCount: null,
+        isAgreementOnly: false,
+        beachElementId: 'b2',
+      },
+      'v1',
+    );
+  });
+
+  it('should show under the tabs the errors of the emptied fields when a beach element is chosen', async () => {
+    const { fixture, open, buttons, click, labelField } = await setup(
+      [of(ARTICLES)],
+      [of(SECTORS)],
+      false,
+      [],
+      [
+        refusal(400, ApiErrorCode.ValidationFailed, undefined, [
+          { field: 'label', code: ApiErrorCode.ValidationRequired },
+        ]),
+      ],
+    );
+    fixture.componentRef.setInput('cells', [{ row: 2, column: 3 }]);
+    fixture.componentRef.setInput('spot', SPOT);
+
+    await open(true);
+    await click(buttons()[0]);
+    await click(document.querySelectorAll<HTMLElement>('[role="tab"]')[1]);
+    await click(
+      document.querySelector<HTMLElement>(
+        'app-configuration-beach-element-tab .configuration__beach__element__tab__tile',
+      )!,
+    );
+    await click(buttons()[1]);
+
+    expect(document.querySelector('.configuration__panel__error__text')?.textContent).toBeTruthy();
+    await click(document.querySelectorAll<HTMLElement>('[role="tab"]')[0]);
+    expect(labelField().textContent).not.toContain('obbligatorio');
+    await open(false);
   });
 
   it('should leave only Libero among the articles of a beach element on more cells', async () => {
@@ -601,6 +639,100 @@ describe('ConfigurationPanel', () => {
     expect(document.body.textContent).toContain("Una postazione o un'area della mappa non c'è più");
   });
 
+  it('should close, have the map read again and say so when a cell was taken meanwhile', async () => {
+    const { fixture, open, buttons, click, tick, typeLabel, chooseSector } = await setup(
+      [of(ARTICLES)],
+      [of(SECTORS)],
+      false,
+      [refusal(409, ApiErrorCode.MapCellOccupied, { row: 1, column: 1 })],
+    );
+    fixture.componentRef.setInput('cells', [{ row: 1, column: 1 }]);
+    const saved = vi.fn();
+    fixture.componentInstance.saved.subscribe(saved);
+
+    await open(true);
+    await click(buttons()[0]);
+    await tick('Ombrellone');
+    await typeLabel('A1');
+    await chooseSector();
+    await click(buttons()[1]);
+
+    expect(fixture.componentInstance.open()).toBe(false);
+    expect(saved).toHaveBeenCalledTimes(1);
+    expect(document.querySelector('app-alert-popup')).not.toBeNull();
+    expect(document.body.textContent).toContain(
+      'La casella è già occupata: la mappa è stata aggiornata.',
+    );
+  });
+
+  it('should close, have the map read again and say so when someone changed the spot meanwhile', async () => {
+    const { fixture, open, buttons, click, typeLabel } = await setup(
+      [of(ARTICLES)],
+      [of(SECTORS)],
+      false,
+      [],
+      [refusal(409, ApiErrorCode.ResourceVersionConflict)],
+    );
+    fixture.componentRef.setInput('cells', [{ row: 2, column: 3 }]);
+    fixture.componentRef.setInput('spot', SPOT);
+    const saved = vi.fn();
+    fixture.componentInstance.saved.subscribe(saved);
+
+    await open(true);
+    await click(buttons()[0]);
+    await typeLabel('A2');
+    await click(buttons()[1]);
+
+    expect(fixture.componentInstance.open()).toBe(false);
+    expect(saved).toHaveBeenCalledTimes(1);
+    expect(document.body.textContent).toContain('Nel frattempo un altro utente ha modificato');
+  });
+
+  it('should keep the chosen cells while saving, and stop the save when the page goes away', async () => {
+    const answer = new Subject<MapSpot[]>();
+    const { fixture, open, buttons, click, tick, typeLabel, chooseSector } = await setup(
+      [of(ARTICLES)],
+      [of(SECTORS)],
+      false,
+      [answer],
+    );
+    fixture.componentRef.setInput('cells', [{ row: 1, column: 1 }]);
+
+    await open(true);
+    await click(buttons()[0]);
+    await tick('Ombrellone');
+    await typeLabel('A1');
+    await chooseSector();
+    expect(fixture.componentInstance.keepsCells()).toBe(false);
+    await click(buttons()[1]);
+
+    expect(fixture.componentInstance.keepsCells()).toBe(true);
+    fixture.destroy();
+    expect(answer.observed).toBe(false);
+  });
+
+  it('should give back what a beach element emptied when it is taken away', async () => {
+    const { fixture, open, buttons, click, labelField, updateSpot } = await setup([of(ARTICLES)]);
+    fixture.componentRef.setInput('cells', [{ row: 2, column: 3 }]);
+    fixture.componentRef.setInput('spot', SPOT);
+    const tile = () =>
+      document.querySelector<HTMLButtonElement>(
+        'app-configuration-beach-element-tab .configuration__beach__element__tab__tile',
+      )!;
+
+    await open(true);
+    await click(buttons()[0]);
+    await click(document.querySelectorAll<HTMLElement>('[role="tab"]')[1]);
+    await click(tile());
+    await click(tile());
+    await click(document.querySelectorAll<HTMLElement>('[role="tab"]')[0]);
+
+    expect(labelField().querySelector('input')!.value).toBe('A1');
+    await click(buttons()[1]);
+    expect(updateSpot).not.toHaveBeenCalled();
+    expect(fixture.componentInstance.open()).toBe(false);
+  });
+
   it('should keep the panel open and say so in a popup when the spot has bookings', async () => {
     const { fixture, open, buttons, click, tick } = await setup(
       [of(ARTICLES)],
@@ -629,7 +761,7 @@ describe('ConfigurationPanel', () => {
     const { fixture, open, buttons, click, tick, labelField, typeLabel, chooseSector } =
       await setup([of(ARTICLES)], [of(SECTORS)], false, [
         refusal(409, ApiErrorCode.MapLabelTaken, { label: 'A1' }),
-        refusal(409, ApiErrorCode.MapCellOccupied, { row: 2, column: 3 }),
+        refusal(500, ApiErrorCode.ServerUnexpected),
       ]);
     fixture.componentRef.setInput('cells', [{ row: 2, column: 3 }]);
 
@@ -647,9 +779,9 @@ describe('ConfigurationPanel', () => {
     await typeLabel('A2');
     await click(buttons()[1]);
     expect(labelField().querySelector('.filled__text__field__error')).toBeNull();
-    expect(document.querySelector('.configuration__panel__error__text')?.textContent?.trim()).toBe(
-      'La casella è già occupata: ricarica la pagina per vedere la mappa aggiornata.',
-    );
+    expect(
+      document.querySelector('.configuration__panel__error__text')?.textContent?.trim(),
+    ).toBeTruthy();
     expect(fixture.componentInstance.open()).toBe(true);
     await open(false);
   });

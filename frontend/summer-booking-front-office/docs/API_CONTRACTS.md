@@ -7614,7 +7614,8 @@ Stato: 200 OK.
       "rotationDegrees": 0,
       "offsetX": 0,
       "offsetY": 0,
-      "beachElementId": null
+      "beachElementId": null,
+      "version": "5f0c2a9e"
     }
   ],
   "sectors": [
@@ -7668,7 +7669,7 @@ Stato: 200 OK.
 | `settings.resetDeletesBookings` | boolean | `false` |
 | `settings.backgroundVersion` | string | `953d1375` |
 | `settings.configurationVersion` | string | `74bc5be3` |
-| `spots[]` | MapSpot[] (array di oggetti) | `[{"id": "7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e03", "row": 2, "column": 3, "rowSpan": 1, "columnSpan": 1, "spotType": "umbrella", "label": "A1", "sectorId": "5c2a7e10-3b4d-4e6f-8a9b-0c1d2e3f4a01", "areaSeatCount": null, "isAgreementOnly": false, "rotationDegrees": 0, "offsetX": 0, "offsetY": 0, "beachElementId": null}]` |
+| `spots[]` | MapSpot[] (array di oggetti) | `[{"id": "7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e03", "row": 2, "column": 3, "rowSpan": 1, "columnSpan": 1, "spotType": "umbrella", "label": "A1", "sectorId": "5c2a7e10-3b4d-4e6f-8a9b-0c1d2e3f4a01", "areaSeatCount": null, "isAgreementOnly": false, "rotationDegrees": 0, "offsetX": 0, "offsetY": 0, "beachElementId": null, "version": "5f0c2a9e"}]` |
 | `spots[].id` | string (UUID) | `7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e03` |
 | `spots[].row` | number | `2` |
 | `spots[].column` | number | `3` |
@@ -7683,6 +7684,7 @@ Stato: 200 OK.
 | `spots[].offsetX` | number | `0` |
 | `spots[].offsetY` | number | `0` |
 | `spots[].beachElementId` | string (UUID) \| null | `null` |
+| `spots[].version` | string | `5f0c2a9e` |
 | `sectors` | array di oggetti | `[{"id": "3f6b2a1c-8d4e-4c7a-9b5f-2e1d0c9a8b71", "name": "Fila A", "sortOrder": 1}]` |
 | `beachElements[]` | MapBeachElement[] (array di oggetti) | `[]` |
 
@@ -7768,8 +7770,8 @@ Configurazione: articolo nella casella.
 | `cells[].row` | number | `2` |
 | `cells[].column` | number | `3` |
 | `spotType` | string | `umbrella` |
-| `firstLabel` | string | `A1` |
-| `sectorId` | string (UUID) | `5c2a7e10-3b4d-4e6f-8a9b-0c1d2e3f4a01` |
+| `firstLabel` | string \| null | `A1` |
+| `sectorId` | string (UUID) \| null | `5c2a7e10-3b4d-4e6f-8a9b-0c1d2e3f4a01` |
 | `areaSeatCount` | number \| null | `null` |
 | `isAgreementOnly` | boolean | `false` |
 | `numbering` | MapNumbering (oggetto) | `{"vertical": false, "leftToRight": true, "seaToInland": true}` |
@@ -7798,7 +7800,8 @@ Stato: 201 Created (le postazioni create).
     "rotationDegrees": 0,
     "offsetX": 0,
     "offsetY": 0,
-    "beachElementId": null
+    "beachElementId": null,
+    "version": "5f0c2a9e"
   }
 ]
 ```
@@ -7819,6 +7822,7 @@ Stato: 201 Created (le postazioni create).
 | `offsetX` | number | `0` |
 | `offsetY` | number | `0` |
 | `beachElementId` | string (UUID) \| null | `null` |
+| `version` | string | `5f0c2a9e` |
 
 ### PUT `/api/catalog/map/spots/{id}`
 
@@ -7841,7 +7845,7 @@ Configurazione: modifica di una postazione.
 |---|---|---|
 | `spotType` | string | `tent` |
 | `label` | string \| null | `A1` |
-| `sectorId` | string (UUID) | `5c2a7e10-3b4d-4e6f-8a9b-0c1d2e3f4a01` |
+| `sectorId` | string (UUID) \| null | `5c2a7e10-3b4d-4e6f-8a9b-0c1d2e3f4a01` |
 | `areaSeatCount` | number \| null | `null` |
 | `isAgreementOnly` | boolean | `false` |
 | `beachElementId` | string (UUID) \| null | `null` |
@@ -7865,7 +7869,8 @@ Stato: 200 OK (la postazione salvata).
   "rotationDegrees": 0,
   "offsetX": 0,
   "offsetY": 0,
-  "beachElementId": null
+  "beachElementId": null,
+  "version": "5f0c2a9e"
 }
 ```
 
@@ -7885,6 +7890,7 @@ Stato: 200 OK (la postazione salvata).
 | `offsetX` | number | `0` |
 | `offsetY` | number | `0` |
 | `beachElementId` | string (UUID) \| null | `null` |
+| `version` | string | `5f0c2a9e` |
 
 ### DELETE `/api/catalog/map/spots/{id}`
 
@@ -7915,13 +7921,13 @@ Stato: 200 OK.
 ```json
 [
   {
-    "id": "01a17392-d440-7929-9abe-c52721203dd2",
+    "id": "3b8e5c1a-7d2f-4e9b-a6c0-1f2e3d4c5b01",
     "code": "walkway_1",
     "name": "Passerella 1",
     "iconUrl": null
   },
   {
-    "id": "01a17392-d444-7752-9853-8785b7e8b1da",
+    "id": "3b8e5c1a-7d2f-4e9b-a6c0-1f2e3d4c5b02",
     "code": "shower",
     "name": "Doccia",
     "iconUrl": null
@@ -7931,7 +7937,7 @@ Stato: 200 OK.
 
 | Property | Tipo | Esempio |
 |---|---|---|
-| `id` | string (UUID) | `01a17392-d440-7929-9abe-c52721203dd2` |
+| `id` | string (UUID) | `3b8e5c1a-7d2f-4e9b-a6c0-1f2e3d4c5b01` |
 | `code` | string \| null | `walkway_1` |
 | `name` | string | `Passerella 1` |
 | `iconUrl` | string \| null | `null` |

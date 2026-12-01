@@ -34,11 +34,22 @@ $ring-radius: 0.5625rem;
   transform: translate(-50%, -50%) rotate(var(--map-tilt));
 }
 
-// No lines: an empty circle, 1px thick, in the middle of every cell.
 .configuration__grid__cell {
   position: relative;
   display: grid;
   place-items: center;
+}
+
+.configuration__grid__ring,
+.configuration__grid__spot {
+  padding: 0;
+  background: none;
+  cursor: pointer;
+  font: inherit;
+
+  &:disabled {
+    cursor: default;
+  }
 }
 
 .configuration__grid__ring {
@@ -46,15 +57,13 @@ $ring-radius: 0.5625rem;
   height: 2 * $ring-radius;
   border: 1px solid color-mix(in srgb, var(--color__main__theme__two) 75%, transparent);
   border-radius: 50%;
-  cursor: pointer;
 }
 
-// The icon with the number or name under it, together inside the cell.
 .configuration__grid__spot {
   display: flex;
   flex-direction: column;
   align-items: center;
-  cursor: pointer;
+  border: none;
 }
 
 // Square or not (a walkway is taller than wide), the whole picture fits.
@@ -64,7 +73,6 @@ $ring-radius: 0.5625rem;
   object-fit: contain;
 }
 
-// An area: four small icons of its article in the room of one.
 .configuration__grid__spot__area {
   display: grid;
   width: 2rem;
@@ -91,9 +99,6 @@ $ring-radius: 0.5625rem;
   white-space: nowrap;
 }
 
-// The whole cell turns a little grey: the chosen one, and the one under the mouse while it is over
-// the circle or the icon (only where there is a mouse: on touch screens the colour would stay after
-// the tap).
 .configuration__grid__ring::before,
 .configuration__grid__spot::before {
   position: absolute;
@@ -107,14 +112,10 @@ $ring-radius: 0.5625rem;
   background: color-mix(in srgb, var(--color__main__theme__two) 10%, transparent);
 }
 
+// Only where there is a mouse: on touch screens the grey would stay after the tap.
 @media (hover: hover) {
-  .configuration__grid__ring:not(.configuration__grid__off):hover::before,
-  .configuration__grid__spot:not(.configuration__grid__off):hover::before {
+  .configuration__grid__ring:not(:disabled):hover::before,
+  .configuration__grid__spot:not(:disabled):hover::before {
     background: color-mix(in srgb, var(--color__main__theme__two) 10%, transparent);
   }
-}
-
-// A cell that cannot join the chosen ones: no hand and no grey under the mouse.
-.configuration__grid__off {
-  cursor: default;
 }

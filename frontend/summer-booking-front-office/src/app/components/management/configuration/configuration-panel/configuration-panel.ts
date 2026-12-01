@@ -26,7 +26,7 @@ import {
   submit,
 } from '@angular/forms/signals';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { Observable, Subscription, firstValueFrom } from 'rxjs';
+import { Observable, Subscription } from 'rxjs';
 import { PermissionBehaviour } from '../../../../behaviours/auth/permission.behaviour';
 import { ErrorTextBehaviour } from '../../../../behaviours/errors/error-text.behaviour';
 import { DropdownList } from '../../../../behaviours/forms/dropdown-list';
@@ -67,15 +67,17 @@ import { SidePanelButtons } from '../../../shared/ui/dialogs/side-panel/side-pan
 import { SelectOption } from '../../../shared/ui/selects/select/select';
 import { Spinner } from '../../../shared/ui/spinners/spinner/spinner';
 import { TabGroup, TabGroupTab } from '../../../shared/ui/tabs/tab-group/tab-group';
+import { VersionConflictPopup } from '../../version-conflict-popup/version-conflict-popup';
 import { ConfigurationArticleTab } from '../configuration-article-tab/configuration-article-tab';
 import { ConfigurationBeachElementTab } from '../configuration-beach-element-tab/configuration-beach-element-tab';
+import { beachElementNameOf } from '../beach-element-icon';
 
 enum PanelTab {
   Article,
   BeachElement,
 }
 
-/** Width of the panel: a quarter of the page, never narrower than 30rem so that its two tabs fit. */
+/** Never narrower than 30rem: its two tabs must fit. */
 export const PANEL_WIDTH_PERCENT = 25;
 export const PANEL_MIN_WIDTH_REM = 30;
 
@@ -89,8 +91,19 @@ const HIDDEN_FIELDS: readonly (keyof FillMapCellsRequest)[] = [
 /** The number or name is `label` in the change of a spot, `firstLabel` in the form. */
 const LABEL_FIELD = 'label' satisfies keyof UpdateMapSpotRequest;
 const FIRST_LABEL_FIELD = 'firstLabel' satisfies keyof FillMapCellsRequest;
+/** With a beach element or Libero these fields are empty or read-only. */
+const CHOICE_ONLY_HIDDEN_FIELDS: readonly (keyof FillMapCellsRequest)[] = [
+  ...HIDDEN_FIELDS,
+  FIRST_LABEL_FIELD,
+  'sectorId',
+  'areaSeatCount',
+];
 
-/** Translation group `management.configuration.panel`. */
+type ArticleChoice = Pick<
+  FillMapCellsRequest,
+  'spotType' | 'firstLabel' | 'sectorId' | 'areaSeatCount'
+>;
+
 interface ConfigurationPanelTexts {
   tabs: {
     article: string;
@@ -99,14 +112,6 @@ interface ConfigurationPanelTexts {
   beach_elements: { readonly [code: string]: string };
 }
 
-/**
- * Side panel of the chosen cells of the map: a quarter of the page, never narrower than 30rem so that
- * its two tabs fit, also next to the scroll bar of a long list. It leaves the map usable, to choose
- * more empty cells. An article or a beach element goes in the cells.
- * It opens only to look at: Modifica lets the fields be changed, Annulla goes back, Salva puts the
- * article in the cells, or changes the spot already in the one chosen, and closes the panel. Libero,
- * in a cell with a spot, takes it away after asking.
- */
 @Component({
   selector: 'app-configuration-panel',
   imports: [
@@ -120,6 +125,7 @@ interface ConfigurationPanelTexts {
     Spinner,
     TabGroup,
     TranslatePipe,
+    VersionConflictPopup,
   ],
   templateUrl: './configuration-panel.html',
   styleUrl: './configuration-panel.scss',
@@ -129,11 +135,8 @@ export class ConfigurationPanel implements UnsavedChanges, OnDestroy {
   readonly open = model(false);
   /** Icons as image paths: [X]. */
   readonly pathIcon = input<readonly string[] | null>();
-  /** The cells chosen on the grid, where Salva puts the article (one spot each). */
   readonly cells = input<readonly MapCell[]>([]);
-  /** The spot already in the one cell chosen, if any: the panel shows it and Salva changes it. */
   readonly spot = input<MapSpot | null>(null);
-  /** The map has changed (or a spot was no longer there): it is read again. */
   readonly saved = output<void>();
 
   private readonly translateService = inject(TranslateService);
@@ -142,7 +145,6 @@ export class ConfigurationPanel implements UnsavedChanges, OnDestroy {
   private readonly sectorService = inject(SectorService);
   private readonly errorText = inject(ErrorTextBehaviour);
   private readonly unsaved = inject(UnsavedChangesBehaviour);
-  /** Putting an article on the map wants the permission to change it. */
   private readonly isReadOnly = inject(PermissionBehaviour).isDenied(Permission.CatalogSettings);
 
   protected readonly PanelTab = PanelTab;
@@ -154,7 +156,6 @@ export class ConfigurationPanel implements UnsavedChanges, OnDestroy {
   protected readonly isSaving = signal(false);
   private readonly error = signal<ApiProblem | null>(null);
   protected readonly errorMessage = this.errorText.message(this.error);
-  /** Libero is chosen: Salva takes the spot away, after asking. */
   protected readonly isFreeing = signal(false);
   protected readonly isDeletionAsked = signal(false);
   private readonly deletionError = signal<ApiProblem | null>(null);
@@ -162,12 +163,12 @@ export class ConfigurationPanel implements UnsavedChanges, OnDestroy {
   private readonly alertError = signal<ApiProblem | null>(null);
   protected readonly alertMessage = this.errorText.message(this.alertError);
   protected readonly isAlertShown = signal(false);
+  protected readonly isConflictShown = signal(false);
   protected readonly alertIcons = [
     '/assets/images/GeneralIcon_Close.svg',
     '/assets/images/GeneralIcon_Warning.svg',
   ] as const;
   protected readonly selectedTab = signal<number>(PanelTab.Article);
-  /** The rows and sectors of the property, read at the first opening. */
   protected readonly sectors = new DropdownList(
     () => this.sectorService.sectorCombobox(),
     this.errorText,
@@ -175,17 +176,13 @@ export class ConfigurationPanel implements UnsavedChanges, OnDestroy {
   protected readonly sectorOptions = computed<readonly SelectOption[]>(() =>
     this.sectors.items().map(({ id, value }) => ({ value: id, label: value })),
   );
-  private areSectorsAsked = false;
-  /** The fixed list of the articles, read at the first opening: null until the answer. */
   protected readonly articles = signal<readonly WarehouseArticle[] | null>(null);
   private readonly isReadingArticles = signal(false);
   private readonly articlesError = signal<ApiProblem | null>(null);
   protected readonly articlesErrorMessage = this.errorText.message(this.articlesError);
-  /** Who may not read the list gets no Riprova. */
   protected readonly isArticlesRetryUseless = computed(
     () => this.articlesError()?.status === HttpStatusCode.Forbidden,
   );
-  /** The beach elements, read the first time their tab is shown: null until the answer. */
   protected readonly beachElements = signal<readonly MapBeachElement[] | null>(null);
   private readonly isReadingBeachElements = signal(false);
   private readonly beachElementsError = signal<ApiProblem | null>(null);
@@ -203,54 +200,41 @@ export class ConfigurationPanel implements UnsavedChanges, OnDestroy {
     { label: this.texts()?.tabs.article ?? '', widthPercent: 50 },
     { label: this.texts()?.tabs.beach_element ?? '', widthPercent: 50 },
   ]);
-  /** Modifica wants the list of the articles read. */
   protected readonly isEditDisabled = computed(() => this.isReadOnly() || this.articles() === null);
-  /** A beach element is chosen: it has no number, row or partner structures. */
   private readonly isBeachElementChosen = computed(
     () => this.draft().spotType === BEACH_ELEMENT_SPOT_TYPE,
   );
-  /** With Libero or a beach element only the choice counts. */
   private readonly isChoiceOnly = computed(() => this.isFreeing() || this.isBeachElementChosen());
-  /** A beach element in the cell: the panel opens on its tab. */
   private readonly isBeachElementSpot = computed(
     () => this.spot()?.spotType === BEACH_ELEMENT_SPOT_TYPE,
   );
-  /** An element on more cells changes only into another element: an article takes one cell. */
+  /** An article takes one cell: an element on more changes only into another element. */
   protected readonly canChooseArticle = computed(() => {
     const spot = this.spot();
     return (
       !this.isBeachElementSpot() || ((spot?.rowSpan ?? 1) <= 1 && (spot?.columnSpan ?? 1) <= 1)
     );
   });
-  /** Name of the spot in the question of Libero: its number or name, or the name of its element. */
   protected readonly spotName = computed(() => {
     const spot = this.spot();
     const element = this.beachElements()?.find(({ id }) => id === spot?.beachElementId);
     return (
       spot?.label ??
-      ((element?.code && this.texts()?.beach_elements[element.code]) || element?.name) ??
-      ''
+      (element ? beachElementNameOf(element, this.texts()?.beach_elements ?? {}) : '')
     );
   });
-  /** More cells with an article: the buttons of the order are on. */
   protected readonly canOrder = computed(() => this.cells().length > 1 && !this.isChoiceOnly());
-  /** An area takes one cell: with more chosen it cannot be chosen. */
+  /** An area takes one cell. */
   protected readonly canChooseArea = computed(() => this.cells().length <= 1);
-  /**
-   * The chosen article is an area: its maximum number of seats is needed, and the page adds no other
-   * cell meanwhile.
-   */
-  readonly isAreaChosen = computed(() => {
+  private readonly isAreaChosen = computed(() => {
     const spotType = this.draft().spotType;
     return !!this.articles()?.some(({ code, isArea }) => isArea && code === spotType);
   });
-  /** What goes in the cell: article, number or name and row are needed, and the maximum of an area. */
+  readonly keepsCells = computed(() => this.isAreaChosen() || this.isSaving());
   private readonly draft = signal(new FillMapCellsRequest());
-  /** The form as it opened: empty for an empty cell, the spot for a cell with one. */
   private readonly pristine = signal(comparableJson(new FillMapCellsRequest()));
   protected readonly draftForm = form(this.draft, (path) => {
     readonly(path, () => !this.isEditing() || this.isSaving());
-    // With Libero or a beach element only the choice counts.
     readonly(path.firstLabel, () => this.isChoiceOnly());
     readonly(path.sectorId, () => this.isChoiceOnly());
     // A checkbox has no read-only state: it is off instead.
@@ -288,6 +272,9 @@ export class ConfigurationPanel implements UnsavedChanges, OnDestroy {
   private reading?: Subscription;
   private beachReading?: Subscription;
   private deletion?: Subscription;
+  private saving?: Subscription;
+  private articleChoice: ArticleChoice | null = null;
+  private wasChoiceOnly = false;
 
   constructor() {
     this.unsaved.watch(this);
@@ -301,12 +288,16 @@ export class ConfigurationPanel implements UnsavedChanges, OnDestroy {
           if (this.articles() === null && !this.isReadingArticles()) {
             this.readArticles();
           }
-          if (!this.areSectorsAsked) {
-            this.areSectorsAsked = true;
-            this.sectors.load();
-          }
+          this.sectors.load();
         });
       }
+    });
+    effect(() => {
+      const { spotType, firstLabel, sectorId, areaSeatCount } = this.draft();
+      const isChoiceOnly = this.isChoiceOnly();
+      untracked(() =>
+        this.keepArticle({ spotType, firstLabel, sectorId, areaSeatCount }, isChoiceOnly),
+      );
     });
     effect(() => {
       if (this.open() && this.selectedTab() === PanelTab.BeachElement) {
@@ -317,14 +308,6 @@ export class ConfigurationPanel implements UnsavedChanges, OnDestroy {
         });
       }
     });
-  }
-
-  ngOnDestroy(): void {
-    this.unsaved.unwatch(this);
-    this.reading?.unsubscribe();
-    this.beachReading?.unsubscribe();
-    this.deletion?.unsubscribe();
-    this.sectors.clear();
   }
 
   hasUnsavedChanges(): boolean {
@@ -339,11 +322,6 @@ export class ConfigurationPanel implements UnsavedChanges, OnDestroy {
     }
   }
 
-  /**
-   * The whole form: in empty cells the backend makes a spot of it in each, in a cell with a spot it
-   * changes that spot (nothing changed: the panel only closes); with Libero it asks before taking it
-   * away.
-   */
   protected save(): void {
     const cells = this.cells();
     const idSpot = this.spot()?.id ?? null;
@@ -366,20 +344,22 @@ export class ConfigurationPanel implements UnsavedChanges, OnDestroy {
       const { spotType, firstLabel, sectorId, areaSeatCount, isAgreementOnly, beachElementId } =
         this.draft();
       try {
-        if (idSpot === null) {
-          await firstValueFrom(this.mapService.fillCells({ ...this.draft(), cells: [...cells] }));
-        } else {
-          await firstValueFrom(
-            this.mapService.updateSpot(idSpot, {
-              spotType,
-              label: firstLabel,
-              sectorId,
-              areaSeatCount,
-              isAgreementOnly,
-              beachElementId,
-            }),
-          );
-        }
+        await this.answerOf(
+          idSpot === null
+            ? this.mapService.fillCells({ ...this.draft(), cells: [...cells] })
+            : this.mapService.updateSpot(
+                idSpot,
+                {
+                  spotType,
+                  label: firstLabel,
+                  sectorId,
+                  areaSeatCount,
+                  isAgreementOnly,
+                  beachElementId,
+                },
+                this.spot()?.version ?? null,
+              ),
+        );
         this.isSaving.set(false);
         this.close();
         this.saved.emit();
@@ -398,7 +378,6 @@ export class ConfigurationPanel implements UnsavedChanges, OnDestroy {
     }
   }
 
-  /** Libero, once confirmed: the spot goes away and its cell is empty again. */
   protected confirmDeletion(): void {
     const idSpot = this.spot()?.id ?? null;
     if (idSpot === null || this.isSaving()) {
@@ -418,7 +397,7 @@ export class ConfigurationPanel implements UnsavedChanges, OnDestroy {
         const problem = toApiProblem(error);
         if (problem.code === ApiErrorCode.MapSpotNotFound) {
           this.isDeletionAsked.set(false);
-          this.spotGone(problem);
+          this.closeAndReadAgain(problem);
         } else {
           this.deletionError.set(problem);
         }
@@ -426,21 +405,19 @@ export class ConfigurationPanel implements UnsavedChanges, OnDestroy {
     });
   }
 
-  /** Annulla: what was chosen is lost, after asking, and the panel is again only to look at. */
   protected async requestCancel(): Promise<void> {
     if (await this.unsaved.confirmDiscard(this)) {
       this.clearChoices();
     }
   }
 
-  /** X, Esc and a click outside: with changes, first the question about losing them. */
   protected async leave(): Promise<void> {
     if (await this.unsaved.confirmDiscard(this)) {
       this.close();
     }
   }
 
-  /** The list is the same for every property: once read, it is not read again. */
+  /** The same for every property: read once. */
   protected readArticles(): void {
     this.isReadingArticles.set(true);
     this.articlesError.set(null);
@@ -456,7 +433,7 @@ export class ConfigurationPanel implements UnsavedChanges, OnDestroy {
     });
   }
 
-  /** The catalogue is the same for every property: once read, it is not read again. */
+  /** The same for every property: read once. */
   protected readBeachElements(): void {
     this.isReadingBeachElements.set(true);
     this.beachElementsError.set(null);
@@ -472,14 +449,23 @@ export class ConfigurationPanel implements UnsavedChanges, OnDestroy {
     });
   }
 
-  /** Under the field it is about, or under the tabs; a spot no longer there closes the panel. */
   private saveErrors(problem: ApiProblem): TreeValidationResult {
-    if (problem.code === ApiErrorCode.MapSpotNotFound) {
-      this.spotGone(problem);
+    if (
+      problem.code === ApiErrorCode.MapSpotNotFound ||
+      problem.code === ApiErrorCode.MapCellOccupied ||
+      problem.code === ApiErrorCode.MapCellOutsideGrid
+    ) {
+      this.closeAndReadAgain(problem);
       return undefined;
     }
     if (problem.code === ApiErrorCode.MapSpotBooked) {
       this.showAlert(problem);
+      return undefined;
+    }
+    if (problem.code === ApiErrorCode.ResourceVersionConflict) {
+      this.close();
+      this.saved.emit();
+      this.isConflictShown.set(true);
       return undefined;
     }
     if (problem.code === ApiErrorCode.MapBeachElementNotFound) {
@@ -504,15 +490,43 @@ export class ConfigurationPanel implements UnsavedChanges, OnDestroy {
       { ...problem, errors },
       this.draftForm,
       (general) => this.error.set(general),
-      HIDDEN_FIELDS,
+      this.isChoiceOnly() ? CHOICE_ONLY_HIDDEN_FIELDS : HIDDEN_FIELDS,
     );
   }
 
-  /** Deleted by someone else in the meantime: the map is read again and the alert says so. */
-  private spotGone(problem: ApiProblem): void {
+  /** The map changed in the meantime. */
+  private closeAndReadAgain(problem: ApiProblem): void {
     this.close();
     this.saved.emit();
     this.showAlert(problem);
+  }
+
+  /** Leaving the page stops the request (`ngOnDestroy`). */
+  private answerOf(request: Observable<unknown>): Promise<unknown> {
+    return new Promise((resolve, reject) => {
+      this.saving = request.subscribe({ next: resolve, error: reject });
+    });
+  }
+
+  /** Taking an element or Libero away brings back what they emptied; a new article stays. */
+  private keepArticle(current: ArticleChoice, isChoiceOnly: boolean): void {
+    const kept = this.articleChoice;
+    if (isChoiceOnly) {
+      this.wasChoiceOnly = true;
+      return;
+    }
+    if (this.wasChoiceOnly && kept) {
+      this.wasChoiceOnly = false;
+      if (current.spotType === null) {
+        this.draftForm.spotType().value.set(kept.spotType);
+        this.draftForm.areaSeatCount().value.set(kept.areaSeatCount);
+      }
+      this.draftForm.firstLabel().value.set(current.firstLabel || kept.firstLabel);
+      this.draftForm.sectorId().value.set(current.sectorId ?? kept.sectorId);
+      return;
+    }
+    this.wasChoiceOnly = false;
+    this.articleChoice = current;
   }
 
   private showAlert(problem: ApiProblem): void {
@@ -520,14 +534,12 @@ export class ConfigurationPanel implements UnsavedChanges, OnDestroy {
     this.isAlertShown.set(true);
   }
 
-  /** It opens again on the first tab, only to look at. */
   private close(): void {
     this.open.set(false);
     this.selectedTab.set(PanelTab.Article);
     this.clearChoices();
   }
 
-  /** The form starts from the spot of the cell, or empty. */
   private showSpot(): void {
     const spot = this.spot();
     const start =
@@ -541,6 +553,8 @@ export class ConfigurationPanel implements UnsavedChanges, OnDestroy {
             isAgreementOnly: spot.isAgreementOnly,
             beachElementId: spot.beachElementId,
           });
+    this.articleChoice = null;
+    this.wasChoiceOnly = false;
     this.draft.set(start);
     this.pristine.set(comparableJson(start));
   }
@@ -552,5 +566,14 @@ export class ConfigurationPanel implements UnsavedChanges, OnDestroy {
     this.showSpot();
     this.draftForm().reset();
     this.isEditing.set(false);
+  }
+
+  ngOnDestroy(): void {
+    this.unsaved.unwatch(this);
+    this.reading?.unsubscribe();
+    this.beachReading?.unsubscribe();
+    this.deletion?.unsubscribe();
+    this.saving?.unsubscribe();
+    this.sectors.destroy();
   }
 }

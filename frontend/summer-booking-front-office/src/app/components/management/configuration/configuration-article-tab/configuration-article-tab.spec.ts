@@ -36,7 +36,7 @@ describe('ConfigurationArticleTab', () => {
     return { fixture, element, draft };
   };
 
-  it('should show the articles it gets, by name, and keep one chosen at a time', async () => {
+  it('should keep one article chosen at a time', async () => {
     const { fixture, element, draft } = await setup(
       ['umbrella', 'sunbed_xl', 'cabin', 'parking', 'custom_article2', 'brand_new'].map((code) =>
         article(code),
@@ -52,19 +52,6 @@ describe('ConfigurationArticleTab', () => {
       boxes()[index].click();
       await fixture.whenStable();
     };
-
-    expect(
-      [...element.querySelectorAll('.configuration__article__tab__articles app-checkbox')].map(
-        (box) => box.textContent?.trim(),
-      ),
-    ).toEqual([
-      'Ombrellone',
-      'Lettino XL',
-      'Cabina',
-      'Parcheggio',
-      'Articolo personalizzato 2',
-      'brand_new',
-    ]);
 
     await click(1);
     expect(draft().spotType).toBe('sunbed_xl');

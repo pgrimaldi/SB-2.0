@@ -10,7 +10,7 @@
         [settings]="settings"
         [spots]="spots()"
         [beachElements]="beachElements()"
-        [canAddCells]="!panel.isAreaChosen()"
+        [disabled]="isReading() || panel.keepsCells()"
         [(selectedCells)]="selectedCells"
       />
     } @else if (isReading()) {

@@ -12,7 +12,6 @@
   margin-top: 2rem;
 }
 
-// The area on one side, its maximum on the other.
 .configuration__article__tab__area__row {
   display: flex;
   align-items: center;
@@ -71,7 +70,6 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-// The chosen order of the line: the border of the light button turns blue.
 .configuration__article__tab__order__chosen {
   --button-border-color: var(--color__main__theme__one);
 }
@@ -102,7 +100,6 @@
   font-weight: 600;
 }
 
-// Under the name of the checkbox, after its box.
 .configuration__article__tab__agreement__note {
   margin: 0.25rem 0 0;
   color: var(--color__layout__muted__strong);

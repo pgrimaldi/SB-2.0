@@ -1,7 +1,3 @@
-/**
- * The fixed codes of the beach elements of the catalogue, as asked to the backend (Configurazione
- * Mappa - Frontend requests.md, section 4).
- */
 export enum MapBeachElementCode {
   Walkway1 = 'walkway_1',
   Walkway2 = 'walkway_2',

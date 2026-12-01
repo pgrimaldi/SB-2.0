@@ -156,7 +156,7 @@
       "invalid_image": "The image must be PNG, JPEG or WebP and no larger than 5 MB.",
       "icon_not_found": "The icon is no longer there: choose another one.",
       "cell_outside_grid": "The cell is outside the grid: the rows or the items per row may have changed.",
-      "cell_occupied": "The cell is already taken: reload the page to see the updated map.",
+      "cell_occupied": "The cell is already taken: the map has been updated.",
       "label_taken": "The number/name {{label}} is already used by another spot.",
       "beach_element_not_editable": "This beach element cannot be changed.",
       "beach_element_not_found": "The beach element is no longer available: choose another one.",

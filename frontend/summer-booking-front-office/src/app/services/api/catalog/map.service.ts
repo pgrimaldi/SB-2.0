@@ -19,10 +19,8 @@ export class MapService {
   private readonly httpClient = inject(HttpClient);
   private readonly endpoint = `${environment.apiBaseUrl}/catalog/map`;
 
-  /** The whole map: grid settings and the spots placed on it. */
   readonly layout = (): Observable<MapLayout> => this.httpClient.get<MapLayout>(this.endpoint);
 
-  /** The beach elements of the catalogue that can go on the map, in its order. */
   readonly beachElements = (): Observable<MapBeachElement[]> =>
     this.httpClient.get<MapBeachElement[]>(`${this.endpoint}/beach-elements`);
 
@@ -74,24 +72,24 @@ export class MapService {
       })
       .pipe(map(versionOf));
 
-  /**
-   * Puts an article in the cells, one spot each, numbered from `firstLabel`. Answers 201 with the spots
-   * created.
-   */
   readonly fillCells = (request: FillMapCellsRequest): Observable<MapSpot[]> =>
     this.httpClient.post<MapSpot[]>(
       `${this.endpoint}/spots`,
       onlyFieldsOf(FillMapCellsRequest, request),
     );
 
-  /** Changes a spot already on the map: article, number or name, row, maximum, partner structures. */
-  readonly updateSpot = (idSpot: string, request: UpdateMapSpotRequest): Observable<MapSpot> =>
+  readonly updateSpot = (
+    idSpot: string,
+    request: UpdateMapSpotRequest,
+    version: string | null,
+  ): Observable<MapSpot> =>
     this.httpClient.put<MapSpot>(
       `${this.endpoint}/spots/${encodeURIComponent(idSpot)}`,
       onlyFieldsOf(UpdateMapSpotRequest, request),
+      { headers: ifMatch(version) },
     );
 
-  /** Takes a spot away from the map: its cell is empty again. Answers 204 with no body. */
+  /** Answers 204 with no body. */
   readonly deleteSpot = (idSpot: string): Observable<void> =>
     this.httpClient.delete<void>(`${this.endpoint}/spots/${encodeURIComponent(idSpot)}`);
 

@@ -271,7 +271,8 @@ Nessun payload.
       "rotationDegrees": "number",
       "offsetX": "number",
       "offsetY": "number",
-      "beachElementId": "string (UUID) | null"
+      "beachElementId": "string (UUID) | null",
+      "version": "string"
     }
   ],
   "sectors": "array di oggetti",
@@ -347,6 +348,7 @@ Nessun payload.
 | `spots[].offsetX` | number |
 | `spots[].offsetY` | number |
 | `spots[].beachElementId` | string (UUID) \| null |
+| `spots[].version` | string |
 | `sectors` | array di oggetti |
 | `beachElements[]` | MapBeachElement[] (array di oggetti) |
 | `beachElements[].id` | string (UUID) |
@@ -457,8 +459,8 @@ Nessun payload.
     }
   ],
   "spotType": "string",
-  "firstLabel": "string",
-  "sectorId": "string (UUID)",
+  "firstLabel": "string | null",
+  "sectorId": "string (UUID) | null",
   "areaSeatCount": "number | null",
   "isAgreementOnly": "boolean",
   "numbering": {
@@ -488,7 +490,8 @@ Nessun payload.
     "rotationDegrees": "number",
     "offsetX": "number",
     "offsetY": "number",
-    "beachElementId": "string (UUID) | null"
+    "beachElementId": "string (UUID) | null",
+    "version": "string"
   }
 ]
 ```
@@ -501,8 +504,8 @@ Nessun payload.
 | `cells[].row` | number |
 | `cells[].column` | number |
 | `spotType` | string |
-| `firstLabel` | string |
-| `sectorId` | string (UUID) |
+| `firstLabel` | string \| null |
+| `sectorId` | string (UUID) \| null |
 | `areaSeatCount` | number \| null |
 | `isAgreementOnly` | boolean |
 | `numbering` | MapNumbering (oggetto) |
@@ -529,6 +532,7 @@ Nessun payload.
 | `[].offsetX` | number |
 | `[].offsetY` | number |
 | `[].beachElementId` | string (UUID) \| null |
+| `[].version` | string |
 
 ## PUT `/api/catalog/map/spots/{id}`
 
@@ -538,7 +542,7 @@ Nessun payload.
 {
   "spotType": "string",
   "label": "string | null",
-  "sectorId": "string (UUID)",
+  "sectorId": "string (UUID) | null",
   "areaSeatCount": "number | null",
   "isAgreementOnly": "boolean",
   "beachElementId": "string (UUID) | null"
@@ -562,7 +566,8 @@ Nessun payload.
   "rotationDegrees": "number",
   "offsetX": "number",
   "offsetY": "number",
-  "beachElementId": "string (UUID) | null"
+  "beachElementId": "string (UUID) | null",
+  "version": "string"
 }
 ```
 
@@ -572,7 +577,7 @@ Nessun payload.
 |---|---|
 | `spotType` | string |
 | `label` | string \| null |
-| `sectorId` | string (UUID) |
+| `sectorId` | string (UUID) \| null |
 | `areaSeatCount` | number \| null |
 | `isAgreementOnly` | boolean |
 | `beachElementId` | string (UUID) \| null |
@@ -595,6 +600,7 @@ Nessun payload.
 | `offsetX` | number |
 | `offsetY` | number |
 | `beachElementId` | string (UUID) \| null |
+| `version` | string |
 
 ## DELETE `/api/catalog/map/spots/{id}`
 
@@ -2791,7 +2797,8 @@ Nessun payload.
       "rotationDegrees": "number",
       "offsetX": "number",
       "offsetY": "number",
-      "beachElementId": "string (UUID) | null"
+      "beachElementId": "string (UUID) | null",
+      "version": "string"
     }
   ],
   "sectors": "array di oggetti",
@@ -2867,6 +2874,7 @@ Nessun payload.
 | `spots[].offsetX` | number |
 | `spots[].offsetY` | number |
 | `spots[].beachElementId` | string (UUID) \| null |
+| `spots[].version` | string |
 | `sectors` | array di oggetti |
 | `beachElements[]` | MapBeachElement[] (array di oggetti) |
 | `beachElements[].id` | string (UUID) |

@@ -66,7 +66,7 @@ describe('MapService', () => {
     controller.verify();
   });
 
-  it('should send the change of a spot with its id in the path and only the fields of the request', () => {
+  it('should send the change of a spot with its id in the path, only the fields of the request and its version', () => {
     const { map, controller } = setup();
     const request: UpdateMapSpotRequest = {
       spotType: 'tent',
@@ -77,13 +77,14 @@ describe('MapService', () => {
       beachElementId: null,
     };
 
-    map.updateSpot('s/1', { ...request, extra: true } as UpdateMapSpotRequest).subscribe();
+    map.updateSpot('s/1', { ...request, extra: true } as UpdateMapSpotRequest, 'v1').subscribe();
 
     const sent = controller.expectOne(
       ({ method, url }) =>
         method === 'PUT' && url === `${environment.apiBaseUrl}/catalog/map/spots/s%2F1`,
     );
     expect(sent.request.body).toEqual(request);
+    expect(sent.request.headers.get('If-Match')).toBe('"v1"');
     controller.verify();
   });
 

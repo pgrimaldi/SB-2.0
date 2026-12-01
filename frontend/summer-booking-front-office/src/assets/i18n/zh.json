@@ -156,7 +156,7 @@
       "invalid_image": "图片必须是 PNG、JPEG 或 WebP 格式，且不超过 5 MB。",
       "icon_not_found": "图标已不存在：请选择其他图标。",
       "cell_outside_grid": "该格子不在网格内：排数或每排物品数可能已更改。",
-      "cell_occupied": "该格子已被占用：请重新加载页面查看最新地图。",
+      "cell_occupied": "该格子已被占用：地图已更新。",
       "label_taken": "编号/名称 {{label}} 已被另一个位置使用。",
       "beach_element_not_editable": "该海滩元素无法修改。",
       "beach_element_not_found": "该海滩元素已不可用：请选择其他元素。",

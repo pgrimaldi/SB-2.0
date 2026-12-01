@@ -156,7 +156,7 @@
       "invalid_image": "L'image doit être au format PNG, JPEG ou WebP et ne pas dépasser 5 Mo.",
       "icon_not_found": "L'icône n'existe plus : choisissez-en une autre.",
       "cell_outside_grid": "La case est hors de la grille : les rangées ou les articles par rangée ont peut-être changé.",
-      "cell_occupied": "La case est déjà occupée : rechargez la page pour voir la carte à jour.",
+      "cell_occupied": "La case est déjà occupée : la carte a été mise à jour.",
       "label_taken": "Le numéro/nom {{label}} est déjà utilisé par un autre emplacement.",
       "beach_element_not_editable": "Cet élément de plage ne peut pas être modifié.",
       "beach_element_not_found": "L'élément de plage n'est plus disponible : choisissez-en un autre.",

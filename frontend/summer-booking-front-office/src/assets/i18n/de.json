@@ -156,7 +156,7 @@
       "invalid_image": "Das Bild muss PNG, JPEG oder WebP sein und darf höchstens 5 MB groß sein.",
       "icon_not_found": "Das Symbol ist nicht mehr vorhanden: Wähle ein anderes.",
       "cell_outside_grid": "Das Feld liegt außerhalb des Rasters: Reihen oder Artikel pro Reihe haben sich vielleicht geändert.",
-      "cell_occupied": "Das Feld ist bereits belegt: Lade die Seite neu, um die aktuelle Karte zu sehen.",
+      "cell_occupied": "Das Feld ist bereits belegt: Die Karte wurde aktualisiert.",
       "label_taken": "Die Nummer/der Name {{label}} wird bereits von einem anderen Platz verwendet.",
       "beach_element_not_editable": "Dieses Strandelement kann nicht geändert werden.",
       "beach_element_not_found": "Das Strandelement ist nicht mehr verfügbar: Wähle ein anderes.",

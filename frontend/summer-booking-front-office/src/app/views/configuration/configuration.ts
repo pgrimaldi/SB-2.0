@@ -44,19 +44,16 @@ export class Configuration {
   private readonly origin = inject(DOCUMENT).location.origin;
 
   protected readonly closeIcon = ['/assets/images/GeneralIcon_Close.svg'] as const;
-  /** null until the answer. */
   protected readonly settings = signal<MapSettings | null>(null);
   protected readonly spots = signal<readonly MapSpot[]>([]);
   protected readonly beachElements = signal<readonly MapBeachElement[]>([]);
   protected readonly isReading = signal(false);
   protected readonly readError = signal<ApiProblem | null>(null);
   private readonly readAttempt = signal(0);
-  /** The cells clicked on the grid: they stay highlighted while their panel is open. */
   protected readonly selectedCells = signal<readonly number[]>([]);
   protected readonly isPanelOpen = computed(() => this.selectedCells().length > 0);
-  /** The room of the open panel on the side of the page, where the map does not go. */
   protected readonly panelWidth = `max(${PANEL_WIDTH_PERCENT}vw, ${PANEL_MIN_WIDTH_REM}rem)`;
-  /** The same cells as row and column from 1, as the backend wants them. */
+  /** Row and column from 1, as the backend wants them. */
   protected readonly selectedMapCells = computed<readonly MapCell[]>(() => {
     const columns = this.settings()?.columns;
     return columns
@@ -66,7 +63,6 @@ export class Configuration {
         }))
       : [];
   });
-  /** The spot whose top left cell is the one chosen, if any. */
   protected readonly selectedSpot = computed(() => {
     const cells = this.selectedMapCells();
     const [cell] = cells;
@@ -77,7 +73,6 @@ export class Configuration {
     );
   });
 
-  /** One of the frontend's backgrounds; null for the uploaded one or a name this page does not know. */
   private readonly backgroundName = computed(() => {
     const background = this.settings()?.background;
     return background && !background.isCustom && background.name
@@ -88,7 +83,6 @@ export class Configuration {
   /** The frontend's backgrounds have the sea at the top: the grid never goes over it. */
   protected readonly hasSea = computed(() => this.backgroundName() !== null);
 
-  /** The background chosen in Configura mappa: one of the frontend's by name, or the uploaded one. */
   protected readonly backgroundImage = computed(() => {
     const background = this.settings()?.background;
     const name = this.backgroundName();
@@ -133,7 +127,6 @@ export class Configuration {
     }
   }
 
-  /** Riprova of the read error, and after a save: the map has changed. */
   protected readAgain(): void {
     this.readAttempt.update((attempt) => attempt + 1);
   }

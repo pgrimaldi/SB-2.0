@@ -2,7 +2,11 @@ import { fileLinkOf } from '../../../behaviours/files/file-link';
 import { MapBeachElement } from '../../../entities/configuration/map-beach-element';
 import { MapBeachElementCode } from '../../../entities/enums/map-beach-element-code';
 
-/** The icons of the frontend, by code: the elements without one use the picture of the backend. */
+/** Translation group `management.configuration.panel.beach_elements`. */
+export interface BeachElementNames {
+  readonly [code: string]: string;
+}
+
 const ICONS = new Map<string, string>([
   [MapBeachElementCode.Walkway1, '/assets/images/Configuration_Walkway1.svg'],
   [MapBeachElementCode.Walkway2, '/assets/images/Configuration_Walkway2.svg'],
@@ -13,10 +17,12 @@ const ICONS = new Map<string, string>([
   [MapBeachElementCode.Plant, '/assets/images/Configuration_Plant.svg'],
 ]);
 
-/**
- * The picture of a beach element, in its tile and on the map: the icon of the frontend for its code,
- * otherwise the one uploaded to the backend (only https or our own domain); null without either.
- */
+/** The uploaded picture only from https or our own domain (`fileLinkOf`). */
 export function beachElementIconOf(element: MapBeachElement, origin: string): string | null {
-  return (element.code && ICONS.get(element.code.trim())) || fileLinkOf(element.iconUrl, origin);
+  return (element.code && ICONS.get(element.code)) || fileLinkOf(element.iconUrl, origin);
+}
+
+/** A code without a translation, or no code, keeps the name of the catalogue. */
+export function beachElementNameOf(element: MapBeachElement, names: BeachElementNames): string {
+  return (element.code && names[element.code]) || (element.name ?? '');
 }

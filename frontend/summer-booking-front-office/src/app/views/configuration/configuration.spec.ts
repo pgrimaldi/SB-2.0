@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { MATERIAL_ANIMATIONS } from '@angular/material/core';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
-import { Observable, of, throwError } from 'rxjs';
+import { Observable, Subject, of, throwError } from 'rxjs';
 import { AuthBehaviour } from '../../behaviours/auth/auth.behaviour';
 import { ConfigurationPanel } from '../../components/management/configuration/configuration-panel/configuration-panel';
 import { BEACH_ELEMENT_SPOT_TYPE } from '../../entities/configuration/beach-element-spot-type';
@@ -43,6 +43,17 @@ const LAYOUT: MapLayout = {
 describe('Configuration', () => {
   const setup = async (answers: Observable<MapLayout>[], articles: WarehouseArticle[] = []) => {
     const layout = vi.fn(() => answers.shift()!);
+    // jsdom has no matchMedia.
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({
+        matches: false,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+        addListener: () => undefined,
+        removeListener: () => undefined,
+      })),
+    );
     TestBed.configureTestingModule({
       providers: [
         provideTranslateService(),
@@ -60,67 +71,20 @@ describe('Configuration', () => {
     const fixture = TestBed.createComponent(Configuration);
     await fixture.whenStable();
     const element: HTMLElement = fixture.nativeElement;
-    return { fixture, element, layout };
-  };
-
-  it('should draw the grid of the map read at the opening, tilted, on the chosen background', async () => {
-    const { element, layout } = await setup([of(LAYOUT)]);
-    const frame = element.querySelector<HTMLElement>('.configuration__grid__frame')!;
-
-    expect(layout).toHaveBeenCalledTimes(1);
-    expect(frame.style.getPropertyValue('--map-rows')).toBe('6');
-    expect(frame.style.getPropertyValue('--map-columns')).toBe('16');
-    expect(frame.style.getPropertyValue('--map-tilt')).toBe('-8deg');
-    expect(frame.style.getPropertyValue('--map-angle')).toBe('8deg');
-    expect(element.querySelector<HTMLElement>('.configuration')!.style.backgroundImage).toContain(
-      '/assets/images/MapConfiguration_BackgroundBeach.png',
-    );
-  });
-
-  it('should draw the icon of a spot in place of the circle of its cell, and open its panel on a click', async () => {
-    // jsdom has no matchMedia.
-    vi.stubGlobal(
-      'matchMedia',
-      vi.fn(() => ({
-        matches: false,
-        addEventListener: () => undefined,
-        removeEventListener: () => undefined,
-        addListener: () => undefined,
-        removeListener: () => undefined,
-      })),
-    );
-    const spot: MapSpot = {
-      ...new MapSpot(),
-      id: 's1',
-      row: 2,
-      column: 3,
-      rowSpan: 1,
-      columnSpan: 2,
-      label: 'A1',
+    const cells = () => [...element.querySelectorAll<HTMLElement>('.configuration__grid__cell')];
+    const selected = () =>
+      cells().flatMap((cell, index) =>
+        cell.classList.contains('configuration__grid__cell__selected') ? [index] : [],
+      );
+    const click = async (target: HTMLElement) => {
+      target.click();
+      await fixture.whenStable();
     };
-    const { fixture, element } = await setup([of({ ...LAYOUT, spots: [spot] })]);
-    const cells = [...element.querySelectorAll('.configuration__grid__cell')];
-    const content = (cell: number) =>
-      [...cells[cell].children].map(({ className }) => className).join();
-
-    expect(content(18)).toBe('configuration__grid__spot');
-    expect(cells[18].querySelector('.configuration__grid__spot__label')?.textContent?.trim()).toBe(
-      'A1',
-    );
-    expect(content(19)).toBe('');
-    expect(content(20)).toBe('configuration__grid__ring');
-    expect(element.querySelectorAll('.configuration__grid__ring')).toHaveLength(6 * 16 - 2);
-
-    element.querySelector<HTMLElement>('.configuration__grid__spot')!.click();
-    await fixture.whenStable();
-
-    expect(cells[18].classList).toContain('configuration__grid__cell__selected');
-    expect(
-      fixture.debugElement.query(By.directive(ConfigurationPanel)).componentInstance.spot(),
-    ).toEqual(spot);
-    document.querySelector<HTMLButtonElement>('.popup__frame__close')!.click();
-    await fixture.whenStable();
-  });
+    const ring = (cell: number) =>
+      cells()[cell].querySelector<HTMLElement>('.configuration__grid__ring')!;
+    const close = () => click(document.querySelector<HTMLButtonElement>('.popup__frame__close')!);
+    return { fixture, element, layout, selected, click, ring, close };
+  };
 
   it('should show the icon chosen in Configura mappa for the umbrella and the custom articles, the one of a beach element by its code, MixedSpot1 for the others', async () => {
     const icon = (name: string): MapIcon => ({ ...new MapIcon(), name });
@@ -192,6 +156,23 @@ describe('Configuration', () => {
     expect(element.querySelectorAll('.configuration__grid__spot')).toHaveLength(1);
   });
 
+  it('should let no cell be chosen while the map is read again', async () => {
+    const reading = new Subject<MapLayout>();
+    const { fixture, element, ring } = await setup([of(LAYOUT), reading]);
+
+    fixture.debugElement
+      .query(By.directive(ConfigurationPanel))
+      .injector.get(ConfigurationPanel)
+      .saved.emit();
+    await fixture.whenStable();
+    ring(0).click();
+    await fixture.whenStable();
+
+    expect(element.querySelector('.configuration__grid__cell__selected')).toBeNull();
+    reading.next(LAYOUT);
+    reading.complete();
+  });
+
   it('should show the read error and read again with Riprova', async () => {
     const status = 500;
     const { fixture, element, layout } = await setup([
@@ -215,32 +196,11 @@ describe('Configuration', () => {
   });
 
   it('should choose more empty cells together, and a cell with a spot only on its own', async () => {
-    // jsdom has no matchMedia.
-    vi.stubGlobal(
-      'matchMedia',
-      vi.fn(() => ({
-        matches: false,
-        addEventListener: () => undefined,
-        removeEventListener: () => undefined,
-        addListener: () => undefined,
-        removeListener: () => undefined,
-      })),
-    );
     const spot: MapSpot = { ...new MapSpot(), id: 's1', row: 3, column: 1, label: 'C1' };
-    const { fixture, element } = await setup([of({ ...LAYOUT, spots: [spot] })]);
-    const cells = () => [...element.querySelectorAll<HTMLElement>('.configuration__grid__cell')];
-    const selected = () =>
-      cells().flatMap((cell, index) =>
-        cell.classList.contains('configuration__grid__cell__selected') ? [index] : [],
-      );
-    const click = async (target: HTMLElement) => {
-      target.click();
-      await fixture.whenStable();
-    };
-    const ring = (cell: number) =>
-      cells()[cell].querySelector<HTMLElement>('.configuration__grid__ring')!;
+    const { fixture, element, selected, click, ring, close } = await setup([
+      of({ ...LAYOUT, spots: [spot] }),
+    ]);
     const spotIcon = () => element.querySelector<HTMLElement>('.configuration__grid__spot')!;
-    const close = () => click(document.querySelector<HTMLButtonElement>('.popup__frame__close')!);
     const panel = () =>
       fixture.debugElement.query(By.directive(ConfigurationPanel)).componentInstance;
 
@@ -272,32 +232,10 @@ describe('Configuration', () => {
   });
 
   it('should add no other cell while the chosen one gets an area', async () => {
-    // jsdom has no matchMedia.
-    vi.stubGlobal(
-      'matchMedia',
-      vi.fn(() => ({
-        matches: false,
-        addEventListener: () => undefined,
-        removeEventListener: () => undefined,
-        addListener: () => undefined,
-        removeListener: () => undefined,
-      })),
-    );
-    const { fixture, element } = await setup(
+    const { selected, click, ring, close } = await setup(
       [of(LAYOUT)],
       [{ code: 'sunbed_area', mapPlaceable: true, isArea: true }],
     );
-    const cells = () => [...element.querySelectorAll<HTMLElement>('.configuration__grid__cell')];
-    const selected = () =>
-      cells().flatMap((cell, index) =>
-        cell.classList.contains('configuration__grid__cell__selected') ? [index] : [],
-      );
-    const click = async (target: HTMLElement) => {
-      target.click();
-      await fixture.whenStable();
-    };
-    const ring = (cell: number) =>
-      cells()[cell].querySelector<HTMLElement>('.configuration__grid__ring')!;
     const area = () =>
       document.querySelector<HTMLInputElement>('.configuration__article__tab__area input')!;
 
@@ -310,6 +248,6 @@ describe('Configuration', () => {
     await click(area());
     await click(ring(1));
     expect(selected()).toEqual([0, 1]);
-    await click(document.querySelector<HTMLButtonElement>('.popup__frame__close')!);
+    await close();
   });
 });

@@ -156,7 +156,7 @@
       "invalid_image": "L'immagine deve essere PNG, JPEG o WebP e non superare i 5 MB.",
       "icon_not_found": "L'icona non c'è più: scegline un'altra.",
       "cell_outside_grid": "La casella è fuori dal reticolo: forse le file o gli articoli per fila sono cambiati.",
-      "cell_occupied": "La casella è già occupata: ricarica la pagina per vedere la mappa aggiornata.",
+      "cell_occupied": "La casella è già occupata: la mappa è stata aggiornata.",
       "label_taken": "Il numero/nome {{label}} è già usato da un'altra postazione.",
       "beach_element_not_editable": "Questo elemento spiaggia non si può modificare.",
       "beach_element_not_found": "L'elemento spiaggia non c'è più: scegline un altro.",
