@@ -2,6 +2,9 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { environment } from '../../../../environments/environment';
+import { FillMapCellsRequest } from '../../../entities/configuration/fill-map-cells-request';
+import { MapSpot } from '../../../entities/configuration/map-spot';
+import { UpdateMapSpotRequest } from '../../../entities/configuration/update-map-spot-request';
 import { MapBackgroundImage } from '../../../entities/enums/map-background-image';
 import { MapCatalogIcon } from '../../../entities/settings/map-configuration/map-catalog-icon';
 import { MapGrid } from '../../../entities/settings/map-configuration/map-grid';
@@ -65,6 +68,27 @@ export class MapService {
         observe: 'response',
       })
       .pipe(map(versionOf));
+
+  /**
+   * Puts an article in the cells, one spot each, numbered from `firstLabel`. Answers 201 with the spots
+   * created.
+   */
+  readonly fillCells = (request: FillMapCellsRequest): Observable<MapSpot[]> =>
+    this.httpClient.post<MapSpot[]>(
+      `${this.endpoint}/spots`,
+      onlyFieldsOf(FillMapCellsRequest, request),
+    );
+
+  /** Changes a spot already on the map: article, number or name, row, maximum, partner structures. */
+  readonly updateSpot = (idSpot: string, request: UpdateMapSpotRequest): Observable<MapSpot> =>
+    this.httpClient.put<MapSpot>(
+      `${this.endpoint}/spots/${encodeURIComponent(idSpot)}`,
+      onlyFieldsOf(UpdateMapSpotRequest, request),
+    );
+
+  /** Takes a spot away from the map: its cell is empty again. Answers 204 with no body. */
+  readonly deleteSpot = (idSpot: string): Observable<void> =>
+    this.httpClient.delete<void>(`${this.endpoint}/spots/${encodeURIComponent(idSpot)}`);
 
   /** Deletes the spots on the map and empties the grid (0 × 0); background, icons and tilt stay. */
   readonly reset = (): Observable<MapLayout> =>

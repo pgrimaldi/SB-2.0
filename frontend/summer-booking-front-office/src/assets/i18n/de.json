@@ -154,7 +154,11 @@
       "spot_not_found": "Ein Platz oder Bereich der Karte ist nicht mehr vorhanden: Er wurde vielleicht schon gelöscht.",
       "spots_outside_grid": "Einige Plätze liegen außerhalb dieser Größe: Es braucht mindestens {{rows}} Reihen und {{columns}} Artikel pro Reihe.",
       "invalid_image": "Das Bild muss PNG, JPEG oder WebP sein und darf höchstens 5 MB groß sein.",
-      "icon_not_found": "Das Symbol ist nicht mehr vorhanden: Wähle ein anderes."
+      "icon_not_found": "Das Symbol ist nicht mehr vorhanden: Wähle ein anderes.",
+      "cell_outside_grid": "Das Feld liegt außerhalb des Rasters: Reihen oder Artikel pro Reihe haben sich vielleicht geändert.",
+      "cell_occupied": "Das Feld ist bereits belegt: Lade die Seite neu, um die aktuelle Karte zu sehen.",
+      "label_taken": "Die Nummer/der Name {{label}} wird bereits von einem anderen Platz verwendet.",
+      "beach_element_not_editable": "Dieses Strandelement kann nicht geändert werden."
     },
     "catalog": {
       "sector_in_use": "Der Sektor/die Reihe {{sectorName}} wird verwendet und kann nicht gelöscht werden: Plätze auf der Karte {{mapSpots}}, Preislisten {{priceLists}}, Aufenthaltsgrenzen {{stayLimits}}, Rabatte {{discounts}}, Leistungen {{services}}, automatische Preise {{automaticPrices}}.",
@@ -2094,6 +2098,7 @@
           "article": "Artikel wählen",
           "beach_element": "Strandelement wählen"
         },
+        "free": "Frei",
         "max": "Max.",
         "first_label": "Platznummer/-name eingeben",
         "sector": "Reihe/Sektor wählen",
@@ -2136,6 +2141,12 @@
           "custom_article6": "Eigener Artikel 6",
           "custom_article7": "Eigener Artikel 7",
           "custom_article8": "Eigener Artikel 8"
+        },
+        "free_confirm": {
+          "title": "Feld freigeben",
+          "text": "Möchtest du das Feld wirklich freigeben? Der Platz {{label}} wird von der Karte entfernt.",
+          "cancel": "Abbrechen",
+          "confirm": "Freigeben"
         }
       }
     }

@@ -5,7 +5,11 @@
 >
   <div class="configuration__viewport">
     @if (settings(); as settings) {
-      <app-configuration-grid [settings]="settings" [(selectedCell)]="selectedCell" />
+      <app-configuration-grid
+        [settings]="settings"
+        [spots]="spots()"
+        [(selectedCell)]="selectedCell"
+      />
     } @else if (isReading()) {
       <app-spinner class="configuration__reading" [diameter]="32" />
     }
@@ -14,7 +18,10 @@
 
 <app-configuration-panel
   [pathIcon]="closeIcon"
+  [cell]="selectedMapCell()"
+  [spot]="selectedSpot()"
   [open]="isPanelOpen()"
   (openChange)="panelOpenChanged($event)"
+  (saved)="readAgain()"
 />
-<app-read-error-popup [pathIcon]="closeIcon" [(problem)]="readError" (retry)="retryRead()" />
+<app-read-error-popup [pathIcon]="closeIcon" [(problem)]="readError" (retry)="readAgain()" />

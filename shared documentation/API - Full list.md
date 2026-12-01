@@ -256,7 +256,24 @@ Nessun payload.
     "backgroundVersion": "string",
     "configurationVersion": "string"
   },
-  "spots": "array di oggetti",
+  "spots": [
+    {
+      "id": "string (UUID)",
+      "row": "number",
+      "column": "number",
+      "rowSpan": "number",
+      "columnSpan": "number",
+      "spotType": "string",
+      "label": "string | null",
+      "sectorId": "string (UUID) | null",
+      "areaSeatCount": "number | null",
+      "isAgreementOnly": "boolean",
+      "rotationDegrees": "number",
+      "offsetX": "number",
+      "offsetY": "number",
+      "beachElementId": "string (UUID) | null"
+    }
+  ],
   "sectors": "array di oggetti",
   "beachElements": "array di oggetti"
 }
@@ -308,7 +325,21 @@ Nessun payload.
 | `settings.resetDeletesBookings` | boolean |
 | `settings.backgroundVersion` | string |
 | `settings.configurationVersion` | string |
-| `spots` | array di oggetti |
+| `spots[]` | MapSpot[] (array di oggetti) |
+| `spots[].id` | string (UUID) |
+| `spots[].row` | number |
+| `spots[].column` | number |
+| `spots[].rowSpan` | number |
+| `spots[].columnSpan` | number |
+| `spots[].spotType` | string |
+| `spots[].label` | string \| null |
+| `spots[].sectorId` | string (UUID) \| null |
+| `spots[].areaSeatCount` | number \| null |
+| `spots[].isAgreementOnly` | boolean |
+| `spots[].rotationDegrees` | number |
+| `spots[].offsetX` | number |
+| `spots[].offsetY` | number |
+| `spots[].beachElementId` | string (UUID) \| null |
 | `sectors` | array di oggetti |
 | `beachElements` | array di oggetti |
 
@@ -369,6 +400,163 @@ Nessun payload.
 |---|---|
 | `[].id` | string (UUID) |
 | `[].value` | string |
+
+## POST `/api/catalog/map/spots`
+
+**Payload JSON**
+
+```json
+{
+  "cells": [
+    {
+      "row": "number",
+      "column": "number"
+    }
+  ],
+  "spotType": "string",
+  "firstLabel": "string",
+  "sectorId": "string (UUID)",
+  "areaSeatCount": "number | null",
+  "isAgreementOnly": "boolean"
+}
+```
+
+**Response JSON**
+
+```json
+[
+  {
+    "id": "string (UUID)",
+    "row": "number",
+    "column": "number",
+    "rowSpan": "number",
+    "columnSpan": "number",
+    "spotType": "string",
+    "label": "string | null",
+    "sectorId": "string (UUID) | null",
+    "areaSeatCount": "number | null",
+    "isAgreementOnly": "boolean",
+    "rotationDegrees": "number",
+    "offsetX": "number",
+    "offsetY": "number",
+    "beachElementId": "string (UUID) | null"
+  }
+]
+```
+
+**Payload tabella**
+
+| Campo | Tipo |
+|---|---|
+| `cells[]` | MapCell[] (array di oggetti) |
+| `cells[].row` | number |
+| `cells[].column` | number |
+| `spotType` | string |
+| `firstLabel` | string |
+| `sectorId` | string (UUID) |
+| `areaSeatCount` | number \| null |
+| `isAgreementOnly` | boolean |
+
+**Response tabella**
+
+| Campo | Tipo |
+|---|---|
+| `[].id` | string (UUID) |
+| `[].row` | number |
+| `[].column` | number |
+| `[].rowSpan` | number |
+| `[].columnSpan` | number |
+| `[].spotType` | string |
+| `[].label` | string \| null |
+| `[].sectorId` | string (UUID) \| null |
+| `[].areaSeatCount` | number \| null |
+| `[].isAgreementOnly` | boolean |
+| `[].rotationDegrees` | number |
+| `[].offsetX` | number |
+| `[].offsetY` | number |
+| `[].beachElementId` | string (UUID) \| null |
+
+## PUT `/api/catalog/map/spots/{id}`
+
+**Payload JSON**
+
+```json
+{
+  "spotType": "string",
+  "label": "string",
+  "sectorId": "string (UUID)",
+  "areaSeatCount": "number | null",
+  "isAgreementOnly": "boolean"
+}
+```
+
+**Response JSON**
+
+```json
+{
+  "id": "string (UUID)",
+  "row": "number",
+  "column": "number",
+  "rowSpan": "number",
+  "columnSpan": "number",
+  "spotType": "string",
+  "label": "string | null",
+  "sectorId": "string (UUID) | null",
+  "areaSeatCount": "number | null",
+  "isAgreementOnly": "boolean",
+  "rotationDegrees": "number",
+  "offsetX": "number",
+  "offsetY": "number",
+  "beachElementId": "string (UUID) | null"
+}
+```
+
+**Payload tabella**
+
+| Campo | Tipo |
+|---|---|
+| `spotType` | string |
+| `label` | string |
+| `sectorId` | string (UUID) |
+| `areaSeatCount` | number \| null |
+| `isAgreementOnly` | boolean |
+
+**Response tabella**
+
+| Campo | Tipo |
+|---|---|
+| `id` | string (UUID) |
+| `row` | number |
+| `column` | number |
+| `rowSpan` | number |
+| `columnSpan` | number |
+| `spotType` | string |
+| `label` | string \| null |
+| `sectorId` | string (UUID) \| null |
+| `areaSeatCount` | number \| null |
+| `isAgreementOnly` | boolean |
+| `rotationDegrees` | number |
+| `offsetX` | number |
+| `offsetY` | number |
+| `beachElementId` | string (UUID) \| null |
+
+## DELETE `/api/catalog/map/spots/{id}`
+
+**Payload JSON**
+
+Nessun payload.
+
+**Response JSON**
+
+Nessun corpo (204).
+
+**Payload tabella**
+
+Nessun payload.
+
+**Response tabella**
+
+Nessun corpo (204).
 
 # Impostazioni
 
@@ -2532,7 +2720,24 @@ Nessun payload.
     "backgroundVersion": "string",
     "configurationVersion": "string"
   },
-  "spots": "array di oggetti",
+  "spots": [
+    {
+      "id": "string (UUID)",
+      "row": "number",
+      "column": "number",
+      "rowSpan": "number",
+      "columnSpan": "number",
+      "spotType": "string",
+      "label": "string | null",
+      "sectorId": "string (UUID) | null",
+      "areaSeatCount": "number | null",
+      "isAgreementOnly": "boolean",
+      "rotationDegrees": "number",
+      "offsetX": "number",
+      "offsetY": "number",
+      "beachElementId": "string (UUID) | null"
+    }
+  ],
   "sectors": "array di oggetti",
   "beachElements": "array di oggetti"
 }
@@ -2584,7 +2789,21 @@ Nessun payload.
 | `settings.resetDeletesBookings` | boolean |
 | `settings.backgroundVersion` | string |
 | `settings.configurationVersion` | string |
-| `spots` | array di oggetti |
+| `spots[]` | MapSpot[] (array di oggetti) |
+| `spots[].id` | string (UUID) |
+| `spots[].row` | number |
+| `spots[].column` | number |
+| `spots[].rowSpan` | number |
+| `spots[].columnSpan` | number |
+| `spots[].spotType` | string |
+| `spots[].label` | string \| null |
+| `spots[].sectorId` | string (UUID) \| null |
+| `spots[].areaSeatCount` | number \| null |
+| `spots[].isAgreementOnly` | boolean |
+| `spots[].rotationDegrees` | number |
+| `spots[].offsetX` | number |
+| `spots[].offsetY` | number |
+| `spots[].beachElementId` | string (UUID) \| null |
 | `sectors` | array di oggetti |
 | `beachElements` | array di oggetti |
 

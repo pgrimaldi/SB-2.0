@@ -7514,7 +7514,7 @@ Stato: 200 OK.
 | `settings.resetDeletesBookings` | boolean | `false` |
 | `settings.backgroundVersion` | string | `953d1375` |
 | `settings.configurationVersion` | string | `76b811ec` |
-| `spots` | array di oggetti | `[]` |
+| `spots[]` | MapSpot[] (array di oggetti) | `[]` |
 | `sectors` | array di oggetti | `[{"id": "3f6b2a1c-8d4e-4c7a-9b5f-2e1d0c9a8b71", "name": "Fila A", "sortOrder": 1}]` |
 | `beachElements` | array di oggetti | `[]` |
 
@@ -7599,7 +7599,24 @@ Stato: 200 OK.
     "backgroundVersion": "953d1375",
     "configurationVersion": "74bc5be3"
   },
-  "spots": [],
+  "spots": [
+    {
+      "id": "7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e03",
+      "row": 2,
+      "column": 3,
+      "rowSpan": 1,
+      "columnSpan": 1,
+      "spotType": "umbrella",
+      "label": "A1",
+      "sectorId": "5c2a7e10-3b4d-4e6f-8a9b-0c1d2e3f4a01",
+      "areaSeatCount": null,
+      "isAgreementOnly": false,
+      "rotationDegrees": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "beachElementId": null
+    }
+  ],
   "sectors": [
     {
       "id": "3f6b2a1c-8d4e-4c7a-9b5f-2e1d0c9a8b71",
@@ -7651,7 +7668,21 @@ Stato: 200 OK.
 | `settings.resetDeletesBookings` | boolean | `false` |
 | `settings.backgroundVersion` | string | `953d1375` |
 | `settings.configurationVersion` | string | `74bc5be3` |
-| `spots` | array di oggetti | `[]` |
+| `spots[]` | MapSpot[] (array di oggetti) | `[{"id": "7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e03", "row": 2, "column": 3, "rowSpan": 1, "columnSpan": 1, "spotType": "umbrella", "label": "A1", "sectorId": "5c2a7e10-3b4d-4e6f-8a9b-0c1d2e3f4a01", "areaSeatCount": null, "isAgreementOnly": false, "rotationDegrees": 0, "offsetX": 0, "offsetY": 0, "beachElementId": null}]` |
+| `spots[].id` | string (UUID) | `7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e03` |
+| `spots[].row` | number | `2` |
+| `spots[].column` | number | `3` |
+| `spots[].rowSpan` | number | `1` |
+| `spots[].columnSpan` | number | `1` |
+| `spots[].spotType` | string | `umbrella` |
+| `spots[].label` | string \| null | `A1` |
+| `spots[].sectorId` | string (UUID) \| null | `5c2a7e10-3b4d-4e6f-8a9b-0c1d2e3f4a01` |
+| `spots[].areaSeatCount` | number \| null | `null` |
+| `spots[].isAgreementOnly` | boolean | `false` |
+| `spots[].rotationDegrees` | number | `0` |
+| `spots[].offsetX` | number | `0` |
+| `spots[].offsetY` | number | `0` |
+| `spots[].beachElementId` | string (UUID) \| null | `null` |
 | `sectors` | array di oggetti | `[{"id": "3f6b2a1c-8d4e-4c7a-9b5f-2e1d0c9a8b71", "name": "Fila A", "sortOrder": 1}]` |
 | `beachElements` | array di oggetti | `[]` |
 
@@ -7702,6 +7733,159 @@ Stato: 200 OK.
 | `code` | string | `umbrella` |
 | `mapPlaceable` | boolean | `true` |
 | `isArea` | boolean | `false` |
+
+### POST `/api/catalog/map/spots`
+
+Configurazione: articolo nella casella.
+
+#### Payload
+
+```json
+{
+  "cells": [
+    {
+      "row": 2,
+      "column": 3
+    }
+  ],
+  "spotType": "umbrella",
+  "firstLabel": "A1",
+  "sectorId": "5c2a7e10-3b4d-4e6f-8a9b-0c1d2e3f4a01",
+  "areaSeatCount": null,
+  "isAgreementOnly": false
+}
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `cells[]` | MapCell[] (array di oggetti) | `[{"row": 2, "column": 3}]` |
+| `cells[].row` | number | `2` |
+| `cells[].column` | number | `3` |
+| `spotType` | string | `umbrella` |
+| `firstLabel` | string | `A1` |
+| `sectorId` | string (UUID) | `5c2a7e10-3b4d-4e6f-8a9b-0c1d2e3f4a01` |
+| `areaSeatCount` | number \| null | `null` |
+| `isAgreementOnly` | boolean | `false` |
+
+#### Response
+
+Stato: 201 Created (le postazioni create).
+
+```json
+[
+  {
+    "id": "7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e03",
+    "row": 2,
+    "column": 3,
+    "rowSpan": 1,
+    "columnSpan": 1,
+    "spotType": "umbrella",
+    "label": "A1",
+    "sectorId": "5c2a7e10-3b4d-4e6f-8a9b-0c1d2e3f4a01",
+    "areaSeatCount": null,
+    "isAgreementOnly": false,
+    "rotationDegrees": 0,
+    "offsetX": 0,
+    "offsetY": 0,
+    "beachElementId": null
+  }
+]
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `id` | string (UUID) | `7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e03` |
+| `row` | number | `2` |
+| `column` | number | `3` |
+| `rowSpan` | number | `1` |
+| `columnSpan` | number | `1` |
+| `spotType` | string | `umbrella` |
+| `label` | string \| null | `A1` |
+| `sectorId` | string (UUID) \| null | `5c2a7e10-3b4d-4e6f-8a9b-0c1d2e3f4a01` |
+| `areaSeatCount` | number \| null | `null` |
+| `isAgreementOnly` | boolean | `false` |
+| `rotationDegrees` | number | `0` |
+| `offsetX` | number | `0` |
+| `offsetY` | number | `0` |
+| `beachElementId` | string (UUID) \| null | `null` |
+
+### PUT `/api/catalog/map/spots/{id}`
+
+Configurazione: modifica di una postazione.
+
+#### Payload
+
+```json
+{
+  "spotType": "tent",
+  "label": "A1",
+  "sectorId": "5c2a7e10-3b4d-4e6f-8a9b-0c1d2e3f4a01",
+  "areaSeatCount": null,
+  "isAgreementOnly": false
+}
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `spotType` | string | `tent` |
+| `label` | string | `A1` |
+| `sectorId` | string (UUID) | `5c2a7e10-3b4d-4e6f-8a9b-0c1d2e3f4a01` |
+| `areaSeatCount` | number \| null | `null` |
+| `isAgreementOnly` | boolean | `false` |
+
+#### Response
+
+Stato: 200 OK (la postazione salvata).
+
+```json
+{
+  "id": "7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e03",
+  "row": 2,
+  "column": 3,
+  "rowSpan": 1,
+  "columnSpan": 1,
+  "spotType": "tent",
+  "label": "A1",
+  "sectorId": "5c2a7e10-3b4d-4e6f-8a9b-0c1d2e3f4a01",
+  "areaSeatCount": null,
+  "isAgreementOnly": false,
+  "rotationDegrees": 0,
+  "offsetX": 0,
+  "offsetY": 0,
+  "beachElementId": null
+}
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `id` | string (UUID) | `7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e03` |
+| `row` | number | `2` |
+| `column` | number | `3` |
+| `rowSpan` | number | `1` |
+| `columnSpan` | number | `1` |
+| `spotType` | string | `tent` |
+| `label` | string \| null | `A1` |
+| `sectorId` | string (UUID) \| null | `5c2a7e10-3b4d-4e6f-8a9b-0c1d2e3f4a01` |
+| `areaSeatCount` | number \| null | `null` |
+| `isAgreementOnly` | boolean | `false` |
+| `rotationDegrees` | number | `0` |
+| `offsetX` | number | `0` |
+| `offsetY` | number | `0` |
+| `beachElementId` | string (UUID) \| null | `null` |
+
+### DELETE `/api/catalog/map/spots/{id}`
+
+Configurazione: liberare una casella.
+
+#### Payload
+
+Nessun corpo: l'id della postazione va nel percorso.
+
+#### Response
+
+Stato: 204 No Content (nessun corpo).
+
+Nessun corpo.
 
 ### POST `/api/catalog/sectors/sectors-list`
 

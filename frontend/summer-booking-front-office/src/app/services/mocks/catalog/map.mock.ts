@@ -6,6 +6,10 @@ import { MapIconCategory } from '../../../entities/enums/map-icon-category';
 import { MapMixedSpotIcon } from '../../../entities/enums/map-mixed-spot-icon';
 import { MapUmbrellaIcon } from '../../../entities/enums/map-umbrella-icon';
 import { ApiErrorCode } from '../../../entities/errors/api-error-codes';
+import { FillMapCellsRequest } from '../../../entities/configuration/fill-map-cells-request';
+import { MAX_MAP_SPOT_LABEL_LENGTH } from '../../../entities/configuration/map-spot-limits';
+import { MapSpot } from '../../../entities/configuration/map-spot';
+import { UpdateMapSpotRequest } from '../../../entities/configuration/update-map-spot-request';
 import { MapCatalogIcon } from '../../../entities/settings/map-configuration/map-catalog-icon';
 import {
   MAP_CUSTOM_ARTICLE_QUANTITY,
@@ -23,6 +27,9 @@ import {
   MapSettings,
 } from '../../../entities/settings/map-configuration/map-settings';
 import { isAuthorized, unauthorized } from '../auth/auth.mock';
+import { DEMO_PROPERTY } from '../properties/properties.mock';
+import { INVENTORY_ARTICLES } from '../warehouse/warehouse.mock';
+import { SECTORS } from './sectors-data.mock';
 import {
   IMAGE_UPLOAD_TYPES,
   MAX_IMAGE_UPLOAD_MEGABYTES,
@@ -60,10 +67,29 @@ function article(
   return { variant, icons: { free: icon(free), occupied: icon(occupied) } };
 }
 
+function spot(id: string, row: number, column: number, spotType: string, label: string): MapSpot {
+  return {
+    id,
+    row,
+    column,
+    rowSpan: 1,
+    columnSpan: 1,
+    spotType,
+    label,
+    sectorId: null,
+    areaSeatCount: null,
+    isAgreementOnly: false,
+    rotationDegrees: 0,
+    offsetX: 0,
+    offsetY: 0,
+    beachElementId: null,
+  };
+}
+
 /** Spots already on the map, invented (row and column from 1): the grid cannot get smaller than them. */
-let placedSpots: readonly { row: number; column: number }[] = [
-  { row: 5, column: 14 },
-  { row: 2, column: 3 },
+let placedSpots: readonly MapSpot[] = [
+  spot('7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e01', 5, 14, 'umbrella', 'E14'),
+  spot('7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e02', 2, 3, 'sunbed', 'B3'),
 ];
 
 /** The settings as the backend keeps them: the versions are worked out for every answer. */
@@ -176,8 +202,8 @@ export const mapSettingsMock = (request: HttpRequest<unknown>): Observable<HttpE
   isAuthorized(request) ? answer(request) : unauthorized(request);
 
 /**
- * `GET /api/catalog/map`: the whole map, settings as `GET /api/catalog/map/settings` and no spots.
- * 401 without a valid access token.
+ * `GET /api/catalog/map`: the whole map, settings as `GET /api/catalog/map/settings` and the spots
+ * placed. 401 without a valid access token.
  */
 export const mapLayoutMock = (request: HttpRequest<unknown>): Observable<HttpEvent<unknown>> =>
   isAuthorized(request)
@@ -185,7 +211,12 @@ export const mapLayoutMock = (request: HttpRequest<unknown>): Observable<HttpEve
         new HttpResponse({
           status: 200,
           url: request.url,
-          body: { settings: settingsAnswer(), spots: [], sectors: [], beachElements: [] },
+          body: {
+            settings: settingsAnswer(),
+            spots: structuredClone(placedSpots),
+            sectors: [],
+            beachElements: [],
+          },
         }),
       ).pipe(delay(300))
     : unauthorized(request);
@@ -336,8 +367,8 @@ export const updateMapConfigurationMock = (
   if (conflict) {
     return conflict;
   }
-  const rows = Math.max(0, ...placedSpots.map(({ row }) => row));
-  const columns = Math.max(0, ...placedSpots.map(({ column }) => column));
+  const rows = Math.max(0, ...placedSpots.map(({ row }) => row ?? 0));
+  const columns = Math.max(0, ...placedSpots.map(({ column }) => column ?? 0));
   if ((grid.rowQuantity ?? 0) < rows || (grid.maxRowItemQuantity ?? 0) < columns) {
     return problem(request, 409, ApiErrorCode.MapSpotsOutsideGrid, { args: { rows, columns } });
   }
@@ -357,4 +388,201 @@ export const updateMapConfigurationMock = (
     },
   };
   return savedWithVersion(request, configurationData());
+};
+
+function isCell(cell: unknown): cell is { row: number; column: number } {
+  const { row, column } = (cell ?? {}) as Record<string, unknown>;
+  return Number.isInteger(row) && Number.isInteger(column);
+}
+
+/**
+ * `POST /api/catalog/map/spots`: an article in the chosen cells, one spot each, as the backend's
+ * `MapEditorService.FillAsync` (articles only: the beach elements are not mocked yet). With one cell
+ * the spot takes `firstLabel` as it is. 400 validation.failed on the fields (`cells`, `spotType`,
+ * `firstLabel`, `areaSeatCount` of an area), 422 map.cell_outside_grid, 409 map.cell_occupied, 409
+ * map.label_taken with `{ label }` (without telling capitals from small letters), 404
+ * catalog.sector_not_found, 401 without a valid access token. 201 with the spots created.
+ */
+export const fillMapCellsMock = (request: HttpRequest<unknown>): Observable<HttpEvent<unknown>> => {
+  if (!isAuthorized(request)) {
+    return unauthorized(request);
+  }
+  const body = (request.body ?? {}) as Partial<FillMapCellsRequest>;
+  const cells: unknown[] = Array.isArray(body.cells) ? body.cells : [];
+  const article = INVENTORY_ARTICLES.find(
+    ({ code, mapPlaceable }) => mapPlaceable && code === body.spotType,
+  );
+  const label = typeof body.firstLabel === 'string' ? body.firstLabel.trim() : '';
+  const errors: MockFieldError[] = [];
+  if (cells.length === 0) {
+    errors.push({ field: 'cells', code: ApiErrorCode.ValidationRequired });
+  } else if (!cells.every(isCell)) {
+    errors.push({ field: 'cells', code: ApiErrorCode.ValidationInvalid });
+  }
+  if (!article) {
+    errors.push({ field: 'spotType', code: ApiErrorCode.ValidationInvalid });
+  }
+  if (!label) {
+    errors.push({ field: 'firstLabel', code: ApiErrorCode.ValidationRequired });
+  } else if (label.length > MAX_MAP_SPOT_LABEL_LENGTH) {
+    errors.push({
+      field: 'firstLabel',
+      code: ApiErrorCode.ValidationMaxLength,
+      args: { max: MAX_MAP_SPOT_LABEL_LENGTH },
+    });
+  }
+  if (article?.isArea) {
+    if (body.areaSeatCount === null || body.areaSeatCount === undefined) {
+      errors.push({ field: 'areaSeatCount', code: ApiErrorCode.ValidationRequired });
+    } else if (!Number.isInteger(body.areaSeatCount) || body.areaSeatCount <= 0) {
+      errors.push({
+        field: 'areaSeatCount',
+        code: ApiErrorCode.ValidationOutOfRange,
+        args: { value: 0 },
+      });
+    }
+  }
+  if (errors.length) {
+    return problem(request, 400, ApiErrorCode.ValidationFailed, { errors });
+  }
+  for (const cell of cells.filter(isCell)) {
+    if (
+      cell.row < 1 ||
+      cell.row > (settings.rows ?? 0) ||
+      cell.column < 1 ||
+      cell.column > (settings.columns ?? 0)
+    ) {
+      return problem(request, 422, ApiErrorCode.MapCellOutsideGrid, { args: { ...cell } });
+    }
+    if (placedSpots.some(({ row, column }) => row === cell.row && column === cell.column)) {
+      return problem(request, 409, ApiErrorCode.MapCellOccupied, { args: { ...cell } });
+    }
+  }
+  const sectorId = body.sectorId ?? null;
+  if (
+    sectorId !== null &&
+    !SECTORS.some(
+      ({ idSector, propertyId }) => idSector === sectorId && propertyId === DEMO_PROPERTY.id,
+    )
+  ) {
+    return problem(request, 404, ApiErrorCode.CatalogSectorNotFound);
+  }
+  if (placedSpots.some((placed) => placed.label?.toLowerCase() === label.toLowerCase())) {
+    return problem(request, 409, ApiErrorCode.MapLabelTaken, { args: { label } });
+  }
+  const created = cells.filter(isCell).map((cell): MapSpot => ({
+    ...spot(crypto.randomUUID(), cell.row, cell.column, article?.code ?? '', label),
+    sectorId,
+    areaSeatCount: article?.isArea ? (body.areaSeatCount ?? null) : null,
+    isAgreementOnly: body.isAgreementOnly === true,
+  }));
+  placedSpots = [...placedSpots, ...created];
+  return of(
+    new HttpResponse({ status: 201, url: request.url, body: structuredClone(created) }),
+  ).pipe(delay(300));
+};
+
+/**
+ * `PUT /api/catalog/map/spots/{id}`: number or name, row, maximum of an area, partner structures and,
+ * as asked to the backend (Configurazione Mappa - Frontend requests.md, section 3), the article. As
+ * the backend's `MapEditorService.UpdateAsync`: 400 validation.failed on `spotType`, `label` and
+ * `areaSeatCount`, 404 map.spot_not_found, 422 map.beach_element_not_editable, 409 map.label_taken
+ * with `{ label }` (other spots, without telling capitals from small letters), 404
+ * catalog.sector_not_found, 401 without a valid access token. 200 with the spot.
+ */
+export const updateMapSpotMock = (
+  request: HttpRequest<unknown>,
+  idSpot: string,
+): Observable<HttpEvent<unknown>> => {
+  if (!isAuthorized(request)) {
+    return unauthorized(request);
+  }
+  const body = (request.body ?? {}) as Partial<UpdateMapSpotRequest>;
+  const article = INVENTORY_ARTICLES.find(
+    ({ code, mapPlaceable }) => mapPlaceable && code === body.spotType,
+  );
+  const label = typeof body.label === 'string' ? body.label.trim() : '';
+  const seats = body.areaSeatCount ?? null;
+  const errors: MockFieldError[] = [];
+  if (!article) {
+    errors.push({ field: 'spotType', code: ApiErrorCode.ValidationInvalid });
+  }
+  if (!label) {
+    errors.push({ field: 'label', code: ApiErrorCode.ValidationRequired });
+  } else if (label.length > MAX_MAP_SPOT_LABEL_LENGTH) {
+    errors.push({
+      field: 'label',
+      code: ApiErrorCode.ValidationMaxLength,
+      args: { max: MAX_MAP_SPOT_LABEL_LENGTH },
+    });
+  }
+  if (seats !== null && (!Number.isInteger(seats) || seats <= 0)) {
+    errors.push({
+      field: 'areaSeatCount',
+      code: ApiErrorCode.ValidationOutOfRange,
+      args: { value: 0 },
+    });
+  }
+  if (errors.length) {
+    return problem(request, 400, ApiErrorCode.ValidationFailed, { errors });
+  }
+  const spot = placedSpots.find(({ id }) => id === idSpot);
+  if (!spot) {
+    return problem(request, 404, ApiErrorCode.MapSpotNotFound);
+  }
+  if (spot.beachElementId !== null) {
+    return problem(request, 422, ApiErrorCode.MapBeachElementNotEditable);
+  }
+  // An article that becomes an area wants its maximum; the same area keeps it without one.
+  if (article?.isArea && seats === null && article.code !== spot.spotType) {
+    return problem(request, 400, ApiErrorCode.ValidationFailed, {
+      errors: [{ field: 'areaSeatCount', code: ApiErrorCode.ValidationRequired }],
+    });
+  }
+  if (
+    placedSpots.some(
+      (placed) => placed.id !== idSpot && placed.label?.toLowerCase() === label.toLowerCase(),
+    )
+  ) {
+    return problem(request, 409, ApiErrorCode.MapLabelTaken, { args: { label } });
+  }
+  const sectorId = body.sectorId ?? null;
+  if (
+    sectorId !== null &&
+    !SECTORS.some(
+      ({ idSector, propertyId }) => idSector === sectorId && propertyId === DEMO_PROPERTY.id,
+    )
+  ) {
+    return problem(request, 404, ApiErrorCode.CatalogSectorNotFound);
+  }
+  const changed: MapSpot = {
+    ...spot,
+    spotType: article?.code ?? spot.spotType,
+    label,
+    sectorId,
+    areaSeatCount: article?.isArea ? (seats ?? spot.areaSeatCount) : null,
+    isAgreementOnly: body.isAgreementOnly === true,
+  };
+  placedSpots = placedSpots.map((placed) => (placed.id === idSpot ? changed : placed));
+  return of(
+    new HttpResponse({ status: 200, url: request.url, body: structuredClone(changed) }),
+  ).pipe(delay(300));
+};
+
+/**
+ * `DELETE /api/catalog/map/spots/{id}`: the spot goes away and its cell is empty again. 404
+ * map.spot_not_found, 401 without a valid access token. 204 with no body.
+ */
+export const deleteMapSpotMock = (
+  request: HttpRequest<unknown>,
+  idSpot: string,
+): Observable<HttpEvent<unknown>> => {
+  if (!isAuthorized(request)) {
+    return unauthorized(request);
+  }
+  if (!placedSpots.some(({ id }) => id === idSpot)) {
+    return problem(request, 404, ApiErrorCode.MapSpotNotFound);
+  }
+  placedSpots = placedSpots.filter(({ id }) => id !== idSpot);
+  return of(new HttpResponse({ status: 204, url: request.url })).pipe(delay(300));
 };

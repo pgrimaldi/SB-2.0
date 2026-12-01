@@ -3,6 +3,7 @@
   [pathIcon]="pathIcon()"
   [widthPercent]="25"
   [minWidthRem]="30"
+  [isLoading]="isSaving()"
   [(open)]="open"
   (closeRequest)="leave()"
 >
@@ -23,6 +24,8 @@
           [articles]="articles"
           [sectorOptions]="sectorOptions()"
           [sectorsError]="sectors.loadError()"
+          [canBeFreed]="spot() !== null"
+          [(isFree)]="isFreeing"
           (sectorsRetry)="sectors.retry()"
         />
       } @else {
@@ -31,17 +34,28 @@
     }
   </app-tab-group>
 
+  @if (errorMessage(); as errorMessage) {
+    <p class="configuration__panel__error__text">{{ errorMessage }}</p>
+  }
+
   <div appSidePanelButtons>
     @if (isEditing()) {
       <app-button
         [appearance]="ButtonAppearance.Light"
         [size]="ButtonSize.Small"
         [isFullWidth]="true"
+        [disabled]="isSaving()"
         (clicked)="requestCancel()"
       >
         {{ 'management.configuration.panel.cancel' | translate }}
       </app-button>
-      <app-button [size]="ButtonSize.Small" [isFullWidth]="true" [disabled]="isSaveDisabled()">
+      <app-button
+        [size]="ButtonSize.Small"
+        [isFullWidth]="true"
+        [isLoading]="isSaving()"
+        [disabled]="isSaveDisabled()"
+        (clicked)="save()"
+      >
         {{ 'management.configuration.panel.save' | translate }}
       </app-button>
     } @else {
@@ -57,3 +71,23 @@
     }
   </div>
 </app-side-panel>
+
+<app-confirm-popup
+  [pathIcon]="pathIcon()"
+  [title]="'management.configuration.panel.free_confirm.title' | translate"
+  [text]="'management.configuration.panel.free_confirm.text' | translate: { label: spot()?.label }"
+  [texts]="'management.configuration.panel.free_confirm' | translate"
+  [danger]="true"
+  [isLoading]="isSaving()"
+  [error]="deletionErrorMessage()"
+  [open]="isDeletionAsked()"
+  (openChange)="closeDeletion($event)"
+  (confirmed)="confirmDeletion()"
+/>
+<app-alert-popup
+  [title]="'alert.error_title' | translate"
+  [text]="'error.map.spot_not_found' | translate"
+  [texts]="'alert' | translate"
+  [pathIcon]="alertIcons"
+  [(open)]="isSpotGoneShown"
+/>

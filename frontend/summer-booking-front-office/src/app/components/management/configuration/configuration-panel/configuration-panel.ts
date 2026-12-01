@@ -8,12 +8,14 @@ import {
   inject,
   input,
   model,
+  output,
   signal,
   untracked,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import {
   MAX_LENGTH,
+  TreeValidationResult,
   applyWhen,
   disabled,
   form,
@@ -21,9 +23,10 @@ import {
   metadata,
   readonly,
   required,
+  submit,
 } from '@angular/forms/signals';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { Observable, Subscription } from 'rxjs';
+import { Observable, Subscription, firstValueFrom } from 'rxjs';
 import { PermissionBehaviour } from '../../../../behaviours/auth/permission.behaviour';
 import { ErrorTextBehaviour } from '../../../../behaviours/errors/error-text.behaviour';
 import { DropdownList } from '../../../../behaviours/forms/dropdown-list';
@@ -31,20 +34,32 @@ import {
   UnsavedChanges,
   UnsavedChangesBehaviour,
 } from '../../../../behaviours/forms/unsaved-changes.behaviour';
+import {
+  apiFieldError,
+  apiFieldErrorsOrGeneral,
+  clearApiFieldErrors,
+} from '../../../../behaviours/validation/api-field-errors';
 import { Permission } from '../../../../entities/auth/permission';
 import { FillMapCellsRequest } from '../../../../entities/configuration/fill-map-cells-request';
+import { MapCell } from '../../../../entities/configuration/map-cell';
+import { MapSpot } from '../../../../entities/configuration/map-spot';
+import { UpdateMapSpotRequest } from '../../../../entities/configuration/update-map-spot-request';
 import {
   MAX_MAP_AREA_SEAT_COUNT,
   MAX_MAP_SPOT_LABEL_LENGTH,
 } from '../../../../entities/configuration/map-spot-limits';
+import { ApiErrorCode } from '../../../../entities/errors/api-error-codes';
 import { ApiProblem } from '../../../../entities/errors/api-problem';
 import { WarehouseArticle } from '../../../../entities/warehouse/warehouse-article';
+import { MapService } from '../../../../services/api/catalog/map.service';
 import { SectorService } from '../../../../services/api/catalog/sector.service';
 import { toApiProblem } from '../../../../services/api/errors/to-api-problem';
 import { WarehouseService } from '../../../../services/api/warehouse/warehouse.service';
 import { comparableJson } from '../../../shared/forms/text-comparison';
 import { greaterThan, requiredText } from '../../../shared/forms/validators';
 import { Button, ButtonAppearance, ButtonSize } from '../../../shared/ui/buttons/button/button';
+import { AlertPopup } from '../../../shared/ui/dialogs/alert-popup/alert-popup';
+import { ConfirmPopup } from '../../../shared/ui/dialogs/confirm-popup/confirm-popup';
 import { SidePanel } from '../../../shared/ui/dialogs/side-panel/side-panel';
 import { SidePanelButtons } from '../../../shared/ui/dialogs/side-panel/side-panel-buttons';
 import { SelectOption } from '../../../shared/ui/selects/select/select';
@@ -57,6 +72,16 @@ enum PanelTab {
   BeachElement,
 }
 
+/** Fields of the request with no place for their error under them: it goes to the general message. */
+const HIDDEN_FIELDS: readonly (keyof FillMapCellsRequest)[] = [
+  'cells',
+  'spotType',
+  'isAgreementOnly',
+];
+/** The number or name is `label` in the change of a spot, `firstLabel` in the form. */
+const LABEL_FIELD = 'label' satisfies keyof UpdateMapSpotRequest;
+const FIRST_LABEL_FIELD = 'firstLabel' satisfies keyof FillMapCellsRequest;
+
 /** Translation group `management.configuration.panel`. */
 interface ConfigurationPanelTexts {
   tabs: {
@@ -68,13 +93,17 @@ interface ConfigurationPanelTexts {
 /**
  * Side panel of the chosen cell of the map: a quarter of the page, never narrower than 30rem so that
  * its two tabs fit, also next to the scroll bar of a long list. An article or a beach element goes in the cell.
- * It opens only to look at: Modifica lets the fields be changed, Annulla goes back.
+ * It opens only to look at: Modifica lets the fields be changed, Annulla goes back, Salva puts the
+ * article in the cell, or changes the spot already there, and closes the panel. Libero, in a cell with
+ * a spot, takes it away after asking.
  */
 @Component({
   selector: 'app-configuration-panel',
   imports: [
+    AlertPopup,
     Button,
     ConfigurationArticleTab,
+    ConfirmPopup,
     SidePanel,
     SidePanelButtons,
     Spinner,
@@ -89,8 +118,15 @@ export class ConfigurationPanel implements UnsavedChanges, OnDestroy {
   readonly open = model(false);
   /** Icons as image paths: [X]. */
   readonly pathIcon = input<readonly string[] | null>();
+  /** The cell clicked on the grid, where Salva puts the article. */
+  readonly cell = input<MapCell | null>(null);
+  /** The spot already in that cell, if any: the panel shows it and Salva changes it. */
+  readonly spot = input<MapSpot | null>(null);
+  /** The map has changed (or a spot was no longer there): it is read again. */
+  readonly saved = output<void>();
 
   private readonly translateService = inject(TranslateService);
+  private readonly mapService = inject(MapService);
   private readonly warehouse = inject(WarehouseService);
   private readonly sectorService = inject(SectorService);
   private readonly errorText = inject(ErrorTextBehaviour);
@@ -102,6 +138,20 @@ export class ConfigurationPanel implements UnsavedChanges, OnDestroy {
   protected readonly ButtonAppearance = ButtonAppearance;
   protected readonly ButtonSize = ButtonSize;
   protected readonly isEditing = signal(false);
+  protected readonly isSaving = signal(false);
+  private readonly error = signal<ApiProblem | null>(null);
+  protected readonly errorMessage = this.errorText.message(this.error);
+  /** Libero is chosen: Salva takes the spot away, after asking. */
+  protected readonly isFreeing = signal(false);
+  protected readonly isDeletionAsked = signal(false);
+  private readonly deletionError = signal<ApiProblem | null>(null);
+  protected readonly deletionErrorMessage = this.errorText.message(this.deletionError);
+  /** The spot was no longer there: the panel closes and the map is read again. */
+  protected readonly isSpotGoneShown = signal(false);
+  protected readonly alertIcons = [
+    '/assets/images/GeneralIcon_Close.svg',
+    '/assets/images/GeneralIcon_Warning.svg',
+  ] as const;
   protected readonly selectedTab = signal<number>(PanelTab.Article);
   /** The rows and sectors of the property, read at the first opening. */
   protected readonly sectors = new DropdownList(
@@ -140,14 +190,25 @@ export class ConfigurationPanel implements UnsavedChanges, OnDestroy {
   });
   /** What goes in the cell: article, number or name and row are needed, and the maximum of an area. */
   private readonly draft = signal(new FillMapCellsRequest());
+  /** The form as it opened: empty for an empty cell, the spot for a cell with one. */
+  private readonly pristine = signal(comparableJson(new FillMapCellsRequest()));
   protected readonly draftForm = form(this.draft, (path) => {
-    readonly(path, () => !this.isEditing());
+    readonly(path, () => !this.isEditing() || this.isSaving());
+    // With Libero only the choice of the article counts.
+    readonly(path.firstLabel, () => this.isFreeing());
+    readonly(path.sectorId, () => this.isFreeing());
     // A checkbox has no read-only state: it is off instead.
-    disabled(path.isAgreementOnly, () => !this.isEditing());
-    required(path.spotType);
-    requiredText(path.firstLabel);
+    disabled(path.isAgreementOnly, () => !this.isEditing() || this.isSaving() || this.isFreeing());
     metadata(path.firstLabel, MAX_LENGTH, () => MAX_MAP_SPOT_LABEL_LENGTH);
-    required(path.sectorId);
+    applyWhen(
+      path,
+      () => !this.isFreeing(),
+      (article) => {
+        required(article.spotType);
+        requiredText(article.firstLabel);
+        required(article.sectorId);
+      },
+    );
     applyWhen(
       path,
       () => this.isAreaChosen(),
@@ -157,13 +218,18 @@ export class ConfigurationPanel implements UnsavedChanges, OnDestroy {
       },
     );
   });
-  protected readonly isSaveDisabled = computed(() => this.draftForm().invalid());
+  protected readonly isSaveDisabled = computed(
+    () => this.cell() === null || this.draftForm().invalid(),
+  );
   private reading?: Subscription;
+  private deletion?: Subscription;
 
   constructor() {
+    this.unsaved.watch(this);
     effect(() => {
       if (this.open()) {
         untracked(() => {
+          this.showSpot();
           if (this.articles() === null && !this.isReadingArticles()) {
             this.readArticles();
           }
@@ -177,13 +243,15 @@ export class ConfigurationPanel implements UnsavedChanges, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.unsaved.unwatch(this);
     this.reading?.unsubscribe();
+    this.deletion?.unsubscribe();
     this.sectors.clear();
   }
 
   hasUnsavedChanges(): boolean {
     return (
-      this.isEditing() && comparableJson(this.draft()) !== comparableJson(new FillMapCellsRequest())
+      this.isEditing() && (this.isFreeing() || comparableJson(this.draft()) !== this.pristine())
     );
   }
 
@@ -191,6 +259,90 @@ export class ConfigurationPanel implements UnsavedChanges, OnDestroy {
     if (!this.isEditDisabled()) {
       this.isEditing.set(true);
     }
+  }
+
+  /**
+   * The whole form: in an empty cell the backend makes a spot of it, in a cell with a spot it changes
+   * that spot (nothing changed: the panel only closes); with Libero it asks before taking it away.
+   */
+  protected save(): void {
+    const cell = this.cell();
+    const idSpot = this.spot()?.id ?? null;
+    if (this.isSaving() || cell === null) {
+      return;
+    }
+    if (idSpot !== null && this.isFreeing()) {
+      this.deletionError.set(null);
+      this.isDeletionAsked.set(true);
+      return;
+    }
+    if (idSpot !== null && !this.hasUnsavedChanges()) {
+      this.close();
+      return;
+    }
+
+    void submit(this.draftForm, async (): Promise<TreeValidationResult> => {
+      this.isSaving.set(true);
+      this.error.set(null);
+      const { spotType, firstLabel, sectorId, areaSeatCount, isAgreementOnly } = this.draft();
+      try {
+        if (idSpot === null) {
+          await firstValueFrom(this.mapService.fillCells({ ...this.draft(), cells: [cell] }));
+        } else {
+          await firstValueFrom(
+            this.mapService.updateSpot(idSpot, {
+              spotType,
+              label: firstLabel,
+              sectorId,
+              areaSeatCount,
+              isAgreementOnly,
+            }),
+          );
+        }
+        this.isSaving.set(false);
+        this.close();
+        this.saved.emit();
+        return undefined;
+      } catch (error: unknown) {
+        return this.saveErrors(toApiProblem(error));
+      } finally {
+        this.isSaving.set(false);
+      }
+    });
+  }
+
+  protected closeDeletion(isOpen: boolean): void {
+    if (!isOpen && !this.isSaving()) {
+      this.isDeletionAsked.set(false);
+    }
+  }
+
+  /** Libero, once confirmed: the spot goes away and its cell is empty again. */
+  protected confirmDeletion(): void {
+    const idSpot = this.spot()?.id ?? null;
+    if (idSpot === null || this.isSaving()) {
+      return;
+    }
+    this.isSaving.set(true);
+    this.deletionError.set(null);
+    this.deletion = this.mapService.deleteSpot(idSpot).subscribe({
+      next: () => {
+        this.isSaving.set(false);
+        this.isDeletionAsked.set(false);
+        this.close();
+        this.saved.emit();
+      },
+      error: (error: unknown) => {
+        this.isSaving.set(false);
+        const problem = toApiProblem(error);
+        if (problem.code === ApiErrorCode.MapSpotNotFound) {
+          this.isDeletionAsked.set(false);
+          this.spotGone();
+        } else {
+          this.deletionError.set(problem);
+        }
+      },
+    });
   }
 
   /** Annulla: what was chosen is lost, after asking, and the panel is again only to look at. */
@@ -223,15 +375,66 @@ export class ConfigurationPanel implements UnsavedChanges, OnDestroy {
     });
   }
 
-  /** It opens again on the first tab, with nothing chosen and only to look at. */
+  /** Under the field it is about, or under the tabs; a spot no longer there closes the panel. */
+  private saveErrors(problem: ApiProblem): TreeValidationResult {
+    if (problem.code === ApiErrorCode.MapSpotNotFound) {
+      this.spotGone();
+      return undefined;
+    }
+    if (problem.code === ApiErrorCode.MapLabelTaken) {
+      return apiFieldError(this.draftForm.firstLabel, problem.code, problem.args);
+    }
+    if (problem.code === ApiErrorCode.CatalogSectorNotFound) {
+      this.sectors.load();
+      return apiFieldError(this.draftForm.sectorId, problem.code);
+    }
+    const errors = problem.errors?.map((error) =>
+      error.field === LABEL_FIELD ? { ...error, field: FIRST_LABEL_FIELD } : error,
+    );
+    return apiFieldErrorsOrGeneral(
+      { ...problem, errors },
+      this.draftForm,
+      (general) => this.error.set(general),
+      HIDDEN_FIELDS,
+    );
+  }
+
+  /** Deleted by someone else in the meantime: the map is read again and the alert says so. */
+  private spotGone(): void {
+    this.close();
+    this.saved.emit();
+    this.isSpotGoneShown.set(true);
+  }
+
+  /** It opens again on the first tab, only to look at. */
   private close(): void {
     this.open.set(false);
     this.selectedTab.set(PanelTab.Article);
     this.clearChoices();
   }
 
+  /** The form starts from the spot of the cell, or empty. */
+  private showSpot(): void {
+    const spot = this.spot();
+    const start =
+      spot === null
+        ? new FillMapCellsRequest()
+        : Object.assign(new FillMapCellsRequest(), {
+            spotType: spot.spotType,
+            firstLabel: spot.label,
+            sectorId: spot.sectorId,
+            areaSeatCount: spot.areaSeatCount,
+            isAgreementOnly: spot.isAgreementOnly,
+          });
+    this.draft.set(start);
+    this.pristine.set(comparableJson(start));
+  }
+
   private clearChoices(): void {
-    this.draft.set(new FillMapCellsRequest());
+    this.error.set(null);
+    this.isFreeing.set(false);
+    clearApiFieldErrors(this.draftForm);
+    this.showSpot();
     this.draftForm().reset();
     this.isEditing.set(false);
   }

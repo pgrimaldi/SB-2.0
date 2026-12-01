@@ -229,7 +229,7 @@ const TODAY_CONSUMPTIONS: { resourceId: string; quantity: number; state: Consump
 ];
 
 /** The fixed list of the backend (`InventoryArticle`), in its order: codes, not data of a property. */
-const INVENTORY_ARTICLES: readonly WarehouseArticle[] = [
+export const INVENTORY_ARTICLES: readonly WarehouseArticle[] = [
   { code: 'umbrella', mapPlaceable: true, isArea: false },
   { code: 'sunbed', mapPlaceable: true, isArea: false },
   { code: 'sunbed_xl', mapPlaceable: true, isArea: false },

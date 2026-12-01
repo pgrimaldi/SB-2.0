@@ -7,7 +7,12 @@ import { Observable, of, throwError } from 'rxjs';
 import { ApiErrorCode } from '../../../../entities/errors/api-error-codes';
 import { PermissionBehaviour } from '../../../../behaviours/auth/permission.behaviour';
 import { ComboboxItem } from '../../../../entities/combobox/combobox-item';
+import { FillMapCellsRequest } from '../../../../entities/configuration/fill-map-cells-request';
+import { MapSpot } from '../../../../entities/configuration/map-spot';
+import { UpdateMapSpotRequest } from '../../../../entities/configuration/update-map-spot-request';
+import { ApiProblemArgs } from '../../../../entities/errors/api-problem';
 import { WarehouseArticle } from '../../../../entities/warehouse/warehouse-article';
+import { MapService } from '../../../../services/api/catalog/map.service';
 import { SectorService } from '../../../../services/api/catalog/sector.service';
 import { WarehouseService } from '../../../../services/api/warehouse/warehouse.service';
 import { ConfigurationPanel } from './configuration-panel';
@@ -24,17 +29,37 @@ const SECTORS: ComboboxItem[] = [
   { id: 'f2', value: 'Altre file' },
 ];
 
-const refusal = (status: number, code: string) =>
-  throwError(() => new HttpErrorResponse({ status, error: { status, code } }));
+/** An umbrella already on the map, in the cell 2-3. */
+const SPOT: MapSpot = {
+  ...new MapSpot(),
+  id: 's1',
+  row: 2,
+  column: 3,
+  spotType: 'umbrella',
+  label: 'A1',
+  sectorId: 'f1',
+  isAgreementOnly: true,
+};
+
+const refusal = (status: number, code: string, args?: ApiProblemArgs) =>
+  throwError(() => new HttpErrorResponse({ status, error: { status, code, args } }));
 
 describe('ConfigurationPanel', () => {
   const setup = async (
     answers: Observable<WarehouseArticle[]>[],
     sectorAnswers: Observable<ComboboxItem[]>[] = [of(SECTORS)],
     isWriteDenied = false,
+    saveAnswers: Observable<MapSpot[]>[] = [],
+    changeAnswers: Observable<MapSpot>[] = [],
+    deleteAnswers: Observable<void>[] = [],
   ) => {
     const inventoryArticles = vi.fn(() => answers.shift()!);
     const sectorCombobox = vi.fn(() => sectorAnswers.shift()!);
+    const fillCells = vi.fn((_request: FillMapCellsRequest) => saveAnswers.shift()!);
+    const updateSpot = vi.fn((_idSpot: string, _request: UpdateMapSpotRequest) =>
+      changeAnswers.shift()!,
+    );
+    const deleteSpot = vi.fn((_idSpot: string) => deleteAnswers.shift()!);
     // jsdom has no matchMedia.
     vi.stubGlobal(
       'matchMedia',
@@ -51,6 +76,7 @@ describe('ConfigurationPanel', () => {
         provideTranslateService(),
         { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
         { provide: WarehouseService, useValue: { inventoryArticles } },
+        { provide: MapService, useValue: { fillCells, updateSpot, deleteSpot } },
         { provide: SectorService, useValue: { sectorCombobox } },
         { provide: PermissionBehaviour, useValue: { isDenied: () => signal(isWriteDenied) } },
       ],
@@ -86,6 +112,24 @@ describe('ConfigurationPanel', () => {
       button.click();
       await fixture.whenStable();
     };
+    const tab = () => document.querySelector<HTMLElement>('app-configuration-article-tab')!;
+    const tick = (name: string) =>
+      click(
+        [...tab().querySelectorAll<HTMLElement>('app-checkbox')]
+          .find((box) => box.textContent?.trim() === name)!
+          .querySelector<HTMLInputElement>('input')!,
+      );
+    const type = async (input: HTMLInputElement, text: string) => {
+      input.value = text;
+      input.dispatchEvent(new Event('input'));
+      await fixture.whenStable();
+    };
+    const labelField = () => tab().querySelector<HTMLElement>('app-filled-text-field')!;
+    const typeLabel = (text: string) => type(labelField().querySelector('input')!, text);
+    const chooseSector = async () => {
+      await click(tab().querySelector<HTMLElement>('app-filled-select mat-select')!);
+      await click(document.querySelector<HTMLElement>('mat-option')!);
+    };
     return {
       fixture,
       open,
@@ -94,8 +138,17 @@ describe('ConfigurationPanel', () => {
       retry,
       buttons,
       click,
+      tab,
+      tick,
+      type,
+      labelField,
+      typeLabel,
+      chooseSector,
       inventoryArticles,
       sectorCombobox,
+      fillCells,
+      updateSpot,
+      deleteSpot,
     };
   };
 
@@ -199,19 +252,10 @@ describe('ConfigurationPanel', () => {
   });
 
   it('should turn Salva on with an article, the number or name of the spot and its row, and the maximum of an area', async () => {
-    const { fixture, open, buttons, click } = await setup([of(ARTICLES)]);
-    const tab = () => document.querySelector<HTMLElement>('app-configuration-article-tab')!;
-    const tick = (name: string) =>
-      click(
-        [...tab().querySelectorAll<HTMLElement>('app-checkbox')]
-          .find((box) => box.textContent?.trim() === name)!
-          .querySelector<HTMLInputElement>('input')!,
-      );
-    const type = async (input: HTMLInputElement, text: string) => {
-      input.value = text;
-      input.dispatchEvent(new Event('input'));
-      await fixture.whenStable();
-    };
+    const { fixture, open, buttons, click, tab, tick, type, typeLabel, chooseSector } = await setup(
+      [of(ARTICLES)],
+    );
+    fixture.componentRef.setInput('cell', { row: 1, column: 1 });
     const isSaveOff = () => buttons()[1].disabled;
 
     await open(true);
@@ -219,11 +263,10 @@ describe('ConfigurationPanel', () => {
     expect(isSaveOff()).toBe(true);
 
     await tick('Ombrellone');
-    await type(tab().querySelector<HTMLInputElement>('app-filled-text-field input')!, 'A1');
+    await typeLabel('A1');
     expect(isSaveOff()).toBe(true);
 
-    await click(tab().querySelector<HTMLElement>('app-filled-select mat-select')!);
-    await click(document.querySelector<HTMLElement>('mat-option')!);
+    await chooseSector();
     expect(isSaveOff()).toBe(false);
 
     await tick('Area lettini');
@@ -247,8 +290,158 @@ describe('ConfigurationPanel', () => {
     );
     expect(isSaveOff()).toBe(false);
 
-    await type(tab().querySelector<HTMLInputElement>('app-filled-text-field input')!, '   ');
+    await typeLabel('   ');
     expect(isSaveOff()).toBe(true);
+    await open(false);
+  });
+
+  it('should save the whole form with the chosen cell, close the panel and say so', async () => {
+    const { fixture, open, buttons, click, tick, typeLabel, chooseSector, fillCells } = await setup(
+      [of(ARTICLES)],
+      [of(SECTORS)],
+      false,
+      [of([new MapSpot()])],
+    );
+    fixture.componentRef.setInput('cell', { row: 2, column: 3 });
+    const saved = vi.fn();
+    fixture.componentInstance.saved.subscribe(saved);
+
+    await open(true);
+    await click(buttons()[0]);
+    await tick('Ombrellone');
+    await typeLabel('A1');
+    await chooseSector();
+    await click(buttons()[1]);
+
+    expect(saved).toHaveBeenCalledTimes(1);
+    expect(fillCells).toHaveBeenCalledExactlyOnceWith({
+      cells: [{ row: 2, column: 3 }],
+      spotType: 'umbrella',
+      firstLabel: 'A1',
+      sectorId: 'f1',
+      areaSeatCount: null,
+      isAgreementOnly: false,
+    });
+    expect(fixture.componentInstance.open()).toBe(false);
+  });
+
+  it('should show the spot of the cell and send its change with the whole model', async () => {
+    const { fixture, open, articles, buttons, click, tick, typeLabel, labelField, updateSpot } =
+      await setup([of(ARTICLES)], [of(SECTORS)], false, [], [of(SPOT)]);
+    fixture.componentRef.setInput('cell', { row: 2, column: 3 });
+    fixture.componentRef.setInput('spot', SPOT);
+    const saved = vi.fn();
+    fixture.componentInstance.saved.subscribe(saved);
+
+    await open(true);
+    expect(articles()).toEqual(['Libero', 'Ombrellone', 'Articolo personalizzato 1']);
+    expect(labelField().querySelector('input')!.value).toBe('A1');
+
+    await click(buttons()[0]);
+    await click(buttons()[1]);
+    expect(updateSpot).not.toHaveBeenCalled();
+    expect(fixture.componentInstance.open()).toBe(false);
+
+    await open(false);
+    await open(true);
+    await click(buttons()[0]);
+    await tick('Articolo personalizzato 1');
+    await typeLabel('B1');
+    await click(buttons()[1]);
+
+    expect(updateSpot).toHaveBeenCalledExactlyOnceWith('s1', {
+      spotType: 'custom_article1',
+      label: 'B1',
+      sectorId: 'f1',
+      areaSeatCount: null,
+      isAgreementOnly: true,
+    });
+    expect(saved).toHaveBeenCalledTimes(1);
+    expect(fixture.componentInstance.open()).toBe(false);
+  });
+
+  it('should take the spot away with Libero, after asking', async () => {
+    const { fixture, open, buttons, click, tick, labelField, deleteSpot } = await setup(
+      [of(ARTICLES)],
+      [of(SECTORS)],
+      false,
+      [],
+      [],
+      [of(undefined)],
+    );
+    fixture.componentRef.setInput('cell', { row: 2, column: 3 });
+    fixture.componentRef.setInput('spot', SPOT);
+    const saved = vi.fn();
+    fixture.componentInstance.saved.subscribe(saved);
+    const confirm = () =>
+      [...document.querySelectorAll<HTMLButtonElement>('button')].find(
+        (button) => button.textContent?.trim() === 'Libera',
+      );
+
+    await open(true);
+    await click(buttons()[0]);
+    await tick('Libero');
+    expect(labelField().querySelector('input')!.readOnly).toBe(true);
+    expect(buttons()[1].disabled).toBe(false);
+
+    await click(buttons()[1]);
+    expect(deleteSpot).not.toHaveBeenCalled();
+    await click(confirm()!);
+
+    expect(deleteSpot).toHaveBeenCalledExactlyOnceWith('s1');
+    expect(saved).toHaveBeenCalledTimes(1);
+    expect(fixture.componentInstance.open()).toBe(false);
+  });
+
+  it('should close and have the map read again when the spot is no longer there', async () => {
+    const { fixture, open, buttons, click, typeLabel } = await setup(
+      [of(ARTICLES)],
+      [of(SECTORS)],
+      false,
+      [],
+      [refusal(404, ApiErrorCode.MapSpotNotFound)],
+    );
+    fixture.componentRef.setInput('cell', { row: 2, column: 3 });
+    fixture.componentRef.setInput('spot', SPOT);
+    const saved = vi.fn();
+    fixture.componentInstance.saved.subscribe(saved);
+
+    await open(true);
+    await click(buttons()[0]);
+    await typeLabel('A2');
+    await click(buttons()[1]);
+
+    expect(fixture.componentInstance.open()).toBe(false);
+    expect(saved).toHaveBeenCalledTimes(1);
+    expect(document.body.textContent).toContain("Una postazione o un'area della mappa non c'è più");
+  });
+
+  it('should show a number or name already used under its field, the other errors under the form', async () => {
+    const { fixture, open, buttons, click, tick, labelField, typeLabel, chooseSector } =
+      await setup([of(ARTICLES)], [of(SECTORS)], false, [
+        refusal(409, ApiErrorCode.MapLabelTaken, { label: 'A1' }),
+        refusal(409, ApiErrorCode.MapCellOccupied, { row: 2, column: 3 }),
+      ]);
+    fixture.componentRef.setInput('cell', { row: 2, column: 3 });
+
+    await open(true);
+    await click(buttons()[0]);
+    await tick('Ombrellone');
+    await typeLabel('A1');
+    await chooseSector();
+    await click(buttons()[1]);
+    expect(labelField().querySelector('.filled__text__field__error')?.textContent?.trim()).toBe(
+      "Il numero/nome A1 è già usato da un'altra postazione.",
+    );
+    expect(buttons()[1].disabled).toBe(true);
+
+    await typeLabel('A2');
+    await click(buttons()[1]);
+    expect(labelField().querySelector('.filled__text__field__error')).toBeNull();
+    expect(document.querySelector('.configuration__panel__error__text')?.textContent?.trim()).toBe(
+      'La casella è già occupata: ricarica la pagina per vedere la mappa aggiornata.',
+    );
+    expect(fixture.componentInstance.open()).toBe(true);
     await open(false);
   });
 });

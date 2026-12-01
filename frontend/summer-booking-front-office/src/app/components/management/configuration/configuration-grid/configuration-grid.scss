@@ -49,21 +49,36 @@ $ring-radius: 0.5625rem;
   cursor: pointer;
 }
 
+.configuration__grid__spot {
+  cursor: pointer;
+}
+
+// In place of the circle, a little smaller than the cell.
+.configuration__grid__spot__icon {
+  display: block;
+  width: 2.5rem;
+  height: 2.5rem;
+}
+
 // The whole cell turns a little grey: the chosen one, and the one under the mouse while it is over
-// the circle (only where there is a mouse: on touch screens the colour would stay after the tap).
-.configuration__grid__ring::before {
+// the circle or the icon (only where there is a mouse: on touch screens the colour would stay after
+// the tap).
+.configuration__grid__ring::before,
+.configuration__grid__spot::before {
   position: absolute;
   content: '';
   inset: 0;
   pointer-events: none;
 }
 
-.configuration__grid__cell__selected .configuration__grid__ring::before {
+.configuration__grid__cell__selected .configuration__grid__ring::before,
+.configuration__grid__cell__selected .configuration__grid__spot::before {
   background: color-mix(in srgb, var(--color__main__theme__two) 10%, transparent);
 }
 
 @media (hover: hover) {
-  .configuration__grid__ring:hover::before {
+  .configuration__grid__ring:hover::before,
+  .configuration__grid__spot:hover::before {
     background: color-mix(in srgb, var(--color__main__theme__two) 10%, transparent);
   }
 }

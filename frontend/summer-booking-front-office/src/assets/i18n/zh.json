@@ -154,7 +154,11 @@
       "spot_not_found": "地图上的某个位置或区域已不存在：可能已被删除。",
       "spots_outside_grid": "有位置超出这些尺寸：至少需要 {{rows}} 排，每排 {{columns}} 个物品。",
       "invalid_image": "图片必须是 PNG、JPEG 或 WebP 格式，且不超过 5 MB。",
-      "icon_not_found": "图标已不存在：请选择其他图标。"
+      "icon_not_found": "图标已不存在：请选择其他图标。",
+      "cell_outside_grid": "该格子不在网格内：排数或每排物品数可能已更改。",
+      "cell_occupied": "该格子已被占用：请重新加载页面查看最新地图。",
+      "label_taken": "编号/名称 {{label}} 已被另一个位置使用。",
+      "beach_element_not_editable": "该海滩元素无法修改。"
     },
     "catalog": {
       "sector_in_use": "区域/排 {{sectorName}} 正在使用，无法删除：地图上的位置 {{mapSpots}}，价目表 {{priceLists}}，停留限制 {{stayLimits}}，折扣 {{discounts}}，服务 {{services}}，自动价格 {{automaticPrices}}。",
@@ -2094,6 +2098,7 @@
           "article": "选择物品",
           "beach_element": "选择海滩元素"
         },
+        "free": "空闲",
         "max": "最多",
         "first_label": "输入位置编号/名称",
         "sector": "选择所属排/区域",
@@ -2136,6 +2141,12 @@
           "custom_article6": "自定义物品 6",
           "custom_article7": "自定义物品 7",
           "custom_article8": "自定义物品 8"
+        },
+        "free_confirm": {
+          "title": "清空格子",
+          "text": "确定要清空该格子吗？位置 {{label}} 将从地图中删除。",
+          "cancel": "取消",
+          "confirm": "清空"
         }
       }
     }

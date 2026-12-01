@@ -5,6 +5,7 @@ import {
   computed,
   inject,
   input,
+  model,
   output,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -64,6 +65,10 @@ export class ConfigurationArticleTab {
   /** The read of the rows and sectors failed: under the field; opening it reads them again. */
   readonly sectorsError = input<string | null>(null);
   readonly sectorsRetry = output<void>();
+  /** Libero first among the articles: only in a cell with a spot. */
+  readonly canBeFreed = input(false);
+  /** Libero is chosen: the spot goes away. */
+  readonly isFree = model(false);
 
   private readonly changeDetector = inject(ChangeDetectorRef);
   private readonly translateService = inject(TranslateService);
@@ -101,6 +106,19 @@ export class ConfigurationArticleTab {
       .spotType()
       .value.set(isChecked ? code : null);
     this.form().areaSeatCount().value.set(null);
+    if (isChecked) {
+      this.isFree.set(false);
+    }
+    this.changeDetector.detectChanges();
+  }
+
+  /** Libero takes the place of the chosen article. */
+  protected chooseFree(isChecked: boolean): void {
+    if (isChecked) {
+      this.form().spotType().value.set(null);
+      this.form().areaSeatCount().value.set(null);
+    }
+    this.isFree.set(isChecked);
     this.changeDetector.detectChanges();
   }
 }

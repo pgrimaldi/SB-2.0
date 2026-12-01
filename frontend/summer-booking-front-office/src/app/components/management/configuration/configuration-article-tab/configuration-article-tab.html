@@ -1,4 +1,13 @@
 <div class="configuration__article__tab__articles">
+  @if (canBeFreed()) {
+    <app-checkbox
+      [checked]="isFree()"
+      [disabled]="isReadonly()"
+      (checkedChange)="chooseFree($event)"
+    >
+      {{ 'management.configuration.panel.free' | translate }}
+    </app-checkbox>
+  }
   @for (code of singles(); track code) {
     <app-checkbox
       [checked]="code === selectedSpotType()"
@@ -79,7 +88,7 @@
       [size]="ButtonSize.Small"
       [isFullWidth]="true"
       [pathIcon]="leftToRightIcon"
-      [disabled]="isReadonly()"
+      [disabled]="isReadonly() || isFree()"
     >
       {{ 'management.configuration.panel.horizontal_order.left_to_right' | translate }}
     </app-button>
@@ -88,7 +97,7 @@
       [size]="ButtonSize.Small"
       [isFullWidth]="true"
       [pathIcon]="rightToLeftIcon"
-      [disabled]="isReadonly()"
+      [disabled]="isReadonly() || isFree()"
     >
       {{ 'management.configuration.panel.horizontal_order.right_to_left' | translate }}
     </app-button>
@@ -102,7 +111,7 @@
       [size]="ButtonSize.Small"
       [isFullWidth]="true"
       [pathIcon]="seaToInlandIcon"
-      [disabled]="isReadonly()"
+      [disabled]="isReadonly() || isFree()"
     >
       {{ 'management.configuration.panel.vertical_order.sea_to_inland' | translate }}
     </app-button>
@@ -111,7 +120,7 @@
       [size]="ButtonSize.Small"
       [isFullWidth]="true"
       [pathIcon]="inlandToSeaIcon"
-      [disabled]="isReadonly()"
+      [disabled]="isReadonly() || isFree()"
     >
       {{ 'management.configuration.panel.vertical_order.inland_to_sea' | translate }}
     </app-button>

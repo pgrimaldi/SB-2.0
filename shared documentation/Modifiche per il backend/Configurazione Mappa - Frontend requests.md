@@ -7,7 +7,9 @@ regole ed errori attesi.
 La pagina è `/configuration` e si apre con il bottone "Configurazione" dell'header. Mostra il reticolo della mappa
 (`GET /api/catalog/map`); il clic su una casella apre un pannello laterale. La sua tab "Seleziona l'articolo" mostra gli
 articoli che si mettono sulla mappa, presi da `GET /api/catalog/inventory-articles`: in alto gli articoli singoli, sotto,
-in un blocco a parte, le aree e il Ticket, ognuno con accanto il campo "Max" (il numero massimo di posti).
+in un blocco a parte, le aree e il Ticket, ognuno con accanto il campo "Max" (il numero massimo di posti). Il clic su
+una casella già occupata apre lo stesso pannello con i dati della postazione: si può cambiarla, anche nell'articolo
+(per esempio un ombrellone che diventa una tenda), oppure liberare la casella.
 
 ## Riepilogo
 
@@ -15,6 +17,7 @@ in un blocco a parte, le aree e il Ticket, ognuno con accanto il campo "Max" (il
 |---|---|---|---|
 | 1 | GET | `/api/catalog/inventory-articles` | Un campo in più, `isArea`: dice quali articoli sulla mappa sono aree con un numero massimo di posti |
 | 2 | POST | `/api/catalog/map/spots` | Il Ticket sulla mappa diventa un'area: vuole `areaSeatCount` come le altre aree |
+| 3 | PUT | `/api/catalog/map/spots/{id}` | Un campo in più nel corpo, `spotType`: la postazione può cambiare articolo |
 
 Nessuna rotta nuova e nessuna colonna nuova: l'elenco degli articoli e i tipi di postazione sono enum nel codice, e la
 postazione ha già `is_area` e `area_seat_count` (`catalog.map_spots`).
@@ -30,6 +33,13 @@ restano fissi.
 - **I Ticket già sulla mappa**: le righe di `catalog.map_spots` con `spot_type` `ticket` hanno `is_area` falso e
   `area_seat_count` vuoto. Se e come aggiornarle (una migration che le rende aree con un numero di posti, oppure
   lasciarle come sono finché il gestore non le rimette) e cosa fare delle loro prenotazioni.
+- **Come cambiare l'articolo di una postazione** (sezione 3): per esempio un metodo di `MapSpot` accanto a `Edit` che
+  cambia `SpotType`, `IsArea` e `AreaSeatCount` insieme, e cosa scrivere nel registro (`MapSpotUpdated`).
+- **Cosa deve sapere Booking del cambio di articolo**: oggi `UpdateAsync` non pubblica eventi, mentre `MapSpotsChanged`
+  (`Application/Services/MapEditorService.cs:310-317`) porta il tipo della postazione (`MapSpotRef`).
+- **Le prenotazioni già fatte su una postazione che cambia articolo** (per esempio un'area prenotata a posti che
+  diventa un ombrellone): se permettere il cambio o rifiutarlo con un code nuovo. In quel caso il code va comunicato al
+  frontend, che lo mostrerà sotto le tab del pannello.
 
 ## Come è oggi
 
@@ -51,6 +61,18 @@ restano fissi.
   e lo Sharing, `SharingLedger.cs:65`).
 - La risposta di `GET /api/catalog/inventory-articles` non dice quali articoli sono aree: oggi il frontend dovrebbe
   tenerne un elenco suo, che resterebbe indietro se il backend ne aggiungesse una.
+- `PUT /api/catalog/map/spots/{id}` (`Endpoints/MapEndpoints.cs:73-76`, permesso `CatalogSettings`) ha il corpo
+  `UpdateMapSpotRequest(string Label, Guid? SectorId, short? AreaSeatCount, bool IsAgreementOnly)`
+  (`Application/Dtos/MapDtos.cs:56`): non c'è il tipo. Il validatore (`Application/Validators/MapValidators.cs:44-51`)
+  vuole `label` non vuoto e al massimo 32 caratteri, `areaSeatCount` maggiore di 0 quando c'è. `UpdateAsync`
+  (`Application/Services/MapEditorService.cs:101-119`) risponde 404 `map.spot_not_found`, 422
+  `map.beach_element_not_editable` per un elemento spiaggia, 409 `map.label_taken` se il numero/nome è di un'altra
+  postazione, 404 `catalog.sector_not_found`; poi cambia numero/nome, settore e convenzionate (`MapSpot.Edit`,
+  `Domain/Entities/MapSpot.cs:77-87`) e il numero di posti solo se la postazione è già un'area e `areaSeatCount` c'è
+  (`MapSpot.SetAreaSeatCount`, `MapSpot.cs:89-94`). `SpotType` e `IsArea` si decidono alla creazione
+  (`MapSpot.cs:23-25`, `45-57`) e poi non cambiano più: oggi, per mettere una tenda al posto di un ombrellone, la
+  postazione va eliminata (`DELETE /api/catalog/map/spots/{id}`, `MapEndpoints.cs:83-88`) e ricreata con
+  `POST /api/catalog/map/spots`, con un id nuovo.
 
 ```json
 [
@@ -112,6 +134,49 @@ backend lo ignorerebbe, perché per lui il Ticket non è un'area.
 - Tutto il resto di `POST /api/catalog/map/spots` resta com'è: rotta, permesso `CatalogSettings`, corpo, risposta e le
   regole degli altri tipi.
 
+## 3. PUT `/api/catalog/map/spots/{id}`: anche l'articolo (`spotType`)
+
+Nella pagina il pannello di una casella occupata mostra la postazione e permette di cambiarne anche l'articolo. Il
+cambio deve essere una sola operazione sulla stessa postazione (stesso id), non un'eliminazione seguita da una
+creazione: se la seconda chiamata fallisse la casella resterebbe vuota.
+
+### Cosa ci serve
+
+- Il corpo ha un campo in più, **`spotType`** (string, obbligatorio), con gli stessi codici di `POST
+  /api/catalog/map/spots` (`SpotType` in snake_case, es. `umbrella`, `tent`, `sunbed_area`). In C#
+  `UpdateMapSpotRequest(string SpotType, string Label, Guid? SectorId, short? AreaSeatCount, bool IsAgreementOnly)`.
+- `spotType` uguale a quello della postazione: tutto come oggi.
+- `spotType` diverso: la postazione resta la stessa (id, casella, `rowSpan`, `columnSpan`, rotazione e spostamento) e
+  prende il nuovo tipo, insieme agli altri campi del corpo; `isArea` segue il nuovo tipo come in `POST`
+  (`MapSpot.IsAreaType`, con la sezione 2 anche `ticket`). Se il nuovo tipo è un'area vuole `areaSeatCount` maggiore di
+  0, come `POST`: senza risponde 400 `validation.failed` con l'errore `validation.required` su `areaSeatCount`. Se il
+  nuovo tipo non è un'area la postazione non ha più un numero di posti (`areaSeatCount` `null`).
+- Un `spotType` che non è un tipo di postazione, o `beach_element` per un articolo: 400 `validation.failed` con
+  l'errore `validation.invalid` su `spotType`, come `POST`.
+- Risposta 200 con la postazione (`MapSpotDto`) con il nuovo `spotType` e il suo `areaSeatCount`; `GET
+  /api/catalog/map` la restituisce così.
+- Tutto il resto **resta com'è**: rotta, permesso `CatalogSettings`, le regole di `label`, `sectorId`, `areaSeatCount` e
+  `isAgreementOnly`, gli errori di oggi (404 `map.spot_not_found`, 422 `map.beach_element_not_editable`, 409
+  `map.label_taken` con `args.label`, 404 `catalog.sector_not_found`, 401 e 403) e il loro ordine.
+
+```json
+{
+  "spotType": "tent",
+  "label": "A1",
+  "sectorId": "5c2a7e10-3b4d-4e6f-8a9b-0c1d2e3f4a01",
+  "areaSeatCount": null,
+  "isAgreementOnly": false
+}
+```
+
+| Campo | Tipo | Descrizione |
+|---|---|---|
+| `spotType` | string | **Nuovo.** Codice dell'articolo della postazione, come in `POST /api/catalog/map/spots` |
+| `label` | string | Numero o nome della postazione, come oggi |
+| `sectorId` | string (UUID) \| null | Fila/settore, come oggi |
+| `areaSeatCount` | number \| null | Numero massimo di posti di un'area, come oggi; obbligatorio quando la postazione diventa un'area |
+| `isAgreementOnly` | boolean | Riservata alle strutture convenzionate, come oggi |
+
 ## Cosa fa il frontend
 
 - Il pannello della casella scelta chiama `GET /api/catalog/inventory-articles` la prima volta che si apre e tiene la
@@ -120,6 +185,14 @@ backend lo ignorerebbe, perché per lui il Ticket non è un'area.
   nell'elenco degli articoli, quelli con `isArea` vero (le aree e il Ticket) in un blocco a parte, sotto, ognuno con il
   campo "Max", il valore che manderà come `areaSeatCount`.
 - Il nome di ogni articolo lo traduce il frontend dal `code`.
+- Sulla mappa ogni postazione di `GET /api/catalog/map` ha la sua icona al posto del cerchio della casella; il clic
+  sull'icona apre il pannello con i dati della postazione. Salva manda `PUT /api/catalog/map/spots/{id}` con tutto il
+  modello (`spotType`, `label`, `sectorId`, `areaSeatCount`, `isAgreementOnly`), anche i campi non cambiati; senza
+  modifiche non chiama niente. Finché `spotType` non c'è, con il backend di oggi il cambio di articolo non si applica.
+- Nel pannello di una casella occupata c'è anche "Libero": dopo una conferma il frontend chiama
+  `DELETE /api/catalog/map/spots/{id}`, API di oggi usata così com'è.
+- Dopo ogni salvataggio riuscito rilegge `GET /api/catalog/map`; con 404 `map.spot_not_found` chiude il pannello,
+  rilegge la mappa e mostra il messaggio.
 
 ## Verifica
 
@@ -141,3 +214,11 @@ Con un token che ha `inventory.read`:
    `areaSeatCount` 30. Per quella postazione Booking accetta prenotazioni dello stesso giorno fino a 30 posti in tutto e
    rifiuta la successiva con 409 `booking.area_full` (`ReservationWriter.cs:535-543`), come per le altre aree.
 6. Senza `inventory.read` la `GET` risponde 403 `auth.forbidden`; senza token valido 401 `auth.unauthenticated`, come oggi.
+7. Con `catalog.settings`, su un ombrellone già sulla mappa: `PUT /api/catalog/map/spots/{id}` con `spotType` `tent` e
+   gli altri campi validi risponde 200 con lo stesso `id` e `spotType` `tent`, e `GET /api/catalog/map` restituisce la
+   postazione nella stessa casella come tenda.
+8. Sulla stessa postazione `PUT` con `spotType` `sunbed_area` senza `areaSeatCount` risponde 400 `validation.failed`
+   con `validation.required` su `areaSeatCount`; con `areaSeatCount` 20 risponde 200 con `areaSeatCount` 20. Tornando a
+   `umbrella`, la risposta ha `areaSeatCount` `null`.
+9. `PUT` con `spotType` `beach_element` o un codice sconosciuto risponde 400 `validation.failed` con
+   `validation.invalid` su `spotType`; con lo stesso `spotType` della postazione si comporta come oggi.

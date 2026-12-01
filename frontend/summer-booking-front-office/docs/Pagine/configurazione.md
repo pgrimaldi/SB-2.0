@@ -27,11 +27,12 @@ circolare "Configurazione" dell'header, a sinistra dell'ingranaggio.
 - All'apertura la pagina fa una sola chiamata, `MapService.layout` (`GET /api/catalog/map`, in un effetto con
   `DATA_RELOAD`), che risponde con tutta la mappa (`MapLayout`): delle impostazioni (`settings`, come
   `GET /api/catalog/map/settings`) usa file (`rows`), postazioni per fila (`columns`), inclinazione (`tiltDegrees`)
-  e sfondo (`background`), cioè quello che si sceglie in Configura mappa.
+  e sfondo (`background`), cioè quello che si sceglie in Configura mappa, e in più le postazioni già messe sulla
+  mappa (`spots`, `MapSpot`). La rilegge dopo ogni salvataggio riuscito del pannello.
 - Durante la lettura al centro della pagina c'è lo spinner. Se fallisce compare `app-read-error-popup` con Riprova
   (senza Riprova per 403 e 404).
 - In locale risponde il mock `mapLayoutMock` (`services/mocks/catalog/map.mock.ts`), con le impostazioni di
-  Configura mappa (inclinazione 0°) e nessuna postazione.
+  Configura mappa (inclinazione 0°) e due postazioni inventate, più quelle salvate dal pannello.
 
 ## Reticolo
 
@@ -43,8 +44,20 @@ circolare "Configurazione" dell'header, a sinistra dell'ingranaggio.
   cerchio (`configuration__grid__ring`). Sul cerchio il puntatore diventa la manina e tutta la casella, quadrata, si
   copre di un grigio leggero; solo dove c'è un mouse (`hover: hover`), perché sugli schermi touch il colore resterebbe
   dopo il tocco.
-- Il clic su un cerchio sceglie la sua casella (`selectedCell`, l'indice fila per fila dall'alto a sinistra): resta
-  grigia e si apre il pannello laterale. Quando il pannello si chiude la casella torna normale.
+- Una casella con una postazione mostra al posto del cerchio l'icona della postazione (`configuration__grid__spot`,
+  icona di 2.5rem), nella casella in alto a sinistra; le altre caselle che la postazione copre (`rowSpan`,
+  `columnSpan`) restano vuote e non si scelgono. L'icona si comporta come il cerchio: manina, grigio sulla casella e
+  clic che la sceglie.
+- L'icona è quella "libera" scelta in Configura mappa (`settings.icons`) per l'ombrellone (`umbrella.free`, una di
+  `MapUmbrellaIcon`) e per gli articoli personalizzati (`custom_articleN` → `customArticles` con `variant` N, una di
+  `MapMixedSpotIcon`); i codici sono l'enum `MapIconSpotType` (`entities/enums/`), con i valori del backend. Gli altri
+  articoli non hanno un'icona nel backend e, come un nome che il frontend non conosce o che manca, mostrano per ora
+  `MapConfiguration_MixedSpot1.svg`. Il nome delle icone il backend non lo manda ancora (chiesto in Configura mappa -
+  Frontend requests.md, sezione 3): fino ad allora con il backend vero ogni postazione ha MixedSpot1.
+- Il clic su un cerchio o su un'icona sceglie la sua casella (`selectedCell`, l'indice fila per fila dall'alto a
+  sinistra): resta grigia e si apre il pannello laterale, per una postazione con i suoi dati (`selectedSpot`, la
+  postazione con la casella in alto a sinistra uguale a quella scelta). Quando il pannello si chiude la casella torna
+  normale.
 - La fila 1 è in alto (lato mare) e la colonna 1 a sinistra in tutte le lingue (`direction: ltr`).
 - Il reticolo è ruotato di `tiltDegrees` gradi attorno al suo centro.
 - È sempre al centro della pagina. Se è più grande, scorre in verticale e in orizzontale dentro
@@ -78,7 +91,10 @@ circolare "Configurazione" dell'header, a sinistra dell'ingranaggio.
   Modifica, su tutte e due le colonne dei bottoni (`appSidePanelButtons`). Modifica è spento senza `catalog.settings` e
   finché l'elenco degli articoli non è stato letto.
 - Modifica rende modificabili tutte le caselle, i campi e la tendina, e al suo posto compaiono Annulla e Salva. Annulla
-  svuota quello che si è scelto e torna alla sola lettura.
+  torna a com'era all'apertura e alla sola lettura.
+- Su una casella vuota il pannello parte vuoto; su una casella con una postazione (`spot`) parte dai suoi dati letti
+  con la mappa: articolo, numero/nome (`label`), fila, Max e convenzionate. Le modifiche si contano rispetto a questi
+  valori.
 - Il form è Signal Forms (`draftForm`) sul modello `FillMapCellsRequest` (`entities/configuration/`), con i nomi del
   corpo di `POST /api/catalog/map/spots`: `spotType`, `firstLabel`, `sectorId`, `areaSeatCount`, `isAgreementOnly`. In
   sola lettura è `readonly`. Salva si accende solo quando il form è valido:
@@ -88,10 +104,36 @@ circolare "Configurazione" dell'header, a sinistra dell'ingranaggio.
   - per un articolo con `isArea` vero, anche "Max" maggiore di 0 (`greaterThan`) e al massimo 32767
     (`MAX_MAP_AREA_SEAT_COUNT`), come il backend.
 - Gli errori compaiono sotto il campo appena lo si tocca (`invalidate.*`); quello di "Max" sotto tutta la riga
-  dell'area, perché nel campo largo 4rem andrebbe a capo. Per ora Salva non chiama ancora nessuna API.
+  dell'area, perché nel campo largo 4rem andrebbe a capo.
+- Su una casella vuota Salva chiama `MapService.fillCells` (`POST /api/catalog/map/spots`, API del backend usata così
+  com'è) con tutto il form e in `cells` la sola casella cliccata (`MapCell`, riga e colonna da 1: la pagina la ricava
+  dall'indice del reticolo, `selectedMapCell`, e la passa al pannello con `cell`). L'ordine dei quattro bottoni
+  (`numbering`) non si manda: con una casella sola il backend usa il numero/nome così com'è.
+- Su una casella con una postazione Salva chiama `MapService.updateSpot` (`PUT /api/catalog/map/spots/{id}`) con tutto
+  il modello `UpdateMapSpotRequest` (`spotType`, `label`, `sectorId`, `areaSeatCount`, `isAgreementOnly`), anche i campi
+  non cambiati; senza modifiche chiude il pannello senza chiamate. `spotType`, per cambiare articolo (es. da ombrellone
+  a tenda), è chiesto al backend in `shared documentation/Modifiche per il backend/Configurazione Mappa - Frontend
+  requests.md` (sezione 3): finché non c'è, con il backend vero il cambio di articolo non si applica.
+- Su una casella con una postazione il primo articolo dell'elenco è "Libero": sceglierlo toglie l'articolo, e
+  numero/nome, fila e convenzionate restano in sola lettura e non si controllano. Salva apre la conferma "Libera
+  casella" (`app-confirm-popup`, rossa) e "Libera" chiama `MapService.deleteSpot` (`DELETE
+  /api/catalog/map/spots/{id}`, API del backend usata così com'è); durante la chiamata la conferma mostra lo spinner,
+  se riesce si chiudono conferma e pannello e la pagina rilegge la mappa, che rimette il cerchio. Gli altri errori
+  restano nella conferma.
+- Durante la chiamata Salva mostra lo spinner, Annulla è spento e il pannello è bloccato (`isLoading`, campi
+  `readonly`). Se riesce il pannello si chiude, la casella non è più evidenziata e la pagina rilegge la mappa
+  (`saved`), che mostra l'icona della nuova postazione; la risposta (`MapSpot[]`) non si usa. Se fallisce resta aperto con i valori scritti: `map.label_taken` (numero/nome già usato) e gli errori su
+  `firstLabel` sotto il campo del numero/nome, `catalog.sector_not_found` sotto la tendina, che si rilegge, gli errori
+  su `areaSeatCount` sotto la riga dell'area; gli altri (`map.cell_outside_grid`, `map.cell_occupied`, errori su
+  `cells`, `spotType`, `isAgreementOnly`) sotto le tab. Nella modifica il numero/nome si chiama `label`: i suoi errori
+  vanno sotto lo stesso campo.
+- `map.spot_not_found` (la postazione eliminata nel frattempo), nella modifica e in Libero: il pannello si chiude, la
+  pagina rilegge la mappa e `app-alert-popup` mostra il messaggio.
+- In locale rispondono i mock `fillMapCellsMock`, `updateMapSpotMock` e `deleteMapSpotMock`
+  (`services/mocks/catalog/map.mock.ts`), con i controlli del backend (la modifica anche con `spotType`); le postazioni
+  create, cambiate o tolte restano nel mock fino al ricaricamento.
 - Annulla, la X, Esc e il clic fuori, con qualcosa di scelto o scritto, chiedono prima se perderlo (popup delle
-  modifiche non salvate). X, Esc e il clic fuori chiudono il pannello, che si riapre sulla prima tab, senza articolo
-  scelto e da guardare.
+  modifiche non salvate). X, Esc e il clic fuori chiudono il pannello, che si riapre sulla prima tab e da guardare.
 
 ## Tab "Seleziona l'articolo"
 
@@ -111,14 +153,14 @@ circolare "Configurazione" dell'header, a sinistra dell'ingranaggio.
   Riprova, che rilegge; con 403 senza Riprova.
 - Se ne sceglie uno alla volta: spuntarne uno toglie gli altri, rispuntarlo lo toglie. Le caselle si aggiornano subito
   a ogni scelta (`detectChanges`), così due clic ravvicinati non lasciano due caselle spuntate. Il pannello tiene il
-  codice scelto (`spotType`) e lo azzera quando si chiude.
+  codice scelto (`spotType`) e lo riporta a com'era all'apertura quando si chiude.
 - Sotto, due campi:
   - "Inserisci numero/nome postazione" (`app-filled-text-field`, `firstLabel`), per esempio A1: al massimo 32 caratteri
     (`MAX_MAP_SPOT_LABEL_LENGTH`, `entities/configuration/map-spot-limits.ts`), come il backend (`MapSpot.LabelMaxLength`);
   - "Scegli la fila/settore di appartenenza" (`app-filled-select`, `sectorId`, segnaposto "-"): le file dello
     stabilimento di `POST /api/catalog/sectors/sector-combobox`, lette dal pannello alla prima apertura con
     `DropdownList`. Se la lettura fallisce il messaggio compare sotto la tendina e aprirla la rilegge.
-- Il pannello tiene anche nome e fila e li svuota quando si chiude.
+- Il pannello tiene anche nome e fila e li riporta a com'erano all'apertura quando si chiude.
 - Sotto, "Scegli l'ordine orizzontale" con i bottoni "Da sinistra a destra" e "Da destra a sinistra", e "Scegli l'ordine
   verticale" con "Dal mare all'interno" e "Dall'interno al mare": `app-button` chiari e piccoli, due per riga, con le
   frecce `Configuration_ArrowRight/Left/Down/Up.svg`, spenti in sola lettura. Per ora non fanno nulla.

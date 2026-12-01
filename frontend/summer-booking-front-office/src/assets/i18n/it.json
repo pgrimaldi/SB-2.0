@@ -154,7 +154,11 @@
       "spot_not_found": "Una postazione o un'area della mappa non c'è più: forse è già stata eliminata.",
       "spots_outside_grid": "Ci sono postazioni fuori da queste misure: servono almeno {{rows}} file e {{columns}} articoli per fila.",
       "invalid_image": "L'immagine deve essere PNG, JPEG o WebP e non superare i 5 MB.",
-      "icon_not_found": "L'icona non c'è più: scegline un'altra."
+      "icon_not_found": "L'icona non c'è più: scegline un'altra.",
+      "cell_outside_grid": "La casella è fuori dal reticolo: forse le file o gli articoli per fila sono cambiati.",
+      "cell_occupied": "La casella è già occupata: ricarica la pagina per vedere la mappa aggiornata.",
+      "label_taken": "Il numero/nome {{label}} è già usato da un'altra postazione.",
+      "beach_element_not_editable": "Questo elemento spiaggia non si può modificare."
     },
     "catalog": {
       "sector_in_use": "Il settore/fila {{sectorName}} è in uso e non si può eliminare: postazioni sulla mappa {{mapSpots}}, listini {{priceLists}}, limiti di soggiorno {{stayLimits}}, sconti {{discounts}}, servizi {{services}}, prezzi automatici {{automaticPrices}}.",
@@ -2094,6 +2098,7 @@
           "article": "Seleziona l'articolo",
           "beach_element": "Seleziona elemento spiaggia"
         },
+        "free": "Libero",
         "max": "Max",
         "first_label": "Inserisci numero/nome postazione",
         "sector": "Scegli la fila/settore di appartenenza",
@@ -2136,6 +2141,12 @@
           "custom_article6": "Articolo personalizzato 6",
           "custom_article7": "Articolo personalizzato 7",
           "custom_article8": "Articolo personalizzato 8"
+        },
+        "free_confirm": {
+          "title": "Libera casella",
+          "text": "Vuoi davvero liberare la casella? La postazione {{label}} verrà eliminata dalla mappa.",
+          "cancel": "Annulla",
+          "confirm": "Libera"
         }
       }
     }

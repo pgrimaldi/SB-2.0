@@ -7,12 +7,19 @@
     [style.--map-angle]="grid.angle"
   >
     <div class="configuration__grid__map">
+      @let spots = spotCells();
       @for (cell of grid.cells; track cell) {
         <div
           class="configuration__grid__cell"
           [class.configuration__grid__cell__selected]="cell === selectedCell()"
         >
-          <div class="configuration__grid__ring" (click)="selectedCell.set(cell)"></div>
+          @if (spots.corners.get(cell); as icon) {
+            <div class="configuration__grid__spot" (click)="selectedCell.set(cell)">
+              <img class="configuration__grid__spot__icon" [src]="icon" alt="" />
+            </div>
+          } @else if (!spots.covered.has(cell)) {
+            <div class="configuration__grid__ring" (click)="selectedCell.set(cell)"></div>
+          }
         </div>
       }
     </div>

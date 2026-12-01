@@ -2,6 +2,8 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { environment } from '../../../../environments/environment';
+import { FillMapCellsRequest } from '../../../entities/configuration/fill-map-cells-request';
+import { UpdateMapSpotRequest } from '../../../entities/configuration/update-map-spot-request';
 import { MapBackgroundImage } from '../../../entities/enums/map-background-image';
 import { MapMixedSpotIcon } from '../../../entities/enums/map-mixed-spot-icon';
 import { MapUmbrellaIcon } from '../../../entities/enums/map-umbrella-icon';
@@ -25,6 +27,7 @@ describe('MapService', () => {
     const { map, controller } = setup();
     const layout: MapLayout = {
       settings: { ...new MapSettings(), rows: 6, columns: 16, tiltDegrees: 8 },
+      spots: [],
     };
     let answer: MapLayout | undefined;
 
@@ -36,6 +39,59 @@ describe('MapService', () => {
     expect(request.request.params.keys()).toEqual([]);
     request.flush(layout);
     expect(answer).toEqual(layout);
+    controller.verify();
+  });
+
+  it('should send only the fields of the request to put an article in the cells', () => {
+    const { map, controller } = setup();
+    const request: FillMapCellsRequest = {
+      cells: [{ row: 2, column: 3 }],
+      spotType: 'sunbed_area',
+      firstLabel: 'A1',
+      sectorId: 'f1',
+      areaSeatCount: 30,
+      isAgreementOnly: true,
+    };
+
+    map.fillCells({ ...request, extra: true } as FillMapCellsRequest).subscribe();
+
+    const sent = controller.expectOne(
+      ({ method, url }) =>
+        method === 'POST' && url === `${environment.apiBaseUrl}/catalog/map/spots`,
+    );
+    expect(sent.request.body).toEqual(request);
+    controller.verify();
+  });
+
+  it('should send the change of a spot with its id in the path and only the fields of the request', () => {
+    const { map, controller } = setup();
+    const request: UpdateMapSpotRequest = {
+      spotType: 'tent',
+      label: 'A1',
+      sectorId: 'f1',
+      areaSeatCount: null,
+      isAgreementOnly: false,
+    };
+
+    map.updateSpot('s/1', { ...request, extra: true } as UpdateMapSpotRequest).subscribe();
+
+    const sent = controller.expectOne(
+      ({ method, url }) =>
+        method === 'PUT' && url === `${environment.apiBaseUrl}/catalog/map/spots/s%2F1`,
+    );
+    expect(sent.request.body).toEqual(request);
+    controller.verify();
+  });
+
+  it('should delete a spot with its id in the path', () => {
+    const { map, controller } = setup();
+
+    map.deleteSpot('s1').subscribe();
+
+    controller.expectOne(
+      ({ method, url }) =>
+        method === 'DELETE' && url === `${environment.apiBaseUrl}/catalog/map/spots/s1`,
+    );
     controller.verify();
   });
 

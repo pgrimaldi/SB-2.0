@@ -154,7 +154,11 @@
       "spot_not_found": "A spot or area of the map is no longer there: it may already have been deleted.",
       "spots_outside_grid": "Some spots are outside these sizes: at least {{rows}} rows and {{columns}} items per row are needed.",
       "invalid_image": "The image must be PNG, JPEG or WebP and no larger than 5 MB.",
-      "icon_not_found": "The icon is no longer there: choose another one."
+      "icon_not_found": "The icon is no longer there: choose another one.",
+      "cell_outside_grid": "The cell is outside the grid: the rows or the items per row may have changed.",
+      "cell_occupied": "The cell is already taken: reload the page to see the updated map.",
+      "label_taken": "The number/name {{label}} is already used by another spot.",
+      "beach_element_not_editable": "This beach element cannot be changed."
     },
     "catalog": {
       "sector_in_use": "The sector/row {{sectorName}} is in use and cannot be deleted: spots on the map {{mapSpots}}, price lists {{priceLists}}, stay limits {{stayLimits}}, discounts {{discounts}}, services {{services}}, automatic prices {{automaticPrices}}.",
@@ -2094,6 +2098,7 @@
           "article": "Select item",
           "beach_element": "Select beach element"
         },
+        "free": "Free",
         "max": "Max",
         "first_label": "Enter spot number/name",
         "sector": "Choose its row/sector",
@@ -2136,6 +2141,12 @@
           "custom_article6": "Custom item 6",
           "custom_article7": "Custom item 7",
           "custom_article8": "Custom item 8"
+        },
+        "free_confirm": {
+          "title": "Free cell",
+          "text": "Do you really want to free the cell? The spot {{label}} will be removed from the map.",
+          "cancel": "Cancel",
+          "confirm": "Free"
         }
       }
     }

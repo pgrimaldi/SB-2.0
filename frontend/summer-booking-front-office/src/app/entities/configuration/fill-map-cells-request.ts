@@ -1,8 +1,13 @@
+import { MapCell } from './map-cell';
+
 /**
  * What goes in the chosen cell of the map, with the names of the backend (`FillMapCellsRequest` of
- * `POST /api/catalog/map/spots`): the form of the panel of Configurazione.
+ * `POST /api/catalog/map/spots`): the form of the panel of Configurazione. The order of the
+ * numbering (`numbering`) is not sent yet: the backend uses its own.
  */
 export class FillMapCellsRequest {
+  /** The cells to fill: the panel sends the chosen one when it saves. */
+  cells: MapCell[] = [];
   /** Code of the article (`GET /api/catalog/inventory-articles`), e.g. `sunbed_xl`. */
   spotType: string | null = null;
   /** Number or name of the spot, e.g. A1. */

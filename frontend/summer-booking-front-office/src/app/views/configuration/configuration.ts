@@ -15,6 +15,8 @@ import { ConfigurationPanel } from '../../components/management/configuration/co
 import { ReadErrorPopup } from '../../components/management/read-error-popup/read-error-popup';
 import { DATA_RELOAD } from '../../components/shared/ui/data/data-reload';
 import { Spinner } from '../../components/shared/ui/spinners/spinner/spinner';
+import { MapCell } from '../../entities/configuration/map-cell';
+import { MapSpot } from '../../entities/configuration/map-spot';
 import { MapBackgroundImage } from '../../entities/enums/map-background-image';
 import { ApiProblem } from '../../entities/errors/api-problem';
 import { MapSettings } from '../../entities/settings/map-configuration/map-settings';
@@ -39,12 +41,30 @@ export class Configuration {
   protected readonly closeIcon = ['/assets/images/GeneralIcon_Close.svg'] as const;
   /** null until the answer. */
   protected readonly settings = signal<MapSettings | null>(null);
+  protected readonly spots = signal<readonly MapSpot[]>([]);
   protected readonly isReading = signal(false);
   protected readonly readError = signal<ApiProblem | null>(null);
   private readonly readAttempt = signal(0);
   /** The cell clicked on the grid: it stays highlighted while its panel is open. */
   protected readonly selectedCell = signal<number | null>(null);
   protected readonly isPanelOpen = computed(() => this.selectedCell() !== null);
+  /** The spot whose top left cell is the chosen one, if any. */
+  protected readonly selectedSpot = computed(() => {
+    const cell = this.selectedMapCell();
+    return (
+      (cell &&
+        this.spots().find(({ row, column }) => row === cell.row && column === cell.column)) ??
+      null
+    );
+  });
+  /** The same cell as row and column from 1, as the backend wants it. */
+  protected readonly selectedMapCell = computed<MapCell | null>(() => {
+    const cell = this.selectedCell();
+    const columns = this.settings()?.columns;
+    return cell === null || !columns
+      ? null
+      : { row: Math.floor(cell / columns) + 1, column: (cell % columns) + 1 };
+  });
 
   /** One of the frontend's backgrounds; null for the uploaded one or a name this page does not know. */
   private readonly backgroundName = computed(() => {
@@ -80,8 +100,9 @@ export class Configuration {
         this.isReading.set(true);
         this.readError.set(null);
         return this.mapService.layout().subscribe({
-          next: ({ settings }) => {
+          next: ({ settings, spots }) => {
             this.settings.set(settings);
+            this.spots.set(spots);
             this.isReading.set(false);
           },
           error: (error: unknown) => {
@@ -100,7 +121,8 @@ export class Configuration {
     }
   }
 
-  protected retryRead(): void {
+  /** Riprova of the read error, and after a save: the map has changed. */
+  protected readAgain(): void {
     this.readAttempt.update((attempt) => attempt + 1);
   }
 }
