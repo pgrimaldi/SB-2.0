@@ -38,7 +38,18 @@
                 (click)="spot.booking ? chooseBooking(spot.booking, spot.icon) : chooseSpot(cell)"
               >
                 @if (spot.booking; as booking) {
-                  <span class="configuration__grid__booking">
+                  <span
+                    class="configuration__grid__booking"
+                    [class.configuration__grid__booking__paid]="
+                      booking.paymentStatus === PaymentStatus.Paid
+                    "
+                    [class.configuration__grid__booking__partial]="
+                      booking.paymentStatus === PaymentStatus.Partial
+                    "
+                    [class.configuration__grid__booking__unpaid]="
+                      booking.paymentStatus === PaymentStatus.Unpaid
+                    "
+                  >
                     <span class="configuration__grid__booking__label">{{ spot.label }}</span>
                     <span
                       class="configuration__grid__booking__line configuration__grid__booking__customer"

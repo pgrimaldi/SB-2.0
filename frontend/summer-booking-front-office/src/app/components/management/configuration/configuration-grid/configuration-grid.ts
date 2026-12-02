@@ -13,6 +13,7 @@ import { MapSpot } from '../../../../entities/configuration/map-spot';
 import { MapIconSpotType } from '../../../../entities/enums/map-icon-spot-type';
 import { MapMixedSpotIcon } from '../../../../entities/enums/map-mixed-spot-icon';
 import { MapUmbrellaIcon } from '../../../../entities/enums/map-umbrella-icon';
+import { PaymentStatus } from '../../../../entities/enums/payment-status';
 import { ActionMenu } from '../../../shared/ui/menus/action-menu/action-menu';
 import { DropdownMenuItem } from '../../../shared/ui/menus/dropdown-menu/dropdown-menu';
 import {
@@ -44,6 +45,8 @@ export interface SpotBooking {
   idLine: string | null;
   customerName: string | null;
   dates: string | null;
+  /** The border of the box: green paid, yellow paid in part, red to pay. */
+  paymentStatus: PaymentStatus | null;
 }
 
 /** A booked spot clicked on the map: its booking, with the icon of the spot. */
@@ -97,6 +100,7 @@ export class ConfigurationGrid {
 
   private readonly origin = inject(DOCUMENT).location.origin;
 
+  protected readonly PaymentStatus = PaymentStatus;
   protected readonly areaIcons = Array.from({ length: AREA_ICONS }, (_, index) => index);
   protected readonly grid = computed(() => {
     const { rows, columns, tiltDegrees } = this.settings();

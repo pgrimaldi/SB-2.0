@@ -159,6 +159,26 @@ $line: 1px solid var(--color__black);
   text-align: start;
 }
 
+// The payment of the booking, in a thick border: the padding shrinks so the texts keep their room.
+.configuration__grid__booking__paid,
+.configuration__grid__booking__partial,
+.configuration__grid__booking__unpaid {
+  padding: 0.25rem 0 0;
+  border-width: 0.1875rem;
+}
+
+.configuration__grid__booking__paid {
+  border-color: var(--color__layout__success);
+}
+
+.configuration__grid__booking__partial {
+  border-color: #ffc107;
+}
+
+.configuration__grid__booking__unpaid {
+  border-color: var(--color__layout__error);
+}
+
 .configuration__grid__booking__label,
 .configuration__grid__booking__line {
   min-height: 0.625rem;

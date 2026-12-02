@@ -95,7 +95,17 @@ export class Beachmap {
   protected readonly bookings = computed(() => {
     const format = new Intl.DateTimeFormat(this.dateLanguage.locale(), BOOKING_DAY);
     return (this.day()?.occupants ?? []).flatMap(
-      ({ spotId, dayPart, kind, reservationId, lineId, customerName, from, to }): SpotBooking[] =>
+      ({
+        spotId,
+        dayPart,
+        kind,
+        reservationId,
+        lineId,
+        customerName,
+        from,
+        to,
+        paymentStatus,
+      }): SpotBooking[] =>
         spotId !== null &&
         kind === MapOccupantKind.Reservation &&
         (dayPart === DayPart.FullDay || dayPart === this.dayPart)
@@ -109,6 +119,7 @@ export class Beachmap {
                   from && to
                     ? `${format.format(new Date(from))} - ${format.format(new Date(to))}`
                     : null,
+                paymentStatus,
               },
             ]
           : [],

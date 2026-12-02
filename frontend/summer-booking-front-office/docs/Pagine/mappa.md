@@ -38,6 +38,10 @@ Rotta `/beachmap` · vista `views/beachmap/` (`Beachmap`, `app-beachmap`). È la
   (`from` - `to`, giorno e mese scritti con `Intl` nella lingua scelta, in italiano `06/12 - 08/12`). Il riquadro è
   di 3.5rem; numero e date di 0.5rem, il nome di 0.625rem, maiuscolo e in grassetto. Testi più lunghi del riquadro
   finiscono con "…"; nome e date seguono la direzione del loro testo (`dir="auto"`, in arabo da destra).
+- Il bordo del riquadro dice il pagamento (`paymentStatus` di `GET /api/booking/map`, `paymentStatus` di
+  `SpotBooking`): spesso (0.1875rem) verde se pagata (`paid`, `--color__layout__success` del tema), giallo se pagata
+  in parte (`partial`, `#ffc107`) e rosso se da pagare (`unpaid`, `--color__layout__error`). Il margine interno si
+  riduce di quanto cresce il bordo, così i testi hanno lo stesso spazio.
 - `from` e `to` il backend non li manda ancora: sono chiesti nel documento `Mappa - Frontend requests.md` di
   `shared documentation/Modifiche per il backend/`. Fino ad allora la riga delle date resta vuota.
 - Una prenotazione solo dell'altra mezza giornata, le riserve (`hold`), i giorni ceduti e le aree non cambiano la
