@@ -16,10 +16,21 @@ const ICONS = new Map<string, string>([
   [MapBeachElementCode.Lifeguard, '/assets/images/Configuration_Lifeguard.svg'],
   [MapBeachElementCode.Plant, '/assets/images/Configuration_Plant.svg'],
 ]);
+/** Pictures that, side by side, make one: they fill their cell on Mappa. */
+const SURFACES: ReadonlySet<string> = new Set([
+  MapBeachElementCode.Walkway1,
+  MapBeachElementCode.Walkway2,
+  MapBeachElementCode.Walkway3,
+  MapBeachElementCode.Lawn,
+]);
 
 /** The uploaded picture only from https or our own domain (`fileLinkOf`). */
 export function beachElementIconOf(element: MapBeachElement, origin: string): string | null {
   return (element.code && ICONS.get(element.code)) || fileLinkOf(element.iconUrl, origin);
+}
+
+export function isBeachElementSurface(element: MapBeachElement): boolean {
+  return element.code !== null && SURFACES.has(element.code);
 }
 
 /** A code without a translation, or no code, keeps the name of the catalogue. */

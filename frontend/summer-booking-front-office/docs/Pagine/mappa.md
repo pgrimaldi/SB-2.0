@@ -9,7 +9,13 @@ Rotta `/beachmap` · vista `views/beachmap/` (`Beachmap`, `app-beachmap`). È la
   sfondo scelto in Configura mappa e, in ogni casella del reticolo, l'icona e il nome della postazione (articolo o
   area) o dell'elemento spiaggia messi lì. Le caselle vuote restano vuote.
 - Usa `app-configuration-grid` e `map-background.ts` di Configurazione (vedi `configurazione.md`), con `[disabled]`
-  sempre acceso: per ora non si sceglie niente. Gli elementi spiaggia non saranno mai cliccabili né prenotabili.
+  sempre acceso: per ora non si sceglie niente e il clic non fa niente.
+- Le postazioni (ombrelloni, articoli e aree, libere o prenotate) sotto il mouse mostrano la manina, senza il grigio di
+  Configurazione. Gli elementi spiaggia (passerelle, piante, docce...) si vedono, con le loro icone, ma non sono mai
+  cliccabili né prenotabili: niente manina, come sulle caselle vuote.
+- Gli elementi spiaggia sono grandi quanto la casella, così quelli vicini si toccano. Passerelle e prato
+  (`isBeachElementSurface` di `beach-element-icon.ts`) la riempiono tutta, stirati (`object-fit: fill` e, nei loro SVG,
+  `preserveAspectRatio="none"`), così sembrano continui; gli altri (piante, docce...) restano in proporzione.
 - Le misure sono quelle della mappa di riferimento ridotte di un quarto (`[isBookingMap]`): caselle di 3.75rem ×
   4.25rem senza le linee del reticolo, icone di 3rem e nomi di 0.75rem sotto l'icona.
 - Sfondo, mare e scorrimento come Configurazione: lo sfondo resta fermo, il reticolo scorre sotto il mare.

@@ -9,7 +9,7 @@ import {
   MapIcons,
   MapSettings,
 } from '../../../../entities/settings/map-configuration/map-settings';
-import { beachElementIconOf } from '../beach-element-icon';
+import { beachElementIconOf, isBeachElementSurface } from '../beach-element-icon';
 
 const UMBRELLA_ICONS: readonly string[] = Object.values(MapUmbrellaIcon);
 const MIXED_SPOT_ICONS: readonly string[] = Object.values(MapMixedSpotIcon);
@@ -58,7 +58,10 @@ export class ConfigurationGrid {
   readonly beachElements = input<readonly MapBeachElement[]>([]);
   /** Booked spots show their number and the booking in place of the icon; areas keep theirs. */
   readonly bookings = input<readonly SpotBooking[]>([]);
-  /** The look of Mappa: bigger cells, icons and names, without the lines of the grid. */
+  /**
+   * The look of Mappa: bigger cells and icons, without the lines of the grid. Spots show the hand
+   * under the mouse even when `disabled`; beach elements and empty cells do not.
+   */
   readonly isBookingMap = input(false);
   /** Umbrellas, also in areas, shown as the slot where they stand, neither free nor occupied. */
   readonly showsUmbrellaSlots = input(false);
@@ -97,6 +100,7 @@ export class ConfigurationGrid {
         label: string | null;
         isArea: boolean;
         isElement: boolean;
+        isSurface: boolean;
         booking: SpotBooking | null;
       }
     >();
@@ -131,6 +135,7 @@ export class ConfigurationGrid {
         label,
         isArea: isSpotArea,
         isElement: beachElementId !== null,
+        isSurface: element !== undefined && isBeachElementSurface(element),
         booking,
       });
       for (let r = row; r < row + (rowSpan ?? 1) && r <= rows; r++) {

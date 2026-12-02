@@ -10,7 +10,10 @@ import { MapDay } from '../../entities/beachmap/map-day';
 import { MapOccupant } from '../../entities/beachmap/map-occupant';
 import { DayPart } from '../../entities/enums/day-part';
 import { MapOccupantKind } from '../../entities/enums/map-occupant-kind';
+import { BEACH_ELEMENT_SPOT_TYPE } from '../../entities/configuration/beach-element-spot-type';
+import { MapBeachElement } from '../../entities/configuration/map-beach-element';
 import { MapSpot } from '../../entities/configuration/map-spot';
+import { MapBeachElementCode } from '../../entities/enums/map-beach-element-code';
 import { ApiErrorCode } from '../../entities/errors/api-error-codes';
 import { MapLayout } from '../../entities/settings/map-configuration/map-layout';
 import { MapIcon } from '../../entities/settings/map-configuration/map-settings';
@@ -21,7 +24,18 @@ import { Beachmap } from './beachmap';
 const LAYOUT: MapLayout = {
   ...new MapLayout(),
   settings: { ...new MapLayout().settings, rows: 2, columns: 3 },
-  spots: [{ ...new MapSpot(), id: 's1', row: 1, column: 2, spotType: 'umbrella', label: 'A1' }],
+  spots: [
+    { ...new MapSpot(), id: 's1', row: 1, column: 2, spotType: 'umbrella', label: 'A1' },
+    {
+      ...new MapSpot(),
+      id: 's2',
+      row: 2,
+      column: 1,
+      spotType: BEACH_ELEMENT_SPOT_TYPE,
+      beachElementId: 'b1',
+    },
+  ],
+  beachElements: [{ ...new MapBeachElement(), id: 'b1', code: MapBeachElementCode.Walkway1 }],
 };
 const DAY: MapDay = { ...new MapDay(), occupants: [{ ...new MapOccupant(), spotId: 's1' }] };
 
@@ -40,7 +54,7 @@ function setUp(layout: MapLayout, day: MapDay) {
 }
 
 describe('Beachmap', () => {
-  it('should show the map of Configurazione with the bookings of today, with the read error and Riprova when it cannot be read', async () => {
+  it('should show the map of Configurazione with the bookings of today, only the spots answering the mouse, with the read error and Riprova when it cannot be read', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2027, 6, 15, 18, 30));
     const status = 500;
@@ -80,10 +94,10 @@ describe('Beachmap', () => {
     expect(element.querySelectorAll('.configuration__grid__cell')).toHaveLength(6);
     expect(element.querySelector('.configuration__grid__spot__label')?.textContent).toBe('A1');
     expect(
-      [...element.querySelectorAll('.configuration__grid__cell button')].every(
-        (button) => (button as HTMLButtonElement).disabled,
+      [...element.querySelectorAll<HTMLButtonElement>('.configuration__grid__cell button')].map(
+        (button) => button.disabled,
       ),
-    ).toBe(true);
+    ).toEqual([true, false, true, true, true, true]);
   });
 
   it('should show on the spots booked in the half day shown their number, customer and dates, and the free icon on the others', async () => {

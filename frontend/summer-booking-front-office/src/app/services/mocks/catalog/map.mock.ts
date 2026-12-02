@@ -119,9 +119,23 @@ function placedSpotId(index: number): string {
   return `7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e${String(index).padStart(2, '0')}`;
 }
 
+function placedBeachElement(
+  index: number,
+  row: number,
+  column: number,
+  code: MapBeachElementCode,
+): MapSpot {
+  return {
+    ...spot(placedSpotId(index), row, column, BEACH_ELEMENT_SPOT_TYPE, ''),
+    label: null,
+    beachElementId: BEACH_ELEMENTS.find((element) => element.code === code)?.id ?? null,
+  };
+}
+
 /**
  * Spots already on the map, invented (row and column from 1): the grid cannot get smaller than them.
- * Only umbrellas: E14, B3, A2-A9 in the first row, C4-C6 and D10-D11.
+ * Umbrellas E14, B3, A2-A9 in the first row, C4-C6 and D10-D11; beach elements: a walkway down
+ * column 12, plants, a lawn of 2 x 2 cells, a shower and a lifeguard.
  */
 let placedSpots: readonly MapSpot[] = [
   spot(placedSpotId(1), 5, 14, 'umbrella', 'E14'),
@@ -134,6 +148,22 @@ let placedSpots: readonly MapSpot[] = [
   ),
   ...[10, 11].map((column, index) =>
     spot(placedSpotId(14 + index), 4, column, 'umbrella', `D${column}`),
+  ),
+  ...Array.from({ length: 6 }, (_, index) =>
+    placedBeachElement(16 + index, 1 + index, 12, MapBeachElementCode.Walkway1),
+  ),
+  placedBeachElement(22, 2, 1, MapBeachElementCode.Plant),
+  placedBeachElement(23, 4, 1, MapBeachElementCode.Plant),
+  placedBeachElement(24, 6, 16, MapBeachElementCode.Plant),
+  placedBeachElement(25, 3, 13, MapBeachElementCode.Shower),
+  placedBeachElement(26, 1, 16, MapBeachElementCode.Lifeguard),
+  ...[
+    [5, 1],
+    [5, 2],
+    [6, 1],
+    [6, 2],
+  ].map(([row, column], index) =>
+    placedBeachElement(27 + index, row, column, MapBeachElementCode.Lawn),
   ),
 ];
 /** The spots on the map now that can be booked (not the beach elements), for the other mocks. */

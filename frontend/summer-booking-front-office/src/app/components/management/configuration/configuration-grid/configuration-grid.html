@@ -18,7 +18,11 @@
             <button
               type="button"
               class="configuration__grid__spot"
-              [disabled]="!canChooseSpots() || (choosesSpots() && spot.isElement)"
+              [disabled]="
+                isBookingMap()
+                  ? spot.isElement
+                  : !canChooseSpots() || (choosesSpots() && spot.isElement)
+              "
               (click)="chooseSpot(cell)"
             >
               @if (spot.booking; as booking) {
@@ -43,7 +47,13 @@
                     }
                   </span>
                 } @else {
-                  <img class="configuration__grid__spot__icon" [src]="spot.icon" alt="" />
+                  <img
+                    class="configuration__grid__spot__icon"
+                    [class.configuration__grid__spot__element]="spot.isElement"
+                    [class.configuration__grid__spot__surface]="spot.isSurface"
+                    [src]="spot.icon"
+                    alt=""
+                  />
                 }
                 @if (spot.label) {
                   <span class="configuration__grid__spot__label">{{ spot.label }}</span>

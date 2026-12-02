@@ -124,6 +124,21 @@ $line: 1px solid var(--color__black);
     width: 3rem;
     height: 3rem;
   }
+
+  // Beach elements as big as the cell; walkways and lawn stretched to it, so that they join.
+  .configuration__grid__spot__element {
+    width: var(--map-cell-width);
+    height: var(--map-cell-height);
+  }
+
+  .configuration__grid__spot__surface {
+    object-fit: fill;
+  }
+
+  // Only the hand under the mouse, without the grey of Configurazione.
+  .configuration__grid__spot::before {
+    content: none;
+  }
 }
 
 // A booking in place of the icon (Mappa): the number of the spot, then customer and dates.

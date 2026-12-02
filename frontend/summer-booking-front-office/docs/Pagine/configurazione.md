@@ -9,7 +9,8 @@ circolare "Configurazione" dell'header, a sinistra dell'ingranaggio.
   `components/management/configuration/`:
   - `app-configuration-grid` (`ConfigurationGrid`): il reticolo, con `[settings]`, `[spots]`, `[beachElements]`,
     `[disabled]`, le caselle scelte `[(selectedCells)]`, le prenotazioni da mostrare `[bookings]` e l'aspetto
-    della mappa di riferimento `[isBookingMap]` (solo la pagina Mappa) e `[showsUmbrellaSlots]`, che mostra gli ombrelloni come slot (questa pagina e il popup "Vedi postazioni" di
+    della mappa di riferimento `[isBookingMap]` (solo la pagina Mappa, dove la manina c'è sulle postazioni anche con
+    `[disabled]`) e `[showsUmbrellaSlots]`, che mostra gli ombrelloni come slot (questa pagina e il popup "Vedi postazioni" di
     Prenotazioni online);
   - `app-configuration-panel` (`ConfigurationPanel`): il pannello laterale delle caselle scelte;
   - `app-configuration-article-tab` (`ConfigurationArticleTab`): la tab "Seleziona l'articolo" del pannello;
