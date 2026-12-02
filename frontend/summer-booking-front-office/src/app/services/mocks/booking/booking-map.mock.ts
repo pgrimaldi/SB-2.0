@@ -41,48 +41,54 @@ function dayAway(day: string, days: number): string {
 }
 
 /**
- * `GET /api/booking/map?date=`: every day, invented, a booking on each booked spot of the map mock
- * (B3, A3, A4, A6, A8, C5, D10), some for half a day, with stays of different lengths around the
- * day, and a hold in the morning on the first other
- * spot (E14), while they are on the map. Without `date` the day of today. 401 without a valid
- * access token.
+ * The bookings of the map mock on a day (`2027-07-15`), invented: one on each booked spot (B3, A3,
+ * A4, A6, A8, C5, D10), some for half a day, with stays of different lengths around the day.
+ */
+export function bookedOccupants(date: string): MapOccupant[] {
+  return mapSpotIds()
+    .filter((id) => BOOKED_SPOT_IDS.includes(id))
+    .map((spotId, index): MapOccupant => {
+      const [paymentStatus, balanceDue] = PAYMENTS[index % PAYMENTS.length];
+      const [daysBefore, daysAfter] = STAYS[index % STAYS.length];
+      return {
+        ...new MapOccupant(),
+        spotId,
+        dayPart: DAY_PARTS[index % DAY_PARTS.length],
+        from: dayAway(date, -daysBefore),
+        to: dayAway(date, daysAfter),
+        kind: MapOccupantKind.Reservation,
+        reservationId: `9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5a${String(index).padStart(2, '0')}`,
+        lineId: `9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5b${String(index).padStart(2, '0')}`,
+        bookingNumber: `LDM-${String(42 + index).padStart(4, '0')}`,
+        customerName: CUSTOMERS[index % CUSTOMERS.length],
+        paymentStatus,
+        balanceDue,
+        isSeasonal: index % 2 === 0,
+        isFirstDay: daysBefore === 0,
+        isLastDay: daysAfter === 0,
+        isCheckedIn: index % 3 !== 2,
+        enteredToday: index % 3 === 0,
+        hasNote: index === 1,
+        seats: 1,
+      };
+    });
+}
+
+/**
+ * `GET /api/booking/map?date=`: every day the bookings of `bookedOccupants` and a hold in the
+ * morning on the first other spot (E14), while they are on the map. Without `date` the day of
+ * today. 401 without a valid access token.
  */
 export const mapDayMock = (request: HttpRequest<unknown>): Observable<HttpEvent<unknown>> => {
   if (!isAuthorized(request)) {
     return unauthorized(request);
   }
-  const spotIds = mapSpotIds();
-  const booked = spotIds.filter((id) => BOOKED_SPOT_IDS.includes(id));
-  const held = spotIds.find((id) => !BOOKED_SPOT_IDS.includes(id));
+  const held = mapSpotIds().find((id) => !BOOKED_SPOT_IDS.includes(id));
   const date = request.params.get('date') ?? new Date().toISOString().slice(0, 10);
   const body: MapDay = {
     date,
     occupants: [
-      ...booked.map((spotId, index): MapOccupant => {
-        const [paymentStatus, balanceDue] = PAYMENTS[index % PAYMENTS.length];
-        const [daysBefore, daysAfter] = STAYS[index % STAYS.length];
-        return {
-          ...new MapOccupant(),
-          spotId,
-          dayPart: DAY_PARTS[index % DAY_PARTS.length],
-          from: dayAway(date, -daysBefore),
-          to: dayAway(date, daysAfter),
-          kind: MapOccupantKind.Reservation,
-          reservationId: `9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5a${String(index).padStart(2, '0')}`,
-          lineId: `9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5b${String(index).padStart(2, '0')}`,
-          bookingNumber: `LDM-${String(42 + index).padStart(4, '0')}`,
-          customerName: CUSTOMERS[index % CUSTOMERS.length],
-          paymentStatus,
-          balanceDue,
-          isSeasonal: index % 2 === 0,
-          isFirstDay: daysBefore === 0,
-          isLastDay: daysAfter === 0,
-          isCheckedIn: index % 3 !== 2,
-          enteredToday: index % 3 === 0,
-          hasNote: index === 1,
-          seats: 1,
-        };
-      }),
+      ...bookedOccupants(date),
       ...(held
         ? [
             {

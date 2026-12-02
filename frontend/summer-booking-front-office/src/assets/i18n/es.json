@@ -298,6 +298,52 @@
       "title": "Error al cerrar sesión",
       "text": "No hemos podido cerrar tu sesión en el servidor, así que sigues conectado. Comprueba la conexión a internet y pulsa de nuevo «Cerrar sesión»."
     },
+    "beachmap": {
+      "spot_menu": {
+        "new_booking": "Nueva reserva",
+        "book_now": "Reservar ahora",
+        "hold": "Bloqueo",
+        "history": "Historial",
+        "miniplanner": "Miniplanificador"
+      },
+      "booking_panel": {
+        "days": "Reserva - {count, plural, one {# día} other {# días}}",
+        "payment_status": {
+          "paid": "Pagado",
+          "partial": "Pagado en parte",
+          "unpaid": "Por pagar"
+        },
+        "open_booking": "Abrir reserva",
+        "customer_card": "Ficha del cliente →",
+        "from": "Del",
+        "to": "al",
+        "edit": "Modificar",
+        "package": "Paquete",
+        "bar_services": "Servicios de bar",
+        "services": "Servicios",
+        "hourly_services": "Servicios por horas",
+        "agreements": "Convenios",
+        "note": "Notas",
+        "total": "Saldo final",
+        "deposit": "Anticipo",
+        "balance_due": "Pendiente de pago",
+        "group": "Grupo",
+        "group_count": "{count, plural, one {# reserva} other {# reservas}}",
+        "tags": {
+          "pets": "Mascotas",
+          "wheelchair": "Discapacidad",
+          "baby": "Niños",
+          "smoking": "Fumador",
+          "lock": "Candado",
+          "question": "Signo de interrogación",
+          "warning": "Signo de exclamación",
+          "check": "Visto bueno",
+          "cross": "Cruz",
+          "arrow_up": "Flecha hacia arriba",
+          "car": "Coche"
+        }
+      }
+    },
     "warehouse": {
       "title": "Almacén",
       "table": {

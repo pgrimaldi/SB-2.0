@@ -225,7 +225,7 @@ const RESERVATIONS: ReservationRow[] = [
 ];
 
 /** Hotels with an agreement with the property: invented names and ids. */
-const AFFILIATED_HOTELS: { propertyId: number; id: string; value: string }[] = [
+export const AFFILIATED_HOTELS: { propertyId: number; id: string; value: string }[] = [
   { propertyId: 1, id: '5b1d2c3e-4f50-4a61-8b72-9c0d1e2f3a41', value: 'Hotel Miramare' },
   { propertyId: 1, id: '5b1d2c3e-4f50-4a61-8b72-9c0d1e2f3a42', value: 'Hotel 5 stelle' },
   { propertyId: 1, id: '5b1d2c3e-4f50-4a61-8b72-9c0d1e2f3a43', value: 'Hotel Sun' },

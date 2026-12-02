@@ -2,6 +2,7 @@ import { HttpInterceptorFn } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 import { entriesListMock } from './audit/audit.mock';
 import { mapDayMock } from './booking/booking-map.mock';
+import { reservationMock } from './booking/reservation.mock';
 import { loginMock, logoutMock, refreshMock } from './auth/auth.mock';
 import {
   automaticPriceListMock,
@@ -190,6 +191,7 @@ const SECTORS_URL = /^\/catalog\/sectors(?:\/(bulk-delete|bulk-duplicate)|\/([^/
 const MAP_SPOT_URL = /^\/catalog\/map\/spots\/([^/]+)$/;
 const INVENTORY_ITEM_URL = /^\/catalog\/inventory-items\/([^/]+)$/;
 const EDIT_WAREHOUSE_ITEM_URL = /^\/catalog\/inventory-items\/edit-warehouse-item\/([^/]+)$/;
+const RESERVATION_URL = /^\/booking\/reservations\/([0-9a-f-]{36})$/;
 
 /** Answers the mocked endpoints; included only in builds with mocks (see `mock-interceptors.ts`). */
 export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
@@ -541,6 +543,13 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
 
   if (request.method === 'GET' && request.url === `${environment.apiBaseUrl}/booking/map`) {
     return mapDayMock(request);
+  }
+
+  const reservation = request.url.startsWith(environment.apiBaseUrl)
+    ? RESERVATION_URL.exec(request.url.slice(environment.apiBaseUrl.length))
+    : null;
+  if (reservation && request.method === 'GET') {
+    return reservationMock(request, decodeURIComponent(reservation[1]));
   }
 
   if (

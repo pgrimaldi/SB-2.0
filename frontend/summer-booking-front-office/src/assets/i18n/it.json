@@ -298,6 +298,52 @@
       "title": "Disconnessione Fallita",
       "text": "Non siamo riusciti a chiudere la tua sessione sul server, quindi sei ancora connesso. Controlla la connessione a internet e premi di nuovo «Disconnetti»."
     },
+    "beachmap": {
+      "spot_menu": {
+        "new_booking": "Nuova prenotazione",
+        "book_now": "Prenota subito",
+        "hold": "Riserva",
+        "history": "Storico",
+        "miniplanner": "Miniplanner"
+      },
+      "booking_panel": {
+        "days": "Prenotazione - {count, plural, one {# giorno} other {# giorni}}",
+        "payment_status": {
+          "paid": "Pagato",
+          "partial": "Pagato in parte",
+          "unpaid": "Da pagare"
+        },
+        "open_booking": "Apri prenotazione",
+        "customer_card": "Scheda cliente →",
+        "from": "Dal",
+        "to": "al",
+        "edit": "Modifica",
+        "package": "Pacchetto",
+        "bar_services": "Servizi bar",
+        "services": "Servizi",
+        "hourly_services": "Servizi orari",
+        "agreements": "Convenzioni",
+        "note": "Note",
+        "total": "Saldo finale",
+        "deposit": "Acconto",
+        "balance_due": "Resta da pagare",
+        "group": "Gruppo",
+        "group_count": "{count, plural, one {# prenotazione} other {# prenotazioni}}",
+        "tags": {
+          "pets": "Animali",
+          "wheelchair": "Disabilità",
+          "baby": "Bambini",
+          "smoking": "Fumatore",
+          "lock": "Lucchetto",
+          "question": "Punto interrogativo",
+          "warning": "Punto esclamativo",
+          "check": "Spunta",
+          "cross": "Croce",
+          "arrow_up": "Freccia in su",
+          "car": "Auto"
+        }
+      }
+    },
     "warehouse": {
       "title": "Magazzino",
       "table": {

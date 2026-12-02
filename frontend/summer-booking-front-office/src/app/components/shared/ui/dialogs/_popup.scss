@@ -44,3 +44,88 @@
     line-height: 1.375rem;
   }
 }
+
+// Shared look of the panels sliding in from the side of the page (`app-side-panel`,
+// `app-detail-side-panel`), popups in the middle on small screens (`#{$block}__popup`): a column with
+// a header, then a body that scrolls. They render in an overlay outside the component: their styles
+// are global.
+@mixin side-panel($block, $host) {
+  .#{$block}__panel {
+    @include mat.dialog-overrides(
+      (
+        container-color: var(--color__layout__surface),
+        container-shape: 0,
+        container-max-width: none,
+        container-elevation-shadow: 0 0.5rem 2rem var(--color__layout__shadow),
+      )
+    );
+
+    .mat-mdc-dialog-container {
+      animation: side-panel-in 250ms ease-out;
+    }
+  }
+
+  [dir='rtl'] .#{$block}__panel .mat-mdc-dialog-container {
+    animation-name: side-panel-in-rtl;
+  }
+
+  .#{$block}__panel.#{$block}__popup {
+    @include mat.dialog-overrides(
+      (
+        container-shape: 0.25rem,
+      )
+    );
+
+    .mat-mdc-dialog-container {
+      animation: none;
+    }
+
+    .#{$block} {
+      max-height: 90vh;
+    }
+  }
+
+  @keyframes side-panel-in {
+    from {
+      transform: translateX(100%);
+    }
+  }
+
+  @keyframes side-panel-in-rtl {
+    from {
+      transform: translateX(-100%);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .#{$block}__panel .mat-mdc-dialog-container {
+      animation: none;
+    }
+  }
+
+  // The element in the page only holds the panel template: Material draws the panel above the page.
+  #{$host} {
+    display: contents;
+  }
+
+  .#{$block} {
+    display: flex;
+    height: 100%;
+    flex-direction: column;
+  }
+
+  .#{$block}__header {
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+    padding-block: 1.5rem 1.375rem;
+    padding-inline: 1.5rem 2.5rem;
+  }
+
+  .#{$block}__body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 0 1.5rem;
+  }
+}

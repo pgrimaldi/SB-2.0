@@ -1968,6 +1968,131 @@ Stato: 200 OK.
 | `occupants[].hasNote` | boolean | `false` |
 | `released[]` | MapReleased[] (array di oggetti) | `[]` |
 
+### GET `/api/booking/reservations/{id}`
+
+Mappa: prenotazione di una postazione.
+
+#### Payload
+
+Nessun corpo: l'id della prenotazione (reservationId di GET /api/booking/map) va nell'indirizzo e lo stabilimento viene dal token.
+
+#### Response
+
+Stato: 200 OK.
+
+```json
+{
+  "id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5a00",
+  "bookingNumber": "10611-36164",
+  "customer": {
+    "id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f6c00",
+    "fullName": "Mario Rossi"
+  },
+  "paymentStatus": "unpaid",
+  "amounts": {
+    "total": 76.1,
+    "deposit": 0.0,
+    "balanceDue": 76.1
+  },
+  "note": "Cliente abituale: preferisce la prima fila.",
+  "customerTags": [
+    "pets",
+    "arrow_up"
+  ],
+  "lines": [
+    {
+      "id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5b00",
+      "spotId": "7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e02",
+      "spotLabel": "91",
+      "sectorName": "Fila 4",
+      "from": "2026-06-01",
+      "to": "2026-06-03",
+      "packageName": "Ombrellone e 2 lettini",
+      "amount": 45.0,
+      "agreementPartnerId": null,
+      "additionals": [
+        {
+          "name": "sdraio",
+          "quantity": 1,
+          "amount": 15.0
+        }
+      ]
+    }
+  ],
+  "services": [
+    {
+      "id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5d00",
+      "kind": "bar",
+      "name": "caffè",
+      "quantity": 1,
+      "date": "2026-06-01",
+      "slotStart": null,
+      "slotEnd": null,
+      "amount": 1.1
+    },
+    {
+      "id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5d01",
+      "kind": "hourly",
+      "name": "Pedalò",
+      "quantity": 1,
+      "date": "2026-06-02",
+      "slotStart": "14:00:00",
+      "slotEnd": "15:00:00",
+      "amount": 15.0
+    }
+  ],
+  "group": {
+    "id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5e00",
+    "name": "Prenotazioni giugno Mario Rossi",
+    "reservationCount": 3
+  },
+  "version": 3
+}
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `id` | string (UUID) | `9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5a00` |
+| `bookingNumber` | string | `10611-36164` |
+| `customer` | ReservationCustomer (oggetto) \| null | `{"id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f6c00", "fullName": "Mario Rossi"}` |
+| `customer.id` | string (UUID) | `9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f6c00` |
+| `customer.fullName` | string \| null | `Mario Rossi` |
+| `paymentStatus` | string (enum PaymentStatus) | `unpaid` |
+| `amounts` | ReservationAmounts (oggetto) \| null | `{"total": 76.1, "deposit": 0.0, "balanceDue": 76.1}` |
+| `amounts.total` | number (decimale) | `76.1` |
+| `amounts.deposit` | number (decimale) | `0.0` |
+| `amounts.balanceDue` | number (decimale) | `76.1` |
+| `note` | string \| null | `Cliente abituale: preferisce la prima fila.` |
+| `customerTags` | string[] (anche vuoto) | `["pets", "arrow_up"]` |
+| `lines[]` | ReservationLine[] (array di oggetti) | `[{"id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5b00", "spotId": "7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e02", "spotLabel": "91", "sectorName": "Fila 4", "from": "2026-06-01", "to": "2026-06-03", "packageName": "Ombrellone e 2 lettini", "amount": 45.0, "agreementPartnerId": null, "additionals": [{"name": "sdraio", "quantity": 1, "amount": 15.0}]}]` |
+| `lines[].id` | string (UUID) | `9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5b00` |
+| `lines[].spotId` | string (UUID) \| null | `7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e02` |
+| `lines[].spotLabel` | string \| null | `91` |
+| `lines[].sectorName` | string \| null | `Fila 4` |
+| `lines[].from` | string (data, AAAA-MM-GG) | `2026-06-01` |
+| `lines[].to` | string (data, AAAA-MM-GG) | `2026-06-03` |
+| `lines[].packageName` | string \| null | `Ombrellone e 2 lettini` |
+| `lines[].amount` | number (decimale) \| null | `45.0` |
+| `lines[].agreementPartnerId` | string (UUID) \| null | `null` |
+| `lines[].additionals[]` | ReservationAdditional[] (array di oggetti, anche vuoto) | `[{"name": "sdraio", "quantity": 1, "amount": 15.0}]` |
+| `lines[].additionals[].name` | string | `sdraio` |
+| `lines[].additionals[].quantity` | number (intero) | `1` |
+| `lines[].additionals[].amount` | number (decimale) \| null | `15.0` |
+| `services[]` | ReservationService[] (array di oggetti, anche vuoto) | `[{"id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5d00", "kind": "bar", "name": "caffè", "quantity": 1, "date": "2026-06-01", "slotStart": null, "slotEnd": null, "amount": 1.1}, {"id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5d01", "kind": "hourly", "name": "Pedalò", "quantity": 1, "date": "2026-06-02", "slotStart": "14:00:00", "slotEnd": "15:00:00", "amount": 15.0}]` |
+| `services[].id` | string (UUID) | `9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5d00` |
+| `services[].kind` | string (enum ReservationServiceKind) | `bar` |
+| `services[].name` | string | `caffè` |
+| `services[].quantity` | number (intero) | `1` |
+| `services[].date` | string (data, AAAA-MM-GG) \| null | `2026-06-01` |
+| `services[].slotStart` | string (HH:mm:ss) \| null | `null` |
+| `services[].slotEnd` | string (HH:mm:ss) \| null | `null` |
+| `services[].amount` | number (decimale) \| null | `1.1` |
+| `group` | ReservationGroup (oggetto) \| null | `{"id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5e00", "name": "Prenotazioni giugno Mario Rossi", "reservationCount": 3}` |
+| `group.id` | string (UUID) | `9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5e00` |
+| `group.name` | string | `Prenotazioni giugno Mario Rossi` |
+| `group.reservationCount` | number (intero) | `3` |
+| `version` | number (intero) | `3` |
+
 ## /catalog
 
 ### GET `/api/catalog/season`

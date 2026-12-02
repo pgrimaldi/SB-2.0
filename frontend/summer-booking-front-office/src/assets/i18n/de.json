@@ -298,6 +298,52 @@
       "title": "Abmeldung fehlgeschlagen",
       "text": "Wir konnten Ihre Sitzung auf dem Server nicht beenden, Sie sind daher weiterhin angemeldet. Überprüfen Sie Ihre Internetverbindung und klicken Sie erneut auf „Abmelden“."
     },
+    "beachmap": {
+      "spot_menu": {
+        "new_booking": "Neue Buchung",
+        "book_now": "Jetzt buchen",
+        "hold": "Vormerken",
+        "history": "Verlauf",
+        "miniplanner": "Mini-Planer"
+      },
+      "booking_panel": {
+        "days": "Buchung - {count, plural, one {# Tag} other {# Tage}}",
+        "payment_status": {
+          "paid": "Bezahlt",
+          "partial": "Teilweise bezahlt",
+          "unpaid": "Offen"
+        },
+        "open_booking": "Buchung öffnen",
+        "customer_card": "Kundenkarte →",
+        "from": "Vom",
+        "to": "bis",
+        "edit": "Bearbeiten",
+        "package": "Paket",
+        "bar_services": "Bar-Services",
+        "services": "Services",
+        "hourly_services": "Stunden-Services",
+        "agreements": "Vereinbarungen",
+        "note": "Notizen",
+        "total": "Endsaldo",
+        "deposit": "Anzahlung",
+        "balance_due": "Noch zu zahlen",
+        "group": "Gruppe",
+        "group_count": "{count, plural, one {# Buchung} other {# Buchungen}}",
+        "tags": {
+          "pets": "Haustiere",
+          "wheelchair": "Behinderung",
+          "baby": "Kinder",
+          "smoking": "Raucher",
+          "lock": "Schloss",
+          "question": "Fragezeichen",
+          "warning": "Ausrufezeichen",
+          "check": "Häkchen",
+          "cross": "Kreuz",
+          "arrow_up": "Pfeil nach oben",
+          "car": "Auto"
+        }
+      }
+    },
     "warehouse": {
       "title": "Lager",
       "table": {

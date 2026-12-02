@@ -1,0 +1,13 @@
+@use '../popup' as popup;
+
+@include popup.side-panel(detail__side__panel, app-detail-side-panel);
+
+.detail__side__panel__header > [appDetailSidePanelHeader] {
+  min-width: 0;
+  flex: 1;
+}
+
+// No buttons below: the space at the end is the body's.
+.detail__side__panel__body {
+  padding-bottom: 1.5rem;
+}

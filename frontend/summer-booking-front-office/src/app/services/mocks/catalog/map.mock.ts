@@ -173,6 +173,11 @@ export function mapSpotIds(): readonly string[] {
   );
 }
 
+/** A spot on the map, for the other mocks. */
+export function mapSpotOf(id: string): MapSpot | undefined {
+  return placedSpots.find((placed) => placed.id === id);
+}
+
 /** What the change of a spot writes: its version covers these data only. */
 function spotData({
   spotType,

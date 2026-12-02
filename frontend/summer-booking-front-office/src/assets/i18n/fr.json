@@ -298,6 +298,52 @@
       "title": "Échec de la déconnexion",
       "text": "Nous n'avons pas pu fermer votre session sur le serveur, vous êtes donc toujours connecté. Vérifiez votre connexion internet et appuyez de nouveau sur « Se déconnecter »."
     },
+    "beachmap": {
+      "spot_menu": {
+        "new_booking": "Nouvelle réservation",
+        "book_now": "Réserver maintenant",
+        "hold": "Option",
+        "history": "Historique",
+        "miniplanner": "Mini-planning"
+      },
+      "booking_panel": {
+        "days": "Réservation - {count, plural, one {# jour} other {# jours}}",
+        "payment_status": {
+          "paid": "Payé",
+          "partial": "Payé en partie",
+          "unpaid": "À payer"
+        },
+        "open_booking": "Ouvrir la réservation",
+        "customer_card": "Fiche client →",
+        "from": "Du",
+        "to": "au",
+        "edit": "Modifier",
+        "package": "Forfait",
+        "bar_services": "Services bar",
+        "services": "Services",
+        "hourly_services": "Services horaires",
+        "agreements": "Conventions",
+        "note": "Notes",
+        "total": "Solde final",
+        "deposit": "Acompte",
+        "balance_due": "Reste à payer",
+        "group": "Groupe",
+        "group_count": "{count, plural, one {# réservation} other {# réservations}}",
+        "tags": {
+          "pets": "Animaux",
+          "wheelchair": "Handicap",
+          "baby": "Enfants",
+          "smoking": "Fumeur",
+          "lock": "Cadenas",
+          "question": "Point d’interrogation",
+          "warning": "Point d’exclamation",
+          "check": "Coche",
+          "cross": "Croix",
+          "arrow_up": "Flèche vers le haut",
+          "car": "Voiture"
+        }
+      }
+    },
     "warehouse": {
       "title": "Stock",
       "table": {

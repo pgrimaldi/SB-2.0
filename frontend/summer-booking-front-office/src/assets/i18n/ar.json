@@ -298,6 +298,52 @@
       "title": "تعذّر الخروج",
       "text": "لم نتمكن من إغلاق جلستك على الخادم، لذلك ما زلت متصلًا. تحقق من اتصال الإنترنت واضغط «خروج» مجددًا."
     },
+    "beachmap": {
+      "spot_menu": {
+        "new_booking": "حجز جديد",
+        "book_now": "احجز الآن",
+        "hold": "حجز مؤقت",
+        "history": "السجل",
+        "miniplanner": "المخطط المصغر"
+      },
+      "booking_panel": {
+        "days": "حجز - {count, plural, one {يوم واحد} two {يومان} few {# أيام} many {# يومًا} other {# يوم}}",
+        "payment_status": {
+          "paid": "مدفوع",
+          "partial": "مدفوع جزئيًا",
+          "unpaid": "مستحق الدفع"
+        },
+        "open_booking": "فتح الحجز",
+        "customer_card": "بطاقة العميل ←",
+        "from": "من",
+        "to": "إلى",
+        "edit": "تعديل",
+        "package": "الباقة",
+        "bar_services": "خدمات البار",
+        "services": "الخدمات",
+        "hourly_services": "الخدمات بالساعة",
+        "agreements": "الاتفاقيات",
+        "note": "ملاحظات",
+        "total": "الرصيد النهائي",
+        "deposit": "العربون",
+        "balance_due": "المتبقي للدفع",
+        "group": "المجموعة",
+        "group_count": "{count, plural, one {حجز واحد} two {حجزان} few {# حجوزات} many {# حجزًا} other {# حجز}}",
+        "tags": {
+          "pets": "حيوانات أليفة",
+          "wheelchair": "إعاقة",
+          "baby": "أطفال",
+          "smoking": "مدخن",
+          "lock": "قفل",
+          "question": "علامة استفهام",
+          "warning": "علامة تعجب",
+          "check": "علامة صح",
+          "cross": "علامة خطأ",
+          "arrow_up": "سهم لأعلى",
+          "car": "سيارة"
+        }
+      }
+    },
     "warehouse": {
       "title": "المخزن",
       "table": {

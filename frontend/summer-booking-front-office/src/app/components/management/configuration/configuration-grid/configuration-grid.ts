@@ -1,10 +1,20 @@
-import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, input, model } from '@angular/core';
+import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  model,
+  output,
+} from '@angular/core';
 import { MapBeachElement } from '../../../../entities/configuration/map-beach-element';
 import { MapSpot } from '../../../../entities/configuration/map-spot';
 import { MapIconSpotType } from '../../../../entities/enums/map-icon-spot-type';
 import { MapMixedSpotIcon } from '../../../../entities/enums/map-mixed-spot-icon';
 import { MapUmbrellaIcon } from '../../../../entities/enums/map-umbrella-icon';
+import { ActionMenu } from '../../../shared/ui/menus/action-menu/action-menu';
+import { DropdownMenuItem } from '../../../shared/ui/menus/dropdown-menu/dropdown-menu';
 import {
   MapIcons,
   MapSettings,
@@ -30,8 +40,15 @@ const UMBRELLA_SLOT_ICON = '/assets/images/MapConfiguration_UmbrellaSlot.svg';
 /** The booking a spot shows in place of its icon, with its texts ready to show. */
 export interface SpotBooking {
   spotId: string;
+  idReservation: string | null;
+  idLine: string | null;
   customerName: string | null;
   dates: string | null;
+}
+
+/** A booked spot clicked on the map: its booking, with the icon of the spot. */
+export interface ChosenSpotBooking extends SpotBooking {
+  icon: string;
 }
 
 /** Articles without an icon in Configura mappa, and unknown names, get MixedSpot1. */
@@ -48,6 +65,7 @@ function iconOf(spotType: string | null, icons: MapIcons): string {
 
 @Component({
   selector: 'app-configuration-grid',
+  imports: [ActionMenu, NgTemplateOutlet],
   templateUrl: './configuration-grid.html',
   styleUrl: './configuration-grid.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -63,6 +81,10 @@ export class ConfigurationGrid {
    * under the mouse even when `disabled`; beach elements and empty cells do not.
    */
   readonly isBookingMap = input(false);
+  /** Spots neither booked nor beach elements open this menu on a click (Mappa), even when `disabled`. */
+  readonly spotMenu = input<readonly DropdownMenuItem[]>([]);
+  /** Icons of `spotMenu` as image paths, one per item. */
+  readonly spotMenuIcons = input<readonly string[]>([]);
   /** Umbrellas, also in areas, shown as the slot where they stand, neither free nor occupied. */
   readonly showsUmbrellaSlots = input(false);
   readonly disabled = input(false);
@@ -70,6 +92,8 @@ export class ConfigurationGrid {
   readonly choosesSpots = input(false);
   /** Row by row from the top left. */
   readonly selectedCells = model<readonly number[]>([]);
+  /** A booked spot was clicked (Mappa), even when `disabled`. */
+  readonly bookingChosen = output<ChosenSpotBooking>();
 
   private readonly origin = inject(DOCUMENT).location.origin;
 
@@ -168,6 +192,10 @@ export class ConfigurationGrid {
     } else if (cells.length > 1) {
       this.selectedCells.set(cells.filter((chosen) => chosen !== cell));
     }
+  }
+
+  protected chooseBooking(booking: SpotBooking, icon: string): void {
+    this.bookingChosen.emit({ ...booking, icon });
   }
 
   protected chooseSpot(cell: number): void {

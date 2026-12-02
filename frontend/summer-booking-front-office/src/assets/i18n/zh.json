@@ -298,6 +298,52 @@
       "title": "退出失败",
       "text": "我们无法在服务器上关闭您的会话，因此您仍处于登录状态。请检查网络连接，然后再次点击“退出登录”。"
     },
+    "beachmap": {
+      "spot_menu": {
+        "new_booking": "新预订",
+        "book_now": "立即预订",
+        "hold": "预留",
+        "history": "历史记录",
+        "miniplanner": "迷你日程"
+      },
+      "booking_panel": {
+        "days": "预订 - {count, plural, other {# 天}}",
+        "payment_status": {
+          "paid": "已付款",
+          "partial": "部分付款",
+          "unpaid": "待付款"
+        },
+        "open_booking": "打开预订",
+        "customer_card": "客户档案 →",
+        "from": "从",
+        "to": "至",
+        "edit": "编辑",
+        "package": "套餐",
+        "bar_services": "酒吧服务",
+        "services": "服务",
+        "hourly_services": "按小时服务",
+        "agreements": "协议",
+        "note": "备注",
+        "total": "最终余额",
+        "deposit": "定金",
+        "balance_due": "待付金额",
+        "group": "组",
+        "group_count": "{count, plural, other {# 个预订}}",
+        "tags": {
+          "pets": "宠物",
+          "wheelchair": "残障",
+          "baby": "儿童",
+          "smoking": "吸烟者",
+          "lock": "锁",
+          "question": "问号",
+          "warning": "感叹号",
+          "check": "勾选",
+          "cross": "叉号",
+          "arrow_up": "向上箭头",
+          "car": "汽车"
+        }
+      }
+    },
     "warehouse": {
       "title": "仓库",
       "table": {

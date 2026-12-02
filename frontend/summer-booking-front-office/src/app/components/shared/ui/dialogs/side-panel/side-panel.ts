@@ -12,10 +12,8 @@ import {
 import { MatDialogConfig } from '@angular/material/dialog';
 import { Button, ButtonAppearance, ButtonSize } from '../../buttons/button/button';
 import { BasePopup } from '../base-popup/base-popup';
+import { sidePanelConfig } from '../side-panel-config';
 import { SidePanelButtons } from './side-panel-buttons';
-
-/** Portrait screens and phones, also held sideways: there the panel is a popup in the middle. */
-const SMALL_SCREEN = '(orientation: portrait), (max-width: 47.99rem), (max-height: 29.99rem)';
 
 export interface SidePanelTexts {
   cancel?: string;
@@ -78,30 +76,16 @@ export class SidePanel extends BasePopup {
   }
 
   protected dialogConfig(): MatDialogConfig {
-    if (this.document.defaultView?.matchMedia(SMALL_SCREEN).matches) {
-      return {
-        width: 'min(44rem, 90vw)',
-        maxWidth: 'none',
-        maxHeight: '90vh',
-        panelClass: ['side__panel__panel', 'side__panel__popup'],
-        disableClose: true,
-        autoFocus: 'dialog',
-      };
-    }
-    const minWidthRem = this.minWidthRem();
     return {
-      width: `${this.widthPercent()}vw`,
-      minWidth: minWidthRem === null ? undefined : `${minWidthRem}rem`,
-      maxWidth: 'none',
-      height: '100%',
-      maxHeight: 'none',
-      position: this.directionality.value === 'rtl' ? { left: '0' } : { right: '0' },
-      hasBackdrop: this.hasBackdrop(),
-      panelClass: 'side__panel__panel',
-      enterAnimationDuration: 0,
-      exitAnimationDuration: 0,
+      ...sidePanelConfig({
+        view: this.document.defaultView,
+        isRtl: this.directionality.value === 'rtl',
+        widthPercent: this.widthPercent(),
+        minWidthRem: this.minWidthRem(),
+        hasBackdrop: this.hasBackdrop(),
+        block: 'side__panel',
+      }),
       disableClose: true,
-      autoFocus: 'dialog',
     };
   }
 }

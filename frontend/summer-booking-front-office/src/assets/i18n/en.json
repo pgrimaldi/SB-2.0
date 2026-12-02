@@ -298,6 +298,52 @@
       "title": "Sign-out failed",
       "text": "We couldn't close your session on the server, so you are still signed in. Check your internet connection and press “Sign out” again."
     },
+    "beachmap": {
+      "spot_menu": {
+        "new_booking": "New booking",
+        "book_now": "Book now",
+        "hold": "Hold",
+        "history": "History",
+        "miniplanner": "Mini planner"
+      },
+      "booking_panel": {
+        "days": "Booking - {count, plural, one {# day} other {# days}}",
+        "payment_status": {
+          "paid": "Paid",
+          "partial": "Partly paid",
+          "unpaid": "To pay"
+        },
+        "open_booking": "Open booking",
+        "customer_card": "Customer card →",
+        "from": "From",
+        "to": "to",
+        "edit": "Edit",
+        "package": "Package",
+        "bar_services": "Bar services",
+        "services": "Services",
+        "hourly_services": "Hourly services",
+        "agreements": "Agreements",
+        "note": "Notes",
+        "total": "Final balance",
+        "deposit": "Deposit",
+        "balance_due": "Left to pay",
+        "group": "Group",
+        "group_count": "{count, plural, one {# booking} other {# bookings}}",
+        "tags": {
+          "pets": "Pets",
+          "wheelchair": "Disability",
+          "baby": "Children",
+          "smoking": "Smoker",
+          "lock": "Padlock",
+          "question": "Question mark",
+          "warning": "Exclamation mark",
+          "check": "Tick",
+          "cross": "Cross",
+          "arrow_up": "Up arrow",
+          "car": "Car"
+        }
+      }
+    },
     "warehouse": {
       "title": "Warehouse",
       "table": {

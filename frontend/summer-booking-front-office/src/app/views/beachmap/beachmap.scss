@@ -1,4 +1,5 @@
 @use 'sass:math';
+@use '../../styles/breakpoints' as breakpoints;
 
 // The frontend's backgrounds: 1256 × 614 pixels, the sea in the first 20 rows.
 $background-ratio: math.div(614, 1256);
@@ -18,13 +19,22 @@ $sea-share: math.div(20, 614);
   container-type: size;
 }
 
-// The map is centred in the page and scrolls there if bigger.
+// The map is centred in the page and scrolls there if bigger. With the panel open the area of the
+// map ends where the panel starts: never under the panel.
 .beachmap__viewport {
   display: flex;
   min-height: 0;
   flex: 1;
   padding: 1.5rem;
+  margin-inline-end: var(--beachmap-panel-width, 0rem);
   overflow: auto;
+}
+
+// There the panel is a popup over the page: no room is kept for it.
+@media #{breakpoints.$side-panel-popup} {
+  .beachmap__viewport {
+    margin-inline-end: 0;
+  }
 }
 
 // The sea stays visible: the grid scrolls only below it. With `cover` the image is as tall as the

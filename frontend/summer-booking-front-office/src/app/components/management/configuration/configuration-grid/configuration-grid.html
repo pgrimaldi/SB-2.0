@@ -15,51 +15,50 @@
           [class.configuration__grid__cell__selected]="chosen().has(cell)"
         >
           @if (spots.corners.get(cell); as spot) {
-            <button
-              type="button"
-              class="configuration__grid__spot"
-              [disabled]="
-                isBookingMap()
-                  ? spot.isElement
-                  : !canChooseSpots() || (choosesSpots() && spot.isElement)
-              "
-              (click)="chooseSpot(cell)"
-            >
-              @if (spot.booking; as booking) {
-                <span class="configuration__grid__booking">
-                  <span class="configuration__grid__booking__label">{{ spot.label }}</span>
-                  <span
-                    class="configuration__grid__booking__line configuration__grid__booking__customer"
-                    dir="auto"
-                    >{{ booking.customerName }}</span
-                  >
-                  <span
-                    class="configuration__grid__booking__line configuration__grid__booking__dates"
-                    dir="auto"
-                    >{{ booking.dates }}</span
-                  >
-                </span>
-              } @else {
-                @if (spot.isArea) {
-                  <span class="configuration__grid__spot__area">
-                    @for (areaIcon of areaIcons; track areaIcon) {
-                      <img class="configuration__grid__spot__area__icon" [src]="spot.icon" alt="" />
-                    }
+            @if (spotMenu().length && !spot.isElement && !spot.booking) {
+              <app-action-menu
+                class="configuration__grid__spot"
+                [items]="spotMenu()"
+                [pathIcon]="spotMenuIcons()"
+              >
+                <ng-container
+                  [ngTemplateOutlet]="spotIcon"
+                  [ngTemplateOutletContext]="{ $implicit: spot }"
+                />
+              </app-action-menu>
+            } @else {
+              <button
+                type="button"
+                class="configuration__grid__spot"
+                [disabled]="
+                  isBookingMap()
+                    ? spot.isElement
+                    : !canChooseSpots() || (choosesSpots() && spot.isElement)
+                "
+                (click)="spot.booking ? chooseBooking(spot.booking, spot.icon) : chooseSpot(cell)"
+              >
+                @if (spot.booking; as booking) {
+                  <span class="configuration__grid__booking">
+                    <span class="configuration__grid__booking__label">{{ spot.label }}</span>
+                    <span
+                      class="configuration__grid__booking__line configuration__grid__booking__customer"
+                      dir="auto"
+                      >{{ booking.customerName }}</span
+                    >
+                    <span
+                      class="configuration__grid__booking__line configuration__grid__booking__dates"
+                      dir="auto"
+                      >{{ booking.dates }}</span
+                    >
                   </span>
                 } @else {
-                  <img
-                    class="configuration__grid__spot__icon"
-                    [class.configuration__grid__spot__element]="spot.isElement"
-                    [class.configuration__grid__spot__surface]="spot.isSurface"
-                    [src]="spot.icon"
-                    alt=""
+                  <ng-container
+                    [ngTemplateOutlet]="spotIcon"
+                    [ngTemplateOutletContext]="{ $implicit: spot }"
                   />
                 }
-                @if (spot.label) {
-                  <span class="configuration__grid__spot__label">{{ spot.label }}</span>
-                }
-              }
-            </button>
+              </button>
+            }
           } @else if (!spots.covered.has(cell)) {
             <button
               type="button"
@@ -73,3 +72,24 @@
     </div>
   </div>
 }
+
+<ng-template #spotIcon let-spot>
+  @if (spot.isArea) {
+    <span class="configuration__grid__spot__area">
+      @for (areaIcon of areaIcons; track areaIcon) {
+        <img class="configuration__grid__spot__area__icon" [src]="spot.icon" alt="" />
+      }
+    </span>
+  } @else {
+    <img
+      class="configuration__grid__spot__icon"
+      [class.configuration__grid__spot__element]="spot.isElement"
+      [class.configuration__grid__spot__surface]="spot.isSurface"
+      [src]="spot.icon"
+      alt=""
+    />
+  }
+  @if (spot.label) {
+    <span class="configuration__grid__spot__label">{{ spot.label }}</span>
+  }
+</ng-template>

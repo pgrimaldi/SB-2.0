@@ -386,6 +386,148 @@ Nessun payload.
 | `released[].reservationId` | string (UUID) |
 | `released[].bookingNumber` | string |
 
+## GET `/api/booking/reservations/{id}`
+
+**Payload JSON**
+
+Nessun payload.
+
+**Response JSON**
+
+```json
+{
+  "id": "string (UUID)",
+  "bookingNumber": "string",
+  "customer": {
+    "id": "string (UUID)",
+    "fullName": "string | null"
+  },
+  "paymentStatus": "string (enum PaymentStatus)",
+  "amounts": {
+    "total": "number (decimale)",
+    "deposit": "number (decimale)",
+    "balanceDue": "number (decimale)"
+  },
+  "note": "string | null",
+  "customerTags": "string[] (anche vuoto)",
+  "lines": [
+    {
+      "id": "string (UUID)",
+      "spotId": "string (UUID) | null",
+      "spotLabel": "string | null",
+      "sectorName": "string | null",
+      "from": "string (data, AAAA-MM-GG)",
+      "to": "string (data, AAAA-MM-GG)",
+      "packageName": "string | null",
+      "amount": "number (decimale) | null",
+      "agreementPartnerId": "string (UUID) | null",
+      "additionals": [
+        {
+          "name": "string",
+          "quantity": "number (intero)",
+          "amount": "number (decimale) | null"
+        }
+      ]
+    }
+  ],
+  "services": [
+    {
+      "id": "string (UUID)",
+      "kind": "string (enum ReservationServiceKind)",
+      "name": "string",
+      "quantity": "number (intero)",
+      "date": "string (data, AAAA-MM-GG) | null",
+      "slotStart": "string (HH:mm:ss) | null",
+      "slotEnd": "string (HH:mm:ss) | null",
+      "amount": "number (decimale) | null"
+    }
+  ],
+  "group": {
+    "id": "string (UUID)",
+    "name": "string",
+    "reservationCount": "number (intero)"
+  },
+  "version": "number (intero)"
+}
+```
+
+**Payload tabella**
+
+Nessun payload.
+
+**Response tabella**
+
+| Campo | Tipo |
+|---|---|
+| `id` | string (UUID) |
+| `bookingNumber` | string |
+| `customer` | ReservationCustomer (oggetto) \| null |
+| `customer.id` | string (UUID) |
+| `customer.fullName` | string \| null |
+| `paymentStatus` | string (enum PaymentStatus) |
+| `amounts` | ReservationAmounts (oggetto) \| null |
+| `amounts.total` | number (decimale) |
+| `amounts.deposit` | number (decimale) |
+| `amounts.balanceDue` | number (decimale) |
+| `note` | string \| null |
+| `customerTags` | string[] (anche vuoto) |
+| `lines[]` | ReservationLine[] (array di oggetti) |
+| `lines[].id` | string (UUID) |
+| `lines[].spotId` | string (UUID) \| null |
+| `lines[].spotLabel` | string \| null |
+| `lines[].sectorName` | string \| null |
+| `lines[].from` | string (data, AAAA-MM-GG) |
+| `lines[].to` | string (data, AAAA-MM-GG) |
+| `lines[].packageName` | string \| null |
+| `lines[].amount` | number (decimale) \| null |
+| `lines[].agreementPartnerId` | string (UUID) \| null |
+| `lines[].additionals[]` | ReservationAdditional[] (array di oggetti, anche vuoto) |
+| `lines[].additionals[].name` | string |
+| `lines[].additionals[].quantity` | number (intero) |
+| `lines[].additionals[].amount` | number (decimale) \| null |
+| `services[]` | ReservationService[] (array di oggetti, anche vuoto) |
+| `services[].id` | string (UUID) |
+| `services[].kind` | string (enum ReservationServiceKind) |
+| `services[].name` | string |
+| `services[].quantity` | number (intero) |
+| `services[].date` | string (data, AAAA-MM-GG) \| null |
+| `services[].slotStart` | string (HH:mm:ss) \| null |
+| `services[].slotEnd` | string (HH:mm:ss) \| null |
+| `services[].amount` | number (decimale) \| null |
+| `group` | ReservationGroup (oggetto) \| null |
+| `group.id` | string (UUID) |
+| `group.name` | string |
+| `group.reservationCount` | number (intero) |
+| `version` | number (intero) |
+
+## POST `/api/catalog/agreement-partners/agreement-partner-combobox`
+
+**Payload JSON**
+
+Nessun payload.
+
+**Response JSON**
+
+```json
+[
+  {
+    "id": "string (UUID)",
+    "value": "string"
+  }
+]
+```
+
+**Payload tabella**
+
+Nessun payload.
+
+**Response tabella**
+
+| Campo | Tipo |
+|---|---|
+| `[].id` | string (UUID) |
+| `[].value` | string |
+
 # Magazzino
 
 ## POST `/api/warehouse/list`
