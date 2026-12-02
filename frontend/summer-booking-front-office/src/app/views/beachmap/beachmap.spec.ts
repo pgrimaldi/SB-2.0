@@ -5,8 +5,10 @@ import { MATERIAL_ANIMATIONS } from '@angular/material/core';
 import { provideTranslateService } from '@ngx-translate/core';
 import { of, throwError } from 'rxjs';
 import { AuthBehaviour } from '../../behaviours/auth/auth.behaviour';
+import { DateLanguageBehaviour } from '../../behaviours/i18n/date-language.behaviour';
 import { MapDay } from '../../entities/beachmap/map-day';
 import { MapOccupant } from '../../entities/beachmap/map-occupant';
+import { DayPart } from '../../entities/enums/day-part';
 import { MapOccupantKind } from '../../entities/enums/map-occupant-kind';
 import { MapSpot } from '../../entities/configuration/map-spot';
 import { ApiErrorCode } from '../../entities/errors/api-error-codes';
@@ -31,6 +33,7 @@ function setUp(layout: MapLayout, day: MapDay) {
       { provide: MapService, useValue: { layout: () => of(layout) } },
       { provide: BookingMapService, useValue: { day: () => of(day) } },
       { provide: AuthBehaviour, useValue: { user: signal({ propertyId: 'p1' }) } },
+      { provide: DateLanguageBehaviour, useValue: { locale: signal('it-IT') } },
     ],
   });
   return TestBed.createComponent(Beachmap);
@@ -57,6 +60,7 @@ describe('Beachmap', () => {
         { provide: MapService, useValue: { layout } },
         { provide: BookingMapService, useValue: { day } },
         { provide: AuthBehaviour, useValue: { user: signal({ propertyId: 'p1' }) } },
+        { provide: DateLanguageBehaviour, useValue: { locale: signal('it-IT') } },
       ],
     });
     const fixture = TestBed.createComponent(Beachmap);
@@ -82,81 +86,100 @@ describe('Beachmap', () => {
     ).toBe(true);
   });
 
-  it('should show the spots booked that day with their occupied icon, the umbrella one when they have none, and the free icon on the others', async () => {
-    const spot = (id: string, column: number, spotType: string) => ({
-      ...new MapSpot(),
-      id,
-      row: 1,
-      column,
-      spotType,
-      label: id,
-    });
+  it('should show on the spots booked in the half day shown their number, customer and dates, and the free icon on the others', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
     const settings = new MapLayout().settings;
     const layout: MapLayout = {
       ...new MapLayout(),
       settings: {
         ...settings,
         rows: 1,
-        columns: 4,
+        columns: 5,
         icons: {
-          umbrella: {
-            free: { ...new MapIcon(), name: 'Umbrella3' },
-            occupied: { ...new MapIcon(), name: 'MixedSpot9' },
-          },
-          customArticles: [
-            {
-              variant: 1,
-              icons: { free: new MapIcon(), occupied: { ...new MapIcon(), name: 'MixedSpot13' } },
-            },
-          ],
+          ...settings.icons,
+          umbrella: { free: { ...new MapIcon(), name: 'Umbrella3' }, occupied: new MapIcon() },
         },
       },
-      spots: [
-        spot('s1', 1, 'umbrella'),
-        spot('s2', 2, 'sunbed'),
-        spot('s3', 3, 'custom_article1'),
-        spot('s4', 4, 'umbrella'),
-      ],
+      spots: ['A1', 'A2', 'A3', 'A4', 'A5'].map((label, index) => ({
+        ...new MapSpot(),
+        id: label,
+        row: 1,
+        column: index + 1,
+        spotType: 'umbrella',
+        label,
+      })),
     };
-    const booked = (spotId: string, kind: MapOccupantKind) => ({
-      ...new MapOccupant(),
-      spotId,
-      kind,
-    });
-    const fixture = setUp(layout, {
+    const booked = (
+      spotId: string,
+      dayPart: DayPart,
+      kind: MapOccupantKind,
+      customerName: string | null,
+      from: string | null,
+      to: string | null,
+    ) => ({ ...new MapOccupant(), spotId, dayPart, kind, customerName, from, to });
+    const day: MapDay = {
       ...new MapDay(),
       occupants: [
-        booked('s1', MapOccupantKind.Reservation),
-        booked('s2', MapOccupantKind.Reservation),
-        booked('s3', MapOccupantKind.Reservation),
-        booked('s4', MapOccupantKind.Hold),
+        booked(
+          'A1',
+          DayPart.FullDay,
+          MapOccupantKind.Reservation,
+          'Giulia Ferri',
+          '2027-07-01T00:00:00.000Z',
+          '2027-07-31T00:00:00.000Z',
+        ),
+        booked(
+          'A2',
+          DayPart.Morning,
+          MapOccupantKind.Reservation,
+          'Marco Bassi',
+          '2027-07-15T00:00:00.000Z',
+          '2027-07-16T00:00:00.000Z',
+        ),
+        booked(
+          'A3',
+          DayPart.Afternoon,
+          MapOccupantKind.Reservation,
+          'Elena Russo',
+          '2027-07-14T00:00:00.000Z',
+          '2027-07-15T00:00:00.000Z',
+        ),
+        booked('A4', DayPart.Morning, MapOccupantKind.Hold, null, null, null),
+        booked('A5', DayPart.FullDay, MapOccupantKind.Reservation, null, null, null),
       ],
+    };
+    const shown = async (hours: number) => {
+      TestBed.resetTestingModule();
+      vi.setSystemTime(new Date(2027, 6, 15, hours, 30));
+      const fixture = setUp(layout, day);
+      await fixture.whenStable();
+      const element: HTMLElement = fixture.nativeElement;
+      return {
+        bookings: [...element.querySelectorAll('.configuration__grid__booking')].map((booking) =>
+          [...booking.children].map((line) => line.textContent),
+        ),
+        freeIcons: [...element.querySelectorAll('.configuration__grid__spot__icon')].map((icon) =>
+          icon.getAttribute('src'),
+        ),
+      };
+    };
+    const free = '/assets/images/MapConfiguration_Umbrella3.svg';
+
+    expect(await shown(13)).toEqual({
+      bookings: [
+        ['A1', 'Giulia Ferri', '01/07 - 31/07'],
+        ['A2', 'Marco Bassi', '15/07 - 16/07'],
+        ['A5', '', ''],
+      ],
+      freeIcons: [free, free],
     });
-    await fixture.whenStable();
-    const icons = [
-      ...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLImageElement>(
-        '.configuration__grid__spot__icon',
-      ),
-    ].map((icon) => icon.getAttribute('src'));
-
-    expect(icons).toEqual([
-      '/assets/images/MapConfiguration_MixedSpot9.svg',
-      '/assets/images/MapConfiguration_MixedSpot9.svg',
-      '/assets/images/MapConfiguration_MixedSpot13.svg',
-      '/assets/images/MapConfiguration_Umbrella3.svg',
-    ]);
-
-    TestBed.resetTestingModule();
-    const fixtureWithoutIcons = setUp(
-      { ...layout, settings: { ...layout.settings, icons: new MapLayout().settings.icons } },
-      { ...new MapDay(), occupants: [booked('s1', MapOccupantKind.Reservation)] },
-    );
-    await fixtureWithoutIcons.whenStable();
-
-    expect(
-      (fixtureWithoutIcons.nativeElement as HTMLElement)
-        .querySelector('.configuration__grid__spot__icon')
-        ?.getAttribute('src'),
-    ).toBe('/assets/images/MapConfiguration_MixedSpot3.svg');
+    expect(await shown(14)).toEqual({
+      bookings: [
+        ['A1', 'Giulia Ferri', '01/07 - 31/07'],
+        ['A3', 'Elena Russo', '14/07 - 15/07'],
+        ['A5', '', ''],
+      ],
+      freeIcons: [free, free],
+    });
   });
 });

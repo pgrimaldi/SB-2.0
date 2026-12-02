@@ -61,8 +61,10 @@ pannello.
 - `Layout` mostra `app-management-header` e `app-management-menu` (`components/management/`) e le pagine (es.
   `views/beachmap/`, `views/warehouse/`) nel suo `<router-outlet />`: le pagine non ripetono header e menu.
 - Ogni pagina del gestionale ha il suo `<main>`.
-- Menu: da 1376px in su è la colonna di icone a sinistra; sotto quella larghezza (720p e simili, tablet, smartphone) è
-  la barra in basso con icona e nome di ogni pagina. Soglia: `$menu-bar` in `styles/_breakpoints.scss`.
+- Menu: sui computer (mouse o trackpad) è sempre la colonna di icone a sinistra, qualunque sia la risoluzione o il
+  ridimensionamento dello schermo, con la finestra larga almeno 768px; sugli schermi touch (tablet, smartphone) e
+  nelle finestre più strette è la barra in basso con icona e nome di ogni pagina. Regole: `$menu-column` e `$menu-bar` in
+  `styles/_breakpoints.scss`.
 - Voci del menu: icona e nome si ingrandiscono sotto il mouse (o con il focus da tastiera) e tornano normali quando il
   mouse va altrove; la voce della pagina aperta ha lo sfondo grigio chiaro (`--color__tertiary__theme`).
 - Ogni nuova pagina del gestionale va aggiunta tra i figli di questa route. La funzione CloudFront serve già tutte le
@@ -106,7 +108,7 @@ pannello.
 - Il pannello non è allineato riga per riga con il menu del gestionale.
 - Tra il menu del gestionale e il pannello c'è l'ombra dell'header proiettata a destra
   (`0.375rem 0 1.25rem rgb(18 45 87 / 18%)`), che il menu getta su ciò che ha accanto, pagina o pannello.
-- Dove il menu è la barra in basso (sotto i 1376px) l'ombra non c'è e il pannello finisce sopra la barra (sottrae
+- Dove il menu è la barra in basso (schermi touch e finestre strette) l'ombra non c'è e il pannello finisce sopra la barra (sottrae
   `--layout-bottom-bar-height`).
 - La voce della pagina aperta e, dove c'è un mouse, quella sotto il puntatore hanno lo sfondo grigio del tema
   (`--color__tertiary__theme`).

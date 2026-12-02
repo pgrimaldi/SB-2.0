@@ -311,6 +311,8 @@ Nessun payload.
     {
       "spotId": "string (UUID)",
       "dayPart": "string (enum DayPart)",
+      "from": "string (data, AAAA-MM-GG)",
+      "to": "string (data, AAAA-MM-GG)",
       "kind": "string (enum MapOccupantKind)",
       "reservationId": "string (UUID) | null",
       "lineId": "string (UUID) | null",
@@ -357,6 +359,8 @@ Nessun payload.
 | `occupants[]` | MapOccupant[] (array di oggetti) |
 | `occupants[].spotId` | string (UUID) |
 | `occupants[].dayPart` | string (enum DayPart) |
+| `occupants[].from` | string (data, AAAA-MM-GG) |
+| `occupants[].to` | string (data, AAAA-MM-GG) |
 | `occupants[].kind` | string (enum MapOccupantKind) |
 | `occupants[].reservationId` | string (UUID) \| null |
 | `occupants[].lineId` | string (UUID) \| null |

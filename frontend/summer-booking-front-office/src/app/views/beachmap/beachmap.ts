@@ -11,7 +11,11 @@ import {
 import { forkJoin } from 'rxjs';
 import { AuthBehaviour } from '../../behaviours/auth/auth.behaviour';
 import { utcDayStart } from '../../behaviours/dates/date-periods';
-import { ConfigurationGrid } from '../../components/management/configuration/configuration-grid/configuration-grid';
+import { DateLanguageBehaviour } from '../../behaviours/i18n/date-language.behaviour';
+import {
+  ConfigurationGrid,
+  SpotBooking,
+} from '../../components/management/configuration/configuration-grid/configuration-grid';
 import {
   mapBackgroundImageOf,
   mapBackgroundNameOf,
@@ -20,6 +24,7 @@ import { ReadErrorPopup } from '../../components/management/read-error-popup/rea
 import { DATA_RELOAD } from '../../components/shared/ui/data/data-reload';
 import { Spinner } from '../../components/shared/ui/spinners/spinner/spinner';
 import { MapDay } from '../../entities/beachmap/map-day';
+import { DayPart } from '../../entities/enums/day-part';
 import { MapOccupantKind } from '../../entities/enums/map-occupant-kind';
 import { MapBeachElement } from '../../entities/configuration/map-beach-element';
 import { MapSpot } from '../../entities/configuration/map-spot';
@@ -28,6 +33,19 @@ import { MapSettings } from '../../entities/settings/map-configuration/map-setti
 import { BookingMapService } from '../../services/api/booking/booking-map.service';
 import { MapService } from '../../services/api/catalog/map.service';
 import { toApiProblem } from '../../services/api/errors/to-api-problem';
+
+const AFTERNOON_FROM_HOUR = 14;
+/** Day and month, as `06/12` in Italian. */
+const BOOKING_DAY: Intl.DateTimeFormatOptions = {
+  day: '2-digit',
+  month: '2-digit',
+  timeZone: 'UTC',
+};
+
+/** The morning until 13:59, then the afternoon, at the browser's time. */
+function dayPartAt(time: Date): DayPart {
+  return time.getHours() < AFTERNOON_FROM_HOUR ? DayPart.Morning : DayPart.Afternoon;
+}
 
 @Component({
   selector: 'app-beachmap',
@@ -41,6 +59,7 @@ export class Beachmap {
   private readonly mapService = inject(MapService);
   private readonly bookingMapService = inject(BookingMapService);
   private readonly dataReload = inject(DATA_RELOAD, { optional: true });
+  private readonly dateLanguage = inject(DateLanguageBehaviour);
   private readonly origin = inject(DOCUMENT).location.origin;
 
   protected readonly closeIcon = ['/assets/images/GeneralIcon_Close.svg'] as const;
@@ -49,13 +68,28 @@ export class Beachmap {
   protected readonly beachElements = signal<readonly MapBeachElement[]>([]);
   /** The bookings and holds of the day shown, read together with the map. */
   protected readonly day = signal<MapDay | null>(null);
-  /** For now a spot is occupied when it has a booking that day, also for half a day. */
-  protected readonly occupiedSpotIds = computed(() =>
-    (this.day()?.occupants ?? [])
-      .filter(({ kind }) => kind === MapOccupantKind.Reservation)
-      .map(({ spotId }) => spotId)
-      .filter((spotId) => spotId !== null),
-  );
+  private readonly dayPart = dayPartAt(new Date());
+  /** The bookings of the half day shown and the full-day ones; holds leave the spot free. */
+  protected readonly bookings = computed(() => {
+    const format = new Intl.DateTimeFormat(this.dateLanguage.locale(), BOOKING_DAY);
+    return (this.day()?.occupants ?? []).flatMap(
+      ({ spotId, dayPart, kind, customerName, from, to }): SpotBooking[] =>
+        spotId !== null &&
+        kind === MapOccupantKind.Reservation &&
+        (dayPart === DayPart.FullDay || dayPart === this.dayPart)
+          ? [
+              {
+                spotId,
+                customerName,
+                dates:
+                  from && to
+                    ? `${format.format(new Date(from))} - ${format.format(new Date(to))}`
+                    : null,
+              },
+            ]
+          : [],
+    );
+  });
   protected readonly isReading = signal(false);
   protected readonly readError = signal<ApiProblem | null>(null);
   private readonly readAttempt = signal(0);

@@ -1,7 +1,8 @@
-// Below this width the management menu is the bar fixed at the bottom of the screen (icon and name of
-// every page); from it, the column of icons on the left. 86rem (1376px) takes in the "720p" screens
-// and similar, 1280×720 and 1366×768, besides tablets and phones.
-$menu-bar: 86rem;
+// The management menu: on computers (mouse or trackpad) the column of icons on the left, whatever the
+// resolution or the scaling of the screen, in windows at least as wide as a tablet; on touch screens
+// (tablets, phones) and in narrower windows the bar fixed at the bottom, with icon and name of every page.
+$menu-column: '(hover: hover) and (pointer: fine) and (min-width: 48rem)';
+$menu-bar: 'not all and (hover: hover) and (pointer: fine) and (min-width: 48rem)';
 
 // Where the side panel is a popup in the middle of the page instead of a panel on the side: the same
 // media query as `SMALL_SCREEN` of `side-panel.ts`.

@@ -18,10 +18,10 @@
   flex: 1;
 }
 
-// 720p screens and smaller (tablet, phone): room for the menu bar fixed at the bottom. Its height is
+// Touch screens (tablet, phone) and narrow windows: room for the menu bar fixed at the bottom. Its height is
 // given to the pages in `--layout-bottom-bar-height`: the table paginator, when it sticks to the bottom
 // of the screen, stays above the bar, and so does the end of the settings panel.
-@media (width < #{breakpoints.$menu-bar}) {
+@media #{breakpoints.$menu-bar} {
   .layout__content {
     --layout-bottom-bar-height: calc(4.5rem + env(safe-area-inset-bottom));
     --table-paginator-offset: var(--layout-bottom-bar-height);

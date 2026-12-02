@@ -8,8 +8,8 @@ circolare "Configurazione" dell'header, a sinistra dell'ingranaggio.
 - La pagina legge la mappa, mette lo sfondo e fa scorrere il reticolo. I suoi componenti sono in
   `components/management/configuration/`:
   - `app-configuration-grid` (`ConfigurationGrid`): il reticolo, con `[settings]`, `[spots]`, `[beachElements]`,
-    `[disabled]`, le caselle scelte `[(selectedCells)]` e le postazioni da mostrare occupate `[occupiedSpotIds]` (solo la
-    pagina Mappa) e `[showsUmbrellaSlots]`, che mostra gli ombrelloni come slot (questa pagina e il popup "Vedi postazioni" di
+    `[disabled]`, le caselle scelte `[(selectedCells)]`, le prenotazioni da mostrare `[bookings]` e l'aspetto
+    della mappa di riferimento `[isBookingMap]` (solo la pagina Mappa) e `[showsUmbrellaSlots]`, che mostra gli ombrelloni come slot (questa pagina e il popup "Vedi postazioni" di
     Prenotazioni online);
   - `app-configuration-panel` (`ConfigurationPanel`): il pannello laterale delle caselle scelte;
   - `app-configuration-article-tab` (`ConfigurationArticleTab`): la tab "Seleziona l'articolo" del pannello;
@@ -45,8 +45,9 @@ circolare "Configurazione" dell'header, a sinistra dell'ingranaggio.
 
 ## Reticolo
 
-- Una casella per ogni postazione di ogni fila, quadrata e di misura fissa (`$cell`, 3.125rem): il reticolo è grande
-  quanto file e postazioni, non quanto la pagina. Con 0 file o 0 postazioni non c'è reticolo.
+- Una casella per ogni postazione di ogni fila, quadrata e di misura fissa (3.125rem, `--map-cell-width` e
+  `--map-cell-height`; con `[isBookingMap]` della pagina Mappa 3.75rem × 4.25rem, senza linee e con icone più
+  grandi): il reticolo è grande quanto file e postazioni, non quanto la pagina. Con 0 file o 0 postazioni non c'è reticolo.
 - Le caselle hanno i bordi visibili: linee nere di 1px (`--color__black`) fra una casella e l'altra e intorno al
   reticolo (ogni casella disegna il bordo destro e quello in basso, il reticolo il primo in alto e a sinistra); dentro
   si vede lo sfondo.
@@ -61,7 +62,7 @@ circolare "Configurazione" dell'header, a sinistra dell'ingranaggio.
   casella e clic che la sceglie.
 - L'ombrellone ha tre stati: slot, libero e occupato. In questa pagina e in "Vedi postazioni" di Prenotazioni online
   l'ombrellone e l'area ombrelloni mostrano lo slot, il posto dove sta l'ombrellone (`MapConfiguration_UmbrellaSlot.svg`, uguale per tutti); libero e occupato si
-  vedono nella pagina Mappa (vedi `mappa.md`).
+  vedono nella pagina Mappa, dove l'occupato è il riquadro della prenotazione (vedi `mappa.md`).
 - Per gli altri articoli l'icona è quella "libera" scelta in Configura mappa (`settings.icons`): per gli articoli
   personalizzati (`custom_articleN` → `customArticles` con `variant` N, una di
   `MapMixedSpotIcon`); i codici sono l'enum `MapIconSpotType` (`entities/enums/`), con i valori del backend. Gli altri
@@ -97,8 +98,8 @@ circolare "Configurazione" dell'header, a sinistra dell'ingranaggio.
   `PANEL_MIN_WIDTH_REM` del pannello) e la mappa si centra nel resto, scorrendo lì se non ci sta, mai sotto il pannello
   (non si rimpicciolisce). Dove il pannello è un popup (`breakpoints.$side-panel-popup`, come `SMALL_SCREEN` del
   wrapper) lo spazio non si tiene.
-- La pagina occupa lo spazio fra l'header e la barra del menu in basso: header, menu e sfondo restano fermi, scorre
-  solo il reticolo.
+- La pagina occupa lo spazio fra l'header e il fondo dello schermo (o la barra del menu in basso, dove c'è):
+  header, menu e sfondo restano fermi, scorre solo il reticolo.
 
 ## Sfondo
 

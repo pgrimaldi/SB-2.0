@@ -5,7 +5,6 @@ import { MapSpot } from '../../../../entities/configuration/map-spot';
 import { MapIconSpotType } from '../../../../entities/enums/map-icon-spot-type';
 import { MapMixedSpotIcon } from '../../../../entities/enums/map-mixed-spot-icon';
 import { MapUmbrellaIcon } from '../../../../entities/enums/map-umbrella-icon';
-import { OCCUPIED_UMBRELLA_ICONS } from '../../../../entities/settings/map-configuration/map-grid';
 import {
   MapIcons,
   MapSettings,
@@ -14,7 +13,6 @@ import { beachElementIconOf } from '../beach-element-icon';
 
 const UMBRELLA_ICONS: readonly string[] = Object.values(MapUmbrellaIcon);
 const MIXED_SPOT_ICONS: readonly string[] = Object.values(MapMixedSpotIcon);
-const OCCUPIED_UMBRELLAS: readonly string[] = OCCUPIED_UMBRELLA_ICONS;
 const UMBRELLAS: readonly string[] = [MapIconSpotType.Umbrella, MapIconSpotType.UmbrellaArea];
 const CUSTOM_ARTICLE_VARIANTS = new Map<string, number>([
   [MapIconSpotType.CustomArticle1, 1],
@@ -29,6 +27,13 @@ const CUSTOM_ARTICLE_VARIANTS = new Map<string, number>([
 const AREA_ICONS = 4;
 const UMBRELLA_SLOT_ICON = '/assets/images/MapConfiguration_UmbrellaSlot.svg';
 
+/** The booking a spot shows in place of its icon, with its texts ready to show. */
+export interface SpotBooking {
+  spotId: string;
+  customerName: string | null;
+  dates: string | null;
+}
+
 /** Articles without an icon in Configura mappa, and unknown names, get MixedSpot1. */
 function iconOf(spotType: string | null, icons: MapIcons): string {
   const isUmbrella = spotType !== null && UMBRELLAS.includes(spotType);
@@ -38,23 +43,6 @@ function iconOf(spotType: string | null, icons: MapIcons): string {
     : icons.customArticles.find((article) => article.variant === variant)?.icons.free.name;
   const choices = isUmbrella ? UMBRELLA_ICONS : MIXED_SPOT_ICONS;
   const icon = name && choices.includes(name) ? name : MapMixedSpotIcon.MixedSpot1;
-  return `/assets/images/MapConfiguration_${icon}.svg`;
-}
-
-/** A custom article's own occupied icon, otherwise the umbrella's, otherwise the first one Configura mappa offers. */
-function occupiedIconOf(spotType: string | null, icons: MapIcons): string {
-  const variant = spotType === null ? undefined : CUSTOM_ARTICLE_VARIANTS.get(spotType);
-  const own =
-    variant === undefined
-      ? undefined
-      : icons.customArticles.find((article) => article.variant === variant)?.icons.occupied.name;
-  const umbrella = icons.umbrella.occupied.name;
-  const icon =
-    own && MIXED_SPOT_ICONS.includes(own)
-      ? own
-      : umbrella && OCCUPIED_UMBRELLAS.includes(umbrella)
-        ? umbrella
-        : OCCUPIED_UMBRELLA_ICONS[0];
   return `/assets/images/MapConfiguration_${icon}.svg`;
 }
 
@@ -68,8 +56,10 @@ export class ConfigurationGrid {
   readonly settings = input.required<MapSettings>();
   readonly spots = input<readonly MapSpot[]>([]);
   readonly beachElements = input<readonly MapBeachElement[]>([]);
-  /** Spots shown with their occupied icon; areas and beach elements keep theirs. */
-  readonly occupiedSpotIds = input<readonly string[]>([]);
+  /** Booked spots show their number and the booking in place of the icon; areas keep theirs. */
+  readonly bookings = input<readonly SpotBooking[]>([]);
+  /** The look of Mappa: bigger cells, icons and names, without the lines of the grid. */
+  readonly isBookingMap = input(false);
   /** Umbrellas, also in areas, shown as the slot where they stand, neither free nor occupied. */
   readonly showsUmbrellaSlots = input(false);
   readonly disabled = input(false);
@@ -98,11 +88,17 @@ export class ConfigurationGrid {
   /** Until the backend sends `isArea`, a spot is an area when it has a maximum of seats. */
   protected readonly spotCells = computed(() => {
     const { rows, columns, icons } = this.settings();
-    const occupied = new Set(this.occupiedSpotIds());
+    const bookings = new Map(this.bookings().map((booking) => [booking.spotId, booking]));
     const showsUmbrellaSlots = this.showsUmbrellaSlots();
     const corners = new Map<
       number,
-      { icon: string; label: string | null; isArea: boolean; isElement: boolean }
+      {
+        icon: string;
+        label: string | null;
+        isArea: boolean;
+        isElement: boolean;
+        booking: SpotBooking | null;
+      }
     >();
     const covered = new Set<number>();
     for (const {
@@ -124,21 +120,18 @@ export class ConfigurationGrid {
         (beachElement) => beachElement.id === beachElementId,
       );
       const isSpotArea = !element && (isArea ?? areaSeatCount !== null);
-      const isOccupied = !element && !isSpotArea && id !== null && occupied.has(id);
+      const booking = (!element && !isSpotArea && id !== null && bookings.get(id)) || null;
       const isUmbrellaSlot =
         showsUmbrellaSlots && spotType !== null && UMBRELLAS.includes(spotType);
       const icon =
         (element && beachElementIconOf(element, this.origin)) ||
-        (isUmbrellaSlot
-          ? UMBRELLA_SLOT_ICON
-          : isOccupied
-            ? occupiedIconOf(spotType, icons)
-            : iconOf(spotType, icons));
+        (isUmbrellaSlot ? UMBRELLA_SLOT_ICON : iconOf(spotType, icons));
       corners.set((row - 1) * columns + column - 1, {
         icon,
         label,
         isArea: isSpotArea,
         isElement: beachElementId !== null,
+        booking,
       });
       for (let r = row; r < row + (rowSpan ?? 1) && r <= rows; r++) {
         for (let c = column; c < column + (columnSpan ?? 1) && c <= columns; c++) {

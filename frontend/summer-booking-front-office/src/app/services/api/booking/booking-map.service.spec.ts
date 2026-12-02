@@ -10,7 +10,7 @@ import { MapOccupantKind } from '../../../entities/enums/map-occupant-kind';
 import { BookingMapService } from './booking-map.service';
 
 describe('BookingMapService', () => {
-  it('should ask for the day alone and give back its date at UTC midnight, with only the known fields', () => {
+  it('should ask for the day alone and give back its days at UTC midnight, with only the known fields', () => {
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting()],
     });
@@ -33,14 +33,16 @@ describe('BookingMapService', () => {
     };
     get.flush({
       date: '2027-07-15',
-      occupants: [{ ...occupant, unknown: true }],
+      occupants: [{ ...occupant, from: '2027-07-01', to: '2027-07-31', unknown: true }],
       released: [{ ...new MapReleased(), spotId: 's2', unknown: true }],
     });
     controller.verify();
 
     expect(day).toEqual({
       date: '2027-07-15T00:00:00.000Z',
-      occupants: [occupant],
+      occupants: [
+        { ...occupant, from: '2027-07-01T00:00:00.000Z', to: '2027-07-31T00:00:00.000Z' },
+      ],
       released: [{ ...new MapReleased(), spotId: 's2' }],
     });
   });

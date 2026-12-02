@@ -1,6 +1,7 @@
 @if (grid(); as grid) {
   <div
     class="configuration__grid__frame"
+    [class.configuration__grid__large]="isBookingMap()"
     [style.--map-rows]="grid.rows"
     [style.--map-columns]="grid.columns"
     [style.--map-tilt]="grid.tilt"
@@ -20,17 +21,33 @@
               [disabled]="!canChooseSpots() || (choosesSpots() && spot.isElement)"
               (click)="chooseSpot(cell)"
             >
-              @if (spot.isArea) {
-                <span class="configuration__grid__spot__area">
-                  @for (areaIcon of areaIcons; track areaIcon) {
-                    <img class="configuration__grid__spot__area__icon" [src]="spot.icon" alt="" />
-                  }
+              @if (spot.booking; as booking) {
+                <span class="configuration__grid__booking">
+                  <span class="configuration__grid__booking__label">{{ spot.label }}</span>
+                  <span
+                    class="configuration__grid__booking__line configuration__grid__booking__customer"
+                    dir="auto"
+                    >{{ booking.customerName }}</span
+                  >
+                  <span
+                    class="configuration__grid__booking__line configuration__grid__booking__dates"
+                    dir="auto"
+                    >{{ booking.dates }}</span
+                  >
                 </span>
               } @else {
-                <img class="configuration__grid__spot__icon" [src]="spot.icon" alt="" />
-              }
-              @if (spot.label) {
-                <span class="configuration__grid__spot__label">{{ spot.label }}</span>
+                @if (spot.isArea) {
+                  <span class="configuration__grid__spot__area">
+                    @for (areaIcon of areaIcons; track areaIcon) {
+                      <img class="configuration__grid__spot__area__icon" [src]="spot.icon" alt="" />
+                    }
+                  </span>
+                } @else {
+                  <img class="configuration__grid__spot__icon" [src]="spot.icon" alt="" />
+                }
+                @if (spot.label) {
+                  <span class="configuration__grid__spot__label">{{ spot.label }}</span>
+                }
               }
             </button>
           } @else if (!spots.covered.has(cell)) {

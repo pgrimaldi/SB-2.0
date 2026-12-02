@@ -6,6 +6,9 @@ import { PaymentStatus } from '../enums/payment-status';
 export class MapOccupant {
   spotId: string | null = null;
   dayPart: DayPart | null = null;
+  /** First and last day of the spot in the booking or hold, at UTC midnight. */
+  from: string | null = null;
+  to: string | null = null;
   kind: MapOccupantKind | null = null;
   reservationId: string | null = null;
   lineId: string | null = null;

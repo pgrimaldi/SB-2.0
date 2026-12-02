@@ -21,10 +21,19 @@ export class BookingMapService {
 
 function mapDayOf(answer: MapDay): MapDay {
   return {
-    date: answer.date ? `${dayOf(answer.date)}T00:00:00.000Z` : null,
-    occupants: answer.occupants.map((occupant) => onlyFieldsOf(MapOccupant, occupant)),
+    date: utcMidnightOf(answer.date),
+    occupants: answer.occupants.map((occupant) => ({
+      ...onlyFieldsOf(MapOccupant, occupant),
+      from: utcMidnightOf(occupant.from),
+      to: utcMidnightOf(occupant.to),
+    })),
     released: answer.released.map((released) => onlyFieldsOf(MapReleased, released)),
   };
+}
+
+/** The backend's days (`2027-07-15`) as the app keeps them, at UTC midnight. */
+function utcMidnightOf(date: string | null | undefined): string | null {
+  return date ? `${dayOf(date)}T00:00:00.000Z` : null;
 }
 
 function dayOf(date: string): string {
