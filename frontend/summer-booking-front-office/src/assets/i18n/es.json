@@ -290,6 +290,7 @@
       }
     },
     "menu": {
+      "beachmap": "Mapa",
       "warehouse": "Almacén",
       "logout": "Cerrar sesión"
     },

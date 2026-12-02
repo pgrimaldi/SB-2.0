@@ -73,6 +73,7 @@ Leggi i file della riga che corrisponde alla richiesta (anche più righe se la r
 
 | Pagina | Descrizione |
 |---|---|
+| Mappa | `docs/Pagine/mappa.md` |
 | Informazioni stabilimento | `docs/Pagine/informazioni-stabilimento.md` |
 | Gestione utenti (con la schermata Log) | `docs/Pagine/gestione-utenti.md` |
 | Stagioni e periodi | `docs/Pagine/stagioni-e-periodi.md` |
@@ -90,7 +91,7 @@ Leggi i file della riga che corrisponde alla richiesta (anche più righe se la r
 | Database (con il Cestino) | `docs/Pagine/database.md` |
 | Impostazioni magazzino | `docs/Pagine/impostazioni-magazzino.md` |
 
-Magazzino e Beachmap non hanno ancora una descrizione: si parte dal codice in `src/app/views/`.
+Magazzino non ha ancora una descrizione: si parte dal codice in `src/app/views/`.
 
 ## Altri documenti
 

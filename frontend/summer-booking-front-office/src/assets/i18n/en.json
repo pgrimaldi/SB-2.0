@@ -290,6 +290,7 @@
       }
     },
     "menu": {
+      "beachmap": "Map",
       "warehouse": "Warehouse",
       "logout": "Sign out"
     },

@@ -290,6 +290,7 @@
       }
     },
     "menu": {
+      "beachmap": "Karte",
       "warehouse": "Lager",
       "logout": "Abmelden"
     },

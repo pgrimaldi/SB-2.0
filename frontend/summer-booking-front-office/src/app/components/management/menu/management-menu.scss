@@ -1,6 +1,7 @@
 @use '../../../styles/breakpoints' as breakpoints;
 
 $motion: 525ms ease-in-out;
+$zoom-motion: 300ms cubic-bezier(0.4, 0, 0.2, 1);
 
 // Desktop: narrow column of icons on the left, below the header. On hover (or keyboard focus)
 // the column widens and the page content next to it shrinks to make room for the labels.
@@ -66,6 +67,7 @@ $motion: 525ms ease-in-out;
   width: 1rem;
   height: 1rem;
   flex: none;
+  transition: transform $zoom-motion;
 }
 
 .management__menu__label {
@@ -73,12 +75,36 @@ $motion: 525ms ease-in-out;
   line-height: 1.125rem;
   white-space: nowrap;
   opacity: 0;
-  transition: opacity 200ms;
+  transition:
+    opacity 200ms,
+    transform $zoom-motion;
+}
+
+// The item under the mouse, or with keyboard focus, zooms in; it zooms out when left.
+.management__menu__item:not(:disabled):focus-visible
+  :is(.management__menu__icon, .management__menu__label) {
+  transform: scale(1.15);
+}
+
+@media (hover: hover) {
+  .management__menu__item:not(:disabled):hover
+    :is(.management__menu__icon, .management__menu__label) {
+    transform: scale(1.15);
+  }
 }
 
 // Expanded column (wide screens only): while the mouse is over it, or while a menu item has keyboard
 // focus (:focus-visible), so a mouse click does not keep it open after the pointer leaves.
 @media (width >= #{breakpoints.$menu-bar}) {
+  // The label grows from the side of the icon.
+  .management__menu__label {
+    transform-origin: left center;
+  }
+
+  :host-context([dir='rtl']) .management__menu__label {
+    transform-origin: right center;
+  }
+
   :host(:has(:focus-visible)) {
     width: 9.375rem;
   }
@@ -142,6 +168,7 @@ $motion: 525ms ease-in-out;
 
 @media (prefers-reduced-motion: reduce) {
   :host,
+  .management__menu__icon,
   .management__menu__label {
     transition: none;
   }

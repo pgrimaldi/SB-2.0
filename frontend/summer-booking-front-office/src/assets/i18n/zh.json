@@ -290,6 +290,7 @@
       }
     },
     "menu": {
+      "beachmap": "地图",
       "warehouse": "仓库",
       "logout": "退出登录"
     },

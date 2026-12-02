@@ -1,0 +1,11 @@
+<svg width="22" height="17" viewBox="0 0 22 17" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g transform="translate(12.9 7.6) rotate(18)">
+<mask id="beachmap-ribs" maskUnits="userSpaceOnUse" x="-10" y="-9" width="20" height="11">
+<rect x="-10" y="-9" width="20" height="11" fill="#fff"/>
+<path d="M-4.6 0.6Q-4.1 -4 -2.2 -7.8M4.6 0.6Q4.1 -4 2.2 -7.8" stroke="#000" stroke-width="0.9"/>
+</mask>
+<path d="M-8.9 0A8.9 7 0 0 1 8.9 0A3.65 3.65 0 0 0 4.6 0A12.2 12.2 0 0 0 -4.6 0A3.65 3.65 0 0 0 -8.9 0Z" fill="#7D94BE" mask="url(#beachmap-ribs)"/>
+<path d="M0 -2.5V8.6" stroke="#7D94BE" stroke-width="2.4"/>
+</g>
+<rect y="15" width="20" height="2" rx="1" fill="#7D94BE"/>
+</svg>

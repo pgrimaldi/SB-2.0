@@ -15,8 +15,8 @@ circolare "Configurazione" dell'header, a sinistra dell'ingranaggio.
   - `beach-element-icon.ts`: immagine (`beachElementIconOf`) e nome (`beachElementNameOf`) di un elemento spiaggia,
     usati da tab, pannello e reticolo;
   - `map-background.ts`: lo sfondo scelto in Configura mappa (`mapBackgroundNameOf`, `mapBackgroundImageOf`).
-- Il reticolo e lo sfondo servono anche al popup "Vedi postazioni" di Prenotazioni online, che mostra la stessa mappa
-  senza niente da scegliere (vedi `prenotazioni-online.md`).
+- Il reticolo e lo sfondo servono anche al popup "Vedi postazioni" di Prenotazioni online (vedi
+  `prenotazioni-online.md`) e alla pagina Mappa (vedi `mappa.md`).
 - Testi `management.configuration.*`.
 
 ## Permessi

@@ -290,6 +290,7 @@
       }
     },
     "menu": {
+      "beachmap": "الخريطة",
       "warehouse": "المخزن",
       "logout": "خروج"
     },

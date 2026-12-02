@@ -39,7 +39,7 @@ pannello.
   permesso: decide comunque il backend, che risponde 403.
 - Menu: una pagina si vede solo con il suo permesso di lettura. Nelle Impostazioni è `readPermission` della voce di
   `SETTINGS_PAGES` (senza, la leggono tutti); Magazzino vuole `inventory.read`, Configurazione (bottone dell'header)
-  `catalog.read`.
+  `catalog.read`. Mappa (`/beachmap`, prima voce del menu) si vede sempre: è la pagina dove si arriva dopo l'accesso.
 - Indirizzi: `permissionGuard(permesso)` aspetta i permessi e, senza quello chiesto, porta alla mappa;
   `settingsPageGuard(permesso)` porta alla prima pagina delle Impostazioni che l'utente può leggere. Le route delle
   Impostazioni ce l'hanno da `readPermission`, le `subPages` lo mettono da sé (Log: `audit.read`, Cestino:
@@ -63,6 +63,8 @@ pannello.
 - Ogni pagina del gestionale ha il suo `<main>`.
 - Menu: da 1376px in su è la colonna di icone a sinistra; sotto quella larghezza (720p e simili, tablet, smartphone) è
   la barra in basso con icona e nome di ogni pagina. Soglia: `$menu-bar` in `styles/_breakpoints.scss`.
+- Voci del menu: icona e nome si ingrandiscono sotto il mouse (o con il focus da tastiera) e tornano normali quando il
+  mouse va altrove; la voce della pagina aperta ha lo sfondo grigio chiaro (`--color__tertiary__theme`).
 - Ogni nuova pagina del gestionale va aggiunta tra i figli di questa route. La funzione CloudFront serve già tutte le
   pagine riservate e non va toccata: vedi "Regola SPA di CloudFront" in `git-e-deploy.md`.
 

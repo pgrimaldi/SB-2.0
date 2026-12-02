@@ -1,1 +1,20 @@
-<main class="beachmap"></main>
+<main
+  class="beachmap"
+  [class.beachmap__with__sea]="hasSea()"
+  [style.background-image]="backgroundImage()"
+>
+  <div class="beachmap__viewport">
+    @if (settings(); as settings) {
+      <app-configuration-grid
+        [settings]="settings"
+        [spots]="spots()"
+        [beachElements]="beachElements()"
+        [disabled]="true"
+      />
+    } @else if (isReading()) {
+      <app-spinner class="beachmap__reading" [diameter]="32" />
+    }
+  </div>
+</main>
+
+<app-read-error-popup [pathIcon]="closeIcon" [(problem)]="readError" (retry)="readAgain()" />
