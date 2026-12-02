@@ -1867,6 +1867,101 @@ Stato: 200 OK.
 | `isEnabled` | boolean | `false` |
 | `version` | string | `bf1aac8c` |
 
+## /booking
+
+### GET `/api/booking/map?date={date}`
+
+Mappa: prenotazioni del giorno.
+
+#### Payload
+
+Nessun corpo: è una GET, il giorno va nella query string.
+
+```text
+/api/booking/map?date=2027-07-15
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `date` | string (data, AAAA-MM-GG) | `2027-07-15` |
+
+#### Response
+
+Stato: 200 OK.
+
+```json
+{
+  "date": "2027-07-15",
+  "occupants": [
+    {
+      "spotId": "7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e02",
+      "dayPart": "full_day",
+      "kind": "reservation",
+      "reservationId": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5a00",
+      "lineId": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5b00",
+      "holdId": null,
+      "bookingNumber": "LDM-0042",
+      "customerName": "Giulia Ferri",
+      "paymentStatus": "partial",
+      "balanceDue": 45.0,
+      "isSeasonal": true,
+      "isFirstDay": false,
+      "isLastDay": false,
+      "isCheckedIn": true,
+      "isCheckedOut": false,
+      "enteredToday": true,
+      "seats": 1,
+      "hasNote": false
+    },
+    {
+      "spotId": "7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e01",
+      "dayPart": "morning",
+      "kind": "hold",
+      "reservationId": null,
+      "lineId": null,
+      "holdId": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5c01",
+      "bookingNumber": null,
+      "customerName": null,
+      "paymentStatus": null,
+      "balanceDue": null,
+      "isSeasonal": false,
+      "isFirstDay": true,
+      "isLastDay": true,
+      "isCheckedIn": false,
+      "isCheckedOut": false,
+      "enteredToday": false,
+      "seats": 1,
+      "hasNote": false
+    }
+  ],
+  "released": []
+}
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `date` | string (data, AAAA-MM-GG) | `2027-07-15` |
+| `occupants[]` | MapOccupant[] (array di oggetti) | `[{"spotId": "7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e02", "dayPart": "full_day", "kind": "reservation", "reservationId": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5a00", "lineId": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5b00", "holdId": null, "bookingNumber": "LDM-0042", "customerName": "Giulia Ferri", "paymentStatus": "partial", "balanceDue": 45.0, "isSeasonal": true, "isFirstDay": false, "isLastDay": false, "isCheckedIn": true, "isCheckedOut": false, "enteredToday": true, "seats": 1, "hasNote": false}, {"spotId": "7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e01", "dayPart": "morning", "kind": "hold", "reservationId": null, "lineId": null, "holdId": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5c01", "bookingNumber": null, "customerName": null, "paymentStatus": null, "balanceDue": null, "isSeasonal": false, "isFirstDay": true, "isLastDay": true, "isCheckedIn": false, "isCheckedOut": false, "enteredToday": false, "seats": 1, "hasNote": false}]` |
+| `occupants[].spotId` | string (UUID) | `7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e02` |
+| `occupants[].dayPart` | string (enum DayPart) | `full_day` |
+| `occupants[].kind` | string (enum MapOccupantKind) | `reservation` |
+| `occupants[].reservationId` | string (UUID) \| null | `9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5a00` |
+| `occupants[].lineId` | string (UUID) \| null | `9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5b00` |
+| `occupants[].holdId` | string (UUID) \| null | `null` |
+| `occupants[].bookingNumber` | string \| null | `LDM-0042` |
+| `occupants[].customerName` | string \| null | `Giulia Ferri` |
+| `occupants[].paymentStatus` | string (enum PaymentStatus) \| null | `partial` |
+| `occupants[].balanceDue` | number \| null | `45.0` |
+| `occupants[].isSeasonal` | boolean | `true` |
+| `occupants[].isFirstDay` | boolean | `false` |
+| `occupants[].isLastDay` | boolean | `false` |
+| `occupants[].isCheckedIn` | boolean | `true` |
+| `occupants[].isCheckedOut` | boolean | `false` |
+| `occupants[].enteredToday` | boolean | `true` |
+| `occupants[].seats` | number | `1` |
+| `occupants[].hasNote` | boolean | `false` |
+| `released[]` | MapReleased[] (array di oggetti) | `[]` |
+
 ## /catalog
 
 ### GET `/api/catalog/season`

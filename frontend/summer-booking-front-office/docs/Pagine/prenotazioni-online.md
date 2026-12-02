@@ -64,8 +64,8 @@ Rotta `/settings/online-booking-configuration`, vista `views/settings/online-boo
 - "Vedi postazioni", acceso con quell'interruttore, apre `app-online-booking-spots-popup`
   (`online-booking-configuration/online-booking-spots-popup/`): la mappa com'è ora, letta a ogni apertura con
   `GET /api/catalog/map` (`MapService.layout`), con lo sfondo di Configura mappa (`mapBackgroundImageOf`) e il reticolo
-  della pagina Configurazione (`app-configuration-grid` con `[choosesSpots]`: aree, articoli, elementi spiaggia e
-  numeri/nomi come lì). Il reticolo scorre dentro il popup quando è più grande. Durante la lettura c'è lo spinner; se
+  della pagina Configurazione (`app-configuration-grid` con `[choosesSpots]` e `[showsUmbrellaSlots]`: aree, articoli,
+  elementi spiaggia e numeri/nomi come lì, anche l'ombrellone come slot). Il reticolo scorre dentro il popup quando è più grande. Durante la lettura c'è lo spinner; se
   fallisce, il messaggio e Riprova (con 403 senza Riprova, la lettura vuole `catalog.read`).
 - Nel popup si scelgono le postazioni prenotabili online: parte da quelle di `allowedSpotIds` (in un grigio più scuro
   di quello di Configurazione, `configuration__grid__choosing`, perché si vedano su tutta la mappa), un clic su

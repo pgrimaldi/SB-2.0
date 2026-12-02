@@ -1,6 +1,7 @@
 import { HttpInterceptorFn } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 import { entriesListMock } from './audit/audit.mock';
+import { mapDayMock } from './booking/booking-map.mock';
 import { loginMock, logoutMock, refreshMock } from './auth/auth.mock';
 import {
   automaticPriceListMock,
@@ -536,6 +537,10 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
     request.url === `${environment.apiBaseUrl}/booking/sharing/settings`
   ) {
     return sharingSettingsMock(request);
+  }
+
+  if (request.method === 'GET' && request.url === `${environment.apiBaseUrl}/booking/map`) {
+    return mapDayMock(request);
   }
 
   if (

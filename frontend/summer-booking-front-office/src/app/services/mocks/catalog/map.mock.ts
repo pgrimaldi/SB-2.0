@@ -115,10 +115,26 @@ const BEACH_ELEMENTS: readonly MapBeachElement[] = (
   iconUrl: null,
 }));
 
-/** Spots already on the map, invented (row and column from 1): the grid cannot get smaller than them. */
+function placedSpotId(index: number): string {
+  return `7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e${String(index).padStart(2, '0')}`;
+}
+
+/**
+ * Spots already on the map, invented (row and column from 1): the grid cannot get smaller than them.
+ * Only umbrellas: E14, B3, A2-A9 in the first row, C4-C6 and D10-D11.
+ */
 let placedSpots: readonly MapSpot[] = [
-  spot('7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e01', 5, 14, 'umbrella', 'E14'),
-  spot('7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e02', 2, 3, 'sunbed', 'B3'),
+  spot(placedSpotId(1), 5, 14, 'umbrella', 'E14'),
+  spot(placedSpotId(2), 2, 3, 'umbrella', 'B3'),
+  ...Array.from({ length: 8 }, (_, index) =>
+    spot(placedSpotId(3 + index), 1, 2 + index, 'umbrella', `A${2 + index}`),
+  ),
+  ...[4, 5, 6].map((column, index) =>
+    spot(placedSpotId(11 + index), 3, column, 'umbrella', `C${column}`),
+  ),
+  ...[10, 11].map((column, index) =>
+    spot(placedSpotId(14 + index), 4, column, 'umbrella', `D${column}`),
+  ),
 ];
 /** The spots on the map now that can be booked (not the beach elements), for the other mocks. */
 export function mapSpotIds(): readonly string[] {
@@ -143,8 +159,8 @@ function withVersion(placed: MapSpot): MapSpot {
   return { ...placed, version: versionOf(spotData(placed)) };
 }
 
-/** Spots with bookings from today on (invented: B3): their article cannot change. */
-const BOOKED_SPOT_IDS: readonly string[] = ['7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e02'];
+/** Spots with bookings from today on (invented: B3, A3, A4, A6, A8, C5, D10): their article cannot change. */
+export const BOOKED_SPOT_IDS: readonly string[] = [2, 4, 5, 7, 9, 12, 14].map(placedSpotId);
 
 /** The settings as the backend keeps them: the versions are worked out for every answer. */
 let settings: Omit<MapSettings, 'backgroundVersion' | 'configurationVersion'> = {
@@ -156,7 +172,7 @@ let settings: Omit<MapSettings, 'backgroundVersion' | 'configurationVersion'> = 
   icons: {
     umbrella: {
       free: icon(MapUmbrellaIcon.Umbrella3),
-      occupied: icon(MapMixedSpotIcon.MixedSpot4),
+      occupied: icon(MapMixedSpotIcon.MixedSpot32),
     },
     customArticles: [
       article(1, MapMixedSpotIcon.MixedSpot1, MapMixedSpotIcon.MixedSpot13),

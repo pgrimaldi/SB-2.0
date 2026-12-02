@@ -8,7 +8,9 @@ circolare "Configurazione" dell'header, a sinistra dell'ingranaggio.
 - La pagina legge la mappa, mette lo sfondo e fa scorrere il reticolo. I suoi componenti sono in
   `components/management/configuration/`:
   - `app-configuration-grid` (`ConfigurationGrid`): il reticolo, con `[settings]`, `[spots]`, `[beachElements]`,
-    `[disabled]` e le caselle scelte `[(selectedCells)]`;
+    `[disabled]`, le caselle scelte `[(selectedCells)]` e le postazioni da mostrare occupate `[occupiedSpotIds]` (solo la
+    pagina Mappa) e `[showsUmbrellaSlots]`, che mostra gli ombrelloni come slot (questa pagina e il popup "Vedi postazioni" di
+    Prenotazioni online);
   - `app-configuration-panel` (`ConfigurationPanel`): il pannello laterale delle caselle scelte;
   - `app-configuration-article-tab` (`ConfigurationArticleTab`): la tab "Seleziona l'articolo" del pannello;
   - `app-configuration-beach-element-tab` (`ConfigurationBeachElementTab`): la tab "Seleziona elemento spiaggia";
@@ -57,12 +59,16 @@ circolare "Configurazione" dell'header, a sinistra dell'ingranaggio.
   finisce con "…", quello intero è nel pannello), nella casella in alto a sinistra; le altre caselle che la postazione copre (`rowSpan`,
   `columnSpan`) restano vuote e non si scelgono. L'icona si comporta come una casella vuota: manina, grigio sulla
   casella e clic che la sceglie.
-- L'icona è quella "libera" scelta in Configura mappa (`settings.icons`) per l'ombrellone e l'area ombrelloni
-  (`umbrella.free`, una di `MapUmbrellaIcon`) e per gli articoli personalizzati (`custom_articleN` → `customArticles` con `variant` N, una di
+- L'ombrellone ha tre stati: slot, libero e occupato. In questa pagina e in "Vedi postazioni" di Prenotazioni online
+  l'ombrellone e l'area ombrelloni mostrano lo slot, il posto dove sta l'ombrellone (`MapConfiguration_UmbrellaSlot.svg`, uguale per tutti); libero e occupato si
+  vedono nella pagina Mappa (vedi `mappa.md`).
+- Per gli altri articoli l'icona è quella "libera" scelta in Configura mappa (`settings.icons`): per gli articoli
+  personalizzati (`custom_articleN` → `customArticles` con `variant` N, una di
   `MapMixedSpotIcon`); i codici sono l'enum `MapIconSpotType` (`entities/enums/`), con i valori del backend. Gli altri
   articoli non hanno un'icona nel backend e, come un nome che il frontend non conosce o che manca, mostrano per ora
   `MapConfiguration_MixedSpot1.svg`. Il nome delle icone il backend non lo manda ancora (chiesto in Configura mappa -
-  Frontend requests.md, sezione 3): fino ad allora con il backend vero ogni postazione ha MixedSpot1.
+  Frontend requests.md, sezione 3): fino ad allora con il backend vero ogni postazione che non è un ombrellone ha
+  MixedSpot1.
 - Un'area (e il Ticket) riempie la sua casella con quattro icone piccole del suo articolo, in due righe da due, nello
   spazio di un'icona, con il numero/nome sotto (`configuration__grid__spot__area`). La mappa riconosce un'area da
   `isArea` della postazione, chiesto al backend (sezione 7 delle richieste); finché non c'è, da `areaSeatCount`, che il
@@ -161,7 +167,7 @@ circolare "Configurazione" dell'header, a sinistra dell'ingranaggio.
 - Su una casella con una postazione il primo articolo dell'elenco è "Libero": sceglierlo toglie l'articolo, e
   numero/nome, fila e convenzionate restano in sola lettura e non si controllano. Salva apre la conferma "Libera
   casella" (`app-confirm-popup`, rossa) e "Libera" chiama `MapService.deleteSpot` (`DELETE
-  /api/catalog/map/spots/{id}`, API del backend usata così com'è); durante la chiamata la conferma mostra lo spinner,
+/api/catalog/map/spots/{id}`, API del backend usata così com'è); durante la chiamata la conferma mostra lo spinner,
   se riesce si chiudono conferma e pannello e la pagina rilegge la mappa, che mostra la casella vuota. Gli altri errori
   restano nella conferma.
 - Durante la chiamata Salva mostra lo spinner, Annulla è spento e il pannello è bloccato (`isLoading`, campi
@@ -262,7 +268,7 @@ circolare "Configurazione" dell'header, a sinistra dell'ingranaggio.
 - Sulle caselle vuote scelte Salva manda `POST /api/catalog/map/spots` con tutto il form (`spotType` `beach_element`,
   `beachElementId`, tutte le caselle in `cells`): ogni casella ha il suo elemento, che poi si cambia o si libera da
   solo. Un elemento per casella è chiesto al backend in `shared documentation/Modifiche per il backend/Configurazione
-  Mappa - Frontend requests.md` (sezione 5); il mock `fillMapCellsMock` fa già così. `map.beach_element_not_found` toglie la scelta, rilegge gli elementi e mostra
+Mappa - Frontend requests.md` (sezione 5); il mock `fillMapCellsMock` fa già così. `map.beach_element_not_found` toglie la scelta, rilegge gli elementi e mostra
   il messaggio sotto le tab.
 - Su una casella occupata scegliere un elemento vuol dire che al posto dell'articolo ci sarà quell'elemento (es. una
   passerella): Salva manda `PUT /api/catalog/map/spots/{id}` con tutto il modello, `spotType` `beach_element` e
@@ -274,5 +280,5 @@ circolare "Configurazione" dell'header, a sinistra dell'ingranaggio.
   le tab. Sulla mappa ha la stessa immagine (dall'elemento in `beachElements` di `GET /api/catalog/map`, per `beachElementId`; senza immagine
   `MapConfiguration_MixedSpot1.svg`), intera anche se non è quadrata (`object-fit: contain`), e nessun nome sotto.
 - Il campo `code` è chiesto al backend in `shared documentation/Modifiche per il backend/Configurazione Mappa - Frontend
-  requests.md` (sezione 4). In locale risponde il mock `beachElementsMock` (`services/mocks/catalog/map.mock.ts`), con i
+requests.md` (sezione 4). In locale risponde il mock `beachElementsMock` (`services/mocks/catalog/map.mock.ts`), con i
   dieci elementi del backend e i loro `code`.

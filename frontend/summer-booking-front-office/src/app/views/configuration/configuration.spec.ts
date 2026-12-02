@@ -86,7 +86,7 @@ describe('Configuration', () => {
     return { fixture, element, layout, selected, click, ring, close };
   };
 
-  it('should show the icon chosen in Configura mappa for the umbrella and the custom articles, the one of a beach element by its code, MixedSpot1 for the others', async () => {
+  it('should show the umbrella slot for umbrellas, also in areas, the icon chosen in Configura mappa for the custom articles, the one of a beach element by its code, MixedSpot1 for the others', async () => {
     const icon = (name: string): MapIcon => ({ ...new MapIcon(), name });
     const spot = (column: number, spotType: string) => ({
       ...new MapSpot(),
@@ -119,6 +119,7 @@ describe('Configuration', () => {
           spot(4, MapIconSpotType.CustomArticle4),
           spot(5, 'sunbed'),
           { ...spot(6, BEACH_ELEMENT_SPOT_TYPE), beachElementId: 'b1' },
+          { ...spot(7, MapIconSpotType.UmbrellaArea), areaSeatCount: 10 },
         ],
         beachElements: [
           { id: 'b1', code: MapBeachElementCode.Shower, name: 'Doccia', iconUrl: null },
@@ -131,13 +132,18 @@ describe('Configuration', () => {
         image.getAttribute('src'),
       ),
     ).toEqual([
-      `/assets/images/MapConfiguration_${MapUmbrellaIcon.Umbrella3}.svg`,
+      '/assets/images/MapConfiguration_UmbrellaSlot.svg',
       `/assets/images/MapConfiguration_${MapMixedSpotIcon.MixedSpot8}.svg`,
       `/assets/images/MapConfiguration_${MapMixedSpotIcon.MixedSpot1}.svg`,
       `/assets/images/MapConfiguration_${MapMixedSpotIcon.MixedSpot1}.svg`,
       `/assets/images/MapConfiguration_${MapMixedSpotIcon.MixedSpot1}.svg`,
       '/assets/images/Configuration_Shower.svg',
     ]);
+    expect(
+      [...element.querySelectorAll('.configuration__grid__spot__area__icon')].map((image) =>
+        image.getAttribute('src'),
+      ),
+    ).toEqual(Array(4).fill('/assets/images/MapConfiguration_UmbrellaSlot.svg'));
   });
 
   it('should read the map again after a save', async () => {
