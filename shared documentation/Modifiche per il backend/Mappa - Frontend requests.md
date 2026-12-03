@@ -373,13 +373,17 @@ Esempio con la strada A (con la strada B la risposta è il solo elenco `reservat
 
 ## Cosa fa il frontend
 
-- A ogni ingresso legge `GET /api/catalog/map` e `GET /api/booking/map?date=` con il giorno di oggi, insieme.
-- Mostra la mattina dalle 00:00 alle 13:59 e il pomeriggio dalle 14:00 alle 23:59 (ora del browser). Una postazione con
-  una prenotazione (`kind` `reservation`) di giornata intera o di quella mezza giornata mostra, al posto della sua
+- A ogni ingresso legge `GET /api/catalog/map` e `GET /api/booking/map?date=` con il giorno di oggi, insieme. Poi, a
+  ogni clic su un altro giorno della barra dei giorni sopra la mappa (mesi da gennaio a dicembre dell'anno corrente),
+  rilegge solo `GET /api/booking/map?date=` con quel giorno e chiude il pannello della prenotazione.
+- Mostra la parte del giorno scelta in una tendina della pagina: Giornata intera (all'inizio), Mattina o Pomeriggio,
+  in base a `dayPart` di `occupants`; la tendina non cambia la chiamata. Con Mattina o Pomeriggio contano le
+  prenotazioni (`kind` `reservation`) di giornata intera e quelle di quella mezza giornata; con Giornata intera tutte
+  quelle del giorno (con la mattina e il pomeriggio di due prenotazioni, quella della mattina), e quelle di mezza
+  giornata hanno il bordo tratteggiato. Una postazione con una di queste prenotazioni mostra, al posto della sua
   icona, un riquadro con tre righe: il numero della postazione (`label` di `GET /api/catalog/map`, centrato), il nome
   del cliente (`customerName`) e le date `from` - `to`, giorno e mese come si usano nella lingua scelta (in italiano
-  `01/07 - 31/07`). Le postazioni con una prenotazione solo dell'altra mezza giornata, le riserve (`hold`) e le aree
-  mostrano l'icona "libera".
+  `01/07 - 31/07`). Le altre postazioni, le riserve (`hold`) e le aree mostrano l'icona "libera".
 - Finché `from` e `to` non ci sono, la riga delle date resta vuota.
 - Il clic su una postazione prenotata apre il pannello della prenotazione, che oggi a ogni apertura legge
   `GET /api/booking/reservations/{id}` con il `reservationId` della postazione. Sotto le note, quando `noteUpdatedAt`
@@ -391,7 +395,7 @@ Esempio con la strada A (con la strada B la risposta è il solo elenco `reservat
   potrà tenere la risposta nel browser per mostrare mappa e pannelli senza rete.
 - Il pannello non modifica mai la prenotazione: mostra i dati dell'ultima lettura della mappa. Per vederla completa e
   modificarla c'è "Apri prenotazione", che apre la prenotazione intera (letta in quel momento). La mappa oggi si
-  rilegge a ogni ingresso nella pagina.
+  rilegge a ogni ingresso nella pagina, le prenotazioni anche a ogni giorno scelto.
 
 ## Verifica
 

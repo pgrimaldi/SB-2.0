@@ -47,6 +47,8 @@ export interface SpotBooking {
   dates: string | null;
   /** The border of the box: green paid, yellow paid in part, red to pay. */
   paymentStatus: PaymentStatus | null;
+  /** Dashed border: in the full-day view, a booking of the morning or of the afternoon only. */
+  isHalfDay: boolean;
 }
 
 /** A booked spot clicked on the map: its booking, with the icon of the spot. */

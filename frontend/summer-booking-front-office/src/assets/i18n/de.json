@@ -299,6 +299,7 @@
       "text": "Wir konnten Ihre Sitzung auf dem Server nicht beenden, Sie sind daher weiterhin angemeldet. Überprüfen Sie Ihre Internetverbindung und klicken Sie erneut auf „Abmelden“."
     },
     "beachmap": {
+      "today": "Heute",
       "spot_menu": {
         "new_booking": "Neue Buchung",
         "book_now": "Jetzt buchen",

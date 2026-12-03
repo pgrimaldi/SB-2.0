@@ -299,6 +299,7 @@
       "text": "Nous n'avons pas pu fermer votre session sur le serveur, vous êtes donc toujours connecté. Vérifiez votre connexion internet et appuyez de nouveau sur « Se déconnecter »."
     },
     "beachmap": {
+      "today": "Aujourd'hui",
       "spot_menu": {
         "new_booking": "Nouvelle réservation",
         "book_now": "Réserver maintenant",

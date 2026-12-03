@@ -25,15 +25,19 @@ Rotta `/beachmap` · vista `views/beachmap/` (`Beachmap`, `app-beachmap`). È la
 - Le misure sono quelle della mappa di riferimento ridotte di un quarto (`[isBookingMap]`): caselle di 3.75rem ×
   4.25rem senza le linee del reticolo, icone di 3rem e nomi di 0.75rem sotto l'icona.
 - Sfondo, mare e scorrimento come Configurazione: lo sfondo resta fermo, il reticolo scorre sotto il mare.
-- Insieme alla mappa legge le prenotazioni del giorno di oggi con `GET /api/booking/map?date=AAAA-MM-GG`
-  (`BookingMapService.day`, entità in `entities/beachmap/`): chi occupa ogni postazione (prenotazioni e riserve) e i
-  giorni ceduti (assenze e sharing). La mappa compare quando sono arrivate tutte e due le risposte.
+- Insieme alla mappa legge le prenotazioni del giorno mostrato (oggi all'ingresso, poi quello scelto nella barra dei
+  giorni) con `GET /api/booking/map?date=AAAA-MM-GG` (`BookingMapService.day`, entità in `entities/beachmap/`): chi
+  occupa ogni postazione (prenotazioni e riserve) e i giorni ceduti (assenze e sharing). La mappa compare quando sono
+  arrivate tutte e due le risposte.
 - L'ombrellone qui è libero o occupato, mai lo slot di Configurazione. Una postazione senza prenotazioni mostra
   l'icona "libera" scelta in Configura mappa, come in Configurazione per gli altri articoli.
-- La pagina mostra mezza giornata: la mattina dalle 00:00 alle 13:59, il pomeriggio dalle 14:00 alle 23:59 (ora del
-  browser, `dayPartAt`).
-- Una postazione con una prenotazione (`kind` `reservation`) di giornata intera o della mezza giornata mostrata ha, al
-  posto dell'icona, il riquadro della prenotazione (`[bookings]` di `app-configuration-grid`): su tre righe il numero
+- La parte del giorno mostrata la sceglie la tendina dell'header a sinistra della ricerca, che c'è solo in questa
+  pagina (`app-select` di `app-management-header`, `period` di `ManagementFiltersBehaviour`): Giornata intera
+  all'inizio, Mattina o Pomeriggio. La scelta resta finché si resta nel gestionale, anche uscendo dalla pagina.
+- Con Mattina o Pomeriggio contano le prenotazioni (`kind` `reservation`) di giornata intera e quelle di quella mezza
+  giornata; con Giornata intera tutte quelle del giorno, e se una postazione ha la mattina e il pomeriggio di due
+  prenotazioni conta quella della mattina. Una postazione con una di queste prenotazioni ha, al posto dell'icona, il
+  riquadro della prenotazione (`[bookings]` di `app-configuration-grid`): su tre righe il numero
   della postazione (`label`, centrato), il nome del cliente (`customerName`) e le date dal-al della postazione
   (`from` - `to`, giorno e mese scritti con `Intl` nella lingua scelta, in italiano `06/12 - 08/12`). Il riquadro è
   di 3.5rem; numero e date di 0.5rem, il nome di 0.625rem, maiuscolo e in grassetto. Testi più lunghi del riquadro
@@ -41,12 +45,32 @@ Rotta `/beachmap` · vista `views/beachmap/` (`Beachmap`, `app-beachmap`). È la
 - Il bordo del riquadro dice il pagamento (`paymentStatus` di `GET /api/booking/map`, `paymentStatus` di
   `SpotBooking`): spesso (0.1875rem) verde se pagata (`paid`, `--color__layout__success` del tema), giallo se pagata
   in parte (`partial`, `#ffc107`) e rosso se da pagare (`unpaid`, `--color__layout__error`). Il margine interno si
-  riduce di quanto cresce il bordo, così i testi hanno lo stesso spazio.
+  riduce di quanto cresce il bordo, così i testi hanno lo stesso spazio. Con Giornata intera il bordo di una
+  prenotazione solo della mattina o solo del pomeriggio è tratteggiato, dello stesso colore (`isHalfDay` di
+  `SpotBooking`).
 - `from` e `to` il backend non li manda ancora: sono chiesti nel documento `Mappa - Frontend requests.md` di
   `shared documentation/Modifiche per il backend/`. Fino ad allora la riga delle date resta vuota.
-- Una prenotazione solo dell'altra mezza giornata, le riserve (`hold`), i giorni ceduti e le aree non cambiano la
-  postazione (vedi "Pagina Mappa" in `docs/TODO.md`).
-- Lettura fallita (di una delle due): `app-read-error-popup`, con Riprova che le rifà tutte e due (senza per 403 e 404).
+- Con Mattina o Pomeriggio una prenotazione solo dell'altra mezza giornata non cambia la postazione; le riserve
+  (`hold`), i giorni ceduti e le aree non la cambiano mai (vedi "Pagina Mappa" in `docs/TODO.md`).
+- Lettura fallita (di una delle due): `app-read-error-popup`, con Riprova che rifà solo quella fallita (senza per 403 e
+  404). Finché le prenotazioni del giorno scelto non arrivano, la mappa non c'è: mai le prenotazioni di un altro giorno.
+
+## Barra dei giorni
+
+- Sotto l'header, sopra la mappa, il wrapper `app-day-bar` (vedi `docs/WRAPPER_COMPONENTS.docx`), in tre pillole
+  bianche: a sinistra il calendario e il mese fra due frecce, al centro i giorni del mese con il giorno della
+  settimana, a destra "Oggi" (`management.beachmap.today`). Icone `GeneralIcon_Calendar.svg`, `GeneralIcon_ArrowLeft.svg` e
+  `GeneralIcon_ArrowRight.svg`.
+- La fascia della barra non ha uno sfondo suo: fra le tre pillole si vede lo sfondo della mappa, che sta fermo sotto
+  la barra e il reticolo. La fascia è alta almeno quanto il mare dello sfondo, così il reticolo scorre sempre sotto il mare.
+- All'ingresso mostra il mese corrente con oggi scelto. Le frecce vanno da gennaio a dicembre dell'anno corrente e
+  cambiano solo il mese mostrato, non il giorno scelto.
+- Un clic su un giorno lo sceglie: il pannello della prenotazione si chiude e la pagina rilegge `GET /api/booking/map`
+  di quel giorno (la disposizione di `GET /api/catalog/map` no). Fino alla risposta c'è lo spinner sulla mappa e i
+  giorni sono spenti. Un clic sul giorno già scelto non fa niente.
+- Il bottone del calendario e "Oggi" per ora non fanno niente (vedi "Pagina Mappa" in `docs/TODO.md`).
+- Con il pannello aperto la fascia finisce dove inizia il pannello, come la mappa. Quando i giorni non ci stanno
+  (telefono) scorrono di lato. In arabo i giorni della settimana sono le iniziali, come nel calendario di Material.
 
 ## Pannello della prenotazione
 

@@ -49,6 +49,7 @@
                     [class.configuration__grid__booking__unpaid]="
                       booking.paymentStatus === PaymentStatus.Unpaid
                     "
+                    [class.configuration__grid__booking__half]="booking.isHalfDay"
                   >
                     <span class="configuration__grid__booking__label">{{ spot.label }}</span>
                     <span

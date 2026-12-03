@@ -299,6 +299,7 @@
       "text": "Non siamo riusciti a chiudere la tua sessione sul server, quindi sei ancora connesso. Controlla la connessione a internet e premi di nuovo «Disconnetti»."
     },
     "beachmap": {
+      "today": "Oggi",
       "spot_menu": {
         "new_booking": "Nuova prenotazione",
         "book_now": "Prenota subito",

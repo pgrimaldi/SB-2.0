@@ -12,8 +12,8 @@
     <app-datepicker
       [pathIcon]="[
         '/assets/images/Manager_Header_Calendar.svg',
-        '/assets/images/Manager_Header_ArrowLeft.svg',
-        '/assets/images/Manager_Header_ArrowRight.svg',
+        '/assets/images/GeneralIcon_ArrowLeft.svg',
+        '/assets/images/GeneralIcon_ArrowRight.svg',
       ]"
       [(start)]="filters.startDate"
       [(end)]="filters.endDate"
@@ -34,12 +34,11 @@
         <span appI18nText="management.header.today.other"></span>
       }
     </button>
-
-    <app-select
-      [options]="periods()"
-      [(selected)]="filters.period"
-    />
     -->
+
+    @if (showsPeriod()) {
+      <app-select [options]="periods()" [(selected)]="filters.period" />
+    }
 
     <!-- Not wired for now: typing does not filter anything. -->
     <app-search-field

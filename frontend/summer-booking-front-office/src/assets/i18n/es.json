@@ -299,6 +299,7 @@
       "text": "No hemos podido cerrar tu sesión en el servidor, así que sigues conectado. Comprueba la conexión a internet y pulsa de nuevo «Cerrar sesión»."
     },
     "beachmap": {
+      "today": "Hoy",
       "spot_menu": {
         "new_booking": "Nueva reserva",
         "book_now": "Reservar ahora",

@@ -4,23 +4,39 @@
   [style.background-image]="backgroundImage()"
   [style.--beachmap-panel-width]="isPanelOpen() ? panelWidth : null"
 >
+  <div class="beachmap__days">
+    <app-day-bar
+      [day]="shownDay()"
+      [(month)]="shownMonth"
+      [minMonth]="firstMonth"
+      [maxMonth]="lastMonth"
+      [disabled]="isReadingDay()"
+      [todayLabel]="'management.beachmap.today' | translate"
+      [pathIcon]="dayBarIcons"
+      (dayChange)="showDay($event)"
+    />
+  </div>
+
   <div class="beachmap__viewport">
     @if (settings(); as settings) {
-      <app-configuration-grid
-        [settings]="settings"
-        [spots]="spots()"
-        [beachElements]="beachElements()"
-        [bookings]="bookings()"
-        [isBookingMap]="true"
-        [spotMenu]="spotMenu()"
-        [spotMenuIcons]="spotMenuIcons"
-        [disabled]="true"
-        (bookingChosen)="chooseBooking($event)"
-      />
-    } @else if (isReading()) {
-      <app-spinner class="beachmap__reading" [diameter]="32" />
+      @if (day()) {
+        <app-configuration-grid
+          [settings]="settings"
+          [spots]="spots()"
+          [beachElements]="beachElements()"
+          [bookings]="bookings()"
+          [isBookingMap]="true"
+          [spotMenu]="spotMenu()"
+          [spotMenuIcons]="spotMenuIcons"
+          [disabled]="true"
+          (bookingChosen)="chooseBooking($event)"
+        />
+      }
     }
   </div>
+  @if (isReading()) {
+    <app-spinner class="beachmap__reading" [diameter]="32" />
+  }
 </main>
 
 <app-booking-panel

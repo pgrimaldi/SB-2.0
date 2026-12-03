@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { DateAdapter } from '@angular/material/core';
-import { Router } from '@angular/router';
+import { Router, isActive } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Observable } from 'rxjs';
 import { AuthBehaviour } from '../../../behaviours/auth/auth.behaviour';
@@ -14,12 +14,10 @@ import { BookingDayType } from '../../../entities/enums/booking-day-type';
 import { IconButton } from '../../shared/ui/buttons/icon-button/icon-button';
 // import { Datepicker } from '../../shared/ui/datepickers/datepicker/datepicker';
 import { SearchField } from '../../shared/ui/inputs/search-field/search-field';
-// import { Select } from '../../shared/ui/selects/select/select';
-import { SelectOption } from '../../shared/ui/selects/select/select';
+import { Select, SelectOption } from '../../shared/ui/selects/select/select';
 
 /** Translation group `management.header.period`. */
 interface PeriodTexts {
-  label: string;
   full_day: string;
   morning: string;
   afternoon: string;
@@ -27,13 +25,13 @@ interface PeriodTexts {
 
 @Component({
   selector: 'app-management-header',
-  imports: [/* Datepicker, I18nText, */ IconButton, SearchField, /* Select, */ TranslatePipe],
+  imports: [/* Datepicker, I18nText, */ IconButton, SearchField, Select, TranslatePipe],
   templateUrl: './management-header.html',
   styleUrl: './management-header.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ManagementHeader {
-  /** Dates and period live in the filters behaviour, read by the management pages. */
+  /** Dates and part of the day live in the filters behaviour, read by the management pages. */
   protected readonly filters = inject(ManagementFiltersBehaviour);
   private readonly auth = inject(AuthBehaviour);
   private readonly dateAdapter = inject<DateAdapter<Date>>(DateAdapter);
@@ -43,13 +41,15 @@ export class ManagementHeader {
 
   private readonly periodTexts = toSignal(
     this.translateService.stream('management.header.period') as Observable<PeriodTexts>,
-    { initialValue: { label: '', full_day: '', morning: '', afternoon: '' } },
+    { initialValue: { full_day: '', morning: '', afternoon: '' } },
   );
   protected readonly periods = computed<readonly SelectOption<BookingDayType>[]>(() => [
     { value: BookingDayType.FullDay, label: this.periodTexts().full_day },
     { value: BookingDayType.Morning, label: this.periodTexts().morning },
     { value: BookingDayType.Afternoon, label: this.periodTexts().afternoon },
   ]);
+  /** The part of the day is chosen only on the Mappa. */
+  protected readonly showsPeriod = isActive('/beachmap', this.router);
 
   protected readonly canOpenConfiguration = computed(() =>
     this.permissions.can(Permission.CatalogRead),

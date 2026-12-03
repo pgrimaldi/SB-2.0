@@ -10,8 +10,10 @@ $sea-share: math.div(20, 614);
   background: var(--color__white);
 }
 
-// Below the header and above the menu bar. The background stays still, the grid scrolls inside.
+// Below the header and above the menu bar: the day bar, then the map. The background stays still
+// under both, the grid scrolls inside.
 .beachmap {
+  position: relative;
   display: flex;
   height: calc(100svh - 3.75rem - var(--layout-bottom-bar-height, 0rem));
   flex-direction: column;
@@ -19,8 +21,14 @@ $sea-share: math.div(20, 614);
   container-type: size;
 }
 
-// The map is centred in the page and scrolls there if bigger. With the panel open the area of the
-// map ends where the panel starts: never under the panel.
+// No background of its own: the map's shows through. With the panel open it ends where the panel
+// starts, as the map.
+.beachmap__days {
+  padding: 0.5rem 1rem;
+  margin-inline-end: var(--beachmap-panel-width, 0rem);
+}
+
+// The map is centred in the page and scrolls there if bigger, never under the panel.
 .beachmap__viewport {
   display: flex;
   min-height: 0;
@@ -32,17 +40,22 @@ $sea-share: math.div(20, 614);
 
 // There the panel is a popup over the page: no room is kept for it.
 @media #{breakpoints.$side-panel-popup} {
+  .beachmap__days,
   .beachmap__viewport {
     margin-inline-end: 0;
   }
 }
 
-// The sea stays visible: the grid scrolls only below it. With `cover` the image is as tall as the
-// page or, if taller, as its height at the width of the page.
-.beachmap__with__sea .beachmap__viewport {
-  margin-top: calc(max(100cqw * #{$background-ratio}, 100cqh) * #{$sea-share});
+// The sea stays visible: the day bar lies on it and its band is at least as tall, so the grid
+// scrolls only below the sea. With `cover` the image is as tall as the page or, if taller, as its
+// height at the width of the page.
+.beachmap__with__sea .beachmap__days {
+  min-height: calc(max(100cqw * #{$background-ratio}, 100cqh) * #{$sea-share});
 }
 
 .beachmap__reading {
-  margin: auto;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
 }

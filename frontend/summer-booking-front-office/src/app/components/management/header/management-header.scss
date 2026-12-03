@@ -109,4 +109,10 @@
     flex-wrap: wrap;
     row-gap: 0.5rem;
   }
+
+  // The search shrinks before wrapping: the part of the day (Mappa) stays at its side.
+  .management__header__filters app-search-field {
+    flex: 1 1 8rem;
+    max-width: var(--search-field-width);
+  }
 }

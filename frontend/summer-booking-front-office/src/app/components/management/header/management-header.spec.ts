@@ -1,9 +1,14 @@
 import { TestBed } from '@angular/core/testing';
-import { MAT_DATE_LOCALE, provideNativeDateAdapter } from '@angular/material/core';
+import {
+  MATERIAL_ANIMATIONS,
+  MAT_DATE_LOCALE,
+  provideNativeDateAdapter,
+} from '@angular/material/core';
 import { Router, provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { DATE_FORMATS } from '../../../behaviours/i18n/date-language.behaviour';
 import { ManagementFiltersBehaviour } from '../../../behaviours/management/management-filters.behaviour';
+import { BookingDayType } from '../../../entities/enums/booking-day-type';
 import { ManagementHeader } from './management-header';
 
 describe('ManagementHeader', () => {
@@ -64,5 +69,38 @@ describe('ManagementHeader', () => {
 
     buttons[1].click(); // the gear
     expect(navigate).toHaveBeenLastCalledWith('/settings');
+  });
+
+  it('should let choose the part of the day only on the Mappa, starting from the full day', async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([
+          { path: 'beachmap', children: [] },
+          { path: 'warehouse', children: [] },
+        ]),
+        provideTranslateService(),
+        provideNativeDateAdapter(DATE_FORMATS),
+        { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
+        ManagementFiltersBehaviour,
+      ],
+    });
+    const router = TestBed.inject(Router);
+    const filters = TestBed.inject(ManagementFiltersBehaviour);
+    const fixture = TestBed.createComponent(ManagementHeader);
+    const element: HTMLElement = fixture.nativeElement;
+
+    await router.navigateByUrl('/warehouse');
+    await fixture.whenStable();
+    expect(element.querySelector('app-select')).toBeNull();
+
+    await router.navigateByUrl('/beachmap');
+    await fixture.whenStable();
+    expect(filters.period()).toBe(BookingDayType.FullDay);
+
+    element.querySelector<HTMLElement>('.mat-mdc-select-trigger')!.click();
+    await fixture.whenStable();
+    document.querySelectorAll<HTMLElement>('mat-option')[1].click(); // Mattina
+    await fixture.whenStable();
+    expect(filters.period()).toBe(BookingDayType.Morning);
   });
 });
