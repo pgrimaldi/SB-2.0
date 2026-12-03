@@ -29,7 +29,7 @@
 }
 
 .booking__panel__subtitle,
-.booking__panel__row__info {
+.booking__panel__note__updated {
   margin: 0;
   color: var(--color__layout__muted__strong);
   font-size: 0.75rem;
@@ -71,8 +71,19 @@
   line-height: 1.25rem;
 }
 
+.booking__panel__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+// The actions on the booking stand out from "Apri prenotazione" with the blue border.
+.booking__panel__action {
+  --button-border-color: var(--color__main__theme__one);
+}
+
 .booking__panel__customer,
-.booking__panel__date,
+.booking__panel__date__label,
 .booking__panel__total__label {
   display: flex;
   align-items: center;
@@ -86,19 +97,52 @@
   overflow-wrap: anywhere;
 }
 
+// A box for each spot of the booking and for each kind of service.
+.booking__panel__card {
+  padding: 0.75rem;
+  border: 0.0625rem solid var(--color__layout__border);
+  border-radius: 0.25rem;
+  box-shadow: 0 0.0625rem 0.25rem var(--color__layout__shadow__light);
+}
+
+.booking__panel__line {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
 .booking__panel__dates {
   display: flex;
   flex-wrap: wrap;
+  justify-content: space-between;
   gap: 0.5rem 1.5rem;
 }
 
-.booking__panel__date__label {
-  color: var(--color__layout__muted__strong);
+.booking__panel__date {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.booking__panel__date__icon {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.booking__panel__date__label,
+.booking__panel__line__spot,
+.booking__panel__total__label {
+  color: var(--color__main__theme__one);
+  font-weight: 600;
+}
+
+.booking__panel__line__spot {
+  margin: 0;
 }
 
 .booking__panel__date__value,
 .booking__panel__amount {
-  font-weight: 600;
   white-space: nowrap;
 }
 
@@ -123,30 +167,46 @@
   gap: 1rem;
 }
 
+.booking__panel__item {
+  display: flex;
+  flex-direction: column;
+}
+
 .booking__panel__row__label {
   min-width: 0;
-  margin: 0;
+  font-weight: 600;
   overflow-wrap: anywhere;
 }
 
+.booking__panel__row__extra {
+  font-weight: 400;
+}
+
+.booking__panel__note {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.booking__panel__note__updated {
+  text-align: end;
+}
+
+// Totals and information icons are set apart by the lines of the reference.
 .booking__panel__totals {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
-  padding: 0.75rem;
-  border-radius: 0.25rem;
-  background: var(--color__tertiary__theme);
-}
-
-.booking__panel__balance {
-  color: var(--color__main__theme__one);
-  font-weight: 600;
+  padding-block: 0.75rem;
+  border-block: 0.0625rem solid var(--color__layout__divider);
 }
 
 .booking__panel__tags {
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem;
+  padding-block-start: 0.75rem;
+  border-block-start: 0.0625rem solid var(--color__layout__divider);
 }
 
 // The icons of the booking stand out, the others are there to be chosen.

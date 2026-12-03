@@ -14,6 +14,9 @@ export class Reservation {
   /** Missing for users who cannot see the amounts. */
   amounts: ReservationAmounts | null = null;
   note: string | null = null;
+  /** The last change of the note and the name of who made it. */
+  noteUpdatedAt: string | null = null;
+  noteUpdatedByName: string | null = null;
   customerTags: string[] = [];
   lines: ReservationLine[] = [];
   services: ReservationService[] = [];

@@ -18,6 +18,7 @@ import {
   DateLanguageBehaviour,
 } from '../../../../behaviours/i18n/date-language.behaviour';
 import { Reservation } from '../../../../entities/beachmap/reservation';
+import { ReservationLine } from '../../../../entities/beachmap/reservation-line';
 import { ReservationService } from '../../../../entities/beachmap/reservation-service';
 import { CustomerTag } from '../../../../entities/enums/customer-tag';
 import { PaymentStatus } from '../../../../entities/enums/payment-status';
@@ -30,6 +31,7 @@ import { toApiProblem } from '../../../../services/api/errors/to-api-problem';
 import { Button, ButtonAppearance, ButtonSize } from '../../../shared/ui/buttons/button/button';
 import { IconButton } from '../../../shared/ui/buttons/icon-button/icon-button';
 import { DetailSidePanel } from '../../../shared/ui/dialogs/detail-side-panel/detail-side-panel';
+import { FilledTextField } from '../../../shared/ui/inputs/filled-text-field/filled-text-field';
 import { FilledTextarea } from '../../../shared/ui/inputs/filled-textarea/filled-textarea';
 import { Spinner } from '../../../shared/ui/spinners/spinner/spinner';
 import { SectionTitle } from '../../../shared/ui/titles/section-title/section-title';
@@ -62,6 +64,8 @@ interface BookingPanelRow {
   amount: string | null;
   date: string | null;
   slot: string | null;
+  /** An article added to the package, in plain text under it. */
+  isExtra: boolean;
 }
 
 /** Minutes between two times of the same day (`14:00`, `15:30`). */
@@ -71,15 +75,16 @@ function minutesBetween(start: string, end: string): number {
 }
 
 /**
- * The booking of a spot clicked on Mappa, read at every opening: spot, days, payment, customer,
- * dates, package, services, agreement, note, amounts, group and information icons. The map stays
- * usable beside it; a failed read closes it and shows the error.
+ * The booking of a spot clicked on Mappa, read at every opening: spot, days, payment, customer, a box
+ * for each spot of the booking (dates, agreement, package), services, note, amounts, group and
+ * information icons. The map stays usable beside it; a failed read closes it and shows the error.
  */
 @Component({
   selector: 'app-booking-panel',
   imports: [
     Button,
     DetailSidePanel,
+    FilledTextField,
     FilledTextarea,
     IconButton,
     NgTemplateOutlet,
@@ -135,11 +140,40 @@ export class BookingPanel {
     }
     const locale = this.dateLanguage.locale();
     const day = new Intl.DateTimeFormat(locale, DAY);
+    const localDay = new Intl.DateTimeFormat(locale, DATE_FORMATS.display.dateInput);
+    const time = new Intl.DateTimeFormat(locale, DATE_FORMATS.display.timeInput);
     const price = new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR' });
     const dayOf = (date: string | null) => (date ? day.format(new Date(date)) : null);
     const amountOf = (amount: number | null) => (amount === null ? null : price.format(amount));
     const line =
       reservation.lines.find(({ id }) => id === this.idLine()) ?? reservation.lines.at(0) ?? null;
+    const partners = this.partners();
+    const lineOf = (reservationLine: ReservationLine) => ({
+      id: reservationLine.id,
+      from: dayOf(reservationLine.from),
+      to: dayOf(reservationLine.to),
+      idAgreement: reservationLine.agreementPartnerId,
+      agreement: reservationLine.agreementPartnerId
+        ? (partners?.find(({ id }) => id === reservationLine.agreementPartnerId)?.value ?? null)
+        : '-',
+      spotLabel: reservationLine.spotLabel ?? '',
+      package: [
+        {
+          label: reservationLine.packageName ?? '',
+          amount: amountOf(reservationLine.amount),
+          date: null,
+          slot: null,
+          isExtra: false,
+        },
+        ...reservationLine.additionals.map((additional): BookingPanelRow => ({
+          label: `+ ${additional.quantity ?? 1} ${additional.name ?? ''}`,
+          amount: amountOf(additional.amount),
+          date: null,
+          slot: null,
+          isExtra: true,
+        })),
+      ],
+    });
     const rowOf = (service: ReservationService): BookingPanelRow => ({
       label:
         service.kind === ReservationServiceKind.Hourly
@@ -151,10 +185,12 @@ export class BookingPanel {
         service.slotStart && service.slotEnd
           ? `${this.durationOf(service.slotStart, service.slotEnd, locale)} - ${service.slotStart} / ${service.slotEnd}`
           : null,
+      isExtra: false,
     });
     const rowsOf = (...kinds: ReservationServiceKind[]) =>
       reservation.services.filter(({ kind }) => kind !== null && kinds.includes(kind)).map(rowOf);
     const amounts = reservation.amounts;
+    const noteUpdatedAt = reservation.noteUpdatedAt ? new Date(reservation.noteUpdatedAt) : null;
     return {
       title: [line?.sectorName, line?.spotLabel].filter(Boolean).join(' - '),
       days:
@@ -163,22 +199,16 @@ export class BookingPanel {
           : null,
       paymentStatus: reservation.paymentStatus,
       customerName: reservation.customer?.fullName ?? null,
-      from: dayOf(line?.from ?? null),
-      to: dayOf(line?.to ?? null),
-      package: line
-        ? [
-            { label: line.packageName ?? '', amount: amountOf(line.amount) },
-            ...line.additionals.map((additional) => ({
-              label: `+ ${additional.quantity ?? 1} ${additional.name ?? ''}`,
-              amount: amountOf(additional.amount),
-            })),
-          ]
-        : [],
+      lines: reservation.lines.map(lineOf),
       barServices: rowsOf(ReservationServiceKind.Bar),
       services: rowsOf(ReservationServiceKind.Normal, ReservationServiceKind.AutomaticPrice),
       hourlyServices: rowsOf(ReservationServiceKind.Hourly),
-      agreement: this.partners()?.find(({ id }) => id === line?.agreementPartnerId)?.value ?? null,
       note: reservation.note,
+      noteUpdated: noteUpdatedAt && {
+        date: localDay.format(noteUpdatedAt),
+        time: time.format(noteUpdatedAt),
+        user: reservation.noteUpdatedByName,
+      },
       amounts: amounts && {
         total: amountOf(amounts.total),
         deposit: amountOf(amounts.deposit),

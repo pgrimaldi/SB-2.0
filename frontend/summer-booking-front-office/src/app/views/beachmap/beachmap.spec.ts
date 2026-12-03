@@ -324,7 +324,9 @@ describe('Beachmap', () => {
     expect(map.style.getPropertyValue('--beachmap-panel-width')).toBe('max(25vw, 24rem)');
     expect(textOf('.booking__panel__title')).toBe('Fila 4 - A1');
     expect(textOf('.booking__panel__customer__name')).toBe('Mario Rossi');
-    expect(textOf('.booking__panel__balance .booking__panel__amount')).toBe('76,10 €');
+    expect(
+      textOf('.booking__panel__totals .booking__panel__row:last-child .booking__panel__amount'),
+    ).toBe('76,10 €');
 
     document.querySelector<HTMLButtonElement>('.popup__frame__close')!.click();
     await fixture.whenStable();

@@ -24,6 +24,8 @@ const TAGS: readonly CustomerTag[][] = [
   [CustomerTag.Baby],
 ];
 const DAY_MS = 24 * 60 * 60 * 1000;
+/** The note was last changed yesterday at 14:30 UTC. */
+const NOTE_UPDATED_AFTER_MS = -DAY_MS + 14.5 * 60 * 60 * 1000;
 
 function daysOf(from: string, to: string): number {
   return Math.round((Date.parse(to) - Date.parse(from)) / DAY_MS) + 1;
@@ -35,6 +37,10 @@ function sumOf(amounts: readonly (number | null)[]): number {
 
 function idOf(prefix: string, index: number): string {
   return `9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f${prefix}${String(index).padStart(2, '0')}`;
+}
+
+function dayAfter(date: string, days: number): string {
+  return new Date(Date.parse(date) + days * DAY_MS).toISOString();
 }
 
 /** A coffee and a pedal boat on the first booking, a hot shower on the second. */
@@ -69,7 +75,8 @@ function servicesOf(index: number, from: string, to: string): ReservationService
  * `GET /api/booking/reservations/{id}`: the bookings of the map mock of today (`bookedOccupants`),
  * invented around them: the package of the spot, a deckchair more on every other booking, the
  * services of `servicesOf`, an agreement on the third; group, note and information icons on the
- * first two. 404 booking.reservation_not_found for another id, 401 without a valid access token.
+ * first two. The first one has the same spot again the week after, with an agreement. 404
+ * booking.reservation_not_found for another id, 401 without a valid access token.
  */
 export const reservationMock = (
   request: HttpRequest<unknown>,
@@ -100,10 +107,27 @@ export const reservationMock = (
     agreementPartnerId: index === 2 ? AFFILIATED_HOTELS[0].id : null,
     additionals: index % 2 === 0 ? [{ name: 'sdraio', quantity: 1, amount: 5 * days }] : [],
   };
+  const lines: ReservationLine[] =
+    index === 0
+      ? [
+          line,
+          {
+            ...line,
+            id: idOf('5f', index),
+            from: dayAfter(occupant.to, 7),
+            to: dayAfter(occupant.to, 9),
+            amount: dailyPrice * 3,
+            agreementPartnerId: AFFILIATED_HOTELS[0].id,
+            additionals: [],
+          },
+        ]
+      : [line];
   const services = servicesOf(index, occupant.from, occupant.to);
   const total = sumOf([
-    line.amount,
-    ...line.additionals.map(({ amount }) => amount),
+    ...lines.flatMap(({ amount, additionals }) => [
+      amount,
+      ...additionals.map((additional) => additional.amount),
+    ]),
     ...services.map(({ amount }) => amount),
   ]);
   const balanceDue =
@@ -120,8 +144,12 @@ export const reservationMock = (
     paymentStatus: occupant.paymentStatus,
     amounts: { total, deposit: sumOf([total, -balanceDue]), balanceDue },
     note: occupant.hasNote ? 'Cliente abituale: preferisce la prima fila.' : null,
+    noteUpdatedAt: occupant.hasNote
+      ? new Date(Date.parse(utcDayStart(new Date())) + NOTE_UPDATED_AFTER_MS).toISOString()
+      : null,
+    noteUpdatedByName: occupant.hasNote ? 'Luca Verdi' : null,
     customerTags: TAGS[index] ?? [],
-    lines: [line],
+    lines,
     services,
     group:
       index === 0

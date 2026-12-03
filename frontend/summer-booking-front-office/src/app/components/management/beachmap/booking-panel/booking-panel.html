@@ -33,13 +33,23 @@
 
   @if (details(); as details) {
     <div class="booking__panel">
-      <app-button
-        [appearance]="ButtonAppearance.Light"
-        [size]="ButtonSize.Small"
-        [isFullWidth]="true"
-      >
-        {{ 'management.beachmap.booking_panel.open_booking' | translate }}
-      </app-button>
+      <div class="booking__panel__actions">
+        <app-button
+          class="booking__panel__action"
+          [appearance]="ButtonAppearance.Light"
+          [size]="ButtonSize.Small"
+          [isFullWidth]="true"
+        >
+          {{ 'management.beachmap.booking_panel.actions' | translate }}
+        </app-button>
+        <app-button
+          [appearance]="ButtonAppearance.Light"
+          [size]="ButtonSize.Small"
+          [isFullWidth]="true"
+        >
+          {{ 'management.beachmap.booking_panel.open_booking' | translate }}
+        </app-button>
+      </div>
 
       <div class="booking__panel__customer">
         <img [src]="customerIcon" width="18" height="18" alt="" />
@@ -49,31 +59,61 @@
         </app-button>
       </div>
 
-      <div class="booking__panel__dates">
-        <ng-container
-          [ngTemplateOutlet]="date"
-          [ngTemplateOutletContext]="{
-            label: 'management.beachmap.booking_panel.from' | translate,
-            value: details.from,
-          }"
-        />
-        <ng-container
-          [ngTemplateOutlet]="date"
-          [ngTemplateOutletContext]="{
-            label: 'management.beachmap.booking_panel.to' | translate,
-            value: details.to,
-          }"
-        />
-      </div>
+      <app-button
+        class="booking__panel__action"
+        [appearance]="ButtonAppearance.Light"
+        [size]="ButtonSize.Small"
+        [isFullWidth]="true"
+      >
+        {{ 'management.beachmap.booking_panel.entrance' | translate }}
+      </app-button>
 
-      <ng-container
-        [ngTemplateOutlet]="box"
-        [ngTemplateOutletContext]="{
-          title: 'management.beachmap.booking_panel.package' | translate,
-          icon: packageIcon,
-          rows: details.package,
-        }"
-      />
+      @for (line of details.lines; track line.id) {
+        <section class="booking__panel__card booking__panel__line">
+          <div class="booking__panel__dates">
+            <ng-container
+              [ngTemplateOutlet]="date"
+              [ngTemplateOutletContext]="{
+                label: 'management.beachmap.booking_panel.from' | translate,
+                value: line.from,
+              }"
+            />
+            <ng-container
+              [ngTemplateOutlet]="date"
+              [ngTemplateOutletContext]="{
+                label: 'management.beachmap.booking_panel.to' | translate,
+                value: line.to,
+              }"
+            />
+          </div>
+
+          <div class="booking__panel__box">
+            <app-section-title
+              [text]="'management.beachmap.booking_panel.agreements' | translate"
+              [pathIcon]="agreementIcon"
+            />
+            <app-filled-text-field
+              [readonly]="true"
+              [value]="line.agreement"
+              [error]="line.idAgreement ? partnersErrorMessage() : null"
+            />
+          </div>
+
+          <p class="booking__panel__line__spot" dir="auto">
+            {{ 'management.beachmap.booking_panel.spot' | translate: { label: line.spotLabel } }}
+          </p>
+
+          <ng-container
+            [ngTemplateOutlet]="box"
+            [ngTemplateOutletContext]="{
+              title: 'management.beachmap.booking_panel.package' | translate,
+              icon: packageIcon,
+              rows: line.package,
+              isCard: false,
+            }"
+          />
+        </section>
+      }
       @if (details.barServices.length) {
         <ng-container
           [ngTemplateOutlet]="box"
@@ -81,6 +121,7 @@
             title: 'management.beachmap.booking_panel.bar_services' | translate,
             icon: barIcon,
             rows: details.barServices,
+            isCard: true,
           }"
         />
       }
@@ -91,6 +132,7 @@
             title: 'management.beachmap.booking_panel.services' | translate,
             icon: servicesIcon,
             rows: details.services,
+            isCard: true,
           }"
         />
       }
@@ -101,27 +143,28 @@
             title: 'management.beachmap.booking_panel.hourly_services' | translate,
             icon: hourlyIcon,
             rows: details.hourlyServices,
+            isCard: true,
           }"
         />
       }
 
-      <section class="booking__panel__box">
-        <app-section-title
-          [text]="'management.beachmap.booking_panel.agreements' | translate"
-          [pathIcon]="agreementIcon"
+      <div class="booking__panel__note">
+        <app-filled-textarea
+          [label]="'management.beachmap.booking_panel.note' | translate"
+          [readonly]="true"
+          [value]="details.note"
         />
-        @if (partnersErrorMessage(); as partnersErrorMessage) {
-          <p class="booking__panel__error">{{ partnersErrorMessage }}</p>
-        } @else {
-          <p class="booking__panel__row__label" dir="auto">{{ details.agreement ?? '-' }}</p>
+        @if (details.noteUpdated; as noteUpdated) {
+          <p class="booking__panel__note__updated">
+            {{
+              (noteUpdated.user
+                ? 'management.beachmap.booking_panel.note_updated_by'
+                : 'management.beachmap.booking_panel.note_updated'
+              ) | translate: noteUpdated
+            }}
+          </p>
         }
-      </section>
-
-      <app-filled-textarea
-        [label]="'management.beachmap.booking_panel.note' | translate"
-        [readonly]="true"
-        [value]="details.note"
-      />
+      </div>
 
       @if (details.amounts; as amounts) {
         <div class="booking__panel__totals">
@@ -137,11 +180,15 @@
             <span class="booking__panel__amount">{{ amounts.total }}</span>
           </div>
           <div class="booking__panel__row">
-            <span>{{ 'management.beachmap.booking_panel.deposit' | translate }}</span>
+            <span class="booking__panel__total__label">
+              {{ 'management.beachmap.booking_panel.deposit' | translate }}
+            </span>
             <span class="booking__panel__amount">{{ amounts.deposit }}</span>
           </div>
-          <div class="booking__panel__row booking__panel__balance">
-            <span>{{ 'management.beachmap.booking_panel.balance_due' | translate }}</span>
+          <div class="booking__panel__row">
+            <span class="booking__panel__total__label">
+              {{ 'management.beachmap.booking_panel.balance_due' | translate }}
+            </span>
             <span class="booking__panel__amount">{{ amounts.balanceDue }}</span>
           </div>
         </div>
@@ -153,9 +200,9 @@
             [text]="'management.beachmap.booking_panel.group' | translate"
             [pathIcon]="groupIcon"
           />
-          <div class="booking__panel__row">
+          <div class="booking__panel__item">
             <span class="booking__panel__row__label" dir="auto">{{ group.name }}</span>
-            <span class="booking__panel__row__info">
+            <span>
               {{
                 'management.beachmap.booking_panel.group_count'
                   | translate: { count: group.reservationCount }
@@ -183,31 +230,42 @@
 
 <ng-template #date let-label="label" let-value="value">
   <div class="booking__panel__date">
-    <span class="booking__panel__date__label">{{ label }}</span>
-    <img [src]="calendarIcon" width="16" height="16" alt="" />
-    <span class="booking__panel__date__value">{{ value }}</span>
-    <app-icon-button
-      class="booking__panel__edit"
-      [pathIcon]="editIcon"
-      [label]="'management.beachmap.booking_panel.edit' | translate"
-    />
+    <img class="booking__panel__date__icon" [src]="calendarIcon" width="24" height="24" alt="" />
+    <div>
+      <div class="booking__panel__date__label">
+        {{ label }}
+        <app-icon-button
+          class="booking__panel__edit"
+          [pathIcon]="editIcon"
+          [label]="'management.beachmap.booking_panel.edit' | translate"
+        />
+      </div>
+      <span class="booking__panel__date__value">{{ value }}</span>
+    </div>
   </div>
 </ng-template>
 
-<ng-template #box let-title="title" let-icon="icon" let-rows="rows">
-  <section class="booking__panel__box">
+<ng-template #box let-title="title" let-icon="icon" let-rows="rows" let-isCard="isCard">
+  <section class="booking__panel__box" [class.booking__panel__card]="isCard">
     <app-section-title [text]="title" [pathIcon]="icon" />
     @for (row of rows; track $index) {
-      <div class="booking__panel__row">
-        <span class="booking__panel__row__label" dir="auto">{{ row.label }}</span>
-        <span class="booking__panel__amount">{{ row.amount }}</span>
-      </div>
-      @if (row.date || row.slot) {
-        <div class="booking__panel__row booking__panel__row__info">
-          <span>{{ row.date }}</span>
-          <span>{{ row.slot }}</span>
+      <div class="booking__panel__item">
+        <div class="booking__panel__row">
+          <span
+            class="booking__panel__row__label"
+            [class.booking__panel__row__extra]="row.isExtra"
+            dir="auto"
+            >{{ row.label }}</span
+          >
+          <span class="booking__panel__amount">{{ row.amount }}</span>
         </div>
-      }
+        @if (row.date) {
+          <span>{{ row.date }}</span>
+        }
+        @if (row.slot) {
+          <span>{{ row.slot }}</span>
+        }
+      </div>
     }
   </section>
 </ng-template>

@@ -1995,6 +1995,8 @@ Stato: 200 OK.
     "balanceDue": 76.1
   },
   "note": "Cliente abituale: preferisce la prima fila.",
+  "noteUpdatedAt": "2026-06-02T13:30:00Z",
+  "noteUpdatedByName": "Luca Verdi",
   "customerTags": [
     "pets",
     "arrow_up"
@@ -2063,6 +2065,8 @@ Stato: 200 OK.
 | `amounts.deposit` | number (decimale) | `0.0` |
 | `amounts.balanceDue` | number (decimale) | `76.1` |
 | `note` | string \| null | `Cliente abituale: preferisce la prima fila.` |
+| `noteUpdatedAt` | string (data e ora UTC, ISO 8601) \| null | `2026-06-02T13:30:00Z` |
+| `noteUpdatedByName` | string \| null | `Luca Verdi` |
 | `customerTags` | string[] (anche vuoto) | `["pets", "arrow_up"]` |
 | `lines[]` | ReservationLine[] (array di oggetti) | `[{"id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5b00", "spotId": "7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e02", "spotLabel": "91", "sectorName": "Fila 4", "from": "2026-06-01", "to": "2026-06-03", "packageName": "Ombrellone e 2 lettini", "amount": 45.0, "agreementPartnerId": null, "additionals": [{"name": "sdraio", "quantity": 1, "amount": 15.0}]}]` |
 | `lines[].id` | string (UUID) | `9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5b00` |

@@ -61,24 +61,33 @@ Rotta `/beachmap` · vista `views/beachmap/` (`Beachmap`, `app-beachmap`). È la
 - A ogni apertura legge la prenotazione con `GET /api/booking/reservations/{id}` (`BookingReservationService.reservation`,
   entità in `entities/beachmap/`); fino alla risposta c'è lo spinner. Lettura fallita: il pannello si chiude e compare
   `app-read-error-popup`, con Riprova che lo riapre (senza per 403 e 404).
-- Mostra, della riga cliccata: icona della postazione (in grigio), settore - numero, i giorni ("Prenotazione - 3
-  giorni"), lo stato del pagamento (Pagato in verde, Pagato in parte in arancio, Da pagare in rosso), "Apri
-  prenotazione", il cliente con "Scheda cliente →", Dal / al con il calendario, il Pacchetto con gli articoli aggiunti
-  ("+ 1 sdraio"), i servizi divisi per tipo (Servizi bar; Servizi, anche quelli a prezzo automatico; Servizi orari con
-  durata e fascia, come "1h - 14:00 / 15:00"; un riquadro solo se ha righe), le Convenzioni, le note (in sola lettura),
-  Saldo finale (`total`), Acconto (`deposit`) e Resta da pagare (`balanceDue`), il Gruppo con il numero di prenotazioni
-  e le icone informative. Importi in euro e date scritti con `Intl` nella lingua scelta.
+- Il pannello è solo da consultare: non modifica mai la prenotazione, che si apre completa (e si modifica) con "Apri
+  prenotazione". Per questo può mostrare i dati dell'ultima lettura della mappa: tutti i dati del pannello insieme alla
+  lettura della mappa, per aprirlo senza altre chiamate e poi senza rete, sono chiesti nella sezione 3 di
+  `Mappa - Frontend requests.md` (vedi "Pagina Mappa" in `docs/TODO.md`).
+- In cima, della riga cliccata: icona della postazione (in grigio), settore - numero, i giorni ("Prenotazione - 3
+  giorni") e lo stato del pagamento (Pagato in verde, Pagato in parte in arancio, Da pagare in rosso).
+- Poi, in ordine: "Cosa vuoi fare?" (bordo blu), "Apri prenotazione →", il cliente con "Scheda cliente →", "Segnala
+  ingresso" (bordo blu); un riquadro per ogni riga della prenotazione (`lines`), con Dal / al e il calendario, le
+  Convenzioni in un campo in sola lettura, "Postazione: 91" e il Pacchetto con gli articoli aggiunti ("+ 1 sdraio");
+  un riquadro per ogni tipo di servizio che ha righe (Servizi bar; Servizi, anche quelli a prezzo automatico; Servizi
+  orari con durata e fascia, come "1h - 14:00 / 15:00"), con il giorno sotto ogni servizio; le note (in sola lettura)
+  con sotto, a fine riga, "Ultima modifica: 02/06/2026, ore 15:30, Luca Verdi" (`noteUpdatedAt`, nel fuso del browser,
+  e `noteUpdatedByName`, chiesto nel documento `Mappa - Frontend requests.md`: finché manca solo data e ora); fra due
+  linee Saldo finale (`total`), Acconto (`deposit`) e Resta da pagare (`balanceDue`); il Gruppo con il nome e sotto il
+  numero di prenotazioni; dopo una linea le icone informative. Importi in euro e date scritti con `Intl` nella lingua
+  scelta.
 - Il nome della convenzione della riga (`agreementPartnerId`) viene dalla combobox degli hotel convenzionati
   (`DatabaseService.affiliatedHotelCombobox`, `POST /api/catalog/agreement-partners/agreement-partner-combobox`,
   chiesta nel documento delle richieste di Database), letta una volta sola, la prima volta che una prenotazione ne ha
-  una. Se fallisce il pannello si apre lo stesso, con l'errore al posto del nome, e la riprova alla prossima apertura.
-  Senza convenzione c'è "-".
+  una. Se fallisce il pannello si apre lo stesso, con l'errore sotto il campo della convenzione, e la riprova alla
+  prossima apertura. Senza convenzione c'è "-".
 - Le icone informative sono l'enum `CustomerTag` (`entities/enums/`), dal nome del disegno (animali, carrozzina,
   bambino, fumatore, lucchetto, punto interrogativo, punto esclamativo, spunta, croce, freccia in su, auto; icone
   dell'utente `beach_booking_dog`, `_disabled`, `_baby`, `_smoking`, `_lock`, `_question`, `_exclamation`, `_check`,
   `_cross`, `_arrow_up` e `_parking.svg`): ci sono sempre tutte, accese quelle di `customerTags` della prenotazione.
-- "Apri prenotazione", "Scheda cliente", le matite di Dal, al e Saldo finale e le icone per ora non fanno niente
-  (vedi "Pagina Mappa" in `docs/TODO.md`).
+- "Cosa vuoi fare?", "Apri prenotazione", "Scheda cliente", "Segnala ingresso", le matite di Dal, al e Saldo finale e
+  le icone per ora non fanno niente (vedi "Pagina Mappa" in `docs/TODO.md`).
 - Testi `management.beachmap.booking_panel.*`; icone dei riquadri `Beachmap_Customer`, `_Package`, `_Bar`,
   `_Services`, `_Hourly`, `_Agreement` e `_Group.svg`.
 

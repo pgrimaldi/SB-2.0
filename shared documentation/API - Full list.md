@@ -409,6 +409,8 @@ Nessun payload.
     "balanceDue": "number (decimale)"
   },
   "note": "string | null",
+  "noteUpdatedAt": "string (data e ora UTC, ISO 8601) | null",
+  "noteUpdatedByName": "string | null",
   "customerTags": "string[] (anche vuoto)",
   "lines": [
     {
@@ -470,6 +472,8 @@ Nessun payload.
 | `amounts.deposit` | number (decimale) |
 | `amounts.balanceDue` | number (decimale) |
 | `note` | string \| null |
+| `noteUpdatedAt` | string (data e ora UTC, ISO 8601) \| null |
+| `noteUpdatedByName` | string \| null |
 | `customerTags` | string[] (anche vuoto) |
 | `lines[]` | ReservationLine[] (array di oggetti) |
 | `lines[].id` | string (UUID) |
