@@ -92,11 +92,7 @@
               [text]="'management.beachmap.booking_panel.agreements' | translate"
               [pathIcon]="agreementIcon"
             />
-            <app-filled-text-field
-              [readonly]="true"
-              [value]="line.agreement"
-              [error]="line.idAgreement ? partnersErrorMessage() : null"
-            />
+            <app-filled-text-field [readonly]="true" [value]="line.agreement" />
           </div>
 
           <p class="booking__panel__line__spot" dir="auto">
@@ -223,8 +219,6 @@
         }
       </div>
     </div>
-  } @else {
-    <app-spinner class="booking__panel__reading" [diameter]="32" />
   }
 </app-detail-side-panel>
 
@@ -269,5 +263,3 @@
     }
   </section>
 </ng-template>
-
-<app-read-error-popup [pathIcon]="closeIcon" [(problem)]="readError" (retry)="retryRead()" />

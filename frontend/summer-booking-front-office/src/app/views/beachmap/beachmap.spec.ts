@@ -9,8 +9,9 @@ import { DATE_FORMATS, DateLanguageBehaviour } from '../../behaviours/i18n/date-
 import { ManagementFiltersBehaviour } from '../../behaviours/management/management-filters.behaviour';
 import { MapDay } from '../../entities/beachmap/map-day';
 import { MapOccupant } from '../../entities/beachmap/map-occupant';
-import { Reservation } from '../../entities/beachmap/reservation';
+import { MapReservation } from '../../entities/beachmap/map-reservation';
 import { ReservationLine } from '../../entities/beachmap/reservation-line';
+import { BookingChannel } from '../../entities/enums/booking-channel';
 import { BookingDayType } from '../../entities/enums/booking-day-type';
 import { DayPart } from '../../entities/enums/day-part';
 import { MapOccupantKind } from '../../entities/enums/map-occupant-kind';
@@ -23,9 +24,7 @@ import { ApiErrorCode } from '../../entities/errors/api-error-codes';
 import { MapLayout } from '../../entities/settings/map-configuration/map-layout';
 import { MapIcon } from '../../entities/settings/map-configuration/map-settings';
 import { BookingMapService } from '../../services/api/booking/booking-map.service';
-import { BookingReservationService } from '../../services/api/booking/booking-reservation.service';
 import { MapService } from '../../services/api/catalog/map.service';
-import { DatabaseService } from '../../services/api/database/database.service';
 import { Beachmap } from './beachmap';
 
 const LAYOUT: MapLayout = {
@@ -46,12 +45,7 @@ const LAYOUT: MapLayout = {
 };
 const DAY: MapDay = { ...new MapDay(), occupants: [{ ...new MapOccupant(), spotId: 's1' }] };
 
-function setUp(
-  layout: MapLayout,
-  day: MapDay,
-  reservation = vi.fn(),
-  period = signal(BookingDayType.FullDay),
-) {
+function setUp(layout: MapLayout, day: MapDay, period = signal(BookingDayType.FullDay)) {
   TestBed.configureTestingModule({
     providers: [
       provideTranslateService(),
@@ -59,11 +53,9 @@ function setUp(
       { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
       { provide: MapService, useValue: { layout: vi.fn(() => of(layout)) } },
       { provide: BookingMapService, useValue: { day: vi.fn(() => of(day)) } },
-      { provide: BookingReservationService, useValue: { reservation } },
-      { provide: DatabaseService, useValue: { affiliatedHotelCombobox: vi.fn() } },
       { provide: AuthBehaviour, useValue: { user: signal({ propertyId: 'p1' }) } },
       { provide: DateLanguageBehaviour, useValue: { locale: signal('it-IT') } },
-      { provide: ManagementFiltersBehaviour, useValue: { period } },
+      { provide: ManagementFiltersBehaviour, useValue: { period, day: signal(new Date()) } },
     ],
   });
   return TestBed.createComponent(Beachmap);
@@ -90,13 +82,11 @@ describe('Beachmap', () => {
         { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
         { provide: MapService, useValue: { layout } },
         { provide: BookingMapService, useValue: { day } },
-        { provide: BookingReservationService, useValue: { reservation: vi.fn() } },
-        { provide: DatabaseService, useValue: { affiliatedHotelCombobox: vi.fn() } },
         { provide: AuthBehaviour, useValue: { user: signal({ propertyId: 'p1' }) } },
         { provide: DateLanguageBehaviour, useValue: { locale: signal('it-IT') } },
         {
           provide: ManagementFiltersBehaviour,
-          useValue: { period: signal(BookingDayType.FullDay) },
+          useValue: { period: signal(BookingDayType.FullDay), day: signal(new Date()) },
         },
       ],
     });
@@ -123,7 +113,7 @@ describe('Beachmap', () => {
     ).toEqual([true, false, true, true, true, true]);
   });
 
-  it('should read the bookings of the day chosen in the day bar, hiding the map when that read fails, with the month moving only within this year', async () => {
+  it('should read the bookings of the day chosen in the day bar, hiding the map when that read fails, with the month moving only within this year, "Non oggi" going back to today, the day kept when coming back to the page and followed, with its month, when it changes elsewhere ("Non oggi" of the header)', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2027, 6, 15, 10, 0));
     const fixture = setUp(LAYOUT, DAY);
@@ -173,11 +163,55 @@ describe('Beachmap', () => {
     await move(next, 1);
     expect(days()).toHaveLength(28);
     expect(day).toHaveBeenCalledTimes(3);
+
+    const today = element.querySelector<HTMLButtonElement>('.day__bar__today')!;
+    const todayState = () => [today.disabled, today.classList.contains('day__bar__today__away')];
+    expect(todayState()).toEqual([false, true]);
+    today.click();
+    await fixture.whenStable();
+
+    expect(day).toHaveBeenLastCalledWith('2027-07-15T00:00:00.000Z');
+    expect(days()).toHaveLength(31);
+    expect(element.querySelector('.day__bar__day__chosen')?.textContent).toContain('15');
+    expect(todayState()).toEqual([true, false]);
+
+    days()[19].click();
+    await fixture.whenStable();
+    fixture.destroy();
+    const again = TestBed.createComponent(Beachmap);
+    await again.whenStable();
+
+    expect(day).toHaveBeenCalledTimes(6);
+    expect(day).toHaveBeenLastCalledWith('2027-07-20T00:00:00.000Z');
+    expect(again.nativeElement.querySelector('.day__bar__day__chosen')?.textContent).toContain(
+      '20',
+    );
+
+    again.nativeElement.querySelector('.day__bar__arrow').click(); // June
+    await again.whenStable();
+    TestBed.inject(ManagementFiltersBehaviour).day.set(new Date(2027, 6, 15));
+    await again.whenStable();
+
+    expect(day).toHaveBeenLastCalledWith('2027-07-15T00:00:00.000Z');
+    expect(again.nativeElement.querySelector('.day__bar__day__chosen')?.textContent).toContain(
+      '15',
+    );
   });
 
-  it('should open the menu of the actions on a free spot, never on a booked one', async () => {
+  it('should open on a click the menu of the spot: on a booked one, with the panel of its booking, the actions of a booking, closed first by Esc; on a free one its actions, closing the panel', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2027, 6, 15, 10, 0));
+    // jsdom has no matchMedia: a computer screen.
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({
+        matches: false,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+        addListener: () => undefined,
+        removeListener: () => undefined,
+      })),
+    );
     const layout: MapLayout = {
       ...new MapLayout(),
       settings: { ...new MapLayout().settings, rows: 1, columns: 2 },
@@ -198,6 +232,15 @@ describe('Beachmap', () => {
           spotId: 'A2',
           dayPart: DayPart.FullDay,
           kind: MapOccupantKind.Reservation,
+          reservationId: 'r1',
+          lineId: 'l1',
+        },
+      ],
+      reservations: [
+        {
+          ...new MapReservation(),
+          id: 'r1',
+          lines: [{ ...new ReservationLine(), id: 'l1', spotLabel: 'A2' }],
         },
       ],
     };
@@ -213,6 +256,12 @@ describe('Beachmap', () => {
             history: 'Storico',
             miniplanner: 'Miniplanner',
           },
+          booked_spot_menu: {
+            open_booking: 'Apri prenotazione',
+            add_scheduled_absence: 'Aggiungi assenza programmata',
+            miniplanner: 'Miniplanner',
+            history: 'Storico',
+          },
         },
       },
     });
@@ -220,20 +269,119 @@ describe('Beachmap', () => {
     await fixture.whenStable();
     const element: HTMLElement = fixture.nativeElement;
     const menus = element.querySelectorAll('app-action-menu');
+    const items = () =>
+      [...document.querySelectorAll('.action__menu__panel [mat-menu-item]')].map((item) =>
+        item.textContent?.trim(),
+      );
+    const escape = async () => {
+      document.body.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true }),
+      );
+      await fixture.whenStable();
+    };
 
-    expect([...menus].map((menu) => menu.textContent?.trim())).toEqual(['A1']);
+    expect(menus).toHaveLength(2);
+    expect(menus[0].textContent?.trim()).toBe('A1');
+
+    menus[1].querySelector('button')?.click();
+    await fixture.whenStable();
+
+    expect(items()).toEqual([
+      'Apri prenotazione',
+      'Aggiungi assenza programmata',
+      'Miniplanner',
+      'Storico',
+    ]);
+
+    await escape();
+
+    expect([items(), !!document.querySelector('.booking__panel')]).toEqual([[], true]);
 
     menus[0].querySelector('button')?.click();
     await fixture.whenStable();
 
-    expect(
-      [...document.querySelectorAll('.action__menu__panel [mat-menu-item]')].map((item) =>
-        item.textContent?.trim(),
-      ),
-    ).toEqual(['Nuova prenotazione', 'Prenota subito', 'Riserva', 'Storico', 'Miniplanner']);
+    expect(document.querySelector('.booking__panel')).toBeNull();
+    expect(items()).toEqual([
+      'Nuova prenotazione',
+      'Prenota subito',
+      'Riserva',
+      'Storico',
+      'Miniplanner',
+    ]);
   });
 
-  it('should show on the spots booked in the part of the day chosen in the header their number, customer and dates, dashed for half days in the full day, and the free icon on the others', async () => {
+  it('should open, where the booking panel is a popup, only the menu of a booked spot, whose first item opens the panel', async () => {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({
+        matches: true,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+        addListener: () => undefined,
+        removeListener: () => undefined,
+      })),
+    );
+    const day: MapDay = {
+      ...new MapDay(),
+      occupants: [
+        {
+          ...new MapOccupant(),
+          spotId: 's1',
+          dayPart: DayPart.FullDay,
+          kind: MapOccupantKind.Reservation,
+          reservationId: 'r1',
+          lineId: 'l1',
+        },
+      ],
+      reservations: [
+        {
+          ...new MapReservation(),
+          id: 'r1',
+          lines: [{ ...new ReservationLine(), id: 'l1', spotLabel: 'A1' }],
+        },
+      ],
+    };
+    const fixture = setUp(LAYOUT, day);
+    const translate = TestBed.inject(TranslateService);
+    translate.setTranslation('it', {
+      management: {
+        beachmap: {
+          booked_spot_menu: {
+            short_info: 'Info brevi prenotazione',
+            open_booking: 'Apri prenotazione',
+            add_scheduled_absence: 'Aggiungi assenza programmata',
+            miniplanner: 'Miniplanner',
+            history: 'Storico',
+          },
+        },
+      },
+    });
+    translate.use('it');
+    await fixture.whenStable();
+    const element: HTMLElement = fixture.nativeElement;
+    const items = () => [
+      ...document.querySelectorAll<HTMLElement>('.action__menu__panel [mat-menu-item]'),
+    ];
+
+    element.querySelector<HTMLElement>('app-action-menu button')?.click();
+    await fixture.whenStable();
+
+    expect(document.querySelector('.booking__panel')).toBeNull();
+    expect(items().map((item) => item.textContent?.trim())).toEqual([
+      'Info brevi prenotazione',
+      'Apri prenotazione',
+      'Aggiungi assenza programmata',
+      'Miniplanner',
+      'Storico',
+    ]);
+
+    items()[0].click();
+    await fixture.whenStable();
+
+    expect(document.querySelector('.booking__panel')).not.toBeNull();
+  });
+
+  it('should show on the spots booked in the part of the day chosen in the header their number, the letter of a half day, customer and dates, seasonal or daily and online or not, and the free icon on the others', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2027, 6, 15, 10, 0));
     const settings = new MapLayout().settings;
@@ -268,30 +416,41 @@ describe('Beachmap', () => {
     const day: MapDay = {
       ...new MapDay(),
       occupants: [
-        booked(
-          'A1',
-          DayPart.FullDay,
-          MapOccupantKind.Reservation,
-          'Giulia Ferri',
-          '2027-07-01T00:00:00.000Z',
-          '2027-07-31T00:00:00.000Z',
-        ),
-        booked(
-          'A2',
-          DayPart.Morning,
-          MapOccupantKind.Reservation,
-          'Marco Bassi',
-          '2027-07-15T00:00:00.000Z',
-          '2027-07-16T00:00:00.000Z',
-        ),
-        booked(
-          'A3',
-          DayPart.Afternoon,
-          MapOccupantKind.Reservation,
-          'Elena Russo',
-          '2027-07-14T00:00:00.000Z',
-          '2027-07-15T00:00:00.000Z',
-        ),
+        {
+          ...booked(
+            'A1',
+            DayPart.FullDay,
+            MapOccupantKind.Reservation,
+            'Giulia Ferri',
+            '2027-07-01T00:00:00.000Z',
+            '2027-07-31T00:00:00.000Z',
+          ),
+          isSeasonal: true,
+          channel: BookingChannel.Customer,
+        },
+        {
+          ...booked(
+            'A2',
+            DayPart.Morning,
+            MapOccupantKind.Reservation,
+            'Marco Bassi',
+            '2027-07-15T00:00:00.000Z',
+            '2027-07-16T00:00:00.000Z',
+          ),
+          channel: BookingChannel.Customer,
+        },
+        {
+          ...booked(
+            'A3',
+            DayPart.Afternoon,
+            MapOccupantKind.Reservation,
+            'Elena Russo',
+            '2027-07-14T00:00:00.000Z',
+            '2027-07-15T00:00:00.000Z',
+          ),
+          isSeasonal: true,
+          channel: BookingChannel.Manager,
+        },
         booked('A4', DayPart.Morning, MapOccupantKind.Hold, null, null, null),
         booked('A5', DayPart.FullDay, MapOccupantKind.Reservation, null, null, null),
         booked('A6', DayPart.Afternoon, MapOccupantKind.Reservation, 'Sara Conti', null, null),
@@ -299,20 +458,25 @@ describe('Beachmap', () => {
       ],
     };
     const period = signal(BookingDayType.FullDay);
-    const fixture = setUp(layout, day, vi.fn(), period);
+    const fixture = setUp(layout, day, period);
+    const translate = TestBed.inject(TranslateService);
+    translate.setTranslation('it', {
+      management: { beachmap: { day_part: { morning: 'M', afternoon: 'P' } } },
+    });
+    translate.use('it');
     const element: HTMLElement = fixture.nativeElement;
     const shown = async (dayType: BookingDayType) => {
       period.set(dayType);
       await fixture.whenStable();
       return {
         bookings: [...element.querySelectorAll('.configuration__grid__booking')].map((booking) =>
-          [...booking.children].map((line) => line.textContent),
+          [
+            '.configuration__grid__booking__label',
+            '.configuration__grid__booking__day__part',
+            '.configuration__grid__booking__customer',
+            '.configuration__grid__booking__dates',
+          ].map((line) => booking.querySelector(line)?.textContent ?? null),
         ),
-        dashed: [
-          ...element.querySelectorAll(
-            '.configuration__grid__booking__half .configuration__grid__booking__label',
-          ),
-        ].map((label) => label.textContent),
         freeIcons: [...element.querySelectorAll('.configuration__grid__spot__icon')].map((icon) =>
           icon.getAttribute('src'),
         ),
@@ -322,40 +486,47 @@ describe('Beachmap', () => {
 
     expect(await shown(BookingDayType.FullDay)).toEqual({
       bookings: [
-        ['A1', 'Giulia Ferri', '01/07 - 31/07'],
-        ['A2', 'Marco Bassi', '15/07 - 16/07'],
-        ['A3', 'Elena Russo', '14/07 - 15/07'],
-        ['A5', '', ''],
-        ['A6', 'Luca Neri', ''],
+        ['A1', null, 'Giulia Ferri', '01/07 - 31/07'],
+        ['A2', 'M', 'Marco Bassi', '15/07 - 16/07'],
+        ['A3', 'P', 'Elena Russo', '14/07 - 15/07'],
+        ['A5', null, '', ''],
+        ['A6', 'M', 'Luca Neri', ''],
       ],
-      dashed: ['A2', 'A3', 'A6'],
       freeIcons: [free],
     });
+    expect(
+      [...element.querySelectorAll('.configuration__grid__booking')].map((booking) => [
+        booking.classList.contains('configuration__grid__booking__seasonal'),
+        booking.classList.contains('configuration__grid__booking__online'),
+      ]),
+    ).toEqual([
+      [true, true],
+      [false, true],
+      [true, false],
+      [false, false],
+      [false, false],
+    ]);
     expect(await shown(BookingDayType.Morning)).toEqual({
       bookings: [
-        ['A1', 'Giulia Ferri', '01/07 - 31/07'],
-        ['A2', 'Marco Bassi', '15/07 - 16/07'],
-        ['A5', '', ''],
-        ['A6', 'Luca Neri', ''],
+        ['A1', null, 'Giulia Ferri', '01/07 - 31/07'],
+        ['A2', 'M', 'Marco Bassi', '15/07 - 16/07'],
+        ['A5', null, '', ''],
+        ['A6', 'M', 'Luca Neri', ''],
       ],
-      dashed: [],
       freeIcons: [free, free],
     });
     expect(await shown(BookingDayType.Afternoon)).toEqual({
       bookings: [
-        ['A1', 'Giulia Ferri', '01/07 - 31/07'],
-        ['A3', 'Elena Russo', '14/07 - 15/07'],
-        ['A5', '', ''],
-        ['A6', 'Sara Conti', ''],
+        ['A1', null, 'Giulia Ferri', '01/07 - 31/07'],
+        ['A3', 'P', 'Elena Russo', '14/07 - 15/07'],
+        ['A5', null, '', ''],
+        ['A6', 'P', 'Sara Conti', ''],
       ],
-      dashed: [],
       freeIcons: [free, free],
     });
   });
 
-  it('should open beside the narrowed map the booking of a booked spot, and close it with the X', async () => {
-    vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date(2027, 6, 15, 10, 0));
+  it('should open only the menu of a booked spot whose booking the read of the day does not give', async () => {
     // jsdom has no matchMedia: a computer screen.
     vi.stubGlobal(
       'matchMedia',
@@ -376,40 +547,82 @@ describe('Beachmap', () => {
           dayPart: DayPart.FullDay,
           kind: MapOccupantKind.Reservation,
           reservationId: 'r1',
-          lineId: 'l2',
+          lineId: 'l1',
         },
       ],
     };
+    const fixture = setUp(LAYOUT, day);
+    await fixture.whenStable();
+    const element: HTMLElement = fixture.nativeElement;
+
+    element.querySelector<HTMLElement>('app-action-menu button')?.click();
+    await fixture.whenStable();
+
+    expect(document.querySelectorAll('.action__menu__panel [mat-menu-item]')).toHaveLength(4);
+    expect(document.querySelector('.booking__panel')).toBeNull();
+  });
+
+  it('should open beside the narrowed map the booking of a booked spot, and close it with the X', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2027, 6, 15, 10, 0));
+    // jsdom has no matchMedia: a computer screen.
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({
+        matches: false,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+        addListener: () => undefined,
+        removeListener: () => undefined,
+      })),
+    );
     const line: ReservationLine = {
       ...new ReservationLine(),
       sectorName: 'Fila 4',
       from: '2027-07-15T00:00:00.000Z',
       to: '2027-07-17T00:00:00.000Z',
     };
-    const reservation = vi.fn(() =>
-      of<Reservation>({
-        ...new Reservation(),
-        id: 'r1',
-        customer: { id: 'c1', fullName: 'Mario Rossi' },
-        paymentStatus: PaymentStatus.Unpaid,
-        amounts: { total: 76.1, deposit: 0, balanceDue: 76.1 },
-        lines: [
-          { ...line, id: 'l1', spotLabel: 'A2' },
-          { ...line, id: 'l2', spotLabel: 'A1' },
-        ],
-      }),
-    );
-    const fixture = setUp(LAYOUT, day, reservation);
+    const day: MapDay = {
+      ...new MapDay(),
+      occupants: [
+        {
+          ...new MapOccupant(),
+          spotId: 's1',
+          dayPart: DayPart.FullDay,
+          kind: MapOccupantKind.Reservation,
+          reservationId: 'r1',
+          lineId: 'l2',
+        },
+      ],
+      reservations: [
+        {
+          ...new MapReservation(),
+          id: 'r1',
+          customer: { id: 'c1', fullName: 'Mario Rossi' },
+          paymentStatus: PaymentStatus.Unpaid,
+          amounts: { total: 76.1, deposit: 0, balanceDue: 76.1 },
+          lines: [
+            { ...line, id: 'l1', spotLabel: 'A2' },
+            { ...line, id: 'l2', spotLabel: 'A1', agreementPartnerName: 'Hotel Miramare' },
+          ],
+        },
+      ],
+    };
+    const fixture = setUp(LAYOUT, day);
     await fixture.whenStable();
     const element: HTMLElement = fixture.nativeElement;
     const map = element.querySelector<HTMLElement>('.beachmap')!;
     const textOf = (selector: string) =>
       document.querySelector(selector)?.textContent?.replace(/\s+/g, ' ').trim();
+    const agreements = () =>
+      [...document.querySelectorAll<HTMLInputElement>('.booking__panel__line input')].map(
+        (input) => input.value,
+      );
 
     element.querySelector<HTMLButtonElement>('.configuration__grid__spot')!.click();
     await fixture.whenStable();
 
-    expect(reservation).toHaveBeenCalledExactlyOnceWith('r1');
+    expect(agreements()).toEqual(['-', 'Hotel Miramare']);
     expect(map.style.getPropertyValue('--beachmap-panel-width')).toBe('max(25vw, 24rem)');
     expect(textOf('.booking__panel__title')).toBe('Fila 4 - A1');
     expect(textOf('.booking__panel__customer__name')).toBe('Mario Rossi');

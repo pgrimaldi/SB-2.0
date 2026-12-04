@@ -1,4 +1,8 @@
 $line: 1px solid var(--color__black);
+// The kind of booking, on the left of its box (Mappa).
+$booking-daily: #5bc0f0;
+$booking-seasonal: #8a3ffc;
+$booking-online: #f59e0b;
 
 // The frame is laid out by the page: it centres it and scrolls it.
 :host {
@@ -143,12 +147,16 @@ $line: 1px solid var(--color__black);
 
 // A booking in place of the icon (Mappa): the number of the spot, then customer and dates.
 .configuration__grid__booking {
+  --booking-kind: #{$booking-daily};
+  --booking-channel: var(--booking-kind);
+
+  position: relative;
   display: flex;
   box-sizing: border-box;
   width: 3.5rem;
   height: 3.5rem;
   flex-direction: column;
-  padding: 0.375rem 0.125rem 0.125rem;
+  padding: 0.375rem 0.125rem 0.125rem 0.25rem;
   border: 1px solid var(--color__layout__border);
   border-radius: 0.1875rem;
   background: var(--color__layout__surface);
@@ -159,28 +167,45 @@ $line: 1px solid var(--color__black);
   text-align: start;
 }
 
-// The payment of the booking, in a thick border: the padding shrinks so the texts keep their room.
+// The payment of the booking, in a bar on top: the padding shrinks so the texts stay where they were.
 .configuration__grid__booking__paid,
 .configuration__grid__booking__partial,
 .configuration__grid__booking__unpaid {
-  padding: 0.25rem 0 0;
-  border-width: 0.1875rem;
+  padding-top: 0.25rem;
+  border-top-width: 0.1875rem;
 }
 
 .configuration__grid__booking__paid {
-  border-color: var(--color__layout__success);
+  border-top-color: var(--color__layout__success);
 }
 
 .configuration__grid__booking__partial {
-  border-color: #ffc107;
+  border-top-color: #ffc107;
 }
 
 .configuration__grid__booking__unpaid {
-  border-color: var(--color__layout__error);
+  border-top-color: var(--color__layout__error);
 }
 
-.configuration__grid__booking__half {
-  border-style: dashed;
+// The bar on the left, over the thin border and under the payment bar: daily light blue or seasonal
+// purple; an online booking has its lower half orange.
+.configuration__grid__booking::before {
+  position: absolute;
+  top: 0;
+  bottom: -1px;
+  left: -1px;
+  width: 0.1875rem;
+  border-bottom-left-radius: 0.1875rem;
+  background: linear-gradient(var(--booking-kind) 50%, var(--booking-channel) 50%);
+  content: '';
+}
+
+.configuration__grid__booking__seasonal {
+  --booking-kind: #{$booking-seasonal};
+}
+
+.configuration__grid__booking__online {
+  --booking-channel: #{$booking-online};
 }
 
 .configuration__grid__booking__label,
@@ -191,9 +216,23 @@ $line: 1px solid var(--color__black);
   white-space: nowrap;
 }
 
+// The number of the spot in the middle; at the end the letter of a half-day booking.
+.configuration__grid__booking__head {
+  display: grid;
+  grid-template-columns: 1fr minmax(0, auto) 1fr;
+  align-items: center;
+}
+
 .configuration__grid__booking__label {
+  grid-column: 2;
   font-weight: 700;
   text-align: center;
+}
+
+.configuration__grid__booking__day__part {
+  justify-self: end;
+  color: var(--color__main__theme__one);
+  font-weight: 700;
 }
 
 .configuration__grid__booking__customer {

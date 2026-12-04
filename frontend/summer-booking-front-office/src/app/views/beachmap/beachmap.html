@@ -5,16 +5,39 @@
   [style.--beachmap-panel-width]="isPanelOpen() ? panelWidth : null"
 >
   <div class="beachmap__days">
-    <app-day-bar
-      [day]="shownDay()"
-      [(month)]="shownMonth"
-      [minMonth]="firstMonth"
-      [maxMonth]="lastMonth"
-      [disabled]="isReadingDay()"
-      [todayLabel]="'management.beachmap.today' | translate"
-      [pathIcon]="dayBarIcons"
-      (dayChange)="showDay($event)"
-    />
+    <div class="beachmap__days__row">
+      <app-day-bar
+        class="beachmap__day__bar"
+        [day]="shownDay()"
+        [(month)]="shownMonth"
+        [minMonth]="firstMonth"
+        [maxMonth]="lastMonth"
+        [disabled]="isReadingDay()"
+        [texts]="'management.beachmap.day_bar' | translate"
+        [pathIcon]="dayBarIcons"
+        (dayChange)="showDay($event)"
+      />
+
+      <!-- Not wired for now: a click does nothing. -->
+      <div class="beachmap__tools">
+        <app-icon-button
+          [label]="'management.beachmap.tools.print' | translate"
+          [pathIcon]="['/assets/images/Beachmap_Print.svg']"
+        />
+        <app-icon-button
+          [label]="'management.beachmap.tools.legend' | translate"
+          [pathIcon]="['/assets/images/Beachmap_Legend.svg']"
+        />
+        <app-icon-button
+          [label]="'management.beachmap.tools.zoom_in' | translate"
+          [pathIcon]="['/assets/images/Beachmap_ZoomIn.svg']"
+        />
+        <app-icon-button
+          [label]="'management.beachmap.tools.zoom_out' | translate"
+          [pathIcon]="['/assets/images/Beachmap_ZoomOut.svg']"
+        />
+      </div>
+    </div>
   </div>
 
   <div class="beachmap__viewport">
@@ -28,8 +51,12 @@
           [isBookingMap]="true"
           [spotMenu]="spotMenu()"
           [spotMenuIcons]="spotMenuIcons"
+          [bookedSpotMenu]="bookedSpotMenu()"
+          [bookedSpotMenuIcons]="bookedSpotMenuIcons()"
           [disabled]="true"
+          (freeSpotChosen)="chooseFreeSpot()"
           (bookingChosen)="chooseBooking($event)"
+          (bookedSpotActionChosen)="actOnBookedSpot($event)"
         />
       }
     }
@@ -40,7 +67,7 @@
 </main>
 
 <app-booking-panel
-  [idReservation]="chosenBooking()?.idReservation ?? null"
+  [reservation]="chosenReservation()"
   [idLine]="chosenBooking()?.idLine ?? null"
   [spotIcon]="chosenBooking()?.icon ?? null"
   [(open)]="isPanelOpen"

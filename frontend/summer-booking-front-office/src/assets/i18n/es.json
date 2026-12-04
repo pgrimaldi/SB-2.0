@@ -299,13 +299,33 @@
       "text": "No hemos podido cerrar tu sesión en el servidor, así que sigues conectado. Comprueba la conexión a internet y pulsa de nuevo «Cerrar sesión»."
     },
     "beachmap": {
-      "today": "Hoy",
+      "day_bar": {
+        "today": "Hoy",
+        "not_today": "Hoy no"
+      },
+      "tools": {
+        "print": "Imprimir",
+        "legend": "Leyenda",
+        "zoom_in": "Acercar",
+        "zoom_out": "Alejar"
+      },
       "spot_menu": {
         "new_booking": "Nueva reserva",
         "book_now": "Reservar ahora",
         "hold": "Bloqueo",
         "history": "Historial",
         "miniplanner": "Miniplanificador"
+      },
+      "booked_spot_menu": {
+        "short_info": "Info rápida de la reserva",
+        "open_booking": "Abrir reserva",
+        "add_scheduled_absence": "Añadir ausencia programada",
+        "miniplanner": "Miniplanificador",
+        "history": "Historial"
+      },
+      "day_part": {
+        "morning": "M",
+        "afternoon": "T"
       },
       "booking_panel": {
         "days": "Reserva - {count, plural, one {# día} other {# días}}",

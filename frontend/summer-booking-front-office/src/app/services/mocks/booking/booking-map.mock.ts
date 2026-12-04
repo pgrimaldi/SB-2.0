@@ -2,11 +2,13 @@ import { HttpEvent, HttpRequest, HttpResponse } from '@angular/common/http';
 import { Observable, delay, of } from 'rxjs';
 import { MapDay } from '../../../entities/beachmap/map-day';
 import { MapOccupant } from '../../../entities/beachmap/map-occupant';
+import { BookingChannel } from '../../../entities/enums/booking-channel';
 import { DayPart } from '../../../entities/enums/day-part';
 import { MapOccupantKind } from '../../../entities/enums/map-occupant-kind';
 import { PaymentStatus } from '../../../entities/enums/payment-status';
 import { isAuthorized, unauthorized } from '../auth/auth.mock';
 import { BOOKED_SPOT_IDS, mapSpotIds } from '../catalog/map.mock';
+import { mapReservationsOf } from './map-reservations.mock';
 
 const CUSTOMERS = [
   'Giulia Ferri',
@@ -64,6 +66,7 @@ export function bookedOccupants(date: string): MapOccupant[] {
         paymentStatus,
         balanceDue,
         isSeasonal: index % 2 === 0,
+        channel: index % 3 === 1 ? BookingChannel.Customer : BookingChannel.Manager,
         isFirstDay: daysBefore === 0,
         isLastDay: daysAfter === 0,
         isCheckedIn: index % 3 !== 2,
@@ -75,9 +78,9 @@ export function bookedOccupants(date: string): MapOccupant[] {
 }
 
 /**
- * `GET /api/booking/map?date=`: every day the bookings of `bookedOccupants` and a hold in the
- * morning on the first other spot (E14), while they are on the map. Without `date` the day of
- * today. 401 without a valid access token.
+ * `GET /api/booking/map?date=`: every day the bookings of `bookedOccupants`, with their panel data
+ * (`mapReservationsOf`), and a hold in the morning on the first other spot (E14), while they are on
+ * the map. Without `date` the day of today. 401 without a valid access token.
  */
 export const mapDayMock = (request: HttpRequest<unknown>): Observable<HttpEvent<unknown>> => {
   if (!isAuthorized(request)) {
@@ -85,10 +88,11 @@ export const mapDayMock = (request: HttpRequest<unknown>): Observable<HttpEvent<
   }
   const held = mapSpotIds().find((id) => !BOOKED_SPOT_IDS.includes(id));
   const date = request.params.get('date') ?? new Date().toISOString().slice(0, 10);
+  const booked = bookedOccupants(date);
   const body: MapDay = {
     date,
     occupants: [
-      ...bookedOccupants(date),
+      ...booked,
       ...(held
         ? [
             {
@@ -107,6 +111,7 @@ export const mapDayMock = (request: HttpRequest<unknown>): Observable<HttpEvent<
         : []),
     ],
     released: [],
+    reservations: mapReservationsOf(booked),
   };
   return of(new HttpResponse({ status: 200, url: request.url, body })).pipe(delay(150));
 };

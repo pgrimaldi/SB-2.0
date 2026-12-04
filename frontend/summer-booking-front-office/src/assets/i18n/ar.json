@@ -299,13 +299,33 @@
       "text": "لم نتمكن من إغلاق جلستك على الخادم، لذلك ما زلت متصلًا. تحقق من اتصال الإنترنت واضغط «خروج» مجددًا."
     },
     "beachmap": {
-      "today": "اليوم",
+      "day_bar": {
+        "today": "اليوم",
+        "not_today": "ليس اليوم"
+      },
+      "tools": {
+        "print": "طباعة",
+        "legend": "مفتاح الخريطة",
+        "zoom_in": "تكبير",
+        "zoom_out": "تصغير"
+      },
       "spot_menu": {
         "new_booking": "حجز جديد",
         "book_now": "احجز الآن",
         "hold": "حجز مؤقت",
         "history": "السجل",
         "miniplanner": "المخطط المصغر"
+      },
+      "booked_spot_menu": {
+        "short_info": "معلومات موجزة عن الحجز",
+        "open_booking": "فتح الحجز",
+        "add_scheduled_absence": "إضافة غياب مجدول",
+        "miniplanner": "المخطط المصغر",
+        "history": "السجل"
+      },
+      "day_part": {
+        "morning": "ص",
+        "afternoon": "م"
       },
       "booking_panel": {
         "days": "حجز - {count, plural, one {يوم واحد} two {يومان} few {# أيام} many {# يومًا} other {# يوم}}",

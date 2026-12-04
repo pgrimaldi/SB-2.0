@@ -13,6 +13,14 @@ import { MatIconModule } from '@angular/material/icon';
 import { scan } from 'rxjs';
 import { resolveIcons } from '../../icons/icons';
 
+/** Texts of `app-day-bar`, already translated. */
+export interface DayBarTexts {
+  /** The button while the chosen day is today. */
+  today: string;
+  /** The button while another day is chosen: a click goes back to today. */
+  not_today: string;
+}
+
 /**
  * The days of a month in a row, with the month (and its arrows) at the start and "today" at the
  * end: a click on a day chooses it. Names of months and days follow the locale of the date adapter.
@@ -32,15 +40,14 @@ export class DayBar {
   /** The first and the last month the arrows reach (any day of them); none: no limit. */
   readonly minMonth = input<Date | null>(null);
   readonly maxMonth = input<Date | null>(null);
-  /** The days cannot be chosen (e.g. while the page reads the chosen one). */
+  /** The days and "today" cannot be chosen (e.g. while the page reads the chosen day). */
   readonly disabled = input(false);
-  readonly todayLabel = input<string>();
+  readonly texts = input<DayBarTexts | null>();
   /** Icons as Material icon names (Material Symbols font): [calendar, previous month, next month]. */
   readonly matIcon = input<readonly string[] | null>();
   /** Icons as image paths, used when `matIcon` is not given: same order. */
   readonly pathIcon = input<readonly string[] | null>();
   readonly calendarClick = output<void>();
-  readonly todayClick = output<void>();
 
   private readonly dateAdapter = inject<DateAdapter<Date>>(DateAdapter);
   private readonly localeVersion = toSignal(
@@ -60,10 +67,13 @@ export class DayBar {
     const chosen = this.day();
     const short = adapter.getDayOfWeekNames('short');
     const long = adapter.getDayOfWeekNames('long');
-    // Languages without abbreviations (e.g. Arabic) get the narrow names, as Material's calendar.
-    const weekdays = short.every((name, index) => name === long[index])
-      ? adapter.getDayOfWeekNames('narrow')
-      : short;
+    // Languages without abbreviations (e.g. Arabic) get the narrow names, as Material's calendar;
+    // abbreviations lose their final dot (French "mer."), so a whole month fits in the bar.
+    const weekdays = (
+      short.every((name, index) => name === long[index])
+        ? adapter.getDayOfWeekNames('narrow')
+        : short
+    ).map((name) => name.replace(/\.$/, ''));
     const names = adapter.getDateNames();
     return Array.from({ length: adapter.getNumDaysInMonth(month) }, (_, index) => {
       const date = adapter.createDate(adapter.getYear(month), adapter.getMonth(month), index + 1);
@@ -76,6 +86,9 @@ export class DayBar {
       };
     });
   });
+  protected readonly isToday = computed(() =>
+    this.dateAdapter.sameDate(this.day(), this.dateAdapter.today()),
+  );
   protected readonly canGoBack = computed(() => this.isBefore(this.minMonth(), this.month()));
   protected readonly canGoForward = computed(() => this.isBefore(this.month(), this.maxMonth()));
 
@@ -90,6 +103,13 @@ export class DayBar {
     if (!this.disabled()) {
       this.day.set(day);
     }
+  }
+
+  /** Back to today, in its month, as a click on it. */
+  protected chooseToday(): void {
+    const today = this.dateAdapter.today();
+    this.month.set(today);
+    this.choose(today);
   }
 
   /** Whether the month of `first` comes before that of `second`; a missing limit is never reached. */

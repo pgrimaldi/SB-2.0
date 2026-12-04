@@ -299,13 +299,33 @@
       "text": "We couldn't close your session on the server, so you are still signed in. Check your internet connection and press “Sign out” again."
     },
     "beachmap": {
-      "today": "Today",
+      "day_bar": {
+        "today": "Today",
+        "not_today": "Not today"
+      },
+      "tools": {
+        "print": "Print",
+        "legend": "Legend",
+        "zoom_in": "Zoom in",
+        "zoom_out": "Zoom out"
+      },
       "spot_menu": {
         "new_booking": "New booking",
         "book_now": "Book now",
         "hold": "Hold",
         "history": "History",
         "miniplanner": "Mini planner"
+      },
+      "booked_spot_menu": {
+        "short_info": "Booking quick info",
+        "open_booking": "Open booking",
+        "add_scheduled_absence": "Add scheduled absence",
+        "miniplanner": "Mini planner",
+        "history": "History"
+      },
+      "day_part": {
+        "morning": "M",
+        "afternoon": "A"
       },
       "booking_panel": {
         "days": "Booking - {count, plural, one {# day} other {# days}}",

@@ -299,13 +299,33 @@
       "text": "我们无法在服务器上关闭您的会话，因此您仍处于登录状态。请检查网络连接，然后再次点击“退出登录”。"
     },
     "beachmap": {
-      "today": "今天",
+      "day_bar": {
+        "today": "今天",
+        "not_today": "非今天"
+      },
+      "tools": {
+        "print": "打印",
+        "legend": "图例",
+        "zoom_in": "放大",
+        "zoom_out": "缩小"
+      },
       "spot_menu": {
         "new_booking": "新预订",
         "book_now": "立即预订",
         "hold": "预留",
         "history": "历史记录",
         "miniplanner": "迷你日程"
+      },
+      "booked_spot_menu": {
+        "short_info": "预订简要信息",
+        "open_booking": "打开预订",
+        "add_scheduled_absence": "添加计划缺席",
+        "miniplanner": "迷你日程",
+        "history": "历史记录"
+      },
+      "day_part": {
+        "morning": "上",
+        "afternoon": "下"
       },
       "booking_panel": {
         "days": "预订 - {count, plural, other {# 天}}",

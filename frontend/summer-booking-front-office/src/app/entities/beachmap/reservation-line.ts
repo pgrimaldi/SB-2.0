@@ -13,5 +13,7 @@ export class ReservationLine {
   /** Only for users who can see the amounts. */
   amount: number | null = null;
   agreementPartnerId: string | null = null;
+  /** The name of the agreement partner, `null` without agreement. */
+  agreementPartnerName: string | null = null;
   additionals: ReservationAdditional[] = [];
 }

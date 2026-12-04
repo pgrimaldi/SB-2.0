@@ -43,12 +43,15 @@ export interface SpotBooking {
   spotId: string;
   idReservation: string | null;
   idLine: string | null;
+  /** On the right of the number, for a half-day booking: M or P in Italian. */
+  dayPartLetter: string | null;
   customerName: string | null;
   dates: string | null;
   /** The border of the box: green paid, yellow paid in part, red to pay. */
   paymentStatus: PaymentStatus | null;
-  /** Dashed border: in the full-day view, a booking of the morning or of the afternoon only. */
-  isHalfDay: boolean;
+  /** The bar on the left: light blue daily, purple seasonal; online its lower half orange. */
+  isSeasonal: boolean;
+  isOnline: boolean;
 }
 
 /** A booked spot clicked on the map: its booking, with the icon of the spot. */
@@ -90,6 +93,10 @@ export class ConfigurationGrid {
   readonly spotMenu = input<readonly DropdownMenuItem[]>([]);
   /** Icons of `spotMenu` as image paths, one per item. */
   readonly spotMenuIcons = input<readonly string[]>([]);
+  /** Booked spots open this menu on a click, besides `bookingChosen` (Mappa), even when `disabled`. */
+  readonly bookedSpotMenu = input<readonly DropdownMenuItem[]>([]);
+  /** Icons of `bookedSpotMenu` as image paths, one per item. */
+  readonly bookedSpotMenuIcons = input<readonly string[]>([]);
   /** Umbrellas, also in areas, shown as the slot where they stand, neither free nor occupied. */
   readonly showsUmbrellaSlots = input(false);
   readonly disabled = input(false);
@@ -97,8 +104,12 @@ export class ConfigurationGrid {
   readonly choosesSpots = input(false);
   /** Row by row from the top left. */
   readonly selectedCells = model<readonly number[]>([]);
+  /** A spot of `spotMenu` was clicked (Mappa), even when `disabled`. */
+  readonly freeSpotChosen = output<void>();
   /** A booked spot was clicked (Mappa), even when `disabled`. */
   readonly bookingChosen = output<ChosenSpotBooking>();
+  /** An item of `bookedSpotMenu` was chosen (its value), on the spot of the last `bookingChosen`. */
+  readonly bookedSpotActionChosen = output<string>();
 
   private readonly origin = inject(DOCUMENT).location.origin;
 

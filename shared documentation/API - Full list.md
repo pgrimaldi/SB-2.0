@@ -322,6 +322,7 @@ Nessun payload.
       "paymentStatus": "string (enum PaymentStatus) | null",
       "balanceDue": "number | null",
       "isSeasonal": "boolean",
+      "channel": "string (enum BookingChannel) | null",
       "isFirstDay": "boolean",
       "isLastDay": "boolean",
       "isCheckedIn": "boolean",
@@ -340,6 +341,63 @@ Nessun payload.
       "state": "string (enum ResaleOfferState)",
       "reservationId": "string (UUID)",
       "bookingNumber": "string"
+    }
+  ],
+  "reservations": [
+    {
+      "id": "string (UUID)",
+      "customer": {
+        "id": "string (UUID)",
+        "fullName": "string | null"
+      },
+      "paymentStatus": "string (enum PaymentStatus)",
+      "amounts": {
+        "total": "number (decimale)",
+        "deposit": "number (decimale)",
+        "balanceDue": "number (decimale)"
+      },
+      "note": "string | null",
+      "noteUpdatedAt": "string (data e ora UTC, ISO 8601) | null",
+      "noteUpdatedByName": "string | null",
+      "customerTags": "string[] (anche vuoto)",
+      "lines": [
+        {
+          "id": "string (UUID)",
+          "spotId": "string (UUID) | null",
+          "spotLabel": "string | null",
+          "sectorName": "string | null",
+          "from": "string (data, AAAA-MM-GG)",
+          "to": "string (data, AAAA-MM-GG)",
+          "packageName": "string | null",
+          "amount": "number (decimale) | null",
+          "agreementPartnerId": "string (UUID) | null",
+          "agreementPartnerName": "string | null",
+          "additionals": [
+            {
+              "name": "string",
+              "quantity": "number (intero)",
+              "amount": "number (decimale) | null"
+            }
+          ]
+        }
+      ],
+      "services": [
+        {
+          "id": "string (UUID)",
+          "kind": "string (enum ReservationServiceKind)",
+          "name": "string",
+          "quantity": "number (intero)",
+          "date": "string (data, AAAA-MM-GG) | null",
+          "slotStart": "string (HH:mm:ss) | null",
+          "slotEnd": "string (HH:mm:ss) | null",
+          "amount": "number (decimale) | null"
+        }
+      ],
+      "group": {
+        "id": "string (UUID)",
+        "name": "string",
+        "reservationCount": "number (intero)"
+      }
     }
   ]
 }
@@ -370,6 +428,7 @@ Nessun payload.
 | `occupants[].paymentStatus` | string (enum PaymentStatus) \| null |
 | `occupants[].balanceDue` | number \| null |
 | `occupants[].isSeasonal` | boolean |
+| `occupants[].channel` | string (enum BookingChannel) \| null |
 | `occupants[].isFirstDay` | boolean |
 | `occupants[].isLastDay` | boolean |
 | `occupants[].isCheckedIn` | boolean |
@@ -385,152 +444,48 @@ Nessun payload.
 | `released[].state` | string (enum ResaleOfferState) |
 | `released[].reservationId` | string (UUID) |
 | `released[].bookingNumber` | string |
-
-## GET `/api/booking/reservations/{id}`
-
-**Payload JSON**
-
-Nessun payload.
-
-**Response JSON**
-
-```json
-{
-  "id": "string (UUID)",
-  "bookingNumber": "string",
-  "customer": {
-    "id": "string (UUID)",
-    "fullName": "string | null"
-  },
-  "paymentStatus": "string (enum PaymentStatus)",
-  "amounts": {
-    "total": "number (decimale)",
-    "deposit": "number (decimale)",
-    "balanceDue": "number (decimale)"
-  },
-  "note": "string | null",
-  "noteUpdatedAt": "string (data e ora UTC, ISO 8601) | null",
-  "noteUpdatedByName": "string | null",
-  "customerTags": "string[] (anche vuoto)",
-  "lines": [
-    {
-      "id": "string (UUID)",
-      "spotId": "string (UUID) | null",
-      "spotLabel": "string | null",
-      "sectorName": "string | null",
-      "from": "string (data, AAAA-MM-GG)",
-      "to": "string (data, AAAA-MM-GG)",
-      "packageName": "string | null",
-      "amount": "number (decimale) | null",
-      "agreementPartnerId": "string (UUID) | null",
-      "additionals": [
-        {
-          "name": "string",
-          "quantity": "number (intero)",
-          "amount": "number (decimale) | null"
-        }
-      ]
-    }
-  ],
-  "services": [
-    {
-      "id": "string (UUID)",
-      "kind": "string (enum ReservationServiceKind)",
-      "name": "string",
-      "quantity": "number (intero)",
-      "date": "string (data, AAAA-MM-GG) | null",
-      "slotStart": "string (HH:mm:ss) | null",
-      "slotEnd": "string (HH:mm:ss) | null",
-      "amount": "number (decimale) | null"
-    }
-  ],
-  "group": {
-    "id": "string (UUID)",
-    "name": "string",
-    "reservationCount": "number (intero)"
-  },
-  "version": "number (intero)"
-}
-```
-
-**Payload tabella**
-
-Nessun payload.
-
-**Response tabella**
-
-| Campo | Tipo |
-|---|---|
-| `id` | string (UUID) |
-| `bookingNumber` | string |
-| `customer` | ReservationCustomer (oggetto) \| null |
-| `customer.id` | string (UUID) |
-| `customer.fullName` | string \| null |
-| `paymentStatus` | string (enum PaymentStatus) |
-| `amounts` | ReservationAmounts (oggetto) \| null |
-| `amounts.total` | number (decimale) |
-| `amounts.deposit` | number (decimale) |
-| `amounts.balanceDue` | number (decimale) |
-| `note` | string \| null |
-| `noteUpdatedAt` | string (data e ora UTC, ISO 8601) \| null |
-| `noteUpdatedByName` | string \| null |
-| `customerTags` | string[] (anche vuoto) |
-| `lines[]` | ReservationLine[] (array di oggetti) |
-| `lines[].id` | string (UUID) |
-| `lines[].spotId` | string (UUID) \| null |
-| `lines[].spotLabel` | string \| null |
-| `lines[].sectorName` | string \| null |
-| `lines[].from` | string (data, AAAA-MM-GG) |
-| `lines[].to` | string (data, AAAA-MM-GG) |
-| `lines[].packageName` | string \| null |
-| `lines[].amount` | number (decimale) \| null |
-| `lines[].agreementPartnerId` | string (UUID) \| null |
-| `lines[].additionals[]` | ReservationAdditional[] (array di oggetti, anche vuoto) |
-| `lines[].additionals[].name` | string |
-| `lines[].additionals[].quantity` | number (intero) |
-| `lines[].additionals[].amount` | number (decimale) \| null |
-| `services[]` | ReservationService[] (array di oggetti, anche vuoto) |
-| `services[].id` | string (UUID) |
-| `services[].kind` | string (enum ReservationServiceKind) |
-| `services[].name` | string |
-| `services[].quantity` | number (intero) |
-| `services[].date` | string (data, AAAA-MM-GG) \| null |
-| `services[].slotStart` | string (HH:mm:ss) \| null |
-| `services[].slotEnd` | string (HH:mm:ss) \| null |
-| `services[].amount` | number (decimale) \| null |
-| `group` | ReservationGroup (oggetto) \| null |
-| `group.id` | string (UUID) |
-| `group.name` | string |
-| `group.reservationCount` | number (intero) |
-| `version` | number (intero) |
-
-## POST `/api/catalog/agreement-partners/agreement-partner-combobox`
-
-**Payload JSON**
-
-Nessun payload.
-
-**Response JSON**
-
-```json
-[
-  {
-    "id": "string (UUID)",
-    "value": "string"
-  }
-]
-```
-
-**Payload tabella**
-
-Nessun payload.
-
-**Response tabella**
-
-| Campo | Tipo |
-|---|---|
-| `[].id` | string (UUID) |
-| `[].value` | string |
+| `reservations[]` | MapReservation[] (array di oggetti, anche vuoto) |
+| `reservations[].id` | string (UUID) |
+| `reservations[].customer` | ReservationCustomer (oggetto) \| null |
+| `reservations[].customer.id` | string (UUID) |
+| `reservations[].customer.fullName` | string \| null |
+| `reservations[].paymentStatus` | string (enum PaymentStatus) |
+| `reservations[].amounts` | ReservationAmounts (oggetto) \| null |
+| `reservations[].amounts.total` | number (decimale) |
+| `reservations[].amounts.deposit` | number (decimale) |
+| `reservations[].amounts.balanceDue` | number (decimale) |
+| `reservations[].note` | string \| null |
+| `reservations[].noteUpdatedAt` | string (data e ora UTC, ISO 8601) \| null |
+| `reservations[].noteUpdatedByName` | string \| null |
+| `reservations[].customerTags` | string[] (anche vuoto) |
+| `reservations[].lines[]` | ReservationLine[] (array di oggetti) |
+| `reservations[].lines[].id` | string (UUID) |
+| `reservations[].lines[].spotId` | string (UUID) \| null |
+| `reservations[].lines[].spotLabel` | string \| null |
+| `reservations[].lines[].sectorName` | string \| null |
+| `reservations[].lines[].from` | string (data, AAAA-MM-GG) |
+| `reservations[].lines[].to` | string (data, AAAA-MM-GG) |
+| `reservations[].lines[].packageName` | string \| null |
+| `reservations[].lines[].amount` | number (decimale) \| null |
+| `reservations[].lines[].agreementPartnerId` | string (UUID) \| null |
+| `reservations[].lines[].agreementPartnerName` | string \| null |
+| `reservations[].lines[].additionals[]` | ReservationAdditional[] (array di oggetti, anche vuoto) |
+| `reservations[].lines[].additionals[].name` | string |
+| `reservations[].lines[].additionals[].quantity` | number (intero) |
+| `reservations[].lines[].additionals[].amount` | number (decimale) \| null |
+| `reservations[].services[]` | ReservationService[] (array di oggetti, anche vuoto) |
+| `reservations[].services[].id` | string (UUID) |
+| `reservations[].services[].kind` | string (enum ReservationServiceKind) |
+| `reservations[].services[].name` | string |
+| `reservations[].services[].quantity` | number (intero) |
+| `reservations[].services[].date` | string (data, AAAA-MM-GG) \| null |
+| `reservations[].services[].slotStart` | string (HH:mm:ss) \| null |
+| `reservations[].services[].slotEnd` | string (HH:mm:ss) \| null |
+| `reservations[].services[].amount` | number (decimale) \| null |
+| `reservations[].group` | ReservationGroup (oggetto) \| null |
+| `reservations[].group.id` | string (UUID) |
+| `reservations[].group.name` | string |
+| `reservations[].group.reservationCount` | number (intero) |
 
 # Magazzino
 

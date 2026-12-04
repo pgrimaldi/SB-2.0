@@ -19,6 +19,8 @@ export class ManagementFiltersBehaviour {
   readonly startDate = signal(this.dateAdapter.today());
   readonly endDate = signal(this.dateAdapter.today());
   readonly period = signal(BookingDayType.FullDay);
+  /** The day shown by the Mappa: it stays while moving to other pages. */
+  readonly day = signal(this.dateAdapter.today());
 
   /** The dates the user stopped on: they follow the header after `DATES_DEBOUNCE` ms of quiet. */
   private readonly settledDates = toSignal(

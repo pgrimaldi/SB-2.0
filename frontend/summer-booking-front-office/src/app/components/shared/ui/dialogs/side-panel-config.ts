@@ -1,7 +1,8 @@
 import { MatDialogConfig } from '@angular/material/dialog';
 
 /** Portrait screens and phones, also held sideways: there the panel is a popup in the middle. */
-const SMALL_SCREEN = '(orientation: portrait), (max-width: 47.99rem), (max-height: 29.99rem)';
+export const SIDE_PANEL_POPUP =
+  '(orientation: portrait), (max-width: 47.99rem), (max-height: 29.99rem)';
 
 export interface SidePanelOptions {
   /** The window of the page, to know the screen. */
@@ -23,7 +24,7 @@ export interface SidePanelOptions {
  */
 export function sidePanelConfig(options: SidePanelOptions): MatDialogConfig {
   const { view, isRtl, widthPercent, minWidthRem, hasBackdrop, block } = options;
-  if (view?.matchMedia(SMALL_SCREEN).matches) {
+  if (view?.matchMedia(SIDE_PANEL_POPUP).matches) {
     return {
       width: 'min(44rem, 90vw)',
       maxWidth: 'none',

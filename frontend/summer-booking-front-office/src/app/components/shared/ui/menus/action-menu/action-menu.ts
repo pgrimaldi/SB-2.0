@@ -1,13 +1,16 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  Injector,
   ViewEncapsulation,
+  afterNextRender,
   computed,
+  inject,
   input,
   output,
 } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
-import { MatMenuModule } from '@angular/material/menu';
+import { MatMenuModule, MatMenuTrigger } from '@angular/material/menu';
 import { resolveIcons } from '../../icons/icons';
 import { DropdownMenuItem } from '../dropdown-menu/dropdown-menu';
 
@@ -30,5 +33,15 @@ export class ActionMenu {
   /** The `value` of the item chosen, at every click. */
   readonly chosen = output<string>();
 
+  private readonly injector = inject(Injector);
+
   protected readonly icons = computed(() => resolveIcons(this.matIcon(), this.pathIcon()));
+
+  /**
+   * Once the page has drawn what the same click changed (e.g. a panel opening beside it): the menu
+   * stays above it and the first Esc closes the menu.
+   */
+  protected open(trigger: MatMenuTrigger): void {
+    afterNextRender(() => trigger.openMenu(), { injector: this.injector });
+  }
 }

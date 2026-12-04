@@ -44,6 +44,13 @@
   }
 </div>
 
-<button class="day__bar__today" type="button" (click)="todayClick.emit()">
-  {{ todayLabel() }}
+<button
+  class="day__bar__today"
+  type="button"
+  [class.day__bar__today__away]="!isToday()"
+  [disabled]="isToday() || disabled()"
+  (click)="chooseToday()"
+>
+  <span [class.day__bar__today__hidden]="!isToday()">{{ texts()?.today }}</span>
+  <span [class.day__bar__today__hidden]="isToday()">{{ texts()?.not_today }}</span>
 </button>

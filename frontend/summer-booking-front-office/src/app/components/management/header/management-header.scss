@@ -6,68 +6,84 @@
   display: block;
 }
 
-// At least 1.5rem between logo, filters and actions, also on small desktops (1280px).
+// Proportions of the mockup at 1920px, a little smaller: the filters right after the logo, a long
+// search, then a wide empty space before the actions. Narrower windows shrink the search first, then
+// the spaces; the actions always keep some room from the search.
 .management__header {
-  display: grid;
+  display: flex;
   height: 3.75rem;
-  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  column-gap: 1.5rem;
-  padding-inline: 0.875rem;
+  column-gap: 0.75rem;
+  padding-inline: 1rem 2.5rem;
   background: var(--color__white);
   box-shadow: 0 0.375rem 1.25rem rgb(18 45 87 / 18%);
 }
 
 .management__header__logo {
   display: block;
-  width: 7rem;
+  width: 8rem;
   height: auto;
+  flex: none;
 }
 
-// It may get narrower than its content: the search field then shrinks.
+// The empty ends (::before after the logo, ::after before the actions) take what the search leaves:
+// the same on both sides, so the search alone stays in the middle; on the Mappa in the ratio of the
+// mockup, and never less than 4vw before the actions. The search grows first, up to its width.
 .management__header__filters {
   display: flex;
   min-width: 0;
   flex: 1;
-  justify-content: center;
-  gap: 0.75rem;
+  align-items: center;
+  gap: clamp(0.75rem, 1.15vw, 1.125rem);
+
+  &::before,
+  &::after {
+    content: '';
+    flex: 1 0 0;
+  }
+}
+
+.management__header__beachmap .management__header__filters::after {
+  flex: 4 0 4vw;
 }
 
 .management__header__filters app-search-field {
-  --search-field-width: 28rem;
+  --search-field-width: 26rem;
   --search-field-text-size: 0.8125rem;
   --search-field-line-height: 1.25rem;
   --search-field-padding: 0.375rem;
   --search-field-icon-size: 1.25rem;
+
+  flex: 1000 1 8rem;
+  max-width: var(--search-field-width);
 }
 
 .management__header__filters > :not(app-search-field) {
   flex-shrink: 0;
 }
 
+// The same as the button of the day bar (app-day-bar): a white pill; both texts in the same cell,
+// so it is as wide as the longer one and never changes size.
 .management__header__today {
-  display: inline-flex;
-  width: 7.5rem;
-  height: 1.625rem;
+  display: grid;
+  min-height: 2rem;
   flex: none;
-  align-items: center;
-  gap: 0.625rem;
-  padding: 0 0.875rem;
+  align-self: center;
+  place-items: center;
+  padding: 0 0.75rem;
   border: 0;
   border-radius: 0.375rem;
-  background: var(--color__tertiary__theme);
+  background: var(--color__white);
+  box-shadow: 0 0.0625rem 0.125rem var(--color__layout__shadow__light);
   color: var(--color__main__theme__one);
   font: inherit;
   font-size: 0.75rem;
-  line-height: 1.125rem;
+  line-height: 1rem;
+  white-space: nowrap;
   cursor: pointer;
-  --focus-ring-color: var(--color__main__theme__one);
 
-  img {
-    display: block;
-    width: 1.125rem;
-    height: 1.0625rem;
-    object-fit: contain;
+  > span {
+    grid-area: 1 / 1;
   }
 
   &:disabled {
@@ -75,30 +91,40 @@
   }
 }
 
+.management__header__today__hidden {
+  visibility: hidden;
+}
+
 .management__header__actions {
+  --icon-button-size: 1.75rem;
+
   display: flex;
-  justify-self: end;
-  gap: 0.625rem;
-  margin-inline-start: 1.625rem; // with the header gap: 3.125rem from the search, as in the reference
+  flex: none;
+  gap: clamp(0.625rem, 1.25vw, 1.25rem);
 }
 
-.management__header__today__other {
+// Another day than today: blue, and a click goes back to today.
+.management__header__today__away {
   background: var(--color__main__theme__one);
-  color: var(--color__white);
+  color: var(--color__layout__on__main);
 }
 
-// Tablet and phone: the filters go on a second row below the logo.
-@media (width < 64rem) {
-  .management__header {
-    display: flex;
-    height: auto;
-    min-height: 3.75rem;
-    flex-wrap: wrap;
-    row-gap: 0.5rem;
-    padding-block: 0.5rem;
+// Tablet and phone, and the Mappa (whose filters need more room) below 1280px: the filters go on a
+// second row below the logo.
+@mixin two-rows {
+  height: auto;
+  min-height: 3.75rem;
+  flex-wrap: wrap;
+  row-gap: 0.5rem;
+  padding-block: 0.5rem;
+  padding-inline: 0.875rem;
+
+  .management__header__logo {
+    width: 7rem;
   }
 
   .management__header__actions {
+    gap: 0.625rem;
     margin-inline-start: auto;
   }
 
@@ -107,12 +133,29 @@
     order: 1;
     flex-basis: 100%;
     flex-wrap: wrap;
-    row-gap: 0.5rem;
+    justify-content: center;
+    gap: 0.5rem 0.75rem;
+
+    &::before,
+    &::after {
+      content: none;
+    }
   }
 
   // The search shrinks before wrapping: the part of the day (Mappa) stays at its side.
   .management__header__filters app-search-field {
     flex: 1 1 8rem;
-    max-width: var(--search-field-width);
+  }
+}
+
+@media (width < 64rem) {
+  .management__header {
+    @include two-rows;
+  }
+}
+
+@media (width < 80rem) {
+  .management__header__beachmap {
+    @include two-rows;
   }
 }

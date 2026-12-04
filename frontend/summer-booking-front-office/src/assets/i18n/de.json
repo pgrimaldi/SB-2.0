@@ -299,13 +299,33 @@
       "text": "Wir konnten Ihre Sitzung auf dem Server nicht beenden, Sie sind daher weiterhin angemeldet. Überprüfen Sie Ihre Internetverbindung und klicken Sie erneut auf „Abmelden“."
     },
     "beachmap": {
-      "today": "Heute",
+      "day_bar": {
+        "today": "Heute",
+        "not_today": "Nicht heute"
+      },
+      "tools": {
+        "print": "Drucken",
+        "legend": "Legende",
+        "zoom_in": "Vergrößern",
+        "zoom_out": "Verkleinern"
+      },
       "spot_menu": {
         "new_booking": "Neue Buchung",
         "book_now": "Jetzt buchen",
         "hold": "Vormerken",
         "history": "Verlauf",
         "miniplanner": "Mini-Planer"
+      },
+      "booked_spot_menu": {
+        "short_info": "Kurzinfo zur Buchung",
+        "open_booking": "Buchung öffnen",
+        "add_scheduled_absence": "Geplante Abwesenheit hinzufügen",
+        "miniplanner": "Mini-Planer",
+        "history": "Verlauf"
+      },
+      "day_part": {
+        "morning": "V",
+        "afternoon": "N"
       },
       "booking_panel": {
         "days": "Buchung - {count, plural, one {# Tag} other {# Tage}}",

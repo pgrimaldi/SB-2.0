@@ -13,8 +13,10 @@ circolare "Configurazione" dell'header, a sinistra dell'ingranaggio.
     `[disabled]`), il menu delle postazioni libere `[spotMenu]` con le sue icone `[spotMenuIcons]` (solo la pagina
     Mappa), `(bookingChosen)`, che al clic su una postazione prenotata manda il suo riquadro con la prenotazione e la
     riga (`idReservation`, `idLine` di `SpotBooking`) e l'icona della postazione (`ChosenSpotBooking`, solo la pagina
-    Mappa) e `[showsUmbrellaSlots]`, che mostra gli ombrelloni come slot (questa pagina e il popup "Vedi postazioni" di
-    Prenotazioni online);
+    Mappa), `(freeSpotChosen)` al clic su una postazione del menu delle libere (solo la pagina Mappa), il menu delle
+    postazioni prenotate `[bookedSpotMenu]` con le sue icone `[bookedSpotMenuIcons]` e la voce scelta
+    `(bookedSpotActionChosen)` (solo la pagina Mappa) e `[showsUmbrellaSlots]`, che mostra gli ombrelloni come slot
+    (questa pagina e il popup "Vedi postazioni" di Prenotazioni online);
   - `app-configuration-panel` (`ConfigurationPanel`): il pannello laterale delle caselle scelte;
   - `app-configuration-article-tab` (`ConfigurationArticleTab`): la tab "Seleziona l'articolo" del pannello;
   - `app-configuration-beach-element-tab` (`ConfigurationBeachElementTab`): la tab "Seleziona elemento spiaggia";
@@ -100,8 +102,8 @@ circolare "Configurazione" dell'header, a sinistra dell'ingranaggio.
 - Con il pannello aperto il pannello non copre mai la mappa: `configuration__viewport` finisce dove inizia il
   pannello (margine sul suo lato grande quanto lo spazio che occupa (`--configuration-panel-width`, `max(25vw, 30rem)` da `PANEL_WIDTH_PERCENT` e
   `PANEL_MIN_WIDTH_REM` del pannello) e la mappa si centra nel resto, scorrendo lì se non ci sta, mai sotto il pannello
-  (non si rimpicciolisce). Dove il pannello è un popup (`breakpoints.$side-panel-popup`, come `SMALL_SCREEN` del
-  wrapper) lo spazio non si tiene.
+  (non si rimpicciolisce). Dove il pannello è un popup (`breakpoints.$side-panel-popup`, come `SIDE_PANEL_POPUP`
+  di `side-panel-config.ts`) lo spazio non si tiene.
 - La pagina occupa lo spazio fra l'header e il fondo dello schermo (o la barra del menu in basso, dove c'è):
   header, menu e sfondo restano fermi, scorre solo il reticolo.
 

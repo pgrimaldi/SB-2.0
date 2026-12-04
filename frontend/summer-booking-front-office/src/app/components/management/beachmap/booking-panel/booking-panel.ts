@@ -1,41 +1,22 @@
 import { NgTemplateOutlet } from '@angular/common';
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  effect,
-  inject,
-  input,
-  model,
-  signal,
-  untracked,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, model } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
-import { Observable, Subscription, catchError, map, of, switchMap, tap } from 'rxjs';
-import { ErrorTextBehaviour } from '../../../../behaviours/errors/error-text.behaviour';
 import {
   DATE_FORMATS,
   DateLanguageBehaviour,
 } from '../../../../behaviours/i18n/date-language.behaviour';
-import { Reservation } from '../../../../entities/beachmap/reservation';
+import { MapReservation } from '../../../../entities/beachmap/map-reservation';
 import { ReservationLine } from '../../../../entities/beachmap/reservation-line';
 import { ReservationService } from '../../../../entities/beachmap/reservation-service';
 import { CustomerTag } from '../../../../entities/enums/customer-tag';
 import { PaymentStatus } from '../../../../entities/enums/payment-status';
-import { ComboboxItem } from '../../../../entities/combobox/combobox-item';
 import { ReservationServiceKind } from '../../../../entities/enums/reservation-service-kind';
-import { ApiProblem } from '../../../../entities/errors/api-problem';
-import { BookingReservationService } from '../../../../services/api/booking/booking-reservation.service';
-import { DatabaseService } from '../../../../services/api/database/database.service';
-import { toApiProblem } from '../../../../services/api/errors/to-api-problem';
 import { Button, ButtonAppearance, ButtonSize } from '../../../shared/ui/buttons/button/button';
 import { IconButton } from '../../../shared/ui/buttons/icon-button/icon-button';
 import { DetailSidePanel } from '../../../shared/ui/dialogs/detail-side-panel/detail-side-panel';
 import { FilledTextField } from '../../../shared/ui/inputs/filled-text-field/filled-text-field';
 import { FilledTextarea } from '../../../shared/ui/inputs/filled-textarea/filled-textarea';
-import { Spinner } from '../../../shared/ui/spinners/spinner/spinner';
 import { SectionTitle } from '../../../shared/ui/titles/section-title/section-title';
-import { ReadErrorPopup } from '../../read-error-popup/read-error-popup';
 
 /** Width of the panel, as a percentage of the page, and the least one: the map leaves it this room. */
 export const BOOKING_PANEL_WIDTH_PERCENT = 25;
@@ -75,9 +56,9 @@ function minutesBetween(start: string, end: string): number {
 }
 
 /**
- * The booking of a spot clicked on Mappa, read at every opening: spot, days, payment, customer, a box
- * for each spot of the booking (dates, agreement, package), services, note, amounts, group and
- * information icons. The map stays usable beside it; a failed read closes it and shows the error.
+ * The booking of a spot clicked on Mappa, as the read of the map gave it (no call of its own): spot,
+ * days, payment, customer, a box for each spot of the booking (dates, agreement, package), services,
+ * note, amounts, group and information icons. The map stays usable beside it.
  */
 @Component({
   selector: 'app-booking-panel',
@@ -88,9 +69,7 @@ function minutesBetween(start: string, end: string): number {
     FilledTextarea,
     IconButton,
     NgTemplateOutlet,
-    ReadErrorPopup,
     SectionTitle,
-    Spinner,
     TranslatePipe,
   ],
   templateUrl: './booking-panel.html',
@@ -99,15 +78,12 @@ function minutesBetween(start: string, end: string): number {
 })
 export class BookingPanel {
   readonly open = model(false);
-  readonly idReservation = input<string | null>(null);
+  readonly reservation = input<MapReservation | null>(null);
   /** The spot clicked, among the spots of the booking. */
   readonly idLine = input<string | null>(null);
   readonly spotIcon = input<string | null>(null);
 
-  private readonly reservations = inject(BookingReservationService);
-  private readonly database = inject(DatabaseService);
   private readonly dateLanguage = inject(DateLanguageBehaviour);
-  private readonly errorText = inject(ErrorTextBehaviour);
 
   protected readonly ButtonAppearance = ButtonAppearance;
   protected readonly ButtonSize = ButtonSize;
@@ -124,13 +100,6 @@ export class BookingPanel {
   protected readonly hourlyIcon = ['/assets/images/Beachmap_Hourly.svg'] as const;
   protected readonly agreementIcon = ['/assets/images/Beachmap_Agreement.svg'] as const;
   protected readonly groupIcon = ['/assets/images/Beachmap_Group.svg'] as const;
-  protected readonly readError = signal<ApiProblem | null>(null);
-  private readonly reservation = signal<Reservation | null>(null);
-  /** Read once, the first time a booking has an agreement; after an error at the next opening. */
-  private readonly partners = signal<readonly ComboboxItem[] | null>(null);
-  private readonly partnersError = signal<ApiProblem | null>(null);
-  /** The names could not be read: the panel shows the rest and the error in place of the name. */
-  protected readonly partnersErrorMessage = this.errorText.message(this.partnersError);
 
   /** What the panel shows, ready to show, in the language of the app. */
   protected readonly details = computed(() => {
@@ -147,15 +116,11 @@ export class BookingPanel {
     const amountOf = (amount: number | null) => (amount === null ? null : price.format(amount));
     const line =
       reservation.lines.find(({ id }) => id === this.idLine()) ?? reservation.lines.at(0) ?? null;
-    const partners = this.partners();
     const lineOf = (reservationLine: ReservationLine) => ({
       id: reservationLine.id,
       from: dayOf(reservationLine.from),
       to: dayOf(reservationLine.to),
-      idAgreement: reservationLine.agreementPartnerId,
-      agreement: reservationLine.agreementPartnerId
-        ? (partners?.find(({ id }) => id === reservationLine.agreementPartnerId)?.value ?? null)
-        : '-',
+      agreement: reservationLine.agreementPartnerName ?? '-',
       spotLabel: reservationLine.spotLabel ?? '',
       package: [
         {
@@ -222,52 +187,6 @@ export class BookingPanel {
       })),
     };
   });
-
-  constructor() {
-    effect((onCleanup) => {
-      const idReservation = this.idReservation();
-      if (!this.open() || !idReservation) {
-        return;
-      }
-      const subscription = untracked(() => this.read(idReservation));
-      onCleanup(() => subscription.unsubscribe());
-    });
-  }
-
-  protected retryRead(): void {
-    this.open.set(true);
-  }
-
-  private read(idReservation: string): Subscription {
-    this.reservation.set(null);
-    this.partnersError.set(null);
-    return this.reservations
-      .reservation(idReservation)
-      .pipe(switchMap((reservation) => this.withPartners(reservation)))
-      .subscribe({
-        next: (reservation) => this.reservation.set(reservation),
-        error: (error: unknown) => {
-          this.readError.set(toApiProblem(error));
-          this.open.set(false);
-        },
-      });
-  }
-
-  /** The names of the agreements are read only when a booking has one, once. */
-  private withPartners(reservation: Reservation): Observable<Reservation> {
-    const hasAgreement = reservation.lines.some(({ agreementPartnerId }) => agreementPartnerId);
-    if (!hasAgreement || this.partners()) {
-      return of(reservation);
-    }
-    return this.database.affiliatedHotelCombobox().pipe(
-      tap((partners) => this.partners.set(partners)),
-      map(() => reservation),
-      catchError((error: unknown) => {
-        this.partnersError.set(toApiProblem(error));
-        return of(reservation);
-      }),
-    );
-  }
 
   /** As `1h` or `1h 30min`, in the language of the app. */
   private durationOf(start: string, end: string, locale: string): string {

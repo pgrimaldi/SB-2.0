@@ -1,4 +1,4 @@
-<button #button class="action__menu__trigger" type="button" (click)="trigger.openMenu()">
+<button #button class="action__menu__trigger" type="button" (click)="open(trigger)">
   <ng-content />
   <!-- The menu opens from this point, the centre of the button. -->
   <span class="action__menu__origin" [matMenuTriggerFor]="menu" #trigger="matMenuTrigger"></span>

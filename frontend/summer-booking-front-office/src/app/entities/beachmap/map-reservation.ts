@@ -5,10 +5,9 @@ import { ReservationGroup } from './reservation-group';
 import { ReservationLine } from './reservation-line';
 import { ReservationService } from './reservation-service';
 
-/** A booking as `GET /api/booking/reservations/{id}` gives it, with the fields the app shows. */
-export class Reservation {
+/** A booking on the map of a day, with what its panel shows: the `reservations` of `GET /api/booking/map`. */
+export class MapReservation {
   id: string | null = null;
-  bookingNumber: string | null = null;
   customer: ReservationCustomer | null = null;
   paymentStatus: PaymentStatus | null = null;
   /** Missing for users who cannot see the amounts. */
@@ -18,9 +17,9 @@ export class Reservation {
   noteUpdatedAt: string | null = null;
   noteUpdatedByName: string | null = null;
   customerTags: string[] = [];
+  /** Every spot of the booking, also on other days. */
   lines: ReservationLine[] = [];
   services: ReservationService[] = [];
   /** Only when the booking is in a group. */
   group: ReservationGroup | null = null;
-  version: number | null = null;
 }

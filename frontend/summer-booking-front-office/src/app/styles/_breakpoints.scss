@@ -1,9 +1,13 @@
-// The management menu: on computers (mouse or trackpad) the column of icons on the left, whatever the
-// resolution or the scaling of the screen, in windows at least as wide as a tablet; on touch screens
-// (tablets, phones) and in narrower windows the bar fixed at the bottom, with icon and name of every page.
-$menu-column: '(hover: hover) and (pointer: fine) and (min-width: 48rem)';
-$menu-bar: 'not all and (hover: hover) and (pointer: fine) and (min-width: 48rem)';
+// The management menu: the column of icons on the left on computers (mouse or trackpad), whatever the
+// resolution or the scaling of the screen, in windows at least as wide as a tablet, and on touch screens
+// in landscape from 1280px wide; elsewhere (touch screens in portrait or narrower, narrow windows) the
+// bar fixed at the bottom, with icon and name of every page.
+$menu-column: '(hover: hover) and (pointer: fine) and (min-width: 48rem), (orientation: landscape) and (min-width: 80rem)';
+$menu-bar: 'not (((hover: hover) and (pointer: fine) and (min-width: 48rem)) or ((orientation: landscape) and (min-width: 80rem)))';
+
+// Phones held upright: there the menu bar at the bottom is lower, to leave more room to the page.
+$phone-portrait: '(orientation: portrait) and (max-width: 47.99rem)';
 
 // Where the side panel is a popup in the middle of the page instead of a panel on the side: the same
-// media query as `SMALL_SCREEN` of `side-panel.ts`.
+// media query as `SIDE_PANEL_POPUP` of `side-panel-config.ts`.
 $side-panel-popup: '(orientation: portrait), (max-width: 47.99rem), (max-height: 29.99rem)';

@@ -1,3 +1,4 @@
+import { BookingChannel } from '../enums/booking-channel';
 import { DayPart } from '../enums/day-part';
 import { MapOccupantKind } from '../enums/map-occupant-kind';
 import { PaymentStatus } from '../enums/payment-status';
@@ -19,6 +20,8 @@ export class MapOccupant {
   /** Only for users who can see the amounts. */
   balanceDue: number | null = null;
   isSeasonal = false;
+  /** Online or made in the management app; `null` for holds. */
+  channel: BookingChannel | null = null;
   isFirstDay = false;
   isLastDay = false;
   isCheckedIn = false;

@@ -10,9 +10,8 @@ import { CalendarTextsBehaviour } from '../../../behaviours/i18n/calendar-texts.
 import { ManagementFiltersBehaviour } from '../../../behaviours/management/management-filters.behaviour';
 import { Permission } from '../../../entities/auth/permission';
 import { BookingDayType } from '../../../entities/enums/booking-day-type';
-// import { I18nText } from '../../i18n/i18n-text/i18n-text';
 import { IconButton } from '../../shared/ui/buttons/icon-button/icon-button';
-// import { Datepicker } from '../../shared/ui/datepickers/datepicker/datepicker';
+import { Datepicker } from '../../shared/ui/datepickers/datepicker/datepicker';
 import { SearchField } from '../../shared/ui/inputs/search-field/search-field';
 import { Select, SelectOption } from '../../shared/ui/selects/select/select';
 
@@ -25,7 +24,7 @@ interface PeriodTexts {
 
 @Component({
   selector: 'app-management-header',
-  imports: [/* Datepicker, I18nText, */ IconButton, SearchField, Select, TranslatePipe],
+  imports: [Datepicker, IconButton, SearchField, Select, TranslatePipe],
   templateUrl: './management-header.html',
   styleUrl: './management-header.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -48,8 +47,8 @@ export class ManagementHeader {
     { value: BookingDayType.Morning, label: this.periodTexts().morning },
     { value: BookingDayType.Afternoon, label: this.periodTexts().afternoon },
   ]);
-  /** The part of the day is chosen only on the Mappa. */
-  protected readonly showsPeriod = isActive('/beachmap', this.router);
+  /** The day (datepicker, "Oggi" / "Non oggi") and the part of the day are chosen only on the Mappa. */
+  protected readonly isBeachmap = isActive('/beachmap', this.router);
 
   protected readonly canOpenConfiguration = computed(() =>
     this.permissions.can(Permission.CatalogRead),
@@ -59,21 +58,17 @@ export class ManagementHeader {
     () => this.auth.user()?.email.charAt(0).toUpperCase() ?? '',
   );
 
-  protected readonly showsToday = computed(() => {
-    const today = this.dateAdapter.today();
-    return (
-      this.dateAdapter.sameDate(this.filters.startDate(), today) &&
-      this.dateAdapter.sameDate(this.filters.endDate(), today)
-    );
-  });
+  /** The day shown by the Mappa is today: as the button of its day bar. */
+  protected readonly showsToday = computed(() =>
+    this.dateAdapter.sameDate(this.filters.day(), this.dateAdapter.today()),
+  );
 
   constructor() {
     inject(CalendarTextsBehaviour);
   }
 
   protected resetToToday(): void {
-    this.filters.startDate.set(this.dateAdapter.today());
-    this.filters.endDate.set(this.dateAdapter.today());
+    this.filters.day.set(this.dateAdapter.today());
   }
 
   protected openConfiguration(): void {

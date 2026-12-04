@@ -115,8 +115,8 @@ azioni di riga, errore di caricamento, misure e campi di ricerca.
 - Con 10 righe tutto deve stare in una schermata da 1280×720, anche con tutte le parti della tabella visibili (riga del
   titolo con ricerca e bottone crea, barra dei bottoni sulle righe scelte): per questo intestazione e righe sono alte
   2.75rem.
-- Sugli schermi touch e nelle finestre strette il menu del gestionale è una barra in basso: lì il paginatore resta
-  sopra la barra.
+- Sugli schermi touch in verticale o sotto i 1280px e nelle finestre strette il menu del gestionale è una barra in
+  basso: lì il paginatore resta sopra la barra.
 - Da 1920px la pagina deve stare in una finestra reale di uno schermo 1080p (al netto della barra delle
   applicazioni e delle barre del browser restano circa 880-930px): intestazione e righe 3.5rem, testo 1rem;
   paginatore, ricerca e bottoni non cambiano. Si misura quindi anche con altezze minori della risoluzione.

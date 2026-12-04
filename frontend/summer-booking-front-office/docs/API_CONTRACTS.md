@@ -1871,7 +1871,7 @@ Stato: 200 OK.
 
 ### GET `/api/booking/map?date={date}`
 
-Mappa: prenotazioni del giorno.
+Mappa: prenotazioni del giorno, con i dati del pannello di ognuna (`reservations`).
 
 #### Payload
 
@@ -1907,6 +1907,7 @@ Stato: 200 OK.
       "paymentStatus": "partial",
       "balanceDue": 45.0,
       "isSeasonal": true,
+      "channel": "customer",
       "isFirstDay": false,
       "isLastDay": false,
       "isCheckedIn": true,
@@ -1929,6 +1930,7 @@ Stato: 200 OK.
       "paymentStatus": null,
       "balanceDue": null,
       "isSeasonal": false,
+      "channel": null,
       "isFirstDay": true,
       "isLastDay": true,
       "isCheckedIn": false,
@@ -1938,14 +1940,84 @@ Stato: 200 OK.
       "hasNote": false
     }
   ],
-  "released": []
+  "released": [],
+  "reservations": [
+    {
+      "id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5a00",
+      "customer": {
+        "id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f6c00",
+        "fullName": "Giulia Ferri"
+      },
+      "paymentStatus": "partial",
+      "amounts": {
+        "total": 636.1,
+        "deposit": 591.1,
+        "balanceDue": 45.0
+      },
+      "note": "Cliente abituale: preferisce la prima fila.",
+      "noteUpdatedAt": "2027-07-14T14:30:00Z",
+      "noteUpdatedByName": "Luca Verdi",
+      "customerTags": [
+        "pets",
+        "arrow_up"
+      ],
+      "lines": [
+        {
+          "id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5b00",
+          "spotId": "7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e02",
+          "spotLabel": "91",
+          "sectorName": "Fila 4",
+          "from": "2027-07-01",
+          "to": "2027-07-31",
+          "packageName": "Ombrellone e 2 lettini",
+          "amount": 465.0,
+          "agreementPartnerId": "5b1d2c3e-4f50-4a61-8b72-9c0d1e2f3a41",
+          "agreementPartnerName": "Hotel Miramare",
+          "additionals": [
+            {
+              "name": "sdraio",
+              "quantity": 1,
+              "amount": 155.0
+            }
+          ]
+        }
+      ],
+      "services": [
+        {
+          "id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5d00",
+          "kind": "bar",
+          "name": "caffè",
+          "quantity": 1,
+          "date": "2027-07-01",
+          "slotStart": null,
+          "slotEnd": null,
+          "amount": 1.1
+        },
+        {
+          "id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5d01",
+          "kind": "hourly",
+          "name": "Pedalò",
+          "quantity": 1,
+          "date": "2027-07-31",
+          "slotStart": "14:00:00",
+          "slotEnd": "15:00:00",
+          "amount": 15.0
+        }
+      ],
+      "group": {
+        "id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5e00",
+        "name": "Prenotazioni estate Giulia Ferri",
+        "reservationCount": 3
+      }
+    }
+  ]
 }
 ```
 
 | Property | Tipo | Esempio |
 |---|---|---|
 | `date` | string (data, AAAA-MM-GG) | `2027-07-15` |
-| `occupants[]` | MapOccupant[] (array di oggetti) | `[{"spotId": "7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e02", "dayPart": "full_day", "from": "2027-07-01", "to": "2027-07-31", "kind": "reservation", "reservationId": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5a00", "lineId": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5b00", "holdId": null, "bookingNumber": "LDM-0042", "customerName": "Giulia Ferri", "paymentStatus": "partial", "balanceDue": 45.0, "isSeasonal": true, "isFirstDay": false, "isLastDay": false, "isCheckedIn": true, "isCheckedOut": false, "enteredToday": true, "seats": 1, "hasNote": false}, {"spotId": "7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e01", "dayPart": "morning", "from": "2027-07-15", "to": "2027-07-15", "kind": "hold", "reservationId": null, "lineId": null, "holdId": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5c01", "bookingNumber": null, "customerName": null, "paymentStatus": null, "balanceDue": null, "isSeasonal": false, "isFirstDay": true, "isLastDay": true, "isCheckedIn": false, "isCheckedOut": false, "enteredToday": false, "seats": 1, "hasNote": false}]` |
+| `occupants[]` | MapOccupant[] (array di oggetti) | `[{"spotId": "7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e02", "dayPart": "full_day", "from": "2027-07-01", "to": "2027-07-31", "kind": "reservation", "reservationId": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5a00", "lineId": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5b00", "holdId": null, "bookingNumber": "LDM-0042", "customerName": "Giulia Ferri", "paymentStatus": "partial", "balanceDue": 45.0, "isSeasonal": true, "channel": "customer", "isFirstDay": false, "isLastDay": false, "isCheckedIn": true, "isCheckedOut": false, "enteredToday": true, "seats": 1, "hasNote": false}, {"spotId": "7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e01", "dayPart": "morning", "from": "2027-07-15", "to": "2027-07-15", "kind": "hold", "reservationId": null, "lineId": null, "holdId": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5c01", "bookingNumber": null, "customerName": null, "paymentStatus": null, "balanceDue": null, "isSeasonal": false, "channel": null, "isFirstDay": true, "isLastDay": true, "isCheckedIn": false, "isCheckedOut": false, "enteredToday": false, "seats": 1, "hasNote": false}]` |
 | `occupants[].spotId` | string (UUID) | `7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e02` |
 | `occupants[].dayPart` | string (enum DayPart) | `full_day` |
 | `occupants[].from` | string (data, AAAA-MM-GG) | `2027-07-01` |
@@ -1959,6 +2031,7 @@ Stato: 200 OK.
 | `occupants[].paymentStatus` | string (enum PaymentStatus) \| null | `partial` |
 | `occupants[].balanceDue` | number \| null | `45.0` |
 | `occupants[].isSeasonal` | boolean | `true` |
+| `occupants[].channel` | string (enum BookingChannel) \| null | `customer` |
 | `occupants[].isFirstDay` | boolean | `false` |
 | `occupants[].isLastDay` | boolean | `false` |
 | `occupants[].isCheckedIn` | boolean | `true` |
@@ -1967,135 +2040,48 @@ Stato: 200 OK.
 | `occupants[].seats` | number | `1` |
 | `occupants[].hasNote` | boolean | `false` |
 | `released[]` | MapReleased[] (array di oggetti) | `[]` |
-
-### GET `/api/booking/reservations/{id}`
-
-Mappa: prenotazione di una postazione.
-
-#### Payload
-
-Nessun corpo: l'id della prenotazione (reservationId di GET /api/booking/map) va nell'indirizzo e lo stabilimento viene dal token.
-
-#### Response
-
-Stato: 200 OK.
-
-```json
-{
-  "id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5a00",
-  "bookingNumber": "10611-36164",
-  "customer": {
-    "id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f6c00",
-    "fullName": "Mario Rossi"
-  },
-  "paymentStatus": "unpaid",
-  "amounts": {
-    "total": 76.1,
-    "deposit": 0.0,
-    "balanceDue": 76.1
-  },
-  "note": "Cliente abituale: preferisce la prima fila.",
-  "noteUpdatedAt": "2026-06-02T13:30:00Z",
-  "noteUpdatedByName": "Luca Verdi",
-  "customerTags": [
-    "pets",
-    "arrow_up"
-  ],
-  "lines": [
-    {
-      "id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5b00",
-      "spotId": "7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e02",
-      "spotLabel": "91",
-      "sectorName": "Fila 4",
-      "from": "2026-06-01",
-      "to": "2026-06-03",
-      "packageName": "Ombrellone e 2 lettini",
-      "amount": 45.0,
-      "agreementPartnerId": null,
-      "additionals": [
-        {
-          "name": "sdraio",
-          "quantity": 1,
-          "amount": 15.0
-        }
-      ]
-    }
-  ],
-  "services": [
-    {
-      "id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5d00",
-      "kind": "bar",
-      "name": "caffè",
-      "quantity": 1,
-      "date": "2026-06-01",
-      "slotStart": null,
-      "slotEnd": null,
-      "amount": 1.1
-    },
-    {
-      "id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5d01",
-      "kind": "hourly",
-      "name": "Pedalò",
-      "quantity": 1,
-      "date": "2026-06-02",
-      "slotStart": "14:00:00",
-      "slotEnd": "15:00:00",
-      "amount": 15.0
-    }
-  ],
-  "group": {
-    "id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5e00",
-    "name": "Prenotazioni giugno Mario Rossi",
-    "reservationCount": 3
-  },
-  "version": 3
-}
-```
-
-| Property | Tipo | Esempio |
-|---|---|---|
-| `id` | string (UUID) | `9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5a00` |
-| `bookingNumber` | string | `10611-36164` |
-| `customer` | ReservationCustomer (oggetto) \| null | `{"id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f6c00", "fullName": "Mario Rossi"}` |
-| `customer.id` | string (UUID) | `9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f6c00` |
-| `customer.fullName` | string \| null | `Mario Rossi` |
-| `paymentStatus` | string (enum PaymentStatus) | `unpaid` |
-| `amounts` | ReservationAmounts (oggetto) \| null | `{"total": 76.1, "deposit": 0.0, "balanceDue": 76.1}` |
-| `amounts.total` | number (decimale) | `76.1` |
-| `amounts.deposit` | number (decimale) | `0.0` |
-| `amounts.balanceDue` | number (decimale) | `76.1` |
-| `note` | string \| null | `Cliente abituale: preferisce la prima fila.` |
-| `noteUpdatedAt` | string (data e ora UTC, ISO 8601) \| null | `2026-06-02T13:30:00Z` |
-| `noteUpdatedByName` | string \| null | `Luca Verdi` |
-| `customerTags` | string[] (anche vuoto) | `["pets", "arrow_up"]` |
-| `lines[]` | ReservationLine[] (array di oggetti) | `[{"id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5b00", "spotId": "7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e02", "spotLabel": "91", "sectorName": "Fila 4", "from": "2026-06-01", "to": "2026-06-03", "packageName": "Ombrellone e 2 lettini", "amount": 45.0, "agreementPartnerId": null, "additionals": [{"name": "sdraio", "quantity": 1, "amount": 15.0}]}]` |
-| `lines[].id` | string (UUID) | `9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5b00` |
-| `lines[].spotId` | string (UUID) \| null | `7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e02` |
-| `lines[].spotLabel` | string \| null | `91` |
-| `lines[].sectorName` | string \| null | `Fila 4` |
-| `lines[].from` | string (data, AAAA-MM-GG) | `2026-06-01` |
-| `lines[].to` | string (data, AAAA-MM-GG) | `2026-06-03` |
-| `lines[].packageName` | string \| null | `Ombrellone e 2 lettini` |
-| `lines[].amount` | number (decimale) \| null | `45.0` |
-| `lines[].agreementPartnerId` | string (UUID) \| null | `null` |
-| `lines[].additionals[]` | ReservationAdditional[] (array di oggetti, anche vuoto) | `[{"name": "sdraio", "quantity": 1, "amount": 15.0}]` |
-| `lines[].additionals[].name` | string | `sdraio` |
-| `lines[].additionals[].quantity` | number (intero) | `1` |
-| `lines[].additionals[].amount` | number (decimale) \| null | `15.0` |
-| `services[]` | ReservationService[] (array di oggetti, anche vuoto) | `[{"id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5d00", "kind": "bar", "name": "caffè", "quantity": 1, "date": "2026-06-01", "slotStart": null, "slotEnd": null, "amount": 1.1}, {"id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5d01", "kind": "hourly", "name": "Pedalò", "quantity": 1, "date": "2026-06-02", "slotStart": "14:00:00", "slotEnd": "15:00:00", "amount": 15.0}]` |
-| `services[].id` | string (UUID) | `9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5d00` |
-| `services[].kind` | string (enum ReservationServiceKind) | `bar` |
-| `services[].name` | string | `caffè` |
-| `services[].quantity` | number (intero) | `1` |
-| `services[].date` | string (data, AAAA-MM-GG) \| null | `2026-06-01` |
-| `services[].slotStart` | string (HH:mm:ss) \| null | `null` |
-| `services[].slotEnd` | string (HH:mm:ss) \| null | `null` |
-| `services[].amount` | number (decimale) \| null | `1.1` |
-| `group` | ReservationGroup (oggetto) \| null | `{"id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5e00", "name": "Prenotazioni giugno Mario Rossi", "reservationCount": 3}` |
-| `group.id` | string (UUID) | `9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5e00` |
-| `group.name` | string | `Prenotazioni giugno Mario Rossi` |
-| `group.reservationCount` | number (intero) | `3` |
-| `version` | number (intero) | `3` |
+| `reservations[]` | MapReservation[] (array di oggetti, anche vuoto) | `[{"id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5a00", "customer": {"id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f6c00", "fullName": "Giulia Ferri"}, "paymentStatus": "partial", "amounts": {"total": 636.1, "deposit": 591.1, "balanceDue": 45.0}, "note": "Cliente abituale: preferisce la prima fila.", "noteUpdatedAt": "2027-07-14T14:30:00Z", "noteUpdatedByName": "Luca Verdi", "customerTags": ["pets", "arrow_up"], "lines": [{"id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5b00", "spotId": "7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e02", "spotLabel": "91", "sectorName": "Fila 4", "from": "2027-07-01", "to": "2027-07-31", "packageName": "Ombrellone e 2 lettini", "amount": 465.0, "agreementPartnerId": "5b1d2c3e-4f50-4a61-8b72-9c0d1e2f3a41", "agreementPartnerName": "Hotel Miramare", "additionals": [{"name": "sdraio", "quantity": 1, "amount": 155.0}]}], "services": [{"id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5d00", "kind": "bar", "name": "caffè", "quantity": 1, "date": "2027-07-01", "slotStart": null, "slotEnd": null, "amount": 1.1}, {"id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5d01", "kind": "hourly", "name": "Pedalò", "quantity": 1, "date": "2027-07-31", "slotStart": "14:00:00", "slotEnd": "15:00:00", "amount": 15.0}], "group": {"id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5e00", "name": "Prenotazioni estate Giulia Ferri", "reservationCount": 3}}]` |
+| `reservations[].id` | string (UUID) | `9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5a00` |
+| `reservations[].customer` | ReservationCustomer (oggetto) \| null | `{"id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f6c00", "fullName": "Giulia Ferri"}` |
+| `reservations[].customer.id` | string (UUID) | `9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f6c00` |
+| `reservations[].customer.fullName` | string \| null | `Giulia Ferri` |
+| `reservations[].paymentStatus` | string (enum PaymentStatus) | `partial` |
+| `reservations[].amounts` | ReservationAmounts (oggetto) \| null | `{"total": 636.1, "deposit": 591.1, "balanceDue": 45.0}` |
+| `reservations[].amounts.total` | number (decimale) | `636.1` |
+| `reservations[].amounts.deposit` | number (decimale) | `591.1` |
+| `reservations[].amounts.balanceDue` | number (decimale) | `45.0` |
+| `reservations[].note` | string \| null | `Cliente abituale: preferisce la prima fila.` |
+| `reservations[].noteUpdatedAt` | string (data e ora UTC, ISO 8601) \| null | `2027-07-14T14:30:00Z` |
+| `reservations[].noteUpdatedByName` | string \| null | `Luca Verdi` |
+| `reservations[].customerTags` | string[] (anche vuoto) | `["pets", "arrow_up"]` |
+| `reservations[].lines[]` | ReservationLine[] (array di oggetti) | `[{"id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5b00", "spotId": "7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e02", "spotLabel": "91", "sectorName": "Fila 4", "from": "2027-07-01", "to": "2027-07-31", "packageName": "Ombrellone e 2 lettini", "amount": 465.0, "agreementPartnerId": "5b1d2c3e-4f50-4a61-8b72-9c0d1e2f3a41", "agreementPartnerName": "Hotel Miramare", "additionals": [{"name": "sdraio", "quantity": 1, "amount": 155.0}]}]` |
+| `reservations[].lines[].id` | string (UUID) | `9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5b00` |
+| `reservations[].lines[].spotId` | string (UUID) \| null | `7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e02` |
+| `reservations[].lines[].spotLabel` | string \| null | `91` |
+| `reservations[].lines[].sectorName` | string \| null | `Fila 4` |
+| `reservations[].lines[].from` | string (data, AAAA-MM-GG) | `2027-07-01` |
+| `reservations[].lines[].to` | string (data, AAAA-MM-GG) | `2027-07-31` |
+| `reservations[].lines[].packageName` | string \| null | `Ombrellone e 2 lettini` |
+| `reservations[].lines[].amount` | number (decimale) \| null | `465.0` |
+| `reservations[].lines[].agreementPartnerId` | string (UUID) \| null | `5b1d2c3e-4f50-4a61-8b72-9c0d1e2f3a41` |
+| `reservations[].lines[].agreementPartnerName` | string \| null | `Hotel Miramare` |
+| `reservations[].lines[].additionals[]` | ReservationAdditional[] (array di oggetti, anche vuoto) | `[{"name": "sdraio", "quantity": 1, "amount": 155.0}]` |
+| `reservations[].lines[].additionals[].name` | string | `sdraio` |
+| `reservations[].lines[].additionals[].quantity` | number (intero) | `1` |
+| `reservations[].lines[].additionals[].amount` | number (decimale) \| null | `155.0` |
+| `reservations[].services[]` | ReservationService[] (array di oggetti, anche vuoto) | `[{"id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5d00", "kind": "bar", "name": "caffè", "quantity": 1, "date": "2027-07-01", "slotStart": null, "slotEnd": null, "amount": 1.1}, {"id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5d01", "kind": "hourly", "name": "Pedalò", "quantity": 1, "date": "2027-07-31", "slotStart": "14:00:00", "slotEnd": "15:00:00", "amount": 15.0}]` |
+| `reservations[].services[].id` | string (UUID) | `9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5d00` |
+| `reservations[].services[].kind` | string (enum ReservationServiceKind) | `bar` |
+| `reservations[].services[].name` | string | `caffè` |
+| `reservations[].services[].quantity` | number (intero) | `1` |
+| `reservations[].services[].date` | string (data, AAAA-MM-GG) \| null | `2027-07-01` |
+| `reservations[].services[].slotStart` | string (HH:mm:ss) \| null | `null` |
+| `reservations[].services[].slotEnd` | string (HH:mm:ss) \| null | `null` |
+| `reservations[].services[].amount` | number (decimale) \| null | `1.1` |
+| `reservations[].group` | ReservationGroup (oggetto) \| null | `{"id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5e00", "name": "Prenotazioni estate Giulia Ferri", "reservationCount": 3}` |
+| `reservations[].group.id` | string (UUID) | `9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5e00` |
+| `reservations[].group.name` | string | `Prenotazioni estate Giulia Ferri` |
+| `reservations[].group.reservationCount` | number (intero) | `3` |
 
 ## /catalog
 
