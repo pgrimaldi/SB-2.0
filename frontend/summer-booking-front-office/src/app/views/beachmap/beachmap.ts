@@ -44,6 +44,7 @@ import { BookingChannel } from '../../entities/enums/booking-channel';
 import { BookingDayType } from '../../entities/enums/booking-day-type';
 import { DayPart } from '../../entities/enums/day-part';
 import { MapOccupantKind } from '../../entities/enums/map-occupant-kind';
+import { PaymentStatus } from '../../entities/enums/payment-status';
 import { BookedSpotMenuAction } from '../../entities/enums/booked-spot-menu-action';
 import { SpotMenuAction } from '../../entities/enums/spot-menu-action';
 import { MapBeachElement } from '../../entities/configuration/map-beach-element';
@@ -146,6 +147,9 @@ export class Beachmap implements OnDestroy {
   private readonly dayPartTexts = toSignal(
     this.translateService.stream('management.beachmap.day_part') as Observable<DayPartTexts>,
   );
+  private readonly agreementBadge = toSignal(
+    this.translateService.stream('management.beachmap.agreement') as Observable<string>,
+  );
   /**
    * The bookings of the part of the day chosen in the header: the full day shows them all, with
    * the morning one where a spot has two halves; holds leave the spot free.
@@ -167,6 +171,12 @@ export class Beachmap implements OnDestroy {
     }
     const format = new Intl.DateTimeFormat(this.dateLanguage.locale(), BOOKING_DAY);
     const dayPartTexts = this.dayPartTexts();
+    const agreementBadge = this.agreementBadge() ?? null;
+    const agreementLines = new Set(
+      (this.day()?.reservations ?? []).flatMap(({ lines }) =>
+        lines.filter(({ agreementPartnerId }) => agreementPartnerId !== null).map(({ id }) => id),
+      ),
+    );
     return [...bySpot].map(
       ([
         spotId,
@@ -180,21 +190,33 @@ export class Beachmap implements OnDestroy {
           paymentStatus,
           isSeasonal,
           channel,
+          hasNote,
+          isCheckedIn,
+          isFirstDay,
+          isLastDay,
         },
       ]): SpotBooking => ({
         spotId,
         idReservation: reservationId,
         idLine: lineId,
+        hasNote,
         dayPartLetter:
           dayPart === null || dayPart === DayPart.FullDay
             ? null
             : (dayPartTexts?.[dayPart] ?? null),
         customerName,
-        dates:
-          from && to ? `${format.format(new Date(from))} - ${format.format(new Date(to))}` : null,
+        startDate: from === null ? null : format.format(new Date(from)),
+        endDate: to === null ? null : format.format(new Date(to)),
+        isArrival: isFirstDay,
+        isDeparture: isLastDay,
+        isUnpaidDeparture:
+          isLastDay &&
+          (paymentStatus === PaymentStatus.Unpaid || paymentStatus === PaymentStatus.Partial),
         paymentStatus,
         isSeasonal,
         isOnline: channel === BookingChannel.Customer,
+        agreementBadge: lineId !== null && agreementLines.has(lineId) ? agreementBadge : null,
+        isCheckedIn,
       }),
     );
   });

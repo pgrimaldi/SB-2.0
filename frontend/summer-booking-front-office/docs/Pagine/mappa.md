@@ -64,6 +64,28 @@ Rotta `/beachmap` · vista `views/beachmap/` (`Beachmap`, `app-beachmap`). È la
   altre lingue l'iniziale della loro parola (`management.beachmap.day_part`: en M/A, fr M/A, es M/T, de V/N,
   zh 上/下, ar ص/م). La pagina la passa già tradotta (`SpotBooking.dayPartLetter`, `null` per la giornata intera);
   il numero resta al centro.
+- Una prenotazione con una nota (`hasNote` di `GET /api/booking/map`, vero quando la nota della prenotazione non è
+  vuota) ha sulla riga del numero, in fondo a sinistra, l'icona della nota (`Beachmap_Note.svg`, larga 0.625rem,
+  disegnata dal mockup, alzata di 0.125rem verso il bordo in alto); senza nota l'icona non c'è. `SpotBooking.hasNote`.
+- Una postazione la cui riga di prenotazione ha una convenzione (`agreementPartnerId` della riga `lineId` in
+  `reservations` di `GET /api/booking/map`) ha in basso a sinistra del riquadro un'etichetta blu
+  (`--color__main__theme__one`, testo bianco in grassetto di 0.375rem, margine interno di 0.125rem ai lati): "Hotel" in
+  italiano, inglese, spagnolo e tedesco, "Hôtel" in francese, 酒店 in cinese e فندق in arabo
+  (`management.beachmap.agreement`). La pagina la passa già
+  tradotta (`SpotBooking.agreementBadge`, `null` senza convenzione). Finché il backend non manda `reservations`
+  l'etichetta non c'è.
+- Una prenotazione senza check-in (`isCheckedIn` falso in `GET /api/booking/map`, cioè senza la data del check-in) ha
+  in basso a destra del riquadro un pallino rosso di 0.375rem (`--color__layout__error`, lo stesso rosso di "da
+  pagare"); con il check-in fatto il pallino non c'è. `SpotBooking.isCheckedIn`.
+- Una prenotazione in arrivo, cioè con il primo giorno della postazione nel giorno mostrato (`isFirstDay` di
+  `GET /api/booking/map`), ha la data di inizio in una cornice sottile; una in partenza, con l'ultimo giorno nel
+  giorno mostrato (`isLastDay`), ha la data di fine nella stessa cornice; una prenotazione di un giorno solo le ha
+  tutte e due. La cornice è di 1px del colore del testo, con angoli di 0.125rem e senza margine interno, e prende 1px
+  dello spazio accanto al trattino, così la riga resta larga quasi come senza (anche "07/12 - 07/12" con due cornici
+  ci sta). `SpotBooking.startDate`, `endDate`, `isArrival` e `isDeparture`.
+- Una prenotazione in partenza non ancora pagata del tutto (`paymentStatus` `unpaid` o `partial`) ha la data di fine
+  rossa, testo e cornice (`--color__layout__error`), e lampeggiante: si vede mezzo secondo e sparisce mezzo secondo,
+  di continuo (animazione di 1s a scatti sull'opacità). `SpotBooking.isUnpaidDeparture`.
 - La barra in alto del riquadro dice il pagamento (`paymentStatus` di `GET /api/booking/map`, `paymentStatus` di
   `SpotBooking`): spessa 0.1875rem, verde se pagata (`paid`, `--color__layout__success` del tema), gialla se pagata
   in parte (`partial`, `#ffc107`) e rossa se da pagare (`unpaid`, `--color__layout__error`); gli altri lati hanno il

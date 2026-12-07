@@ -327,6 +327,7 @@
         "morning": "M",
         "afternoon": "T"
       },
+      "agreement": "Hotel",
       "booking_panel": {
         "days": "Reserva - {count, plural, one {# día} other {# días}}",
         "payment_status": {

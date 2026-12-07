@@ -567,12 +567,18 @@ Estratto della risposta (i campi che non compaiono restano come oggi):
   in base a `dayPart` di `occupants`; la tendina non cambia la chiamata. Con Mattina o Pomeriggio contano le
   prenotazioni (`kind` `reservation`) di giornata intera e quelle di quella mezza giornata; con Giornata intera tutte
   quelle del giorno (con la mattina e il pomeriggio di due prenotazioni, quella della mattina). Una postazione con una di queste prenotazioni mostra, al posto della sua
-  icona, un riquadro con tre righe: il numero della postazione (`label` di `GET /api/catalog/map`, centrato, con a destra M o P nella lingua scelta se la prenotazione è di mezza giornata, `dayPart` `morning` o `afternoon`), il nome
+  icona, un riquadro con tre righe: il numero della postazione (`label` di `GET /api/catalog/map`, centrato, con a sinistra l'icona della nota se `hasNote` è vero e a destra M o P nella lingua scelta se la prenotazione è di mezza giornata, `dayPart` `morning` o `afternoon`), il nome
   del cliente (`customerName`) e le date `from` - `to`, giorno e mese come si usano nella lingua scelta (in italiano
   `01/07 - 31/07`). Le altre postazioni, le riserve (`hold`) e le aree mostrano l'icona "libera".
 - Il riquadro ha in alto una barra con il pagamento (`paymentStatus`: verde pagata, gialla pagata in parte, rossa da
   pagare) e a sinistra una barra con il tipo di prenotazione: azzurra se giornaliera, viola se stagionale
   (`isSeasonal`); se `channel` è `customer` la metà bassa è arancione. Finché `channel` non c'è, niente arancione.
+- Se la riga della postazione (`lineId`) in `reservations` ha `agreementPartnerId`, il riquadro ha in basso a sinistra
+  l'etichetta "Hotel" (nella lingua scelta). Finché `reservations` manca, l'etichetta non c'è.
+- Se `isCheckedIn` è falso, il riquadro ha in basso a destra un pallino rosso.
+- Se `isFirstDay` è vero (la prenotazione arriva quel giorno), la data `from` del riquadro ha intorno una cornice
+  sottile; se `isLastDay` è vero (parte quel giorno), la stessa cornice va intorno alla data `to`, rossa e
+  lampeggiante se `paymentStatus` è `unpaid` o `partial`.
 - Finché `from` e `to` non ci sono, la riga delle date resta vuota.
 - Il clic su una postazione prenotata apre il pannello della prenotazione senza altre chiamate: prende tutto dal dettaglio
   breve della prenotazione cliccata (la voce di `reservations` con il `reservationId` della postazione, la riga

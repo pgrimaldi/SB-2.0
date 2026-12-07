@@ -381,7 +381,7 @@ describe('Beachmap', () => {
     expect(document.querySelector('.booking__panel')).not.toBeNull();
   });
 
-  it('should show on the spots booked in the part of the day chosen in the header their number, the letter of a half day, customer and dates, seasonal or daily and online or not, and the free icon on the others', async () => {
+  it('should show on the spots booked in the part of the day chosen in the header their number, the letter of a half day, customer and dates, seasonal or daily, online or not, with a note or not, with an agreement or not and checked in or not, with the first day framed when it arrives that day and the last day when it leaves, red and blinking if not all paid, and the free icon on the others', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2027, 6, 15, 10, 0));
     const settings = new MapLayout().settings;
@@ -427,6 +427,10 @@ describe('Beachmap', () => {
           ),
           isSeasonal: true,
           channel: BookingChannel.Customer,
+          hasNote: true,
+          isCheckedIn: true,
+          isLastDay: true,
+          paymentStatus: PaymentStatus.Paid,
         },
         {
           ...booked(
@@ -437,7 +441,9 @@ describe('Beachmap', () => {
             '2027-07-15T00:00:00.000Z',
             '2027-07-16T00:00:00.000Z',
           ),
+          lineId: 'l2',
           channel: BookingChannel.Customer,
+          isFirstDay: true,
         },
         {
           ...booked(
@@ -450,18 +456,29 @@ describe('Beachmap', () => {
           ),
           isSeasonal: true,
           channel: BookingChannel.Manager,
+          isLastDay: true,
+          paymentStatus: PaymentStatus.Partial,
         },
         booked('A4', DayPart.Morning, MapOccupantKind.Hold, null, null, null),
         booked('A5', DayPart.FullDay, MapOccupantKind.Reservation, null, null, null),
         booked('A6', DayPart.Afternoon, MapOccupantKind.Reservation, 'Sara Conti', null, null),
         booked('A6', DayPart.Morning, MapOccupantKind.Reservation, 'Luca Neri', null, null),
       ],
+      reservations: [
+        {
+          ...new MapReservation(),
+          id: 'r2',
+          lines: [{ ...new ReservationLine(), id: 'l2', agreementPartnerId: 'p1' }],
+        },
+      ],
     };
     const period = signal(BookingDayType.FullDay);
     const fixture = setUp(layout, day, period);
     const translate = TestBed.inject(TranslateService);
     translate.setTranslation('it', {
-      management: { beachmap: { day_part: { morning: 'M', afternoon: 'P' } } },
+      management: {
+        beachmap: { day_part: { morning: 'M', afternoon: 'P' }, agreement: 'Hotel' },
+      },
     });
     translate.use('it');
     const element: HTMLElement = fixture.nativeElement;
@@ -498,13 +515,19 @@ describe('Beachmap', () => {
       [...element.querySelectorAll('.configuration__grid__booking')].map((booking) => [
         booking.classList.contains('configuration__grid__booking__seasonal'),
         booking.classList.contains('configuration__grid__booking__online'),
+        booking.querySelector('.configuration__grid__booking__note') !== null,
+        booking.querySelector('.configuration__grid__booking__agreement')?.textContent ?? null,
+        booking.querySelector('.configuration__grid__booking__check__in') !== null,
+        booking.querySelector('.configuration__grid__booking__arrival')?.textContent ?? null,
+        booking.querySelector('.configuration__grid__booking__departure')?.textContent ?? null,
+        booking.querySelector('.configuration__grid__booking__departure__unpaid') !== null,
       ]),
     ).toEqual([
-      [true, true],
-      [false, true],
-      [true, false],
-      [false, false],
-      [false, false],
+      [true, true, true, null, false, null, '31/07', false],
+      [false, true, false, 'Hotel', true, '15/07', null, false],
+      [true, false, false, null, true, null, '15/07', true],
+      [false, false, false, null, true, null, null, false],
+      [false, false, false, null, true, null, null, false],
     ]);
     expect(await shown(BookingDayType.Morning)).toEqual({
       bookings: [

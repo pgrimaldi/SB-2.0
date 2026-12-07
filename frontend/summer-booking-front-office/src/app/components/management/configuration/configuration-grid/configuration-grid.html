@@ -88,6 +88,13 @@
     [class.configuration__grid__booking__online]="booking.isOnline"
   >
     <span class="configuration__grid__booking__head">
+      @if (booking.hasNote) {
+        <img
+          class="configuration__grid__booking__note"
+          src="/assets/images/Beachmap_Note.svg"
+          alt=""
+        />
+      }
       <span class="configuration__grid__booking__label">{{ label }}</span>
       @if (booking.dayPartLetter) {
         <span class="configuration__grid__booking__day__part">{{ booking.dayPartLetter }}</span>
@@ -98,11 +105,25 @@
       dir="auto"
       >{{ booking.customerName }}</span
     >
-    <span
-      class="configuration__grid__booking__line configuration__grid__booking__dates"
-      dir="auto"
-      >{{ booking.dates }}</span
-    >
+    <span class="configuration__grid__booking__line configuration__grid__booking__dates" dir="auto">
+      @if (booking.startDate && booking.endDate) {
+        <span [class.configuration__grid__booking__arrival]="booking.isArrival">{{
+          booking.startDate
+        }}</span>
+        -
+        <span
+          [class.configuration__grid__booking__departure]="booking.isDeparture"
+          [class.configuration__grid__booking__departure__unpaid]="booking.isUnpaidDeparture"
+          >{{ booking.endDate }}</span
+        >
+      }
+    </span>
+    @if (booking.agreementBadge) {
+      <span class="configuration__grid__booking__agreement">{{ booking.agreementBadge }}</span>
+    }
+    @if (!booking.isCheckedIn) {
+      <span class="configuration__grid__booking__check__in"></span>
+    }
   </span>
 </ng-template>
 

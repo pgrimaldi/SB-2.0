@@ -327,6 +327,7 @@
         "morning": "ص",
         "afternoon": "م"
       },
+      "agreement": "فندق",
       "booking_panel": {
         "days": "حجز - {count, plural, one {يوم واحد} two {يومان} few {# أيام} many {# يومًا} other {# يوم}}",
         "payment_status": {

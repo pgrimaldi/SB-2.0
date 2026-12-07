@@ -216,7 +216,8 @@ $booking-online: #f59e0b;
   white-space: nowrap;
 }
 
-// The number of the spot in the middle; at the end the letter of a half-day booking.
+// The number of the spot in the middle; at the start the icon of a booking with a note, at the end the
+// letter of a half-day booking.
 .configuration__grid__booking__head {
   display: grid;
   grid-template-columns: 1fr minmax(0, auto) 1fr;
@@ -229,7 +230,16 @@ $booking-online: #f59e0b;
   text-align: center;
 }
 
+.configuration__grid__booking__note {
+  display: block;
+  width: 0.625rem;
+  grid-column: 1;
+  justify-self: start;
+  translate: 0 -0.125rem;
+}
+
 .configuration__grid__booking__day__part {
+  grid-column: 3;
   justify-self: end;
   color: var(--color__main__theme__one);
   font-weight: 700;
@@ -243,6 +253,60 @@ $booking-online: #f59e0b;
 
 .configuration__grid__booking__dates {
   line-height: 0.75rem;
+}
+
+// The first day of a booking that arrives on the day shown and the last day of one that leaves, in a
+// thin frame. Each frame takes 1px of the space beside the dash, so that a one-day stay with both
+// frames still fits on the line.
+.configuration__grid__booking__arrival,
+.configuration__grid__booking__departure {
+  border: 1px solid currentColor;
+  border-radius: 0.125rem;
+}
+
+.configuration__grid__booking__arrival {
+  margin-inline-end: -1px;
+}
+
+.configuration__grid__booking__departure {
+  margin-inline-start: -1px;
+}
+
+// A booking that leaves without having paid everything: its last day red, shown and hidden every half
+// second.
+.configuration__grid__booking__departure__unpaid {
+  color: var(--color__layout__error);
+  animation: configuration-grid-blink 1s step-end infinite;
+}
+
+@keyframes configuration-grid-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+// At the bottom, on the left: the badge of a booking made with an agreement.
+.configuration__grid__booking__agreement {
+  align-self: flex-start;
+  padding: 0 0.125rem;
+  margin-top: auto;
+  border-radius: 0.125rem;
+  background: var(--color__main__theme__one);
+  color: var(--color__white);
+  font-size: 0.375rem;
+  font-weight: 700;
+  line-height: 0.5rem;
+}
+
+// At the bottom, on the right: the red dot of a booking still without check-in.
+.configuration__grid__booking__check__in {
+  position: absolute;
+  right: 0.1875rem;
+  bottom: 0.1875rem;
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 50%;
+  background: var(--color__layout__error);
 }
 
 .configuration__grid__free::before,

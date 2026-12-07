@@ -327,6 +327,7 @@
         "morning": "上",
         "afternoon": "下"
       },
+      "agreement": "酒店",
       "booking_panel": {
         "days": "预订 - {count, plural, other {# 天}}",
         "payment_status": {
