@@ -1,0 +1,35 @@
+<span class="booked__spot">
+  <img class="booked__spot__icon" [src]="icon()" alt="" />
+  @if (booking().isShared) {
+    <span class="booked__spot__dot booked__spot__shared"></span>
+  } @else {
+    <span
+      class="booked__spot__dot booked__spot__kind"
+      [class.booked__spot__seasonal]="booking().isSeasonal"
+    ></span>
+    @if (booking().isOnline) {
+      <span class="booked__spot__dot booked__spot__online"></span>
+    }
+    @if (!booking().isCheckedIn) {
+      <span class="booked__spot__dot booked__spot__check__in"></span>
+    }
+    @if (booking().dayPartLetter) {
+      <span
+        class="booked__spot__day__part"
+        [class.booked__spot__afternoon]="booking().isAfternoon"
+        >{{ booking().dayPartLetter }}</span
+      >
+    }
+  }
+</span>
+@if (label()) {
+  <span
+    class="booked__spot__label"
+    [class.booked__spot__unpaid]="
+      !booking().isShared &&
+      (booking().paymentStatus === PaymentStatus.Unpaid ||
+        booking().paymentStatus === PaymentStatus.Partial)
+    "
+    >{{ label() }}</span
+  >
+}

@@ -572,7 +572,9 @@ Estratto della risposta (i campi che non compaiono restano come oggi):
   `01/07 - 31/07`). Le altre postazioni, le riserve (`hold`) e le aree mostrano l'icona "libera".
 - Il riquadro ha in alto una barra con il pagamento (`paymentStatus`: verde pagata, gialla pagata in parte, rossa da
   pagare) e a sinistra una barra con il tipo di prenotazione: azzurra se giornaliera, viola se stagionale
-  (`isSeasonal`); se `channel` è `customer` la metà bassa è arancione. Finché `channel` non c'è, niente arancione.
+  (`isSeasonal`); se `channel` è `customer` la metà bassa è arancione. Finché `channel` non c'è, niente arancione. Se
+  la prenotazione è stagionale anche le date `from` - `to` sono su fondo blu, senza spazi intorno al trattino
+  (`01/06-30/09`).
 - Se la riga della postazione (`lineId`) in `reservations` ha `agreementPartnerId`, il riquadro ha in basso a sinistra
   l'etichetta "Hotel" (nella lingua scelta). Finché `reservations` manca, l'etichetta non c'è.
 - Se `isCheckedIn` è falso, il riquadro ha in basso a destra un pallino rosso.

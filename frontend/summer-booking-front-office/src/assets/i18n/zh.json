@@ -304,6 +304,8 @@
         "not_today": "非今天"
       },
       "tools": {
+        "hide_bookings": "隐藏预订",
+        "show_bookings": "显示预订",
         "print": "打印",
         "legend": "图例",
         "zoom_in": "放大",
@@ -328,6 +330,39 @@
         "afternoon": "下"
       },
       "agreement": "酒店",
+      "legend": {
+        "customer": "张伟",
+        "payment": {
+          "title": "预订付款状态",
+          "paid": "**已付款**的预订以顶部绿色线条标示",
+          "partial": "**待结清**的预订以顶部黄色线条标示",
+          "unpaid": "**尚未付款**的预订以顶部红色线条标示"
+        },
+        "kind": {
+          "title": "预订类型",
+          "daily": "**按日**预订以侧边浅蓝色线条标示",
+          "seasonal": "**季节性**预订以侧边紫色线条标示，并突出显示全部日期",
+          "online": "**在线**收到的预订以侧边线条下半部分的橙色标示",
+          "morning": "**上午**预订在右上角显示“{{letter}}”",
+          "afternoon": "**下午**预订在右上角显示“{{letter}}”",
+          "agreement": "**协议**预订在左下角显示“{{badge}}”字样",
+          "check_in": "如果**尚未办理入住**，预订会在右下角显示一个红点",
+          "arrival": "**到达**的预订突出显示入住日期",
+          "departure": "**离开**的预订突出显示退房日期",
+          "unpaid_departure": "**离开且尚未付清**的预订以红色闪烁突出显示退房日期",
+          "note": "预订中包含**备注**"
+        },
+        "hidden_bookings": {
+          "unpaid": "未付款或待结清的预订",
+          "daily": "按日预订的遮阳伞",
+          "shared": "通过 Sharing 空出的遮阳伞",
+          "seasonal": "季节性遮阳伞",
+          "online": "在线预订的遮阳伞",
+          "check_in": "尚未办理入住",
+          "morning": "仅上午的预订",
+          "afternoon": "仅下午的预订"
+        }
+      },
       "booking_panel": {
         "days": "预订 - {count, plural, other {# 天}}",
         "payment_status": {

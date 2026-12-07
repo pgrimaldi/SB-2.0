@@ -304,6 +304,8 @@
         "not_today": "Nicht heute"
       },
       "tools": {
+        "hide_bookings": "Buchungen ausblenden",
+        "show_bookings": "Buchungen einblenden",
         "print": "Drucken",
         "legend": "Legende",
         "zoom_in": "Vergrößern",
@@ -328,6 +330,39 @@
         "afternoon": "N"
       },
       "agreement": "Hotel",
+      "legend": {
+        "customer": "Max Mustermann",
+        "payment": {
+          "title": "Zahlungsstatus der Buchungen",
+          "paid": "**Bezahlte** Buchungen sind mit der grünen oberen Linie markiert",
+          "partial": "Buchungen **mit offenem Restbetrag** sind mit der gelben oberen Linie markiert",
+          "unpaid": "**Noch nicht bezahlte** Buchungen sind mit der roten oberen Linie markiert"
+        },
+        "kind": {
+          "title": "Buchungsart",
+          "daily": "**Tagesbuchungen** sind mit der hellblauen seitlichen Linie markiert",
+          "seasonal": "**Saisonbuchungen** sind mit der violetten seitlichen Linie markiert und zeigen alle Daten hervorgehoben",
+          "online": "**Online** eingegangene Buchungen sind mit der orangefarbenen unteren Hälfte der seitlichen Linie markiert",
+          "morning": "**Vormittagsbuchungen** zeigen oben rechts den Buchstaben „{{letter}}“",
+          "afternoon": "**Nachmittagsbuchungen** zeigen oben rechts den Buchstaben „{{letter}}“",
+          "agreement": "Buchungen mit **Vereinbarungen** zeigen unten links die Aufschrift „{{badge}}“",
+          "check_in": "Wenn **der Check-in noch nicht erfolgt ist**, zeigen die Buchungen unten rechts einen roten Punkt",
+          "arrival": "**Anreisende** Buchungen zeigen das Check-in-Datum hervorgehoben",
+          "departure": "**Abreisende** Buchungen zeigen das Check-out-Datum hervorgehoben",
+          "unpaid_departure": "**Abreisende und noch nicht bezahlte** Buchungen zeigen das Check-out-Datum rot hervorgehoben und blinkend",
+          "note": "Die Buchung enthält **Notizen**"
+        },
+        "hidden_bookings": {
+          "unpaid": "Buchung unbezahlt oder mit offenem Restbetrag",
+          "daily": "Tagesschirm",
+          "shared": "Schirm frei durch Sharing",
+          "seasonal": "Saisonschirm",
+          "online": "Online gebuchter Schirm",
+          "check_in": "Check-in nicht erfolgt",
+          "morning": "Buchung nur vormittags",
+          "afternoon": "Buchung nur nachmittags"
+        }
+      },
       "booking_panel": {
         "days": "Buchung - {count, plural, one {# Tag} other {# Tage}}",
         "payment_status": {

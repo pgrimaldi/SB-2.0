@@ -2,10 +2,27 @@
   class="beachmap"
   [class.beachmap__with__sea]="hasSea()"
   [style.background-image]="backgroundImage()"
-  [style.--beachmap-panel-width]="isPanelOpen() ? panelWidth : null"
+  [style.--beachmap-panel-width]="isPanelOpen() || isLegendOpen() ? panelWidth : null"
 >
   <div class="beachmap__days">
     <div class="beachmap__days__row">
+      <app-icon-button
+        class="beachmap__eye"
+        [class.beachmap__eye__hiding]="areBookingsHidden()"
+        [label]="
+          (areBookingsHidden()
+            ? 'management.beachmap.tools.show_bookings'
+            : 'management.beachmap.tools.hide_bookings'
+          ) | translate
+        "
+        [pathIcon]="[
+          areBookingsHidden()
+            ? '/assets/images/GeneralIcon_EyeCloseWhite.svg'
+            : '/assets/images/GeneralIcon_EyeClose.svg',
+        ]"
+        (click)="areBookingsHidden.set(!areBookingsHidden())"
+      />
+
       <app-day-bar
         class="beachmap__day__bar"
         [day]="shownDay()"
@@ -18,7 +35,7 @@
         (dayChange)="showDay($event)"
       />
 
-      <!-- Not wired for now: a click does nothing. -->
+      <!-- Print and zoom not wired for now: a click does nothing. -->
       <div class="beachmap__tools">
         <app-icon-button
           [label]="'management.beachmap.tools.print' | translate"
@@ -27,6 +44,7 @@
         <app-icon-button
           [label]="'management.beachmap.tools.legend' | translate"
           [pathIcon]="['/assets/images/Beachmap_Legend.svg']"
+          (click)="openLegend()"
         />
         <app-icon-button
           [label]="'management.beachmap.tools.zoom_in' | translate"
@@ -48,6 +66,7 @@
           [spots]="spots()"
           [beachElements]="beachElements()"
           [bookings]="bookings()"
+          [hidesBookings]="areBookingsHidden()"
           [isBookingMap]="true"
           [spotMenu]="spotMenu()"
           [spotMenuIcons]="spotMenuIcons"
@@ -72,5 +91,7 @@
   [spotIcon]="chosenBooking()?.icon ?? null"
   [(open)]="isPanelOpen"
 />
+
+<app-legend-panel [hidesBookings]="areBookingsHidden()" [(open)]="isLegendOpen" />
 
 <app-read-error-popup [pathIcon]="closeIcon" [(problem)]="readError" (retry)="readAgain()" />

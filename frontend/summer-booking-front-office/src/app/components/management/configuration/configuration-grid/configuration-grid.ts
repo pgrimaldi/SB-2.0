@@ -13,9 +13,11 @@ import { MapSpot } from '../../../../entities/configuration/map-spot';
 import { MapIconSpotType } from '../../../../entities/enums/map-icon-spot-type';
 import { MapMixedSpotIcon } from '../../../../entities/enums/map-mixed-spot-icon';
 import { MapUmbrellaIcon } from '../../../../entities/enums/map-umbrella-icon';
-import { PaymentStatus } from '../../../../entities/enums/payment-status';
 import { ActionMenu } from '../../../shared/ui/menus/action-menu/action-menu';
+import { BookedSpot, BookedSpotContent } from '../../beachmap/booked-spot/booked-spot';
+import { BookingBox } from '../../beachmap/booking-box/booking-box';
 import { DropdownMenuItem } from '../../../shared/ui/menus/dropdown-menu/dropdown-menu';
+import { OCCUPIED_UMBRELLA_ICONS } from '../../../../entities/settings/map-configuration/map-grid';
 import {
   MapIcons,
   MapSettings,
@@ -24,6 +26,7 @@ import { beachElementIconOf, isBeachElementSurface } from '../beach-element-icon
 
 const UMBRELLA_ICONS: readonly string[] = Object.values(MapUmbrellaIcon);
 const MIXED_SPOT_ICONS: readonly string[] = Object.values(MapMixedSpotIcon);
+const OCCUPIED_UMBRELLAS: readonly string[] = OCCUPIED_UMBRELLA_ICONS;
 const UMBRELLAS: readonly string[] = [MapIconSpotType.Umbrella, MapIconSpotType.UmbrellaArea];
 const CUSTOM_ARTICLE_VARIANTS = new Map<string, number>([
   [MapIconSpotType.CustomArticle1, 1],
@@ -39,33 +42,10 @@ const AREA_ICONS = 4;
 const UMBRELLA_SLOT_ICON = '/assets/images/MapConfiguration_UmbrellaSlot.svg';
 
 /** The booking a spot shows in place of its icon, with its texts ready to show. */
-export interface SpotBooking {
+export interface SpotBooking extends BookedSpotContent {
   spotId: string;
   idReservation: string | null;
   idLine: string | null;
-  /** On the left of the number, the note icon. */
-  hasNote: boolean;
-  /** On the right of the number, for a half-day booking: M or P in Italian. */
-  dayPartLetter: string | null;
-  customerName: string | null;
-  /** First and last day of the spot, as the language chosen writes them: `06/12` in Italian. */
-  startDate: string | null;
-  endDate: string | null;
-  /** The booking arrives on the day shown: its first day in a thin frame. */
-  isArrival: boolean;
-  /** The booking leaves on the day shown: its last day in a thin frame. */
-  isDeparture: boolean;
-  /** It leaves without having paid everything: that last day red and blinking. */
-  isUnpaidDeparture: boolean;
-  /** At the bottom on the left, for a booking made with an agreement: Hotel in Italian. */
-  agreementBadge: string | null;
-  /** Without check-in, a red dot at the bottom on the right. */
-  isCheckedIn: boolean;
-  /** The bar on top of the box: green paid, yellow paid in part, red to pay. */
-  paymentStatus: PaymentStatus | null;
-  /** The bar on the left: light blue daily, purple seasonal; online its lower half orange. */
-  isSeasonal: boolean;
-  isOnline: boolean;
 }
 
 /** A booked spot clicked on the map: its booking, with the icon of the spot. */
@@ -73,21 +53,30 @@ export interface ChosenSpotBooking extends SpotBooking {
   icon: string;
 }
 
-/** Articles without an icon in Configura mappa, and unknown names, get MixedSpot1. */
-function iconOf(spotType: string | null, icons: MapIcons): string {
+/**
+ * Articles without an icon in Configura mappa, and unknown names, get MixedSpot1; an occupied spot
+ * without an occupied icon keeps the free one.
+ */
+function iconOf(spotType: string | null, icons: MapIcons, isOccupied = false): string {
   const isUmbrella = spotType !== null && UMBRELLAS.includes(spotType);
   const variant = spotType === null ? undefined : CUSTOM_ARTICLE_VARIANTS.get(spotType);
-  const name = isUmbrella
-    ? icons.umbrella.free.name
-    : icons.customArticles.find((article) => article.variant === variant)?.icons.free.name;
-  const choices = isUmbrella ? UMBRELLA_ICONS : MIXED_SPOT_ICONS;
-  const icon = name && choices.includes(name) ? name : MapMixedSpotIcon.MixedSpot1;
+  const pair = isUmbrella
+    ? icons.umbrella
+    : icons.customArticles.find((article) => article.variant === variant)?.icons;
+  const occupied = isOccupied ? pair?.occupied.name : null;
+  const free = pair?.free.name;
+  const icon =
+    occupied && (isUmbrella ? OCCUPIED_UMBRELLAS : MIXED_SPOT_ICONS).includes(occupied)
+      ? occupied
+      : free && (isUmbrella ? UMBRELLA_ICONS : MIXED_SPOT_ICONS).includes(free)
+        ? free
+        : MapMixedSpotIcon.MixedSpot1;
   return `/assets/images/MapConfiguration_${icon}.svg`;
 }
 
 @Component({
   selector: 'app-configuration-grid',
-  imports: [ActionMenu, NgTemplateOutlet],
+  imports: [ActionMenu, BookedSpot, BookingBox, NgTemplateOutlet],
   templateUrl: './configuration-grid.html',
   styleUrl: './configuration-grid.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -98,6 +87,8 @@ export class ConfigurationGrid {
   readonly beachElements = input<readonly MapBeachElement[]>([]);
   /** Booked spots show their number and the booking in place of the icon; areas keep theirs. */
   readonly bookings = input<readonly SpotBooking[]>([]);
+  /** Booked spots show, in place of the box, their occupied icon with the dots of the booking. */
+  readonly hidesBookings = input(false);
   /**
    * The look of Mappa: bigger cells and icons, without the lines of the grid. Spots show the hand
    * under the mouse even when `disabled`; beach elements and empty cells do not.
@@ -127,7 +118,6 @@ export class ConfigurationGrid {
 
   private readonly origin = inject(DOCUMENT).location.origin;
 
-  protected readonly PaymentStatus = PaymentStatus;
   protected readonly areaIcons = Array.from({ length: AREA_ICONS }, (_, index) => index);
   protected readonly grid = computed(() => {
     const { rows, columns, tiltDegrees } = this.settings();
@@ -152,6 +142,7 @@ export class ConfigurationGrid {
       number,
       {
         icon: string;
+        occupiedIcon: string;
         label: string | null;
         isArea: boolean;
         isElement: boolean;
@@ -187,6 +178,7 @@ export class ConfigurationGrid {
         (isUmbrellaSlot ? UMBRELLA_SLOT_ICON : iconOf(spotType, icons));
       corners.set((row - 1) * columns + column - 1, {
         icon,
+        occupiedIcon: booking && !booking.isShared ? iconOf(spotType, icons, true) : icon,
         label,
         isArea: isSpotArea,
         isElement: beachElementId !== null,

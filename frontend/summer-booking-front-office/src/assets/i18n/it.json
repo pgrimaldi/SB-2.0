@@ -304,6 +304,8 @@
         "not_today": "Non oggi"
       },
       "tools": {
+        "hide_bookings": "Nascondi prenotazioni",
+        "show_bookings": "Mostra prenotazioni",
         "print": "Stampa",
         "legend": "Legenda",
         "zoom_in": "Zoom avanti",
@@ -328,6 +330,39 @@
         "afternoon": "P"
       },
       "agreement": "Hotel",
+      "legend": {
+        "customer": "Mario Rossi",
+        "payment": {
+          "title": "Stato di pagamento delle prenotazioni",
+          "paid": "Le prenotazioni **pagate** sono contrassegnate dalla riga superiore verde",
+          "partial": "Le prenotazioni **da saldare** sono contrassegnate dalla riga superiore gialla",
+          "unpaid": "Le prenotazioni **non ancora pagate** sono contrassegnate dalla riga superiore rossa"
+        },
+        "kind": {
+          "title": "Tipologia di prenotazione",
+          "daily": "Le prenotazioni **giornaliere** sono contrassegnate dalla riga laterale azzurra",
+          "seasonal": "Le prenotazioni **stagionali** sono contrassegnate dalla riga laterale viola e presentano tutte le date evidenziate",
+          "online": "Le prenotazioni ricevute **online** sono contrassegnate dalla metà inferiore arancione della riga laterale",
+          "morning": "Le prenotazioni **mattutine** presentano la lettera “{{letter}}” in alto a destra",
+          "afternoon": "Le prenotazioni **pomeridiane** presentano la lettera “{{letter}}” in alto a destra",
+          "agreement": "Le prenotazioni con **convenzioni** presentano la scritta “{{badge}}” in basso a sinistra",
+          "check_in": "Se **non è stato effettuato il check-in** le prenotazioni presentano un pallino rosso in basso a destra",
+          "arrival": "Le prenotazioni **in arrivo** presentano la data di check-in evidenziata",
+          "departure": "Le prenotazioni **in uscita** presentano la data di check-out evidenziata",
+          "unpaid_departure": "Le prenotazioni **in uscita e non ancora pagate** presentano la data di check-out evidenziata in rosso e lampeggiante",
+          "note": "All'interno della prenotazione sono presenti delle **note**"
+        },
+        "hidden_bookings": {
+          "unpaid": "Prenotazione non pagata o da saldare",
+          "daily": "Ombrellone giornaliero",
+          "shared": "Ombrellone libero con lo Sharing",
+          "seasonal": "Ombrellone stagionale",
+          "online": "Ombrellone prenotato online",
+          "check_in": "Check-in non effettuato",
+          "morning": "Prenotazione solo mattina",
+          "afternoon": "Prenotazione solo pomeriggio"
+        }
+      },
       "booking_panel": {
         "days": "Prenotazione - {count, plural, one {# giorno} other {# giorni}}",
         "payment_status": {

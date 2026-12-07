@@ -36,8 +36,8 @@
                 (chosen)="bookedSpotActionChosen.emit($event)"
               >
                 <ng-container
-                  [ngTemplateOutlet]="bookingBox"
-                  [ngTemplateOutletContext]="{ $implicit: spot.booking, label: spot.label }"
+                  [ngTemplateOutlet]="bookedSpot"
+                  [ngTemplateOutletContext]="{ $implicit: spot }"
                 />
               </app-action-menu>
             } @else {
@@ -51,17 +51,10 @@
                 "
                 (click)="spot.booking ? chooseBooking(spot.booking, spot.icon) : chooseSpot(cell)"
               >
-                @if (spot.booking; as booking) {
-                  <ng-container
-                    [ngTemplateOutlet]="bookingBox"
-                    [ngTemplateOutletContext]="{ $implicit: booking, label: spot.label }"
-                  />
-                } @else {
-                  <ng-container
-                    [ngTemplateOutlet]="spotIcon"
-                    [ngTemplateOutletContext]="{ $implicit: spot }"
-                  />
-                }
+                <ng-container
+                  [ngTemplateOutlet]="spot.booking ? bookedSpot : spotIcon"
+                  [ngTemplateOutletContext]="{ $implicit: spot }"
+                />
               </button>
             }
           } @else if (!spots.covered.has(cell)) {
@@ -78,53 +71,12 @@
   </div>
 }
 
-<ng-template #bookingBox let-booking let-label="label">
-  <span
-    class="configuration__grid__booking"
-    [class.configuration__grid__booking__paid]="booking.paymentStatus === PaymentStatus.Paid"
-    [class.configuration__grid__booking__partial]="booking.paymentStatus === PaymentStatus.Partial"
-    [class.configuration__grid__booking__unpaid]="booking.paymentStatus === PaymentStatus.Unpaid"
-    [class.configuration__grid__booking__seasonal]="booking.isSeasonal"
-    [class.configuration__grid__booking__online]="booking.isOnline"
-  >
-    <span class="configuration__grid__booking__head">
-      @if (booking.hasNote) {
-        <img
-          class="configuration__grid__booking__note"
-          src="/assets/images/Beachmap_Note.svg"
-          alt=""
-        />
-      }
-      <span class="configuration__grid__booking__label">{{ label }}</span>
-      @if (booking.dayPartLetter) {
-        <span class="configuration__grid__booking__day__part">{{ booking.dayPartLetter }}</span>
-      }
-    </span>
-    <span
-      class="configuration__grid__booking__line configuration__grid__booking__customer"
-      dir="auto"
-      >{{ booking.customerName }}</span
-    >
-    <span class="configuration__grid__booking__line configuration__grid__booking__dates" dir="auto">
-      @if (booking.startDate && booking.endDate) {
-        <span [class.configuration__grid__booking__arrival]="booking.isArrival">{{
-          booking.startDate
-        }}</span>
-        -
-        <span
-          [class.configuration__grid__booking__departure]="booking.isDeparture"
-          [class.configuration__grid__booking__departure__unpaid]="booking.isUnpaidDeparture"
-          >{{ booking.endDate }}</span
-        >
-      }
-    </span>
-    @if (booking.agreementBadge) {
-      <span class="configuration__grid__booking__agreement">{{ booking.agreementBadge }}</span>
-    }
-    @if (!booking.isCheckedIn) {
-      <span class="configuration__grid__booking__check__in"></span>
-    }
-  </span>
+<ng-template #bookedSpot let-spot>
+  @if (hidesBookings()) {
+    <app-booked-spot [booking]="spot.booking" [icon]="spot.occupiedIcon" [label]="spot.label" />
+  } @else {
+    <app-booking-box [booking]="spot.booking" [label]="spot.label" />
+  }
 </ng-template>
 
 <ng-template #spotIcon let-spot>

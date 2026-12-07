@@ -54,7 +54,8 @@ Rotta `/beachmap` · vista `views/beachmap/` (`Beachmap`, `app-beachmap`). È la
 - Con Mattina o Pomeriggio contano le prenotazioni (`kind` `reservation`) di giornata intera e quelle di quella mezza
   giornata; con Giornata intera tutte quelle del giorno, e se una postazione ha la mattina e il pomeriggio di due
   prenotazioni conta quella della mattina. Una postazione con una di queste prenotazioni ha, al posto dell'icona, il
-  riquadro della prenotazione (`[bookings]` di `app-configuration-grid`): su tre righe il numero
+  riquadro della prenotazione (`[bookings]` di `app-configuration-grid`, disegnato da `app-booking-box`, `BookingBox` in
+  `components/management/beachmap/booking-box/`, con i dati di `BookingBoxContent`): su tre righe il numero
   della postazione (`label`, centrato), il nome del cliente (`customerName`) e le date dal-al della postazione
   (`from` - `to`, giorno e mese scritti con `Intl` nella lingua scelta, in italiano `06/12 - 08/12`). Il riquadro è
   di 3.5rem; numero e date di 0.5rem, il nome di 0.625rem, maiuscolo e in grassetto. Testi più lunghi del riquadro
@@ -92,10 +93,16 @@ Rotta `/beachmap` · vista `views/beachmap/` (`Beachmap`, `app-beachmap`). È la
   bordo grigio sottile. Il margine interno in alto si riduce di quanto cresce la barra, così i testi restano al loro
   posto.
 - La barra a sinistra del riquadro (0.1875rem, sopra il bordo sottile e sotto la barra del pagamento) dice il tipo di
-  prenotazione: azzurra (`#5bc0f0`) se giornaliera, cioè non stagionale, viola (`#8a3ffc`) se stagionale (`isSeasonal`
-  di `GET /api/booking/map`); se la prenotazione è online (`channel` `customer`, enum `BookingChannel`) la metà bassa
-  è arancione (`#f59e0b`). `SpotBooking.isSeasonal` e `isOnline`, classi `configuration__grid__booking__seasonal` e
-  `__online`. `channel` il backend non lo manda ancora: è chiesto nella sezione 5 di `Mappa - Frontend requests.md` e
+  prenotazione: azzurra (`--color__booking__daily` del tema) se giornaliera, cioè non stagionale, viola
+  (`--color__booking__seasonal`) se stagionale (`isSeasonal` di `GET /api/booking/map`); se la prenotazione è online
+  (`channel` `customer`, enum `BookingChannel`) la metà bassa è arancione (`--color__booking__online`). `SpotBooking.isSeasonal` e `isOnline`, classi `booking__box__seasonal` e
+  `__online`. Una prenotazione stagionale ha anche le date su fondo blu (`--color__main__theme__one`, testo bianco,
+  angoli di 0.125rem), larghe quanto il testo, senza spazi intorno al trattino come nel mockup (`01/06-30/09`): così
+  le date di una stagione intera stanno nella riga in tutte le lingue (il tedesco `01.06.-30.09.` è il più largo); il
+  blu prende 1px del margine a sinistra, accanto alla barra, e tutto il margine a destra. Le cornici di arrivo e
+  partenza sono bianche; la partenza non pagata ha il fondo bianco, perché il rosso si legga. Le due date sono isolate
+  per il bidi (`unicode-bidi: isolate`): senza spazi il trattino le unirebbe in un numero e in arabo uscirebbero in
+  ordine sbagliato. `channel` il backend non lo manda ancora: è chiesto nella sezione 5 di `Mappa - Frontend requests.md` e
   fino ad allora non c'è arancione (nei mock alcune prenotazioni sono online).
 - `from` e `to` il backend non li manda ancora: sono chiesti nel documento `Mappa - Frontend requests.md` di
   `shared documentation/Modifiche per il backend/`. Fino ad allora la riga delle date resta vuota.
@@ -119,13 +126,38 @@ Rotta `/beachmap` · vista `views/beachmap/` (`Beachmap`, `app-beachmap`). È la
 - In fondo a destra della fascia, sulla stessa linea della barra e centrati in altezza con lei, quattro bottoni tondi
   bianchi di 1.75rem, alti quanto la barra, con l'ombra (`app-icon-button`, `beachmap__tools`), a 1rem l'uno
   dall'altro: Stampa, Legenda, Zoom avanti e Zoom indietro (tooltip in `management.beachmap.tools`, icone
-  `Beachmap_Print.svg`, `Beachmap_Legend.svg`, `Beachmap_ZoomIn.svg` e `Beachmap_ZoomOut.svg`, di 1.25rem). Per ora
-  non fanno niente.
+  `Beachmap_Print.svg`, `Beachmap_Legend.svg`, `Beachmap_ZoomIn.svg` e `Beachmap_ZoomOut.svg`, di 1.25rem). Legenda
+  apre la legenda dei riquadri (vedi "Legenda"); gli altri per ora non fanno niente.
+- All'inizio della fascia, sulla stessa linea, l'occhio che nasconde e mostra le prenotazioni (`areBookingsHidden`:
+  all'inizio visibili, la scelta resta finché si resta nella pagina, anche cambiando giorno): un bottone tondo bianco
+  come gli altri (`beachmap__eye`), con l'occhio pieno `GeneralIcon_EyeClose.svg` di 1rem e il tooltip "Nascondi
+  prenotazioni" (`management.beachmap.tools.hide_bookings`). Con le prenotazioni nascoste il bottone è azzurro chiaro
+  (`--color__layout__text__soft` al 40%, senza ombra, classe `beachmap__eye__hiding`) con l'occhio bianco
+  (`GeneralIcon_EyeCloseWhite.svg`) e il tooltip "Mostra prenotazioni" (`show_bookings`).
+- Con le prenotazioni nascoste (`hidesBookings` di `app-configuration-grid`) una postazione prenotata mostra, al posto
+  del riquadro, `app-booked-spot` (`components/management/beachmap/booked-spot/`): l'icona "occupata" scelta in
+  Configura mappa per l'ombrellone o per il suo articolo (`occupied` di `settings.icons`; senza, quella libera), di
+  3rem come le altre, con i segni della prenotazione (`BookedSpotContent`): in basso a sinistra un pallino di
+  0.625rem con il tipo, azzurro o viola come la barra a sinistra del riquadro; al centro un pallino arancione se è
+  online; in alto a destra il pallino rosso del check-in non fatto; la lettera della mezza giornata (la stessa del
+  riquadro, bianca in grassetto di 0.75rem con un contorno scuro, `--color__booking__letter__shadow`) in alto a
+  sinistra per la mattina e in basso a destra per il pomeriggio (`isAfternoon`). Sotto, il numero su una pillola
+  bianca che sale di 0.25rem sull'icona, rosso se la prenotazione non è pagata del tutto (`unpaid` o `partial`).
+  Clic, menu e pannello restano come con i riquadri.
+- Sempre con le prenotazioni nascoste, una postazione la cui prenotazione ha ceduto allo Sharing la parte del giorno
+  mostrata, non ancora rivenduta, sembra libera (`isShared`, classe `booked__spot__shared`): l'icona libera con solo
+  il pallino giallo (`--color__booking__sharing`) in alto a destra, e numero mai rosso. Conta un elemento di `released` con `kind` `sharing`, `state` `available`, la stessa postazione e
+  la stessa prenotazione (`reservationId`), e `dayPart` di giornata intera o uguale alla mezza giornata della
+  prenotazione (con una prenotazione di giornata intera, a quella scelta nella tendina): con Giornata intera una
+  prenotazione di giornata intera ceduta solo la mattina non è libera. Con i riquadri la postazione non cambia (vedi
+  "Pagina Mappa" in `docs/TODO.md`).
 - La barra resta centrata dove lo spazio accanto basta per i bottoni (da circa 1150px); altrimenti si sposta verso
-  sinistra e resta larga come senza bottoni. Dove resterebbe sotto i 40rem (telefoni, finestre strette, pannello
-  aperto) i bottoni vanno sotto la barra, a destra. In arabo stanno a sinistra, come il resto della pagina.
-- In verticale (tablet e smartphone tenuti dritti, `orientation: portrait`) la barra si divide: i giorni su una riga
-  tutta per loro, larga quanto la fascia, e sotto il mese, il bottone di oggi e, in fondo, i quattro bottoni (a
+  sinistra, fino all'occhio, e resta larga come senza bottoni. Dove resterebbe sotto i 40rem (telefoni, finestre
+  strette, pannello aperto) l'occhio e i bottoni vanno sotto la barra, su una riga: l'occhio a sinistra, i bottoni a
+  destra. In arabo è tutto al contrario, come il resto della pagina.
+- In verticale (tablet e smartphone tenuti dritti, `orientation: portrait`) la barra si divide: sulla prima riga
+  l'occhio e i giorni, larghi quanto il resto della fascia (l'occhio sta lì perché i telefoni restino con due righe), e
+  sotto il mese, il bottone di oggi e, in fondo, i quattro bottoni (a
   0.375rem l'uno dall'altro). La pagina mostra `app-day-bar` con `display: contents` e mette le sue pillole nella
   griglia della fascia, ognuna nell'area con il nome della sua classe (`day__bar__days`, `day__bar__month`,
   `day__bar__today`). Dove mese, il bottone di oggi più lungo (il francese) e i bottoni non stanno su una riga (sotto
@@ -155,8 +187,8 @@ Rotta `/beachmap` · vista `views/beachmap/` (`Beachmap`, `app-beachmap`). È la
   `BOOKING_PANEL_MIN_WIDTH_REM`), senza velo: la mappa resta usabile e si restringe come in Configurazione
   (`--beachmap-panel-width` sul `main`, margine finale di `beachmap__viewport`). Dove il pannello è un popup
   (`breakpoints.$side-panel-popup`) la mappa non si restringe e il pannello si apre da "Info brevi prenotazione" del
-  menu. Un clic su un'altra postazione prenotata lo mostra su quella (e apre lì il menu); si chiude con la X, con Esc o
-  con un clic su una postazione libera.
+  menu. Un clic su un'altra postazione prenotata lo mostra su quella (e apre lì il menu); si chiude con la X, con Esc,
+  con un clic su una postazione libera o aprendo la legenda.
 - Non fa chiamate: mostra i dati della lettura del giorno, `reservations` di `GET /api/booking/map` (entità
   `MapReservation` in `entities/beachmap/`, giorni a mezzanotte UTC e orari senza secondi come li dà
   `BookingMapService`), così potrà funzionare anche senza rete. `reservations` è chiesto nella sezione 3 di
@@ -186,6 +218,33 @@ Rotta `/beachmap` · vista `views/beachmap/` (`Beachmap`, `app-beachmap`). È la
   le icone per ora non fanno niente (vedi "Pagina Mappa" in `docs/TODO.md`).
 - Testi `management.beachmap.booking_panel.*`; icone dei riquadri `Beachmap_Customer`, `_Package`, `_Bar`,
   `_Services`, `_Hourly`, `_Agreement` e `_Group.svg`.
+
+## Legenda
+
+- Il bottone Legenda apre `app-legend-panel` (`LegendPanel`, `components/management/beachmap/legend-panel/`), sul
+  wrapper `app-detail-side-panel` come il pannello della prenotazione: stesso lato, stessa larghezza, senza velo, e la
+  mappa si restringe allo stesso modo; dove il pannello è un popup si apre al centro. C'è un solo pannello alla volta:
+  la legenda chiude quello della prenotazione e il pannello della prenotazione chiude la legenda. Cambiando giorno resta
+  aperta; si chiude con la X o con Esc.
+- In cima, fisso, "Legenda" (`management.beachmap.tools.legend`); sotto, con lo scorrimento interno al pannello, due
+  sezioni (`app-section-title`): "Stato di pagamento delle prenotazioni" (pagate, non ancora pagate, da
+  saldare) e "Tipologia di prenotazione" (giornaliere, stagionali, online, mattutine, pomeridiane, con
+  convenzioni, senza check-in, in arrivo, in uscita, in uscita e non pagate del tutto, con note).
+- Ogni voce ha a sinistra un riquadro di esempio, lo stesso `app-booking-box` della mappa, con il segno di quella voce
+  (gli altri riquadri sono giornalieri, con il check-in fatto e senza barra del pagamento): numero 123, un cliente di
+  esempio tradotto e le date 11/07 - 13/07 nel formato della lingua, scelte con cifre strette perché stiano nella riga
+  del riquadro; la stagionale ha le date di una stagione, 01/06-30/09. A destra il testo, con le parole chiave in grassetto (`**…**` nei testi, `boldParts`).
+- Nei testi la lettera delle mezze giornate e la scritta della convenzione sono quelle dei riquadri (`{{letter}}` da
+  `management.beachmap.day_part`, `{{badge}}` da `management.beachmap.agreement`).
+- Il riquadro ha sempre `direction: ltr`, come la griglia: in arabo la legenda lo mostra come la mappa (barra a
+  sinistra, lettera in alto a destra).
+- Con le prenotazioni nascoste dall'occhio (`hidesBookings`) le voci sono i segni delle postazioni, con le stesse due
+  sezioni: "Stato di pagamento delle prenotazioni" con il numero rosso (non pagata o da saldare) e "Tipologia di
+  prenotazione" con i pallini di giornaliero, libero con lo Sharing, stagionale, online e check-in non fatto, poi le
+  lettere di solo mattina e solo pomeriggio. A sinistra il segno in una colonna di 1.75rem, disegnato come sulla
+  mappa: il pallino di 0.625rem, il numero 123 rosso o la lettera; a destra il testo (`management.beachmap.legend.hidden_bookings`). Se la legenda è
+  aperta cambia subito con l'occhio.
+- Testi `management.beachmap.legend.*`.
 
 ## Permessi
 

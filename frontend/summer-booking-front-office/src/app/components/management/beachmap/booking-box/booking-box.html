@@ -1,0 +1,38 @@
+<span
+  class="booking__box"
+  [class.booking__box__paid]="booking().paymentStatus === PaymentStatus.Paid"
+  [class.booking__box__partial]="booking().paymentStatus === PaymentStatus.Partial"
+  [class.booking__box__unpaid]="booking().paymentStatus === PaymentStatus.Unpaid"
+  [class.booking__box__seasonal]="booking().isSeasonal"
+  [class.booking__box__online]="booking().isOnline"
+>
+  <span class="booking__box__head">
+    @if (booking().hasNote) {
+      <img class="booking__box__note" src="/assets/images/Beachmap_Note.svg" alt="" />
+    }
+    <span class="booking__box__label">{{ label() }}</span>
+    @if (booking().dayPartLetter) {
+      <span class="booking__box__day__part">{{ booking().dayPartLetter }}</span>
+    }
+  </span>
+  <span class="booking__box__line booking__box__customer" dir="auto">{{
+    booking().customerName
+  }}</span>
+  <span class="booking__box__line booking__box__dates" dir="auto">
+    @if (booking().startDate && booking().endDate) {
+      <span [class.booking__box__arrival]="booking().isArrival">{{ booking().startDate }}</span
+      >{{ booking().isSeasonal ? '-' : ' - '
+      }}<span
+        [class.booking__box__departure]="booking().isDeparture"
+        [class.booking__box__departure__unpaid]="booking().isUnpaidDeparture"
+        >{{ booking().endDate }}</span
+      >
+    }
+  </span>
+  @if (booking().agreementBadge) {
+    <span class="booking__box__agreement">{{ booking().agreementBadge }}</span>
+  }
+  @if (!booking().isCheckedIn) {
+    <span class="booking__box__check__in"></span>
+  }
+</span>

@@ -40,8 +40,9 @@ $longest-today-width: 5.875rem;
   container-type: inline-size;
 }
 
-// The day bar in the middle, the tools at the end, on its line: the bar is centred where the space
-// beside it holds the tools, otherwise it moves towards the start, never shorter than without them.
+// The eye at the start, the day bar in the middle, the tools at the end, on its line: the bar is centred
+// where the space beside it holds the tools, otherwise it moves towards the start, up to the eye, never
+// shorter than without them.
 .beachmap__days__row {
   display: grid;
   grid-template-columns: 1fr minmax(0, $day-bar-width) 1fr;
@@ -54,24 +55,40 @@ $longest-today-width: 5.875rem;
 }
 
 // Round white buttons as tall as the bar, with the icon in the proportions of the mockup.
+.beachmap__eye,
+.beachmap__tools app-icon-button {
+  --icon-button-size: #{$tool-size};
+  --icon-button-icon-size: 1.25rem;
+  --icon-button-background: var(--color__white);
+
+  border-radius: 50%;
+  box-shadow: 0 0.0625rem 0.1875rem var(--color__layout__shadow);
+}
+
+.beachmap__eye {
+  --icon-button-icon-size: 1rem;
+
+  grid-column: 1;
+  justify-self: start;
+}
+
+// With the bookings hidden the eye is white on a pale blue, without the shadow.
+.beachmap__eye__hiding {
+  --icon-button-background: color-mix(in srgb, var(--color__layout__text__soft) 40%, transparent);
+
+  box-shadow: none;
+}
+
 .beachmap__tools {
   display: flex;
   grid-column: 3;
   justify-self: end;
   gap: $tools-gap;
-
-  app-icon-button {
-    --icon-button-size: #{$tool-size};
-    --icon-button-icon-size: 1.25rem;
-    --icon-button-background: var(--color__white);
-
-    border-radius: 50%;
-    box-shadow: 0 0.0625rem 0.1875rem var(--color__layout__shadow);
-  }
 }
 
-// Where the bar would be shorter than 40rem (with the two gaps), the tools go below it, at the end.
-@container (width < #{40rem + $tools-width + 2rem}) {
+// Where the bar would be shorter than 40rem (with the eye and the two gaps), eye and tools go below it, at
+// the start and at the end.
+@container (width < #{40rem + $tool-size + $tools-width + 2rem}) {
   .beachmap__days__row {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -82,25 +99,31 @@ $longest-today-width: 5.875rem;
     width: $day-bar-width;
   }
 
+  .beachmap__eye,
   .beachmap__tools {
     grid-column: 1;
+    grid-row: 2;
   }
 }
 
-// Portrait (tablets and phones held upright): the days on a line of their own, across the band; below
-// them the month, the today button and the tools at the end. The pills of the bar join this grid, each
-// in the area named after its class.
+// Portrait (tablets and phones held upright): the eye and the days on a line of their own, across the
+// band; below them the month, the today button and the tools at the end. The pills of the bar join this
+// grid, each in the area named after its class.
 @media (orientation: portrait) {
   .beachmap__days__row {
-    grid-template-columns: auto auto 1fr;
+    grid-template-columns: $tool-size auto auto 1fr;
     grid-template-areas:
-      'day__bar__days day__bar__days day__bar__days'
-      'day__bar__month day__bar__today tools';
+      'eye day__bar__days day__bar__days day__bar__days'
+      'day__bar__month day__bar__month day__bar__today tools';
     gap: 0.4375rem;
   }
 
   .beachmap__day__bar {
     display: contents;
+  }
+
+  .beachmap__eye {
+    grid-area: eye;
   }
 
   .beachmap__tools {
@@ -113,9 +136,9 @@ $longest-today-width: 5.875rem;
   @container (width < #{$month-width + $longest-today-width + $portrait-tools-width + 2 * 0.4375rem}) {
     .beachmap__days__row {
       grid-template-areas:
-        'day__bar__days day__bar__days day__bar__days'
-        'day__bar__month day__bar__today .'
-        'tools tools tools';
+        'eye day__bar__days day__bar__days day__bar__days'
+        'day__bar__month day__bar__month day__bar__today .'
+        'tools tools tools tools';
     }
   }
 }

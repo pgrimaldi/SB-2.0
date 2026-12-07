@@ -9,6 +9,7 @@ import { DATE_FORMATS, DateLanguageBehaviour } from '../../behaviours/i18n/date-
 import { ManagementFiltersBehaviour } from '../../behaviours/management/management-filters.behaviour';
 import { MapDay } from '../../entities/beachmap/map-day';
 import { MapOccupant } from '../../entities/beachmap/map-occupant';
+import { MapReleased } from '../../entities/beachmap/map-released';
 import { MapReservation } from '../../entities/beachmap/map-reservation';
 import { ReservationLine } from '../../entities/beachmap/reservation-line';
 import { BookingChannel } from '../../entities/enums/booking-channel';
@@ -16,6 +17,8 @@ import { BookingDayType } from '../../entities/enums/booking-day-type';
 import { DayPart } from '../../entities/enums/day-part';
 import { MapOccupantKind } from '../../entities/enums/map-occupant-kind';
 import { PaymentStatus } from '../../entities/enums/payment-status';
+import { ReleaseKind } from '../../entities/enums/release-kind';
+import { ResaleOfferState } from '../../entities/enums/resale-offer-state';
 import { BEACH_ELEMENT_SPOT_TYPE } from '../../entities/configuration/beach-element-spot-type';
 import { MapBeachElement } from '../../entities/configuration/map-beach-element';
 import { MapSpot } from '../../entities/configuration/map-spot';
@@ -486,12 +489,12 @@ describe('Beachmap', () => {
       period.set(dayType);
       await fixture.whenStable();
       return {
-        bookings: [...element.querySelectorAll('.configuration__grid__booking')].map((booking) =>
+        bookings: [...element.querySelectorAll('.booking__box')].map((booking) =>
           [
-            '.configuration__grid__booking__label',
-            '.configuration__grid__booking__day__part',
-            '.configuration__grid__booking__customer',
-            '.configuration__grid__booking__dates',
+            '.booking__box__label',
+            '.booking__box__day__part',
+            '.booking__box__customer',
+            '.booking__box__dates',
           ].map((line) => booking.querySelector(line)?.textContent ?? null),
         ),
         freeIcons: [...element.querySelectorAll('.configuration__grid__spot__icon')].map((icon) =>
@@ -503,24 +506,24 @@ describe('Beachmap', () => {
 
     expect(await shown(BookingDayType.FullDay)).toEqual({
       bookings: [
-        ['A1', null, 'Giulia Ferri', '01/07 - 31/07'],
+        ['A1', null, 'Giulia Ferri', '01/07-31/07'],
         ['A2', 'M', 'Marco Bassi', '15/07 - 16/07'],
-        ['A3', 'P', 'Elena Russo', '14/07 - 15/07'],
+        ['A3', 'P', 'Elena Russo', '14/07-15/07'],
         ['A5', null, '', ''],
         ['A6', 'M', 'Luca Neri', ''],
       ],
       freeIcons: [free],
     });
     expect(
-      [...element.querySelectorAll('.configuration__grid__booking')].map((booking) => [
-        booking.classList.contains('configuration__grid__booking__seasonal'),
-        booking.classList.contains('configuration__grid__booking__online'),
-        booking.querySelector('.configuration__grid__booking__note') !== null,
-        booking.querySelector('.configuration__grid__booking__agreement')?.textContent ?? null,
-        booking.querySelector('.configuration__grid__booking__check__in') !== null,
-        booking.querySelector('.configuration__grid__booking__arrival')?.textContent ?? null,
-        booking.querySelector('.configuration__grid__booking__departure')?.textContent ?? null,
-        booking.querySelector('.configuration__grid__booking__departure__unpaid') !== null,
+      [...element.querySelectorAll('.booking__box')].map((booking) => [
+        booking.classList.contains('booking__box__seasonal'),
+        booking.classList.contains('booking__box__online'),
+        booking.querySelector('.booking__box__note') !== null,
+        booking.querySelector('.booking__box__agreement')?.textContent ?? null,
+        booking.querySelector('.booking__box__check__in') !== null,
+        booking.querySelector('.booking__box__arrival')?.textContent ?? null,
+        booking.querySelector('.booking__box__departure')?.textContent ?? null,
+        booking.querySelector('.booking__box__departure__unpaid') !== null,
       ]),
     ).toEqual([
       [true, true, true, null, false, null, '31/07', false],
@@ -531,7 +534,7 @@ describe('Beachmap', () => {
     ]);
     expect(await shown(BookingDayType.Morning)).toEqual({
       bookings: [
-        ['A1', null, 'Giulia Ferri', '01/07 - 31/07'],
+        ['A1', null, 'Giulia Ferri', '01/07-31/07'],
         ['A2', 'M', 'Marco Bassi', '15/07 - 16/07'],
         ['A5', null, '', ''],
         ['A6', 'M', 'Luca Neri', ''],
@@ -540,13 +543,134 @@ describe('Beachmap', () => {
     });
     expect(await shown(BookingDayType.Afternoon)).toEqual({
       bookings: [
-        ['A1', null, 'Giulia Ferri', '01/07 - 31/07'],
-        ['A3', 'P', 'Elena Russo', '14/07 - 15/07'],
+        ['A1', null, 'Giulia Ferri', '01/07-31/07'],
+        ['A3', 'P', 'Elena Russo', '14/07-15/07'],
         ['A5', null, '', ''],
         ['A6', 'P', 'Sara Conti', ''],
       ],
       freeIcons: [free, free],
     });
+  });
+
+  it('should show, once the eye hides the bookings, the booked spots as their occupied icon (the free one without it) with the dot of the kind, the orange one if online, the red dot without check-in, the letter of a half day (the afternoon apart) and the number red while not paid in full, a spot given up to Sharing for the part of the day shown as its free icon with only the yellow dot, and the boxes again at the next click', async () => {
+    const settings = new MapLayout().settings;
+    const icon = (name: string | null) => ({ ...new MapIcon(), name });
+    const layout: MapLayout = {
+      ...new MapLayout(),
+      settings: {
+        ...settings,
+        rows: 1,
+        columns: 6,
+        icons: {
+          umbrella: { free: icon('Umbrella3'), occupied: icon('MixedSpot32') },
+          customArticles: [
+            { variant: 1, icons: { free: icon('MixedSpot1'), occupied: icon('MixedSpot13') } },
+            { variant: 2, icons: { free: icon('MixedSpot8'), occupied: icon(null) } },
+          ],
+        },
+      },
+      spots: [
+        ['A1', 'umbrella'],
+        ['A2', 'umbrella'],
+        ['L1', 'custom_article1'],
+        ['L2', 'custom_article2'],
+        ['A3', 'umbrella'],
+        ['A4', 'umbrella'],
+      ].map(([label, spotType], index) => ({
+        ...new MapSpot(),
+        id: label,
+        row: 1,
+        column: index + 1,
+        spotType,
+        label,
+      })),
+    };
+    const booked = (spotId: string, paymentStatus: PaymentStatus | null) => ({
+      ...new MapOccupant(),
+      spotId,
+      kind: MapOccupantKind.Reservation,
+      reservationId: `r-${spotId}`,
+      dayPart: DayPart.FullDay,
+      paymentStatus,
+    });
+    const released = (spotId: string, dayPart: DayPart, kind: ReleaseKind) => ({
+      ...new MapReleased(),
+      spotId,
+      reservationId: `r-${spotId}`,
+      dayPart,
+      kind,
+      state: ResaleOfferState.Available,
+    });
+    const day: MapDay = {
+      ...new MapDay(),
+      occupants: [
+        {
+          ...booked('A1', PaymentStatus.Paid),
+          isSeasonal: true,
+          channel: BookingChannel.Customer,
+          isCheckedIn: true,
+        },
+        { ...booked('A2', PaymentStatus.Unpaid), dayPart: DayPart.Morning },
+        { ...booked('L1', PaymentStatus.Partial), channel: BookingChannel.Customer },
+        { ...booked('L2', null), isSeasonal: true, dayPart: DayPart.Afternoon },
+        booked('A4', PaymentStatus.Unpaid),
+      ],
+      released: [
+        released('A2', DayPart.FullDay, ReleaseKind.Absence),
+        released('L1', DayPart.Morning, ReleaseKind.Sharing),
+        released('A4', DayPart.FullDay, ReleaseKind.Sharing),
+      ],
+    };
+    const fixture = setUp(layout, day);
+    const translate = TestBed.inject(TranslateService);
+    translate.setTranslation('it', {
+      management: { beachmap: { day_part: { morning: 'M', afternoon: 'P' } } },
+    });
+    translate.use('it');
+    await fixture.whenStable();
+    const element: HTMLElement = fixture.nativeElement;
+    const eye = element.querySelector<HTMLButtonElement>('.beachmap__eye button')!;
+    const shown = () => ({
+      boxes: element.querySelectorAll('.booking__box').length,
+      bookedSpots: [...element.querySelectorAll('.booked__spot')].map((spot) => [
+        spot.querySelector('.booked__spot__icon')!.getAttribute('src'),
+        spot.querySelector('.booked__spot__kind')?.classList.contains('booked__spot__seasonal') ??
+          null,
+        spot.querySelector('.booked__spot__online') !== null,
+        spot.querySelector('.booked__spot__check__in') !== null,
+        spot.querySelector('.booked__spot__day__part')?.textContent ?? null,
+        spot.querySelector('.booked__spot__afternoon') !== null,
+        spot.nextElementSibling!.textContent,
+        spot.nextElementSibling!.classList.contains('booked__spot__unpaid'),
+        spot.querySelector('.booked__spot__shared') !== null,
+      ]),
+      freeIcons: [...element.querySelectorAll('.configuration__grid__spot__icon')].map((free) =>
+        free.getAttribute('src'),
+      ),
+    });
+    const path = (name: string) => `/assets/images/MapConfiguration_${name}.svg`;
+
+    expect(shown()).toEqual({ boxes: 5, bookedSpots: [], freeIcons: [path('Umbrella3')] });
+
+    eye.click();
+    await fixture.whenStable();
+
+    expect(shown()).toEqual({
+      boxes: 0,
+      bookedSpots: [
+        [path('MixedSpot32'), true, true, false, null, false, 'A1', false, false],
+        [path('MixedSpot32'), false, false, true, 'M', false, 'A2', true, false],
+        [path('MixedSpot13'), false, true, true, null, false, 'L1', true, false],
+        [path('MixedSpot8'), true, false, true, 'P', true, 'L2', false, false],
+        [path('Umbrella3'), null, false, false, null, false, 'A4', false, true],
+      ],
+      freeIcons: [path('Umbrella3')],
+    });
+
+    eye.click();
+    await fixture.whenStable();
+
+    expect(shown()).toEqual({ boxes: 5, bookedSpots: [], freeIcons: [path('Umbrella3')] });
   });
 
   it('should open only the menu of a booked spot whose booking the read of the day does not give', async () => {
@@ -657,6 +781,111 @@ describe('Beachmap', () => {
     await fixture.whenStable();
 
     expect(document.querySelector('.booking__panel')).toBeNull();
+    expect(map.style.getPropertyValue('--beachmap-panel-width')).toBe('');
+  });
+
+  it('should open from Legenda, beside the narrowed map and in place of the booking panel, the legend of the boxes with the letter of the language, the signs of the spots once the eye hides the bookings, and close it with the X', async () => {
+    // jsdom has no matchMedia: a computer screen.
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({
+        matches: false,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+        addListener: () => undefined,
+        removeListener: () => undefined,
+      })),
+    );
+    const day: MapDay = {
+      ...new MapDay(),
+      occupants: [
+        {
+          ...new MapOccupant(),
+          spotId: 's1',
+          kind: MapOccupantKind.Reservation,
+          reservationId: 'r1',
+          lineId: 'l1',
+        },
+      ],
+      reservations: [
+        {
+          ...new MapReservation(),
+          id: 'r1',
+          lines: [{ ...new ReservationLine(), id: 'l1', spotLabel: 'A1' }],
+        },
+      ],
+    };
+    const fixture = setUp(LAYOUT, day);
+    const translate = TestBed.inject(TranslateService);
+    translate.setTranslation('it', {
+      management: {
+        beachmap: {
+          tools: { legend: 'Legenda' },
+          day_part: { morning: 'M', afternoon: 'P' },
+          legend: {
+            kind: {
+              morning: 'Le prenotazioni **mattutine** presentano la lettera “{{letter}}”',
+            },
+            hidden_bookings: { shared: 'Ombrellone libero con lo Sharing' },
+          },
+        },
+      },
+    });
+    translate.use('it');
+    await fixture.whenStable();
+    const element: HTMLElement = fixture.nativeElement;
+    const map = element.querySelector<HTMLElement>('.beachmap')!;
+    const legendButton = element.querySelectorAll<HTMLButtonElement>('.beachmap__tools button')[1];
+
+    element.querySelector<HTMLButtonElement>('.configuration__grid__spot')!.click();
+    await fixture.whenStable();
+    legendButton.click();
+    await fixture.whenStable();
+
+    expect(document.querySelector('.booking__panel')).toBeNull();
+    expect(map.style.getPropertyValue('--beachmap-panel-width')).toBe('max(25vw, 24rem)');
+    expect(document.querySelector('.legend__panel__title')?.textContent?.trim()).toBe('Legenda');
+    expect(
+      [...document.querySelectorAll('.legend__panel__section')].map(
+        (section) => section.querySelectorAll('.legend__panel__row').length,
+      ),
+    ).toEqual([3, 11]);
+    const morning = document.querySelectorAll('.legend__panel__row')[6];
+    expect(morning.querySelector('.legend__panel__text')?.textContent).toBe(
+      'Le prenotazioni mattutine presentano la lettera “M”',
+    );
+    expect(morning.querySelector('strong')?.textContent).toBe('mattutine');
+    expect(morning.querySelector('.booking__box__day__part')?.textContent).toBe('M');
+
+    element.querySelector<HTMLButtonElement>('.beachmap__eye button')!.click();
+    await fixture.whenStable();
+
+    expect(
+      [...document.querySelectorAll('.legend__panel__section')].map(
+        (section) => section.querySelectorAll('.legend__panel__row').length,
+      ),
+    ).toEqual([1, 7]);
+    expect(document.querySelector('.legend__panel__number')?.textContent).toBe('123');
+    expect(
+      [...document.querySelectorAll('.legend__panel__dot')].map(({ className }) => className),
+    ).toEqual([
+      'legend__panel__dot',
+      'legend__panel__dot legend__panel__dot__shared',
+      'legend__panel__dot legend__panel__dot__seasonal',
+      'legend__panel__dot legend__panel__dot__online',
+      'legend__panel__dot legend__panel__dot__check__in',
+    ]);
+    expect(
+      [...document.querySelectorAll('.legend__panel__letter')].map((letter) => letter.textContent),
+    ).toEqual(['M', 'P']);
+    expect(document.querySelectorAll('.legend__panel__text')[2].textContent).toBe(
+      'Ombrellone libero con lo Sharing',
+    );
+
+    document.querySelector<HTMLButtonElement>('.popup__frame__close')!.click();
+    await fixture.whenStable();
+
+    expect(document.querySelector('.legend__panel__section')).toBeNull();
     expect(map.style.getPropertyValue('--beachmap-panel-width')).toBe('');
   });
 });

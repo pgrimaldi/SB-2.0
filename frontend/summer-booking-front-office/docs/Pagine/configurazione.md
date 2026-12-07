@@ -68,7 +68,8 @@ circolare "Configurazione" dell'header, a sinistra dell'ingranaggio.
   casella e clic che la sceglie.
 - L'ombrellone ha tre stati: slot, libero e occupato. In questa pagina e in "Vedi postazioni" di Prenotazioni online
   l'ombrellone e l'area ombrelloni mostrano lo slot, il posto dove sta l'ombrellone (`MapConfiguration_UmbrellaSlot.svg`, uguale per tutti); libero e occupato si
-  vedono nella pagina Mappa, dove l'occupato è il riquadro della prenotazione (vedi `mappa.md`).
+  vedono nella pagina Mappa, dove l'occupato è il riquadro della prenotazione o, con le prenotazioni nascoste
+  dall'occhio, l'icona "occupata" scelta in Configura mappa (vedi `mappa.md`).
 - Per gli altri articoli l'icona è quella "libera" scelta in Configura mappa (`settings.icons`): per gli articoli
   personalizzati (`custom_articleN` → `customArticles` con `variant` N, una di
   `MapMixedSpotIcon`); i codici sono l'enum `MapIconSpotType` (`entities/enums/`), con i valori del backend. Gli altri

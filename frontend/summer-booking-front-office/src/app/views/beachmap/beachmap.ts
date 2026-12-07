@@ -23,6 +23,10 @@ import {
   BookingPanel,
 } from '../../components/management/beachmap/booking-panel/booking-panel';
 import {
+  BOOKING_BOX_DAY,
+  DayPartTexts,
+} from '../../components/management/beachmap/booking-box/booking-box';
+import {
   ChosenSpotBooking,
   ConfigurationGrid,
   SpotBooking,
@@ -31,6 +35,7 @@ import {
   mapBackgroundImageOf,
   mapBackgroundNameOf,
 } from '../../components/management/configuration/map-background';
+import { LegendPanel } from '../../components/management/beachmap/legend-panel/legend-panel';
 import { ReadErrorPopup } from '../../components/management/read-error-popup/read-error-popup';
 import { IconButton } from '../../components/shared/ui/buttons/icon-button/icon-button';
 import { DATA_RELOAD } from '../../components/shared/ui/data/data-reload';
@@ -45,6 +50,8 @@ import { BookingDayType } from '../../entities/enums/booking-day-type';
 import { DayPart } from '../../entities/enums/day-part';
 import { MapOccupantKind } from '../../entities/enums/map-occupant-kind';
 import { PaymentStatus } from '../../entities/enums/payment-status';
+import { ReleaseKind } from '../../entities/enums/release-kind';
+import { ResaleOfferState } from '../../entities/enums/resale-offer-state';
 import { BookedSpotMenuAction } from '../../entities/enums/booked-spot-menu-action';
 import { SpotMenuAction } from '../../entities/enums/spot-menu-action';
 import { MapBeachElement } from '../../entities/configuration/map-beach-element';
@@ -76,19 +83,11 @@ const BOOKED_SPOT_MENU_ICONS: Readonly<Record<BookedSpotMenuAction, string>> = {
   [BookedSpotMenuAction.Miniplanner]: '/assets/images/GeneralIcon_Calendar.svg',
   [BookedSpotMenuAction.History]: '/assets/images/Beachmap_History.svg',
 };
-/** Day and month, as `06/12` in Italian. */
-const BOOKING_DAY: Intl.DateTimeFormatOptions = {
-  day: '2-digit',
-  month: '2-digit',
-  timeZone: 'UTC',
-};
 
 /** Translation group `management.beachmap.spot_menu`. */
 type SpotMenuTexts = Readonly<Record<SpotMenuAction, string>>;
 /** Translation group `management.beachmap.booked_spot_menu`. */
 type BookedSpotMenuTexts = Readonly<Record<BookedSpotMenuAction, string>>;
-/** Translation group `management.beachmap.day_part`: the letter of a half-day booking. */
-type DayPartTexts = Readonly<Record<DayPart.Morning | DayPart.Afternoon, string>>;
 
 @Component({
   selector: 'app-beachmap',
@@ -97,6 +96,7 @@ type DayPartTexts = Readonly<Record<DayPart.Morning | DayPart.Afternoon, string>
     ConfigurationGrid,
     DayBar,
     IconButton,
+    LegendPanel,
     ReadErrorPopup,
     Spinner,
     TranslatePipe,
@@ -152,7 +152,8 @@ export class Beachmap implements OnDestroy {
   );
   /**
    * The bookings of the part of the day chosen in the header: the full day shows them all, with
-   * the morning one where a spot has two halves; holds leave the spot free.
+   * the morning one where a spot has two halves; holds leave the spot free. A booking is shared
+   * when its part of the day shown is offered on Sharing and not resold yet.
    */
   protected readonly bookings = computed(() => {
     const shown = DAY_PARTS[this.filters.period()];
@@ -169,7 +170,10 @@ export class Beachmap implements OnDestroy {
         bySpot.set(spotId, occupant);
       }
     }
-    const format = new Intl.DateTimeFormat(this.dateLanguage.locale(), BOOKING_DAY);
+    const shared = (this.day()?.released ?? []).filter(
+      ({ kind, state }) => kind === ReleaseKind.Sharing && state === ResaleOfferState.Available,
+    );
+    const format = new Intl.DateTimeFormat(this.dateLanguage.locale(), BOOKING_BOX_DAY);
     const dayPartTexts = this.dayPartTexts();
     const agreementBadge = this.agreementBadge() ?? null;
     const agreementLines = new Set(
@@ -217,6 +221,14 @@ export class Beachmap implements OnDestroy {
         isOnline: channel === BookingChannel.Customer,
         agreementBadge: lineId !== null && agreementLines.has(lineId) ? agreementBadge : null,
         isCheckedIn,
+        isAfternoon: dayPart === DayPart.Afternoon,
+        isShared: shared.some(
+          (released) =>
+            released.spotId === spotId &&
+            released.reservationId === reservationId &&
+            (released.dayPart === DayPart.FullDay ||
+              released.dayPart === (dayPart === DayPart.FullDay ? shown : dayPart)),
+        ),
       }),
     );
   });
@@ -268,7 +280,11 @@ export class Beachmap implements OnDestroy {
       ? (this.day()?.reservations.find(({ id }) => id === idReservation) ?? null)
       : null;
   });
+  /** Booked spots as their occupied icon in place of the box (the eye). */
+  protected readonly areBookingsHidden = signal(false);
   protected readonly isPanelOpen = signal(false);
+  /** The legend of the boxes, where the booking panel opens: one of the two at a time. */
+  protected readonly isLegendOpen = signal(false);
   protected readonly panelWidth = `max(${BOOKING_PANEL_WIDTH_PERCENT}vw, ${BOOKING_PANEL_MIN_WIDTH_REM}rem)`;
   private readonly isReadingLayout = signal(false);
   protected readonly isReadingDay = signal(false);
@@ -366,14 +382,24 @@ export class Beachmap implements OnDestroy {
   protected chooseBooking(booking: ChosenSpotBooking): void {
     this.chosenBooking.set(booking);
     if (!this.isPanelPopup() && this.chosenReservation()) {
-      this.isPanelOpen.set(true);
+      this.openBookingPanel();
     }
   }
 
   protected actOnBookedSpot(action: string): void {
     if (action === BookedSpotMenuAction.ShortInfo && this.chosenReservation()) {
-      this.isPanelOpen.set(true);
+      this.openBookingPanel();
     }
+  }
+
+  protected openLegend(): void {
+    this.isPanelOpen.set(false);
+    this.isLegendOpen.set(true);
+  }
+
+  private openBookingPanel(): void {
+    this.isLegendOpen.set(false);
+    this.isPanelOpen.set(true);
   }
 
   /** Another day: its bookings are read. */

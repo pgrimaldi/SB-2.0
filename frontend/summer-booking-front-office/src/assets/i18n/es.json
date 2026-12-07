@@ -304,6 +304,8 @@
         "not_today": "Hoy no"
       },
       "tools": {
+        "hide_bookings": "Ocultar reservas",
+        "show_bookings": "Mostrar reservas",
         "print": "Imprimir",
         "legend": "Leyenda",
         "zoom_in": "Acercar",
@@ -328,6 +330,39 @@
         "afternoon": "T"
       },
       "agreement": "Hotel",
+      "legend": {
+        "customer": "Juan Pérez",
+        "payment": {
+          "title": "Estado de pago de las reservas",
+          "paid": "Las reservas **pagadas** se marcan con la línea superior verde",
+          "partial": "Las reservas **por saldar** se marcan con la línea superior amarilla",
+          "unpaid": "Las reservas **aún no pagadas** se marcan con la línea superior roja"
+        },
+        "kind": {
+          "title": "Tipo de reserva",
+          "daily": "Las reservas **diarias** se marcan con la línea lateral azul claro",
+          "seasonal": "Las reservas **de temporada** se marcan con la línea lateral morada y muestran todas sus fechas resaltadas",
+          "online": "Las reservas recibidas **en línea** se marcan con la mitad inferior naranja de la línea lateral",
+          "morning": "Las reservas **de mañana** muestran la letra «{{letter}}» arriba a la derecha",
+          "afternoon": "Las reservas **de tarde** muestran la letra «{{letter}}» arriba a la derecha",
+          "agreement": "Las reservas con **convenios** muestran la etiqueta «{{badge}}» abajo a la izquierda",
+          "check_in": "Si **no se ha hecho el check-in**, las reservas muestran un punto rojo abajo a la derecha",
+          "arrival": "Las reservas **de llegada** muestran resaltada la fecha de check-in",
+          "departure": "Las reservas **de salida** muestran resaltada la fecha de check-out",
+          "unpaid_departure": "Las reservas **de salida y aún no pagadas** muestran la fecha de check-out resaltada en rojo e intermitente",
+          "note": "La reserva contiene **notas**"
+        },
+        "hidden_bookings": {
+          "unpaid": "Reserva no pagada o por saldar",
+          "daily": "Sombrilla diaria",
+          "shared": "Sombrilla libre con el Sharing",
+          "seasonal": "Sombrilla de temporada",
+          "online": "Sombrilla reservada online",
+          "check_in": "Check-in no realizado",
+          "morning": "Reserva solo por la mañana",
+          "afternoon": "Reserva solo por la tarde"
+        }
+      },
       "booking_panel": {
         "days": "Reserva - {count, plural, one {# día} other {# días}}",
         "payment_status": {

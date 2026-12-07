@@ -304,6 +304,8 @@
         "not_today": "Pas aujourd'hui"
       },
       "tools": {
+        "hide_bookings": "Masquer les réservations",
+        "show_bookings": "Afficher les réservations",
         "print": "Imprimer",
         "legend": "Légende",
         "zoom_in": "Zoom avant",
@@ -328,6 +330,39 @@
         "afternoon": "A"
       },
       "agreement": "Hôtel",
+      "legend": {
+        "customer": "Jean Dupont",
+        "payment": {
+          "title": "État de paiement des réservations",
+          "paid": "Les réservations **payées** sont signalées par la ligne supérieure verte",
+          "partial": "Les réservations **à solder** sont signalées par la ligne supérieure jaune",
+          "unpaid": "Les réservations **pas encore payées** sont signalées par la ligne supérieure rouge"
+        },
+        "kind": {
+          "title": "Type de réservation",
+          "daily": "Les réservations **journalières** sont signalées par la ligne latérale bleu clair",
+          "seasonal": "Les réservations **saisonnières** sont signalées par la ligne latérale violette et affichent toutes leurs dates mises en évidence",
+          "online": "Les réservations reçues **en ligne** sont signalées par la moitié inférieure orange de la ligne latérale",
+          "morning": "Les réservations **du matin** affichent la lettre « {{letter}} » en haut à droite",
+          "afternoon": "Les réservations **de l'après-midi** affichent la lettre « {{letter}} » en haut à droite",
+          "agreement": "Les réservations avec **conventions** affichent la mention « {{badge}} » en bas à gauche",
+          "check_in": "Si **l'enregistrement n'a pas été effectué**, les réservations affichent un point rouge en bas à droite",
+          "arrival": "Les réservations **en arrivée** affichent la date d'arrivée mise en évidence",
+          "departure": "Les réservations **en départ** affichent la date de départ mise en évidence",
+          "unpaid_departure": "Les réservations **en départ et pas encore payées** affichent la date de départ mise en évidence en rouge et clignotante",
+          "note": "La réservation contient des **notes**"
+        },
+        "hidden_bookings": {
+          "unpaid": "Réservation non payée ou à solder",
+          "daily": "Parasol à la journée",
+          "shared": "Parasol libre grâce au Sharing",
+          "seasonal": "Parasol saisonnier",
+          "online": "Parasol réservé en ligne",
+          "check_in": "Enregistrement non effectué",
+          "morning": "Réservation le matin seulement",
+          "afternoon": "Réservation l'après-midi seulement"
+        }
+      },
       "booking_panel": {
         "days": "Réservation - {count, plural, one {# jour} other {# jours}}",
         "payment_status": {

@@ -304,6 +304,8 @@
         "not_today": "Not today"
       },
       "tools": {
+        "hide_bookings": "Hide bookings",
+        "show_bookings": "Show bookings",
         "print": "Print",
         "legend": "Legend",
         "zoom_in": "Zoom in",
@@ -328,6 +330,39 @@
         "afternoon": "A"
       },
       "agreement": "Hotel",
+      "legend": {
+        "customer": "John Smith",
+        "payment": {
+          "title": "Booking payment status",
+          "paid": "**Paid** bookings are marked by the green top line",
+          "partial": "Bookings **with a balance due** are marked by the yellow top line",
+          "unpaid": "**Not yet paid** bookings are marked by the red top line"
+        },
+        "kind": {
+          "title": "Booking type",
+          "daily": "**Daily** bookings are marked by the light blue side line",
+          "seasonal": "**Seasonal** bookings are marked by the purple side line and show all their dates highlighted",
+          "online": "Bookings received **online** are marked by the orange lower half of the side line",
+          "morning": "**Morning** bookings show the letter “{{letter}}” at the top right",
+          "afternoon": "**Afternoon** bookings show the letter “{{letter}}” at the top right",
+          "agreement": "Bookings with **agreements** show the label “{{badge}}” at the bottom left",
+          "check_in": "If **check-in has not been done**, bookings show a red dot at the bottom right",
+          "arrival": "**Arriving** bookings show the check-in date highlighted",
+          "departure": "**Departing** bookings show the check-out date highlighted",
+          "unpaid_departure": "**Departing and not yet paid** bookings show the check-out date highlighted in red and blinking",
+          "note": "The booking contains **notes**"
+        },
+        "hidden_bookings": {
+          "unpaid": "Booking not paid or with a balance due",
+          "daily": "Daily umbrella",
+          "shared": "Umbrella free through Sharing",
+          "seasonal": "Seasonal umbrella",
+          "online": "Umbrella booked online",
+          "check_in": "Check-in not done",
+          "morning": "Morning-only booking",
+          "afternoon": "Afternoon-only booking"
+        }
+      },
       "booking_panel": {
         "days": "Booking - {count, plural, one {# day} other {# days}}",
         "payment_status": {
