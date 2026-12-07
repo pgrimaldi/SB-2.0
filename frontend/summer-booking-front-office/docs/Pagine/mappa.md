@@ -117,6 +117,11 @@ Rotta `/beachmap` · vista `views/beachmap/` (`Beachmap`, `app-beachmap`). È la
   bianche: a sinistra il calendario e il mese fra due frecce, al centro i giorni del mese con il giorno della
   settimana, a destra il bottone di oggi (testi in `management.beachmap.day_bar`). Icone `GeneralIcon_Calendar.svg`,
   `GeneralIcon_ArrowLeft.svg` e `GeneralIcon_ArrowRight.svg`.
+- La barra si vede solo con "Visualizza barra delle date" acceso nel popup Account (`dateBarShown` di
+  `GET /api/identity/me`, da `MeBehaviour`, `isDayBarShown`): si vede anche finché l'utente non è letto, se la lettura
+  è fallita o se il campo manca, e cambia subito dopo "Salva" del popup. Senza barra l'occhio resta all'inizio della
+  fascia e i quattro bottoni alla fine, sulla stessa linea in ogni misura (`beachmap__days__row__without__bar`); il
+  giorno si sceglie dalle date dell'header.
 - La fascia della barra non ha uno sfondo suo: fra le tre pillole si vede lo sfondo della mappa, che sta fermo sotto
   la barra e il reticolo. La fascia è alta almeno quanto il mare dello sfondo, così il reticolo scorre sempre sotto il mare.
 - La barra occupa due terzi della fascia, centrata (`beachmap__day__bar`); dove due terzi sarebbero meno di 40rem

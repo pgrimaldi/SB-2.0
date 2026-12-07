@@ -1,0 +1,122 @@
+<ng-template #content>
+  <div class="account__popup">
+    <h2 class="account__popup__title">{{ 'management.account.title' | translate }}</h2>
+
+    <div class="account__popup__fields">
+      <app-filled-text-field
+        class="account__popup__username"
+        [label]="'management.account.username' | translate"
+        autocomplete="off"
+        [formField]="accountForm.username"
+        [error]="usernameError()"
+      />
+      <app-filled-text-field
+        [label]="'management.account.email' | translate"
+        [isMandatory]="true"
+        autocomplete="off"
+        [formField]="accountForm.email"
+        [error]="emailError()"
+      />
+      <app-checkbox [formField]="accountForm.emailIsContact">
+        {{ 'management.account.enable' | translate }}
+      </app-checkbox>
+      <app-filled-text-field
+        [label]="'management.account.phone' | translate"
+        [isPhoneField]="true"
+        autocomplete="off"
+        [formField]="accountForm.phone"
+        [error]="phoneError()"
+      />
+      <app-checkbox [formField]="accountForm.phoneIsContact">
+        {{ 'management.account.enable' | translate }}
+      </app-checkbox>
+    </div>
+
+    <dl class="account__popup__details">
+      <dt>{{ 'management.account.license' | translate }}</dt>
+      <dd>{{ subscription()?.licensePlanLabel }}</dd>
+      <dt>{{ 'management.account.months_to_expiry' | translate }}</dt>
+      <dd>{{ subscription()?.monthsToExpiry }}</dd>
+    </dl>
+
+    <section class="account__popup__section">
+      <h3 class="account__popup__heading">{{ 'management.account.sounds.title' | translate }}</h3>
+      <app-toggle [formField]="accountForm.managementBookingSound">
+        {{ 'management.account.sounds.management_booking' | translate }}
+      </app-toggle>
+      <app-toggle [formField]="accountForm.onlineBookingSound">
+        {{ 'management.account.sounds.online_booking' | translate }}
+      </app-toggle>
+      <app-toggle [formField]="accountForm.managementServiceBookingSound">
+        {{ 'management.account.sounds.management_service_booking' | translate }}
+      </app-toggle>
+      <app-toggle [formField]="accountForm.onlineServiceBookingSound">
+        {{ 'management.account.sounds.online_service_booking' | translate }}
+      </app-toggle>
+    </section>
+
+    <section class="account__popup__section">
+      <h3 class="account__popup__heading">{{ 'management.account.map.title' | translate }}</h3>
+      <div class="account__popup__with__info">
+        <app-toggle [formField]="accountForm.dateBarShown">
+          {{ 'management.account.map.date_bar' | translate }}
+        </app-toggle>
+        <app-icon-button
+          class="account__popup__info"
+          [pathIcon]="infoIcon"
+          (click)="isDateBarInfoShown.set(true)"
+        />
+      </div>
+      <app-toggle [formField]="accountForm.futureOccupationDateHidden">
+        {{ 'management.account.map.future_occupation' | translate }}
+      </app-toggle>
+    </section>
+
+    <section class="account__popup__section">
+      <h3 class="account__popup__heading">{{ 'management.account.other.title' | translate }}</h3>
+      <app-toggle [formField]="accountForm.accountTwoFactorEnabled">
+        {{ 'management.account.other.two_factor' | translate }}
+      </app-toggle>
+      <app-toggle [formField]="accountForm.newsSectionEnabled">
+        {{ 'management.account.other.news' | translate }}
+      </app-toggle>
+    </section>
+
+    @if (errorMessage(); as errorMessage) {
+      <p class="account__popup__error">{{ errorMessage }}</p>
+    }
+
+    <div class="account__popup__buttons">
+      <app-button
+        class="account__popup__reset"
+        [appearance]="ButtonAppearance.Light"
+        [size]="ButtonSize.Small"
+        [isFullWidth]="true"
+      >
+        {{ 'management.account.reset_password' | translate }}
+      </app-button>
+      <app-button [size]="ButtonSize.Small" [isFullWidth]="true" (clicked)="backToMap()">
+        {{ 'management.account.back_to_map' | translate }}
+      </app-button>
+      <app-button
+        [size]="ButtonSize.Small"
+        [isFullWidth]="true"
+        [disabled]="!canSave()"
+        [isLoading]="isLoading()"
+        (clicked)="saveClicked()"
+      >
+        {{ 'management.account.save' | translate }}
+      </app-button>
+    </div>
+  </div>
+</ng-template>
+
+<app-info-popup
+  [title]="'management.account.map.date_bar' | translate"
+  [text]="'management.account.map.date_bar_info' | translate"
+  [pathIcon]="infoPopupIcons"
+  [(open)]="isDateBarInfoShown"
+/>
+<app-read-error-popup [pathIcon]="pathIcon()" [(problem)]="readError" (retry)="retryRead()" />
+<app-version-conflict-popup [pathIcon]="pathIcon()" [(open)]="isConflictShown" />
+<app-account-password-popup [save]="saveWithPassword" [(open)]="isPasswordAsked" />

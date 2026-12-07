@@ -114,7 +114,27 @@ Nessun payload.
 
 ```json
 {
-  "permissions": "string[]"
+  "email": "string",
+  "username": "string | null",
+  "firstName": "string | null",
+  "lastName": "string | null",
+  "phoneCountryCode": "string | null",
+  "phone": "string | null",
+  "emailIsContact": "boolean",
+  "phoneIsContact": "boolean",
+  "language": "string",
+  "permissions": "string[]",
+  "notificationSounds": "string[] (enum NotificationSoundScope)",
+  "dateBarShown": "boolean",
+  "futureOccupationDateHidden": "boolean",
+  "accountTwoFactorEnabled": "boolean",
+  "newsSectionEnabled": "boolean",
+  "subscription": {
+    "licensePlanCode": "string",
+    "licensePlanLabel": "string",
+    "monthsToExpiry": "number"
+  },
+  "version": "string"
 }
 ```
 
@@ -126,7 +146,79 @@ Nessun payload.
 
 | Campo | Tipo |
 |---|---|
+| `email` | string |
+| `username` | string \| null |
+| `firstName` | string \| null |
+| `lastName` | string \| null |
+| `phoneCountryCode` | string \| null |
+| `phone` | string \| null |
+| `emailIsContact` | boolean |
+| `phoneIsContact` | boolean |
+| `language` | string |
 | `permissions` | string[] |
+| `notificationSounds` | string[] (enum NotificationSoundScope) |
+| `dateBarShown` | boolean |
+| `futureOccupationDateHidden` | boolean |
+| `accountTwoFactorEnabled` | boolean |
+| `newsSectionEnabled` | boolean |
+| `subscription` | SubscriptionSummary (oggetto) \| null |
+| `subscription.licensePlanCode` | string |
+| `subscription.licensePlanLabel` | string |
+| `subscription.monthsToExpiry` | number |
+| `version` | string |
+
+## PUT `/api/identity/me`
+
+Header `If-Match` con la `version` letta. Il frontend manda sempre tutti i campi; `currentPassword` solo quando cambia
+l'email o si spegne la 2FA dell'account, altrimenti `null`.
+
+**Payload JSON**
+
+```json
+{
+  "username": "string | null",
+  "email": "string",
+  "firstName": "string | null",
+  "lastName": "string | null",
+  "phoneCountryCode": "string | null",
+  "phone": "string | null",
+  "emailIsContact": "boolean",
+  "phoneIsContact": "boolean",
+  "notificationSounds": "string[] (enum NotificationSoundScope)",
+  "dateBarShown": "boolean",
+  "futureOccupationDateHidden": "boolean",
+  "accountTwoFactorEnabled": "boolean",
+  "newsSectionEnabled": "boolean",
+  "currentPassword": "string | null"
+}
+```
+
+**Response JSON**
+
+Lo stesso corpo di GET `/api/identity/me`, con i dati salvati e la nuova `version` (anche nell'header `ETag`).
+
+**Payload tabella**
+
+| Campo | Tipo |
+|---|---|
+| `username` | string \| null |
+| `email` | string |
+| `firstName` | string \| null |
+| `lastName` | string \| null |
+| `phoneCountryCode` | string \| null |
+| `phone` | string \| null |
+| `emailIsContact` | boolean |
+| `phoneIsContact` | boolean |
+| `notificationSounds` | string[] (enum NotificationSoundScope) |
+| `dateBarShown` | boolean |
+| `futureOccupationDateHidden` | boolean |
+| `accountTwoFactorEnabled` | boolean |
+| `newsSectionEnabled` | boolean |
+| `currentPassword` | string \| null |
+
+**Response tabella**
+
+Come GET `/api/identity/me`.
 
 # Mappa
 

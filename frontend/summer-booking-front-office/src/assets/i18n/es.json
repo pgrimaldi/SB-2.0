@@ -86,7 +86,9 @@
       "app_not_allowed": "No autorizado",
       "too_many_attempts": "Demasiados intentos. Inténtalo de nuevo en unos minutos.",
       "unauthenticated": "La sesión ya no es válida. Vuelve a acceder.",
-      "forbidden": "No tienes permisos para esta operación."
+      "forbidden": "No tienes permisos para esta operación.",
+      "current_password_incorrect": "Contraseña incorrecta.",
+      "reauthentication_required": "Tu cuenta no tiene contraseña: establece una para confirmar este cambio."
     },
     "validation": {
       "end_before_start": "La fecha de fin es anterior a la fecha de inicio.",
@@ -115,7 +117,8 @@
       "not_found": "El usuario ya no existe: puede que ya se haya eliminado.",
       "cannot_modify_self": "No puedes eliminar ni modificar tu propia cuenta desde aquí.",
       "role_not_assignable": "Esta cuenta no se puede gestionar desde el panel.",
-      "property_required": "Tu cuenta no está vinculada a ningún establecimiento: inicia sesión con una cuenta del establecimiento."
+      "property_required": "Tu cuenta no está vinculada a ningún establecimiento: inicia sesión con una cuenta del establecimiento.",
+      "username_taken": "Ya existe una cuenta con este nombre de usuario."
     },
     "booking": {
       "property_required": "Tu cuenta no está vinculada a ningún establecimiento: inicia sesión con una cuenta del establecimiento.",
@@ -287,6 +290,42 @@
         "assistant": "Asistente virtual",
         "notifications": "Notificaciones",
         "account": "Cuenta"
+      }
+    },
+    "account": {
+      "title": "Cuenta",
+      "username": "Nombre de usuario",
+      "email": "Correo electrónico",
+      "phone": "Móvil",
+      "enable": "Activar",
+      "license": "Licencia",
+      "months_to_expiry": "Meses restantes hasta el vencimiento",
+      "sounds": {
+        "title": "Avisos sonoros",
+        "management_booking": "Activar aviso sonoro para nuevas reservas desde el programa de gestión",
+        "online_booking": "Activar aviso sonoro para nuevas reservas online",
+        "management_service_booking": "Activar aviso sonoro para nuevas reservas de servicios desde el programa de gestión",
+        "online_service_booking": "Activar aviso sonoro para nuevas reservas de servicios online"
+      },
+      "map": {
+        "title": "Ajustes del mapa",
+        "date_bar": "Mostrar la barra de fechas",
+        "date_bar_info": "Si esta opción está activada, el mapa muestra una barra con un calendario ampliado de los días del mes, para moverse entre los días y recorrer los meses con más rapidez.",
+        "future_occupation": "Ocultar la fecha en que un puesto libre estará ocupado en el futuro"
+      },
+      "other": {
+        "title": "Otros ajustes",
+        "two_factor": "Autenticación en dos pasos",
+        "news": "Activar la sección de noticias"
+      },
+      "reset_password": "Restablecer contraseña",
+      "back_to_map": "Volver al mapa",
+      "save": "Guardar",
+      "password_popup": {
+        "title": "Introduce la contraseña para completar la operación",
+        "password": "Contraseña",
+        "cancel": "Cancelar",
+        "confirm": "Confirmar"
       }
     },
     "menu": {

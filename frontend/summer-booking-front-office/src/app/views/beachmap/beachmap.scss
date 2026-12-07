@@ -54,6 +54,12 @@ $longest-today-width: 5.875rem;
   grid-column: 2;
 }
 
+// Without the day bar (setting of the account): the eye at the start and the tools at the end, on one line.
+.beachmap__days__row.beachmap__days__row__without__bar {
+  display: flex;
+  justify-content: space-between;
+}
+
 // Round white buttons as tall as the bar, with the icon in the proportions of the mockup.
 .beachmap__eye,
 .beachmap__tools app-icon-button {

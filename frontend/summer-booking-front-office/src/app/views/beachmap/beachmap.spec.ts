@@ -5,8 +5,10 @@ import { MATERIAL_ANIMATIONS, provideNativeDateAdapter } from '@angular/material
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { of, throwError } from 'rxjs';
 import { AuthBehaviour } from '../../behaviours/auth/auth.behaviour';
+import { MeBehaviour } from '../../behaviours/auth/me.behaviour';
 import { DATE_FORMATS, DateLanguageBehaviour } from '../../behaviours/i18n/date-language.behaviour';
 import { ManagementFiltersBehaviour } from '../../behaviours/management/management-filters.behaviour';
+import { Me } from '../../entities/account/me';
 import { MapDay } from '../../entities/beachmap/map-day';
 import { MapOccupant } from '../../entities/beachmap/map-occupant';
 import { MapReleased } from '../../entities/beachmap/map-released';
@@ -48,7 +50,12 @@ const LAYOUT: MapLayout = {
 };
 const DAY: MapDay = { ...new MapDay(), occupants: [{ ...new MapOccupant(), spotId: 's1' }] };
 
-function setUp(layout: MapLayout, day: MapDay, period = signal(BookingDayType.FullDay)) {
+function setUp(
+  layout: MapLayout,
+  day: MapDay,
+  period = signal(BookingDayType.FullDay),
+  me = signal<Me | null | undefined>(undefined),
+) {
   TestBed.configureTestingModule({
     providers: [
       provideTranslateService(),
@@ -59,6 +66,7 @@ function setUp(layout: MapLayout, day: MapDay, period = signal(BookingDayType.Fu
       { provide: AuthBehaviour, useValue: { user: signal({ propertyId: 'p1' }) } },
       { provide: DateLanguageBehaviour, useValue: { locale: signal('it-IT') } },
       { provide: ManagementFiltersBehaviour, useValue: { period, day: signal(new Date()) } },
+      { provide: MeBehaviour, useValue: { me } },
     ],
   });
   return TestBed.createComponent(Beachmap);
@@ -91,6 +99,7 @@ describe('Beachmap', () => {
           provide: ManagementFiltersBehaviour,
           useValue: { period: signal(BookingDayType.FullDay), day: signal(new Date()) },
         },
+        { provide: MeBehaviour, useValue: { me: signal(undefined) } },
       ],
     });
     const fixture = TestBed.createComponent(Beachmap);
@@ -114,6 +123,26 @@ describe('Beachmap', () => {
         (button) => button.disabled,
       ),
     ).toEqual([true, false, true, true, true, true]);
+  });
+
+  it('should show the day bar as "Visualizza barra delle date" of the account says, also while the user is being read, keeping the eye and the tools', async () => {
+    const me = signal<Me | null | undefined>(undefined);
+    const fixture = setUp(LAYOUT, DAY, undefined, me);
+    await fixture.whenStable();
+    const element: HTMLElement = fixture.nativeElement;
+    const shown = () => [
+      !!element.querySelector('app-day-bar'),
+      element.querySelectorAll('.beachmap__days__row app-icon-button').length,
+    ];
+    expect(shown()).toEqual([true, 5]);
+
+    me.set({ ...new Me(), dateBarShown: false });
+    await fixture.whenStable();
+    expect(shown()).toEqual([false, 5]);
+
+    me.set({ ...new Me(), dateBarShown: true });
+    await fixture.whenStable();
+    expect(shown()).toEqual([true, 5]);
   });
 
   it('should read the bookings of the day chosen in the day bar, hiding the map when that read fails, with the month moving only within this year, "Non oggi" going back to today, the day kept when coming back to the page and followed, with its month, when it changes elsewhere ("Non oggi" of the header)', async () => {

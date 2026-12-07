@@ -130,6 +130,7 @@ import {
   deleteUserMock,
   meMock,
   selectedUserMock,
+  updateMeMock,
   updateUserMock,
   userComboboxMock,
   usersListMock,
@@ -216,6 +217,10 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
 
   if (request.method === 'GET' && request.url === `${environment.apiBaseUrl}/identity/me`) {
     return meMock(request);
+  }
+
+  if (request.method === 'PUT' && request.url === `${environment.apiBaseUrl}/identity/me`) {
+    return updateMeMock(request);
   }
 
   if (

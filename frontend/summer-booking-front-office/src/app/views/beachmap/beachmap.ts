@@ -14,6 +14,7 @@ import { DateAdapter } from '@angular/material/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Observable } from 'rxjs';
 import { AuthBehaviour } from '../../behaviours/auth/auth.behaviour';
+import { MeBehaviour } from '../../behaviours/auth/me.behaviour';
 import { utcDayStart } from '../../behaviours/dates/date-periods';
 import { DateLanguageBehaviour } from '../../behaviours/i18n/date-language.behaviour';
 import { ManagementFiltersBehaviour } from '../../behaviours/management/management-filters.behaviour';
@@ -107,6 +108,7 @@ type BookedSpotMenuTexts = Readonly<Record<BookedSpotMenuAction, string>>;
 })
 export class Beachmap implements OnDestroy {
   private readonly auth = inject(AuthBehaviour);
+  private readonly me = inject(MeBehaviour).me;
   private readonly mapService = inject(MapService);
   private readonly bookingMapService = inject(BookingMapService);
   private readonly dataReload = inject(DATA_RELOAD, { optional: true });
@@ -123,6 +125,8 @@ export class Beachmap implements OnDestroy {
     '/assets/images/GeneralIcon_ArrowLeft.svg',
     '/assets/images/GeneralIcon_ArrowRight.svg',
   ] as const;
+  /** "Visualizza barra delle date" of the account: shown until read, and when the user does not say. */
+  protected readonly isDayBarShown = computed(() => this.me()?.dateBarShown !== false);
   protected readonly settings = signal<MapSettings | null>(null);
   protected readonly spots = signal<readonly MapSpot[]>([]);
   protected readonly beachElements = signal<readonly MapBeachElement[]>([]);

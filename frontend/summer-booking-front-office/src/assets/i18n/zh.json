@@ -86,7 +86,9 @@
       "app_not_allowed": "未授权",
       "too_many_attempts": "尝试次数过多，请几分钟后重试。",
       "unauthenticated": "会话已失效，请重新登录。",
-      "forbidden": "你无权执行此操作。"
+      "forbidden": "你无权执行此操作。",
+      "current_password_incorrect": "密码不正确。",
+      "reauthentication_required": "您的账户没有密码：请先设置密码以确认此更改。"
     },
     "validation": {
       "end_before_start": "结束日期早于开始日期。",
@@ -115,7 +117,8 @@
       "not_found": "该用户已不存在：可能已被删除。",
       "cannot_modify_self": "您不能在此删除或修改自己的账户。",
       "role_not_assignable": "无法在面板中管理此账户。",
-      "property_required": "您的账户未关联任何浴场：请使用浴场的账户登录。"
+      "property_required": "您的账户未关联任何浴场：请使用浴场的账户登录。",
+      "username_taken": "已存在使用此用户名的账户。"
     },
     "booking": {
       "property_required": "您的账户未关联任何浴场：请使用浴场的账户登录。",
@@ -287,6 +290,42 @@
         "assistant": "虚拟助手",
         "notifications": "通知",
         "account": "账户"
+      }
+    },
+    "account": {
+      "title": "账户",
+      "username": "用户名",
+      "email": "电子邮箱",
+      "phone": "手机",
+      "enable": "启用",
+      "license": "许可证",
+      "months_to_expiry": "距到期剩余月数",
+      "sounds": {
+        "title": "声音提醒",
+        "management_booking": "管理系统新增预订时启用声音提醒",
+        "online_booking": "新增在线预订时启用声音提醒",
+        "management_service_booking": "管理系统新增服务预订时启用声音提醒",
+        "online_service_booking": "新增在线服务预订时启用声音提醒"
+      },
+      "map": {
+        "title": "地图设置",
+        "date_bar": "显示日期栏",
+        "date_bar_info": "启用此选项后，地图上会显示一个包含当月各天的扩展日历栏，便于更快地切换日期和浏览月份。",
+        "future_occupation": "隐藏空闲位置将来被占用的日期"
+      },
+      "other": {
+        "title": "其他设置",
+        "two_factor": "双重身份验证",
+        "news": "启用新闻栏目"
+      },
+      "reset_password": "重置密码",
+      "back_to_map": "返回地图",
+      "save": "保存",
+      "password_popup": {
+        "title": "输入密码以完成操作",
+        "password": "密码",
+        "cancel": "取消",
+        "confirm": "确认"
       }
     },
     "menu": {

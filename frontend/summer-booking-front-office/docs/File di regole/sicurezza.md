@@ -134,8 +134,8 @@ header di sicurezza e CSP.
 
 ## Permessi
 
-- I permessi dell'utente (`GET /api/identity/me`) restano solo in memoria e servono solo a menu, indirizzi e bottoni:
-  non sono una protezione, che resta del backend (403). Vedi "Permessi" in `routing-e-autenticazione.md`.
+- L'utente collegato (`GET /api/identity/me`, permessi compresi) resta solo in memoria. I permessi servono solo a
+  menu, indirizzi e bottoni: non sono una protezione, che resta del backend (403). Vedi "Permessi" in `routing-e-autenticazione.md`.
 
 ## Logout
 

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { DateAdapter } from '@angular/material/core';
 import { Router, isActive } from '@angular/router';
@@ -10,6 +10,7 @@ import { CalendarTextsBehaviour } from '../../../behaviours/i18n/calendar-texts.
 import { ManagementFiltersBehaviour } from '../../../behaviours/management/management-filters.behaviour';
 import { Permission } from '../../../entities/auth/permission';
 import { BookingDayType } from '../../../entities/enums/booking-day-type';
+import { AccountPopup } from '../account-popup/account-popup';
 import { IconButton } from '../../shared/ui/buttons/icon-button/icon-button';
 import { Datepicker } from '../../shared/ui/datepickers/datepicker/datepicker';
 import { SearchField } from '../../shared/ui/inputs/search-field/search-field';
@@ -24,7 +25,7 @@ interface PeriodTexts {
 
 @Component({
   selector: 'app-management-header',
-  imports: [Datepicker, IconButton, SearchField, Select, TranslatePipe],
+  imports: [AccountPopup, Datepicker, IconButton, SearchField, Select, TranslatePipe],
   templateUrl: './management-header.html',
   styleUrl: './management-header.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -53,6 +54,9 @@ export class ManagementHeader {
   protected readonly canOpenConfiguration = computed(() =>
     this.permissions.can(Permission.CatalogRead),
   );
+
+  protected readonly closeIcon = ['/assets/images/GeneralIcon_Close.svg'] as const;
+  protected readonly isAccountOpen = signal(false);
 
   protected readonly initial = computed(
     () => this.auth.user()?.email.charAt(0).toUpperCase() ?? '',

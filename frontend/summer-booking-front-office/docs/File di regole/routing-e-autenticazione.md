@@ -33,10 +33,13 @@ pannello.
 
 ## Permessi
 
-- I permessi dell'utente sono quelli di `GET /api/identity/me` (`permissions`, codici del backend nell'enum
-  `Permission`, `entities/auth/permission.ts`): `PermissionBehaviour` (`behaviours/auth/`) li legge una volta per utente
-  quando si apre la sessione e li tiene solo in memoria. Finché non sono letti, o se la lettura fallisce, è tutto
-  permesso: decide comunque il backend, che risponde 403.
+- L'utente collegato è `GET /api/identity/me` (`Me`, `entities/account/me.ts`): `MeBehaviour` (`behaviours/auth/`) lo
+  legge quando si apre la sessione, di nuovo quando cambia la lingua (il nome del piano è tradotto) e lo tiene solo in
+  memoria. Lo usano i permessi e il popup Account (`docs/Pagine/account.md`), senza altre chiamate; dopo "Salva" del
+  popup tiene la risposta di `PUT /api/identity/me` al posto della lettura.
+- I permessi dell'utente sono `permissions` di quella lettura (codici del backend nell'enum `Permission`,
+  `entities/auth/permission.ts`), presi da `PermissionBehaviour` (`behaviours/auth/`). Finché non sono letti, o se la
+  lettura fallisce, è tutto permesso: decide comunque il backend, che risponde 403.
 - Menu: una pagina si vede solo con il suo permesso di lettura. Nelle Impostazioni è `readPermission` della voce di
   `SETTINGS_PAGES` (senza, la leggono tutti); Magazzino vuole `inventory.read`, Configurazione (bottone dell'header)
   `catalog.read`. Mappa (`/beachmap`, prima voce del menu) si vede sempre: è la pagina dove si arriva dopo l'accesso.

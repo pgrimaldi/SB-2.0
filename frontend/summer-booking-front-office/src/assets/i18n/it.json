@@ -86,7 +86,9 @@
       "app_not_allowed": "Non autorizzato",
       "too_many_attempts": "Troppi tentativi. Riprova tra qualche minuto.",
       "unauthenticated": "La sessione non è più valida. Accedi di nuovo.",
-      "forbidden": "Non hai i permessi per questa operazione."
+      "forbidden": "Non hai i permessi per questa operazione.",
+      "current_password_incorrect": "Password non corretta.",
+      "reauthentication_required": "Il tuo account non ha una password: impostane una per confermare questa modifica."
     },
     "validation": {
       "end_before_start": "La data di fine viene prima di quella di inizio.",
@@ -115,7 +117,8 @@
       "not_found": "L'utente non esiste più: forse è già stato eliminato.",
       "cannot_modify_self": "Non puoi eliminare o modificare il tuo account da qui.",
       "role_not_assignable": "Questo account non si può gestire dal pannello.",
-      "property_required": "Il tuo account non è collegato a uno stabilimento: accedi con un account dello stabilimento."
+      "property_required": "Il tuo account non è collegato a uno stabilimento: accedi con un account dello stabilimento.",
+      "username_taken": "Esiste già un account con questo nome utente."
     },
     "booking": {
       "property_required": "Il tuo account non è collegato a uno stabilimento: accedi con un account dello stabilimento.",
@@ -287,6 +290,42 @@
         "assistant": "Assistente virtuale",
         "notifications": "Notifiche",
         "account": "Account"
+      }
+    },
+    "account": {
+      "title": "Account",
+      "username": "Nome utente",
+      "email": "Email",
+      "phone": "Cellulare",
+      "enable": "Abilita",
+      "license": "Licenza",
+      "months_to_expiry": "Mesi rimanenti alla scadenza",
+      "sounds": {
+        "title": "Avvisi sonori",
+        "management_booking": "Abilita avviso sonoro per nuove prenotazioni da gestionale",
+        "online_booking": "Abilita avviso sonoro per nuove prenotazioni online",
+        "management_service_booking": "Abilita avviso sonoro per nuove prenotazioni di servizi da gestionale",
+        "online_service_booking": "Abilita avviso sonoro per nuove prenotazioni di servizi online"
+      },
+      "map": {
+        "title": "Impostazioni mappa",
+        "date_bar": "Visualizza barra delle date",
+        "date_bar_info": "Se questa opzione è abilitata, sulla mappa sarà visibile la barra con un calendario esteso dei giorni del mese per potersi muovere nei giorni e scorrere nei mesi in maniera più rapida.",
+        "future_occupation": "Nascondi data in cui una postazione libera sarà occupata in futuro"
+      },
+      "other": {
+        "title": "Altre impostazioni",
+        "two_factor": "Autenticazione a due fattori",
+        "news": "Abilita sezione news"
+      },
+      "reset_password": "Reimposta password",
+      "back_to_map": "Torna alla mappa",
+      "save": "Salva",
+      "password_popup": {
+        "title": "Inserisci password per completare l'operazione",
+        "password": "Password",
+        "cancel": "Annulla",
+        "confirm": "Conferma"
       }
     },
     "menu": {

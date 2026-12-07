@@ -114,7 +114,7 @@ Nessun corpo.
 
 ### GET `/api/identity/me`
 
-Permessi dell'utente collegato.
+Utente collegato: permessi e dati del popup Account, letti quando si apre la sessione.
 
 #### Payload
 
@@ -128,11 +128,13 @@ Stato: 200 OK.
 {
   "id": "0f3c2a1b-7d6e-4f5a-9b8c-1d2e3f4a5b6c",
   "email": "sara.conti@example.com",
-  "username": null,
+  "username": "sara.conti",
   "firstName": "Sara",
   "lastName": "Conti",
-  "phoneCountryCode": null,
-  "phone": null,
+  "phoneCountryCode": "39",
+  "phone": "333 123 4567",
+  "emailIsContact": true,
+  "phoneIsContact": false,
   "language": "it",
   "profilePictureUrl": null,
   "role": "manager",
@@ -159,20 +161,104 @@ Stato: 200 OK.
   ],
   "hasPassword": true,
   "loginMethod": "normal",
-  "notificationSounds": [],
+  "notificationSounds": [
+    "management_booking",
+    "online_booking"
+  ],
+  "dateBarShown": true,
+  "futureOccupationDateHidden": false,
   "newsSectionEnabled": true,
   "isResourceScopeRestricted": false,
   "resourceScopes": [],
   "twoFactorEnabled": false,
-  "subscription": null,
+  "accountTwoFactorEnabled": false,
+  "subscription": {
+    "licensePlanCode": "premium",
+    "licensePlanLabel": "Premium",
+    "status": "active",
+    "startsAt": "2026-03-01T00:00:00Z",
+    "endsAt": "2027-03-01T00:00:00Z",
+    "monthsToExpiry": 2
+  },
   "allFeaturesUnlocked": true,
-  "impersonatedBy": null
+  "impersonatedBy": null,
+  "version": "6f1d0c2a9b3e"
 }
 ```
 
 | Property | Tipo | Esempio |
 |---|---|---|
+| `email` | string | `sara.conti@example.com` |
+| `username` | string \| null | `sara.conti` |
+| `firstName` | string \| null | `Sara` |
+| `lastName` | string \| null | `Conti` |
+| `phoneCountryCode` | string \| null | `39` |
+| `phone` | string \| null | `333 123 4567` |
+| `emailIsContact` | boolean | `true` |
+| `phoneIsContact` | boolean | `false` |
+| `language` | string | `it` |
 | `permissions` | string[] | `["customers.read", "customers.contacts", "customers.write", "catalog.read", "inventory.read", "agreements.manage", "revenue.manage", "bookings.read", "bookings.list", "bookings.planner", "bookings.amounts", "bookings.write", "bookings.move", "bookings.online", "bookings.pricing", "bookings.checkin", "bookings.delete", "payments.record"]` |
+| `notificationSounds` | string[] (enum NotificationSoundScope) | `["management_booking", "online_booking"]` |
+| `dateBarShown` | boolean | `true` |
+| `futureOccupationDateHidden` | boolean | `false` |
+| `accountTwoFactorEnabled` | boolean | `false` |
+| `newsSectionEnabled` | boolean | `true` |
+| `subscription` | SubscriptionSummary (oggetto) \| null | `{"licensePlanCode": "premium", "licensePlanLabel": "Premium", "monthsToExpiry": 2}` |
+| `subscription.licensePlanCode` | string | `premium` |
+| `subscription.licensePlanLabel` | string | `Premium` |
+| `subscription.monthsToExpiry` | number | `2` |
+| `version` | string | `6f1d0c2a9b3e` |
+
+### PUT `/api/identity/me`
+
+Popup Account: "Salva", tutti i dati tranne la password. Header `If-Match` con la `version` letta; `currentPassword`
+solo quando cambia l'email o si spegne la 2FA dell'account, altrimenti `null`.
+
+#### Payload
+
+```json
+{
+  "username": "sara.conti",
+  "email": "sara.conti@example.com",
+  "firstName": "Sara",
+  "lastName": "Conti",
+  "phoneCountryCode": "39",
+  "phone": "333 123 4567",
+  "emailIsContact": true,
+  "phoneIsContact": false,
+  "notificationSounds": [
+    "management_booking",
+    "online_booking"
+  ],
+  "dateBarShown": true,
+  "futureOccupationDateHidden": false,
+  "accountTwoFactorEnabled": false,
+  "newsSectionEnabled": true,
+  "currentPassword": null
+}
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `username` | string \| null | `sara.conti` |
+| `email` | string | `sara.conti@example.com` |
+| `firstName` | string \| null | `Sara` |
+| `lastName` | string \| null | `Conti` |
+| `phoneCountryCode` | string \| null | `39` |
+| `phone` | string \| null | `333 123 4567` |
+| `emailIsContact` | boolean | `true` |
+| `phoneIsContact` | boolean | `false` |
+| `notificationSounds` | string[] (enum NotificationSoundScope) | `["management_booking", "online_booking"]` |
+| `dateBarShown` | boolean | `true` |
+| `futureOccupationDateHidden` | boolean | `false` |
+| `accountTwoFactorEnabled` | boolean | `false` |
+| `newsSectionEnabled` | boolean | `true` |
+| `currentPassword` | string \| null | `null` |
+
+#### Response
+
+Stato: 200 OK: lo stesso corpo di GET `/api/identity/me`, con i dati salvati e la nuova `version` (anche nell'header
+`ETag`).
 
 ### POST `/api/identity/property-users/users-list`
 

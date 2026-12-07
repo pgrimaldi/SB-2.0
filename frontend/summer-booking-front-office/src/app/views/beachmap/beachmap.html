@@ -5,7 +5,7 @@
   [style.--beachmap-panel-width]="isPanelOpen() || isLegendOpen() ? panelWidth : null"
 >
   <div class="beachmap__days">
-    <div class="beachmap__days__row">
+    <div class="beachmap__days__row" [class.beachmap__days__row__without__bar]="!isDayBarShown()">
       <app-icon-button
         class="beachmap__eye"
         [class.beachmap__eye__hiding]="areBookingsHidden()"
@@ -23,17 +23,19 @@
         (click)="areBookingsHidden.set(!areBookingsHidden())"
       />
 
-      <app-day-bar
-        class="beachmap__day__bar"
-        [day]="shownDay()"
-        [(month)]="shownMonth"
-        [minMonth]="firstMonth"
-        [maxMonth]="lastMonth"
-        [disabled]="isReadingDay()"
-        [texts]="'management.beachmap.day_bar' | translate"
-        [pathIcon]="dayBarIcons"
-        (dayChange)="showDay($event)"
-      />
+      @if (isDayBarShown()) {
+        <app-day-bar
+          class="beachmap__day__bar"
+          [day]="shownDay()"
+          [(month)]="shownMonth"
+          [minMonth]="firstMonth"
+          [maxMonth]="lastMonth"
+          [disabled]="isReadingDay()"
+          [texts]="'management.beachmap.day_bar' | translate"
+          [pathIcon]="dayBarIcons"
+          (dayChange)="showDay($event)"
+        />
+      }
 
       <!-- Print and zoom not wired for now: a click does nothing. -->
       <div class="beachmap__tools">

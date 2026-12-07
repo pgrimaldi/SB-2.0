@@ -86,7 +86,9 @@
       "app_not_allowed": "Non autorisé",
       "too_many_attempts": "Trop de tentatives. Réessayez dans quelques minutes.",
       "unauthenticated": "La session n'est plus valide. Reconnectez-vous.",
-      "forbidden": "Vous n'avez pas les droits pour cette opération."
+      "forbidden": "Vous n'avez pas les droits pour cette opération.",
+      "current_password_incorrect": "Mot de passe incorrect.",
+      "reauthentication_required": "Votre compte n'a pas de mot de passe : définissez-en un pour confirmer cette modification."
     },
     "validation": {
       "end_before_start": "La date de fin est antérieure à la date de début.",
@@ -115,7 +117,8 @@
       "not_found": "L'utilisateur n'existe plus : il a peut-être déjà été supprimé.",
       "cannot_modify_self": "Vous ne pouvez pas supprimer ou modifier votre propre compte ici.",
       "role_not_assignable": "Ce compte ne peut pas être géré depuis le panneau.",
-      "property_required": "Votre compte n'est lié à aucun établissement : connectez-vous avec un compte de l'établissement."
+      "property_required": "Votre compte n'est lié à aucun établissement : connectez-vous avec un compte de l'établissement.",
+      "username_taken": "Un compte existe déjà avec ce nom d'utilisateur."
     },
     "booking": {
       "property_required": "Votre compte n'est lié à aucun établissement : connectez-vous avec un compte de l'établissement.",
@@ -287,6 +290,42 @@
         "assistant": "Assistant virtuel",
         "notifications": "Notifications",
         "account": "Compte"
+      }
+    },
+    "account": {
+      "title": "Compte",
+      "username": "Nom d'utilisateur",
+      "email": "E-mail",
+      "phone": "Portable",
+      "enable": "Activer",
+      "license": "Licence",
+      "months_to_expiry": "Mois restants avant l'échéance",
+      "sounds": {
+        "title": "Alertes sonores",
+        "management_booking": "Activer une alerte sonore pour les nouvelles réservations du logiciel de gestion",
+        "online_booking": "Activer une alerte sonore pour les nouvelles réservations en ligne",
+        "management_service_booking": "Activer une alerte sonore pour les nouvelles réservations de services du logiciel de gestion",
+        "online_service_booking": "Activer une alerte sonore pour les nouvelles réservations de services en ligne"
+      },
+      "map": {
+        "title": "Paramètres de la carte",
+        "date_bar": "Afficher la barre des dates",
+        "date_bar_info": "Si cette option est activée, la carte affiche une barre avec un calendrier étendu des jours du mois, pour passer d'un jour à l'autre et parcourir les mois plus rapidement.",
+        "future_occupation": "Masquer la date à laquelle un emplacement libre sera occupé à l'avenir"
+      },
+      "other": {
+        "title": "Autres paramètres",
+        "two_factor": "Authentification à deux facteurs",
+        "news": "Activer la section actualités"
+      },
+      "reset_password": "Réinitialiser le mot de passe",
+      "back_to_map": "Retour à la carte",
+      "save": "Enregistrer",
+      "password_popup": {
+        "title": "Saisissez votre mot de passe pour terminer l'opération",
+        "password": "Mot de passe",
+        "cancel": "Annuler",
+        "confirm": "Confirmer"
       }
     },
     "menu": {

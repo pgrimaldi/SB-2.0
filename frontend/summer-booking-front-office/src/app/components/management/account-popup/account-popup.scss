@@ -1,0 +1,128 @@
+@use '@angular/material' as mat;
+@use '../../../styles/info-button' as info;
+
+// The popup renders in an overlay outside the component: these styles are global.
+.account__popup__panel {
+  @include mat.dialog-overrides(
+    (
+      container-color: var(--color__layout__surface),
+      container-shape: 0.25rem,
+      container-max-width: none,
+      container-elevation-shadow: 0 0.5rem 2rem var(--color__layout__shadow),
+    )
+  );
+}
+
+app-account-popup {
+  display: contents;
+}
+
+.account__popup {
+  container: account-popup / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  padding: 0.5625rem 1.5rem 1.75rem;
+}
+
+.account__popup__title {
+  margin: 0 2rem;
+  color: var(--color__main__theme__one);
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.5rem;
+  text-align: center;
+}
+
+// The fields take the row, "Abilita" stays beside Email and Cellulare, on the line of the field.
+.account__popup__fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 1.125rem 1.5rem;
+
+  // Down by the label of the field (1rem) and its gap (0.625rem), so it stays on the line of the
+  // field also with an error under the field.
+  app-checkbox {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: var(--filled-field-height, 1.625rem);
+    margin-top: 1.625rem;
+  }
+}
+
+.account__popup__username {
+  grid-column: 1 / -1;
+}
+
+// License and months to expiry: the label as those of the fields, the value beside it.
+.account__popup__details {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 1rem 3rem;
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1rem;
+
+  dt {
+    color: var(--color__layout__text__soft);
+    font-weight: 600;
+  }
+
+  dd {
+    margin: 0;
+    color: var(--color__main__theme__two);
+  }
+}
+
+.account__popup__section {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.875rem;
+}
+
+.account__popup__heading {
+  margin: 0;
+  color: var(--color__main__theme__one);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+}
+
+.account__popup__with__info {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.account__popup .account__popup__info {
+  @include info.info-button;
+}
+
+.account__popup__error {
+  margin: 0 0 -0.75rem;
+  color: var(--color__layout__error);
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+// Side by side, as wide as the longest text needs; one under the other on narrow screens.
+.account__popup__buttons {
+  --button-text-size: 0.75rem;
+
+  display: grid;
+  grid-template-columns: repeat(3, minmax(max-content, 1fr));
+  gap: 0.75rem 1.25rem;
+}
+
+@container account-popup (width < 32rem) {
+  .account__popup__buttons {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.account__popup__reset {
+  --button-border-color: var(--color__main__theme__one);
+}

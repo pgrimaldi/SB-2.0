@@ -86,7 +86,9 @@
       "app_not_allowed": "Not authorized",
       "too_many_attempts": "Too many attempts. Please try again in a few minutes.",
       "unauthenticated": "The session is no longer valid. Sign in again.",
-      "forbidden": "You are not allowed to do this."
+      "forbidden": "You are not allowed to do this.",
+      "current_password_incorrect": "Wrong password.",
+      "reauthentication_required": "Your account has no password: set one to confirm this change."
     },
     "validation": {
       "end_before_start": "The end date comes before the start date.",
@@ -115,7 +117,8 @@
       "not_found": "The user no longer exists: it may already have been deleted.",
       "cannot_modify_self": "You cannot delete or change your own account here.",
       "role_not_assignable": "This account cannot be managed from the panel.",
-      "property_required": "Your account is not linked to a property: sign in with an account of the property."
+      "property_required": "Your account is not linked to a property: sign in with an account of the property.",
+      "username_taken": "An account with this username already exists."
     },
     "booking": {
       "property_required": "Your account is not linked to a property: sign in with an account of the property.",
@@ -287,6 +290,42 @@
         "assistant": "Virtual assistant",
         "notifications": "Notifications",
         "account": "Account"
+      }
+    },
+    "account": {
+      "title": "Account",
+      "username": "Username",
+      "email": "Email",
+      "phone": "Mobile",
+      "enable": "Enable",
+      "license": "License",
+      "months_to_expiry": "Months left until expiry",
+      "sounds": {
+        "title": "Sound alerts",
+        "management_booking": "Enable sound alert for new bookings from the management system",
+        "online_booking": "Enable sound alert for new online bookings",
+        "management_service_booking": "Enable sound alert for new service bookings from the management system",
+        "online_service_booking": "Enable sound alert for new online service bookings"
+      },
+      "map": {
+        "title": "Map settings",
+        "date_bar": "Show the date bar",
+        "date_bar_info": "When this option is enabled, the map shows a bar with an extended calendar of the days of the month, to move between days and scroll through the months more quickly.",
+        "future_occupation": "Hide the date on which a free spot will be occupied in the future"
+      },
+      "other": {
+        "title": "Other settings",
+        "two_factor": "Two-factor authentication",
+        "news": "Enable news section"
+      },
+      "reset_password": "Reset password",
+      "back_to_map": "Back to the map",
+      "save": "Save",
+      "password_popup": {
+        "title": "Enter your password to complete the operation",
+        "password": "Password",
+        "cancel": "Cancel",
+        "confirm": "Confirm"
       }
     },
     "menu": {

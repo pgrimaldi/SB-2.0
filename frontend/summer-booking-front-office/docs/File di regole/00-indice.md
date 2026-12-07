@@ -90,6 +90,7 @@ Leggi i file della riga che corrisponde alla richiesta (anche più righe se la r
 | Assistenza | `docs/Pagine/assistenza.md` |
 | Database (con il Cestino) | `docs/Pagine/database.md` |
 | Impostazioni magazzino | `docs/Pagine/impostazioni-magazzino.md` |
+| Account (popup dell'header) | `docs/Pagine/account.md` |
 
 Magazzino non ha ancora una descrizione: si parte dal codice in `src/app/views/`.
 

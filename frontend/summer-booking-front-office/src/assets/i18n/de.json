@@ -86,7 +86,9 @@
       "app_not_allowed": "Nicht berechtigt",
       "too_many_attempts": "Zu viele Versuche. Bitte versuche es in einigen Minuten erneut.",
       "unauthenticated": "Die Sitzung ist nicht mehr gültig. Bitte erneut anmelden.",
-      "forbidden": "Du hast keine Berechtigung für diesen Vorgang."
+      "forbidden": "Du hast keine Berechtigung für diesen Vorgang.",
+      "current_password_incorrect": "Falsches Passwort.",
+      "reauthentication_required": "Dein Konto hat kein Passwort: Lege eines fest, um diese Änderung zu bestätigen."
     },
     "validation": {
       "end_before_start": "Das Enddatum liegt vor dem Startdatum.",
@@ -115,7 +117,8 @@
       "not_found": "Der Benutzer existiert nicht mehr: Er wurde vielleicht schon gelöscht.",
       "cannot_modify_self": "Du kannst dein eigenes Konto hier nicht löschen oder ändern.",
       "role_not_assignable": "Dieses Konto kann nicht über das Panel verwaltet werden.",
-      "property_required": "Dein Konto ist mit keinem Strandbad verbunden: Melde dich mit einem Konto des Strandbads an."
+      "property_required": "Dein Konto ist mit keinem Strandbad verbunden: Melde dich mit einem Konto des Strandbads an.",
+      "username_taken": "Es gibt bereits ein Konto mit diesem Benutzernamen."
     },
     "booking": {
       "property_required": "Dein Konto ist mit keinem Strandbad verbunden: Melde dich mit einem Konto des Strandbads an.",
@@ -287,6 +290,42 @@
         "assistant": "Virtueller Assistent",
         "notifications": "Benachrichtigungen",
         "account": "Konto"
+      }
+    },
+    "account": {
+      "title": "Konto",
+      "username": "Benutzername",
+      "email": "E-Mail",
+      "phone": "Handy",
+      "enable": "Aktivieren",
+      "license": "Lizenz",
+      "months_to_expiry": "Monate bis zum Ablauf",
+      "sounds": {
+        "title": "Tonsignale",
+        "management_booking": "Tonsignal für neue Buchungen aus der Verwaltung aktivieren",
+        "online_booking": "Tonsignal für neue Online-Buchungen aktivieren",
+        "management_service_booking": "Tonsignal für neue Leistungsbuchungen aus der Verwaltung aktivieren",
+        "online_service_booking": "Tonsignal für neue Online-Leistungsbuchungen aktivieren"
+      },
+      "map": {
+        "title": "Karteneinstellungen",
+        "date_bar": "Datumsleiste anzeigen",
+        "date_bar_info": "Wenn diese Option aktiviert ist, zeigt die Karte eine Leiste mit einem erweiterten Kalender der Tage des Monats, um schneller zwischen den Tagen zu wechseln und durch die Monate zu blättern.",
+        "future_occupation": "Datum ausblenden, an dem ein freier Platz künftig belegt sein wird"
+      },
+      "other": {
+        "title": "Weitere Einstellungen",
+        "two_factor": "Zwei-Faktor-Authentifizierung",
+        "news": "News-Bereich aktivieren"
+      },
+      "reset_password": "Passwort zurücksetzen",
+      "back_to_map": "Zurück zur Karte",
+      "save": "Speichern",
+      "password_popup": {
+        "title": "Passwort eingeben, um den Vorgang abzuschließen",
+        "password": "Passwort",
+        "cancel": "Abbrechen",
+        "confirm": "Bestätigen"
       }
     },
     "menu": {

@@ -66,8 +66,13 @@
       [label]="'management.header.actions.notifications' | translate"
       [pathIcon]="['/assets/images/Manager_Header_Notifications.svg']"
     />
-    <app-icon-button [label]="'management.header.actions.account' | translate">
+    <app-icon-button
+      [label]="'management.header.actions.account' | translate"
+      (click)="isAccountOpen.set(true)"
+    >
       {{ initial() }}
     </app-icon-button>
   </div>
 </header>
+
+<app-account-popup [pathIcon]="closeIcon" [(open)]="isAccountOpen" />
