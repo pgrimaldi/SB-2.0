@@ -65,7 +65,10 @@ function setUp(
       { provide: BookingMapService, useValue: { day: vi.fn(() => of(day)) } },
       { provide: AuthBehaviour, useValue: { user: signal({ propertyId: 'p1' }) } },
       { provide: DateLanguageBehaviour, useValue: { locale: signal('it-IT') } },
-      { provide: ManagementFiltersBehaviour, useValue: { period, day: signal(new Date()) } },
+      {
+        provide: ManagementFiltersBehaviour,
+        useValue: { period, day: signal(new Date()), mapReload: signal(0) },
+      },
       { provide: MeBehaviour, useValue: { me } },
     ],
   });
@@ -97,7 +100,11 @@ describe('Beachmap', () => {
         { provide: DateLanguageBehaviour, useValue: { locale: signal('it-IT') } },
         {
           provide: ManagementFiltersBehaviour,
-          useValue: { period: signal(BookingDayType.FullDay), day: signal(new Date()) },
+          useValue: {
+            period: signal(BookingDayType.FullDay),
+            day: signal(new Date()),
+            mapReload: signal(0),
+          },
         },
         { provide: MeBehaviour, useValue: { me: signal(undefined) } },
       ],
@@ -228,6 +235,20 @@ describe('Beachmap', () => {
     expect(again.nativeElement.querySelector('.day__bar__day__chosen')?.textContent).toContain(
       '15',
     );
+  });
+
+  it('should read the map again, configuration and day, when the management asks it', async () => {
+    const fixture = setUp(LAYOUT, DAY);
+    await fixture.whenStable();
+    const calls = () => [
+      vi.mocked(TestBed.inject(MapService).layout).mock.calls.length,
+      vi.mocked(TestBed.inject(BookingMapService).day).mock.calls.length,
+    ];
+    expect(calls()).toEqual([1, 1]);
+
+    TestBed.inject(ManagementFiltersBehaviour).mapReload.update((reload) => reload + 1);
+    await fixture.whenStable();
+    expect(calls()).toEqual([2, 2]);
   });
 
   it('should open on a click the menu of the spot: on a booked one, with the panel of its booking, the actions of a booking, closed first by Esc; on a free one its actions, closing the panel', async () => {

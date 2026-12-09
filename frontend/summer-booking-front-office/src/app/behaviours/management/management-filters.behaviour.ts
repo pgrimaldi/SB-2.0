@@ -21,6 +21,8 @@ export class ManagementFiltersBehaviour {
   readonly period = signal(BookingDayType.FullDay);
   /** The day shown by the Mappa: it stays while moving to other pages. */
   readonly day = signal(this.dateAdapter.today());
+  /** Raised to read the Mappa again, configuration and day (e.g. after the account is saved). */
+  readonly mapReload = signal(0);
 
   /** The dates the user stopped on: they follow the header after `DATES_DEBOUNCE` ms of quiet. */
   private readonly settledDates = toSignal(

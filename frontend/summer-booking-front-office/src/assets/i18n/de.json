@@ -87,8 +87,9 @@
       "too_many_attempts": "Zu viele Versuche. Bitte versuche es in einigen Minuten erneut.",
       "unauthenticated": "Die Sitzung ist nicht mehr gültig. Bitte erneut anmelden.",
       "forbidden": "Du hast keine Berechtigung für diesen Vorgang.",
-      "current_password_incorrect": "Falsches Passwort.",
-      "reauthentication_required": "Dein Konto hat kein Passwort: Lege eines fest, um diese Änderung zu bestätigen."
+      "current_password_incorrect": "Ungültige Zugangsdaten",
+      "reauthentication_required": "Dein Konto hat kein Passwort: Lege eines fest, um diese Änderung zu bestätigen.",
+      "otp_invalid": "Ungültiger oder abgelaufener Code."
     },
     "validation": {
       "end_before_start": "Das Enddatum liegt vor dem Startdatum.",
@@ -296,8 +297,11 @@
       "title": "Konto",
       "username": "Benutzername",
       "email": "E-Mail",
+      "email_info": "Um die E-Mail zu ändern, musst du zur Sicherheit dein Passwort und einen Code eingeben, den wir an die neue Adresse senden.",
       "phone": "Handy",
+      "phone_info": "Um die Handynummer zu ändern, musst du zur Sicherheit dein Passwort eingeben.",
       "enable": "Aktivieren",
+      "contact_methods": "Kontaktmöglichkeiten",
       "license": "Lizenz",
       "months_to_expiry": "Monate bis zum Ablauf",
       "sounds": {
@@ -316,16 +320,43 @@
       "other": {
         "title": "Weitere Einstellungen",
         "two_factor": "Zwei-Faktor-Authentifizierung",
+        "two_factor_info": "Um die Zwei-Faktor-Authentifizierung ein- oder auszuschalten, musst du zur Sicherheit dein Passwort eingeben.",
         "news": "News-Bereich aktivieren"
       },
       "reset_password": "Passwort zurücksetzen",
       "back_to_map": "Zurück zur Karte",
       "save": "Speichern",
+      "saved": {
+        "text": "Die Benutzerdaten wurden erfolgreich gespeichert.",
+        "close": "OK"
+      },
       "password_popup": {
         "title": "Passwort eingeben, um den Vorgang abzuschließen",
         "password": "Passwort",
         "cancel": "Abbrechen",
         "confirm": "Bestätigen"
+      },
+      "email_code_popup": {
+        "title": "Neue E-Mail bestätigen",
+        "text": "Wir haben einen Code an {email} gesendet. Er ist {minutes, plural, one {# Minute} other {# Minuten}} gültig.",
+        "code": "Code",
+        "resend": "Code erneut senden",
+        "resent": "Wir haben dir einen neuen Code gesendet.",
+        "cancel": "Abbrechen",
+        "confirm": "Bestätigen"
+      },
+      "reset_password_popup": {
+        "title": "Passwort zurücksetzen",
+        "current_password": "Aktuelles Passwort",
+        "new_password": "Neues Passwort",
+        "repeated_password": "Neues Passwort wiederholen",
+        "password_rules": "Mindestens 8 Zeichen\nMindestens 1 Großbuchstabe\nMindestens 1 Kleinbuchstabe\nMindestens 1 Zahl",
+        "cancel": "Abbrechen",
+        "save": "Speichern",
+        "changed": {
+          "text": "Das Passwort wurde erfolgreich geändert. Auf Ihren anderen Geräten müssen Sie sich erneut anmelden.",
+          "close": "OK"
+        }
       }
     },
     "menu": {
@@ -2511,6 +2542,12 @@
         "max_days": "Das Maximum an Tagen darf nicht kleiner als das Minimum sein.",
         "overlap": "Diese Reihe/dieser Sektor hat an diesen Daten bereits eine Regel."
       }
+    },
+    "account": {
+      "contact_method_required": "Aktiviere mindestens eine Kontaktmöglichkeit.",
+      "contact_phone_required": "Du hast Handy als Kontaktmöglichkeit gewählt. Die Handynummer ist erforderlich.",
+      "email_code_digits": "Gib die Ziffern des erhaltenen Codes ein.",
+      "password_mismatch": "Die Passwörter stimmen nicht überein."
     }
   },
   "unsaved_changes": {

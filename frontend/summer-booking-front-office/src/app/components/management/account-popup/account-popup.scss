@@ -34,26 +34,9 @@ app-account-popup {
   text-align: center;
 }
 
-// The fields take the row, "Abilita" stays beside Email and Cellulare, on the line of the field.
 .account__popup__fields {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: start;
-  gap: 1.125rem 1.5rem;
-
-  // Down by the label of the field (1rem) and its gap (0.625rem), so it stays on the line of the
-  // field also with an error under the field.
-  app-checkbox {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    min-height: var(--filled-field-height, 1.625rem);
-    margin-top: 1.625rem;
-  }
-}
-
-.account__popup__username {
-  grid-column: 1 / -1;
+  gap: 1.125rem;
 }
 
 // License and months to expiry: the label as those of the fields, the value beside it.
@@ -83,6 +66,14 @@ app-account-popup {
   gap: 0.875rem;
 }
 
+// The rows of "Metodi di contatto" take the whole width, "Abilita" at the end, the label on the line
+// of the checkbox.
+.account__popup__section app-form-row {
+  --form-row-label-offset: 0.25rem;
+
+  align-self: stretch;
+}
+
 .account__popup__heading {
   margin: 0;
   color: var(--color__main__theme__one);
@@ -101,11 +92,16 @@ app-account-popup {
   @include info.info-button;
 }
 
-.account__popup__error {
-  margin: 0 0 -0.75rem;
+.account__popup__error,
+.account__popup__contacts__error {
+  margin: 0;
   color: var(--color__layout__error);
   font-size: 0.75rem;
   line-height: 1rem;
+}
+
+.account__popup__error {
+  margin-bottom: -0.75rem;
 }
 
 // Side by side, as wide as the longest text needs; one under the other on narrow screens.

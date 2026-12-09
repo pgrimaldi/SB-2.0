@@ -126,6 +126,7 @@ import {
   trashItemListMock,
 } from './database/database.mock';
 import {
+  changePasswordMock,
   createUserMock,
   deleteUserMock,
   meMock,
@@ -221,6 +222,13 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
 
   if (request.method === 'PUT' && request.url === `${environment.apiBaseUrl}/identity/me`) {
     return updateMeMock(request);
+  }
+
+  if (
+    request.method === 'POST' &&
+    request.url === `${environment.apiBaseUrl}/identity/me/password`
+  ) {
+    return changePasswordMock(request);
   }
 
   if (

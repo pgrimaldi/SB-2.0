@@ -212,7 +212,10 @@ Stato: 200 OK.
 ### PUT `/api/identity/me`
 
 Popup Account: "Salva", tutti i dati tranne la password. Header `If-Match` con la `version` letta; `currentPassword`
-solo quando cambia l'email o si spegne la 2FA dell'account, altrimenti `null`.
+solo quando cambia l'email o il cellulare o si accende o si spegne la 2FA dell'account, altrimenti `null`. Con `phone`
+`null`, `phoneIsContact` è sempre `false`: con la casella accesa il frontend chiede il numero. Una nuova email si salva
+in due passi: con `emailCode` `null` il backend non salva niente, manda un codice al nuovo indirizzo e risponde 202;
+poi lo stesso corpo con il codice in `emailCode` salva tutto.
 
 #### Payload
 
@@ -234,7 +237,8 @@ solo quando cambia l'email o si spegne la 2FA dell'account, altrimenti `null`.
   "futureOccupationDateHidden": false,
   "accountTwoFactorEnabled": false,
   "newsSectionEnabled": true,
-  "currentPassword": null
+  "currentPassword": null,
+  "emailCode": null
 }
 ```
 
@@ -254,11 +258,76 @@ solo quando cambia l'email o si spegne la 2FA dell'account, altrimenti `null`.
 | `accountTwoFactorEnabled` | boolean | `false` |
 | `newsSectionEnabled` | boolean | `true` |
 | `currentPassword` | string \| null | `null` |
+| `emailCode` | string \| null | `null` |
 
 #### Response
 
 Stato: 200 OK: lo stesso corpo di GET `/api/identity/me`, con i dati salvati e la nuova `version` (anche nell'header
 `ETag`).
+
+Stato: 202 Accepted, con una nuova email ed `emailCode` `null`: niente salvato, il codice è stato mandato al nuovo
+indirizzo.
+
+```json
+{
+  "emailCodeRequired": true,
+  "expiresIn": 600
+}
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `emailCodeRequired` | boolean | `true` |
+| `expiresIn` | number (secondi di validità del codice) | `600` |
+
+### POST `/api/identity/me/password`
+
+Popup Account: "Reimposta password". Le due password vanno così come sono scritte, senza togliere spazi; "Ripeti nuova
+password" resta nel frontend. Il backend chiude tutte le sessioni dell'account e ne apre una nuova per questo browser,
+con un nuovo cookie del refresh token: il frontend la manda nel turno del lucchetto del cookie (`AuthBehaviour.renew`)
+e tiene il nuovo access token.
+
+#### Payload
+
+```json
+{
+  "currentPassword": "Vecchia-Password1",
+  "newPassword": "Nuova-Password1"
+}
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `currentPassword` | string | `Vecchia-Password1` |
+| `newPassword` | string | `Nuova-Password1` |
+
+#### Response
+
+Stato: 200 OK: lo stesso corpo di POST `/api/identity/auth/login`, con il nuovo cookie del refresh token.
+
+```json
+{
+  "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0In0.firma-di-esempio",
+  "expiresIn": 604800,
+  "user": {
+    "id": "0f3c2a1b-7d6e-4f5a-9b8c-1d2e3f4a5b6c",
+    "email": "mario.rossi@example.com",
+    "role": "manager",
+    "propertyId": "5b1f3c7e-2d4a-4e8b-9c1d-7a6e5f4b3c2d"
+  }
+}
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `accessToken` | string | `eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0In0.firma-di-esempio` |
+| `expiresIn` | number (intero) | `604800` |
+| `user` | AuthUser (oggetto) | `{"id": "0f3c2a1b-7d6e-4f5a-9b8c-1d2e3f4a5b6c", "email": "mario.rossi@example.com", "role": "manager", "propertyId": "5b1f3c7e-2d4a-4e8b-9c1d-7a6e5f4b3c2d"}` |
+| `user.id` | string (UUID) | `0f3c2a1b-7d6e-4f5a-9b8c-1d2e3f4a5b6c` |
+| `user.email` | string | `mario.rossi@example.com` |
+| `user.role` | string | `manager` |
+| `user.propertyId` | string (UUID) | `5b1f3c7e-2d4a-4e8b-9c1d-7a6e5f4b3c2d` |
+| `Set-Cookie (header)` | cookie HttpOnly del nuovo refresh token | `sb_rt=<refresh-token>; HttpOnly; Secure; SameSite=Strict; Path=/api/identity; Max-Age=2592000` |
 
 ### POST `/api/identity/property-users/users-list`
 

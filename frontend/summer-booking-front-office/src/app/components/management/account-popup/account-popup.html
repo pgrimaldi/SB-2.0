@@ -4,7 +4,6 @@
 
     <div class="account__popup__fields">
       <app-filled-text-field
-        class="account__popup__username"
         [label]="'management.account.username' | translate"
         autocomplete="off"
         [formField]="accountForm.username"
@@ -16,21 +15,50 @@
         autocomplete="off"
         [formField]="accountForm.email"
         [error]="emailError()"
-      />
-      <app-checkbox [formField]="accountForm.emailIsContact">
-        {{ 'management.account.enable' | translate }}
-      </app-checkbox>
+      >
+        <app-icon-button
+          appFilledTextFieldLabelAction
+          class="account__popup__info"
+          [pathIcon]="infoIcon"
+          (click)="isEmailInfoShown.set(true)"
+        />
+      </app-filled-text-field>
       <app-filled-text-field
         [label]="'management.account.phone' | translate"
         [isPhoneField]="true"
         autocomplete="off"
         [formField]="accountForm.phone"
         [error]="phoneError()"
-      />
-      <app-checkbox [formField]="accountForm.phoneIsContact">
-        {{ 'management.account.enable' | translate }}
-      </app-checkbox>
+      >
+        <app-icon-button
+          appFilledTextFieldLabelAction
+          class="account__popup__info"
+          [pathIcon]="infoIcon"
+          (click)="isPhoneInfoShown.set(true)"
+        />
+      </app-filled-text-field>
     </div>
+
+    <section class="account__popup__section">
+      <h3 class="account__popup__heading">
+        {{ 'management.account.contact_methods' | translate }}
+      </h3>
+      <app-form-row>
+        <span appFormRowLabel>{{ 'management.account.phone' | translate }}</span>
+        <app-checkbox [formField]="accountForm.phoneIsContact">
+          {{ 'management.account.enable' | translate }}
+        </app-checkbox>
+      </app-form-row>
+      <app-form-row>
+        <span appFormRowLabel>{{ 'management.account.email' | translate }}</span>
+        <app-checkbox [formField]="accountForm.emailIsContact">
+          {{ 'management.account.enable' | translate }}
+        </app-checkbox>
+      </app-form-row>
+      @if (contactMethodsError(); as contactMethodsError) {
+        <p class="account__popup__contacts__error">{{ contactMethodsError }}</p>
+      }
+    </section>
 
     <dl class="account__popup__details">
       <dt>{{ 'management.account.license' | translate }}</dt>
@@ -74,9 +102,16 @@
 
     <section class="account__popup__section">
       <h3 class="account__popup__heading">{{ 'management.account.other.title' | translate }}</h3>
-      <app-toggle [formField]="accountForm.accountTwoFactorEnabled">
-        {{ 'management.account.other.two_factor' | translate }}
-      </app-toggle>
+      <div class="account__popup__with__info">
+        <app-toggle [formField]="accountForm.accountTwoFactorEnabled">
+          {{ 'management.account.other.two_factor' | translate }}
+        </app-toggle>
+        <app-icon-button
+          class="account__popup__info"
+          [pathIcon]="infoIcon"
+          (click)="isTwoFactorInfoShown.set(true)"
+        />
+      </div>
       <app-toggle [formField]="accountForm.newsSectionEnabled">
         {{ 'management.account.other.news' | translate }}
       </app-toggle>
@@ -92,6 +127,8 @@
         [appearance]="ButtonAppearance.Light"
         [size]="ButtonSize.Small"
         [isFullWidth]="true"
+        [disabled]="isLoading()"
+        (clicked)="isResetPasswordShown.set(true)"
       >
         {{ 'management.account.reset_password' | translate }}
       </app-button>
@@ -112,11 +149,51 @@
 </ng-template>
 
 <app-info-popup
+  [title]="'management.account.email' | translate"
+  [text]="'management.account.email_info' | translate"
+  [pathIcon]="infoPopupIcons"
+  [(open)]="isEmailInfoShown"
+/>
+<app-info-popup
+  [title]="'management.account.phone' | translate"
+  [text]="'management.account.phone_info' | translate"
+  [pathIcon]="infoPopupIcons"
+  [(open)]="isPhoneInfoShown"
+/>
+<app-info-popup
   [title]="'management.account.map.date_bar' | translate"
   [text]="'management.account.map.date_bar_info' | translate"
   [pathIcon]="infoPopupIcons"
   [(open)]="isDateBarInfoShown"
 />
+<app-info-popup
+  [title]="'management.account.other.two_factor' | translate"
+  [text]="'management.account.other.two_factor_info' | translate"
+  [pathIcon]="infoPopupIcons"
+  [(open)]="isTwoFactorInfoShown"
+/>
 <app-read-error-popup [pathIcon]="pathIcon()" [(problem)]="readError" (retry)="retryRead()" />
 <app-version-conflict-popup [pathIcon]="pathIcon()" [(open)]="isConflictShown" />
+<app-message-popup
+  [pathIcon]="pathIcon()"
+  [text]="'management.account.saved.text' | translate"
+  [texts]="'management.account.saved' | translate"
+  [open]="isSavedShown()"
+  (openChange)="savedShownChange($event)"
+/>
+<app-alert-popup
+  [title]="'alert.error_title' | translate"
+  [text]="passwordErrorMessage() ?? ''"
+  [texts]="'alert' | translate"
+  [pathIcon]="alertIcons"
+  [(open)]="isPasswordErrorShown"
+/>
 <app-account-password-popup [save]="saveWithPassword" [(open)]="isPasswordAsked" />
+<app-account-reset-password-popup [pathIcon]="pathIcon()" [(open)]="isResetPasswordShown" />
+<app-account-email-code-popup
+  [email]="newEmail()"
+  [minutes]="emailCodeMinutes()"
+  [save]="saveWithEmailCode"
+  [resend]="resendEmailCode"
+  [(open)]="isEmailCodeAsked"
+/>

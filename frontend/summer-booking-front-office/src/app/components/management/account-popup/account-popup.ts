@@ -17,6 +17,7 @@ import {
   form,
   metadata,
   submit,
+  validate,
 } from '@angular/forms/signals';
 import { MatDialogConfig } from '@angular/material/dialog';
 import { Router } from '@angular/router';
@@ -28,6 +29,7 @@ import {
   UnsavedChangesBehaviour,
 } from '../../../behaviours/forms/unsaved-changes.behaviour';
 import { ErrorTextBehaviour } from '../../../behaviours/errors/error-text.behaviour';
+import { ManagementFiltersBehaviour } from '../../../behaviours/management/management-filters.behaviour';
 import { PhonePrefixBehaviour } from '../../../behaviours/i18n/phone-prefix.behaviour';
 import {
   apiFieldError,
@@ -53,36 +55,64 @@ import {
 import { Button, ButtonAppearance, ButtonSize } from '../../shared/ui/buttons/button/button';
 import { IconButton } from '../../shared/ui/buttons/icon-button/icon-button';
 import { Checkbox } from '../../shared/ui/checkboxes/checkbox/checkbox';
+import { AlertPopup } from '../../shared/ui/dialogs/alert-popup/alert-popup';
 import { BasePopup } from '../../shared/ui/dialogs/base-popup/base-popup';
 import { InfoPopup } from '../../shared/ui/dialogs/info-popup/info-popup';
+import { MessagePopup } from '../../shared/ui/dialogs/message-popup/message-popup';
 import { FilledTextField } from '../../shared/ui/inputs/filled-text-field/filled-text-field';
+import { FormRow } from '../../shared/ui/forms/form-row/form-row';
+import { FormRowLabel } from '../../shared/ui/forms/form-row/form-row-label';
+import { FilledTextFieldLabelAction } from '../../shared/ui/inputs/filled-text-field/filled-text-field-label-action';
 import { Toggle } from '../../shared/ui/toggles/toggle/toggle';
+import { AccountEmailCodePopup } from '../account-email-code-popup/account-email-code-popup';
 import { AccountPasswordPopup } from '../account-password-popup/account-password-popup';
+import { AccountResetPasswordPopup } from '../account-reset-password-popup/account-reset-password-popup';
 import { ReadErrorPopup } from '../read-error-popup/read-error-popup';
 import { VersionConflictPopup } from '../version-conflict-popup/version-conflict-popup';
 
-/** Answered to the current password: shown under it, in its popup. */
+/** Answered to the current password: shown in an alert, the Account popup stays open. */
 const PASSWORD_ERROR_CODES: readonly string[] = [
   ApiErrorCode.AuthCurrentPasswordIncorrect,
   ApiErrorCode.AuthReauthenticationRequired,
+  ApiErrorCode.AuthTooManyAttempts,
 ];
+
+/** Answered to the code of the new email: shown under its field, the popup of the code stays open. */
+const EMAIL_CODE_ERROR_CODES: readonly string[] = [
+  ApiErrorCode.AuthOtpInvalid,
+  ApiErrorCode.AuthTooManyAttempts,
+];
+
+enum AccountErrorKind {
+  ContactMethodRequired = 'account.contact_method_required',
+  ContactPhoneRequired = 'account.contact_phone_required',
+}
 
 /**
  * The account of the signed-in user, from the last icon of the header: its data, license and
  * settings (sounds, map, two-factor authentication, news), from `GET /api/identity/me` read when the
  * session opened. Salva sends all of it with `PUT /api/identity/me`, with the current password when
- * the email changes or the two-factor authentication is turned off.
+ * the email or the mobile number changes or the two-factor authentication is turned on or off. A new
+ * email is saved, with all the rest, only with the code the backend sends to it. "Reimposta password"
+ * changes the password in a popup of its own.
  */
 @Component({
   selector: 'app-account-popup',
   imports: [
+    AccountEmailCodePopup,
     AccountPasswordPopup,
+    AccountResetPasswordPopup,
+    AlertPopup,
     Button,
     Checkbox,
     FilledTextField,
+    FilledTextFieldLabelAction,
     FormField,
+    FormRow,
+    FormRowLabel,
     IconButton,
     InfoPopup,
+    MessagePopup,
     ReadErrorPopup,
     Toggle,
     TranslatePipe,
@@ -101,6 +131,7 @@ export class AccountPopup extends BasePopup implements UnsavedChanges, OnDestroy
   private readonly identity = inject(IdentityService);
   private readonly phonePrefix = inject(PhonePrefixBehaviour);
   private readonly errorText = inject(ErrorTextBehaviour);
+  private readonly filters = inject(ManagementFiltersBehaviour);
 
   protected readonly ButtonAppearance = ButtonAppearance;
   protected readonly ButtonSize = ButtonSize;
@@ -111,12 +142,30 @@ export class AccountPopup extends BasePopup implements UnsavedChanges, OnDestroy
     '/assets/images/GeneralIcon_InfoTitle.svg',
   ] as const;
   protected readonly isDateBarInfoShown = signal(false);
+  protected readonly isEmailInfoShown = signal(false);
+  protected readonly isPhoneInfoShown = signal(false);
+  protected readonly isTwoFactorInfoShown = signal(false);
+  /** [X, before the title]. */
+  protected readonly alertIcons = [
+    '/assets/images/GeneralIcon_Close.svg',
+    '/assets/images/GeneralIcon_Warning.svg',
+  ] as const;
   protected readonly subscription = computed(() => this.meBehaviour.me()?.subscription ?? null);
   private readonly isRead = computed(() => !!this.meBehaviour.me());
   protected readonly readError = signal<ApiProblem | null>(null);
   protected readonly isLoading = signal(false);
   protected readonly isPasswordAsked = signal(false);
+  protected readonly isResetPasswordShown = signal(false);
+  protected readonly isEmailCodeAsked = signal(false);
+  protected readonly emailCodeMinutes = signal(0);
+  protected readonly newEmail = computed(() => trimmedText(this.account().email) ?? '');
+  /** The current password, kept only while the popup of the email code is open. */
+  private emailCodePassword: string | null = null;
   protected readonly isConflictShown = signal(false);
+  protected readonly isSavedShown = signal(false);
+  protected readonly isPasswordErrorShown = signal(false);
+  private readonly passwordProblem = signal<ApiProblem | null>(null);
+  protected readonly passwordErrorMessage = this.errorText.message(this.passwordProblem);
   private readonly error = signal<ApiProblem | null>(null);
   protected readonly errorMessage = this.errorText.message(this.error);
   protected readonly account = signal(new AccountSettings());
@@ -127,11 +176,24 @@ export class AccountPopup extends BasePopup implements UnsavedChanges, OnDestroy
     emailAddress(path.email);
     metadata(path.email, MAX_LENGTH, () => MAX_EMAIL_LENGTH);
     phoneNumberWithoutPrefix(path.phone, PHONE_MAX_LENGTH);
+    validate(path.phone, ({ value, valueOf }) =>
+      valueOf(path.phoneIsContact) && !trimmedText(value())
+        ? { kind: AccountErrorKind.ContactPhoneRequired }
+        : undefined,
+    );
+    validate(path.emailIsContact, ({ value, valueOf }) =>
+      value() || valueOf(path.phoneIsContact)
+        ? undefined
+        : { kind: AccountErrorKind.ContactMethodRequired },
+    );
     disabled(path, () => !this.isRead() || this.isLoading());
   });
   protected readonly usernameError = this.validationText.message(this.accountForm.username);
   protected readonly emailError = this.validationText.message(this.accountForm.email);
   protected readonly phoneError = this.validationText.message(this.accountForm.phone);
+  protected readonly contactMethodsError = this.validationText.message(
+    this.accountForm.emailIsContact,
+  );
   protected readonly canSave = computed(() => this.isRead() && this.accountForm().valid());
 
   constructor() {
@@ -150,6 +212,11 @@ export class AccountPopup extends BasePopup implements UnsavedChanges, OnDestroy
           this.close();
         }
       });
+    });
+    effect(() => {
+      if (!this.isEmailCodeAsked()) {
+        this.emailCodePassword = null;
+      }
     });
   }
 
@@ -170,8 +237,17 @@ export class AccountPopup extends BasePopup implements UnsavedChanges, OnDestroy
   }
 
   /** For the popup of the current password. */
-  protected readonly saveWithPassword = (password: string): Promise<ApiProblem | null> =>
-    this.save(password);
+  protected readonly saveWithPassword = async (password: string): Promise<void> => {
+    await this.save(password);
+  };
+
+  /** For the popup of the email code. */
+  protected readonly saveWithEmailCode = (code: string): Promise<ApiProblem | null> =>
+    this.save(this.emailCodePassword, code);
+
+  /** For the popup of the email code: the first step again, the backend sends a new code. */
+  protected readonly resendEmailCode = (): Promise<ApiProblem | null> =>
+    this.save(this.emailCodePassword);
 
   protected async leave(): Promise<void> {
     if (!this.isLoading() && (await this.unsaved.confirmDiscard(this))) {
@@ -183,6 +259,14 @@ export class AccountPopup extends BasePopup implements UnsavedChanges, OnDestroy
     if (!this.isLoading() && (await this.unsaved.confirmDiscard(this))) {
       this.close();
       void this.router.navigateByUrl('/beachmap');
+    }
+  }
+
+  /** Ok (or the X) of the message of the saved data: the Mappa is read again. */
+  protected savedShownChange(isShown: boolean): void {
+    this.isSavedShown.set(isShown);
+    if (!isShown) {
+      this.filters.mapReload.update((reload) => reload + 1);
     }
   }
 
@@ -229,40 +313,71 @@ export class AccountPopup extends BasePopup implements UnsavedChanges, OnDestroy
     };
     this.account.set({ ...this.opened });
     this.accountForm().reset();
+    // A reading that already breaks a rule of the contact methods says at once why Salva is off.
+    this.accountForm.emailIsContact().markAsTouched();
+    this.accountForm.phone().markAsTouched();
     this.error.set(null);
   }
 
-  /** A new email, or the two-factor authentication turned off, needs the current password. */
+  /**
+   * A new email or mobile number, or the two-factor authentication turned on or off, needs the
+   * current password.
+   */
   private needsPassword(me: Me): boolean {
     const account = this.account();
     return (
       !sameText(account.email, me.email) ||
-      (me.accountTwoFactorEnabled && !account.accountTwoFactorEnabled)
+      !sameText(account.phone, me.phone) ||
+      me.accountTwoFactorEnabled !== account.accountTwoFactorEnabled
     );
   }
 
-  /** Answers the error of the current password, for its popup; null otherwise. */
-  private async save(currentPassword: string | null): Promise<ApiProblem | null> {
+  /**
+   * Answers the error for the field of the email code, when the popup of the code is open and the
+   * error is about it; any other answer closes that popup.
+   */
+  private async save(
+    currentPassword: string | null,
+    emailCode: string | null = null,
+  ): Promise<ApiProblem | null> {
     const me = this.meBehaviour.me();
     if (!me || this.isLoading()) {
       return null;
     }
-    let passwordProblem: ApiProblem | null = null;
+    const isEmailCodeStep = this.isEmailCodeAsked();
+    let emailCodeProblem: ApiProblem | null = null;
     await submit(this.accountForm, async (): Promise<TreeValidationResult> => {
       this.isLoading.set(true);
       this.error.set(null);
       try {
-        const saved = await firstValueFrom(
-          this.identity.updateMe(this.sent(me, currentPassword), me.version),
+        const answer = await firstValueFrom(
+          this.identity.updateMe(this.sent(me, currentPassword, emailCode), me.version),
         );
+        if ('emailCodeRequired' in answer) {
+          // A popup of the code closed while a new one was asked stays closed.
+          if (!isEmailCodeStep || this.isEmailCodeAsked()) {
+            this.emailCodePassword = currentPassword;
+            this.emailCodeMinutes.set(Math.ceil(answer.expiresIn / 60));
+            this.isEmailCodeAsked.set(true);
+          }
+          return undefined;
+        }
         this.isLoading.set(false);
+        this.isEmailCodeAsked.set(false);
         this.close();
-        this.meBehaviour.saved(saved);
+        this.meBehaviour.saved(answer);
+        this.isSavedShown.set(true);
         return undefined;
       } catch (error: unknown) {
         const problem = toApiProblem(error);
+        if (isEmailCodeStep && EMAIL_CODE_ERROR_CODES.includes(problem.code)) {
+          emailCodeProblem = problem;
+          return undefined;
+        }
+        this.isEmailCodeAsked.set(false);
         if (PASSWORD_ERROR_CODES.includes(problem.code)) {
-          passwordProblem = problem;
+          this.passwordProblem.set(problem);
+          this.isPasswordErrorShown.set(true);
           return undefined;
         }
         if (problem.code === ApiErrorCode.ResourceVersionConflict) {
@@ -277,11 +392,11 @@ export class AccountPopup extends BasePopup implements UnsavedChanges, OnDestroy
         this.isLoading.set(false);
       }
     });
-    return passwordProblem;
+    return emailCodeProblem;
   }
 
   /** What was read, with the changes of the user; the prefix goes only with a number. */
-  private sent(me: Me, currentPassword: string | null): UpdateMeRequest {
+  private sent(me: Me, currentPassword: string | null, emailCode: string | null): UpdateMeRequest {
     const account = this.account();
     const phone = trimmedText(account.phone);
     const sounds: [NotificationSoundScope, boolean][] = [
@@ -305,6 +420,7 @@ export class AccountPopup extends BasePopup implements UnsavedChanges, OnDestroy
       accountTwoFactorEnabled: account.accountTwoFactorEnabled,
       newsSectionEnabled: account.newsSectionEnabled,
       currentPassword,
+      emailCode,
     };
   }
 

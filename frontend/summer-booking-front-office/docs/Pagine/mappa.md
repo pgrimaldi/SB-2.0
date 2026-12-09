@@ -108,6 +108,8 @@ Rotta `/beachmap` · vista `views/beachmap/` (`Beachmap`, `app-beachmap`). È la
   `shared documentation/Modifiche per il backend/`. Fino ad allora la riga delle date resta vuota.
 - Con Mattina o Pomeriggio una prenotazione solo dell'altra mezza giornata non cambia la postazione; le riserve
   (`hold`), i giorni ceduti e le aree non la cambiano mai (vedi "Pagina Mappa" in `docs/TODO.md`).
+- Quando `ManagementFiltersBehaviour.mapReload` cambia (Ok del messaggio dopo il salvataggio del popup Account,
+  `docs/Pagine/account.md`) la pagina rilegge tutte e due, configurazione e giorno mostrato.
 - Lettura fallita (di una delle due): `app-read-error-popup`, con Riprova che rifà solo quella fallita (senza per 403 e
   404). Finché le prenotazioni del giorno scelto non arrivano, la mappa non c'è: mai le prenotazioni di un altro giorno.
 

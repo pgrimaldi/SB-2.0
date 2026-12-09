@@ -87,8 +87,9 @@
       "too_many_attempts": "尝试次数过多，请几分钟后重试。",
       "unauthenticated": "会话已失效，请重新登录。",
       "forbidden": "你无权执行此操作。",
-      "current_password_incorrect": "密码不正确。",
-      "reauthentication_required": "您的账户没有密码：请先设置密码以确认此更改。"
+      "current_password_incorrect": "凭据无效",
+      "reauthentication_required": "您的账户没有密码：请先设置密码以确认此更改。",
+      "otp_invalid": "验证码无效或已过期。"
     },
     "validation": {
       "end_before_start": "结束日期早于开始日期。",
@@ -296,8 +297,11 @@
       "title": "账户",
       "username": "用户名",
       "email": "电子邮箱",
+      "email_info": "更改电子邮件时，需要输入您的密码以及我们发送到新地址的验证码，以进行安全验证。",
       "phone": "手机",
+      "phone_info": "更改手机号码时需要输入密码进行安全验证。",
       "enable": "启用",
+      "contact_methods": "联系方式",
       "license": "许可证",
       "months_to_expiry": "距到期剩余月数",
       "sounds": {
@@ -316,16 +320,43 @@
       "other": {
         "title": "其他设置",
         "two_factor": "双重身份验证",
+        "two_factor_info": "开启或关闭双重身份验证时需要输入密码进行安全验证。",
         "news": "启用新闻栏目"
       },
       "reset_password": "重置密码",
       "back_to_map": "返回地图",
       "save": "保存",
+      "saved": {
+        "text": "用户数据已成功保存。",
+        "close": "确定"
+      },
       "password_popup": {
         "title": "输入密码以完成操作",
         "password": "密码",
         "cancel": "取消",
         "confirm": "确认"
+      },
+      "email_code_popup": {
+        "title": "确认新电子邮件",
+        "text": "我们已向 {email} 发送验证码，有效期 {minutes, plural, other {# 分钟}}。",
+        "code": "验证码",
+        "resend": "重新发送验证码",
+        "resent": "我们已向您发送新的验证码。",
+        "cancel": "取消",
+        "confirm": "确认"
+      },
+      "reset_password_popup": {
+        "title": "重置密码",
+        "current_password": "当前密码",
+        "new_password": "新密码",
+        "repeated_password": "再次输入新密码",
+        "password_rules": "至少 8 个字符\n至少 1 个大写字母\n至少 1 个小写字母\n至少 1 个数字",
+        "cancel": "取消",
+        "save": "保存",
+        "changed": {
+          "text": "密码已成功更改。您需要在其他设备上重新登录。",
+          "close": "确定"
+        }
       }
     },
     "menu": {
@@ -2511,6 +2542,12 @@
         "max_days": "最多天数不能小于最少天数。",
         "overlap": "该排/区域在这些日期已有规则。"
       }
+    },
+    "account": {
+      "contact_method_required": "请至少启用一种联系方式。",
+      "contact_phone_required": "您已选择手机作为联系方式，手机号码为必填项。",
+      "email_code_digits": "请输入您收到的验证码数字。",
+      "password_mismatch": "两次输入的密码不一致。"
     }
   },
   "unsaved_changes": {

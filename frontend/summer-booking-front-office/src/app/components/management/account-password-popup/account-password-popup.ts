@@ -12,9 +12,7 @@ import {
 import { FormField, TreeValidationResult, form, readonly, submit } from '@angular/forms/signals';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AuthBehaviour } from '../../../behaviours/auth/auth.behaviour';
-import { apiFieldError } from '../../../behaviours/validation/api-field-errors';
 import { ValidationTextBehaviour } from '../../../behaviours/validation/validation-text.behaviour';
-import { ApiProblem } from '../../../entities/errors/api-problem';
 import { requiredText } from '../../shared/forms/validators';
 import { ConfirmPopup } from '../../shared/ui/dialogs/confirm-popup/confirm-popup';
 import { FilledTextField } from '../../shared/ui/inputs/filled-text-field/filled-text-field';
@@ -29,8 +27,8 @@ import { FilledTextField } from '../../shared/ui/inputs/filled-text-field/filled
 })
 export class AccountPasswordPopup {
   readonly open = model(false);
-  /** Saves with the typed password: answers its error, or null and the popup closes. */
-  readonly save = input.required<(password: string) => Promise<ApiProblem | null>>();
+  /** Saves with the typed password; the popup closes with the answer, whatever it is. */
+  readonly save = input.required<(password: string) => Promise<void>>();
 
   private readonly auth = inject(AuthBehaviour);
   private readonly validationText = inject(ValidationTextBehaviour);
@@ -65,10 +63,7 @@ export class AccountPasswordPopup {
     void submit(this.passwordForm, async (): Promise<TreeValidationResult> => {
       this.isLoading.set(true);
       try {
-        const problem = await this.save()(this.password() ?? '');
-        if (problem) {
-          return apiFieldError(this.passwordForm, problem.code, problem.args);
-        }
+        await this.save()(this.password() ?? '');
         this.isLoading.set(false);
         this.open.set(false);
         return undefined;

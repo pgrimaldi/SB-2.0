@@ -181,7 +181,8 @@ describe('ManagementHeader', () => {
       ?.click(); // the user
     await fixture.whenStable();
     expect([
-      document.querySelector<HTMLInputElement>('.account__popup__username input')?.value,
+      document.querySelector<HTMLInputElement>('.account__popup app-filled-text-field input')
+        ?.value,
       [...document.querySelectorAll('.account__popup button[role="switch"]')].map((toggle) =>
         toggle.getAttribute('aria-checked'),
       ),

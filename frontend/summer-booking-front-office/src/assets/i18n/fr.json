@@ -87,8 +87,9 @@
       "too_many_attempts": "Trop de tentatives. Réessayez dans quelques minutes.",
       "unauthenticated": "La session n'est plus valide. Reconnectez-vous.",
       "forbidden": "Vous n'avez pas les droits pour cette opération.",
-      "current_password_incorrect": "Mot de passe incorrect.",
-      "reauthentication_required": "Votre compte n'a pas de mot de passe : définissez-en un pour confirmer cette modification."
+      "current_password_incorrect": "Identifiants non valides",
+      "reauthentication_required": "Votre compte n'a pas de mot de passe : définissez-en un pour confirmer cette modification.",
+      "otp_invalid": "Code non valide ou expiré."
     },
     "validation": {
       "end_before_start": "La date de fin est antérieure à la date de début.",
@@ -296,8 +297,11 @@
       "title": "Compte",
       "username": "Nom d'utilisateur",
       "email": "E-mail",
+      "email_info": "Pour modifier l'e-mail, vous devrez saisir votre mot de passe et un code que nous enverrons à la nouvelle adresse, par mesure de sécurité.",
       "phone": "Portable",
+      "phone_info": "Pour modifier le numéro de portable, vous devrez saisir votre mot de passe, par mesure de sécurité.",
       "enable": "Activer",
+      "contact_methods": "Moyens de contact",
       "license": "Licence",
       "months_to_expiry": "Mois restants avant l'échéance",
       "sounds": {
@@ -316,16 +320,43 @@
       "other": {
         "title": "Autres paramètres",
         "two_factor": "Authentification à deux facteurs",
+        "two_factor_info": "Pour activer ou désactiver l'authentification à deux facteurs, vous devrez saisir votre mot de passe, par mesure de sécurité.",
         "news": "Activer la section actualités"
       },
       "reset_password": "Réinitialiser le mot de passe",
       "back_to_map": "Retour à la carte",
       "save": "Enregistrer",
+      "saved": {
+        "text": "Les données utilisateur ont été enregistrées avec succès.",
+        "close": "OK"
+      },
       "password_popup": {
         "title": "Saisissez votre mot de passe pour terminer l'opération",
         "password": "Mot de passe",
         "cancel": "Annuler",
         "confirm": "Confirmer"
+      },
+      "email_code_popup": {
+        "title": "Confirmez votre nouvel e-mail",
+        "text": "Nous avons envoyé un code à {email}. Il est valable {minutes, plural, one {# minute} other {# minutes}}.",
+        "code": "Code",
+        "resend": "Renvoyer le code",
+        "resent": "Nous vous avons envoyé un nouveau code.",
+        "cancel": "Annuler",
+        "confirm": "Confirmer"
+      },
+      "reset_password_popup": {
+        "title": "Réinitialiser le mot de passe",
+        "current_password": "Mot de passe actuel",
+        "new_password": "Nouveau mot de passe",
+        "repeated_password": "Répétez le nouveau mot de passe",
+        "password_rules": "Au moins 8 caractères\nAu moins 1 majuscule\nAu moins 1 minuscule\nAu moins 1 chiffre",
+        "cancel": "Annuler",
+        "save": "Enregistrer",
+        "changed": {
+          "text": "Votre mot de passe a été modifié avec succès. Vous devrez vous reconnecter sur vos autres appareils.",
+          "close": "OK"
+        }
       }
     },
     "menu": {
@@ -2511,6 +2542,12 @@
         "max_days": "Le maximum de jours ne peut pas être inférieur au minimum.",
         "overlap": "Cette rangée/ce secteur a déjà une règle à ces dates."
       }
+    },
+    "account": {
+      "contact_method_required": "Activez au moins un moyen de contact.",
+      "contact_phone_required": "Vous avez choisi le portable comme moyen de contact. Le numéro de portable est obligatoire.",
+      "email_code_digits": "Saisissez les chiffres du code reçu.",
+      "password_mismatch": "Les mots de passe ne correspondent pas."
     }
   },
   "unsaved_changes": {

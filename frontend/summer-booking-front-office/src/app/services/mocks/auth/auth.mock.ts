@@ -109,6 +109,17 @@ export const logoutMock = (request: HttpRequest<unknown>): Observable<HttpEvent<
   return of(new HttpResponse<void>({ status: 204, url: request.url })).pipe(delay(150));
 };
 
+/**
+ * After a change of the password: every session of the test account closes (its access tokens stop
+ * working) and this browser gets a new one, with the same "remember me", as the backend.
+ */
+export function renewedSessionMock(request: HttpRequest<unknown>): Observable<HttpEvent<unknown>> {
+  const remember = readCookie()?.remember ?? false;
+  accessTokens.clear();
+  writeCookie(remember);
+  return ok(request, newSession());
+}
+
 export function isAuthorized(request: HttpRequest<unknown>): boolean {
   const expiresAt = accessTokens.get(bearer(request) ?? '');
   return expiresAt !== undefined && expiresAt > Date.now();

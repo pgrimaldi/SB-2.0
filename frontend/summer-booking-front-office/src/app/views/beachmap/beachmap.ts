@@ -313,6 +313,7 @@ export class Beachmap implements OnDestroy {
     this.panelPopupQuery?.addEventListener('change', this.panelPopupChanged);
     effect((onCleanup) => {
       this.dataReload?.();
+      this.filters.mapReload();
       this.layoutAttempt();
       if (!this.auth.user()) {
         return;
@@ -338,6 +339,7 @@ export class Beachmap implements OnDestroy {
     });
     effect((onCleanup) => {
       this.dataReload?.();
+      this.filters.mapReload();
       this.dayAttempt();
       const shownDay = this.shownDay();
       if (!this.auth.user()) {

@@ -16,6 +16,8 @@ export class UpdateMeRequest {
   futureOccupationDateHidden = false;
   accountTwoFactorEnabled = false;
   newsSectionEnabled = false;
-  /** Only when the email changes or the two-step verification is turned off. */
+  /** Only when the email or the mobile number changes or the two-factor authentication is turned on or off. */
   currentPassword: string | null = null;
+  /** Only with a new email, the code sent to it; null asks for one (`EmailCodeRequired`). */
+  emailCode: string | null = null;
 }

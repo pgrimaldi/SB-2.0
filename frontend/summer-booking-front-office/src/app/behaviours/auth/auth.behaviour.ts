@@ -12,6 +12,7 @@ import {
   of,
   retry,
   shareReplay,
+  switchMap,
   throwError,
   timeout,
   timer,
@@ -215,6 +216,43 @@ export class AuthBehaviour implements OnDestroy {
       shareReplay(1),
     ));
     return refreshing;
+  }
+
+  /**
+   * A call that closes every session of the account and opens a new one for this browser, with a new
+   * refresh cookie (the change of the password). It waits its turn as the other calls on the cookie
+   * and is sent only for the session that asked, while the cookie is still its own (otherwise this
+   * tab leaves, see `leaveHere`); this tab then goes on with the new token, as after a refresh. Its
+   * 401 renews the token outside the turn and repeats the call once. False, changing nothing here,
+   * when the session changed hands meanwhile.
+   */
+  renew(call: () => Observable<AuthSession>): Observable<boolean> {
+    const generation = this.generation;
+    const send = (): Observable<AuthSession | null> =>
+      this.oneAtATime(() => {
+        if (generation !== this.generation) {
+          return of(null);
+        }
+        if (!this.ownsCookie()) {
+          this.leaveHere();
+          return of(null);
+        }
+        return call();
+      });
+    return send().pipe(
+      catchError((error: unknown) =>
+        isSessionOver(error) && generation === this.generation
+          ? this.refresh().pipe(switchMap((fresh) => (fresh ? send() : throwError(() => error))))
+          : throwError(() => error),
+      ),
+      map((answer) => {
+        if (!answer || generation !== this.generation) {
+          return false;
+        }
+        this.session.set({ accessToken: answer.accessToken, user: answer.user });
+        return true;
+      }),
+    );
   }
 
   /**

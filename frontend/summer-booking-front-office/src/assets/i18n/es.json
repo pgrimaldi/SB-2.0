@@ -87,8 +87,9 @@
       "too_many_attempts": "Demasiados intentos. Inténtalo de nuevo en unos minutos.",
       "unauthenticated": "La sesión ya no es válida. Vuelve a acceder.",
       "forbidden": "No tienes permisos para esta operación.",
-      "current_password_incorrect": "Contraseña incorrecta.",
-      "reauthentication_required": "Tu cuenta no tiene contraseña: establece una para confirmar este cambio."
+      "current_password_incorrect": "Credenciales no válidas",
+      "reauthentication_required": "Tu cuenta no tiene contraseña: establece una para confirmar este cambio.",
+      "otp_invalid": "Código no válido o caducado."
     },
     "validation": {
       "end_before_start": "La fecha de fin es anterior a la fecha de inicio.",
@@ -296,8 +297,11 @@
       "title": "Cuenta",
       "username": "Nombre de usuario",
       "email": "Correo electrónico",
+      "email_info": "Para cambiar el correo electrónico tendrás que introducir tu contraseña y un código que te enviaremos a la nueva dirección, como control de seguridad.",
       "phone": "Móvil",
+      "phone_info": "Para cambiar el móvil tendrás que introducir tu contraseña como control de seguridad.",
       "enable": "Activar",
+      "contact_methods": "Métodos de contacto",
       "license": "Licencia",
       "months_to_expiry": "Meses restantes hasta el vencimiento",
       "sounds": {
@@ -316,16 +320,43 @@
       "other": {
         "title": "Otros ajustes",
         "two_factor": "Autenticación en dos pasos",
+        "two_factor_info": "Para activar o desactivar la autenticación en dos pasos tendrás que introducir tu contraseña como control de seguridad.",
         "news": "Activar la sección de noticias"
       },
       "reset_password": "Restablecer contraseña",
       "back_to_map": "Volver al mapa",
       "save": "Guardar",
+      "saved": {
+        "text": "Los datos del usuario se han guardado correctamente.",
+        "close": "Aceptar"
+      },
       "password_popup": {
         "title": "Introduce la contraseña para completar la operación",
         "password": "Contraseña",
         "cancel": "Cancelar",
         "confirm": "Confirmar"
+      },
+      "email_code_popup": {
+        "title": "Confirma el nuevo correo",
+        "text": "Te hemos enviado un código a {email}. Es válido durante {minutes, plural, one {# minuto} other {# minutos}}.",
+        "code": "Código",
+        "resend": "Reenviar código",
+        "resent": "Te hemos enviado un código nuevo.",
+        "cancel": "Cancelar",
+        "confirm": "Confirmar"
+      },
+      "reset_password_popup": {
+        "title": "Restablecer contraseña",
+        "current_password": "Contraseña actual",
+        "new_password": "Nueva contraseña",
+        "repeated_password": "Repite la nueva contraseña",
+        "password_rules": "Al menos 8 caracteres\nAl menos 1 mayúscula\nAl menos 1 minúscula\nAl menos 1 número",
+        "cancel": "Cancelar",
+        "save": "Guardar",
+        "changed": {
+          "text": "La contraseña se ha cambiado correctamente. Tendrás que volver a iniciar sesión en tus otros dispositivos.",
+          "close": "Aceptar"
+        }
       }
     },
     "menu": {
@@ -2511,6 +2542,12 @@
         "max_days": "El máximo de días no puede ser menor que el mínimo.",
         "overlap": "Esta fila/sector ya tiene una regla en estas fechas."
       }
+    },
+    "account": {
+      "contact_method_required": "Activa al menos un método de contacto.",
+      "contact_phone_required": "Has elegido el móvil como método de contacto. El número de móvil es obligatorio.",
+      "email_code_digits": "Introduce las cifras del código recibido.",
+      "password_mismatch": "Las contraseñas no coinciden."
     }
   },
   "unsaved_changes": {

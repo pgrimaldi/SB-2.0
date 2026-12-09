@@ -1,0 +1,35 @@
+<app-confirm-popup
+  [title]="'management.account.email_code_popup.title' | translate"
+  [text]="
+    'management.account.email_code_popup.text' | translate: { email: email(), minutes: minutes() }
+  "
+  [texts]="'management.account.email_code_popup' | translate"
+  [isLoading]="isLoading()"
+  [pathIcon]="closeIcon"
+  [(open)]="open"
+  (confirmed)="confirm()"
+>
+  <app-filled-text-field
+    class="account__email__code__popup__code"
+    [label]="'management.account.email_code_popup.code' | translate"
+    [isMandatory]="true"
+    [isCodeField]="true"
+    autocomplete="one-time-code"
+    [formField]="codeForm"
+    [error]="codeError()"
+  />
+  <div class="account__email__code__popup__resend">
+    <app-button
+      [appearance]="ButtonAppearance.Secondary"
+      [size]="ButtonSize.Small"
+      [isLoading]="isResending()"
+      [disabled]="isLoading()"
+      (clicked)="resendClicked()"
+    >
+      {{ 'management.account.email_code_popup.resend' | translate }}
+    </app-button>
+    @if (isResent()) {
+      <span>{{ 'management.account.email_code_popup.resent' | translate }}</span>
+    }
+  </div>
+</app-confirm-popup>

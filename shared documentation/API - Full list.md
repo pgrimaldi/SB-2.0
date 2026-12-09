@@ -170,7 +170,10 @@ Nessun payload.
 ## PUT `/api/identity/me`
 
 Header `If-Match` con la `version` letta. Il frontend manda sempre tutti i campi; `currentPassword` solo quando cambia
-l'email o si spegne la 2FA dell'account, altrimenti `null`.
+l'email o il cellulare o si accende o si spegne la 2FA dell'account, altrimenti `null`. Con `phone` `null`,
+`phoneIsContact` è sempre `false`: con la casella accesa il frontend chiede il numero. Una nuova email si salva in due
+passi: con `emailCode` `null` il backend non salva niente, manda un codice al nuovo indirizzo e risponde 202; poi lo
+stesso corpo con il codice in `emailCode` salva tutto.
 
 **Payload JSON**
 
@@ -189,13 +192,23 @@ l'email o si spegne la 2FA dell'account, altrimenti `null`.
   "futureOccupationDateHidden": "boolean",
   "accountTwoFactorEnabled": "boolean",
   "newsSectionEnabled": "boolean",
-  "currentPassword": "string | null"
+  "currentPassword": "string | null",
+  "emailCode": "string | null"
 }
 ```
 
 **Response JSON**
 
-Lo stesso corpo di GET `/api/identity/me`, con i dati salvati e la nuova `version` (anche nell'header `ETag`).
+200: lo stesso corpo di GET `/api/identity/me`, con i dati salvati e la nuova `version` (anche nell'header `ETag`).
+
+202 (nuova email, `emailCode` `null`):
+
+```json
+{
+  "emailCodeRequired": "boolean",
+  "expiresIn": "number"
+}
+```
 
 **Payload tabella**
 
@@ -215,10 +228,58 @@ Lo stesso corpo di GET `/api/identity/me`, con i dati salvati e la nuova `versio
 | `accountTwoFactorEnabled` | boolean |
 | `newsSectionEnabled` | boolean |
 | `currentPassword` | string \| null |
+| `emailCode` | string \| null |
 
 **Response tabella**
 
-Come GET `/api/identity/me`.
+200: come GET `/api/identity/me`. 202:
+
+| Campo | Tipo |
+|---|---|
+| `emailCodeRequired` | boolean |
+| `expiresIn` | number |
+
+## POST `/api/identity/me/password`
+
+"Reimposta password" del popup Account. Le due password così come sono scritte, senza togliere spazi. Il backend chiude
+tutte le sessioni dell'account e ne apre una nuova per questo browser, con un nuovo cookie del refresh token.
+
+**Payload JSON**
+
+```json
+{
+  "currentPassword": "string",
+  "newPassword": "string"
+}
+```
+
+**Response JSON**
+
+200: lo stesso corpo di POST `/api/identity/auth/login`, con il nuovo cookie del refresh token.
+
+```json
+{
+  "accessToken": "string",
+  "expiresIn": "number (intero)",
+  "user": {
+    "id": "string (UUID)",
+    "email": "string",
+    "role": "string",
+    "propertyId": "string (UUID)"
+  }
+}
+```
+
+**Payload tabella**
+
+| Campo | Tipo |
+|---|---|
+| `currentPassword` | string |
+| `newPassword` | string |
+
+**Response tabella**
+
+200: come POST `/api/identity/auth/login`.
 
 # Mappa
 

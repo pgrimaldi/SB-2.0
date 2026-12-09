@@ -13,6 +13,7 @@ export enum ApiErrorCode {
   AuthTooManyAttempts = 'auth.too_many_attempts',
   AuthCurrentPasswordIncorrect = 'auth.current_password_incorrect',
   AuthReauthenticationRequired = 'auth.reauthentication_required',
+  AuthOtpInvalid = 'auth.otp_invalid',
   ValidationFailed = 'validation.failed',
   ValidationEndBeforeStart = 'validation.end_before_start',
   ValidationInvalid = 'validation.invalid',
