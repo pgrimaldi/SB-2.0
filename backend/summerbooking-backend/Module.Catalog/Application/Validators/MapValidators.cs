@@ -11,8 +11,8 @@ public sealed class SaveMapSettingsRequestValidator : AbstractValidator<SaveMapS
 {
 	public SaveMapSettingsRequestValidator()
 	{
-		RuleFor(x => x.Rows).InclusiveBetween((short)0, MapLayout.MaxRows);
-		RuleFor(x => x.Columns).InclusiveBetween((short)0, MapLayout.MaxColumns);
+		RuleFor(x => x.Rows).InclusiveBetween((short)1, MapLayout.MaxRows);
+		RuleFor(x => x.Columns).InclusiveBetween((short)1, MapLayout.MaxColumns);
 		RuleFor(x => x.TiltDegrees).InclusiveBetween((short)-MapLayout.MaxTiltDegrees, MapLayout.MaxTiltDegrees);
 		RuleFor(x => x.BackgroundColor).Matches("^#[0-9A-Fa-f]{6}$").When(x => x.BackgroundColor is not null);
 	}

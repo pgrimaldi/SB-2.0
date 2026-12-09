@@ -25,6 +25,8 @@ public sealed class TariffPeriod : IAuditable, ISoftDeletable
 
 	private TariffPeriod() { }
 
+	public void Rename(string name) => Name = name.Trim();
+
 	/// <summary>Un intervallo del periodo; più intervalli con la stessa chiave formano lo stesso periodo.</summary>
 	public static TariffPeriod Create(long seasonId, short groupKey, string name, DateOnly startsOn, DateOnly endsOn)
 	{

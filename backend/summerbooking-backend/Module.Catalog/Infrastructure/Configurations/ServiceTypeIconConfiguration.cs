@@ -35,10 +35,19 @@ public sealed class ServiceTypeIconConfiguration : IEntityTypeConfiguration<Serv
 			.IsRequired()
 			.HasComment("Nome descrittivo dell'icona (etichetta/tooltip nel selettore).");
 
+		builder.Property(x => x.Code)
+			.HasColumnName("code")
+			.HasMaxLength(40)
+			.HasComment("Codice fisso con cui il gestionale sceglie l'icona; NULL = non selezionabile per codice.");
+
+		builder.HasIndex(x => new { x.Type, x.Code })
+			.IsUnique()
+			.HasFilter("code IS NOT NULL AND deleted_at IS NULL")
+			.HasDatabaseName("uq_catalog_service_type_icons_type_code");
+
 		builder.Property(x => x.IconAssetId)
 			.HasColumnName("icon_asset_id")
-			.IsRequired()
-			.HasComment("Il file icona.");
+			.HasComment("Il file icona; NULL finché l'immagine non è caricata.");
 
 		builder.Property(x => x.IsActive)
 			.HasColumnName("is_active")

@@ -267,6 +267,30 @@ public sealed class ReservationConfiguration : IEntityTypeConfiguration<Reservat
 			.HasColumnName("cancelled_at")
 			.HasComment("Quando la prenotazione è stata annullata.");
 
+		builder.Property(x => x.CustomerNameSnapshot)
+			.HasColumnName("customer_name_snapshot")
+			.HasMaxLength(200)
+			.HasComment("Copia del nome del cliente (identity.customers), aggiornata dagli eventi: ordina e cerca gli elenchi.");
+
+		builder.Property(x => x.AgreementNameSnapshot)
+			.HasColumnName("agreement_name_snapshot")
+			.HasMaxLength(255)
+			.HasComment("Copia del nome della convenzione mostrata (catalog.agreement_partners), aggiornata dagli eventi; NULL se eliminata.");
+
+		builder.Property(x => x.PreTrashStatus)
+			.HasColumnName("pre_trash_status")
+			.HasColumnType("booking.reservation_status")
+			.HasComment("Stato prima del cestino, ripristinato da trash/restore; NULL = sconosciuto (torna confermata).");
+
+		builder.Property(x => x.PreTrashCancellationReason)
+			.HasColumnName("pre_trash_cancellation_reason")
+			.HasColumnType("booking.cancellation_reason")
+			.HasComment("Motivo dell'annullamento prima del cestino, se era già annullata.");
+
+		builder.Property(x => x.PreTrashCancelledAt)
+			.HasColumnName("pre_trash_cancelled_at")
+			.HasComment("Data dell'annullamento prima del cestino, se era già annullata.");
+
 		builder.Property(x => x.ConfirmationExpiresAt)
 			.HasColumnName("confirmation_expires_at")
 			.HasComment("Scadenza della richiesta online da confermare: la prima fra 48 ore, le 23:00 della vigilia e, per il giorno stesso, 1 ora.");

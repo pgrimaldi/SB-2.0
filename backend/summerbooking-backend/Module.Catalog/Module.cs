@@ -1,3 +1,6 @@
+﻿using BuildingBlocks.Application.Text;
+using BuildingBlocks.Infrastructure.Persistence;
+using BuildingBlocks.Infrastructure.Text;
 using BuildingBlocks.Infrastructure.Storage;
 using FluentValidation;
 using Microsoft.Extensions.Configuration;
@@ -26,6 +29,8 @@ public static class Module
 
 		// Infrastructure: repository sul DbContext (Scoped).
 		services.AddScoped<IUnitOfWork, UnitOfWork>();
+		services.AddSingleton<IConstraintErrorMap>(Infrastructure.CatalogConstraintErrors.Map);
+		services.TryAddSingleton<IRichTextSanitizer, TipTapHtmlSanitizer>();
 		services.AddScoped<IPropertyRepository, PropertyRepository>();
 		services.AddScoped<IInventoryItemRepository, InventoryItemRepository>();
 		services.AddScoped<ISeasonRepository, SeasonRepository>();
@@ -73,9 +78,13 @@ public static class Module
 		services.AddScoped<OnlineSettingsService>();
 		services.AddScoped<VatPolicy>();
 		services.AddScoped<ServiceItemsService>();
+		services.AddScoped<ServicePanelsService>();
+		services.AddScoped<AutomaticPricePanelsService>();
+		services.AddScoped<TablePanelsService>();
 		services.AddScoped<AutomaticPricesService>();
 		services.AddScoped<TableServicesService>();
 		services.AddScoped<PriceListsService>();
+		services.AddScoped<PriceListPanelsService>();
 		services.AddScoped<PriceListTransferService>();
 		services.AddScoped<ReducedSeasonsService>();
 		services.AddScoped<DiscountsService>();

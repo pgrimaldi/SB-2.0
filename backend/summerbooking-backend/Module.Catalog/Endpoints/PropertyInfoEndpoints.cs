@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Builder;
+﻿using BuildingBlocks.Infrastructure.Http;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Module.Catalog.Application.Dtos;
@@ -23,6 +24,60 @@ internal static class PropertyInfoEndpoints
 		info.MapPut("/", async (SavePropertyInfoRequest request, PropertyInfoService service, CancellationToken ct)
 			=> Results.Ok(await service.SaveAsync(request, ct)))
 			.Produces<PropertyInfoDto>()
+			.RequireAuthorization(write);
+
+		info.MapGet("/bathhouse-configuration-general", async (HttpContext http, PropertyInfoService service, CancellationToken ct) =>
+		{
+			var tab = await service.GetGeneralAsync(ct);
+			VersionHeaders.SetETag(http.Response, tab.Version);
+			return Results.Ok(tab);
+		})
+			.Produces<BathhouseGeneralDto>()
+			.RequireAuthorization(read);
+
+		info.MapPost("/save-bathhouse-configuration-general", async (SaveBathhouseGeneralRequest request, HttpContext http, PropertyInfoService service, CancellationToken ct) =>
+		{
+			var expected = VersionHeaders.RequiredIfMatch(http.Request);
+			VersionHeaders.SetETag(http.Response, await service.SaveGeneralAsync(request, expected, ct));
+			return Results.NoContent();
+		})
+			.Produces(StatusCodes.Status204NoContent)
+			.RequireAuthorization(write);
+
+		info.MapGet("/bathhouse-configuration-services", async (HttpContext http, PropertyInfoService service, CancellationToken ct) =>
+		{
+			var tab = await service.GetServicesAsync(ct);
+			VersionHeaders.SetETag(http.Response, tab.Version);
+			return Results.Ok(tab);
+		})
+			.Produces<BathhouseServicesDto>()
+			.RequireAuthorization(read);
+
+		info.MapPost("/save-bathhouse-configuration-services", async (SaveBathhouseServicesRequest request, HttpContext http, PropertyInfoService service, CancellationToken ct) =>
+		{
+			var expected = VersionHeaders.RequiredIfMatch(http.Request);
+			VersionHeaders.SetETag(http.Response, await service.SaveServicesAsync(request, expected, ct));
+			return Results.NoContent();
+		})
+			.Produces(StatusCodes.Status204NoContent)
+			.RequireAuthorization(write);
+
+		info.MapGet("/bathhouse-configuration-media", async (HttpContext http, PropertyInfoService service, CancellationToken ct) =>
+		{
+			var tab = await service.GetMediaAsync(ct);
+			VersionHeaders.SetETag(http.Response, tab.Version);
+			return Results.Ok(tab);
+		})
+			.Produces<BathhouseMediaDto>()
+			.RequireAuthorization(read);
+
+		info.MapPost("/save-bathhouse-configuration-media", async (SaveBathhouseMediaRequest request, HttpContext http, PropertyInfoService service, CancellationToken ct) =>
+		{
+			var expected = VersionHeaders.RequiredIfMatch(http.Request);
+			VersionHeaders.SetETag(http.Response, await service.SaveMediaAsync(request, expected, ct));
+			return Results.NoContent();
+		})
+			.Produces(StatusCodes.Status204NoContent)
 			.RequireAuthorization(write);
 
 		info.MapPut("/amenities", async (SetAmenitiesRequest request, PropertyInfoService service, CancellationToken ct)

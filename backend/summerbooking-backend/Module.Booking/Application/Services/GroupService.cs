@@ -201,7 +201,7 @@ public sealed class GroupService
 		foreach (var (reservation, amount) in shares)
 			await _payments.RecordAsync(new ReservationPaymentInput(
 				reservation.PropertyId, reservation.PublicId, amount, request.Mode, request.IsDeposit, request.PayerCustomerId ?? reservation.CustomerId,
-				reservation.StayFrom, reservation.StayTo), ct);
+				reservation.StayFrom, reservation.StayTo, PaymentLabels.Of(reservation)), ct);
 		await RecordAsync(AuditActionCodes.Booking.GroupPaymentRecorded, group, new Dictionary<string, object?>
 		{
 			["amount"] = request.Amount, ["mode"] = request.Mode, ["deposit"] = request.IsDeposit,

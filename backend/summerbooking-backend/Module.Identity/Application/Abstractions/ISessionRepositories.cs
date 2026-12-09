@@ -28,4 +28,12 @@ public interface IPropertySecuritySettingsRepository
 public interface IUnitOfWork
 {
 	Task SaveChangesAsync(CancellationToken ct = default);
+
+	Task<IIdentityTransaction> BeginTransactionAsync(CancellationToken ct = default);
+}
+
+/// <summary>Transazione esplicita: serve quando un controllo e la scrittura devono stare sotto lo stesso lock.</summary>
+public interface IIdentityTransaction : IAsyncDisposable
+{
+	Task CommitAsync(CancellationToken ct = default);
 }

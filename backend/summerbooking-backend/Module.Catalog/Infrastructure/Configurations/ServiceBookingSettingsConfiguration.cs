@@ -49,7 +49,7 @@ public sealed class ServiceBookingSettingsConfiguration : IEntityTypeConfigurati
 
 		builder.Property(x => x.SectionTitle)
 			.HasColumnName("section_title")
-			.HasMaxLength(255)
+			.HasMaxLength(2000)
 			.HasComment("Titolo personalizzato della sezione \"prenota i servizi online\" sul sito pubblico.");
 
 		builder.Property(x => x.UsefulInfo)
@@ -69,8 +69,12 @@ public sealed class ServiceBookingSettingsConfiguration : IEntityTypeConfigurati
 			.HasComment("Ultima modifica della configurazione.");
 		builder.Property(x => x.DeletedAt).HasColumnName("deleted_at").HasComment("Soft-delete.");
 
+		builder.Property(x => x.Version).IsRowVersion();
+
+		// Una riga eliminata vale come opzioni mai salvate: il salvataggio ne crea una nuova.
 		builder.HasIndex(x => x.PropertyId)
 			.IsUnique()
+			.HasFilter("deleted_at IS NULL")
 			.HasDatabaseName("uq_catalog_property_service_booking_settings_property");
 
 		builder.HasOne<Property>()

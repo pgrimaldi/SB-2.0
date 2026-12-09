@@ -47,4 +47,8 @@ public interface IBookingCatalog
 
 	/// <summary>Stagione dello stabilimento; null se non è impostata.</summary>
 	Task<BookingSeason?> FindSeasonAsync(Guid propertyId, CancellationToken ct = default);
+
+	/// <summary>Nomi delle strutture convenzionate non eliminate dello stabilimento, per id (public_id); le altre mancano.</summary>
+	Task<IReadOnlyDictionary<Guid, string>> ListAgreementPartnerNamesAsync(
+		Guid propertyId, IReadOnlyCollection<Guid> partnerIds, CancellationToken ct = default);
 }

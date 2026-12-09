@@ -82,7 +82,7 @@ public sealed class TrashService
 			ReservationRefundResult? refund = null;
 			if (request.Refund && reservation.Paid > 0)
 			{
-				refund = await _payments.RefundAllAsync(propertyId, reservation.PublicId, ct);
+				refund = await _payments.RefundAllAsync(propertyId, reservation.PublicId, PaymentLabels.Of(reservation), ct);
 				refunded += refund.Refunded;
 				pending += refund.PendingOnline;
 			}
@@ -157,6 +157,17 @@ public sealed class TrashService
 				failed.Add(new BulkFailure(id, BookingErrors.RestoreWindowExpired));
 				continue;
 			}
+			// Una prenotazione che era già annullata esce dal cestino annullata: non riprende niente e non può fallire.
+			if (!reservation.RestoresActive)
+			{
+				reservation.RestoreFromTrash(_scope.UserId);
+				_reservations.Untrash(reservation);
+				await _reservations.SaveChangesAsync(ct);
+				await _audit.RecordAsync(AuditActionCodes.Booking.ReservationRestored, reservation,
+					new Dictionary<string, object?> { ["paid"] = reservation.Paid, ["balanceDue"] = reservation.BalanceDue }, ct: ct);
+				succeeded.Add(id);
+				continue;
+			}
 			var ceded = await _sharing.CededDaysAsync(reservation, ct);
 			if (await FirstConflictAsync(reservation, ceded, ct) is { } conflict)
 			{
@@ -185,6 +196,9 @@ public sealed class TrashService
 			catch (DomainException ex) when (ex.Code == BookingErrors.SpotUnavailable)
 			{
 				failed.Add(new BulkFailure(id, ex.Code));
+				// Le modifiche non salvate di questa non devono finire nel salvataggio delle successive: si riparte dal database.
+				_reservations.DiscardChanges();
+				found = (await _reservations.GetManyAsync(propertyId, request.Ids.Distinct().ToList(), trashed: true, ct)).ToDictionary(r => r.PublicId);
 				continue;
 			}
 			await _audit.RecordAsync(AuditActionCodes.Booking.ReservationRestored, reservation,

@@ -8,9 +8,14 @@ public sealed record MapDto(MapSettingsDto Settings, IReadOnlyList<MapSpotDto> S
 /// <param name="Rows">Numero di file.</param>
 /// <param name="Columns">Numero massimo di articoli per fila.</param>
 /// <param name="ResetDeletesBookings">false = «Reimposta mappa» e l'eliminazione di righe o colonne mantengono le prenotazioni.</param>
+/// <param name="BackgroundVersion">Versione dell'immagine di sfondo.</param>
+/// <param name="ConfigurationVersion">
+/// Versione di reticolo, inclinazione, colore di sfondo, modo di reimpostazione e icone: va in <c>If-Match</c> nei
+/// salvataggi di impostazioni e icone.
+/// </param>
 public sealed record MapSettingsDto(
 	short Rows, short Columns, short TiltDegrees, string? BackgroundColor, MapBackgroundDto? Background,
-	MapIconsDto Icons, bool ResetDeletesBookings);
+	MapIconsDto Icons, bool ResetDeletesBookings, string BackgroundVersion, string ConfigurationVersion);
 
 /// <param name="IconId">Sfondo del catalogo; null se caricato dal gestore.</param>
 public sealed record MapBackgroundDto(Guid? IconId, string? Url, bool IsCustom);

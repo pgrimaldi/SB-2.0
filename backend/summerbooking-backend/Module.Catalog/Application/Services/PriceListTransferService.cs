@@ -195,7 +195,7 @@ public sealed class PriceListTransferService
 			var sectorPrices = priceList.SectorPrices.ToDictionary(s => s.SectorId, s => (s.BasePrice, s.HalfDayPrice));
 			foreach (var row in group.Where(r => r.Type == SeasonalRow))
 				sectorPrices[row.Sector!.Value] = (row.Prices[10], row.Prices[11]);
-			priceList.SetSectorPrices(sectorPrices);
+			priceList.SetSectorPrices(sectorPrices.Where(s => s.Value.Item1 is not null || s.Value.Item2 is not null).ToDictionary(s => s.Key, s => s.Value));
 
 			var periodPrices = priceList.PeriodPrices.ToDictionary(x => (x.SectorId, x.TariffPeriodGroup), x => new PeriodPriceData(
 				x.SectorId, x.TariffPeriodGroup, x.HalfDayPrice, x.HalfDayWeekendPrice, x.DailyPrice, x.WeekendPrice, x.HalfDay7Price, x.Days7Price,
@@ -206,7 +206,12 @@ public sealed class PriceListTransferService
 				var v = row.Prices;
 				periodPrices[(row.Sector, row.Period)] = new PeriodPriceData(row.Sector, row.Period, v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8], v[9], stays);
 			}
+			// una riga senza fila vale per le postazioni senza fila: le file senza una riga loro ne prendono una copia
+			foreach (var row in group.Where(r => r.Type == PeriodRow && r.Sector is null && r.Period is not null))
+				foreach (var sectorId in sectors.Values.Where(s => !periodPrices.ContainsKey((s, row.Period))))
+					periodPrices[(sectorId, row.Period)] = periodPrices[(null, row.Period)] with { SectorId = sectorId };
 			priceList.SetPeriodPrices(periodPrices.Values.ToList());
+			priceList.DropEmptyPeriodRows();
 		}
 
 		await _unitOfWork.SaveChangesAsync(ct);

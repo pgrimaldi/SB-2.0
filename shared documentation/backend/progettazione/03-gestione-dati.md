@@ -634,7 +634,7 @@ un secondo schema PostgreSQL: è solo un prefisso del nome tabella.
 | `notification` (C6) | `inapp` (notifiche in-app), `email` (canale email), `whatsapp` (canale WhatsApp), `marketing` (contatti/eventi/campagne/automazioni) | i **template** sono trasversali ai canali → `notification.templates` (senza sottoarea) |
 | `switchboard` (C7) | `voice` (chiamate/IVR), `messaging` (WhatsApp/SMS) | — |
 | `chatbot` (C8) | *(nessuna)* | assistente AI dell'app gestionale: `chatbot.conversation_turns`, `chatbot.manager_configs`, `chatbot.llm_providers` — dettaglio in [`analisi-post/db/_feature-tabelle.md` § Dominio C8](../analisi-post/db/_feature-tabelle.md) |
-| `infra` | `integration` (credenziali partner) | ex `keysecret` → `infra.integration_credentials` |
+| `infra` | `integration` (client dei partner) | ex `keysecret` → `infra.integration_api_clients` (nessuna credenziale in tabella) |
 | `audit` | *(nessuna)* | registro trasversale "chi ha fatto cosa": `audit.trail_entries` — deciso il 2026-10-07, [86-modulo-audit.md](86-modulo-audit.md) |
 
 **Esempio di rinomina — dominio `notification` (C6):**

@@ -1,5 +1,7 @@
+using BuildingBlocks.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Module.Identity.Application.Abstractions;
+using Module.Identity.Application.Dtos;
 using Module.Identity.Domain.Entities;
 using Module.Identity.Domain.Enums;
 using Shared.Security;
@@ -68,6 +70,39 @@ public sealed class AccountRepository : IAccountRepository
 			.Where(a => a.PropertyId == propertyId)
 			.OrderBy(a => a.Role.SortOrder).ThenBy(a => a.Email)
 			.ToListAsync(ct);
+
+	public async Task<(IReadOnlyList<Account> Accounts, int Total)> ListPageAsync(StaffPageFilter filter, CancellationToken ct = default)
+	{
+		var accounts = Accounts.AsNoTracking().Where(a => a.PropertyId == filter.PropertyId);
+		if (filter.Search is { } search)
+		{
+			var pattern = LikePattern.Contains(search);
+			accounts = accounts.Where(a => EF.Functions.ILike(a.Email, pattern) || (a.Phone != null && EF.Functions.ILike(a.Phone, pattern)));
+		}
+
+		var total = await accounts.CountAsync(ct);
+		// A parità di valore, email crescente.
+		var sorted = (filter.SortField, filter.Descending) switch
+		{
+			(StaffSortFields.Email, false) => accounts.OrderBy(a => a.Email),
+			(StaffSortFields.Email, true) => accounts.OrderByDescending(a => a.Email),
+			(StaffSortFields.Phone, false) => accounts.OrderBy(a => a.Phone).ThenBy(a => a.Email),
+			(StaffSortFields.Phone, true) => accounts.OrderByDescending(a => a.Phone).ThenBy(a => a.Email),
+			(StaffSortFields.Role, true) => accounts.OrderByDescending(a => a.Role.SortOrder).ThenBy(a => a.Email),
+			_ => accounts.OrderBy(a => a.Role.SortOrder).ThenBy(a => a.Email),
+		};
+		var page = await sorted.ThenBy(a => a.Id).Skip((filter.Page - 1) * filter.PageSize).Take(filter.PageSize).ToListAsync(ct);
+		return (page, total);
+	}
+
+	public Task LockAsync(Guid propertyId, Guid publicId, CancellationToken ct = default)
+		=> _db.Accounts.Where(x => x.PropertyId == propertyId && x.PublicId == publicId).Select(x => x.Id).ForUpdate().ToListAsync(ct);
+
+	// SQL a mano: EF non ha i lock consultivi. Un indice unico sull'email al posto del lock non si può creare finché i
+	// dati hanno email ripetute fra più account.
+	public Task LockEmailAsync(string email, CancellationToken ct = default)
+		=> _db.Database.ExecuteSqlInterpolatedAsync(
+			$"SELECT pg_advisory_xact_lock(hashtextextended('identity.access_users.email:' || lower({email.Trim()}), 0))", ct);
 
 	public Task<Account?> GetInPropertyAsync(Guid propertyId, Guid publicId, CancellationToken ct = default)
 		=> Accounts.FirstOrDefaultAsync(a => a.PropertyId == propertyId && a.PublicId == publicId, ct);

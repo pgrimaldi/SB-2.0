@@ -39,6 +39,14 @@ public sealed class MapLegendItemConfiguration : IEntityTypeConfiguration<MapLeg
 		builder.Property(x => x.UpdatedAt).HasColumnName("updated_at").IsRequired().HasDefaultValueSql("now()").HasComment("Ultima modifica della riga.");
 		builder.Property(x => x.DeletedAt).HasColumnName("deleted_at").HasComment("Soft-delete della voce di legenda.");
 
+		builder.Property(x => x.PublicId)
+			.HasColumnName("public_id")
+			.ValueGeneratedNever()
+			.IsRequired()
+			.HasComment("Id pubblico (UUIDv7) della voce: la pagina Prenotazioni online aggiorna le voci per id.");
+
+		builder.HasIndex(x => x.PublicId).IsUnique().HasDatabaseName("uq_catalog_map_legend_items_public_id");
+
 		builder.HasIndex(x => new { x.PropertyId, x.SortOrder })
 			.HasFilter("deleted_at IS NULL")
 			.HasDatabaseName("ix_catalog_map_legend_items_property");

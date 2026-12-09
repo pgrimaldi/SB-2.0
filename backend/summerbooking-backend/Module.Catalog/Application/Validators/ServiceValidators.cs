@@ -171,7 +171,7 @@ public sealed class SaveTableServiceRequestValidator : AbstractValidator<SaveTab
 				&& t.Select(i => i.Seats).Distinct().Count() == t.Count)
 			.WithErrorCode(ValidationErrorCodes.Invalid);
 		RuleFor(x => x.TotalSeats).NotNull().InclusiveBetween((short)1, (short)10_000).When(x => x.CapacityMode == Codes.Of(TableCapacityMode.Seats));
-		RuleFor(x => x.AverageMealMinutes).InclusiveBetween((short)10, (short)600);
+		RuleFor(x => x.AverageMealMinutes).InclusiveBetween((short)10, (short)600).When(x => x.AverageMealMinutes is not null);
 		RuleFor(x => x.MaxBookingsPerSlot).GreaterThan((short)0).When(x => x.MaxBookingsPerSlot is not null);
 		RuleFor(x => x.MinSeatsPerBooking).GreaterThan((short)0).When(x => x.MinSeatsPerBooking is not null);
 		RuleFor(x => x.MaxSeatsPerBooking).GreaterThanOrEqualTo(x => x.MinSeatsPerBooking ?? 1).When(x => x.MaxSeatsPerBooking is not null);

@@ -175,14 +175,15 @@ public sealed class PublicCatalogRepository : IPublicCatalogRepository
 	public Task<Discount?> FindDiscountByCodeAsync(long propertyId, string code, CancellationToken ct = default)
 	{
 		var lower = code.Trim().ToLower();
-		return Discounts().FirstOrDefaultAsync(d => d.PropertyId == propertyId && d.Code.ToLower() == lower, ct);
+		return Discounts().FirstOrDefaultAsync(d => d.PropertyId == propertyId && d.Code.Trim().ToLower() == lower, ct);
 	}
 
 	public async Task<IReadOnlyList<Discount>> ListAutomaticDiscountsAsync(long propertyId, CancellationToken ct = default)
 		=> await Discounts().Where(d => d.PropertyId == propertyId && !d.RequiresCode && d.IsActive).OrderByDescending(d => d.Id).ToListAsync(ct);
 
 	private IQueryable<Discount> Discounts()
-		=> _db.Discounts.AsNoTracking().Include(d => d.ValidityWindows).Include(d => d.RestrictedSectors).Include(d => d.TimeRanges).AsSplitQuery();
+		=> _db.Discounts.AsNoTracking().Include(d => d.ValidityWindows).ThenInclude(w => w.TimeRanges).Include(d => d.RestrictedSectors)
+			.Include(d => d.TimeRanges).AsSplitQuery();
 
 	public Task<RevenueSettings?> FindRevenueSettingsAsync(long propertyId, CancellationToken ct = default)
 		=> _db.RevenueSettings.AsNoTracking().Include(r => r.DiscountedSpots).FirstOrDefaultAsync(r => r.PropertyId == propertyId, ct);

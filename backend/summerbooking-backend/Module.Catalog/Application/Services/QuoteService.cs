@@ -61,13 +61,16 @@ public sealed class QuoteService
 
 	/// <summary>Preventivo dal gestionale, per lo stabilimento del token.</summary>
 	public async Task<QuoteDto> QuoteAsync(QuoteRequest request, CancellationToken ct = default)
-		=> await QuoteAsync(request, null, ct);
+		=> await QuoteAsync(request, null, null, ct);
 
 	/// <param name="redeemedDiscountId">Codice sconto già usato dalla prenotazione che si sta modificando: non conta per il massimo di utilizzi.</param>
-	public async Task<QuoteDto> QuoteAsync(QuoteRequest request, Guid? redeemedDiscountId, CancellationToken ct = default)
+	/// <param name="appliedPriceListIds">Listini che la prenotazione ha già: si accettano anche se solo online.</param>
+	public async Task<QuoteDto> QuoteAsync(
+		QuoteRequest request, Guid? redeemedDiscountId, IReadOnlyCollection<Guid>? appliedPriceListIds = null, CancellationToken ct = default)
 	{
 		_validator.EnsureValid(request);
-		return await BuildAsync(await _property.IdAsync(ct), QuoteChannel.Manager, request, ct, redeemedDiscountId: redeemedDiscountId);
+		return await BuildAsync(await _property.IdAsync(ct), QuoteChannel.Manager, request, ct, redeemedDiscountId: redeemedDiscountId,
+			appliedPriceListIds: appliedPriceListIds);
 	}
 
 	/// <summary>Preventivo online per uno stabilimento già individuato (prenotazione online di Booking).</summary>
@@ -139,8 +142,17 @@ public sealed class QuoteService
 	}
 
 	private async Task<QuoteDto> BuildAsync(
-		long propertyId, QuoteChannel channel, QuoteRequest r, CancellationToken ct, bool nextSeason = false, Guid? redeemedDiscountId = null)
+		long propertyId, QuoteChannel channel, QuoteRequest r, CancellationToken ct, bool nextSeason = false, Guid? redeemedDiscountId = null,
+		IReadOnlyCollection<Guid>? appliedPriceListIds = null)
 	{
+		// dal gestionale un listino solo online si vende solo se la prenotazione lo ha già; il rinnovo continua la prenotazione
+		void EnsureSellable(PricingSource source)
+		{
+			if (channel == QuoteChannel.Manager && !nextSeason && source.IsOnlineOnly && appliedPriceListIds?.Contains(source.PublicId) != true)
+				throw DomainException.Unprocessable(CatalogErrors.QuotePackageOnlineOnly,
+					new Dictionary<string, object?> { ["priceListName"] = source.NameIn(_language.Language) });
+		}
+
 		var part = r.DayPart switch { DayParts.Morning => DayPart.Morning, DayParts.Afternoon => DayPart.Afternoon, _ => DayPart.FullDay };
 		var nowLocal = TimeZoneInfo.ConvertTimeFromUtc(_clock.UtcNow, Rome);
 		var today = DateOnly.FromDateTime(nowLocal);
@@ -162,7 +174,7 @@ public sealed class QuoteService
 		var methods = (await _priceLists.ListCalculationMethodsAsync(ct)).ToDictionary(m => m.Id, m => m.Code);
 
 		if (channel == QuoteChannel.Online)
-			ValidateOnline(r, part, today, online, spots, spotRows, sectors);
+			ValidateOnline(r, part, today, nowLocal, online, spots, spotRows, sectors);
 
 		var lines = new List<Line>();
 		var cumulativeCandidates = new List<(Line Line, PricingSource Source, long? Sector, IReadOnlyList<PricingSegment> Segments)>();
@@ -181,6 +193,7 @@ public sealed class QuoteService
 				throw DomainException.Unprocessable(CatalogErrors.QuoteNotAPackage);
 			if (channel == QuoteChannel.Online && !package.IsOnline)
 				throw DomainException.Unprocessable(CatalogErrors.QuotePackageNotOnline);
+			EnsureSellable(package);
 			if (package.IsSectorRestricted && (sectorId is null || !package.HasSector(sectorId.Value)))
 				throw DomainException.Unprocessable(CatalogErrors.QuotePackageNotForSector);
 
@@ -217,6 +230,7 @@ public sealed class QuoteService
 					throw DomainException.Unprocessable(CatalogErrors.QuoteNotAnAdditional);
 				if (channel == QuoteChannel.Online && !additional.IsOnline)
 					throw DomainException.Unprocessable(CatalogErrors.QuotePackageNotOnline);
+				EnsureSellable(additional);
 				var links = additional.PackageLinks;
 				if (links.Count > 0)
 				{
@@ -275,7 +289,7 @@ public sealed class QuoteService
 			line.Set(price ?? 0, PriceRules.Seasonal);
 			return;
 		}
-		if (source.Reduced(sectorId, r.From, r.To) is { } reduced)
+		if (source.Reduced(sectorId, r.From, r.To, part != DayPart.FullDay) is { } reduced)
 		{
 			line.Set(reduced, PriceRules.Reduced);
 			return;
@@ -470,7 +484,7 @@ public sealed class QuoteService
 
 	/// <summary>Regole della prenotazione online: periodi, posti, mezza giornata, stagionali, giorno stesso, orizzonte, limiti di soggiorno.</summary>
 	private static void ValidateOnline(
-		QuoteRequest r, DayPart part, DateOnly today, OnlineBookingSettings? online, IReadOnlyList<QuoteSpotRequest> spots,
+		QuoteRequest r, DayPart part, DateOnly today, DateTime nowLocal, OnlineBookingSettings? online, IReadOnlyList<QuoteSpotRequest> spots,
 		IReadOnlyDictionary<Guid, MapSpot> spotRows, IReadOnlyDictionary<Guid, MapSector> sectors)
 	{
 		if (online is not { IsEnabled: true })
@@ -479,6 +493,10 @@ public sealed class QuoteService
 			throw DomainException.Unprocessable(CatalogErrors.QuotePastDates);
 		if (r.From == today && !online.AllowsSameDayBooking)
 			throw DomainException.Unprocessable(CatalogErrors.QuoteSameDayNotAllowed);
+		// Chiusura anticipata: solo con almeno una postazione, gli ordini di soli servizi passano sempre.
+		if (spots.Count > 0 && online.IsOnlineBookingClosed(r.From, nowLocal))
+			throw DomainException.Unprocessable(CatalogErrors.QuoteOnlineBookingTooLate,
+				new Dictionary<string, object?> { ["hours"] = online.OnlineBookingBlockHours });
 		if (online.BookingHorizonDays is { } horizon && r.To > today.AddDays(horizon))
 			throw DomainException.Unprocessable(CatalogErrors.QuoteBeyondHorizon, new Dictionary<string, object?> { ["days"] = horizon });
 		if (part != DayPart.FullDay && !online.AllowsHalfDay)

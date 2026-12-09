@@ -1,4 +1,4 @@
-using Module.Booking.Application.Abstractions;
+﻿using Module.Booking.Application.Abstractions;
 using Module.Booking.Application.Dtos;
 using Module.Booking.Domain;
 using Module.Booking.Domain.Entities;
@@ -22,6 +22,9 @@ public sealed record ResolvedService(ServiceInput Input, BookableService Service
 /// </summary>
 public sealed class ServiceWriter
 {
+	/// <summary>Durata del tavolo quando il servizio tavoli non ha la durata media del pasto: un'ora e mezza.</summary>
+	public const short DefaultMealMinutes = 90;
+
 	private readonly IBookingServices _catalog;
 	private readonly IReservationRepository _reservations;
 	private readonly BookingScope _scope;
@@ -183,14 +186,17 @@ public sealed class ServiceWriter
 				if (hours is null || (hours.From is { } f && start < f) || (hours.To is { } t && end > t)
 					|| (rule.ManagementFrom is { } mf && start < mf) || (rule.ManagementTo is { } mt && end > mt))
 					Add(CapacityRules.OutsideHours, null, null);
-				else if (rule.HasFixedTimeSlots && hours.From is { } from && s.Slot is { DurationMinutes: > 0 } slot
+				else if (hours.HasFixedTimeSlots && hours.From is { } from && s.Slot is { DurationMinutes: > 0 } slot
 					&& (int)(start - from).TotalMinutes % slot.DurationMinutes != 0)
 					Add(CapacityRules.SlotNotAligned, slot.DurationMinutes, null);
 				var inHour = sameDay.Where(u => u.Start is { } us && us.Hour == start.Hour).Sum(u => u.Quantity) + s.Input.Quantity;
 				if (rule.MaxPerHour is { } perHour && inHour > perHour)
 					Add(CapacityRules.MaxPerHour, perHour, inHour);
-				var overlapping = sameDay.Where(u => u.Start is { } us && u.End is { } ue && us < end && ue > start).Sum(u => u.Quantity) + s.Input.Quantity;
-				if (rule.MaxPerSlot is { } perSlot && overlapping > perSlot)
+				// picco di contemporaneità nella fascia richiesta: due prenotazioni che non si toccano non si sommano
+				var others = sameDay.Where(u => u.Start is { } us && u.End is { } ue && us < end && ue > start).ToList();
+				var overlapping = others.Select(u => u.Start!.Value).Where(p => p > start).Append(start)
+					.Max(p => others.Where(u => u.Start <= p && u.End > p).Sum(u => u.Quantity)) + s.Input.Quantity;
+				if ((hours?.MaxPerSlot ?? rule.MaxPerSlot) is { } perSlot && overlapping > perSlot)
 					Add(CapacityRules.MaxPerSlot, perSlot, overlapping);
 			}
 		}
@@ -257,7 +263,7 @@ public sealed class ServiceWriter
 				.SelectMany(a => a.Slots).FirstOrDefault(s => (s.Weekday is null || s.Weekday == weekday) && s.From == input.SlotStart);
 			if (slot is null)
 				Add(CapacityRules.TableSlot, null, null);
-			var end = slot?.To ?? input.SlotStart.AddMinutes(service.AverageMealMinutes);
+			var end = slot?.To ?? input.SlotStart.AddMinutes(service.AverageMealMinutes ?? DefaultMealMinutes);
 			if (service.MinSeatsPerBooking is { } min && input.Covers < min || service.MaxSeatsPerBooking is { } max && input.Covers > max)
 				Add(CapacityRules.TableSeats, service.MaxSeatsPerBooking ?? service.MinSeatsPerBooking, input.Covers);
 			var sameSlot = taken.Where(t => t.TableServiceId == service.Id && t.ServiceDate == input.Date && t.SlotStart == input.SlotStart).ToList();

@@ -6,6 +6,7 @@ using Shared.Contracts.Catalog;
 using Shared.Contracts.Errors;
 using Shared.Contracts.Events;
 using Shared.Contracts.Identity;
+using Shared.Contracts.Payment;
 using Shared.Infrastructure;
 using Shared.Localization;
 using Shared.Security;
@@ -85,6 +86,17 @@ public sealed class BookingAudit
 			BookingNumberSnapshot: bookingNumber, SpotLabelSnapshot: spotLabel), ct);
 }
 
+/// <summary>Numero e postazioni della prenotazione per le voci del registro scritte da Payment.</summary>
+public static class PaymentLabels
+{
+	public static ReservationAuditLabels Of(Reservation reservation)
+	{
+		var spots = reservation.Lines.Where(l => l.DeletedAt is null && l.SpotLabelSnapshot is not null)
+			.Select(l => l.SpotLabelSnapshot!).Distinct().ToList();
+		return new ReservationAuditLabels(reservation.BookingNumber, spots.Count == 0 ? null : string.Join(", ", spots));
+	}
+}
+
 /// <summary>
 /// Postazioni della mappa per la richiesta (lette da Catalog una volta sola) e restrizione dell'affiliato: chi ha
 /// postazioni assegnate vede e prenota solo quelle. Le assegnazioni del vecchio gestionale sono posizioni
@@ -145,6 +157,21 @@ public sealed class SpotDirectory
 			if (await IsAllowedAsync(spot, ct))
 				visible.Add(spot.Id);
 		return visible;
+	}
+
+	/// <summary>
+	/// Postazioni di un utente con le postazioni limitate: quelle assegnate per id più quelle di oggi sulla mappa che
+	/// corrispondono alle sue posizioni. Null se l'utente non è limitato. Una postazione tolta dalla mappa, assegnata per id,
+	/// resta: le sue prenotazioni vecchie si vedono ancora.
+	/// </summary>
+	public async Task<IReadOnlySet<Guid>?> RestrictedSpotIdsAsync(CancellationToken ct = default)
+	{
+		var scope = _scope.UserId is { } user ? await _users.GetResourceScopeAsync(user, ct) : new UserResourceScope(false, []);
+		if (!scope.IsRestricted)
+			return null;
+		var ids = scope.Scopes.Select(s => Guid.TryParse(s, out var id) ? id : (Guid?)null).Where(id => id is not null).Select(id => id!.Value).ToHashSet();
+		ids.UnionWith(await VisibleIdsAsync(ct));
+		return ids;
 	}
 
 	/// <summary>L'affiliato vede solo le prenotazioni che hanno almeno una delle sue postazioni.</summary>

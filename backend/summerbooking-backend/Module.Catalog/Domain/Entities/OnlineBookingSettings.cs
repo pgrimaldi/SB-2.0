@@ -35,6 +35,8 @@ public sealed class OnlineBookingSettings : IAuditable, ISoftDeletable
 	public string? UsefulInfo { get; private set; }
 	public string? GoodToKnow { get; private set; }
 	public List<OnlinePaymentMethod> EnabledPaymentMethods { get; private set; } = new();
+	/// <summary>Ore prima del giorno prenotato (dalla mezzanotte) in cui la prenotazione online di postazioni si chiude; null = mai.</summary>
+	public short? OnlineBookingBlockHours { get; private set; }
 	public DateTime CreatedAt { get; private set; }
 	public DateTime UpdatedAt { get; private set; }
 	public DateTime? DeletedAt { get; private set; }
@@ -74,6 +76,23 @@ public sealed class OnlineBookingSettings : IAuditable, ISoftDeletable
 		UsefulInfo = d.UsefulInfo;
 		GoodToKnow = d.GoodToKnow;
 	}
+
+	/// <summary>Ore ammesse per la chiusura anticipata della prenotazione online.</summary>
+	public static readonly IReadOnlySet<short> BlockHours = new HashSet<short> { 3, 5, 8, 12, 24, 48, 72 };
+
+	public void SetOnlineBookingBlock(short? hours)
+	{
+		if (hours is { } h && !BlockHours.Contains(h))
+			throw new ArgumentOutOfRangeException(nameof(hours), "Ore di chiusura non ammesse.");
+		OnlineBookingBlockHours = hours;
+	}
+
+	/// <summary>
+	/// La prenotazione online di postazioni per <paramref name="day"/> è chiusa: mancano meno delle ore scelte alla
+	/// mezzanotte che apre quel giorno (ora dello stabilimento).
+	/// </summary>
+	public bool IsOnlineBookingClosed(DateOnly day, DateTime nowLocal)
+		=> OnlineBookingBlockHours is { } hours && nowLocal > day.ToDateTime(TimeOnly.MinValue).AddHours(-hours);
 
 	/// <summary>Periodi in cui la prenotazione online è aperta. Il vincolo di non sovrapposizione non è differibile:
 	/// si salvano prima le cancellazioni (<see cref="ClearPeriods"/>), poi i nuovi.</summary>

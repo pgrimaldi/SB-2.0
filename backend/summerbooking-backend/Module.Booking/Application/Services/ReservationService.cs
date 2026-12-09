@@ -41,6 +41,7 @@ public sealed class ReservationService
 	private readonly SharingLedger _sharing;
 	private readonly IResaleRepository _resale;
 	private readonly ServiceWriter _serviceWriter;
+	private readonly ReservationTableQueryValidator _tableValidator;
 
 	public ReservationService(
 		IReservationRepository reservations, ReservationWriter writer, SpotDirectory spots, ReservationNumbers numbers, IBookingGroupRepository groups,
@@ -48,8 +49,9 @@ public sealed class ReservationService
 		IReservationPayments payments, BookingScope scope, BookingAudit audit, CreateReservationValidator createValidator,
 		SaveReservationValidator saveValidator, MoveReservationValidator moveValidator, RecordPaymentValidator paymentValidator,
 		MarkPaidValidator markPaidValidator, ReservationQueryValidator queryValidator, SwapReservationsValidator swapValidator, SharingLedger sharing,
-		IResaleRepository resale, ServiceWriter serviceWriter)
+		IResaleRepository resale, ServiceWriter serviceWriter, ReservationTableQueryValidator tableValidator)
 	{
+		_tableValidator = tableValidator;
 		_reservations = reservations;
 		_writer = writer;
 		_spots = spots;
@@ -198,11 +200,42 @@ public sealed class ReservationService
 			query.Channel is null ? null : query.Channel == "customer" ? BookingChannel.Customer : BookingChannel.Manager,
 			customerIds, string.IsNullOrWhiteSpace(query.Search) ? null : query.Search.Trim(), query.AgreementPartnerId, query.Seasonal, trashed,
 			query.SortBy ?? (trashed ? "deletedAt" : "from"), query.SortDir == SortDirections.Desc || (query.SortDir is null && trashed),
-			query.Page, query.PageSize, query.SpotId is { } spot ? [spot] : null, searchSpots);
+			query.Page, query.PageSize, query.SpotId is { } spot ? [spot] : null, searchSpots, await _spots.RestrictedSpotIdsAsync(ct));
 		var (items, total) = await _reservations.ListAsync(filter, ct);
 		var cards = await CardsAsync(items.Select(r => r.CustomerId), ct);
 		var amounts = _scope.CanSeeAmounts;
 		return new PagedResult<ReservationSummaryDto>(total, query.Page, query.PageSize, items.Select(r => Summary(r, cards, amounts)).ToList());
+	}
+
+	/// <summary>Clienti massimi trovati per email o telefono nella ricerca delle tabelle Database e Cestino.</summary>
+	private const int TableCustomerSearchMax = 10_000;
+
+	/// <summary>
+	/// Tabelle Database (<paramref name="trashed"/> false) e Cestino: ricerca, filtri, ordine e pagine nel database, sui nomi
+	/// copiati nella prenotazione. Un affiliato con le postazioni limitate vede solo le prenotazioni con una sua postazione.
+	/// </summary>
+	public async Task<TablePage<ReservationRowDto>> TableAsync(TableQuery query, bool trashed, CancellationToken ct = default)
+	{
+		var propertyId = _scope.PropertyId;
+		_tableValidator.EnsureValid(query);
+		var search = query.SearchText;
+		var customerIds = search is null ? [] : await _customers.SearchAsync(propertyId, search, TableCustomerSearchMax, ct);
+		var agreement = ReservationTableFilters.Values(query.Filters, ReservationTableFields.AgreementBooking);
+		var filter = new ReservationTableFilter(
+			propertyId, trashed, search, customerIds,
+			ReservationTableFilters.Day(ReservationTableFilters.Value(query.Filters, ReservationTableFields.DatetimeFrom)),
+			ReservationTableFilters.Day(ReservationTableFilters.Value(query.Filters, ReservationTableFields.DatetimeTo)),
+			ReservationTableFilters.Values(query.Filters, ReservationTableFields.BookingTypology),
+			agreement.Distinct().Count() == 1 ? agreement[0] == ReservationTableFields.Yes : null,
+			ReservationTableFilters.Values(query.Filters, ReservationTableFields.IdAffiliatedHotel).Select(Guid.Parse).ToList(),
+			ReservationTableFilters.Values(query.Filters, ReservationTableFields.PaymentStatus),
+			await _spots.RestrictedSpotIdsAsync(ct),
+			string.IsNullOrEmpty(query.SortField) ? null : query.SortField, query.Descending, query.Page, query.PageSize);
+		var (items, total) = await _reservations.ListTableAsync(filter, ct);
+		static DateTime? Day(DateOnly? d) => d is { } day ? day.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc) : null;
+		return new TablePage<ReservationRowDto>(total, items.Select(r => new ReservationRowDto(
+			r.PublicId, r.CustomerNameSnapshot, Codes.Of(r.Kind), Day(r.StayFrom), Day(r.StayTo), r.AgreementNameSnapshot, Codes.Of(r.Status),
+			r.IsTrashed)).ToList());
 	}
 
 	/// <summary>Una prenotazione negli elenchi (pagina Prenotazioni, Database, Cestino, dettaglio di un gruppo).</summary>
@@ -211,7 +244,7 @@ public sealed class ReservationService
 			r.PublicId, r.BookingNumber, Codes.Of(r.Status), Codes.Of(r.Channel), r.HasSeasonalPass, r.StayFrom, r.StayTo, r.CustomerId,
 			r.CustomerId is { } c && cards.TryGetValue(c, out var card) ? card.FullName : null,
 			r.Lines.Where(l => l.DeletedAt is null).OrderBy(l => l.StartDate).Select(l => l.SpotLabelSnapshot ?? "").Distinct().ToList(),
-			r.AgreementLines.Select(a => (Guid?)a.AgreementPartnerId).FirstOrDefault() ?? r.AgreementPartnerId,
+			r.DisplayAgreementPartnerId,
 			PaymentStatusOf(r), amounts ? r.Total : null, amounts ? r.BalanceDue : null, r.CheckedInAt is not null, r.IsTrashed, r.DeletedAt,
 			r.CreatedAt);
 
@@ -287,7 +320,7 @@ public sealed class ReservationService
 			throw DomainException.Conflict(BookingErrors.PaymentExceedsBalance, new Dictionary<string, object?> { ["balanceDue"] = reservation.BalanceDue });
 		await _payments.RecordAsync(new ReservationPaymentInput(
 			reservation.PropertyId, reservation.PublicId, request.Amount, request.Mode, request.IsDeposit, reservation.CustomerId,
-			reservation.StayFrom, reservation.StayTo), ct);
+			reservation.StayFrom, reservation.StayTo, PaymentLabels.Of(reservation)), ct);
 		return await ToDtoAsync(reservation, [], ct);
 	}
 
@@ -313,7 +346,7 @@ public sealed class ReservationService
 		var reservation = await LoadActiveAsync(id, ct);
 		if (reservation.PaidMarkEntryId is not { } entry)
 			throw DomainException.Conflict(BookingErrors.NotMarkedPaid);
-		await _payments.VoidAsync(reservation.PropertyId, entry, ct);
+		await _payments.VoidAsync(reservation.PropertyId, entry, PaymentLabels.Of(reservation), ct);
 		reservation.MarkPaidEntry(null);
 		await _reservations.SaveChangesAsync(ct);
 		return await ToDtoAsync(reservation, [], ct);
@@ -403,7 +436,7 @@ public sealed class ReservationService
 	{
 		var entry = await _payments.RecordAsync(new ReservationPaymentInput(
 			reservation.PropertyId, reservation.PublicId, reservation.BalanceDue, mode, false, reservation.CustomerId,
-			reservation.StayFrom, reservation.StayTo), ct);
+			reservation.StayFrom, reservation.StayTo, PaymentLabels.Of(reservation)), ct);
 		reservation.MarkPaidEntry(entry);
 		await _reservations.SaveChangesAsync(ct);
 	}

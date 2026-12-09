@@ -24,6 +24,7 @@ public static class Endpoints
 		PropertyInfoEndpoints.Map(api);
 		OnlineSettingsEndpoints.Map(api);
 		ServiceEndpoints.Map(api);
+		ServicePanelEndpoints.Map(api);
 		PriceListEndpoints.Map(api);
 		DiscountEndpoints.Map(api);
 		AgreementEndpoints.Map(api);

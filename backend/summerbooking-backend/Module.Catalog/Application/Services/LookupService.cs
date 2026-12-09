@@ -54,7 +54,7 @@ public sealed class LookupService
 
 		var icons = await _lookups.ListServiceIconsAsync(kind, ct);
 		var urls = await _media.UrlsAsync(icons.Select(i => (long?)i.IconAssetId), ct);
-		return icons.Select(i => new ServiceIconDto(i.PublicId, Codes.Of(i.Type), i.Name, urls.UrlOf(i.IconAssetId))).ToList();
+		return icons.Select(i => new ServiceIconDto(i.PublicId, Codes.Of(i.Type), i.Name, urls.UrlOf(i.IconAssetId), i.Code)).ToList();
 	}
 
 	public async Task<IReadOnlyList<string>> ListCalculationMethodsAsync(CancellationToken ct = default)

@@ -8,6 +8,7 @@ public static class CatalogErrors
 	public const string InvalidImage = "catalog.invalid_image";
 	public const string InvalidPdf = "catalog.invalid_pdf";
 	public const string CountryNotFound = "catalog.country_not_found";
+	public const string NoticeExceedsPenalty = "catalog.notice_exceeds_penalty";
 	public const string SlugTaken = "catalog.slug_taken";
 	public const string AmenityNotFound = "catalog.amenity_not_found";
 	public const string PhotoNotFound = "catalog.photo_not_found";
@@ -23,10 +24,18 @@ public static class CatalogErrors
 	public const string ServiceIconNotFound = "service.icon_not_found";
 	public const string AutomaticPriceNotFound = "service.automatic_price_not_found";
 	public const string TableServiceNotFound = "service.table_service_not_found";
+	public const string ServiceTimeSlotInUse = "service.time_slot_in_use";
+	public const string DuplicateVatRateNotAllowed = "service.duplicate_vat_rate_not_allowed";
+	public const string DuplicatePeriodNotFound = "service.duplicate_period_not_found";
+	public const string DuplicateIconNotFound = "service.duplicate_icon_not_found";
+	public const string DuplicateSectorNotFound = "service.duplicate_sector_not_found";
 
 	public const string InventoryItemNotFound = "inventory.item_not_found";
 	public const string InventoryNameTaken = "inventory.name_taken";
 	public const string InventoryItemInUse = "inventory.item_in_use";
+	public const string InventoryItemBooked = "inventory.item_booked";
+	public const string InventoryThresholdAboveQuantity = "inventory.threshold_above_quantity";
+	public const string InventoryQuantityOutOfRange = "inventory.quantity_out_of_range";
 
 	public const string SeasonRequired = "pricing.season_required";
 	public const string NextSeasonRequired = "pricing.next_season_required";
@@ -34,15 +43,27 @@ public static class CatalogErrors
 	public const string PeriodNameTaken = "pricing.period_name_taken";
 	public const string PeriodOutsideSeason = "pricing.period_outside_season";
 	public const string PeriodInUse = "pricing.period_in_use";
+	public const string PeriodInUseByServices = "pricing.period_in_use_by_services";
+	public const string PeriodRangeNotFound = "pricing.period_range_not_found";
+	public const string PeriodRangesRequired = "pricing.period_ranges_required";
+	public const string PeriodKeyTaken = "pricing.period_key_taken";
 	public const string PriceListNotFound = "pricing.price_list_not_found";
 	public const string PriceListKindImmutable = "pricing.price_list_kind_immutable";
 	public const string CalculationMethodNotFound = "pricing.calculation_method_not_found";
+	public const string PriceListInUse = "pricing.price_list_in_use";
+	public const string PackageNotFound = "pricing.package_not_found";
+	public const string FirstSectorChanged = "pricing.first_sector_changed";
+	public const string PriceListDuplicateVatRateNotAllowed = "pricing.duplicate_vat_rate_not_allowed";
+	public const string PriceListDuplicatePeriodNotFound = "pricing.duplicate_period_not_found";
+	public const string PriceListDuplicateAreaNotFound = "pricing.duplicate_area_not_found";
+	public const string PriceListDuplicateSectorNotFound = "pricing.duplicate_sector_not_found";
 	public const string ReducedSeasonNotFound = "pricing.reduced_season_not_found";
 	public const string ImportFileInvalid = "pricing.import_file_invalid";
 	public const string ImportPriceInvalid = "pricing.import_price_invalid";
 	public const string DiscountNotFound = "pricing.discount_not_found";
 	public const string DiscountCodeTaken = "pricing.discount_code_taken";
 	public const string DiscountMaxUsesBelowUsed = "pricing.discount_max_uses_below_used";
+	public const string DiscountPeriodsOverlap = "pricing.discount_periods_overlap";
 
 	public const string BathhouseNotFound = "catalog.bathhouse_not_found";
 	public const string PropertyNotInTrash = "catalog.property_not_in_trash";
@@ -57,6 +78,7 @@ public static class CatalogErrors
 
 	public const string QuoteOnlineUnavailable = "pricing.online_booking_unavailable";
 	public const string QuotePackageNotOnline = "pricing.package_not_online";
+	public const string QuotePackageOnlineOnly = "pricing.package_online_only";
 	public const string QuotePackageNotForSector = "pricing.package_not_for_sector";
 	public const string QuoteNotAPackage = "pricing.not_a_package";
 	public const string QuoteNotAnAdditional = "pricing.not_an_additional";
@@ -66,6 +88,7 @@ public static class CatalogErrors
 	public const string QuoteSeasonalNotAllowed = "pricing.seasonal_not_allowed";
 	public const string QuotePastDates = "pricing.past_dates";
 	public const string QuoteSameDayNotAllowed = "pricing.same_day_not_allowed";
+	public const string QuoteOnlineBookingTooLate = "pricing.online_booking_too_late";
 	public const string QuoteBeyondHorizon = "pricing.beyond_booking_horizon";
 	public const string QuoteDatesNotAllowed = "pricing.dates_not_allowed";
 	public const string QuoteSpotNotOnline = "pricing.spot_not_online";

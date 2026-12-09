@@ -201,3 +201,20 @@ Catalog (2026-10); non hanno ancora punti nel codice.
 - **Da decidere**: se il passaggio sostituisce i periodi correnti e come si portano i prezzi (copiati per nome del
   periodo, oppure da reinserire), e se avviene da sé alla data di inizio o con un'azione del gestore.
 - **Quando chiuderlo**: prima della prima stagione gestita con il nuovo sistema.
+
+## Prima della produzione
+
+### PROMEMORIA-85-20 — Non esporre le API che il front non usa
+
+- **Situazione**: i moduli espongono il catalogo completo delle API (vedi `API - Full list.md` nella documentazione
+  condivisa), ma il front office e il gestionale non ne usano una parte: API di amministrazione non ancora collegate a
+  un pannello, endpoint pensati per fasi successive, varianti scritte per completezza. Ogni endpoint esposto e non
+  usato è superficie di attacco senza alcun beneficio.
+- **Cosa fare**: **prima dei test di produzione** incrociare l'elenco delle API con le chiamate effettive del front
+  (e delle utility che le usano) e **disattivare quelle non utilizzate**, in modo che non siano raggiungibili:
+  rimuoverne la registrazione dell'endpoint (commentata con l'etichetta di questa voce, così `grep` le ritrova) oppure
+  escluderle con un flag di configurazione per ambiente; in alternativa, non pubblicarle sull'API Gateway. Il codice
+  dei servizi resta, si spegne solo l'esposizione HTTP.
+- **Come verificarlo**: chiamando un endpoint disattivato in produzione si ottiene `404`; lo Swagger/OpenAPI di
+  produzione (se pubblicato) non lo elenca.
+- **Quando riattivarle**: una per volta, quando il front comincia a usarle, togliendo il commento o il flag.

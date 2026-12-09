@@ -95,7 +95,8 @@ public sealed class SplitService
 		await _writer.SaveAsync(parts.Select(p => (p.Reservation!, p.Plan!)).ToList(), ct);
 
 		foreach (var part in parts.Skip(1).Where(p => p.Paid > 0))
-			await _payments.TransferAsync(source.PropertyId, source.PublicId, part.Reservation!.PublicId, part.Paid, ct);
+			await _payments.TransferAsync(source.PropertyId, source.PublicId, part.Reservation!.PublicId, part.Paid,
+				PaymentLabels.Of(source), PaymentLabels.Of(part.Reservation), ct);
 
 		await _audit.RecordAsync(AuditActionCodes.Booking.ReservationSplit, source, new Dictionary<string, object?>
 		{

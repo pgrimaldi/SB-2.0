@@ -49,12 +49,13 @@ public sealed class ReservationPayments : IReservationPayments
 		_ledger.Add(entry);
 		await _ledger.SaveChangesAsync(ct);
 		await RecordAuditAsync(AuditActionCodes.Payment.PaymentRecorded, input.PropertyId, entry.PublicId,
-			new Dictionary<string, object?> { ["reservationId"] = input.ReservationId, ["amount"] = input.Amount, ["mode"] = input.Mode, ["deposit"] = input.IsDeposit }, ct);
+			new Dictionary<string, object?> { ["reservationId"] = input.ReservationId, ["amount"] = input.Amount, ["mode"] = input.Mode, ["deposit"] = input.IsDeposit },
+			input.Labels, ct);
 		await PublishAsync(input.PropertyId, input.ReservationId, ct);
 		return entry.PublicId;
 	}
 
-	public async Task VoidAsync(Guid propertyId, Guid entryId, CancellationToken ct = default)
+	public async Task VoidAsync(Guid propertyId, Guid entryId, ReservationAuditLabels? labels, CancellationToken ct = default)
 	{
 		var entry = await _ledger.FindAsync(propertyId, entryId, ct) ?? throw DomainException.NotFound(PaymentErrors.EntryNotFound);
 		if (entry.Source != LedgerSource.Manual || entry.ReservationPublicId is not { } reservationId)
@@ -62,11 +63,11 @@ public sealed class ReservationPayments : IReservationPayments
 		_ledger.Void(entry);
 		await _ledger.SaveChangesAsync(ct);
 		await RecordAuditAsync(AuditActionCodes.Payment.PaymentVoided, propertyId, entry.PublicId,
-			new Dictionary<string, object?> { ["reservationId"] = reservationId, ["amount"] = entry.SignedAmount }, ct);
+			new Dictionary<string, object?> { ["reservationId"] = reservationId, ["amount"] = entry.SignedAmount }, labels, ct);
 		await PublishAsync(propertyId, reservationId, ct);
 	}
 
-	public async Task<ReservationRefundResult> RefundAllAsync(Guid propertyId, Guid reservationId, CancellationToken ct = default)
+	public async Task<ReservationRefundResult> RefundAllAsync(Guid propertyId, Guid reservationId, ReservationAuditLabels? labels, CancellationToken ct = default)
 	{
 		var entries = await _ledger.ListByReservationAsync(propertyId, reservationId, ct);
 		var now = _clock.UtcNow;
@@ -92,13 +93,13 @@ public sealed class ReservationPayments : IReservationPayments
 		{
 			await _ledger.SaveChangesAsync(ct);
 			await RecordAuditAsync(AuditActionCodes.Payment.PaymentsRefunded, propertyId, null,
-				new Dictionary<string, object?> { ["reservationId"] = reservationId, ["amount"] = refunded, ["pendingOnline"] = pendingOnline }, ct);
+				new Dictionary<string, object?> { ["reservationId"] = reservationId, ["amount"] = refunded, ["pendingOnline"] = pendingOnline }, labels, ct);
 			await PublishAsync(propertyId, reservationId, ct);
 		}
 		return new ReservationRefundResult(refunded, pendingOnline);
 	}
 
-	public async Task<ReservationRefundResult> RefundAsync(Guid propertyId, Guid reservationId, decimal amount, CancellationToken ct = default)
+	public async Task<ReservationRefundResult> RefundAsync(Guid propertyId, Guid reservationId, decimal amount, ReservationAuditLabels? labels, CancellationToken ct = default)
 	{
 		if (amount <= 0)
 			return new ReservationRefundResult(0, 0);
@@ -129,13 +130,14 @@ public sealed class ReservationPayments : IReservationPayments
 		{
 			await _ledger.SaveChangesAsync(ct);
 			await RecordAuditAsync(AuditActionCodes.Payment.PaymentsRefunded, propertyId, null,
-				new Dictionary<string, object?> { ["reservationId"] = reservationId, ["amount"] = refunded, ["pendingOnline"] = pendingOnline, ["requested"] = amount }, ct);
+				new Dictionary<string, object?> { ["reservationId"] = reservationId, ["amount"] = refunded, ["pendingOnline"] = pendingOnline, ["requested"] = amount }, labels, ct);
 			await PublishAsync(propertyId, reservationId, ct);
 		}
 		return new ReservationRefundResult(refunded, pendingOnline);
 	}
 
-	public async Task TransferAsync(Guid propertyId, Guid fromReservationId, Guid toReservationId, decimal amount, CancellationToken ct = default)
+	public async Task TransferAsync(Guid propertyId, Guid fromReservationId, Guid toReservationId, decimal amount,
+		ReservationAuditLabels? fromLabels, ReservationAuditLabels? toLabels, CancellationToken ct = default)
 	{
 		if (amount <= 0)
 			return;
@@ -164,7 +166,11 @@ public sealed class ReservationPayments : IReservationPayments
 		}
 		await _ledger.SaveChangesAsync(ct);
 		await RecordAuditAsync(AuditActionCodes.Payment.PaymentsTransferred, propertyId, null,
-			new Dictionary<string, object?> { ["fromReservationId"] = fromReservationId, ["toReservationId"] = toReservationId, ["amount"] = amount }, ct);
+			new Dictionary<string, object?>
+			{
+				["fromReservationId"] = fromReservationId, ["fromBookingNumber"] = fromLabels?.BookingNumber,
+				["toReservationId"] = toReservationId, ["amount"] = amount,
+			}, toLabels, ct);
 		await PublishAsync(propertyId, fromReservationId, ct);
 		await PublishAsync(propertyId, toReservationId, ct);
 	}
@@ -197,8 +203,10 @@ public sealed class ReservationPayments : IReservationPayments
 			Guid.CreateVersion7(), _clock.UtcNow, propertyId, reservationId, totals.Paid, totals.Deposit, totals.PrevalentMode), ct);
 	}
 
-	private Task RecordAuditAsync(string action, Guid propertyId, Guid? targetId, IReadOnlyDictionary<string, object?> metadata, CancellationToken ct)
+	private Task RecordAuditAsync(
+		string action, Guid propertyId, Guid? targetId, IReadOnlyDictionary<string, object?> metadata, ReservationAuditLabels? labels, CancellationToken ct)
 		=> _audit.RecordAsync(new AuditEntry(
 			AuditCategory.Operator, AuditActionCodes.Payment.Module, action, PropertyId: propertyId,
-			TargetType: AuditActionCodes.Payment.Targets.LedgerEntry, TargetId: targetId, Metadata: metadata), ct);
+			TargetType: AuditActionCodes.Payment.Targets.LedgerEntry, TargetId: targetId, Metadata: metadata,
+			BookingNumberSnapshot: labels?.BookingNumber, SpotLabelSnapshot: labels?.SpotLabel), ct);
 }

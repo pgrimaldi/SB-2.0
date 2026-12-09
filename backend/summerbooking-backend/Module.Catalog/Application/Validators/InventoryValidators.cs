@@ -1,3 +1,4 @@
+using BuildingBlocks.Application.Validation;
 using FluentValidation;
 using Module.Catalog.Application.Dtos;
 using Module.Catalog.Domain.Entities;
@@ -34,7 +35,41 @@ public sealed class SaveInventoryItemRequestValidator : AbstractValidator<SaveIn
 		RuleFor(x => x.Name).NotEmpty().MaximumLength(InventoryItem.NameMaxLength);
 		RuleFor(x => x.TotalQuantity).GreaterThanOrEqualTo(0);
 		RuleFor(x => x.LowStockThreshold).GreaterThanOrEqualTo(0).LessThanOrEqualTo(x => x.TotalQuantity).When(x => x.LowStockThreshold is not null);
+		RuleFor(x => x.LowStockAlertEnabled).Must((x, enabled) => !enabled || x.LowStockThreshold > 0).WithErrorCode(ValidationErrorCodes.Invalid);
 	}
+}
+
+/// <summary>Tabella di Impostazioni › Magazzino: senza filtri.</summary>
+public sealed class InventoryTableQueryValidator : TableQueryValidator
+{
+	public InventoryTableQueryValidator() : base(InventorySortFields.All, []) { }
+}
+
+/// <summary>
+/// Regole che non dipendono dall'articolo salvato. Soglia oltre la nuova quantità e nuova quantità oltre l'intero a 32
+/// bit dipendono dalla quantità di prima: le controlla il servizio sulla riga bloccata (422).
+/// </summary>
+public sealed class AddWarehouseItemRequestValidator : AbstractValidator<AddWarehouseItemRequest>
+{
+	public AddWarehouseItemRequestValidator()
+	{
+		RuleFor(x => x.IdArticle).NotEmpty();
+		RuleFor(x => x.TotalQuantity).NotNull().GreaterThan(0);
+		RuleFor(x => x.LowStockThreshold).GreaterThanOrEqualTo(0).When(x => x.LowStockThreshold is not null);
+		RuleFor(x => x.LowStockAlertEnabled)
+			.Must((x, enabled) => enabled is null ? x.LowStockThreshold is null : enabled == false || x.LowStockThreshold > 0)
+			.WithErrorCode(ValidationErrorCodes.Invalid);
+	}
+}
+
+public sealed class DeleteWarehouseItemsRequestValidator : AbstractValidator<DeleteWarehouseItemsRequest>
+{
+	public DeleteWarehouseItemsRequestValidator() => RuleFor(x => x.IdItems).BulkIds();
+}
+
+public sealed class DuplicateWarehouseItemsRequestValidator : AbstractValidator<DuplicateWarehouseItemsRequest>
+{
+	public DuplicateWarehouseItemsRequestValidator() => RuleFor(x => x.IdItems).BulkIds();
 }
 
 public sealed class BulkIdsRequestValidator : AbstractValidator<BulkIdsRequest>

@@ -1,3 +1,4 @@
+using System.Globalization;
 using BuildingBlocks.Application.Validation;
 using FluentValidation;
 using Module.Catalog.Application.Dtos;
@@ -57,6 +58,70 @@ public sealed class SavePropertyInfoRequestValidator : AbstractValidator<SavePro
 
 	public static bool BeHttpUrl(string? url)
 		=> Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https";
+}
+
+public sealed class SaveBathhouseGeneralRequestValidator : AbstractValidator<SaveBathhouseGeneralRequest>
+{
+	public const string TimeFormat = "HH:mm";
+
+	public SaveBathhouseGeneralRequestValidator()
+	{
+		RuleFor(x => x.BathhouseName).NotEmpty().MaximumLength(255);
+		RuleFor(x => x.Address).MaximumLength(255);
+		RuleFor(x => x.City).MaximumLength(255);
+		RuleFor(x => x.Province).MaximumLength(255);
+		RuleFor(x => x.Region).MaximumLength(255);
+		RuleFor(x => x.PostalCode).MaximumLength(16);
+		RuleFor(x => x.Phone).PhoneNumber();
+		RuleFor(x => x.Whatsapp).PhoneNumber();
+		RuleFor(x => x.Email).OptionalEmail().When(x => !string.IsNullOrEmpty(x.Email));
+		RuleFor(x => x.Website).MaximumLength(255);
+		RuleFor(x => x.Facebook).MaximumLength(255);
+		RuleFor(x => x.Instagram).MaximumLength(255);
+		RuleFor(x => x.Description).MaximumLength(20_000);
+		RuleFor(x => x.Regulation).MaximumLength(20_000);
+		RuleFor(x => x.Country).Length(2).When(x => x.Country is not null);
+		RuleFor(x => x.OpeningTime).Must(t => Time(t) is not null).WithErrorCode(ValidationErrorCodes.Invalid).When(x => x.OpeningTime is not null);
+		RuleFor(x => x.ClosingTime).Must(t => Time(t) is not null).WithErrorCode(ValidationErrorCodes.Invalid).When(x => x.ClosingTime is not null);
+		RuleFor(x => x.ClosingTime).Must((x, closing) => Time(closing) > Time(x.OpeningTime)).WithErrorCode(ValidationErrorCodes.OutOfRange)
+			.When(x => Time(x.OpeningTime) is not null && Time(x.ClosingTime) is not null);
+		RuleFor(x => x.IsFreeCancellation).NotNull();
+		RuleFor(x => x.CancellationNoticeHours).Null().WithErrorCode(ValidationErrorCodes.Invalid).When(x => x.IsFreeCancellation == false);
+		RuleFor(x => x.CancellationNoticeHours).Must(h => SavePropertyInfoRequestValidator.CancellationWindows.Contains(h!.Value))
+			.WithErrorCode(ValidationErrorCodes.Invalid).When(x => x.CancellationNoticeHours is not null);
+		RuleFor(x => x.PetPolicy).Must(p => Codes.TryParse<PetsPolicy>(p, out _)).WithErrorCode(ValidationErrorCodes.Invalid);
+	}
+
+	/// <summary>Orario <c>HH:mm</c> da 00:00 a 23:59, oppure null.</summary>
+	public static TimeOnly? Time(string? value)
+		=> TimeOnly.TryParseExact(value, TimeFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var time) ? time : null;
+}
+
+public sealed class SaveBathhouseServicesRequestValidator : AbstractValidator<SaveBathhouseServicesRequest>
+{
+	public const int MaxServices = 200;
+
+	public SaveBathhouseServicesRequestValidator()
+	{
+		RuleFor(x => x.Services).NotNull()
+			.Must(s => s!.Count <= MaxServices
+				&& s.Where(i => i?.IdService is not null).GroupBy(i => i!.IdService).All(g => g.Count() == 1))
+			.WithErrorCode(ValidationErrorCodes.Invalid);
+		RuleForEach(x => x.Services).Where(i => i is not null).ChildRules(i => i.RuleFor(e => e!.IsSelected).NotNull());
+	}
+}
+
+public sealed class SaveBathhouseMediaRequestValidator : AbstractValidator<SaveBathhouseMediaRequest>
+{
+	public SaveBathhouseMediaRequestValidator()
+	{
+		RuleFor(x => x.VirtualTourUrl).MaximumLength(500).Must(SavePropertyInfoRequestValidator.BeHttpUrl).WithErrorCode(ValidationErrorCodes.Invalid)
+			.When(x => !string.IsNullOrEmpty(x.VirtualTourUrl));
+		RuleFor(x => x.Latitude).InclusiveBetween(-90m, 90m).When(x => x.Latitude is not null);
+		RuleFor(x => x.Longitude).InclusiveBetween(-180m, 180m).When(x => x.Longitude is not null);
+		RuleFor(x => x.Longitude).NotNull().When(x => x.Latitude is not null);
+		RuleFor(x => x.Latitude).NotNull().When(x => x.Longitude is not null);
+	}
 }
 
 public sealed class SetAmenitiesRequestValidator : AbstractValidator<SetAmenitiesRequest>

@@ -184,7 +184,7 @@ public sealed class CustomerAreaService
 		_scope.UseProperty(reservation.PropertyId);
 		await _online.CancelCoreAsync(reservation, CancellationReason.Customer, Account, ct);
 		var refund = paid - penalty > 0
-			? await _payments.RefundAsync(reservation.PropertyId, reservation.PublicId, paid - penalty, ct)
+			? await _payments.RefundAsync(reservation.PropertyId, reservation.PublicId, paid - penalty, PaymentLabels.Of(reservation), ct)
 			: new ReservationRefundResult(0, 0);
 		await _audit.RecordAsync(AuditActionCodes.Booking.CustomerCancelled, reservation, new Dictionary<string, object?>
 		{

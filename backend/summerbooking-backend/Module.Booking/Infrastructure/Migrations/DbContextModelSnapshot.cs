@@ -1943,6 +1943,12 @@ namespace Module.Booking.Infrastructure.Migrations
                         .HasDefaultValueSql("now()")
                         .HasComment("Data/ora di ultima modifica della configurazione");
 
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.Property<decimal>("VoucherCreditAmount")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("numeric(12,2)")
@@ -1962,7 +1968,8 @@ namespace Module.Booking.Infrastructure.Migrations
 
                     b.HasIndex("PropertyId")
                         .IsUnique()
-                        .HasDatabaseName("uq_booking_resale_settings_property");
+                        .HasDatabaseName("uq_booking_resale_settings_property")
+                        .HasFilter("deleted_at IS NULL");
 
                     b.ToTable("resale_settings", "booking", t =>
                         {
@@ -1978,6 +1985,12 @@ namespace Module.Booking.Infrastructure.Migrations
                         .HasColumnName("id");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("AgreementNameSnapshot")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("agreement_name_snapshot")
+                        .HasComment("Copia del nome della convenzione mostrata (catalog.agreement_partners), aggiornata dagli eventi; NULL se eliminata.");
 
                     b.Property<Guid?>("AgreementPartnerId")
                         .HasColumnType("uuid")
@@ -2067,6 +2080,12 @@ namespace Module.Booking.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("customer_id")
                         .HasComment("public_id di identity.customers, copiato — riferimento vivo, nessuna FK cross-schema.");
+
+                    b.Property<string>("CustomerNameSnapshot")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("customer_name_snapshot")
+                        .HasComment("Copia del nome del cliente (identity.customers), aggiornata dagli eventi: ordina e cerca gli elenchi.");
 
                     b.PrimitiveCollection<List<string>>("CustomerTags")
                         .IsRequired()
@@ -2187,6 +2206,21 @@ namespace Module.Booking.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("payment_hold_until")
                         .HasComment("Prenotazione online in attesa del pagamento: postazioni tenute fino a quest'ora.");
+
+                    b.Property<CancellationReason?>("PreTrashCancellationReason")
+                        .HasColumnType("booking.cancellation_reason")
+                        .HasColumnName("pre_trash_cancellation_reason")
+                        .HasComment("Motivo dell'annullamento prima del cestino, se era già annullata.");
+
+                    b.Property<DateTime?>("PreTrashCancelledAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("pre_trash_cancelled_at")
+                        .HasComment("Data dell'annullamento prima del cestino, se era già annullata.");
+
+                    b.Property<ReservationStatus?>("PreTrashStatus")
+                        .HasColumnType("booking.reservation_status")
+                        .HasColumnName("pre_trash_status")
+                        .HasComment("Stato prima del cestino, ripristinato da trash/restore; NULL = sconosciuto (torna confermata).");
 
                     b.Property<PaymentMode?>("PrevalentPaymentMode")
                         .HasColumnType("booking.payment_mode")

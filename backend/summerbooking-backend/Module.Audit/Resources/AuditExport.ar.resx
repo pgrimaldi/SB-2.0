@@ -420,4 +420,19 @@
   <data name="Action_audit_platform_entries_exported" xml:space="preserve">
     <value>تم تصدير سجل المنصة</value>
   </data>
+  <data name="Log_Column_BookingNumber" xml:space="preserve">
+    <value>رقم الحجز</value>
+  </data>
+  <data name="Log_Column_FullName" xml:space="preserve">
+    <value>الاسم الكامل</value>
+  </data>
+  <data name="Log_Column_Spot" xml:space="preserve">
+    <value>الموقع</value>
+  </data>
+  <data name="Log_Column_Action" xml:space="preserve">
+    <value>الإجراء</value>
+  </data>
+  <data name="Log_Column_OccurredAt" xml:space="preserve">
+    <value>التاريخ والوقت</value>
+  </data>
 </root>

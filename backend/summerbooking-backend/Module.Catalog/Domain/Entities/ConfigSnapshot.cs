@@ -27,7 +27,7 @@ public sealed class ConfigSnapshot : IAuditable, ISoftDeletable
 	public DateTime UpdatedAt { get; private set; }
 	public DateTime? DeletedAt { get; private set; }
 
-	public const short CurrentSchema = 1;
+	public const short CurrentSchema = 4;
 
 	private ConfigSnapshot() { }
 

@@ -112,12 +112,12 @@ public sealed record TableAvailabilityDto(DateOnly StartsOn, DateOnly EndsOn, IR
 /// <param name="DepositType">percentage, amount.</param>
 public sealed record TableServiceDto(
 	Guid Id, string Name, string? Description, bool IsOnlineBookable, bool IsHighlighted, string CapacityMode, IReadOnlyList<TableTypeDto> TableTypes,
-	short? TotalSeats, short AverageMealMinutes, short? MaxBookingsPerSlot, short? MinSeatsPerBooking, short? MaxSeatsPerBooking,
+	short? TotalSeats, short? AverageMealMinutes, short? MaxBookingsPerSlot, short? MinSeatsPerBooking, short? MaxSeatsPerBooking,
 	string DepositMode, string? DepositType, decimal? DepositValue, IReadOnlyList<TableAvailabilityDto> Availabilities,
 	IReadOnlyList<TranslationDto> Translations);
 
 public sealed record SaveTableServiceRequest(
 	string Name, string? Description, bool IsOnlineBookable, bool IsHighlighted, string CapacityMode, IReadOnlyList<TableTypeDto>? TableTypes,
-	short? TotalSeats, short AverageMealMinutes, short? MaxBookingsPerSlot, short? MinSeatsPerBooking, short? MaxSeatsPerBooking,
+	short? TotalSeats, short? AverageMealMinutes, short? MaxBookingsPerSlot, short? MinSeatsPerBooking, short? MaxSeatsPerBooking,
 	string DepositMode, string? DepositType, decimal? DepositValue, IReadOnlyList<TableAvailabilityDto>? Availabilities,
 	IReadOnlyList<TranslationDto>? Translations);

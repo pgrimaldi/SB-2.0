@@ -420,4 +420,19 @@
   <data name="Action_audit_platform_entries_exported" xml:space="preserve">
     <value>平台日志已导出</value>
   </data>
+  <data name="Log_Column_BookingNumber" xml:space="preserve">
+    <value>预订编号</value>
+  </data>
+  <data name="Log_Column_FullName" xml:space="preserve">
+    <value>全名</value>
+  </data>
+  <data name="Log_Column_Spot" xml:space="preserve">
+    <value>位置</value>
+  </data>
+  <data name="Log_Column_Action" xml:space="preserve">
+    <value>操作</value>
+  </data>
+  <data name="Log_Column_OccurredAt" xml:space="preserve">
+    <value>日期和时间</value>
+  </data>
 </root>

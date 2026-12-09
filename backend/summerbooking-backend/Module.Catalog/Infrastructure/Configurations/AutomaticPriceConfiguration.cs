@@ -1,4 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using Shared.Localization;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Module.Catalog.Domain.Entities;
 
@@ -31,6 +32,14 @@ public sealed class AutomaticPriceConfiguration : IEntityTypeConfiguration<Autom
 			.HasColumnName("property_id")
 			.IsRequired()
 			.HasComment("Stabilimento.");
+
+		builder.Property(x => x.DefaultLanguage)
+			.HasColumnName("default_language")
+			.HasColumnType("catalog.content_language")
+			.HasDefaultValueSql("'it'")
+			.HasSentinel((AppLanguage)(-1))
+			.IsRequired()
+			.HasComment("Lingua del nome e della descrizione del prezzo automatico (name, description); le altre lingue stanno nelle traduzioni.");
 
 		builder.Property(x => x.Name)
 			.HasColumnName("name")

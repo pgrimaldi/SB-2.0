@@ -19,6 +19,8 @@ public sealed class ServiceSaleItem : IAuditable, ISoftDeletable
 	public Guid PublicId { get; private set; }
 	public long PropertyId { get; private set; }
 	public ServiceSaleKind Kind { get; private set; }
+	/// <summary>Lingua di <see cref="Name"/> e <see cref="Description"/>; le altre lingue stanno nelle traduzioni.</summary>
+	public AppLanguage DefaultLanguage { get; private set; }
 	public string Name { get; private set; } = null!;
 	public string? Description { get; private set; }
 	public BarCategory? Category { get; private set; }
@@ -94,6 +96,32 @@ public sealed class ServiceSaleItem : IAuditable, ISoftDeletable
 		Allergens = Kind == ServiceSaleKind.Bar ? d.Allergens.Distinct().Order().ToArray() : [];
 	}
 
+	/// <summary>Dati della tab Info Generali: nome e descrizione nella lingua principale, categoria (solo bar), icona o immagine.</summary>
+	public void UpdateGeneral(string name, string? description, BarCategory? category, int? iconId, long? iconAssetId, bool isHighlighted)
+	{
+		if (category is not null && Kind != ServiceSaleKind.Bar)
+			throw new ArgumentException("La categoria vale solo per i servizi bar.", nameof(category));
+		Name = name.Trim();
+		Description = description;
+		Category = category;
+		IconId = iconId;
+		IconAssetId = iconAssetId;
+		IsHighlighted = isHighlighted;
+	}
+
+	/// <summary>Dati della tab Prezzi del servizio (senza figli).</summary>
+	public void UpdatePrices(decimal price, decimal? vatRate, VatNature? vatNature, bool isPurchasable, bool hasPeriodPrices, bool isSectorRestricted)
+	{
+		if (vatRate is null == vatNature is null)
+			throw new ArgumentException("Un'aliquota oppure la natura dell'esenzione.", nameof(vatRate));
+		Price = price;
+		VatRate = vatRate;
+		VatNature = vatNature;
+		IsPurchasable = isPurchasable;
+		HasPeriodPrices = hasPeriodPrices;
+		IsSectorRestricted = isSectorRestricted;
+	}
+
 	/// <summary>Varianti (solo bar), nell'ordine ricevuto.</summary>
 	public void ReplaceVariants(IReadOnlyList<(string Name, decimal Price)> variants)
 	{
@@ -105,6 +133,8 @@ public sealed class ServiceSaleItem : IAuditable, ISoftDeletable
 	}
 
 	/// <summary>Traduzioni per lingua: aggiornate sul posto, tolte quelle non più presenti.</summary>
+	public void SetDefaultLanguage(AppLanguage language) => DefaultLanguage = language;
+
 	public void SetTranslations(IReadOnlyDictionary<AppLanguage, (string Name, string? Description)> translations)
 	{
 		foreach (var removed in Translations.Where(t => !translations.ContainsKey(t.Language)).ToList())
@@ -168,6 +198,170 @@ public sealed class ServiceSaleItem : IAuditable, ISoftDeletable
 			foreach (var option in bookingOptions[i].Hourly ?? [])
 				AddHourly(option, null, booking[i], order++);
 		HasFixedTimeSlots = HourlyOptions.Any(o => o.HasFixedTimeSlots);
+	}
+
+	/// <summary>
+	/// Disponibilità dei prezzi di un servizio orario (per periodo tariffario, o senza periodo), aggiornate sul posto (vedi
+	/// <see cref="SyncHourly"/>).
+	/// </summary>
+	/// <returns>Le durate tolte.</returns>
+	public IReadOnlyList<ServiceSaleItemTimeSlot> SyncPriceHourly(IReadOnlyList<(short? PeriodKey, HourlyOptionData Option)> prices)
+	{
+		if (Kind != ServiceSaleKind.Hourly)
+			return [];
+		var existing = HourlyOptions.Where(o => o.BookingOption is null && o.BookingOptionId is null).ToList();
+		var removed = SyncHourly(existing, prices.Select(p => (p.PeriodKey, (ServiceBookingOption?)null, p.Option)).ToList());
+		HasFixedTimeSlots = HourlyOptions.Any(o => o.HasFixedTimeSlots);
+		return removed;
+	}
+
+	/// <summary>
+	/// Opzioni di prenotazione aggiornate sul posto, una per posizione; per i servizi orari anche le loro disponibilità (vedi
+	/// <see cref="SyncHourly"/>).
+	/// </summary>
+	/// <returns>Le durate tolte.</returns>
+	public IReadOnlyList<ServiceSaleItemTimeSlot> SyncBookingOptions(IReadOnlyList<ServiceBookingOptionData> options)
+	{
+		var current = BookingOptions.OrderBy(o => o.SortOrder).ToList();
+		var targets = new List<ServiceBookingOption>();
+		for (var i = 0; i < options.Count; i++)
+		{
+			if (i < current.Count)
+			{
+				current[i].Update(options[i], (short)i);
+				targets.Add(current[i]);
+			}
+			else
+			{
+				var created = ServiceBookingOption.Create(options[i], (short)i);
+				BookingOptions.Add(created);
+				targets.Add(created);
+			}
+		}
+		var removed = new List<ServiceSaleItemTimeSlot>();
+		if (Kind == ServiceSaleKind.Hourly)
+		{
+			var existing = HourlyOptions.Where(o => o.BookingOption is not null || o.BookingOptionId is not null).ToList();
+			removed.AddRange(SyncHourly(existing, options
+				.SelectMany((o, i) => (o.Hourly ?? []).Select(h => ((short?)null, (ServiceBookingOption?)targets[i], h))).ToList()));
+			HasFixedTimeSlots = HourlyOptions.Any(o => o.HasFixedTimeSlots);
+		}
+		foreach (var leftover in current.Skip(options.Count))
+			BookingOptions.Remove(leftover);
+		return removed;
+	}
+
+	/// <summary>
+	/// Una disponibilità tiene la sua riga se resta nella stessa posizione dello stesso gruppo (periodo tariffario o opzione di
+	/// prenotazione). Una durata tiene la sua riga, e quindi il suo id, se arriva con il suo id oppure con la stessa durata nella
+	/// stessa disponibilità; una durata nuova spenta e senza prezzo non si salva.
+	/// </summary>
+	private List<ServiceSaleItemTimeSlot> SyncHourly(
+		List<ServiceHourlyOption> existing, IReadOnlyList<(short? PeriodKey, ServiceBookingOption? Booking, HourlyOptionData Data)> incoming)
+	{
+		var groups = existing.GroupBy(o => (o.BookingOption is null ? o.PeriodGroupKey : null, o.BookingOption))
+			.ToDictionary(g => g.Key, g => new Queue<ServiceHourlyOption>(g.OrderBy(o => o.SortOrder)));
+		var orders = new Dictionary<(short?, ServiceBookingOption?), short>();
+		var wanted = new List<(ServiceHourlyOption Option, HourlySlotData Slot, bool IsCustom, short Order)>();
+		var kept = new HashSet<ServiceHourlyOption>();
+		foreach (var (periodKey, booking, data) in incoming)
+		{
+			var key = (booking is null ? periodKey : null, booking);
+			var order = orders.GetValueOrDefault(key);
+			orders[key] = (short)(order + 1);
+			ServiceHourlyOption option;
+			if (groups.TryGetValue(key, out var queue) && queue.Count > 0)
+			{
+				option = queue.Dequeue();
+				option.Update(data, periodKey, booking, order);
+			}
+			else
+			{
+				option = ServiceHourlyOption.Create(data, periodKey, booking, order);
+				HourlyOptions.Add(option);
+			}
+			kept.Add(option);
+			short slotOrder = 0;
+			foreach (var slot in data.Slots)
+				wanted.Add((option, slot, false, slotOrder++));
+			if (data.Custom is { } custom)
+				wanted.Add((option, custom, true, slotOrder));
+		}
+
+		var current = existing.SelectMany(o => o.Slots.Where(s => s.DeletedAt is null).Select(s => (Owner: o, Slot: s))).ToList();
+		var matches = new Dictionary<int, ServiceSaleItemTimeSlot>();
+		var used = new HashSet<ServiceSaleItemTimeSlot>();
+		for (var i = 0; i < wanted.Count; i++)
+			if (wanted[i].Slot.Id is { } id && current.FirstOrDefault(c => c.Slot.PublicId == id && !used.Contains(c.Slot)).Slot is { } byId)
+			{
+				matches[i] = byId;
+				used.Add(byId);
+			}
+		for (var i = 0; i < wanted.Count; i++)
+		{
+			if (matches.ContainsKey(i))
+				continue;
+			var (option, slot, isCustom, _) = wanted[i];
+			var sameDuration = current.FirstOrDefault(c => c.Owner == option && !used.Contains(c.Slot) && c.Slot.IsCustom == isCustom
+				&& (isCustom || c.Slot.DurationMinutes == slot.DurationMinutes)).Slot;
+			if (sameDuration is not null)
+			{
+				matches[i] = sameDuration;
+				used.Add(sameDuration);
+			}
+		}
+
+		for (var i = 0; i < wanted.Count; i++)
+		{
+			var (option, slot, isCustom, order) = wanted[i];
+			if (matches.TryGetValue(i, out var row))
+			{
+				row.Update(slot, isCustom, order);
+				var owner = current.First(c => c.Slot == row).Owner;
+				if (owner != option)
+				{
+					owner.Slots.Remove(row);
+					option.Slots.Add(row);
+				}
+			}
+			else if (slot.IsEnabled || slot.Price is not null)
+			{
+				row = ServiceSaleItemTimeSlot.Create(slot, isCustom, order);
+				option.Slots.Add(row);
+				TimeSlots.Add(row);
+			}
+		}
+
+		var removed = current.Where(c => !used.Contains(c.Slot)).ToList();
+		foreach (var (owner, slot) in removed)
+		{
+			owner.Slots.Remove(slot);
+			TimeSlots.Remove(slot);
+		}
+		foreach (var leftover in existing.Where(o => !kept.Contains(o)))
+			HourlyOptions.Remove(leftover);
+		return removed.Select(r => r.Slot).ToList();
+	}
+
+	/// <summary>Copia con un altro nome (e altri nomi tradotti): stessi dati, figli compresi, e la stessa icona o immagine.</summary>
+	public ServiceSaleItem CopyAs(string name, IReadOnlyDictionary<AppLanguage, string> translatedNames, Guid? createdBy)
+	{
+		var copy = Create(PropertyId, Kind, createdBy);
+		copy.DefaultLanguage = DefaultLanguage;
+		copy.Update(new ServiceSaleItemData(
+			name, Description, Category, Price, VatRate, VatNature, IconId, IconAssetId, IsPurchasable, IsHighlighted, HasPeriodPrices,
+			IsSectorRestricted, Allergens));
+		copy.ReplaceVariants(Variants.OrderBy(v => v.SortOrder).Select(v => (v.Name, v.Price)).ToList());
+		copy.SetTranslations(Translations.ToDictionary(t => t.Language, t => (translatedNames.GetValueOrDefault(t.Language, t.Name), t.Description)));
+		copy.SetPeriodPrices(PeriodPrices.ToDictionary(p => p.TariffPeriodGroup, p => p.Price));
+		copy.SetSectors(Sectors.Select(s => s.SectorId).ToList());
+		var bookingData = BookingOptions.OrderBy(o => o.SortOrder)
+			.Select(o => o.ToData(HourlyOptions.Where(h => h.BookingOption == o).OrderBy(h => h.SortOrder).Select(h => h.ToData()).ToList()))
+			.ToList();
+		copy.ReplaceBookingOptions(bookingData);
+		copy.ReplaceHourly(HourlyOptions.Where(h => h.BookingOption is null && h.BookingOptionId is null)
+			.OrderBy(h => h.PeriodGroupKey).ThenBy(h => h.SortOrder).Select(h => (h.PeriodGroupKey, h.ToData())).ToList(), bookingData);
+		return copy;
 	}
 
 	private void AddHourly(HourlyOptionData data, short? periodKey, ServiceBookingOption? bookingOption, short sortOrder)

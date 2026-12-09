@@ -34,6 +34,22 @@ public static class CapacityRules
 }
 
 /// <summary>Stato del pagamento di una prenotazione (filtro dell'elenco).</summary>
+/// <summary>
+/// Tipologia di una prenotazione nelle tabelle Database e Cestino, dai giorni prenotati (primo e ultimo compresi):
+/// stagionale con l'abbonamento, poi giornaliera (1), 7 giorni, 14 giorni, mensile (28-31), più giorni (le altre).
+/// </summary>
+public static class ReservationTypologies
+{
+	public const string Seasonal = "seasonal";
+	public const string Daily = "daily";
+	public const string SevenDays = "seven_days";
+	public const string FourteenDays = "fourteen_days";
+	public const string Monthly = "monthly";
+	public const string MultiDay = "multi_day";
+
+	public static readonly IReadOnlySet<string> All = new HashSet<string> { Seasonal, Daily, SevenDays, FourteenDays, Monthly, MultiDay };
+}
+
 public static class PaymentStatuses
 {
 	public const string Paid = "paid";

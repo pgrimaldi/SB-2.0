@@ -23,6 +23,12 @@ public sealed record PropertyStatusChanged(
 /// purged). Nel cestino le prenotazioni future e i pagamenti in sospeso si annullano senza rimborso né email; col
 /// ripristino tornano attive; dall'eliminazione definitiva partono i tempi di conservazione dei dati.
 /// </summary>
+/// <summary>
+/// Nome di una struttura convenzionata cambiato (o struttura eliminata: <paramref name="Name"/> null). Booking aggiorna la
+/// copia del nome nelle prenotazioni, che serve a ordinarle e cercarle.
+/// </summary>
+public sealed record AgreementPartnerRenamed(Guid EventId, DateTime OccurredAt, Guid PropertyId, Guid PartnerId, string? Name) : IIntegrationEvent;
+
 public sealed record PropertyTrashChanged(Guid EventId, DateTime OccurredAt, Guid PropertyId, string Change) : IIntegrationEvent;
 
 /// <summary>Valori di <see cref="PropertyTrashChanged.Change"/>.</summary>

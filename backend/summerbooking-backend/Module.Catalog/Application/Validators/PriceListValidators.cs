@@ -25,6 +25,7 @@ public sealed class PriceListQueryValidator : AbstractValidator<PriceListQuery>
 public sealed class SavePriceListRequestValidator : AbstractValidator<SavePriceListRequest>
 {
 	public const decimal MaxPrice = 1_000_000m;
+	public const int MaxPeriodRows = 500;
 
 	public SavePriceListRequestValidator()
 	{
@@ -51,7 +52,7 @@ public sealed class SavePriceListRequestValidator : AbstractValidator<SavePriceL
 		RuleFor(x => x.SectorPrices).Must(p => p is null || p.All(x => Price(x.SeasonalPrice) && Price(x.SeasonalHalfDayPrice))
 				&& p.Select(x => x.SectorId).Distinct().Count() == p.Count)
 			.WithErrorCode(ValidationErrorCodes.Invalid);
-		RuleFor(x => x.PeriodPrices).Must(p => p is null || p.Count <= 500
+		RuleFor(x => x.PeriodPrices).Must(p => p is null || p.Count <= MaxPeriodRows
 				&& p.Select(x => (x.SectorId, x.PeriodKey)).Distinct().Count() == p.Count)
 			.WithErrorCode(ValidationErrorCodes.Invalid);
 		RuleForEach(x => x.PeriodPrices).ChildRules(p =>
@@ -62,7 +63,8 @@ public sealed class SavePriceListRequestValidator : AbstractValidator<SavePriceL
 					&& o.Select(s => s.StayDays).Distinct().Count() == o.Count)
 				.WithErrorCode(ValidationErrorCodes.Invalid);
 		});
-		RuleFor(x => x.ReducedPrices).Must(r => r is null || r.All(x => Price(x.Price)) && r.Select(x => (x.ReducedSeasonId, x.SectorId)).Distinct().Count() == r.Count)
+		RuleFor(x => x.ReducedPrices).Must(r => r is null || r.All(x => Price(x.Price) && Price(x.HalfDayPrice))
+				&& r.Select(x => (x.ReducedSeasonId, x.SectorId)).Distinct().Count() == r.Count)
 			.WithErrorCode(ValidationErrorCodes.Invalid);
 	}
 

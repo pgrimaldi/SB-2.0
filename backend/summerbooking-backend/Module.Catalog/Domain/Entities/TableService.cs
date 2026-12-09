@@ -16,6 +16,8 @@ public sealed class TableService : IAuditable, ISoftDeletable
 	public long Id { get; private set; }
 	public Guid PublicId { get; private set; }
 	public long PropertyId { get; private set; }
+	/// <summary>Lingua di <see cref="Name"/> e <see cref="Description"/>; le altre lingue stanno nelle traduzioni.</summary>
+	public AppLanguage DefaultLanguage { get; private set; }
 	public string Name { get; private set; } = null!;
 	public string? Description { get; private set; }
 	public bool IsOnlineBookable { get; private set; }
@@ -23,8 +25,8 @@ public sealed class TableService : IAuditable, ISoftDeletable
 	public TableCapacityMode CapacityMode { get; private set; }
 	/// <summary>Posti totali, con <see cref="TableCapacityMode.Seats"/>.</summary>
 	public short? TotalSeats { get; private set; }
-	/// <summary>Durata media del pasto: libera il tavolo per la fascia successiva.</summary>
-	public short AverageMealMinutes { get; private set; }
+	/// <summary>Durata media del pasto: libera il tavolo per la fascia successiva; null = non indicata.</summary>
+	public short? AverageMealMinutes { get; private set; }
 	public short? MaxBookingsPerSlot { get; private set; }
 	public short? MinSeatsPerBooking { get; private set; }
 	public short? MaxSeatsPerBooking { get; private set; }
@@ -64,6 +66,8 @@ public sealed class TableService : IAuditable, ISoftDeletable
 		DepositValue = d.DepositMode == DepositMode.None ? null : d.DepositValue;
 	}
 
+	public void SetDefaultLanguage(AppLanguage language) => DefaultLanguage = language;
+
 	public void SetTranslations(IReadOnlyDictionary<AppLanguage, (string Name, string? Description)> translations)
 	{
 		foreach (var removed in Translations.Where(t => !translations.ContainsKey(t.Language)).ToList())
@@ -76,6 +80,21 @@ public sealed class TableService : IAuditable, ISoftDeletable
 			else
 				current.Update(name, description);
 		}
+	}
+
+	/// <summary>Copia con un altro nome (e altri nomi tradotti): stessi dati, tavoli e disponibilità.</summary>
+	public TableService CopyAs(string name, IReadOnlyDictionary<AppLanguage, string> translatedNames)
+	{
+		var copy = Create(PropertyId);
+		copy.DefaultLanguage = DefaultLanguage;
+		copy.Update(new TableServiceData(
+			name, Description, IsOnlineBookable, IsHighlighted, CapacityMode, TotalSeats, AverageMealMinutes, MaxBookingsPerSlot,
+			MinSeatsPerBooking, MaxSeatsPerBooking, DepositMode, DepositType, DepositValue));
+		copy.SetTranslations(Translations.ToDictionary(t => t.Language, t => (translatedNames.GetValueOrDefault(t.Language, t.Name), t.Description)));
+		copy.ReplaceTableTypes(TableTypes.OrderBy(t => t.Seats).Select(t => (t.Seats, t.Count)));
+		copy.ReplaceAvailabilities(Availabilities.OrderBy(a => a.StartsOn).Select(a => new TableServiceAvailabilityData(
+			a.StartsOn, a.EndsOn, a.Slots.OrderBy(x => x.Weekday).ThenBy(x => x.From).Select(x => (x.Weekday, x.From, x.To)).ToList())));
+		return copy;
 	}
 
 	/// <summary>Tipi di tavolo (quanti e con quanti posti), solo con <see cref="TableCapacityMode.Tables"/>.</summary>
@@ -98,7 +117,7 @@ public sealed class TableService : IAuditable, ISoftDeletable
 
 public sealed record TableServiceData(
 	string Name, string? Description, bool IsOnlineBookable, bool IsHighlighted, TableCapacityMode CapacityMode, short? TotalSeats,
-	short AverageMealMinutes, short? MaxBookingsPerSlot, short? MinSeatsPerBooking, short? MaxSeatsPerBooking, DepositMode DepositMode,
+	short? AverageMealMinutes, short? MaxBookingsPerSlot, short? MinSeatsPerBooking, short? MaxSeatsPerBooking, DepositMode DepositMode,
 	DepositType? DepositType, decimal? DepositValue);
 
 /// <param name="Slots">Fasce: <c>Weekday</c> null = stessa fascia per tutti i giorni.</param>

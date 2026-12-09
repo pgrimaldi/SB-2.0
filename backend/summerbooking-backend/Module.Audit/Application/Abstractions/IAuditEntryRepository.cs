@@ -14,7 +14,9 @@ public sealed record AuditEntryFilter(
 	IReadOnlyCollection<string> ActionCodes,
 	Guid? ActorUserId,
 	string? Search,
-	bool Descending);
+	bool Descending,
+	IReadOnlyCollection<Guid>? ActorUserIds = null,
+	string? SortField = null);
 
 public sealed record AuditActor(Guid UserId, string? Name, string? Role);
 
@@ -36,4 +38,7 @@ public interface IAuditEntryRepository
 public interface IAuditExportWriter
 {
 	TabularFile Write(IReadOnlyList<AuditTrailEntry> entries, TabularFormat format, AppLanguage language, bool platform);
+
+	/// <summary>File della schermata del registro: le cinque colonne della tabella, date nell'ora dello stabilimento.</summary>
+	TabularFile WriteLog(IReadOnlyList<AuditTrailEntry> entries, TabularFormat format, AppLanguage language);
 }

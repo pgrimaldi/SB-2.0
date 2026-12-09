@@ -13,6 +13,8 @@ public sealed class PriceListReducedPriceConfiguration : IEntityTypeConfiguratio
 		{
 			t.HasComment("Prezzo di un pacchetto per il prezzo stagionale ridotto, per fila/settore.");
 			t.HasCheckConstraint("ck_catalog_pricing_price_list_reduced_prices_price", "price >= 0");
+			t.HasCheckConstraint("ck_catalog_pricing_price_list_reduced_prices_half_day_price", "half_day_price >= 0");
+			t.HasCheckConstraint("ck_catalog_pricing_price_list_reduced_prices_any", "price IS NOT NULL OR half_day_price IS NOT NULL");
 		});
 
 		builder.HasKey(x => x.Id).HasName("pk_catalog_pricing_price_list_reduced_prices");
@@ -35,9 +37,13 @@ public sealed class PriceListReducedPriceConfiguration : IEntityTypeConfiguratio
 
 		builder.Property(x => x.Price)
 			.HasColumnName("price")
-			.IsRequired()
 			.HasPrecision(12, 2)
-			.HasComment("Prezzo per l'intero periodo ridotto.");
+			.HasComment("Prezzo per l'intero periodo ridotto, a giornata intera; NULL = nessuno.");
+
+		builder.Property(x => x.HalfDayPrice)
+			.HasColumnName("half_day_price")
+			.HasPrecision(12, 2)
+			.HasComment("Prezzo per l'intero periodo ridotto, a mezza giornata; NULL = nessuno.");
 
 		builder.Property(x => x.CreatedAt).HasColumnName("created_at").IsRequired().HasDefaultValueSql("now()").HasComment("Creazione della riga.");
 		builder.Property(x => x.UpdatedAt).HasColumnName("updated_at").IsRequired().HasDefaultValueSql("now()").HasComment("Ultima modifica della riga.");

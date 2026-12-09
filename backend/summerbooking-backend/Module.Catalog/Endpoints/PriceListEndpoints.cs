@@ -1,3 +1,4 @@
+﻿using BuildingBlocks.Infrastructure.Http;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -114,6 +115,82 @@ internal static class PriceListEndpoints
 			return Results.NoContent();
 		})
 			.RequireAuthorization(write);
+
+		MapPanels(lists, read, write);
+		api.MapGroup("/sectors").WithTags("Catalog - Settori e file").MapPost("/sector-area-combobox",
+				async (PriceListPanelsService service, CancellationToken ct) => Results.Ok(await service.AreaComboboxAsync(ct)))
+			.Produces<IReadOnlyList<ComboboxItem>>()
+			.RequireAuthorization(read);
+	}
+
+	/// <summary>Le API della pagina Listino: tabelle, pannelli, eliminazioni e duplicazioni.</summary>
+	private static void MapPanels(RouteGroupBuilder lists, string read, string write)
+	{
+		lists.MapPost("/packages-list", async (TableQuery query, PriceListPanelsService service, CancellationToken ct)
+			=> Results.Ok(await service.PackagesTableAsync(query, ct))).Produces<TablePage<PackageRowDto>>().RequireAuthorization(read);
+		lists.MapPost("/additional-services-articles-list", async (TableQuery query, PriceListPanelsService service, CancellationToken ct)
+			=> Results.Ok(await service.AdditionalItemsTableAsync(query, ct))).Produces<TablePage<AdditionalItemRowDto>>().RequireAuthorization(read);
+		lists.MapPost("/package-combobox", async (PriceListPanelsService service, CancellationToken ct)
+			=> Results.Ok(await service.PackageComboboxAsync(ct))).Produces<IReadOnlyList<ComboboxItem>>().RequireAuthorization(read);
+		lists.MapGet("/get-package-articles", async (PriceListPanelsService service, CancellationToken ct)
+			=> Results.Ok(await service.PackageArticlesAsync(ct))).Produces<IReadOnlyList<PackageArticleDto>>().RequireAuthorization(read);
+
+		lists.MapPost("/delete-package-item", async (PackageIdsRequest request, PriceListPanelsService service, CancellationToken ct) =>
+		{
+			await service.DeletePackagesAsync(request, ct);
+			return Results.NoContent();
+		}).RequireAuthorization(write);
+		lists.MapPost("/duplicate-package-item", async (PackageIdsRequest request, PriceListPanelsService service, CancellationToken ct) =>
+		{
+			await service.DuplicatePackagesAsync(request, ct);
+			return Results.NoContent();
+		}).RequireAuthorization(write);
+		lists.MapPost("/delete-additional-services-article-item", async (AdditionalItemIdsRequest request, PriceListPanelsService service, CancellationToken ct) =>
+		{
+			await service.DeleteAdditionalItemsAsync(request, ct);
+			return Results.NoContent();
+		}).RequireAuthorization(write);
+		lists.MapPost("/duplicate-additional-services-article-item", async (AdditionalItemIdsRequest request, PriceListPanelsService service, CancellationToken ct) =>
+		{
+			await service.DuplicateAdditionalItemsAsync(request, ct);
+			return Results.NoContent();
+		}).RequireAuthorization(write);
+
+		lists.MapPost("/create-package", async (SavePackageRequest request, PriceListPanelsService service, CancellationToken ct) =>
+		{
+			await service.CreatePackageAsync(request, ct);
+			return Results.NoContent();
+		}).RequireAuthorization(write);
+		lists.MapGet("/get-package", async (string? idPackage, HttpContext http, PriceListPanelsService service, CancellationToken ct) =>
+		{
+			var package = await service.GetPackageAsync(idPackage, ct);
+			VersionHeaders.SetETag(http.Response, package.Version);
+			return Results.Ok(package);
+		}).Produces<PackageDto>().RequireAuthorization(read);
+		lists.MapPost("/update-package", async (SavePackageRequest request, HttpContext http, PriceListPanelsService service, CancellationToken ct) =>
+		{
+			var expected = VersionHeaders.RequiredIfMatch(http.Request);
+			VersionHeaders.SetETag(http.Response, await service.UpdatePackageAsync(request, expected, ct));
+			return Results.NoContent();
+		}).RequireAuthorization(write);
+
+		lists.MapPost("/create-additional-services-article-item", async (SaveAdditionalItemRequest request, PriceListPanelsService service, CancellationToken ct) =>
+		{
+			await service.CreateAdditionalItemAsync(request, ct);
+			return Results.NoContent();
+		}).RequireAuthorization(write);
+		lists.MapGet("/get-additional-services-article-item", async (string? idAdditionalItem, HttpContext http, PriceListPanelsService service, CancellationToken ct) =>
+		{
+			var item = await service.GetAdditionalItemAsync(idAdditionalItem, ct);
+			VersionHeaders.SetETag(http.Response, item.Version);
+			return Results.Ok(item);
+		}).Produces<AdditionalItemDto>().RequireAuthorization(read);
+		lists.MapPost("/update-additional-services-article-item", async (SaveAdditionalItemRequest request, HttpContext http, PriceListPanelsService service, CancellationToken ct) =>
+		{
+			var expected = VersionHeaders.RequiredIfMatch(http.Request);
+			VersionHeaders.SetETag(http.Response, await service.UpdateAdditionalItemAsync(request, expected, ct));
+			return Results.NoContent();
+		}).RequireAuthorization(write);
 	}
 
 	private static TabularFormat Format(string? code) => code == "xlsx" ? TabularFormat.Xlsx : TabularFormat.Csv;

@@ -9,8 +9,11 @@ public sealed class AmenityConfiguration : IEntityTypeConfiguration<Amenity>
 {
 	public void Configure(EntityTypeBuilder<Amenity> builder)
 	{
-		builder.ToTable("service_amenities", "catalog", t => t.HasComment(
-			"Catalogo master delle dotazioni/servizi che uno stabilimento può dichiarare di offrire (es. Wi-Fi, Doccia, Bar)."));
+		builder.ToTable("service_amenities", "catalog", t =>
+		{
+			t.HasComment("Catalogo master delle dotazioni/servizi che uno stabilimento può dichiarare di offrire (es. Wi-Fi, Doccia, Bar).");
+			t.HasCheckConstraint("ck_catalog_service_amenities_settings_section", "(settings_section IS NULL) = (settings_sort_order IS NULL)");
+		});
 
 		builder.HasKey(x => x.Id).HasName("pk_catalog_service_amenities");
 		builder.Property(x => x.Id).UseIdentityAlwaysColumn();
@@ -48,6 +51,15 @@ public sealed class AmenityConfiguration : IEntityTypeConfiguration<Amenity>
 			.HasDefaultValue((short)0)
 			.IsRequired()
 			.HasComment("Ordine di visualizzazione dentro la categoria.");
+
+		builder.Property(x => x.SettingsSection)
+			.HasColumnName("settings_section")
+			.HasColumnType("catalog.amenity_settings_section")
+			.HasComment("Sezione della tab Servizi di Informazioni stabilimento; NULL = la dotazione non compare in quella pagina.");
+
+		builder.Property(x => x.SettingsSortOrder)
+			.HasColumnName("settings_sort_order")
+			.HasComment("Posizione nella tab Servizi di Informazioni stabilimento, crescente; valorizzata solo con la sezione.");
 
 		builder.Property(x => x.CreatedAt).HasColumnName("created_at").HasDefaultValueSql("now()").IsRequired()
 			.HasComment("Creazione della dotazione.");

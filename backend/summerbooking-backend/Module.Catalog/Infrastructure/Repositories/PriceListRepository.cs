@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Module.Catalog.Application.Abstractions;
 using Module.Catalog.Domain.Entities;
 using Module.Catalog.Domain.Enums;
+using Shared.Localization;
 
 namespace Module.Catalog.Infrastructure.Repositories;
 
@@ -65,6 +66,81 @@ public sealed class PriceListRepository : IPriceListRepository
 
 	public void Add(PriceList priceList) => _db.PriceLists.Add(priceList);
 
+	public async Task<(IReadOnlyList<PriceListRow> Rows, int Total)> ListPageAsync(
+		long propertyId, PriceListKind kind, AppLanguage language, string? search, bool descending, int page, int pageSize, CancellationToken ct = default)
+	{
+		var rows = Named(propertyId, kind, language);
+		if (search is not null)
+			rows = rows.Where(r => EF.Functions.ILike(r.Name, LikePattern.Contains(search)));
+		var total = await rows.CountAsync(ct);
+		var sorted = descending
+			? rows.OrderByDescending(r => EF.Functions.Collate(r.Name, NaturalSort.Collation))
+			: rows.OrderBy(r => EF.Functions.Collate(r.Name, NaturalSort.Collation));
+		var list = await sorted.ThenBy(r => r.Id).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
+		return (list.Select(r => new PriceListRow(r.PublicId, r.Name)).ToList(), total);
+	}
+
+	public async Task<IReadOnlyList<PriceListRow>> ListNamesAsync(long propertyId, PriceListKind kind, AppLanguage language, CancellationToken ct = default)
+		=> (await Named(propertyId, kind, language).OrderBy(r => EF.Functions.Collate(r.Name, NaturalSort.Collation)).ThenBy(r => r.Id).ToListAsync(ct))
+			.Select(r => new PriceListRow(r.PublicId, r.Name)).ToList();
+
+	public async Task<IReadOnlyList<(AppLanguage Language, string Name)>> ListNamesByLanguageAsync(long propertyId, PriceListKind kind, CancellationToken ct = default)
+	{
+		var lists = _db.PriceLists.AsNoTracking().Where(p => p.PropertyId == propertyId && p.Kind == kind);
+		var main = await lists.Select(p => new { p.DefaultLanguage, p.Name }).ToListAsync(ct);
+		var translated = await _db.PriceListTranslations.AsNoTracking().Where(t => lists.Any(p => p.Id == t.PriceListId))
+			.Select(t => new { t.Language, t.Name }).ToListAsync(ct);
+		return main.Select(m => (m.DefaultLanguage, m.Name)).Concat(translated.Select(t => (t.Language, t.Name))).ToList();
+	}
+
+	public Task LockAsync(long propertyId, Guid publicId, CancellationToken ct = default)
+		=> _db.PriceLists.Where(x => x.PropertyId == propertyId && x.PublicId == publicId).Select(x => x.Id).ForUpdate().ToListAsync(ct);
+
+	public async Task<PeriodKeyStates> ListPeriodKeyStatesAsync(long propertyId, CancellationToken ct = default)
+	{
+		var rows = await _db.TariffPeriods.IgnoreQueryFilters().AsNoTracking()
+			.Where(t => _db.PricingSeasons.Any(s => s.Id == t.SeasonId && s.PropertyId == propertyId && s.DeletedAt == null))
+			.Select(t => new { t.PeriodGroupKey, Live = t.DeletedAt == null }).ToListAsync(ct);
+		var live = rows.Where(r => r.Live).Select(r => r.PeriodGroupKey).ToHashSet();
+		return new PeriodKeyStates(live, rows.Select(r => r.PeriodGroupKey).Where(k => !live.Contains(k)).ToHashSet());
+	}
+
+	public async Task<IReadOnlyList<SectorRef>> ListSectorRefsAsync(long propertyId, CancellationToken ct = default)
+		=> await _db.MapSectors.IgnoreQueryFilters().AsNoTracking().Where(s => s.PropertyId == propertyId)
+			.OrderBy(s => s.DeletedAt != null).ThenBy(s => s.SortOrder).ThenBy(s => s.Id)
+			.Select(s => new SectorRef(s.Id, s.PublicId, s.SortOrder, s.DeletedAt != null)).ToListAsync(ct);
+
+	public async Task<IReadOnlyList<MapAreaRef>> ListAreasAsync(long propertyId, bool withDeleted, CancellationToken ct = default)
+	{
+		var spots = withDeleted ? _db.MapSpots.IgnoreQueryFilters() : _db.MapSpots;
+		return await spots.AsNoTracking().Where(s => s.PropertyId == propertyId && s.IsArea)
+			.OrderBy(s => EF.Functions.Collate(s.Label ?? "", NaturalSort.Collation)).ThenBy(s => s.Id)
+			.Select(s => new MapAreaRef(s.Id, s.PublicId, s.Label ?? "", s.DeletedAt != null)).ToListAsync(ct);
+	}
+
+	public async Task<IReadOnlyList<InventoryRef>> ListInventoryRefsAsync(long propertyId, bool withDeleted, CancellationToken ct = default)
+	{
+		var items = withDeleted ? _db.InventoryItems.IgnoreQueryFilters() : _db.InventoryItems;
+		return await items.AsNoTracking().Where(i => i.PropertyId == propertyId)
+			.OrderBy(i => EF.Functions.Collate(i.Name, NaturalSort.Collation)).ThenBy(i => i.Id)
+			.Select(i => new InventoryRef(i.Id, i.PublicId, i.Name, i.ArticleCode, i.TotalQuantity, i.DeletedAt != null)).ToListAsync(ct);
+	}
+
+	private IQueryable<NamedRow> Named(long propertyId, PriceListKind kind, AppLanguage language)
+		=> _db.PriceLists.AsNoTracking().Where(p => p.PropertyId == propertyId && p.Kind == kind).Select(p => new NamedRow
+		{
+			Id = p.Id,
+			PublicId = p.PublicId,
+			Name = p.DefaultLanguage == language ? p.Name : p.Translations.Where(t => t.Language == language).Select(t => t.Name).FirstOrDefault() ?? p.Name,
+		});
+
+	private sealed class NamedRow
+	{
+		public long Id { get; init; }
+		public Guid PublicId { get; init; }
+		public string Name { get; init; } = "";
+	}
+
 	public void Remove(PriceList priceList) => _db.PriceLists.Remove(priceList);
 
 	public async Task<IReadOnlyList<ReducedSeason>> ListReducedSeasonsAsync(long propertyId, CancellationToken ct = default)
@@ -78,6 +154,9 @@ public sealed class PriceListRepository : IPriceListRepository
 
 	public async Task RemoveReducedPricesAsync(long reducedSeasonId, CancellationToken ct = default)
 		=> _db.PriceListReducedPrices.RemoveRange(await _db.PriceListReducedPrices.Where(p => p.ReducedSeasonId == reducedSeasonId).ToListAsync(ct));
+
+	public async Task RemoveReducedSeasonLinksAsync(long reducedSeasonId, CancellationToken ct = default)
+		=> _db.PriceListReducedSeasons.RemoveRange(await _db.PriceListReducedSeasons.Where(p => p.ReducedSeasonId == reducedSeasonId).ToListAsync(ct));
 
 	public void AddReducedSeason(ReducedSeason season) => _db.ReducedSeasons.Add(season);
 
@@ -103,5 +182,6 @@ public sealed class PriceListRepository : IPriceListRepository
 			.Include(p => p.Items).Include(p => p.SectorPrices)
 			.Include(p => p.PeriodPrices).ThenInclude(pp => pp.StayPriceOverrides)
 			.Include(p => p.DatePrices).Include(p => p.ReducedPrices).Include(p => p.Translations)
+			.Include(p => p.EnabledSectors).Include(p => p.Areas).Include(p => p.ReducedSeasonLinks)
 			.AsSplitQuery();
 }

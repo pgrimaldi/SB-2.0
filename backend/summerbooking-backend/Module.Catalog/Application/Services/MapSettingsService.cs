@@ -1,4 +1,5 @@
-﻿using BuildingBlocks.Application.Validation;
+﻿using BuildingBlocks.Application.Concurrency;
+using BuildingBlocks.Application.Validation;
 using Module.Catalog.Application.Abstractions;
 using Module.Catalog.Application.Dtos;
 using Module.Catalog.Application.Validators;
@@ -49,11 +50,17 @@ public sealed class MapSettingsService
 	public async Task<MapSettingsDto> GetSettingsAsync(CancellationToken ct = default)
 		=> await _projection.SettingsAsync(await _map.FindLayoutAsync(await _property.IdAsync(ct), ct), ct);
 
-	public async Task<MapSettingsDto> SaveSettingsAsync(SaveMapSettingsRequest request, CancellationToken ct = default)
+	/// <summary>
+	/// Reticolo, inclinazione, colore e sfondo del catalogo. Controllo della versione e scrittura stanno sotto il lock
+	/// dello stabilimento: di due salvataggi con la stessa versione passa solo il primo, anche sulla mappa mai salvata.
+	/// </summary>
+	/// <param name="expectedVersion"><see cref="MapSettingsDto.ConfigurationVersion"/> letta.</param>
+	public async Task<MapSettingsDto> SaveSettingsAsync(SaveMapSettingsRequest request, string expectedVersion, CancellationToken ct = default)
 	{
 		_validator.EnsureValid(request);
 		var propertyId = await _property.IdAsync(ct);
-		var layout = await LayoutAsync(propertyId, ct);
+		await using var tx = await _unitOfWork.BeginTransactionAsync(ct);
+		var layout = await LockedLayoutAsync(propertyId, expectedVersion, ct);
 
 		// Ridurre il reticolo non elimina postazioni: per quello ci sono l'eliminazione di righe e colonne.
 		var spots = await _map.ListSpotsAsync(propertyId, ct);
@@ -72,6 +79,7 @@ public sealed class MapSettingsService
 			layout.SetBackground(layout.IsCustomTemplate ? layout.TemplateAssetId : null, layout.IsCustomTemplate, request.BackgroundColor);
 
 		await _unitOfWork.SaveChangesAsync(ct);
+		await tx.CommitAsync(ct);
 		await RecordAsync(AuditActionCodes.Catalog.MapSettingsUpdated, new Dictionary<string, object?>
 		{
 			["rows"] = request.Rows,
@@ -79,7 +87,7 @@ public sealed class MapSettingsService
 			["tiltDegrees"] = request.TiltDegrees,
 			["resetDeletesBookings"] = request.ResetDeletesBookings,
 		}, ct);
-		return await _projection.SettingsAsync(layout, ct);
+		return await ReloadedSettingsAsync(propertyId, ct);
 	}
 
 	/// <summary>Sfondo caricato dal gestore: sostituisce quello del catalogo.</summary>
@@ -109,23 +117,29 @@ public sealed class MapSettingsService
 		return await _projection.SettingsAsync(layout, ct);
 	}
 
-	public async Task<MapSettingsDto> SaveUmbrellaIconsAsync(SaveMapIconPairRequest request, CancellationToken ct = default)
+	/// <param name="expectedVersion"><see cref="MapSettingsDto.ConfigurationVersion"/> letta; null = nessun controllo.</param>
+	public async Task<MapSettingsDto> SaveUmbrellaIconsAsync(SaveMapIconPairRequest request, string? expectedVersion, CancellationToken ct = default)
 	{
-		var layout = await LayoutAsync(await _property.IdAsync(ct), ct);
+		var propertyId = await _property.IdAsync(ct);
+		await using var tx = await _unitOfWork.BeginTransactionAsync(ct);
+		var layout = await LockedLayoutAsync(propertyId, expectedVersion, ct);
 		var (free, occupied) = await PairAsync(request, ct);
 		layout.SetUmbrellaIcons(free, occupied);
-		return await SaveIconsAsync(layout, "umbrella", ct);
+		return await SaveIconsAsync(layout, tx, "umbrella", ct);
 	}
 
-	public async Task<MapSettingsDto> SaveCustomArticleIconsAsync(short variant, SaveMapIconPairRequest request, CancellationToken ct = default)
+	/// <param name="expectedVersion"><see cref="MapSettingsDto.ConfigurationVersion"/> letta; null = nessun controllo.</param>
+	public async Task<MapSettingsDto> SaveCustomArticleIconsAsync(short variant, SaveMapIconPairRequest request, string? expectedVersion, CancellationToken ct = default)
 	{
 		if (variant is < 1 or > MapLayoutSpecialIcon.MaxVariant)
 			throw DomainException.NotFound(CatalogErrors.MapIconNotFound);
-		var layout = await LayoutAsync(await _property.IdAsync(ct), ct);
+		var propertyId = await _property.IdAsync(ct);
+		await using var tx = await _unitOfWork.BeginTransactionAsync(ct);
+		var layout = await LockedLayoutAsync(propertyId, expectedVersion, ct);
 		var (free, occupied) = await PairAsync(request, ct);
 		layout.SetSpecialIcon(variant, MapIconState.Free, free);
 		layout.SetSpecialIcon(variant, MapIconState.Occupied, occupied);
-		return await SaveIconsAsync(layout, $"custom_article{variant}", ct);
+		return await SaveIconsAsync(layout, tx, $"custom_article{variant}", ct);
 	}
 
 	/// <param name="category">Codice della categoria (template, umbrella…); null = tutte.</param>
@@ -150,11 +164,34 @@ public sealed class MapSettingsService
 			.ToList();
 	}
 
-	private async Task<MapSettingsDto> SaveIconsAsync(MapLayout layout, string article, CancellationToken ct)
+	/// <summary>Mappa dello stabilimento sotto lock, con il controllo della versione della configurazione.</summary>
+	private async Task<MapLayout> LockedLayoutAsync(long propertyId, string? expectedVersion, CancellationToken ct)
+	{
+		await _map.LockPropertyAsync(propertyId, ct);
+		var layout = await _map.FindLayoutAsync(propertyId, ct);
+		if (expectedVersion is not null)
+			VersionTag.EnsureMatches(MapProjection.ConfigurationVersion(layout), expectedVersion);
+		if (layout is null)
+		{
+			layout = MapLayout.Create(propertyId, _user.UserId);
+			_map.AddLayout(layout);
+		}
+		return layout;
+	}
+
+	private async Task<MapSettingsDto> SaveIconsAsync(MapLayout layout, ICatalogTransaction tx, string article, CancellationToken ct)
 	{
 		await _unitOfWork.SaveChangesAsync(ct);
+		await tx.CommitAsync(ct);
 		await RecordAsync(AuditActionCodes.Catalog.MapIconsUpdated, new Dictionary<string, object?> { ["article"] = article }, ct);
-		return await _projection.SettingsAsync(layout, ct);
+		return await ReloadedSettingsAsync(layout.PropertyId, ct);
+	}
+
+	/// <summary>Impostazioni rilette dal database dopo il salvataggio, così le versioni sono quelle della prossima lettura.</summary>
+	private async Task<MapSettingsDto> ReloadedSettingsAsync(long propertyId, CancellationToken ct)
+	{
+		_unitOfWork.ClearTracking();
+		return await _projection.SettingsAsync(await _map.FindLayoutAsync(propertyId, ct), ct);
 	}
 
 	private async Task<(long? Free, long? Occupied)> PairAsync(SaveMapIconPairRequest request, CancellationToken ct)

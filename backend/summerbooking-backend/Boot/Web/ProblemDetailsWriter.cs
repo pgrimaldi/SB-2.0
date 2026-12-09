@@ -1,6 +1,8 @@
 using System.Diagnostics;
+using BuildingBlocks.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Shared.Contracts.Errors;
 
 namespace Boot.Web;
@@ -35,8 +37,13 @@ public static class ProblemDetailsWriter
 public sealed class GlobalExceptionHandler : IExceptionHandler
 {
 	private readonly ILogger<GlobalExceptionHandler> _logger;
+	private readonly IReadOnlyDictionary<string, ConstraintError> _constraints;
 
-	public GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger) => _logger = logger;
+	public GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger, IEnumerable<IConstraintErrorMap> constraintMaps)
+	{
+		_logger = logger;
+		_constraints = constraintMaps.SelectMany(m => m.Errors).ToDictionary(e => e.Key, e => e.Value);
+	}
 
 	public async ValueTask<bool> TryHandleAsync(HttpContext context, Exception exception, CancellationToken ct)
 	{
@@ -50,6 +57,14 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
 				break;
 			case BadHttpRequestException badRequest:
 				await ProblemDetailsWriter.WriteAsync(context, badRequest.StatusCode, CommonErrorCodes.ValidationFailed);
+				break;
+			// Riga cambiata fra la lettura e la scrittura (token di concorrenza xmin): stesso esito di un If-Match superato.
+			case DbUpdateConcurrencyException:
+				await ProblemDetailsWriter.WriteAsync(context, StatusCodes.Status409Conflict, CommonErrorCodes.VersionConflict);
+				break;
+			case DbUpdateException or Npgsql.PostgresException
+				when DbErrors.ViolatedConstraint(exception) is { } constraint && _constraints.TryGetValue(constraint, out var mapped):
+				await ProblemDetailsWriter.WriteAsync(context, mapped.HttpStatus, mapped.Code);
 				break;
 			default:
 				_logger.LogError(exception, "Errore non gestito su {Method} {Path}", context.Request.Method, context.Request.Path);

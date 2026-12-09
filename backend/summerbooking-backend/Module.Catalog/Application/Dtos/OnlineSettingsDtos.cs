@@ -14,20 +14,93 @@ public sealed record OnlineSettingsDto(
 	bool RequiresManualConfirmation, bool AllowsSameDayBooking, bool AllowsHalfDay, TimeOnly? MorningFrom, TimeOnly? MorningTo,
 	TimeOnly? AfternoonFrom, TimeOnly? AfternoonTo, TimeOnly? AfternoonConversionTime, bool AllowsSeasonal, bool AllowsSharing,
 	short? MaxSpotsPerBooking, short? MaxBookingsPerDay, short? BookingHorizonDays, string Scope, IReadOnlyList<string> PaymentMethods,
-	string? UsefulInfo, string? GoodToKnow);
+	string? UsefulInfo, string? GoodToKnow, string OnlineBookingBlock);
 
-public sealed record SaveOnlineSettingsRequest(
+/// <summary>Campi delle opzioni online comuni ai due salvataggi (quello del pannello e quello solo delle opzioni).</summary>
+public interface IOnlineSettingsFields
+{
+	string SurchargeType { get; }
+	decimal SurchargeValue { get; }
+	string Scope { get; }
+	IReadOnlyList<string> PaymentMethods { get; }
+	IReadOnlyList<Guid>? AllowedSpotIds { get; }
+	IReadOnlyList<DateRangeDto>? AllowedPeriods { get; }
+	TimeOnly? MorningFrom { get; }
+	TimeOnly? MorningTo { get; }
+	TimeOnly? AfternoonFrom { get; }
+	TimeOnly? AfternoonTo { get; }
+	short? MaxSpotsPerBooking { get; }
+	short? MaxBookingsPerDay { get; }
+	short? BookingHorizonDays { get; }
+	string? UsefulInfo { get; }
+	string? GoodToKnow { get; }
+}
+
+/// <summary>Codici della chiusura anticipata della prenotazione online e ore corrispondenti.</summary>
+public static class OnlineBookingBlocks
+{
+	public const string Disabled = "disabled";
+
+	public static readonly IReadOnlyDictionary<string, short?> Hours = new Dictionary<string, short?>
+	{
+		[Disabled] = null,
+		["three_hours_before"] = 3,
+		["five_hours_before"] = 5,
+		["eight_hours_before"] = 8,
+		["twelve_hours_before"] = 12,
+		["twenty_four_hours_before"] = 24,
+		["forty_eight_hours_before"] = 48,
+		["seventy_two_hours_before"] = 72,
+	};
+
+	public static string Code(short? hours) => Hours.First(h => h.Value == hours).Key;
+}
+
+/// <summary>
+/// Pannello «Opzioni prenotazioni online»: le opzioni, i limiti di booking e la legenda, con la versione di tutto quello
+/// che il salvataggio scrive.
+/// </summary>
+/// <param name="IsBlocked">Blocco del pagamento online.</param>
+/// <param name="OnlineBookingBlock">Chiusura anticipata della prenotazione online di postazioni (<see cref="OnlineBookingBlocks"/>).</param>
+public sealed record OnlineSettingsPageDto(
+	bool IsEnabled, bool IsSuspendedByPlatform, bool IsMapPick, bool IsLocationRestricted, IReadOnlyList<Guid> AllowedSpotIds,
+	bool IsPeriodRestricted, IReadOnlyList<DateRangeDto> AllowedPeriods, string SurchargeType, decimal SurchargeValue, bool IsBlocked,
+	string OnlineBookingBlock, bool RequiresManualConfirmation, bool AllowsSameDayBooking, bool AllowsHalfDay, TimeOnly? MorningFrom,
+	TimeOnly? MorningTo, TimeOnly? AfternoonFrom, TimeOnly? AfternoonTo, TimeOnly? AfternoonConversionTime, bool AllowsSeasonal,
+	bool AllowsSharing, short? MaxSpotsPerBooking, short? MaxBookingsPerDay, short? BookingHorizonDays, string Scope,
+	IReadOnlyList<string> PaymentMethods, string? UsefulInfo, string? GoodToKnow, IReadOnlyList<StayLimitDto> StayLimits,
+	IReadOnlyList<LegendPageItemDto> Legend, string Version);
+
+/// <summary>Voce della legenda come la gestisce il pannello: con il suo id.</summary>
+public sealed record LegendPageItemDto(Guid Id, string Label, Guid? IconId, string? IconUrl);
+
+/// <summary>Salvataggio del pannello: tutte le opzioni e tutte le righe di limiti e legenda.</summary>
+public sealed record SaveOnlineSettingsPageRequest(
 	bool IsEnabled, bool IsMapPick, bool IsLocationRestricted, IReadOnlyList<Guid>? AllowedSpotIds, bool IsPeriodRestricted,
-	IReadOnlyList<DateRangeDto>? AllowedPeriods, string SurchargeType, decimal SurchargeValue, bool IsBlocked, bool RequiresManualConfirmation,
-	bool AllowsSameDayBooking, bool AllowsHalfDay, TimeOnly? MorningFrom, TimeOnly? MorningTo, TimeOnly? AfternoonFrom, TimeOnly? AfternoonTo,
-	TimeOnly? AfternoonConversionTime, bool AllowsSeasonal, bool AllowsSharing, short? MaxSpotsPerBooking, short? MaxBookingsPerDay,
-	short? BookingHorizonDays, string Scope, IReadOnlyList<string> PaymentMethods, string? UsefulInfo, string? GoodToKnow);
+	IReadOnlyList<DateRangeDto>? AllowedPeriods, string SurchargeType, decimal SurchargeValue, bool IsBlocked, string? OnlineBookingBlock,
+	bool RequiresManualConfirmation, bool AllowsSameDayBooking, bool AllowsHalfDay, TimeOnly? MorningFrom, TimeOnly? MorningTo,
+	TimeOnly? AfternoonFrom, TimeOnly? AfternoonTo, TimeOnly? AfternoonConversionTime, bool AllowsSeasonal, bool AllowsSharing,
+	short? MaxSpotsPerBooking, short? MaxBookingsPerDay, short? BookingHorizonDays, string Scope, IReadOnlyList<string> PaymentMethods,
+	string? UsefulInfo, string? GoodToKnow, IReadOnlyList<SaveStayLimitItem?>? StayLimits, IReadOnlyList<SaveLegendPageItem?>? Legend)
+	: IOnlineSettingsFields;
+
+/// <param name="Id">null = limite nuovo.</param>
+public sealed record SaveStayLimitItem(Guid? Id, Guid? SectorId, DateOnly? StartsOn, DateOnly? EndsOn, short? MinDays, short? MaxDays);
+
+/// <param name="Id">null, o un id che non è dello stabilimento = voce nuova.</param>
+/// <param name="IconId">Icona del catalogo; null con <paramref name="IconUrl"/> valorizzato = resta l'icona che la voce ha.</param>
+public sealed record SaveLegendPageItem(Guid? Id, string? Label, Guid? IconId, string? IconUrl);
 
 /// <summary>Opzioni della prenotazione online dei servizi.</summary>
 /// <param name="SectionTitle">Titolo del pannello dei servizi sul sito.</param>
 public sealed record ServiceOnlineSettingsDto(
 	bool IsEnabled, string SurchargeType, decimal SurchargeValue, bool RequiresManualConfirmation, string? SectionTitle, string? UsefulInfo,
 	IReadOnlyList<string> PaymentMethods);
+
+/// <summary>Popup delle opzioni dei servizi: le opzioni e la versione da rimandare in <c>If-Match</c>.</summary>
+public sealed record ServiceOnlineSettingsPageDto(
+	bool IsEnabled, string SurchargeType, decimal SurchargeValue, bool RequiresManualConfirmation, string? SectionTitle, string? UsefulInfo,
+	IReadOnlyList<string> PaymentMethods, string Version);
 
 public sealed record SaveServiceOnlineSettingsRequest(
 	bool IsEnabled, string SurchargeType, decimal SurchargeValue, bool RequiresManualConfirmation, string? SectionTitle, string? UsefulInfo,

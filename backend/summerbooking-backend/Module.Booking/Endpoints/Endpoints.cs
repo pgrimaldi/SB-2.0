@@ -1,3 +1,4 @@
+using BuildingBlocks.Infrastructure.Http;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -141,12 +142,22 @@ public static class Endpoints
 			.Produces<BulkResult>()
 			.RequireAuthorization(Policy(Permissions.BookingsWrite));
 
-		group.MapGet("/settings", async (SharingService service, CancellationToken ct) => Results.Ok(await service.GetSettingsAsync(ct)))
+		group.MapGet("/settings", async (HttpContext http, SharingService service, CancellationToken ct) =>
+		{
+			var settings = await service.GetSettingsAsync(ct);
+			VersionHeaders.SetETag(http.Response, settings.Version!);
+			return Results.Ok(settings);
+		})
 			.Produces<SharingSettingsDto>()
 			.RequireAuthorization(Policy(Permissions.BookingsRead));
 
-		group.MapPut("/settings", async (SharingSettingsDto request, SharingService service, CancellationToken ct)
-			=> Results.Ok(await service.SaveSettingsAsync(request, ct)))
+		group.MapPut("/settings", async (SharingSettingsDto request, HttpContext http, SharingService service, CancellationToken ct) =>
+		{
+			var expected = VersionHeaders.RequiredIfMatch(http.Request);
+			var saved = await service.SaveSettingsAsync(request, expected, ct);
+			VersionHeaders.SetETag(http.Response, saved.Version!);
+			return Results.Ok(saved);
+		})
 			.Produces<SharingSettingsDto>()
 			.RequireAuthorization(Policy(Permissions.CatalogSettings));
 
@@ -261,6 +272,11 @@ public static class Endpoints
 		group.MapGet("/", async ([AsParameters] ReservationQuery query, ReservationService service, CancellationToken ct)
 			=> Results.Ok(await service.ListAsync(query, false, ct)))
 			.Produces<PagedResult<ReservationSummaryDto>>()
+			.RequireAuthorization(Policy(Permissions.BookingsList));
+
+		group.MapPost("/reservation-list", async (TableQuery query, ReservationService service, CancellationToken ct)
+			=> Results.Ok(await service.TableAsync(query, false, ct)))
+			.Produces<TablePage<ReservationRowDto>>()
 			.RequireAuthorization(Policy(Permissions.BookingsList));
 
 		group.MapGet("/{id:guid}", async (Guid id, HttpContext http, ReservationService service, CancellationToken ct) =>
@@ -399,6 +415,11 @@ public static class Endpoints
 		group.MapGet("/trash", async ([AsParameters] ReservationQuery query, ReservationService service, CancellationToken ct)
 			=> Results.Ok(await service.ListAsync(query, true, ct)))
 			.Produces<PagedResult<ReservationSummaryDto>>()
+			.RequireAuthorization(Policy(Permissions.BookingsDelete));
+
+		group.MapPost("/trash/trash-list", async (TableQuery query, ReservationService service, CancellationToken ct)
+			=> Results.Ok(await service.TableAsync(query, true, ct)))
+			.Produces<TablePage<ReservationRowDto>>()
 			.RequireAuthorization(Policy(Permissions.BookingsDelete));
 
 		group.MapPost("/trash/restore", async (BulkIdsRequest request, TrashService service, CancellationToken ct)

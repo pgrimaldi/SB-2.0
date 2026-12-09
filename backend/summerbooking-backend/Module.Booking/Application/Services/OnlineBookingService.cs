@@ -214,7 +214,7 @@ public sealed class OnlineBookingService : IOnlineBookingPayments
 		var reservation = await LoadPendingAsync(id, ct);
 		await CancelCoreAsync(reservation, CancellationReason.Rejected, _scope.UserId, ct);
 		// rifiuto: si restituisce tutto quello che è stato incassato (di solito nulla, la carta si addebita dopo la conferma)
-		var refund = reservation.Paid > 0 ? await _payments.RefundAsync(reservation.PropertyId, reservation.PublicId, reservation.Paid, ct) : null;
+		var refund = reservation.Paid > 0 ? await _payments.RefundAsync(reservation.PropertyId, reservation.PublicId, reservation.Paid, PaymentLabels.Of(reservation), ct) : null;
 		await _audit.RecordAsync(AuditActionCodes.Booking.OnlineRejected, reservation, new Dictionary<string, object?>
 		{
 			["refunded"] = refund?.Refunded ?? 0, ["refundPendingOnline"] = refund?.PendingOnline ?? 0,

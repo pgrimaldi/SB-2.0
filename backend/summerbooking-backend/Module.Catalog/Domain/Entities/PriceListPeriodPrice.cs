@@ -34,6 +34,48 @@ public sealed class PriceListPeriodPrice : IAuditable, ISoftDeletable
 
 	internal static PriceListPeriodPrice Create(long? sectorId, short? periodGroup) => new() { SectorId = sectorId, TariffPeriodGroup = periodGroup };
 
+	public bool HasRates => HalfDayPrice is not null || HalfDayWeekendPrice is not null || DailyPrice is not null || WeekendPrice is not null
+		|| HalfDay7Price is not null || Days7Price is not null || HalfDay14Price is not null || Days14Price is not null || HalfDayMonthlyPrice is not null
+		|| MonthlyPrice is not null;
+
+	/// <summary>I prezzi della riga, senza i prezzi intermedi.</summary>
+	public PeriodPriceData Rates() => new(SectorId, TariffPeriodGroup, HalfDayPrice, HalfDayWeekendPrice, DailyPrice, WeekendPrice, HalfDay7Price,
+		Days7Price, HalfDay14Price, Days14Price, HalfDayMonthlyPrice, MonthlyPrice, new Dictionary<short, decimal>());
+
+	internal void SetRates(PeriodPriceData d)
+	{
+		HalfDayPrice = d.HalfDay;
+		HalfDayWeekendPrice = d.HalfDayWeekend;
+		DailyPrice = d.Daily;
+		WeekendPrice = d.Weekend;
+		HalfDay7Price = d.HalfDay7;
+		Days7Price = d.Days7;
+		HalfDay14Price = d.HalfDay14;
+		Days14Price = d.Days14;
+		HalfDayMonthlyPrice = d.HalfDayMonthly;
+		MonthlyPrice = d.Monthly;
+	}
+
+	internal void ClearRates() => SetRates(new PeriodPriceData(SectorId, TariffPeriodGroup, null, null, null, null, null, null, null, null, null, null,
+		new Dictionary<short, decimal>()));
+
+	public void SetStay(short days, decimal price)
+	{
+		var current = StayPriceOverrides.FirstOrDefault(s => s.StayDays == days);
+		if (current is null)
+			StayPriceOverrides.Add(PriceListStayPrice.Create(SectorId, days, price));
+		else
+			current.SetPrice(price);
+	}
+
+	public void RemoveStay(short days)
+	{
+		foreach (var removed in StayPriceOverrides.Where(s => s.StayDays == days).ToList())
+			StayPriceOverrides.Remove(removed);
+	}
+
+	internal void ClearStays() => StayPriceOverrides.Clear();
+
 	internal void SetPrices(PeriodPriceData d)
 	{
 		HalfDayPrice = d.HalfDay;

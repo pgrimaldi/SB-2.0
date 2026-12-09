@@ -1,4 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using Shared.Localization;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Module.Catalog.Domain.Entities;
 
@@ -34,6 +35,14 @@ public sealed class ServiceSaleItemConfiguration : IEntityTypeConfiguration<Serv
 			.HasColumnType("catalog.service_sale_kind")
 			.IsRequired()
 			.HasComment("Tipo di servizio: bar, normale, a fascia oraria.");
+
+		builder.Property(x => x.DefaultLanguage)
+			.HasColumnName("default_language")
+			.HasColumnType("catalog.content_language")
+			.HasDefaultValueSql("'it'")
+			.HasSentinel((AppLanguage)(-1))
+			.IsRequired()
+			.HasComment("Lingua del nome e della descrizione del servizio (name, description); le altre lingue stanno nelle traduzioni.");
 
 		builder.Property(x => x.Name)
 			.HasColumnName("name")

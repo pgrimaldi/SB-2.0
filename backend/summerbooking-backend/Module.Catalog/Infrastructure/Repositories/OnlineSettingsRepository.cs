@@ -1,3 +1,4 @@
+using BuildingBlocks.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Module.Catalog.Application.Abstractions;
 using Module.Catalog.Domain.Entities;
@@ -42,6 +43,14 @@ public sealed class OnlineSettingsRepository : IOnlineSettingsRepository
 		=> _db.MapLegendItems.Where(l => l.PropertyId == propertyId).OrderBy(l => l.SortOrder).ThenBy(l => l.Id).ToListAsync(ct);
 
 	public void AddLegend(IEnumerable<MapLegendItem> items) => _db.MapLegendItems.AddRange(items);
+
+	public Task LockPropertyAsync(long propertyId, CancellationToken ct = default)
+		=> _db.Properties.IgnoreQueryFilters().Where(p => p.Id == propertyId).Select(p => p.Id).ForUpdate().ToListAsync(ct);
+
+	// SQL a mano: EF non ha un comando per SET CONSTRAINTS.
+	public Task DeferOverlapConstraintsAsync(CancellationToken ct = default)
+		=> _db.Database.ExecuteSqlRawAsync(
+			"SET CONSTRAINTS catalog.ex_catalog_property_online_stay_limits_no_overlap, catalog.ex_catalog_property_online_allowed_periods_no_overlap DEFERRED", ct);
 
 	public void RemoveLegend(IEnumerable<MapLegendItem> items) => _db.MapLegendItems.RemoveRange(items);
 }

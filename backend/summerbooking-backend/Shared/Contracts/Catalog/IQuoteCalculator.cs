@@ -1,13 +1,14 @@
-namespace Shared.Contracts.Catalog;
+﻿namespace Shared.Contracts.Catalog;
 
 /// <summary>Richiesta di preventivo dal gestionale, con le stesse regole di <c>POST /api/catalog/quotes</c>.</summary>
 /// <param name="DayPart">full_day, morning, afternoon.</param>
 /// <param name="NextSeason">Rinnovo: listino di oggi sui periodi della stagione successiva.</param>
 /// <param name="Services">Servizi bar, standard e orari dell'ordine.</param>
 /// <param name="RedeemedDiscountId">Sconto già usato dalla prenotazione che si sta modificando: non conta per il massimo di utilizzi.</param>
+/// <param name="AppliedPriceListIds">Pacchetti e articoli aggiuntivi che la prenotazione ha già: si accettano anche se solo online.</param>
 public sealed record PriceQuoteRequest(
 	DateOnly From, DateOnly To, string DayPart, bool Seasonal, IReadOnlyList<PriceQuoteSpot> Spots, string? DiscountCode, bool NextSeason = false,
-	IReadOnlyList<PriceQuoteService>? Services = null, Guid? RedeemedDiscountId = null);
+	IReadOnlyList<PriceQuoteService>? Services = null, Guid? RedeemedDiscountId = null, IReadOnlyList<Guid>? AppliedPriceListIds = null);
 
 /// <summary>Utilizzi dei codici sconto: si contano quando una prenotazione prende lo sconto, senza superare il massimo.</summary>
 public interface IDiscountRedemption

@@ -13,6 +13,8 @@ public sealed class InventoryItemConfiguration : IEntityTypeConfiguration<Invent
 		{
 			t.HasComment("Articolo fisico a corredo (ombrellone, lettino, tenda, sdraio, …) di cui uno stabilimento tiene la quantità disponibile.");
 			t.HasCheckConstraint("ck_catalog_inventory_items_total_quantity", "total_quantity >= 0");
+			t.HasCheckConstraint("ck_catalog_inventory_items_low_stock_threshold",
+				"low_stock_threshold IS NULL OR (low_stock_threshold >= 0 AND low_stock_threshold <= total_quantity)");
 		});
 
 		builder.HasKey(x => x.Id).HasName("pk_catalog_inventory_items");
@@ -66,6 +68,8 @@ public sealed class InventoryItemConfiguration : IEntityTypeConfiguration<Invent
 			.HasDefaultValueSql("now()").HasComment("Data/ora di ultima modifica della riga.");
 		builder.Property(x => x.DeletedAt).HasColumnName("deleted_at")
 			.HasComment("Soft-delete; un articolo con consumi storici (Booking) non si cancella fisicamente.");
+
+		builder.Property(x => x.Version).IsRowVersion();
 
 		builder.HasOne(x => x.Property)
 			.WithMany()

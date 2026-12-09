@@ -9,15 +9,22 @@ public sealed class PriceListReducedPrice : IAuditable, ISoftDeletable
 	public long PriceListId { get; private set; }
 	public long ReducedSeasonId { get; private set; }
 	public long SectorId { get; private set; }
-	public decimal Price { get; private set; }
+	/// <summary>Prezzo a giornata intera; null = senza prezzo ridotto per la giornata intera.</summary>
+	public decimal? Price { get; private set; }
+	/// <summary>Prezzo di mezza giornata; null = senza prezzo ridotto per la mezza giornata.</summary>
+	public decimal? HalfDayPrice { get; private set; }
 	public DateTime CreatedAt { get; private set; }
 	public DateTime UpdatedAt { get; private set; }
 	public DateTime? DeletedAt { get; private set; }
 
 	private PriceListReducedPrice() { }
 
-	internal static PriceListReducedPrice Create(long reducedSeasonId, long sectorId, decimal price)
-		=> new() { ReducedSeasonId = reducedSeasonId, SectorId = sectorId, Price = price };
+	internal static PriceListReducedPrice Create(long reducedSeasonId, long sectorId, decimal? price, decimal? halfDayPrice)
+		=> new() { ReducedSeasonId = reducedSeasonId, SectorId = sectorId, Price = price, HalfDayPrice = halfDayPrice };
 
-	internal void SetPrice(decimal price) => Price = price;
+	internal void SetPrices(decimal? price, decimal? halfDayPrice)
+	{
+		Price = price;
+		HalfDayPrice = halfDayPrice;
+	}
 }

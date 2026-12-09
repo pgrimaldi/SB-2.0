@@ -81,6 +81,14 @@ public sealed class Account : IAuditable, ISoftDeletable
 	public DateTime UpdatedAt { get; private set; }
 	public DateTime? DeletedAt { get; private set; }
 
+	/// <summary>L'email è anche un contatto dello stabilimento (casella «Abilita» di Gestione utenti).</summary>
+	public bool EmailIsContact { get; private set; }
+	/// <summary>Il cellulare è anche un contatto dello stabilimento (casella «Abilita» di Gestione utenti).</summary>
+	public bool PhoneIsContact { get; private set; }
+
+	/// <summary>Prefisso dato a un cellulare che arriva senza.</summary>
+	public const string DefaultPhoneCountryCode = "+39";
+
 	/// <summary>Placeholder non instradabile dopo l'anonimizzazione (identity_access_users.email).</summary>
 	public static string AnonymizedEmail(long id) => $"deleted+{id}@invalid.local";
 
@@ -105,8 +113,7 @@ public sealed class Account : IAuditable, ISoftDeletable
 		account.PasswordChangedAt = now;
 		account.FirstName = firstName;
 		account.LastName = lastName;
-		account.PhoneCountryCode = phoneCountryCode;
-		account.Phone = phone;
+		(account.PhoneCountryCode, account.Phone) = NormalizePhone(phoneCountryCode, phone);
 		account.TermsAcceptedAt = now;
 		account.TermsVersion = termsVersion;
 		return account;
@@ -143,8 +150,7 @@ public sealed class Account : IAuditable, ISoftDeletable
 		account.PasswordChangedAt = now;
 		account.FirstName = firstName;
 		account.LastName = lastName;
-		account.PhoneCountryCode = phoneCountryCode;
-		account.Phone = phone;
+		(account.PhoneCountryCode, account.Phone) = NormalizePhone(phoneCountryCode, phone);
 		account.PropertyId = propertyId;
 		account.CreatedByUserId = createdByUserId;
 		return account;
@@ -204,8 +210,26 @@ public sealed class Account : IAuditable, ISoftDeletable
 	{
 		FirstName = firstName;
 		LastName = lastName;
-		PhoneCountryCode = phoneCountryCode;
-		Phone = phone;
+		(PhoneCountryCode, Phone) = NormalizePhone(phoneCountryCode, phone);
+	}
+
+	public void SetContactChannels(bool emailIsContact, bool phoneIsContact)
+	{
+		EmailIsContact = emailIsContact;
+		PhoneIsContact = phoneIsContact;
+	}
+
+	/// <summary>
+	/// Senza cellulare niente prefisso; un cellulare senza prefisso prende quello italiano. Il prefisso si salva sempre
+	/// con il <c>+</c>.
+	/// </summary>
+	private static (string? CountryCode, string? Phone) NormalizePhone(string? countryCode, string? phone)
+	{
+		if (phone is null)
+			return (null, null);
+		if (countryCode is null)
+			return (DefaultPhoneCountryCode, phone);
+		return (countryCode.StartsWith('+') ? countryCode : "+" + countryCode, phone);
 	}
 
 	public void ChangeEmail(string email) => Email = email.Trim();

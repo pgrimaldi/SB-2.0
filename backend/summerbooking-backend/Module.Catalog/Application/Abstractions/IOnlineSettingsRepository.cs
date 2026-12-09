@@ -19,4 +19,13 @@ public interface IOnlineSettingsRepository
 	Task<List<MapLegendItem>> ListLegendAsync(long propertyId, CancellationToken ct = default);
 	void AddLegend(IEnumerable<MapLegendItem> items);
 	void RemoveLegend(IEnumerable<MapLegendItem> items);
+
+	/// <summary>Blocca la riga dello stabilimento fino alla fine della transazione: i salvataggi del pannello passano uno alla volta.</summary>
+	Task LockPropertyAsync(long propertyId, CancellationToken ct = default);
+
+	/// <summary>
+	/// Rimanda al commit i vincoli di non sovrapposizione di periodi e limiti: conta lo stato finale (per esempio due
+	/// limiti che si scambiano le date), non quello fra un comando e l'altro.
+	/// </summary>
+	Task DeferOverlapConstraintsAsync(CancellationToken ct = default);
 }

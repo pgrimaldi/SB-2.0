@@ -44,7 +44,9 @@ Correzioni rispetto al legacy:
 - **`apiKey` senza indice** (`checkApiKey` fa `findOne({ where: { apiKey } })` a full scan, 2 righe oggi
   ma non garantito) → `client_id` con `UNIQUE`.
 - **`params` JSON generico** (`{ property_id }`, unica chiave mai usata) → colonna tipizzata
-  `property_id uuid`, nullable (righe non vincolate a uno stabilimento, come `OfSale`).
+  `property_id uuid`: **una riga per stabilimento** per `transactions` e `team_system` (decisione 2026-11-27).
+  Nullable per `of_sale`, che cerca lo stabilimento con l'email come nel legacy, e per i futuri client MCP. La riga
+  `OfSale` migrata resta `NULL`.
 - **`expiresAt` colonna morta** (dichiarata a schema, mai letta né scritta — `checkApiKey` non la
   seleziona nemmeno) → **resa reale**: nullable, ma quando valorizzata va effettivamente verificata
   all'autenticazione (vedi [D-58](../_domande-committente.md)).
@@ -140,9 +142,12 @@ DB (il versioning è nativo del secret manager).
 
 ### property_id
 - **Legacy**: `keysecret.params.property_id` (JSON, unica chiave mai osservata/usata: `{"property_id": 10588}` sulla riga `Transactions`, `NULL` su `OfSale`)
-- **Descrizione**: stabilimento a cui il client è vincolato. `NULL` = client non scoped a una singola
-  property (es. `OfSale`, che serve più stabilimenti). Letto da `getTokenPropertyId` /
-  `resolveBeachId` per lo scoping delle chiamate.
+- **Descrizione**: stabilimento a cui il client è vincolato. **Obbligatorio per `transactions` e
+  `team_system`**: una chiave per stabilimento, decisione del 2026-11-27. Facoltativo per `of_sale`: come nel
+  legacy, `getCustomers` cerca lo stabilimento con l'email del titolare (`PROPERTY_NOT_FOUND` se non c'è); se
+  la riga ha `property_id`, l'email deve portare a quello stabilimento. `NULL` anche per i client non legati a
+  uno stabilimento (futuri client MCP).
+  Letto da `getTokenPropertyId` / `resolveBeachId` per lo scoping delle chiamate.
 - **Tipo**: `uuid` (= `public_id` di [`catalog_properties`](../catalog/catalog_properties.md)), copiato
   per valore — nessuna FK cross-schema (come C1-1/C3-3/C4-5/C6-8/C7-1/C8-1). Tipo `uuid`/`bigint`
   soggetto a [D-01](../_domande-committente.md).

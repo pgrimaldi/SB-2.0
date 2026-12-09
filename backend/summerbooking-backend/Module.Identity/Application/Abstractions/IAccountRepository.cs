@@ -4,6 +4,9 @@ using Module.Identity.Domain.Enums;
 namespace Module.Identity.Application.Abstractions;
 
 /// <summary>Account di login; le letture includono sempre il ruolo. Gli account cancellati non compaiono.</summary>
+/// <param name="SortField">Uno di <c>StaffSortFields</c>; null = ruolo, poi email.</param>
+public sealed record StaffPageFilter(Guid PropertyId, string? Search, string? SortField, bool Descending, int Page, int PageSize);
+
 public interface IAccountRepository
 {
 	Task<Account?> GetByIdAsync(long id, CancellationToken ct = default);
@@ -21,6 +24,18 @@ public interface IAccountRepository
 	Task<bool> UsernameExistsAsync(string username, long? excludeId = null, CancellationToken ct = default);
 
 	Task<IReadOnlyList<Account>> ListByPropertyAsync(Guid propertyId, CancellationToken ct = default);
+
+	/// <summary>Pagina della tabella degli utenti dello stabilimento (ricerca in email e cellulare).</summary>
+	Task<(IReadOnlyList<Account> Accounts, int Total)> ListPageAsync(StaffPageFilter filter, CancellationToken ct = default);
+
+	/// <summary>Blocca la riga dell'account fino alla fine della transazione (SELECT … FOR UPDATE).</summary>
+	Task LockAsync(Guid propertyId, Guid publicId, CancellationToken ct = default);
+
+	/// <summary>
+	/// Serializza fino alla fine della transazione i salvataggi con la stessa email (lock consultivo, senza distinguere
+	/// maiuscole e minuscole): il controllo «email già usata» e la scrittura diventano una cosa sola.
+	/// </summary>
+	Task LockEmailAsync(string email, CancellationToken ct = default);
 	Task<Account?> GetInPropertyAsync(Guid propertyId, Guid publicId, CancellationToken ct = default);
 	Task<Account?> FindOwnerAsync(Guid propertyId, CancellationToken ct = default);
 

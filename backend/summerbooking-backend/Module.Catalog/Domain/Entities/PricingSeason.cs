@@ -15,6 +15,11 @@ public sealed class PricingSeason : IAuditable, ISoftDeletable
 	public DateTime CreatedAt { get; private set; }
 	public DateTime UpdatedAt { get; private set; }
 	public DateTime? DeletedAt { get; private set; }
+	/// <summary>
+	/// Chiave del prossimo periodo creato, in una delle due stagioni: una chiave non si riusa mai. Cambia solo con
+	/// <see cref="TakePeriodKey"/>, a stagione bloccata.
+	/// </summary>
+	public short NextPeriodGroupKey { get; private set; }
 
 	public ICollection<TariffPeriod> TariffPeriods { get; private set; } = new List<TariffPeriod>();
 	/// <summary>Periodi tariffari della stagione successiva, preparati in anticipo.</summary>
@@ -28,6 +33,12 @@ public sealed class PricingSeason : IAuditable, ISoftDeletable
 		season.SetDates(dates);
 		return season;
 	}
+
+	/// <summary>
+	/// Prende la chiave del prossimo periodo e fa avanzare il contatore. Va chiamato con la riga dello stabilimento
+	/// bloccata, perché due creazioni contemporanee non prendano la stessa chiave.
+	/// </summary>
+	public short TakePeriodKey() => NextPeriodGroupKey++;
 
 	public void SetDates(SeasonDates dates)
 	{

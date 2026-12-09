@@ -86,6 +86,8 @@ public sealed class BathhouseConfiguration : IEntityTypeConfiguration<Bathhouse>
 			.HasColumnName("pets_policy")
 			.HasColumnType("catalog.pets_policy")
 			.HasDefaultValueSql("'not_allowed'")
+			// Allowed vale 0, il default del CLR: senza sentinella EF lo ometterebbe nell'INSERT e varrebbe il default del database.
+			.HasSentinel((PetsPolicy)(-1))
 			.HasComment("Politica animali della vetrina.");
 
 		builder.Property(x => x.MainPhotoId).HasColumnName("main_photo_id").HasComment("Foto di copertina (kind = photo).");

@@ -2,11 +2,14 @@ using BuildingBlocks.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Module.Booking.Application.Abstractions;
+using Module.Booking.Application.Dtos;
 using Module.Booking.Domain.Entities;
 using Module.Booking.Domain;
 using Module.Booking.Domain.Enums;
 using Npgsql;
+using Shared.Contracts.Catalog;
 using Shared.Contracts.Errors;
+using Shared.Contracts.Identity;
 
 namespace Module.Booking.Infrastructure.Repositories;
 
@@ -19,7 +22,15 @@ public sealed class ReservationRepository : IReservationRepository
 {
 	private readonly DbContext _db;
 
-	public ReservationRepository(DbContext db) => _db = db;
+	private readonly ICustomerDirectory _customers;
+	private readonly IBookingCatalog _catalog;
+
+	public ReservationRepository(DbContext db, ICustomerDirectory customers, IBookingCatalog catalog)
+	{
+		_db = db;
+		_customers = customers;
+		_catalog = catalog;
+	}
 
 	private IQueryable<Reservation> WithChildren(bool includeTrashed)
 	{
@@ -73,6 +84,9 @@ public sealed class ReservationRepository : IReservationRepository
 			PaymentStatuses.Unpaid => query.Where(r => r.Paid <= 0 && r.Total > 0),
 			_ => query,
 		};
+		if (f.VisibleSpotIds is { } visible)
+			query = query.Where(r => r.Lines.Any(l => l.DeletedAt == null
+				&& ((l.ResourceId != null && visible.Contains(l.ResourceId.Value)) || (l.AreaResourceId != null && visible.Contains(l.AreaResourceId.Value)))));
 		if (f.SpotIds is { Count: > 0 } spots)
 			query = query.Where(r => r.Lines.Any(l => l.DeletedAt == null
 				&& ((l.ResourceId != null && spots.Contains(l.ResourceId.Value)) || (l.AreaResourceId != null && spots.Contains(l.AreaResourceId.Value)))));
@@ -354,9 +368,136 @@ public sealed class ReservationRepository : IReservationRepository
 
 	public void DiscardChanges() => _db.ChangeTracker.Clear();
 
+	/// <summary>
+	/// Copia dei nomi di cliente e convenzione nelle prenotazioni nuove o a cui cambiano cliente o convenzioni: i nomi si
+	/// leggono da Identity e Catalog una volta per stabilimento.
+	/// </summary>
+	private async Task RefreshNameSnapshotsAsync(CancellationToken ct)
+	{
+		var lineOwners = _db.ChangeTracker.Entries<BookingAgreementLine>()
+			.Where(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted)
+			.Select(e => e.Entity.ReservationId).ToHashSet();
+		var changed = _db.ChangeTracker.Entries<Reservation>()
+			.Where(e => e.State == EntityState.Added
+				|| (e.State == EntityState.Modified && (e.Property(r => r.CustomerId).IsModified || e.Property(r => r.AgreementPartnerId).IsModified))
+				|| (e.Entity.Id != 0 && lineOwners.Contains(e.Entity.Id)))
+			.Select(e => e.Entity).ToList();
+		foreach (var group in changed.GroupBy(r => r.PropertyId))
+		{
+			var customerIds = group.Where(r => r.CustomerId is not null).Select(r => r.CustomerId!.Value).Distinct().ToList();
+			var customers = customerIds.Count == 0
+				? new Dictionary<Guid, string?>()
+				: (await _customers.ListAsync(group.Key, customerIds, ct)).ToDictionary(c => c.Id, c => c.FullName);
+			var partnerIds = group.Select(r => r.DisplayAgreementPartnerId).Where(id => id is not null).Select(id => id!.Value).Distinct().ToList();
+			var partners = await _catalog.ListAgreementPartnerNamesAsync(group.Key, partnerIds, ct);
+			foreach (var reservation in group)
+				reservation.SetNameSnapshots(
+					reservation.CustomerId is { } c ? customers.GetValueOrDefault(c) : null,
+					reservation.DisplayAgreementPartnerId is { } p ? partners.GetValueOrDefault(p) : null);
+		}
+	}
+
+	public Task RenameCustomerAsync(Guid propertyId, Guid customerId, string? fullName, CancellationToken ct = default)
+		=> _db.Reservations.IgnoreQueryFilters()
+			.Where(r => r.PropertyId == propertyId && r.CustomerId == customerId)
+			.ExecuteUpdateAsync(s => s.SetProperty(r => r.CustomerNameSnapshot, fullName), ct);
+
+	public Task RenameAgreementAsync(Guid propertyId, Guid partnerId, string? name, CancellationToken ct = default)
+		=> _db.Reservations.IgnoreQueryFilters()
+			.Where(r => r.PropertyId == propertyId
+				&& (r.AgreementLines.Where(a => a.DeletedAt == null).OrderBy(a => a.Id).Select(a => (Guid?)a.AgreementPartnerId).FirstOrDefault()
+					?? r.AgreementPartnerId) == partnerId)
+			.ExecuteUpdateAsync(s => s.SetProperty(r => r.AgreementNameSnapshot, name), ct);
+
+	public async Task<(IReadOnlyList<Reservation> Items, int Total)> ListTableAsync(ReservationTableFilter f, CancellationToken ct = default)
+	{
+		IQueryable<Reservation> query = f.Trashed
+			? _db.Reservations.IgnoreQueryFilters().Where(r => r.DeletedAt != null && r.CancelledAt != null)
+			: _db.Reservations;
+		query = query.Where(r => r.PropertyId == f.PropertyId);
+
+		if (f.VisibleSpotIds is { } visible)
+			query = query.Where(r => r.Lines.Any(l => l.DeletedAt == null
+				&& ((l.ResourceId != null && visible.Contains(l.ResourceId.Value)) || (l.AreaResourceId != null && visible.Contains(l.AreaResourceId.Value)))));
+		if (f.From is { } from)
+			query = query.Where(r => r.StayFrom != null && r.StayTo != null && r.StayTo >= from);
+		if (f.To is { } to)
+			query = query.Where(r => r.StayFrom != null && r.StayTo != null && r.StayFrom <= to);
+		if (f.Typologies.Count > 0)
+		{
+			var seasonal = f.Typologies.Contains(ReservationTypologies.Seasonal);
+			var daily = f.Typologies.Contains(ReservationTypologies.Daily);
+			var week = f.Typologies.Contains(ReservationTypologies.SevenDays);
+			var twoWeeks = f.Typologies.Contains(ReservationTypologies.FourteenDays);
+			var month = f.Typologies.Contains(ReservationTypologies.Monthly);
+			var multi = f.Typologies.Contains(ReservationTypologies.MultiDay);
+			query = query.Where(r => (seasonal && r.HasSeasonalPass)
+				|| (!r.HasSeasonalPass && r.StayFrom != null && r.StayTo != null && (
+					(daily && r.StayTo == r.StayFrom)
+					|| (week && r.StayTo == r.StayFrom.Value.AddDays(6))
+					|| (twoWeeks && r.StayTo == r.StayFrom.Value.AddDays(13))
+					|| (month && r.StayTo >= r.StayFrom.Value.AddDays(27) && r.StayTo <= r.StayFrom.Value.AddDays(30))
+					|| (multi && r.StayTo != r.StayFrom && r.StayTo != r.StayFrom.Value.AddDays(6) && r.StayTo != r.StayFrom.Value.AddDays(13)
+						&& !(r.StayTo >= r.StayFrom.Value.AddDays(27) && r.StayTo <= r.StayFrom.Value.AddDays(30))))));
+		}
+		if (f.HasAgreement is { } hasAgreement)
+			query = hasAgreement
+				? query.Where(r => r.AgreementPartnerId != null || r.AgreementLines.Any(a => a.DeletedAt == null))
+				: query.Where(r => r.AgreementPartnerId == null && !r.AgreementLines.Any(a => a.DeletedAt == null));
+		if (f.AgreementPartnerIds.Count > 0)
+		{
+			var partners = f.AgreementPartnerIds;
+			query = query.Where(r => (r.AgreementPartnerId != null && partners.Contains(r.AgreementPartnerId.Value))
+				|| r.AgreementLines.Any(a => a.DeletedAt == null && partners.Contains(a.AgreementPartnerId)));
+		}
+		if (f.PaymentStatuses.Count > 0)
+		{
+			var paid = f.PaymentStatuses.Contains(PaymentStatuses.Paid);
+			var partial = f.PaymentStatuses.Contains(PaymentStatuses.Partial);
+			var unpaid = f.PaymentStatuses.Contains(PaymentStatuses.Unpaid);
+			query = query.Where(r => (paid && r.BalanceDue <= 0) || (partial && r.Paid > 0 && r.BalanceDue > 0) || (unpaid && r.Paid <= 0 && r.Total > 0));
+		}
+		if (f.Search is { } search)
+		{
+			var pattern = LikePattern.Contains(search);
+			var customers = f.SearchCustomerIds;
+			query = query.Where(r => EF.Functions.ILike(r.BookingNumber, pattern)
+				|| (r.CustomerNameSnapshot != null && EF.Functions.ILike(r.CustomerNameSnapshot, pattern))
+				|| (r.CustomerId != null && customers.Contains(r.CustomerId.Value))
+				|| r.Lines.Any(l => l.DeletedAt == null && l.SpotLabelSnapshot != null && EF.Functions.ILike(l.SpotLabelSnapshot, pattern)));
+		}
+
+		var total = await query.CountAsync(ct);
+		var d = f.Descending;
+		IOrderedQueryable<Reservation> sorted = f.SortField switch
+		{
+			ReservationTableFields.CustomerName => d
+				? query.OrderBy(r => r.CustomerNameSnapshot == null).ThenByDescending(r => EF.Functions.Collate(r.CustomerNameSnapshot!, NaturalSort.Collation))
+				: query.OrderBy(r => r.CustomerNameSnapshot == null).ThenBy(r => EF.Functions.Collate(r.CustomerNameSnapshot!, NaturalSort.Collation)),
+			ReservationTableFields.AgreementName => d
+				? query.OrderBy(r => r.AgreementNameSnapshot == null).ThenByDescending(r => EF.Functions.Collate(r.AgreementNameSnapshot!, NaturalSort.Collation))
+				: query.OrderBy(r => r.AgreementNameSnapshot == null).ThenBy(r => EF.Functions.Collate(r.AgreementNameSnapshot!, NaturalSort.Collation)),
+			ReservationTableFields.ReservationKind => d ? query.OrderByDescending(r => r.Kind) : query.OrderBy(r => r.Kind),
+			ReservationTableFields.ReservationStatus => d ? query.OrderByDescending(r => r.Status) : query.OrderBy(r => r.Status),
+			ReservationTableFields.DateTo => d
+				? query.OrderBy(r => r.StayTo == null).ThenByDescending(r => r.StayTo)
+				: query.OrderBy(r => r.StayTo == null).ThenBy(r => r.StayTo),
+			ReservationTableFields.DateFrom => d
+				? query.OrderBy(r => r.StayFrom == null).ThenByDescending(r => r.StayFrom)
+				: query.OrderBy(r => r.StayFrom == null).ThenBy(r => r.StayFrom),
+			_ when f.Trashed => query.OrderByDescending(r => r.DeletedAt),
+			_ => query.OrderBy(r => r.StayFrom == null).ThenBy(r => r.StayFrom),
+		};
+		var items = await sorted.ThenBy(r => r.StayFrom).ThenBy(r => r.Id)
+			.Skip((f.Page - 1) * f.PageSize).Take(f.PageSize)
+			.ToListAsync(ct);
+		return (items, total);
+	}
+
 	/// <summary>La postazione presa nel frattempo da un'altra prenotazione (vincolo di esclusione) diventa un 409.</summary>
 	public async Task SaveChangesAsync(CancellationToken ct = default)
 	{
+		await RefreshNameSnapshotsAsync(ct);
 		try
 		{
 			await _db.SaveChangesAsync(ct);

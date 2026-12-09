@@ -14,6 +14,7 @@ public interface IConfigSnapshotRepository
 	/// <summary>Tutti gli stabilimenti (o quelli indicati); esclusi quelli eliminati definitivamente.</summary>
 	Task<IReadOnlyList<SnapshotTarget>> ListTargetsAsync(IReadOnlyCollection<long>? propertyIds, CancellationToken ct = default);
 	/// <summary>Coppie (stabilimento, tipo) gia' presenti.</summary>
+	/// <summary>Snapshot già scritti con la forma attuale: uno di una forma precedente conta come mancante.</summary>
 	Task<IReadOnlySet<(long, ConfigSnapshotKind)>> ListExistingAsync(CancellationToken ct = default);
 	Task SaveChangesAsync(CancellationToken ct = default);
 }

@@ -46,11 +46,23 @@ public sealed record ServiceUsage(Guid ServiceId, DateOnly Day, TimeOnly? Start,
 /// <param name="PaymentStatus">paid, partial, unpaid.</param>
 /// <param name="SpotIds">Prenotazioni con almeno una di queste postazioni (storico di una postazione).</param>
 /// <param name="SearchSpotIds">Postazioni il cui nome corrisponde alla ricerca: si aggiungono agli altri risultati della ricerca.</param>
+/// <param name="VisibleSpotIds">Affiliato con postazioni limitate: solo le prenotazioni con una di queste postazioni.</param>
 public sealed record ReservationFilter(
 	Guid PropertyId, DateOnly? From, DateOnly? To, ReservationStatus? Status, string? PaymentStatus, BookingChannel? Channel,
 	IReadOnlyCollection<Guid>? CustomerIds, string? NumberSearch, Guid? AgreementPartnerId, bool? Seasonal, bool Trashed,
 	string SortBy, bool Descending, int Page, int PageSize, IReadOnlyCollection<Guid>? SpotIds = null,
-	IReadOnlyCollection<Guid>? SearchSpotIds = null);
+	IReadOnlyCollection<Guid>? SearchSpotIds = null, IReadOnlySet<Guid>? VisibleSpotIds = null);
+
+/// <summary>
+/// Filtro delle tabelle Database e Cestino. Il periodo sono giorni; tipologie, stati di pagamento e convenzioni sono
+/// alternative; i campi diversi valgono tutti insieme.
+/// </summary>
+/// <param name="SearchCustomerIds">Clienti trovati in Identity per email o telefono.</param>
+/// <param name="SortField">Uno di <c>ReservationTableFields</c>; null = ordine predefinito della tabella.</param>
+public sealed record ReservationTableFilter(
+	Guid PropertyId, bool Trashed, string? Search, IReadOnlyCollection<Guid> SearchCustomerIds, DateOnly? From, DateOnly? To,
+	IReadOnlyCollection<string> Typologies, bool? HasAgreement, IReadOnlyCollection<Guid> AgreementPartnerIds,
+	IReadOnlyCollection<string> PaymentStatuses, IReadOnlySet<Guid>? VisibleSpotIds, string? SortField, bool Descending, int Page, int PageSize);
 
 /// <summary>Persistenza dell'aggregato Prenotazione e dei suoi consumi.</summary>
 public interface IReservationRepository
@@ -165,6 +177,14 @@ public interface IReservationRepository
 
 	/// <summary>Scarta le modifiche non salvate (dopo un errore in un'operazione su più prenotazioni).</summary>
 	void DiscardChanges();
+
+	Task<(IReadOnlyList<Reservation> Items, int Total)> ListTableAsync(ReservationTableFilter filter, CancellationToken ct = default);
+
+	/// <summary>Copia del nome del cliente in tutte le sue prenotazioni dello stabilimento, anche nel cestino.</summary>
+	Task RenameCustomerAsync(Guid propertyId, Guid customerId, string? fullName, CancellationToken ct = default);
+
+	/// <summary>Copia del nome della convenzione nelle prenotazioni che la mostrano, anche nel cestino.</summary>
+	Task RenameAgreementAsync(Guid propertyId, Guid partnerId, string? name, CancellationToken ct = default);
 
 	Task<IBookingTransaction> BeginTransactionAsync(CancellationToken ct = default);
 }

@@ -54,6 +54,8 @@ public sealed class MapSectorConfiguration : IEntityTypeConfiguration<MapSector>
 			.HasFilter("deleted_at IS NULL")
 			.HasDatabaseName("ix_catalog_map_sectors_property");
 
+		builder.Property(x => x.Version).IsRowVersion();
+
 		builder.HasOne(x => x.Property)
 			.WithMany()
 			.HasForeignKey(x => x.PropertyId)

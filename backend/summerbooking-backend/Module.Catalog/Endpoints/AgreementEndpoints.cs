@@ -26,6 +26,12 @@ internal static class AgreementEndpoints
 			.Produces<IReadOnlyList<AgreementPartnerLookupDto>>()
 			.RequireAuthorization(read);
 
+		// Tendina del popup Filtri della pagina Database: basta CatalogRead.
+		partners.MapPost("/agreement-partner-combobox", async (AgreementsService service, CancellationToken ct)
+			=> Results.Ok(await service.ComboboxPartnersAsync(ct)))
+			.Produces<IReadOnlyList<ComboboxItem>>()
+			.RequireAuthorization(Permissions.PolicyName(Permissions.CatalogRead));
+
 		partners.MapGet("/{id:guid}", async (Guid id, AgreementsService service, CancellationToken ct) => Results.Ok(await service.GetPartnerAsync(id, ct)))
 			.Produces<AgreementPartnerDto>()
 			.RequireAuthorization(manage);

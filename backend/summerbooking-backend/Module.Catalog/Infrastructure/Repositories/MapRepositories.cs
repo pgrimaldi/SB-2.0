@@ -1,4 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using BuildingBlocks.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
 using Module.Catalog.Application.Abstractions;
 using Module.Catalog.Domain.Entities;
 using Module.Catalog.Domain.Enums;
@@ -16,6 +17,9 @@ public sealed class MapRepository : IMapRepository
 		=> _db.MapLayouts.Include(l => l.SpecialIcons).FirstOrDefaultAsync(l => l.PropertyId == propertyId, ct);
 
 	public void AddLayout(MapLayout layout) => _db.MapLayouts.Add(layout);
+
+	public Task LockPropertyAsync(long propertyId, CancellationToken ct = default)
+		=> _db.Properties.IgnoreQueryFilters().Where(p => p.Id == propertyId).Select(p => p.Id).ForUpdate().ToListAsync(ct);
 
 	public Task<List<MapSpot>> ListSpotsAsync(long propertyId, CancellationToken ct = default)
 		=> _db.MapSpots.Where(s => s.PropertyId == propertyId).ToListAsync(ct);
@@ -36,7 +40,8 @@ public sealed class MapRepository : IMapRepository
 	public async Task<IReadOnlyList<MapIcon>> ListIconsByAssetAsync(IReadOnlyCollection<long> mediaAssetIds, CancellationToken ct = default)
 		=> mediaAssetIds.Count == 0
 			? []
-			: await _db.MapIcons.AsNoTracking().Where(i => mediaAssetIds.Contains(i.MediaAssetId)).ToListAsync(ct);
+			: await _db.MapIcons.AsNoTracking().Where(i => mediaAssetIds.Contains(i.MediaAssetId))
+				.OrderByDescending(i => i.IsActive).ThenBy(i => i.Id).ToListAsync(ct);
 
 	public async Task<IReadOnlyList<MapIcon>> ListDefaultIconsAsync(CancellationToken ct = default)
 		=> await _db.MapIcons.AsNoTracking().Include(i => i.Category).Where(i => i.IsDefault && i.IsActive).ToListAsync(ct);

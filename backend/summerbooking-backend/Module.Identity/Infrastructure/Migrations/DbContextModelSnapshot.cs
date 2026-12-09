@@ -78,6 +78,13 @@ namespace Module.Identity.Infrastructure.Migrations
                         .HasColumnName("email")
                         .HasComment("Email di contatto e identificatore primario di login.");
 
+                    b.Property<bool>("EmailIsContact")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("email_is_contact")
+                        .HasComment("L'email è anche un contatto dello stabilimento (casella «Abilita» di Gestione utenti).");
+
                     b.PrimitiveCollection<NotificationSoundScope[]>("EnabledNotificationSounds")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
@@ -161,12 +168,17 @@ namespace Module.Identity.Infrastructure.Migrations
                         .HasComment("Numero di cellulare, senza prefisso.");
 
                     b.Property<string>("PhoneCountryCode")
-                        .ValueGeneratedOnAdd()
                         .HasMaxLength(8)
                         .HasColumnType("character varying(8)")
-                        .HasDefaultValue("+39")
                         .HasColumnName("phone_country_code")
-                        .HasComment("Prefisso telefonico internazionale (E.164) del numero di cellulare.");
+                        .HasComment("Prefisso telefonico internazionale (E.164) del numero di cellulare; NULL senza cellulare.");
+
+                    b.Property<bool>("PhoneIsContact")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("phone_is_contact")
+                        .HasComment("Il cellulare è anche un contatto dello stabilimento (casella «Abilita» di Gestione utenti).");
 
                     b.Property<StorageOrigin?>("ProfilePictureOrigin")
                         .HasColumnType("identity.storage_origin")

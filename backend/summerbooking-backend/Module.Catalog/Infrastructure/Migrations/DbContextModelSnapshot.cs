@@ -28,6 +28,7 @@ namespace Module.Catalog.Infrastructure.Migrations
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "catalog", "agreement_report_search_type", new[] { "check_in", "check_out" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "catalog", "agreement_report_status", new[] { "pending", "created", "cancelled" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "catalog", "allergen", new[] { "gluten", "crustaceans", "eggs", "fish", "peanuts", "soybeans", "milk", "nuts", "celery", "mustard", "sesame", "sulphites", "lupin", "molluscs" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "catalog", "amenity_settings_section", new[] { "accessibility_comfort", "sport_activities", "food_extra", "beach" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "catalog", "bar_category", new[] { "bar", "pizzeria", "restaurant", "fry_shop", "sandwich_shop", "appetizers", "first_courses", "second_courses", "desserts", "fruit", "ice_cream_shop", "drinks" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "catalog", "config_snapshot_kind", new[] { "property_management_config", "beach_map", "public_showcase", "price_catalog", "services_catalog", "agreement_catalog" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "catalog", "content_language", new[] { "it", "en", "fr", "es", "de", "zh", "ar" });
@@ -936,6 +937,16 @@ namespace Module.Catalog.Infrastructure.Migrations
                         .HasColumnName("name")
                         .HasComment("Nome della dotazione nella lingua di default (le traduzioni vivono in service_amenity_translations).");
 
+                    b.Property<AmenitySettingsSection?>("SettingsSection")
+                        .HasColumnType("catalog.amenity_settings_section")
+                        .HasColumnName("settings_section")
+                        .HasComment("Sezione della tab Servizi di Informazioni stabilimento; NULL = la dotazione non compare in quella pagina.");
+
+                    b.Property<short?>("SettingsSortOrder")
+                        .HasColumnType("smallint")
+                        .HasColumnName("settings_sort_order")
+                        .HasComment("Posizione nella tab Servizi di Informazioni stabilimento, crescente; valorizzata solo con la sezione.");
+
                     b.Property<short>("SortOrder")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("smallint")
@@ -968,6 +979,8 @@ namespace Module.Catalog.Infrastructure.Migrations
                     b.ToTable("service_amenities", "catalog", t =>
                         {
                             t.HasComment("Catalogo master delle dotazioni/servizi che uno stabilimento può dichiarare di offrire (es. Wi-Fi, Doccia, Bar).");
+
+                            t.HasCheckConstraint("ck_catalog_service_amenities_settings_section", "(settings_section IS NULL) = (settings_sort_order IS NULL)");
                         });
                 });
 
@@ -1118,6 +1131,13 @@ namespace Module.Catalog.Infrastructure.Migrations
                         .HasColumnName("created_at")
                         .HasDefaultValueSql("now()")
                         .HasComment("Creazione della riga.");
+
+                    b.Property<AppLanguage>("DefaultLanguage")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("catalog.content_language")
+                        .HasColumnName("default_language")
+                        .HasDefaultValueSql("'it'")
+                        .HasComment("Lingua del nome e della descrizione del prezzo automatico (name, description); le altre lingue stanno nelle traduzioni.");
 
                     b.Property<DateTime?>("DeletedAt")
                         .HasColumnType("timestamp with time zone")
@@ -2533,6 +2553,14 @@ namespace Module.Catalog.Infrastructure.Migrations
                         .HasDefaultValueSql("now()")
                         .HasComment("Ultima modifica della riga.");
 
+                    b.PrimitiveCollection<Weekday[]>("Weekdays")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("catalog.weekday[]")
+                        .HasColumnName("weekdays")
+                        .HasDefaultValueSql("'{}'")
+                        .HasComment("Giorni di validità nel periodo; vuoto = tutti.");
+
                     b.HasKey("Id")
                         .HasName("pk_catalog_pricing_discount_date_ranges");
 
@@ -2542,9 +2570,67 @@ namespace Module.Catalog.Infrastructure.Migrations
 
                     b.ToTable("pricing_discount_date_ranges", "catalog", t =>
                         {
-                            t.HasComment("Finestra di validità (una fra eventualmente più) di un voucher sconto.");
+                            t.HasComment("Periodo di validità di un voucher sconto, con i suoi giorni; i periodi dello stesso sconto non si sovrappongono.");
 
                             t.HasCheckConstraint("ck_catalog_pricing_discount_date_ranges_range", "ends_on >= starts_on");
+                        });
+                });
+
+            modelBuilder.Entity("Module.Catalog.Domain.Entities.DiscountPeriodTimeRange", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()")
+                        .HasComment("Creazione della riga.");
+
+                    b.Property<long>("DateRangeId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("date_range_id")
+                        .HasComment("Periodo di validità (pricing_discount_date_ranges).");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at")
+                        .HasComment("Soft-delete.");
+
+                    b.Property<TimeOnly>("From")
+                        .HasColumnType("time")
+                        .HasColumnName("time_from")
+                        .HasComment("Inizio della fascia.");
+
+                    b.Property<TimeOnly>("To")
+                        .HasColumnType("time")
+                        .HasColumnName("time_to")
+                        .HasComment("Fine della fascia.");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasDefaultValueSql("now()")
+                        .HasComment("Ultima modifica della riga.");
+
+                    b.HasKey("Id")
+                        .HasName("pk_catalog_pricing_discount_period_time_ranges");
+
+                    b.HasIndex(new[] { "DateRangeId" }, "ix_catalog_pricing_discount_period_time_ranges_date_range")
+                        .HasDatabaseName("ix_catalog_pricing_discount_period_time_ranges_date_range")
+                        .HasFilter("deleted_at IS NULL");
+
+                    b.ToTable("pricing_discount_period_time_ranges", "catalog", t =>
+                        {
+                            t.HasComment("Fasce orarie di un periodo di validità di uno sconto.");
+
+                            t.HasCheckConstraint("ck_catalog_pricing_discount_period_time_ranges_range", "time_to > time_from");
                         });
                 });
 
@@ -2655,7 +2741,7 @@ namespace Module.Catalog.Infrastructure.Migrations
 
                     b.ToTable("pricing_discount_time_ranges", "catalog", t =>
                         {
-                            t.HasComment("Fasce orarie di validità di uno sconto.");
+                            t.HasComment("Fasce orarie di validità di uno sconto senza periodi; con i periodi le fasce stanno in pricing_discount_period_time_ranges.");
 
                             t.HasCheckConstraint("ck_catalog_pricing_discount_time_ranges_range", "time_to > time_from");
                         });
@@ -2735,6 +2821,12 @@ namespace Module.Catalog.Infrastructure.Migrations
                         .HasDefaultValueSql("now()")
                         .HasComment("Data/ora di ultima modifica della riga.");
 
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.HasKey("Id")
                         .HasName("pk_catalog_inventory_items");
 
@@ -2750,6 +2842,8 @@ namespace Module.Catalog.Infrastructure.Migrations
                     b.ToTable("inventory_items", "catalog", t =>
                         {
                             t.HasComment("Articolo fisico a corredo (ombrellone, lettino, tenda, sdraio, …) di cui uno stabilimento tiene la quantità disponibile.");
+
+                            t.HasCheckConstraint("ck_catalog_inventory_items_low_stock_threshold", "low_stock_threshold IS NULL OR (low_stock_threshold >= 0 AND low_stock_threshold <= total_quantity)");
 
                             t.HasCheckConstraint("ck_catalog_inventory_items_total_quantity", "total_quantity >= 0");
                         });
@@ -3080,7 +3174,8 @@ namespace Module.Catalog.Infrastructure.Migrations
 
                     b.HasIndex("PropertyId")
                         .IsUnique()
-                        .HasDatabaseName("uq_catalog_map_layouts_property");
+                        .HasDatabaseName("uq_catalog_map_layouts_property")
+                        .HasFilter("deleted_at IS NULL");
 
                     b.HasIndex("TemplateAssetId")
                         .HasDatabaseName("ix_map_layouts_template_asset_id");
@@ -3206,6 +3301,11 @@ namespace Module.Catalog.Infrastructure.Migrations
                         .HasColumnName("property_id")
                         .HasComment("Stabilimento a cui appartiene la legenda.");
 
+                    b.Property<Guid>("PublicId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("public_id")
+                        .HasComment("Id pubblico (UUIDv7) della voce: la pagina Prenotazioni online aggiorna le voci per id.");
+
                     b.Property<short>("SortOrder")
                         .HasColumnType("smallint")
                         .HasColumnName("sort_order")
@@ -3223,6 +3323,10 @@ namespace Module.Catalog.Infrastructure.Migrations
 
                     b.HasIndex("IconAssetId")
                         .HasDatabaseName("ix_catalog_map_legend_items_icon_asset");
+
+                    b.HasIndex("PublicId")
+                        .IsUnique()
+                        .HasDatabaseName("uq_catalog_map_legend_items_public_id");
 
                     b.HasIndex("PropertyId", "SortOrder")
                         .HasDatabaseName("ix_catalog_map_legend_items_property")
@@ -3288,6 +3392,12 @@ namespace Module.Catalog.Infrastructure.Migrations
                         .HasColumnName("updated_at")
                         .HasDefaultValueSql("now()")
                         .HasComment("Ultima modifica della riga.");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
 
                     b.HasKey("Id")
                         .HasName("pk_catalog_map_sectors");
@@ -3887,6 +3997,11 @@ namespace Module.Catalog.Infrastructure.Migrations
                         .HasColumnName("morning_to")
                         .HasComment("Mezza giornata: fine della mattina.");
 
+                    b.Property<short?>("OnlineBookingBlockHours")
+                        .HasColumnType("smallint")
+                        .HasColumnName("online_booking_block_hours")
+                        .HasComment("Ore prima del giorno prenotato (dalla mezzanotte, ora dello stabilimento) in cui si chiude la prenotazione online di postazioni; NULL = mai.");
+
                     b.Property<long>("PropertyId")
                         .HasColumnType("bigint")
                         .HasColumnName("property_id")
@@ -3930,13 +4045,16 @@ namespace Module.Catalog.Infrastructure.Migrations
 
                     b.HasIndex("PropertyId")
                         .IsUnique()
-                        .HasDatabaseName("uq_catalog_property_online_booking_settings_property");
+                        .HasDatabaseName("uq_catalog_property_online_booking_settings_property")
+                        .HasFilter("deleted_at IS NULL");
 
                     b.ToTable("property_online_booking_settings", "catalog", t =>
                         {
                             t.HasComment("Configurazione del canale di prenotazione online delle postazioni per uno stabilimento (1:1).");
 
                             t.HasCheckConstraint("ck_catalog_property_online_booking_settings_afternoon", "afternoon_from IS NULL OR afternoon_to IS NULL OR afternoon_to > afternoon_from");
+
+                            t.HasCheckConstraint("ck_catalog_property_online_booking_settings_block_hours", "online_booking_block_hours IS NULL OR online_booking_block_hours IN (3, 5, 8, 12, 24, 48, 72)");
 
                             t.HasCheckConstraint("ck_catalog_property_online_booking_settings_morning", "morning_from IS NULL OR morning_to IS NULL OR morning_to > morning_from");
                         });
@@ -4064,9 +4182,22 @@ namespace Module.Catalog.Infrastructure.Migrations
                         .HasColumnName("created_by_user_id")
                         .HasComment("public_id di identity_access_users, copiato — nessuna FK cross-schema.");
 
+                    b.Property<AppLanguage>("DefaultLanguage")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("catalog.content_language")
+                        .HasColumnName("default_language")
+                        .HasDefaultValueSql("'it'")
+                        .HasComment("Lingua del nome (name); le altre lingue stanno nelle traduzioni.");
+
                     b.Property<DateTime?>("DeletedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("deleted_at");
+
+                    b.Property<string>("IncludedServices")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("included_services")
+                        .HasComment("Pacchetti: testo libero dei servizi inclusi.");
 
                     b.Property<bool>("IsAreaPackage")
                         .ValueGeneratedOnAdd()
@@ -4096,6 +4227,13 @@ namespace Module.Catalog.Infrastructure.Migrations
                         .HasColumnName("is_default_online")
                         .HasComment("Pacchetto predefinito per il contesto online (semantica da confermare col committente).");
 
+                    b.Property<bool>("IsIntermediatePricesIncluded")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_intermediate_prices_included")
+                        .HasComment("Prezzi intermedi attivi (pricing_price_list_stay_prices).");
+
                     b.Property<bool>("IsMapAssignable")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
@@ -4103,12 +4241,19 @@ namespace Module.Catalog.Infrastructure.Migrations
                         .HasColumnName("is_map_assignable")
                         .HasComment("Articoli aggiuntivi: assegnabile su mappa.");
 
+                    b.Property<bool>("IsOnlineEnabled")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_online_enabled")
+                        .HasComment("Scelta «Prenotazioni online» del pannello; la vendita dipende da sales_channel.");
+
                     b.Property<bool>("IsSectorRestricted")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
                         .HasDefaultValue(false)
                         .HasColumnName("is_sector_restricted")
-                        .HasComment("Aree abilitate: solo le file/settori con un prezzo in pricing_price_list_sector_prices; false = tutte.");
+                        .HasComment("Limitato alle file/settori di pricing_price_list_sectors (nessuna riga = nessuna fila); false = tutte.");
 
                     b.Property<PriceListKind>("Kind")
                         .HasColumnType("catalog.price_list_kind")
@@ -4126,10 +4271,8 @@ namespace Module.Catalog.Infrastructure.Migrations
                         .HasComment("Numero massimo di persone coperte dal pacchetto.");
 
                     b.Property<MonthlySetting?>("MonthlySetting")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("catalog.monthly_setting")
                         .HasColumnName("monthly_setting")
-                        .HasDefaultValueSql("'effective_month_duration'")
                         .HasComment("Come conteggiare la durata 'mese' nel calcolo mensile.");
 
                     b.Property<string>("Name")
@@ -4175,10 +4318,8 @@ namespace Module.Catalog.Infrastructure.Migrations
                         .HasComment("Aliquota IVA in percentuale; NULL = esente, con la natura in vat_nature.");
 
                     b.Property<WeekendSetting?>("WeekendSetting")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("catalog.weekend_setting")
                         .HasColumnName("weekend_setting")
-                        .HasDefaultValueSql("'saturday_sunday'")
                         .HasComment("Quali giorni contano come weekend per la tariffa weekend.");
 
                     b.HasKey("Id")
@@ -4208,6 +4349,62 @@ namespace Module.Catalog.Infrastructure.Migrations
                             t.HasComment("Voce di listino di uno stabilimento: un pacchetto o un articolo aggiuntivo.");
 
                             t.HasCheckConstraint("ck_catalog_pricing_price_lists_vat", "(vat_rate IS NULL) <> (vat_nature IS NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("Module.Catalog.Domain.Entities.PriceListArea", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()")
+                        .HasComment("Creazione della riga.");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at")
+                        .HasComment("Soft-delete.");
+
+                    b.Property<long>("PriceListId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("price_list_id")
+                        .HasComment("Listino.");
+
+                    b.Property<long>("SpotId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("spot_id")
+                        .HasComment("Area della mappa (map_spots con is_area).");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasDefaultValueSql("now()")
+                        .HasComment("Ultima modifica della riga.");
+
+                    b.HasKey("Id")
+                        .HasName("pk_catalog_pricing_price_list_areas");
+
+                    b.HasIndex("SpotId")
+                        .HasDatabaseName("ix_catalog_pricing_price_list_areas_spot")
+                        .HasFilter("deleted_at IS NULL");
+
+                    b.HasIndex("PriceListId", "SpotId")
+                        .IsUnique()
+                        .HasDatabaseName("uq_catalog_pricing_price_list_areas_spot")
+                        .HasFilter("deleted_at IS NULL");
+
+                    b.ToTable("pricing_price_list_areas", "catalog", t =>
+                        {
+                            t.HasComment("Aree della mappa abilitate per un pacchetto: dato del pannello, il preventivo non lo guarda.");
                         });
                 });
 
@@ -4509,11 +4706,17 @@ namespace Module.Catalog.Infrastructure.Migrations
                         .HasColumnName("deleted_at")
                         .HasComment("Soft-delete.");
 
-                    b.Property<decimal>("Price")
+                    b.Property<decimal?>("HalfDayPrice")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("half_day_price")
+                        .HasComment("Prezzo per l'intero periodo ridotto, a mezza giornata; NULL = nessuno.");
+
+                    b.Property<decimal?>("Price")
                         .HasPrecision(12, 2)
                         .HasColumnType("numeric(12,2)")
                         .HasColumnName("price")
-                        .HasComment("Prezzo per l'intero periodo ridotto.");
+                        .HasComment("Prezzo per l'intero periodo ridotto, a giornata intera; NULL = nessuno.");
 
                     b.Property<long>("PriceListId")
                         .HasColumnType("bigint")
@@ -4556,7 +4759,123 @@ namespace Module.Catalog.Infrastructure.Migrations
                         {
                             t.HasComment("Prezzo di un pacchetto per il prezzo stagionale ridotto, per fila/settore.");
 
+                            t.HasCheckConstraint("ck_catalog_pricing_price_list_reduced_prices_any", "price IS NOT NULL OR half_day_price IS NOT NULL");
+
+                            t.HasCheckConstraint("ck_catalog_pricing_price_list_reduced_prices_half_day_price", "half_day_price >= 0");
+
                             t.HasCheckConstraint("ck_catalog_pricing_price_list_reduced_prices_price", "price >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("Module.Catalog.Domain.Entities.PriceListReducedSeason", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()")
+                        .HasComment("Creazione della riga.");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at")
+                        .HasComment("Soft-delete.");
+
+                    b.Property<long>("PriceListId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("price_list_id")
+                        .HasComment("Listino.");
+
+                    b.Property<long>("ReducedSeasonId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("reduced_season_id")
+                        .HasComment("Prezzo stagionale ridotto (pricing_reduced_seasons).");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasDefaultValueSql("now()")
+                        .HasComment("Ultima modifica della riga.");
+
+                    b.HasKey("Id")
+                        .HasName("pk_catalog_pricing_price_list_reduced_seasons");
+
+                    b.HasIndex("ReducedSeasonId")
+                        .HasDatabaseName("ix_catalog_pricing_price_list_reduced_seasons_reduced_season")
+                        .HasFilter("deleted_at IS NULL");
+
+                    b.HasIndex("PriceListId", "ReducedSeasonId")
+                        .IsUnique()
+                        .HasDatabaseName("uq_catalog_pricing_price_list_reduced_seasons_reduced_season")
+                        .HasFilter("deleted_at IS NULL");
+
+                    b.ToTable("pricing_price_list_reduced_seasons", "catalog", t =>
+                        {
+                            t.HasComment("Prezzi stagionali ridotti legati a un pacchetto, anche senza prezzi.");
+                        });
+                });
+
+            modelBuilder.Entity("Module.Catalog.Domain.Entities.PriceListSector", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()")
+                        .HasComment("Creazione della riga.");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at")
+                        .HasComment("Soft-delete.");
+
+                    b.Property<long>("PriceListId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("price_list_id")
+                        .HasComment("Listino.");
+
+                    b.Property<long>("SectorId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("sector_id")
+                        .HasComment("Fila/settore abilitato.");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasDefaultValueSql("now()")
+                        .HasComment("Ultima modifica della riga.");
+
+                    b.HasKey("Id")
+                        .HasName("pk_catalog_pricing_price_list_sectors");
+
+                    b.HasIndex("SectorId")
+                        .HasDatabaseName("ix_catalog_pricing_price_list_sectors_sector")
+                        .HasFilter("deleted_at IS NULL");
+
+                    b.HasIndex("PriceListId", "SectorId")
+                        .IsUnique()
+                        .HasDatabaseName("uq_catalog_pricing_price_list_sectors_sector")
+                        .HasFilter("deleted_at IS NULL");
+
+                    b.ToTable("pricing_price_list_sectors", "catalog", t =>
+                        {
+                            t.HasComment("File/settori in cui si vende un listino limitato (is_sector_restricted).");
                         });
                 });
 
@@ -4705,7 +5024,7 @@ namespace Module.Catalog.Infrastructure.Migrations
                         {
                             t.HasComment("Override manuale del prezzo per una durata specifica (1-90 giorni) di un periodo tariffario.");
 
-                            t.HasCheckConstraint("ck_catalog_pricing_price_list_stay_prices_stay_days", "stay_days BETWEEN 1 AND 366");
+                            t.HasCheckConstraint("ck_catalog_pricing_price_list_stay_prices_stay_days", "stay_days BETWEEN 1 AND 90");
                         });
                 });
 
@@ -4793,6 +5112,13 @@ namespace Module.Catalog.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("deleted_at")
                         .HasComment("Soft-delete (praticamente non usato, 1:1 con la property; presente per uniformità).");
+
+                    b.Property<short>("NextPeriodGroupKey")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("smallint")
+                        .HasDefaultValue((short)0)
+                        .HasColumnName("next_period_group_key")
+                        .HasComment("Chiave del prossimo periodo creato, unica per le due stagioni: le chiavi non si riusano (il rinnovo abbina i periodi per chiave).");
 
                     b.Property<DateOnly?>("NextSeasonEndsOn")
                         .HasColumnType("date")
@@ -5716,8 +6042,8 @@ namespace Module.Catalog.Infrastructure.Migrations
                         .HasComment("Le prenotazioni servizi online restano \"da confermare\" e richiedono approvazione manuale del gestore.");
 
                     b.Property<string>("SectionTitle")
-                        .HasMaxLength(255)
-                        .HasColumnType("character varying(255)")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
                         .HasColumnName("section_title")
                         .HasComment("Titolo personalizzato della sezione \"prenota i servizi online\" sul sito pubblico.");
 
@@ -5747,12 +6073,19 @@ namespace Module.Catalog.Infrastructure.Migrations
                         .HasColumnName("useful_info")
                         .HasComment("Testo informativo mostrato durante la prenotazione online di un servizio.");
 
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.HasKey("Id")
                         .HasName("pk_catalog_property_service_booking_settings");
 
                     b.HasIndex("PropertyId")
                         .IsUnique()
-                        .HasDatabaseName("uq_catalog_property_service_booking_settings_property");
+                        .HasDatabaseName("uq_catalog_property_service_booking_settings_property")
+                        .HasFilter("deleted_at IS NULL");
 
                     b.ToTable("property_service_booking_settings", "catalog", t =>
                         {
@@ -5917,6 +6250,13 @@ namespace Module.Catalog.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("created_by_user_id")
                         .HasComment("public_id di identity.access_users, copiato — nessuna FK cross-schema.");
+
+                    b.Property<AppLanguage>("DefaultLanguage")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("catalog.content_language")
+                        .HasColumnName("default_language")
+                        .HasDefaultValueSql("'it'")
+                        .HasComment("Lingua del nome e della descrizione del servizio (name, description); le altre lingue stanno nelle traduzioni.");
 
                     b.Property<DateTime?>("DeletedAt")
                         .HasColumnType("timestamp with time zone")
@@ -6426,6 +6766,12 @@ namespace Module.Catalog.Infrastructure.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("Code")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("code")
+                        .HasComment("Codice fisso con cui il gestionale sceglie l'icona; NULL = non selezionabile per codice.");
+
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("timestamp with time zone")
@@ -6438,10 +6784,10 @@ namespace Module.Catalog.Infrastructure.Migrations
                         .HasColumnName("deleted_at")
                         .HasComment("Soft-delete.");
 
-                    b.Property<long>("IconAssetId")
+                    b.Property<long?>("IconAssetId")
                         .HasColumnType("bigint")
                         .HasColumnName("icon_asset_id")
-                        .HasComment("Il file icona.");
+                        .HasComment("Il file icona; NULL finché l'immagine non è caricata.");
 
                     b.Property<bool>("IsActive")
                         .ValueGeneratedOnAdd()
@@ -6487,6 +6833,11 @@ namespace Module.Catalog.Infrastructure.Migrations
                     b.HasIndex("Type")
                         .HasDatabaseName("ix_catalog_service_type_icons_type")
                         .HasFilter("is_active AND deleted_at IS NULL");
+
+                    b.HasIndex("Type", "Code")
+                        .IsUnique()
+                        .HasDatabaseName("uq_catalog_service_type_icons_type_code")
+                        .HasFilter("code IS NOT NULL AND deleted_at IS NULL");
 
                     b.ToTable("service_type_icons", "catalog", t =>
                         {
@@ -6949,10 +7300,10 @@ namespace Module.Catalog.Infrastructure.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("Id"));
 
-                    b.Property<short>("AverageMealMinutes")
+                    b.Property<short?>("AverageMealMinutes")
                         .HasColumnType("smallint")
                         .HasColumnName("average_meal_minutes")
-                        .HasComment("Durata media del pasto in minuti: libera il tavolo per la fascia successiva.");
+                        .HasComment("Durata media del pasto in minuti: libera il tavolo per la fascia successiva; NULL = non indicata (Booking tiene il tavolo un'ora e mezza).");
 
                     b.Property<TableCapacityMode>("CapacityMode")
                         .HasColumnType("catalog.table_capacity_mode")
@@ -6965,6 +7316,13 @@ namespace Module.Catalog.Infrastructure.Migrations
                         .HasColumnName("created_at")
                         .HasDefaultValueSql("now()")
                         .HasComment("Creazione della riga.");
+
+                    b.Property<AppLanguage>("DefaultLanguage")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("catalog.content_language")
+                        .HasColumnName("default_language")
+                        .HasDefaultValueSql("'it'")
+                        .HasComment("Lingua del nome e della descrizione del servizio tavoli (name, description); le altre lingue stanno nelle traduzioni.");
 
                     b.Property<DateTime?>("DeletedAt")
                         .HasColumnType("timestamp with time zone")
@@ -7848,6 +8206,16 @@ namespace Module.Catalog.Infrastructure.Migrations
                         .HasConstraintName("fk_catalog_pricing_discount_date_ranges_discount");
                 });
 
+            modelBuilder.Entity("Module.Catalog.Domain.Entities.DiscountPeriodTimeRange", b =>
+                {
+                    b.HasOne("Module.Catalog.Domain.Entities.DiscountDateRange", null)
+                        .WithMany("TimeRanges")
+                        .HasForeignKey("DateRangeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_catalog_pricing_discount_period_time_ranges_date_range");
+                });
+
             modelBuilder.Entity("Module.Catalog.Domain.Entities.DiscountSector", b =>
                 {
                     b.HasOne("Module.Catalog.Domain.Entities.Discount", "Discount")
@@ -8163,6 +8531,23 @@ namespace Module.Catalog.Infrastructure.Migrations
                     b.Navigation("Property");
                 });
 
+            modelBuilder.Entity("Module.Catalog.Domain.Entities.PriceListArea", b =>
+                {
+                    b.HasOne("Module.Catalog.Domain.Entities.PriceList", null)
+                        .WithMany("Areas")
+                        .HasForeignKey("PriceListId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_catalog_pricing_price_list_areas_price_list");
+
+                    b.HasOne("Module.Catalog.Domain.Entities.MapSpot", null)
+                        .WithMany()
+                        .HasForeignKey("SpotId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_catalog_pricing_price_list_areas_spot");
+                });
+
             modelBuilder.Entity("Module.Catalog.Domain.Entities.PriceListDatePrice", b =>
                 {
                     b.HasOne("Module.Catalog.Domain.Entities.PriceListPeriodPrice", null)
@@ -8245,6 +8630,40 @@ namespace Module.Catalog.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_catalog_pricing_price_list_reduced_prices_sector");
+                });
+
+            modelBuilder.Entity("Module.Catalog.Domain.Entities.PriceListReducedSeason", b =>
+                {
+                    b.HasOne("Module.Catalog.Domain.Entities.PriceList", null)
+                        .WithMany("ReducedSeasonLinks")
+                        .HasForeignKey("PriceListId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_catalog_pricing_price_list_reduced_seasons_price_list");
+
+                    b.HasOne("Module.Catalog.Domain.Entities.ReducedSeason", null)
+                        .WithMany()
+                        .HasForeignKey("ReducedSeasonId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_catalog_pricing_price_list_reduced_seasons_reduced_season");
+                });
+
+            modelBuilder.Entity("Module.Catalog.Domain.Entities.PriceListSector", b =>
+                {
+                    b.HasOne("Module.Catalog.Domain.Entities.PriceList", null)
+                        .WithMany("EnabledSectors")
+                        .HasForeignKey("PriceListId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_catalog_pricing_price_list_sectors_price_list");
+
+                    b.HasOne("Module.Catalog.Domain.Entities.MapSector", null)
+                        .WithMany()
+                        .HasForeignKey("SectorId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_catalog_pricing_price_list_sectors_sector");
                 });
 
             modelBuilder.Entity("Module.Catalog.Domain.Entities.PriceListSectorPrice", b =>
@@ -8483,7 +8902,6 @@ namespace Module.Catalog.Infrastructure.Migrations
                         .WithMany()
                         .HasForeignKey("IconAssetId")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
                         .HasConstraintName("fk_catalog_service_type_icons_icon_asset");
                 });
 
@@ -8682,6 +9100,11 @@ namespace Module.Catalog.Infrastructure.Migrations
                     b.Navigation("ValidityWindows");
                 });
 
+            modelBuilder.Entity("Module.Catalog.Domain.Entities.DiscountDateRange", b =>
+                {
+                    b.Navigation("TimeRanges");
+                });
+
             modelBuilder.Entity("Module.Catalog.Domain.Entities.MapLayout", b =>
                 {
                     b.Navigation("SpecialIcons");
@@ -8698,13 +9121,19 @@ namespace Module.Catalog.Infrastructure.Migrations
 
             modelBuilder.Entity("Module.Catalog.Domain.Entities.PriceList", b =>
                 {
+                    b.Navigation("Areas");
+
                     b.Navigation("DatePrices");
+
+                    b.Navigation("EnabledSectors");
 
                     b.Navigation("Items");
 
                     b.Navigation("PeriodPrices");
 
                     b.Navigation("ReducedPrices");
+
+                    b.Navigation("ReducedSeasonLinks");
 
                     b.Navigation("SectorPrices");
 

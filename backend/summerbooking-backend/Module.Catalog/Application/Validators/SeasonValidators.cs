@@ -1,7 +1,9 @@
+using BuildingBlocks.Application.Validation;
 using FluentValidation;
 using Module.Catalog.Application.Dtos;
 using Module.Catalog.Domain.Entities;
 using Shared.Contracts.Errors;
+using Shared.Dtos;
 
 namespace Module.Catalog.Application.Validators;
 
@@ -15,6 +17,23 @@ public sealed class SaveSeasonRequestValidator : AbstractValidator<SaveSeasonReq
 		RuleFor(x => x.NextStartsOn).GreaterThan(x => x.EndsOn).When(x => x.NextStartsOn is not null);
 		RuleFor(x => x.NextEndsOn).GreaterThanOrEqualTo(x => x.NextStartsOn!.Value).WithErrorCode(ValidationErrorCodes.EndBeforeStart)
 			.When(x => x.NextStartsOn is not null && x.NextEndsOn is not null);
+	}
+}
+
+public sealed class DeleteTariffPeriodRangesRequestValidator : AbstractValidator<DeleteTariffPeriodRangesRequest>
+{
+	public DeleteTariffPeriodRangesRequestValidator()
+	{
+		RuleFor(x => x.Ranges).NotEmpty().Must(r => r!.Count <= BulkIdsRequest.MaxIds).WithErrorCode(ValidationErrorCodes.Invalid);
+		RuleForEach(x => x.Ranges).Cascade(CascadeMode.Continue)
+			.NotNull()
+			.ChildRules(r =>
+			{
+				r.RuleFor(i => i!.Key).NotNull();
+				r.RuleFor(i => i!.StartsOn).NotNull();
+				r.RuleFor(i => i!.EndsOn).NotNull();
+			})
+			.When(x => x.Ranges is { Count: > 0 } ranges && ranges.Count <= BulkIdsRequest.MaxIds);
 	}
 }
 
@@ -35,6 +54,16 @@ public sealed class SaveTariffPeriodRequestValidator : AbstractValidator<SaveTar
 		var sorted = ranges.OrderBy(r => r.StartsOn).ToList();
 		return sorted.Zip(sorted.Skip(1)).All(p => p.Second.StartsOn > p.First.EndsOn);
 	}
+}
+
+public sealed class SectorTableQueryValidator : TableQueryValidator
+{
+	public SectorTableQueryValidator() : base(SectorSortFields.All, []) { }
+}
+
+public sealed class SectorIdsRequestValidator : AbstractValidator<SectorIdsRequest>
+{
+	public SectorIdsRequestValidator() => RuleFor(x => x.IdSectors).BulkIds();
 }
 
 public sealed class SaveSectorRequestValidator : AbstractValidator<SaveSectorRequest>

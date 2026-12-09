@@ -49,6 +49,23 @@ public sealed class AuditExportWriter : IAuditExportWriter
 		return TabularExportWriter.Write(T(platform ? "PlatformFileName" : "FileName"), T("SheetName"), headers, rows, format);
 	}
 
+	private static readonly string[] LogColumns =
+	[
+		"Log_Column_BookingNumber", "Log_Column_FullName", "Log_Column_Spot", "Log_Column_Action", "Log_Column_OccurredAt",
+	];
+
+	public TabularFile WriteLog(IReadOnlyList<AuditTrailEntry> entries, TabularFormat format, AppLanguage language)
+	{
+		var culture = SupportedLanguages.Culture(language);
+		string? Find(string key) => Texts.GetString(key, culture);
+		string T(string key) => Find(key) ?? key;
+		string Action(string code) => Find("Action_" + code.Replace('.', '_')) ?? code;
+
+		var rows = entries.Select(e => (IReadOnlyList<string?>)
+			[e.BookingNumberSnapshot, e.ActorNameSnapshot, e.SpotLabelSnapshot, Action(e.ActionCode), Time(e.OccurredAt)]);
+		return TabularExportWriter.Write(T("FileName"), T("SheetName"), LogColumns.Select(T).ToArray(), rows, format);
+	}
+
 	private static string?[] PropertyRow(AuditTrailEntry e, Func<string, string> t, Func<string, string> action, string yes, string no) =>
 	[
 		Time(e.OccurredAt), e.ActorNameSnapshot, e.ActorRoleSnapshot, action(e.ActionCode), t("Outcome_" + Codes.Of(e.Outcome)),

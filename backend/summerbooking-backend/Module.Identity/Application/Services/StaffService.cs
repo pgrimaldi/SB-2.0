@@ -1,3 +1,4 @@
+using BuildingBlocks.Application.Concurrency;
 using BuildingBlocks.Application.Validation;
 using Module.Identity.Application.Abstractions;
 using Module.Identity.Application.Dtos;
@@ -9,6 +10,7 @@ using Shared.Contracts.Audit;
 using Shared.Contracts.Errors;
 using Shared.Contracts.Events;
 using Shared.Contracts.Identity;
+using Shared.Dtos;
 using Shared.Infrastructure;
 using Shared.Localization;
 using Shared.Security;
@@ -32,12 +34,20 @@ public sealed class StaffService
 	private readonly IDateTimeProvider _clock;
 	private readonly CreateStaffUserRequestValidator _createValidator;
 	private readonly UpdateStaffUserRequestValidator _updateValidator;
+	private readonly StaffTableQueryValidator _tableValidator;
+	private readonly CreatePanelUserRequestValidator _panelCreateValidator;
+	private readonly UpdatePanelUserRequestValidator _panelUpdateValidator;
 
 	public StaffService(
 		CurrentAccount current, IAccountRepository accounts, IRoleRepository roles, IUnitOfWork uow,
 		IPasswordHasher hasher, SessionFactory sessions, IIntegrationEventPublisher events, IAuditTrail audit,
-		IDateTimeProvider clock, CreateStaffUserRequestValidator createValidator, UpdateStaffUserRequestValidator updateValidator)
+		IDateTimeProvider clock, CreateStaffUserRequestValidator createValidator, UpdateStaffUserRequestValidator updateValidator,
+		StaffTableQueryValidator tableValidator, CreatePanelUserRequestValidator panelCreateValidator,
+		UpdatePanelUserRequestValidator panelUpdateValidator)
 	{
+		_tableValidator = tableValidator;
+		_panelCreateValidator = panelCreateValidator;
+		_panelUpdateValidator = panelUpdateValidator;
 		_current = current;
 		_accounts = accounts;
 		_roles = roles;
@@ -55,6 +65,116 @@ public sealed class StaffService
 	{
 		var propertyId = _current.RequirePropertyId();
 		return (await _accounts.ListByPropertyAsync(propertyId, ct)).Select(StaffUserDto.FromEntity).ToList();
+	}
+
+	/// <summary>Tabella di Gestione utenti.</summary>
+	public async Task<TablePage<StaffUserRowDto>> TableAsync(TableQuery query, CancellationToken ct = default)
+	{
+		var propertyId = _current.RequirePropertyId();
+		_tableValidator.EnsureValid(query);
+		var filter = new StaffPageFilter(propertyId, query.SearchText, string.IsNullOrEmpty(query.SortField) ? null : query.SortField,
+			query.Descending, query.Page, query.PageSize);
+		var (accounts, total) = await _accounts.ListPageAsync(filter, ct);
+		return new TablePage<StaffUserRowDto>(total, accounts.Select(StaffUserRowDto.FromEntity).ToList());
+	}
+
+	/// <summary>Tendina degli utenti: gli account dello stabilimento con il nome con cui compaiono nel registro.</summary>
+	public async Task<IReadOnlyList<ComboboxItem>> ComboboxAsync(CancellationToken ct = default)
+		=> (await _accounts.ListByPropertyAsync(_current.RequirePropertyId(), ct))
+			.Select(a => new ComboboxItem(a.PublicId, a.FullName ?? a.Username ?? a.Email)).ToList();
+
+	/// <summary>Popup «Aggiungi nuovo utente»: solo i suoi campi, il resto vuoto e la lingua di chi crea.</summary>
+	public async Task<PanelUserDto> CreateFromPanelAsync(CreatePanelUserRequest request, CancellationToken ct = default)
+	{
+		var propertyId = _current.RequirePropertyId();
+		_panelCreateValidator.EnsureValid(request);
+		var creator = await _current.GetAsync(ct);
+		var role = await GetAssignableRoleAsync(request.Role!, ct);
+		var email = request.Email!.Trim();
+		var phone = Clean(request.Phone);
+
+		Account account;
+		await using (var tx = await _uow.BeginTransactionAsync(ct))
+		{
+			await _accounts.LockEmailAsync(email, ct);
+			if (await _accounts.EmailExistsAsync(email, ct: ct))
+				throw DomainException.Conflict(IdentityErrors.EmailTaken);
+
+			account = Account.CreateStaff(email, null, _hasher.Hash(request.Password!), null, null,
+				phone is null ? null : Clean(request.PhoneCountryCode), phone, role.Id, propertyId, creator.Id, creator.Language, _clock.UtcNow);
+			account.SetContactChannels(request.EmailIsContact, request.PhoneIsContact);
+			_accounts.Add(account);
+			await _uow.SaveChangesAsync(ct);
+			await tx.CommitAsync(ct);
+		}
+
+		await PublishContactChannelsAsync(account, propertyId, request.EmailIsContact, request.PhoneIsContact, ct);
+		await RecordAsync(IdentityAudit.UserCreated, account, ct);
+		return PanelUserDto.FromEntity(await _accounts.GetByIdAsync(account.Id, ct) ?? account);
+	}
+
+	/// <summary>Popup «Modifica utente»: l'utente e la sua versione.</summary>
+	public async Task<SelectedUserDto> GetSelectedAsync(string? idUser, CancellationToken ct = default)
+	{
+		var (account, _) = await GetManageableAsync(ParseUserId(idUser), ct);
+		return Selected(account);
+	}
+
+	/// <summary>
+	/// Salva il popup «Modifica utente» con il controllo di versione: riga dell'utente bloccata dalla lettura al
+	/// salvataggio. Le sessioni dell'utente si chiudono se cambiano password, ruolo o email.
+	/// </summary>
+	public async Task<(PanelUserDto User, string Version)> UpdateFromPanelAsync(
+		UpdatePanelUserRequest request, string expectedVersion, CancellationToken ct = default)
+	{
+		_current.RequirePropertyId();
+		_panelUpdateValidator.EnsureValid(request);
+		var userId = ParseUserId(request.IdUser);
+		var email = request.Email!.Trim();
+
+		Account account;
+		Guid propertyId;
+		await using (var tx = await _uow.BeginTransactionAsync(ct))
+		{
+			await _accounts.LockAsync(_current.RequirePropertyId(), userId, ct);
+			(account, propertyId) = await GetManageableAsync(userId, ct);
+			VersionTag.EnsureMatches(Selected(account).Version, expectedVersion);
+
+			var emailChanged = !string.Equals(email, account.Email, StringComparison.OrdinalIgnoreCase);
+			if (emailChanged)
+			{
+				await _accounts.LockEmailAsync(email, ct);
+				if (await _accounts.EmailExistsAsync(email, account.Id, ct))
+					throw DomainException.Conflict(IdentityErrors.EmailTaken);
+			}
+			var role = await GetAssignableRoleAsync(request.Role!, ct);
+			var roleChanged = role.Id != account.RoleId;
+
+			account.ChangeEmail(email);
+			account.AssignRole(role.Id);
+			var phone = Clean(request.Phone);
+			account.UpdateProfile(account.FirstName, account.LastName, phone is null ? null : Clean(request.PhoneCountryCode), phone);
+			account.SetContactChannels(request.EmailIsContact, request.PhoneIsContact);
+
+			if (request.Password is not null)
+			{
+				account.ChangePassword(_hasher.Hash(request.Password), _clock.UtcNow);
+				await _sessions.RevokeAllAsync(account.Id, RefreshRevokeReason.PasswordChanged, ct);
+			}
+			else if (roleChanged || emailChanged)
+			{
+				// Ruolo ed email viaggiano nel token e nel login: chi era collegato deve rientrare.
+				await _sessions.RevokeAllAsync(account.Id, RefreshRevokeReason.Manual, ct);
+			}
+
+			await _uow.SaveChangesAsync(ct);
+			await tx.CommitAsync(ct);
+		}
+
+		await PublishContactChannelsAsync(account, propertyId, request.EmailIsContact, request.PhoneIsContact, ct);
+		await RecordAsync(IdentityAudit.UserUpdated, account, ct);
+		var reloaded = await _accounts.GetByIdAsync(account.Id, ct) ?? account;
+		return (PanelUserDto.FromEntity(reloaded), Selected(reloaded).Version);
 	}
 
 	public async Task<IReadOnlyList<RoleDto>> ListAssignableRolesAsync(CancellationToken ct = default)
@@ -173,7 +293,22 @@ public sealed class StaffService
 		return role;
 	}
 
-	// PROMEMORIA-85-5: le spunte «come contatto» vivono in Notification, che non ha ancora un gestore.
+	/// <summary>
+	/// Versione del popup «Modifica utente»: hash dei soli dati che il popup legge e rimanda. Password, ultimo accesso,
+	/// nome e lingua non la cambiano.
+	/// </summary>
+	private static SelectedUserDto Selected(Account account)
+	{
+		var user = PanelUserDto.FromEntity(account);
+		return new SelectedUserDto(user.IdUser, user.Email, user.EmailIsContact, user.PhoneCountryCode, user.Phone, user.PhoneIsContact,
+			user.Role, VersionTag.FromHash(user));
+	}
+
+	/// <summary>Id dell'utente arrivato come testo: un valore che non è un UUID vale come utente che non c'è.</summary>
+	private static Guid ParseUserId(string? idUser)
+		=> Guid.TryParse(idUser, out var id) ? id : throw DomainException.NotFound(IdentityErrors.AccountNotFound);
+
+	// Le caselle «come contatto» si salvano sull'account; l'evento resta per Notification (PROMEMORIA-85-5).
 	private Task PublishContactChannelsAsync(Account account, Guid propertyId, bool emailIsContact, bool phoneIsContact, CancellationToken ct)
 		=> _events.PublishAsync(new StaffContactChannelsChanged(
 			Guid.CreateVersion7(), _clock.UtcNow, account.PublicId, propertyId, emailIsContact, phoneIsContact), ct);

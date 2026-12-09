@@ -11,7 +11,8 @@
 > **Metodo**: endpoint da `serviceReservation.js` action file + controller
 > `servicereservation.controller.js` (~1.900 righe), `booking.controller.js` (credito/pagamenti),
 > `cardTransaction.controller.js`, `stripe.controller.js` (~4.500 righe), `fiskalyReceipt.controller.js`,
-> `ofsale.controller.js` (TeamSystem), helper `fiskaly.helper.js`, `emailHelper`. Parte modernizzata
+> `ofsale.controller.js` (OfSale), `teamsystem.controller.js` (Cassa in Cloud), `transactionApi.controller.js`
+> (export transazioni), helper `fiskaly.helper.js`, `emailHelper`. Parte modernizzata
 > dello scontrino in `front-modern-pre` (`src/app/Fiscalization`, `src/models/Fiscalization`). Prezzi:
 > [`_motore-di-prezzo-e-sconti.md`](_motore-di-prezzo-e-sconti.md) §4–§5.
 
@@ -159,15 +160,47 @@ componente separato (dominio C4bis, decisione di business). La configurazione st
 
 ---
 
-## 7. Integrazione POS TeamSystem ("Cassa in Cloud")
+## 7. Integrazioni con programmi esterni (OfSale, Cassa in Cloud, export transazioni)
 
-**Endpoint** (`ofsale.controller.js`, autenticati con JWT dedicato TeamSystem):
+Tre integrazioni distinte, tutte **chiamate dal programma esterno** verso il backend (server-to-server, nessun
+frontend). Le chiavi stanno in `keysecret`, una riga per applicazione (`appName`); il token è un JWT firmato con
+`API_JWT_SECRET` che porta `apiKey`, `appName` e `params` (`property_id`).
 
-- `getCustomers`: espone l'elenco clienti della property al POS.
-- `putCharge`: il POS registra un addebito/consumo su una prenotazione.
+### 7.1 OfSale (cassa)
 
-**Logiche**: il POS esterno interroga/scrive tramite un token `appName = "TeamSystem"`. **Eventi**:
-scrittura su `teamsystem_expenses` / `transactions_payments`; nessuna email.
+**Token**: `POST /api/auth/signinApi` con `{ apiKey, signature, timestamp }`, firma HMAC-SHA256 di
+`apiKey:timestamp`; token di 24 ore, mandato nell'header `x-access-token`.
+
+**Endpoint** (`ofsale.controller.js`, `user.routes.js`, controllo `appName = "OfSale"`):
+
+- `POST /api/sb/ofsale/getCustomers` `{ date, email }`: lo stabilimento si cerca con l'**email del titolare**
+  (`property.email`). Restituisce i clienti delle prenotazioni del giorno, sharing compresi e senza doppioni
+  (`bookingId`, `bathhousePosition`, `bookPeriod`, `customerName`, `customerEmail`).
+- `POST /api/sb/ofsale/putCharge` `{ bookingId, chargeId, date, finalAmount, pmsCustomerId, saleItems[] }`: accoda
+  l'addebito in `booking_number_informations.ofsale_payments` (`ofsaleService.js`); nessun annullo, un importo negativo
+  si accoda come gli altri.
+
+**Risposte**: `{ errCode, errMsg, data }` (`OfSaleStatusResult`).
+
+### 7.2 Cassa in Cloud (TeamSystem)
+
+**Token**: `GET /api/sb/teamsystem/v1/oauth/access_token?client_id&client_secret&grant_type=client_credentials`
+(OAuth *client credentials*, `client_id = apiKey`), risposta in ISO-8859-1, token di 7 giorni mandato come
+`access_token` in querystring.
+
+**Endpoint** (`teamsystem.controller.js`, `teamsystem.routes.js`, controllo `appName = "TeamSystem"`):
+
+- `GET .../beaches/{beachId}/registrations`: prenotazioni attive; `beachId` deve coincidere con `params.property_id`.
+- `POST .../beaches/{beachId}/registrations/{registrationId}/expenses`: consumo (solo importi positivi) in
+  `teamsystem_expenses` e `booking_number_informations.teamsystem_payment` (`teamsystemService.js`).
+
+### 7.3 Export transazioni
+
+**Token**: come OfSale (`signinApi`). **Endpoint** (`transactionApi.controller.js`, controllo
+`appName = "Transactions"`, stabilimento da `params.property_id`): `GET /api/sb/transactions/daily` e
+`GET /api/sb/transactions/daily/crm`. **Legge** `transactions_payments`: nessuna scrittura.
+
+**Eventi** (tutte e tre): nessuna email; scritture solo per OfSale e Cassa in Cloud, come sopra.
 
 ---
 
@@ -190,9 +223,11 @@ acconti, rimborsi e "crediti maturati" (es. giorni non usati). È usato sia dall
 - **Calcoli**: totali servizi bar/normali/orari; sconto; saldo residuo; quota commissione per payout;
   numerazione progressiva scontrini; saldo credito/ledger.
 - **Logiche**: validazioni cliente; blacklist; capienza slot (solo client); regole di cancellazione;
-  coerenza line item vs pagati per lo scontrino; blocco spostamento se scontrinata; token TeamSystem.
+  coerenza line item vs pagati per lo scontrino; blocco spostamento se scontrinata; token dei programmi esterni
+  (OfSale, Cassa in Cloud, export).
 - **Eventi**: notifica in‑app (nuova vendita, errori scontrino, conferma pagamento); **email** (conferma
   servizio online, invio scontrino/PDF, dettagli carta, annullamento) con `email_logs`; **WhatsApp**
   (conferma servizio online) — API esterna; **API Stripe** (link, cattura, rimborso, transfer);
   **API Fiskaly** (firma/storno scontrino); socket.io per refresh; scritture su
-  `transactions_payments`/`teamsystem_expenses` (TeamSystem).
+  `booking_number_informations.ofsale_payments` (OfSale), `teamsystem_expenses` e
+  `booking_number_informations.teamsystem_payment` (Cassa in Cloud).

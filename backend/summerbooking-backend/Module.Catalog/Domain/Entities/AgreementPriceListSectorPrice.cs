@@ -13,8 +13,10 @@ public sealed class AgreementPriceListSectorPrice : IAuditable, ISoftDeletable
 	public AgreementPriceList? PriceList { get; private set; }
 	public long SectorId { get; private set; }
 	public MapSector? Sector { get; private set; }
+	/// <summary>Prezzo stagionale (giornata intera): quello del pannello e del preventivo.</summary>
 	public decimal? BasePrice { get; private set; }
 	public decimal? HalfDayPrice { get; private set; }
+	/// <summary>Valore «seasonal» del vecchio gestionale: non si usa.</summary>
 	public decimal? SeasonalPrice { get; private set; }
 	public DateTime CreatedAt { get; private set; }
 	public DateTime UpdatedAt { get; private set; }

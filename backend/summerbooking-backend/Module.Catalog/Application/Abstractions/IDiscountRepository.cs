@@ -1,15 +1,26 @@
 ﻿using Module.Catalog.Domain.Entities;
+using Module.Catalog.Domain.Enums;
 
 namespace Module.Catalog.Application.Abstractions;
 
 public sealed record DiscountFilter(long PropertyId, string? Search, string? SortBy, bool Descending);
+
+public sealed record DiscountPageFilter(long PropertyId, string? Search, string SortField, bool Descending, int Page, int PageSize);
+
+/// <summary>Riga della tabella degli sconti: nome (o codice), primo e ultimo giorno dei periodi.</summary>
+public sealed record DiscountRow(Guid PublicId, string Name, DateOnly? ValidFrom, DateOnly? ValidTo, DiscountType Type, decimal Value);
 
 public interface IDiscountRepository
 {
 	Task<(IReadOnlyList<Discount> Items, int Total)> ListAsync(DiscountFilter filter, int page, int pageSize, CancellationToken ct = default);
 	/// <summary>Con periodi, file/settori e fasce orarie.</summary>
 	Task<Discount?> FindAsync(long propertyId, Guid publicId, CancellationToken ct = default);
+	/// <summary>Con periodi, file/settori e fasce orarie.</summary>
 	Task<IReadOnlyList<Discount>> FindManyAsync(long propertyId, IReadOnlyCollection<Guid> publicIds, CancellationToken ct = default);
+	Task<(IReadOnlyList<DiscountRow> Rows, int Total)> ListPageAsync(DiscountPageFilter filter, CancellationToken ct = default);
+	/// <summary>Blocca la riga dello sconto fino alla fine della transazione.</summary>
+	Task LockAsync(long propertyId, Guid publicId, CancellationToken ct = default);
+	Task<(IReadOnlyList<string> Codes, IReadOnlyList<string> Names)> ListCodesAndNamesAsync(long propertyId, CancellationToken ct = default);
 	Task<bool> CodeExistsAsync(long propertyId, string code, long? exceptId, CancellationToken ct = default);
 	void Add(Discount discount);
 	void Remove(Discount discount);
