@@ -57,6 +57,10 @@ Regole per HTML e SCSS: nomi delle classi, dimensione dei file, stili condivisi,
 - Non si transige invece, in tutte le lingue e a tutte le larghezze: le parole non vanno a capo (messaggi di errore
   compresi), i bottoni non sbordano, i testi dei campi non vengono tagliati. Se una frase non ci sta si accorcia la
   traduzione; se un gruppo non ci sta, va intero alla riga sotto.
+- Una riga di bottoni resta elegante e simmetrica in ogni lingua: tutti sulla stessa riga quando ci stanno, altrimenti
+  tutti uno sotto l'altro con la stessa larghezza, mai una riga spezzata (es. due sopra e uno sotto). Lo misura la
+  direttiva `appRowOrStack` (`components/shared/layout/row-or-stack/`), che mette `data-stacked` alla riga quando non
+  ci stanno; lo stile della riga disegna i due casi. Niente larghezze fisse per decidere: le traduzioni cambiano.
 - Spaziature uniformi: sezioni dello stesso tipo (es. i set di card `home__information`, gli intermezzi
   `home__intermezzo` come il booster e `home__growth`) condividono le stesse regole di margine e padding, anche quando
   il riferimento è incoerente.

@@ -23,7 +23,6 @@ import { Session } from '../../entities/auth/session';
 import { TabMessage } from '../../entities/auth/tab-message';
 import { AuthService } from '../../services/api/auth/auth.service';
 import { AUTH_LOCK } from './auth-lock';
-import { sameText } from '../../components/shared/forms/text-comparison';
 
 /**
  * Non-secret mark that a sign-in happened in this browser, so that start-up asks for a new access
@@ -77,9 +76,10 @@ export class AuthBehaviour implements OnDestroy {
   private sessionName: string | null = null;
 
   /**
-   * The same while the same person works on the same property: a refresh of the token gives a new
-   * object with the same values, which must change nothing in the pages (what is typed stays, tables
-   * keep their page).
+   * The same while the same account (its id) works on the same property with the same role: a
+   * refresh of the token gives a new object, which must change nothing in the pages (what is typed
+   * stays, tables keep their page). A new email does not count, so its email is the one of the first
+   * token: the current one is `MeBehaviour.email`.
    */
   readonly user = computed(() => this.session()?.user ?? null, { equal: sameUser });
 
@@ -451,13 +451,7 @@ export class AuthBehaviour implements OnDestroy {
 
 function sameUser(a: AuthUser | null, b: AuthUser | null): boolean {
   return (
-    a === b ||
-    (!!a &&
-      !!b &&
-      a.id === b.id &&
-      sameText(a.email, b.email) &&
-      a.role === b.role &&
-      a.propertyId === b.propertyId)
+    a === b || (!!a && !!b && a.id === b.id && a.role === b.role && a.propertyId === b.propertyId)
   );
 }
 

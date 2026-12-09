@@ -311,9 +311,9 @@ Stato: 200 OK: lo stesso corpo di POST `/api/identity/auth/login`, con il nuovo 
   "expiresIn": 604800,
   "user": {
     "id": "0f3c2a1b-7d6e-4f5a-9b8c-1d2e3f4a5b6c",
-    "email": "mario.rossi@example.com",
+    "email": "sara.conti@example.com",
     "role": "manager",
-    "propertyId": "5b1f3c7e-2d4a-4e8b-9c1d-7a6e5f4b3c2d"
+    "propertyId": "8d2f4b6a-1c3e-4a5b-9c7d-2e4f6a8b0c1d"
   }
 }
 ```
@@ -322,11 +322,11 @@ Stato: 200 OK: lo stesso corpo di POST `/api/identity/auth/login`, con il nuovo 
 |---|---|---|
 | `accessToken` | string | `eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0In0.firma-di-esempio` |
 | `expiresIn` | number (intero) | `604800` |
-| `user` | AuthUser (oggetto) | `{"id": "0f3c2a1b-7d6e-4f5a-9b8c-1d2e3f4a5b6c", "email": "mario.rossi@example.com", "role": "manager", "propertyId": "5b1f3c7e-2d4a-4e8b-9c1d-7a6e5f4b3c2d"}` |
+| `user` | AuthUser (oggetto) | `{"id": "0f3c2a1b-7d6e-4f5a-9b8c-1d2e3f4a5b6c", "email": "sara.conti@example.com", "role": "manager", "propertyId": "8d2f4b6a-1c3e-4a5b-9c7d-2e4f6a8b0c1d"}` |
 | `user.id` | string (UUID) | `0f3c2a1b-7d6e-4f5a-9b8c-1d2e3f4a5b6c` |
-| `user.email` | string | `mario.rossi@example.com` |
+| `user.email` | string | `sara.conti@example.com` |
 | `user.role` | string | `manager` |
-| `user.propertyId` | string (UUID) | `5b1f3c7e-2d4a-4e8b-9c1d-7a6e5f4b3c2d` |
+| `user.propertyId` | string (UUID) | `8d2f4b6a-1c3e-4a5b-9c7d-2e4f6a8b0c1d` |
 | `Set-Cookie (header)` | cookie HttpOnly del nuovo refresh token | `sb_rt=<refresh-token>; HttpOnly; Secure; SameSite=Strict; Path=/api/identity; Max-Age=2592000` |
 
 ### POST `/api/identity/property-users/users-list`

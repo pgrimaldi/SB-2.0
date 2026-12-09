@@ -35,6 +35,8 @@ export class MeBehaviour {
   });
   /** Why the last read failed. */
   readonly problem = computed(() => this.read()?.problem ?? null);
+  /** The email as saved, also right after a change; the one of the session until the read answers. */
+  readonly email = computed(() => this.me()?.email ?? this.auth.user()?.email ?? '');
 
   constructor() {
     effect((onCleanup) => {

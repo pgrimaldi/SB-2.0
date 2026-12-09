@@ -323,7 +323,7 @@
         "two_factor_info": "Para activar o desactivar la autenticación en dos pasos tendrás que introducir tu contraseña como control de seguridad.",
         "news": "Activar la sección de noticias"
       },
-      "reset_password": "Restablecer contraseña",
+      "reset_password": "Cambiar contraseña",
       "back_to_map": "Volver al mapa",
       "save": "Guardar",
       "saved": {
@@ -346,7 +346,7 @@
         "confirm": "Confirmar"
       },
       "reset_password_popup": {
-        "title": "Restablecer contraseña",
+        "title": "Cambiar contraseña",
         "current_password": "Contraseña actual",
         "new_password": "Nueva contraseña",
         "repeated_password": "Repite la nueva contraseña",

@@ -323,7 +323,7 @@
         "two_factor_info": "开启或关闭双重身份验证时需要输入密码进行安全验证。",
         "news": "启用新闻栏目"
       },
-      "reset_password": "重置密码",
+      "reset_password": "修改密码",
       "back_to_map": "返回地图",
       "save": "保存",
       "saved": {
@@ -346,7 +346,7 @@
         "confirm": "确认"
       },
       "reset_password_popup": {
-        "title": "重置密码",
+        "title": "修改密码",
         "current_password": "当前密码",
         "new_password": "新密码",
         "repeated_password": "再次输入新密码",

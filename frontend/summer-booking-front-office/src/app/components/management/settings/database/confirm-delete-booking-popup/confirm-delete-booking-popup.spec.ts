@@ -5,6 +5,7 @@ import { MATERIAL_ANIMATIONS } from '@angular/material/core';
 import { provideTranslateService } from '@ngx-translate/core';
 import { Subject, throwError } from 'rxjs';
 import { AuthBehaviour } from '../../../../../behaviours/auth/auth.behaviour';
+import { MeBehaviour } from '../../../../../behaviours/auth/me.behaviour';
 import { ApiErrorCode } from '../../../../../entities/errors/api-error-codes';
 import { ApiProblem } from '../../../../../entities/errors/api-problem';
 import { BulkResult } from '../../../../../entities/shared/bulk-result';
@@ -36,6 +37,7 @@ describe('ConfirmDeleteBookingPopup', () => {
         { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
         { provide: DatabaseService, useValue: { moveToTrash } },
         { provide: AuthBehaviour, useValue: { user: signal({ propertyId: 'p1' }) } },
+        { provide: MeBehaviour, useValue: { email: signal('ada@e.it') } },
       ],
     });
     const fixture = TestBed.createComponent(ConfirmDeleteBookingPopupHost);

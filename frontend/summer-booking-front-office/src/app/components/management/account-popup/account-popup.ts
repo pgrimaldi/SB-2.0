@@ -20,9 +20,9 @@ import {
   validate,
 } from '@angular/forms/signals';
 import { MatDialogConfig } from '@angular/material/dialog';
-import { Router } from '@angular/router';
+import { NavigationEnd, Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { firstValueFrom } from 'rxjs';
+import { Subscription, filter, firstValueFrom } from 'rxjs';
 import { MeBehaviour } from '../../../behaviours/auth/me.behaviour';
 import {
   UnsavedChanges,
@@ -34,6 +34,7 @@ import { PhonePrefixBehaviour } from '../../../behaviours/i18n/phone-prefix.beha
 import {
   apiFieldError,
   apiFieldErrorsOrGeneral,
+  clearApiFieldErrors,
 } from '../../../behaviours/validation/api-field-errors';
 import { ValidationTextBehaviour } from '../../../behaviours/validation/validation-text.behaviour';
 import { AccountSettings, USERNAME_MAX_LENGTH } from '../../../entities/account/account-settings';
@@ -46,7 +47,12 @@ import { PHONE_MAX_LENGTH } from '../../../entities/settings/user-management/cre
 import { MAX_EMAIL_LENGTH } from '../../../entities/shared/email-address';
 import { IdentityService } from '../../../services/api/identity/identity.service';
 import { toApiProblem } from '../../../services/api/errors/to-api-problem';
-import { comparableJson, sameText, trimmedText } from '../../shared/forms/text-comparison';
+import {
+  comparableJson,
+  sameText,
+  sameTextIgnoringCase,
+  trimmedText,
+} from '../../shared/forms/text-comparison';
 import {
   emailAddress,
   phoneNumberWithoutPrefix,
@@ -62,6 +68,7 @@ import { MessagePopup } from '../../shared/ui/dialogs/message-popup/message-popu
 import { FilledTextField } from '../../shared/ui/inputs/filled-text-field/filled-text-field';
 import { FormRow } from '../../shared/ui/forms/form-row/form-row';
 import { FormRowLabel } from '../../shared/ui/forms/form-row/form-row-label';
+import { RowOrStack } from '../../shared/layout/row-or-stack/row-or-stack';
 import { FilledTextFieldLabelAction } from '../../shared/ui/inputs/filled-text-field/filled-text-field-label-action';
 import { Toggle } from '../../shared/ui/toggles/toggle/toggle';
 import { AccountEmailCodePopup } from '../account-email-code-popup/account-email-code-popup';
@@ -82,6 +89,9 @@ const EMAIL_CODE_ERROR_CODES: readonly string[] = [
   ApiErrorCode.AuthOtpInvalid,
   ApiErrorCode.AuthTooManyAttempts,
 ];
+
+/** The name of the code in `UpdateMeRequest`, as in `errors[]` of the backend. */
+export const EMAIL_CODE_FIELD = 'emailCode' satisfies keyof UpdateMeRequest;
 
 enum AccountErrorKind {
   ContactMethodRequired = 'account.contact_method_required',
@@ -114,6 +124,7 @@ enum AccountErrorKind {
     InfoPopup,
     MessagePopup,
     ReadErrorPopup,
+    RowOrStack,
     Toggle,
     TranslatePipe,
     VersionConflictPopup,
@@ -150,8 +161,13 @@ export class AccountPopup extends BasePopup implements UnsavedChanges, OnDestroy
     '/assets/images/GeneralIcon_Close.svg',
     '/assets/images/GeneralIcon_Warning.svg',
   ] as const;
-  protected readonly subscription = computed(() => this.meBehaviour.me()?.subscription ?? null);
-  private readonly isRead = computed(() => !!this.meBehaviour.me());
+  /**
+   * The user as read when the popup was filled: Salva sends it back, with its version, even if the
+   * user is read again meanwhile (newer data then gives a conflict, never a silent overwrite).
+   */
+  private readonly shown = signal<Me | null>(null);
+  protected readonly subscription = computed(() => this.shown()?.subscription ?? null);
+  private readonly isRead = computed(() => this.shown() !== null);
   protected readonly readError = signal<ApiProblem | null>(null);
   protected readonly isLoading = signal(false);
   protected readonly isPasswordAsked = signal(false);
@@ -194,18 +210,42 @@ export class AccountPopup extends BasePopup implements UnsavedChanges, OnDestroy
   protected readonly contactMethodsError = this.validationText.message(
     this.accountForm.emailIsContact,
   );
+  protected readonly phoneIsContactError = this.validationText.message(
+    this.accountForm.phoneIsContact,
+  );
+  /** Errors of the backend on a switch, under it. */
+  protected readonly switchErrors = {
+    managementBookingSound: this.validationText.message(this.accountForm.managementBookingSound),
+    onlineBookingSound: this.validationText.message(this.accountForm.onlineBookingSound),
+    managementServiceBookingSound: this.validationText.message(
+      this.accountForm.managementServiceBookingSound,
+    ),
+    onlineServiceBookingSound: this.validationText.message(
+      this.accountForm.onlineServiceBookingSound,
+    ),
+    dateBarShown: this.validationText.message(this.accountForm.dateBarShown),
+    futureOccupationDateHidden: this.validationText.message(
+      this.accountForm.futureOccupationDateHidden,
+    ),
+    accountTwoFactorEnabled: this.validationText.message(this.accountForm.accountTwoFactorEnabled),
+    newsSectionEnabled: this.validationText.message(this.accountForm.newsSectionEnabled),
+  };
   protected readonly canSave = computed(() => this.isRead() && this.accountForm().valid());
+  private readonly navigation: Subscription;
 
   constructor() {
     super();
     this.unsaved.watch(this);
+    // Filled once for each opening, so a new read never takes away the edits. Closed, it keeps
+    // nothing: opened again before the user is read, it shows no old edits or errors.
     effect(() => {
       if (!this.open()) {
+        untracked(() => this.clear());
         return;
       }
       const me = this.meBehaviour.me();
       untracked(() => {
-        if (me) {
+        if (me && !this.shown()) {
           this.fill(me);
         } else if (me === null) {
           this.readError.set(this.meBehaviour.problem());
@@ -218,18 +258,24 @@ export class AccountPopup extends BasePopup implements UnsavedChanges, OnDestroy
         this.emailCodePassword = null;
       }
     });
+    // It lives in the header, which stays: Back and Forward of the browser would leave it open.
+    this.navigation = this.router.events
+      .pipe(filter((event) => event instanceof NavigationEnd))
+      .subscribe(() => this.pageChanged());
   }
 
   hasUnsavedChanges(): boolean {
-    return this.open() && comparableJson(this.account()) !== comparableJson(this.opened);
+    return this.open() && comparable(this.account()) !== comparable(this.opened);
   }
 
   protected saveClicked(): void {
-    const me = this.meBehaviour.me();
+    const me = this.shown();
     if (!me || this.isLoading() || !this.canSave()) {
       return;
     }
-    if (this.needsPassword(me)) {
+    if (!this.hasUnsavedChanges()) {
+      this.close();
+    } else if (this.needsPassword(me)) {
       this.isPasswordAsked.set(true);
     } else {
       void this.save(null);
@@ -295,6 +341,7 @@ export class AccountPopup extends BasePopup implements UnsavedChanges, OnDestroy
   }
 
   private fill(me: Me): void {
+    this.shown.set(me);
     const sounds = new Set(me.notificationSounds);
     this.opened = {
       username: me.username,
@@ -306,27 +353,37 @@ export class AccountPopup extends BasePopup implements UnsavedChanges, OnDestroy
       onlineBookingSound: sounds.has(NotificationSoundScope.OnlineBooking),
       managementServiceBookingSound: sounds.has(NotificationSoundScope.ManagementServiceBooking),
       onlineServiceBookingSound: sounds.has(NotificationSoundScope.OnlineServiceBooking),
-      dateBarShown: me.dateBarShown,
+      // Missing (backend not updated yet): shown, as the Mappa does.
+      dateBarShown: me.dateBarShown !== false,
       futureOccupationDateHidden: me.futureOccupationDateHidden,
       accountTwoFactorEnabled: me.accountTwoFactorEnabled,
       newsSectionEnabled: me.newsSectionEnabled,
     };
     this.account.set({ ...this.opened });
     this.accountForm().reset();
+    clearApiFieldErrors(this.accountForm);
     // A reading that already breaks a rule of the contact methods says at once why Salva is off.
     this.accountForm.emailIsContact().markAsTouched();
     this.accountForm.phone().markAsTouched();
     this.error.set(null);
   }
 
+  private clear(): void {
+    this.shown.set(null);
+    this.opened = new AccountSettings();
+    this.account.set(new AccountSettings());
+    this.accountForm().reset();
+    this.error.set(null);
+  }
+
   /**
-   * A new email or mobile number, or the two-factor authentication turned on or off, needs the
-   * current password.
+   * A new email (case does not count, as for the backend) or mobile number, or the two-factor
+   * authentication turned on or off, needs the current password.
    */
   private needsPassword(me: Me): boolean {
     const account = this.account();
     return (
-      !sameText(account.email, me.email) ||
+      !sameTextIgnoringCase(account.email, me.email) ||
       !sameText(account.phone, me.phone) ||
       me.accountTwoFactorEnabled !== account.accountTwoFactorEnabled
     );
@@ -340,7 +397,7 @@ export class AccountPopup extends BasePopup implements UnsavedChanges, OnDestroy
     currentPassword: string | null,
     emailCode: string | null = null,
   ): Promise<ApiProblem | null> {
-    const me = this.meBehaviour.me();
+    const me = this.shown();
     if (!me || this.isLoading()) {
       return null;
     }
@@ -370,8 +427,8 @@ export class AccountPopup extends BasePopup implements UnsavedChanges, OnDestroy
         return undefined;
       } catch (error: unknown) {
         const problem = toApiProblem(error);
-        if (isEmailCodeStep && EMAIL_CODE_ERROR_CODES.includes(problem.code)) {
-          emailCodeProblem = problem;
+        if (isEmailCodeStep && isAboutEmailCode(problem)) {
+          emailCodeProblem = codeErrorOf(problem);
           return undefined;
         }
         this.isEmailCodeAsked.set(false);
@@ -435,8 +492,48 @@ export class AccountPopup extends BasePopup implements UnsavedChanges, OnDestroy
     return apiFieldErrorsOrGeneral(problem, this.accountForm, (general) => this.error.set(general));
   }
 
+  private pageChanged(): void {
+    for (const isShown of [
+      this.isDateBarInfoShown,
+      this.isEmailInfoShown,
+      this.isPhoneInfoShown,
+      this.isTwoFactorInfoShown,
+      this.isPasswordAsked,
+      this.isResetPasswordShown,
+      this.isEmailCodeAsked,
+      this.isPasswordErrorShown,
+      this.isConflictShown,
+      this.isSavedShown,
+    ]) {
+      isShown.set(false);
+    }
+    this.readError.set(null);
+    this.open.set(false);
+  }
+
   override ngOnDestroy(): void {
+    this.navigation.unsubscribe();
     this.unsaved.unwatch(this);
     super.ngOnDestroy();
   }
+}
+
+/** Wrong or expired code, too many tries, or errors (e.g. a 400) on the code only. */
+function isAboutEmailCode(problem: ApiProblem): boolean {
+  const errors = problem.errors ?? [];
+  return (
+    EMAIL_CODE_ERROR_CODES.includes(problem.code) ||
+    (errors.length > 0 && errors.every(({ field }) => field === EMAIL_CODE_FIELD))
+  );
+}
+
+/** The error to show under the code: the one on its field, when there is one. */
+function codeErrorOf(problem: ApiProblem): ApiProblem {
+  const error = problem.errors?.find(({ field }) => field === EMAIL_CODE_FIELD);
+  return error ? { ...problem, code: error.code, args: error.args } : problem;
+}
+
+/** The email counts without case, as for the backend. */
+function comparable(account: AccountSettings): string {
+  return comparableJson({ ...account, email: trimmedText(account.email)?.toLowerCase() ?? null });
 }

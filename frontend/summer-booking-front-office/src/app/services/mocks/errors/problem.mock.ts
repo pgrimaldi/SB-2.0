@@ -13,8 +13,12 @@ const STATUS_TEXTS: Readonly<Record<number, string>> = {
   500: 'Internal Server Error',
 };
 
-/** Only codes of the shared catalog, which are all translated. */
-export interface MockFieldError extends ApiFieldError {
+/**
+ * Only codes of the shared catalog, which are all translated. With the fields of the request (e.g.
+ * `keyof UpdateMeRequest`), a name that changes in the model is flagged by the compiler here too.
+ */
+export interface MockFieldError<TField extends string = string> extends ApiFieldError {
+  readonly field: TField;
   readonly code: ApiErrorCode;
 }
 

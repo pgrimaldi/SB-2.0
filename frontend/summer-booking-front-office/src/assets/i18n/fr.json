@@ -323,7 +323,7 @@
         "two_factor_info": "Pour activer ou désactiver l'authentification à deux facteurs, vous devrez saisir votre mot de passe, par mesure de sécurité.",
         "news": "Activer la section actualités"
       },
-      "reset_password": "Réinitialiser le mot de passe",
+      "reset_password": "Changer le mot de passe",
       "back_to_map": "Retour à la carte",
       "save": "Enregistrer",
       "saved": {
@@ -346,7 +346,7 @@
         "confirm": "Confirmer"
       },
       "reset_password_popup": {
-        "title": "Réinitialiser le mot de passe",
+        "title": "Changer le mot de passe",
         "current_password": "Mot de passe actuel",
         "new_password": "Nouveau mot de passe",
         "repeated_password": "Répétez le nouveau mot de passe",

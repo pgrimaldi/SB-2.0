@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MATERIAL_ANIMATIONS } from '@angular/material/core';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { environment } from '../../../../environments/environment';
 import { AuthBehaviour } from '../../../behaviours/auth/auth.behaviour';
@@ -13,7 +13,7 @@ import { Me } from '../../../entities/account/me';
 import { UpdateMeRequest } from '../../../entities/account/update-me-request';
 import { NotificationSoundScope } from '../../../entities/enums/notification-sound-scope';
 import { ApiErrorCode } from '../../../entities/errors/api-error-codes';
-import { AccountPopup } from './account-popup';
+import { AccountPopup, EMAIL_CODE_FIELD } from './account-popup';
 
 @Component({
   imports: [AccountPopup],
@@ -45,7 +45,7 @@ describe('AccountPopup', () => {
   const opened = async (read: Me = READ) => {
     TestBed.configureTestingModule({
       providers: [
-        provideRouter([]),
+        provideRouter([{ path: 'warehouse', children: [] }]),
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTranslateService(),
@@ -295,6 +295,26 @@ describe('AccountPopup', () => {
       popup() !== null,
     ]).toEqual(['error.unknown', true]);
 
+    // A 400 on the code only goes under it too.
+    (await confirm('222222')).flush(
+      {
+        status: 400,
+        code: ApiErrorCode.ValidationFailed,
+        errors: [
+          {
+            field: EMAIL_CODE_FIELD,
+            code: ApiErrorCode.ValidationMaxLength,
+          },
+        ],
+      },
+      { status: 400, statusText: 'Bad Request' },
+    );
+    await settle();
+    expect([
+      codeField()?.querySelector('.filled__text__field__error') !== null,
+      popup()!.querySelector('.account__popup__error'),
+    ]).toEqual([true, null]);
+
     const saved: Me = { ...READ, email: 'ada.nuova@e.it', version: 'v2' };
     (await confirm(' 246810 ')).flush(saved);
     await settle();
@@ -329,6 +349,141 @@ describe('AccountPopup', () => {
     expect([codeField(), popup() !== null, field(1).value]).toEqual([null, true, 'ada.nuova@e.it']);
     expect(TestBed.inject(MeBehaviour).me()?.email).toBe('ada@e.it');
     controller.verify();
+  });
+
+  it('should treat an email written with other capitals as the same: no password, and alone no call at all', async () => {
+    const { fixture, controller, popup, field, type, save } = await opened();
+    await type(field(1), ' ADA@E.it ');
+
+    await save();
+    controller.expectNone(ME);
+    expect([popup(), document.querySelector('.account__password__popup__password')]).toEqual([
+      null,
+      null,
+    ]);
+
+    fixture.componentInstance.open.set(true);
+    await fixture.whenStable();
+    await type(field(1), 'ADA@E.it');
+    await type(field(0), 'ada.nuova');
+    await save();
+    const sent = controller.expectOne((request) => request.method === 'PUT' && request.url === ME);
+    expect(sent.request.body).toEqual(
+      expect.objectContaining({ username: 'ada.nuova', currentPassword: null }),
+    );
+  });
+
+  it('should show an email or a username already taken under its field', async () => {
+    const { fixture, controller, popup, field, type, save, settle } = await opened();
+    const fieldError = (index: number) =>
+      popup()!
+        .querySelectorAll('app-filled-text-field')
+        [index].querySelector('.filled__text__field__error')
+        ?.textContent?.trim();
+    const taken = (code: ApiErrorCode) =>
+      controller
+        .expectOne((request) => request.method === 'PUT' && request.url === ME)
+        .flush({ status: 409, code }, { status: 409, statusText: 'Conflict' });
+
+    await type(field(0), 'giulia.ferri');
+    await save();
+    taken(ApiErrorCode.AccountUsernameTaken);
+    await settle();
+    expect([fieldError(0), fieldError(1)]).toEqual(['error.unknown', undefined]);
+
+    await type(field(0), 'ada.prova');
+    await type(field(1), 'giulia@e.it');
+    await save();
+    await type(
+      document.querySelector<HTMLInputElement>('.account__password__popup__password input')!,
+      'giusta',
+    );
+    document.querySelectorAll<HTMLButtonElement>('.confirm__popup__actions button')[1].click();
+    await fixture.whenStable();
+    taken(ApiErrorCode.AccountEmailTaken);
+    await settle();
+    expect([fieldError(0), fieldError(1), popup() !== null]).toEqual([
+      undefined,
+      'error.unknown',
+      true,
+    ]);
+  });
+
+  it('should leave closed the popup of the code closed while a new code was being asked', async () => {
+    const { fixture, controller, popup, settle, codeField } = await emailCodeAsked();
+    document
+      .querySelector<HTMLButtonElement>('.account__email__code__popup__resend button')!
+      .click();
+    await fixture.whenStable();
+    const again = controller.expectOne((request) => request.method === 'PUT' && request.url === ME);
+
+    document.querySelectorAll<HTMLButtonElement>('.confirm__popup__actions button')[0].click();
+    await settle();
+    again.flush(
+      { emailCodeRequired: true, expiresIn: 600 },
+      { status: 202, statusText: 'Accepted' },
+    );
+    await settle();
+
+    expect([codeField(), popup() !== null]).toEqual([null, true]);
+  });
+
+  it('should close with everything it shows when the page changes, as with Back of the browser', async () => {
+    const { settle, popup, resetPopup } = await passwordsTyped('Vecchia-1', 'Nuova-1', 'Nuova-1');
+
+    await TestBed.inject(Router).navigateByUrl('/warehouse');
+    await settle();
+
+    expect([popup(), resetPopup()]).toEqual([null, null]);
+  });
+
+  it('should show an error of the backend on a switch under it', async () => {
+    const { controller, popup, field, type, save, settle } = await opened();
+    await type(field(0), 'ada.nuova');
+
+    await save();
+    controller
+      .expectOne((request) => request.method === 'PUT' && request.url === ME)
+      .flush(
+        {
+          status: 400,
+          code: ApiErrorCode.ValidationFailed,
+          errors: [
+            {
+              field: 'dateBarShown' satisfies keyof UpdateMeRequest,
+              code: ApiErrorCode.ValidationRequired,
+            },
+          ],
+        },
+        { status: 400, statusText: 'Bad Request' },
+      );
+    await settle();
+
+    expect([
+      popup()!.querySelectorAll('.toggle__error').length,
+      popup()!.querySelector('.account__popup__error'),
+    ]).toEqual([1, null]);
+  });
+
+  it('should keep the edits when the user is read again, and save over what it shows', async () => {
+    const { fixture, controller, field, type, save } = await opened();
+    await type(field(0), 'ada.nuova');
+
+    TestBed.inject(MeBehaviour).reload();
+    await fixture.whenStable();
+    controller
+      .expectOne((request) => request.method === 'GET' && request.url === ME)
+      .flush({ ...READ, firstName: 'Altra', version: 'v2' });
+    await fixture.whenStable();
+    expect(field(0).value).toBe('ada.nuova');
+
+    await save();
+    const sent = controller.expectOne((request) => request.method === 'PUT' && request.url === ME);
+    expect([
+      sent.request.headers.get('If-Match'),
+      sent.request.body.username,
+      sent.request.body.firstName,
+    ]).toEqual(['"v1"', 'ada.nuova', 'Ada']);
   });
 
   it('should ask the current password also for a new mobile number', async () => {
@@ -384,7 +539,7 @@ describe('AccountPopup', () => {
   });
 
   it('should warn of a save over newer data, close and read the user again', async () => {
-    const { controller, popup, field, type, save, settle } = await opened();
+    const { fixture, controller, popup, field, type, save, settle } = await opened();
     await type(field(0), 'ada.nuova');
 
     await save();
@@ -397,7 +552,17 @@ describe('AccountPopup', () => {
     await settle();
     expect(popup()).toBeNull();
     expect(document.querySelector('.table__error__popup')).not.toBeNull();
-    controller.expectOne((request) => request.method === 'GET' && request.url === ME);
+    const reading = controller.expectOne(
+      (request) => request.method === 'GET' && request.url === ME,
+    );
+
+    // Opened again before the answer, without the edits left: then with the user read again.
+    fixture.componentInstance.open.set(true);
+    await fixture.whenStable();
+    expect(field(0).value).toBe('');
+    reading.flush({ ...READ, version: 'v2' });
+    await fixture.whenStable();
+    expect(field(0).value).toBe('ada.prova');
   });
 
   it('should change the password as typed, go on with the new session and say so, the account still open', async () => {

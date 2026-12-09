@@ -224,7 +224,7 @@ Come `POST /api/identity/property-users`:
 |---|---|---|
 | 400 | `validation.failed` | `errors[]` sui nomi del corpo: `validation.required` (`email`, `password`, `role`), `validation.email` (`email`), `validation.max_length` con `args.max` (`email` oltre 255, `phone` oltre 32, `phoneCountryCode` oltre 8 caratteri), `validation.password_too_short` con `args.min` (8), `validation.password_too_long` con `args.max` (128), `validation.password_too_common` (`password`), `validation.phone` (`phone`), `validation.phone_prefix` (`phoneCountryCode`). |
 | 422 | `account.role_not_assignable` | Ruolo che non si assegna dal pannello (es. `superadmin`). |
-| 409 | `account.email_taken` | Esiste già un account non eliminato con questa email (di qualunque stabilimento, o di un cliente). |
+| 409 | `account.email_taken` | Esiste già un account non eliminato con questa email (di qualunque stabilimento, o di un cliente), o con un nome utente uguale a questa email (sotto, "Email e nome utente"). |
 | 403 | `auth.forbidden` | Utente senza il permesso `StaffManage`. |
 | 403 | `account.property_required` | Token senza stabilimento. |
 | 401 | `auth.unauthenticated` | Token assente, scaduto o non valido. |
@@ -246,6 +246,22 @@ eliminati, senza distinguere maiuscole e minuscole): `identity.access_users` non
 due creazioni o modifiche nello stesso momento con la stessa email possono passare tutte e due. Se aggiungere un indice
 unico sull'email lo decide lo sviluppatore backend: l'agente glielo chiede prima di scrivere codice. Il contratto non
 cambia: un'email già usata risponde 409 `account.email_taken`, che il frontend mostra sotto Email.
+
+### Email e nome utente
+
+L'accesso cerca quello che si scrive sia tra le email sia tra i nomi utente (`AccountRepository.FindForLoginAsync`,
+`Module.Identity/Infrastructure/Repositories/AccountRepository.cs:23-33`) e, se lo trova in due account, fa entrare
+quello con l'ultimo accesso più recente. L'unicità invece oggi si controlla una colonna alla volta (`EmailExistsAsync` e
+`UsernameExistsAsync`, `AccountRepository.cs:54-64`): `create-user` e `update-user` accettano un'email uguale al nome
+utente di un altro account, e da quel momento chi scrive quel testo per entrare può finire sull'account sbagliato, e il
+suo proprietario non riesce più a entrare.
+
+- Un'email uguale al nome utente di un altro account non eliminato, senza spazi ai lati e senza distinguere maiuscole
+  (come `FindForLoginAsync`), risponde 409 `account.email_taken`, come un'email già usata, e niente cambia.
+- La regola è quella di `../Account - Frontend requests.md` (sezione 6, "Email e nome utente"), che vale per ogni API
+  che scrive email o nome utente. Cosa fare degli account che nel database hanno già un nome utente uguale all'email di
+  un altro lo decide lo sviluppatore, una volta per tutti e due i documenti: l'agente glielo chiede prima di scrivere
+  codice.
 
 ### Caselle "Abilita"
 
@@ -417,7 +433,7 @@ Come `PATCH /api/identity/property-users/{userId}`:
 |---|---|---|
 | 400 | `validation.failed` | `errors[]` sui nomi del corpo, come in `create-user` (con `validation.required` su `email` e `role`; le regole della password solo se `password` non è `null`). |
 | 422 | `account.role_not_assignable` | Il nuovo ruolo non si assegna dal pannello. |
-| 409 | `account.email_taken` | L'email è già di un altro account non eliminato. |
+| 409 | `account.email_taken` | L'email è già di un altro account non eliminato, come email o come nome utente (sezione 2, "Email e nome utente"). |
 | 404 | `account.not_found` | `idUser` non è un utente dello stabilimento. |
 | 409 | `resource.version_conflict` | La versione in `If-Match` non è più quella dell'utente, o manca `If-Match` (sezione 10). Niente cambia. |
 | 403 | `account.role_not_assignable` | L'utente da modificare ha un ruolo che non si gestisce dal pannello (il titolare `superadmin` o `websiteadmin`). |
@@ -825,8 +841,8 @@ l'`If-Match` è un numero, se manca o non si legge non si controlla niente, e il
 
 - **Versione nella lettura**: `get-selected-user` (sezione 3) restituisce, insieme ai dati, il campo `version` (stringa
   opaca). Cambia ogni volta che cambiano i dati che `update-user` scrive (tabella sotto), anche quando li cambia
-  un'altra API (per esempio `PATCH /api/identity/property-users/{userId}` o `PUT /api/identity/me` per prefisso e
-  cellulare), e solo allora.
+  un'altra API (per esempio `PATCH /api/identity/property-users/{userId}` o `PUT /api/identity/me` per email, caselle
+  "Abilita", prefisso e cellulare, `../Account - Frontend requests.md`, sezione 6), e solo allora.
 - **La password non conta**: il popup non la legge mai e la manda solo se l'utente ne scrive una nuova, quindi un
   cambio di password (per esempio `POST /api/identity/me/password`) non cambia la versione e non fa fallire il Salva
   di un amministratore che sta modificando l'utente.
@@ -836,6 +852,10 @@ l'`If-Match` è un numero, se manca o non si legge non si controlla niente, e il
   solo: darebbe un conflitto ogni volta che l'utente modificato accede, e non vedrebbe le caselle "Abilita", che oggi
   `StaffService` non salva in quella tabella (le pubblica con l'evento `StaffContactChannelsChanged`; sezione 2,
   "Caselle Abilita").
+- **È un'altra versione da quella del popup Account** (`GET /api/identity/me`, `../Account - Frontend requests.md`,
+  sezione 5), anche se una parte dei dati è la stessa: ognuna cambia solo per i dati che scrive il suo popup. Con una
+  sola versione per tutte e due, un salvataggio dell'utente nel popup Account (per esempio del suo nome utente) farebbe
+  fallire per niente quello di un amministratore, e viceversa (per esempio per il ruolo).
 - **`If-Match` nel salvataggio**: il frontend manda la versione letta nell'header `If-Match: "<version>"`. Se non è più
   quella attuale, il backend non salva niente (nemmeno la password, e non chiude sessioni) e risponde
   **409 `resource.version_conflict`**, senza `errors[]`. Senza `If-Match` risponde allo stesso modo: il frontend lo
@@ -917,6 +937,10 @@ Il frontend si aspetta 204 senza corpo e questi errori, che mostra nel popup "Op
   le sue sessioni restano). Dopo un `PATCH /api/identity/property-users/{userId}` che cambia il cellulare,
   `update-user` con la versione letta prima risponde 409 `resource.version_conflict`. Dopo un accesso dell'utente
   (`last_login_at` cambia) la versione resta la stessa e `update-user` con quella versione riesce.
+- Dopo un `PUT /api/identity/me` dell'utente che cambia solo il suo nome utente, `get-selected-user` ha la stessa
+  `version` di prima e `update-user` con quella versione riesce.
+- `create-user` e `update-user` con un'email uguale al nome utente di un altro account (anche con altre maiuscole)
+  rispondono 409 `account.email_taken` e niente cambia.
 - Sessioni: dopo `update-user` con lo stesso ruolo e `password` `null` (cambia solo il cellulare), i refresh token
   dell'utente modificato in `identity.access_refresh_tokens` restano con `revoked_at` `null` e `POST
   /api/identity/auth/refresh` continua a funzionare per lui; con un ruolo diverso si revocano con `revoked_reason`

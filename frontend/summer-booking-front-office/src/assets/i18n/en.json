@@ -323,7 +323,7 @@
         "two_factor_info": "Turning two-factor authentication on or off will require your password as a security check.",
         "news": "Enable news section"
       },
-      "reset_password": "Reset password",
+      "reset_password": "Change password",
       "back_to_map": "Back to the map",
       "save": "Save",
       "saved": {
@@ -346,7 +346,7 @@
         "confirm": "Confirm"
       },
       "reset_password_popup": {
-        "title": "Reset password",
+        "title": "Change password",
         "current_password": "Current password",
         "new_password": "New password",
         "repeated_password": "Repeat new password",

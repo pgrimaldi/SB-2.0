@@ -7,7 +7,7 @@ import {
   CURRENT_PASSWORD_MAX_LENGTH,
   ChangePasswordRequest,
 } from '../../../entities/account/change-password-request';
-import { UpdateMeRequest } from '../../../entities/account/update-me-request';
+import { EMAIL_CODE_PATTERN, UpdateMeRequest } from '../../../entities/account/update-me-request';
 import { Permission } from '../../../entities/auth/permission';
 import { ComboboxItem } from '../../../entities/combobox/combobox-item';
 import { NotificationSoundScope } from '../../../entities/enums/notification-sound-scope';
@@ -47,8 +47,6 @@ type MeData = Omit<UpdateMeRequest, 'currentPassword' | 'emailCode'>;
 const MOCK_EMAIL_CODE = '246810';
 const EMAIL_CODE_SECONDS = 600;
 const EMAIL_CODE_ATTEMPTS = 5;
-/** Digits only, as the backend wants a code (`VerifyOtpRequestValidator`). */
-const EMAIL_CODE_PATTERN = /^[0-9]{4,10}$/;
 
 const USERS: UserRow[] = [
   user(1, '01', 'giulia.ferri', '3401112201', UserRole.SuperAdmin),
@@ -261,10 +259,12 @@ export const updateMeMock = (request: HttpRequest<unknown>): Observable<HttpEven
     return conflict;
   }
   const email = (body.email ?? '').trim();
+  // As `StaffService.UpdateAsync`: only the case changed is no new email, the saved one stays.
+  const isEmailChanged = !sameTextIgnoringCase(email, ME.email);
   const username = body.username?.trim() || null;
   const phone = body.phone?.trim() || null;
   const isPasswordNeeded =
-    email !== ME.email ||
+    isEmailChanged ||
     phone !== ME.phone ||
     ME.accountTwoFactorEnabled !== (body.accountTwoFactorEnabled === true);
   return from(isPasswordNeeded ? isMockPassword(body.currentPassword) : Promise.resolve(true)).pipe(
@@ -282,7 +282,7 @@ export const updateMeMock = (request: HttpRequest<unknown>): Observable<HttpEven
       if (username && OTHER_USERNAMES.some((other) => sameTextIgnoringCase(other, username))) {
         return problem(request, 409, ApiErrorCode.AccountUsernameTaken);
       }
-      if (email !== ME.email) {
+      if (isEmailChanged) {
         const emailCode = body.emailCode?.trim() || null;
         if (!emailCode) {
           emailCodeSent = {
@@ -305,7 +305,7 @@ export const updateMeMock = (request: HttpRequest<unknown>): Observable<HttpEven
       }
       Object.assign(ME, {
         username,
-        email,
+        email: isEmailChanged ? email : ME.email,
         firstName: body.firstName?.trim() || null,
         lastName: body.lastName?.trim() || null,
         phoneCountryCode: phone ? prefixOf(body.phoneCountryCode) : null,
@@ -352,8 +352,10 @@ export const changePasswordMock = (
   );
 };
 
-function changePasswordErrors(body: Partial<ChangePasswordRequest>): MockFieldError[] {
-  const errors: MockFieldError[] = [];
+function changePasswordErrors(
+  body: Partial<ChangePasswordRequest>,
+): MockFieldError<keyof ChangePasswordRequest>[] {
+  const errors: MockFieldError<keyof ChangePasswordRequest>[] = [];
   if (
     typeof body.currentPassword === 'string' &&
     body.currentPassword.length > CURRENT_PASSWORD_MAX_LENGTH
@@ -404,8 +406,8 @@ function isEmailCodeValid(email: string, code: string): boolean {
   return true;
 }
 
-function meErrors(body: Partial<UpdateMeRequest>): MockFieldError[] {
-  const errors: MockFieldError[] = [];
+function meErrors(body: Partial<UpdateMeRequest>): MockFieldError<keyof UpdateMeRequest>[] {
+  const errors: MockFieldError<keyof UpdateMeRequest>[] = [];
   const email = typeof body.email === 'string' ? body.email.trim() : '';
   if (!email) {
     errors.push({ field: 'email', code: ApiErrorCode.ValidationRequired });
@@ -430,6 +432,16 @@ function meErrors(body: Partial<UpdateMeRequest>): MockFieldError[] {
       field: 'phone',
       code: ApiErrorCode.ValidationMaxLength,
       args: { max: PHONE_MAX_LENGTH, min: 0 },
+    });
+  }
+  if (
+    typeof body.currentPassword === 'string' &&
+    body.currentPassword.length > CURRENT_PASSWORD_MAX_LENGTH
+  ) {
+    errors.push({
+      field: 'currentPassword',
+      code: ApiErrorCode.ValidationMaxLength,
+      args: { max: CURRENT_PASSWORD_MAX_LENGTH, min: 0 },
     });
   }
   if (body.emailCode && !EMAIL_CODE_PATTERN.test(body.emailCode.trim())) {

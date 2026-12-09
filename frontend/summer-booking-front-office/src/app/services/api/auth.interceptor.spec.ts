@@ -1,11 +1,11 @@
-import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpClient, HttpContext, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import { AuthBehaviour } from '../../behaviours/auth/auth.behaviour';
 import { AuthSession } from '../../entities/auth/credentials';
-import { authInterceptor } from './auth.interceptor';
+import { RENEWS_SESSION, authInterceptor } from './auth.interceptor';
 
 describe('authInterceptor', () => {
   const api = environment.apiBaseUrl;
@@ -84,6 +84,28 @@ describe('authInterceptor', () => {
     expect(status).toBe(401);
     expect(auth.isAuthenticated()).toBe(false);
     expect(navigate).toHaveBeenCalledWith('/');
+  });
+
+  it('should leave the 401 to a request that renews the session itself, with no refresh', async () => {
+    const { auth, http, controller } = setup();
+    let status = 0;
+
+    http
+      .post(
+        `${api}/identity/me/password`,
+        {},
+        {
+          context: new HttpContext().set(RENEWS_SESSION, true),
+        },
+      )
+      .subscribe({ error: (error) => (status = error.status) });
+    const sent = controller.expectOne(`${api}/identity/me/password`);
+    expect(sent.request.headers.get('Authorization')).toBe('Bearer first');
+    sent.flush(null, unauthorized);
+    await settle();
+
+    expect([status, auth.isAuthenticated()]).toEqual([401, true]);
+    controller.expectNone(`${api}/identity/auth/refresh`);
   });
 
   it('should not renew nor repeat for the new user a request sent by the previous one', () => {

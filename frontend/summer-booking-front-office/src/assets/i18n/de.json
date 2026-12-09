@@ -323,7 +323,7 @@
         "two_factor_info": "Um die Zwei-Faktor-Authentifizierung ein- oder auszuschalten, musst du zur Sicherheit dein Passwort eingeben.",
         "news": "News-Bereich aktivieren"
       },
-      "reset_password": "Passwort zurücksetzen",
+      "reset_password": "Passwort ändern",
       "back_to_map": "Zurück zur Karte",
       "save": "Speichern",
       "saved": {
@@ -346,7 +346,7 @@
         "confirm": "Bestätigen"
       },
       "reset_password_popup": {
-        "title": "Passwort zurücksetzen",
+        "title": "Passwort ändern",
         "current_password": "Aktuelles Passwort",
         "new_password": "Neues Passwort",
         "repeated_password": "Neues Passwort wiederholen",
@@ -354,7 +354,7 @@
         "cancel": "Abbrechen",
         "save": "Speichern",
         "changed": {
-          "text": "Das Passwort wurde erfolgreich geändert. Auf Ihren anderen Geräten müssen Sie sich erneut anmelden.",
+          "text": "Das Passwort wurde erfolgreich geändert. Auf deinen anderen Geräten musst du dich erneut anmelden.",
           "close": "OK"
         }
       }

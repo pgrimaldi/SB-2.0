@@ -12,6 +12,7 @@
       <app-filled-text-field
         [label]="'management.account.email' | translate"
         [isMandatory]="true"
+        [isCodeField]="true"
         autocomplete="off"
         [formField]="accountForm.email"
         [error]="emailError()"
@@ -45,7 +46,7 @@
       </h3>
       <app-form-row>
         <span appFormRowLabel>{{ 'management.account.phone' | translate }}</span>
-        <app-checkbox [formField]="accountForm.phoneIsContact">
+        <app-checkbox [formField]="accountForm.phoneIsContact" [error]="phoneIsContactError()">
           {{ 'management.account.enable' | translate }}
         </app-checkbox>
       </app-form-row>
@@ -69,16 +70,28 @@
 
     <section class="account__popup__section">
       <h3 class="account__popup__heading">{{ 'management.account.sounds.title' | translate }}</h3>
-      <app-toggle [formField]="accountForm.managementBookingSound">
+      <app-toggle
+        [formField]="accountForm.managementBookingSound"
+        [error]="switchErrors.managementBookingSound()"
+      >
         {{ 'management.account.sounds.management_booking' | translate }}
       </app-toggle>
-      <app-toggle [formField]="accountForm.onlineBookingSound">
+      <app-toggle
+        [formField]="accountForm.onlineBookingSound"
+        [error]="switchErrors.onlineBookingSound()"
+      >
         {{ 'management.account.sounds.online_booking' | translate }}
       </app-toggle>
-      <app-toggle [formField]="accountForm.managementServiceBookingSound">
+      <app-toggle
+        [formField]="accountForm.managementServiceBookingSound"
+        [error]="switchErrors.managementServiceBookingSound()"
+      >
         {{ 'management.account.sounds.management_service_booking' | translate }}
       </app-toggle>
-      <app-toggle [formField]="accountForm.onlineServiceBookingSound">
+      <app-toggle
+        [formField]="accountForm.onlineServiceBookingSound"
+        [error]="switchErrors.onlineServiceBookingSound()"
+      >
         {{ 'management.account.sounds.online_service_booking' | translate }}
       </app-toggle>
     </section>
@@ -86,7 +99,7 @@
     <section class="account__popup__section">
       <h3 class="account__popup__heading">{{ 'management.account.map.title' | translate }}</h3>
       <div class="account__popup__with__info">
-        <app-toggle [formField]="accountForm.dateBarShown">
+        <app-toggle [formField]="accountForm.dateBarShown" [error]="switchErrors.dateBarShown()">
           {{ 'management.account.map.date_bar' | translate }}
         </app-toggle>
         <app-icon-button
@@ -95,7 +108,10 @@
           (click)="isDateBarInfoShown.set(true)"
         />
       </div>
-      <app-toggle [formField]="accountForm.futureOccupationDateHidden">
+      <app-toggle
+        [formField]="accountForm.futureOccupationDateHidden"
+        [error]="switchErrors.futureOccupationDateHidden()"
+      >
         {{ 'management.account.map.future_occupation' | translate }}
       </app-toggle>
     </section>
@@ -103,7 +119,10 @@
     <section class="account__popup__section">
       <h3 class="account__popup__heading">{{ 'management.account.other.title' | translate }}</h3>
       <div class="account__popup__with__info">
-        <app-toggle [formField]="accountForm.accountTwoFactorEnabled">
+        <app-toggle
+          [formField]="accountForm.accountTwoFactorEnabled"
+          [error]="switchErrors.accountTwoFactorEnabled()"
+        >
           {{ 'management.account.other.two_factor' | translate }}
         </app-toggle>
         <app-icon-button
@@ -112,7 +131,10 @@
           (click)="isTwoFactorInfoShown.set(true)"
         />
       </div>
-      <app-toggle [formField]="accountForm.newsSectionEnabled">
+      <app-toggle
+        [formField]="accountForm.newsSectionEnabled"
+        [error]="switchErrors.newsSectionEnabled()"
+      >
         {{ 'management.account.other.news' | translate }}
       </app-toggle>
     </section>
@@ -121,7 +143,7 @@
       <p class="account__popup__error">{{ errorMessage }}</p>
     }
 
-    <div class="account__popup__buttons">
+    <div class="account__popup__buttons" appRowOrStack>
       <app-button
         class="account__popup__reset"
         [appearance]="ButtonAppearance.Light"
@@ -132,7 +154,12 @@
       >
         {{ 'management.account.reset_password' | translate }}
       </app-button>
-      <app-button [size]="ButtonSize.Small" [isFullWidth]="true" (clicked)="backToMap()">
+      <app-button
+        [size]="ButtonSize.Small"
+        [isFullWidth]="true"
+        [disabled]="isLoading()"
+        (clicked)="backToMap()"
+      >
         {{ 'management.account.back_to_map' | translate }}
       </app-button>
       <app-button

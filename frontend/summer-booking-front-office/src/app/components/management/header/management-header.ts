@@ -4,7 +4,7 @@ import { DateAdapter } from '@angular/material/core';
 import { Router, isActive } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Observable } from 'rxjs';
-import { AuthBehaviour } from '../../../behaviours/auth/auth.behaviour';
+import { MeBehaviour } from '../../../behaviours/auth/me.behaviour';
 import { PermissionBehaviour } from '../../../behaviours/auth/permission.behaviour';
 import { CalendarTextsBehaviour } from '../../../behaviours/i18n/calendar-texts.behaviour';
 import { ManagementFiltersBehaviour } from '../../../behaviours/management/management-filters.behaviour';
@@ -33,7 +33,7 @@ interface PeriodTexts {
 export class ManagementHeader {
   /** Dates and part of the day live in the filters behaviour, read by the management pages. */
   protected readonly filters = inject(ManagementFiltersBehaviour);
-  private readonly auth = inject(AuthBehaviour);
+  private readonly me = inject(MeBehaviour);
   private readonly dateAdapter = inject<DateAdapter<Date>>(DateAdapter);
   private readonly translateService = inject(TranslateService);
   private readonly router = inject(Router);
@@ -58,9 +58,7 @@ export class ManagementHeader {
   protected readonly closeIcon = ['/assets/images/GeneralIcon_Close.svg'] as const;
   protected readonly isAccountOpen = signal(false);
 
-  protected readonly initial = computed(
-    () => this.auth.user()?.email.charAt(0).toUpperCase() ?? '',
-  );
+  protected readonly initial = computed(() => this.me.email().charAt(0).toUpperCase());
 
   /** The day shown by the Mappa is today: as the button of its day bar. */
   protected readonly showsToday = computed(() =>

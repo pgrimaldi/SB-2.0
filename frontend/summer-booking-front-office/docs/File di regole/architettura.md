@@ -102,7 +102,7 @@ classi e commenti.
   `<app-… [(open)]="…" />`, mai il popup e i suoi campi. Componenti dichiarativi: vedi `componenti-e-wrapper.md`.
 - `components/shared/`: componenti davvero trasversali. Solo `components/shared/ui/` andrà nella futura libreria; le
   altre cartelle restano dell'app perché conoscono le sue traduzioni, immagini o configurazione:
-  - `layout/` (es. `appEqualHeight`);
+  - `layout/` (es. `appEqualHeight`, `appRowOrStack`);
   - `forms/`: validatori dei form (vedi `form-e-validazioni.md`);
   - `i18n/`: la libreria dei messaggi `message-format` (vedi `traduzioni-e-lingue.md`);
   - `tables/`: `standardRowActions`, i bottoni di riga standard (vedi `tabelle.md`).

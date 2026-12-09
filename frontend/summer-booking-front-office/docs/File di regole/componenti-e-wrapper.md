@@ -78,7 +78,9 @@ e i wrapper delle librerie ammesse.
 - Un nuovo popup estende `BasePopup` (`dialogs/base-popup/`), che gestisce apertura, chiusura immediata e
   distruzione, e usa il mixin `popup($block, $host)` di `dialogs/_popup.scss` per pannello, titolo e testo.
 - Indietro e Avanti del browser non chiudono un popup (`closeOnNavigation` falso in `BasePopup`): se la pagina chiede
-  prima di uscire e si sceglie di restare, il popup resta com'era; se la pagina si lascia, si chiude con lei.
+  prima di uscire e si sceglie di restare, il popup resta com'era; se la pagina si lascia, si chiude con lei. Un popup
+  che vive in una parte che resta (es. il popup Account nell'header) si chiude da solo, con i popup che ha aperto, a
+  ogni cambio di pagina (`NavigationEnd`).
 - Il popup aggiunge solo i suoi input e le opzioni del dialog (`dialogConfig()`).
 - Ogni popup ha la X in alto a destra, disegnata da `BasePopup`: è la prima icona di `matIcon` / `pathIcon` e le icone
   del popup vengono dopo. Chi usa il popup passa sempre la X della sua pagina; il popup non disegna una X sua.
