@@ -71,6 +71,35 @@ public sealed class UpdateStaffUserRequestValidator : AbstractValidator<UpdateSt
 	}
 }
 
+public sealed class StaffTableQueryValidator : TableQueryValidator
+{
+	public StaffTableQueryValidator() : base(StaffSortFields.All, []) { }
+}
+
+public sealed class CreatePanelUserRequestValidator : AbstractValidator<CreatePanelUserRequest>
+{
+	public CreatePanelUserRequestValidator(ICommonPasswordList commonPasswords)
+	{
+		RuleFor(x => x.Email).NotEmpty().OptionalEmail();
+		RuleFor(x => x.Password).NewPassword(commonPasswords);
+		RuleFor(x => x.PhoneCountryCode).PhonePrefix();
+		RuleFor(x => x.Phone).PhoneNumber();
+		RuleFor(x => x.Role).NotEmpty();
+	}
+}
+
+public sealed class UpdatePanelUserRequestValidator : AbstractValidator<UpdatePanelUserRequest>
+{
+	public UpdatePanelUserRequestValidator(ICommonPasswordList commonPasswords)
+	{
+		RuleFor(x => x.Email).NotEmpty().OptionalEmail();
+		RuleFor(x => x.Password).NewPassword(commonPasswords).When(x => x.Password is not null);
+		RuleFor(x => x.PhoneCountryCode).PhonePrefix();
+		RuleFor(x => x.Phone).PhoneNumber();
+		RuleFor(x => x.Role).NotEmpty();
+	}
+}
+
 public sealed class CreateOwnerRequestValidator : AbstractValidator<CreateOwnerRequest>
 {
 	public CreateOwnerRequestValidator(ICommonPasswordList commonPasswords)

@@ -75,4 +75,18 @@ public sealed class UnitOfWork : IUnitOfWork
 	public UnitOfWork(DbContext db) => _db = db;
 
 	public Task SaveChangesAsync(CancellationToken ct = default) => _db.SaveChangesAsync(ct);
+
+	public async Task<IIdentityTransaction> BeginTransactionAsync(CancellationToken ct = default)
+		=> new Transaction(await _db.Database.BeginTransactionAsync(ct));
+
+	private sealed class Transaction : IIdentityTransaction
+	{
+		private readonly Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction _inner;
+
+		public Transaction(Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction inner) => _inner = inner;
+
+		public Task CommitAsync(CancellationToken ct = default) => _inner.CommitAsync(ct);
+
+		public ValueTask DisposeAsync() => _inner.DisposeAsync();
+	}
 }

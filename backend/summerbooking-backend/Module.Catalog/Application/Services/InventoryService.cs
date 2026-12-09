@@ -1,3 +1,4 @@
+using BuildingBlocks.Application.Concurrency;
 using BuildingBlocks.Application.Validation;
 using Module.Catalog.Application.Abstractions;
 using Module.Catalog.Application.Dtos;
@@ -6,8 +7,11 @@ using Module.Catalog.Domain;
 using Module.Catalog.Domain.Entities;
 using Module.Catalog.Domain.Enums;
 using Shared.Contracts.Audit;
+using Shared.Contracts.Booking;
 using Shared.Contracts.Errors;
 using Shared.Dtos;
+using Shared.Infrastructure;
+using Shared.Localization;
 using Shared.Security;
 using Shared.Utils;
 
@@ -24,10 +28,23 @@ public sealed class InventoryService
 	private readonly InventoryItemListQueryValidator _listValidator;
 	private readonly SaveInventoryItemRequestValidator _saveValidator;
 	private readonly BulkIdsRequestValidator _bulkValidator;
+	private readonly InventoryTableQueryValidator _tableValidator;
+	private readonly AddWarehouseItemRequestValidator _addValidator;
+	private readonly DeleteWarehouseItemsRequestValidator _deleteValidator;
+	private readonly DuplicateWarehouseItemsRequestValidator _duplicateValidator;
+	private readonly IInventoryCommitments _commitments;
+	private readonly IDateTimeProvider _clock;
+
+	/// <summary>Tentativi di una duplicazione quando un altro salvataggio prende lo stesso nome nel frattempo.</summary>
+	private const int CopyAttempts = 3;
+	private const string NameConstraint = "uq_catalog_inventory_items_property_name";
 
 	public InventoryService(
 		IInventoryItemRepository items, IUnitOfWork unitOfWork, CurrentProperty property, ICurrentUser user, CatalogAudit audit,
-		InventoryItemListQueryValidator listValidator, SaveInventoryItemRequestValidator saveValidator, BulkIdsRequestValidator bulkValidator)
+		InventoryItemListQueryValidator listValidator, SaveInventoryItemRequestValidator saveValidator, BulkIdsRequestValidator bulkValidator,
+		InventoryTableQueryValidator tableValidator, AddWarehouseItemRequestValidator addValidator,
+		DeleteWarehouseItemsRequestValidator deleteValidator, DuplicateWarehouseItemsRequestValidator duplicateValidator,
+		IInventoryCommitments commitments, IDateTimeProvider clock)
 	{
 		_items = items;
 		_unitOfWork = unitOfWork;
@@ -37,6 +54,12 @@ public sealed class InventoryService
 		_listValidator = listValidator;
 		_saveValidator = saveValidator;
 		_bulkValidator = bulkValidator;
+		_tableValidator = tableValidator;
+		_addValidator = addValidator;
+		_deleteValidator = deleteValidator;
+		_duplicateValidator = duplicateValidator;
+		_commitments = commitments;
+		_clock = clock;
 	}
 
 	public static IReadOnlyList<InventoryArticleDto> Articles()
@@ -50,6 +73,132 @@ public sealed class InventoryService
 			query.SortBy ?? InventorySortFields.Name, query.SortDir == SortDirections.Desc);
 		var (items, total) = await _items.ListAsync(filter, query.Page, query.PageSize, ct);
 		return new PagedResult<InventoryItemDto>(total, query.Page, query.PageSize, items.Select(InventoryItemDto.FromEntity).ToList());
+	}
+
+	/// <summary>Tabella di Impostazioni › Magazzino.</summary>
+	public async Task<TablePage<InventoryItemRowDto>> TableAsync(TableQuery query, CancellationToken ct = default)
+	{
+		var propertyId = await _property.IdAsync(ct);
+		_tableValidator.EnsureValid(query);
+		var sortBy = string.IsNullOrEmpty(query.SortField) ? InventorySortFields.Name : query.SortField;
+		var filter = new InventoryItemFilter(propertyId, query.SearchText, sortBy, query.Descending);
+		var (items, total) = await _items.ListAsync(filter, query.Page, query.PageSize, ct);
+		return new TablePage<InventoryItemRowDto>(total,
+			items.Select(i => new InventoryItemRowDto(i.PublicId, i.Name, i.TotalQuantity, i.LowStockThreshold)).ToList());
+	}
+
+	/// <summary>Tendina degli articoli, in ordine naturale di nome.</summary>
+	public async Task<IReadOnlyList<ComboboxItem>> ComboboxAsync(CancellationToken ct = default)
+		=> (await _items.ListAllAsync(await _property.IdAsync(ct), ct)).Select(i => new ComboboxItem(i.PublicId, i.Name)).ToList();
+
+	/// <summary>
+	/// Aggiunge pezzi a un articolo. La riga resta bloccata dalla lettura al salvataggio: due aggiunte contemporanee
+	/// contano tutte e due e le regole sulla nuova quantità valgono su quella vera.
+	/// </summary>
+	public async Task AddStockAsync(AddWarehouseItemRequest request, CancellationToken ct = default)
+	{
+		var propertyId = await _property.IdAsync(ct);
+		_addValidator.EnsureValid(request);
+		var id = request.IdArticle!.Value;
+		var quantity = request.TotalQuantity!.Value;
+
+		InventoryItem item;
+		await using (var tx = await _unitOfWork.BeginTransactionAsync(ct))
+		{
+			await _items.LockAsync(propertyId, id, ct);
+			item = await _items.FindAsync(propertyId, id, ct) ?? throw DomainException.NotFound(CatalogErrors.InventoryItemNotFound);
+			var total = (long)item.TotalQuantity + quantity;
+			if (total > int.MaxValue)
+				throw DomainException.Unprocessable(CatalogErrors.InventoryQuantityOutOfRange,
+					new Dictionary<string, object?> { ["max"] = int.MaxValue - item.TotalQuantity });
+			if (request.LowStockThreshold > total)
+				throw DomainException.Unprocessable(CatalogErrors.InventoryThresholdAboveQuantity,
+					new Dictionary<string, object?> { ["max"] = total });
+
+			item.AddStock(quantity, request.LowStockThreshold, request.LowStockAlertEnabled);
+			await _unitOfWork.SaveChangesAsync(ct);
+			await tx.CommitAsync(ct);
+		}
+		await RecordAsync(AuditActionCodes.Catalog.InventoryItemUpdated, item, ct);
+	}
+
+	/// <summary>
+	/// Salvataggio del popup «Modifica articolo» con il controllo di versione. Abbassare la quantità sotto quella
+	/// impegnata da prenotazioni future chiede conferma (<paramref name="force"/>).
+	/// </summary>
+	public async Task<InventoryItemDto> EditAsync(
+		Guid id, SaveInventoryItemRequest request, string expectedVersion, bool force, CancellationToken ct = default)
+	{
+		var propertyId = await _property.IdAsync(ct);
+		_saveValidator.EnsureValid(request);
+		var item = await _items.FindAsync(propertyId, id, ct) ?? throw DomainException.NotFound(CatalogErrors.InventoryItemNotFound);
+		VersionTag.EnsureMatches(VersionTag.FromRowVersion(item.Version), expectedVersion);
+		await EnsureNameFreeAsync(propertyId, request.Name, item.Id, ct);
+		if (!force && request.TotalQuantity < item.TotalQuantity
+			&& (await CommitmentsAsync([item], ct)).FirstOrDefault(c => c.MaxDailyQuantity > request.TotalQuantity) is { } booked)
+			throw BookedError(item, booked);
+
+		item.Update(ToData(request));
+		await _unitOfWork.SaveChangesAsync(ct);
+		await RecordAsync(AuditActionCodes.Catalog.InventoryItemUpdated, item, ct);
+		return InventoryItemDto.FromEntity(item);
+	}
+
+	/// <summary>
+	/// Elimina tutti gli articoli o nessuno: prima che esistano tutti, poi che nessuno sia nei listini, poi (senza
+	/// <c>Force</c>) che nessuno sia impegnato da prenotazioni future. L'errore è quello del primo articolo nell'ordine
+	/// della richiesta.
+	/// </summary>
+	public async Task DeleteAllAsync(DeleteWarehouseItemsRequest request, CancellationToken ct = default)
+	{
+		var propertyId = await _property.IdAsync(ct);
+		_deleteValidator.EnsureValid(request);
+		var items = await LoadAllAsync(propertyId, request.IdItems!, ct);
+
+		foreach (var item in items)
+			if (await InUseErrorAsync(item, ct) is { } inUse)
+				throw inUse;
+		if (!request.Force)
+		{
+			var commitments = (await CommitmentsAsync(items, ct)).ToDictionary(c => c.ItemId);
+			if (items.FirstOrDefault(i => commitments.ContainsKey(i.PublicId)) is { } booked)
+				throw BookedError(booked, commitments[booked.PublicId]);
+		}
+
+		foreach (var item in items)
+			_items.Remove(item);
+		await _unitOfWork.SaveChangesAsync(ct);
+		foreach (var item in items)
+			await RecordAsync(AuditActionCodes.Catalog.InventoryItemDeleted, item, ct);
+	}
+
+	/// <summary>
+	/// Duplica tutti gli articoli o nessuno. Il nome delle copie lo sceglie il backend; se nel frattempo un altro
+	/// salvataggio prende uno di quei nomi, si ricalcolano e si riprova.
+	/// </summary>
+	public async Task DuplicateAllAsync(DuplicateWarehouseItemsRequest request, CancellationToken ct = default)
+	{
+		var propertyId = await _property.IdAsync(ct);
+		_duplicateValidator.EnsureValid(request);
+		var sources = await LoadAllAsync(propertyId, request.IdItems!, ct);
+
+		for (var attempt = 1; ; attempt++)
+		{
+			var taken = CopyNames.Taken(await _items.ListNamesAsync(propertyId, ct));
+			var copies = sources.Select(s => s.CopyAs(CopyNames.Next(s.Name, InventoryItem.NameMaxLength, taken), _user.UserId)).ToList();
+			foreach (var copy in copies)
+				_items.Add(copy);
+			if (await _unitOfWork.TrySaveChangesAsync(NameConstraint, ct))
+			{
+				foreach (var copy in copies)
+					await RecordAsync(AuditActionCodes.Catalog.InventoryItemCreated, copy, ct);
+				return;
+			}
+			foreach (var copy in copies)
+				_items.Remove(copy);
+			if (attempt == CopyAttempts)
+				throw DomainException.Conflict(CatalogErrors.InventoryNameTaken);
+		}
 	}
 
 	public async Task<IReadOnlyList<InventoryItemLookupDto>> LookupAsync(CancellationToken ct = default)
@@ -124,6 +273,27 @@ public sealed class InventoryService
 		return new BulkResult(deleted.Select(i => i.PublicId).ToList(), failed);
 	}
 
+	/// <summary>Articoli dello stabilimento nell'ordine della richiesta, senza ripetuti; 404 se ne manca anche uno.</summary>
+	private async Task<IReadOnlyList<InventoryItem>> LoadAllAsync(long propertyId, IReadOnlyList<Guid> ids, CancellationToken ct)
+	{
+		var distinct = ids.Distinct().ToList();
+		var found = (await _items.FindManyAsync(propertyId, distinct, ct)).ToDictionary(i => i.PublicId);
+		return distinct.Select(id => found.GetValueOrDefault(id) ?? throw DomainException.NotFound(CatalogErrors.InventoryItemNotFound)).ToList();
+	}
+
+	/// <summary>Impegni da oggi in poi, con il giorno nell'ora dello stabilimento.</summary>
+	private Task<IReadOnlyList<InventoryCommitment>> CommitmentsAsync(IReadOnlyCollection<InventoryItem> items, CancellationToken ct)
+		=> _commitments.ListFutureAsync(_property.PublicId, items.Select(i => i.PublicId).ToList(),
+			DateOnly.FromDateTime(ItalianTime.FromUtc(_clock.UtcNow)), ct);
+
+	private static DomainException BookedError(InventoryItem item, InventoryCommitment commitment)
+		=> DomainException.Conflict(CatalogErrors.InventoryItemBooked, new Dictionary<string, object?>
+		{
+			["articleName"] = item.Name,
+			["bookings"] = commitment.Bookings,
+			["committed"] = commitment.MaxDailyQuantity,
+		});
+
 	private async Task<InventoryItem> LoadAsync(Guid id, CancellationToken ct)
 		=> await _items.FindAsync(await _property.IdAsync(ct), id, ct) ?? throw DomainException.NotFound(CatalogErrors.InventoryItemNotFound);
 
@@ -140,6 +310,7 @@ public sealed class InventoryService
 			return null;
 		return DomainException.Conflict(CatalogErrors.InventoryItemInUse, new Dictionary<string, object?>
 		{
+			["articleName"] = item.Name,
 			["priceLists"] = usages.Where(u => u.AgreementPartnerName is null).Select(u => u.PriceListName).Distinct().ToList(),
 			["agreementPriceLists"] = usages.Where(u => u.AgreementPartnerName is not null)
 				.Select(u => $"{u.AgreementPartnerName} – {u.PriceListName}").Distinct().ToList(),

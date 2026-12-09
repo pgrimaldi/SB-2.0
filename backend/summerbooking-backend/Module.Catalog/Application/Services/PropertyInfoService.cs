@@ -1,3 +1,6 @@
+using System.Globalization;
+using BuildingBlocks.Application.Concurrency;
+using BuildingBlocks.Application.Text;
 using BuildingBlocks.Application.Validation;
 using Module.Catalog.Application.Abstractions;
 using Module.Catalog.Application.Dtos;
@@ -7,6 +10,7 @@ using Module.Catalog.Domain.Entities;
 using Module.Catalog.Domain.Enums;
 using Shared.Contracts.Audit;
 using Shared.Contracts.Errors;
+using Shared.Localization;
 using Shared.Security;
 using Shared.Utils;
 
@@ -27,12 +31,24 @@ public sealed class PropertyInfoService
 	private readonly SavePropertyInfoRequestValidator _validator;
 	private readonly SetAmenitiesRequestValidator _amenitiesValidator;
 	private readonly ReorderPhotosRequestValidator _reorderValidator;
+	private readonly SaveBathhouseGeneralRequestValidator _generalValidator;
+	private readonly SaveBathhouseServicesRequestValidator _servicesValidator;
+	private readonly SaveBathhouseMediaRequestValidator _mediaValidator;
+	private readonly IRichTextSanitizer _html;
+	private readonly IRequestLanguage _language;
 
 	public PropertyInfoService(
 		IPropertyInfoRepository repository, IPlatformRepository platform, IMediaAssetRepository assets, IPropertyFileStorage files, IUnitOfWork unitOfWork,
 		CurrentProperty property, ICurrentUser user, CatalogAudit audit, CatalogMedia media, SavePropertyInfoRequestValidator validator,
-		SetAmenitiesRequestValidator amenitiesValidator, ReorderPhotosRequestValidator reorderValidator)
+		SetAmenitiesRequestValidator amenitiesValidator, ReorderPhotosRequestValidator reorderValidator,
+		SaveBathhouseGeneralRequestValidator generalValidator, SaveBathhouseServicesRequestValidator servicesValidator,
+		SaveBathhouseMediaRequestValidator mediaValidator, IRichTextSanitizer html, IRequestLanguage language)
 	{
+		_generalValidator = generalValidator;
+		_servicesValidator = servicesValidator;
+		_mediaValidator = mediaValidator;
+		_html = html;
+		_language = language;
 		_repository = repository;
 		_platform = platform;
 		_assets = assets;
@@ -63,7 +79,7 @@ public sealed class PropertyInfoService
 
 		Codes.TryParse<PetsPolicy>(request.PetsPolicy, out var pets);
 		bathhouse.Update(new BathhouseInfo(
-			request.Name, Clean(request.Description), Clean(request.Regulation), Clean(request.Address), Clean(request.City), Clean(request.Cap),
+			request.Name, _html.Sanitize(Clean(request.Description)), _html.Sanitize(Clean(request.Regulation)), Clean(request.Address), Clean(request.City), Clean(request.Cap),
 			Clean(request.Province), Clean(request.Region), countryId, request.Latitude, request.Longitude, Clean(request.Phone), Clean(request.Email),
 			Clean(request.Website), Clean(request.Facebook), Clean(request.Instagram), Clean(request.Whatsapp), request.OpenHoursFrom, request.OpenHoursTo,
 			request.IsFreeCancellation, request.CancellationNoticeHours, pets, Clean(request.VirtualTourUrl),
@@ -94,7 +110,7 @@ public sealed class PropertyInfoService
 		var ids = await _repository.FindAmenityIdsAsync(codes, ct);
 		var unknown = codes.Where(c => !ids.ContainsKey(c)).ToList();
 		if (unknown.Count > 0)
-			throw DomainException.Unprocessable(CatalogErrors.AmenityNotFound, new Dictionary<string, object?> { ["codes"] = unknown });
+			throw DomainException.NotFound(CommonErrorCodes.NotFound);
 
 		var bathhouse = await BathhouseAsync(await _property.IdAsync(ct), ct);
 		bathhouse.SetAmenities(ids.Values.ToList());
@@ -102,6 +118,182 @@ public sealed class PropertyInfoService
 		await RecordAsync(AuditActionCodes.Catalog.PropertyAmenitiesUpdated, new Dictionary<string, object?> { ["codes"] = codes }, ct);
 		return await ToDtoAsync(bathhouse, ct);
 	}
+
+	// ----- Tab della pagina, ognuna con la sua versione -----
+
+	/// <summary>Tab «Informazioni Generali».</summary>
+	public async Task<BathhouseGeneralDto> GetGeneralAsync(CancellationToken ct = default)
+		=> await GeneralOf(await _repository.FindBathhouseAsync(await _property.IdAsync(ct), ct), ct);
+
+	/// <summary>
+	/// Salva solo i campi della tab: posizione, tour virtuale, foto, PDF e servizi restano come sono; le trattenute restano
+	/// finché la cancellazione è permessa. Restituisce la nuova versione.
+	/// </summary>
+	public async Task<string> SaveGeneralAsync(SaveBathhouseGeneralRequest request, string expectedVersion, CancellationToken ct = default)
+	{
+		var propertyId = await _property.IdAsync(ct);
+		_generalValidator.EnsureValid(request);
+
+		Bathhouse bathhouse;
+		await using (var tx = await _unitOfWork.BeginTransactionAsync(ct))
+		{
+			await _repository.LockPropertyAsync(propertyId, ct);
+			var property = await _repository.FindPropertyAsync(propertyId, ct) ?? throw DomainException.NotFound(CatalogErrors.PropertyNotFound);
+			var current = await _repository.FindBathhouseAsync(propertyId, ct);
+			VersionTag.EnsureMatches((await GeneralOf(current, ct)).Version, expectedVersion);
+
+			short? countryId = null;
+			if (request.Country is { } code)
+				countryId = await _repository.FindCountryIdAsync(code.ToUpperInvariant(), ct) ?? throw DomainException.Unprocessable(CatalogErrors.CountryNotFound);
+			var free = request.IsFreeCancellation!.Value;
+			if (free && request.CancellationNoticeHours is { } notice
+				&& current?.CancellationPenaltyHours.Where(h => h <= notice).Order().Cast<short?>().FirstOrDefault() is { } penalty)
+				throw DomainException.Unprocessable(CatalogErrors.NoticeExceedsPenalty, new Dictionary<string, object?> { ["hours"] = penalty });
+
+			bathhouse = current ?? NewBathhouse(propertyId);
+			Codes.TryParse<PetsPolicy>(request.PetPolicy, out var pets);
+			bathhouse.UpdateGeneral(new BathhouseGeneralInfo(
+				request.BathhouseName!, _html.Sanitize(Clean(request.Description)), _html.Sanitize(Clean(request.Regulation)), Clean(request.Address),
+				Clean(request.City), Clean(request.PostalCode), Clean(request.Province), Clean(request.Region), countryId, Clean(request.Phone),
+				Clean(request.Email), Clean(request.Website), Clean(request.Facebook), Clean(request.Instagram), Clean(request.Whatsapp),
+				SaveBathhouseGeneralRequestValidator.Time(request.OpeningTime), SaveBathhouseGeneralRequestValidator.Time(request.ClosingTime),
+				free, request.CancellationNoticeHours, pets), _user.UserId);
+			if (bathhouse.Slug is null)
+				bathhouse.SetSlug(await FreeSlugAsync(request.BathhouseName!, bathhouse.Id, ct));
+			property.Rename(request.BathhouseName!);
+			property.SetCountry(countryId ?? property.CountryId);
+			bathhouse.AssignRegionAutomatically((await _platform.ListRegionsAsync(ct)).FirstOrDefault(r => r.Matches(bathhouse.Region))?.Id);
+
+			await _unitOfWork.SaveChangesAsync(ct);
+			await tx.CommitAsync(ct);
+		}
+		await RecordAsync(AuditActionCodes.Catalog.PropertyInfoUpdated, new Dictionary<string, object?> { ["name"] = bathhouse.Name, ["slug"] = bathhouse.Slug }, ct);
+		return (await GeneralOf(bathhouse, ct)).Version;
+	}
+
+	/// <summary>Tab «Servizi»: i servizi della pagina, con lo stato per lo stabilimento.</summary>
+	public async Task<BathhouseServicesDto> GetServicesAsync(CancellationToken ct = default)
+	{
+		var bathhouse = await _repository.FindBathhouseAsync(await _property.IdAsync(ct), ct);
+		var page = await _repository.ListSettingsAmenitiesAsync(ct);
+		var selected = Selected(bathhouse);
+		var icons = await _media.UrlsAsync(page.Select(a => a.IconAssetId), ct);
+		var services = page.Select(a => new BathhouseServiceDto(
+			a.Id, Translations.Pick(a.Translations, t => t.Culture, t => t.Name, _language.Language, a.Name), Codes.Of(a.SettingsSection!.Value),
+			icons.UrlOf(a.IconAssetId), selected.Contains(a.Id))).ToList();
+		return new BathhouseServicesDto(services, ServicesVersion(page, selected));
+	}
+
+	/// <summary>
+	/// Ogni voce decide da sola (true = offerto, false = no); i servizi non in lista, anche quelli che la pagina non
+	/// mostra, restano come sono. Restituisce la nuova versione.
+	/// </summary>
+	public async Task<string> SaveServicesAsync(SaveBathhouseServicesRequest request, string expectedVersion, CancellationToken ct = default)
+	{
+		var propertyId = await _property.IdAsync(ct);
+		_servicesValidator.EnsureValid(request);
+
+		Bathhouse bathhouse;
+		IReadOnlyList<Amenity> page;
+		HashSet<int> selected;
+		await using (var tx = await _unitOfWork.BeginTransactionAsync(ct))
+		{
+			await _repository.LockPropertyAsync(propertyId, ct);
+			page = await _repository.ListSettingsAmenitiesAsync(ct);
+			var current = await _repository.FindBathhouseAsync(propertyId, ct);
+			VersionTag.EnsureMatches(ServicesVersion(page, Selected(current)), expectedVersion);
+
+			var pageIds = page.Select(a => a.Id).ToHashSet();
+			var items = request.Services!;
+			if (items.Any(i => i?.IdService is not { } id || !pageIds.Contains(id)))
+				throw DomainException.NotFound(CommonErrorCodes.NotFound);
+
+			bathhouse = current ?? NewBathhouse(propertyId);
+			var add = items.Where(i => i!.IsSelected == true).Select(i => i!.IdService!.Value).ToList();
+			var remove = items.Where(i => i!.IsSelected == false).Select(i => i!.IdService!.Value).ToList();
+			selected = Selected(current).Union(add).Except(remove).ToHashSet();
+			bathhouse.ChangeAmenities(add, remove);
+			await _unitOfWork.SaveChangesAsync(ct);
+			await tx.CommitAsync(ct);
+		}
+		var codes = await _repository.FindAmenityCodesAsync(selected.ToList(), ct);
+		await RecordAsync(AuditActionCodes.Catalog.PropertyAmenitiesUpdated, new Dictionary<string, object?> { ["codes"] = codes }, ct);
+		return ServicesVersion(page, selected);
+	}
+
+	/// <summary>Tab «Media»: immagini, tour virtuale, posizione e PDF.</summary>
+	public async Task<BathhouseMediaDto> GetMediaAsync(CancellationToken ct = default)
+	{
+		var b = await _repository.FindBathhouseAsync(await _property.IdAsync(ct), ct);
+		var version = LocationVersion(b);
+		if (b is null)
+			return new BathhouseMediaDto(null, [], null, null, null, null, null, null, null, version);
+
+		var info = await ToDtoAsync(b, ct);
+		return new BathhouseMediaDto(
+			info.MainPhotoUrl, info.Photos.Select(p => new BathhousePhotoDto(p.Id, p.Url)).ToList(), info.VirtualTourUrl, info.Latitude, info.Longitude,
+			info.PriceListPdf?.Url, info.PriceListPdf?.FileName, info.MenuPdf?.Url, info.MenuPdf?.FileName, version);
+	}
+
+	/// <summary>Salva tour virtuale e posizione; foto e PDF non passano da qui. Restituisce la nuova versione.</summary>
+	public async Task<string> SaveMediaAsync(SaveBathhouseMediaRequest request, string expectedVersion, CancellationToken ct = default)
+	{
+		var propertyId = await _property.IdAsync(ct);
+		_mediaValidator.EnsureValid(request);
+
+		Bathhouse bathhouse;
+		await using (var tx = await _unitOfWork.BeginTransactionAsync(ct))
+		{
+			await _repository.LockPropertyAsync(propertyId, ct);
+			var current = await _repository.FindBathhouseAsync(propertyId, ct);
+			VersionTag.EnsureMatches(LocationVersion(current), expectedVersion);
+
+			bathhouse = current ?? NewBathhouse(propertyId);
+			bathhouse.UpdateLocation(Clean(request.VirtualTourUrl), request.Latitude, request.Longitude, _user.UserId);
+			await _unitOfWork.SaveChangesAsync(ct);
+			await tx.CommitAsync(ct);
+		}
+		await RecordAsync(AuditActionCodes.Catalog.PropertyInfoUpdated, new Dictionary<string, object?> { ["name"] = bathhouse.Name, ["slug"] = bathhouse.Slug }, ct);
+		return LocationVersion(bathhouse);
+	}
+
+	private Bathhouse NewBathhouse(long propertyId)
+	{
+		var bathhouse = Bathhouse.Create(propertyId, _user.UserId);
+		_repository.AddBathhouse(bathhouse);
+		return bathhouse;
+	}
+
+	/// <summary>I campi della tab Informazioni Generali; la versione è l'hash dei campi stessi.</summary>
+	private async Task<BathhouseGeneralDto> GeneralOf(Bathhouse? b, CancellationToken ct)
+	{
+		var dto = b is null
+			? new BathhouseGeneralDto(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
+				false, null, Codes.Of(PetsPolicy.OnRequest), null, "")
+			: new BathhouseGeneralDto(
+				b.Name, b.Address, b.Cap, b.City, b.Province, b.Region,
+				b.CountryId is { } countryId ? await _repository.FindCountryCodeAsync(countryId, ct) : null,
+				b.Phone, b.Whatsapp, b.Email, b.Website, b.Facebook, b.Instagram, b.Description,
+				b.OpenHoursFrom?.ToString(SaveBathhouseGeneralRequestValidator.TimeFormat, CultureInfo.InvariantCulture),
+				b.OpenHoursTo?.ToString(SaveBathhouseGeneralRequestValidator.TimeFormat, CultureInfo.InvariantCulture),
+				b.CancellationPolicy.IsFreeCancellation, b.CancellationPolicy.NoticeHours, Codes.Of(b.PetsPolicy), b.Regulation, "");
+		return dto with { Version = VersionTag.FromHash(dto) };
+	}
+
+	private static HashSet<int> Selected(Bathhouse? b) => b?.Amenities.Select(a => a.AmenityId).ToHashSet() ?? [];
+
+	/// <summary>Versione della tab Servizi: quali servizi della pagina sono offerti; non cambia con lingua, nomi e icone.</summary>
+	private static string ServicesVersion(IReadOnlyList<Amenity> page, HashSet<int> selected)
+		=> VersionTag.FromHash(page.Where(a => selected.Contains(a.Id)).Select(a => a.Id).Order().ToList());
+
+	/// <summary>Versione della tab Media: tour virtuale e posizione (scritte senza zeri finali, come le rilegge il database).</summary>
+	private static string LocationVersion(Bathhouse? b)
+		=> VersionTag.FromHash(new[]
+		{
+			b?.VirtualTourUrl,
+			b?.Latitude?.ToString("0.######", CultureInfo.InvariantCulture),
+			b?.Longitude?.ToString("0.######", CultureInfo.InvariantCulture),
+		});
 
 	public async Task<PropertyInfoDto> UploadMainPhotoAsync(UploadedFile file, CancellationToken ct = default)
 	{

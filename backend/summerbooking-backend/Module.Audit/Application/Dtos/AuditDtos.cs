@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Module.Audit.Domain.Entities;
+using Shared.Dtos;
 using Shared.Utils;
 
 namespace Module.Audit.Application.Dtos;
@@ -70,3 +71,43 @@ public sealed record AuditActionCodeDto(string Code, string Category, string Sou
 
 /// <summary>Valore del filtro «Utente»: chiunque compaia nel registro, anche se l'account non c'è più.</summary>
 public sealed record AuditActorDto(Guid UserId, string? Name, string? Role);
+
+/// <summary>Colonne ordinabili della schermata del registro; vuoto = le più recenti prima.</summary>
+public static class AuditLogSortFields
+{
+	public const string BookingNumber = "bookingNumber";
+	public const string ActorName = "actorName";
+	public const string SpotLabel = "spotLabel";
+	public const string OccurredAt = "occurredAt";
+
+	public static readonly string[] All = [BookingNumber, ActorName, SpotLabel, OccurredAt];
+}
+
+/// <summary>
+/// Filtri della schermata del registro. <c>datetimeFrom</c> e <c>datetimeTo</c> sono giorni (contano i primi 10
+/// caratteri), nel fuso dello stabilimento; gli altri ammettono più valori (uno qualsiasi).
+/// </summary>
+public static class AuditLogFilterFields
+{
+	public const string DatetimeFrom = "datetimeFrom";
+	public const string DatetimeTo = "datetimeTo";
+	public const string ActionCode = "actionCode";
+	public const string IdUser = "idUser";
+
+	public static readonly string[] All = [DatetimeFrom, DatetimeTo, ActionCode, IdUser];
+}
+
+/// <summary>Riga della tabella del registro.</summary>
+/// <param name="IdAuditEntry">L'id della voce, come testo.</param>
+public sealed record AuditLogRowDto(
+	string IdAuditEntry, string? BookingNumber, string? ActorName, string? SpotLabel, string ActionCode, DateTime OccurredAt)
+{
+	public static AuditLogRowDto FromEntity(AuditTrailEntry e) => new(
+		e.Id.ToString(System.Globalization.CultureInfo.InvariantCulture), e.BookingNumberSnapshot, e.ActorNameSnapshot,
+		e.SpotLabelSnapshot, e.ActionCode, e.OccurredAt);
+}
+
+/// <summary>File del registro con i filtri della tabella, senza pagine.</summary>
+/// <param name="Format"><c>xlsx</c> (default) o <c>csv</c>.</param>
+public sealed record AuditLogExportRequest(
+	string? Search, IReadOnlyList<TableFilter>? Filters, string? SortField, string? SortDirection, string? Format = null);

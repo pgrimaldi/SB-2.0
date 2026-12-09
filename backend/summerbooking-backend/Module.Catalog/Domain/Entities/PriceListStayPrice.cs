@@ -18,7 +18,7 @@ public sealed class PriceListStayPrice : IAuditable, ISoftDeletable
 	public DateTime UpdatedAt { get; private set; }
 	public DateTime? DeletedAt { get; private set; }
 
-	public const short MaxStayDays = 366;
+	public const short MaxStayDays = 90;
 
 	private PriceListStayPrice() { }
 

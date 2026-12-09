@@ -34,7 +34,9 @@ public sealed record PeriodPricesDto(
 	decimal? Days7, decimal? HalfDay14, decimal? Days14, decimal? HalfDayMonthly, decimal? Monthly, IReadOnlyList<StayOverrideDto> StayOverrides);
 
 /// <param name="ReducedSeasonId">Voce di <c>GET /reduced-seasons</c>.</param>
-public sealed record ReducedPriceDto(Guid ReducedSeasonId, Guid SectorId, decimal Price);
+/// <param name="Price">A giornata intera; null = nessuno.</param>
+/// <param name="HalfDayPrice">A mezza giornata; nel salvataggio null = quello già salvato.</param>
+public sealed record ReducedPriceDto(Guid ReducedSeasonId, Guid SectorId, decimal? Price, decimal? HalfDayPrice = null);
 
 public sealed record NameTranslationDto(string Language, string Name);
 
@@ -46,13 +48,19 @@ public sealed record NameTranslationDto(string Language, string Name);
 /// <param name="SectorIds">File/settori abilitate, se <paramref name="IsSectorRestricted"/>.</param>
 /// <param name="PackageLinks">Solo aggiuntivi: pacchetti a cui è legato; vuoto = tutti.</param>
 /// <param name="IncludedServiceIds">Solo pacchetti: servizi inclusi.</param>
+/// <param name="DefaultLanguage">Lingua di <paramref name="Name"/>.</param>
+/// <param name="IsOnlineEnabled">Scelta «Prenotazioni online» del pannello.</param>
+/// <param name="IncludedServices">Pacchetti: testo libero dei servizi inclusi.</param>
+/// <param name="AreaIds">Pacchetti: aree della mappa abilitate.</param>
+/// <param name="ReducedSeasonIds">Pacchetti: prezzi stagionali ridotti legati, anche senza prezzi.</param>
 public sealed record PriceListDto(
 	Guid Id, string Kind, string Name, IReadOnlyList<NameTranslationDto> Translations, short? MaxPeople, short? MaxAdditionalItems,
 	IReadOnlyList<PriceListItemDto> Items, bool IsAreaPackage, IReadOnlyList<Guid> IncludedServiceIds, IReadOnlyList<PackageLinkDto> PackageLinks,
 	bool IsSectorRestricted, IReadOnlyList<Guid> SectorIds, string SalesChannel, bool IsDefault, bool IsDefaultOnline, bool IsMapAssignable,
 	string? CalculationMethod, string? MonthlySetting, string? WeekendSetting, bool AllowsPublicHolidays, IReadOnlyList<DateOnly> HolidayDates,
 	bool IsCumulative, decimal? VatRate, string? VatNature, IReadOnlyList<SectorPriceDto> SectorPrices, IReadOnlyList<PeriodPricesDto> PeriodPrices,
-	IReadOnlyList<ReducedPriceDto> ReducedPrices);
+	IReadOnlyList<ReducedPriceDto> ReducedPrices, string DefaultLanguage = "it", bool IsOnlineEnabled = false, string? IncludedServices = null,
+	IReadOnlyList<Guid>? AreaIds = null, bool IsIntermediatePricesIncluded = false, IReadOnlyList<Guid>? ReducedSeasonIds = null);
 
 public sealed record SavePriceListRequest(
 	string Kind, string Name, IReadOnlyList<NameTranslationDto>? Translations, short? MaxPeople, short? MaxAdditionalItems,

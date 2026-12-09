@@ -400,7 +400,7 @@ Cloud) ma **0 righe** `keysecret` con quel valore in produzione, coerente con
 [`payment_pos_charges`](payment/payment_pos_charges.md) (`teamsystem_expenses` a 0 righe):
 l'integrazione non è mai stata attivata.
 **Perché conta.** Decide se l'enum `infra.integration_app` nasce con i soli valori realmente in uso
-(`ofsale`, `transactions`) o già con `teamsystem`.
+(`of_sale`, `transactions`) o già con `team_system` (etichette reali dell'enum nella migration `InitialCreate`).
 **Opzioni.** (a) includerlo fin da ora (il codice lo prevede già, costo nullo); (b) aggiungerlo solo
 quando/se l'integrazione TeamSystem verrà davvero attivata.
 **Raccomandazione.** **(a)**, per lo stesso motivo di [D-55]: un `ALTER TYPE ... ADD VALUE` è a basso
@@ -625,9 +625,9 @@ bloccante per il go-live della pagina.
 | **D-53** 🟨 | *(nuova)* Non specificato → **default proposto (a)**: `config_id`/`property_id` restano `NULL` sugli eventi del numero WhatsApp generico condiviso (attribuzione parziale, comunque un miglioramento sul legacy senza alcun collegamento); opzione (b) correlazione via `wamid` con `notification_deliveries` (C6) se serve audit affidabile per-stabilimento anche sul numero condiviso. |
 | **D-54** 🟧 | Dati personali di terzi (clienti) osservati nel testo libero di `chatbot_conversation_turns`: **default proposto (a)** — retention breve/moderata (12 mesi) + accesso ristretto (property proprietaria + `systemadmin`), nessuna redazione automatica NLP per ora. **Da annotare nel registro dei trattamenti del modulo Privacy**, validazione DPO/legale consigliata. |
 | **D-55** 🟨 | Non specificato → **default proposto (a)**: enum `chatbot.channel_kind` seminato fin da ora con `manager`/`customer` (quest'ultimo non ancora raggiungibile da alcun endpoint), coerente con l'intento già dichiarato nel commento del model legacy. |
-| **D-56** 🟨 | Non specificato → **default proposto (a)**: `scopes` granulari **non** modellati in `infra_integration_api_clients` (nessun consumo reale oggi, `app_name`+`property_id` bastano); tabella figlia solo se un partner futuro lo richiede. |
+| **D-56** 🟨 | 2026-11-27: arriveranno collegamenti con permessi limitati → scope **fissi per app** ricavati da `app_name` (`PartnerScopes`), colonna `scopes` solo quando servirà (`infra-da-chiarire.md` T-09). Testo precedente — default proposto (a): `scopes` granulari **non** modellati in `infra_integration_api_clients` (nessun consumo reale oggi, `app_name`+`property_id` bastano); tabella figlia solo se un partner futuro lo richiede. |
 | **D-57** 🟨 | Come [D-55]: **default proposto (a)** — enum `infra.integration_app` seminato fin da ora anche con `teamsystem` (mai attivato, 0 righe, ma già previsto dal codice `APP_NAMES`). |
-| **D-58** 🟨 | Non specificato → **default proposto (a)**: `expires_at` resta opzionale sui nuovi client API partner (`NULL` = nessuna scadenza) + alert operativo sui client senza scadenza/rotazione da tempo, nessun vincolo bloccante a schema. |
+| **D-58** 🟨 | 2026-11-27: domanda ripresa al committente (I7), **in attesa**; fino ad allora vale il default proposto (a): `expires_at` resta opzionale sui nuovi client API partner (`NULL` = nessuna scadenza) + alert operativo sui client senza scadenza/rotazione da tempo, nessun vincolo bloccante a schema. |
 | **D-59** 🟨 | Scostamento dal documento → **default proposto (a)**: testata unica `privacy_data_subject_requests.request_kind` invece di due aggregati `ErasureRequest`/`ExportRequest` distinti, per lo stesso precedente già adottato altrove nel progetto. Correzione da riportare in `docs/11-modulo-privacy.md` §2. |
 | **D-60** 🟨 | Non specificato → **default proposto (a)**: enum `privacy.subject_kind` seminato fin da ora anche con `user` (self-service staff, non ancora un requisito verificato), come [D-55]/[D-57]. |
 | **D-61** 🟨 | Non specificato → **default proposto (a)**: bundle di export come file su object storage privato (`export_artifact_origin`/`_path`, presigned URL a runtime) invece di `payload jsonb` inline, per dimensione imprevedibile. |

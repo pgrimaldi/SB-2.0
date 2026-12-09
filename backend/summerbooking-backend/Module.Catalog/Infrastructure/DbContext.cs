@@ -63,7 +63,11 @@ public sealed class DbContext : Microsoft.EntityFrameworkCore.DbContext
 	public DbSet<Discount> Discounts => Set<Discount>();
 	public DbSet<DiscountDateRange> DiscountDateRanges => Set<DiscountDateRange>();
 	public DbSet<DiscountSector> DiscountSectors => Set<DiscountSector>();
+	public DbSet<PriceListSector> PriceListSectors => Set<PriceListSector>();
+	public DbSet<PriceListArea> PriceListAreas => Set<PriceListArea>();
+	public DbSet<PriceListReducedSeason> PriceListReducedSeasons => Set<PriceListReducedSeason>();
 	public DbSet<DiscountTimeRange> DiscountTimeRanges => Set<DiscountTimeRange>();
+	public DbSet<DiscountPeriodTimeRange> DiscountPeriodTimeRanges => Set<DiscountPeriodTimeRange>();
 	public DbSet<RevenueSettings> RevenueSettings => Set<RevenueSettings>();
 	public DbSet<RevenueDiscountedSpot> RevenueDiscountedSpots => Set<RevenueDiscountedSpot>();
 	public DbSet<RevenueStandardPeriod> RevenueStandardPeriods => Set<RevenueStandardPeriod>();
@@ -121,7 +125,7 @@ public sealed class DbContext : Microsoft.EntityFrameworkCore.DbContext
 
 	protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
 	{
-		optionsBuilder.AddInterceptors(new AuditInterceptor(_dateTimeProvider), new SoftDeleteInterceptor(_dateTimeProvider));
+		optionsBuilder.AddInterceptors(new AuditInterceptor(_dateTimeProvider), new SoftDeleteInterceptor(_dateTimeProvider), RowLockInterceptor.Instance);
 	}
 
 	protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
@@ -137,6 +141,7 @@ public sealed class DbContext : Microsoft.EntityFrameworkCore.DbContext
 		// ModulePersistenceRegistration.AddModuleCatalogPersistence — non farla divergere.
 		modelBuilder.HasPostgresEnum<PropertyStatus>(Schema, "property_status");
 		modelBuilder.HasPostgresEnum<PetsPolicy>(Schema, "pets_policy");
+		modelBuilder.HasPostgresEnum<AmenitySettingsSection>(Schema, "amenity_settings_section");
 		modelBuilder.HasPostgresEnum<SpotType>(Schema, "spot_type");
 		modelBuilder.HasPostgresEnum<MapIconState>(Schema, "map_icon_state");
 		modelBuilder.HasPostgresEnum<MapIconCategoryCode>(Schema, "map_icon_category");

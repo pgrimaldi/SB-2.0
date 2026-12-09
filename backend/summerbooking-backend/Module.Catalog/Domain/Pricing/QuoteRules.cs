@@ -34,10 +34,12 @@ public sealed record DiscountableLine(decimal Amount, long? SectorId, DiscountSe
 
 /// <summary>
 /// Un solo sconto per prenotazione: quello col codice inserito o, senza codice, l'automatico più recente valido.
-/// Valido se attivo, nel canale, con utilizzi residui, con le date della prenotazione dentro un periodo di validità,
-/// i giorni della settimana ammessi e, se ci sono fasce orarie, l'ora attuale dentro una fascia. Con le opzioni
-/// personalizzate (custom) vale solo sulle righe delle file e delle categorie scelte; «without_custom» su tutte le
-/// altre. Percentuale sulle righe ammesse; fisso sul totale delle righe ammesse, mai sotto zero.
+/// Valido se attivo, nel canale e con utilizzi residui. Con i periodi: ogni giorno della prenotazione cade in un
+/// periodo e fra i suoi giorni della settimana, e per ogni periodo toccato che ha fasce orarie l'ora attuale sta in una
+/// di quelle fasce; la prenotazione può stare a cavallo di più periodi. Senza periodi vale solo uno sconto con il
+/// codice, con i giorni e le fasce dello sconto. Con le opzioni personalizzate (custom) vale solo sulle righe delle
+/// file e delle categorie scelte; «without_custom» su tutte le altre. Percentuale sulle righe ammesse; fisso sul totale
+/// delle righe ammesse, mai sotto zero.
 /// </summary>
 public static class DiscountRules
 {
@@ -49,16 +51,27 @@ public static class DiscountRules
 		if (d.ApplicableChannel == DiscountApplicableChannel.ManagerOnly && channel != QuoteChannel.Manager
 			|| d.ApplicableChannel == DiscountApplicableChannel.OnlineOnly && channel != QuoteChannel.Online)
 			return false;
-		if (d.ValidityWindows.Count > 0 && !d.ValidityWindows.Any(w => w.StartsOn <= from && to <= w.EndsOn))
-			return false;
-		if (d.ValidityWindows.Count == 0 && !d.RequiresCode)
-			return false;
-		if (d.Weekdays.Length > 0)
-			for (var day = from; day <= to; day = day.AddDays(1))
-				if (!d.Weekdays.Contains(ToWeekday(day.DayOfWeek)))
-					return false;
 		var time = TimeOnly.FromDateTime(nowLocal);
-		return d.TimeRanges.Count == 0 || d.TimeRanges.Any(r => r.From <= time && time < r.To);
+		if (d.ValidityWindows.Count == 0)
+		{
+			if (!d.RequiresCode)
+				return false;
+			if (d.Weekdays.Length > 0)
+				for (var day = from; day <= to; day = day.AddDays(1))
+					if (!d.Weekdays.Contains(ToWeekday(day.DayOfWeek)))
+						return false;
+			return d.TimeRanges.Count == 0 || d.TimeRanges.Any(r => r.From <= time && time < r.To);
+		}
+
+		var touched = new HashSet<DiscountDateRange>();
+		for (var day = from; day <= to; day = day.AddDays(1))
+		{
+			var window = d.ValidityWindows.FirstOrDefault(w => w.Contains(day));
+			if (window is null || !window.AllowsDay(ToWeekday(day.DayOfWeek)))
+				return false;
+			touched.Add(window);
+		}
+		return touched.All(w => w.AllowsTime(time));
 	}
 
 	public static decimal Amount(Discount d, IReadOnlyList<DiscountableLine> lines)

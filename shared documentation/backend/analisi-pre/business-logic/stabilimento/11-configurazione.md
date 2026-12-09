@@ -176,8 +176,9 @@ Dominio **C4bis**, mantenuto come componente separato accanto a Fiskaly (decisio
   registratori di cassa, credenziali Fisconline).
 
 **Eventi**: **chiamate ad API esterna Fiskaly (SIGN IT / Fisconline)** per creare/aggiornare/chiudere
-l'account e leggere i registratori di cassa; salvataggi su `fiskaly_account` / `fiskaly_cash_register`
-/ `keysecret`.
+l'account e leggere i registratori di cassa; salvataggi su `fiskaly_account` (credenziali Fiskaly in
+`subject_api_key_name` / `subject_credential_secret`) e `fiskaly_cash_register`. `keysecret` non è usata:
+serve solo alle chiavi dei partner esterni (`signinApi`, `teamSystemAccessToken` in `auth.controller.js`).
 
 ---
 

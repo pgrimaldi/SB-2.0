@@ -1,6 +1,7 @@
 using BuildingBlocks.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Module.Audit.Application.Abstractions;
+using Module.Audit.Application.Dtos;
 using Module.Audit.Domain.Entities;
 using Module.Audit.Domain.Enums;
 
@@ -16,7 +17,7 @@ public sealed class AuditEntryRepository : IAuditEntryRepository
 	{
 		var filtered = Filter(filter);
 		var total = await filtered.CountAsync(ct);
-		var items = await Sort(filtered, filter.Descending)
+		var items = await Sort(filtered, filter)
 			.Skip((page - 1) * pageSize)
 			.Take(pageSize)
 			.ToListAsync(ct);
@@ -27,7 +28,7 @@ public sealed class AuditEntryRepository : IAuditEntryRepository
 		=> Filter(filter).CountAsync(ct);
 
 	public async Task<IReadOnlyList<AuditTrailEntry>> ListAllAsync(AuditEntryFilter filter, CancellationToken ct = default)
-		=> await Sort(Filter(filter), filter.Descending).ToListAsync(ct);
+		=> await Sort(Filter(filter), filter).ToListAsync(ct);
 
 	public async Task<IReadOnlyList<AuditActor>> ListActorsAsync(Guid propertyId, IReadOnlyCollection<EntryCategory> categories, CancellationToken ct = default)
 		=> await _db.TrailEntries.AsNoTracking()
@@ -66,6 +67,8 @@ public sealed class AuditEntryRepository : IAuditEntryRepository
 			entries = entries.Where(e => filter.ActionCodes.Contains(e.ActionCode));
 		if (filter.ActorUserId is { } actorUserId)
 			entries = entries.Where(e => e.ActorUserId == actorUserId);
+		if (filter.ActorUserIds is { Count: > 0 } actorUserIds)
+			entries = entries.Where(e => e.ActorUserId != null && actorUserIds.Contains(e.ActorUserId.Value));
 
 		if (filter.Search is { } search)
 		{
@@ -79,8 +82,29 @@ public sealed class AuditEntryRepository : IAuditEntryRepository
 		return entries;
 	}
 
-	private static IQueryable<AuditTrailEntry> Sort(IQueryable<AuditTrailEntry> entries, bool descending)
-		=> descending
-			? entries.OrderByDescending(e => e.OccurredAt).ThenByDescending(e => e.Id)
-			: entries.OrderBy(e => e.OccurredAt).ThenBy(e => e.Id);
+	/// <summary>Senza colonna scelta, per data; con una colonna, a parità di valore le più recenti prima.</summary>
+	private static IQueryable<AuditTrailEntry> Sort(IQueryable<AuditTrailEntry> entries, AuditEntryFilter filter)
+	{
+		var descending = filter.Descending;
+		IOrderedQueryable<AuditTrailEntry> sorted;
+		switch (filter.SortField)
+		{
+			case AuditLogSortFields.BookingNumber:
+				sorted = descending ? entries.OrderByDescending(e => e.BookingNumberSnapshot) : entries.OrderBy(e => e.BookingNumberSnapshot);
+				break;
+			case AuditLogSortFields.ActorName:
+				sorted = descending ? entries.OrderByDescending(e => e.ActorNameSnapshot) : entries.OrderBy(e => e.ActorNameSnapshot);
+				break;
+			case AuditLogSortFields.SpotLabel:
+				sorted = descending ? entries.OrderByDescending(e => e.SpotLabelSnapshot) : entries.OrderBy(e => e.SpotLabelSnapshot);
+				break;
+			case AuditLogSortFields.OccurredAt when !descending:
+				return entries.OrderBy(e => e.OccurredAt).ThenBy(e => e.Id);
+			case null when !descending:
+				return entries.OrderBy(e => e.OccurredAt).ThenBy(e => e.Id);
+			default:
+				return entries.OrderByDescending(e => e.OccurredAt).ThenByDescending(e => e.Id);
+		}
+		return sorted.ThenByDescending(e => e.OccurredAt).ThenByDescending(e => e.Id);
+	}
 }

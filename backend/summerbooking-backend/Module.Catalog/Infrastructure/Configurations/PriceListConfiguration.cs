@@ -98,7 +98,32 @@ public sealed class PriceListConfiguration : IEntityTypeConfiguration<PriceList>
 			.HasColumnName("is_sector_restricted")
 			.IsRequired()
 			.HasDefaultValue(false)
-			.HasComment("Aree abilitate: solo le file/settori con un prezzo in pricing_price_list_sector_prices; false = tutte.");
+			.HasComment("Limitato alle file/settori di pricing_price_list_sectors (nessuna riga = nessuna fila); false = tutte.");
+
+		builder.Property(x => x.DefaultLanguage)
+			.HasColumnName("default_language")
+			.HasColumnType("catalog.content_language")
+			.HasDefaultValueSql("'it'")
+			.HasSentinel((Shared.Localization.AppLanguage)(-1))
+			.IsRequired()
+			.HasComment("Lingua del nome (name); le altre lingue stanno nelle traduzioni.");
+
+		builder.Property(x => x.IsOnlineEnabled)
+			.HasColumnName("is_online_enabled")
+			.IsRequired()
+			.HasDefaultValue(false)
+			.HasComment("Scelta «Prenotazioni online» del pannello; la vendita dipende da sales_channel.");
+
+		builder.Property(x => x.IncludedServices)
+			.HasColumnName("included_services")
+			.HasMaxLength(1000)
+			.HasComment("Pacchetti: testo libero dei servizi inclusi.");
+
+		builder.Property(x => x.IsIntermediatePricesIncluded)
+			.HasColumnName("is_intermediate_prices_included")
+			.IsRequired()
+			.HasDefaultValue(false)
+			.HasComment("Prezzi intermedi attivi (pricing_price_list_stay_prices).");
 
 		builder.Property(x => x.IsMapAssignable)
 			.HasColumnName("is_map_assignable")
@@ -186,7 +211,6 @@ public sealed class PriceListConfiguration : IEntityTypeConfiguration<PriceList>
 
 			.HasColumnType("catalog.monthly_setting")
 
-			.HasDefaultValueSql("'effective_month_duration'")
 
 			.HasComment("Come conteggiare la durata 'mese' nel calcolo mensile.");
 
@@ -198,7 +222,6 @@ public sealed class PriceListConfiguration : IEntityTypeConfiguration<PriceList>
 
 			.HasColumnType("catalog.weekend_setting")
 
-			.HasDefaultValueSql("'saturday_sunday'")
 
 			.HasComment("Quali giorni contano come weekend per la tariffa weekend.");
 

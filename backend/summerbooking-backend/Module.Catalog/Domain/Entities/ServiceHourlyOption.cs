@@ -1,4 +1,4 @@
-using Module.Catalog.Domain.Enums;
+﻿using Module.Catalog.Domain.Enums;
 using Shared.Contracts;
 
 namespace Module.Catalog.Domain.Entities;
@@ -45,6 +45,29 @@ public sealed class ServiceHourlyOption : IAuditable, ISoftDeletable
 		HasFixedTimeSlots = d.HasFixedTimeSlots,
 		SortOrder = sortOrder,
 	};
+
+	internal void Update(HourlyOptionData d, short? periodKey, ServiceBookingOption? bookingOption, short sortOrder)
+	{
+		PeriodGroupKey = bookingOption is null ? periodKey : null;
+		BookingOption = bookingOption;
+		TimeFrom = d.TimeFrom;
+		TimeTo = d.TimeTo;
+		Weekdays = d.Weekdays.Distinct().Order().ToArray();
+		VatRate = d.VatRate;
+		MaxPerSlot = d.MaxPerSlot;
+		HasFixedTimeSlots = d.HasFixedTimeSlots;
+		SortOrder = sortOrder;
+	}
+
+	/// <summary>I dati della disponibilità, con gli id delle durate.</summary>
+	public HourlyOptionData ToData()
+	{
+		var slots = Slots.Where(s => s.DeletedAt is null).OrderBy(s => s.SortOrder).ToList();
+		return new HourlyOptionData(TimeFrom, TimeTo, Weekdays,
+			slots.Where(s => !s.IsCustom).Select(s => new HourlySlotData(s.DurationMinutes, s.IsActive, s.Price, s.PublicId)).ToList(),
+			slots.FirstOrDefault(s => s.IsCustom) is { } c ? new HourlySlotData(c.DurationMinutes, c.IsActive, c.Price, c.PublicId) : null,
+			VatRate, MaxPerSlot, HasFixedTimeSlots);
+	}
 }
 
 /// <param name="Slots">Durate standard; la durata personalizzata è <paramref name="Custom"/>.</param>
@@ -52,4 +75,5 @@ public sealed record HourlyOptionData(
 	TimeOnly? TimeFrom, TimeOnly? TimeTo, IReadOnlyList<Weekday> Weekdays, IReadOnlyList<HourlySlotData> Slots, HourlySlotData? Custom,
 	decimal? VatRate, short? MaxPerSlot, bool HasFixedTimeSlots);
 
-public sealed record HourlySlotData(short? DurationMinutes, bool IsEnabled, decimal? Price);
+/// <param name="Id">Durata già salvata da aggiornare (public_id); null = nuova o da riconoscere per durata.</param>
+public sealed record HourlySlotData(short? DurationMinutes, bool IsEnabled, decimal? Price, Guid? Id = null);

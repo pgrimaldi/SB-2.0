@@ -1,4 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using Shared.Localization;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Module.Catalog.Domain.Entities;
 
@@ -33,6 +34,14 @@ public sealed class TableServiceConfiguration : IEntityTypeConfiguration<TableSe
 			.HasColumnName("property_id")
 			.IsRequired()
 			.HasComment("Stabilimento.");
+
+		builder.Property(x => x.DefaultLanguage)
+			.HasColumnName("default_language")
+			.HasColumnType("catalog.content_language")
+			.HasDefaultValueSql("'it'")
+			.HasSentinel((AppLanguage)(-1))
+			.IsRequired()
+			.HasComment("Lingua del nome e della descrizione del servizio tavoli (name, description); le altre lingue stanno nelle traduzioni.");
 
 		builder.Property(x => x.Name)
 			.HasColumnName("name")
@@ -69,8 +78,7 @@ public sealed class TableServiceConfiguration : IEntityTypeConfiguration<TableSe
 
 		builder.Property(x => x.AverageMealMinutes)
 			.HasColumnName("average_meal_minutes")
-			.IsRequired()
-			.HasComment("Durata media del pasto in minuti: libera il tavolo per la fascia successiva.");
+			.HasComment("Durata media del pasto in minuti: libera il tavolo per la fascia successiva; NULL = non indicata (Booking tiene il tavolo un'ora e mezza).");
 
 		builder.Property(x => x.MaxBookingsPerSlot)
 			.HasColumnName("max_bookings_per_slot")

@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Module.Catalog.Domain.Entities;
 
@@ -11,7 +11,7 @@ public sealed class DiscountDateRangeConfiguration : IEntityTypeConfiguration<Di
 	{
 		builder.ToTable("pricing_discount_date_ranges", "catalog", t =>
 		{
-			t.HasComment("Finestra di validità (una fra eventualmente più) di un voucher sconto.");
+			t.HasComment("Periodo di validità di un voucher sconto, con i suoi giorni; i periodi dello stesso sconto non si sovrappongono.");
 			t.HasCheckConstraint("ck_catalog_pricing_discount_date_ranges_range", "ends_on >= starts_on");
 		});
 
@@ -38,6 +38,13 @@ public sealed class DiscountDateRangeConfiguration : IEntityTypeConfiguration<Di
 			.IsRequired()
 			.HasComment("Fine dell'intervallo in cui il voucher è riscattabile.");
 
+		builder.Property(x => x.Weekdays)
+			.HasColumnName("weekdays")
+			.HasColumnType("catalog.weekday[]")
+			.HasDefaultValueSql("'{}'")
+			.IsRequired()
+			.HasComment("Giorni di validità nel periodo; vuoto = tutti.");
+
 		// Default now() a schema su created_at/updated_at: nessuna convenzione EF globale lo applica
 		// (ModuleDbContextConventions mette solo il converter UTC e il query filter soft-delete), e un ETL
 		// che omette queste colonne dall'INSERT per lasciare scattare il default fallirebbe sul NOT NULL.
@@ -61,5 +68,7 @@ public sealed class DiscountDateRangeConfiguration : IEntityTypeConfiguration<Di
 		builder.HasIndex(x => new { x.DiscountId, x.StartsOn, x.EndsOn })
 			.HasFilter("deleted_at IS NULL")
 			.HasDatabaseName("ix_catalog_pricing_discount_date_ranges_discount_range");
+
+		builder.HasMany(x => x.TimeRanges).WithOne().HasForeignKey(t => t.DateRangeId);
 	}
 }

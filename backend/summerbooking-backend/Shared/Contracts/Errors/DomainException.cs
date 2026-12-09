@@ -24,5 +24,6 @@ public sealed class DomainException : Exception
 	public static DomainException NotFound(string code) => new(code, 404);
 	public static DomainException Conflict(string code, IReadOnlyDictionary<string, object?>? args = null) => new(code, 409, args);
 	public static DomainException Unprocessable(string code, IReadOnlyDictionary<string, object?>? args = null) => new(code, 422, args);
+	public static DomainException PreconditionRequired(string code) => new(code, 428);
 	public static DomainException TooManyRequests(string code) => new(code, 429);
 }

@@ -104,10 +104,11 @@ public sealed record HoldSegmentInput(Guid SpotId, DateOnly From, DateOnly To);
 /// <param name="SeasonalOnly">Solo sulle prenotazioni stagionali.</param>
 /// <param name="AllArticles">Su tutti gli articoli; senza, solo sugli ombrelloni.</param>
 /// <param name="AbsencesAsSharing">Le assenze programmate valgono come sharing (il giorno ripreso fa maturare il credito).</param>
+/// <param name="Version">Solo in lettura: da rimandare in <c>If-Match</c> salvando. Nel corpo del salvataggio si ignora.</param>
 public sealed record SharingSettingsDto(
 	bool IsEnabled, int? MinBookingDays, bool SeasonalOnly, bool AllArticles, bool AbsencesAsSharing,
 	bool ManualCreditEnabled, int ManualCreditUnitsPerDay, decimal ManualCreditAmount,
-	bool VoucherCreditEnabled, decimal VoucherCreditAmount, bool CardTopUpEnabled, decimal CardTopUpAmount);
+	bool VoucherCreditEnabled, decimal VoucherCreditAmount, bool CardTopUpEnabled, decimal CardTopUpAmount, string? Version = null);
 
 /// <summary>Giorni ceduti da una postazione della prenotazione.</summary>
 /// <param name="Kind">absence (assenza programmata) o sharing.</param>

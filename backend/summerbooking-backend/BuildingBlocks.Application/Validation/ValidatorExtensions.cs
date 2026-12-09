@@ -40,6 +40,10 @@ public static class ValidatorExtensions
 					args[target] = value;
 			}
 		}
+		// Argomenti propri della regola, passati con WithState (per esempio args.max di validation.max_items).
+		if (failure.CustomState is IReadOnlyDictionary<string, object?> state)
+			foreach (var (key, value) in state)
+				args[key] = value;
 
 		return new FieldError(CamelCase(failure.PropertyName), code, args.Count > 0 ? args : null);
 	}

@@ -275,7 +275,7 @@ public sealed class ServiceItemsService
 	private async Task<ServiceDto> ToDtoAsync(ServiceSaleItem s, CancellationToken ct)
 	{
 		var images = await ImagesAsync([s], ct);
-		var icons = s.IconId is { } iconId ? await _repository.FindIconsAsync([iconId], ct) : new Dictionary<int, (Guid, long)>();
+		var icons = s.IconId is { } iconId ? await _repository.FindIconsAsync([iconId], ct) : new Dictionary<int, (Guid, long?)>();
 		var sectors = await ContentMapping.SectorPublicIdsAsync(_sectors, s.PropertyId, ct);
 		return new ServiceDto(
 			s.PublicId, Codes.Of(s.Kind), s.Name, s.Description, s.Category is { } c ? Codes.Of(c) : null, s.Price, s.VatRate,

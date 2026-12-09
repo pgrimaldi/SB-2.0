@@ -107,8 +107,12 @@ public sealed class ResaleSettingsConfiguration : IEntityTypeConfiguration<Resal
 			.HasColumnName("deleted_at")
 			.HasComment("Soft-delete della configurazione");
 
+		builder.Property(x => x.Version).IsRowVersion();
+
+		// Una riga eliminata vale come impostazioni mai salvate: il salvataggio ne crea una nuova.
 		builder.HasIndex(x => x.PropertyId)
 			.IsUnique()
+			.HasFilter("deleted_at IS NULL")
 			.HasDatabaseName("uq_booking_resale_settings_property");
 	}
 }

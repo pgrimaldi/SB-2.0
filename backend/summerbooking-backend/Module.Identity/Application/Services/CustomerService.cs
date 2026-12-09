@@ -7,6 +7,8 @@ using Module.Identity.Domain.Entities;
 using Module.Identity.Domain.Enums;
 using Shared.Contracts.Audit;
 using Shared.Contracts.Errors;
+using Shared.Contracts.Events;
+using Shared.Contracts.Identity;
 using Shared.Dtos;
 using Shared.Infrastructure;
 using Shared.Localization;
@@ -27,11 +29,14 @@ public sealed class CustomerService
 	private readonly IDateTimeProvider _clock;
 	private readonly CustomerListQueryValidator _queryValidator;
 	private readonly SaveCustomerRequestValidator _saveValidator;
+	private readonly IIntegrationEventPublisher _events;
 
 	public CustomerService(
 		CurrentAccount current, ICustomerRepository customers, IUnitOfWork uow, ICustomerExportWriter export,
-		IAuditTrail audit, IDateTimeProvider clock, CustomerListQueryValidator queryValidator, SaveCustomerRequestValidator saveValidator)
+		IAuditTrail audit, IDateTimeProvider clock, CustomerListQueryValidator queryValidator, SaveCustomerRequestValidator saveValidator,
+		IIntegrationEventPublisher events)
 	{
+		_events = events;
 		_current = current;
 		_customers = customers;
 		_uow = uow;
@@ -77,11 +82,14 @@ public sealed class CustomerService
 	{
 		_saveValidator.EnsureValid(request);
 		var customer = await LoadAsync(customerId, ct);
+		var oldName = customer.FullName;
 		customer.Update(request.ToDetails());
 		customer.SetBlacklist(request.IsBlacklisted, request.BlacklistReason?.Trim());
 		await _uow.SaveChangesAsync(ct);
 
 		await RecordAsync(IdentityAudit.CustomerUpdated, customer, ct);
+		if (customer.FullName != oldName)
+			await PublishRenamedAsync(customer, customer.FullName, ct);
 		return CustomerDetailDto.FromEntity(customer);
 	}
 
@@ -91,6 +99,7 @@ public sealed class CustomerService
 		_customers.Remove(customer);
 		await _uow.SaveChangesAsync(ct);
 		await RecordAsync(IdentityAudit.CustomerDeleted, customer, ct);
+		await PublishRenamedAsync(customer, null, ct);
 	}
 
 	public async Task<TabularFile> ExportAsync(CustomerListQuery query, TabularFormat format, CancellationToken ct = default)
@@ -114,6 +123,9 @@ public sealed class CustomerService
 			_current.RequirePropertyId(), string.IsNullOrWhiteSpace(query.Search) ? null : query.Search.Trim(),
 			query.BlacklistOnly, query.SortBy ?? CustomerSortFields.FullName, query.SortDir == SortDirections.Desc, query.Page, query.PageSize);
 	}
+
+	private Task PublishRenamedAsync(Customer customer, string? fullName, CancellationToken ct)
+		=> _events.PublishAsync(new CustomerRenamed(Guid.CreateVersion7(), _clock.UtcNow, customer.PropertyId, customer.PublicId, fullName), ct);
 
 	private Task RecordAsync(string action, Customer customer, CancellationToken ct)
 		=> _audit.RecordAsync(new AuditEntry(

@@ -9,6 +9,7 @@ namespace Module.Catalog.Domain.Entities;
 public sealed class MapLegendItem : IAuditable, ISoftDeletable
 {
 	public long Id { get; private set; }
+	public Guid PublicId { get; private set; }
 	public long PropertyId { get; private set; }
 	public Property? Property { get; private set; }
 	public string Label { get; private set; } = null!;
@@ -25,9 +26,17 @@ public sealed class MapLegendItem : IAuditable, ISoftDeletable
 
 	public static MapLegendItem Create(long propertyId, string label, long? iconAssetId, short sortOrder) => new()
 	{
+		PublicId = Guid.CreateVersion7(),
 		PropertyId = propertyId,
 		Label = label.Trim(),
 		IconAssetId = iconAssetId,
 		SortOrder = sortOrder,
 	};
+
+	public void Update(string label, long? iconAssetId, short sortOrder)
+	{
+		Label = label.Trim();
+		IconAssetId = iconAssetId;
+		SortOrder = sortOrder;
+	}
 }

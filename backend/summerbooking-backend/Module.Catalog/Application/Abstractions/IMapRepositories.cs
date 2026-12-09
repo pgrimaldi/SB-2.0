@@ -9,6 +9,8 @@ public interface IMapRepository
 	/// <summary>Layout con le icone degli articoli personalizzati.</summary>
 	Task<MapLayout?> FindLayoutAsync(long propertyId, CancellationToken ct = default);
 	void AddLayout(MapLayout layout);
+	/// <summary>Blocca la riga dello stabilimento fino alla fine della transazione: un salvataggio della mappa alla volta.</summary>
+	Task LockPropertyAsync(long propertyId, CancellationToken ct = default);
 
 	/// <summary>Tutti gli elementi del reticolo, tracciati: le modifiche al reticolo li spostano insieme.</summary>
 	Task<List<MapSpot>> ListSpotsAsync(long propertyId, CancellationToken ct = default);

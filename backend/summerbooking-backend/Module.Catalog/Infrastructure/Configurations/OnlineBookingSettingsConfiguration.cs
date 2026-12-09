@@ -14,6 +14,8 @@ public sealed class OnlineBookingSettingsConfiguration : IEntityTypeConfiguratio
 		{
 			t.HasComment("Configurazione del canale di prenotazione online delle postazioni per uno stabilimento (1:1).");
 			t.HasCheckConstraint("ck_catalog_property_online_booking_settings_morning", "morning_from IS NULL OR morning_to IS NULL OR morning_to > morning_from");
+			t.HasCheckConstraint("ck_catalog_property_online_booking_settings_block_hours",
+				"online_booking_block_hours IS NULL OR online_booking_block_hours IN (3, 5, 8, 12, 24, 48, 72)");
 			t.HasCheckConstraint("ck_catalog_property_online_booking_settings_afternoon", "afternoon_from IS NULL OR afternoon_to IS NULL OR afternoon_to > afternoon_from");
 		});
 
@@ -148,8 +150,14 @@ public sealed class OnlineBookingSettingsConfiguration : IEntityTypeConfiguratio
 			.HasComment("Ultima modifica della configurazione.");
 		builder.Property(x => x.DeletedAt).HasColumnName("deleted_at").HasComment("Soft-delete (non usato in pratica: per disattivare il canale si usa is_enabled = false).");
 
+		builder.Property(x => x.OnlineBookingBlockHours)
+			.HasColumnName("online_booking_block_hours")
+			.HasComment("Ore prima del giorno prenotato (dalla mezzanotte, ora dello stabilimento) in cui si chiude la prenotazione online di postazioni; NULL = mai.");
+
+		// Una riga eliminata vale come opzioni mai salvate: il salvataggio ne crea una nuova.
 		builder.HasIndex(x => x.PropertyId)
 			.IsUnique()
+			.HasFilter("deleted_at IS NULL")
 			.HasDatabaseName("uq_catalog_property_online_booking_settings_property");
 
 		builder.HasOne<Property>()

@@ -1,4 +1,4 @@
-using Module.Booking.Application.Dtos;
+﻿using Module.Booking.Application.Dtos;
 using Module.Booking.Application.Abstractions;
 using Module.Booking.Domain.Enums;
 using Shared.Contracts.Catalog;
@@ -43,16 +43,16 @@ public sealed class ServicePlannerService
 			if (hours is { From: { } from, To: { } to })
 			{
 				// fasce fisse: la durata più breve; altrimenti un'ora
-				var step = rule!.HasFixedTimeSlots && hours.Slots.Where(s => s.IsActive && s.DurationMinutes > 0).Select(s => (int)s.DurationMinutes).DefaultIfEmpty(60).Min() is var m
+				var step = hours.HasFixedTimeSlots && hours.Slots.Where(s => s.IsActive && s.DurationMinutes > 0).Select(s => (int)s.DurationMinutes).DefaultIfEmpty(60).Min() is var m
 					? m : 60;
 				for (var t = from; t < to && grid.Count < 200; t = t.AddMinutes(step))
 				{
 					var end = t.AddMinutes(step) > to || t.AddMinutes(step) < t ? to : t.AddMinutes(step);
-					grid.Add(new ServiceSlotDto(t, end, bookings.Where(b => b.Start < end && b.End > t).Sum(b => b.Quantity), rule.MaxPerSlot));
+					grid.Add(new ServiceSlotDto(t, end, bookings.Where(b => b.Start < end && b.End > t).Sum(b => b.Quantity), hours.MaxPerSlot ?? rule!.MaxPerSlot));
 				}
 			}
-			return new HourlyServicePlanDto(service.Id, service.Name, hours is not null, hours?.From, hours?.To, rule?.HasFixedTimeSlots ?? false,
-				rule?.MaxPerSlot, grid, bookings);
+			return new HourlyServicePlanDto(service.Id, service.Name, hours is not null, hours?.From, hours?.To, hours?.HasFixedTimeSlots ?? false,
+				hours?.MaxPerSlot ?? rule?.MaxPerSlot, grid, bookings);
 		}).ToList();
 		return new ServicePlannerDto(day, result);
 	}

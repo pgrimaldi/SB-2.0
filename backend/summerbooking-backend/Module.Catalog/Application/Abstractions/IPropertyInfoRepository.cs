@@ -16,4 +16,13 @@ public interface IPropertyInfoRepository
 	Task<string?> FindCountryCodeAsync(short id, CancellationToken ct = default);
 	Task<IReadOnlyDictionary<string, int>> FindAmenityIdsAsync(IReadOnlyCollection<string> codes, CancellationToken ct = default);
 	Task<IReadOnlyList<string>> FindAmenityCodesAsync(IReadOnlyCollection<int> ids, CancellationToken ct = default);
+
+	/// <summary>I servizi della tab Servizi: attivi e con una sezione, nell'ordine della pagina, con le traduzioni.</summary>
+	Task<IReadOnlyList<Amenity>> ListSettingsAmenitiesAsync(CancellationToken ct = default);
+
+	/// <summary>
+	/// Blocca la riga dello stabilimento fino alla fine della transazione: i salvataggi della scheda passano uno alla volta
+	/// e non nascono due schede.
+	/// </summary>
+	Task LockPropertyAsync(long propertyId, CancellationToken ct = default);
 }

@@ -1,5 +1,30 @@
 namespace Module.Booking.Application.Dtos;
 
+/// <summary>Colonne ordinabili e filtri delle tabelle Database e Cestino.</summary>
+public static class ReservationTableFields
+{
+	public const string CustomerName = "customerName";
+	public const string ReservationKind = "reservationKind";
+	public const string DateFrom = "dateFrom";
+	public const string DateTo = "dateTo";
+	public const string AgreementName = "agreementName";
+	public const string ReservationStatus = "reservationStatus";
+
+	public static readonly string[] Sortable = [CustomerName, ReservationKind, DateFrom, DateTo, AgreementName, ReservationStatus];
+
+	public const string DatetimeFrom = "datetimeFrom";
+	public const string DatetimeTo = "datetimeTo";
+	public const string BookingTypology = "bookingTypology";
+	public const string AgreementBooking = "agreementBooking";
+	public const string IdAffiliatedHotel = "idAffiliatedHotel";
+	public const string PaymentStatus = "paymentStatus";
+
+	public static readonly string[] Filters = [DatetimeFrom, DatetimeTo, BookingTypology, AgreementBooking, IdAffiliatedHotel, PaymentStatus];
+
+	public const string Yes = "yes";
+	public const string No = "no";
+}
+
 /// <summary>
 /// Cliente della prenotazione: un contatto esistente (<paramref name="CustomerId"/>), oppure i dati di uno nuovo, oppure
 /// l'utente generico (nessun contatto). Con il solo nome si crea sempre un contatto nuovo; con email o telefono si riusa
@@ -62,6 +87,13 @@ public sealed record MoveReservationRequest(Guid LineId, Guid ToSpotId, DateOnly
 public sealed record RecordPaymentRequest(decimal Amount, string Mode, bool IsDeposit, bool ConfirmOverBalance);
 
 public sealed record MarkPaidRequest(string Mode);
+
+/// <summary>Riga delle tabelle Database e Cestino.</summary>
+/// <param name="DateFrom">Primo giorno, a mezzanotte UTC; null senza date.</param>
+/// <param name="AgreementName">Convenzione mostrata; null senza convenzione o se è stata eliminata.</param>
+public sealed record ReservationRowDto(
+	Guid IdBooking, string? CustomerName, string ReservationKind, DateTime? DateFrom, DateTime? DateTo, string? AgreementName,
+	string ReservationStatus, bool IsTrashed);
 
 /// <summary>Eliminazione (nel cestino): una scelta sola per tutte. Con il rimborso l'annullo degli scontrini è obbligatorio.</summary>
 public sealed record DeleteReservationsRequest(IReadOnlyList<Guid> Ids, bool Refund, bool VoidReceipts);

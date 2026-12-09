@@ -420,4 +420,19 @@
   <data name="Action_audit_platform_entries_exported" xml:space="preserve">
     <value>Journal de la plateforme exporté</value>
   </data>
+  <data name="Log_Column_BookingNumber" xml:space="preserve">
+    <value>ID réservation</value>
+  </data>
+  <data name="Log_Column_FullName" xml:space="preserve">
+    <value>Nom complet</value>
+  </data>
+  <data name="Log_Column_Spot" xml:space="preserve">
+    <value>Emplacement</value>
+  </data>
+  <data name="Log_Column_Action" xml:space="preserve">
+    <value>Action</value>
+  </data>
+  <data name="Log_Column_OccurredAt" xml:space="preserve">
+    <value>Date et heure</value>
+  </data>
 </root>

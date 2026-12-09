@@ -1,3 +1,4 @@
+using BuildingBlocks.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Module.Catalog.Application.Abstractions;
 using Module.Catalog.Domain.Entities;
@@ -20,6 +21,15 @@ public sealed class PropertyInfoRepository : IPropertyInfoRepository
 			.Where(b => b.PropertyId == propertyId).OrderBy(b => b.Id).FirstOrDefaultAsync(ct);
 
 	public void AddBathhouse(Bathhouse bathhouse) => _db.Bathhouses.Add(bathhouse);
+
+	public async Task<IReadOnlyList<Amenity>> ListSettingsAmenitiesAsync(CancellationToken ct = default)
+		=> await _db.Amenities.AsNoTracking().Include(a => a.Translations)
+			.Where(a => a.IsActive && a.SettingsSection != null)
+			.OrderBy(a => a.SettingsSortOrder).ThenBy(a => a.Id)
+			.ToListAsync(ct);
+
+	public Task LockPropertyAsync(long propertyId, CancellationToken ct = default)
+		=> _db.Properties.IgnoreQueryFilters().Where(p => p.Id == propertyId).Select(p => p.Id).ForUpdate().ToListAsync(ct);
 
 	public Task<bool> SlugExistsAsync(string slug, long? exceptBathhouseId, CancellationToken ct = default)
 		=> _db.Bathhouses.IgnoreQueryFilters().AnyAsync(b => b.Slug == slug && b.Id != exceptBathhouseId, ct);

@@ -6,8 +6,11 @@ using Module.Catalog.Domain;
 using Module.Catalog.Domain.Entities;
 using Module.Catalog.Domain.Enums;
 using Shared.Contracts.Audit;
+using Shared.Contracts.Catalog;
+using Shared.Contracts.Events;
 using Shared.Contracts.Errors;
 using Shared.Dtos;
+using Shared.Infrastructure;
 using Shared.Security;
 using Shared.Utils;
 
@@ -31,13 +34,18 @@ public sealed class AgreementsService
 	private readonly SaveAgreementPriceListRequestValidator _priceListValidator;
 	private readonly AgreementReportQueryValidator _reportQueryValidator;
 	private readonly BulkIdsRequestValidator _bulkValidator;
+	private readonly IIntegrationEventPublisher _events;
+	private readonly IDateTimeProvider _clock;
 
 	public AgreementsService(
 		IAgreementRepository repository, IPriceListRepository priceLists, IServiceCatalogRepository services, ISectorRepository sectors,
 		ISeasonRepository seasons, IUnitOfWork unitOfWork, CurrentProperty property, ICurrentUser user, CatalogAudit audit, VatPolicy vat,
 		AgreementPartnerQueryValidator partnerQueryValidator, SaveAgreementPartnerRequestValidator partnerValidator,
-		SaveAgreementPriceListRequestValidator priceListValidator, AgreementReportQueryValidator reportQueryValidator, BulkIdsRequestValidator bulkValidator)
+		SaveAgreementPriceListRequestValidator priceListValidator, AgreementReportQueryValidator reportQueryValidator, BulkIdsRequestValidator bulkValidator,
+		IIntegrationEventPublisher events, IDateTimeProvider clock)
 	{
+		_events = events;
+		_clock = clock;
 		_repository = repository;
 		_priceLists = priceLists;
 		_services = services;
@@ -88,11 +96,21 @@ public sealed class AgreementsService
 	{
 		_partnerValidator.EnsureValid(request);
 		var partner = await LoadPartnerAsync(id, ct);
+		var oldName = partner.Name;
 		partner.Update(Data(request));
 		await _unitOfWork.SaveChangesAsync(ct);
 		await RecordPartnerAsync(AuditActionCodes.Catalog.AgreementPartnerUpdated, partner, ct);
+		if (partner.Name != oldName)
+			await PublishRenamedAsync(partner.PublicId, partner.Name, ct);
 		return await GetPartnerAsync(id, ct);
 	}
+
+	/// <summary>Tendina delle strutture convenzionate: le stesse della lookup, in ordine di nome.</summary>
+	public async Task<IReadOnlyList<ComboboxItem>> ComboboxPartnersAsync(CancellationToken ct = default)
+		=> (await LookupPartnersAsync(ct)).Select(p => new ComboboxItem(p.Id, p.Name)).ToList();
+
+	private Task PublishRenamedAsync(Guid partnerId, string? name, CancellationToken ct)
+		=> _events.PublishAsync(new AgreementPartnerRenamed(Guid.CreateVersion7(), _clock.UtcNow, _property.PublicId, partnerId, name), ct);
 
 	/// <summary>La struttura e i suoi listini; le prenotazioni già fatte restano a Booking.</summary>
 	public async Task DeletePartnerAsync(Guid id, CancellationToken ct = default)
@@ -101,6 +119,7 @@ public sealed class AgreementsService
 		await RemovePartnerAsync(partner, ct);
 		await _unitOfWork.SaveChangesAsync(ct);
 		await RecordPartnerAsync(AuditActionCodes.Catalog.AgreementPartnerDeleted, partner, ct);
+		await PublishRenamedAsync(partner.PublicId, null, ct);
 	}
 
 	public async Task<BulkResult> DeletePartnersAsync(BulkIdsRequest request, CancellationToken ct = default)
@@ -112,7 +131,10 @@ public sealed class AgreementsService
 			await RemovePartnerAsync(partner, ct);
 		await _unitOfWork.SaveChangesAsync(ct);
 		foreach (var partner in found)
+		{
 			await RecordPartnerAsync(AuditActionCodes.Catalog.AgreementPartnerDeleted, partner, ct);
+			await PublishRenamedAsync(partner.PublicId, null, ct);
+		}
 		return Bulk(ids, found.Select(p => p.PublicId).ToHashSet(), CatalogErrors.AgreementPartnerNotFound);
 	}
 

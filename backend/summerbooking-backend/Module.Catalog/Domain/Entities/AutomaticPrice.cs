@@ -15,6 +15,8 @@ public sealed class AutomaticPrice : IAuditable, ISoftDeletable
 	public long Id { get; private set; }
 	public Guid PublicId { get; private set; }
 	public long PropertyId { get; private set; }
+	/// <summary>Lingua di <see cref="Name"/> e <see cref="Description"/>; le altre lingue stanno nelle traduzioni.</summary>
+	public AppLanguage DefaultLanguage { get; private set; }
 	public string Name { get; private set; } = null!;
 	public string? Description { get; private set; }
 	public decimal Price { get; private set; }
@@ -56,6 +58,30 @@ public sealed class AutomaticPrice : IAuditable, ISoftDeletable
 		IsSectorRestricted = d.IsSectorRestricted;
 	}
 
+	public void SetDefaultLanguage(AppLanguage language) => DefaultLanguage = language;
+
+	/// <summary>Dati della tab Info Generali: nome e descrizione nella lingua principale, icona o immagine.</summary>
+	public void UpdateGeneral(string name, string? description, int? iconId, long? iconAssetId)
+	{
+		Name = name.Trim();
+		Description = description;
+		IconId = iconId;
+		IconAssetId = iconAssetId;
+	}
+
+	/// <summary>Dati della tab Prezzi e Validità (senza figli).</summary>
+	public void UpdatePrices(decimal price, decimal? vatRate, VatNature? vatNature, bool isPurchasable, bool appliesPerService, bool isSectorRestricted)
+	{
+		if (vatRate is null == vatNature is null)
+			throw new ArgumentException("Un'aliquota oppure la natura dell'esenzione.", nameof(vatRate));
+		Price = price;
+		VatRate = vatRate;
+		VatNature = vatNature;
+		IsPurchasable = isPurchasable;
+		AppliesPerService = appliesPerService;
+		IsSectorRestricted = isSectorRestricted;
+	}
+
 	public void SetTranslations(IReadOnlyDictionary<AppLanguage, (string Name, string? Description)> translations)
 	{
 		foreach (var removed in Translations.Where(t => !translations.ContainsKey(t.Language)).ToList())
@@ -84,6 +110,21 @@ public sealed class AutomaticPrice : IAuditable, ISoftDeletable
 			Sectors.Remove(removed);
 		foreach (var added in sectorIds.Where(id => Sectors.All(s => s.SectorId != id)))
 			Sectors.Add(AutomaticPriceSector.Create(added));
+	}
+
+	/// <summary>Copia con un altro nome (e altri nomi tradotti): stessi dati, servizi, periodi e settori, stessa icona o immagine.</summary>
+	public AutomaticPrice CopyAs(string name, IReadOnlyDictionary<AppLanguage, string> translatedNames)
+	{
+		var copy = Create(PropertyId);
+		copy.DefaultLanguage = DefaultLanguage;
+		copy.Update(new AutomaticPriceData(
+			name, Description, Price, VatRate, VatNature, IconId, IconAssetId, IsPurchasable, AppliesPerService, IsSectorRestricted));
+		copy.SetTranslations(Translations.ToDictionary(t => t.Language, t => (translatedNames.GetValueOrDefault(t.Language, t.Name), t.Description)));
+		copy.SetServices(Services.Select(x => x.SaleItemId).ToList());
+		copy.SetSectors(Sectors.Select(x => x.SectorId).ToList());
+		copy.ReplacePeriods(Periods.OrderBy(p => p.StartsOn).Select(p => new AutomaticPricePeriodData(
+			p.StartsOn, p.EndsOn, p.Weekdays, p.TimeRanges.OrderBy(r => r.From).Select(r => (r.From, r.To)).ToList())));
+		return copy;
 	}
 
 	/// <summary>Periodi di validità, ciascuno con i suoi giorni e le sue fasce orarie.</summary>

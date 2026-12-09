@@ -15,6 +15,7 @@ internal static class CatalogEnumMappings
 	{
 		builder.MapEnum<PropertyStatus>("catalog.property_status");
 		builder.MapEnum<PetsPolicy>("catalog.pets_policy");
+		builder.MapEnum<AmenitySettingsSection>("catalog.amenity_settings_section");
 		builder.MapEnum<SpotType>("catalog.spot_type");
 		builder.MapEnum<MapIconState>("catalog.map_icon_state");
 		builder.MapEnum<MapIconCategoryCode>("catalog.map_icon_category");
@@ -58,6 +59,7 @@ internal static class CatalogEnumMappings
 		const string schema = DbContext.Schema;
 		options.MapEnum<PropertyStatus>("property_status", schema);
 		options.MapEnum<PetsPolicy>("pets_policy", schema);
+		options.MapEnum<AmenitySettingsSection>("amenity_settings_section", schema);
 		options.MapEnum<SpotType>("spot_type", schema);
 		options.MapEnum<MapIconState>("map_icon_state", schema);
 		options.MapEnum<MapIconCategoryCode>("map_icon_category", schema);

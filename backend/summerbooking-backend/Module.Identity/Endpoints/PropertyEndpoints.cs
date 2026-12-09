@@ -1,3 +1,4 @@
+using BuildingBlocks.Infrastructure.Http;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -42,6 +43,41 @@ internal static class PropertyEndpoints
 			await service.DeleteAsync(userId, ct);
 			return Results.NoContent();
 		});
+
+		users.MapPost("/users-list", async (TableQuery query, StaffService service, CancellationToken ct)
+			=> Results.Ok(await service.TableAsync(query, ct)))
+			.Produces<TablePage<StaffUserRowDto>>();
+
+		users.MapPost("/create-user", async (CreatePanelUserRequest request, StaffService service, CancellationToken ct) =>
+		{
+			var user = await service.CreateFromPanelAsync(request, ct);
+			return Results.Created($"/api/identity/property-users/{user.IdUser}", user);
+		})
+			.Produces<PanelUserDto>(StatusCodes.Status201Created);
+
+		// idUser come testo: un valore che non è un UUID dà 404 come un utente che non c'è, non un 400 del framework.
+		users.MapGet("/get-selected-user", async (string? idUser, HttpContext http, StaffService service, CancellationToken ct) =>
+		{
+			var user = await service.GetSelectedAsync(idUser, ct);
+			VersionHeaders.SetETag(http.Response, user.Version);
+			return Results.Ok(user);
+		})
+			.Produces<SelectedUserDto>();
+
+		users.MapPost("/update-user", async (UpdatePanelUserRequest request, HttpContext http, StaffService service, CancellationToken ct) =>
+		{
+			var expected = VersionHeaders.RequiredIfMatch(http.Request);
+			var (user, version) = await service.UpdateFromPanelAsync(request, expected, ct);
+			VersionHeaders.SetETag(http.Response, version);
+			return Results.Ok(user);
+		})
+			.Produces<PanelUserDto>();
+
+		// Tendina degli utenti del registro: basta il permesso di leggere il registro.
+		api.MapPost("/property-users/user-combobox", async (StaffService service, CancellationToken ct) => Results.Ok(await service.ComboboxAsync(ct)))
+			.WithTags("Identity - Utenti stabilimento")
+			.Produces<IReadOnlyList<ComboboxItem>>()
+			.RequireAuthorization(Permissions.PolicyName(Permissions.AuditRead));
 
 		api.MapGet("/roles/assignable", async (StaffService service, CancellationToken ct) => Results.Ok(await service.ListAssignableRolesAsync(ct)))
 			.WithTags("Identity - Utenti stabilimento")

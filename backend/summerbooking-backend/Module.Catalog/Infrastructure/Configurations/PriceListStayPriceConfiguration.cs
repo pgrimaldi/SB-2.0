@@ -12,7 +12,7 @@ public sealed class PriceListStayPriceConfiguration : IEntityTypeConfiguration<P
 		builder.ToTable("pricing_price_list_stay_prices", "catalog", t =>
 		{
 			t.HasComment("Override manuale del prezzo per una durata specifica (1-90 giorni) di un periodo tariffario.");
-			t.HasCheckConstraint("ck_catalog_pricing_price_list_stay_prices_stay_days", "stay_days BETWEEN 1 AND 366");
+			t.HasCheckConstraint("ck_catalog_pricing_price_list_stay_prices_stay_days", "stay_days BETWEEN 1 AND 90");
 		});
 
 		builder.HasKey(x => x.Id).HasName("pk_catalog_pricing_price_list_stay_prices");

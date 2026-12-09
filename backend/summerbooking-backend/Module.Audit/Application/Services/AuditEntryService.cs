@@ -8,6 +8,7 @@ using Shared.Contracts.Audit;
 using Shared.Contracts.Errors;
 using Shared.Contracts.Identity;
 using Shared.Dtos;
+using Shared.Infrastructure;
 using Shared.Localization;
 using Shared.Security;
 using Shared.Utils;
@@ -29,11 +30,21 @@ public sealed class AuditEntryService
 	private readonly ICurrentUser _currentUser;
 	private readonly AuditEntryListQueryValidator _listValidator;
 	private readonly AuditEntryFilterValidator _filterValidator;
+	private readonly AuditLogTableQueryValidator _logTableValidator;
+	private readonly AuditLogExportRequestValidator _logExportValidator;
+	private readonly IRequestLanguage _language;
+	private readonly IDateTimeProvider _clock;
 
 	public AuditEntryService(
 		IAuditEntryRepository entries, IAuditExportWriter export, IAuditTrail audit, IUserDirectory users, ICurrentUser currentUser,
-		AuditEntryListQueryValidator listValidator, AuditEntryFilterValidator filterValidator)
+		AuditEntryListQueryValidator listValidator, AuditEntryFilterValidator filterValidator,
+		AuditLogTableQueryValidator logTableValidator, AuditLogExportRequestValidator logExportValidator,
+		IRequestLanguage language, IDateTimeProvider clock)
 	{
+		_logTableValidator = logTableValidator;
+		_logExportValidator = logExportValidator;
+		_language = language;
+		_clock = clock;
 		_entries = entries;
 		_export = export;
 		_audit = audit;
@@ -61,6 +72,58 @@ public sealed class AuditEntryService
 			AuditCategory.Operator, AuditActionCodes.Audit.Module, AuditActionCodes.Audit.EntriesExported,
 			Metadata: AuditExport.Metadata(entries.Count, format, filter)), ct);
 		return _export.Write(entries, format, language, platform: false);
+	}
+
+	/// <summary>Tabella della schermata del registro.</summary>
+	public async Task<TablePage<AuditLogRowDto>> LogTableAsync(TableQuery query, CancellationToken ct = default)
+	{
+		var propertyId = RequirePropertyId();
+		_logTableValidator.EnsureValid(query);
+		var filter = LogFilter(propertyId, query.SearchText, query.Filters, query.SortField, query.SortDirection);
+		var (items, total) = await _entries.ListAsync(filter, query.Page, query.PageSize, ct);
+		return new TablePage<AuditLogRowDto>(total, items.Select(AuditLogRowDto.FromEntity).ToList());
+	}
+
+	/// <summary>
+	/// File della schermata del registro (anche per «Stampa»): tutte le voci della tabella, intestazioni e azioni nella
+	/// lingua della richiesta, date nell'ora dello stabilimento. Ogni file scrive una voce nel registro.
+	/// </summary>
+	public async Task<TabularFile> ExportLogAsync(AuditLogExportRequest request, CancellationToken ct = default)
+	{
+		var propertyId = RequirePropertyId();
+		_logExportValidator.EnsureValid(request);
+		var format = Codes.TryParse<TabularFormat>(request.Format, out var f) ? f : TabularFormat.Xlsx;
+		var filter = LogFilter(propertyId, NullIfBlank(request.Search), request.Filters, request.SortField, request.SortDirection);
+		var entries = await AuditExport.LoadAsync(_entries, filter, ct);
+
+		var metadata = new Dictionary<string, object?>(AuditExport.Metadata(entries.Count, format, filter))
+		{
+			["actorUserIds"] = filter.ActorUserIds,
+		};
+		metadata.Remove("actorUserId");
+		await _audit.RecordAsync(new AuditEntry(
+			AuditCategory.Operator, AuditActionCodes.Audit.Module, AuditActionCodes.Audit.EntriesExported, Metadata: metadata), ct);
+
+		var today = DateOnly.FromDateTime(ItalianTime.FromUtc(_clock.UtcNow));
+		var file = _export.WriteLog(entries, format, _language.Language);
+		return file with { FileName = $"log-{today:yyyy-MM-dd}.{Codes.Of(format)}" };
+	}
+
+	/// <summary>Filtro della schermata del registro: i giorni del periodo sono interi, da mezzanotte a mezzanotte nell'ora dello stabilimento.</summary>
+	private static AuditEntryFilter LogFilter(Guid propertyId, string? search, IReadOnlyList<TableFilter>? filters, string? sortField, string? sortDirection)
+	{
+		var from = AuditLogFilters.Day(AuditLogFilters.Value(filters, AuditLogFilterFields.DatetimeFrom));
+		var to = AuditLogFilters.Day(AuditLogFilters.Value(filters, AuditLogFilterFields.DatetimeTo));
+		var actionCodes = filters?.FirstOrDefault(x => x.Field == AuditLogFilterFields.ActionCode)?.Value ?? [];
+		var users = (filters?.FirstOrDefault(x => x.Field == AuditLogFilterFields.IdUser)?.Value ?? []).Select(Guid.Parse).ToList();
+		var field = string.IsNullOrEmpty(sortField) ? null : sortField;
+		return new AuditEntryFilter(
+			propertyId, VisibleCategories,
+			from is { } start ? ItalianTime.ToUtc(start.ToDateTime(TimeOnly.MinValue)) : null,
+			to is { } end ? ItalianTime.ToUtc(end.AddDays(1).ToDateTime(TimeOnly.MinValue)) : null,
+			actionCodes, null, search,
+			field is null || sortDirection == TableSortDirections.Descending,
+			users, field);
 	}
 
 	public IReadOnlyList<AuditActionCodeDto> ActionCodes()

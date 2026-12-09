@@ -1,4 +1,5 @@
-﻿using Module.Catalog.Application.Abstractions;
+﻿using BuildingBlocks.Application.Concurrency;
+using Module.Catalog.Application.Abstractions;
 using Module.Catalog.Application.Dtos;
 using Module.Catalog.Domain.Entities;
 using Module.Catalog.Domain.Enums;
@@ -76,8 +77,27 @@ public sealed class MapProjection
 		return new MapSettingsDto(
 			layout?.GridRows ?? 0, layout?.GridColumns ?? 0, layout?.TiltDegrees ?? 0, layout?.BackgroundColor, background,
 			new MapIconsDto(Pair(layout?.UmbrellaFreeAssetId, layout?.UmbrellaOccupiedAssetId), customArticles),
-			layout?.ResetDeletesBookings ?? false);
+			layout?.ResetDeletesBookings ?? false, BackgroundVersion(layout), ConfigurationVersion(layout));
 	}
+
+	/// <summary>Versione dell'immagine di sfondo. Una mappa mai salvata (o eliminata) ha quella di una mappa vuota.</summary>
+	public static string BackgroundVersion(MapLayout? layout)
+		=> VersionTag.FromHash(new { layout?.TemplateAssetId, IsCustom = layout?.IsCustomTemplate ?? false });
+
+	/// <summary>Versione di reticolo, inclinazione, colore, modo di reimpostazione e icone, con le icone in ordine fisso.</summary>
+	public static string ConfigurationVersion(MapLayout? layout)
+		=> VersionTag.FromHash(new
+		{
+			Rows = layout?.GridRows ?? 0,
+			Columns = layout?.GridColumns ?? 0,
+			Tilt = layout?.TiltDegrees ?? 0,
+			layout?.BackgroundColor,
+			Reset = layout?.ResetDeletesBookings ?? false,
+			layout?.UmbrellaFreeAssetId,
+			layout?.UmbrellaOccupiedAssetId,
+			Special = (layout?.SpecialIcons ?? []).OrderBy(i => i.Variant).ThenBy(i => i.State)
+				.Select(i => new[] { i.Variant, (long)i.State, i.MediaAssetId }).ToList(),
+		});
 
 	public async Task<IReadOnlyList<MapSpotDto>> SpotsAsync(long propertyId, IReadOnlyList<MapSpot> spots, CancellationToken ct = default)
 	{

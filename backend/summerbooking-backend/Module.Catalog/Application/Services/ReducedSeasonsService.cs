@@ -56,6 +56,7 @@ public sealed class ReducedSeasonsService
 	{
 		var season = await LoadAsync(id, ct);
 		await _repository.RemoveReducedPricesAsync(season.Id, ct);
+		await _repository.RemoveReducedSeasonLinksAsync(season.Id, ct);
 		_repository.RemoveReducedSeason(season);
 		await _unitOfWork.SaveChangesAsync(ct);
 		await RecordAsync(AuditActionCodes.Catalog.ReducedSeasonDeleted, season, ct);

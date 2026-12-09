@@ -74,10 +74,14 @@ public sealed class PriceListsService
 		_validator.EnsureValid(request);
 		Codes.TryParse<PriceListKind>(request.Kind, out var kind);
 		var priceList = PriceList.Create(await _property.IdAsync(ct), kind, _user.UserId);
-		await ApplyAsync(priceList, request, ct);
-		_repository.Add(priceList);
-		await _unitOfWork.SaveChangesAsync(ct);
-		await ResetOtherDefaultsAsync(priceList, ct);
+		await using (var tx = await _unitOfWork.BeginTransactionAsync(ct))
+		{
+			await ApplyAsync(priceList, request, ct);
+			_repository.Add(priceList);
+			await _unitOfWork.SaveChangesAsync(ct);
+			await ResetOtherDefaultsAsync(priceList, ct);
+			await tx.CommitAsync(ct);
+		}
 		await RecordAsync(AuditActionCodes.Catalog.PriceListCreated, priceList, ct);
 		return await ToDtoAsync(priceList, ct);
 	}
@@ -88,9 +92,13 @@ public sealed class PriceListsService
 		var priceList = await LoadAsync(id, ct);
 		if (request.Kind != Codes.Of(priceList.Kind))
 			throw DomainException.Unprocessable(CatalogErrors.PriceListKindImmutable);
-		await ApplyAsync(priceList, request, ct);
-		await _unitOfWork.SaveChangesAsync(ct);
-		await ResetOtherDefaultsAsync(priceList, ct);
+		await using (var tx = await _unitOfWork.BeginTransactionAsync(ct))
+		{
+			await ApplyAsync(priceList, request, ct);
+			await _unitOfWork.SaveChangesAsync(ct);
+			await ResetOtherDefaultsAsync(priceList, ct);
+			await tx.CommitAsync(ct);
+		}
 		await RecordAsync(AuditActionCodes.Catalog.PriceListUpdated, priceList, ct);
 		return await ToDtoAsync(priceList, ct);
 	}
@@ -142,30 +150,22 @@ public sealed class PriceListsService
 		return Bulk(ids, found.Select(p => p.PublicId).ToHashSet());
 	}
 
-	private async Task<PriceList> CopyAsync(PriceList source, Dictionary<PriceListKind, HashSet<string>> taken, CancellationToken ct)
+	/// <summary>Copia con tutti i dati; i nomi (anche tradotti) prendono il suffisso della copia nella loro lingua.</summary>
+	private async Task<PriceList> CopyAsync(PriceList source, Dictionary<PriceListKind, ServicePanelSupport.CopyNameSets> taken, CancellationToken ct)
 	{
 		if (!taken.TryGetValue(source.Kind, out var names))
-			taken[source.Kind] = names = CopyNames.Taken([]);
-		var dto = await ToDtoAsync(source, ct);
-		var copy = PriceList.Create(source.PropertyId, source.Kind, _user.UserId);
-		await ApplyAsync(copy, ToRequest(dto) with
-		{
-			Name = CopyNames.Next(source.Name, PriceList.NameMaxLength, names),
-			IsDefault = false,
-			IsDefaultOnline = false,
-		}, ct);
+			taken[source.Kind] = names = new ServicePanelSupport.CopyNameSets(
+				await _repository.ListNamesByLanguageAsync(source.PropertyId, source.Kind, ct), PriceList.NameMaxLength);
+		var services = await _services.FindPublicIdsAsync(source.Items.Where(i => i.IncludedSaleItemId is not null).Select(i => i.IncludedSaleItemId!.Value).ToList(), ct);
+		var copy = source.CopyAs(names.Next(source.DefaultLanguage, source.Name),
+			source.Translations.ToDictionary(t => t.Language, t => names.Next(t.Language, t.Name)), _user.UserId, services.Keys.ToHashSet());
 		_repository.Add(copy);
 		return copy;
 	}
 
-	/// <summary>Nomi già usati dai listini dello stabilimento, per tipo.</summary>
-	private async Task<Dictionary<PriceListKind, HashSet<string>>> TakenNamesAsync(long propertyId, CancellationToken ct)
-		=> (await _repository.ListAllAsync(propertyId, null, ct)).GroupBy(p => p.Kind).ToDictionary(g => g.Key, g => CopyNames.Taken(g.Select(p => p.Name)));
-
-	internal static SavePriceListRequest ToRequest(PriceListDto d) => new(
-		d.Kind, d.Name, d.Translations, d.MaxPeople, d.MaxAdditionalItems, d.Items, d.IsAreaPackage, d.IncludedServiceIds, d.PackageLinks,
-		d.IsSectorRestricted, d.SectorIds, d.SalesChannel, d.IsDefault, d.IsDefaultOnline, d.IsMapAssignable, d.CalculationMethod, d.MonthlySetting,
-		d.WeekendSetting, d.AllowsPublicHolidays, d.HolidayDates, d.IsCumulative, d.VatRate, d.VatNature, d.SectorPrices, d.PeriodPrices, d.ReducedPrices);
+	/// <summary>Nomi già usati dai listini dello stabilimento, per tipo e lingua: si riempiono alla prima copia di quel tipo.</summary>
+	private static Task<Dictionary<PriceListKind, ServicePanelSupport.CopyNameSets>> TakenNamesAsync(long propertyId, CancellationToken ct)
+		=> Task.FromResult(new Dictionary<PriceListKind, ServicePanelSupport.CopyNameSets>());
 
 	/// <summary>I legami degli aggiuntivi con il pacchetto eliminato si tolgono.</summary>
 	private async Task RemoveAsync(PriceList priceList, CancellationToken ct)
@@ -245,10 +245,18 @@ public sealed class PriceListsService
 		priceList.SetPeriodPrices((r.PeriodPrices ?? []).Select(p => new PeriodPriceData(
 			p.SectorId is { } s ? SectorId(s) : null, p.PeriodKey, p.HalfDay, p.HalfDayWeekend, p.Daily, p.Weekend, p.HalfDay7, p.Days7, p.HalfDay14,
 			p.Days14, p.HalfDayMonthly, p.Monthly, (p.StayOverrides ?? []).ToDictionary(o => o.StayDays, o => o.Price))).ToList());
-		priceList.SetReducedPrices((r.ReducedPrices ?? []).ToDictionary(
+		var reducedPrices = (r.ReducedPrices ?? []).ToDictionary(
 			p => (reducedSeasons.TryGetValue(p.ReducedSeasonId, out var seasonId) ? seasonId : throw DomainException.NotFound(CatalogErrors.ReducedSeasonNotFound),
 				SectorId(p.SectorId)),
-			p => p.Price));
+			p => (p.Price, p.HalfDayPrice));
+		priceList.AddReducedSeasons(reducedPrices.Keys.Select(k => k.Item1));
+		priceList.SetReducedPrices(reducedPrices.ToDictionary(x => x.Key, x => (x.Value.Price,
+			x.Value.HalfDayPrice ?? priceList.ReducedPrices.FirstOrDefault(c => c.ReducedSeasonId == x.Key.Item1 && c.SectorId == x.Key.Item2)?.HalfDayPrice)));
+		priceList.SetEnabledSectors(r.IsSectorRestricted ? (r.SectorIds ?? []).Distinct().Select(SectorId).ToList() : []);
+		if (priceList.SalesChannel != SalesChannel.OnlineOnly)
+			priceList.SetOnlineEnabled(priceList.SalesChannel == SalesChannel.ManagerAndOnline);
+		if (priceList.PeriodPrices.Any(x => x.StayPriceOverrides.Count > 0))
+			priceList.IncludeIntermediatePrices();
 		priceList.SetHolidays(r.AllowsPublicHolidays ? (r.HolidayDates ?? []).Distinct().ToList() : []);
 	}
 
@@ -276,7 +284,7 @@ public sealed class PriceListsService
 			p.IsAreaPackage,
 			p.Items.Where(i => i.IncludedSaleItemId is { } s && services.ContainsKey(s)).Select(i => services[i.IncludedSaleItemId!.Value]).ToList(),
 			p.Items.Where(i => i.LinkedPriceListId is { } l && packages.ContainsKey(l)).Select(i => new PackageLinkDto(packages[i.LinkedPriceListId!.Value], i.Quantity)).ToList(),
-			p.IsSectorRestricted, p.IsSectorRestricted ? p.SectorPrices.Select(s => Sector(s.SectorId)).Where(g => g != Guid.Empty).ToList() : [],
+			p.IsSectorRestricted, p.IsSectorRestricted ? p.EnabledSectors.Select(s => Sector(s.SectorId)).Where(g => g != Guid.Empty).ToList() : [],
 			Codes.Of(p.SalesChannel), p.IsDefault, p.IsDefaultOnline, p.IsMapAssignable, method,
 			p.MonthlySetting is { } monthly ? Codes.Of(monthly) : null, p.WeekendSetting is { } weekend ? Codes.Of(weekend) : null,
 			p.AllowsPublicHolidays, p.DatePrices.Where(d => d.Kind == DatePriceKind.Holiday).Select(d => d.PriceDate).Order().ToList(),
@@ -287,7 +295,11 @@ public sealed class PriceListsService
 				x.HalfDay7Price, x.Days7Price, x.HalfDay14Price, x.Days14Price, x.HalfDayMonthlyPrice, x.MonthlyPrice,
 				x.StayPriceOverrides.OrderBy(o => o.StayDays).Select(o => new StayOverrideDto(o.StayDays, o.Price)).ToList())).ToList(),
 			p.ReducedPrices.Where(x => reduced.ContainsKey(x.ReducedSeasonId) && sectors.ContainsKey(x.SectorId))
-				.Select(x => new ReducedPriceDto(reduced[x.ReducedSeasonId], Sector(x.SectorId), x.Price)).ToList());
+				.Select(x => new ReducedPriceDto(reduced[x.ReducedSeasonId], Sector(x.SectorId), x.Price, x.HalfDayPrice)).ToList(),
+			SupportedLanguages.Code(p.DefaultLanguage), p.IsOnlineEnabled, p.IncludedServices,
+			(await _repository.ListAreasAsync(p.PropertyId, true, ct)).Where(a => p.Areas.Any(x => x.SpotId == a.Id)).Select(a => a.PublicId).ToList(),
+			p.IsIntermediatePricesIncluded,
+			p.ReducedSeasonLinks.Where(l => reduced.ContainsKey(l.ReducedSeasonId)).Select(l => reduced[l.ReducedSeasonId]).ToList());
 	}
 
 	private static BulkResult Bulk(IReadOnlyList<Guid> ids, IReadOnlySet<Guid> done)

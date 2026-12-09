@@ -39,6 +39,16 @@ public sealed class ServiceSaleItemTimeSlot : IAuditable, ISoftDeletable
 		SortOrder = sortOrder,
 	};
 
+	internal void Update(HourlySlotData d, bool isCustom, short sortOrder)
+	{
+		Label = DurationLabel(d.DurationMinutes);
+		DurationMinutes = d.DurationMinutes;
+		Price = d.Price;
+		IsActive = d.IsEnabled;
+		IsCustom = isCustom;
+		SortOrder = sortOrder;
+	}
+
 	/// <summary>Etichetta della durata: «30 min», «1 h», «1 h 30 min».</summary>
 	public static string DurationLabel(short? minutes) => minutes switch
 	{

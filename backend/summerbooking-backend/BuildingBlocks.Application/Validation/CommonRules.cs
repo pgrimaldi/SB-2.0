@@ -1,5 +1,6 @@
 using FluentValidation;
 using Shared.Contracts.Errors;
+using Shared.Dtos;
 using Shared.Localization;
 
 namespace BuildingBlocks.Application.Validation;
@@ -14,6 +15,16 @@ public static class CommonRules
 	/// <summary>Codice di una lingua gestita (<see cref="SupportedLanguages"/>); null ammesso.</summary>
 	public static IRuleBuilderOptions<T, string?> LanguageCode<T>(this IRuleBuilder<T, string?> rule)
 		=> rule.Must(l => l is null || SupportedLanguages.TryParse(l, out _)).WithErrorCode(ValidationErrorCodes.Invalid);
+
+	/// <summary>
+	/// Id delle operazioni in blocco: almeno uno, al massimo <see cref="BulkIdsRequest.MaxIds"/> diversi (i ripetuti
+	/// contano una volta), nessuno vuoto.
+	/// </summary>
+	public static IRuleBuilderOptions<T, IReadOnlyList<Guid>?> BulkIds<T>(this IRuleBuilder<T, IReadOnlyList<Guid>?> rule)
+		=> rule.NotEmpty()
+			.Must(ids => ids!.Distinct().Count() <= BulkIdsRequest.MaxIds).WithErrorCode(ValidationErrorCodes.MaxItems)
+			.WithState(_ => new Dictionary<string, object?> { ["max"] = BulkIdsRequest.MaxIds })
+			.Must(ids => ids!.All(id => id != Guid.Empty)).WithErrorCode(ValidationErrorCodes.Invalid);
 
 	public static IRuleBuilderOptions<T, string?> OptionalEmail<T>(this IRuleBuilder<T, string?> rule)
 		=> rule.MaximumLength(EmailMaxLength).EmailAddress();

@@ -36,6 +36,48 @@ public sealed record SavePropertyInfoRequest(
 
 public sealed record SetAmenitiesRequest(IReadOnlyList<string> Codes);
 
+/// <summary>Tab «Informazioni Generali» di Impostazioni › Informazioni stabilimento.</summary>
+/// <param name="Country">Codice ISO a due lettere, maiuscolo.</param>
+/// <param name="OpeningTime">Orario <c>HH:mm</c>.</param>
+/// <param name="PetPolicy">allowed, not_allowed, on_request.</param>
+/// <param name="Version">Da rimandare in <c>If-Match</c> salvando la tab.</param>
+public sealed record BathhouseGeneralDto(
+	string? BathhouseName, string? Address, string? PostalCode, string? City, string? Province, string? Region, string? Country,
+	string? Phone, string? Whatsapp, string? Email, string? Website, string? Facebook, string? Instagram, string? Description,
+	string? OpeningTime, string? ClosingTime, bool IsFreeCancellation, short? CancellationNoticeHours, string PetPolicy,
+	string? Regulation, string Version);
+
+/// <summary>Salvataggio della tab «Informazioni Generali»: tutti i campi della tab, cambiati o no.</summary>
+public sealed record SaveBathhouseGeneralRequest(
+	string? BathhouseName, string? Address, string? PostalCode, string? City, string? Province, string? Region, string? Country,
+	string? Phone, string? Whatsapp, string? Email, string? Website, string? Facebook, string? Instagram, string? Description,
+	string? OpeningTime, string? ClosingTime, bool? IsFreeCancellation, short? CancellationNoticeHours, string? PetPolicy,
+	string? Regulation);
+
+/// <summary>Un servizio della tab «Servizi».</summary>
+/// <param name="CategoryCode">Sezione della pagina: accessibility_comfort, sport_activities, food_extra, beach.</param>
+/// <param name="IsSelected">Lo stabilimento lo offre.</param>
+public sealed record BathhouseServiceDto(int IdService, string Name, string CategoryCode, string? IconUrl, bool IsSelected);
+
+/// <summary>Tab «Servizi»: i servizi della pagina, in ordine, e la versione della selezione.</summary>
+public sealed record BathhouseServicesDto(IReadOnlyList<BathhouseServiceDto> Services, string Version);
+
+/// <summary>Una voce rimandata dalla tab «Servizi»: contano solo l'id e la spunta.</summary>
+public sealed record BathhouseServiceSelection(int? IdService, bool? IsSelected);
+
+/// <summary>Salvataggio della tab «Servizi»: i servizi non in lista restano come sono.</summary>
+public sealed record SaveBathhouseServicesRequest(IReadOnlyList<BathhouseServiceSelection?>? Services);
+
+public sealed record BathhousePhotoDto(Guid IdPhoto, string? Url);
+
+/// <summary>Tab «Media»: la versione copre solo tour virtuale e posizione.</summary>
+public sealed record BathhouseMediaDto(
+	string? MainPhotoUrl, IReadOnlyList<BathhousePhotoDto> Photos, string? VirtualTourUrl, decimal? Latitude, decimal? Longitude,
+	string? PriceListPdfUrl, string? PriceListPdfFileName, string? MenuPdfUrl, string? MenuPdfFileName, string Version);
+
+/// <summary>Salvataggio della tab «Media»: tour virtuale e posizione sulla mappa.</summary>
+public sealed record SaveBathhouseMediaRequest(string? VirtualTourUrl, decimal? Latitude, decimal? Longitude);
+
 /// <summary>Nuovo ordine della galleria: tutti gli id delle foto, nell'ordine voluto.</summary>
 public sealed record ReorderPhotosRequest(IReadOnlyList<Guid> Ids);
 

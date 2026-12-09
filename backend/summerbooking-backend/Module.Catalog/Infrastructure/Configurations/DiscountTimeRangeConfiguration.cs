@@ -11,7 +11,7 @@ public sealed class DiscountTimeRangeConfiguration : IEntityTypeConfiguration<Di
 	{
 		builder.ToTable("pricing_discount_time_ranges", "catalog", t =>
 		{
-			t.HasComment("Fasce orarie di validità di uno sconto.");
+			t.HasComment("Fasce orarie di validità di uno sconto senza periodi; con i periodi le fasce stanno in pricing_discount_period_time_ranges.");
 			t.HasCheckConstraint("ck_catalog_pricing_discount_time_ranges_range", "time_to > time_from");
 		});
 

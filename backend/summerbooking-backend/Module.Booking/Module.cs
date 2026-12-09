@@ -5,10 +5,12 @@ using Module.Booking.Application.Abstractions;
 using Module.Booking.Application.Services;
 using Module.Booking.Infrastructure.Infras;
 using Module.Booking.Infrastructure.Repositories;
+using BuildingBlocks.Infrastructure.Persistence;
 using BuildingBlocks.Infrastructure.Storage;
 using Shared.Contracts.Booking;
 using Shared.Contracts.Catalog;
 using Shared.Contracts.Events;
+using Shared.Contracts.Identity;
 using Shared.Contracts.Payment;
 
 namespace Module.Booking;
@@ -25,6 +27,9 @@ public static class Module
 
 		// Infrastructure: repository sul DbContext (Scoped) e job notturno del cestino.
 		services.AddScoped<IReservationRepository, ReservationRepository>();
+		services.AddScoped<IInventoryCommitments, InventoryCommitments>();
+		services.AddScoped<IServiceTimeSlotUsage, ServiceTimeSlotUsage>();
+		services.AddSingleton<IConstraintErrorMap>(Infrastructure.BookingConstraintErrors.Map);
 		services.AddScoped<IdempotencyService>();
 		services.AddSingleton<IOrphanReportWriter, Infrastructure.Infras.OrphanReportWriter>();
 		services.AddScoped<ISpotHoldRepository, SpotHoldRepository>();
@@ -76,6 +81,8 @@ public static class Module
 
 		// Postazioni tolte o create nell'editor della mappa (Catalog).
 		services.AddScoped<IIntegrationEventHandler<MapSpotsChanged>, MapSpotsChangedHandler>();
+		services.AddScoped<IIntegrationEventHandler<CustomerRenamed>, CustomerRenamedHandler>();
+		services.AddScoped<IIntegrationEventHandler<AgreementPartnerRenamed>, AgreementPartnerRenamedHandler>();
 		services.AddScoped<OrphanReportService>();
 
 		return services;

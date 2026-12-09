@@ -7,6 +7,12 @@ public sealed record AccountRegistered(
 	Guid EventId, DateTime OccurredAt, Guid UserId, string Email, string Language,
 	bool NewsletterConsent, string? ConsentNoticeVersion) : IIntegrationEvent;
 
+/// <summary>
+/// Nome di un cliente cambiato (o cliente eliminato: <paramref name="FullName"/> null). Booking aggiorna la copia del
+/// nome nelle prenotazioni, che serve a ordinarle e cercarle.
+/// </summary>
+public sealed record CustomerRenamed(Guid EventId, DateTime OccurredAt, Guid PropertyId, Guid CustomerId, string? FullName) : IIntegrationEvent;
+
 /// <summary>Account chiuso: gli altri moduli scollegano i propri dati.</summary>
 public sealed record AccountDeleted(Guid EventId, DateTime OccurredAt, Guid UserId) : IIntegrationEvent;
 

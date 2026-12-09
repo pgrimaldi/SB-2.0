@@ -24,6 +24,8 @@ public sealed class InventoryItem : IAuditable, ISoftDeletable
 	public DateTime CreatedAt { get; private set; }
 	public DateTime UpdatedAt { get; private set; }
 	public DateTime? DeletedAt { get; private set; }
+	/// <summary>Versione della riga (xmin di PostgreSQL): controllo di versione del popup di modifica.</summary>
+	public uint Version { get; private set; }
 
 	private InventoryItem() { }
 
@@ -55,6 +57,29 @@ public sealed class InventoryItem : IAuditable, ISoftDeletable
 		LowStockThreshold = data.LowStockThreshold;
 		LowStockAlertEnabled = data.LowStockAlertEnabled;
 	}
+
+	/// <summary>
+	/// Aggiunge pezzi. Soglia e avviso cambiano solo se arriva una soglia; altrimenti restano come sono. Con soglia 0
+	/// l'avviso resta spento.
+	/// </summary>
+	public void AddStock(int quantity, int? threshold, bool? alertEnabled)
+	{
+		if (quantity <= 0)
+			throw new ArgumentOutOfRangeException(nameof(quantity), "Quantità da aggiungere non positiva.");
+		var total = checked(TotalQuantity + quantity);
+		if (threshold is { } t && (t < 0 || t > total))
+			throw new ArgumentException("Soglia fuori dall'intervallo 0..quantità.", nameof(threshold));
+		TotalQuantity = total;
+		if (threshold is not null)
+		{
+			LowStockThreshold = threshold;
+			LowStockAlertEnabled = alertEnabled == true && threshold > 0;
+		}
+	}
+
+	/// <summary>Copia con un altro nome: stessi codice, quantità, soglia e avviso.</summary>
+	public InventoryItem CopyAs(string name, Guid? createdByUserId)
+		=> Create(PropertyId, new InventoryItemData(ArticleCode, name, TotalQuantity, LowStockThreshold, LowStockAlertEnabled), createdByUserId);
 
 	/// <summary>Le quantità sotto la soglia fanno scattare l'avviso solo se è attivo e la soglia è impostata.</summary>
 	public bool IsBelowThreshold(int available)

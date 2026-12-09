@@ -71,6 +71,14 @@ public sealed class Reservation : IAuditable, ISoftDeletable
 	public DateTime CreatedAt { get; private set; }
 	public DateTime UpdatedAt { get; private set; }
 	public DateTime? DeletedAt { get; private set; }
+	/// <summary>Copia del nome del cliente (Identity): serve a ordinare e cercare le prenotazioni senza leggere Identity.</summary>
+	public string? CustomerNameSnapshot { get; private set; }
+	/// <summary>Copia del nome della convenzione mostrata (Catalog), come <see cref="CustomerNameSnapshot"/>.</summary>
+	public string? AgreementNameSnapshot { get; private set; }
+	/// <summary>Stato prima del cestino; null per le prenotazioni messe nel cestino senza questa informazione.</summary>
+	public ReservationStatus? PreTrashStatus { get; private set; }
+	public Enums.CancellationReason? PreTrashCancellationReason { get; private set; }
+	public DateTime? PreTrashCancelledAt { get; private set; }
 	/// <summary>Versione della riga (xmin di PostgreSQL): ETag per l'If-Match e controllo delle modifiche contemporanee.</summary>
 	public uint Version { get; private set; }
 	/// <summary>Cursore di sincronizzazione: cresce a ogni modifica della prenotazione o delle sue righe.</summary>
@@ -327,6 +335,9 @@ public sealed class Reservation : IAuditable, ISoftDeletable
 	/// <summary>Annullata dal gestore: va nel cestino (la cancellazione logica la scrive l'interceptor).</summary>
 	public void CancelForTrash(Guid? userId, DateTime now)
 	{
+		PreTrashStatus = Status;
+		PreTrashCancellationReason = CancellationReason;
+		PreTrashCancelledAt = CancelledAt;
 		Status = ReservationStatus.Cancelled;
 		CancellationReason = Enums.CancellationReason.Manager;
 		CancelledAt = now;
@@ -352,13 +363,45 @@ public sealed class Reservation : IAuditable, ISoftDeletable
 		return true;
 	}
 
-	/// <summary>Ripristino dal cestino: torna confermata; la cancellazione logica la toglie il repository.</summary>
+	/// <summary>Dopo il ripristino dal cestino la prenotazione torna attiva (confermata o in attesa).</summary>
+	public bool RestoresActive => PreTrashStatus is not ReservationStatus.Cancelled;
+
+	/// <summary>
+	/// Ripristino dal cestino: torna allo stato di prima, con motivo e data se era annullata; senza quell'informazione
+	/// torna confermata. La cancellazione logica la toglie il repository.
+	/// </summary>
 	public void RestoreFromTrash(Guid? userId)
 	{
-		Status = ReservationStatus.Confirmed;
-		CancellationReason = null;
-		CancelledAt = null;
+		if (PreTrashStatus is { } status)
+		{
+			Status = status;
+			CancellationReason = PreTrashCancellationReason;
+			CancelledAt = PreTrashCancelledAt;
+		}
+		else
+		{
+			Status = ReservationStatus.Confirmed;
+			CancellationReason = null;
+			CancelledAt = null;
+		}
+		PreTrashStatus = null;
+		PreTrashCancellationReason = null;
+		PreTrashCancelledAt = null;
 		Touch(userId);
+	}
+
+	/// <summary>
+	/// Convenzione mostrata negli elenchi: quella della riga di convenzione più vecchia ancora valida, altrimenti quella
+	/// della testata.
+	/// </summary>
+	public Guid? DisplayAgreementPartnerId
+		=> AgreementLines.Where(a => a.DeletedAt is null).OrderBy(a => a.Id == 0 ? long.MaxValue : a.Id)
+			.Select(a => (Guid?)a.AgreementPartnerId).FirstOrDefault() ?? AgreementPartnerId;
+
+	public void SetNameSnapshots(string? customerName, string? agreementName)
+	{
+		CustomerNameSnapshot = customerName;
+		AgreementNameSnapshot = agreementName;
 	}
 
 	private void RefreshBalance() => BalanceDue = Total - Paid;

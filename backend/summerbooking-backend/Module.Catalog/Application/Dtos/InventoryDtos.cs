@@ -1,3 +1,4 @@
+using BuildingBlocks.Application.Concurrency;
 using Module.Catalog.Domain.Entities;
 using Module.Catalog.Domain.Enums;
 using Shared.Utils;
@@ -28,13 +29,31 @@ public sealed record SaveInventoryItemRequest(
 	string? ArticleCode, string Name, int TotalQuantity, int? LowStockThreshold, bool LowStockAlertEnabled);
 
 /// <param name="MapPlaceable">L'articolo si può posizionare sulla mappa.</param>
+/// <param name="Version">Da rimandare in <c>If-Match</c> salvando con <c>edit-warehouse-item</c>.</param>
 public sealed record InventoryItemDto(
-	Guid Id, string? ArticleCode, string Name, int TotalQuantity, int? LowStockThreshold, bool LowStockAlertEnabled, bool MapPlaceable)
+	Guid Id, string? ArticleCode, string Name, int TotalQuantity, int? LowStockThreshold, bool LowStockAlertEnabled, bool MapPlaceable,
+	string Version)
 {
 	public static InventoryItemDto FromEntity(InventoryItem item) => new(
 		item.PublicId, item.ArticleCode is { } a ? Codes.Of(a) : null, item.Name, item.TotalQuantity,
-		item.LowStockThreshold, item.LowStockAlertEnabled, item.ArticleCode is { } code && InventoryArticles.IsMapPlaceable(code));
+		item.LowStockThreshold, item.LowStockAlertEnabled, item.ArticleCode is { } code && InventoryArticles.IsMapPlaceable(code),
+		VersionTag.FromRowVersion(item.Version));
 }
+
+/// <summary>Riga della tabella di Impostazioni › Magazzino.</summary>
+public sealed record InventoryItemRowDto(Guid IdArticle, string Name, int TotalQuantity, int? LowStockThreshold);
+
+/// <summary>Pezzi da aggiungere a un articolo che esiste già.</summary>
+/// <param name="LowStockThreshold">Nuova soglia; null = resta quella di prima (e anche l'avviso).</param>
+/// <param name="LowStockAlertEnabled">Nuovo stato dell'avviso, solo insieme a una soglia.</param>
+public sealed record AddWarehouseItemRequest(Guid? IdArticle, int? TotalQuantity, int? LowStockThreshold, bool? LowStockAlertEnabled);
+
+/// <summary>Articoli da eliminare, tutti o nessuno.</summary>
+/// <param name="Force">Elimina anche gli articoli impegnati da prenotazioni future, dopo l'avviso <c>inventory.item_booked</c>.</param>
+public sealed record DeleteWarehouseItemsRequest(IReadOnlyList<Guid>? IdItems, bool Force = false);
+
+/// <summary>Articoli da duplicare, tutti o nessuno.</summary>
+public sealed record DuplicateWarehouseItemsRequest(IReadOnlyList<Guid>? IdItems);
 
 /// <summary>Voce della tendina degli articoli.</summary>
 public sealed record InventoryItemLookupDto(Guid Id, string Name, string? ArticleCode);

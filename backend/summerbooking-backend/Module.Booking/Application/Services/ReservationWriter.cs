@@ -1,4 +1,4 @@
-using Module.Booking.Application.Abstractions;
+﻿using Module.Booking.Application.Abstractions;
 using Module.Booking.Application.Dtos;
 using Module.Booking.Domain;
 using Module.Booking.Domain.Entities;
@@ -153,7 +153,11 @@ public sealed class ReservationWriter
 		// Preventivo di Catalog, per gruppi di postazioni con le stesse date.
 		var excluded = await _sharing.ExcludedDaysAsync(reservation, ct);
 		var previousDiscount = reservation.Discounts.Where(d => d.DeletedAt is null).Select(d => d.DiscountId).FirstOrDefault(d => d is not null);
-		var quoted = await QuoteAsync(segments, manualPrices, request, period, options, excluded, services, reservation.PropertyId, previousDiscount, ct);
+		var appliedPriceLists = existing.Where(l => l.PriceListId is not null).Select(l => l.PriceListId!.Value)
+			.Concat(reservation.Lines.SelectMany(l => l.AdditionalItems).Where(a => a.DeletedAt is null && a.CatalogItemId is not null).Select(a => a.CatalogItemId!.Value))
+			.Distinct().ToList();
+		var quoted = await QuoteAsync(segments, manualPrices, request, period, options, excluded, services, reservation.PropertyId, previousDiscount,
+			appliedPriceLists, ct);
 
 		// Righe tolte: si cancellano con i loro consumi.
 		var removedIds = unmatched.Select(l => l.Id).ToList();
@@ -377,7 +381,7 @@ public sealed class ReservationWriter
 	private async Task<Quoted> QuoteAsync(
 		List<Segment> segments, Dictionary<Segment, decimal?> manualPrices, SaveReservationRequest request, DayPeriod period, WriteOptions options,
 		IReadOnlySet<(Guid SpotId, DateOnly Day)> excluded, IReadOnlyList<ResolvedService>? services, Guid propertyId, Guid? redeemedDiscountId,
-		CancellationToken ct)
+		IReadOnlyList<Guid> appliedPriceLists, CancellationToken ct)
 	{
 		var nextSeason = options.NextSeason;
 		var result = new Quoted();
@@ -394,7 +398,7 @@ public sealed class ReservationWriter
 				list.Select(s => new PriceQuoteSpot(s.Spot.Id, s.Input.PriceListId, s.Input.AgreementPriceListId, s.Input.VoucherPriceListId,
 					excluded.Where(e => e.SpotId == s.Spot.Id && e.Day >= s.From && e.Day <= s.To).Select(e => e.Day).Order().ToList() is { Count: > 0 } days ? days : null,
 					manualPrices[s], s.Input.Additionals?.Select(a => new PriceQuoteAdditional(a.PriceListId, a.Quantity, a.Dates)).ToList())).ToList(),
-				first ? request.DiscountCode : null, nextSeason, first ? serviceRequests : null, redeemedDiscountId);
+				first ? request.DiscountCode : null, nextSeason, first ? serviceRequests : null, redeemedDiscountId, appliedPriceLists);
 			var quote = options.Online ? await _quotes.QuoteOnlineAsync(propertyId, quoteRequest, ct) : await _quotes.QuoteAsync(quoteRequest, ct);
 			if (first)
 				result.ServiceLines.AddRange(quote.Lines.Where(l => l.Kind is QuoteLineKinds.Service or QuoteLineKinds.AutomaticPrice));
@@ -421,7 +425,7 @@ public sealed class ReservationWriter
 			result.Warnings.AddRange(quote.Warnings.Where(w => !result.Warnings.Contains(w)));
 			first = false;
 		}
-		await ContinuousPriceAsync(result, segments, manualPrices, request, period, options, propertyId, ct);
+		await ContinuousPriceAsync(result, segments, manualPrices, request, period, options, propertyId, appliedPriceLists, ct);
 		await CumulativeBlocksAsync(result, segments, manualPrices, request, period, options, propertyId, ct);
 		return result;
 	}
@@ -434,7 +438,7 @@ public sealed class ReservationWriter
 	/// </summary>
 	private async Task ContinuousPriceAsync(
 		Quoted result, List<Segment> segments, Dictionary<Segment, decimal?> manualPrices, SaveReservationRequest request, DayPeriod period,
-		WriteOptions options, Guid propertyId, CancellationToken ct)
+		WriteOptions options, Guid propertyId, IReadOnlyList<Guid> appliedPriceLists, CancellationToken ct)
 	{
 		var chain = segments.OrderBy(s => s.From).ToList();
 		if (chain.Count < 2 || chain.Any(s => s.Spot.IsArea || s.Input.PriceListId is null || s.Input.PriceListId != chain[0].Input.PriceListId
@@ -451,7 +455,8 @@ public sealed class ReservationWriter
 		foreach (var seg in chain)
 		{
 			var request2 = new PriceQuoteRequest(from, to, SpotKinds.CodeOf(period), request.Seasonal,
-				[new PriceQuoteSpot(seg.Spot.Id, seg.Input.PriceListId, null, null, null, null, null)], null, options.NextSeason);
+				[new PriceQuoteSpot(seg.Spot.Id, seg.Input.PriceListId, null, null, null, null, null)], null, options.NextSeason,
+				AppliedPriceListIds: appliedPriceLists);
 			var quote = options.Online ? await _quotes.QuoteOnlineAsync(propertyId, request2, ct) : await _quotes.QuoteAsync(request2, ct);
 			var full = quote.Lines.Where(l => l.SpotId == seg.Spot.Id && l.Kind == QuoteLineKinds.Package).Sum(l => l.Amount);
 			scaled.Add(full * (seg.To.DayNumber - seg.From.DayNumber + 1) / days);

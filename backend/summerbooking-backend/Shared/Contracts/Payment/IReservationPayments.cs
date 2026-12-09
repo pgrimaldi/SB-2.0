@@ -9,8 +9,13 @@ public sealed record ReservationPaymentTotals(Guid ReservationId, decimal Paid, 
 /// <summary>Un incasso registrato dal gestionale per una prenotazione.</summary>
 /// <param name="Mode">cash, credit_card, bank_transfer, other.</param>
 /// <param name="IsDeposit">Acconto invece di saldo.</param>
+/// <param name="Labels">Numero e postazioni della prenotazione per la voce del registro.</param>
 public sealed record ReservationPaymentInput(
-	Guid PropertyId, Guid ReservationId, decimal Amount, string Mode, bool IsDeposit, Guid? CustomerId, DateOnly? StayFrom, DateOnly? StayTo);
+	Guid PropertyId, Guid ReservationId, decimal Amount, string Mode, bool IsDeposit, Guid? CustomerId, DateOnly? StayFrom, DateOnly? StayTo,
+	ReservationAuditLabels? Labels = null);
+
+/// <summary>Numero e postazioni di una prenotazione, come li mostra il registro (colonne «ID prenotazione» e «Postazione»).</summary>
+public sealed record ReservationAuditLabels(string? BookingNumber, string? SpotLabel);
 
 /// <summary>Esito di un rimborso dei movimenti di una prenotazione.</summary>
 /// <param name="Refunded">Totale registrato come uscita.</param>
@@ -27,22 +32,24 @@ public interface IReservationPayments
 	Task<Guid> RecordAsync(ReservationPaymentInput input, CancellationToken ct = default);
 
 	/// <summary>Annulla un movimento (incasso registrato per errore o spunta «Pagato» tolta).</summary>
-	Task VoidAsync(Guid propertyId, Guid entryId, CancellationToken ct = default);
+	Task VoidAsync(Guid propertyId, Guid entryId, ReservationAuditLabels? labels, CancellationToken ct = default);
 
 	/// <summary>Rimborsa tutto l'incassato: un'uscita per ogni metodo, con lo stesso metodo e importo.</summary>
-	Task<ReservationRefundResult> RefundAllAsync(Guid propertyId, Guid reservationId, CancellationToken ct = default);
+	Task<ReservationRefundResult> RefundAllAsync(Guid propertyId, Guid reservationId, ReservationAuditLabels? labels, CancellationToken ct = default);
 
 	/// <summary>
 	/// Rimborsa al massimo <paramref name="amount"/> dell'incassato (annullamento del cliente con trattenuta, rifiuto del
 	/// gestore): prima la parte pagata online, poi gli altri metodi.
 	/// </summary>
-	Task<ReservationRefundResult> RefundAsync(Guid propertyId, Guid reservationId, decimal amount, CancellationToken ct = default);
+	Task<ReservationRefundResult> RefundAsync(Guid propertyId, Guid reservationId, decimal amount, ReservationAuditLabels? labels, CancellationToken ct = default);
 
 	/// <summary>
 	/// Sposta <paramref name="amount"/> dell'incassato di una prenotazione su un'altra («Dividi conto»), ripartito in
-	/// proporzione fra metodi e fra acconto e saldo. Non tocca la cassa del giorno.
+	/// proporzione fra metodi e fra acconto e saldo. Non tocca la cassa del giorno. Il registro mostra la prenotazione di
+	/// destinazione; quella d'origine va nei metadati.
 	/// </summary>
-	Task TransferAsync(Guid propertyId, Guid fromReservationId, Guid toReservationId, decimal amount, CancellationToken ct = default);
+	Task TransferAsync(Guid propertyId, Guid fromReservationId, Guid toReservationId, decimal amount,
+		ReservationAuditLabels? fromLabels, ReservationAuditLabels? toLabels, CancellationToken ct = default);
 
 	Task<ReservationPaymentTotals> GetTotalsAsync(Guid propertyId, Guid reservationId, CancellationToken ct = default);
 }

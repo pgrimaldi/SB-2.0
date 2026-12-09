@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using Module.Payment.Application.Abstractions;
 using Module.Payment.Application.Dtos;
 using Module.Payment.Application.Services;
 using Module.Payment.Domain;
@@ -21,6 +22,7 @@ public static class Endpoints
 	public static IEndpointRouteBuilder MapPaymentEndpoints(this IEndpointRouteBuilder app)
 	{
 		var api = app.MapGroup("/api/payment").WithGroupName(GroupName).WithTags("Payment - Movimenti");
+		MapStripe(api);
 
 		api.MapGet("/reservations/{reservationId:guid}/entries", async (Guid reservationId, ICurrentUser user, ReservationPayments payments, CancellationToken ct)
 			=> Results.Ok(await payments.ListAsync(PropertyOf(user), reservationId, ct)))
@@ -29,13 +31,21 @@ public static class Endpoints
 
 		api.MapDelete("/entries/{id:guid}", async (Guid id, ICurrentUser user, ReservationPayments payments, CancellationToken ct) =>
 		{
-			await payments.VoidAsync(PropertyOf(user), id, ct);
+			await payments.VoidAsync(PropertyOf(user), id, null, ct);
 			return Results.NoContent();
 		})
 			.RequireAuthorization(Permissions.PolicyName(Permissions.PaymentsRecord));
 
 		return app;
 	}
+
+	/// <summary>Conto Stripe collegato allo stabilimento: solo l'id, come stringa JSON; null se non c'è.</summary>
+	private static void MapStripe(RouteGroupBuilder api)
+		=> api.MapGet("/get-stripe-information", async (ICurrentUser user, IConnectedAccountRepository accounts, CancellationToken ct)
+				=> Results.Json(await accounts.FindActiveAccountIdAsync(PropertyOf(user), ct)))
+			.WithTags("Payment - Stripe")
+			.Produces<string>()
+			.RequireAuthorization(Permissions.PolicyName(Permissions.CatalogSettings));
 
 	private static Guid PropertyOf(ICurrentUser user) => user.PropertyId ?? throw DomainException.Forbidden(PaymentErrors.PropertyRequired);
 }

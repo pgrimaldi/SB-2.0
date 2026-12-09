@@ -1,3 +1,4 @@
+using BuildingBlocks.Infrastructure.Http;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -28,8 +29,24 @@ internal static class InventoryEndpoints
 		read.MapGet("/lookup", async (InventoryService service, CancellationToken ct) => Results.Ok(await service.LookupAsync(ct)))
 			.Produces<IReadOnlyList<InventoryItemLookupDto>>();
 
-		read.MapGet("/{id:guid}", async (Guid id, InventoryService service, CancellationToken ct) => Results.Ok(await service.GetAsync(id, ct)))
+		read.MapGet("/{id:guid}", async (Guid id, HttpContext http, InventoryService service, CancellationToken ct) =>
+		{
+			var item = await service.GetAsync(id, ct);
+			VersionHeaders.SetETag(http.Response, item.Version);
+			return Results.Ok(item);
+		})
 			.Produces<InventoryItemDto>();
+
+		read.MapPost("/inventory-items-list", async (TableQuery query, InventoryService service, CancellationToken ct)
+			=> Results.Ok(await service.TableAsync(query, ct)))
+			.Produces<TablePage<InventoryItemRowDto>>();
+
+		// Tendina anche del Listino: basta CatalogRead, non serve InventoryRead.
+		api.MapPost("/inventory-items/article-combobox", async (InventoryService service, CancellationToken ct)
+			=> Results.Ok(await service.ComboboxAsync(ct)))
+			.WithTags("Catalog - Magazzino")
+			.Produces<IReadOnlyList<ComboboxItem>>()
+			.RequireAuthorization(Permissions.PolicyName(Permissions.CatalogRead));
 
 		var write = api.MapGroup("/inventory-items").WithTags("Catalog - Magazzino")
 			.RequireAuthorization(Permissions.PolicyName(Permissions.InventoryManage));
@@ -54,5 +71,36 @@ internal static class InventoryEndpoints
 		write.MapPost("/bulk-delete", async (BulkIdsRequest request, InventoryService service, CancellationToken ct)
 			=> Results.Ok(await service.DeleteManyAsync(request, ct)))
 			.Produces<BulkResult>();
+
+		write.MapPost("/add-warehouse-item", async (AddWarehouseItemRequest request, InventoryService service, CancellationToken ct) =>
+		{
+			await service.AddStockAsync(request, ct);
+			return Results.NoContent();
+		})
+			.Produces(StatusCodes.Status204NoContent);
+
+		write.MapPut("/edit-warehouse-item/{id:guid}", async (
+			Guid id, SaveInventoryItemRequest request, bool? force, HttpContext http, InventoryService service, CancellationToken ct) =>
+		{
+			var expected = VersionHeaders.RequiredIfMatch(http.Request);
+			var item = await service.EditAsync(id, request, expected, force == true, ct);
+			VersionHeaders.SetETag(http.Response, item.Version);
+			return Results.Ok(item);
+		})
+			.Produces<InventoryItemDto>();
+
+		write.MapPost("/delete-warehouse-item", async (DeleteWarehouseItemsRequest request, InventoryService service, CancellationToken ct) =>
+		{
+			await service.DeleteAllAsync(request, ct);
+			return Results.NoContent();
+		})
+			.Produces(StatusCodes.Status204NoContent);
+
+		write.MapPost("/duplicate-warehouse-item", async (DuplicateWarehouseItemsRequest request, InventoryService service, CancellationToken ct) =>
+		{
+			await service.DuplicateAllAsync(request, ct);
+			return Results.NoContent();
+		})
+			.Produces(StatusCodes.Status204NoContent);
 	}
 }

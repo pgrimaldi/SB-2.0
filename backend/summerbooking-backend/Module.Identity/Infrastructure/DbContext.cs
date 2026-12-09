@@ -41,7 +41,7 @@ public sealed class DbContext : Microsoft.EntityFrameworkCore.DbContext
 
 	protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
 	{
-		optionsBuilder.AddInterceptors(new AuditInterceptor(_dateTimeProvider), new SoftDeleteInterceptor(_dateTimeProvider));
+		optionsBuilder.AddInterceptors(new AuditInterceptor(_dateTimeProvider), new SoftDeleteInterceptor(_dateTimeProvider), RowLockInterceptor.Instance);
 	}
 
 	protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)

@@ -52,6 +52,28 @@ public sealed class ServiceBookingOption : IAuditable, ISoftDeletable
 		MaxItems = d.MaxItems,
 		SortOrder = sortOrder,
 	};
+
+	internal void Update(ServiceBookingOptionData d, short sortOrder)
+	{
+		StartsOn = d.StartsOn;
+		EndsOn = d.EndsOn;
+		Weekdays = d.Weekdays.Distinct().Order().ToArray();
+		ManagementFrom = d.ManagementFrom;
+		ManagementTo = d.ManagementTo;
+		OnlineFrom = d.OnlineFrom;
+		OnlineTo = d.OnlineTo;
+		MaxPerHour = d.MaxPerHour;
+		MaxPerDay = d.MaxPerDay;
+		MaxPerSlot = d.MaxPerSlot;
+		IntervalMinutes = d.IntervalMinutes;
+		MinItems = d.MinItems;
+		MaxItems = d.MaxItems;
+		SortOrder = sortOrder;
+	}
+
+	public ServiceBookingOptionData ToData(IReadOnlyList<HourlyOptionData>? hourly) => new(
+		StartsOn, EndsOn, Weekdays, ManagementFrom, ManagementTo, OnlineFrom, OnlineTo, MaxPerHour, MaxPerDay, MaxPerSlot, IntervalMinutes,
+		MinItems, MaxItems, hourly);
 }
 
 public sealed record ServiceBookingOptionData(

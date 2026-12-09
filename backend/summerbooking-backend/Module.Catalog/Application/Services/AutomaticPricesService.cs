@@ -199,11 +199,11 @@ public sealed class AutomaticPricesService
 
 	private async Task<AutomaticPriceDto> ToDtoAsync(AutomaticPrice p, CancellationToken ct)
 	{
-		var icons = p.IconId is { } iconId ? await _repository.FindIconsAsync([iconId], ct) : new Dictionary<int, (Guid, long)>();
+		var icons = p.IconId is { } iconId ? await _repository.FindIconsAsync([iconId], ct) : new Dictionary<int, (Guid, long?)>();
 		var urls = await _media.UrlsAsync([p.IconAssetId, .. icons.Values.Select(v => (long?)v.AssetId)], ct);
 		var services = await _repository.FindPublicIdsAsync(p.Services.Select(s => s.SaleItemId).ToList(), ct);
 		var sectors = await ContentMapping.SectorPublicIdsAsync(_sectors, p.PropertyId, ct);
-		var icon = p.IconId is { } id && icons.TryGetValue(id, out var v) ? v : default((Guid PublicId, long AssetId)?);
+		var icon = p.IconId is { } id && icons.TryGetValue(id, out var v) ? v : default((Guid PublicId, long? AssetId)?);
 		return new AutomaticPriceDto(
 			p.PublicId, p.Name, p.Description, p.Price, p.VatRate, p.VatNature is { } n ? Codes.Of(n) : null, icon?.PublicId,
 			p.IconAssetId is { } a ? urls.UrlOf(a) : icon is { } i ? urls.UrlOf(i.AssetId) : null, p.IsPurchasable, p.AppliesPerService,

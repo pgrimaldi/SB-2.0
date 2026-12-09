@@ -27,6 +27,17 @@ internal static class PropertyAuditEndpoints
 			return Results.File(file.Content, file.ContentType, file.FileName);
 		});
 
+		audit.MapPost("/entries-list", async (TableQuery query, AuditEntryService service, CancellationToken ct)
+			=> Results.Ok(await service.LogTableAsync(query, ct)))
+			.Produces<TablePage<AuditLogRowDto>>();
+
+		audit.MapPost("/export-log", async (AuditLogExportRequest request, AuditEntryService service, CancellationToken ct) =>
+		{
+			var file = await service.ExportLogAsync(request, ct);
+			return Results.File(file.Content, file.ContentType, file.FileName);
+		})
+			.Produces(StatusCodes.Status200OK, contentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+
 		audit.MapGet("/action-codes", (AuditEntryService service) => Results.Ok(service.ActionCodes()))
 			.Produces<IReadOnlyList<AuditActionCodeDto>>();
 

@@ -20,4 +20,6 @@ public static class ValidationErrorCodes
 	public const string MustAccept = "validation.must_accept";
 	public const string EndBeforeStart = "validation.end_before_start";
 	public const string InvalidFileType = "validation.invalid_file_type";
+	/// <summary>Troppi elementi in una lista; <c>args.max</c> è il massimo.</summary>
+	public const string MaxItems = "validation.max_items";
 }

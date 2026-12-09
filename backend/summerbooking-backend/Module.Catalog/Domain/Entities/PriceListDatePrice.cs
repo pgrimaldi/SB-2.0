@@ -22,4 +22,6 @@ public sealed class PriceListDatePrice : IAuditable, ISoftDeletable
 	private PriceListDatePrice() { }
 
 	internal static PriceListDatePrice Holiday(DateOnly date) => new() { Kind = DatePriceKind.Holiday, PriceDate = date };
+
+	internal static PriceListDatePrice Copy(PriceListDatePrice d) => new() { Kind = d.Kind, PriceDate = d.PriceDate, Price = d.Price };
 }

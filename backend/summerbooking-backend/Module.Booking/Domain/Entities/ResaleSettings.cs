@@ -27,6 +27,8 @@ public sealed class ResaleSettings : IAuditable, ISoftDeletable
 	public DateTime CreatedAt { get; private set; }
 	public DateTime UpdatedAt { get; private set; }
 	public DateTime? DeletedAt { get; private set; }
+	/// <summary>Versione della riga (xmin di PostgreSQL): controllo di versione della pagina Sharing.</summary>
+	public uint Version { get; private set; }
 
 	private ResaleSettings() { }
 

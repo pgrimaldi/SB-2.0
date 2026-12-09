@@ -42,7 +42,7 @@ l'estrazione futura di un modulo in microservizio diventa quasi meccanica.
 | **Switchboard** | ✅ Ottimo confine | Runtime completamente diverso (SIP/real-time), marginale al core, deve poter fallire senza fermare le prenotazioni. Candidato n.1 all'isolamento. |
 | **Payment (Stripe)** | ✅ Buono | Accoppiato a Booking (il pagamento è di una prenotazione) e a Fiskaly (scontrino dopo incasso): l'accoppiamento va gestito **a eventi**, non a JOIN. |
 | **Notification (email/WhatsApp)** | ✅ Buono | Naturalmente asincrono/event-driven. ⚠️ WhatsApp è usato anche dallo Switchboard (`whatsapp.helper`): va deciso chi possiede il gateway di messaggistica. |
-| **API per esterni (ofsale, transaction, teamsystem)** | ⚠️ Da ripensare | Non è un dominio, è una **preoccupazione di integrazione**. `teamsystem` = export contabile, `transactionApi` = transazioni (vicino a Payment/Revenue), `ofsale` = POS. Raggrupparli solo perché "esterni" mescola domini diversi. Meglio: ognuno vicino al suo dominio + un **gateway API sottile** verso i partner. |
+| **API per esterni (ofsale, transaction, teamsystem)** | ⚠️ Da ripensare | Non è un dominio, è una **preoccupazione di integrazione**. `teamsystem` = cassa Cassa in Cloud (POS), `transactionApi` = export delle transazioni (vicino a Payment/Revenue), `ofsale` = cassa OfSale (POS). Raggrupparli solo perché "esterni" mescola domini diversi. Meglio: ognuno vicino al suo dominio + un **gateway API sottile** verso i partner. |
 | **Core** | ⚠️ Troppo grande | Come primo servizio va bene, ma **dentro** va tenuto diviso in moduli distinti (Auth, Config, Booking): sono bounded context diversi che un domani si vorranno separare. |
 
 ### 2.2 Divisione target consigliata (moduli oggi → potenziali servizi domani)

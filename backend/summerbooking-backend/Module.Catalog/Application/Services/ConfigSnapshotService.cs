@@ -1,4 +1,4 @@
-using Module.Catalog.Application.Dtos;
+﻿using Module.Catalog.Application.Dtos;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Extensions.DependencyInjection;
@@ -32,7 +32,7 @@ public sealed class ConfigSnapshotService
 	}
 
 	/// <param name="propertyIds">null = tutti gli stabilimenti.</param>
-	/// <param name="onlyMissing">Solo le coppie (stabilimento, tipo) che non hanno ancora uno snapshot.</param>
+	/// <param name="onlyMissing">Solo le coppie (stabilimento, tipo) che non hanno ancora uno snapshot della forma attuale.</param>
 	public async Task<SnapshotRebuildResult> RebuildAsync(
 		IReadOnlyCollection<long>? propertyIds, IReadOnlyCollection<ConfigSnapshotKind> kinds, bool onlyMissing = false, CancellationToken ct = default)
 	{

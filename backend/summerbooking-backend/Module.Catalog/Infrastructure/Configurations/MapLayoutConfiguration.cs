@@ -78,7 +78,7 @@ public sealed class MapLayoutConfiguration : IEntityTypeConfiguration<MapLayout>
 		builder.Property(x => x.UpdatedAt).HasColumnName("updated_at").IsRequired().HasDefaultValueSql("now()").HasComment("Ultima modifica della riga.");
 		builder.Property(x => x.DeletedAt).HasColumnName("deleted_at").HasComment("Soft-delete del layout.");
 
-		builder.HasIndex(x => x.PropertyId).IsUnique().HasDatabaseName("uq_catalog_map_layouts_property");
+		builder.HasIndex(x => x.PropertyId).IsUnique().HasFilter("deleted_at IS NULL").HasDatabaseName("uq_catalog_map_layouts_property");
 
 		builder.HasOne(x => x.Property)
 			.WithOne()

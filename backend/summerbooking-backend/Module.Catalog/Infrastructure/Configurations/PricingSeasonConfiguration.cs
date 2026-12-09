@@ -59,6 +59,12 @@ public sealed class PricingSeasonConfiguration : IEntityTypeConfiguration<Pricin
 			.HasColumnName("deleted_at")
 			.HasComment("Soft-delete (praticamente non usato, 1:1 con la property; presente per uniformità).");
 
+		builder.Property(x => x.NextPeriodGroupKey)
+			.HasColumnName("next_period_group_key")
+			.IsRequired()
+			.HasDefaultValue((short)0)
+			.HasComment("Chiave del prossimo periodo creato, unica per le due stagioni: le chiavi non si riusano (il rinnovo abbina i periodi per chiave).");
+
 		builder.HasMany(x => x.TariffPeriods).WithOne(p => p.Season).HasForeignKey(p => p.SeasonId);
 	}
 }

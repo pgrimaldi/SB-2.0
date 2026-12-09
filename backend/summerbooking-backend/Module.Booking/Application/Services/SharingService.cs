@@ -1,3 +1,4 @@
+using BuildingBlocks.Application.Concurrency;
 using BuildingBlocks.Application.Validation;
 using Module.Booking.Application.Abstractions;
 using Module.Booking.Application.Dtos;
@@ -56,13 +57,24 @@ public sealed class SharingService
 
 	// ----- Impostazioni -----
 
-	public async Task<SharingSettingsDto> GetSettingsAsync(CancellationToken ct = default)
-		=> ToDto(await _resale.GetSettingsAsync(_scope.PropertyId, ct) ?? ResaleSettings.Default(_scope.PropertyId));
+	/// <summary>Versione delle impostazioni mai salvate: il primo salvataggio la rimanda e crea la riga.</summary>
+	public const string UnsavedSettingsVersion = "0";
 
-	public async Task<SharingSettingsDto> SaveSettingsAsync(SharingSettingsDto request, CancellationToken ct = default)
+	public async Task<SharingSettingsDto> GetSettingsAsync(CancellationToken ct = default)
+		=> await _resale.GetSettingsAsync(_scope.PropertyId, ct) is { } saved
+			? ToDto(saved)
+			: ToDto(ResaleSettings.Default(_scope.PropertyId)) with { Version = UnsavedSettingsVersion };
+
+	/// <summary>
+	/// Salvataggio con il controllo di versione. Il token di concorrenza della riga e l'indice unico per stabilimento
+	/// fanno sì che di due salvataggi con la stessa versione uno solo riesca, anche il primo in assoluto.
+	/// </summary>
+	public async Task<SharingSettingsDto> SaveSettingsAsync(SharingSettingsDto request, string expectedVersion, CancellationToken ct = default)
 	{
+		var propertyId = _scope.PropertyId;
 		_settingsValidator.EnsureValid(request);
-		var settings = await _resale.GetSettingsAsync(_scope.PropertyId, ct);
+		var settings = await _resale.GetSettingsAsync(propertyId, ct);
+		VersionTag.EnsureMatches(settings is null ? UnsavedSettingsVersion : VersionTag.FromRowVersion(settings.Version), expectedVersion);
 		if (settings is null)
 		{
 			settings = ResaleSettings.Default(_scope.PropertyId);
@@ -325,5 +337,5 @@ public sealed class SharingService
 	private static SharingSettingsDto ToDto(ResaleSettings s)
 		=> new(s.IsEnabled, s.MinBookingDays, s.AppliesTo.Contains(ResaleScope.SeasonalOnly), s.AppliesTo.Contains(ResaleScope.AllArticles),
 			s.AbsencesAsSharing, s.ManualCreditEnabled, s.ManualCreditUnitsPerDay, s.ManualCreditAmount, s.VoucherCreditEnabled, s.VoucherCreditAmount,
-			s.CardTopUpEnabled, s.CardTopUpAmount);
+			s.CardTopUpEnabled, s.CardTopUpAmount, VersionTag.FromRowVersion(s.Version));
 }

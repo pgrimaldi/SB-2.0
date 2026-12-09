@@ -36,7 +36,8 @@ public sealed class ConfigSnapshotRepository : IConfigSnapshotRepository
 	}
 
 	public async Task<IReadOnlySet<(long, ConfigSnapshotKind)>> ListExistingAsync(CancellationToken ct = default)
-		=> (await _db.ConfigSnapshots.AsNoTracking().Select(s => new { s.PropertyId, s.SnapshotKind }).ToListAsync(ct))
+		=> (await _db.ConfigSnapshots.AsNoTracking().Where(s => s.PayloadSchema == ConfigSnapshot.CurrentSchema)
+				.Select(s => new { s.PropertyId, s.SnapshotKind }).ToListAsync(ct))
 			.Select(s => (s.PropertyId, s.SnapshotKind)).ToHashSet();
 
 	public Task SaveChangesAsync(CancellationToken ct = default) => _db.SaveChangesAsync(ct);

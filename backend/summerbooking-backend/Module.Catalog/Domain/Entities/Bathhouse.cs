@@ -112,6 +112,59 @@ public sealed class Bathhouse : IAuditable, ISoftDeletable
 		UpdatedByUserPublicId = updatedBy;
 	}
 
+	/// <summary>
+	/// Tab «Informazioni Generali»: posizione, tour virtuale e foto restano come sono; le trattenute restano finché la
+	/// cancellazione è permessa.
+	/// </summary>
+	public void UpdateGeneral(BathhouseGeneralInfo info, Guid? updatedBy)
+	{
+		if (info.OpenHoursFrom is { } from && info.OpenHoursTo is { } to && to <= from)
+			throw new ArgumentException("Orario di chiusura prima dell'apertura.", nameof(info));
+		if (!info.IsFreeCancellation && info.CancellationNoticeHours is not null)
+			throw new ArgumentException("Preavviso valido solo con la cancellazione gratuita.", nameof(info));
+
+		Name = info.Name.Trim();
+		Description = info.Description;
+		Regulation = info.Regulation;
+		Address = info.Address;
+		City = info.City;
+		Cap = info.Cap;
+		Province = info.Province;
+		Region = info.Region;
+		CountryId = info.CountryId;
+		Phone = info.Phone;
+		Email = info.Email;
+		Website = info.Website;
+		Facebook = info.Facebook;
+		Instagram = info.Instagram;
+		Whatsapp = info.Whatsapp;
+		OpenHoursFrom = info.OpenHoursFrom;
+		OpenHoursTo = info.OpenHoursTo;
+		CancellationPolicy = new CancellationPolicy(info.IsFreeCancellation, info.CancellationNoticeHours);
+		if (!info.IsFreeCancellation)
+		{
+			CancellationPenaltyHours = [];
+			CancellationPenaltyPercents = [];
+		}
+		PetsPolicy = info.PetsPolicy;
+		UpdatedByUserPublicId = updatedBy;
+	}
+
+	/// <summary>Tab «Media»: tour virtuale e posizione sulla mappa, nient'altro.</summary>
+	public void UpdateLocation(string? virtualTourUrl, decimal? latitude, decimal? longitude, Guid? updatedBy)
+	{
+		if ((latitude is null) != (longitude is null))
+			throw new ArgumentException("Latitudine e longitudine vanno insieme.", nameof(latitude));
+		VirtualTourUrl = virtualTourUrl;
+		Latitude = latitude;
+		Longitude = longitude;
+		UpdatedByUserPublicId = updatedBy;
+	}
+
+	/// <summary>Aggiunge e toglie dotazioni senza toccare quelle non indicate.</summary>
+	public void ChangeAmenities(IReadOnlyCollection<int> add, IReadOnlyCollection<int> remove)
+		=> SetAmenities(Amenities.Select(a => a.AmenityId).Union(add).Except(remove).ToList());
+
 	public void SetSlug(string slug) => Slug = slug;
 
 	public void SetMainPhoto(long? mediaAssetId) => MainPhotoId = mediaAssetId;

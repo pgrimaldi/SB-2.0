@@ -1,4 +1,5 @@
-﻿using Shared.Contracts;
+﻿using Module.Catalog.Domain.Enums;
+using Shared.Contracts;
 
 namespace Module.Catalog.Domain.Entities;
 
@@ -16,6 +17,10 @@ public sealed class Amenity : IAuditable, ISoftDeletable
 	public long? IconAssetId { get; private set; }
 	public bool IsActive { get; private set; }
 	public short SortOrder { get; private set; }
+	/// <summary>Sezione della tab Servizi; null = la dotazione non compare in quella pagina.</summary>
+	public AmenitySettingsSection? SettingsSection { get; private set; }
+	/// <summary>Posizione nella tab Servizi, crescente; c'è solo con la sezione.</summary>
+	public short? SettingsSortOrder { get; private set; }
 	public DateTime CreatedAt { get; private set; }
 	public DateTime UpdatedAt { get; private set; }
 	public DateTime? DeletedAt { get; private set; }

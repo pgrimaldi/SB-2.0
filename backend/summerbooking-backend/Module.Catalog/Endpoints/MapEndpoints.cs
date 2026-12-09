@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Builder;
+﻿using BuildingBlocks.Infrastructure.Http;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Module.Catalog.Application.Dtos;
@@ -26,8 +27,12 @@ internal static class MapEndpoints
 			.Produces<MapSettingsDto>()
 			.RequireAuthorization(read);
 
-		map.MapPut("/settings", async (SaveMapSettingsRequest request, MapSettingsService service, CancellationToken ct)
-			=> Results.Ok(await service.SaveSettingsAsync(request, ct)))
+		map.MapPut("/settings", async (SaveMapSettingsRequest request, HttpContext http, MapSettingsService service, CancellationToken ct) =>
+		{
+			var settings = await service.SaveSettingsAsync(request, VersionHeaders.RequiredIfMatch(http.Request), ct);
+			VersionHeaders.SetETag(http.Response, settings.ConfigurationVersion);
+			return Results.Ok(settings);
+		})
 			.Produces<MapSettingsDto>()
 			.RequireAuthorization(write);
 
@@ -44,13 +49,22 @@ internal static class MapEndpoints
 			.Produces<MapSettingsDto>()
 			.RequireAuthorization(write);
 
-		map.MapPut("/icons/umbrella", async (SaveMapIconPairRequest request, MapSettingsService service, CancellationToken ct)
-			=> Results.Ok(await service.SaveUmbrellaIconsAsync(request, ct)))
+		map.MapPut("/icons/umbrella", async (SaveMapIconPairRequest request, HttpContext http, MapSettingsService service, CancellationToken ct) =>
+		{
+			var settings = await service.SaveUmbrellaIconsAsync(request, VersionHeaders.OptionalIfMatch(http.Request), ct);
+			VersionHeaders.SetETag(http.Response, settings.ConfigurationVersion);
+			return Results.Ok(settings);
+		})
 			.Produces<MapSettingsDto>()
 			.RequireAuthorization(write);
 
-		map.MapPut("/icons/custom-articles/{variant:int}", async (short variant, SaveMapIconPairRequest request, MapSettingsService service, CancellationToken ct)
-			=> Results.Ok(await service.SaveCustomArticleIconsAsync(variant, request, ct)))
+		map.MapPut("/icons/custom-articles/{variant:int}", async (
+			short variant, SaveMapIconPairRequest request, HttpContext http, MapSettingsService service, CancellationToken ct) =>
+		{
+			var settings = await service.SaveCustomArticleIconsAsync(variant, request, VersionHeaders.OptionalIfMatch(http.Request), ct);
+			VersionHeaders.SetETag(http.Response, settings.ConfigurationVersion);
+			return Results.Ok(settings);
+		})
 			.Produces<MapSettingsDto>()
 			.RequireAuthorization(write);
 

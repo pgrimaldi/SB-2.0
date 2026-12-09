@@ -53,13 +53,24 @@ public sealed class AccountConfiguration : IEntityTypeConfiguration<Account>
 		builder.Property(x => x.PhoneCountryCode)
 			.HasColumnName("phone_country_code")
 			.HasMaxLength(8)
-			.HasDefaultValue("+39")
-			.HasComment("Prefisso telefonico internazionale (E.164) del numero di cellulare.");
+			.HasComment("Prefisso telefonico internazionale (E.164) del numero di cellulare; NULL senza cellulare.");
 
 		builder.Property(x => x.Phone)
 			.HasColumnName("phone")
 			.HasMaxLength(32)
 			.HasComment("Numero di cellulare, senza prefisso.");
+
+		builder.Property(x => x.EmailIsContact)
+			.HasColumnName("email_is_contact")
+			.IsRequired()
+			.HasDefaultValue(false)
+			.HasComment("L'email è anche un contatto dello stabilimento (casella «Abilita» di Gestione utenti).");
+
+		builder.Property(x => x.PhoneIsContact)
+			.HasColumnName("phone_is_contact")
+			.IsRequired()
+			.HasDefaultValue(false)
+			.HasComment("Il cellulare è anche un contatto dello stabilimento (casella «Abilita» di Gestione utenti).");
 
 		builder.Property(x => x.ProfilePictureOrigin)
 			.HasColumnName("profile_picture_origin")

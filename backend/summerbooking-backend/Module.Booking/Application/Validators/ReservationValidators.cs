@@ -319,6 +319,58 @@ public sealed class OnlineReservationValidator : AbstractValidator<OnlineReserva
 	}
 }
 
+/// <summary>
+/// Tabelle Database e Cestino: ogni filtro una volta sola e con almeno un valore; i giorni sono i primi 10 caratteri.
+/// </summary>
+public sealed class ReservationTableQueryValidator : TableQueryValidator
+{
+	public ReservationTableQueryValidator() : base(ReservationTableFields.Sortable, ReservationTableFields.Filters)
+	{
+		RuleFor(x => x.Filters).Must(ReservationTableFilters.AreValid).WithErrorCode(ValidationErrorCodes.Invalid)
+			.When(x => x.Filters is not null && x.Filters.All(f => f is not null && ReservationTableFields.Filters.Contains(f.Field) && f.Value is not null));
+		RuleFor(x => x.Filters).Must(ReservationTableFilters.EndNotBeforeStart).WithErrorCode(ValidationErrorCodes.EndBeforeStart)
+			.When(x => x.Filters is not null && x.Filters.All(f => f is not null && ReservationTableFields.Filters.Contains(f.Field) && f.Value is not null)
+				&& ReservationTableFilters.AreValid(x.Filters));
+	}
+}
+
+/// <summary>Lettura dei filtri delle tabelle Database e Cestino, già validati.</summary>
+public static class ReservationTableFilters
+{
+	public static bool AreValid(IReadOnlyList<TableFilter>? filters)
+	{
+		if (filters is null)
+			return true;
+		if (filters.Select(f => f.Field).Distinct().Count() != filters.Count)
+			return false;
+		return filters.All(f => f.Value.Count > 0 && f.Value.All(v => v is not null) && f.Field switch
+		{
+			ReservationTableFields.DatetimeFrom or ReservationTableFields.DatetimeTo => f.Value.Count == 1 && Day(f.Value[0]) is not null,
+			ReservationTableFields.BookingTypology => f.Value.All(ReservationTypologies.All.Contains),
+			ReservationTableFields.AgreementBooking => f.Value.All(v => v is ReservationTableFields.Yes or ReservationTableFields.No),
+			ReservationTableFields.IdAffiliatedHotel => f.Value.All(v => Guid.TryParse(v, out _)),
+			ReservationTableFields.PaymentStatus => f.Value.All(PaymentStatuses.All.Contains),
+			_ => false,
+		});
+	}
+
+	public static bool EndNotBeforeStart(IReadOnlyList<TableFilter>? filters)
+		=> Day(Value(filters, ReservationTableFields.DatetimeFrom)) is not { } from
+			|| Day(Value(filters, ReservationTableFields.DatetimeTo)) is not { } to
+			|| to >= from;
+
+	/// <summary>Il giorno scritto nei primi 10 caratteri (<c>yyyy-MM-dd</c>), senza fuso.</summary>
+	public static DateOnly? Day(string? value)
+		=> value is { Length: >= 10 } && DateOnly.TryParseExact(value[..10], "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture,
+			System.Globalization.DateTimeStyles.None, out var day) ? day : null;
+
+	public static string? Value(IReadOnlyList<TableFilter>? filters, string field)
+		=> filters?.FirstOrDefault(f => f.Field == field)?.Value.FirstOrDefault();
+
+	public static IReadOnlyList<string> Values(IReadOnlyList<TableFilter>? filters, string field)
+		=> filters?.FirstOrDefault(f => f.Field == field)?.Value ?? [];
+}
+
 public sealed class SharingSettingsValidator : AbstractValidator<SharingSettingsDto>
 {
 	public SharingSettingsValidator()
@@ -328,6 +380,11 @@ public sealed class SharingSettingsValidator : AbstractValidator<SharingSettings
 		RuleFor(x => x.ManualCreditAmount).InclusiveBetween(0m, 100_000m).Must(a => decimal.Round(a, 2) == a).WithErrorCode(ValidationErrorCodes.Invalid);
 		RuleFor(x => x.VoucherCreditAmount).InclusiveBetween(0m, 100_000m).Must(a => decimal.Round(a, 2) == a).WithErrorCode(ValidationErrorCodes.Invalid);
 		RuleFor(x => x.CardTopUpAmount).InclusiveBetween(0m, 100_000m).Must(a => decimal.Round(a, 2) == a).WithErrorCode(ValidationErrorCodes.Invalid);
+		// Un'assegnazione accesa vuole i suoi valori; spenta, lo 0 va bene.
+		RuleFor(x => x.ManualCreditUnitsPerDay).GreaterThan(0).When(x => x.ManualCreditEnabled);
+		RuleFor(x => x.ManualCreditAmount).GreaterThan(0m).When(x => x.ManualCreditEnabled);
+		RuleFor(x => x.VoucherCreditAmount).GreaterThan(0m).When(x => x.VoucherCreditEnabled);
+		RuleFor(x => x.CardTopUpAmount).GreaterThan(0m).When(x => x.CardTopUpEnabled);
 	}
 }
 

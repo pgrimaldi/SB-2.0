@@ -20,6 +20,7 @@ public static class Module
 		services.AddModulePaymentPersistence(configuration);
 
 		services.AddScoped<ILedgerRepository, LedgerRepository>();
+		services.AddScoped<IConnectedAccountRepository, ConnectedAccountRepository>();
 		services.AddScoped<ReservationPayments>();
 		services.AddScoped<IReservationPayments>(sp => sp.GetRequiredService<ReservationPayments>());
 		services.AddScoped<IOnlineCardPayments, InactiveOnlineCardPayments>();
