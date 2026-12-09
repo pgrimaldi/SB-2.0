@@ -12,10 +12,8 @@ import {
 import { MatDialogConfig } from '@angular/material/dialog';
 import { Button, ButtonAppearance, ButtonSize } from '../../buttons/button/button';
 import { BasePopup } from '../base-popup/base-popup';
+import { sidePanelConfig } from '../side-panel-config';
 import { SidePanelButtons } from './side-panel-buttons';
-
-/** Portrait screens and phones, also held sideways: there the panel is a popup in the middle. */
-const SMALL_SCREEN = '(orientation: portrait), (max-width: 47.99rem), (max-height: 29.99rem)';
 
 export interface SidePanelTexts {
   cancel?: string;
@@ -45,6 +43,14 @@ export class SidePanel extends BasePopup {
   readonly isSaveDisabled = input(false);
   /** Width of the panel, as a percentage of the page; on small screens it is a popup instead. */
   readonly widthPercent = input(60);
+  /** The panel never gets narrower than this, in rem (e.g. so that its tabs fit); none by default. */
+  readonly minWidthRem = input<number | null>(null);
+  /**
+   * The page behind the side panel is veiled and a click on it asks to close the panel. false leaves
+   * the page usable while the panel is open (e.g. to keep choosing on it); the popup of the
+   * small screens always has the veil.
+   */
+  readonly hasBackdrop = input(true);
   readonly closeRequest = output<void>();
   readonly save = output<void>();
 
@@ -70,27 +76,16 @@ export class SidePanel extends BasePopup {
   }
 
   protected dialogConfig(): MatDialogConfig {
-    if (this.document.defaultView?.matchMedia(SMALL_SCREEN).matches) {
-      return {
-        width: 'min(44rem, 90vw)',
-        maxWidth: 'none',
-        maxHeight: '90vh',
-        panelClass: ['side__panel__panel', 'side__panel__popup'],
-        disableClose: true,
-        autoFocus: 'dialog',
-      };
-    }
     return {
-      width: `${this.widthPercent()}vw`,
-      maxWidth: 'none',
-      height: '100%',
-      maxHeight: 'none',
-      position: this.directionality.value === 'rtl' ? { left: '0' } : { right: '0' },
-      panelClass: 'side__panel__panel',
-      enterAnimationDuration: 0,
-      exitAnimationDuration: 0,
+      ...sidePanelConfig({
+        view: this.document.defaultView,
+        isRtl: this.directionality.value === 'rtl',
+        widthPercent: this.widthPercent(),
+        minWidthRem: this.minWidthRem(),
+        hasBackdrop: this.hasBackdrop(),
+        block: 'side__panel',
+      }),
       disableClose: true,
-      autoFocus: 'dialog',
     };
   }
 }

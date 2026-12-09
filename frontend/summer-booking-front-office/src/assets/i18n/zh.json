@@ -86,7 +86,10 @@
       "app_not_allowed": "未授权",
       "too_many_attempts": "尝试次数过多，请几分钟后重试。",
       "unauthenticated": "会话已失效，请重新登录。",
-      "forbidden": "你无权执行此操作。"
+      "forbidden": "你无权执行此操作。",
+      "current_password_incorrect": "凭据无效",
+      "reauthentication_required": "您的账户没有密码：请先设置密码以确认此更改。",
+      "otp_invalid": "验证码无效或已过期。"
     },
     "validation": {
       "end_before_start": "结束日期早于开始日期。",
@@ -115,7 +118,8 @@
       "not_found": "该用户已不存在：可能已被删除。",
       "cannot_modify_self": "您不能在此删除或修改自己的账户。",
       "role_not_assignable": "无法在面板中管理此账户。",
-      "property_required": "您的账户未关联任何浴场：请使用浴场的账户登录。"
+      "property_required": "您的账户未关联任何浴场：请使用浴场的账户登录。",
+      "username_taken": "已存在使用此用户名的账户。"
     },
     "booking": {
       "property_required": "您的账户未关联任何浴场：请使用浴场的账户登录。",
@@ -154,7 +158,15 @@
       "spot_not_found": "地图上的某个位置或区域已不存在：可能已被删除。",
       "spots_outside_grid": "有位置超出这些尺寸：至少需要 {{rows}} 排，每排 {{columns}} 个物品。",
       "invalid_image": "图片必须是 PNG、JPEG 或 WebP 格式，且不超过 5 MB。",
-      "icon_not_found": "图标已不存在：请选择其他图标。"
+      "icon_not_found": "图标已不存在：请选择其他图标。",
+      "cell_outside_grid": "该格子不在网格内：排数或每排物品数可能已更改。",
+      "cell_occupied": "该格子已被占用：地图已更新。",
+      "label_taken": "编号/名称 {{label}} 已被另一个位置使用。",
+      "beach_element_not_editable": "该海滩元素无法修改。",
+      "beach_element_not_found": "该海滩元素已不可用：请选择其他元素。",
+      "selection_not_rectangular": "所选格子必须组成一个矩形。",
+      "spot_spans_cells": "该元素覆盖多个格子，而一个物品只占一个格子：请先释放它，再选择物品。",
+      "spot_booked": "该位置从今天起有预订：无法更改其物品，也无法替换为海滩元素。"
     },
     "catalog": {
       "sector_in_use": "区域/排 {{sectorName}} 正在使用，无法删除：地图上的位置 {{mapSpots}}，价目表 {{priceLists}}，停留限制 {{stayLimits}}，折扣 {{discounts}}，服务 {{services}}，自动价格 {{automaticPrices}}。",
@@ -281,13 +293,188 @@
         "account": "账户"
       }
     },
+    "account": {
+      "title": "账户",
+      "username": "用户名",
+      "email": "电子邮箱",
+      "email_info": "更改电子邮件时，需要输入您的密码以及我们发送到新地址的验证码，以进行安全验证。",
+      "phone": "手机",
+      "phone_info": "更改手机号码时需要输入密码进行安全验证。",
+      "enable": "启用",
+      "contact_methods": "联系方式",
+      "license": "许可证",
+      "months_to_expiry": "距到期剩余月数",
+      "sounds": {
+        "title": "声音提醒",
+        "management_booking": "管理系统新增预订时启用声音提醒",
+        "online_booking": "新增在线预订时启用声音提醒",
+        "management_service_booking": "管理系统新增服务预订时启用声音提醒",
+        "online_service_booking": "新增在线服务预订时启用声音提醒"
+      },
+      "map": {
+        "title": "地图设置",
+        "date_bar": "显示日期栏",
+        "date_bar_info": "启用此选项后，地图上会显示一个包含当月各天的扩展日历栏，便于更快地切换日期和浏览月份。",
+        "future_occupation": "隐藏空闲位置将来被占用的日期"
+      },
+      "other": {
+        "title": "其他设置",
+        "two_factor": "双重身份验证",
+        "two_factor_info": "开启或关闭双重身份验证时需要输入密码进行安全验证。",
+        "news": "启用新闻栏目"
+      },
+      "reset_password": "重置密码",
+      "back_to_map": "返回地图",
+      "save": "保存",
+      "saved": {
+        "text": "用户数据已成功保存。",
+        "close": "确定"
+      },
+      "password_popup": {
+        "title": "输入密码以完成操作",
+        "password": "密码",
+        "cancel": "取消",
+        "confirm": "确认"
+      },
+      "email_code_popup": {
+        "title": "确认新电子邮件",
+        "text": "我们已向 {email} 发送验证码，有效期 {minutes, plural, other {# 分钟}}。",
+        "code": "验证码",
+        "resend": "重新发送验证码",
+        "resent": "我们已向您发送新的验证码。",
+        "cancel": "取消",
+        "confirm": "确认"
+      },
+      "reset_password_popup": {
+        "title": "重置密码",
+        "current_password": "当前密码",
+        "new_password": "新密码",
+        "repeated_password": "再次输入新密码",
+        "password_rules": "至少 8 个字符\n至少 1 个大写字母\n至少 1 个小写字母\n至少 1 个数字",
+        "cancel": "取消",
+        "save": "保存",
+        "changed": {
+          "text": "密码已成功更改。您需要在其他设备上重新登录。",
+          "close": "确定"
+        }
+      }
+    },
     "menu": {
+      "beachmap": "地图",
       "warehouse": "仓库",
       "logout": "退出登录"
     },
     "logout_failed": {
       "title": "退出失败",
       "text": "我们无法在服务器上关闭您的会话，因此您仍处于登录状态。请检查网络连接，然后再次点击“退出登录”。"
+    },
+    "beachmap": {
+      "day_bar": {
+        "today": "今天",
+        "not_today": "非今天"
+      },
+      "tools": {
+        "hide_bookings": "隐藏预订",
+        "show_bookings": "显示预订",
+        "print": "打印",
+        "legend": "图例",
+        "zoom_in": "放大",
+        "zoom_out": "缩小"
+      },
+      "spot_menu": {
+        "new_booking": "新预订",
+        "book_now": "立即预订",
+        "hold": "预留",
+        "history": "历史记录",
+        "miniplanner": "迷你日程"
+      },
+      "booked_spot_menu": {
+        "short_info": "预订简要信息",
+        "open_booking": "打开预订",
+        "add_scheduled_absence": "添加计划缺席",
+        "miniplanner": "迷你日程",
+        "history": "历史记录"
+      },
+      "day_part": {
+        "morning": "上",
+        "afternoon": "下"
+      },
+      "agreement": "酒店",
+      "legend": {
+        "customer": "张伟",
+        "payment": {
+          "title": "预订付款状态",
+          "paid": "**已付款**的预订以顶部绿色线条标示",
+          "partial": "**待结清**的预订以顶部黄色线条标示",
+          "unpaid": "**尚未付款**的预订以顶部红色线条标示"
+        },
+        "kind": {
+          "title": "预订类型",
+          "daily": "**按日**预订以侧边浅蓝色线条标示",
+          "seasonal": "**季节性**预订以侧边紫色线条标示，并突出显示全部日期",
+          "online": "**在线**收到的预订以侧边线条下半部分的橙色标示",
+          "morning": "**上午**预订在右上角显示“{{letter}}”",
+          "afternoon": "**下午**预订在右上角显示“{{letter}}”",
+          "agreement": "**协议**预订在左下角显示“{{badge}}”字样",
+          "check_in": "如果**尚未办理入住**，预订会在右下角显示一个红点",
+          "arrival": "**到达**的预订突出显示入住日期",
+          "departure": "**离开**的预订突出显示退房日期",
+          "unpaid_departure": "**离开且尚未付清**的预订以红色闪烁突出显示退房日期",
+          "note": "预订中包含**备注**"
+        },
+        "hidden_bookings": {
+          "unpaid": "未付款或待结清的预订",
+          "daily": "按日预订的遮阳伞",
+          "shared": "通过 Sharing 空出的遮阳伞",
+          "seasonal": "季节性遮阳伞",
+          "online": "在线预订的遮阳伞",
+          "check_in": "尚未办理入住",
+          "morning": "仅上午的预订",
+          "afternoon": "仅下午的预订"
+        }
+      },
+      "booking_panel": {
+        "days": "预订 - {count, plural, other {# 天}}",
+        "payment_status": {
+          "paid": "已付款",
+          "partial": "部分付款",
+          "unpaid": "待付款"
+        },
+        "actions": "您想做什么？",
+        "open_booking": "打开预订 →",
+        "customer_card": "客户档案 →",
+        "entrance": "登记入场",
+        "from": "从",
+        "to": "至",
+        "edit": "编辑",
+        "spot": "位置：{{label}}",
+        "package": "套餐",
+        "bar_services": "酒吧服务",
+        "services": "服务",
+        "hourly_services": "按小时服务",
+        "agreements": "协议",
+        "note": "备注",
+        "note_updated": "最后修改：{{date}} {{time}}",
+        "note_updated_by": "最后修改：{{date}} {{time}}，{{user}}",
+        "total": "最终余额",
+        "deposit": "定金",
+        "balance_due": "待付金额",
+        "group": "组",
+        "group_count": "{count, plural, other {# 个预订}}",
+        "tags": {
+          "pets": "宠物",
+          "wheelchair": "残障",
+          "baby": "儿童",
+          "smoking": "吸烟者",
+          "lock": "锁",
+          "question": "问号",
+          "warning": "感叹号",
+          "check": "勾选",
+          "cross": "叉号",
+          "arrow_up": "向上箭头",
+          "car": "汽车"
+        }
+      }
     },
     "warehouse": {
       "title": "仓库",
@@ -459,6 +646,10 @@
           "selected_periods_only_enabled": "仅在所选期间启用在线预订",
           "selected_spots_only_enabled": "仅为所选位置启用在线预订",
           "view_spots": "查看位置",
+          "spots": {
+            "title": "位置",
+            "choose": "选择"
+          },
           "half_day_enabled": "启用半天预订",
           "morning": "上午",
           "afternoon": "下午",
@@ -2083,6 +2274,81 @@
         }
       },
       "vat_exempt": "免税"
+    },
+    "configuration": {
+      "panel": {
+        "title": "配置",
+        "edit": "编辑",
+        "cancel": "取消",
+        "save": "保存",
+        "tabs": {
+          "article": "选择物品",
+          "beach_element": "选择海滩元素"
+        },
+        "free": "空闲",
+        "max": "最多",
+        "first_label": "输入位置编号/名称",
+        "sector": "选择所属排/区域",
+        "no_sector": "-",
+        "horizontal_order": {
+          "title": "选择水平顺序",
+          "left_to_right": "从左到右",
+          "right_to_left": "从右到左"
+        },
+        "vertical_order": {
+          "title": "选择垂直顺序",
+          "sea_to_inland": "从海边向内",
+          "inland_to_sea": "从内向海边"
+        },
+        "no_order": "-",
+        "agreement_only": {
+          "label": "保留给协议机构",
+          "note": "保留给协议机构的物品无法在 www.summerbooking.it 上在线预订"
+        },
+        "field_names": {
+          "area_seat_count": "最大值"
+        },
+        "articles": {
+          "umbrella": "遮阳伞",
+          "sunbed": "躺椅",
+          "sunbed_xl": "加大躺椅",
+          "tent": "帐篷",
+          "cabin": "更衣室",
+          "custom_cabin": "自定义更衣室",
+          "parking": "停车位",
+          "ticket": "门票",
+          "sunbed_area": "躺椅区",
+          "umbrella_area": "遮阳伞区",
+          "parking_area": "停车区",
+          "cabin_area": "更衣室区",
+          "custom_article1": "自定义物品 1",
+          "custom_article2": "自定义物品 2",
+          "custom_article3": "自定义物品 3",
+          "custom_article4": "自定义物品 4",
+          "custom_article5": "自定义物品 5",
+          "custom_article6": "自定义物品 6",
+          "custom_article7": "自定义物品 7",
+          "custom_article8": "自定义物品 8"
+        },
+        "beach_elements": {
+          "walkway_1": "步道 1",
+          "walkway_2": "步道 2",
+          "walkway_3": "步道 3",
+          "lawn": "草坪",
+          "shower": "淋浴",
+          "lifeguard": "救生员",
+          "plant": "植物",
+          "bar": "酒吧",
+          "entrance": "入口",
+          "tower": "瞭望塔"
+        },
+        "free_confirm": {
+          "title": "清空格子",
+          "text": "确定要清空该格子吗？位置 {{label}} 将从地图中删除。",
+          "cancel": "取消",
+          "confirm": "清空"
+        }
+      }
     }
   },
   "home": {
@@ -2263,6 +2529,9 @@
       }
     },
     "online_booking_configuration": {
+      "spots": {
+        "required": "请至少选择一个位置。"
+      },
       "periods": {
         "overlap": "有两个日期区间重叠。",
         "max": "最多 {{max}} 个日期区间。",
@@ -2273,6 +2542,12 @@
         "max_days": "最多天数不能小于最少天数。",
         "overlap": "该排/区域在这些日期已有规则。"
       }
+    },
+    "account": {
+      "contact_method_required": "请至少启用一种联系方式。",
+      "contact_phone_required": "您已选择手机作为联系方式，手机号码为必填项。",
+      "email_code_digits": "请输入您收到的验证码数字。",
+      "password_mismatch": "两次输入的密码不一致。"
     }
   },
   "unsaved_changes": {

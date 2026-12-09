@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { environment } from '../../../../environments/environment';
 import { ApiErrorCode } from '../../../entities/errors/api-error-codes';
 import { Page, PageRequest } from '../../../entities/pagination/page';
+import { WarehouseArticle } from '../../../entities/warehouse/warehouse-article';
 import { WarehouseItemAddRequest } from '../../../entities/warehouse/warehouse-item-add-request';
 import { WarehouseSelectedItem } from '../../../entities/warehouse/warehouse-selected-item';
 import { WarehouseSettingItem } from '../../../entities/warehouse/warehouse-setting-item';
@@ -227,6 +228,29 @@ describe('WarehouseService', () => {
     ).request;
     expect(request.method).toBe('POST');
     expect(request.body).toBeNull();
+    controller.verify();
+  });
+
+  it('should read the fixed list of the articles without parameters', () => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    const warehouse = TestBed.inject(WarehouseService);
+    const controller = TestBed.inject(HttpTestingController);
+    const articles: WarehouseArticle[] = [
+      { code: 'sunbed', mapPlaceable: true, isArea: false },
+      { code: 'gazebo', mapPlaceable: false, isArea: false },
+      { code: 'sunbed_area', mapPlaceable: true, isArea: true },
+    ];
+    let answer: WarehouseArticle[] | undefined;
+
+    warehouse.inventoryArticles().subscribe((read) => (answer = read));
+
+    const request = controller.expectOne(`${environment.apiBaseUrl}/catalog/inventory-articles`);
+    expect(request.request.method).toBe('GET');
+    expect(request.request.params.keys()).toEqual([]);
+    request.flush(articles);
+    expect(answer).toEqual(articles);
     controller.verify();
   });
 });

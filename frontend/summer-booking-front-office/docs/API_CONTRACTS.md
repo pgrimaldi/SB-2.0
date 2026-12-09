@@ -114,7 +114,7 @@ Nessun corpo.
 
 ### GET `/api/identity/me`
 
-Permessi dell'utente collegato.
+Utente collegato: permessi e dati del popup Account, letti quando si apre la sessione.
 
 #### Payload
 
@@ -128,11 +128,13 @@ Stato: 200 OK.
 {
   "id": "0f3c2a1b-7d6e-4f5a-9b8c-1d2e3f4a5b6c",
   "email": "sara.conti@example.com",
-  "username": null,
+  "username": "sara.conti",
   "firstName": "Sara",
   "lastName": "Conti",
-  "phoneCountryCode": null,
-  "phone": null,
+  "phoneCountryCode": "39",
+  "phone": "333 123 4567",
+  "emailIsContact": true,
+  "phoneIsContact": false,
   "language": "it",
   "profilePictureUrl": null,
   "role": "manager",
@@ -159,20 +161,173 @@ Stato: 200 OK.
   ],
   "hasPassword": true,
   "loginMethod": "normal",
-  "notificationSounds": [],
+  "notificationSounds": [
+    "management_booking",
+    "online_booking"
+  ],
+  "dateBarShown": true,
+  "futureOccupationDateHidden": false,
   "newsSectionEnabled": true,
   "isResourceScopeRestricted": false,
   "resourceScopes": [],
   "twoFactorEnabled": false,
-  "subscription": null,
+  "accountTwoFactorEnabled": false,
+  "subscription": {
+    "licensePlanCode": "premium",
+    "licensePlanLabel": "Premium",
+    "status": "active",
+    "startsAt": "2026-03-01T00:00:00Z",
+    "endsAt": "2027-03-01T00:00:00Z",
+    "monthsToExpiry": 2
+  },
   "allFeaturesUnlocked": true,
-  "impersonatedBy": null
+  "impersonatedBy": null,
+  "version": "6f1d0c2a9b3e"
 }
 ```
 
 | Property | Tipo | Esempio |
 |---|---|---|
+| `email` | string | `sara.conti@example.com` |
+| `username` | string \| null | `sara.conti` |
+| `firstName` | string \| null | `Sara` |
+| `lastName` | string \| null | `Conti` |
+| `phoneCountryCode` | string \| null | `39` |
+| `phone` | string \| null | `333 123 4567` |
+| `emailIsContact` | boolean | `true` |
+| `phoneIsContact` | boolean | `false` |
+| `language` | string | `it` |
 | `permissions` | string[] | `["customers.read", "customers.contacts", "customers.write", "catalog.read", "inventory.read", "agreements.manage", "revenue.manage", "bookings.read", "bookings.list", "bookings.planner", "bookings.amounts", "bookings.write", "bookings.move", "bookings.online", "bookings.pricing", "bookings.checkin", "bookings.delete", "payments.record"]` |
+| `notificationSounds` | string[] (enum NotificationSoundScope) | `["management_booking", "online_booking"]` |
+| `dateBarShown` | boolean | `true` |
+| `futureOccupationDateHidden` | boolean | `false` |
+| `accountTwoFactorEnabled` | boolean | `false` |
+| `newsSectionEnabled` | boolean | `true` |
+| `subscription` | SubscriptionSummary (oggetto) \| null | `{"licensePlanCode": "premium", "licensePlanLabel": "Premium", "monthsToExpiry": 2}` |
+| `subscription.licensePlanCode` | string | `premium` |
+| `subscription.licensePlanLabel` | string | `Premium` |
+| `subscription.monthsToExpiry` | number | `2` |
+| `version` | string | `6f1d0c2a9b3e` |
+
+### PUT `/api/identity/me`
+
+Popup Account: "Salva", tutti i dati tranne la password. Header `If-Match` con la `version` letta; `currentPassword`
+solo quando cambia l'email o il cellulare o si accende o si spegne la 2FA dell'account, altrimenti `null`. Con `phone`
+`null`, `phoneIsContact` è sempre `false`: con la casella accesa il frontend chiede il numero. Una nuova email si salva
+in due passi: con `emailCode` `null` il backend non salva niente, manda un codice al nuovo indirizzo e risponde 202;
+poi lo stesso corpo con il codice in `emailCode` salva tutto.
+
+#### Payload
+
+```json
+{
+  "username": "sara.conti",
+  "email": "sara.conti@example.com",
+  "firstName": "Sara",
+  "lastName": "Conti",
+  "phoneCountryCode": "39",
+  "phone": "333 123 4567",
+  "emailIsContact": true,
+  "phoneIsContact": false,
+  "notificationSounds": [
+    "management_booking",
+    "online_booking"
+  ],
+  "dateBarShown": true,
+  "futureOccupationDateHidden": false,
+  "accountTwoFactorEnabled": false,
+  "newsSectionEnabled": true,
+  "currentPassword": null,
+  "emailCode": null
+}
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `username` | string \| null | `sara.conti` |
+| `email` | string | `sara.conti@example.com` |
+| `firstName` | string \| null | `Sara` |
+| `lastName` | string \| null | `Conti` |
+| `phoneCountryCode` | string \| null | `39` |
+| `phone` | string \| null | `333 123 4567` |
+| `emailIsContact` | boolean | `true` |
+| `phoneIsContact` | boolean | `false` |
+| `notificationSounds` | string[] (enum NotificationSoundScope) | `["management_booking", "online_booking"]` |
+| `dateBarShown` | boolean | `true` |
+| `futureOccupationDateHidden` | boolean | `false` |
+| `accountTwoFactorEnabled` | boolean | `false` |
+| `newsSectionEnabled` | boolean | `true` |
+| `currentPassword` | string \| null | `null` |
+| `emailCode` | string \| null | `null` |
+
+#### Response
+
+Stato: 200 OK: lo stesso corpo di GET `/api/identity/me`, con i dati salvati e la nuova `version` (anche nell'header
+`ETag`).
+
+Stato: 202 Accepted, con una nuova email ed `emailCode` `null`: niente salvato, il codice è stato mandato al nuovo
+indirizzo.
+
+```json
+{
+  "emailCodeRequired": true,
+  "expiresIn": 600
+}
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `emailCodeRequired` | boolean | `true` |
+| `expiresIn` | number (secondi di validità del codice) | `600` |
+
+### POST `/api/identity/me/password`
+
+Popup Account: "Reimposta password". Le due password vanno così come sono scritte, senza togliere spazi; "Ripeti nuova
+password" resta nel frontend. Il backend chiude tutte le sessioni dell'account e ne apre una nuova per questo browser,
+con un nuovo cookie del refresh token: il frontend la manda nel turno del lucchetto del cookie (`AuthBehaviour.renew`)
+e tiene il nuovo access token.
+
+#### Payload
+
+```json
+{
+  "currentPassword": "Vecchia-Password1",
+  "newPassword": "Nuova-Password1"
+}
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `currentPassword` | string | `Vecchia-Password1` |
+| `newPassword` | string | `Nuova-Password1` |
+
+#### Response
+
+Stato: 200 OK: lo stesso corpo di POST `/api/identity/auth/login`, con il nuovo cookie del refresh token.
+
+```json
+{
+  "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0In0.firma-di-esempio",
+  "expiresIn": 604800,
+  "user": {
+    "id": "0f3c2a1b-7d6e-4f5a-9b8c-1d2e3f4a5b6c",
+    "email": "mario.rossi@example.com",
+    "role": "manager",
+    "propertyId": "5b1f3c7e-2d4a-4e8b-9c1d-7a6e5f4b3c2d"
+  }
+}
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `accessToken` | string | `eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0In0.firma-di-esempio` |
+| `expiresIn` | number (intero) | `604800` |
+| `user` | AuthUser (oggetto) | `{"id": "0f3c2a1b-7d6e-4f5a-9b8c-1d2e3f4a5b6c", "email": "mario.rossi@example.com", "role": "manager", "propertyId": "5b1f3c7e-2d4a-4e8b-9c1d-7a6e5f4b3c2d"}` |
+| `user.id` | string (UUID) | `0f3c2a1b-7d6e-4f5a-9b8c-1d2e3f4a5b6c` |
+| `user.email` | string | `mario.rossi@example.com` |
+| `user.role` | string | `manager` |
+| `user.propertyId` | string (UUID) | `5b1f3c7e-2d4a-4e8b-9c1d-7a6e5f4b3c2d` |
+| `Set-Cookie (header)` | cookie HttpOnly del nuovo refresh token | `sb_rt=<refresh-token>; HttpOnly; Secure; SameSite=Strict; Path=/api/identity; Max-Age=2592000` |
 
 ### POST `/api/identity/property-users/users-list`
 
@@ -1866,6 +2021,222 @@ Stato: 200 OK.
 | `maxUseQuantity` | number (intero) \| null | `null` |
 | `isEnabled` | boolean | `false` |
 | `version` | string | `bf1aac8c` |
+
+## /booking
+
+### GET `/api/booking/map?date={date}`
+
+Mappa: prenotazioni del giorno, con i dati del pannello di ognuna (`reservations`).
+
+#### Payload
+
+Nessun corpo: è una GET, il giorno va nella query string.
+
+```text
+/api/booking/map?date=2027-07-15
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `date` | string (data, AAAA-MM-GG) | `2027-07-15` |
+
+#### Response
+
+Stato: 200 OK.
+
+```json
+{
+  "date": "2027-07-15",
+  "occupants": [
+    {
+      "spotId": "7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e02",
+      "dayPart": "full_day",
+      "from": "2027-07-01",
+      "to": "2027-07-31",
+      "kind": "reservation",
+      "reservationId": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5a00",
+      "lineId": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5b00",
+      "holdId": null,
+      "bookingNumber": "LDM-0042",
+      "customerName": "Giulia Ferri",
+      "paymentStatus": "partial",
+      "balanceDue": 45.0,
+      "isSeasonal": true,
+      "channel": "customer",
+      "isFirstDay": false,
+      "isLastDay": false,
+      "isCheckedIn": true,
+      "isCheckedOut": false,
+      "enteredToday": true,
+      "seats": 1,
+      "hasNote": false
+    },
+    {
+      "spotId": "7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e01",
+      "dayPart": "morning",
+      "from": "2027-07-15",
+      "to": "2027-07-15",
+      "kind": "hold",
+      "reservationId": null,
+      "lineId": null,
+      "holdId": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5c01",
+      "bookingNumber": null,
+      "customerName": null,
+      "paymentStatus": null,
+      "balanceDue": null,
+      "isSeasonal": false,
+      "channel": null,
+      "isFirstDay": true,
+      "isLastDay": true,
+      "isCheckedIn": false,
+      "isCheckedOut": false,
+      "enteredToday": false,
+      "seats": 1,
+      "hasNote": false
+    }
+  ],
+  "released": [],
+  "reservations": [
+    {
+      "id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5a00",
+      "customer": {
+        "id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f6c00",
+        "fullName": "Giulia Ferri"
+      },
+      "paymentStatus": "partial",
+      "amounts": {
+        "total": 636.1,
+        "deposit": 591.1,
+        "balanceDue": 45.0
+      },
+      "note": "Cliente abituale: preferisce la prima fila.",
+      "noteUpdatedAt": "2027-07-14T14:30:00Z",
+      "noteUpdatedByName": "Luca Verdi",
+      "customerTags": [
+        "pets",
+        "arrow_up"
+      ],
+      "lines": [
+        {
+          "id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5b00",
+          "spotId": "7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e02",
+          "spotLabel": "91",
+          "sectorName": "Fila 4",
+          "from": "2027-07-01",
+          "to": "2027-07-31",
+          "packageName": "Ombrellone e 2 lettini",
+          "amount": 465.0,
+          "agreementPartnerId": "5b1d2c3e-4f50-4a61-8b72-9c0d1e2f3a41",
+          "agreementPartnerName": "Hotel Miramare",
+          "additionals": [
+            {
+              "name": "sdraio",
+              "quantity": 1,
+              "amount": 155.0
+            }
+          ]
+        }
+      ],
+      "services": [
+        {
+          "id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5d00",
+          "kind": "bar",
+          "name": "caffè",
+          "quantity": 1,
+          "date": "2027-07-01",
+          "slotStart": null,
+          "slotEnd": null,
+          "amount": 1.1
+        },
+        {
+          "id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5d01",
+          "kind": "hourly",
+          "name": "Pedalò",
+          "quantity": 1,
+          "date": "2027-07-31",
+          "slotStart": "14:00:00",
+          "slotEnd": "15:00:00",
+          "amount": 15.0
+        }
+      ],
+      "group": {
+        "id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5e00",
+        "name": "Prenotazioni estate Giulia Ferri",
+        "reservationCount": 3
+      }
+    }
+  ]
+}
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `date` | string (data, AAAA-MM-GG) | `2027-07-15` |
+| `occupants[]` | MapOccupant[] (array di oggetti) | `[{"spotId": "7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e02", "dayPart": "full_day", "from": "2027-07-01", "to": "2027-07-31", "kind": "reservation", "reservationId": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5a00", "lineId": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5b00", "holdId": null, "bookingNumber": "LDM-0042", "customerName": "Giulia Ferri", "paymentStatus": "partial", "balanceDue": 45.0, "isSeasonal": true, "channel": "customer", "isFirstDay": false, "isLastDay": false, "isCheckedIn": true, "isCheckedOut": false, "enteredToday": true, "seats": 1, "hasNote": false}, {"spotId": "7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e01", "dayPart": "morning", "from": "2027-07-15", "to": "2027-07-15", "kind": "hold", "reservationId": null, "lineId": null, "holdId": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5c01", "bookingNumber": null, "customerName": null, "paymentStatus": null, "balanceDue": null, "isSeasonal": false, "channel": null, "isFirstDay": true, "isLastDay": true, "isCheckedIn": false, "isCheckedOut": false, "enteredToday": false, "seats": 1, "hasNote": false}]` |
+| `occupants[].spotId` | string (UUID) | `7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e02` |
+| `occupants[].dayPart` | string (enum DayPart) | `full_day` |
+| `occupants[].from` | string (data, AAAA-MM-GG) | `2027-07-01` |
+| `occupants[].to` | string (data, AAAA-MM-GG) | `2027-07-31` |
+| `occupants[].kind` | string (enum MapOccupantKind) | `reservation` |
+| `occupants[].reservationId` | string (UUID) \| null | `9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5a00` |
+| `occupants[].lineId` | string (UUID) \| null | `9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5b00` |
+| `occupants[].holdId` | string (UUID) \| null | `null` |
+| `occupants[].bookingNumber` | string \| null | `LDM-0042` |
+| `occupants[].customerName` | string \| null | `Giulia Ferri` |
+| `occupants[].paymentStatus` | string (enum PaymentStatus) \| null | `partial` |
+| `occupants[].balanceDue` | number \| null | `45.0` |
+| `occupants[].isSeasonal` | boolean | `true` |
+| `occupants[].channel` | string (enum BookingChannel) \| null | `customer` |
+| `occupants[].isFirstDay` | boolean | `false` |
+| `occupants[].isLastDay` | boolean | `false` |
+| `occupants[].isCheckedIn` | boolean | `true` |
+| `occupants[].isCheckedOut` | boolean | `false` |
+| `occupants[].enteredToday` | boolean | `true` |
+| `occupants[].seats` | number | `1` |
+| `occupants[].hasNote` | boolean | `false` |
+| `released[]` | MapReleased[] (array di oggetti) | `[]` |
+| `reservations[]` | MapReservation[] (array di oggetti, anche vuoto) | `[{"id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5a00", "customer": {"id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f6c00", "fullName": "Giulia Ferri"}, "paymentStatus": "partial", "amounts": {"total": 636.1, "deposit": 591.1, "balanceDue": 45.0}, "note": "Cliente abituale: preferisce la prima fila.", "noteUpdatedAt": "2027-07-14T14:30:00Z", "noteUpdatedByName": "Luca Verdi", "customerTags": ["pets", "arrow_up"], "lines": [{"id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5b00", "spotId": "7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e02", "spotLabel": "91", "sectorName": "Fila 4", "from": "2027-07-01", "to": "2027-07-31", "packageName": "Ombrellone e 2 lettini", "amount": 465.0, "agreementPartnerId": "5b1d2c3e-4f50-4a61-8b72-9c0d1e2f3a41", "agreementPartnerName": "Hotel Miramare", "additionals": [{"name": "sdraio", "quantity": 1, "amount": 155.0}]}], "services": [{"id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5d00", "kind": "bar", "name": "caffè", "quantity": 1, "date": "2027-07-01", "slotStart": null, "slotEnd": null, "amount": 1.1}, {"id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5d01", "kind": "hourly", "name": "Pedalò", "quantity": 1, "date": "2027-07-31", "slotStart": "14:00:00", "slotEnd": "15:00:00", "amount": 15.0}], "group": {"id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5e00", "name": "Prenotazioni estate Giulia Ferri", "reservationCount": 3}}]` |
+| `reservations[].id` | string (UUID) | `9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5a00` |
+| `reservations[].customer` | ReservationCustomer (oggetto) \| null | `{"id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f6c00", "fullName": "Giulia Ferri"}` |
+| `reservations[].customer.id` | string (UUID) | `9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f6c00` |
+| `reservations[].customer.fullName` | string \| null | `Giulia Ferri` |
+| `reservations[].paymentStatus` | string (enum PaymentStatus) | `partial` |
+| `reservations[].amounts` | ReservationAmounts (oggetto) \| null | `{"total": 636.1, "deposit": 591.1, "balanceDue": 45.0}` |
+| `reservations[].amounts.total` | number (decimale) | `636.1` |
+| `reservations[].amounts.deposit` | number (decimale) | `591.1` |
+| `reservations[].amounts.balanceDue` | number (decimale) | `45.0` |
+| `reservations[].note` | string \| null | `Cliente abituale: preferisce la prima fila.` |
+| `reservations[].noteUpdatedAt` | string (data e ora UTC, ISO 8601) \| null | `2027-07-14T14:30:00Z` |
+| `reservations[].noteUpdatedByName` | string \| null | `Luca Verdi` |
+| `reservations[].customerTags` | string[] (anche vuoto) | `["pets", "arrow_up"]` |
+| `reservations[].lines[]` | ReservationLine[] (array di oggetti) | `[{"id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5b00", "spotId": "7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e02", "spotLabel": "91", "sectorName": "Fila 4", "from": "2027-07-01", "to": "2027-07-31", "packageName": "Ombrellone e 2 lettini", "amount": 465.0, "agreementPartnerId": "5b1d2c3e-4f50-4a61-8b72-9c0d1e2f3a41", "agreementPartnerName": "Hotel Miramare", "additionals": [{"name": "sdraio", "quantity": 1, "amount": 155.0}]}]` |
+| `reservations[].lines[].id` | string (UUID) | `9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5b00` |
+| `reservations[].lines[].spotId` | string (UUID) \| null | `7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e02` |
+| `reservations[].lines[].spotLabel` | string \| null | `91` |
+| `reservations[].lines[].sectorName` | string \| null | `Fila 4` |
+| `reservations[].lines[].from` | string (data, AAAA-MM-GG) | `2027-07-01` |
+| `reservations[].lines[].to` | string (data, AAAA-MM-GG) | `2027-07-31` |
+| `reservations[].lines[].packageName` | string \| null | `Ombrellone e 2 lettini` |
+| `reservations[].lines[].amount` | number (decimale) \| null | `465.0` |
+| `reservations[].lines[].agreementPartnerId` | string (UUID) \| null | `5b1d2c3e-4f50-4a61-8b72-9c0d1e2f3a41` |
+| `reservations[].lines[].agreementPartnerName` | string \| null | `Hotel Miramare` |
+| `reservations[].lines[].additionals[]` | ReservationAdditional[] (array di oggetti, anche vuoto) | `[{"name": "sdraio", "quantity": 1, "amount": 155.0}]` |
+| `reservations[].lines[].additionals[].name` | string | `sdraio` |
+| `reservations[].lines[].additionals[].quantity` | number (intero) | `1` |
+| `reservations[].lines[].additionals[].amount` | number (decimale) \| null | `155.0` |
+| `reservations[].services[]` | ReservationService[] (array di oggetti, anche vuoto) | `[{"id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5d00", "kind": "bar", "name": "caffè", "quantity": 1, "date": "2027-07-01", "slotStart": null, "slotEnd": null, "amount": 1.1}, {"id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5d01", "kind": "hourly", "name": "Pedalò", "quantity": 1, "date": "2027-07-31", "slotStart": "14:00:00", "slotEnd": "15:00:00", "amount": 15.0}]` |
+| `reservations[].services[].id` | string (UUID) | `9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5d00` |
+| `reservations[].services[].kind` | string (enum ReservationServiceKind) | `bar` |
+| `reservations[].services[].name` | string | `caffè` |
+| `reservations[].services[].quantity` | number (intero) | `1` |
+| `reservations[].services[].date` | string (data, AAAA-MM-GG) \| null | `2027-07-01` |
+| `reservations[].services[].slotStart` | string (HH:mm:ss) \| null | `null` |
+| `reservations[].services[].slotEnd` | string (HH:mm:ss) \| null | `null` |
+| `reservations[].services[].amount` | number (decimale) \| null | `1.1` |
+| `reservations[].group` | ReservationGroup (oggetto) \| null | `{"id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5e00", "name": "Prenotazioni estate Giulia Ferri", "reservationCount": 3}` |
+| `reservations[].group.id` | string (UUID) | `9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5e00` |
+| `reservations[].group.name` | string | `Prenotazioni estate Giulia Ferri` |
+| `reservations[].group.reservationCount` | number (intero) | `3` |
 
 ## /catalog
 
@@ -7396,9 +7767,9 @@ Stato: 200 OK.
 ```json
 {
   "settings": {
-    "rows": 1,
-    "columns": 1,
-    "tiltDegrees": 0,
+    "rows": 0,
+    "columns": 0,
+    "tiltDegrees": 8,
     "backgroundColor": "#F0D8CC",
     "background": {
       "iconId": null,
@@ -7476,10 +7847,10 @@ Stato: 200 OK.
 
 | Property | Tipo | Esempio |
 |---|---|---|
-| `settings` | MapSettings | `{"rows": 1, "columns": 1, "tiltDegrees": 0, "backgroundColor": "#F0D8CC", "background": {"iconId": null, "name": "BackgroundBeach", "url": "https://cdn.summerbooking.it/backgrounds/BackgroundBeach.png", "isCustom": false}, "icons": {"umbrella": {"free": {"iconId": null, "name": "Umbrella3", "url": "https://cdn.summerbooking.it/icons/Umbrella3.svg", "isDefault": false}, "occupied": {"iconId": null, "name": "MixedSpot4", "url": "https://cdn.summerbooking.it/icons/MixedSpot4.svg", "isDefault": false}}, "customArticles": [{"variant": 1, "icons": {"free": {"iconId": null, "name": "MixedSpot1", "url": "https://cdn.summerbooking.it/icons/MixedSpot1.svg", "isDefault": false}, "occupied": {"iconId": null, "name": "MixedSpot13", "url": "https://cdn.summerbooking.it/icons/MixedSpot13.svg", "isDefault": false}}}, {"variant": 2, "icons": {"free": {"iconId": null, "name": "MixedSpot8", "url": "https://cdn.summerbooking.it/icons/MixedSpot8.svg", "isDefault": false}, "occupied": {"iconId": null, "name": null, "url": null, "isDefault": true}}}]}, "resetDeletesBookings": false, "backgroundVersion": "953d1375", "configurationVersion": "76b811ec"}` |
-| `settings.rows` | number (intero) | `1` |
-| `settings.columns` | number (intero) | `1` |
-| `settings.tiltDegrees` | number (intero) | `0` |
+| `settings` | MapSettings | `{"rows": 0, "columns": 0, "tiltDegrees": 8, "backgroundColor": "#F0D8CC", "background": {"iconId": null, "name": "BackgroundBeach", "url": "https://cdn.summerbooking.it/backgrounds/BackgroundBeach.png", "isCustom": false}, "icons": {"umbrella": {"free": {"iconId": null, "name": "Umbrella3", "url": "https://cdn.summerbooking.it/icons/Umbrella3.svg", "isDefault": false}, "occupied": {"iconId": null, "name": "MixedSpot4", "url": "https://cdn.summerbooking.it/icons/MixedSpot4.svg", "isDefault": false}}, "customArticles": [{"variant": 1, "icons": {"free": {"iconId": null, "name": "MixedSpot1", "url": "https://cdn.summerbooking.it/icons/MixedSpot1.svg", "isDefault": false}, "occupied": {"iconId": null, "name": "MixedSpot13", "url": "https://cdn.summerbooking.it/icons/MixedSpot13.svg", "isDefault": false}}}, {"variant": 2, "icons": {"free": {"iconId": null, "name": "MixedSpot8", "url": "https://cdn.summerbooking.it/icons/MixedSpot8.svg", "isDefault": false}, "occupied": {"iconId": null, "name": null, "url": null, "isDefault": true}}}]}, "resetDeletesBookings": false, "backgroundVersion": "953d1375", "configurationVersion": "76b811ec"}` |
+| `settings.rows` | number (intero) | `0` |
+| `settings.columns` | number (intero) | `0` |
+| `settings.tiltDegrees` | number (intero) | `8` |
 | `settings.backgroundColor` | string (#RRGGBB) \| null | `#F0D8CC` |
 | `settings.background` | MapBackground \| null | `{"iconId": null, "name": "BackgroundBeach", "url": "https://cdn.summerbooking.it/backgrounds/BackgroundBeach.png", "isCustom": false}` |
 | `settings.background.iconId` | string (UUID) \| null | `null` |
@@ -7514,9 +7885,439 @@ Stato: 200 OK.
 | `settings.resetDeletesBookings` | boolean | `false` |
 | `settings.backgroundVersion` | string | `953d1375` |
 | `settings.configurationVersion` | string | `76b811ec` |
-| `spots` | array di oggetti | `[]` |
+| `spots[]` | MapSpot[] (array di oggetti) | `[]` |
 | `sectors` | array di oggetti | `[{"id": "3f6b2a1c-8d4e-4c7a-9b5f-2e1d0c9a8b71", "name": "Fila A", "sortOrder": 1}]` |
-| `beachElements` | array di oggetti | `[]` |
+| `beachElements[]` | MapBeachElement[] (array di oggetti) | `[]` |
+
+### GET `/api/catalog/map`
+
+Configurazione: mappa.
+
+#### Payload
+
+Nessun corpo né parametri: lo stabilimento viene dal token.
+
+#### Response
+
+Stato: 200 OK.
+
+```json
+{
+  "settings": {
+    "rows": 6,
+    "columns": 16,
+    "tiltDegrees": 8,
+    "backgroundColor": "#F0D8CC",
+    "background": {
+      "iconId": null,
+      "name": "BackgroundBeach",
+      "url": "https://cdn.summerbooking.it/backgrounds/BackgroundBeach.png",
+      "isCustom": false
+    },
+    "icons": {
+      "umbrella": {
+        "free": {
+          "iconId": null,
+          "name": "Umbrella3",
+          "url": "https://cdn.summerbooking.it/icons/Umbrella3.svg",
+          "isDefault": false
+        },
+        "occupied": {
+          "iconId": null,
+          "name": "MixedSpot4",
+          "url": "https://cdn.summerbooking.it/icons/MixedSpot4.svg",
+          "isDefault": false
+        }
+      },
+      "customArticles": [
+        {
+          "variant": 1,
+          "icons": {
+            "free": {
+              "iconId": null,
+              "name": "MixedSpot1",
+              "url": "https://cdn.summerbooking.it/icons/MixedSpot1.svg",
+              "isDefault": false
+            },
+            "occupied": {
+              "iconId": null,
+              "name": "MixedSpot13",
+              "url": "https://cdn.summerbooking.it/icons/MixedSpot13.svg",
+              "isDefault": false
+            }
+          }
+        },
+        {
+          "variant": 2,
+          "icons": {
+            "free": {
+              "iconId": null,
+              "name": "MixedSpot8",
+              "url": "https://cdn.summerbooking.it/icons/MixedSpot8.svg",
+              "isDefault": false
+            },
+            "occupied": {
+              "iconId": null,
+              "name": null,
+              "url": null,
+              "isDefault": true
+            }
+          }
+        }
+      ]
+    },
+    "resetDeletesBookings": false,
+    "backgroundVersion": "953d1375",
+    "configurationVersion": "74bc5be3"
+  },
+  "spots": [
+    {
+      "id": "7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e03",
+      "row": 2,
+      "column": 3,
+      "rowSpan": 1,
+      "columnSpan": 1,
+      "spotType": "umbrella",
+      "label": "A1",
+      "sectorId": "5c2a7e10-3b4d-4e6f-8a9b-0c1d2e3f4a01",
+      "isArea": false,
+      "areaSeatCount": null,
+      "isAgreementOnly": false,
+      "rotationDegrees": 0,
+      "offsetX": 0,
+      "offsetY": 0,
+      "beachElementId": null,
+      "version": "5f0c2a9e"
+    }
+  ],
+  "sectors": [
+    {
+      "id": "3f6b2a1c-8d4e-4c7a-9b5f-2e1d0c9a8b71",
+      "name": "Fila A",
+      "sortOrder": 1
+    }
+  ],
+  "beachElements": []
+}
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `settings` | MapSettings | `{"rows": 6, "columns": 16, "tiltDegrees": 8, "backgroundColor": "#F0D8CC", "background": {"iconId": null, "name": "BackgroundBeach", "url": "https://cdn.summerbooking.it/backgrounds/BackgroundBeach.png", "isCustom": false}, "icons": {"umbrella": {"free": {"iconId": null, "name": "Umbrella3", "url": "https://cdn.summerbooking.it/icons/Umbrella3.svg", "isDefault": false}, "occupied": {"iconId": null, "name": "MixedSpot4", "url": "https://cdn.summerbooking.it/icons/MixedSpot4.svg", "isDefault": false}}, "customArticles": [{"variant": 1, "icons": {"free": {"iconId": null, "name": "MixedSpot1", "url": "https://cdn.summerbooking.it/icons/MixedSpot1.svg", "isDefault": false}, "occupied": {"iconId": null, "name": "MixedSpot13", "url": "https://cdn.summerbooking.it/icons/MixedSpot13.svg", "isDefault": false}}}, {"variant": 2, "icons": {"free": {"iconId": null, "name": "MixedSpot8", "url": "https://cdn.summerbooking.it/icons/MixedSpot8.svg", "isDefault": false}, "occupied": {"iconId": null, "name": null, "url": null, "isDefault": true}}}]}, "resetDeletesBookings": false, "backgroundVersion": "953d1375", "configurationVersion": "74bc5be3"}` |
+| `settings.rows` | number (intero) | `6` |
+| `settings.columns` | number (intero) | `16` |
+| `settings.tiltDegrees` | number (intero) | `8` |
+| `settings.backgroundColor` | string (#RRGGBB) \| null | `#F0D8CC` |
+| `settings.background` | MapBackground \| null | `{"iconId": null, "name": "BackgroundBeach", "url": "https://cdn.summerbooking.it/backgrounds/BackgroundBeach.png", "isCustom": false}` |
+| `settings.background.iconId` | string (UUID) \| null | `null` |
+| `settings.background.name` | string \| null | `BackgroundBeach` |
+| `settings.background.url` | string (URL) \| null | `https://cdn.summerbooking.it/backgrounds/BackgroundBeach.png` |
+| `settings.background.isCustom` | boolean | `false` |
+| `settings.icons` | MapIcons | `{"umbrella": {"free": {"iconId": null, "name": "Umbrella3", "url": "https://cdn.summerbooking.it/icons/Umbrella3.svg", "isDefault": false}, "occupied": {"iconId": null, "name": "MixedSpot4", "url": "https://cdn.summerbooking.it/icons/MixedSpot4.svg", "isDefault": false}}, "customArticles": [{"variant": 1, "icons": {"free": {"iconId": null, "name": "MixedSpot1", "url": "https://cdn.summerbooking.it/icons/MixedSpot1.svg", "isDefault": false}, "occupied": {"iconId": null, "name": "MixedSpot13", "url": "https://cdn.summerbooking.it/icons/MixedSpot13.svg", "isDefault": false}}}, {"variant": 2, "icons": {"free": {"iconId": null, "name": "MixedSpot8", "url": "https://cdn.summerbooking.it/icons/MixedSpot8.svg", "isDefault": false}, "occupied": {"iconId": null, "name": null, "url": null, "isDefault": true}}}]}` |
+| `settings.icons.umbrella` | MapIconPair | `{"free": {"iconId": null, "name": "Umbrella3", "url": "https://cdn.summerbooking.it/icons/Umbrella3.svg", "isDefault": false}, "occupied": {"iconId": null, "name": "MixedSpot4", "url": "https://cdn.summerbooking.it/icons/MixedSpot4.svg", "isDefault": false}}` |
+| `settings.icons.umbrella.free` | MapIcon | `{"iconId": null, "name": "Umbrella3", "url": "https://cdn.summerbooking.it/icons/Umbrella3.svg", "isDefault": false}` |
+| `settings.icons.umbrella.free.iconId` | string (UUID) \| null | `null` |
+| `settings.icons.umbrella.free.name` | string \| null | `Umbrella3` |
+| `settings.icons.umbrella.free.url` | string (URL) \| null | `https://cdn.summerbooking.it/icons/Umbrella3.svg` |
+| `settings.icons.umbrella.free.isDefault` | boolean | `false` |
+| `settings.icons.umbrella.occupied` | MapIcon | `{"iconId": null, "name": "MixedSpot4", "url": "https://cdn.summerbooking.it/icons/MixedSpot4.svg", "isDefault": false}` |
+| `settings.icons.umbrella.occupied.iconId` | string (UUID) \| null | `null` |
+| `settings.icons.umbrella.occupied.name` | string \| null | `MixedSpot4` |
+| `settings.icons.umbrella.occupied.url` | string (URL) \| null | `https://cdn.summerbooking.it/icons/MixedSpot4.svg` |
+| `settings.icons.umbrella.occupied.isDefault` | boolean | `false` |
+| `settings.icons.customArticles[]` | MapCustomArticleIcons[] (array di oggetti) | `[{"variant": 1, "icons": {"free": {"iconId": null, "name": "MixedSpot1", "url": "https://cdn.summerbooking.it/icons/MixedSpot1.svg", "isDefault": false}, "occupied": {"iconId": null, "name": "MixedSpot13", "url": "https://cdn.summerbooking.it/icons/MixedSpot13.svg", "isDefault": false}}}, {"variant": 2, "icons": {"free": {"iconId": null, "name": "MixedSpot8", "url": "https://cdn.summerbooking.it/icons/MixedSpot8.svg", "isDefault": false}, "occupied": {"iconId": null, "name": null, "url": null, "isDefault": true}}}]` |
+| `settings.icons.customArticles[].variant` | number (intero) | `1` |
+| `settings.icons.customArticles[].icons` | MapIconPair | `{"free": {"iconId": null, "name": "MixedSpot1", "url": "https://cdn.summerbooking.it/icons/MixedSpot1.svg", "isDefault": false}, "occupied": {"iconId": null, "name": "MixedSpot13", "url": "https://cdn.summerbooking.it/icons/MixedSpot13.svg", "isDefault": false}}` |
+| `settings.icons.customArticles[].icons.free` | MapIcon | `{"iconId": null, "name": "MixedSpot1", "url": "https://cdn.summerbooking.it/icons/MixedSpot1.svg", "isDefault": false}` |
+| `settings.icons.customArticles[].icons.free.iconId` | string (UUID) \| null | `null` |
+| `settings.icons.customArticles[].icons.free.name` | string \| null | `MixedSpot1` |
+| `settings.icons.customArticles[].icons.free.url` | string (URL) \| null | `https://cdn.summerbooking.it/icons/MixedSpot1.svg` |
+| `settings.icons.customArticles[].icons.free.isDefault` | boolean | `false` |
+| `settings.icons.customArticles[].icons.occupied` | MapIcon | `{"iconId": null, "name": "MixedSpot13", "url": "https://cdn.summerbooking.it/icons/MixedSpot13.svg", "isDefault": false}` |
+| `settings.icons.customArticles[].icons.occupied.iconId` | string (UUID) \| null | `null` |
+| `settings.icons.customArticles[].icons.occupied.name` | string \| null | `MixedSpot13` |
+| `settings.icons.customArticles[].icons.occupied.url` | string (URL) \| null | `https://cdn.summerbooking.it/icons/MixedSpot13.svg` |
+| `settings.icons.customArticles[].icons.occupied.isDefault` | boolean | `false` |
+| `settings.resetDeletesBookings` | boolean | `false` |
+| `settings.backgroundVersion` | string | `953d1375` |
+| `settings.configurationVersion` | string | `74bc5be3` |
+| `spots[]` | MapSpot[] (array di oggetti) | `[{"id": "7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e03", "row": 2, "column": 3, "rowSpan": 1, "columnSpan": 1, "spotType": "umbrella", "label": "A1", "sectorId": "5c2a7e10-3b4d-4e6f-8a9b-0c1d2e3f4a01", "isArea": false, "areaSeatCount": null, "isAgreementOnly": false, "rotationDegrees": 0, "offsetX": 0, "offsetY": 0, "beachElementId": null, "version": "5f0c2a9e"}]` |
+| `spots[].id` | string (UUID) | `7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e03` |
+| `spots[].row` | number | `2` |
+| `spots[].column` | number | `3` |
+| `spots[].rowSpan` | number | `1` |
+| `spots[].columnSpan` | number | `1` |
+| `spots[].spotType` | string | `umbrella` |
+| `spots[].label` | string \| null | `A1` |
+| `spots[].sectorId` | string (UUID) \| null | `5c2a7e10-3b4d-4e6f-8a9b-0c1d2e3f4a01` |
+| `spots[].isArea` | boolean | `false` |
+| `spots[].areaSeatCount` | number \| null | `null` |
+| `spots[].isAgreementOnly` | boolean | `false` |
+| `spots[].rotationDegrees` | number | `0` |
+| `spots[].offsetX` | number | `0` |
+| `spots[].offsetY` | number | `0` |
+| `spots[].beachElementId` | string (UUID) \| null | `null` |
+| `spots[].version` | string | `5f0c2a9e` |
+| `sectors` | array di oggetti | `[{"id": "3f6b2a1c-8d4e-4c7a-9b5f-2e1d0c9a8b71", "name": "Fila A", "sortOrder": 1}]` |
+| `beachElements[]` | MapBeachElement[] (array di oggetti) | `[]` |
+
+### GET `/api/catalog/inventory-articles`
+
+Configurazione: articoli della mappa.
+
+#### Payload
+
+Nessun corpo né parametri.
+
+#### Response
+
+Stato: 200 OK.
+
+```json
+[
+  {
+    "code": "umbrella",
+    "mapPlaceable": true,
+    "isArea": false
+  },
+  {
+    "code": "sunbed_maxi",
+    "mapPlaceable": false,
+    "isArea": false
+  },
+  {
+    "code": "ticket",
+    "mapPlaceable": true,
+    "isArea": true
+  },
+  {
+    "code": "sunbed_area",
+    "mapPlaceable": true,
+    "isArea": true
+  },
+  {
+    "code": "custom_article1",
+    "mapPlaceable": true,
+    "isArea": false
+  }
+]
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `code` | string | `umbrella` |
+| `mapPlaceable` | boolean | `true` |
+| `isArea` | boolean | `false` |
+
+### POST `/api/catalog/map/spots`
+
+Configurazione: articolo nella casella.
+
+#### Payload
+
+```json
+{
+  "cells": [
+    {
+      "row": 2,
+      "column": 3
+    }
+  ],
+  "spotType": "umbrella",
+  "firstLabel": "A1",
+  "sectorId": "5c2a7e10-3b4d-4e6f-8a9b-0c1d2e3f4a01",
+  "areaSeatCount": null,
+  "isAgreementOnly": false,
+  "beachElementId": null,
+  "numbering": {
+    "vertical": false,
+    "leftToRight": true,
+    "seaToInland": true
+  }
+}
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `cells[]` | MapCell[] (array di oggetti) | `[{"row": 2, "column": 3}]` |
+| `cells[].row` | number | `2` |
+| `cells[].column` | number | `3` |
+| `spotType` | string | `umbrella` |
+| `firstLabel` | string \| null | `A1` |
+| `sectorId` | string (UUID) \| null | `5c2a7e10-3b4d-4e6f-8a9b-0c1d2e3f4a01` |
+| `areaSeatCount` | number \| null | `null` |
+| `isAgreementOnly` | boolean | `false` |
+| `numbering` | MapNumbering (oggetto) | `{"vertical": false, "leftToRight": true, "seaToInland": true}` |
+| `numbering.vertical` | boolean | `false` |
+| `numbering.leftToRight` | boolean | `true` |
+| `numbering.seaToInland` | boolean | `true` |
+| `beachElementId` | string (UUID) \| null | `null` |
+
+#### Response
+
+Stato: 201 Created (le postazioni create).
+
+```json
+[
+  {
+    "id": "7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e03",
+    "row": 2,
+    "column": 3,
+    "rowSpan": 1,
+    "columnSpan": 1,
+    "spotType": "umbrella",
+    "label": "A1",
+    "sectorId": "5c2a7e10-3b4d-4e6f-8a9b-0c1d2e3f4a01",
+    "isArea": false,
+    "areaSeatCount": null,
+    "isAgreementOnly": false,
+    "rotationDegrees": 0,
+    "offsetX": 0,
+    "offsetY": 0,
+    "beachElementId": null,
+    "version": "5f0c2a9e"
+  }
+]
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `id` | string (UUID) | `7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e03` |
+| `row` | number | `2` |
+| `column` | number | `3` |
+| `rowSpan` | number | `1` |
+| `columnSpan` | number | `1` |
+| `spotType` | string | `umbrella` |
+| `label` | string \| null | `A1` |
+| `sectorId` | string (UUID) \| null | `5c2a7e10-3b4d-4e6f-8a9b-0c1d2e3f4a01` |
+| `isArea` | boolean | `false` |
+| `areaSeatCount` | number \| null | `null` |
+| `isAgreementOnly` | boolean | `false` |
+| `rotationDegrees` | number | `0` |
+| `offsetX` | number | `0` |
+| `offsetY` | number | `0` |
+| `beachElementId` | string (UUID) \| null | `null` |
+| `version` | string | `5f0c2a9e` |
+
+### PUT `/api/catalog/map/spots/{id}`
+
+Configurazione: modifica di una postazione.
+
+#### Payload
+
+```json
+{
+  "spotType": "tent",
+  "label": "A1",
+  "sectorId": "5c2a7e10-3b4d-4e6f-8a9b-0c1d2e3f4a01",
+  "areaSeatCount": null,
+  "isAgreementOnly": false,
+  "beachElementId": null
+}
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `spotType` | string | `tent` |
+| `label` | string \| null | `A1` |
+| `sectorId` | string (UUID) \| null | `5c2a7e10-3b4d-4e6f-8a9b-0c1d2e3f4a01` |
+| `areaSeatCount` | number \| null | `null` |
+| `isAgreementOnly` | boolean | `false` |
+| `beachElementId` | string (UUID) \| null | `null` |
+
+#### Response
+
+Stato: 200 OK (la postazione salvata).
+
+```json
+{
+  "id": "7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e03",
+  "row": 2,
+  "column": 3,
+  "rowSpan": 1,
+  "columnSpan": 1,
+  "spotType": "tent",
+  "label": "A1",
+  "sectorId": "5c2a7e10-3b4d-4e6f-8a9b-0c1d2e3f4a01",
+  "isArea": false,
+  "areaSeatCount": null,
+  "isAgreementOnly": false,
+  "rotationDegrees": 0,
+  "offsetX": 0,
+  "offsetY": 0,
+  "beachElementId": null,
+  "version": "5f0c2a9e"
+}
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `id` | string (UUID) | `7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e03` |
+| `row` | number | `2` |
+| `column` | number | `3` |
+| `rowSpan` | number | `1` |
+| `columnSpan` | number | `1` |
+| `spotType` | string | `tent` |
+| `label` | string \| null | `A1` |
+| `sectorId` | string (UUID) \| null | `5c2a7e10-3b4d-4e6f-8a9b-0c1d2e3f4a01` |
+| `isArea` | boolean | `false` |
+| `areaSeatCount` | number \| null | `null` |
+| `isAgreementOnly` | boolean | `false` |
+| `rotationDegrees` | number | `0` |
+| `offsetX` | number | `0` |
+| `offsetY` | number | `0` |
+| `beachElementId` | string (UUID) \| null | `null` |
+| `version` | string | `5f0c2a9e` |
+
+### DELETE `/api/catalog/map/spots/{id}`
+
+Configurazione: liberare una casella.
+
+#### Payload
+
+Nessun corpo: l'id della postazione va nel percorso.
+
+#### Response
+
+Stato: 204 No Content (nessun corpo).
+
+Nessun corpo.
+
+### GET `/api/catalog/map/beach-elements`
+
+Configurazione: elementi spiaggia.
+
+#### Payload
+
+Nessun corpo né parametri.
+
+#### Response
+
+Stato: 200 OK.
+
+```json
+[
+  {
+    "id": "3b8e5c1a-7d2f-4e9b-a6c0-1f2e3d4c5b01",
+    "code": "walkway_1",
+    "name": "Passerella 1",
+    "iconUrl": null
+  },
+  {
+    "id": "3b8e5c1a-7d2f-4e9b-a6c0-1f2e3d4c5b02",
+    "code": "shower",
+    "name": "Doccia",
+    "iconUrl": null
+  }
+]
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `id` | string (UUID) | `3b8e5c1a-7d2f-4e9b-a6c0-1f2e3d4c5b01` |
+| `code` | string \| null | `walkway_1` |
+| `name` | string | `Passerella 1` |
+| `iconUrl` | string \| null | `null` |
 
 ### POST `/api/catalog/sectors/sectors-list`
 

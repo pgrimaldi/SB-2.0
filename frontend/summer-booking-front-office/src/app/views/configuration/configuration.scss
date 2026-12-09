@@ -1,0 +1,43 @@
+@use 'sass:math';
+@use '../../styles/breakpoints' as breakpoints;
+
+// The frontend's backgrounds: 1256 × 614 pixels, the sea in the first 20 rows.
+$background-ratio: math.div(614, 1256);
+$sea-share: math.div(20, 614);
+
+// Below the header and above the menu bar. The background stays still, the grid scrolls inside.
+.configuration {
+  display: flex;
+  height: calc(100svh - 3.75rem - var(--layout-bottom-bar-height, 0rem));
+  flex-direction: column;
+  background: var(--color__white) center top / cover no-repeat;
+  container-type: size;
+}
+
+// With the panel open the area of the map ends where the panel starts: the map is centred in it and
+// scrolls there if bigger, never under the panel.
+.configuration__viewport {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  padding: 1.5rem;
+  margin-inline-end: var(--configuration-panel-width, 0rem);
+  overflow: auto;
+}
+
+// There the panel is a popup over the page: no room is kept for it.
+@media #{breakpoints.$side-panel-popup} {
+  .configuration__viewport {
+    margin-inline-end: 0;
+  }
+}
+
+// The sea stays visible: the grid scrolls only below it. With `cover` the image is as tall as the
+// page or, if taller, as its height at the width of the page.
+.configuration__with__sea .configuration__viewport {
+  margin-top: calc(max(100cqw * #{$background-ratio}, 100cqh) * #{$sea-share});
+}
+
+.configuration__reading {
+  margin: auto;
+}

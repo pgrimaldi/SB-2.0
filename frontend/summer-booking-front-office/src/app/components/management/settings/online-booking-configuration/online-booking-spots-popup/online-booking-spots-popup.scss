@@ -1,0 +1,67 @@
+@use '@angular/material' as mat;
+
+// The popup renders in an overlay outside the component: these styles are global.
+.online__booking__spots__popup__panel {
+  @include mat.dialog-overrides(
+    (
+      container-color: var(--color__layout__surface),
+      container-shape: 0.25rem,
+      container-max-width: none,
+      container-elevation-shadow: 0 0.5rem 2rem var(--color__layout__shadow),
+    )
+  );
+}
+
+app-online-booking-spots-popup {
+  display: contents;
+}
+
+.online__booking__spots__popup {
+  display: flex;
+  flex-direction: column;
+  padding: 0.5625rem 1.5rem 1.5rem;
+}
+
+.online__booking__spots__popup__title {
+  margin: 0 0 1rem;
+  margin-inline-end: 2rem;
+  color: var(--color__main__theme__one);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+}
+
+// As the page Configurazione: the background covers the area, the grid scrolls inside it when bigger.
+.online__booking__spots__popup__map {
+  display: flex;
+  height: min(70vh, 40rem);
+  overflow: auto;
+  background-color: var(--color__layout__surface);
+  background-position: top center;
+  background-size: cover;
+}
+
+.online__booking__spots__popup__buttons {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 1rem;
+}
+
+.online__booking__spots__popup__reading {
+  align-self: center;
+  margin: 2rem;
+}
+
+.online__booking__spots__popup__error {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.online__booking__spots__popup__error__text {
+  margin: 0;
+  color: var(--color__layout__error);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}

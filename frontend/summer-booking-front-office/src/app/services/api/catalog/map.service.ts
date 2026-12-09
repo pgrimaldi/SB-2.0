@@ -2,6 +2,10 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { environment } from '../../../../environments/environment';
+import { FillMapCellsRequest } from '../../../entities/configuration/fill-map-cells-request';
+import { MapBeachElement } from '../../../entities/configuration/map-beach-element';
+import { MapSpot } from '../../../entities/configuration/map-spot';
+import { UpdateMapSpotRequest } from '../../../entities/configuration/update-map-spot-request';
 import { MapBackgroundImage } from '../../../entities/enums/map-background-image';
 import { MapCatalogIcon } from '../../../entities/settings/map-configuration/map-catalog-icon';
 import { MapGrid } from '../../../entities/settings/map-configuration/map-grid';
@@ -14,6 +18,11 @@ import { ifMatch, versionOf } from '../versions/version-headers';
 export class MapService {
   private readonly httpClient = inject(HttpClient);
   private readonly endpoint = `${environment.apiBaseUrl}/catalog/map`;
+
+  readonly layout = (): Observable<MapLayout> => this.httpClient.get<MapLayout>(this.endpoint);
+
+  readonly beachElements = (): Observable<MapBeachElement[]> =>
+    this.httpClient.get<MapBeachElement[]>(`${this.endpoint}/beach-elements`);
 
   readonly settings = (): Observable<MapSettings> =>
     this.httpClient.get<MapSettings>(`${this.endpoint}/settings`);
@@ -62,6 +71,27 @@ export class MapService {
         observe: 'response',
       })
       .pipe(map(versionOf));
+
+  readonly fillCells = (request: FillMapCellsRequest): Observable<MapSpot[]> =>
+    this.httpClient.post<MapSpot[]>(
+      `${this.endpoint}/spots`,
+      onlyFieldsOf(FillMapCellsRequest, request),
+    );
+
+  readonly updateSpot = (
+    idSpot: string,
+    request: UpdateMapSpotRequest,
+    version: string | null,
+  ): Observable<MapSpot> =>
+    this.httpClient.put<MapSpot>(
+      `${this.endpoint}/spots/${encodeURIComponent(idSpot)}`,
+      onlyFieldsOf(UpdateMapSpotRequest, request),
+      { headers: ifMatch(version) },
+    );
+
+  /** Answers 204 with no body. */
+  readonly deleteSpot = (idSpot: string): Observable<void> =>
+    this.httpClient.delete<void>(`${this.endpoint}/spots/${encodeURIComponent(idSpot)}`);
 
   /** Deletes the spots on the map and empties the grid (0 × 0); background, icons and tilt stay. */
   readonly reset = (): Observable<MapLayout> =>

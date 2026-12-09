@@ -1,0 +1,12 @@
+import { MapOccupant } from './map-occupant';
+import { MapReleased } from './map-released';
+import { MapReservation } from './map-reservation';
+
+export class MapDay {
+  /** UTC midnight of the day, as the app keeps days. */
+  date: string | null = null;
+  occupants: MapOccupant[] = [];
+  released: MapReleased[] = [];
+  /** One for each booking of `occupants`, with the data of its panel. */
+  reservations: MapReservation[] = [];
+}

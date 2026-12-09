@@ -1,0 +1,3 @@
+export const MAX_MAP_SPOT_LABEL_LENGTH = 32;
+
+export const MAX_MAP_AREA_SEAT_COUNT = 32767;

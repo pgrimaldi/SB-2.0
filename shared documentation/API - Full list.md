@@ -114,7 +114,27 @@ Nessun payload.
 
 ```json
 {
-  "permissions": "string[]"
+  "email": "string",
+  "username": "string | null",
+  "firstName": "string | null",
+  "lastName": "string | null",
+  "phoneCountryCode": "string | null",
+  "phone": "string | null",
+  "emailIsContact": "boolean",
+  "phoneIsContact": "boolean",
+  "language": "string",
+  "permissions": "string[]",
+  "notificationSounds": "string[] (enum NotificationSoundScope)",
+  "dateBarShown": "boolean",
+  "futureOccupationDateHidden": "boolean",
+  "accountTwoFactorEnabled": "boolean",
+  "newsSectionEnabled": "boolean",
+  "subscription": {
+    "licensePlanCode": "string",
+    "licensePlanLabel": "string",
+    "monthsToExpiry": "number"
+  },
+  "version": "string"
 }
 ```
 
@@ -126,7 +146,499 @@ Nessun payload.
 
 | Campo | Tipo |
 |---|---|
+| `email` | string |
+| `username` | string \| null |
+| `firstName` | string \| null |
+| `lastName` | string \| null |
+| `phoneCountryCode` | string \| null |
+| `phone` | string \| null |
+| `emailIsContact` | boolean |
+| `phoneIsContact` | boolean |
+| `language` | string |
 | `permissions` | string[] |
+| `notificationSounds` | string[] (enum NotificationSoundScope) |
+| `dateBarShown` | boolean |
+| `futureOccupationDateHidden` | boolean |
+| `accountTwoFactorEnabled` | boolean |
+| `newsSectionEnabled` | boolean |
+| `subscription` | SubscriptionSummary (oggetto) \| null |
+| `subscription.licensePlanCode` | string |
+| `subscription.licensePlanLabel` | string |
+| `subscription.monthsToExpiry` | number |
+| `version` | string |
+
+## PUT `/api/identity/me`
+
+Header `If-Match` con la `version` letta. Il frontend manda sempre tutti i campi; `currentPassword` solo quando cambia
+l'email o il cellulare o si accende o si spegne la 2FA dell'account, altrimenti `null`. Con `phone` `null`,
+`phoneIsContact` è sempre `false`: con la casella accesa il frontend chiede il numero. Una nuova email si salva in due
+passi: con `emailCode` `null` il backend non salva niente, manda un codice al nuovo indirizzo e risponde 202; poi lo
+stesso corpo con il codice in `emailCode` salva tutto.
+
+**Payload JSON**
+
+```json
+{
+  "username": "string | null",
+  "email": "string",
+  "firstName": "string | null",
+  "lastName": "string | null",
+  "phoneCountryCode": "string | null",
+  "phone": "string | null",
+  "emailIsContact": "boolean",
+  "phoneIsContact": "boolean",
+  "notificationSounds": "string[] (enum NotificationSoundScope)",
+  "dateBarShown": "boolean",
+  "futureOccupationDateHidden": "boolean",
+  "accountTwoFactorEnabled": "boolean",
+  "newsSectionEnabled": "boolean",
+  "currentPassword": "string | null",
+  "emailCode": "string | null"
+}
+```
+
+**Response JSON**
+
+200: lo stesso corpo di GET `/api/identity/me`, con i dati salvati e la nuova `version` (anche nell'header `ETag`).
+
+202 (nuova email, `emailCode` `null`):
+
+```json
+{
+  "emailCodeRequired": "boolean",
+  "expiresIn": "number"
+}
+```
+
+**Payload tabella**
+
+| Campo | Tipo |
+|---|---|
+| `username` | string \| null |
+| `email` | string |
+| `firstName` | string \| null |
+| `lastName` | string \| null |
+| `phoneCountryCode` | string \| null |
+| `phone` | string \| null |
+| `emailIsContact` | boolean |
+| `phoneIsContact` | boolean |
+| `notificationSounds` | string[] (enum NotificationSoundScope) |
+| `dateBarShown` | boolean |
+| `futureOccupationDateHidden` | boolean |
+| `accountTwoFactorEnabled` | boolean |
+| `newsSectionEnabled` | boolean |
+| `currentPassword` | string \| null |
+| `emailCode` | string \| null |
+
+**Response tabella**
+
+200: come GET `/api/identity/me`. 202:
+
+| Campo | Tipo |
+|---|---|
+| `emailCodeRequired` | boolean |
+| `expiresIn` | number |
+
+## POST `/api/identity/me/password`
+
+"Reimposta password" del popup Account. Le due password così come sono scritte, senza togliere spazi. Il backend chiude
+tutte le sessioni dell'account e ne apre una nuova per questo browser, con un nuovo cookie del refresh token.
+
+**Payload JSON**
+
+```json
+{
+  "currentPassword": "string",
+  "newPassword": "string"
+}
+```
+
+**Response JSON**
+
+200: lo stesso corpo di POST `/api/identity/auth/login`, con il nuovo cookie del refresh token.
+
+```json
+{
+  "accessToken": "string",
+  "expiresIn": "number (intero)",
+  "user": {
+    "id": "string (UUID)",
+    "email": "string",
+    "role": "string",
+    "propertyId": "string (UUID)"
+  }
+}
+```
+
+**Payload tabella**
+
+| Campo | Tipo |
+|---|---|
+| `currentPassword` | string |
+| `newPassword` | string |
+
+**Response tabella**
+
+200: come POST `/api/identity/auth/login`.
+
+# Mappa
+
+## GET `/api/catalog/map`
+
+**Payload JSON**
+
+Nessun payload.
+
+**Response JSON**
+
+```json
+{
+  "settings": {
+    "rows": "number (intero)",
+    "columns": "number (intero)",
+    "tiltDegrees": "number (intero)",
+    "backgroundColor": "string (#RRGGBB) | null",
+    "background": {
+      "iconId": "string (UUID) | null",
+      "name": "string | null",
+      "url": "string (URL) | null",
+      "isCustom": "boolean"
+    },
+    "icons": {
+      "umbrella": {
+        "free": {
+          "iconId": "string (UUID) | null",
+          "name": "string | null",
+          "url": "string (URL) | null",
+          "isDefault": "boolean"
+        },
+        "occupied": {
+          "iconId": "string (UUID) | null",
+          "name": "string | null",
+          "url": "string (URL) | null",
+          "isDefault": "boolean"
+        }
+      },
+      "customArticles": [
+        {
+          "variant": "number (intero)",
+          "icons": {
+            "free": {
+              "iconId": "string (UUID) | null",
+              "name": "string | null",
+              "url": "string (URL) | null",
+              "isDefault": "boolean"
+            },
+            "occupied": {
+              "iconId": "string (UUID) | null",
+              "name": "string | null",
+              "url": "string (URL) | null",
+              "isDefault": "boolean"
+            }
+          }
+        }
+      ]
+    },
+    "resetDeletesBookings": "boolean",
+    "backgroundVersion": "string",
+    "configurationVersion": "string"
+  },
+  "spots": [
+    {
+      "id": "string (UUID)",
+      "row": "number",
+      "column": "number",
+      "rowSpan": "number",
+      "columnSpan": "number",
+      "spotType": "string",
+      "label": "string | null",
+      "sectorId": "string (UUID) | null",
+      "isArea": "boolean",
+      "areaSeatCount": "number | null",
+      "isAgreementOnly": "boolean",
+      "rotationDegrees": "number",
+      "offsetX": "number",
+      "offsetY": "number",
+      "beachElementId": "string (UUID) | null",
+      "version": "string"
+    }
+  ],
+  "sectors": "array di oggetti",
+  "beachElements": [
+    {
+      "id": "string (UUID)",
+      "code": "string | null",
+      "name": "string",
+      "iconUrl": "string | null"
+    }
+  ]
+}
+```
+
+**Payload tabella**
+
+Nessun payload.
+
+**Response tabella**
+
+| Campo | Tipo |
+|---|---|
+| `settings` | MapSettings |
+| `settings.rows` | number (intero) |
+| `settings.columns` | number (intero) |
+| `settings.tiltDegrees` | number (intero) |
+| `settings.backgroundColor` | string (#RRGGBB) \| null |
+| `settings.background` | MapBackground \| null |
+| `settings.background.iconId` | string (UUID) \| null |
+| `settings.background.name` | string \| null |
+| `settings.background.url` | string (URL) \| null |
+| `settings.background.isCustom` | boolean |
+| `settings.icons` | MapIcons |
+| `settings.icons.umbrella` | MapIconPair |
+| `settings.icons.umbrella.free` | MapIcon |
+| `settings.icons.umbrella.free.iconId` | string (UUID) \| null |
+| `settings.icons.umbrella.free.name` | string \| null |
+| `settings.icons.umbrella.free.url` | string (URL) \| null |
+| `settings.icons.umbrella.free.isDefault` | boolean |
+| `settings.icons.umbrella.occupied` | MapIcon |
+| `settings.icons.umbrella.occupied.iconId` | string (UUID) \| null |
+| `settings.icons.umbrella.occupied.name` | string \| null |
+| `settings.icons.umbrella.occupied.url` | string (URL) \| null |
+| `settings.icons.umbrella.occupied.isDefault` | boolean |
+| `settings.icons.customArticles[]` | MapCustomArticleIcons[] (array di oggetti) |
+| `settings.icons.customArticles[].variant` | number (intero) |
+| `settings.icons.customArticles[].icons` | MapIconPair |
+| `settings.icons.customArticles[].icons.free` | MapIcon |
+| `settings.icons.customArticles[].icons.free.iconId` | string (UUID) \| null |
+| `settings.icons.customArticles[].icons.free.name` | string \| null |
+| `settings.icons.customArticles[].icons.free.url` | string (URL) \| null |
+| `settings.icons.customArticles[].icons.free.isDefault` | boolean |
+| `settings.icons.customArticles[].icons.occupied` | MapIcon |
+| `settings.icons.customArticles[].icons.occupied.iconId` | string (UUID) \| null |
+| `settings.icons.customArticles[].icons.occupied.name` | string \| null |
+| `settings.icons.customArticles[].icons.occupied.url` | string (URL) \| null |
+| `settings.icons.customArticles[].icons.occupied.isDefault` | boolean |
+| `settings.resetDeletesBookings` | boolean |
+| `settings.backgroundVersion` | string |
+| `settings.configurationVersion` | string |
+| `spots[]` | MapSpot[] (array di oggetti) |
+| `spots[].id` | string (UUID) |
+| `spots[].row` | number |
+| `spots[].column` | number |
+| `spots[].rowSpan` | number |
+| `spots[].columnSpan` | number |
+| `spots[].spotType` | string |
+| `spots[].label` | string \| null |
+| `spots[].sectorId` | string (UUID) \| null |
+| `spots[].isArea` | boolean |
+| `spots[].areaSeatCount` | number \| null |
+| `spots[].isAgreementOnly` | boolean |
+| `spots[].rotationDegrees` | number |
+| `spots[].offsetX` | number |
+| `spots[].offsetY` | number |
+| `spots[].beachElementId` | string (UUID) \| null |
+| `spots[].version` | string |
+| `sectors` | array di oggetti |
+| `beachElements[]` | MapBeachElement[] (array di oggetti) |
+| `beachElements[].id` | string (UUID) |
+| `beachElements[].code` | string \| null |
+| `beachElements[].name` | string |
+| `beachElements[].iconUrl` | string \| null |
+
+## GET `/api/booking/map?date={date}`
+
+**Payload JSON** (query string)
+
+```json
+{
+  "date": "string (data, AAAA-MM-GG)"
+}
+```
+
+**Response JSON**
+
+```json
+{
+  "date": "string (data, AAAA-MM-GG)",
+  "occupants": [
+    {
+      "spotId": "string (UUID)",
+      "dayPart": "string (enum DayPart)",
+      "from": "string (data, AAAA-MM-GG)",
+      "to": "string (data, AAAA-MM-GG)",
+      "kind": "string (enum MapOccupantKind)",
+      "reservationId": "string (UUID) | null",
+      "lineId": "string (UUID) | null",
+      "holdId": "string (UUID) | null",
+      "bookingNumber": "string | null",
+      "customerName": "string | null",
+      "paymentStatus": "string (enum PaymentStatus) | null",
+      "balanceDue": "number | null",
+      "isSeasonal": "boolean",
+      "channel": "string (enum BookingChannel) | null",
+      "isFirstDay": "boolean",
+      "isLastDay": "boolean",
+      "isCheckedIn": "boolean",
+      "isCheckedOut": "boolean",
+      "enteredToday": "boolean",
+      "seats": "number",
+      "hasNote": "boolean"
+    }
+  ],
+  "released": [
+    {
+      "spotId": "string (UUID)",
+      "offerId": "string (UUID)",
+      "dayPart": "string (enum DayPart)",
+      "kind": "string (enum ReleaseKind)",
+      "state": "string (enum ResaleOfferState)",
+      "reservationId": "string (UUID)",
+      "bookingNumber": "string"
+    }
+  ],
+  "reservations": [
+    {
+      "id": "string (UUID)",
+      "customer": {
+        "id": "string (UUID)",
+        "fullName": "string | null"
+      },
+      "paymentStatus": "string (enum PaymentStatus)",
+      "amounts": {
+        "total": "number (decimale)",
+        "deposit": "number (decimale)",
+        "balanceDue": "number (decimale)"
+      },
+      "note": "string | null",
+      "noteUpdatedAt": "string (data e ora UTC, ISO 8601) | null",
+      "noteUpdatedByName": "string | null",
+      "customerTags": "string[] (anche vuoto)",
+      "lines": [
+        {
+          "id": "string (UUID)",
+          "spotId": "string (UUID) | null",
+          "spotLabel": "string | null",
+          "sectorName": "string | null",
+          "from": "string (data, AAAA-MM-GG)",
+          "to": "string (data, AAAA-MM-GG)",
+          "packageName": "string | null",
+          "amount": "number (decimale) | null",
+          "agreementPartnerId": "string (UUID) | null",
+          "agreementPartnerName": "string | null",
+          "additionals": [
+            {
+              "name": "string",
+              "quantity": "number (intero)",
+              "amount": "number (decimale) | null"
+            }
+          ]
+        }
+      ],
+      "services": [
+        {
+          "id": "string (UUID)",
+          "kind": "string (enum ReservationServiceKind)",
+          "name": "string",
+          "quantity": "number (intero)",
+          "date": "string (data, AAAA-MM-GG) | null",
+          "slotStart": "string (HH:mm:ss) | null",
+          "slotEnd": "string (HH:mm:ss) | null",
+          "amount": "number (decimale) | null"
+        }
+      ],
+      "group": {
+        "id": "string (UUID)",
+        "name": "string",
+        "reservationCount": "number (intero)"
+      }
+    }
+  ]
+}
+```
+
+**Payload tabella** (query string)
+
+| Campo | Tipo |
+|---|---|
+| `date` | string (data, AAAA-MM-GG) |
+
+**Response tabella**
+
+| Campo | Tipo |
+|---|---|
+| `date` | string (data, AAAA-MM-GG) |
+| `occupants[]` | MapOccupant[] (array di oggetti) |
+| `occupants[].spotId` | string (UUID) |
+| `occupants[].dayPart` | string (enum DayPart) |
+| `occupants[].from` | string (data, AAAA-MM-GG) |
+| `occupants[].to` | string (data, AAAA-MM-GG) |
+| `occupants[].kind` | string (enum MapOccupantKind) |
+| `occupants[].reservationId` | string (UUID) \| null |
+| `occupants[].lineId` | string (UUID) \| null |
+| `occupants[].holdId` | string (UUID) \| null |
+| `occupants[].bookingNumber` | string \| null |
+| `occupants[].customerName` | string \| null |
+| `occupants[].paymentStatus` | string (enum PaymentStatus) \| null |
+| `occupants[].balanceDue` | number \| null |
+| `occupants[].isSeasonal` | boolean |
+| `occupants[].channel` | string (enum BookingChannel) \| null |
+| `occupants[].isFirstDay` | boolean |
+| `occupants[].isLastDay` | boolean |
+| `occupants[].isCheckedIn` | boolean |
+| `occupants[].isCheckedOut` | boolean |
+| `occupants[].enteredToday` | boolean |
+| `occupants[].seats` | number |
+| `occupants[].hasNote` | boolean |
+| `released[]` | MapReleased[] (array di oggetti) |
+| `released[].spotId` | string (UUID) |
+| `released[].offerId` | string (UUID) |
+| `released[].dayPart` | string (enum DayPart) |
+| `released[].kind` | string (enum ReleaseKind) |
+| `released[].state` | string (enum ResaleOfferState) |
+| `released[].reservationId` | string (UUID) |
+| `released[].bookingNumber` | string |
+| `reservations[]` | MapReservation[] (array di oggetti, anche vuoto) |
+| `reservations[].id` | string (UUID) |
+| `reservations[].customer` | ReservationCustomer (oggetto) \| null |
+| `reservations[].customer.id` | string (UUID) |
+| `reservations[].customer.fullName` | string \| null |
+| `reservations[].paymentStatus` | string (enum PaymentStatus) |
+| `reservations[].amounts` | ReservationAmounts (oggetto) \| null |
+| `reservations[].amounts.total` | number (decimale) |
+| `reservations[].amounts.deposit` | number (decimale) |
+| `reservations[].amounts.balanceDue` | number (decimale) |
+| `reservations[].note` | string \| null |
+| `reservations[].noteUpdatedAt` | string (data e ora UTC, ISO 8601) \| null |
+| `reservations[].noteUpdatedByName` | string \| null |
+| `reservations[].customerTags` | string[] (anche vuoto) |
+| `reservations[].lines[]` | ReservationLine[] (array di oggetti) |
+| `reservations[].lines[].id` | string (UUID) |
+| `reservations[].lines[].spotId` | string (UUID) \| null |
+| `reservations[].lines[].spotLabel` | string \| null |
+| `reservations[].lines[].sectorName` | string \| null |
+| `reservations[].lines[].from` | string (data, AAAA-MM-GG) |
+| `reservations[].lines[].to` | string (data, AAAA-MM-GG) |
+| `reservations[].lines[].packageName` | string \| null |
+| `reservations[].lines[].amount` | number (decimale) \| null |
+| `reservations[].lines[].agreementPartnerId` | string (UUID) \| null |
+| `reservations[].lines[].agreementPartnerName` | string \| null |
+| `reservations[].lines[].additionals[]` | ReservationAdditional[] (array di oggetti, anche vuoto) |
+| `reservations[].lines[].additionals[].name` | string |
+| `reservations[].lines[].additionals[].quantity` | number (intero) |
+| `reservations[].lines[].additionals[].amount` | number (decimale) \| null |
+| `reservations[].services[]` | ReservationService[] (array di oggetti, anche vuoto) |
+| `reservations[].services[].id` | string (UUID) |
+| `reservations[].services[].kind` | string (enum ReservationServiceKind) |
+| `reservations[].services[].name` | string |
+| `reservations[].services[].quantity` | number (intero) |
+| `reservations[].services[].date` | string (data, AAAA-MM-GG) \| null |
+| `reservations[].services[].slotStart` | string (HH:mm:ss) \| null |
+| `reservations[].services[].slotEnd` | string (HH:mm:ss) \| null |
+| `reservations[].services[].amount` | number (decimale) \| null |
+| `reservations[].group` | ReservationGroup (oggetto) \| null |
+| `reservations[].group.id` | string (UUID) |
+| `reservations[].group.name` | string |
+| `reservations[].group.reservationCount` | number (intero) |
 
 # Magazzino
 
@@ -193,6 +705,438 @@ Nessun payload.
 | `rows[].availableQuantity` | number (intero) |
 | `rows[].thresholdQuantity` | number (intero) \| null |
 | `rows[].isThresholdWarningActive` | boolean |
+
+# Configurazione
+
+## GET `/api/catalog/map`
+
+**Payload JSON**
+
+Nessun payload.
+
+**Response JSON**
+
+```json
+{
+  "settings": {
+    "rows": "number (intero)",
+    "columns": "number (intero)",
+    "tiltDegrees": "number (intero)",
+    "backgroundColor": "string (#RRGGBB) | null",
+    "background": {
+      "iconId": "string (UUID) | null",
+      "name": "string | null",
+      "url": "string (URL) | null",
+      "isCustom": "boolean"
+    },
+    "icons": {
+      "umbrella": {
+        "free": {
+          "iconId": "string (UUID) | null",
+          "name": "string | null",
+          "url": "string (URL) | null",
+          "isDefault": "boolean"
+        },
+        "occupied": {
+          "iconId": "string (UUID) | null",
+          "name": "string | null",
+          "url": "string (URL) | null",
+          "isDefault": "boolean"
+        }
+      },
+      "customArticles": [
+        {
+          "variant": "number (intero)",
+          "icons": {
+            "free": {
+              "iconId": "string (UUID) | null",
+              "name": "string | null",
+              "url": "string (URL) | null",
+              "isDefault": "boolean"
+            },
+            "occupied": {
+              "iconId": "string (UUID) | null",
+              "name": "string | null",
+              "url": "string (URL) | null",
+              "isDefault": "boolean"
+            }
+          }
+        }
+      ]
+    },
+    "resetDeletesBookings": "boolean",
+    "backgroundVersion": "string",
+    "configurationVersion": "string"
+  },
+  "spots": [
+    {
+      "id": "string (UUID)",
+      "row": "number",
+      "column": "number",
+      "rowSpan": "number",
+      "columnSpan": "number",
+      "spotType": "string",
+      "label": "string | null",
+      "sectorId": "string (UUID) | null",
+      "isArea": "boolean",
+      "areaSeatCount": "number | null",
+      "isAgreementOnly": "boolean",
+      "rotationDegrees": "number",
+      "offsetX": "number",
+      "offsetY": "number",
+      "beachElementId": "string (UUID) | null",
+      "version": "string"
+    }
+  ],
+  "sectors": "array di oggetti",
+  "beachElements": [
+    {
+      "id": "string (UUID)",
+      "code": "string | null",
+      "name": "string",
+      "iconUrl": "string | null"
+    }
+  ]
+}
+```
+
+**Payload tabella**
+
+Nessun payload.
+
+**Response tabella**
+
+| Campo | Tipo |
+|---|---|
+| `settings` | MapSettings |
+| `settings.rows` | number (intero) |
+| `settings.columns` | number (intero) |
+| `settings.tiltDegrees` | number (intero) |
+| `settings.backgroundColor` | string (#RRGGBB) \| null |
+| `settings.background` | MapBackground \| null |
+| `settings.background.iconId` | string (UUID) \| null |
+| `settings.background.name` | string \| null |
+| `settings.background.url` | string (URL) \| null |
+| `settings.background.isCustom` | boolean |
+| `settings.icons` | MapIcons |
+| `settings.icons.umbrella` | MapIconPair |
+| `settings.icons.umbrella.free` | MapIcon |
+| `settings.icons.umbrella.free.iconId` | string (UUID) \| null |
+| `settings.icons.umbrella.free.name` | string \| null |
+| `settings.icons.umbrella.free.url` | string (URL) \| null |
+| `settings.icons.umbrella.free.isDefault` | boolean |
+| `settings.icons.umbrella.occupied` | MapIcon |
+| `settings.icons.umbrella.occupied.iconId` | string (UUID) \| null |
+| `settings.icons.umbrella.occupied.name` | string \| null |
+| `settings.icons.umbrella.occupied.url` | string (URL) \| null |
+| `settings.icons.umbrella.occupied.isDefault` | boolean |
+| `settings.icons.customArticles[]` | MapCustomArticleIcons[] (array di oggetti) |
+| `settings.icons.customArticles[].variant` | number (intero) |
+| `settings.icons.customArticles[].icons` | MapIconPair |
+| `settings.icons.customArticles[].icons.free` | MapIcon |
+| `settings.icons.customArticles[].icons.free.iconId` | string (UUID) \| null |
+| `settings.icons.customArticles[].icons.free.name` | string \| null |
+| `settings.icons.customArticles[].icons.free.url` | string (URL) \| null |
+| `settings.icons.customArticles[].icons.free.isDefault` | boolean |
+| `settings.icons.customArticles[].icons.occupied` | MapIcon |
+| `settings.icons.customArticles[].icons.occupied.iconId` | string (UUID) \| null |
+| `settings.icons.customArticles[].icons.occupied.name` | string \| null |
+| `settings.icons.customArticles[].icons.occupied.url` | string (URL) \| null |
+| `settings.icons.customArticles[].icons.occupied.isDefault` | boolean |
+| `settings.resetDeletesBookings` | boolean |
+| `settings.backgroundVersion` | string |
+| `settings.configurationVersion` | string |
+| `spots[]` | MapSpot[] (array di oggetti) |
+| `spots[].id` | string (UUID) |
+| `spots[].row` | number |
+| `spots[].column` | number |
+| `spots[].rowSpan` | number |
+| `spots[].columnSpan` | number |
+| `spots[].spotType` | string |
+| `spots[].label` | string \| null |
+| `spots[].sectorId` | string (UUID) \| null |
+| `spots[].isArea` | boolean |
+| `spots[].areaSeatCount` | number \| null |
+| `spots[].isAgreementOnly` | boolean |
+| `spots[].rotationDegrees` | number |
+| `spots[].offsetX` | number |
+| `spots[].offsetY` | number |
+| `spots[].beachElementId` | string (UUID) \| null |
+| `spots[].version` | string |
+| `sectors` | array di oggetti |
+| `beachElements[]` | MapBeachElement[] (array di oggetti) |
+| `beachElements[].id` | string (UUID) |
+| `beachElements[].code` | string \| null |
+| `beachElements[].name` | string |
+| `beachElements[].iconUrl` | string \| null |
+
+## GET `/api/catalog/inventory-articles`
+
+**Payload JSON**
+
+Nessun payload.
+
+**Response JSON**
+
+```json
+[
+  {
+    "code": "string",
+    "mapPlaceable": "boolean",
+    "isArea": "boolean"
+  }
+]
+```
+
+**Payload tabella**
+
+Nessun payload.
+
+**Response tabella**
+
+| Campo | Tipo |
+|---|---|
+| `[].code` | string |
+| `[].mapPlaceable` | boolean |
+| `[].isArea` | boolean |
+
+## GET `/api/catalog/map/beach-elements`
+
+**Payload JSON**
+
+Nessun payload.
+
+**Response JSON**
+
+```json
+[
+  {
+    "id": "string (UUID)",
+    "code": "string | null",
+    "name": "string",
+    "iconUrl": "string | null"
+  }
+]
+```
+
+**Payload tabella**
+
+Nessun payload.
+
+**Response tabella**
+
+| Campo | Tipo |
+|---|---|
+| `[].id` | string (UUID) |
+| `[].code` | string \| null |
+| `[].name` | string |
+| `[].iconUrl` | string \| null |
+
+## POST `/api/catalog/sectors/sector-combobox`
+
+**Payload JSON**
+
+Nessun payload.
+
+**Response JSON**
+
+```json
+[
+  {
+    "id": "string (UUID)",
+    "value": "string"
+  }
+]
+```
+
+**Payload tabella**
+
+Nessun payload.
+
+**Response tabella**
+
+| Campo | Tipo |
+|---|---|
+| `[].id` | string (UUID) |
+| `[].value` | string |
+
+## POST `/api/catalog/map/spots`
+
+**Payload JSON**
+
+```json
+{
+  "cells": [
+    {
+      "row": "number",
+      "column": "number"
+    }
+  ],
+  "spotType": "string",
+  "firstLabel": "string | null",
+  "sectorId": "string (UUID) | null",
+  "areaSeatCount": "number | null",
+  "isAgreementOnly": "boolean",
+  "numbering": {
+    "vertical": "boolean",
+    "leftToRight": "boolean",
+    "seaToInland": "boolean"
+  },
+  "beachElementId": "string (UUID) | null"
+}
+```
+
+**Response JSON**
+
+```json
+[
+  {
+    "id": "string (UUID)",
+    "row": "number",
+    "column": "number",
+    "rowSpan": "number",
+    "columnSpan": "number",
+    "spotType": "string",
+    "label": "string | null",
+    "sectorId": "string (UUID) | null",
+    "isArea": "boolean",
+    "areaSeatCount": "number | null",
+    "isAgreementOnly": "boolean",
+    "rotationDegrees": "number",
+    "offsetX": "number",
+    "offsetY": "number",
+    "beachElementId": "string (UUID) | null",
+    "version": "string"
+  }
+]
+```
+
+**Payload tabella**
+
+| Campo | Tipo |
+|---|---|
+| `cells[]` | MapCell[] (array di oggetti) |
+| `cells[].row` | number |
+| `cells[].column` | number |
+| `spotType` | string |
+| `firstLabel` | string \| null |
+| `sectorId` | string (UUID) \| null |
+| `areaSeatCount` | number \| null |
+| `isAgreementOnly` | boolean |
+| `numbering` | MapNumbering (oggetto) |
+| `numbering.vertical` | boolean |
+| `numbering.leftToRight` | boolean |
+| `numbering.seaToInland` | boolean |
+| `beachElementId` | string (UUID) \| null |
+
+**Response tabella**
+
+| Campo | Tipo |
+|---|---|
+| `[].id` | string (UUID) |
+| `[].row` | number |
+| `[].column` | number |
+| `[].rowSpan` | number |
+| `[].columnSpan` | number |
+| `[].spotType` | string |
+| `[].label` | string \| null |
+| `[].sectorId` | string (UUID) \| null |
+| `[].isArea` | boolean |
+| `[].areaSeatCount` | number \| null |
+| `[].isAgreementOnly` | boolean |
+| `[].rotationDegrees` | number |
+| `[].offsetX` | number |
+| `[].offsetY` | number |
+| `[].beachElementId` | string (UUID) \| null |
+| `[].version` | string |
+
+## PUT `/api/catalog/map/spots/{id}`
+
+**Payload JSON**
+
+```json
+{
+  "spotType": "string",
+  "label": "string | null",
+  "sectorId": "string (UUID) | null",
+  "areaSeatCount": "number | null",
+  "isAgreementOnly": "boolean",
+  "beachElementId": "string (UUID) | null"
+}
+```
+
+**Response JSON**
+
+```json
+{
+  "id": "string (UUID)",
+  "row": "number",
+  "column": "number",
+  "rowSpan": "number",
+  "columnSpan": "number",
+  "spotType": "string",
+  "label": "string | null",
+  "sectorId": "string (UUID) | null",
+  "isArea": "boolean",
+  "areaSeatCount": "number | null",
+  "isAgreementOnly": "boolean",
+  "rotationDegrees": "number",
+  "offsetX": "number",
+  "offsetY": "number",
+  "beachElementId": "string (UUID) | null",
+  "version": "string"
+}
+```
+
+**Payload tabella**
+
+| Campo | Tipo |
+|---|---|
+| `spotType` | string |
+| `label` | string \| null |
+| `sectorId` | string (UUID) \| null |
+| `areaSeatCount` | number \| null |
+| `isAgreementOnly` | boolean |
+| `beachElementId` | string (UUID) \| null |
+
+**Response tabella**
+
+| Campo | Tipo |
+|---|---|
+| `id` | string (UUID) |
+| `row` | number |
+| `column` | number |
+| `rowSpan` | number |
+| `columnSpan` | number |
+| `spotType` | string |
+| `label` | string \| null |
+| `sectorId` | string (UUID) \| null |
+| `isArea` | boolean |
+| `areaSeatCount` | number \| null |
+| `isAgreementOnly` | boolean |
+| `rotationDegrees` | number |
+| `offsetX` | number |
+| `offsetY` | number |
+| `beachElementId` | string (UUID) \| null |
+| `version` | string |
+
+## DELETE `/api/catalog/map/spots/{id}`
+
+**Payload JSON**
+
+Nessun payload.
+
+**Response JSON**
+
+Nessun corpo (204).
+
+**Payload tabella**
+
+Nessun payload.
+
+**Response tabella**
+
+Nessun corpo (204).
 
 # Impostazioni
 
@@ -2356,9 +3300,35 @@ Nessun payload.
     "backgroundVersion": "string",
     "configurationVersion": "string"
   },
-  "spots": "array di oggetti",
+  "spots": [
+    {
+      "id": "string (UUID)",
+      "row": "number",
+      "column": "number",
+      "rowSpan": "number",
+      "columnSpan": "number",
+      "spotType": "string",
+      "label": "string | null",
+      "sectorId": "string (UUID) | null",
+      "isArea": "boolean",
+      "areaSeatCount": "number | null",
+      "isAgreementOnly": "boolean",
+      "rotationDegrees": "number",
+      "offsetX": "number",
+      "offsetY": "number",
+      "beachElementId": "string (UUID) | null",
+      "version": "string"
+    }
+  ],
   "sectors": "array di oggetti",
-  "beachElements": "array di oggetti"
+  "beachElements": [
+    {
+      "id": "string (UUID)",
+      "code": "string | null",
+      "name": "string",
+      "iconUrl": "string | null"
+    }
+  ]
 }
 ```
 
@@ -2408,9 +3378,29 @@ Nessun payload.
 | `settings.resetDeletesBookings` | boolean |
 | `settings.backgroundVersion` | string |
 | `settings.configurationVersion` | string |
-| `spots` | array di oggetti |
+| `spots[]` | MapSpot[] (array di oggetti) |
+| `spots[].id` | string (UUID) |
+| `spots[].row` | number |
+| `spots[].column` | number |
+| `spots[].rowSpan` | number |
+| `spots[].columnSpan` | number |
+| `spots[].spotType` | string |
+| `spots[].label` | string \| null |
+| `spots[].sectorId` | string (UUID) \| null |
+| `spots[].isArea` | boolean |
+| `spots[].areaSeatCount` | number \| null |
+| `spots[].isAgreementOnly` | boolean |
+| `spots[].rotationDegrees` | number |
+| `spots[].offsetX` | number |
+| `spots[].offsetY` | number |
+| `spots[].beachElementId` | string (UUID) \| null |
+| `spots[].version` | string |
 | `sectors` | array di oggetti |
-| `beachElements` | array di oggetti |
+| `beachElements[]` | MapBeachElement[] (array di oggetti) |
+| `beachElements[].id` | string (UUID) |
+| `beachElements[].code` | string \| null |
+| `beachElements[].name` | string |
+| `beachElements[].iconUrl` | string \| null |
 
 ## Impostazioni magazzino
 

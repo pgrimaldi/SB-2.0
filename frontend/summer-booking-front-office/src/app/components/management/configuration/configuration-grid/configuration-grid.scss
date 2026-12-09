@@ -1,0 +1,170 @@
+$line: 1px solid var(--color__black);
+
+// The frame is laid out by the page: it centres it and scrolls it.
+:host {
+  display: contents;
+}
+
+// As big as the tilted grid, so that it scrolls whole; the auto margins centre it while it fits.
+.configuration__grid__frame {
+  --map-cell-width: 3.125rem;
+  --map-cell-height: 3.125rem;
+  --map-width: calc(var(--map-columns) * var(--map-cell-width));
+  --map-height: calc(var(--map-rows) * var(--map-cell-height));
+
+  position: relative;
+  width: calc(var(--map-width) * cos(var(--map-angle)) + var(--map-height) * sin(var(--map-angle)));
+  height: calc(
+    var(--map-width) * sin(var(--map-angle)) + var(--map-height) * cos(var(--map-angle))
+  );
+  flex: none;
+  margin: auto;
+}
+
+// Row 1 is the sea side and column 1 the left one in every language.
+.configuration__grid__map {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  width: var(--map-width);
+  height: var(--map-height);
+  direction: ltr;
+  border-top: $line;
+  border-left: $line;
+  grid-auto-rows: var(--map-cell-height);
+  grid-template-columns: repeat(var(--map-columns), var(--map-cell-width));
+  transform: translate(-50%, -50%) rotate(var(--map-tilt));
+}
+
+// The lines of the grid: each cell draws its right and bottom one, the map the first ones.
+.configuration__grid__cell {
+  position: relative;
+  display: grid;
+  box-sizing: border-box;
+  border-right: $line;
+  border-bottom: $line;
+  place-items: center;
+}
+
+.configuration__grid__free,
+.configuration__grid__spot {
+  padding: 0;
+  background: none;
+  cursor: pointer;
+  font: inherit;
+
+  &:disabled {
+    cursor: default;
+  }
+}
+
+.configuration__grid__free {
+  width: 100%;
+  height: 100%;
+  border: none;
+}
+
+// The whole cell is the button, as for an empty cell: a click anywhere in it chooses the spot.
+.configuration__grid__spot {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: none;
+}
+
+// Square or not (a walkway is taller than wide), the whole picture fits.
+.configuration__grid__spot__icon {
+  width: 2rem;
+  height: 2rem;
+  object-fit: contain;
+}
+
+.configuration__grid__spot__area {
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  gap: 0.125rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+}
+
+.configuration__grid__spot__area__icon {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+// A name longer than the cell ends with "…": the whole one is in the panel.
+.configuration__grid__spot__label {
+  max-width: var(--map-cell-width);
+  overflow: hidden;
+  color: var(--color__main__theme__two);
+  font-size: 0.75rem;
+  line-height: 1rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// Mappa: the spacing and icons of the reference image, a quarter smaller, without the lines of the grid.
+.configuration__grid__large {
+  --map-cell-width: 3.75rem;
+  --map-cell-height: 4.25rem;
+
+  .configuration__grid__map,
+  .configuration__grid__cell {
+    border: none;
+  }
+
+  .configuration__grid__spot__icon,
+  .configuration__grid__spot__area {
+    width: 3rem;
+    height: 3rem;
+  }
+
+  // Beach elements as big as the cell; walkways and lawn stretched to it, so that they join.
+  .configuration__grid__spot__element {
+    width: var(--map-cell-width);
+    height: var(--map-cell-height);
+  }
+
+  .configuration__grid__spot__surface {
+    object-fit: fill;
+  }
+
+  // Only the hand under the mouse, without the grey of Configurazione.
+  .configuration__grid__spot::before {
+    content: none;
+  }
+}
+
+.configuration__grid__free::before,
+.configuration__grid__spot::before {
+  position: absolute;
+  content: '';
+  inset: 0;
+  pointer-events: none;
+}
+
+.configuration__grid__cell__selected .configuration__grid__free::before,
+.configuration__grid__cell__selected .configuration__grid__spot::before {
+  background: color-mix(in srgb, var(--color__main__theme__two) 10%, transparent);
+}
+
+// Choosing spots (online bookings) the chosen ones must stand out on the whole map.
+.configuration__grid__choosing
+  .configuration__grid__cell__selected
+  .configuration__grid__spot::before {
+  background: color-mix(in srgb, var(--color__main__theme__two) 30%, transparent);
+}
+
+// Only where there is a mouse: on touch screens the grey would stay after the tap.
+@media (hover: hover) {
+  .configuration__grid__free:not(:disabled):hover::before,
+  .configuration__grid__spot:not(:disabled):hover::before {
+    background: color-mix(in srgb, var(--color__main__theme__two) 10%, transparent);
+  }
+}

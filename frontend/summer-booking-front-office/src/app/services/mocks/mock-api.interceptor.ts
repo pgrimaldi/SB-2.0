@@ -1,6 +1,7 @@
 import { HttpInterceptorFn } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 import { entriesListMock } from './audit/audit.mock';
+import { mapDayMock } from './booking/booking-map.mock';
 import { loginMock, logoutMock, refreshMock } from './auth/auth.mock';
 import {
   automaticPriceListMock,
@@ -71,9 +72,14 @@ import {
   vatOptionsMock,
 } from './catalog/catalog.mock';
 import {
+  beachElementsMock,
+  deleteMapSpotMock,
+  fillMapCellsMock,
+  mapLayoutMock,
   mapSettingsMock,
   removeMapBackgroundMock,
   resetMapMock,
+  updateMapSpotMock,
   updateMapBackgroundMock,
   updateMapConfigurationMock,
   uploadMapBackgroundMock,
@@ -120,10 +126,12 @@ import {
   trashItemListMock,
 } from './database/database.mock';
 import {
+  changePasswordMock,
   createUserMock,
   deleteUserMock,
   meMock,
   selectedUserMock,
+  updateMeMock,
   updateUserMock,
   userComboboxMock,
   usersListMock,
@@ -167,6 +175,7 @@ import {
   warehouseAddMock,
   articleComboboxMock,
   deleteArticlesMock,
+  inventoryArticlesMock,
   inventoryItemsListMock,
   warehouseDuplicateMock,
   selectedArticleMock,
@@ -180,6 +189,7 @@ const TARIFF_PERIODS_URL =
 
 /** The sectors: the add, one sector by id, or the bulk delete and duplicate. */
 const SECTORS_URL = /^\/catalog\/sectors(?:\/(bulk-delete|bulk-duplicate)|\/([^/]+))?$/;
+const MAP_SPOT_URL = /^\/catalog\/map\/spots\/([^/]+)$/;
 const INVENTORY_ITEM_URL = /^\/catalog\/inventory-items\/([^/]+)$/;
 const EDIT_WAREHOUSE_ITEM_URL = /^\/catalog\/inventory-items\/edit-warehouse-item\/([^/]+)$/;
 
@@ -208,6 +218,17 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
 
   if (request.method === 'GET' && request.url === `${environment.apiBaseUrl}/identity/me`) {
     return meMock(request);
+  }
+
+  if (request.method === 'PUT' && request.url === `${environment.apiBaseUrl}/identity/me`) {
+    return updateMeMock(request);
+  }
+
+  if (
+    request.method === 'POST' &&
+    request.url === `${environment.apiBaseUrl}/identity/me/password`
+  ) {
+    return changePasswordMock(request);
   }
 
   if (
@@ -529,6 +550,10 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
     request.url === `${environment.apiBaseUrl}/booking/sharing/settings`
   ) {
     return sharingSettingsMock(request);
+  }
+
+  if (request.method === 'GET' && request.url === `${environment.apiBaseUrl}/booking/map`) {
+    return mapDayMock(request);
   }
 
   if (
@@ -1181,6 +1206,24 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
 
   if (
     request.method === 'GET' &&
+    request.url === `${environment.apiBaseUrl}/catalog/inventory-articles`
+  ) {
+    return inventoryArticlesMock(request);
+  }
+
+  if (
+    request.method === 'GET' &&
+    request.url === `${environment.apiBaseUrl}/catalog/map/beach-elements`
+  ) {
+    return beachElementsMock(request);
+  }
+
+  if (request.method === 'GET' && request.url === `${environment.apiBaseUrl}/catalog/map`) {
+    return mapLayoutMock(request);
+  }
+
+  if (
+    request.method === 'GET' &&
     request.url === `${environment.apiBaseUrl}/catalog/map/settings`
   ) {
     return mapSettingsMock(request);
@@ -1212,6 +1255,20 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
     request.url === `${environment.apiBaseUrl}/catalog/map/update-configuration`
   ) {
     return updateMapConfigurationMock(request);
+  }
+
+  if (request.method === 'POST' && request.url === `${environment.apiBaseUrl}/catalog/map/spots`) {
+    return fillMapCellsMock(request);
+  }
+
+  const mapSpot = request.url.startsWith(environment.apiBaseUrl)
+    ? MAP_SPOT_URL.exec(request.url.slice(environment.apiBaseUrl.length))
+    : null;
+  if (mapSpot && request.method === 'PUT') {
+    return updateMapSpotMock(request, decodeURIComponent(mapSpot[1]));
+  }
+  if (mapSpot && request.method === 'DELETE') {
+    return deleteMapSpotMock(request, decodeURIComponent(mapSpot[1]));
   }
 
   if (request.method === 'POST' && request.url === `${environment.apiBaseUrl}/catalog/map/reset`) {

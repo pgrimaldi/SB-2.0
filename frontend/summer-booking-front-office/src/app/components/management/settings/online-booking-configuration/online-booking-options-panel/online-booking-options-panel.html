@@ -64,6 +64,7 @@
         <app-button
           [size]="ButtonSize.Small"
           [disabled]="!draftForm.isLocationRestricted().value()"
+          (clicked)="isSpotsShown.set(true)"
         >
           {{
             'management.settings.online_booking_configuration.booking_options.view_spots'
@@ -71,6 +72,9 @@
           }}
         </app-button>
       </div>
+      @if (fieldErrors.allowedSpotIds(); as error) {
+        <p class="online__booking__options__panel__error">{{ error }}</p>
+      }
     </section>
     <section class="online__booking__options__panel__section">
       <app-toggle [formField]="draftForm.allowsHalfDay" [error]="fieldErrors.allowsHalfDay()">
@@ -585,3 +589,10 @@
 />
 <app-read-error-popup [pathIcon]="pathIcon()" [(problem)]="readError" (retry)="retryRead()" />
 <app-version-conflict-popup [pathIcon]="pathIcon()" [(open)]="isConflictShown" />
+<app-online-booking-spots-popup
+  [pathIcon]="pathIcon()"
+  [spotIds]="draftForm.allowedSpotIds().value()"
+  [readonly]="areSpotsReadonly()"
+  [(open)]="isSpotsShown"
+  (chosen)="chooseSpots($event)"
+/>

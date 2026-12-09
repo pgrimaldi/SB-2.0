@@ -24,12 +24,18 @@ export class ManagementMenu {
   protected readonly links = computed(() =>
     [
       {
+        route: '/beachmap',
+        icon: '/assets/images/Manager_Menu_Beachmap.svg',
+        label: 'management.menu.beachmap',
+        permission: null,
+      },
+      {
         route: '/warehouse',
         icon: '/assets/images/Manager_Menu_Warehouse.svg',
         label: 'management.menu.warehouse',
         permission: Permission.InventoryRead,
       },
-    ].filter(({ permission }) => this.permissions.can(permission)),
+    ].filter(({ permission }) => permission === null || this.permissions.can(permission)),
   );
 
   protected readonly loggingOut = signal(false);

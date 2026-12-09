@@ -23,6 +23,14 @@
   --color__layout__shadow: rgb(0 0 0 / 15%); // shadows of raised panels
   --color__layout__shadow__light: rgb(0 0 0 / 10%); // lighter shadows (cards at rest, arrows)
   --color__layout__error: #dc3545; // invalid fields and their messages
+  --color__layout__success: #198754; // paid bookings (Mappa and its booking panel)
+  --color__booking__daily: #5bc0f0; // daily bookings (Mappa and its legend)
+  --color__booking__seasonal: #8a3ffc; // seasonal bookings (Mappa and its legend)
+  --color__booking__online: #f59e0b; // online bookings (Mappa and its legend)
+  --color__booking__sharing: #ffff00; // spots given up to Sharing (Mappa and its legend)
+  --color__booking__letter__shadow: rgb(
+    0 0 0 / 50%
+  ); // white half-day letters (Mappa and its legend)
 }
 
 // Keyboard focus ring of the app's own elements, one for the whole app: 0.125rem in the text colour,

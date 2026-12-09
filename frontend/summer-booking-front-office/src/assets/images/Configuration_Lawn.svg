@@ -1,0 +1,10 @@
+<svg width="43" height="43" viewBox="0 0 43 43" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<filter id="grass" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+<feTurbulence type="fractalNoise" baseFrequency="1.3" numOctaves="2" seed="7" result="noise"/>
+<feColorMatrix in="noise" type="matrix" values="0.5 0 0 0 0.23  0.45 0 0 0 0.295  0.1 0 0 0 0.075  0 0 0 0 1"/>
+</filter>
+</defs>
+<rect width="43" height="43" fill="#7A8320"/>
+<rect width="43" height="43" filter="url(#grass)"/>
+</svg>

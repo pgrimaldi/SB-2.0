@@ -86,7 +86,10 @@
       "app_not_allowed": "Non autorisé",
       "too_many_attempts": "Trop de tentatives. Réessayez dans quelques minutes.",
       "unauthenticated": "La session n'est plus valide. Reconnectez-vous.",
-      "forbidden": "Vous n'avez pas les droits pour cette opération."
+      "forbidden": "Vous n'avez pas les droits pour cette opération.",
+      "current_password_incorrect": "Identifiants non valides",
+      "reauthentication_required": "Votre compte n'a pas de mot de passe : définissez-en un pour confirmer cette modification.",
+      "otp_invalid": "Code non valide ou expiré."
     },
     "validation": {
       "end_before_start": "La date de fin est antérieure à la date de début.",
@@ -115,7 +118,8 @@
       "not_found": "L'utilisateur n'existe plus : il a peut-être déjà été supprimé.",
       "cannot_modify_self": "Vous ne pouvez pas supprimer ou modifier votre propre compte ici.",
       "role_not_assignable": "Ce compte ne peut pas être géré depuis le panneau.",
-      "property_required": "Votre compte n'est lié à aucun établissement : connectez-vous avec un compte de l'établissement."
+      "property_required": "Votre compte n'est lié à aucun établissement : connectez-vous avec un compte de l'établissement.",
+      "username_taken": "Un compte existe déjà avec ce nom d'utilisateur."
     },
     "booking": {
       "property_required": "Votre compte n'est lié à aucun établissement : connectez-vous avec un compte de l'établissement.",
@@ -154,7 +158,15 @@
       "spot_not_found": "Une place ou une zone de la carte n'existe plus : elle a peut-être déjà été supprimée.",
       "spots_outside_grid": "Des emplacements sont hors de ces dimensions : il faut au moins {{rows}} rangées et {{columns}} articles par rangée.",
       "invalid_image": "L'image doit être au format PNG, JPEG ou WebP et ne pas dépasser 5 Mo.",
-      "icon_not_found": "L'icône n'existe plus : choisissez-en une autre."
+      "icon_not_found": "L'icône n'existe plus : choisissez-en une autre.",
+      "cell_outside_grid": "La case est hors de la grille : les rangées ou les articles par rangée ont peut-être changé.",
+      "cell_occupied": "La case est déjà occupée : la carte a été mise à jour.",
+      "label_taken": "Le numéro/nom {{label}} est déjà utilisé par un autre emplacement.",
+      "beach_element_not_editable": "Cet élément de plage ne peut pas être modifié.",
+      "beach_element_not_found": "L'élément de plage n'est plus disponible : choisissez-en un autre.",
+      "selection_not_rectangular": "Les cases choisies doivent former un rectangle.",
+      "spot_spans_cells": "Cet élément couvre plusieurs cases et un article n'en occupe qu'une : libérez-le avant de choisir un article.",
+      "spot_booked": "La place a des réservations à partir d'aujourd'hui : son article ne peut être ni changé ni remplacé par un élément de plage."
     },
     "catalog": {
       "sector_in_use": "Le secteur/la rangée {{sectorName}} est utilisé et ne peut pas être supprimé : emplacements sur la carte {{mapSpots}}, tarifs {{priceLists}}, limites de séjour {{stayLimits}}, remises {{discounts}}, services {{services}}, prix automatiques {{automaticPrices}}.",
@@ -281,13 +293,188 @@
         "account": "Compte"
       }
     },
+    "account": {
+      "title": "Compte",
+      "username": "Nom d'utilisateur",
+      "email": "E-mail",
+      "email_info": "Pour modifier l'e-mail, vous devrez saisir votre mot de passe et un code que nous enverrons à la nouvelle adresse, par mesure de sécurité.",
+      "phone": "Portable",
+      "phone_info": "Pour modifier le numéro de portable, vous devrez saisir votre mot de passe, par mesure de sécurité.",
+      "enable": "Activer",
+      "contact_methods": "Moyens de contact",
+      "license": "Licence",
+      "months_to_expiry": "Mois restants avant l'échéance",
+      "sounds": {
+        "title": "Alertes sonores",
+        "management_booking": "Activer une alerte sonore pour les nouvelles réservations du logiciel de gestion",
+        "online_booking": "Activer une alerte sonore pour les nouvelles réservations en ligne",
+        "management_service_booking": "Activer une alerte sonore pour les nouvelles réservations de services du logiciel de gestion",
+        "online_service_booking": "Activer une alerte sonore pour les nouvelles réservations de services en ligne"
+      },
+      "map": {
+        "title": "Paramètres de la carte",
+        "date_bar": "Afficher la barre des dates",
+        "date_bar_info": "Si cette option est activée, la carte affiche une barre avec un calendrier étendu des jours du mois, pour passer d'un jour à l'autre et parcourir les mois plus rapidement.",
+        "future_occupation": "Masquer la date à laquelle un emplacement libre sera occupé à l'avenir"
+      },
+      "other": {
+        "title": "Autres paramètres",
+        "two_factor": "Authentification à deux facteurs",
+        "two_factor_info": "Pour activer ou désactiver l'authentification à deux facteurs, vous devrez saisir votre mot de passe, par mesure de sécurité.",
+        "news": "Activer la section actualités"
+      },
+      "reset_password": "Réinitialiser le mot de passe",
+      "back_to_map": "Retour à la carte",
+      "save": "Enregistrer",
+      "saved": {
+        "text": "Les données utilisateur ont été enregistrées avec succès.",
+        "close": "OK"
+      },
+      "password_popup": {
+        "title": "Saisissez votre mot de passe pour terminer l'opération",
+        "password": "Mot de passe",
+        "cancel": "Annuler",
+        "confirm": "Confirmer"
+      },
+      "email_code_popup": {
+        "title": "Confirmez votre nouvel e-mail",
+        "text": "Nous avons envoyé un code à {email}. Il est valable {minutes, plural, one {# minute} other {# minutes}}.",
+        "code": "Code",
+        "resend": "Renvoyer le code",
+        "resent": "Nous vous avons envoyé un nouveau code.",
+        "cancel": "Annuler",
+        "confirm": "Confirmer"
+      },
+      "reset_password_popup": {
+        "title": "Réinitialiser le mot de passe",
+        "current_password": "Mot de passe actuel",
+        "new_password": "Nouveau mot de passe",
+        "repeated_password": "Répétez le nouveau mot de passe",
+        "password_rules": "Au moins 8 caractères\nAu moins 1 majuscule\nAu moins 1 minuscule\nAu moins 1 chiffre",
+        "cancel": "Annuler",
+        "save": "Enregistrer",
+        "changed": {
+          "text": "Votre mot de passe a été modifié avec succès. Vous devrez vous reconnecter sur vos autres appareils.",
+          "close": "OK"
+        }
+      }
+    },
     "menu": {
+      "beachmap": "Carte",
       "warehouse": "Stock",
       "logout": "Se déconnecter"
     },
     "logout_failed": {
       "title": "Échec de la déconnexion",
       "text": "Nous n'avons pas pu fermer votre session sur le serveur, vous êtes donc toujours connecté. Vérifiez votre connexion internet et appuyez de nouveau sur « Se déconnecter »."
+    },
+    "beachmap": {
+      "day_bar": {
+        "today": "Aujourd'hui",
+        "not_today": "Pas aujourd'hui"
+      },
+      "tools": {
+        "hide_bookings": "Masquer les réservations",
+        "show_bookings": "Afficher les réservations",
+        "print": "Imprimer",
+        "legend": "Légende",
+        "zoom_in": "Zoom avant",
+        "zoom_out": "Zoom arrière"
+      },
+      "spot_menu": {
+        "new_booking": "Nouvelle réservation",
+        "book_now": "Réserver maintenant",
+        "hold": "Option",
+        "history": "Historique",
+        "miniplanner": "Mini-planning"
+      },
+      "booked_spot_menu": {
+        "short_info": "Infos rapides réservation",
+        "open_booking": "Ouvrir la réservation",
+        "add_scheduled_absence": "Ajouter une absence programmée",
+        "miniplanner": "Mini-planning",
+        "history": "Historique"
+      },
+      "day_part": {
+        "morning": "M",
+        "afternoon": "A"
+      },
+      "agreement": "Hôtel",
+      "legend": {
+        "customer": "Jean Dupont",
+        "payment": {
+          "title": "État de paiement des réservations",
+          "paid": "Les réservations **payées** sont signalées par la ligne supérieure verte",
+          "partial": "Les réservations **à solder** sont signalées par la ligne supérieure jaune",
+          "unpaid": "Les réservations **pas encore payées** sont signalées par la ligne supérieure rouge"
+        },
+        "kind": {
+          "title": "Type de réservation",
+          "daily": "Les réservations **journalières** sont signalées par la ligne latérale bleu clair",
+          "seasonal": "Les réservations **saisonnières** sont signalées par la ligne latérale violette et affichent toutes leurs dates mises en évidence",
+          "online": "Les réservations reçues **en ligne** sont signalées par la moitié inférieure orange de la ligne latérale",
+          "morning": "Les réservations **du matin** affichent la lettre « {{letter}} » en haut à droite",
+          "afternoon": "Les réservations **de l'après-midi** affichent la lettre « {{letter}} » en haut à droite",
+          "agreement": "Les réservations avec **conventions** affichent la mention « {{badge}} » en bas à gauche",
+          "check_in": "Si **l'enregistrement n'a pas été effectué**, les réservations affichent un point rouge en bas à droite",
+          "arrival": "Les réservations **en arrivée** affichent la date d'arrivée mise en évidence",
+          "departure": "Les réservations **en départ** affichent la date de départ mise en évidence",
+          "unpaid_departure": "Les réservations **en départ et pas encore payées** affichent la date de départ mise en évidence en rouge et clignotante",
+          "note": "La réservation contient des **notes**"
+        },
+        "hidden_bookings": {
+          "unpaid": "Réservation non payée ou à solder",
+          "daily": "Parasol à la journée",
+          "shared": "Parasol libre grâce au Sharing",
+          "seasonal": "Parasol saisonnier",
+          "online": "Parasol réservé en ligne",
+          "check_in": "Enregistrement non effectué",
+          "morning": "Réservation le matin seulement",
+          "afternoon": "Réservation l'après-midi seulement"
+        }
+      },
+      "booking_panel": {
+        "days": "Réservation - {count, plural, one {# jour} other {# jours}}",
+        "payment_status": {
+          "paid": "Payé",
+          "partial": "Payé en partie",
+          "unpaid": "À payer"
+        },
+        "actions": "Que voulez-vous faire ?",
+        "open_booking": "Ouvrir la réservation →",
+        "customer_card": "Fiche client →",
+        "entrance": "Signaler l'entrée",
+        "from": "Du",
+        "to": "au",
+        "edit": "Modifier",
+        "spot": "Emplacement : {{label}}",
+        "package": "Forfait",
+        "bar_services": "Services bar",
+        "services": "Services",
+        "hourly_services": "Services horaires",
+        "agreements": "Conventions",
+        "note": "Notes",
+        "note_updated": "Dernière modification : {{date}} à {{time}}",
+        "note_updated_by": "Dernière modification : {{date}} à {{time}}, {{user}}",
+        "total": "Solde final",
+        "deposit": "Acompte",
+        "balance_due": "Reste à payer",
+        "group": "Groupe",
+        "group_count": "{count, plural, one {# réservation} other {# réservations}}",
+        "tags": {
+          "pets": "Animaux",
+          "wheelchair": "Handicap",
+          "baby": "Enfants",
+          "smoking": "Fumeur",
+          "lock": "Cadenas",
+          "question": "Point d’interrogation",
+          "warning": "Point d’exclamation",
+          "check": "Coche",
+          "cross": "Croix",
+          "arrow_up": "Flèche vers le haut",
+          "car": "Voiture"
+        }
+      }
     },
     "warehouse": {
       "title": "Stock",
@@ -459,6 +646,10 @@
           "selected_periods_only_enabled": "Activer les réservations en ligne uniquement sur les périodes choisies",
           "selected_spots_only_enabled": "Activer les réservations en ligne uniquement pour les places choisies",
           "view_spots": "Voir les places",
+          "spots": {
+            "title": "Places",
+            "choose": "Choisir"
+          },
           "half_day_enabled": "Activer la réservation à la demi-journée",
           "morning": "Matin",
           "afternoon": "Après-midi",
@@ -2083,6 +2274,81 @@
         }
       },
       "vat_exempt": "Exonéré"
+    },
+    "configuration": {
+      "panel": {
+        "title": "Configuration",
+        "edit": "Modifier",
+        "cancel": "Annuler",
+        "save": "Enregistrer",
+        "tabs": {
+          "article": "Choisir l'article",
+          "beach_element": "Choisir un élément de plage"
+        },
+        "free": "Libre",
+        "max": "Max",
+        "first_label": "Saisir le numéro/nom de l'emplacement",
+        "sector": "Choisir sa rangée/son secteur",
+        "no_sector": "-",
+        "horizontal_order": {
+          "title": "Choisir l'ordre horizontal",
+          "left_to_right": "De gauche à droite",
+          "right_to_left": "De droite à gauche"
+        },
+        "vertical_order": {
+          "title": "Choisir l'ordre vertical",
+          "sea_to_inland": "De la mer vers l'intérieur",
+          "inland_to_sea": "De l'intérieur vers la mer"
+        },
+        "no_order": "-",
+        "agreement_only": {
+          "label": "Réserver aux structures partenaires",
+          "note": "Les articles réservés aux structures partenaires ne pourront pas être réservés en ligne sur www.summerbooking.it"
+        },
+        "field_names": {
+          "area_seat_count": "du maximum"
+        },
+        "articles": {
+          "umbrella": "Parasol",
+          "sunbed": "Bain de soleil",
+          "sunbed_xl": "Bain de soleil XL",
+          "tent": "Tente",
+          "cabin": "Cabine",
+          "custom_cabin": "Cabine personnalisée",
+          "parking": "Parking",
+          "ticket": "Billet",
+          "sunbed_area": "Zone bains de soleil",
+          "umbrella_area": "Zone parasols",
+          "parking_area": "Zone parking",
+          "cabin_area": "Zone cabines",
+          "custom_article1": "Article personnalisé 1",
+          "custom_article2": "Article personnalisé 2",
+          "custom_article3": "Article personnalisé 3",
+          "custom_article4": "Article personnalisé 4",
+          "custom_article5": "Article personnalisé 5",
+          "custom_article6": "Article personnalisé 6",
+          "custom_article7": "Article personnalisé 7",
+          "custom_article8": "Article personnalisé 8"
+        },
+        "beach_elements": {
+          "walkway_1": "Passerelle 1",
+          "walkway_2": "Passerelle 2",
+          "walkway_3": "Passerelle 3",
+          "lawn": "Pelouse",
+          "shower": "Douche",
+          "lifeguard": "Poste de secours",
+          "plant": "Plante",
+          "bar": "Bar",
+          "entrance": "Entrée",
+          "tower": "Tour"
+        },
+        "free_confirm": {
+          "title": "Libérer la case",
+          "text": "Voulez-vous vraiment libérer la case ? L'emplacement {{label}} sera supprimé de la carte.",
+          "cancel": "Annuler",
+          "confirm": "Libérer"
+        }
+      }
     }
   },
   "home": {
@@ -2263,6 +2529,9 @@
       }
     },
     "online_booking_configuration": {
+      "spots": {
+        "required": "Choisissez au moins une place."
+      },
       "periods": {
         "overlap": "Deux plages de dates se chevauchent.",
         "max": "Au maximum {{max}} plages de dates.",
@@ -2273,6 +2542,12 @@
         "max_days": "Le maximum de jours ne peut pas être inférieur au minimum.",
         "overlap": "Cette rangée/ce secteur a déjà une règle à ces dates."
       }
+    },
+    "account": {
+      "contact_method_required": "Activez au moins un moyen de contact.",
+      "contact_phone_required": "Vous avez choisi le portable comme moyen de contact. Le numéro de portable est obligatoire.",
+      "email_code_digits": "Saisissez les chiffres du code reçu.",
+      "password_mismatch": "Les mots de passe ne correspondent pas."
     }
   },
   "unsaved_changes": {

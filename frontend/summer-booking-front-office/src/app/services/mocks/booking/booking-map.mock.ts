@@ -1,0 +1,135 @@
+import { HttpEvent, HttpRequest, HttpResponse } from '@angular/common/http';
+import { Observable, delay, of } from 'rxjs';
+import { MapDay } from '../../../entities/beachmap/map-day';
+import { MapOccupant } from '../../../entities/beachmap/map-occupant';
+import { MapReleased } from '../../../entities/beachmap/map-released';
+import { BookingChannel } from '../../../entities/enums/booking-channel';
+import { DayPart } from '../../../entities/enums/day-part';
+import { MapOccupantKind } from '../../../entities/enums/map-occupant-kind';
+import { PaymentStatus } from '../../../entities/enums/payment-status';
+import { ReleaseKind } from '../../../entities/enums/release-kind';
+import { ResaleOfferState } from '../../../entities/enums/resale-offer-state';
+import { isAuthorized, unauthorized } from '../auth/auth.mock';
+import { BOOKED_SPOT_IDS, mapSpotIds } from '../catalog/map.mock';
+import { mapReservationsOf } from './map-reservations.mock';
+
+const CUSTOMERS = [
+  'Giulia Ferri',
+  'Marco Bassi',
+  'Elena Russo',
+  'Luca Conti',
+  'Sara Gallo',
+  'Paolo Marini',
+  'Anna Greco',
+];
+const PAYMENTS: readonly [PaymentStatus, number][] = [
+  [PaymentStatus.Partial, 45],
+  [PaymentStatus.Paid, 0],
+  [PaymentStatus.Unpaid, 120],
+];
+const DAY_PARTS = [DayPart.FullDay, DayPart.FullDay, DayPart.Morning, DayPart.Afternoon];
+/** Days before and after the day of the map. */
+const STAYS: readonly [number, number][] = [
+  [3, 4],
+  [0, 6],
+  [14, 76],
+  [1, 0],
+  [2, 2],
+  [0, 0],
+  [6, 1],
+];
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** A day as the backend writes it (`2027-07-15`), some days away. */
+function dayAway(day: string, days: number): string {
+  return new Date(Date.parse(day) + days * DAY_MS).toISOString().slice(0, 10);
+}
+
+/**
+ * The bookings of the map mock on a day (`2027-07-15`), invented: one on each booked spot (B3, A3,
+ * A4, A6, A8, C5, D10), some for half a day, with stays of different lengths around the day.
+ */
+export function bookedOccupants(date: string): MapOccupant[] {
+  return mapSpotIds()
+    .filter((id) => BOOKED_SPOT_IDS.includes(id))
+    .map((spotId, index): MapOccupant => {
+      const [paymentStatus, balanceDue] = PAYMENTS[index % PAYMENTS.length];
+      const [daysBefore, daysAfter] = STAYS[index % STAYS.length];
+      return {
+        ...new MapOccupant(),
+        spotId,
+        dayPart: DAY_PARTS[index % DAY_PARTS.length],
+        from: dayAway(date, -daysBefore),
+        to: dayAway(date, daysAfter),
+        kind: MapOccupantKind.Reservation,
+        reservationId: `9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5a${String(index).padStart(2, '0')}`,
+        lineId: `9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5b${String(index).padStart(2, '0')}`,
+        bookingNumber: `LDM-${String(42 + index).padStart(4, '0')}`,
+        customerName: CUSTOMERS[index % CUSTOMERS.length],
+        paymentStatus,
+        balanceDue,
+        isSeasonal: index % 2 === 0,
+        channel: index % 3 === 1 ? BookingChannel.Customer : BookingChannel.Manager,
+        isFirstDay: daysBefore === 0,
+        isLastDay: daysAfter === 0,
+        isCheckedIn: index % 3 !== 2,
+        enteredToday: index % 3 === 0,
+        hasNote: index === 1,
+        seats: 1,
+      };
+    });
+}
+
+/**
+ * `GET /api/booking/map?date=`: every day the bookings of `bookedOccupants`, with their panel data
+ * (`mapReservationsOf`), the sixth given up to Sharing for the whole day and not resold yet, and a
+ * hold in the morning on the first other spot (E14), while they are on the map. Without `date` the
+ * day of today. 401 without a valid access token.
+ */
+export const mapDayMock = (request: HttpRequest<unknown>): Observable<HttpEvent<unknown>> => {
+  if (!isAuthorized(request)) {
+    return unauthorized(request);
+  }
+  const held = mapSpotIds().find((id) => !BOOKED_SPOT_IDS.includes(id));
+  const date = request.params.get('date') ?? new Date().toISOString().slice(0, 10);
+  const booked = bookedOccupants(date);
+  const shared = booked.at(5);
+  const body: MapDay = {
+    date,
+    occupants: [
+      ...booked,
+      ...(held
+        ? [
+            {
+              ...new MapOccupant(),
+              spotId: held,
+              dayPart: DayPart.Morning,
+              from: date,
+              to: date,
+              kind: MapOccupantKind.Hold,
+              holdId: '9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5c01',
+              isFirstDay: true,
+              isLastDay: true,
+              seats: 1,
+            },
+          ]
+        : []),
+    ],
+    released: shared
+      ? [
+          {
+            ...new MapReleased(),
+            spotId: shared.spotId,
+            offerId: '9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5d01',
+            dayPart: DayPart.FullDay,
+            kind: ReleaseKind.Sharing,
+            state: ResaleOfferState.Available,
+            reservationId: shared.reservationId,
+            bookingNumber: shared.bookingNumber,
+          },
+        ]
+      : [],
+    reservations: mapReservationsOf(booked),
+  };
+  return of(new HttpResponse({ status: 200, url: request.url, body })).pipe(delay(150));
+};

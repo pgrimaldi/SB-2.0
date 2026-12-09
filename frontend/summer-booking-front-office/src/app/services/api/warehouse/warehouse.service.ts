@@ -5,6 +5,7 @@ import { environment } from '../../../../environments/environment';
 import { ComboboxItem } from '../../../entities/combobox/combobox-item';
 import { ApiErrorCode } from '../../../entities/errors/api-error-codes';
 import { Page, PageRequest } from '../../../entities/pagination/page';
+import { WarehouseArticle } from '../../../entities/warehouse/warehouse-article';
 import { WarehouseItem } from '../../../entities/warehouse/warehouse-item';
 import { WarehouseItemAddRequest } from '../../../entities/warehouse/warehouse-item-add-request';
 import { WarehouseItemUpdateRequest } from '../../../entities/warehouse/warehouse-item-update-request';
@@ -32,6 +33,10 @@ export class WarehouseService {
       `${this.inventoryEndpoint}/inventory-items-list`,
       request,
     );
+
+  /** The fixed list of the articles of the warehouse, the same for every property. */
+  readonly inventoryArticles = (): Observable<WarehouseArticle[]> =>
+    this.httpClient.get<WarehouseArticle[]>(`${environment.apiBaseUrl}/catalog/inventory-articles`);
 
   /** All the articles of the property, not paged, by name in natural order. */
   readonly articleCombobox = (): Observable<ComboboxItem[]> =>

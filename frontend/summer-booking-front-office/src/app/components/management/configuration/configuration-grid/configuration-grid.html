@@ -1,0 +1,101 @@
+@if (grid(); as grid) {
+  <div
+    class="configuration__grid__frame"
+    [class.configuration__grid__large]="isBookingMap()"
+    [style.--map-rows]="grid.rows"
+    [style.--map-columns]="grid.columns"
+    [style.--map-tilt]="grid.tilt"
+    [style.--map-angle]="grid.angle"
+  >
+    <div class="configuration__grid__map" [class.configuration__grid__choosing]="choosesSpots()">
+      @let spots = spotCells();
+      @for (cell of grid.cells; track cell) {
+        <div
+          class="configuration__grid__cell"
+          [class.configuration__grid__cell__selected]="chosen().has(cell)"
+        >
+          @if (spots.corners.get(cell); as spot) {
+            @if (spotMenu().length && !spot.isElement && !spot.booking) {
+              <app-action-menu
+                class="configuration__grid__spot"
+                [items]="spotMenu()"
+                [pathIcon]="spotMenuIcons()"
+                (click)="freeSpotChosen.emit()"
+              >
+                <ng-container
+                  [ngTemplateOutlet]="spotIcon"
+                  [ngTemplateOutletContext]="{ $implicit: spot }"
+                />
+              </app-action-menu>
+            } @else if (spot.booking && bookedSpotMenu().length) {
+              <app-action-menu
+                class="configuration__grid__spot"
+                [items]="bookedSpotMenu()"
+                [pathIcon]="bookedSpotMenuIcons()"
+                (click)="chooseBooking(spot.booking, spot.icon)"
+                (chosen)="bookedSpotActionChosen.emit($event)"
+              >
+                <ng-container
+                  [ngTemplateOutlet]="bookedSpot"
+                  [ngTemplateOutletContext]="{ $implicit: spot }"
+                />
+              </app-action-menu>
+            } @else {
+              <button
+                type="button"
+                class="configuration__grid__spot"
+                [disabled]="
+                  isBookingMap()
+                    ? spot.isElement
+                    : !canChooseSpots() || (choosesSpots() && spot.isElement)
+                "
+                (click)="spot.booking ? chooseBooking(spot.booking, spot.icon) : chooseSpot(cell)"
+              >
+                <ng-container
+                  [ngTemplateOutlet]="spot.booking ? bookedSpot : spotIcon"
+                  [ngTemplateOutletContext]="{ $implicit: spot }"
+                />
+              </button>
+            }
+          } @else if (!spots.covered.has(cell)) {
+            <button
+              type="button"
+              class="configuration__grid__free"
+              [disabled]="!canChooseFreeCells()"
+              (click)="chooseFreeCell(cell)"
+            ></button>
+          }
+        </div>
+      }
+    </div>
+  </div>
+}
+
+<ng-template #bookedSpot let-spot>
+  @if (hidesBookings()) {
+    <app-booked-spot [booking]="spot.booking" [icon]="spot.occupiedIcon" [label]="spot.label" />
+  } @else {
+    <app-booking-box [booking]="spot.booking" [label]="spot.label" />
+  }
+</ng-template>
+
+<ng-template #spotIcon let-spot>
+  @if (spot.isArea) {
+    <span class="configuration__grid__spot__area">
+      @for (areaIcon of areaIcons; track areaIcon) {
+        <img class="configuration__grid__spot__area__icon" [src]="spot.icon" alt="" />
+      }
+    </span>
+  } @else {
+    <img
+      class="configuration__grid__spot__icon"
+      [class.configuration__grid__spot__element]="spot.isElement"
+      [class.configuration__grid__spot__surface]="spot.isSurface"
+      [src]="spot.icon"
+      alt=""
+    />
+  }
+  @if (spot.label) {
+    <span class="configuration__grid__spot__label">{{ spot.label }}</span>
+  }
+</ng-template>

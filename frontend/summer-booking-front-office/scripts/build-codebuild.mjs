@@ -4,8 +4,8 @@ import { fileURLToPath } from 'node:url';
 const configuration = process.env.BUILD_CONFIGURATION;
 const apiKey = process.env.GOOGLE_MAPS_API_KEY_DEV?.trim();
 
-if (!['dev', 'dev-backend', 'production'].includes(configuration)) {
-  console.error('BUILD_CONFIGURATION must be dev, dev-backend or production.');
+if (!['dev', 'dev-mockup', 'production'].includes(configuration)) {
+  console.error('BUILD_CONFIGURATION must be dev, dev-mockup or production.');
   process.exit(1);
 }
 

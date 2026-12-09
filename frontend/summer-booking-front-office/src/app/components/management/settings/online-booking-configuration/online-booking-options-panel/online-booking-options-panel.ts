@@ -26,7 +26,6 @@ import {
   ValidationError,
   applyEach,
   applyWhen,
-  disabled,
   form,
   max,
   metadata,
@@ -106,6 +105,7 @@ import {
   IconPickerPopupIcon,
 } from '../../../../shared/ui/dialogs/icon-picker-popup/icon-picker-popup';
 import { InfoPopup } from '../../../../shared/ui/dialogs/info-popup/info-popup';
+import { OnlineBookingSpotsPopup } from '../online-booking-spots-popup/online-booking-spots-popup';
 import { SidePanel } from '../../../../shared/ui/dialogs/side-panel/side-panel';
 import { FormRow } from '../../../../shared/ui/forms/form-row/form-row';
 import { FormRowLabel } from '../../../../shared/ui/forms/form-row/form-row-label';
@@ -138,6 +138,7 @@ interface OnlineBookingError extends ValidationError {
 }
 
 enum OnlineBookingErrorKind {
+  SpotsRequired = 'online_booking_configuration.spots.required',
   PeriodsRequired = 'online_booking_configuration.periods.required',
   PeriodsOverlap = 'online_booking_configuration.periods.overlap',
   TooManyPeriods = 'online_booking_configuration.periods.max',
@@ -168,6 +169,7 @@ enum Answer {
     IconButton,
     IconPickerPopup,
     InfoPopup,
+    OnlineBookingSpotsPopup,
     PeriodCalendar,
     ReadErrorPopup,
     RichTextField,
@@ -218,6 +220,10 @@ export class OnlineBookingOptionsPanel implements UnsavedChanges, OnDestroy {
   ] as const;
   protected readonly showingDailyLimitInfo = signal(false);
   protected readonly showingPaymentsBlockedInfo = signal(false);
+  protected readonly isSpotsShown = signal(false);
+  protected readonly areSpotsReadonly = computed(
+    () => this.isReadOnly() || !this.isLoaded() || this.isSaving(),
+  );
   protected readonly calendarIcon = ['/assets/images/GeneralIcon_Calendar.svg'] as const;
   protected readonly addIcon = ['/assets/images/OnlineBookingConfiguration_AddRule.svg'] as const;
   protected readonly removeIcon = ['/assets/images/GeneralIcon_Delete.svg'] as const;
@@ -330,9 +336,10 @@ export class OnlineBookingOptionsPanel implements UnsavedChanges, OnDestroy {
   /** Only a change of the type by the user empties the value, never a reading. */
   private shownType = SupplementType.None;
   protected readonly draftForm = form(this.draft, (path) => {
-    disabled(
-      path.isLocationRestricted,
-      ({ value, valueOf }) => !value() && !valueOf(path.allowedSpotIds).length,
+    validate(path.allowedSpotIds, ({ value, valueOf }): OnlineBookingError | undefined =>
+      valueOf(path.isLocationRestricted) && !value().length
+        ? { kind: OnlineBookingErrorKind.SpotsRequired }
+        : undefined,
     );
     validate(path.allowedPeriods, ({ value, valueOf }): OnlineBookingError | undefined => {
       const periods = value();
@@ -515,6 +522,20 @@ export class OnlineBookingOptionsPanel implements UnsavedChanges, OnDestroy {
       }
       const subscription = untracked(() => this.load());
       onCleanup(() => subscription?.unsubscribe());
+    });
+    effect(() => {
+      const field = this.draftForm.isLocationRestricted();
+      if (field.dirty()) {
+        const isOn = field.value();
+        untracked(() => {
+          const spots = this.draftForm.allowedSpotIds();
+          if (isOn) {
+            spots.markAsTouched();
+          } else {
+            spots.value.set(this.loaded.isLocationRestricted ? [] : this.loaded.allowedSpotIds);
+          }
+        });
+      }
     });
     effect(() => {
       const field = this.draftForm.isPeriodRestricted();
@@ -766,6 +787,12 @@ export class OnlineBookingOptionsPanel implements UnsavedChanges, OnDestroy {
     return this.loaded.surchargeType === SupplementType.None ? this.loaded.surchargeValue : null;
   }
 
+  protected chooseSpots(ids: readonly string[]): void {
+    const spots = this.draftForm.allowedSpotIds();
+    spots.value.set([...ids]);
+    spots.markAsTouched();
+  }
+
   ngOnDestroy(): void {
     this.icons.destroy();
     this.sectors.destroy();
@@ -793,6 +820,7 @@ function comparable(draft: OnlineBookingOptionsDraft): string {
   return comparableJson([
     {
       ...savedOf(draft),
+      allowedSpotIds: [...draft.allowedSpotIds].sort(),
       allowedPeriods: draft.allowedPeriods
         .map(({ startsOn, endsOn }) => `${startsOn} ${endsOn}`)
         .sort(),
@@ -808,7 +836,7 @@ function hiddenFieldsOf(
   draft: OnlineBookingOptionsDraft,
 ): readonly (keyof OnlineBookingOptionsDraft)[] {
   return [
-    'allowedSpotIds',
+    ...(draft.isLocationRestricted ? [] : (['allowedSpotIds'] as const)),
     ...(draft.isPeriodRestricted ? [] : (['allowedPeriods'] as const)),
     ...(draft.allowsHalfDay
       ? []

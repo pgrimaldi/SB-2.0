@@ -1,0 +1,11 @@
+<ng-template #content>
+  <div class="detail__side__panel">
+    <div class="detail__side__panel__header">
+      <ng-content select="[appDetailSidePanelHeader]" />
+    </div>
+
+    <div class="detail__side__panel__body">
+      <ng-content />
+    </div>
+  </div>
+</ng-template>

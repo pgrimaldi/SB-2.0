@@ -1,0 +1,123 @@
+import { DOCUMENT } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
+import { AuthBehaviour } from '../../behaviours/auth/auth.behaviour';
+import { ConfigurationGrid } from '../../components/management/configuration/configuration-grid/configuration-grid';
+import {
+  ConfigurationPanel,
+  PANEL_MIN_WIDTH_REM,
+  PANEL_WIDTH_PERCENT,
+} from '../../components/management/configuration/configuration-panel/configuration-panel';
+import {
+  mapBackgroundImageOf,
+  mapBackgroundNameOf,
+} from '../../components/management/configuration/map-background';
+import { ReadErrorPopup } from '../../components/management/read-error-popup/read-error-popup';
+import { DATA_RELOAD } from '../../components/shared/ui/data/data-reload';
+import { Spinner } from '../../components/shared/ui/spinners/spinner/spinner';
+import { MapBeachElement } from '../../entities/configuration/map-beach-element';
+import { MapCell } from '../../entities/configuration/map-cell';
+import { MapSpot } from '../../entities/configuration/map-spot';
+import { ApiProblem } from '../../entities/errors/api-problem';
+import { MapSettings } from '../../entities/settings/map-configuration/map-settings';
+import { MapService } from '../../services/api/catalog/map.service';
+import { toApiProblem } from '../../services/api/errors/to-api-problem';
+
+@Component({
+  selector: 'app-configuration',
+  imports: [ConfigurationGrid, ConfigurationPanel, ReadErrorPopup, Spinner],
+  templateUrl: './configuration.html',
+  styleUrl: './configuration.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class Configuration {
+  private readonly auth = inject(AuthBehaviour);
+  private readonly mapService = inject(MapService);
+  private readonly dataReload = inject(DATA_RELOAD, { optional: true });
+  private readonly origin = inject(DOCUMENT).location.origin;
+
+  protected readonly closeIcon = ['/assets/images/GeneralIcon_Close.svg'] as const;
+  protected readonly settings = signal<MapSettings | null>(null);
+  protected readonly spots = signal<readonly MapSpot[]>([]);
+  protected readonly beachElements = signal<readonly MapBeachElement[]>([]);
+  protected readonly isReading = signal(false);
+  protected readonly readError = signal<ApiProblem | null>(null);
+  private readonly readAttempt = signal(0);
+  protected readonly selectedCells = signal<readonly number[]>([]);
+  protected readonly isPanelOpen = computed(() => this.selectedCells().length > 0);
+  protected readonly panelWidth = `max(${PANEL_WIDTH_PERCENT}vw, ${PANEL_MIN_WIDTH_REM}rem)`;
+  /** Row and column from 1, as the backend wants them. */
+  protected readonly selectedMapCells = computed<readonly MapCell[]>(() => {
+    const columns = this.settings()?.columns;
+    return columns
+      ? this.selectedCells().map((cell) => ({
+          row: Math.floor(cell / columns) + 1,
+          column: (cell % columns) + 1,
+        }))
+      : [];
+  });
+  protected readonly selectedSpot = computed(() => {
+    const cells = this.selectedMapCells();
+    const [cell] = cells;
+    return (
+      (cells.length === 1 &&
+        this.spots().find(({ row, column }) => row === cell.row && column === cell.column)) ||
+      null
+    );
+  });
+
+  private readonly backgroundName = computed(() =>
+    mapBackgroundNameOf(this.settings()?.background),
+  );
+
+  /** The frontend's backgrounds have the sea at the top: the grid never goes over it. */
+  protected readonly hasSea = computed(() => this.backgroundName() !== null);
+
+  protected readonly backgroundImage = computed(() =>
+    mapBackgroundImageOf(this.settings()?.background, this.origin),
+  );
+
+  constructor() {
+    effect((onCleanup) => {
+      this.dataReload?.();
+      this.readAttempt();
+      if (!this.auth.user()) {
+        return;
+      }
+      const subscription = untracked(() => {
+        this.isReading.set(true);
+        this.readError.set(null);
+        return this.mapService.layout().subscribe({
+          next: ({ settings, spots, beachElements }) => {
+            this.settings.set(settings);
+            this.spots.set(spots);
+            this.beachElements.set(beachElements);
+            this.isReading.set(false);
+          },
+          error: (error: unknown) => {
+            this.readError.set(toApiProblem(error));
+            this.isReading.set(false);
+          },
+        });
+      });
+      onCleanup(() => subscription.unsubscribe());
+    });
+  }
+
+  protected panelOpenChanged(isOpen: boolean): void {
+    if (!isOpen) {
+      this.selectedCells.set([]);
+    }
+  }
+
+  protected readAgain(): void {
+    this.readAttempt.update((attempt) => attempt + 1);
+  }
+}

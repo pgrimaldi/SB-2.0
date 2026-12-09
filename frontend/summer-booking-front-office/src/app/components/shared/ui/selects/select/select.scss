@@ -1,21 +1,21 @@
 @use '@angular/material' as mat;
 
-// Fixed width, the same in every language.
+// Fixed width, the same in every language. Height and text as app-search-field in the header.
 .select {
   display: inline-block;
-  width: 8.0625rem;
+  width: 9rem;
 }
 
 .select__control {
-  height: 1.625rem;
+  height: 2rem;
   padding-inline: 0.875rem;
   border-radius: 0.375rem;
   background: var(--color__tertiary__theme);
 
   @include mat.select-overrides(
     (
-      trigger-text-size: 0.75rem,
-      trigger-text-line-height: 1.625rem,
+      trigger-text-size: 0.8125rem,
+      trigger-text-line-height: 2rem,
       trigger-text-tracking: normal,
       enabled-trigger-text-color: var(--color__main__theme__one),
       enabled-arrow-color: var(--color__main__theme__one),

@@ -1,4 +1,5 @@
 import {
+  HttpContextToken,
   HttpErrorResponse,
   HttpHandlerFn,
   HttpInterceptorFn,
@@ -21,6 +22,13 @@ const COOKIE_ENDPOINTS = [
 ];
 
 /**
+ * A request that also writes the refresh cookie (the change of the password), sent through
+ * `AuthBehaviour.renew` while the other calls on the cookie wait: its 401 is not renewed here, where
+ * the refresh would wait for that same turn, but by `renew`.
+ */
+export const RENEWS_SESSION = new HttpContextToken(() => false);
+
+/**
  * Sends the access token (`Authorization: Bearer`) to our API only, never to other hosts. When the
  * API answers 401 (token expired), gets a new one from the refresh cookie and repeats the request
  * once; if the session is over, `refresh` signs the user out, and if the server cannot be reached the
@@ -36,6 +44,9 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
   const token = auth.token();
   if (!token) {
     return next(request);
+  }
+  if (request.context.get(RENEWS_SESSION)) {
+    return send(request, token, next);
   }
   const generation = auth.sessionGeneration();
 

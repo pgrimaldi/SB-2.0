@@ -1,0 +1,19 @@
+:host {
+  display: contents;
+}
+
+// The popup centres its content: the field takes the whole width, its label on the left.
+.account__email__code__popup__code {
+  align-self: stretch;
+  text-align: start;
+}
+
+.account__email__code__popup__resend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-self: stretch;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+  font-size: 0.75rem;
+}

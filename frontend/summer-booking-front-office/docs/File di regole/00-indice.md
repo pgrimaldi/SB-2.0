@@ -32,7 +32,10 @@ descrizioni delle pagine in `docs/Pagine/`.
   sono in `components/shared/forms/text-comparison.ts`: `sameText` e `sameTextIgnoringCase` per due testi,
   `comparableJson` per due modelli (testi senza spazi ai lati, un testo vuoto conta come `null`); per cercare e ordinare
   `trim()` su tutti e due i lati. Non riguarda i valori tecnici che nessuno scrive (codici, enum, id, chiavi, URL,
-  date ISO, nomi dei campi).
+  date ISO, nomi dei campi). Unica eccezione tra i testi scritti dall'utente: le password si mandano così come sono
+  scritte, spazi compresi, e una password confrontata con un'altra (es. "Ripeti nuova password" con la nuova) si
+  confronta esatta, perché il backend le salva così (OWASP ASVS 6.2.8). Per sapere se ci sono modifiche non salvate
+  vale invece la regola di sempre.
 - Il frontend riflette il backend: ogni errore che un'API può dare ha il suo codice, la sua traduzione e il suo posto
   sullo schermo (se il backend ha già un codice si usa quello), e quello che il backend vuole obbligatorio o limita lo è
   anche nel form. Un orario di fine viene sempre dopo quello di inizio. Dettagli in `api-e-mock.md` e
@@ -73,11 +76,13 @@ Leggi i file della riga che corrisponde alla richiesta (anche più righe se la r
 
 | Pagina | Descrizione |
 |---|---|
+| Mappa | `docs/Pagine/mappa.md` |
 | Informazioni stabilimento | `docs/Pagine/informazioni-stabilimento.md` |
 | Gestione utenti (con la schermata Log) | `docs/Pagine/gestione-utenti.md` |
 | Stagioni e periodi | `docs/Pagine/stagioni-e-periodi.md` |
 | Settori e file | `docs/Pagine/settori-e-file.md` |
 | Configura mappa | `docs/Pagine/configura-mappa.md` |
+| Configurazione (reticolo della mappa) | `docs/Pagine/configurazione.md` |
 | Listino | `docs/Pagine/listino.md` |
 | Servizi | `docs/Pagine/servizi.md` |
 | Sconti e voucher | `docs/Pagine/sconti-e-voucher.md` |
@@ -88,8 +93,9 @@ Leggi i file della riga che corrisponde alla richiesta (anche più righe se la r
 | Assistenza | `docs/Pagine/assistenza.md` |
 | Database (con il Cestino) | `docs/Pagine/database.md` |
 | Impostazioni magazzino | `docs/Pagine/impostazioni-magazzino.md` |
+| Account (popup dell'header) | `docs/Pagine/account.md` |
 
-Magazzino e Beachmap non hanno ancora una descrizione: si parte dal codice in `src/app/views/`.
+Magazzino non ha ancora una descrizione: si parte dal codice in `src/app/views/`.
 
 ## Altri documenti
 

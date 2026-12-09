@@ -1,0 +1,32 @@
+<main
+  class="configuration"
+  [class.configuration__with__sea]="hasSea()"
+  [style.background-image]="backgroundImage()"
+  [style.--configuration-panel-width]="isPanelOpen() ? panelWidth : null"
+>
+  <div class="configuration__viewport">
+    @if (settings(); as settings) {
+      <app-configuration-grid
+        [settings]="settings"
+        [spots]="spots()"
+        [beachElements]="beachElements()"
+        [showsUmbrellaSlots]="true"
+        [disabled]="isReading() || panel.keepsCells()"
+        [(selectedCells)]="selectedCells"
+      />
+    } @else if (isReading()) {
+      <app-spinner class="configuration__reading" [diameter]="32" />
+    }
+  </div>
+</main>
+
+<app-configuration-panel
+  #panel
+  [pathIcon]="closeIcon"
+  [cells]="selectedMapCells()"
+  [spot]="selectedSpot()"
+  [open]="isPanelOpen()"
+  (openChange)="panelOpenChanged($event)"
+  (saved)="readAgain()"
+/>
+<app-read-error-popup [pathIcon]="closeIcon" [(problem)]="readError" (retry)="readAgain()" />

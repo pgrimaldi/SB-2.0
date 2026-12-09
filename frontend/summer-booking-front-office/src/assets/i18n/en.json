@@ -86,7 +86,10 @@
       "app_not_allowed": "Not authorized",
       "too_many_attempts": "Too many attempts. Please try again in a few minutes.",
       "unauthenticated": "The session is no longer valid. Sign in again.",
-      "forbidden": "You are not allowed to do this."
+      "forbidden": "You are not allowed to do this.",
+      "current_password_incorrect": "Invalid credentials",
+      "reauthentication_required": "Your account has no password: set one to confirm this change.",
+      "otp_invalid": "Invalid or expired code."
     },
     "validation": {
       "end_before_start": "The end date comes before the start date.",
@@ -115,7 +118,8 @@
       "not_found": "The user no longer exists: it may already have been deleted.",
       "cannot_modify_self": "You cannot delete or change your own account here.",
       "role_not_assignable": "This account cannot be managed from the panel.",
-      "property_required": "Your account is not linked to a property: sign in with an account of the property."
+      "property_required": "Your account is not linked to a property: sign in with an account of the property.",
+      "username_taken": "An account with this username already exists."
     },
     "booking": {
       "property_required": "Your account is not linked to a property: sign in with an account of the property.",
@@ -154,7 +158,15 @@
       "spot_not_found": "A spot or area of the map is no longer there: it may already have been deleted.",
       "spots_outside_grid": "Some spots are outside these sizes: at least {{rows}} rows and {{columns}} items per row are needed.",
       "invalid_image": "The image must be PNG, JPEG or WebP and no larger than 5 MB.",
-      "icon_not_found": "The icon is no longer there: choose another one."
+      "icon_not_found": "The icon is no longer there: choose another one.",
+      "cell_outside_grid": "The cell is outside the grid: the rows or the items per row may have changed.",
+      "cell_occupied": "The cell is already taken: the map has been updated.",
+      "label_taken": "The number/name {{label}} is already used by another spot.",
+      "beach_element_not_editable": "This beach element cannot be changed.",
+      "beach_element_not_found": "The beach element is no longer available: choose another one.",
+      "selection_not_rectangular": "The chosen cells must form a rectangle.",
+      "spot_spans_cells": "This element covers more than one cell and an item takes only one: free it before choosing an item.",
+      "spot_booked": "The spot has bookings from today on: its item cannot be changed or replaced by a beach element."
     },
     "catalog": {
       "sector_in_use": "The sector/row {{sectorName}} is in use and cannot be deleted: spots on the map {{mapSpots}}, price lists {{priceLists}}, stay limits {{stayLimits}}, discounts {{discounts}}, services {{services}}, automatic prices {{automaticPrices}}.",
@@ -281,13 +293,188 @@
         "account": "Account"
       }
     },
+    "account": {
+      "title": "Account",
+      "username": "Username",
+      "email": "Email",
+      "email_info": "Changing the email will require your password and a code we will send to the new address, as a security check.",
+      "phone": "Mobile",
+      "phone_info": "Changing the mobile number will require your password as a security check.",
+      "enable": "Enable",
+      "contact_methods": "Contact methods",
+      "license": "License",
+      "months_to_expiry": "Months left until expiry",
+      "sounds": {
+        "title": "Sound alerts",
+        "management_booking": "Enable sound alert for new bookings from the management system",
+        "online_booking": "Enable sound alert for new online bookings",
+        "management_service_booking": "Enable sound alert for new service bookings from the management system",
+        "online_service_booking": "Enable sound alert for new online service bookings"
+      },
+      "map": {
+        "title": "Map settings",
+        "date_bar": "Show the date bar",
+        "date_bar_info": "When this option is enabled, the map shows a bar with an extended calendar of the days of the month, to move between days and scroll through the months more quickly.",
+        "future_occupation": "Hide the date on which a free spot will be occupied in the future"
+      },
+      "other": {
+        "title": "Other settings",
+        "two_factor": "Two-factor authentication",
+        "two_factor_info": "Turning two-factor authentication on or off will require your password as a security check.",
+        "news": "Enable news section"
+      },
+      "reset_password": "Reset password",
+      "back_to_map": "Back to the map",
+      "save": "Save",
+      "saved": {
+        "text": "Your user details have been saved successfully.",
+        "close": "OK"
+      },
+      "password_popup": {
+        "title": "Enter your password to complete the operation",
+        "password": "Password",
+        "cancel": "Cancel",
+        "confirm": "Confirm"
+      },
+      "email_code_popup": {
+        "title": "Confirm your new email",
+        "text": "We sent a code to {email}. It is valid for {minutes, plural, one {# minute} other {# minutes}}.",
+        "code": "Code",
+        "resend": "Resend code",
+        "resent": "We sent you a new code.",
+        "cancel": "Cancel",
+        "confirm": "Confirm"
+      },
+      "reset_password_popup": {
+        "title": "Reset password",
+        "current_password": "Current password",
+        "new_password": "New password",
+        "repeated_password": "Repeat new password",
+        "password_rules": "At least 8 characters\nAt least 1 uppercase letter\nAt least 1 lowercase letter\nAt least 1 number",
+        "cancel": "Cancel",
+        "save": "Save",
+        "changed": {
+          "text": "Your password has been changed successfully. You will need to sign in again on your other devices.",
+          "close": "OK"
+        }
+      }
+    },
     "menu": {
+      "beachmap": "Map",
       "warehouse": "Warehouse",
       "logout": "Sign out"
     },
     "logout_failed": {
       "title": "Sign-out failed",
       "text": "We couldn't close your session on the server, so you are still signed in. Check your internet connection and press “Sign out” again."
+    },
+    "beachmap": {
+      "day_bar": {
+        "today": "Today",
+        "not_today": "Not today"
+      },
+      "tools": {
+        "hide_bookings": "Hide bookings",
+        "show_bookings": "Show bookings",
+        "print": "Print",
+        "legend": "Legend",
+        "zoom_in": "Zoom in",
+        "zoom_out": "Zoom out"
+      },
+      "spot_menu": {
+        "new_booking": "New booking",
+        "book_now": "Book now",
+        "hold": "Hold",
+        "history": "History",
+        "miniplanner": "Mini planner"
+      },
+      "booked_spot_menu": {
+        "short_info": "Booking quick info",
+        "open_booking": "Open booking",
+        "add_scheduled_absence": "Add scheduled absence",
+        "miniplanner": "Mini planner",
+        "history": "History"
+      },
+      "day_part": {
+        "morning": "M",
+        "afternoon": "A"
+      },
+      "agreement": "Hotel",
+      "legend": {
+        "customer": "John Smith",
+        "payment": {
+          "title": "Booking payment status",
+          "paid": "**Paid** bookings are marked by the green top line",
+          "partial": "Bookings **with a balance due** are marked by the yellow top line",
+          "unpaid": "**Not yet paid** bookings are marked by the red top line"
+        },
+        "kind": {
+          "title": "Booking type",
+          "daily": "**Daily** bookings are marked by the light blue side line",
+          "seasonal": "**Seasonal** bookings are marked by the purple side line and show all their dates highlighted",
+          "online": "Bookings received **online** are marked by the orange lower half of the side line",
+          "morning": "**Morning** bookings show the letter “{{letter}}” at the top right",
+          "afternoon": "**Afternoon** bookings show the letter “{{letter}}” at the top right",
+          "agreement": "Bookings with **agreements** show the label “{{badge}}” at the bottom left",
+          "check_in": "If **check-in has not been done**, bookings show a red dot at the bottom right",
+          "arrival": "**Arriving** bookings show the check-in date highlighted",
+          "departure": "**Departing** bookings show the check-out date highlighted",
+          "unpaid_departure": "**Departing and not yet paid** bookings show the check-out date highlighted in red and blinking",
+          "note": "The booking contains **notes**"
+        },
+        "hidden_bookings": {
+          "unpaid": "Booking not paid or with a balance due",
+          "daily": "Daily umbrella",
+          "shared": "Umbrella free through Sharing",
+          "seasonal": "Seasonal umbrella",
+          "online": "Umbrella booked online",
+          "check_in": "Check-in not done",
+          "morning": "Morning-only booking",
+          "afternoon": "Afternoon-only booking"
+        }
+      },
+      "booking_panel": {
+        "days": "Booking - {count, plural, one {# day} other {# days}}",
+        "payment_status": {
+          "paid": "Paid",
+          "partial": "Partly paid",
+          "unpaid": "To pay"
+        },
+        "actions": "What do you want to do?",
+        "open_booking": "Open booking →",
+        "customer_card": "Customer card →",
+        "entrance": "Mark entry",
+        "from": "From",
+        "to": "to",
+        "edit": "Edit",
+        "spot": "Spot: {{label}}",
+        "package": "Package",
+        "bar_services": "Bar services",
+        "services": "Services",
+        "hourly_services": "Hourly services",
+        "agreements": "Agreements",
+        "note": "Notes",
+        "note_updated": "Last edited: {{date}}, {{time}}",
+        "note_updated_by": "Last edited: {{date}}, {{time}}, {{user}}",
+        "total": "Final balance",
+        "deposit": "Deposit",
+        "balance_due": "Left to pay",
+        "group": "Group",
+        "group_count": "{count, plural, one {# booking} other {# bookings}}",
+        "tags": {
+          "pets": "Pets",
+          "wheelchair": "Disability",
+          "baby": "Children",
+          "smoking": "Smoker",
+          "lock": "Padlock",
+          "question": "Question mark",
+          "warning": "Exclamation mark",
+          "check": "Tick",
+          "cross": "Cross",
+          "arrow_up": "Up arrow",
+          "car": "Car"
+        }
+      }
     },
     "warehouse": {
       "title": "Warehouse",
@@ -459,6 +646,10 @@
           "selected_periods_only_enabled": "Enable online bookings only in the selected periods",
           "selected_spots_only_enabled": "Enable online bookings only for the selected spots",
           "view_spots": "View spots",
+          "spots": {
+            "title": "Spots",
+            "choose": "Choose"
+          },
           "half_day_enabled": "Enable half-day booking",
           "morning": "Morning",
           "afternoon": "Afternoon",
@@ -2083,6 +2274,81 @@
         }
       },
       "vat_exempt": "Exempt"
+    },
+    "configuration": {
+      "panel": {
+        "title": "Configuration",
+        "edit": "Edit",
+        "cancel": "Cancel",
+        "save": "Save",
+        "tabs": {
+          "article": "Select item",
+          "beach_element": "Select beach element"
+        },
+        "free": "Free",
+        "max": "Max",
+        "first_label": "Enter spot number/name",
+        "sector": "Choose its row/sector",
+        "no_sector": "-",
+        "horizontal_order": {
+          "title": "Choose the horizontal order",
+          "left_to_right": "Left to right",
+          "right_to_left": "Right to left"
+        },
+        "vertical_order": {
+          "title": "Choose the vertical order",
+          "sea_to_inland": "From the sea inland",
+          "inland_to_sea": "From inland to the sea"
+        },
+        "no_order": "-",
+        "agreement_only": {
+          "label": "Reserve for partner structures",
+          "note": "Items reserved for partner structures cannot be booked online on www.summerbooking.it"
+        },
+        "field_names": {
+          "area_seat_count": "maximum"
+        },
+        "articles": {
+          "umbrella": "Umbrella",
+          "sunbed": "Sunbed",
+          "sunbed_xl": "Sunbed XL",
+          "tent": "Tent",
+          "cabin": "Cabin",
+          "custom_cabin": "Custom cabin",
+          "parking": "Parking",
+          "ticket": "Ticket",
+          "sunbed_area": "Sunbed area",
+          "umbrella_area": "Umbrella area",
+          "parking_area": "Parking area",
+          "cabin_area": "Cabin area",
+          "custom_article1": "Custom item 1",
+          "custom_article2": "Custom item 2",
+          "custom_article3": "Custom item 3",
+          "custom_article4": "Custom item 4",
+          "custom_article5": "Custom item 5",
+          "custom_article6": "Custom item 6",
+          "custom_article7": "Custom item 7",
+          "custom_article8": "Custom item 8"
+        },
+        "beach_elements": {
+          "walkway_1": "Walkway 1",
+          "walkway_2": "Walkway 2",
+          "walkway_3": "Walkway 3",
+          "lawn": "Lawn",
+          "shower": "Shower",
+          "lifeguard": "Lifeguard",
+          "plant": "Plant",
+          "bar": "Bar",
+          "entrance": "Entrance",
+          "tower": "Tower"
+        },
+        "free_confirm": {
+          "title": "Free cell",
+          "text": "Do you really want to free the cell? The spot {{label}} will be removed from the map.",
+          "cancel": "Cancel",
+          "confirm": "Free"
+        }
+      }
     }
   },
   "home": {
@@ -2263,6 +2529,9 @@
       }
     },
     "online_booking_configuration": {
+      "spots": {
+        "required": "Choose at least one spot."
+      },
       "periods": {
         "overlap": "Two date ranges overlap.",
         "max": "At most {{max}} date ranges.",
@@ -2273,6 +2542,12 @@
         "max_days": "The maximum number of days cannot be less than the minimum.",
         "overlap": "This row/sector already has a rule on these dates."
       }
+    },
+    "account": {
+      "contact_method_required": "Enable at least one contact method.",
+      "contact_phone_required": "You selected Mobile as a contact method. The mobile number is required.",
+      "email_code_digits": "Enter the digits of the code you received.",
+      "password_mismatch": "The passwords do not match."
     }
   },
   "unsaved_changes": {

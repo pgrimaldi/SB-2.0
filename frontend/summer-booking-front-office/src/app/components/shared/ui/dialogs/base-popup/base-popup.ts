@@ -83,7 +83,13 @@ export abstract class BasePopup implements OnDestroy {
       isCloseDisabled: () => this.isCloseDisabled(),
       close: () => this.closeByX(),
     };
-    const dialogRef = this.dialog.open(PopupFrame, { ...this.dialogConfig(), data });
+    // Back and Forward of the browser do not close it (Material would, before the page can ask about
+    // unsaved changes): leaving the page closes it in ngOnDestroy.
+    const dialogRef = this.dialog.open(PopupFrame, {
+      closeOnNavigation: false,
+      ...this.dialogConfig(),
+      data,
+    });
     this.dialogRef = dialogRef;
     dialogRef.afterClosed().subscribe(() => this.closed(dialogRef));
     // Both end when the popup closes.

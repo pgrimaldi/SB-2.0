@@ -586,6 +586,27 @@ describe('AuthBehaviour', () => {
     expect(navigate).not.toHaveBeenCalled();
   });
 
+  it('should go on with the session a renewing call answers, renewing an expired token outside its turn', async () => {
+    const auth = load();
+    server.login.mockReturnValue(of(session('first')));
+    await firstValueFrom(
+      auth.login({ username: 'user@example.com', password: 'secret', remember: false }),
+    );
+    server.refresh.mockReturnValue(of(session('refreshed')));
+    const call = vi
+      .fn()
+      .mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 401 })))
+      .mockReturnValueOnce(of(session('renewed')));
+
+    expect(await firstValueFrom(auth.renew(call))).toBe(true);
+
+    expect([call.mock.calls.length, server.refresh.mock.calls.length, auth.token()]).toEqual([
+      2,
+      1,
+      'renewed',
+    ]);
+  });
+
   it('should remove the token that older versions kept in storage', () => {
     localStorage.setItem('sb.session', '{"token":"old"}');
 

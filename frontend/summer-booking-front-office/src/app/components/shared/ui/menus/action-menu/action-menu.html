@@ -1,0 +1,27 @@
+<button #button class="action__menu__trigger" type="button" (click)="open(trigger)">
+  <ng-content />
+  <!-- The menu opens from this point, the centre of the button. -->
+  <span class="action__menu__origin" [matMenuTriggerFor]="menu" #trigger="matMenuTrigger"></span>
+</button>
+
+<mat-menu #menu class="action__menu__panel" (closed)="button.focus()">
+  @for (item of items(); track item.value) {
+    <button mat-menu-item (click)="chosen.emit(item.value)">
+      <!-- One element per block, so that the menu item puts it before the text. -->
+      @if (icons().material && icons().list[$index]; as icon) {
+        <mat-icon class="action__menu__icon">{{ icon }}</mat-icon>
+      }
+      @if (!icons().material && icons().list[$index]; as icon) {
+        <img
+          class="action__menu__icon"
+          matMenuItemIcon
+          [src]="icon"
+          width="16"
+          height="16"
+          alt=""
+        />
+      }
+      <span>{{ item.label }}</span>
+    </button>
+  }
+</mat-menu>

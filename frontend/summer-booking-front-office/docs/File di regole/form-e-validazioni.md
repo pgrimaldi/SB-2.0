@@ -76,7 +76,8 @@ campi bloccati durante le chiamate API, campi data e coppie Dal / Al.
   interruttori, le caselle e i testi formattati sbagliati e i messaggi propri del form; `showMessage` solo il messaggio dato
   (es. l'errore generale in fondo).
 - I testi che il backend salva senza spazi ai lati partono già così: `trimmedText`
-  (`components/shared/forms/text-comparison.ts`), che dà `null` per un testo vuoto.
+  (`components/shared/forms/text-comparison.ts`), che dà `null` per un testo vuoto. Le password mai: partono come sono
+  scritte e tra loro si confrontano esatte (vedi `00-indice.md`).
 - Un form che resta nella pagina toglie gli errori del backend rimasti sotto i campi quando si riapre (o con Annulla):
   `clearApiFieldErrors` (`behaviours/validation/api-field-errors.ts`), che lascia i valori come sono.
 - Anche gli errori del backend su un campo (`errors[]` di Problem Details, con `field` uguale al nome nella richiesta)
@@ -184,7 +185,8 @@ campi bloccati durante le chiamate API, campi data e coppie Dal / Al.
   (`behaviours/forms/`).
 - Poi, senza altro codice: uscire dalla pagina chiede prima (guard `unsavedChangesGuard` su tutte le pagine del
   gestionale in `app.routes.ts`, con `canceledNavigationResolution: 'computed'` perché anche il tasto indietro del
-  browser resti coerente); anche il logout dal menu chiede prima.
+  browser resti coerente; il tasto indietro non chiude i popup e i pannelli aperti, quindi con "Resta" il form resta
+  com'era); anche il logout dal menu chiede prima.
 - Chiudere o ricaricare la scheda fa comparire la domanda del browser (`beforeunload`).
 - Un popup con form usa `disableClose: true` e chiude X, Esc e clic fuori con `leave()`: durante il salvataggio non fa
   nulla, con modifiche chiede prima (`confirmDiscard`, `closeRequested()` di `BasePopup`).

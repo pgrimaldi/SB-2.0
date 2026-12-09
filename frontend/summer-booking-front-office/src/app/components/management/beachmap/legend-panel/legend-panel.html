@@ -1,0 +1,49 @@
+<app-detail-side-panel
+  [pathIcon]="closeIcon"
+  [widthPercent]="BOOKING_PANEL_WIDTH_PERCENT"
+  [minWidthRem]="BOOKING_PANEL_MIN_WIDTH_REM"
+  [hasBackdrop]="false"
+  [(open)]="open"
+>
+  <h2 appDetailSidePanelHeader class="legend__panel__title">
+    {{ 'management.beachmap.tools.legend' | translate }}
+  </h2>
+
+  @for (section of sections(); track $index) {
+    <section class="legend__panel__section">
+      <app-section-title [text]="section.title" />
+      @for (row of section.rows; track $index) {
+        <div class="legend__panel__row">
+          @if (row.box) {
+            <app-booking-box [booking]="row.box" [label]="SAMPLE_SPOT" />
+          } @else {
+            <span class="legend__panel__sign">
+              @if (row.sign === HiddenSign.UnpaidNumber) {
+                <span class="legend__panel__number">{{ row.signText }}</span>
+              } @else if (row.sign === HiddenSign.DayPartLetter) {
+                <span class="legend__panel__letter">{{ row.signText }}</span>
+              } @else {
+                <span
+                  class="legend__panel__dot"
+                  [class.legend__panel__dot__shared]="row.sign === HiddenSign.Shared"
+                  [class.legend__panel__dot__seasonal]="row.sign === HiddenSign.Seasonal"
+                  [class.legend__panel__dot__online]="row.sign === HiddenSign.Online"
+                  [class.legend__panel__dot__check__in]="row.sign === HiddenSign.CheckIn"
+                ></span>
+              }
+            </span>
+          }
+          <p class="legend__panel__text">
+            @for (part of row.parts; track $index) {
+              @if (part.isBold) {
+                <strong>{{ part.text }}</strong>
+              } @else {
+                <span>{{ part.text }}</span>
+              }
+            }
+          </p>
+        </div>
+      }
+    </section>
+  }
+</app-detail-side-panel>

@@ -77,7 +77,7 @@
               "outputHashing": "all",
               "serviceWorker": "ngsw-config.json"
             },
-            "dev": {
+            "dev-mockup": {
               "fileReplacements": [
                 {
                   "replace": "src/environments/environment.ts",
@@ -99,7 +99,7 @@
               "outputHashing": "all",
               "serviceWorker": "ngsw-config.json"
             },
-            "dev-backend": {
+            "dev": {
               "fileReplacements": [
                 {
                   "replace": "src/environments/environment.ts",

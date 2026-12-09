@@ -1,1 +1,99 @@
-<main class="beachmap"></main>
+<main
+  class="beachmap"
+  [class.beachmap__with__sea]="hasSea()"
+  [style.background-image]="backgroundImage()"
+  [style.--beachmap-panel-width]="isPanelOpen() || isLegendOpen() ? panelWidth : null"
+>
+  <div class="beachmap__days">
+    <div class="beachmap__days__row" [class.beachmap__days__row__without__bar]="!isDayBarShown()">
+      <app-icon-button
+        class="beachmap__eye"
+        [class.beachmap__eye__hiding]="areBookingsHidden()"
+        [label]="
+          (areBookingsHidden()
+            ? 'management.beachmap.tools.show_bookings'
+            : 'management.beachmap.tools.hide_bookings'
+          ) | translate
+        "
+        [pathIcon]="[
+          areBookingsHidden()
+            ? '/assets/images/GeneralIcon_EyeCloseWhite.svg'
+            : '/assets/images/GeneralIcon_EyeClose.svg',
+        ]"
+        (click)="areBookingsHidden.set(!areBookingsHidden())"
+      />
+
+      @if (isDayBarShown()) {
+        <app-day-bar
+          class="beachmap__day__bar"
+          [day]="shownDay()"
+          [(month)]="shownMonth"
+          [minMonth]="firstMonth"
+          [maxMonth]="lastMonth"
+          [disabled]="isReadingDay()"
+          [texts]="'management.beachmap.day_bar' | translate"
+          [pathIcon]="dayBarIcons"
+          (dayChange)="showDay($event)"
+        />
+      }
+
+      <!-- Print and zoom not wired for now: a click does nothing. -->
+      <div class="beachmap__tools">
+        <app-icon-button
+          [label]="'management.beachmap.tools.print' | translate"
+          [pathIcon]="['/assets/images/Beachmap_Print.svg']"
+        />
+        <app-icon-button
+          [label]="'management.beachmap.tools.legend' | translate"
+          [pathIcon]="['/assets/images/Beachmap_Legend.svg']"
+          (click)="openLegend()"
+        />
+        <app-icon-button
+          [label]="'management.beachmap.tools.zoom_in' | translate"
+          [pathIcon]="['/assets/images/Beachmap_ZoomIn.svg']"
+        />
+        <app-icon-button
+          [label]="'management.beachmap.tools.zoom_out' | translate"
+          [pathIcon]="['/assets/images/Beachmap_ZoomOut.svg']"
+        />
+      </div>
+    </div>
+  </div>
+
+  <div class="beachmap__viewport">
+    @if (settings(); as settings) {
+      @if (day()) {
+        <app-configuration-grid
+          [settings]="settings"
+          [spots]="spots()"
+          [beachElements]="beachElements()"
+          [bookings]="bookings()"
+          [hidesBookings]="areBookingsHidden()"
+          [isBookingMap]="true"
+          [spotMenu]="spotMenu()"
+          [spotMenuIcons]="spotMenuIcons"
+          [bookedSpotMenu]="bookedSpotMenu()"
+          [bookedSpotMenuIcons]="bookedSpotMenuIcons()"
+          [disabled]="true"
+          (freeSpotChosen)="chooseFreeSpot()"
+          (bookingChosen)="chooseBooking($event)"
+          (bookedSpotActionChosen)="actOnBookedSpot($event)"
+        />
+      }
+    }
+  </div>
+  @if (isReading()) {
+    <app-spinner class="beachmap__reading" [diameter]="32" />
+  }
+</main>
+
+<app-booking-panel
+  [reservation]="chosenReservation()"
+  [idLine]="chosenBooking()?.idLine ?? null"
+  [spotIcon]="chosenBooking()?.icon ?? null"
+  [(open)]="isPanelOpen"
+/>
+
+<app-legend-panel [hidesBookings]="areBookingsHidden()" [(open)]="isLegendOpen" />
+
+<app-read-error-popup [pathIcon]="closeIcon" [(problem)]="readError" (retry)="readAgain()" />

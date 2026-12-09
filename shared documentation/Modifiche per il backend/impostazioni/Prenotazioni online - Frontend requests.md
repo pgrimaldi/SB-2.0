@@ -236,9 +236,12 @@ più:
 
 - Il corpo della `PUT` ha gli stessi campi, senza `isSuspendedByPlatform` e `version`; gli orari arrivano come `HH:mm`. La
   risposta è 200 con le opzioni salvate nella forma della lettura, come oggi, con la `version` nuova.
-- Il frontend manda **sempre tutti i campi e tutte le righe**, anche quello che il pannello non mostra (`allowedSpotIds`, i
-  periodi e gli orari di un'opzione già spenta alla lettura): tornano come sono arrivati. Se il gestore spegne un'opzione letta
-  accesa, i suoi periodi arrivano `[]` e i suoi orari `null`. `isBlocked` è l'interruttore "Blocca i pagamenti
+- Il frontend manda **sempre tutti i campi e tutte le righe**, anche quello che il pannello non mostra (postazioni,
+  periodi e orari di un'opzione già spenta alla lettura): tornano come sono arrivati. Se il gestore spegne un'opzione letta
+  accesa, le sue postazioni e i suoi periodi arrivano `[]` e i suoi orari `null`.
+- **Postazioni**: il gestore le sceglie con "Vedi postazioni", su un popup con la mappa di `GET /api/catalog/map`;
+  `allowedSpotIds` sono gli `id` di `MapSpotDto`, cioè il `PublicId` che `OnlineSettingsRepository.FindSpotIdsAsync`
+  (righe 28-33) cerca. Si scelgono solo postazioni con un articolo o un'area, mai elementi spiaggia. `isBlocked` è l'interruttore "Blocca i pagamenti
   online" del pannello, che il gestore cambia: si salva come oggi (`OnlineSettingsService.cs:68`).
 - **Liste assenti o `null`**: `stayLimits` e `legend` assenti o `null` danno 400 `validation.required` su quel campo; solo
   `[]` svuota. Oggi una lista `null` vale vuota (`OnlineSettingsService.cs:59` e `:76`): con i limiti e la legenda un corpo
@@ -414,8 +417,8 @@ Il frontend controlla prima le stesse regole. Gli errori dei campi del primo liv
 
 **Note** (non richieste): `maxSpotsPerBooking`, `afternoonConversionTime` e `isMapPick` oggi si salvano ma nessun controllo li
 usa. Con `isLocationRestricted` e nessuna postazione, o `isPeriodRestricted` e nessun periodo, il preventivo online rifiuta
-tutto: il frontend non lo permette (vuole almeno un periodo, e non accende l'interruttore senza postazioni); al backend non è
-chiesta la stessa regola.
+tutto: il frontend non lo permette (vuole almeno una postazione e almeno un periodo); al backend non è chiesta la stessa
+regola.
 
 ## 4. POST `/api/payment/connect-stripe`
 

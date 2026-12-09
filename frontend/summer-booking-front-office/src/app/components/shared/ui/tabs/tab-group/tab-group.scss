@@ -1,7 +1,7 @@
 @use '@angular/material' as mat;
 
 // Same look as `app-tab-nav`: blue label and line under the open tab, grey labels for the others, a
-// thin line under all of them.
+// thin line under all of them. Text size of the labels from outside: --tab-group-text-size (0.875rem).
 :host {
   display: block;
 
@@ -17,7 +17,7 @@
       inactive-focus-label-text-color: var(--color__layout__text__soft),
       inactive-hover-label-text-color: var(--color__main__theme__one),
       label-text-font: inherit,
-      label-text-size: 0.875rem,
+      label-text-size: var(--tab-group-text-size, 0.875rem),
       label-text-weight: 600,
       divider-color: var(--color__layout__border),
     )

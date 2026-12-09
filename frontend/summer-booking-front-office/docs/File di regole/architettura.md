@@ -252,4 +252,7 @@ Ogni classe (componente, direttiva, behaviour, service) ha i membri in quest'ord
 - Eccezione: i nomi delle chiavi dei gruppi di traduzione letti dal codice restano stringhe, perché sono le chiavi del
   JSON delle traduzioni (es. `supplement_types: Record<'none' | 'percentage' | 'fixed', string>` in
   `BookingOptionsTexts`).
+- I nomi dei campi del backend che il codice deve scrivere (es. per mettere un errore sotto il campo giusto) vanno in
+  una costante legata al modello, scritta una volta sola (`const LABEL_FIELD = 'label' satisfies keyof
+  UpdateMapSpotRequest`): tutta la pagina usa la costante, così un nome che cambia si cambia in un punto solo.
 - Prima di usare una stringa come opzione si chiede all'utente, spiegando perché l'alternativa non va.

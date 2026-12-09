@@ -23,7 +23,7 @@ header di sicurezza e CSP.
   `--define GOOGLE_MAPS_API_KEY_DEV=…` tramite `npm run build:codebuild` (`scripts/build-codebuild.mjs`, che fallisce
   se la chiave manca o è malformata).
 - Il codice la legge da `environments/google-maps-api-key.ts`. Senza chiave (`npm start`, `build:dev-env`,
-  `build:dev-backend-env`, `build:prod` lanciati da soli) `GoogleMapsBehaviour` non contatta Google e la tab Media mostra il messaggio di mappa
+  `build:dev-mockup-env`, `build:prod` lanciati da soli) `GoogleMapsBehaviour` non contatta Google e la tab Media mostra il messaggio di mappa
   non disponibile.
 - La chiave resta visibile nel browser: la proteggono le restrizioni in Google Cloud (solo i nostri domini, solo Maps
   JavaScript API), le quote e gli avvisi di budget.
@@ -34,6 +34,9 @@ header di sicurezza e CSP.
 - Le password non si salvano mai nel browser, non finiscono mai nei log e viaggiano solo nel body di una `POST` HTTPS.
 - Campi con `autocomplete` corretto: `username` o `email` per l'utente, `current-password`, `new-password`.
 - Errori di login generici ("Credenziali non valide"): non rivelano se l'utente esiste.
+- Cambio della password ("Reimposta password" del popup Account): password attuale, nuova e nuova ripetuta, mandate e
+  confrontate così come sono scritte; chi non ricorda la password attuale esce e usa "Password dimenticata?" del login.
+  Dettagli in `docs/Pagine/account.md`.
 - Login: `POST /api/identity/auth/login` con `LoginRequest` (`username`, `password`, `remember`) più `app`, fisso a
   `"hub"` in `environment.authApp` (in futuro verrà da un file di configurazione).
 - Risposta: `AuthSession` = `{ accessToken, expiresIn, user: { id, email, role, propertyId } }`. Le pagine leggono
@@ -88,13 +91,18 @@ header di sicurezza e CSP.
 
 ### Una chiamata del cookie alla volta
 
-- Login, rinnovo e logout riscrivono il cookie del refresh, che il browser applica da solo e JavaScript non può leggere
-  né annullare: per questo passano da un lucchetto, `AUTH_LOCK` (`behaviours/auth/auth-lock.ts`).
+- Login, rinnovo, logout e cambio della password riscrivono il cookie del refresh, che il browser applica da solo e
+  JavaScript non può leggere né annullare: per questo passano da un lucchetto, `AUTH_LOCK` (`behaviours/auth/auth-lock.ts`).
 - Il lucchetto è la Web Locks API del browser (nome `sb-auth-cookie`), condivisa da tutte le schede del sito e liberata
   dal browser se una scheda si chiude; dove manca (test) è una coda della sola scheda.
 - Ogni chiamata ha al massimo 15 secondi (`COOKIE_CALL_TIMEOUT`), poi fallisce e la successiva può partire.
 - Un rinnovo che ha aspettato un login o un logout non chiede nulla al server se nel frattempo la sessione ha cambiato
   mano.
+- Il cambio della password (`POST /api/identity/me/password`, che chiude tutte le sessioni e ne apre una nuova per
+  questo browser) passa da `AuthBehaviour.renew`: aspetta il suo turno, parte solo per la sessione che l'ha chiesto e
+  se il cookie è ancora suo (altrimenti `leaveHere()`), e la scheda tiene il nuovo access token come dopo un rinnovo.
+  La richiesta porta `RENEWS_SESSION` (`HttpContext`, `services/api/auth.interceptor.ts`): l'interceptor non la rinnova
+  al 401, perché il rinnovo aspetterebbe lo stesso turno; lo fa `renew` fuori dal turno, ripetendo la chiamata una volta.
 
 ### Mai un'identità non scelta
 
@@ -134,8 +142,8 @@ header di sicurezza e CSP.
 
 ## Permessi
 
-- I permessi dell'utente (`GET /api/identity/me`) restano solo in memoria e servono solo a menu, indirizzi e bottoni:
-  non sono una protezione, che resta del backend (403). Vedi "Permessi" in `routing-e-autenticazione.md`.
+- L'utente collegato (`GET /api/identity/me`, permessi compresi) resta solo in memoria. I permessi servono solo a
+  menu, indirizzi e bottoni: non sono una protezione, che resta del backend (403). Vedi "Permessi" in `routing-e-autenticazione.md`.
 
 ## Logout
 

@@ -1,0 +1,168 @@
+<div class="configuration__article__tab__articles">
+  @if (canBeFreed()) {
+    <app-checkbox
+      [checked]="isFree()"
+      [disabled]="isReadonly()"
+      (checkedChange)="chooseFree($event)"
+    >
+      {{ 'management.configuration.panel.free' | translate }}
+    </app-checkbox>
+  }
+  @for (code of singles(); track code) {
+    <app-checkbox
+      [checked]="code === selectedSpotType()"
+      [disabled]="areArticlesOff()"
+      (checkedChange)="choose(code, $event)"
+    >
+      {{ names()[code] ?? code }}
+    </app-checkbox>
+  }
+</div>
+
+@if (areas().length) {
+  <div class="configuration__article__tab__areas">
+    @for (code of areas(); track code) {
+      <div class="configuration__article__tab__area">
+        <div class="configuration__article__tab__area__row">
+          <app-checkbox
+            [checked]="code === selectedSpotType()"
+            [disabled]="areArticlesOff()"
+            (checkedChange)="choose(code, $event)"
+          >
+            {{ names()[code] ?? code }}
+          </app-checkbox>
+          <span class="configuration__article__tab__max">
+            {{ 'management.configuration.panel.max' | translate }}
+            @if (code === selectedSpotType()) {
+              <app-filled-number-field
+                class="configuration__article__tab__max__field"
+                [formField]="form().areaSeatCount"
+              />
+            } @else {
+              <app-filled-number-field
+                class="configuration__article__tab__max__field"
+                [disabled]="true"
+              />
+            }
+          </span>
+        </div>
+        <!-- Under the whole row: in a field 4rem wide the message would wrap. -->
+        @if (
+          code === selectedSpotType() &&
+            validationText.text(form().areaSeatCount, AREA_SEAT_COUNT_NAME);
+          as error
+        ) {
+          <p class="configuration__article__tab__error">{{ error }}</p>
+        }
+      </div>
+    }
+  </div>
+}
+
+<div class="configuration__article__tab__fields">
+  <app-filled-text-field
+    [label]="'management.configuration.panel.first_label' | translate"
+    [isMandatory]="true"
+    [formField]="form().firstLabel"
+    [error]="validationText.text(form().firstLabel)"
+  />
+  <app-filled-select
+    [label]="'management.configuration.panel.sector' | translate"
+    [isMandatory]="true"
+    [placeholder]="sectorsError() ? '' : ('management.configuration.panel.no_sector' | translate)"
+    [options]="sectorOptions()"
+    [formField]="form().sectorId"
+    [error]="sectorsError() || validationText.text(form().sectorId)"
+    (openRequest)="sectorsRetry.emit()"
+  />
+</div>
+
+<div class="configuration__article__tab__orders">
+  <p class="configuration__article__tab__heading">
+    {{ 'management.configuration.panel.horizontal_order.title' | translate }}
+  </p>
+  <div class="configuration__article__tab__buttons">
+    <app-button
+      [appearance]="ButtonAppearance.Light"
+      [size]="ButtonSize.Small"
+      [isFullWidth]="true"
+      [pathIcon]="leftToRightIcon"
+      [class.configuration__article__tab__order__chosen]="canOrder() && isLeftToRight()"
+      [disabled]="!canOrder() || isReadonly()"
+      (clicked)="orderHorizontally(HorizontalOrder.LeftToRight)"
+    >
+      {{ 'management.configuration.panel.horizontal_order.left_to_right' | translate }}
+    </app-button>
+    <app-button
+      [appearance]="ButtonAppearance.Light"
+      [size]="ButtonSize.Small"
+      [isFullWidth]="true"
+      [pathIcon]="rightToLeftIcon"
+      [class.configuration__article__tab__order__chosen]="canOrder() && !isLeftToRight()"
+      [disabled]="!canOrder() || isReadonly()"
+      (clicked)="orderHorizontally(HorizontalOrder.RightToLeft)"
+    >
+      {{ 'management.configuration.panel.horizontal_order.right_to_left' | translate }}
+    </app-button>
+  </div>
+  <p class="configuration__article__tab__heading">
+    {{ 'management.configuration.panel.vertical_order.title' | translate }}
+  </p>
+  <div class="configuration__article__tab__buttons">
+    <app-button
+      [appearance]="ButtonAppearance.Light"
+      [size]="ButtonSize.Small"
+      [isFullWidth]="true"
+      [pathIcon]="seaToInlandIcon"
+      [class.configuration__article__tab__order__chosen]="canOrder() && isSeaToInland()"
+      [disabled]="!canOrder() || isReadonly()"
+      (clicked)="orderVertically(VerticalOrder.SeaToInland)"
+    >
+      {{ 'management.configuration.panel.vertical_order.sea_to_inland' | translate }}
+    </app-button>
+    <app-button
+      [appearance]="ButtonAppearance.Light"
+      [size]="ButtonSize.Small"
+      [isFullWidth]="true"
+      [pathIcon]="inlandToSeaIcon"
+      [class.configuration__article__tab__order__chosen]="canOrder() && !isSeaToInland()"
+      [disabled]="!canOrder() || isReadonly()"
+      (clicked)="orderVertically(VerticalOrder.InlandToSea)"
+    >
+      {{ 'management.configuration.panel.vertical_order.inland_to_sea' | translate }}
+    </app-button>
+  </div>
+</div>
+
+<!-- In portrait the buttons do not fit: the same choices as two dropdowns, without icons. -->
+<div class="configuration__article__tab__order__selects">
+  <app-filled-select
+    [label]="'management.configuration.panel.horizontal_order.title' | translate"
+    [placeholder]="'management.configuration.panel.no_order' | translate"
+    [options]="horizontalOptions()"
+    [disabled]="!canOrder()"
+    [readonly]="isReadonly()"
+    [value]="horizontalOrder()"
+    (valueChange)="orderHorizontally($event)"
+  />
+  <app-filled-select
+    [label]="'management.configuration.panel.vertical_order.title' | translate"
+    [placeholder]="'management.configuration.panel.no_order' | translate"
+    [options]="verticalOptions()"
+    [disabled]="!canOrder()"
+    [readonly]="isReadonly()"
+    [value]="verticalOrder()"
+    (valueChange)="orderVertically($event)"
+  />
+</div>
+
+<div class="configuration__article__tab__agreement">
+  <app-checkbox [formField]="form().isAgreementOnly">
+    <span class="configuration__article__tab__agreement__label">
+      {{ 'management.configuration.panel.agreement_only.label' | translate }}
+    </span>
+  </app-checkbox>
+  <p class="configuration__article__tab__agreement__note">
+    {{ 'management.configuration.panel.agreement_only.note' | translate }}
+  </p>
+</div>

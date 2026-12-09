@@ -197,11 +197,13 @@ describe('OnlineBookingOptionsPanel', () => {
     );
     const switches = [...panel()!.querySelectorAll<HTMLButtonElement>('button[role="switch"]')];
 
-    expect(form.isLocationRestricted().disabled()).toBe(true);
     switches[2].click();
+    switches[3].click();
     await fixture.whenStable();
 
+    expect(form.isLocationRestricted().value()).toBe(true);
     expect(panel()!.textContent).toContain('Scegli almeno un intervallo di date.');
+    expect(panel()!.textContent).toContain('Scegli almeno una postazione.');
     expect(save().disabled).toBe(true);
   });
 

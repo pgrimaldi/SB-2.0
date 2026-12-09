@@ -33,12 +33,16 @@ pannello.
 
 ## Permessi
 
-- I permessi dell'utente sono quelli di `GET /api/identity/me` (`permissions`, codici del backend nell'enum
-  `Permission`, `entities/auth/permission.ts`): `PermissionBehaviour` (`behaviours/auth/`) li legge una volta per utente
-  quando si apre la sessione e li tiene solo in memoria. Finché non sono letti, o se la lettura fallisce, è tutto
-  permesso: decide comunque il backend, che risponde 403.
+- L'utente collegato è `GET /api/identity/me` (`Me`, `entities/account/me.ts`): `MeBehaviour` (`behaviours/auth/`) lo
+  legge quando si apre la sessione, di nuovo quando cambia la lingua (il nome del piano è tradotto) e lo tiene solo in
+  memoria. Lo usano i permessi e il popup Account (`docs/Pagine/account.md`), senza altre chiamate; dopo "Salva" del
+  popup tiene la risposta di `PUT /api/identity/me` al posto della lettura.
+- I permessi dell'utente sono `permissions` di quella lettura (codici del backend nell'enum `Permission`,
+  `entities/auth/permission.ts`), presi da `PermissionBehaviour` (`behaviours/auth/`). Finché non sono letti, o se la
+  lettura fallisce, è tutto permesso: decide comunque il backend, che risponde 403.
 - Menu: una pagina si vede solo con il suo permesso di lettura. Nelle Impostazioni è `readPermission` della voce di
-  `SETTINGS_PAGES` (senza, la leggono tutti); Magazzino vuole `inventory.read`.
+  `SETTINGS_PAGES` (senza, la leggono tutti); Magazzino vuole `inventory.read`, Configurazione (bottone dell'header)
+  `catalog.read`. Mappa (`/beachmap`, prima voce del menu) si vede sempre: è la pagina dove si arriva dopo l'accesso.
 - Indirizzi: `permissionGuard(permesso)` aspetta i permessi e, senza quello chiesto, porta alla mappa;
   `settingsPageGuard(permesso)` porta alla prima pagina delle Impostazioni che l'utente può leggere. Le route delle
   Impostazioni ce l'hanno da `readPermission`, le `subPages` lo mettono da sé (Log: `audit.read`, Cestino:
@@ -53,27 +57,42 @@ pannello.
   Sconti e voucher; Impostazioni magazzino `inventory.read` e `inventory.manage`; Gestione utenti `staff.manage`;
   Sharing lettura `bookings.read` e scrittura `catalog.settings`; Fiscalizzazione e Configurazione email
   `catalog.settings`; Database `bookings.list` (Cancella dati, Svuota cestino ed Elimina definitivamente
-  `bookings.cleanup`); Assistenza e guide nessuno.
+  `bookings.cleanup`); Configurazione `catalog.read`; Assistenza e guide nessuno.
 
 ## Layout del gestionale
 
 - `Layout` mostra `app-management-header` e `app-management-menu` (`components/management/`) e le pagine (es.
   `views/beachmap/`, `views/warehouse/`) nel suo `<router-outlet />`: le pagine non ripetono header e menu.
 - Ogni pagina del gestionale ha il suo `<main>`.
-- Menu: da 1376px in su è la colonna di icone a sinistra; sotto quella larghezza (720p e simili, tablet, smartphone) è
-  la barra in basso con icona e nome di ogni pagina. Soglia: `$menu-bar` in `styles/_breakpoints.scss`.
+- Menu: sui computer (mouse o trackpad) è sempre la colonna di icone a sinistra, qualunque sia la risoluzione o il
+  ridimensionamento dello schermo, con la finestra larga almeno 768px; la colonna c'è anche sugli schermi touch in
+  orizzontale larghi almeno 1280px (1280×720 compreso). Sugli altri schermi touch (tablet e smartphone in verticale o
+  più stretti) e nelle finestre più strette è la barra in basso con icona e nome di ogni pagina, alta 4.5rem. Sugli
+  smartphone in verticale (sotto i 768px) la barra è più bassa, 3.25rem, con i nomi di 0.6875rem più vicini
+  all'icona, per lasciare più spazio alla pagina. Regole: `$menu-column`, `$menu-bar` e `$phone-portrait` in
+  `styles/_breakpoints.scss`; l'altezza della barra arriva alle pagine in `--layout-bottom-bar-height`.
+- Voci del menu: icona e nome si ingrandiscono sotto il mouse (o con il focus da tastiera) e tornano normali quando il
+  mouse va altrove; la voce della pagina aperta ha lo sfondo grigio chiaro (`--color__tertiary__theme`).
 - Ogni nuova pagina del gestionale va aggiunta tra i figli di questa route. La funzione CloudFront serve già tutte le
   pagine riservate e non va toccata: vedi "Regola SPA di CloudFront" in `git-e-deploy.md`.
 
 ## Header del gestionale
 
-- Le date (`app-datepicker`), il bottone Oggi e la tendina della parte della giornata sono commentati, con i loro
-  import e il test del bottone Oggi (`it.skip`).
-- Resta solo la ricerca, larga 28rem e al centro dell'header (testo "Cerca...": vedi `tabelle.md`).
+- Proporzioni del mockup a 1920px, un po' più piccole (scelta dell'utente): header alto 3.75rem, logo di 8rem, azioni
+  di 1.75rem distanziate a destra. Nelle finestre più strette si stringe prima la ricerca, poi gli spazi; sulla Mappa
+  fra la ricerca e le azioni resta sempre almeno il 4% della larghezza della finestra. Sotto 64rem (sulla Mappa sotto
+  80rem) i filtri vanno su una seconda riga sotto il logo.
+- Solo sulla Mappa, dopo il logo, nell'ordine del mockup: le date dal-al (`app-datepicker`), il bottone "Oggi" / "Non
+  oggi", la tendina della parte della giornata e la ricerca. Comandano il giorno della Mappa (`day` e `period` di
+  `ManagementFiltersBehaviour`; vedi `docs/Pagine/mappa.md`); dal e al sono tutte e due `day`, quindi si muovono
+  insieme finché il backend non accetta un intervallo.
+- In tutte le pagine c'è la ricerca, larga fino a 26rem (testo "Cerca...": vedi `tabelle.md`); senza gli altri
+  filtri sta al centro fra logo e azioni.
 - `ManagementFiltersBehaviour` dà le scelte dell'header come `filters` (`FilterField.DatetimeFrom`, `DatetimeTo`,
   `BookingDayType`), ma nessuna tabella lo usa: le tabelle mandano solo i filtri della loro pagina (es. Database e
   Log), le altre `filters: []`.
-- L'ingranaggio dell'header apre la sezione Impostazioni.
+- Il bottone Configurazione dell'header apre `/configuration` (`docs/Pagine/configurazione.md`), l'ingranaggio la
+  sezione Impostazioni.
 
 ## Sezione Impostazioni
 
@@ -102,7 +121,7 @@ pannello.
 - Il pannello non è allineato riga per riga con il menu del gestionale.
 - Tra il menu del gestionale e il pannello c'è l'ombra dell'header proiettata a destra
   (`0.375rem 0 1.25rem rgb(18 45 87 / 18%)`), che il menu getta su ciò che ha accanto, pagina o pannello.
-- Dove il menu è la barra in basso (sotto i 1376px) l'ombra non c'è e il pannello finisce sopra la barra (sottrae
+- Dove il menu è la barra in basso (schermi touch in verticale o sotto i 1280px, finestre strette) l'ombra non c'è e il pannello finisce sopra la barra (sottrae
   `--layout-bottom-bar-height`).
 - La voce della pagina aperta e, dove c'è un mouse, quella sotto il puntatore hanno lo sfondo grigio del tema
   (`--color__tertiary__theme`).

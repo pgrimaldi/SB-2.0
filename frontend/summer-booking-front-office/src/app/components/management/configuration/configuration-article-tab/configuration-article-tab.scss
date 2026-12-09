@@ -1,0 +1,109 @@
+.configuration__article__tab__articles {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.configuration__article__tab__areas {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 2rem;
+}
+
+.configuration__article__tab__area__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.configuration__article__tab__error {
+  margin: 0.25rem 0 0;
+  color: var(--color__layout__error);
+  font-size: 0.75rem;
+  line-height: 1rem;
+  text-align: end;
+}
+
+.configuration__article__tab__max {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--color__layout__muted__strong);
+  font-size: 0.875rem;
+}
+
+.configuration__article__tab__max__field {
+  width: 4rem;
+}
+
+.configuration__article__tab__fields {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  margin-top: 2rem;
+}
+
+.configuration__article__tab__orders {
+  margin-top: 2rem;
+}
+
+// As the labels of the fields above.
+.configuration__article__tab__heading {
+  margin: 0 0 0.5rem;
+  color: var(--color__layout__text__soft);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1rem;
+
+  &:not(:first-child) {
+    margin-top: 1.5rem;
+  }
+}
+
+.configuration__article__tab__buttons {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.configuration__article__tab__order__chosen {
+  --button-border-color: var(--color__main__theme__one);
+}
+
+.configuration__article__tab__order__selects {
+  display: none;
+  flex-direction: column;
+  gap: 1.5rem;
+  margin-top: 2rem;
+}
+
+// In portrait, mostly on phones, the texts of the buttons do not fit: the dropdowns take their place.
+@media (orientation: portrait) {
+  .configuration__article__tab__orders {
+    display: none;
+  }
+
+  .configuration__article__tab__order__selects {
+    display: flex;
+  }
+}
+
+.configuration__article__tab__agreement {
+  margin-top: 2rem;
+}
+
+.configuration__article__tab__agreement__label {
+  font-weight: 600;
+}
+
+.configuration__article__tab__agreement__note {
+  margin: 0.25rem 0 0;
+  color: var(--color__layout__muted__strong);
+  font-size: 0.75rem;
+  line-height: 1rem;
+  padding-inline-start: 1.625rem;
+}

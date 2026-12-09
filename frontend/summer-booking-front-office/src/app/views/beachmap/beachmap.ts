@@ -1,9 +1,434 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  OnDestroy,
+  signal,
+  untracked,
+} from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { DateAdapter } from '@angular/material/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { Observable } from 'rxjs';
+import { AuthBehaviour } from '../../behaviours/auth/auth.behaviour';
+import { MeBehaviour } from '../../behaviours/auth/me.behaviour';
+import { utcDayStart } from '../../behaviours/dates/date-periods';
+import { DateLanguageBehaviour } from '../../behaviours/i18n/date-language.behaviour';
+import { ManagementFiltersBehaviour } from '../../behaviours/management/management-filters.behaviour';
+import {
+  BOOKING_PANEL_MIN_WIDTH_REM,
+  BOOKING_PANEL_WIDTH_PERCENT,
+  BookingPanel,
+} from '../../components/management/beachmap/booking-panel/booking-panel';
+import {
+  BOOKING_BOX_DAY,
+  DayPartTexts,
+} from '../../components/management/beachmap/booking-box/booking-box';
+import {
+  ChosenSpotBooking,
+  ConfigurationGrid,
+  SpotBooking,
+} from '../../components/management/configuration/configuration-grid/configuration-grid';
+import {
+  mapBackgroundImageOf,
+  mapBackgroundNameOf,
+} from '../../components/management/configuration/map-background';
+import { LegendPanel } from '../../components/management/beachmap/legend-panel/legend-panel';
+import { ReadErrorPopup } from '../../components/management/read-error-popup/read-error-popup';
+import { IconButton } from '../../components/shared/ui/buttons/icon-button/icon-button';
+import { DATA_RELOAD } from '../../components/shared/ui/data/data-reload';
+import { DayBar } from '../../components/shared/ui/datepickers/day-bar/day-bar';
+import { SIDE_PANEL_POPUP } from '../../components/shared/ui/dialogs/side-panel-config';
+import { DropdownMenuItem } from '../../components/shared/ui/menus/dropdown-menu/dropdown-menu';
+import { Spinner } from '../../components/shared/ui/spinners/spinner/spinner';
+import { MapDay } from '../../entities/beachmap/map-day';
+import { MapOccupant } from '../../entities/beachmap/map-occupant';
+import { BookingChannel } from '../../entities/enums/booking-channel';
+import { BookingDayType } from '../../entities/enums/booking-day-type';
+import { DayPart } from '../../entities/enums/day-part';
+import { MapOccupantKind } from '../../entities/enums/map-occupant-kind';
+import { PaymentStatus } from '../../entities/enums/payment-status';
+import { ReleaseKind } from '../../entities/enums/release-kind';
+import { ResaleOfferState } from '../../entities/enums/resale-offer-state';
+import { BookedSpotMenuAction } from '../../entities/enums/booked-spot-menu-action';
+import { SpotMenuAction } from '../../entities/enums/spot-menu-action';
+import { MapBeachElement } from '../../entities/configuration/map-beach-element';
+import { MapSpot } from '../../entities/configuration/map-spot';
+import { ApiProblem } from '../../entities/errors/api-problem';
+import { MapSettings } from '../../entities/settings/map-configuration/map-settings';
+import { BookingMapService } from '../../services/api/booking/booking-map.service';
+import { MapService } from '../../services/api/catalog/map.service';
+import { toApiProblem } from '../../services/api/errors/to-api-problem';
+
+const DAY_PARTS: Readonly<Record<BookingDayType, DayPart>> = {
+  [BookingDayType.FullDay]: DayPart.FullDay,
+  [BookingDayType.Morning]: DayPart.Morning,
+  [BookingDayType.Afternoon]: DayPart.Afternoon,
+};
+const SPOT_MENU_ACTIONS = Object.values(SpotMenuAction);
+const BOOKED_SPOT_MENU_ACTIONS = Object.values(BookedSpotMenuAction);
+const SPOT_MENU_ICONS: Readonly<Record<SpotMenuAction, string>> = {
+  [SpotMenuAction.NewBooking]: '/assets/images/Beachmap_Add.svg',
+  [SpotMenuAction.BookNow]: '/assets/images/Beachmap_Add.svg',
+  [SpotMenuAction.Hold]: '/assets/images/Beachmap_Add.svg',
+  [SpotMenuAction.History]: '/assets/images/Beachmap_History.svg',
+  [SpotMenuAction.Miniplanner]: '/assets/images/GeneralIcon_Calendar.svg',
+};
+const BOOKED_SPOT_MENU_ICONS: Readonly<Record<BookedSpotMenuAction, string>> = {
+  [BookedSpotMenuAction.ShortInfo]: '/assets/images/GeneralIcon_Info.svg',
+  [BookedSpotMenuAction.OpenBooking]: '/assets/images/Beachmap_History.svg',
+  [BookedSpotMenuAction.AddScheduledAbsence]: '/assets/images/Beachmap_Add.svg',
+  [BookedSpotMenuAction.Miniplanner]: '/assets/images/GeneralIcon_Calendar.svg',
+  [BookedSpotMenuAction.History]: '/assets/images/Beachmap_History.svg',
+};
+
+/** Translation group `management.beachmap.spot_menu`. */
+type SpotMenuTexts = Readonly<Record<SpotMenuAction, string>>;
+/** Translation group `management.beachmap.booked_spot_menu`. */
+type BookedSpotMenuTexts = Readonly<Record<BookedSpotMenuAction, string>>;
 
 @Component({
   selector: 'app-beachmap',
+  imports: [
+    BookingPanel,
+    ConfigurationGrid,
+    DayBar,
+    IconButton,
+    LegendPanel,
+    ReadErrorPopup,
+    Spinner,
+    TranslatePipe,
+  ],
   templateUrl: './beachmap.html',
   styleUrl: './beachmap.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class Beachmap {}
+export class Beachmap implements OnDestroy {
+  private readonly auth = inject(AuthBehaviour);
+  private readonly me = inject(MeBehaviour).me;
+  private readonly mapService = inject(MapService);
+  private readonly bookingMapService = inject(BookingMapService);
+  private readonly dataReload = inject(DATA_RELOAD, { optional: true });
+  private readonly dateLanguage = inject(DateLanguageBehaviour);
+  private readonly translateService = inject(TranslateService);
+  private readonly filters = inject(ManagementFiltersBehaviour);
+  private readonly dateAdapter = inject<DateAdapter<Date>>(DateAdapter);
+  private readonly origin = inject(DOCUMENT).location.origin;
+  private readonly panelPopupQuery = inject(DOCUMENT).defaultView?.matchMedia?.(SIDE_PANEL_POPUP);
+
+  protected readonly closeIcon = ['/assets/images/GeneralIcon_Close.svg'] as const;
+  protected readonly dayBarIcons = [
+    '/assets/images/GeneralIcon_Calendar.svg',
+    '/assets/images/GeneralIcon_ArrowLeft.svg',
+    '/assets/images/GeneralIcon_ArrowRight.svg',
+  ] as const;
+  /** "Visualizza barra delle date" of the account: shown until read, and when the user does not say. */
+  protected readonly isDayBarShown = computed(() => this.me()?.dateBarShown !== false);
+  protected readonly settings = signal<MapSettings | null>(null);
+  protected readonly spots = signal<readonly MapSpot[]>([]);
+  protected readonly beachElements = signal<readonly MapBeachElement[]>([]);
+  /**
+   * The day shown, today at first and then kept by the management layout, and the month of the day
+   * bar: January to December of this year.
+   */
+  protected readonly shownDay = this.filters.day.asReadonly();
+  protected readonly shownMonth = signal(this.shownDay());
+  protected readonly firstMonth = this.dateAdapter.createDate(
+    this.dateAdapter.getYear(this.dateAdapter.today()),
+    0,
+    1,
+  );
+  protected readonly lastMonth = this.dateAdapter.createDate(
+    this.dateAdapter.getYear(this.dateAdapter.today()),
+    11,
+    1,
+  );
+  /** The bookings and holds of the day shown. */
+  protected readonly day = signal<MapDay | null>(null);
+  private readonly dayPartTexts = toSignal(
+    this.translateService.stream('management.beachmap.day_part') as Observable<DayPartTexts>,
+  );
+  private readonly agreementBadge = toSignal(
+    this.translateService.stream('management.beachmap.agreement') as Observable<string>,
+  );
+  /**
+   * The bookings of the part of the day chosen in the header: the full day shows them all, with
+   * the morning one where a spot has two halves; holds leave the spot free. A booking is shared
+   * when its part of the day shown is offered on Sharing and not resold yet.
+   */
+  protected readonly bookings = computed(() => {
+    const shown = DAY_PARTS[this.filters.period()];
+    const isFullDay = shown === DayPart.FullDay;
+    const bySpot = new Map<string, MapOccupant>();
+    for (const occupant of this.day()?.occupants ?? []) {
+      const { spotId, dayPart, kind } = occupant;
+      if (
+        spotId !== null &&
+        kind === MapOccupantKind.Reservation &&
+        (isFullDay || dayPart === DayPart.FullDay || dayPart === shown) &&
+        (!bySpot.has(spotId) || dayPart === DayPart.Morning)
+      ) {
+        bySpot.set(spotId, occupant);
+      }
+    }
+    const shared = (this.day()?.released ?? []).filter(
+      ({ kind, state }) => kind === ReleaseKind.Sharing && state === ResaleOfferState.Available,
+    );
+    const format = new Intl.DateTimeFormat(this.dateLanguage.locale(), BOOKING_BOX_DAY);
+    const dayPartTexts = this.dayPartTexts();
+    const agreementBadge = this.agreementBadge() ?? null;
+    const agreementLines = new Set(
+      (this.day()?.reservations ?? []).flatMap(({ lines }) =>
+        lines.filter(({ agreementPartnerId }) => agreementPartnerId !== null).map(({ id }) => id),
+      ),
+    );
+    return [...bySpot].map(
+      ([
+        spotId,
+        {
+          reservationId,
+          lineId,
+          dayPart,
+          customerName,
+          from,
+          to,
+          paymentStatus,
+          isSeasonal,
+          channel,
+          hasNote,
+          isCheckedIn,
+          isFirstDay,
+          isLastDay,
+        },
+      ]): SpotBooking => ({
+        spotId,
+        idReservation: reservationId,
+        idLine: lineId,
+        hasNote,
+        dayPartLetter:
+          dayPart === null || dayPart === DayPart.FullDay
+            ? null
+            : (dayPartTexts?.[dayPart] ?? null),
+        customerName,
+        startDate: from === null ? null : format.format(new Date(from)),
+        endDate: to === null ? null : format.format(new Date(to)),
+        isArrival: isFirstDay,
+        isDeparture: isLastDay,
+        isUnpaidDeparture:
+          isLastDay &&
+          (paymentStatus === PaymentStatus.Unpaid || paymentStatus === PaymentStatus.Partial),
+        paymentStatus,
+        isSeasonal,
+        isOnline: channel === BookingChannel.Customer,
+        agreementBadge: lineId !== null && agreementLines.has(lineId) ? agreementBadge : null,
+        isCheckedIn,
+        isAfternoon: dayPart === DayPart.Afternoon,
+        isShared: shared.some(
+          (released) =>
+            released.spotId === spotId &&
+            released.reservationId === reservationId &&
+            (released.dayPart === DayPart.FullDay ||
+              released.dayPart === (dayPart === DayPart.FullDay ? shown : dayPart)),
+        ),
+      }),
+    );
+  });
+  private readonly spotMenuTexts = toSignal(
+    this.translateService.stream('management.beachmap.spot_menu') as Observable<SpotMenuTexts>,
+  );
+  protected readonly spotMenu = computed(() => {
+    const texts = this.spotMenuTexts();
+    return SPOT_MENU_ACTIONS.map((action): DropdownMenuItem => ({
+      value: action,
+      label: texts?.[action] ?? '',
+    }));
+  });
+  protected readonly spotMenuIcons = SPOT_MENU_ACTIONS.map((action) => SPOT_MENU_ICONS[action]);
+  private readonly bookedSpotMenuTexts = toSignal(
+    this.translateService.stream(
+      'management.beachmap.booked_spot_menu',
+    ) as Observable<BookedSpotMenuTexts>,
+  );
+  /**
+   * Where the booking panel is a popup (phones, portrait screens) a click on a booked spot opens
+   * only its menu, whose first item opens the panel: never two popups one over the other.
+   */
+  protected readonly isPanelPopup = signal(this.panelPopupQuery?.matches ?? false);
+  private readonly bookedSpotMenuActions = computed(() =>
+    this.isPanelPopup()
+      ? BOOKED_SPOT_MENU_ACTIONS
+      : BOOKED_SPOT_MENU_ACTIONS.filter((action) => action !== BookedSpotMenuAction.ShortInfo),
+  );
+  protected readonly bookedSpotMenu = computed(() => {
+    const texts = this.bookedSpotMenuTexts();
+    return this.bookedSpotMenuActions().map((action): DropdownMenuItem => ({
+      value: action,
+      label: texts?.[action] ?? '',
+    }));
+  });
+  protected readonly bookedSpotMenuIcons = computed(() =>
+    this.bookedSpotMenuActions().map((action) => BOOKED_SPOT_MENU_ICONS[action]),
+  );
+  /** The booked spot clicked last: the panel beside the map shows its booking. */
+  protected readonly chosenBooking = signal<ChosenSpotBooking | null>(null);
+  /**
+   * Its booking as the read of the day gives it (`reservations`): the panel opens only with it, so
+   * not while the backend does not give them.
+   */
+  protected readonly chosenReservation = computed(() => {
+    const idReservation = this.chosenBooking()?.idReservation;
+    return idReservation
+      ? (this.day()?.reservations.find(({ id }) => id === idReservation) ?? null)
+      : null;
+  });
+  /** Booked spots as their occupied icon in place of the box (the eye). */
+  protected readonly areBookingsHidden = signal(false);
+  protected readonly isPanelOpen = signal(false);
+  /** The legend of the boxes, where the booking panel opens: one of the two at a time. */
+  protected readonly isLegendOpen = signal(false);
+  protected readonly panelWidth = `max(${BOOKING_PANEL_WIDTH_PERCENT}vw, ${BOOKING_PANEL_MIN_WIDTH_REM}rem)`;
+  private readonly isReadingLayout = signal(false);
+  protected readonly isReadingDay = signal(false);
+  protected readonly isReading = computed(() => this.isReadingLayout() || this.isReadingDay());
+  protected readonly readError = signal<ApiProblem | null>(null);
+  /** Riprova reads again only what failed: the map, the day or both. */
+  private readonly layoutAttempt = signal(0);
+  private readonly dayAttempt = signal(0);
+  private hasLayoutFailed = false;
+  private hasDayFailed = false;
+
+  /** The frontend's backgrounds have the sea at the top: the grid never goes over it. */
+  protected readonly hasSea = computed(
+    () => mapBackgroundNameOf(this.settings()?.background) !== null,
+  );
+
+  protected readonly backgroundImage = computed(() =>
+    mapBackgroundImageOf(this.settings()?.background, this.origin),
+  );
+
+  constructor() {
+    this.panelPopupQuery?.addEventListener('change', this.panelPopupChanged);
+    effect((onCleanup) => {
+      this.dataReload?.();
+      this.filters.mapReload();
+      this.layoutAttempt();
+      if (!this.auth.user()) {
+        return;
+      }
+      const subscription = untracked(() => {
+        this.isReadingLayout.set(true);
+        this.hasLayoutFailed = false;
+        return this.mapService.layout().subscribe({
+          next: ({ settings, spots, beachElements }) => {
+            this.settings.set(settings);
+            this.spots.set(spots);
+            this.beachElements.set(beachElements);
+            this.isReadingLayout.set(false);
+          },
+          error: (error: unknown) => {
+            this.hasLayoutFailed = true;
+            this.readError.set(toApiProblem(error));
+            this.isReadingLayout.set(false);
+          },
+        });
+      });
+      onCleanup(() => subscription.unsubscribe());
+    });
+    effect((onCleanup) => {
+      this.dataReload?.();
+      this.filters.mapReload();
+      this.dayAttempt();
+      const shownDay = this.shownDay();
+      if (!this.auth.user()) {
+        return;
+      }
+      const subscription = untracked(() => {
+        this.isReadingDay.set(true);
+        this.hasDayFailed = false;
+        return this.bookingMapService.day(utcDayStart(shownDay)).subscribe({
+          next: (day) => {
+            this.day.set(day);
+            this.isReadingDay.set(false);
+          },
+          error: (error: unknown) => {
+            this.hasDayFailed = true;
+            this.day.set(null);
+            this.readError.set(toApiProblem(error));
+            this.isReadingDay.set(false);
+          },
+        });
+      });
+      onCleanup(() => subscription.unsubscribe());
+    });
+    // Another day, from the day bar or from "Non oggi" of the header: the bar shows its month and
+    // the panel of the previous day closes.
+    effect(() => {
+      const shownDay = this.shownDay();
+      untracked(() => {
+        this.shownMonth.set(shownDay);
+        this.isPanelOpen.set(false);
+      });
+    });
+    // The booking shown is no longer in the day read again, or that read failed: its panel closes.
+    effect(() => {
+      if (!this.chosenReservation()) {
+        untracked(() => this.isPanelOpen.set(false));
+      }
+    });
+  }
+
+  /** A free spot: the panel of the booking clicked before closes. */
+  protected chooseFreeSpot(): void {
+    this.isPanelOpen.set(false);
+  }
+
+  protected chooseBooking(booking: ChosenSpotBooking): void {
+    this.chosenBooking.set(booking);
+    if (!this.isPanelPopup() && this.chosenReservation()) {
+      this.openBookingPanel();
+    }
+  }
+
+  protected actOnBookedSpot(action: string): void {
+    if (action === BookedSpotMenuAction.ShortInfo && this.chosenReservation()) {
+      this.openBookingPanel();
+    }
+  }
+
+  protected openLegend(): void {
+    this.isPanelOpen.set(false);
+    this.isLegendOpen.set(true);
+  }
+
+  private openBookingPanel(): void {
+    this.isLegendOpen.set(false);
+    this.isPanelOpen.set(true);
+  }
+
+  /** Another day: its bookings are read. */
+  protected showDay(day: Date): void {
+    if (!this.dateAdapter.sameDate(day, this.shownDay())) {
+      this.filters.day.set(day);
+    }
+  }
+
+  protected readAgain(): void {
+    if (this.hasLayoutFailed) {
+      this.layoutAttempt.update((attempt) => attempt + 1);
+    }
+    if (this.hasDayFailed) {
+      this.dayAttempt.update((attempt) => attempt + 1);
+    }
+  }
+
+  private readonly panelPopupChanged = (event: MediaQueryListEvent): void => {
+    this.isPanelPopup.set(event.matches);
+  };
+
+  ngOnDestroy(): void {
+    this.panelPopupQuery?.removeEventListener('change', this.panelPopupChanged);
+  }
+}

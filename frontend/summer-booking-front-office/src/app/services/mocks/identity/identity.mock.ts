@@ -1,9 +1,16 @@
 import { HttpEvent, HttpRequest, HttpResponse } from '@angular/common/http';
-import { Observable, delay, of } from 'rxjs';
+import { Observable, delay, from, of, switchMap } from 'rxjs';
 import { isEmailAddress } from '../../../components/shared/forms/validators';
 import { TABLE_PAGE_SIZE_OPTIONS } from '../../../components/shared/ui/tables/table/table';
+import { USERNAME_MAX_LENGTH } from '../../../entities/account/account-settings';
+import {
+  CURRENT_PASSWORD_MAX_LENGTH,
+  ChangePasswordRequest,
+} from '../../../entities/account/change-password-request';
+import { UpdateMeRequest } from '../../../entities/account/update-me-request';
 import { Permission } from '../../../entities/auth/permission';
 import { ComboboxItem } from '../../../entities/combobox/combobox-item';
+import { NotificationSoundScope } from '../../../entities/enums/notification-sound-scope';
 import { UserRole } from '../../../entities/enums/user-role';
 import { ApiErrorCode } from '../../../entities/errors/api-error-codes';
 import { Page, PageRequest, SortDirection } from '../../../entities/pagination/page';
@@ -19,7 +26,13 @@ import { UserSelectedItem } from '../../../entities/settings/user-management/use
 import { MAX_EMAIL_LENGTH } from '../../../entities/shared/email-address';
 import { onlyFieldsOf } from '../../api/only-fields-of';
 import { auditUsers } from '../audit/audit.mock';
-import { MOCK_SIGNED_IN_USER, isAuthorized, unauthorized } from '../auth/auth.mock';
+import {
+  MOCK_SIGNED_IN_USER,
+  isAuthorized,
+  isMockPassword,
+  renewedSessionMock,
+  unauthorized,
+} from '../auth/auth.mock';
 import { MockFieldError, problem } from '../errors/problem.mock';
 import { DEMO_PROPERTY } from '../properties/properties.mock';
 import { savedWithVersion, versionConflict, versionOf } from '../versions/versions.mock';
@@ -28,6 +41,14 @@ import { sameTextIgnoringCase } from '../../../components/shared/forms/text-comp
 type UserRow = UserItem & Omit<UserSelectedItem, 'version'> & { propertyId: number };
 type CreateUserBody = Partial<CreateUserRequest>;
 type UpdateUserBody = Partial<UpdateUserRequest>;
+type MeData = Omit<UpdateMeRequest, 'currentPassword' | 'emailCode'>;
+
+/** Test value of the mocks: the code the backend sends to a new email. */
+const MOCK_EMAIL_CODE = '246810';
+const EMAIL_CODE_SECONDS = 600;
+const EMAIL_CODE_ATTEMPTS = 5;
+/** Digits only, as the backend wants a code (`VerifyOtpRequestValidator`). */
+const EMAIL_CODE_PATTERN = /^[0-9]{4,10}$/;
 
 const USERS: UserRow[] = [
   user(1, '01', 'giulia.ferri', '3401112201', UserRole.SuperAdmin),
@@ -189,20 +210,238 @@ export const deleteUserMock = (request: HttpRequest<unknown>): Observable<HttpEv
  */
 /**
  * `GET /api/identity/me`: the profile of the test account, an admin, with the permissions the backend
- * gives that role (all but the platform one). 401 without a valid access token.
+ * gives that role (all but the platform one) and the fields requested in `Account - Frontend
+ * requests.md`. 401 without a valid access token.
  */
+/** What `PUT /api/identity/me` saves of the signed-in user: the version covers it. */
+const ME: MeData = {
+  username: 'ada.prova',
+  email: MOCK_SIGNED_IN_USER.email,
+  firstName: 'Ada',
+  lastName: 'Prova',
+  phoneCountryCode: '39',
+  phone: '333 123 4567',
+  emailIsContact: true,
+  phoneIsContact: false,
+  notificationSounds: [
+    NotificationSoundScope.ManagementBooking,
+    NotificationSoundScope.OnlineBooking,
+  ],
+  dateBarShown: true,
+  futureOccupationDateHidden: false,
+  accountTwoFactorEnabled: false,
+  newsSectionEnabled: true,
+};
+/** Usernames of other accounts. */
+const OTHER_USERNAMES = ['giulia.ferri', 'marco.bianchi'];
+
 export const meMock = (request: HttpRequest<unknown>): Observable<HttpEvent<unknown>> => {
   if (!isAuthorized(request)) {
     return unauthorized(request);
   }
-  const body = {
+  return of(new HttpResponse({ status: 200, url: request.url, body: meBody() })).pipe(delay(150));
+};
+
+/**
+ * The current password only for a new email or mobile number, or the two-factor authentication
+ * turned on or off. A new email without its code saves nothing and answers 202: the code is
+ * `MOCK_EMAIL_CODE`.
+ */
+export const updateMeMock = (request: HttpRequest<unknown>): Observable<HttpEvent<unknown>> => {
+  if (!isAuthorized(request)) {
+    return unauthorized(request);
+  }
+  const body = (request.body ?? {}) as Partial<UpdateMeRequest>;
+  const errors = meErrors(body);
+  if (errors.length) {
+    return problem(request, 400, ApiErrorCode.ValidationFailed, { errors });
+  }
+  const conflict = versionConflict(request, ME);
+  if (conflict) {
+    return conflict;
+  }
+  const email = (body.email ?? '').trim();
+  const username = body.username?.trim() || null;
+  const phone = body.phone?.trim() || null;
+  const isPasswordNeeded =
+    email !== ME.email ||
+    phone !== ME.phone ||
+    ME.accountTwoFactorEnabled !== (body.accountTwoFactorEnabled === true);
+  return from(isPasswordNeeded ? isMockPassword(body.currentPassword) : Promise.resolve(true)).pipe(
+    switchMap((isConfirmed) => {
+      if (!isConfirmed) {
+        return problem(request, 422, ApiErrorCode.AuthCurrentPasswordIncorrect);
+      }
+      if (
+        USERS.some(
+          (row) => row.idUser !== MOCK_SIGNED_IN_USER.id && sameTextIgnoringCase(row.email, email),
+        )
+      ) {
+        return problem(request, 409, ApiErrorCode.AccountEmailTaken);
+      }
+      if (username && OTHER_USERNAMES.some((other) => sameTextIgnoringCase(other, username))) {
+        return problem(request, 409, ApiErrorCode.AccountUsernameTaken);
+      }
+      if (email !== ME.email) {
+        const emailCode = body.emailCode?.trim() || null;
+        if (!emailCode) {
+          emailCodeSent = {
+            email: email.toLowerCase(),
+            attempts: 0,
+            expiresAt: Date.now() + EMAIL_CODE_SECONDS * 1000,
+          };
+          return of(
+            new HttpResponse({
+              status: 202,
+              url: request.url,
+              body: { emailCodeRequired: true, expiresIn: EMAIL_CODE_SECONDS },
+            }),
+          ).pipe(delay(600));
+        }
+        if (!isEmailCodeValid(email, emailCode)) {
+          return problem(request, 422, ApiErrorCode.AuthOtpInvalid);
+        }
+        emailCodeSent = null;
+      }
+      Object.assign(ME, {
+        username,
+        email,
+        firstName: body.firstName?.trim() || null,
+        lastName: body.lastName?.trim() || null,
+        phoneCountryCode: phone ? prefixOf(body.phoneCountryCode) : null,
+        phone,
+        emailIsContact: body.emailIsContact === true,
+        phoneIsContact: body.phoneIsContact === true,
+        notificationSounds: (body.notificationSounds ?? []).filter((scope) =>
+          Object.values(NotificationSoundScope).includes(scope),
+        ),
+        dateBarShown: body.dateBarShown === true,
+        futureOccupationDateHidden: body.futureOccupationDateHidden === true,
+        accountTwoFactorEnabled: body.accountTwoFactorEnabled === true,
+        newsSectionEnabled: body.newsSectionEnabled === true,
+      });
+      return savedWithVersion(request, ME, meBody());
+    }),
+  );
+};
+
+/**
+ * `POST /api/identity/me/password`, with the checks of the backend (the list of too common passwords
+ * is only in the backend). With the current password of the test account every session closes and
+ * this browser gets a new one; the new password is not kept. In this order: 401 without a valid
+ * access token; 400 with one error per wrong field; 422 with a wrong current password.
+ */
+export const changePasswordMock = (
+  request: HttpRequest<unknown>,
+): Observable<HttpEvent<unknown>> => {
+  if (!isAuthorized(request)) {
+    return unauthorized(request);
+  }
+  const body = (request.body ?? {}) as Partial<ChangePasswordRequest>;
+  const errors = changePasswordErrors(body);
+  if (errors.length) {
+    return problem(request, 400, ApiErrorCode.ValidationFailed, { errors });
+  }
+  return from(isMockPassword(body.currentPassword)).pipe(
+    delay(400),
+    switchMap((isConfirmed) =>
+      isConfirmed
+        ? renewedSessionMock(request)
+        : problem(request, 422, ApiErrorCode.AuthCurrentPasswordIncorrect),
+    ),
+  );
+};
+
+function changePasswordErrors(body: Partial<ChangePasswordRequest>): MockFieldError[] {
+  const errors: MockFieldError[] = [];
+  if (
+    typeof body.currentPassword === 'string' &&
+    body.currentPassword.length > CURRENT_PASSWORD_MAX_LENGTH
+  ) {
+    errors.push({
+      field: 'currentPassword',
+      code: ApiErrorCode.ValidationMaxLength,
+      args: { max: CURRENT_PASSWORD_MAX_LENGTH, min: 0 },
+    });
+  }
+  const password = typeof body.newPassword === 'string' ? body.newPassword : '';
+  if (!password.trim()) {
+    errors.push({ field: 'newPassword', code: ApiErrorCode.ValidationRequired });
+  } else if (password.length < PASSWORD_MIN_LENGTH) {
+    errors.push({
+      field: 'newPassword',
+      code: ApiErrorCode.ValidationPasswordTooShort,
+      args: { min: PASSWORD_MIN_LENGTH, max: -1 },
+    });
+  } else if (password.length > PASSWORD_MAX_LENGTH) {
+    errors.push({
+      field: 'newPassword',
+      code: ApiErrorCode.ValidationPasswordTooLong,
+      args: { max: PASSWORD_MAX_LENGTH, min: 0 },
+    });
+  }
+  return errors;
+}
+
+/** The code sent to a new email, as the backend keeps it (`MOCK_EMAIL_CODE`). */
+let emailCodeSent: { email: string; attempts: number; expiresAt: number } | null = null;
+
+/** Only for the new email it was sent to, before it expires and within its attempts. */
+function isEmailCodeValid(email: string, code: string): boolean {
+  const sent = emailCodeSent;
+  if (
+    !sent ||
+    sent.email !== email.toLowerCase() ||
+    sent.attempts >= EMAIL_CODE_ATTEMPTS ||
+    sent.expiresAt <= Date.now()
+  ) {
+    return false;
+  }
+  if (code !== MOCK_EMAIL_CODE) {
+    sent.attempts += 1;
+    return false;
+  }
+  return true;
+}
+
+function meErrors(body: Partial<UpdateMeRequest>): MockFieldError[] {
+  const errors: MockFieldError[] = [];
+  const email = typeof body.email === 'string' ? body.email.trim() : '';
+  if (!email) {
+    errors.push({ field: 'email', code: ApiErrorCode.ValidationRequired });
+  } else if (email.length > MAX_EMAIL_LENGTH) {
+    errors.push({
+      field: 'email',
+      code: ApiErrorCode.ValidationMaxLength,
+      args: { max: MAX_EMAIL_LENGTH, min: 0 },
+    });
+  } else if (!isEmailAddress(email)) {
+    errors.push({ field: 'email', code: ApiErrorCode.ValidationEmail });
+  }
+  if ((body.username ?? '').trim().length > USERNAME_MAX_LENGTH) {
+    errors.push({
+      field: 'username',
+      code: ApiErrorCode.ValidationMaxLength,
+      args: { max: USERNAME_MAX_LENGTH, min: 0 },
+    });
+  }
+  if ((body.phone ?? '').trim().length > PHONE_MAX_LENGTH) {
+    errors.push({
+      field: 'phone',
+      code: ApiErrorCode.ValidationMaxLength,
+      args: { max: PHONE_MAX_LENGTH, min: 0 },
+    });
+  }
+  if (body.emailCode && !EMAIL_CODE_PATTERN.test(body.emailCode.trim())) {
+    errors.push({ field: 'emailCode', code: ApiErrorCode.ValidationInvalid });
+  }
+  return errors;
+}
+
+function meBody() {
+  return {
     id: MOCK_SIGNED_IN_USER.id,
-    email: MOCK_SIGNED_IN_USER.email,
-    username: null,
-    firstName: 'Ada',
-    lastName: 'Prova',
-    phoneCountryCode: null,
-    phone: null,
+    ...ME,
     language: 'it',
     profilePictureUrl: null,
     role: MOCK_SIGNED_IN_USER.role,
@@ -212,17 +451,22 @@ export const meMock = (request: HttpRequest<unknown>): Observable<HttpEvent<unkn
     ),
     hasPassword: true,
     loginMethod: 'normal',
-    notificationSounds: [],
-    newsSectionEnabled: true,
     isResourceScopeRestricted: false,
     resourceScopes: [],
     twoFactorEnabled: false,
-    subscription: null,
+    subscription: {
+      licensePlanCode: 'premium',
+      licensePlanLabel: 'Premium',
+      status: 'active',
+      startsAt: '2026-03-01T00:00:00Z',
+      endsAt: '2027-03-01T00:00:00Z',
+      monthsToExpiry: 2,
+    },
     allFeaturesUnlocked: true,
     impersonatedBy: null,
+    version: versionOf(ME),
   };
-  return of(new HttpResponse({ status: 200, url: request.url, body })).pipe(delay(150));
-};
+}
 
 export const selectedUserMock = (request: HttpRequest<unknown>): Observable<HttpEvent<unknown>> => {
   if (!isAuthorized(request)) {

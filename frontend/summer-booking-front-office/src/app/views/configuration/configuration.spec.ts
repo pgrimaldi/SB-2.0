@@ -1,0 +1,239 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import { MATERIAL_ANIMATIONS } from '@angular/material/core';
+import { TranslateService, provideTranslateService } from '@ngx-translate/core';
+import { Observable, Subject, of, throwError } from 'rxjs';
+import { AuthBehaviour } from '../../behaviours/auth/auth.behaviour';
+import { ConfigurationPanel } from '../../components/management/configuration/configuration-panel/configuration-panel';
+import { BEACH_ELEMENT_SPOT_TYPE } from '../../entities/configuration/beach-element-spot-type';
+import { MapSpot } from '../../entities/configuration/map-spot';
+import { MapBeachElementCode } from '../../entities/enums/map-beach-element-code';
+import { MapBackgroundImage } from '../../entities/enums/map-background-image';
+import { MapIconSpotType } from '../../entities/enums/map-icon-spot-type';
+import { MapMixedSpotIcon } from '../../entities/enums/map-mixed-spot-icon';
+import { MapUmbrellaIcon } from '../../entities/enums/map-umbrella-icon';
+import { MapIcon } from '../../entities/settings/map-configuration/map-settings';
+import { ApiErrorCode } from '../../entities/errors/api-error-codes';
+import { MapLayout } from '../../entities/settings/map-configuration/map-layout';
+import { MapService } from '../../services/api/catalog/map.service';
+import { SectorService } from '../../services/api/catalog/sector.service';
+import { WarehouseService } from '../../services/api/warehouse/warehouse.service';
+import { WarehouseArticle } from '../../entities/warehouse/warehouse-article';
+import { Configuration } from './configuration';
+
+const LAYOUT: MapLayout = {
+  settings: {
+    ...new MapLayout().settings,
+    rows: 6,
+    columns: 16,
+    tiltDegrees: -8,
+    background: {
+      iconId: null,
+      name: MapBackgroundImage.BackgroundBeach,
+      url: null,
+      isCustom: false,
+    },
+  },
+  spots: [],
+  beachElements: [],
+};
+
+describe('Configuration', () => {
+  const setup = async (answers: Observable<MapLayout>[], articles: WarehouseArticle[] = []) => {
+    const layout = vi.fn(() => answers.shift()!);
+    // jsdom has no matchMedia.
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({
+        matches: false,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+        addListener: () => undefined,
+        removeListener: () => undefined,
+      })),
+    );
+    TestBed.configureTestingModule({
+      providers: [
+        provideTranslateService(),
+        { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
+        { provide: MapService, useValue: { layout } },
+        { provide: WarehouseService, useValue: { inventoryArticles: () => of(articles) } },
+        { provide: SectorService, useValue: { sectorCombobox: () => of([]) } },
+        { provide: AuthBehaviour, useValue: { user: signal({ propertyId: 'p1' }) } },
+      ],
+    });
+    const translate = TestBed.inject(TranslateService);
+    const texts = await import('../../../assets/i18n/it.json');
+    translate.setTranslation('it', texts.default);
+    translate.use('it');
+    const fixture = TestBed.createComponent(Configuration);
+    await fixture.whenStable();
+    const element: HTMLElement = fixture.nativeElement;
+    const cells = () => [...element.querySelectorAll<HTMLElement>('.configuration__grid__cell')];
+    const selected = () =>
+      cells().flatMap((cell, index) =>
+        cell.classList.contains('configuration__grid__cell__selected') ? [index] : [],
+      );
+    const click = async (target: HTMLElement) => {
+      target.click();
+      await fixture.whenStable();
+    };
+    const ring = (cell: number) =>
+      cells()[cell].querySelector<HTMLElement>('.configuration__grid__free')!;
+    const close = () => click(document.querySelector<HTMLButtonElement>('.popup__frame__close')!);
+    return { fixture, element, layout, selected, click, ring, close };
+  };
+
+  it('should show the umbrella slot for umbrellas, also in areas, the icon chosen in Configura mappa for the custom articles, the one of a beach element by its code, MixedSpot1 for the others', async () => {
+    const icon = (name: string): MapIcon => ({ ...new MapIcon(), name });
+    const spot = (column: number, spotType: string) => ({
+      ...new MapSpot(),
+      row: 1,
+      column,
+      spotType,
+    });
+    const { element } = await setup([
+      of({
+        settings: {
+          ...LAYOUT.settings,
+          icons: {
+            umbrella: { free: icon(MapUmbrellaIcon.Umbrella3), occupied: new MapIcon() },
+            customArticles: [
+              {
+                variant: 2,
+                icons: { free: icon(MapMixedSpotIcon.MixedSpot8), occupied: new MapIcon() },
+              },
+              {
+                variant: 3,
+                icons: { free: icon(MapUmbrellaIcon.Umbrella5), occupied: new MapIcon() },
+              },
+            ],
+          },
+        },
+        spots: [
+          spot(1, MapIconSpotType.Umbrella),
+          spot(2, MapIconSpotType.CustomArticle2),
+          spot(3, MapIconSpotType.CustomArticle3),
+          spot(4, MapIconSpotType.CustomArticle4),
+          spot(5, 'sunbed'),
+          { ...spot(6, BEACH_ELEMENT_SPOT_TYPE), beachElementId: 'b1' },
+          { ...spot(7, MapIconSpotType.UmbrellaArea), areaSeatCount: 10 },
+        ],
+        beachElements: [
+          { id: 'b1', code: MapBeachElementCode.Shower, name: 'Doccia', iconUrl: null },
+        ],
+      }),
+    ]);
+
+    expect(
+      [...element.querySelectorAll('.configuration__grid__spot__icon')].map((image) =>
+        image.getAttribute('src'),
+      ),
+    ).toEqual([
+      '/assets/images/MapConfiguration_UmbrellaSlot.svg',
+      `/assets/images/MapConfiguration_${MapMixedSpotIcon.MixedSpot8}.svg`,
+      `/assets/images/MapConfiguration_${MapMixedSpotIcon.MixedSpot1}.svg`,
+      `/assets/images/MapConfiguration_${MapMixedSpotIcon.MixedSpot1}.svg`,
+      `/assets/images/MapConfiguration_${MapMixedSpotIcon.MixedSpot1}.svg`,
+      '/assets/images/Configuration_Shower.svg',
+    ]);
+    expect(
+      [...element.querySelectorAll('.configuration__grid__spot__area__icon')].map((image) =>
+        image.getAttribute('src'),
+      ),
+    ).toEqual(Array(4).fill('/assets/images/MapConfiguration_UmbrellaSlot.svg'));
+  });
+
+  it('should read the map again after a save', async () => {
+    const { fixture, element, layout } = await setup([
+      of(LAYOUT),
+      of({ ...LAYOUT, spots: [{ ...new MapSpot(), row: 1, column: 1 }] }),
+    ]);
+
+    fixture.debugElement
+      .query(By.directive(ConfigurationPanel))
+      .injector.get(ConfigurationPanel)
+      .saved.emit();
+    await fixture.whenStable();
+
+    expect(layout).toHaveBeenCalledTimes(2);
+    expect(element.querySelectorAll('.configuration__grid__spot')).toHaveLength(1);
+  });
+
+  it('should let no cell be chosen while the map is read again', async () => {
+    const reading = new Subject<MapLayout>();
+    const { fixture, element, ring } = await setup([of(LAYOUT), reading]);
+
+    fixture.debugElement
+      .query(By.directive(ConfigurationPanel))
+      .injector.get(ConfigurationPanel)
+      .saved.emit();
+    await fixture.whenStable();
+    ring(0).click();
+    await fixture.whenStable();
+
+    expect(element.querySelector('.configuration__grid__cell__selected')).toBeNull();
+    reading.next(LAYOUT);
+    reading.complete();
+  });
+
+  it('should show the read error and read again with Riprova', async () => {
+    const status = 500;
+    const { fixture, element, layout } = await setup([
+      throwError(
+        () =>
+          new HttpErrorResponse({ status, error: { status, code: ApiErrorCode.ServerUnexpected } }),
+      ),
+      of(LAYOUT),
+    ]);
+    const page = fixture.componentInstance;
+
+    expect(page['readError']()?.status).toBe(status);
+    expect(element.querySelector('.configuration__grid__frame')).toBeNull();
+
+    page['readAgain']();
+    await fixture.whenStable();
+
+    expect(layout).toHaveBeenCalledTimes(2);
+    expect(page['readError']()).toBeNull();
+    expect(element.querySelector('.configuration__grid__frame')).not.toBeNull();
+  });
+
+  it('should choose more empty cells together, and a cell with a spot only on its own', async () => {
+    const spot: MapSpot = { ...new MapSpot(), id: 's1', row: 3, column: 1, label: 'C1' };
+    const { fixture, element, selected, click, ring, close } = await setup([
+      of({ ...LAYOUT, spots: [spot] }),
+    ]);
+    const spotIcon = () => element.querySelector<HTMLElement>('.configuration__grid__spot')!;
+    const panel = () =>
+      fixture.debugElement.query(By.directive(ConfigurationPanel)).componentInstance;
+
+    await click(ring(17));
+    await click(ring(18));
+    expect(selected()).toEqual([17, 18]);
+    expect(panel().cells()).toEqual([
+      { row: 2, column: 2 },
+      { row: 2, column: 3 },
+    ]);
+
+    await click(spotIcon());
+    expect(selected()).toEqual([17, 18]);
+
+    await click(ring(17));
+    expect(selected()).toEqual([18]);
+    await click(ring(18));
+    expect(selected()).toEqual([18]);
+
+    await close();
+    expect(selected()).toEqual([]);
+    expect(document.querySelector('.side__panel')).toBeNull();
+
+    await click(spotIcon());
+    await click(ring(0));
+    expect(selected()).toEqual([32]);
+    expect(panel().spot()).toEqual(spot);
+    await close();
+  });
+});

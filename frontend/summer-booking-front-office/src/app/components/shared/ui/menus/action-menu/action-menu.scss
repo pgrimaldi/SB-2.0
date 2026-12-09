@@ -1,0 +1,67 @@
+@use '@angular/material' as mat;
+
+app-action-menu {
+  display: block;
+}
+
+// It fills the place it is given and centres what it holds.
+.action__menu__trigger {
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+}
+
+.action__menu__origin {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+}
+
+.action__menu__panel {
+  @include mat.menu-overrides(
+    (
+      container-color: var(--color__layout__surface),
+      container-shape: 0.25rem,
+      container-elevation-shadow: none,
+      item-label-text-color: var(--color__main__theme__two),
+      item-label-text-size: 0.875rem,
+      item-label-text-line-height: 1.25rem,
+      item-hover-state-layer-color: var(--color__tertiary__theme),
+      item-focus-state-layer-color: var(--color__tertiary__theme),
+      item-leading-spacing: 1rem,
+      item-trailing-spacing: 1.5rem,
+    )
+  );
+
+  &.mat-mdc-menu-panel {
+    min-width: 0;
+    border: 0.0625rem solid var(--color__layout__shadow);
+  }
+
+  .mat-mdc-menu-content {
+    padding-block: 0.5rem;
+  }
+
+  .mat-mdc-menu-item {
+    min-height: 2rem;
+    gap: 0.625rem;
+  }
+}
+
+.action__menu__icon {
+  display: block;
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  font-size: 1rem;
+}

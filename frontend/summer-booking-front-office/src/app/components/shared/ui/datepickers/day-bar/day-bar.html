@@ -1,0 +1,56 @@
+<div class="day__bar__month">
+  <button class="day__bar__calendar" type="button" (click)="calendarClick.emit()">
+    @if (icons().list[0]; as icon) {
+      @if (icons().material) {
+        <mat-icon>{{ icon }}</mat-icon>
+      } @else {
+        <img [src]="icon" width="22" height="22" alt="" />
+      }
+    }
+  </button>
+  <button class="day__bar__arrow" type="button" [disabled]="!canGoBack()" (click)="moveMonth(-1)">
+    @if (icons().list[1]; as icon) {
+      @if (icons().material) {
+        <mat-icon>{{ icon }}</mat-icon>
+      } @else {
+        <img [src]="icon" width="4" height="9" alt="" />
+      }
+    }
+  </button>
+  <span class="day__bar__month__name">{{ monthName() }}</span>
+  <button class="day__bar__arrow" type="button" [disabled]="!canGoForward()" (click)="moveMonth(1)">
+    @if (icons().list[2]; as icon) {
+      @if (icons().material) {
+        <mat-icon>{{ icon }}</mat-icon>
+      } @else {
+        <img [src]="icon" width="4" height="9" alt="" />
+      }
+    }
+  </button>
+</div>
+
+<div class="day__bar__days">
+  @for (day of days(); track day.number) {
+    <button
+      class="day__bar__day"
+      type="button"
+      [class.day__bar__day__chosen]="day.isChosen"
+      [disabled]="disabled()"
+      (click)="choose(day.date)"
+    >
+      <span class="day__bar__weekday">{{ day.weekday }}</span>
+      <span>{{ day.name }}</span>
+    </button>
+  }
+</div>
+
+<button
+  class="day__bar__today"
+  type="button"
+  [class.day__bar__today__away]="!isToday()"
+  [disabled]="isToday() || disabled()"
+  (click)="chooseToday()"
+>
+  <span [class.day__bar__today__hidden]="!isToday()">{{ texts()?.today }}</span>
+  <span [class.day__bar__today__hidden]="isToday()">{{ texts()?.not_today }}</span>
+</button>

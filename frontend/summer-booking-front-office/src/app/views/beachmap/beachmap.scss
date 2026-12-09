@@ -1,4 +1,182 @@
+@use 'sass:math';
+@use '../../styles/breakpoints' as breakpoints;
+
+// The frontend's backgrounds: 1256 × 614 pixels, the sea in the first 20 rows.
+$background-ratio: math.div(614, 1256);
+$sea-share: math.div(20, 614);
+
+// Two thirds of the band; all of it where that would leave the days too little room.
+$day-bar-width: max(math.div(200%, 3), min(100%, 40rem));
+$tool-size: 1.75rem;
+$tools-gap: 1rem;
+$tools-width: 4 * $tool-size + 3 * $tools-gap;
+// In portrait the tools share a line with the month and the today button of the bar, whose widths are these.
+$portrait-tools-gap: 0.375rem;
+$portrait-tools-width: 4 * $tool-size + 3 * $portrait-tools-gap;
+$month-width: 7.5rem;
+$longest-today-width: 5.875rem;
+
 :host {
   display: block;
   background: var(--color__white);
+}
+
+// Below the header and above the menu bar: the day bar, then the map. The background stays still
+// under both, the grid scrolls inside.
+.beachmap {
+  position: relative;
+  display: flex;
+  height: calc(100svh - 3.75rem - var(--layout-bottom-bar-height, 0rem));
+  flex-direction: column;
+  background: var(--color__white) center top / cover no-repeat;
+  container-type: size;
+}
+
+// No background of its own: the map's shows through. With the panel open it ends where the panel
+// starts, as the map.
+.beachmap__days {
+  padding: 0.5rem 1rem;
+  margin-inline-end: var(--beachmap-panel-width, 0rem);
+  container-type: inline-size;
+}
+
+// The eye at the start, the day bar in the middle, the tools at the end, on its line: the bar is centred
+// where the space beside it holds the tools, otherwise it moves towards the start, up to the eye, never
+// shorter than without them.
+.beachmap__days__row {
+  display: grid;
+  grid-template-columns: 1fr minmax(0, $day-bar-width) 1fr;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.beachmap__day__bar {
+  grid-column: 2;
+}
+
+// Without the day bar (setting of the account): the eye at the start and the tools at the end, on one line.
+.beachmap__days__row.beachmap__days__row__without__bar {
+  display: flex;
+  justify-content: space-between;
+}
+
+// Round white buttons as tall as the bar, with the icon in the proportions of the mockup.
+.beachmap__eye,
+.beachmap__tools app-icon-button {
+  --icon-button-size: #{$tool-size};
+  --icon-button-icon-size: 1.25rem;
+  --icon-button-background: var(--color__white);
+
+  border-radius: 50%;
+  box-shadow: 0 0.0625rem 0.1875rem var(--color__layout__shadow);
+}
+
+.beachmap__eye {
+  --icon-button-icon-size: 1rem;
+
+  grid-column: 1;
+  justify-self: start;
+}
+
+// With the bookings hidden the eye is white on a pale blue, without the shadow.
+.beachmap__eye__hiding {
+  --icon-button-background: color-mix(in srgb, var(--color__layout__text__soft) 40%, transparent);
+
+  box-shadow: none;
+}
+
+.beachmap__tools {
+  display: flex;
+  grid-column: 3;
+  justify-self: end;
+  gap: $tools-gap;
+}
+
+// Where the bar would be shorter than 40rem (with the eye and the two gaps), eye and tools go below it, at
+// the start and at the end.
+@container (width < #{40rem + $tool-size + $tools-width + 2rem}) {
+  .beachmap__days__row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .beachmap__day__bar {
+    grid-column: 1;
+    justify-self: center;
+    width: $day-bar-width;
+  }
+
+  .beachmap__eye,
+  .beachmap__tools {
+    grid-column: 1;
+    grid-row: 2;
+  }
+}
+
+// Portrait (tablets and phones held upright): the eye and the days on a line of their own, across the
+// band; below them the month, the today button and the tools at the end. The pills of the bar join this
+// grid, each in the area named after its class.
+@media (orientation: portrait) {
+  .beachmap__days__row {
+    grid-template-columns: $tool-size auto auto 1fr;
+    grid-template-areas:
+      'eye day__bar__days day__bar__days day__bar__days'
+      'day__bar__month day__bar__month day__bar__today tools';
+    gap: 0.4375rem;
+  }
+
+  .beachmap__day__bar {
+    display: contents;
+  }
+
+  .beachmap__eye {
+    grid-area: eye;
+  }
+
+  .beachmap__tools {
+    grid-area: tools;
+    gap: $portrait-tools-gap;
+  }
+
+  // Too narrow for the month, the longest today button (French) and the tools on one line: the tools
+  // go below, at the end.
+  @container (width < #{$month-width + $longest-today-width + $portrait-tools-width + 2 * 0.4375rem}) {
+    .beachmap__days__row {
+      grid-template-areas:
+        'eye day__bar__days day__bar__days day__bar__days'
+        'day__bar__month day__bar__month day__bar__today .'
+        'tools tools tools tools';
+    }
+  }
+}
+
+// The map is centred in the page and scrolls there if bigger, never under the panel.
+.beachmap__viewport {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  padding: 1.5rem;
+  margin-inline-end: var(--beachmap-panel-width, 0rem);
+  overflow: auto;
+}
+
+// There the panel is a popup over the page: no room is kept for it.
+@media #{breakpoints.$side-panel-popup} {
+  .beachmap__days,
+  .beachmap__viewport {
+    margin-inline-end: 0;
+  }
+}
+
+// The sea stays visible: the day bar lies on it and its band is at least as tall, so the grid
+// scrolls only below the sea. With `cover` the image is as tall as the page or, if taller, as its
+// height at the width of the page.
+.beachmap__with__sea .beachmap__days {
+  min-height: calc(max(100cqw * #{$background-ratio}, 100cqh) * #{$sea-share});
+}
+
+.beachmap__reading {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
 }
