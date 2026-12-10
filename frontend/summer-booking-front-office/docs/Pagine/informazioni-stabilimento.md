@@ -138,7 +138,8 @@ Rotta `/settings/bathhouse-configuration/1` … `/3`, vista `views/settings/bath
   Una foto della galleria con un link non sicuro resta al suo posto senza anteprima (icona delle immagini) ma con la X:
   conta nei 30 posti e si può cancellare. Lo stesso vale per l'immagine principale (icona delle immagini, senza testo)
   e per un PDF (nome del file senza "Apri il documento"): presenti, con la X, si cancellano o si sostituiscono
-  caricandone un altro. Un link `null` vuol dire file assente.
+  caricandone un altro. Con il link `null` l'immagine principale risulta assente, mentre un PDF che ha il nome del file
+  e una foto della galleria restano, come con un link non sicuro.
 - La CSP pubblicata (`docs/README_DEPLOY.md`) accetta immagini solo dal nostro dominio, da Google e `data:`: le foto e
   le icone dei servizi su un altro dominio richiedono quel dominio in `img-src` (vedi `docs/SECURITY_TODO.md`).
 - Modifica, Annulla e Salva valgono per il link del tour virtuale e per la posizione: form Signal Forms su

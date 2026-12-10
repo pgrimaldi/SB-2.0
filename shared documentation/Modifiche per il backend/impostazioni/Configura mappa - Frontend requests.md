@@ -84,7 +84,7 @@ immagini stanno nell'app: al backend manda il nome e dal backend vuole indietro 
 - **Attenzione: la strada «colonne nuove» con i riferimenti azzerati non funziona con la lettura di oggi.** La lettura
   (`MapProjection.SettingsAsync`) costruisce sfondo e icone dai riferimenti alle immagini (`template_asset_id`,
   `umbrella_free_asset_id`, `umbrella_occupied_asset_id`, le righe di `catalog.map_layout_special_icons`): lo sfondo esiste
-  solo se c'è `TemplateAssetId` (righe 71-74) e la funzione `Slot` (righe 53-59), senza riferimento, risponde con l'icona
+  solo se c'è `TemplateAssetId` (righe 72-75) e la funzione `Slot` (righe 52-61), senza riferimento, risponde con l'icona
   predefinita (`isDefault` vero, `name` `null`). Così, se i riferimenti si azzerano e i nomi stanno nelle colonne nuove:
   - dopo `update-background` la lettura dà `background` `null`, e la pagina non mostra lo sfondo scelto;
   - dopo `update-configuration` tutte le icone tornano vuote, e il Salva successivo di "Imposta reticolo" (anche solo per
@@ -237,7 +237,7 @@ ammesso). Gli errori dei vari campi tornano tutti insieme in `errors[]`.
 `field` deve essere **esattamente** `rowQuantity`, `maxRowItemQuantity`, `tiltDegrees`, `umbrellaIcons` o
 `customArticleIcons`, con un solo errore per ciascuno: il frontend mette sotto la riga solo gli errori con questi nomi.
 `ValidatorExtensions.ToFieldError` usa il percorso intero della regola (`BuildingBlocks.Application/Validation/
-ValidatorExtensions.cs:44`), quindi una regola scritta su un sotto-campo darebbe `umbrellaIcons.freeIcon` o
+ValidatorExtensions.cs:48`), quindi una regola scritta su un sotto-campo darebbe `umbrellaIcons.freeIcon` o
 `customArticleIcons[2].freeIcon`, che il frontend non sa dove mettere e mostra come errore generico: le regole sulle
 icone vanno scritte sull'oggetto `umbrellaIcons` e sulla lista `customArticleIcons` (per esempio con `Must`), con
 `WithErrorCode(ValidationErrorCodes.Invalid)`.
@@ -325,7 +325,7 @@ scelte. Serve un campo **`name`** nello sfondo e in ogni icona:
   nome fuori elenco la pagina lo mostra come "Icona non esistente" (X rossa) e non lascia salvare finché l'utente non
   lo cambia.
 - `name` è `null` anche quando, per un'icona non scelta, il backend mette in `iconId`, `url` e `isDefault` la sua icona
-  predefinita (funzione `Slot` di `MapProjection.SettingsAsync`, riga 59), con `isDefault` vero.
+  predefinita (funzione `Slot` di `MapProjection.SettingsAsync`, righe 59-60), con `isDefault` vero.
 - **`isDefault` distingue i due casi di `name` `null`**, e il frontend lo usa solo per questo:
   - `isDefault` vero: nessuna icona scelta; la pagina mostra il bottone vuoto e al salvataggio manda `null`;
   - `isDefault` falso: un'icona scelta che non ha un nome del frontend (per esempio scelta con le API che usano gli id
@@ -394,9 +394,9 @@ gestore:
    - `MapIconRefDto(Guid? IconId, string? Name, string? Url, bool IsDefault)`.
 3. **`MapProjection.SettingsAsync`** (`Application/Services/MapProjection.cs`), l'unico punto che costruisce questi
    DTO:
-   - riga 56, icona scelta: `Name` = il nome salvato per quella casella;
-   - riga 59, nessuna icona scelta (icona predefinita del backend): `Name` = `null`;
-   - riga 72, sfondo: `Name` = il nome salvato, `null` con `IsCustomTemplate`.
+   - riga 57, icona scelta: `Name` = il nome salvato per quella casella;
+   - riga 60, nessuna icona scelta (icona predefinita del backend): `Name` = `null`;
+   - righe 73-75, sfondo: `Name` = il nome salvato, `null` con `IsCustomTemplate`.
    Tutte le API dell'elenco sopra passano da qui, quindi non serve altro. Con le colonne nuove e i riferimenti azzerati
    (strada 1 di "Attenzione", Regole comuni) questi rami non bastano: `Slot` e il ramo dello sfondo partono dal nome
    salvato.

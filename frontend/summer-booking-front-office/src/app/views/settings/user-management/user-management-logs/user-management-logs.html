@@ -45,7 +45,6 @@
       class="user__management__logs__export"
       [appearance]="ButtonAppearance.Light"
       [size]="ButtonSize.Small"
-      [disabled]="isPrinting()"
       [isLoading]="isExporting()"
       (clicked)="exportLog()"
     >
@@ -56,9 +55,7 @@
       class="user__management__logs__print"
       [appearance]="ButtonAppearance.Light"
       [size]="ButtonSize.Small"
-      [disabled]="isExporting()"
-      [isLoading]="isPrinting()"
-      (clicked)="printLog()"
+      [disabled]="true"
     >
       {{ 'management.settings.user_management.logs.print' | translate }}
     </app-button>

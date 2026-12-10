@@ -27,7 +27,9 @@ l'utente risolve modificando e salvando il listino, che scarta quelle righe. Ogg
 - i prezzi intermedi si aggiornano solo per file e periodi attivi (`Intermediate`, `PriceListPanelsService.cs:519`, e
   `:570-588`), quindi quelli di una fila o di un periodo eliminati restano.
 
-Una riga così resta per sempre, e la duplicazione risponde sempre 422. Succede solo con dati già salvati: oggi una fila o
+Una riga così resta finché il listino si salva con i prezzi intermedi (salvandolo senza, `ClearIntermediatePrices` li
+toglie a tutte le righe e `DropEmptyPeriodRows` la elimina: `PriceListPanelsService.cs:568-569`, `PriceList.cs:255-259`),
+e intanto la duplicazione risponde 422. Succede solo con dati già salvati: oggi una fila o
 un periodo usati da un listino non si eliminano.
 
 **Cosa ci serve**: il salvataggio di `update-package` e `update-additional-services-article-item` toglie le righe per
@@ -38,9 +40,12 @@ periodo di file o periodi eliminati, prezzi intermedi compresi, come toglie le a
 Come ha scelto lo sviluppatore (`Informazioni per il frontend/Impostazioni - Risposte del backend.md`, punto 2.5), la
 versione non dipende dal primo settore e un primo settore diverso da `idFirstSector` risponde 409
 `pricing.first_sector_changed`. Oggi la versione è l'hash di tutta la lettura (`PriceListPanelsService.cs:378` e `:482`),
-che divide i prezzi intermedi fra la prima fila e le altre (`:513-533`): se cambia la prima fila cambia la versione, e il
+che divide i prezzi intermedi fra la prima fila e le altre (`:513-533`): se cambia la prima fila e ci sono prezzi
+intermedi salvati, cambia la versione, e il
 controllo di versione (`:247` e `:417`) arriva prima di quello sul primo settore (`EnsureFirstSector`, `:260` e `:430`).
-Il risultato è 409 `resource.version_conflict`. Oggi la prima fila cambia solo eliminando una fila non usata, perché
+Il risultato è 409 `resource.version_conflict`. Con i prezzi intermedi accesi ma nessuno salvato la versione non cambia
+e la risposta è già 409 `pricing.first_sector_changed`; con i prezzi intermedi spenti il primo settore non si controlla
+(`:631`). Oggi la prima fila cambia solo eliminando una fila non usata, perché
 l'ordine delle file non si cambia.
 
 Il frontend mostra per i due codici due avvisi diversi ("è cambiato l'ordine delle file" e "un altro utente ha
@@ -64,7 +69,7 @@ non manda mai lingue ripetute: è la regola comune "nessun valore del corpo dà 
 
 1. Un pacchetto con una riga per periodo, con prezzi intermedi, di una fila eliminata: dopo `update-package`, la riga non
    c'è più e `duplicate-package-item` risponde 204. Lo stesso con un periodo eliminato e con un articolo aggiuntivo.
-2. Si elimina la prima fila, non usata, mentre il pannello di un pacchetto è aperto: `update-package` con la `version` e
+2. Si elimina la prima fila, non usata, mentre è aperto il pannello di un pacchetto con prezzi intermedi salvati: `update-package` con la `version` e
    l'`idFirstSector` letti risponde 409 `pricing.first_sector_changed`. Lo stesso per un articolo aggiuntivo.
 3. `create-package` con `translations` `[{ "language": "it", … }, { "language": " it", … }]`, tutte e due con il nome:
    400, non 500.

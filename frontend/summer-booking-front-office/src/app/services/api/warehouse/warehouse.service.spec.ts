@@ -6,6 +6,7 @@ import { HttpMethod } from '../../../entities/enums/http-method';
 import { ApiErrorCode } from '../../../entities/errors/api-error-codes';
 import { Page, PageRequest } from '../../../entities/pagination/page';
 import { WarehouseArticle } from '../../../entities/warehouse/warehouse-article';
+import { WarehouseItem } from '../../../entities/warehouse/warehouse-item';
 import { WarehouseItemAddRequest } from '../../../entities/warehouse/warehouse-item-add-request';
 import { WarehouseSelectedItem } from '../../../entities/warehouse/warehouse-selected-item';
 import { WarehouseSettingItem } from '../../../entities/warehouse/warehouse-setting-item';
@@ -45,6 +46,48 @@ describe('WarehouseService', () => {
       ({ method, url }) =>
         method === HttpMethod.Post &&
         url === `${environment.apiBaseUrl}/catalog/inventory-items/inventory-items-list`,
+    );
+    expect(call.request.body).toEqual(request);
+    call.flush(page);
+    expect(answer).toEqual(page);
+    controller.verify();
+  });
+
+  it('should ask the page of the Magazzino table with today availability', () => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    const warehouse = TestBed.inject(WarehouseService);
+    const controller = TestBed.inject(HttpTestingController);
+    const request: PageRequest = {
+      page: 1,
+      pageSize: 10,
+      search: '',
+      filters: [],
+      sortField: 'availableQuantity',
+      sortDirection: 'ascending',
+    };
+    const page: Page<WarehouseItem> = {
+      total: 1,
+      rows: [
+        {
+          idArticle: 'a1',
+          name: 'Lettino',
+          totalQuantity: 20,
+          availableQuantity: -3,
+          thresholdQuantity: null,
+          isThresholdWarningActive: false,
+        },
+      ],
+    };
+    let answer: Page<WarehouseItem> | undefined;
+
+    warehouse.list(request).subscribe((read) => (answer = read));
+
+    const call = controller.expectOne(
+      ({ method, url }) =>
+        method === HttpMethod.Post &&
+        url === `${environment.apiBaseUrl}/catalog/inventory-items/warehouse-list`,
     );
     expect(call.request.body).toEqual(request);
     call.flush(page);

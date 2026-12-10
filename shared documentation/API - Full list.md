@@ -642,7 +642,7 @@ Nessun payload.
 
 # Magazzino
 
-## POST `/api/warehouse/list`
+## POST `/api/catalog/inventory-items/warehouse-list`
 
 **Payload JSON**
 
@@ -2126,43 +2126,6 @@ Nessun payload.
 | `[].value` | string |
 
 ### POST `/api/audit/export-log`
-
-**Payload JSON**
-
-```json
-{
-  "search": "string",
-  "filters": [
-    {
-      "field": "string",
-      "value": "string[] (array di stringhe, almeno una)"
-    }
-  ],
-  "sortField": "string",
-  "sortDirection": "string (enum SortDirection)"
-}
-```
-
-**Response JSON**
-
-File (binario), non JSON.
-
-**Payload tabella**
-
-| Campo | Tipo |
-|---|---|
-| `search` | string |
-| `filters[]` | PageFilter[] (array di oggetti) |
-| `filters[].field` | string |
-| `filters[].value` | string[] (array di stringhe, almeno una) |
-| `sortField` | string |
-| `sortDirection` | string (enum SortDirection) |
-
-**Response tabella**
-
-File (binario), non JSON.
-
-### POST `/api/audit/print-log`
 
 **Payload JSON**
 

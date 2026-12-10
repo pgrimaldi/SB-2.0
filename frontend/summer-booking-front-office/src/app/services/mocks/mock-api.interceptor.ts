@@ -289,7 +289,7 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
 
   if (
     request.method === HttpMethod.Post &&
-    request.url === `${environment.apiBaseUrl}/warehouse/list`
+    request.url === `${environment.apiBaseUrl}/catalog/inventory-items/warehouse-list`
   ) {
     return warehouseMock(request);
   }

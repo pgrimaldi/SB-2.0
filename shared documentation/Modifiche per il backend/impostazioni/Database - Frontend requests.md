@@ -35,7 +35,7 @@ migration, nel travaso dei dati o all'avvio) lo decide lo sviluppatore: l'agente
 ### Ricerca senza tetti
 
 La ricerca trova le prenotazioni anche per email e telefono del cliente con `CustomerRepository.SearchIdsAsync`
-(`Module.Identity/Infrastructure/Repositories/CustomerRepository.cs:36-46`), che si ferma ai 10.000 clienti con
+(`Module.Identity/Infrastructure/Repositories/CustomerRepository.cs:37-47`), che si ferma ai 10.000 clienti con
 l'attività più recente (`TableCustomerSearchMax`, `ReservationService.cs:211` e `:222`): oltre quel numero mancano righe
 e `total` è sbagliato, proprio per le prenotazioni vecchie che questa pagina serve a ripulire.
 

@@ -696,9 +696,9 @@ function copyName(item: InventoryRow): string {
 const MAX_PAGE_SIZE = 100;
 
 /**
- * `POST /api/warehouse/list`: one page of the active articles of the property of the token (never
- * of other properties) with today's availability; released consumptions free the stock. The filters
- * are not read: the invented consumptions are all for today. 401 without a valid access token.
+ * `POST /api/catalog/inventory-items/warehouse-list`: one page of the active articles of the property of
+ * the token (never of other properties) with today's availability, negative when more is booked than
+ * there is; released consumptions free the stock. 401 without a valid access token.
  */
 export const warehouseMock = (request: HttpRequest<unknown>): Observable<HttpEvent<unknown>> => {
   if (!isAuthorized(request)) {

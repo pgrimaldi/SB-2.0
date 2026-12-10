@@ -105,6 +105,8 @@ La lunghezza massima si controlla prima della pulizia.
 **Per il frontend**: niente, l'HTML di TipTap passa intatto. Se l'editor in futuro produce altri tag (tabelle, immagini,
 colori, titoli), vanno concordati prima, altrimenti spariscono al salvataggio.
 
+**Frontend**: niente da fare: l'editor (`rich-text-field`) usa solo `p`, `br`, `strong`, `em`, `u`, `ul`, `ol`, `li` e `a`, e il `rel` dei link (`noopener noreferrer nofollow`) resta com'è.
+
 ### 2.2 Stripe: lo `state` lo emette il backend
 
 **Richiesta**: [Prenotazioni online §4 (righe 420-476)](../Modifiche%20per%20il%20backend/impostazioni/Prenotazioni%20online%20-%20Frontend%20requests.md#L420).
@@ -193,6 +195,8 @@ vende in nessun settore.
 esistono prezzi intermedi oltre i 90 giorni, quindi il caso "dati oltre 90 non restituiti ma conservati" non si
 presenta e non va gestito.
 
+**Frontend**: niente da fare: i prezzi intermedi arrivano già fino a 90 giorni (`MAX_INTERMEDIATE_PRICE_DAY_QUANTITY`).
+
 ### 2.8 Enum come codici snake_case
 
 **Richiesta**: i documenti nuovi usano i nomi .NET degli enum, per esempio
@@ -219,7 +223,7 @@ e [§8](../Modifiche%20per%20il%20backend/impostazioni/Gestione%20utenti%20-%20F
 serve un documento da stampare). Niente `print-log`. Per il bottone "Stampa" il frontend può stampare la tabella dal
 browser, oppure scaricare lo stesso file.
 
-**Frontend**: da fare: per "Stampa" il frontend chiama ancora `print-log` (domanda 5).
+**Frontend**: fatto: "Esporta" chiama `export-log` senza `format` (Excel), niente `print-log`; "Stampa" è spento finché non si decide cosa deve fare (domanda 5).
 
 ### 2.10 Il registro usa il fuso dello stabilimento
 
@@ -232,6 +236,8 @@ fuso dall'header `X-Time-Zone`.
 `X-Time-Zone` si può continuare a mandare, ma il backend lo ignora. Il resto di §5 (giorni presi dai primi 10
 caratteri) resta com'è.
 
+**Frontend**: fatto: il periodo va come giorni (mezzanotte UTC del primo, 23:59:59.999 UTC dell'ultimo) e i documenti dicono il fuso dello stabilimento; `X-Time-Zone` resta in tutte le chiamate.
+
 ### 2.11 Sessioni chiuse anche quando cambia l'email
 
 **Richiesta**: [Gestione utenti §4, "Sessioni dell'utente modificato" (righe 380-390)](../Modifiche%20per%20il%20backend/impostazioni/Gestione%20utenti%20-%20Frontend%20requests.md#L380).
@@ -239,6 +245,8 @@ caratteri) resta com'è.
 **Cosa cambia**: le sessioni si chiudono se cambia la password, il ruolo **o l'email**. L'email è il nome con cui si
 accede: se il titolare la cambia, chi era collegato con la vecchia deve rientrare. Per cellulare e caselle non si
 chiudono, come richiesto.
+
+**Frontend**: fatto: per il frontend non cambia niente (chi rientra trova la sessione chiusa); allineati i documenti.
 
 ### 2.12 Ordine degli errori, uguale per tutte le API
 
@@ -269,7 +277,7 @@ usano. Il frontend deve segnalare quando una pagina è passata alle API nuove.
 Fino ad allora vale lo stesso codice d'errore nelle due versioni: per i servizi offerti, 404 `resource.not_found` anche
 in `PUT /amenities` ([Informazioni stabilimento, righe 385-387](../Modifiche%20per%20il%20backend/impostazioni/Informazioni%20stabilimento%20-%20Frontend%20requests.md#L385)).
 
-**Frontend**: da fare (domanda 6).
+**Frontend**: fatto: le pagine delle Impostazioni sono passate alle API nuove; le rotte vecchie che il frontend chiama ancora sono nella risposta 6.
 
 ### 2.14 Stagioni: un solo contatore di `key` per le due stagioni e periodi "corrispondenti"
 
@@ -339,12 +347,12 @@ periodo", con i periodi della stagione corrente (parte 3).
 
 **Risposte del frontend**:
 
-1. Da dare.
+1. Non è il check-in: è «Segnala ingresso» del pannello della prenotazione (`POST /api/booking/reservations/{id}/entrances`), che l'operatore con il permesso `bookings.checkin` fa su una postazione, per il giorno. Oggi il registro ha solo `booking.entrance_removed`: al posto di `booking.arrival_reported` chiediamo `booking.entrance_added` quando l'ingresso si aggiunge (Gestione utenti §9).
 2. Sì: il frontend usa già i codici snake_case, in lettura e in scrittura.
 3. Sì: la tendina c'è nel popup dei periodi della stagione successiva.
-4. Basta il nome: la descrizione resta facoltativa.
-5. Da dare.
-6. Da dare.
+4. Per il backend basta il nome: la descrizione resta facoltativa. Nel pannello dei servizi il frontend la chiede comunque nella lingua principale (2.4).
+5. Per ora basta lo stesso Excel: "Stampa" è spento e il file si scarica con "Esporta". Se servirà un PDF, lo chiederemo nel documento delle richieste di Gestione utenti.
+6. Le pagine delle Impostazioni non chiamano più le rotte vecchie che hanno un'API nuova: `GET /`, `POST /` e `PATCH /{userId}` di `/api/identity/property-users`; `GET /`, `POST /`, `PUT /{id}`, `DELETE /{id}` e `bulk-delete` di `/api/catalog/inventory-items`; `PUT /` e `PUT /amenities` di `/api/catalog/property-info`; lista, lettura, creazione, modifica, eliminazione e duplicazione REST di `/services`, `/automatic-prices`, `/table-services`, `/price-lists` e `/discounts`; `GET /` e `DELETE /{id}` di `/sectors`. Se servono al sito pubblico o all'app lo sa il backend. Il frontend chiama ancora, e vanno tenute perché non hanno un'API nuova: `DELETE /api/identity/property-users/{userId}` (Gestione utenti), `GET /api/catalog/inventory-items/{id}` (Impostazioni magazzino), `POST /api/catalog/sectors` e `PUT /sectors/{id}` (Settori e file), `POST` e `DELETE /services/{id}/image`, `POST /automatic-prices/{id}/image` (Servizi). `GET /api/catalog/property-info` serve solo per lo `slug` di Prenotazioni online: chiediamo lo `slug` in `GET /api/catalog/online-settings` (Prenotazioni online §5); fino ad allora va tenuta.
 
 ---
 
@@ -389,6 +397,8 @@ una sola tipologia per prenotazione, calcolata **solo dai giorni** prenotati (pr
   prova a prenotare. Preventivo e prenotazione online rispondono 422 **`pricing.online_booking_too_late`** con
   `args.hours`, come gli altri errori sulle date (`pricing.same_day_not_allowed`).
 
+**Frontend**: niente da fare nel gestionale: "Blocco prenotazioni online" resta la scelta delle ore (`OnlineBookingBlock`); l'errore `pricing.online_booking_too_late` riguarda il sito e l'app.
+
 ### 4.4 Sconti: giorni e fasce per ogni periodo
 
 [Sconti (riga 252)](../Modifiche%20per%20il%20backend/impostazioni/Sconti%20e%20voucher%20-%20Frontend%20requests.md#L252):
@@ -406,11 +416,15 @@ accettato, con la struttura del documento. In più:
 [Listino §18](../Modifiche%20per%20il%20backend/impostazioni/Listino%20-%20Frontend%20requests.md#L1317): confermato.
 Resta valido modificando dal gestionale una prenotazione che lo ha, e nel rinnovo.
 
+**Frontend**: niente da fare: i pannelli dei pacchetti e degli articoli aggiuntivi hanno già "solo online" (`isOnlineOnly`).
+
 ### 4.6 Servizi orari
 
 [Servizi (riga 1538)](../Modifiche%20per%20il%20backend/impostazioni/Servizi%20-%20Frontend%20requests.md#L1538):
 confermato. Le regole nuove delle fasce valgono dalle prossime prenotazioni e modifiche; quelle già fatte restano come
 sono.
+
+**Frontend**: niente da fare: le fasce si rimandano come lette e il 409 `service.time_slot_in_use` si mostra nel pannello (2.15).
 
 ### 4.7 Magazzino: articolo impegnato da prenotazioni
 

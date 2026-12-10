@@ -453,7 +453,7 @@
         "actions": "ماذا تريد أن تفعل؟",
         "open_booking": "فتح الحجز ←",
         "customer_card": "بطاقة العميل ←",
-        "entrance": "تسجيل الوصول",
+        "entrance": "الإبلاغ عن الدخول",
         "from": "من",
         "to": "إلى",
         "edit": "تعديل",
@@ -1439,7 +1439,7 @@
               "days_withdrawn": "تم استرجاع أيام",
               "sharing_settings_updated": "تم تعديل إعدادات Sharing",
               "sharing_credit_adjusted": "تم تعديل رصيد Sharing",
-              "arrival_reported": "تم تسجيل الدخول"
+              "entrance_added": "تم الإبلاغ عن الدخول"
             },
             "payment": {
               "payment_recorded": "تم تسجيل دفعة",

@@ -20,9 +20,9 @@ La pagina è `/settings/user-management`; la schermata del registro è `/setting
 
 L'accesso cerca quello che si scrive sia tra le email sia tra i nomi utente (`AccountRepository.FindForLoginAsync`,
 `Module.Identity/Infrastructure/Repositories/AccountRepository.cs:25-35`) e, se lo trova in due account, fa entrare
-quello con l'ultimo accesso più recente. L'unicità invece oggi si controlla una colonna alla volta (`EmailExistsAsync` e
-`UsernameExistsAsync`, `AccountRepository.cs:56-66`, usate da `StaffService.CreateFromPanelAsync` e
-`UpdateFromPanelAsync`): `create-user` e `update-user` accettano un'email uguale al nome utente di un altro account, e
+quello con l'ultimo accesso più recente. L'unicità invece oggi si controlla una colonna alla volta: `StaffService.CreateFromPanelAsync` e
+`UpdateFromPanelAsync` controllano solo `EmailExistsAsync` (`StaffService.cs:100` e `:147`, `AccountRepository.cs:56-66`),
+che guarda solo le email: `create-user` e `update-user` accettano un'email uguale al nome utente di un altro account, e
 da quel momento chi scrive quel testo per entrare può finire sull'account sbagliato, e il suo proprietario non riesce
 più a entrare.
 
@@ -48,9 +48,9 @@ che non è un GUID risponde 404 invece di 403. `UpdateFromPanelAsync` ha già l'
 
 Con una colonna ordinata, a parità di valore vengono prima le voci più recenti (`occurredAt`, poi `idAuditEntry`,
 decrescenti), come fa già `AuditEntryRepository.Sort` per le altre colonne
-(`Module.Audit/Infrastructure/Repositories/AuditEntryRepository.cs:106`). Con `sortField` `occurredAt` e
+(`Module.Audit/Infrastructure/Repositories/AuditEntryRepository.cs:108`). Con `sortField` `occurredAt` e
 `sortDirection` `ascending`, le voci con lo stesso `occurredAt` vanno quindi per `idAuditEntry` decrescente; oggi vanno
-per id crescente (`ThenBy(e => e.Id)`, `:100-101`). Vale per `entries-list` e per il file di `export-log`, che usano lo
+per id crescente (`ThenBy(e => e.Id)`, `:101-102`). Vale per `entries-list` e per il file di `export-log`, che usano lo
 stesso ordine.
 
 ## 9. Codici di azione del registro
@@ -64,16 +64,22 @@ La schermata del registro traduce e filtra le azioni con i codici di `AuditActio
 
 | Codice | Testo del frontend (italiano) | Modulo |
 |---|---|---|
-| `booking.arrival_reported` | Ingresso segnalato | Prenotazioni (`Module.Booking`) |
+| `booking.entrance_added` | Ingresso segnalato | Prenotazioni (`Module.Booking`) |
 | `cash.pre_bill_printed` | Preconto stampato | Cassa e stampa fiscale (`Module.FiscalPrint` / `Module.Fiskaly`) |
 | `cash.receipt_printed` | Scontrino stampato | Cassa e stampa fiscale (`Module.FiscalPrint` / `Module.Fiskaly`) |
 | `order.marked_done` | Ordine segnalato come evaso | Ordini |
 | `order.marked_not_done` | Ordine segnalato come non evaso | Ordini |
 
-Se un'azione non serve o il backend ne vuole un'altra, va deciso insieme: il frontend allinea il suo elenco. Per
-`booking.arrival_reported` il backend aspetta la risposta alla domanda 1 della parte 3 di
-`Informazioni per il frontend/Impostazioni - Risposte del backend.md`. Per ogni voce, `bookingNumber` e `spotLabel` sono
-valorizzati quando l'azione riguarda una prenotazione o una postazione, come per le altre voci.
+Se un'azione non serve o il backend ne vuole un'altra, va deciso insieme: il frontend allinea il suo elenco. Per ogni
+voce, `bookingNumber` e `spotLabel` sono valorizzati quando l'azione riguarda una prenotazione o una postazione, come per
+le altre voci.
+
+`booking.entrance_added` è «Segnala ingresso» del pannello della prenotazione, non il check-in (che ha già
+`booking.reservation_checked_in`). La scrive `POST /api/booking/reservations/{id}/entrances`
+(`ReservationService.AddEntranceAsync`, `Module.Booking/Application/Services/ReservationService.cs:401-416`) solo quando
+crea l'ingresso della postazione per oggi, come `RemoveEntranceAsync` scrive già `booking.entrance_removed` con
+`line.SpotLabelSnapshot` (`:428`): se l'ingresso c'era già o la chiamata fallisce, nessuna voce. Il codice fa coppia con
+`booking.entrance_removed` (`Shared/Contracts/Audit/AuditActionCodes.cs:190`).
 
 ## Verifica
 
@@ -84,3 +90,6 @@ valorizzati quando l'azione riguarda una prenotazione o una postazione, come per
    `idAuditEntry` più alto, in `entries-list` e nel file di `export-log`.
 4. I codici della sezione 9, quando i loro moduli registrano le azioni, sono quelli della tabella, con la categoria
    `Operator`, e `GET /api/audit/action-codes` li restituisce.
+5. `POST /api/booking/reservations/{id}/entrances` su una postazione senza ingresso oggi: una voce
+   `booking.entrance_added` con `bookingNumber` e `spotLabel` della postazione; la stessa chiamata ripetuta nello stesso
+   giorno non scrive una seconda voce.

@@ -20,10 +20,4 @@ export class AuditService {
     this.httpClient
       .post(`${this.endpoint}/export-log`, request, { observe: 'response', responseType: 'blob' })
       .pipe(catchError(readBlobError));
-
-  /** The log with the filters of the table, as a document to print, sent as a file like the export. */
-  readonly printLog = (request: AuditLogFiltersRequest): Observable<HttpResponse<Blob>> =>
-    this.httpClient
-      .post(`${this.endpoint}/print-log`, request, { observe: 'response', responseType: 'blob' })
-      .pipe(catchError(readBlobError));
 }

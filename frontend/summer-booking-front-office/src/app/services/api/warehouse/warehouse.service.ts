@@ -20,7 +20,6 @@ const CODE_FIELD = 'code' satisfies keyof ApiProblem;
 @Injectable({ providedIn: 'root' })
 export class WarehouseService {
   private readonly httpClient = inject(HttpClient);
-  private readonly endpoint = `${environment.apiBaseUrl}/warehouse`;
   private readonly inventoryEndpoint = `${environment.apiBaseUrl}/catalog/inventory-items`;
 
   /**
@@ -29,7 +28,7 @@ export class WarehouseService {
    * passed around on its own; a method would lose it and fail on `this.httpClient`.
    */
   readonly list = (request: PageRequest): Observable<Page<WarehouseItem>> =>
-    this.httpClient.post<Page<WarehouseItem>>(`${this.endpoint}/list`, request);
+    this.httpClient.post<Page<WarehouseItem>>(`${this.inventoryEndpoint}/warehouse-list`, request);
 
   readonly inventoryItemsList = (request: PageRequest): Observable<Page<WarehouseSettingItem>> =>
     this.httpClient.post<Page<WarehouseSettingItem>>(

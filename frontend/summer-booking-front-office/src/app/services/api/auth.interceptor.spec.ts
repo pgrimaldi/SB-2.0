@@ -45,10 +45,10 @@ describe('authInterceptor', () => {
   it('should send the access token to our API only', () => {
     const { http, controller } = setup();
 
-    http.get(`${api}/warehouse/list`).subscribe();
+    http.get(`${api}/catalog/inventory-items/warehouse-list`).subscribe();
     http.get('https://example.com/other').subscribe();
 
-    const ours = controller.expectOne(`${api}/warehouse/list`);
+    const ours = controller.expectOne(`${api}/catalog/inventory-items/warehouse-list`);
     const other = controller.expectOne('https://example.com/other');
     expect(ours.request.headers.get('Authorization')).toBe('Bearer first');
     expect(other.request.headers.has('Authorization')).toBe(false);
@@ -58,13 +58,13 @@ describe('authInterceptor', () => {
     const { http, controller } = setup();
     let answer: unknown;
 
-    http.get(`${api}/warehouse/list`).subscribe((body) => (answer = body));
-    controller.expectOne(`${api}/warehouse/list`).flush(null, unauthorized);
+    http.get(`${api}/catalog/inventory-items/warehouse-list`).subscribe((body) => (answer = body));
+    controller.expectOne(`${api}/catalog/inventory-items/warehouse-list`).flush(null, unauthorized);
     await settle();
     const refresh = controller.expectOne(`${api}/identity/auth/refresh`);
     expect(refresh.request.headers.has('Authorization')).toBe(false); // the cookie is enough
     refresh.flush(session('second'));
-    const repeated = controller.expectOne(`${api}/warehouse/list`);
+    const repeated = controller.expectOne(`${api}/catalog/inventory-items/warehouse-list`);
     repeated.flush({ total: 0, rows: [] });
 
     expect(repeated.request.headers.get('Authorization')).toBe('Bearer second');
@@ -76,8 +76,10 @@ describe('authInterceptor', () => {
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     let status = 0;
 
-    http.get(`${api}/warehouse/list`).subscribe({ error: (error) => (status = error.status) });
-    controller.expectOne(`${api}/warehouse/list`).flush(null, unauthorized);
+    http
+      .get(`${api}/catalog/inventory-items/warehouse-list`)
+      .subscribe({ error: (error) => (status = error.status) });
+    controller.expectOne(`${api}/catalog/inventory-items/warehouse-list`).flush(null, unauthorized);
     await settle();
     controller.expectOne(`${api}/identity/auth/refresh`).flush(null, unauthorized);
 
@@ -129,15 +131,17 @@ describe('authInterceptor', () => {
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     let status = 0;
 
-    http.get(`${api}/warehouse/list`).subscribe({ error: (error) => (status = error.status) });
-    controller.expectOne(`${api}/warehouse/list`).flush(null, unauthorized);
+    http
+      .get(`${api}/catalog/inventory-items/warehouse-list`)
+      .subscribe({ error: (error) => (status = error.status) });
+    controller.expectOne(`${api}/catalog/inventory-items/warehouse-list`).flush(null, unauthorized);
     await settle();
     const refresh = controller.expectOne(`${api}/identity/auth/refresh`);
     auth.start(session('bea-token', 'bea@example.com'), false);
     refresh.flush(session('anna-late'));
 
     expect(status).toBe(401);
-    controller.expectNone(`${api}/warehouse/list`);
+    controller.expectNone(`${api}/catalog/inventory-items/warehouse-list`);
     expect(auth.token()).toBe('bea-token');
     expect(navigate).not.toHaveBeenCalled();
   });

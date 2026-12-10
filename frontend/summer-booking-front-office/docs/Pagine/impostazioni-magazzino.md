@@ -19,7 +19,7 @@ Rotta `/settings/warehouse-setting`, vista `views/settings/warehouse-setting/` (
 
 - Righe da `POST /api/catalog/inventory-items/inventory-items-list` (`WarehouseService.inventoryItemsList`, righe
   `WarehouseSettingItem`), con la richiesta standard delle tabelle e `filters: []`. La pagina Magazzino usa invece
-  `warehouse/list`, che ha anche la disponibilità.
+  `warehouse-list`, che ha anche la disponibilità.
 - Senza un ordinamento scelto gli articoli sono per nome, in ordine naturale; ordinando per Soglia quelli senza soglia
   stanno sempre in fondo.
 - Colonne Articoli, Totale e Soglia (`totalQuantity` e `lowStockThreshold`, intestazione

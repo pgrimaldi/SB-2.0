@@ -10,7 +10,7 @@ import { AuditLogFiltersRequest } from '../../../entities/settings/user-manageme
 import { AuditService } from './audit.service';
 
 describe('AuditService', () => {
-  it('should send the same filters of the table to export-log and print-log, asking for a file', () => {
+  it('should send the filters of the table to export-log, asking for a file', () => {
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting()],
     });
@@ -24,14 +24,11 @@ describe('AuditService', () => {
     };
 
     audit.exportLog(filters).subscribe();
-    audit.printLog(filters).subscribe();
 
-    for (const route of ['export-log', 'print-log']) {
-      const request = controller.expectOne(`${environment.apiBaseUrl}/audit/${route}`).request;
-      expect(request.method).toBe(HttpMethod.Post);
-      expect(request.responseType).toBe('blob');
-      expect(request.body).toEqual(filters);
-    }
+    const request = controller.expectOne(`${environment.apiBaseUrl}/audit/export-log`).request;
+    expect(request.method).toBe(HttpMethod.Post);
+    expect(request.responseType).toBe('blob');
+    expect(request.body).toEqual(filters);
     controller.verify();
   });
 

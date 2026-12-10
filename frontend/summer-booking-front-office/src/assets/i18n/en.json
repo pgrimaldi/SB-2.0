@@ -1439,7 +1439,7 @@
               "days_withdrawn": "Days taken back",
               "sharing_settings_updated": "Sharing settings changed",
               "sharing_credit_adjusted": "Sharing credit changed",
-              "arrival_reported": "Arrival reported"
+              "entrance_added": "Entry marked"
             },
             "payment": {
               "payment_recorded": "Payment recorded",

@@ -1439,7 +1439,7 @@
               "days_withdrawn": "已收回天数",
               "sharing_settings_updated": "已修改 Sharing 设置",
               "sharing_credit_adjusted": "已修改 Sharing 积分",
-              "arrival_reported": "已登记到达"
+              "entrance_added": "已登记入场"
             },
             "payment": {
               "payment_recorded": "已登记付款",

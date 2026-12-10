@@ -732,57 +732,7 @@ Il corpo è il file (binario), non JSON.
 | `Content-Type` | `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet` |
 | `Content-Disposition` | `attachment; filename="log-2026-10-26.xlsx"` |
 
-### POST `/api/audit/print-log`
-
-Gestione utenti: stampa log.
-
-#### Payload
-
-```json
-{
-  "search": "ferri",
-  "filters": [
-    {
-      "field": "datetimeFrom",
-      "value": [
-        "2026-10-20T00:00:00.000Z"
-      ]
-    },
-    {
-      "field": "datetimeTo",
-      "value": [
-        "2026-10-26T23:59:59.999Z"
-      ]
-    }
-  ],
-  "sortField": "occurredAt",
-  "sortDirection": "descending"
-}
-```
-
-| Property | Tipo | Esempio |
-|---|---|---|
-| `search` | string | `ferri` |
-| `filters[]` | PageFilter[] (array di oggetti) | `[{"field": "datetimeFrom", "value": ["2026-10-20T00:00:00.000Z"]}, {"field": "datetimeTo", "value": ["2026-10-26T23:59:59.999Z"]}]` |
-| `filters[].field` | string | `datetimeFrom` |
-| `filters[].value` | string[] (array di stringhe, almeno una) | `["2026-10-20T00:00:00.000Z"]` |
-| `sortField` | string | `occurredAt` |
-| `sortDirection` | string (enum SortDirection) | `descending` |
-
-#### Response
-
-Stato: 200 OK.
-
-Il corpo è il file (binario), non JSON.
-
-| Header | Esempio |
-|---|---|
-| `Content-Type` | `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet` |
-| `Content-Disposition` | `attachment; filename="log-2026-10-26.xlsx"` |
-
-## /warehouse
-
-### POST `/api/warehouse/list`
+### POST `/api/catalog/inventory-items/warehouse-list`
 
 Magazzino: elenco articoli.
 
@@ -793,26 +743,7 @@ Magazzino: elenco articoli.
   "page": 1,
   "pageSize": 10,
   "search": "lettino",
-  "filters": [
-    {
-      "field": "datetimeFrom",
-      "value": [
-        "2026-07-01T00:00:00.000Z"
-      ]
-    },
-    {
-      "field": "datetimeTo",
-      "value": [
-        "2026-07-31T23:59:59.999Z"
-      ]
-    },
-    {
-      "field": "bookingDayType",
-      "value": [
-        "full_day"
-      ]
-    }
-  ],
+  "filters": [],
   "sortField": "name",
   "sortDirection": "ascending"
 }
@@ -823,9 +754,7 @@ Magazzino: elenco articoli.
 | `page` | number (intero, da 1) | `1` |
 | `pageSize` | number (intero) | `10` |
 | `search` | string | `lettino` |
-| `filters[]` | PageFilter[] (array di oggetti) | `[{"field": "datetimeFrom", "value": ["2026-07-01T00:00:00.000Z"]}, {"field": "datetimeTo", "value": ["2026-07-31T23:59:59.999Z"]}, {"field": "bookingDayType", "value": ["full_day"]}]` |
-| `filters[].field` | string | `datetimeFrom` |
-| `filters[].value` | string[] (array di stringhe, almeno una) | `["2026-07-01T00:00:00.000Z"]` |
+| `filters[]` | PageFilter[] (array di oggetti) | `[]` |
 | `sortField` | string | `name` |
 | `sortDirection` | string (enum SortDirection) | `ascending` |
 

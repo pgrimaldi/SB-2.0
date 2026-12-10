@@ -17,7 +17,8 @@ Valgono per ogni link di un file che la pagina riceve: `iconUrl` di
 Cosa fa il frontend: in `src` e `href` usa solo link https o dell'app stessa (`fileLinkOf`), nella tab Media e per le
 icone della tab Servizi. Una foto della galleria, l'immagine principale o un PDF con un link diverso restano visibili
 senza anteprima (il PDF con il nome del file, senza "Apri il documento"), con la X per cancellarli; una foto conta nei
-30 posti. Un link `null` vuol dire file assente. Un'icona con un link diverso non si mostra.
+30 posti. Con il link `null` l'immagine principale risulta assente, mentre un PDF che ha il nome del file e una foto
+della galleria restano, come con un link diverso. Un'icona con un link diverso non si mostra.
 
 Oggi in sviluppo `Storage:PublicBaseUrls` (`Boot/appsettings.Development.json:86-88`) ha l'indirizzo `https://` della
 sola origine `s3_us_east_2`: un file con origine `s3_us_east_1` o `cloudfront` riceve il link `null`
