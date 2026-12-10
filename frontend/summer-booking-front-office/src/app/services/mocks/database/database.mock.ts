@@ -243,13 +243,15 @@ const trashedBookings = new Set<string>([
 /** In the trash for more than 30 days: it cannot be restored. */
 const EXPIRED_BOOKING = '0b6f1c2e-3a4d-4e5f-8a9b-1c2d3e4f5a19';
 
+const RESERVATION_KIND_FIELD = 'reservationKind' satisfies keyof ExistingBookingItem;
+const RESERVATION_STATUS_FIELD = 'reservationStatus' satisfies keyof ExistingBookingItem;
 const SORT_FIELDS = [
   'customerName',
-  'reservationKind',
+  RESERVATION_KIND_FIELD,
   'dateFrom',
   'dateTo',
   'agreementName',
-  'reservationStatus',
+  RESERVATION_STATUS_FIELD,
 ] as const;
 
 const KIND_ORDER: readonly (ReservationKind | null)[] = [
@@ -506,9 +508,9 @@ function sortValue(
   field: (typeof SORT_FIELDS)[number],
 ): string | number | null {
   switch (field) {
-    case 'reservationKind':
+    case RESERVATION_KIND_FIELD:
       return KIND_ORDER.indexOf(item.reservationKind);
-    case 'reservationStatus':
+    case RESERVATION_STATUS_FIELD:
       return STATUS_ORDER.indexOf(item.reservationStatus);
     default:
       return item[field];

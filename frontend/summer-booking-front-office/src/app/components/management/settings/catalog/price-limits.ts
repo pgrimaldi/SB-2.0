@@ -14,17 +14,23 @@ import { PackagePeriodPrice } from '../../../../entities/settings/catalog/packag
 import { PackageReducedSeasonalPrice } from '../../../../entities/settings/catalog/package-reduced-seasonal-price';
 import { PackageSectorPrice } from '../../../../entities/settings/catalog/package-sector-price';
 
+export const PRICE_MAX_KIND = 'catalog.price.max';
+
 export interface MaxPriceError extends ValidationError {
-  readonly kind: 'catalog.price.max';
+  readonly kind: typeof PRICE_MAX_KIND;
   readonly max: number;
 }
 
+export const VAT_RANGE_KIND = 'catalog.vat.range';
+
 export interface VatRangeError extends ValidationError {
-  readonly kind: 'catalog.vat.range';
+  readonly kind: typeof VAT_RANGE_KIND;
 }
 
+export const PUBLIC_HOLIDAYS_MAX_KIND = 'catalog.public_holidays.max';
+
 export interface MaxPublicHolidaysError extends ValidationError {
-  readonly kind: 'catalog.public_holidays.max';
+  readonly kind: typeof PUBLIC_HOLIDAYS_MAX_KIND;
   readonly max: number;
 }
 
@@ -34,7 +40,7 @@ export function vatRange<TPathKind extends PathKind = PathKind.Root>(
 ): void {
   validate(path, ({ value }): VatRangeError | undefined => {
     const rate = value();
-    return rate !== null && (rate <= 0 || rate >= 100) ? { kind: 'catalog.vat.range' } : undefined;
+    return rate !== null && (rate <= 0 || rate >= 100) ? { kind: VAT_RANGE_KIND } : undefined;
   });
 }
 
@@ -43,7 +49,7 @@ export function maxPublicHolidays<TPathKind extends PathKind = PathKind.Root>(
 ): void {
   validate(path, ({ value }): MaxPublicHolidaysError | undefined =>
     value().length > MAX_PUBLIC_HOLIDAY_QUANTITY
-      ? { kind: 'catalog.public_holidays.max', max: MAX_PUBLIC_HOLIDAY_QUANTITY }
+      ? { kind: PUBLIC_HOLIDAYS_MAX_KIND, max: MAX_PUBLIC_HOLIDAY_QUANTITY }
       : undefined,
   );
 }
@@ -57,7 +63,7 @@ export function maxPrices<TRow, TPathKind extends PathKind = PathKind.Root>(
     value().some((row) =>
       pricesOf(row).some((price) => price !== null && price > MAX_PRICE_LIST_PRICE),
     )
-      ? { kind: 'catalog.price.max', max: MAX_PRICE_LIST_PRICE }
+      ? { kind: PRICE_MAX_KIND, max: MAX_PRICE_LIST_PRICE }
       : undefined,
   );
 }

@@ -45,6 +45,8 @@ import {
 import { onlyFieldsOf } from '../../../../services/api/only-fields-of';
 import { comparableJson, sameTextIgnoringCase } from '../../../shared/forms/text-comparison';
 import {
+  MAX_LENGTH_KIND,
+  MIN_ITEMS_KIND,
   MaxLengthError,
   MinItemsError,
   greaterThan,
@@ -53,12 +55,16 @@ import {
   timeRange,
 } from '../../../shared/forms/validators';
 
+export const TRANSLATION_NAME_MISSING_KIND = 'services.translation.name_missing';
+
 export interface MissingTranslatedNameError extends ValidationError {
-  readonly kind: 'services.translation.name_missing';
+  readonly kind: typeof TRANSLATION_NAME_MISSING_KIND;
 }
 
+export const AVAILABILITY_VAT_MISSING_KIND = 'services.availability.vat_missing';
+
 export interface MissingVatError extends ValidationError {
-  readonly kind: 'services.availability.vat_missing';
+  readonly kind: typeof AVAILABILITY_VAT_MISSING_KIND;
 }
 
 /** What an hourly service has besides its form, for the VAT that has to be written. */
@@ -71,13 +77,17 @@ export interface HourlyServiceVat {
   areBookingOptionsRead: boolean;
 }
 
+export const TABLES_SEATS_TAKEN_KIND = 'services.tables.seats_taken';
+
 export interface SeatsTakenError extends ValidationError {
-  readonly kind: 'services.tables.seats_taken';
+  readonly kind: typeof TABLES_SEATS_TAKEN_KIND;
 }
 
 /** A percentage saved before: Booking takes the deposit only as an amount. */
+export const TABLES_DEPOSIT_IN_EURO_KIND = 'services.tables.deposit_in_euro';
+
 export interface DepositInEuroError extends ValidationError {
-  readonly kind: 'services.tables.deposit_in_euro';
+  readonly kind: typeof TABLES_DEPOSIT_IN_EURO_KIND;
 }
 
 /** Another language as the backend wants it: where there is a description there is the name too. */
@@ -89,13 +99,15 @@ export function otherTranslationRules(translation: SchemaPathTree<ServiceTransla
   );
   validate(translation.description, ({ value, valueOf }): MissingTranslatedNameError | undefined =>
     value()?.trim() && !valueOf(translation.serviceName)?.trim()
-      ? { kind: 'services.translation.name_missing' }
+      ? { kind: TRANSLATION_NAME_MISSING_KIND }
       : undefined,
   );
 }
 
+export const VARIANT_NAME_TAKEN_KIND = 'services.variant.name_taken';
+
 export interface VariantNameTakenError extends ValidationError {
-  readonly kind: 'services.variant.name_taken';
+  readonly kind: typeof VARIANT_NAME_TAKEN_KIND;
 }
 
 /**
@@ -110,7 +122,7 @@ export function serviceVariantRules<TPathKind extends PathKind>(
   metadata(variant.variantName, MAX_LENGTH, () => MAX_SERVICE_VARIANT_NAME_LENGTH);
   validate(variant.variantName, ({ value }): MaxLengthError | undefined =>
     (value()?.length ?? 0) > MAX_SERVICE_VARIANT_NAME_LENGTH
-      ? { kind: 'max_length', max: MAX_SERVICE_VARIANT_NAME_LENGTH }
+      ? { kind: MAX_LENGTH_KIND, max: MAX_SERVICE_VARIANT_NAME_LENGTH }
       : undefined,
   );
   validate(variant.variantName, ({ value, valueOf }): VariantNameTakenError | undefined => {
@@ -118,7 +130,7 @@ export function serviceVariantRules<TPathKind extends PathKind>(
     const earlier = list.slice(0, list.indexOf(valueOf(variant)));
     return value()?.trim() &&
       earlier.some(({ variantName }) => sameTextIgnoringCase(variantName, value()))
-      ? { kind: 'services.variant.name_taken' }
+      ? { kind: VARIANT_NAME_TAKEN_KIND }
       : undefined;
   });
   required(variant.price);
@@ -214,7 +226,7 @@ export function hourlyServicePriceRules(
         !vat().canLackVat &&
         isAvailabilitySent(valueOf(availability)) &&
         sentAvailabilities(valueOf(path)).some(({ vatRate }) => vatRate !== null)
-          ? { kind: 'services.availability.vat_missing' }
+          ? { kind: AVAILABILITY_VAT_MISSING_KIND }
           : undefined,
       ),
     ),
@@ -254,7 +266,7 @@ export function automaticPriceRules(path: SchemaPathTree<AutomaticPriceAddItemRe
       (ids) => valueOf(ids).length > 0,
     )
       ? undefined
-      : { kind: 'min_items', count: 1 },
+      : { kind: MIN_ITEMS_KIND, count: 1 },
   );
 }
 
@@ -350,7 +362,7 @@ export function tableServiceRules(path: SchemaPathTree<TableServiceAddItemReques
     required(availability.endTime);
     timeRange(availability.startTime, availability.endTime);
     validate(availability.days, ({ value }): MinItemsError | undefined =>
-      value().some(({ isEnabled }) => isEnabled) ? undefined : { kind: 'min_items', count: 1 },
+      value().some(({ isEnabled }) => isEnabled) ? undefined : { kind: MIN_ITEMS_KIND, count: 1 },
     );
     applyEach(availability.days, (day) => {
       required(day.startTime, { when: ({ valueOf }) => valueOf(day.isEnabled) });
@@ -377,7 +389,7 @@ export function tableServiceRules(path: SchemaPathTree<TableServiceAddItemReques
             valueOf(tables.tableGroups).filter(
               ({ seatPerTableQuantity }) => seatPerTableQuantity === value(),
             ).length > 1
-              ? { kind: 'services.tables.seats_taken' }
+              ? { kind: TABLES_SEATS_TAKEN_KIND }
               : undefined,
         );
       });
@@ -403,7 +415,7 @@ export function tableServiceRules(path: SchemaPathTree<TableServiceAddItemReques
       });
       validate(deposit.depositAmount, ({ value, valueOf }): DepositInEuroError | undefined =>
         value() === null && valueOf(deposit.depositPercentage) !== null
-          ? { kind: 'services.tables.deposit_in_euro' }
+          ? { kind: TABLES_DEPOSIT_IN_EURO_KIND }
           : undefined,
       );
       max(deposit.depositAmount, MAX_SERVICE_PRICE);

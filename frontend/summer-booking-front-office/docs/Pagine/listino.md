@@ -53,7 +53,9 @@ Rotta `/settings/catalog` · vista `views/settings/catalog/` (`Catalog`, `app-ca
 
 - Parte vuoto. "Crea pacchetto" è spento finché manca il nome nella lingua dell'utente o è aperto il riquadro del
   prezzo stagionale ridotto (i valori del riquadro entrano nel pacchetto solo con Aggiungi o Salva del riquadro).
-- Manda tutto il modulo a `POST /api/catalog/price-lists/create-package` (`PriceListService.createPackage`, 204).
+- Manda tutto il modulo a `POST /api/catalog/price-lists/create-package` (`PriceListService.createPackage`, 204), con
+  `defaultLanguage` = la lingua dell'utente, `isSectorRestricted` = almeno un settore scelto e `idFirstSector` (vedi
+  Salvataggio).
 
 ### Modifica
 
@@ -63,24 +65,29 @@ Rotta `/settings/catalog` · vista `views/settings/catalog/` (`Catalog`, `app-ca
   Info Generali) e `GET /api/catalog/tariff-periods` (i periodi della stagione corrente; il loro `key` numerico è l'`idPeriod` delle righe dei prezzi).
 - Le lingue senza nome restano vuote; le righe dei prezzi sono una per settore e una per settore e periodo, con i
   prezzi salvati o vuote.
+- La lingua principale è quella letta (`defaultLanguage`; i dati che c'erano prima sono `it`): il nome obbligatorio è in
+  quella lingua e la lingua ritorna com'era, il pannello non la cambia. Se è diversa da quella dell'utente, l'etichetta del
+  nome dice quale è (`packages.form.translated_name`, es. "Nome Inglese") e il nome nella lingua dell'utente va fra "Altre
+  lingue". Nei mock: "Ombrellone e 2 sdraio" ha l'inglese come lingua principale.
 - I prezzi salvati che il pannello non mostra (righe per tutte le file, senza periodo o di un periodo sconosciuto) restano da parte e
   ripartono invariati con "Salva". Nei mock: "Ombrellone e 2 lettini" ne ha una per tutte le file e una senza periodo, che restano
   dopo Salva e si copiano con Duplica.
 - Se la lettura fallisce il pannello si chiude e compare `app-read-error-popup` (il messaggio del `code`, Chiudi e
   Riprova, che riapre il pannello e rilegge; per un 404 o un 403 solo Chiudi).
 - "Modifica" sblocca tutte e due le tab (un solo salvataggio) e segna subito i campi letti già sbagliati (es. il nome che manca
-  nella lingua dell'utente); "Annulla" riporta i valori letti, chiedendo prima se ci sono modifiche.
+  nella lingua principale); "Annulla" riporta i valori letti, chiedendo prima se ci sono modifiche.
 - Chiudendo il pannello la lettura in corso si interrompe. L'ordine di settori e aree non conta come modifica.
 - "Salva" (spento, come "Crea pacchetto", finché manca il nome o è aperto il riquadro di un prezzo stagionale
-  ridotto) manda tutto il modulo e `idPackage` a `POST /api/catalog/price-lists/update-package`
+  ridotto) manda tutto il modulo, `idPackage` e `idFirstSector` a `POST /api/catalog/price-lists/update-package`
   (`PriceListService.updatePackage`, 204).
 - Controllo di versione: la lettura porta `version` (in `PackageSelectedItem`), che il pannello tiene da parte e
-  "Salva" rimanda nell'header `If-Match` (`updatePackage(idPackage, request, version)`; la risposta ha la nuova
+  "Salva" rimanda nell'header `If-Match` (`updatePackage(idPackage, request, version, idFirstSector)`; la risposta ha la nuova
   versione nell'`ETag`). Con 409 `resource.version_conflict` (un altro utente ha cambiato il pacchetto dopo la
   lettura) niente va sopra i bottoni: la tabella si ricarica (`reloadIfChanged`), il pannello rilegge pacchetto, settori e
   periodi come all'apertura, in sola lettura e sulla stessa tab, e a lettura riuscita compare `app-version-conflict-popup`;
   l'utente rifà le modifiche. Se la nuova lettura fallisce compare solo il suo errore (pannello chiuso e
-  `app-read-error-popup`).
+  `app-read-error-popup`). Lo stesso con 409 `pricing.first_sector_changed` (vedi Salvataggio), con il suo testo nel popup
+  (`[code]` di `app-version-conflict-popup`).
 - In sola lettura: modulo `readonly`, caselle e scelte multiple `disabled`, tendine delle quantità secondo lo stato
   dei loro campi; nei prezzi stagionali ridotti spenti bottone, matite e cestini (griglie in sola lettura);
   "Modifica prezzi intermedi" spento.
@@ -94,6 +101,11 @@ Rotta `/settings/catalog` · vista `views/settings/catalog/` (`Catalog`, `app-ca
 - `pricing.calculation_method_not_found` (sotto "Calcolo del prezzo") e `catalog.vat_rate_not_allowed` (sotto IVA, con le
   aliquote ammesse) arrivano senza `errors[]`.
 - Un errore su un campo apre la sua tab (`panelTabOf` di `package-panel-tabs.ts`, il primo campo sbagliato), come in Servizi.
+- `idFirstSector`: i salvataggi di pacchetti e articoli aggiuntivi mandano la prima fila dei settori letti dal pannello, la
+  "Fila 1" dei prezzi intermedi (`null` in Aggiungi finché le righe dei prezzi non sono lette). Con i prezzi intermedi, se nel
+  frattempo la prima fila è cambiata il backend risponde 409 `pricing.first_sector_changed`: in Modifica come il conflitto di
+  versione; in Aggiungi il pannello rilegge settori e periodi tenendo i prezzi già scritti per le file e i periodi che ci
+  sono ancora, apre la tab Listino e mette il messaggio sopra i bottoni.
 - "Annulla" toglie anche gli errori del backend sotto i campi (`clearApiFieldErrors`), nei due pannelli di modifica.
 - `inventory.item_not_found`: gli articoli si rileggono e quelli che non ci sono più escono dal pacchetto
   (`withExistingItems` di `package-items.ts`).
@@ -106,7 +118,8 @@ Rotta `/settings/catalog` · vista `views/settings/catalog/` (`Catalog`, `app-ca
 
 ## Tab "Info Generali" (`app-package-general-info-tab`)
 
-- Nome con "Altre lingue" come Servizi. Ogni nome al massimo 255 caratteri (`MAX_PACKAGE_NAME_LENGTH` di
+- Nome nella lingua principale (`[mainLanguage]`) con "Altre lingue" come Servizi; i nomi delle lingue sono nella lingua
+  dell'utente. Ogni nome al massimo 255 caratteri (`MAX_PACKAGE_NAME_LENGTH` di
   `PackageTranslation`, come il backend): il campo non lascia scrivere oltre.
 - Tendine "Numero max di articoli aggiuntivi" e "Numero max di persone": "Nessun limite" (`packages.form.no_limit`, `null`) e
   da 1 a 15 (costanti `MAX_PACKAGE_*_QUANTITY` di `PackageAddItemRequest`); un valore salvato più alto è una scelta in più. Le tendine lavorano con testi, il modulo tiene il
@@ -125,8 +138,13 @@ Rotta `/settings/catalog` · vista `views/settings/catalog/` (`Catalog`, `app-ca
   (`MAX_PACKAGE_INCLUDED_SERVICES_LENGTH`).
 - "Aree abilitate": scelta multipla da `POST /api/catalog/sectors/sector-area-combobox`
   (`SectorService.sectorAreaCombobox`, `idSectorAreas`).
-- "Settori e file": scelta multipla da `POST /api/catalog/sectors/sector-combobox` (`idSectors`; vuota = "Tutti i settori
-  e file").
+- "Settori e file": scelta multipla da `POST /api/catalog/sectors/sector-combobox` (`idSectors`): il pacchetto si vende solo
+  nelle file scelte (`isSectorRestricted`), vuota = "Tutti i settori e file".
+  - Un pacchetto letto con `isSectorRestricted: true` e nessuna fila (dati vecchi) non si vende in nessuna: la scelta vuota
+    dice "Nessun settore o fila" (`packages.form.no_sectors`) e Salva lo rimanda così finché l'utente non cambia la scelta;
+    dopo un cambio vale la regola di prima. Il cambio arriva dalla tab (`(sectorsChanged)`, `areSectorsChanged` del
+    pannello): `dirty()` non serve, perché è spento mentre il campo è bloccato, anche durante il salvataggio. Nei mock:
+    "Ombrellone e lettino".
 - Un settore o un'area scelti che non ci sono più restano nella loro scelta come "Settore/fila non più disponibile"
   (`packages.form.missing_sector`) e "Area non più disponibile" (`missing_area`), per toglierli: finché ci sono, Salva e "Crea
   pacchetto" rispondono 404 `catalog.sector_not_found` o `map.spot_not_found` e i due elenchi si rileggono. Nei mock: "Lettino
@@ -290,14 +308,15 @@ Rotta `/settings/catalog` · vista `views/settings/catalog/` (`Catalog`, `app-ca
 - Le due tendine e le righe dei prezzi (`sector-combobox` e `catalog/tariff-periods`) si leggono a ogni apertura del
   pannello.
 - "Crea articolo/servizio" è spento finché manca l'articolo o non sono letti settori e periodi (si riprova riaprendo il
-  pannello); manda tutto il modulo a
+  pannello); manda tutto il modulo e `idFirstSector` (come i pacchetti) a
   `POST /api/catalog/price-lists/create-additional-services-article-item` (`PriceListService.createAdditionalItem`, 204).
 - Nome e quantità non sono nel pannello: il backend dà il nome dell'articolo e quantità 1, e 100 come quantità massima di ogni
   pacchetto.
 - Spinner e pannello bloccato; se riesce il pannello si chiude e la tabella si ricarica, se fallisce gli errori
   vanno sotto i campi o sopra i bottoni. Senza `errors[]`, sotto il loro campo: `inventory.item_not_found` (Seleziona articolo)
   e `pricing.package_not_found` (Pacchetti), che rileggono la loro tendina, `catalog.vat_rate_not_allowed` (IVA) e
-  `pricing.calculation_method_not_found` (Calcolo del prezzo).
+  `pricing.calculation_method_not_found` (Calcolo del prezzo). 409 `pricing.first_sector_changed` come nei pacchetti: settori
+  e periodi si rileggono tenendo i prezzi scritti.
 
 ### Pannello Modifica (`app-additional-item-edit-item-panel`)
 
@@ -307,15 +326,19 @@ Rotta `/settings/catalog` · vista `views/settings/catalog/` (`Catalog`, `app-ca
   `GET /api/catalog/price-lists/get-additional-services-article-item?idAdditionalItem=` (`PriceListService.selectedAdditionalItem`,
   risposta `AdditionalItemSelectedItem`), le due tendine, i settori e i periodi; si apre in sola lettura. Se la lettura
   fallisce il pannello si chiude e compare `app-read-error-popup`, come per i pacchetti.
+- Un articolo aggiuntivo dei dati vecchi senza articolo di magazzino si legge con `idArticle: null`: la tendina resta vuota e
+  obbligatoria, e Salva chiede di sceglierlo (il backend risponde 400 `validation.required` su `idArticle`). Nei mock:
+  "Lettino extra famiglia".
 - "Modifica" sblocca i campi e segna subito quelli letti già sbagliati; "Annulla" riporta i valori letti, chiedendo prima se ci
   sono modifiche. Chiusura durante la lettura, 409 e ordine dei pacchetti come nei pacchetti.
-- "Salva" manda tutto il modulo con `idAdditionalItem` a
+- "Salva" manda tutto il modulo con `idAdditionalItem` e `idFirstSector` a
   `POST /api/catalog/price-lists/update-additional-services-article-item` (`PriceListService.updateAdditionalItem`, 204),
   compresi i prezzi letti di settori o periodi che il pannello non mostra; se riesce il pannello si chiude e la
   tabella si ricarica. Errori come in Aggiungi.
 - Quello che il pannello non ha lo tiene il backend: nome e traduzioni (cambiano solo se cambia l'articolo), quantità, quantità
   massime dei pacchetti già collegati, persone massime, predefinito, settori abilitati e prezzi ridotti.
 - Controllo di versione come per i pacchetti: `version` in `AdditionalItemSelectedItem`, rimandata nell'header
-  `If-Match` (`updateAdditionalItem(idAdditionalItem, request, version)`); con 409 `resource.version_conflict`
+  `If-Match` (`updateAdditionalItem(idAdditionalItem, request, version, idFirstSector)`); con 409 `resource.version_conflict` o
+  `pricing.first_sector_changed`
   `app-version-conflict-popup`, la tabella ricaricata e una nuova lettura dell'articolo aggiuntivo, delle tendine, dei settori e dei
   periodi, come all'apertura.

@@ -93,9 +93,8 @@ Rotta `/settings/seasons` · vista `views/settings/seasons/` (`Seasons`, `app-se
   uno per riga).
 - Una sottosezione apribile (`app-expansion-panel`) per ogni periodo della stagione della tab, nell'ordine del
   backend (per primo giorno): `GET /api/catalog/tariff-periods` (Stagione Corrente) o
-  `GET /api/catalog/next-season/tariff-periods` (Prossima Stagione), API del backend a cui si chiede la `version` di ogni
-  periodo (sezione 5 di `Stagioni e periodi - Frontend requests.md`), all'apertura
-  della tab, al cambio lingua e dopo ogni modifica dei periodi.
+  `GET /api/catalog/next-season/tariff-periods` (Prossima Stagione), con la `version` di ogni periodo,
+  all'apertura della tab, al cambio lingua e dopo ogni modifica dei periodi.
   - Senza periodi compare "Nessun periodo inserito" (`management.settings.seasons.periods.empty`).
   - Se la lettura fallisce, il messaggio del `code` compare sotto il titolo "Periodi".
 - Ogni sottosezione si apre e si chiude per conto suo: se ne possono tenere aperte più insieme ("Mostra tutti" le
@@ -145,9 +144,7 @@ Rotta `/settings/seasons` · vista `views/settings/seasons/` (`Seasons`, `app-se
   riuscita" e, se è un 404, un 409 o un 422 (es. `pricing.period_not_found` o `pricing.period_range_not_found`: periodo
   o intervallo già eliminato da qualcun altro), la tab ricarica anche i periodi (`(failed)` del popup e
   `reloadIfStale`).
-- È un'API chiesta al backend (sezioni 1 e 2 di
-  `shared documentation/Modifiche per il backend/impostazioni/Stagioni e periodi - Frontend requests.md`): finché non
-  c'è risponde il mock (`deleteSeasonRangesMock` in `services/mocks/seasons/seasons.mock.ts`).
+- In locale risponde il mock (`deleteSeasonRangesMock` in `services/mocks/seasons/seasons.mock.ts`).
 
 ### Azioni sul periodo
 
@@ -161,8 +158,7 @@ Rotta `/settings/seasons` · vista `views/settings/seasons/` (`Seasons`, `app-se
 - Un periodo della stagione corrente con prezzi in qualche listino non si elimina: il backend risponde
   `pricing.period_in_use` con i nomi dei listini e il popup dice "Il periodo ha dei prezzi nei listini …: togli prima
   i suoi prezzi da questi listini, poi eliminalo.".
-- Il controllo sui servizi che usano il periodo è chiesto al backend (sezione 3 del documento di richieste della
-  pagina): un periodo usato da servizi risponde `pricing.period_in_use_by_services` con i loro nomi (`args.services`)
+- Un periodo usato da servizi risponde `pricing.period_in_use_by_services` con i loro nomi (`args.services`)
   e il popup dice "Il periodo è usato dai servizi …: togli prima i suoi prezzi da questi servizi, poi eliminalo.".
   Bloccano solo i servizi con i prezzi per periodo attivi; i prezzi suggeriti non bloccano. I mock lo simulano con i
   servizi che hanno i prezzi per periodo attivi e prezzi o disponibilità sul periodo (`servicesUsingPeriod`).
@@ -190,8 +186,8 @@ Rotta `/settings/seasons` · vista `views/settings/seasons/` (`Seasons`, `app-se
     `GET /api/catalog/tariff-periods` all'apertura del popup (`DropdownList`: se la lettura fallisce l'errore va sotto
     la tendina e si riprova aprendola). La scelta va in `continuesPeriodKey`.
   - Salva manda `SeasonPeriodAddRequest` (`name`, `ranges` come giorni, `continuesPeriodKey`) all'API del backend
-    `POST /api/catalog/tariff-periods` (o `/api/catalog/next-season/tariff-periods`), API del backend (con la `key` mai
-    riusata chiesta in `Stagioni e periodi - Frontend requests.md`): risponde 201
+    `POST /api/catalog/tariff-periods` (o `/api/catalog/next-season/tariff-periods`), API del backend (la `key` non si riusa
+    mai): risponde 201
     con il periodo creato (con la sua `key`), che la tab non usa: ricarica i periodi.
   - Errori del backend: `name`, `pricing.period_name_taken` e `validation.max_length` sotto il nome; `ranges`,
     `ranges[i]` e `pricing.period_outside_season` sotto il calendario; `pricing.period_key_taken` (il periodo scelto
@@ -253,8 +249,6 @@ Rotta `/settings/seasons` · vista `views/settings/seasons/` (`Seasons`, `app-se
   delle stagioni e i popup); le modifiche dell'utente si perdono e le rifà.
 - I mock calcolano la versione come hash dei dati coperti (`versionOf`, `versionConflict`, `savedWithVersion` di
   `services/mocks/versions/versions.mock.ts`, in `seasons.mock.ts`).
-- È chiesto al backend nella sezione 5 di
-  `shared documentation/Modifiche per il backend/impostazioni/Stagioni e periodi - Frontend requests.md`.
 
 ## Sovrapposizioni degli intervalli
 

@@ -56,10 +56,9 @@ import { FilledSelect } from '../../../../shared/ui/selects/filled-select/filled
 import { SelectOption } from '../../../../shared/ui/selects/select/select';
 import { comparableJson } from '../../../../shared/forms/text-comparison';
 import { VersionConflictPopup } from '../../../version-conflict-popup/version-conflict-popup';
+import { NO_PERIOD, PERIOD_NAME_TAKEN_KIND } from '../season-constants';
 
 const NAME_FIELD = 'name' satisfies keyof SeasonPeriodItem;
-/** The value of "Nessuno" among the periods of the current season. */
-const NO_PERIOD = '';
 
 @Component({
   selector: 'app-season-period-edit-popup',
@@ -102,7 +101,7 @@ export class SeasonPeriodEditPopup extends BasePopup implements UnsavedChanges, 
     requiredText(path.name);
     metadata(path.name, MAX_LENGTH, () => MAX_SEASON_PERIOD_NAME_LENGTH);
     validate(path.name, ({ value }) =>
-      isTextTaken(value(), this.otherNames()) ? { kind: 'seasons.period_name.taken' } : undefined,
+      isTextTaken(value(), this.otherNames()) ? { kind: PERIOD_NAME_TAKEN_KIND } : undefined,
     );
     readonly(path, () => this.isLoading());
   });

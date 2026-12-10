@@ -72,6 +72,7 @@ import {
   requiredText,
   timeRange,
 } from '../../../../shared/forms/validators';
+import { noPeriodOverlap } from '../voucher-form-rules';
 import { Button, ButtonAppearance, ButtonSize } from '../../../../shared/ui/buttons/button/button';
 import { IconButton } from '../../../../shared/ui/buttons/icon-button/icon-button';
 import { Checkbox } from '../../../../shared/ui/checkboxes/checkbox/checkbox';
@@ -160,6 +161,7 @@ export class VoucherEditItemPanel extends BasePopup implements UnsavedChanges, O
     applyEach(path.validityPeriods, (period) => {
       required(period.validFrom);
       required(period.validTo);
+      noPeriodOverlap(period, path.validityPeriods);
       minItems(period.daysOfWeek, 1);
       applyEach(period.timeSlots, (timeSlot) => {
         required(timeSlot.from);
@@ -342,6 +344,9 @@ export class VoucherEditItemPanel extends BasePopup implements UnsavedChanges, O
         }
         if (problem.code === ApiErrorCode.PricingDiscountMaxUsesBelowUsed) {
           return apiFieldError(this.draftForm.maxUseQuantity, problem.code, problem.args);
+        }
+        if (problem.code === ApiErrorCode.PricingDiscountPeriodsOverlap) {
+          return apiFieldError(this.draftForm.validityPeriods, problem.code, problem.args);
         }
         return apiFieldErrorsOrGeneral(
           problem,

@@ -37,7 +37,7 @@ Sono tutte API nuove.
   suo commento e quello di `Module.cs` vanno aggiornati.
 - **`none` al primo salvataggio**: `security` ha `HasDefaultValueSql("'ssl'")` e `SmtpSecurity.None` vale 0, quindi nell'`INSERT` EF
   omette la colonna e il database scrive `ssl`. Serve `.HasSentinel((SmtpSecurity)(-1))`, come in
-  `ResourceConsumptionConfiguration.cs:81-85` e in `Informazioni stabilimento - Frontend requests.md`, sezione 8. Non ne nasce
+  `ResourceConsumptionConfiguration.cs:81-85` e in `BathhouseConfiguration.cs:90`. Non ne nasce
   nessuna migration.
 - **`false` al primo salvataggio**: lo stesso problema hanno `verify_certificate` e `is_active`, `bool` con `HasDefaultValue(true)`
   (`EmailChannelSettingsConfiguration.cs:70` e `:83`): nell'`INSERT` EF omette `false`, il valore predefinito di `bool`, e il

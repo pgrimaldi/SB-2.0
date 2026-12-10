@@ -201,9 +201,11 @@
       "price_list_not_found": "La voce del listino non c'è più: forse è già stata eliminata.",
       "price_list_in_use": "{{priceListName}} non si può eliminare: gli articoli/servizi aggiuntivi {{additionalItems}} resterebbero senza pacchetti e varrebbero per tutti. Collegali prima ad altri pacchetti, o eliminali.",
       "package_not_found": "Un pacchetto scelto non c'è più: forse è già stato eliminato.",
+      "first_sector_changed": "Nel frattempo è cambiato l'ordine delle file: abbiamo ricaricato i dati. Controlla i prezzi e rifai le modifiche che mancano.",
       "discount_not_found": "Lo sconto non c'è più: forse è già stato eliminato.",
       "discount_code_taken": "Il codice {{code}} è già usato da un altro sconto.",
       "discount_max_uses_below_used": "Lo sconto è già stato usato {{usedCount}} volte: il numero massimo non può essere più basso.",
+      "discount_periods_overlap": "Due periodi di validità hanno giorni in comune: dal {firstFrom, date, medium} al {firstTo, date, medium} e dal {secondFrom, date, medium} al {secondTo, date, medium}.",
       "duplicate_vat_rate_not_allowed": "{{priceListName}} non si può duplicare: la sua IVA non è tra le aliquote ammesse ({{rates}}). Modificala e riprova.",
       "duplicate_period_not_found": "{{priceListName}} non si può duplicare: ha dei prezzi per un periodo eliminato. Aprilo, modificalo e salvalo, poi riprova.",
       "duplicate_area_not_found": "{{priceListName}} non si può duplicare: ha un'area della mappa eliminata. Aprilo, toglila dalle aree abilitate e salvalo, poi riprova.",
@@ -2152,6 +2154,7 @@
             "enabled_areas": "Aree abilitate",
             "sectors": "Settori e file",
             "all_sectors": "Tutti i settori e file",
+            "no_sectors": "Nessun settore o fila",
             "missing_sector": "Settore/fila non più disponibile",
             "missing_area": "Area non più disponibile",
             "is_default": "Imposta come pacchetto di default",
@@ -2551,6 +2554,11 @@
       "tables": {
         "seats_taken": "Posti già usati",
         "deposit_in_euro": "La caparra ora si indica in euro: scrivi l'importo."
+      }
+    },
+    "vouchers": {
+      "periods": {
+        "overlap": "Questo periodo ha giorni in comune con un altro periodo di validità."
       }
     },
     "online_booking_configuration": {

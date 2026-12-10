@@ -67,19 +67,30 @@ export class PriceListService {
     );
 
   /**
-   * The whole package of the add panel; the property comes from the access token. Answers 204
-   * with no body.
+   * The whole package of the add panel; the property comes from the access token. `idFirstSector`
+   * is the sector the panel used as Fila 1, the first of `sector-combobox` (null before the rows
+   * are read). Answers 204 with no body.
    */
-  readonly createPackage = (request: PackageAddItemRequest): Observable<void> =>
-    this.httpClient.post<void>(`${this.endpoint}/price-lists/create-package`, packageBody(request));
+  readonly createPackage = (
+    request: PackageAddItemRequest,
+    idFirstSector: string | null,
+  ): Observable<void> =>
+    this.httpClient.post<void>(`${this.endpoint}/price-lists/create-package`, {
+      ...packageBody(request),
+      idFirstSector,
+    });
 
-  /** The whole form of the add panel of the additional items. Answers 204 with no body. */
-  readonly createAdditionalItem = (request: AdditionalItemAddItemRequest): Observable<void> =>
+  /**
+   * The whole form of the add panel of the additional items, with `idFirstSector` as in
+   * `createPackage`. Answers 204 with no body.
+   */
+  readonly createAdditionalItem = (
+    request: AdditionalItemAddItemRequest,
+    idFirstSector: string | null,
+  ): Observable<void> =>
     this.httpClient.post<void>(
       `${this.endpoint}/price-lists/create-additional-services-article-item`,
-      {
-        ...additionalItemBody(request),
-      },
+      { ...additionalItemBody(request), idFirstSector },
     );
 
   /** Everything the edit panel of an additional item shows. */
@@ -99,11 +110,12 @@ export class PriceListService {
     idAdditionalItem: string,
     request: AdditionalItemAddItemRequest,
     version: string | null,
+    idFirstSector: string | null,
   ): Observable<string | null> =>
     this.httpClient
       .post<void>(
         `${this.endpoint}/price-lists/update-additional-services-article-item`,
-        { ...additionalItemBody(request), idAdditionalItem },
+        { ...additionalItemBody(request), idAdditionalItem, idFirstSector },
         { headers: ifMatch(version), observe: 'response' },
       )
       .pipe(map(versionOf));
@@ -126,11 +138,12 @@ export class PriceListService {
     idPackage: string,
     request: PackageAddItemRequest,
     version: string | null,
+    idFirstSector: string | null,
   ): Observable<string | null> =>
     this.httpClient
       .post<void>(
         `${this.endpoint}/price-lists/update-package`,
-        { ...packageBody(request), idPackage },
+        { ...packageBody(request), idPackage, idFirstSector },
         { headers: ifMatch(version), observe: 'response' },
       )
       .pipe(map(versionOf));

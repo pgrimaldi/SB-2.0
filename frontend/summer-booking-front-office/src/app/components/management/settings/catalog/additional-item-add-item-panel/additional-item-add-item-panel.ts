@@ -141,6 +141,8 @@ export class AdditionalItemAddItemPanel implements UnsavedChanges, OnDestroy {
     optionsWithMissing(this.packages, this.draft().idPackages, this.texts()?.missing_package ?? ''),
   );
   protected readonly sectors = signal<readonly ComboboxItem[]>([]);
+  /** The sector of Fila 1 for the backend: the first of the sectors read. */
+  private readonly idFirstSector = computed(() => this.sectors().at(0)?.id ?? null);
   protected readonly periods = signal<readonly SeasonPeriodItem[]>([]);
   protected readonly isPriceListLoaded = signal(false);
   protected readonly isFetching = signal(false);
@@ -174,7 +176,9 @@ export class AdditionalItemAddItemPanel implements UnsavedChanges, OnDestroy {
       this.isSaving.set(true);
       this.error.set(null);
       try {
-        await firstValueFrom(this.priceLists.createAdditionalItem(this.draft()));
+        await firstValueFrom(
+          this.priceLists.createAdditionalItem(this.draft(), this.idFirstSector()),
+        );
         this.isSaving.set(false);
         this.open.set(false);
         this.created.emit();
@@ -187,6 +191,9 @@ export class AdditionalItemAddItemPanel implements UnsavedChanges, OnDestroy {
         if (problem.code === ApiErrorCode.PricingPackageNotFound) {
           this.packages.load();
           return apiFieldError(this.draftForm.idPackages, problem.code);
+        }
+        if (problem.code === ApiErrorCode.PricingFirstSectorChanged) {
+          this.readPriceRows();
         }
         if (problem.code === ApiErrorCode.PricingCalculationMethodNotFound) {
           return apiFieldError(this.draftForm.calculationMethod, problem.code);
@@ -253,29 +260,55 @@ export class AdditionalItemAddItemPanel implements UnsavedChanges, OnDestroy {
     );
   }
 
-  /** An empty price for every sector, and for every sector in every period. */
+  /** The sectors and the periods again, for the rows: the prices written stay. */
+  private readPriceRows(): void {
+    this.isFetching.set(true);
+    this.loadings.add(
+      forkJoin([this.sectorService.sectorCombobox(), this.seasons.periodList(false)])
+        .pipe(finalize(() => this.isFetching.set(false)))
+        .subscribe({
+          next: ([sectors, periods]) => this.setPriceRows(sectors, periods),
+          error: (error: unknown) => this.error.set(toApiProblem(error)),
+        }),
+    );
+  }
+
+  /**
+   * A price for every sector, and for every sector in every period: empty, or the one already
+   * written when the rows are read again.
+   */
   private setPriceRows(
     sectors: readonly ComboboxItem[],
     periods: readonly SeasonPeriodItem[],
   ): void {
-    const sectorPrices = sectors.map(({ id }) =>
-      Object.assign(new PackageSectorPrice(), { idSector: id }),
-    );
-    const periodPrices = sectors.flatMap(({ id }) =>
-      periods.map(({ key }) =>
-        Object.assign(new PackagePeriodPrice(), { idSector: id, idPeriod: key }),
+    const rowsOf = ({ sectorPrices, periodPrices }: AdditionalItemAddItemRequest) => ({
+      sectorPrices: sectors.map(({ id }) =>
+        Object.assign(
+          new PackageSectorPrice(),
+          sectorPrices.find(({ idSector }) => idSector === id),
+          { idSector: id },
+        ),
       ),
-    );
+      periodPrices: sectors.flatMap(({ id }) =>
+        periods.map(({ key }) =>
+          Object.assign(
+            new PackagePeriodPrice(),
+            periodPrices.find(({ idSector, idPeriod }) => idSector === id && idPeriod === key),
+            { idSector: id, idPeriod: key },
+          ),
+        ),
+      ),
+    });
+    const rows = rowsOf(this.draft());
     this.sectors.set(sectors);
     this.periods.set(periods);
-    this.draftForm.sectorPrices().value.set(sectorPrices);
-    this.draftForm.periodPrices().value.set(periodPrices);
+    this.draftForm.sectorPrices().value.set(rows.sectorPrices);
+    this.draftForm.periodPrices().value.set(rows.periodPrices);
     this.pristine.set(
       comparableJson(
         Object.assign(new AdditionalItemAddItemRequest(), {
           vatRate: this.startVatRate,
-          sectorPrices,
-          periodPrices,
+          ...rowsOf(new AdditionalItemAddItemRequest()),
         }),
       ),
     );

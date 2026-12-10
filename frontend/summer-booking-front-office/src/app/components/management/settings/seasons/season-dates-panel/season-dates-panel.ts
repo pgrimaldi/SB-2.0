@@ -46,6 +46,7 @@ import { FormRow } from '../../../../shared/ui/forms/form-row/form-row';
 import { FilledDateField } from '../../../../shared/ui/inputs/filled-date-field/filled-date-field';
 import { SectionTitle } from '../../../../shared/ui/titles/section-title/section-title';
 import { VersionConflictPopup } from '../../../version-conflict-popup/version-conflict-popup';
+import { NEXT_SEASON_TOO_EARLY_KIND } from '../season-constants';
 
 @Component({
   selector: 'app-season-dates-panel',
@@ -200,7 +201,7 @@ export class SeasonDatesPanel implements UnsavedChanges, OnDestroy {
         ).map((fieldError): ValidationError.WithFieldTree =>
           fieldError.fieldTree === this.datesForm.nextStartsOn &&
           fieldError.code === ApiErrorCode.ValidationOutOfRange
-            ? { kind: 'seasons.next_season_too_early', fieldTree: fieldError.fieldTree }
+            ? { kind: NEXT_SEASON_TOO_EARLY_KIND, fieldTree: fieldError.fieldTree }
             : fieldError,
         );
       } finally {

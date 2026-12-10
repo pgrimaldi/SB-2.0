@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { environment } from '../../../../environments/environment';
+import { HttpMethod } from '../../../entities/enums/http-method';
 import { SeasonDates } from '../../../entities/settings/seasons/season-dates';
 import { SeasonPeriodAddRequest } from '../../../entities/settings/seasons/season-period-add-request';
 import { SeasonPeriodItem } from '../../../entities/settings/seasons/season-period-item';
@@ -19,7 +20,7 @@ describe('SeasonService', () => {
     seasons.seasonDates().subscribe((answer) => (dates = answer));
 
     const call = controller.expectOne(`${environment.apiBaseUrl}/catalog/season`);
-    expect(call.request.method).toBe('GET');
+    expect(call.request.method).toBe(HttpMethod.Get);
     call.flush({
       startsOn: '2026-05-01',
       endsOn: '2026-09-30',
@@ -74,7 +75,7 @@ describe('SeasonService', () => {
     seasons.saveSeasonDates(dates, dates.version).subscribe((answer) => (saved = answer));
 
     const call = controller.expectOne(`${environment.apiBaseUrl}/catalog/season`);
-    expect(call.request.method).toBe('PUT');
+    expect(call.request.method).toBe(HttpMethod.Put);
     expect(call.request.body).toEqual({
       startsOn: '2026-05-01',
       endsOn: '2026-09-30',
@@ -112,7 +113,7 @@ describe('SeasonService', () => {
     seasons.periodList(false).subscribe((answer) => (periods = answer));
 
     const call = controller.expectOne(`${environment.apiBaseUrl}/catalog/tariff-periods`);
-    expect(call.request.method).toBe('GET');
+    expect(call.request.method).toBe(HttpMethod.Get);
     call.flush([
       {
         key: 0,
@@ -146,7 +147,7 @@ describe('SeasonService', () => {
     const request = controller.expectOne(
       `${environment.apiBaseUrl}/catalog/next-season/tariff-periods`,
     ).request;
-    expect(request.method).toBe('GET');
+    expect(request.method).toBe(HttpMethod.Get);
     controller.verify();
   });
 
@@ -172,7 +173,7 @@ describe('SeasonService', () => {
     const call = controller.expectOne(
       `${environment.apiBaseUrl}/catalog/next-season/tariff-periods`,
     );
-    expect(call.request.method).toBe('POST');
+    expect(call.request.method).toBe(HttpMethod.Post);
     expect(call.request.body).toEqual({
       name: 'Bassa stagione',
       ranges: [{ startsOn: '2027-05-01', endsOn: '2027-06-15' }],
@@ -208,7 +209,7 @@ describe('SeasonService', () => {
     const request = controller.expectOne(
       `${environment.apiBaseUrl}/catalog/next-season/tariff-periods/0`,
     ).request;
-    expect(request.method).toBe('DELETE');
+    expect(request.method).toBe(HttpMethod.Delete);
     expect(request.body).toBeNull();
     controller.verify();
   });
@@ -234,7 +235,7 @@ describe('SeasonService', () => {
     seasons.updatePeriod(false, 0, period, 'v1').subscribe((answer) => (version = answer));
 
     const call = controller.expectOne(`${environment.apiBaseUrl}/catalog/tariff-periods/0`);
-    expect(call.request.method).toBe('PUT');
+    expect(call.request.method).toBe(HttpMethod.Put);
     expect(call.request.body).toEqual({
       name: 'Pre stagione',
       ranges: [
@@ -280,7 +281,7 @@ describe('SeasonService', () => {
     const request = controller.expectOne(
       `${environment.apiBaseUrl}/catalog/next-season/tariff-periods/bulk-delete-ranges`,
     ).request;
-    expect(request.method).toBe('POST');
+    expect(request.method).toBe(HttpMethod.Post);
     expect(request.body).toEqual({
       ranges: [
         { key: 0, startsOn: '2027-05-01', endsOn: '2027-06-30' },

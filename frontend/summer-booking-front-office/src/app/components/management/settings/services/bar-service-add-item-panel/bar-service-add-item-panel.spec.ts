@@ -14,6 +14,8 @@ import { Language } from '../../../../../entities/shared/language';
 import { CatalogService } from '../../../../../services/api/catalog/catalog.service';
 import { SectorService } from '../../../../../services/api/catalog/sector.service';
 import { SeasonService } from '../../../../../services/api/seasons/season.service';
+import { MAX_LENGTH_KIND } from '../../../../shared/forms/validators';
+import { VARIANT_NAME_TAKEN_KIND } from '../service-form-rules';
 import { BarServiceAddItemPanel } from './bar-service-add-item-panel';
 
 const IMAGE = new File(['image'], 'caffe.png', { type: 'image/png' });
@@ -133,12 +135,12 @@ describe('BarServiceAddItemPanel', () => {
     await fixture.whenStable();
     const second = form.variants[1].variantName;
     expect(form.variants[0].variantName().errors()).toEqual([]);
-    expect(second().errors()).toEqual([
-      expect.objectContaining({ kind: 'services.variant.name_taken' }),
-    ]);
+    expect(second().errors()).toEqual([expect.objectContaining({ kind: VARIANT_NAME_TAKEN_KIND })]);
     expect(panel['isSaveDisabled']()).toBe(true);
     second().value.set('x'.repeat(101));
-    expect(second().errors()).toEqual([expect.objectContaining({ kind: 'max_length', max: 100 })]);
+    expect(second().errors()).toEqual([
+      expect.objectContaining({ kind: MAX_LENGTH_KIND, max: 100 }),
+    ]);
     second().value.set('Triplo');
     expect(panel['isSaveDisabled']()).toBe(false);
   });

@@ -2,6 +2,11 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { form } from '@angular/forms/signals';
 import {
+  EMAIL_KIND,
+  GREATER_THAN_KIND,
+  MAX_HTML_LENGTH_KIND,
+  MAX_LENGTH_KIND,
+  REQUIRED_KIND,
   emailAddress,
   greaterThan,
   isTextTaken,
@@ -22,7 +27,7 @@ describe('greaterThan', () => {
     for (const quantity of [0, -1, null]) {
       model.set({ quantity });
       expect(quantityForm.quantity().errors()).toEqual([
-        expect.objectContaining({ kind: 'greater_than', limit: 0 }),
+        expect.objectContaining({ kind: GREATER_THAN_KIND, limit: 0 }),
       ]);
     }
   });
@@ -38,7 +43,7 @@ describe('requiredText', () => {
     expect(nameForm.name().valid()).toBe(true);
     for (const name of [null, '', '   ']) {
       model.set({ name });
-      expect(nameForm.name().errors()).toEqual([expect.objectContaining({ kind: 'required' })]);
+      expect(nameForm.name().errors()).toEqual([expect.objectContaining({ kind: REQUIRED_KIND })]);
     }
   });
 });
@@ -89,7 +94,7 @@ describe('emailAddress', () => {
     }
     for (const email of ['info.lido.it', '@lido.it', 'info@', 'info@ ', 'info@lido@it']) {
       model.set({ email });
-      expect(emailForm.email().errors()).toEqual([expect.objectContaining({ kind: 'email' })]);
+      expect(emailForm.email().errors()).toEqual([expect.objectContaining({ kind: EMAIL_KIND })]);
     }
   });
 });
@@ -107,7 +112,7 @@ describe('maxHtmlLength', () => {
     }
     model.set({ title: '<p>abcd</p>' });
     expect(titleForm.title().errors()).toEqual([
-      expect.objectContaining({ kind: 'max_html_length', max: 10 }),
+      expect.objectContaining({ kind: MAX_HTML_LENGTH_KIND, max: 10 }),
     ]);
   });
 });
@@ -125,7 +130,7 @@ describe('maxRichTextLength', () => {
     }
     model.set({ description: '<p>abc</p><p>def</p>' });
     expect(descriptionForm.description().errors()).toEqual([
-      expect.objectContaining({ kind: 'max_length', max: 5 }),
+      expect.objectContaining({ kind: MAX_LENGTH_KIND, max: 5 }),
     ]);
   });
 });

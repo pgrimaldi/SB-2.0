@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { environment } from '../../../../environments/environment';
 import { LoginRequest } from '../../../entities/auth/credentials';
+import { HttpMethod } from '../../../entities/enums/http-method';
 import { AuthService } from './auth.service';
 
 describe('AuthService', () => {
@@ -22,7 +23,7 @@ describe('AuthService', () => {
     auth.login(request).subscribe();
 
     const call = controller.expectOne(`${environment.apiBaseUrl}/identity/auth/login`).request;
-    expect(call.method).toBe('POST');
+    expect(call.method).toBe(HttpMethod.Post);
     expect(call.body).toEqual({
       username: 'giulia.ferri@example.com',
       password: 'Prova-Accesso-1',
@@ -42,7 +43,7 @@ describe('AuthService', () => {
     auth.logout().subscribe();
 
     const call = controller.expectOne(`${environment.apiBaseUrl}/identity/auth/logout`).request;
-    expect(call.method).toBe('POST');
+    expect(call.method).toBe(HttpMethod.Post);
     expect(call.body).toBeNull();
     controller.verify();
   });

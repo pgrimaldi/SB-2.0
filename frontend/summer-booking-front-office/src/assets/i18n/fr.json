@@ -201,9 +201,11 @@
       "price_list_not_found": "L'élément du tarif n'existe plus : il a peut-être déjà été supprimé.",
       "price_list_in_use": "{{priceListName}} ne peut pas être supprimé : les articles/services supplémentaires {{additionalItems}} resteraient sans forfait et vaudraient pour tous. Associez-les d'abord à d'autres forfaits, ou supprimez-les.",
       "package_not_found": "Un forfait choisi n'existe plus : il a peut-être déjà été supprimé.",
+      "first_sector_changed": "Entre-temps, l'ordre des rangées a changé : nous avons rechargé les données. Vérifiez les prix et refaites les modifications manquantes.",
       "discount_not_found": "La remise n'existe plus : elle a peut-être déjà été supprimée.",
       "discount_code_taken": "Le code {{code}} est déjà utilisé par une autre remise.",
       "discount_max_uses_below_used": "La remise a déjà été utilisée {{usedCount}} fois : le nombre maximal ne peut pas être inférieur.",
+      "discount_periods_overlap": "Deux périodes de validité ont des jours en commun : du {firstFrom, date, medium} au {firstTo, date, medium} et du {secondFrom, date, medium} au {secondTo, date, medium}.",
       "duplicate_vat_rate_not_allowed": "{{priceListName}} ne peut pas être dupliqué : sa TVA ne fait pas partie des taux autorisés ({{rates}}). Modifiez-la et réessayez.",
       "duplicate_period_not_found": "{{priceListName}} ne peut pas être dupliqué : il a des prix pour une période supprimée. Ouvrez-le, modifiez-le et enregistrez-le, puis réessayez.",
       "duplicate_area_not_found": "{{priceListName}} ne peut pas être dupliqué : il a une zone de la carte supprimée. Ouvrez-le, retirez-la des zones activées et enregistrez-le, puis réessayez.",
@@ -2152,6 +2154,7 @@
             "enabled_areas": "Zones activées",
             "sectors": "Secteurs et rangées",
             "all_sectors": "Tous les secteurs et rangées",
+            "no_sectors": "Aucun secteur ni rangée",
             "missing_sector": "Rangée/secteur indisponible",
             "missing_area": "Zone indisponible",
             "is_default": "Définir comme forfait par défaut",
@@ -2551,6 +2554,11 @@
       "tables": {
         "seats_taken": "Places déjà utilisées",
         "deposit_in_euro": "L'acompte s'indique désormais en euros : saisissez le montant."
+      }
+    },
+    "vouchers": {
+      "periods": {
+        "overlap": "Cette période a des jours en commun avec une autre période de validité."
       }
     },
     "online_booking_configuration": {

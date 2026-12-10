@@ -167,8 +167,8 @@ Altri valori: 400 `validation.failed` con `validation.invalid` sul campo, con un
   eliminate comprese, prima di creare l'indice (`20261025193541_OnlineBookingOptions` parte da `Guid.Empty`). La scheda
   `fiscalprint_printer_configs.md`, che dice "Nessun `public_id`", è del collega: l'agente glielo segnala.
 - **Ordine**: per nome, con i numeri confrontati come numeri ("EPSON - 2" prima di "EPSON - 10") e senza distinguere
-  maiuscole e accenti; a parità il nome e poi l'id interno. Come ottenerlo lo decide lo sviluppatore, l'agente glielo chiede
-  (`Impostazioni magazzino - Frontend requests.md`, sezione 1).
+  maiuscole e accenti; a parità il nome e poi l'id interno. Come ottenerlo lo decide lo sviluppatore (nelle Impostazioni lo fa già nel database), l'agente glielo
+  chiede.
 - Le stampanti eliminate (`deleted_at`) non compaiono: lo fa già il filtro globale (`ApplySoftDeleteQueryFilter` nel
   `DbContext` del modulo).
 
@@ -440,7 +440,7 @@ perdono.
 
 In tutte le altre pagine del gestionale vale la regola opposta: Modifica e Salva restano spenti finché la lettura non è
 riuscita, Salva rimanda tutto il modello letto e un controllo di versione blocca il salvataggio sopra dati cambiati
-dopo la lettura (`Impostazioni magazzino - Frontend requests.md`, sezione 7).
+dopo la lettura ("Controllo di versione" in `Informazioni per il frontend/Impostazioni - API implementate.md`).
 
 ### Cosa c'è oggi nel backend
 

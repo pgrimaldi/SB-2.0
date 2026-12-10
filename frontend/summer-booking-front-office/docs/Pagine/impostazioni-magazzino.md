@@ -141,18 +141,12 @@ In `WarehouseService` (lo stabilimento lo prende il backend dal token):
 
 - `POST /api/catalog/inventory-items/inventory-items-list` (`inventoryItemsList`): corpo standard delle tabelle, risposta
   `Page<WarehouseSettingItem>` (`idArticle`, `name`, `totalQuantity`, `lowStockThreshold`).
-  È un'API nuova, chiesta al backend in
-  `shared documentation/Modifiche per il backend/impostazioni/Impostazioni magazzino - Frontend requests.md`
-  (sezione 1); in locale risponde il mock.
+  In locale risponde il mock.
 - `POST /api/catalog/inventory-items/article-combobox` (`articleCombobox`): POST senza corpo, gli articoli della tendina in ordine
-  naturale di nome (la usa anche il Listino). È un'API nuova, chiesta al backend in
-  `shared documentation/Modifiche per il backend/impostazioni/Impostazioni magazzino - Frontend requests.md`
-  (sezione 2); in locale risponde il mock (`services/mocks/warehouse/warehouse.mock.ts`).
+  naturale di nome (la usa anche il Listino). In locale risponde il mock (`services/mocks/warehouse/warehouse.mock.ts`).
 - `POST /api/catalog/inventory-items/add-warehouse-item` (`addWarehouseItem(request)`): corpo `WarehouseItemAddRequest`
   (`idArticle`, `totalQuantity` da aggiungere, `lowStockThreshold` e `lowStockAlertEnabled`, `null` = lascia com'è),
-  risposta 204; 404 `inventory.item_not_found` per un articolo che non c'è più. È un'API nuova, chiesta al backend in
-  `shared documentation/Modifiche per il backend/impostazioni/Impostazioni magazzino - Frontend requests.md`
-  (sezione 3); in locale risponde il mock (`services/mocks/warehouse/warehouse.mock.ts`).
+  risposta 204; 404 `inventory.item_not_found` per un articolo che non c'è più. In locale risponde il mock (`services/mocks/warehouse/warehouse.mock.ts`).
 - `GET /api/catalog/inventory-items/{id}` (`selectedArticle(idArticle)`): risposta `WarehouseSelectedItem`
   (`InventoryItemDto` del backend); 404 `inventory.item_not_found`.
 - `PUT /api/catalog/inventory-items/edit-warehouse-item/{id}` (`updateArticle(idArticle, request, version)`): corpo
@@ -160,18 +154,11 @@ In `WarehouseService` (lo stabilimento lo prende il backend dal token):
   versione letta; risposta 200 con l'articolo e l'header `ETag` della nuova versione; 404 `inventory.item_not_found`,
   409 `resource.version_conflict`, 409 `inventory.name_taken`. È `PUT /api/catalog/inventory-items/{id}` del backend con
   un'altra rotta e la regola dell'avviso (acceso solo con una soglia maggiore di 0, altrimenti 400 `validation.invalid`
-  su `lowStockAlertEnabled`), chiesta in
-  `shared documentation/Modifiche per il backend/impostazioni/Impostazioni magazzino - Frontend requests.md`
-  (sezione 4); in locale risponde il mock. La GET è un'API del backend a cui si chiede la `version` (sezione 7 dello stesso
-  documento).
+  su `lowStockAlertEnabled`); in locale risponde il mock. La GET restituisce anche la `version`.
 - `POST /api/catalog/inventory-items/delete-warehouse-item` (`deleteArticles(idItems)`): corpo `{ idItems }` (un id per il cestino di
   una riga, tutti quelli scelti per "Elimina selezione"), tutto o niente, 204; 404 `inventory.item_not_found`, 409
   `inventory.item_in_use` con `articleName`, `priceLists` e `agreementPriceLists` (il service aggiunge `usedIn`, i due
-  elenchi uniti). È un'API nuova, chiesta al backend in
-  `shared documentation/Modifiche per il backend/impostazioni/Impostazioni magazzino - Frontend requests.md`
-  (sezione 5); in locale risponde il mock.
+  elenchi uniti). In locale risponde il mock.
 - `POST /api/catalog/inventory-items/duplicate-warehouse-item` (`duplicateWarehouseItems(idItems)`): corpo `{ idItems }` (un id per il
   bottone duplica di una riga, tutti quelli scelti per "Duplica selezione"), tutto o niente, 204; 404
-  `inventory.item_not_found`. È un'API nuova, chiesta al backend in
-  `shared documentation/Modifiche per il backend/impostazioni/Impostazioni magazzino - Frontend requests.md`
-  (sezione 6); in locale risponde il mock.
+  `inventory.item_not_found`. In locale risponde il mock.

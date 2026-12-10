@@ -2,6 +2,7 @@ import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { environment } from '../../../../environments/environment';
+import { HttpMethod } from '../../../entities/enums/http-method';
 import { ApiErrorCode } from '../../../entities/errors/api-error-codes';
 import { Page, PageRequest } from '../../../entities/pagination/page';
 import { WarehouseArticle } from '../../../entities/warehouse/warehouse-article';
@@ -42,7 +43,7 @@ describe('WarehouseService', () => {
 
     const call = controller.expectOne(
       ({ method, url }) =>
-        method === 'POST' &&
+        method === HttpMethod.Post &&
         url === `${environment.apiBaseUrl}/catalog/inventory-items/inventory-items-list`,
     );
     expect(call.request.body).toEqual(request);
@@ -67,7 +68,7 @@ describe('WarehouseService', () => {
 
     const call = controller.expectOne(
       ({ method, url }) =>
-        method === 'POST' &&
+        method === HttpMethod.Post &&
         url === `${environment.apiBaseUrl}/catalog/inventory-items/add-warehouse-item`,
     );
     expect(call.request.body).toEqual({
@@ -107,11 +108,11 @@ describe('WarehouseService', () => {
 
     expect(
       controller.expectOne(
-        ({ method, urlWithParams }) => method === 'GET' && urlWithParams === url,
+        ({ method, urlWithParams }) => method === HttpMethod.Get && urlWithParams === url,
       ),
     ).toBeTruthy();
     const put = controller.expectOne(
-      ({ method, urlWithParams }) => method === 'PUT' && urlWithParams === putUrl,
+      ({ method, urlWithParams }) => method === HttpMethod.Put && urlWithParams === putUrl,
     );
     expect(put.request.body).toEqual({
       articleCode: 'sunbed',
@@ -126,7 +127,8 @@ describe('WarehouseService', () => {
 
     warehouse.updateArticle('a/1', { ...article, totalQuantity: 10 }, 'v2', true).subscribe();
     const forced = controller.expectOne(
-      ({ method, urlWithParams }) => method === 'PUT' && urlWithParams === `${putUrl}?force=true`,
+      ({ method, urlWithParams }) =>
+        method === HttpMethod.Put && urlWithParams === `${putUrl}?force=true`,
     );
     expect(forced.request.headers.get('If-Match')).toBe('"v2"');
     controller.verify();
@@ -145,7 +147,7 @@ describe('WarehouseService', () => {
 
     const calls = controller.match(
       ({ method, url }) =>
-        method === 'POST' &&
+        method === HttpMethod.Post &&
         url === `${environment.apiBaseUrl}/catalog/inventory-items/delete-warehouse-item`,
     );
     expect(calls.map((call) => call.request.body)).toEqual([
@@ -212,7 +214,7 @@ describe('WarehouseService', () => {
 
     const calls = controller.match(
       ({ method, url }) =>
-        method === 'POST' &&
+        method === HttpMethod.Post &&
         url === `${environment.apiBaseUrl}/catalog/inventory-items/duplicate-warehouse-item`,
     );
     expect(calls.map((call) => call.request.body)).toEqual([
@@ -234,7 +236,7 @@ describe('WarehouseService', () => {
     const request = controller.expectOne(
       `${environment.apiBaseUrl}/catalog/inventory-items/article-combobox`,
     ).request;
-    expect(request.method).toBe('POST');
+    expect(request.method).toBe(HttpMethod.Post);
     expect(request.body).toBeNull();
     controller.verify();
   });
@@ -255,7 +257,7 @@ describe('WarehouseService', () => {
     warehouse.inventoryArticles().subscribe((read) => (answer = read));
 
     const request = controller.expectOne(`${environment.apiBaseUrl}/catalog/inventory-articles`);
-    expect(request.request.method).toBe('GET');
+    expect(request.request.method).toBe(HttpMethod.Get);
     expect(request.request.params.keys()).toEqual([]);
     request.flush(articles);
     expect(answer).toEqual(articles);

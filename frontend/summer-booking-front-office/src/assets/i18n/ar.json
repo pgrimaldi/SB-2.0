@@ -201,9 +201,11 @@
       "price_list_not_found": "عنصر قائمة الأسعار لم يعد موجودًا: ربما تم حذفه بالفعل.",
       "price_list_in_use": "لا يمكن حذف {{priceListName}}: ستبقى العناصر/الخدمات الإضافية {{additionalItems}} دون باقات وستسري على جميع الباقات. اربطها أولاً بباقات أخرى أو احذفها.",
       "package_not_found": "إحدى الباقات المختارة لم تعد موجودة: ربما تم حذفها بالفعل.",
+      "first_sector_changed": "في هذه الأثناء تغيّر ترتيب الصفوف: أعدنا تحميل البيانات. تحقّق من الأسعار وأعد التعديلات الناقصة.",
       "discount_not_found": "الخصم لم يعد موجودًا: ربما تم حذفه بالفعل.",
       "discount_code_taken": "الرمز {{code}} مستخدم بالفعل في خصم آخر.",
       "discount_max_uses_below_used": "تم استخدام الخصم {{usedCount}} مرة بالفعل: لا يمكن أن يكون الحد الأقصى أقل.",
+      "discount_periods_overlap": "فترتا صلاحية تشتركان في أيام: من {firstFrom, date, medium} إلى {firstTo, date, medium} ومن {secondFrom, date, medium} إلى {secondTo, date, medium}.",
       "duplicate_vat_rate_not_allowed": "لا يمكن نسخ {{priceListName}}: ضريبته ليست ضمن النسب المسموح بها ({{rates}}). عدّلها وحاول مرة أخرى.",
       "duplicate_period_not_found": "لا يمكن نسخ {{priceListName}}: لديه أسعار لفترة محذوفة. افتحه وعدّله واحفظه ثم حاول مرة أخرى.",
       "duplicate_area_not_found": "لا يمكن نسخ {{priceListName}}: لديه منطقة محذوفة من الخريطة. افتحه وأزلها من المناطق المفعّلة واحفظه ثم حاول مرة أخرى.",
@@ -2152,6 +2154,7 @@
             "enabled_areas": "المناطق المفعّلة",
             "sectors": "القطاعات والصفوف",
             "all_sectors": "كل القطاعات والصفوف",
+            "no_sectors": "لا قطاعات ولا صفوف",
             "missing_sector": "الصف/القطاع لم يعد متاحًا",
             "missing_area": "المنطقة لم تعد متاحة",
             "is_default": "تعيين كباقة افتراضية",
@@ -2551,6 +2554,11 @@
       "tables": {
         "seats_taken": "عدد المقاعد مكرر",
         "deposit_in_euro": "يُحدَّد العربون الآن باليورو: أدخل المبلغ."
+      }
+    },
+    "vouchers": {
+      "periods": {
+        "overlap": "هذه الفترة تشترك في أيام مع فترة صلاحية أخرى."
       }
     },
     "online_booking_configuration": {

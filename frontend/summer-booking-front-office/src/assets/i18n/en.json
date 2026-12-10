@@ -201,9 +201,11 @@
       "price_list_not_found": "The price list item is no longer there: it may already have been deleted.",
       "price_list_in_use": "{{priceListName}} cannot be deleted: the additional items/services {{additionalItems}} would be left with no packages and would apply to all of them. First link them to other packages, or delete them.",
       "package_not_found": "A chosen package is no longer there: it may already have been deleted.",
+      "first_sector_changed": "Meanwhile the order of the rows has changed: we have reloaded the data. Check the prices and redo any missing changes.",
       "discount_not_found": "The discount is no longer there: it may already have been deleted.",
       "discount_code_taken": "The code {{code}} is already used by another discount.",
       "discount_max_uses_below_used": "The discount has already been used {{usedCount}} times: the maximum number cannot be lower.",
+      "discount_periods_overlap": "Two validity periods share days: from {firstFrom, date, medium} to {firstTo, date, medium} and from {secondFrom, date, medium} to {secondTo, date, medium}.",
       "duplicate_vat_rate_not_allowed": "{{priceListName}} cannot be duplicated: its VAT is not one of the allowed rates ({{rates}}). Change it and try again.",
       "duplicate_period_not_found": "{{priceListName}} cannot be duplicated: it has prices for a deleted period. Open it, edit it and save it, then try again.",
       "duplicate_area_not_found": "{{priceListName}} cannot be duplicated: it has a deleted map area. Open it, take it away from the enabled areas and save it, then try again.",
@@ -2152,6 +2154,7 @@
             "enabled_areas": "Enabled areas",
             "sectors": "Sectors and rows",
             "all_sectors": "All sectors and rows",
+            "no_sectors": "No sectors or rows",
             "missing_sector": "Row/sector no longer available",
             "missing_area": "Area no longer available",
             "is_default": "Set as default package",
@@ -2551,6 +2554,11 @@
       "tables": {
         "seats_taken": "Seats already used",
         "deposit_in_euro": "The deposit is now set in euros: enter the amount."
+      }
+    },
+    "vouchers": {
+      "periods": {
+        "overlap": "This period shares days with another validity period."
       }
     },
     "online_booking_configuration": {

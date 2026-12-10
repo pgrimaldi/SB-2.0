@@ -11,6 +11,7 @@ import { MeBehaviour } from '../../../behaviours/auth/me.behaviour';
 import { ManagementFiltersBehaviour } from '../../../behaviours/management/management-filters.behaviour';
 import { Me } from '../../../entities/account/me';
 import { UpdateMeRequest } from '../../../entities/account/update-me-request';
+import { HttpMethod } from '../../../entities/enums/http-method';
 import { NotificationSoundScope } from '../../../entities/enums/notification-sound-scope';
 import { ApiErrorCode } from '../../../entities/errors/api-error-codes';
 import { AccountPopup, EMAIL_CODE_FIELD } from './account-popup';
@@ -99,7 +100,9 @@ describe('AccountPopup', () => {
     );
     document.querySelectorAll<HTMLButtonElement>('.confirm__popup__actions button')[1].click();
     await fixture.whenStable();
-    const sent = controller.expectOne((request) => request.method === 'PUT' && request.url === ME);
+    const sent = controller.expectOne(
+      (request) => request.method === HttpMethod.Put && request.url === ME,
+    );
     expect(sent.request.body).toEqual(
       expect.objectContaining({
         email: 'ada.nuova@e.it',
@@ -197,7 +200,9 @@ describe('AccountPopup', () => {
     await fixture.whenStable();
 
     await save();
-    const sent = controller.expectOne((request) => request.method === 'PUT' && request.url === ME);
+    const sent = controller.expectOne(
+      (request) => request.method === HttpMethod.Put && request.url === ME,
+    );
     expect(sent.request.headers.get('If-Match')).toBe('"v1"');
     expect(sent.request.body).toEqual({
       username: 'ada.nuova',
@@ -248,7 +253,9 @@ describe('AccountPopup', () => {
     );
     document.querySelectorAll<HTMLButtonElement>('.confirm__popup__actions button')[1].click();
     await fixture.whenStable();
-    const sent = controller.expectOne((request) => request.method === 'PUT' && request.url === ME);
+    const sent = controller.expectOne(
+      (request) => request.method === HttpMethod.Put && request.url === ME,
+    );
     expect(sent.request.body).toEqual(
       expect.objectContaining({ email: 'ada.nuova@e.it', currentPassword: 'sbagliata' }),
     );
@@ -273,7 +280,9 @@ describe('AccountPopup', () => {
       await type(codeField()!.querySelector('input')!, code);
       document.querySelectorAll<HTMLButtonElement>('.confirm__popup__actions button')[1].click();
       await fixture.whenStable();
-      return controller.expectOne((request) => request.method === 'PUT' && request.url === ME);
+      return controller.expectOne(
+        (request) => request.method === HttpMethod.Put && request.url === ME,
+      );
     };
 
     const wrong = await confirm('111111');
@@ -331,7 +340,9 @@ describe('AccountPopup', () => {
       .querySelector<HTMLButtonElement>('.account__email__code__popup__resend button')!
       .click();
     await fixture.whenStable();
-    const again = controller.expectOne((request) => request.method === 'PUT' && request.url === ME);
+    const again = controller.expectOne(
+      (request) => request.method === HttpMethod.Put && request.url === ME,
+    );
     expect(again.request.body).toEqual(
       expect.objectContaining({ currentPassword: 'giusta', emailCode: null }),
     );
@@ -367,7 +378,9 @@ describe('AccountPopup', () => {
     await type(field(1), 'ADA@E.it');
     await type(field(0), 'ada.nuova');
     await save();
-    const sent = controller.expectOne((request) => request.method === 'PUT' && request.url === ME);
+    const sent = controller.expectOne(
+      (request) => request.method === HttpMethod.Put && request.url === ME,
+    );
     expect(sent.request.body).toEqual(
       expect.objectContaining({ username: 'ada.nuova', currentPassword: null }),
     );
@@ -382,7 +395,7 @@ describe('AccountPopup', () => {
         ?.textContent?.trim();
     const taken = (code: ApiErrorCode) =>
       controller
-        .expectOne((request) => request.method === 'PUT' && request.url === ME)
+        .expectOne((request) => request.method === HttpMethod.Put && request.url === ME)
         .flush({ status: 409, code }, { status: 409, statusText: 'Conflict' });
 
     await type(field(0), 'giulia.ferri');
@@ -415,7 +428,9 @@ describe('AccountPopup', () => {
       .querySelector<HTMLButtonElement>('.account__email__code__popup__resend button')!
       .click();
     await fixture.whenStable();
-    const again = controller.expectOne((request) => request.method === 'PUT' && request.url === ME);
+    const again = controller.expectOne(
+      (request) => request.method === HttpMethod.Put && request.url === ME,
+    );
 
     document.querySelectorAll<HTMLButtonElement>('.confirm__popup__actions button')[0].click();
     await settle();
@@ -443,7 +458,7 @@ describe('AccountPopup', () => {
 
     await save();
     controller
-      .expectOne((request) => request.method === 'PUT' && request.url === ME)
+      .expectOne((request) => request.method === HttpMethod.Put && request.url === ME)
       .flush(
         {
           status: 400,
@@ -472,13 +487,15 @@ describe('AccountPopup', () => {
     TestBed.inject(MeBehaviour).reload();
     await fixture.whenStable();
     controller
-      .expectOne((request) => request.method === 'GET' && request.url === ME)
+      .expectOne((request) => request.method === HttpMethod.Get && request.url === ME)
       .flush({ ...READ, firstName: 'Altra', version: 'v2' });
     await fixture.whenStable();
     expect(field(0).value).toBe('ada.nuova');
 
     await save();
-    const sent = controller.expectOne((request) => request.method === 'PUT' && request.url === ME);
+    const sent = controller.expectOne(
+      (request) => request.method === HttpMethod.Put && request.url === ME,
+    );
     expect([
       sent.request.headers.get('If-Match'),
       sent.request.body.username,
@@ -544,7 +561,7 @@ describe('AccountPopup', () => {
 
     await save();
     controller
-      .expectOne((request) => request.method === 'PUT' && request.url === ME)
+      .expectOne((request) => request.method === HttpMethod.Put && request.url === ME)
       .flush(
         { status: 409, code: ApiErrorCode.ResourceVersionConflict },
         { status: 409, statusText: 'Conflict' },
@@ -553,7 +570,7 @@ describe('AccountPopup', () => {
     expect(popup()).toBeNull();
     expect(document.querySelector('.table__error__popup')).not.toBeNull();
     const reading = controller.expectOne(
-      (request) => request.method === 'GET' && request.url === ME,
+      (request) => request.method === HttpMethod.Get && request.url === ME,
     );
 
     // Opened again before the answer, without the edits left: then with the user read again.

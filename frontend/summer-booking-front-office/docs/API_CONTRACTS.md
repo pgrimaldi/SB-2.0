@@ -7279,7 +7279,7 @@ Stato: 200 OK.
 | `surchargeType` | string (enum SupplementType) | `percentage` |
 | `surchargeValue` | number (decimale) | `10` |
 | `requiresManualConfirmation` | boolean | `false` |
-| `sectionTitle` | string (HTML, al massimo 2.000 caratteri, limite chiesto al backend) \| null | `<p>Prenota i tuoi servizi.</p>` |
+| `sectionTitle` | string (HTML, al massimo 2.000 caratteri) \| null | `<p>Prenota i tuoi servizi.</p>` |
 | `usefulInfo` | string (HTML, al massimo 10.000 caratteri) \| null | `<p>Il <strong>parcheggio</strong> è gratuito per i clienti.</p>` |
 | `paymentMethods` | string[] (enum OnlinePaymentMethod, anche vuoto) | `["pay_now", "pay_at_property", "pay_at_property_prepaid"]` |
 | `version` | string | `0fb5c88e` |
@@ -7312,7 +7312,7 @@ Prenotazioni online: salvataggio delle opzioni dei servizi.
 | `surchargeType` | string (enum SupplementType) | `percentage` |
 | `surchargeValue` | number (decimale) | `10` |
 | `requiresManualConfirmation` | boolean | `false` |
-| `sectionTitle` | string (HTML, al massimo 2.000 caratteri, limite chiesto al backend) \| null | `<p>Prenota i tuoi servizi.</p>` |
+| `sectionTitle` | string (HTML, al massimo 2.000 caratteri) \| null | `<p>Prenota i tuoi servizi.</p>` |
 | `usefulInfo` | string (HTML, al massimo 10.000 caratteri) \| null | `<p>Il <strong>parcheggio</strong> è gratuito per i clienti.</p>` |
 | `paymentMethods` | string[] (enum OnlinePaymentMethod, anche vuoto) | `["pay_now", "pay_at_property", "pay_at_property_prepaid"]` |
 
@@ -7343,7 +7343,7 @@ Stato: 200 OK (le opzioni salvate).
 | `surchargeType` | string (enum SupplementType) | `percentage` |
 | `surchargeValue` | number (decimale) | `10` |
 | `requiresManualConfirmation` | boolean | `false` |
-| `sectionTitle` | string (HTML, al massimo 2.000 caratteri, limite chiesto al backend) \| null | `<p>Prenota i tuoi servizi.</p>` |
+| `sectionTitle` | string (HTML, al massimo 2.000 caratteri) \| null | `<p>Prenota i tuoi servizi.</p>` |
 | `usefulInfo` | string (HTML, al massimo 10.000 caratteri) \| null | `<p>Il <strong>parcheggio</strong> è gratuito per i clienti.</p>` |
 | `paymentMethods` | string[] (enum OnlinePaymentMethod, anche vuoto) | `["pay_now", "pay_at_property", "pay_at_property_prepaid"]` |
 | `version` | string | `6b0c41e7` |
@@ -8707,6 +8707,7 @@ Listino: creazione pacchetto.
 
 ```json
 {
+  "defaultLanguage": "it",
   "translations": [
     {
       "language": "it",
@@ -8753,6 +8754,7 @@ Listino: creazione pacchetto.
   "idSectorAreas": [
     "9e4b2c71-5d3a-4f8e-b6a1-2c3d4e5f6a01"
   ],
+  "isSectorRestricted": true,
   "idSectors": [
     "5c2a7e10-3b4d-4e6f-8a9b-0c1d2e3f4a01"
   ],
@@ -8827,12 +8829,14 @@ Listino: creazione pacchetto.
       "dayQuantity": 2,
       "price": 35
     }
-  ]
+  ],
+  "idFirstSector": "5c2a7e10-3b4d-4e6f-8a9b-0c1d2e3f4a01"
 }
 ```
 
 | Property | Tipo | Esempio |
 |---|---|---|
+| `defaultLanguage` | string | `it` |
 | `translations[]` | PackageTranslation[] (array di oggetti, una per lingua) | `[{"language": "it", "packageName": "Ombrellone e 2 lettini"}, {"language": "en", "packageName": "Umbrella and 2 sunbeds"}, {"language": "fr", "packageName": null}, {"language": "de", "packageName": null}, {"language": "es", "packageName": null}, {"language": "ar", "packageName": null}, {"language": "zh", "packageName": null}]` |
 | `translations[].language` | string | `it` |
 | `translations[].packageName` | string \| null | `Ombrellone e 2 lettini` |
@@ -8843,6 +8847,7 @@ Listino: creazione pacchetto.
 | `items[].quantity` | number (intero) | `1` |
 | `includedServices` | string \| null | `Cassetta di sicurezza e doccia calda` |
 | `idSectorAreas` | string[] (UUID) | `["9e4b2c71-5d3a-4f8e-b6a1-2c3d4e5f6a01"]` |
+| `isSectorRestricted` | boolean | `true` |
 | `idSectors` | string[] (UUID) | `["5c2a7e10-3b4d-4e6f-8a9b-0c1d2e3f4a01"]` |
 | `isDefault` | boolean | `false` |
 | `isDefaultOnline` | boolean | `false` |
@@ -8886,6 +8891,7 @@ Listino: creazione pacchetto.
 | `intermediatePrices[].isFirstRow` | boolean | `true` |
 | `intermediatePrices[].dayQuantity` | number (intero) | `2` |
 | `intermediatePrices[].price` | number | `35` |
+| `idFirstSector` | string (UUID) \| null | `5c2a7e10-3b4d-4e6f-8a9b-0c1d2e3f4a01` |
 
 #### Response
 
@@ -8965,6 +8971,7 @@ Stato: 200 OK.
 ```json
 {
   "idPackage": "8d3f1b20-6a4c-4b7e-9f10-2e3d4c5b6a01",
+  "defaultLanguage": "it",
   "translations": [
     {
       "language": "it",
@@ -8991,6 +8998,7 @@ Stato: 200 OK.
   "idSectorAreas": [
     "9e4b2c71-5d3a-4f8e-b6a1-2c3d4e5f6a01"
   ],
+  "isSectorRestricted": true,
   "idSectors": [
     "5c2a7e10-3b4d-4e6f-8a9b-0c1d2e3f4a01"
   ],
@@ -9072,6 +9080,7 @@ Stato: 200 OK.
 | Property | Tipo | Esempio |
 |---|---|---|
 | `idPackage` | string (UUID) | `8d3f1b20-6a4c-4b7e-9f10-2e3d4c5b6a01` |
+| `defaultLanguage` | string | `it` |
 | `translations[]` | PackageTranslation[] (array di oggetti, una per lingua) | `[{"language": "it", "packageName": "Ombrellone e 2 lettini"}, {"language": "en", "packageName": "Umbrella and 2 sunbeds"}]` |
 | `translations[].language` | string | `it` |
 | `translations[].packageName` | string \| null | `Ombrellone e 2 lettini` |
@@ -9082,6 +9091,7 @@ Stato: 200 OK.
 | `items[].quantity` | number (intero) | `1` |
 | `includedServices` | string \| null | `Cassetta di sicurezza` |
 | `idSectorAreas` | string[] (UUID) | `["9e4b2c71-5d3a-4f8e-b6a1-2c3d4e5f6a01"]` |
+| `isSectorRestricted` | boolean | `true` |
 | `idSectors` | string[] (UUID) | `["5c2a7e10-3b4d-4e6f-8a9b-0c1d2e3f4a01"]` |
 | `isDefault` | boolean | `true` |
 | `isDefaultOnline` | boolean | `false` |
@@ -9136,6 +9146,7 @@ Listino: modifica pacchetto.
 ```json
 {
   "idPackage": "8d3f1b20-6a4c-4b7e-9f10-2e3d4c5b6a01",
+  "defaultLanguage": "it",
   "translations": [
     {
       "language": "it",
@@ -9182,6 +9193,7 @@ Listino: modifica pacchetto.
   "idSectorAreas": [
     "9e4b2c71-5d3a-4f8e-b6a1-2c3d4e5f6a01"
   ],
+  "isSectorRestricted": true,
   "idSectors": [
     "5c2a7e10-3b4d-4e6f-8a9b-0c1d2e3f4a01"
   ],
@@ -9243,13 +9255,15 @@ Listino: modifica pacchetto.
       "dayQuantity": 2,
       "price": 35
     }
-  ]
+  ],
+  "idFirstSector": "5c2a7e10-3b4d-4e6f-8a9b-0c1d2e3f4a01"
 }
 ```
 
 | Property | Tipo | Esempio |
 |---|---|---|
 | `idPackage` | string (UUID) | `8d3f1b20-6a4c-4b7e-9f10-2e3d4c5b6a01` |
+| `defaultLanguage` | string | `it` |
 | `translations[]` | PackageTranslation[] (array di oggetti, una per lingua) | `[{"language": "it", "packageName": "Ombrellone e 2 lettini premium"}, {"language": "en", "packageName": "Umbrella and 2 sunbeds"}, {"language": "fr", "packageName": null}, {"language": "de", "packageName": null}, {"language": "es", "packageName": null}, {"language": "ar", "packageName": null}, {"language": "zh", "packageName": null}]` |
 | `translations[].language` | string | `it` |
 | `translations[].packageName` | string \| null | `Ombrellone e 2 lettini premium` |
@@ -9260,6 +9274,7 @@ Listino: modifica pacchetto.
 | `items[].quantity` | number (intero) | `1` |
 | `includedServices` | string \| null | `Cassetta di sicurezza` |
 | `idSectorAreas` | string[] (UUID) | `["9e4b2c71-5d3a-4f8e-b6a1-2c3d4e5f6a01"]` |
+| `isSectorRestricted` | boolean | `true` |
 | `idSectors` | string[] (UUID) | `["5c2a7e10-3b4d-4e6f-8a9b-0c1d2e3f4a01"]` |
 | `isDefault` | boolean | `true` |
 | `isDefaultOnline` | boolean | `false` |
@@ -9303,6 +9318,7 @@ Listino: modifica pacchetto.
 | `intermediatePrices[].isFirstRow` | boolean | `true` |
 | `intermediatePrices[].dayQuantity` | number (intero) | `2` |
 | `intermediatePrices[].price` | number | `35` |
+| `idFirstSector` | string (UUID) \| null | `5c2a7e10-3b4d-4e6f-8a9b-0c1d2e3f4a01` |
 
 #### Response
 
@@ -9497,7 +9513,8 @@ Listino: creazione articolo/servizio aggiuntivo.
       "dayQuantity": 2,
       "price": 35
     }
-  ]
+  ],
+  "idFirstSector": "5c2a7e10-3b4d-4e6f-8a9b-0c1d2e3f4a01"
 }
 ```
 
@@ -9538,6 +9555,7 @@ Listino: creazione articolo/servizio aggiuntivo.
 | `intermediatePrices[].isFirstRow` | boolean | `true` |
 | `intermediatePrices[].dayQuantity` | number (intero) | `2` |
 | `intermediatePrices[].price` | number | `35` |
+| `idFirstSector` | string (UUID) \| null | `5c2a7e10-3b4d-4e6f-8a9b-0c1d2e3f4a01` |
 
 #### Response
 
@@ -9717,7 +9735,8 @@ Listino: modifica articolo/servizio aggiuntivo.
       "dayQuantity": 2,
       "price": 35
     }
-  ]
+  ],
+  "idFirstSector": "5c2a7e10-3b4d-4e6f-8a9b-0c1d2e3f4a01"
 }
 ```
 
@@ -9759,6 +9778,7 @@ Listino: modifica articolo/servizio aggiuntivo.
 | `intermediatePrices[].isFirstRow` | boolean | `true` |
 | `intermediatePrices[].dayQuantity` | number (intero) | `2` |
 | `intermediatePrices[].price` | number | `35` |
+| `idFirstSector` | string (UUID) \| null | `5c2a7e10-3b4d-4e6f-8a9b-0c1d2e3f4a01` |
 
 #### Response
 

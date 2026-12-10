@@ -80,7 +80,7 @@ Rotta `/settings/online-booking-configuration`, vista `views/settings/online-boo
   orari valgono solo con la loro opzione accesa.
 - Mezza giornata: la fine dopo l'inizio. Conversione pomeridiana: con l'interruttore acceso l'orario è obbligatorio.
 - Supplemento come nel popup dei servizi (da 0 a 100% o a 10.000 €, 2 decimali).
-- "Blocco prenotazioni online" (`OnlineBookingBlock`), chiesto al backend.
+- "Blocco prenotazioni online" (`OnlineBookingBlock`).
 - Postazioni per prenotazione e postazioni al giorno per cliente da 1 a 32.767, giorni di anticipo da 0 a 730.
 - "Postazioni al giorno per cliente" (`maxBookingsPerDay`) ha la sua (i) (`app-info-popup`): il backend lo usa come il massimo
   di postazioni che un cliente prenota online nello stesso giorno, contando le sue prenotazioni online già fatte; ogni cliente ha
@@ -134,7 +134,5 @@ Lo stabilimento lo prende il backend dal token.
   sola stringa, o `null`.
 - `POST /api/catalog/sectors/sector-combobox` (`SectorService.sectorCombobox`): la tendina Fila/settore.
 
-Le API delle opzioni, delle icone e della scheda sono quelle del backend, con i suoi nomi. Il controllo di versione, i
-limiti e la legenda insieme alle opzioni, il blocco in ore, il titolo fino a 2.000 caratteri e le API di Stripe sono chiesti
-in `shared documentation/Modifiche per il backend/impostazioni/Prenotazioni online - Frontend requests.md`; la tendina in
-`Servizi - Frontend requests.md`.
+Sono le API del backend, con i suoi nomi. Il collegamento del conto Stripe (`POST /api/payment/connect-stripe`) è
+chiesto in `shared documentation/Modifiche per il backend/impostazioni/Prenotazioni online - Frontend requests.md`.

@@ -153,8 +153,8 @@ Tutti i campi di oggi **restano come sono**, con gli stessi valori; in più quel
 
 ### Cosa ci serve
 
-- Sono le stesse caselle "Abilita" che `impostazioni/Gestione utenti - Frontend requests.md` (sezione 2) chiede di
-  salvare per ogni account con `create-user` e `update-user`: **gli stessi valori salvati**, non una copia separata.
+- Sono le stesse caselle "Abilita" che il backend salva già per ogni account con `create-user` e `update-user` di
+  Gestione utenti: **gli stessi valori salvati**, non una copia separata.
   `GET /api/identity/me` restituisce quelli dell'account del token, gli stessi che `get-selected-user` restituisce per
   quell'account.
 - Mai `null`: `false` per un account che non le ha mai ricevute.
@@ -203,8 +203,7 @@ Tutti i campi di oggi **restano come sono**, con gli stessi valori; in più quel
 - Cambia ogni volta che cambia uno di quei dati, con qualunque API (per esempio `PUT /api/identity/me`,
   `PATCH /api/identity/me/preferences` o le API di Gestione utenti), e solo allora: non per la password, l'ultimo
   accesso o le sessioni.
-- È **un'altra versione** da quella di `get-selected-user` (`impostazioni/Gestione utenti - Frontend requests.md`,
-  sezione 10), anche se una parte dei dati è la stessa: ognuna cambia solo per i dati che scrive il suo popup. Quella di
+- È **un'altra versione** da quella di `get-selected-user` di Gestione utenti, anche se una parte dei dati è la stessa: ognuna cambia solo per i dati che scrive il suo popup. Quella di
   Gestione utenti non cambia per nome utente, nome e cognome, che invece qui ci sono; questa non cambia per il ruolo.
   Con una sola versione per tutte e due, un salvataggio del popup Account farebbe fallire per niente quello di un
   amministratore, e viceversa. Un dato che c'è in tutte e due (email, caselle "Abilita", prefisso, cellulare) le cambia

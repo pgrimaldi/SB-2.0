@@ -17,7 +17,12 @@ import {
   timeout,
   timer,
 } from 'rxjs';
-import { AuthSession, AuthUser, LoginRequest } from '../../entities/auth/credentials';
+import {
+  AuthSession,
+  AuthUser,
+  LoginRequest,
+  TwoFactorRequired,
+} from '../../entities/auth/credentials';
 import { LogoutOutcome } from '../../entities/auth/logout-outcome';
 import { Session } from '../../entities/auth/session';
 import { TabMessage } from '../../entities/auth/tab-message';
@@ -39,6 +44,7 @@ const SIGNED_IN_KEY = 'sb.signed-in';
 const SESSION_NAME_KEY = 'sb.session-name';
 /** Where older versions kept the token (readable by scripts): removed at start-up. */
 const LEGACY_SESSION_KEY = 'sb.session';
+const TWO_FACTOR_REQUIRED_FIELD = 'twoFactorRequired' satisfies keyof TwoFactorRequired;
 /** The random `state` sent to Stripe Connect, for the return from it: it ends with the session. */
 export const STRIPE_CONNECT_STATE_KEY = 'sb.stripe-connect-state';
 const CHANNEL_NAME = 'sb-auth';
@@ -109,7 +115,7 @@ export class AuthBehaviour implements OnDestroy {
   login(request: LoginRequest): Observable<boolean> {
     return this.oneAtATime(() => this.authService.login(request)).pipe(
       map((answer) => {
-        if ('twoFactorRequired' in answer) {
+        if (TWO_FACTOR_REQUIRED_FIELD in answer) {
           return false;
         }
         this.start(answer, request.remember);

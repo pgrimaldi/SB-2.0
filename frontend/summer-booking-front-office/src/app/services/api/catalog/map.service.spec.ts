@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { environment } from '../../../../environments/environment';
 import { FillMapCellsRequest } from '../../../entities/configuration/fill-map-cells-request';
 import { UpdateMapSpotRequest } from '../../../entities/configuration/update-map-spot-request';
+import { HttpMethod } from '../../../entities/enums/http-method';
 import { MapBackgroundImage } from '../../../entities/enums/map-background-image';
 import { MapMixedSpotIcon } from '../../../entities/enums/map-mixed-spot-icon';
 import { MapUmbrellaIcon } from '../../../entities/enums/map-umbrella-icon';
@@ -35,7 +36,8 @@ describe('MapService', () => {
     map.layout().subscribe((read) => (answer = read));
 
     const request = controller.expectOne(
-      ({ method, url }) => method === 'GET' && url === `${environment.apiBaseUrl}/catalog/map`,
+      ({ method, url }) =>
+        method === HttpMethod.Get && url === `${environment.apiBaseUrl}/catalog/map`,
     );
     expect(request.request.params.keys()).toEqual([]);
     request.flush(layout);
@@ -60,7 +62,7 @@ describe('MapService', () => {
 
     const sent = controller.expectOne(
       ({ method, url }) =>
-        method === 'POST' && url === `${environment.apiBaseUrl}/catalog/map/spots`,
+        method === HttpMethod.Post && url === `${environment.apiBaseUrl}/catalog/map/spots`,
     );
     expect(sent.request.body).toEqual(request);
     controller.verify();
@@ -81,7 +83,7 @@ describe('MapService', () => {
 
     const sent = controller.expectOne(
       ({ method, url }) =>
-        method === 'PUT' && url === `${environment.apiBaseUrl}/catalog/map/spots/s%2F1`,
+        method === HttpMethod.Put && url === `${environment.apiBaseUrl}/catalog/map/spots/s%2F1`,
     );
     expect(sent.request.body).toEqual(request);
     expect(sent.request.headers.get('If-Match')).toBe('"v1"');
@@ -95,7 +97,7 @@ describe('MapService', () => {
 
     controller.expectOne(
       ({ method, url }) =>
-        method === 'DELETE' && url === `${environment.apiBaseUrl}/catalog/map/spots/s1`,
+        method === HttpMethod.Delete && url === `${environment.apiBaseUrl}/catalog/map/spots/s1`,
     );
     controller.verify();
   });
@@ -107,7 +109,7 @@ describe('MapService', () => {
 
     const { request } = controller.expectOne(
       ({ method, url }) =>
-        method === 'GET' && url === `${environment.apiBaseUrl}/catalog/map/beach-elements`,
+        method === HttpMethod.Get && url === `${environment.apiBaseUrl}/catalog/map/beach-elements`,
     );
     expect(request.params.keys()).toEqual([]);
     controller.verify();
@@ -122,7 +124,7 @@ describe('MapService', () => {
 
     const request = controller.expectOne(
       ({ method, url }) =>
-        method === 'GET' && url === `${environment.apiBaseUrl}/catalog/map/settings`,
+        method === HttpMethod.Get && url === `${environment.apiBaseUrl}/catalog/map/settings`,
     );
     expect(request.request.params.keys()).toEqual([]);
     request.flush(settings);
@@ -137,7 +139,7 @@ describe('MapService', () => {
 
     const { request } = controller.expectOne(
       ({ method, url }) =>
-        method === 'GET' && url === `${environment.apiBaseUrl}/catalog/map/icon-catalog`,
+        method === HttpMethod.Get && url === `${environment.apiBaseUrl}/catalog/map/icon-catalog`,
     );
     expect(request.params.keys()).toEqual([]);
     controller.verify();
@@ -151,7 +153,7 @@ describe('MapService', () => {
 
     const request = controller.expectOne(
       ({ method, url }) =>
-        method === 'POST' && url === `${environment.apiBaseUrl}/catalog/map/background`,
+        method === HttpMethod.Post && url === `${environment.apiBaseUrl}/catalog/map/background`,
     ).request;
     expect(request.body).toBeInstanceOf(FormData);
     expect((request.body as FormData).get('file')).toBe(image);
@@ -165,7 +167,7 @@ describe('MapService', () => {
 
     const request = controller.expectOne(
       ({ method, url }) =>
-        method === 'DELETE' && url === `${environment.apiBaseUrl}/catalog/map/background`,
+        method === HttpMethod.Delete && url === `${environment.apiBaseUrl}/catalog/map/background`,
     ).request;
     expect(request.body).toBeNull();
     controller.verify();
@@ -181,7 +183,8 @@ describe('MapService', () => {
 
     const call = controller.expectOne(
       ({ method, url }) =>
-        method === 'PUT' && url === `${environment.apiBaseUrl}/catalog/map/update-background`,
+        method === HttpMethod.Put &&
+        url === `${environment.apiBaseUrl}/catalog/map/update-background`,
     );
     expect(call.request.body).toEqual({ backgroundName: MapBackgroundImage.BackgroundBoardwalk });
     expect(call.request.headers.get('If-Match')).toBe('"b1"');
@@ -211,7 +214,8 @@ describe('MapService', () => {
 
     const call = controller.expectOne(
       ({ method, url }) =>
-        method === 'PUT' && url === `${environment.apiBaseUrl}/catalog/map/update-configuration`,
+        method === HttpMethod.Put &&
+        url === `${environment.apiBaseUrl}/catalog/map/update-configuration`,
     );
     expect(call.request.body).toEqual(grid);
     expect(call.request.headers.get('If-Match')).toBe('"c1"');
@@ -227,7 +231,7 @@ describe('MapService', () => {
 
     const request = controller.expectOne(
       ({ method, url }) =>
-        method === 'POST' && url === `${environment.apiBaseUrl}/catalog/map/reset`,
+        method === HttpMethod.Post && url === `${environment.apiBaseUrl}/catalog/map/reset`,
     ).request;
     expect(request.body).toBeNull();
     controller.verify();

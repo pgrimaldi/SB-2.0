@@ -8592,7 +8592,7 @@ Nessun payload.
   "surchargeType": "string (enum SupplementType)",
   "surchargeValue": "number (decimale)",
   "requiresManualConfirmation": "boolean",
-  "sectionTitle": "string (HTML, al massimo 2.000 caratteri, limite chiesto al backend) | null",
+  "sectionTitle": "string (HTML, al massimo 2.000 caratteri) | null",
   "usefulInfo": "string (HTML, al massimo 10.000 caratteri) | null",
   "paymentMethods": "string[] (enum OnlinePaymentMethod, anche vuoto)",
   "version": "string"
@@ -8611,7 +8611,7 @@ Nessun payload.
 | `surchargeType` | string (enum SupplementType) |
 | `surchargeValue` | number (decimale) |
 | `requiresManualConfirmation` | boolean |
-| `sectionTitle` | string (HTML, al massimo 2.000 caratteri, limite chiesto al backend) \| null |
+| `sectionTitle` | string (HTML, al massimo 2.000 caratteri) \| null |
 | `usefulInfo` | string (HTML, al massimo 10.000 caratteri) \| null |
 | `paymentMethods` | string[] (enum OnlinePaymentMethod, anche vuoto) |
 | `version` | string |
@@ -8626,7 +8626,7 @@ Nessun payload.
   "surchargeType": "string (enum SupplementType)",
   "surchargeValue": "number (decimale)",
   "requiresManualConfirmation": "boolean",
-  "sectionTitle": "string (HTML, al massimo 2.000 caratteri, limite chiesto al backend) | null",
+  "sectionTitle": "string (HTML, al massimo 2.000 caratteri) | null",
   "usefulInfo": "string (HTML, al massimo 10.000 caratteri) | null",
   "paymentMethods": "string[] (enum OnlinePaymentMethod, anche vuoto)"
 }
@@ -8640,7 +8640,7 @@ Nessun payload.
   "surchargeType": "string (enum SupplementType)",
   "surchargeValue": "number (decimale)",
   "requiresManualConfirmation": "boolean",
-  "sectionTitle": "string (HTML, al massimo 2.000 caratteri, limite chiesto al backend) | null",
+  "sectionTitle": "string (HTML, al massimo 2.000 caratteri) | null",
   "usefulInfo": "string (HTML, al massimo 10.000 caratteri) | null",
   "paymentMethods": "string[] (enum OnlinePaymentMethod, anche vuoto)",
   "version": "string"
@@ -8655,7 +8655,7 @@ Nessun payload.
 | `surchargeType` | string (enum SupplementType) |
 | `surchargeValue` | number (decimale) |
 | `requiresManualConfirmation` | boolean |
-| `sectionTitle` | string (HTML, al massimo 2.000 caratteri, limite chiesto al backend) \| null |
+| `sectionTitle` | string (HTML, al massimo 2.000 caratteri) \| null |
 | `usefulInfo` | string (HTML, al massimo 10.000 caratteri) \| null |
 | `paymentMethods` | string[] (enum OnlinePaymentMethod, anche vuoto) |
 
@@ -8667,7 +8667,7 @@ Nessun payload.
 | `surchargeType` | string (enum SupplementType) |
 | `surchargeValue` | number (decimale) |
 | `requiresManualConfirmation` | boolean |
-| `sectionTitle` | string (HTML, al massimo 2.000 caratteri, limite chiesto al backend) \| null |
+| `sectionTitle` | string (HTML, al massimo 2.000 caratteri) \| null |
 | `usefulInfo` | string (HTML, al massimo 10.000 caratteri) \| null |
 | `paymentMethods` | string[] (enum OnlinePaymentMethod, anche vuoto) |
 | `version` | string |

@@ -4,6 +4,7 @@ import { Observable, catchError, map, throwError } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { ComboboxItem } from '../../../entities/combobox/combobox-item';
 import { ApiErrorCode } from '../../../entities/errors/api-error-codes';
+import { ApiProblem } from '../../../entities/errors/api-problem';
 import { Page, PageRequest } from '../../../entities/pagination/page';
 import { WarehouseArticle } from '../../../entities/warehouse/warehouse-article';
 import { WarehouseItem } from '../../../entities/warehouse/warehouse-item';
@@ -13,6 +14,8 @@ import { WarehouseSelectedItem } from '../../../entities/warehouse/warehouse-sel
 import { WarehouseSettingItem } from '../../../entities/warehouse/warehouse-setting-item';
 import { onlyFieldsOf } from '../only-fields-of';
 import { ifMatch, versionOf } from '../versions/version-headers';
+
+const CODE_FIELD = 'code' satisfies keyof ApiProblem;
 
 @Injectable({ providedIn: 'root' })
 export class WarehouseService {
@@ -100,7 +103,7 @@ function withUsedIn(error: unknown): unknown {
   if (
     typeof body !== 'object' ||
     body === null ||
-    !('code' in body) ||
+    !(CODE_FIELD in body) ||
     body.code !== ApiErrorCode.InventoryItemInUse
   ) {
     return error;

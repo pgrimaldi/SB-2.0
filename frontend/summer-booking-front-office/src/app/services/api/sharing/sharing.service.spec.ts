@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { environment } from '../../../../environments/environment';
+import { HttpMethod } from '../../../entities/enums/http-method';
 import { SharingGeneralInformation } from '../../../entities/settings/sharing/sharing-general-information';
 import { SharingSaveInformationRequest } from '../../../entities/settings/sharing/sharing-save-information-request';
 import { SharingService } from './sharing.service';
@@ -18,7 +19,7 @@ describe('SharingService', () => {
 
     const get = controller.expectOne(
       ({ method, url }) =>
-        method === 'GET' && url === `${environment.apiBaseUrl}/booking/sharing/settings`,
+        method === HttpMethod.Get && url === `${environment.apiBaseUrl}/booking/sharing/settings`,
     );
     expect(get.request.params.keys()).toEqual([]);
     controller.verify();
@@ -43,7 +44,7 @@ describe('SharingService', () => {
 
     const put = controller.expectOne(
       ({ method, url }) =>
-        method === 'PUT' && url === `${environment.apiBaseUrl}/booking/sharing/settings`,
+        method === HttpMethod.Put && url === `${environment.apiBaseUrl}/booking/sharing/settings`,
     );
     expect(put.request.body).toEqual({
       ...new SharingSaveInformationRequest(),

@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { environment } from '../../../../environments/environment';
+import { HttpMethod } from '../../../entities/enums/http-method';
 import { OnlinePaymentMethod } from '../../../entities/enums/online-payment-method';
 import { SupplementType } from '../../../entities/enums/supplement-type';
 import { OnlineBookingOptions } from '../../../entities/settings/online-booking-configuration/online-booking-options';
@@ -30,7 +31,7 @@ describe('OnlineSettingsService', () => {
     controller
       .expectOne(
         ({ method, url, params }) =>
-          method === 'GET' &&
+          method === HttpMethod.Get &&
           url === `${environment.apiBaseUrl}/catalog/online-settings` &&
           params.keys().length === 0,
       )
@@ -116,7 +117,7 @@ describe('OnlineSettingsService', () => {
 
     const put = controller.expectOne(
       ({ method, url }) =>
-        method === 'PUT' && url === `${environment.apiBaseUrl}/catalog/online-settings`,
+        method === HttpMethod.Put && url === `${environment.apiBaseUrl}/catalog/online-settings`,
     );
     expect(put.request.body).toEqual({
       ...new OnlineBookingOptionsUpdateRequest(),
@@ -149,7 +150,7 @@ describe('OnlineSettingsService', () => {
 
     const request = controller.expectOne(
       ({ method, url, params }) =>
-        method === 'GET' &&
+        method === HttpMethod.Get &&
         url === `${environment.apiBaseUrl}/catalog/online-settings/services` &&
         params.keys().length === 0,
     ).request;
@@ -174,7 +175,8 @@ describe('OnlineSettingsService', () => {
 
     const put = controller.expectOne(
       ({ method, url }) =>
-        method === 'PUT' && url === `${environment.apiBaseUrl}/catalog/online-settings/services`,
+        method === HttpMethod.Put &&
+        url === `${environment.apiBaseUrl}/catalog/online-settings/services`,
     );
     expect(put.request.body).toEqual({
       ...new OnlineBookingServicesOptionsUpdateRequest(),

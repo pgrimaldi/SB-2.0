@@ -6,35 +6,49 @@ import {
   validate,
 } from '@angular/forms/signals';
 
+export const GREATER_THAN_KIND = 'greater_than';
+
 export interface GreaterThanError extends ValidationError {
-  readonly kind: 'greater_than';
+  readonly kind: typeof GREATER_THAN_KIND;
   readonly limit: number;
 }
 
+export const REQUIRED_KIND = 'required';
+
 export interface RequiredTextError extends ValidationError {
-  readonly kind: 'required';
+  readonly kind: typeof REQUIRED_KIND;
 }
 
+export const MIN_ITEMS_KIND = 'min_items';
+
 export interface MinItemsError extends ValidationError {
-  readonly kind: 'min_items';
+  readonly kind: typeof MIN_ITEMS_KIND;
   readonly count: number;
 }
 
+export const MIN_LENGTH_KIND = 'min_length';
+
 export interface MinLengthError extends ValidationError {
-  readonly kind: 'min_length';
+  readonly kind: typeof MIN_LENGTH_KIND;
   readonly min: number;
 }
 
+export const MISSING_DIGIT_KIND = 'missing_digit';
+
 export interface MissingDigitError extends ValidationError {
-  readonly kind: 'missing_digit';
+  readonly kind: typeof MISSING_DIGIT_KIND;
 }
+
+export const MISSING_UPPERCASE_KIND = 'missing_uppercase';
 
 export interface MissingUppercaseError extends ValidationError {
-  readonly kind: 'missing_uppercase';
+  readonly kind: typeof MISSING_UPPERCASE_KIND;
 }
 
+export const MISSING_LOWERCASE_KIND = 'missing_lowercase';
+
 export interface MissingLowercaseError extends ValidationError {
-  readonly kind: 'missing_lowercase';
+  readonly kind: typeof MISSING_LOWERCASE_KIND;
 }
 
 export const OVERLAP_KIND = 'overlap';
@@ -43,43 +57,61 @@ export interface OverlapError extends ValidationError {
   readonly kind: typeof OVERLAP_KIND;
 }
 
+export const WEB_LINK_KIND = 'web_link';
+
 export interface WebLinkError extends ValidationError {
-  readonly kind: 'web_link';
+  readonly kind: typeof WEB_LINK_KIND;
 }
+
+export const EMAIL_KIND = 'email';
 
 export interface EmailError extends ValidationError {
-  readonly kind: 'email';
+  readonly kind: typeof EMAIL_KIND;
 }
+
+export const MAX_LENGTH_KIND = 'max_length';
 
 export interface MaxLengthError extends ValidationError {
-  readonly kind: 'max_length';
+  readonly kind: typeof MAX_LENGTH_KIND;
   readonly max: number;
 }
+
+export const MAX_HTML_LENGTH_KIND = 'max_html_length';
 
 export interface MaxHtmlLengthError extends ValidationError {
-  readonly kind: 'max_html_length';
+  readonly kind: typeof MAX_HTML_LENGTH_KIND;
   readonly max: number;
 }
+
+export const PHONE_DIGITS_KIND = 'phone_digits';
 
 export interface PhoneDigitsError extends ValidationError {
-  readonly kind: 'phone_digits';
+  readonly kind: typeof PHONE_DIGITS_KIND;
 }
+
+export const PHONE_DIGITS_WITHOUT_PREFIX_KIND = 'phone_digits_without_prefix';
 
 export interface PhoneDigitsWithoutPrefixError extends ValidationError {
-  readonly kind: 'phone_digits_without_prefix';
+  readonly kind: typeof PHONE_DIGITS_WITHOUT_PREFIX_KIND;
 }
 
+export const PHONE_MAX_LENGTH_KIND = 'phone_max_length';
+
 export interface PhoneMaxLengthError extends ValidationError {
-  readonly kind: 'phone_max_length';
+  readonly kind: typeof PHONE_MAX_LENGTH_KIND;
   readonly max: number;
 }
 
+export const TIME_BEFORE_END_KIND = 'time_before_end';
+
 export interface TimeBeforeEndError extends ValidationError {
-  readonly kind: 'time_before_end';
+  readonly kind: typeof TIME_BEFORE_END_KIND;
 }
 
+export const TIME_AFTER_START_KIND = 'time_after_start';
+
 export interface TimeAfterStartError extends ValidationError {
-  readonly kind: 'time_after_start';
+  readonly kind: typeof TIME_AFTER_START_KIND;
 }
 
 /** First and last day, at midnight UTC as ISO strings. */
@@ -133,7 +165,7 @@ export function requiredText<TPathKind extends PathKind = PathKind.Root>(
   path: SchemaPath<string | null, SchemaPathRules.Supported, TPathKind>,
 ): void {
   validate(path, ({ value }): RequiredTextError | undefined =>
-    value()?.trim() ? undefined : { kind: 'required' },
+    value()?.trim() ? undefined : { kind: REQUIRED_KIND },
   );
 }
 
@@ -143,7 +175,7 @@ export function webLink<TPathKind extends PathKind = PathKind.Root>(
 ): void {
   validate(path, ({ value }): WebLinkError | undefined => {
     const text = value()?.trim();
-    return !text || isWebLink(text) ? undefined : { kind: 'web_link' };
+    return !text || isWebLink(text) ? undefined : { kind: WEB_LINK_KIND };
   });
 }
 
@@ -153,7 +185,7 @@ export function emailAddress<TPathKind extends PathKind = PathKind.Root>(
 ): void {
   validate(path, ({ value }): EmailError | undefined => {
     const email = value()?.trim();
-    return !email || isEmailAddress(email) ? undefined : { kind: 'email' };
+    return !email || isEmailAddress(email) ? undefined : { kind: EMAIL_KIND };
   });
 }
 
@@ -169,7 +201,7 @@ export function maxRichTextLength<TPathKind extends PathKind = PathKind.Root>(
   max: number,
 ): void {
   validate(path, ({ value }): MaxLengthError | undefined =>
-    visibleTextLength(value()) > max ? { kind: 'max_length', max } : undefined,
+    visibleTextLength(value()) > max ? { kind: MAX_LENGTH_KIND, max } : undefined,
   );
 }
 
@@ -179,7 +211,7 @@ export function maxHtmlLength<TPathKind extends PathKind = PathKind.Root>(
   max: number,
 ): void {
   validate(path, ({ value }): MaxHtmlLengthError | undefined =>
-    (value()?.length ?? 0) > max ? { kind: 'max_html_length', max } : undefined,
+    (value()?.length ?? 0) > max ? { kind: MAX_HTML_LENGTH_KIND, max } : undefined,
   );
 }
 
@@ -191,7 +223,7 @@ export function phoneNumber<TPathKind extends PathKind = PathKind.Root>(
   path: SchemaPath<string | null, SchemaPathRules.Supported, TPathKind>,
   maxLength: number,
 ): void {
-  validate(path, ({ value }) => phoneError(value(), maxLength, { kind: 'phone_digits' }));
+  validate(path, ({ value }) => phoneError(value(), maxLength, { kind: PHONE_DIGITS_KIND }));
 }
 
 /** The same rules, for a phone number with no prefix field beside it: its text asks for no `+`. */
@@ -200,7 +232,7 @@ export function phoneNumberWithoutPrefix<TPathKind extends PathKind = PathKind.R
   maxLength: number,
 ): void {
   validate(path, ({ value }) =>
-    phoneError(value(), maxLength, { kind: 'phone_digits_without_prefix' }),
+    phoneError(value(), maxLength, { kind: PHONE_DIGITS_WITHOUT_PREFIX_KIND }),
   );
 }
 
@@ -214,10 +246,10 @@ export function timeRange<TPathKind extends PathKind = PathKind.Root>(
   end: SchemaPath<string | null, SchemaPathRules.Supported, TPathKind>,
 ): void {
   validate(start, ({ value, valueOf }): TimeBeforeEndError | undefined =>
-    isNotLater(valueOf(end), value()) ? { kind: 'time_before_end' } : undefined,
+    isNotLater(valueOf(end), value()) ? { kind: TIME_BEFORE_END_KIND } : undefined,
   );
   validate(end, ({ value, valueOf }): TimeAfterStartError | undefined =>
-    isNotLater(value(), valueOf(start)) ? { kind: 'time_after_start' } : undefined,
+    isNotLater(value(), valueOf(start)) ? { kind: TIME_AFTER_START_KIND } : undefined,
   );
 }
 
@@ -234,7 +266,7 @@ function phoneError<TDigitsError extends ValidationError>(
   if (!/^[0-9 ]*$/.test(number)) {
     return digitsError;
   }
-  return number.length > maxLength ? { kind: 'phone_max_length', max: maxLength } : undefined;
+  return number.length > maxLength ? { kind: PHONE_MAX_LENGTH_KIND, max: maxLength } : undefined;
 }
 
 /** `DOMParser` builds an inert document: nothing in the HTML runs or loads. */
@@ -259,7 +291,7 @@ export function greaterThan<TPathKind extends PathKind = PathKind.Root>(
 ): void {
   validate(path, ({ value }): GreaterThanError | undefined => {
     const number = value();
-    return number !== null && number > limit ? undefined : { kind: 'greater_than', limit };
+    return number !== null && number > limit ? undefined : { kind: GREATER_THAN_KIND, limit };
   });
 }
 
@@ -269,7 +301,7 @@ export function minItems<TItem, TPathKind extends PathKind = PathKind.Root>(
   count: number,
 ): void {
   validate(path, ({ value }): MinItemsError | undefined =>
-    value().length >= count ? undefined : { kind: 'min_items', count },
+    value().length >= count ? undefined : { kind: MIN_ITEMS_KIND, count },
   );
 }
 
@@ -285,15 +317,15 @@ export function passwordRules<TPathKind extends PathKind = PathKind.Root>(
     const password = value();
     return !password || password.length >= minLength
       ? undefined
-      : { kind: 'min_length', min: minLength };
+      : { kind: MIN_LENGTH_KIND, min: minLength };
   });
   validate(path, ({ value }): MissingUppercaseError | undefined =>
-    !value() || /\p{Lu}/u.test(value() ?? '') ? undefined : { kind: 'missing_uppercase' },
+    !value() || /\p{Lu}/u.test(value() ?? '') ? undefined : { kind: MISSING_UPPERCASE_KIND },
   );
   validate(path, ({ value }): MissingLowercaseError | undefined =>
-    !value() || /\p{Ll}/u.test(value() ?? '') ? undefined : { kind: 'missing_lowercase' },
+    !value() || /\p{Ll}/u.test(value() ?? '') ? undefined : { kind: MISSING_LOWERCASE_KIND },
   );
   validate(path, ({ value }): MissingDigitError | undefined =>
-    !value() || /\p{Nd}/u.test(value() ?? '') ? undefined : { kind: 'missing_digit' },
+    !value() || /\p{Nd}/u.test(value() ?? '') ? undefined : { kind: MISSING_DIGIT_KIND },
   );
 }

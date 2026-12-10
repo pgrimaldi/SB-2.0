@@ -12,6 +12,7 @@ Regole per le chiamate al backend: servizi e mock, ambienti, contratti, date e h
 - La configurazione `production` sostituisce quel file con `mock-interceptors.none.ts` (`fileReplacements` in
   `angular.json`): il codice dei mock (account di test, dati finti) non arriva mai nel JavaScript di produzione.
 - I mock rispondono agli errori come il backend: vedi "Errori delle API".
+- I metodi HTTP si scrivono con l'enum `HttpMethod` (`entities/enums/http-method.ts`), nei mock e nei test dei servizi.
 
 ## Dati dei mock
 
@@ -82,6 +83,11 @@ Regole per le chiamate al backend: servizi e mock, ambienti, contratti, date e h
   metodo, permesso, corpo e risposta con tipi e nullabilità, validazioni con `code`, `field` e `args`, ordine dei
   controlli, modifiche al database con la migration, effetti (registro, sessioni), e una sezione Verifica con prove
   concrete. Niente alternative lasciate aperte, frasi vaghe o contraddizioni tra sezioni.
+- Contiene **solo le richieste ancora aperte**. Quando il backend ne fa una (lo dice il collega, per esempio in
+  `shared documentation/Informazioni per il frontend/Impostazioni - API implementate.md`, e lo conferma il suo codice)
+  si toglie dal documento, e da `API_CONTRACTS.md`, `API_CONTRACTS.docx`, `API - Full list.md` e dalle descrizioni
+  delle pagine spariscono le frasi "chiesta al backend" che la riguardano. Un documento senza richieste aperte resta
+  con il titolo e la riga "Nessuna richiesta aperta.", così i link del collega continuano a funzionare.
 - All'utente si chiede solo ciò che cambia quello che il frontend manda, riceve o mostra. Le scelte interne del
   backend (dove salvare un dato, indici, valori di default delle colonne, blocchi, caricamento dei dati iniziali) le
   decide lo sviluppatore backend: il documento lo scrive in modo esplicito ("lo decide lo sviluppatore backend: l'agente
@@ -90,9 +96,11 @@ Regole per le chiamate al backend: servizi e mock, ambienti, contratti, date e h
   dati che mancano dal corpo o che la pagina non mostra (es. il salvataggio dei servizi di Informazioni stabilimento
   riceve tutti i servizi con `isSelected` vero o falso; le altre dotazioni restano): vedi "Mai salvare sopra dati non
   letti" in `form-e-validazioni.md`.
-- I documenti del collega backend (`shared documentation/backend/` e tutto quello che sta in `backend/`) non si
-  modificano mai: si leggono soltanto. Nostri sono i documenti del frontend, quelli delle API che generiamo e i
-  documenti delle richieste.
+- I documenti del collega backend (`shared documentation/backend/`, `shared documentation/Informazioni per il
+  frontend/` e tutto quello che sta in `backend/`) non si modificano mai: si leggono soltanto. Unica eccezione, decisa
+  dall'utente: in `Informazioni per il frontend/Impostazioni - Risposte del backend.md` si aggiunge, sotto ogni richiesta
+  del backend al frontend, solo lo stato del frontend (fatto, da fare, risposta), senza cambiare il suo testo. Nostri
+  sono i documenti del frontend, quelli delle API che generiamo e i documenti delle richieste.
 
 ## Date, orari e header
 

@@ -10,8 +10,10 @@ import { DiscountScope } from '../../../../../entities/enums/discount-scope';
 import { DiscountServiceCategory } from '../../../../../entities/enums/discount-service-category';
 import { ApiErrorCode } from '../../../../../entities/errors/api-error-codes';
 import { VoucherAddItemRequest } from '../../../../../entities/settings/vouchers/voucher-add-item-request';
+import { VoucherValidityPeriod } from '../../../../../entities/settings/vouchers/voucher-validity-period';
 import { SectorService } from '../../../../../services/api/catalog/sector.service';
 import { VoucherService } from '../../../../../services/api/vouchers/voucher.service';
+import { PERIOD_OVERLAP_KIND } from '../voucher-form-rules';
 import { VoucherAddItemPanel } from './voucher-add-item-panel';
 
 @Component({
@@ -102,6 +104,31 @@ describe('VoucherAddItemPanel', () => {
     await fixture.whenStable();
     expect(form().value()).toEqual({ ...new VoucherAddItemRequest() });
     expect(panel.hasUnsavedChanges()).toBe(false);
+  });
+
+  it('should not save periods with a day in common, but save periods that only touch', async () => {
+    const { form, fill, save, addVoucherItem } = await setup();
+    const period = (validFrom: string, validTo: string) =>
+      Object.assign(new VoucherValidityPeriod(), { validFrom, validTo, daysOfWeek: [1] });
+    const overlap = [expect.objectContaining({ kind: PERIOD_OVERLAP_KIND })];
+
+    fill();
+    form
+      .validityPeriods()
+      .value.set([
+        period('2026-06-01T00:00:00.000Z', '2026-06-30T00:00:00.000Z'),
+        period('2026-07-01T00:00:00.000Z', '2026-07-31T00:00:00.000Z'),
+        period('2026-06-30T00:00:00.000Z', '2026-07-01T00:00:00.000Z'),
+      ]);
+    await save();
+    expect(addVoucherItem).not.toHaveBeenCalled();
+    expect(form.validityPeriods[0].validTo().errors()).toEqual(overlap);
+    expect(form.validityPeriods[1].validTo().errors()).toEqual(overlap);
+    expect(form.validityPeriods[2].validTo().errors()).toEqual(overlap);
+
+    form.validityPeriods().value.update((periods) => periods.slice(0, 2));
+    await save();
+    expect(addVoucherItem).toHaveBeenCalledOnce();
   });
 
   it('should show a code already taken under its field until the code changes', async () => {

@@ -175,6 +175,8 @@ export class AdditionalItemEditItemPanel implements UnsavedChanges, OnDestroy {
     optionsWithMissing(this.packages, this.draft().idPackages, this.texts()?.missing_package ?? ''),
   );
   protected readonly sectors = signal<readonly ComboboxItem[]>([]);
+  /** The sector of Fila 1 for the backend: the first of the sectors read. */
+  private readonly idFirstSector = computed(() => this.sectors().at(0)?.id ?? null);
   protected readonly periods = signal<readonly SeasonPeriodItem[]>([]);
   /** Saved prices of sectors or periods the panel does not show: sent back as they were. */
   private readonly hiddenSectorPrices = signal<readonly PackageSectorPrice[]>([]);
@@ -191,6 +193,7 @@ export class AdditionalItemEditItemPanel implements UnsavedChanges, OnDestroy {
   private readonly error = signal<ApiProblem | null>(null);
   protected readonly readError = signal<ApiProblem | null>(null);
   protected readonly isConflictShown = signal(false);
+  protected readonly conflictCode = signal<ApiErrorCode>(ApiErrorCode.ResourceVersionConflict);
   private version: string | null = null;
   /** The save found a newer version: the popup shows once the item has been read again. */
   private isConflictPending = false;
@@ -244,7 +247,12 @@ export class AdditionalItemEditItemPanel implements UnsavedChanges, OnDestroy {
       this.error.set(null);
       try {
         await firstValueFrom(
-          this.priceLists.updateAdditionalItem(idAdditionalItem, this.toRequest(), this.version),
+          this.priceLists.updateAdditionalItem(
+            idAdditionalItem,
+            this.toRequest(),
+            this.version,
+            this.idFirstSector(),
+          ),
         );
         this.isSaving.set(false);
         this.open.set(false);
@@ -252,7 +260,11 @@ export class AdditionalItemEditItemPanel implements UnsavedChanges, OnDestroy {
       } catch (error: unknown) {
         const problem = toApiProblem(error);
         this.failed.emit(problem);
-        if (problem.code === ApiErrorCode.ResourceVersionConflict) {
+        if (
+          problem.code === ApiErrorCode.ResourceVersionConflict ||
+          problem.code === ApiErrorCode.PricingFirstSectorChanged
+        ) {
+          this.conflictCode.set(problem.code);
           this.reset(true);
           return undefined;
         }

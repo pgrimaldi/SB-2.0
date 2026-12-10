@@ -59,8 +59,6 @@ Rotta `/settings/user-management`, vista `views/settings/user-management/` (`Use
     (`PASSWORD_MAX_LENGTH`, come il backend: il campo non accetta caratteri oltre);
   - Tipo di account (`role`, obbligatorio con l'asterisco, `required`): i ruoli che il backend permette di assegnare dal
     pannello, quindi senza Titolare e Website admin.
-- Le caselle "Abilita" il backend oggi non le salva: la richiesta è nel documento delle richieste al backend della
-  pagina (sezione 2).
 - Accanto all'etichetta Password, la (i) (`app-icon-button` con `GeneralIcon_Info.svg` e `@include info.info-button`,
   nello spazio `appFilledTextFieldLabelAction`) apre `app-info-popup` con il titolo "Password" e le regole, una per riga:
   "Almeno 8 caratteri", "Almeno 1 Maiuscola", "Almeno 1 Minuscola", "Almeno 1 numero"
@@ -120,7 +118,7 @@ Rotta `/settings/user-management`, vista `views/settings/user-management/` (`Use
   scelti sul calendario della tendina con "Conferma".
 - Il periodo va in `filters` come `datetimeFrom` / `datetimeTo` (`FilterField`, `dateRangeFilters`): mezzanotte UTC del
   primo giorno e 23:59:59.999 UTC dell'ultimo, senza conversione di fuso. Sono giorni, che il backend legge nel fuso
-  dell'header `X-Time-Zone`, con l'ultimo giorno compreso. "Tutte le date" non manda nessuno dei due.
+  dello stabilimento, con l'ultimo giorno compreso. "Tutte le date" non manda nessuno dei due.
 
 ### Apertura da una riga
 
@@ -194,6 +192,3 @@ Rotta `/settings/user-management`, vista `views/settings/user-management/` (`Use
 - `POST /api/audit/entries-list` (`entriesList`): corpo standard delle tabelle, risposta `Page<AuditEntryItem>`.
 - `POST /api/audit/export-log` (`exportLog`) e `POST /api/audit/print-log` (`printLog`): corpo
   `AuditLogFiltersRequest`, risposta un file, senza mock.
-
-Tutte tranne `DELETE /api/identity/property-users/{id}` sono API nuove, con i requisiti nel documento
-`shared documentation/Modifiche per il backend/impostazioni/Gestione utenti - Frontend requests.md`.

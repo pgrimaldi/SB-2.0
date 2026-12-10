@@ -144,7 +144,10 @@ export class PackageEditItemPanel implements UnsavedChanges, OnDestroy {
   protected readonly ButtonAppearance = ButtonAppearance;
   protected readonly ButtonSize = ButtonSize;
   protected readonly PanelTab = PanelTab;
-  protected readonly mainLanguage = this.language.current;
+  /** The package's: the user's until it has been read. */
+  protected readonly mainLanguage = computed(
+    () => this.draft().defaultLanguage ?? this.language.current(),
+  );
   protected readonly selectedTab = signal<number>(PanelTab.GeneralInfo);
   /** Modifica pressed: the fields of both tabs can be changed, until Annulla or Salva. */
   protected readonly isEditing = signal(false);
@@ -208,7 +211,19 @@ export class PackageEditItemPanel implements UnsavedChanges, OnDestroy {
   /** The values as the API gave them: the form is compared with them. */
   private readonly pristine = signal(newDraft());
   protected readonly sectors = signal<readonly ComboboxItem[]>([]);
-  /** The sectors of Info Generali and of the price rows, read once per opening. */
+  /** The sector of Fila 1 for the backend: the first of the sectors read. */
+  private readonly idFirstSector = computed(() => this.sectors().at(0)?.id ?? null);
+  /** The user changed the sectors after the read (`dirty()` is off while the field is locked). */
+  protected readonly areSectorsChanged = signal(false);
+  /**
+   * As read until the sectors are changed: then the package is sold only in the ones chosen, or in
+   * all of them when none is.
+   */
+  protected readonly isSectorRestricted = computed(
+    () =>
+      this.draft().idSectors.length > 0 ||
+      (this.draft().isSectorRestricted && !this.areSectorsChanged()),
+  );
   private sectorRead: Observable<ComboboxItem[]> = EMPTY;
   protected readonly sectorList = new DropdownList(() => this.sectorRead, this.errorText);
   protected readonly sectorAreaList = new DropdownList(
@@ -240,6 +255,7 @@ export class PackageEditItemPanel implements UnsavedChanges, OnDestroy {
   private readonly error = signal<ApiProblem | null>(null);
   protected readonly readError = signal<ApiProblem | null>(null);
   protected readonly isConflictShown = signal(false);
+  protected readonly conflictCode = signal<ApiErrorCode>(ApiErrorCode.ResourceVersionConflict);
   private version: string | null = null;
   /** The save found a newer version: the popup shows once the package has been read again. */
   private isConflictPending = false;
@@ -260,7 +276,8 @@ export class PackageEditItemPanel implements UnsavedChanges, OnDestroy {
   hasUnsavedChanges(): boolean {
     return (
       this.open() &&
-      (comparable(this.draft()) !== comparable(this.pristine()) ||
+      (comparable({ ...this.draft(), isSectorRestricted: this.isSectorRestricted() }) !==
+        comparable(this.pristine()) ||
         this.isReducedSeasonalPriceTyped())
     );
   }
@@ -298,7 +315,12 @@ export class PackageEditItemPanel implements UnsavedChanges, OnDestroy {
       this.error.set(null);
       try {
         await firstValueFrom(
-          this.priceLists.updatePackage(idPackage, this.toRequest(), this.version),
+          this.priceLists.updatePackage(
+            idPackage,
+            this.toRequest(),
+            this.version,
+            this.idFirstSector(),
+          ),
         );
         this.isSaving.set(false);
         this.open.set(false);
@@ -306,7 +328,11 @@ export class PackageEditItemPanel implements UnsavedChanges, OnDestroy {
       } catch (error: unknown) {
         const problem = toApiProblem(error);
         this.failed.emit(problem);
-        if (problem.code === ApiErrorCode.ResourceVersionConflict) {
+        if (
+          problem.code === ApiErrorCode.ResourceVersionConflict ||
+          problem.code === ApiErrorCode.PricingFirstSectorChanged
+        ) {
+          this.conflictCode.set(problem.code);
           const tab = this.selectedTab();
           this.reset(true);
           this.selectedTab.set(tab);
@@ -369,6 +395,7 @@ export class PackageEditItemPanel implements UnsavedChanges, OnDestroy {
     const draft = this.draft();
     return {
       ...draft,
+      isSectorRestricted: this.isSectorRestricted(),
       sectorPrices: [...draft.sectorPrices, ...this.hiddenSectorPrices()],
       periodPrices: [...draft.periodPrices, ...this.hiddenPeriodPrices()],
     };
@@ -388,6 +415,7 @@ export class PackageEditItemPanel implements UnsavedChanges, OnDestroy {
     this.draft.set(structuredClone(this.pristine()));
     clearApiFieldErrors(this.draftForm);
     this.draftForm().reset();
+    this.areSectorsChanged.set(false);
     this.reducedSeasonalPriceIndex.set(null);
     this.error.set(null);
     this.isEditing.set(false);
@@ -491,6 +519,7 @@ export class PackageEditItemPanel implements UnsavedChanges, OnDestroy {
     articles: readonly PackageArticle[],
   ): void {
     const draft = Object.assign(newDraft(), {
+      defaultLanguage: item.defaultLanguage,
       translations: SERVICE_LANGUAGES.map((language) =>
         Object.assign(new PackageTranslation(), {
           language,
@@ -504,6 +533,7 @@ export class PackageEditItemPanel implements UnsavedChanges, OnDestroy {
       items: orderedItems(item.items, articles),
       includedServices: item.includedServices,
       idSectorAreas: [...item.idSectorAreas],
+      isSectorRestricted: item.isSectorRestricted,
       idSectors: [...item.idSectors],
       isDefault: item.isDefault,
       isDefaultOnline: item.isDefaultOnline,
@@ -573,6 +603,7 @@ export class PackageEditItemPanel implements UnsavedChanges, OnDestroy {
     this.draft.set(draft);
     this.pristine.set(structuredClone(draft));
     this.draftForm().reset();
+    this.areSectorsChanged.set(false);
   }
 
   ngOnDestroy(): void {

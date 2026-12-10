@@ -38,6 +38,7 @@ import {
 } from '../../../behaviours/validation/api-field-errors';
 import { ValidationTextBehaviour } from '../../../behaviours/validation/validation-text.behaviour';
 import { AccountSettings, USERNAME_MAX_LENGTH } from '../../../entities/account/account-settings';
+import { EmailCodeRequired } from '../../../entities/account/email-code-required';
 import { Me } from '../../../entities/account/me';
 import { UpdateMeRequest } from '../../../entities/account/update-me-request';
 import { NotificationSoundScope } from '../../../entities/enums/notification-sound-scope';
@@ -92,6 +93,7 @@ const EMAIL_CODE_ERROR_CODES: readonly string[] = [
 
 /** The name of the code in `UpdateMeRequest`, as in `errors[]` of the backend. */
 export const EMAIL_CODE_FIELD = 'emailCode' satisfies keyof UpdateMeRequest;
+const EMAIL_CODE_REQUIRED_FIELD = 'emailCodeRequired' satisfies keyof EmailCodeRequired;
 
 enum AccountErrorKind {
   ContactMethodRequired = 'account.contact_method_required',
@@ -410,7 +412,7 @@ export class AccountPopup extends BasePopup implements UnsavedChanges, OnDestroy
         const answer = await firstValueFrom(
           this.identity.updateMe(this.sent(me, currentPassword, emailCode), me.version),
         );
-        if ('emailCodeRequired' in answer) {
+        if (EMAIL_CODE_REQUIRED_FIELD in answer) {
           // A popup of the code closed while a new one was asked stays closed.
           if (!isEmailCodeStep || this.isEmailCodeAsked()) {
             this.emailCodePassword = currentPassword;

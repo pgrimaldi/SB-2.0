@@ -76,7 +76,8 @@ const USERS: UserRow[] = [
   user(2, '14', 'andrea.villa', '3401112214', UserRole.CashOperator),
 ];
 
-const SORT_FIELDS = ['email', 'phone', 'role'] as const;
+const ROLE_FIELD = 'role' satisfies keyof UserItem;
+const SORT_FIELDS = ['email', 'phone', ROLE_FIELD] as const;
 const SORT_DIRECTIONS: readonly SortDirection[] = ['ascending', 'descending'];
 /** As the backend (`CommonRules.PhonePrefix`). */
 const PHONE_PREFIX_MAX_LENGTH = 8;
@@ -118,7 +119,7 @@ export const usersListMock = (request: HttpRequest<unknown>): Observable<HttpEve
   found.sort(
     (first, second) =>
       sign *
-        (field && field !== 'role'
+        (field && field !== ROLE_FIELD
           ? compare(first[field], second[field])
           : roleRank(first.role) - roleRank(second.role)) || compare(first.email, second.email),
   );

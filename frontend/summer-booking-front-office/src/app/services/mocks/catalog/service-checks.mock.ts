@@ -18,6 +18,7 @@ import { SECTOR_AREAS, SECTORS } from './sectors-data.mock';
 
 /** As the backend for Italy: `catalog.country_vat_rates` in `sort_order`, without 5. */
 export const VAT_RATES: readonly number[] = [22, 10, 4];
+const MAX_ITEMS_FIELD = 'maxItemPerBookingQuantity' satisfies keyof ServiceBookingOption;
 const MAX_SECTOR_QUANTITY = 500;
 const MAX_BOOKING_OPTION_QUANTITY = 20;
 
@@ -158,7 +159,7 @@ export function bookingOptionErrors(
                 (!Number.isInteger(quantity) ||
                   quantity < 1 ||
                   quantity > MAX_SERVICE_BOOKING_QUANTITY)) ||
-              (field === 'maxItemPerBookingQuantity' &&
+              (field === MAX_ITEMS_FIELD &&
                 minimum !== null &&
                 maximum !== null &&
                 maximum < minimum),

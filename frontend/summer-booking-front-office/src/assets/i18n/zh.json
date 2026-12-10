@@ -201,9 +201,11 @@
       "price_list_not_found": "价目表项目已不存在：可能已被删除。",
       "price_list_in_use": "无法删除 {{priceListName}}：附加物品/服务 {{additionalItems}} 将不再关联任何套餐，并会适用于所有套餐。请先将它们关联到其他套餐，或将其删除。",
       "package_not_found": "所选套餐已不存在：可能已被删除。",
+      "first_sector_changed": "与此同时，排的顺序已更改：我们已重新加载数据。请检查价格，并重新进行缺少的修改。",
       "discount_not_found": "折扣已不存在：可能已被删除。",
       "discount_code_taken": "代码 {{code}} 已被其他折扣使用。",
       "discount_max_uses_below_used": "该折扣已使用 {{usedCount}} 次：最大次数不能更低。",
+      "discount_periods_overlap": "有两个有效期间有重叠的日期：{firstFrom, date, medium} 至 {firstTo, date, medium} 和 {secondFrom, date, medium} 至 {secondTo, date, medium}。",
       "duplicate_vat_rate_not_allowed": "无法复制 {{priceListName}}：其增值税率不在允许的税率之内（{{rates}}）。请修改后重试。",
       "duplicate_period_not_found": "无法复制 {{priceListName}}：其中有已删除时段的价格。请打开并编辑、保存后重试。",
       "duplicate_area_not_found": "无法复制 {{priceListName}}：其中包含已删除的地图区域。请打开并从启用的区域中移除，保存后重试。",
@@ -2152,6 +2154,7 @@
             "enabled_areas": "启用的区域",
             "sectors": "区域和排",
             "all_sectors": "所有区域和排",
+            "no_sectors": "没有区域或排",
             "missing_sector": "排/区域已不可用",
             "missing_area": "区域已不可用",
             "is_default": "设为默认套餐",
@@ -2551,6 +2554,11 @@
       "tables": {
         "seats_taken": "座位数重复",
         "deposit_in_euro": "定金现以欧元计：请输入金额。"
+      }
+    },
+    "vouchers": {
+      "periods": {
+        "overlap": "此期间与另一个有效期间有重叠的日期。"
       }
     },
     "online_booking_configuration": {

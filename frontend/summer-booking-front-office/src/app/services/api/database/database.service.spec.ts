@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { environment } from '../../../../environments/environment';
+import { HttpMethod } from '../../../entities/enums/http-method';
 import { PageRequest } from '../../../entities/pagination/page';
 import { DatabaseService } from './database.service';
 
@@ -15,8 +16,8 @@ describe('DatabaseService', () => {
       database: TestBed.inject(DatabaseService),
       controller,
       bodyOf: (route: string): unknown =>
-        controller.expectOne({ method: 'POST', url: `${environment.apiBaseUrl}${route}` }).request
-          .body,
+        controller.expectOne({ method: HttpMethod.Post, url: `${environment.apiBaseUrl}${route}` })
+          .request.body,
     };
   };
 

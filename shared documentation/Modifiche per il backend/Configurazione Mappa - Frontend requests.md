@@ -393,9 +393,9 @@ manda tutto il modello, quindi riscrive in silenzio quello che un altro utente h
 ha un controllo di concorrenza sulle postazioni: nessun token di concorrenza su `MapSpot`, nessun `If-Match`
 (`MapEditorService.UpdateAsync`, `Application/Services/MapEditorService.cs:101-119`; `MapSpotDto` senza versione,
 `Application/Dtos/MapDtos.cs:31-33`). Il frontend chiede la **concorrenza ottimistica** degli altri documenti, con il
-**codice di errore unico** `resource.version_conflict`, come `impostazioni/Impostazioni magazzino - Frontend
-requests.md` (sezione 7) e `impostazioni/Settori e file - Frontend requests.md` (sezione 4): se lì è già fatto, qui si
-aggiunge solo l'API della tabella sotto.
+**codice di errore unico** `resource.version_conflict`, come le API delle Impostazioni che il backend ha già ("Controllo
+di versione" in `Informazioni per il frontend/Impostazioni - API implementate.md`): qui si aggiunge solo l'API della
+tabella sotto.
 
 ### Cosa ci serve
 
@@ -481,14 +481,13 @@ sue quattro icone piccole) si riconosce da `isArea`; finché il backend non lo m
 ## API esistenti usate così come sono
 
 - `DELETE /api/catalog/map/spots/{id}` (Libero, dopo la conferma): così com'è; il frontend non usa la risposta (204).
+- `POST /api/catalog/sectors/sector-combobox` (tendina della fila): così com'è.
 
 Altre API che la pagina usa sono chieste in altri documenti, non qui:
 
 - `GET /api/catalog/map`: i nomi di sfondo e icone (`settings.background.name`, `settings.icons`) sono chiesti in
   `impostazioni/Configura mappa - Frontend requests.md` (sezione 3, la stessa lettura delle impostazioni); `version` e
   `code` sono nelle sezioni 6 e 4 di questo documento.
-- `POST /api/catalog/sectors/sector-combobox` (tendina della fila): oggi il backend non ce l'ha; è chiesta in
-  `impostazioni/Servizi - Frontend requests.md` (sezione 25), con la stessa risposta per tutte le pagine che la usano.
 
 ## Cosa fa il frontend
 

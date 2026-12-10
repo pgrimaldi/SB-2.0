@@ -63,9 +63,7 @@ import { FilledTextField } from '../../../../shared/ui/inputs/filled-text-field/
 import { FilledSelect } from '../../../../shared/ui/selects/filled-select/filled-select';
 import { SelectOption } from '../../../../shared/ui/selects/select/select';
 import { comparableJson } from '../../../../shared/forms/text-comparison';
-
-/** The value of "Nessuno" among the periods of the current season. */
-const NO_PERIOD = '';
+import { NO_PERIOD, PERIOD_NAME_TAKEN_KIND, RANGES_MAX_KIND } from '../season-constants';
 
 @Component({
   selector: 'app-season-period-add-popup',
@@ -119,13 +117,13 @@ export class SeasonPeriodAddPopup extends BasePopup implements UnsavedChanges, O
         value(),
         this.periods().map(({ name }) => name),
       )
-        ? { kind: 'seasons.period_name.taken' }
+        ? { kind: PERIOD_NAME_TAKEN_KIND }
         : undefined,
     );
     minItems(path.ranges, 1);
     validate(path.ranges, ({ value }) =>
       value().length > MAX_SEASON_PERIOD_RANGES
-        ? { kind: 'seasons.ranges.max', max: MAX_SEASON_PERIOD_RANGES }
+        ? { kind: RANGES_MAX_KIND, max: MAX_SEASON_PERIOD_RANGES }
         : undefined,
     );
     noOverlaps(path.ranges);

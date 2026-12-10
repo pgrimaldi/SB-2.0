@@ -66,6 +66,4 @@ In `SharingService` (lo stabilimento lo prende il backend dal token):
   pagina (`SharingSaveInformationRequest`, senza la versione) e header `If-Match` con la versione letta; risposta 200
   con le impostazioni salvate e l'header `ETag` della nuova versione; 409 `resource.version_conflict`.
 
-Sono le API del backend, con i suoi nomi; senza stabilimento rispondono 403 `booking.property_required`. Il controllo di
-versione e il "più di 0 con l'opzione accesa" sono chiesti in
-`shared documentation/Modifiche per il backend/impostazioni/Sharing - Frontend requests.md`.
+Sono le API del backend, con i suoi nomi; senza stabilimento rispondono 403 `booking.property_required`.

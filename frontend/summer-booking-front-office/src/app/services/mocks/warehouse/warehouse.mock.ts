@@ -785,7 +785,13 @@ export const inventoryItemsListMock = (
   return of(new HttpResponse({ status: 200, url: request.url, body: answer })).pipe(delay(150));
 };
 
-const INVENTORY_LIST_SORT_FIELDS = ['name', 'totalQuantity', 'lowStockThreshold'] as const;
+const TOTAL_QUANTITY_FIELD = 'totalQuantity' satisfies keyof WarehouseSettingItem;
+const LOW_STOCK_THRESHOLD_FIELD = 'lowStockThreshold' satisfies keyof WarehouseSettingItem;
+const INVENTORY_LIST_SORT_FIELDS = [
+  'name',
+  TOTAL_QUANTITY_FIELD,
+  LOW_STOCK_THRESHOLD_FIELD,
+] as const;
 const SORT_DIRECTIONS: readonly SortDirection[] = ['ascending', 'descending'];
 
 function inventoryOrder(
@@ -795,10 +801,10 @@ function inventoryOrder(
   sign: number,
 ): number {
   const byName = naturalOrder(first.name, second.name) || first.id - second.id;
-  if (sortField === 'totalQuantity') {
+  if (sortField === TOTAL_QUANTITY_FIELD) {
     return sign * (first.totalQuantity - second.totalQuantity) || byName;
   }
-  if (sortField === 'lowStockThreshold') {
+  if (sortField === LOW_STOCK_THRESHOLD_FIELD) {
     if (first.lowStockThreshold === null || second.lowStockThreshold === null) {
       if (first.lowStockThreshold === second.lowStockThreshold) {
         return byName;

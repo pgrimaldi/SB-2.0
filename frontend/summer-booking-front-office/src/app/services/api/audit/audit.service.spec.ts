@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { FilterField } from '../../../entities/enums/filter-field';
 import { environment } from '../../../../environments/environment';
+import { HttpMethod } from '../../../entities/enums/http-method';
 import { Page, PageRequest } from '../../../entities/pagination/page';
 import { AuditEntryItem } from '../../../entities/settings/user-management/audit-entry-item';
 import { AuditLogFiltersRequest } from '../../../entities/settings/user-management/audit-log-filters-request';
@@ -27,7 +28,7 @@ describe('AuditService', () => {
 
     for (const route of ['export-log', 'print-log']) {
       const request = controller.expectOne(`${environment.apiBaseUrl}/audit/${route}`).request;
-      expect(request.method).toBe('POST');
+      expect(request.method).toBe(HttpMethod.Post);
       expect(request.responseType).toBe('blob');
       expect(request.body).toEqual(filters);
     }
@@ -55,7 +56,7 @@ describe('AuditService', () => {
     audit.entriesList(pageRequest).subscribe((value) => (answer = value));
 
     const call = controller.expectOne(`${environment.apiBaseUrl}/audit/entries-list`);
-    expect(call.request.method).toBe('POST');
+    expect(call.request.method).toBe(HttpMethod.Post);
     expect(call.request.body).toEqual(pageRequest);
     call.flush(page);
     expect(answer).toEqual(page);

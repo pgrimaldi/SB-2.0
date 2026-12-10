@@ -241,6 +241,7 @@ Ogni classe (componente, direttiva, behaviour, service) ha i membri in quest'ord
 
 ## Niente stringhe come opzioni
 
+- Ogni stringa è legata a una variabile: centralizzata se la usano più pagine, nella pagina se la usa una pagina sola.
 - Due valori → un booleano con un nome che si legge come una frase (`isSubmitButton`, `hasLabelBefore`, `isHourOnly`).
 - Più valori → un enum: dentro il componente se è libreria (`ButtonAppearance`, `ButtonSize`, `TableColumnAlign`,
   `MessagePartKind`, `NumberStyle`), altrimenti in `entities` (`LogoutOutcome`).
@@ -255,4 +256,10 @@ Ogni classe (componente, direttiva, behaviour, service) ha i membri in quest'ord
 - I nomi dei campi del backend che il codice deve scrivere (es. per mettere un errore sotto il campo giusto) vanno in
   una costante legata al modello, scritta una volta sola (`const LABEL_FIELD = 'label' satisfies keyof
   UpdateMapSpotRequest`): tutta la pagina usa la costante, così un nome che cambia si cambia in un punto solo.
+  Vale anche per i controlli `in` (`TWO_FACTOR_REQUIRED_FIELD in answer`) e per i mock.
+- Il `kind` di una validazione nostra è una costante `…_KIND`: quelle comuni in `validators.ts` (`MAX_LENGTH_KIND`,
+  `MIN_ITEMS_KIND`, `OVERLAP_KIND`…), quelle di una pagina nel suo file di regole (`price-limits.ts`,
+  `service-form-rules.ts`, `voucher-form-rules.ts`, `seasons/season-constants.ts`); l'interfaccia dell'errore usa
+  `typeof` della costante. `scripts/check-translation-keys.mjs` controlla che `invalidate.<valore>` esista anche per le costanti
+  (tranne `API_ERROR_KIND`, il cui testo è `error.<code>`).
 - Prima di usare una stringa come opzione si chiede all'utente, spiegando perché l'alternativa non va.

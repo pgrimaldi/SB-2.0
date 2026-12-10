@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { environment } from '../../../../environments/environment';
+import { HttpMethod } from '../../../entities/enums/http-method';
 import { SmtpSecurity } from '../../../entities/enums/smtp-security';
 import { ContactSupportRequest } from '../../../entities/settings/contact-support/contact-support-request';
 import { EmailConfigurationRequest } from '../../../entities/settings/email-configuration/email-configuration-request';
@@ -33,7 +34,7 @@ describe('NotificationService', () => {
     notification.saveEmailConfiguration(REQUEST, 'v1').subscribe((saved) => (version = saved));
 
     const post = controller.expectOne({
-      method: 'POST',
+      method: HttpMethod.Post,
       url: `${environment.apiBaseUrl}/notification/save-email-configuration`,
     });
     expect(post.request.body).toEqual(REQUEST);
@@ -50,11 +51,11 @@ describe('NotificationService', () => {
     notification.sendTestEmail(REQUEST).subscribe();
 
     controller.expectOne({
-      method: 'GET',
+      method: HttpMethod.Get,
       url: `${environment.apiBaseUrl}/notification/email-configuration`,
     });
     const test = controller.expectOne({
-      method: 'POST',
+      method: HttpMethod.Post,
       url: `${environment.apiBaseUrl}/notification/send-test-email`,
     });
     expect(test.request.body).toEqual(REQUEST);
@@ -74,11 +75,11 @@ describe('NotificationService', () => {
     notification.contactSupport(contact).subscribe();
 
     controller.expectOne({
-      method: 'GET',
+      method: HttpMethod.Get,
       url: `${environment.apiBaseUrl}/notification/support/info`,
     });
     const post = controller.expectOne({
-      method: 'POST',
+      method: HttpMethod.Post,
       url: `${environment.apiBaseUrl}/notification/support/contact`,
     });
     expect(post.request.body).toEqual(contact);

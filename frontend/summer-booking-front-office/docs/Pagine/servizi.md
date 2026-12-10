@@ -224,8 +224,6 @@ Rotta `/settings/services` · vista `views/settings/services/` (`Services`, `app
   (`reloadTab`): l'utente rifà le modifiche. Il messaggio sopra i bottoni non compare. L'avviso arriva dopo la rilettura; se
   questa fallisce non compare e valgono le regole delle letture qui sopra. La tabella si ricarica (`reloadIfChanged`).
 - Chiudendo il pannello durante una lettura, la lettura si ferma (`stopLoadings`): un errore arrivato tardi non apre popup.
-- La richiesta al backend è in
-  `shared documentation/Modifiche per il backend/impostazioni/Servizi - Frontend requests.md`.
 - **Modifica** rende modificabile la tab aperta, segna subito i campi letti già sbagliati (es. un prezzo automatico rimasto
   senza servizi, il nome che manca nella lingua dell'utente) e mostra **Annulla** (rimette i valori letti, toglie gli
   errori del backend con `clearApiFieldErrors`, perché `reset()` di Angular non li toglie dai campi non cambiati, e torna in

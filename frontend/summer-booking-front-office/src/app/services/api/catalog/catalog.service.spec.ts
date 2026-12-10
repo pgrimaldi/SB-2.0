@@ -5,6 +5,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { BarServiceCategory } from '../../../entities/enums/bar-service-category';
 import { BarServiceIcon } from '../../../entities/enums/bar-service-icon';
+import { HttpMethod } from '../../../entities/enums/http-method';
 import { Weekday } from '../../../entities/enums/weekday';
 import { ServiceTimeSlot } from '../../../entities/enums/service-time-slot';
 import { StandardServiceIcon } from '../../../entities/enums/standard-service-icon';
@@ -63,7 +64,7 @@ describe('CatalogService', () => {
 
     const call = controller.expectOne(
       ({ method, url, params }) =>
-        method === 'GET' &&
+        method === HttpMethod.Get &&
         url === `${environment.apiBaseUrl}/catalog/lookups/countries` &&
         params.keys().length === 0,
     );
@@ -82,7 +83,7 @@ describe('CatalogService', () => {
     controller
       .expectOne(
         ({ method, url, params }) =>
-          method === 'GET' &&
+          method === HttpMethod.Get &&
           url === `${environment.apiBaseUrl}/catalog/property-info` &&
           params.keys().length === 0,
       )
@@ -98,7 +99,7 @@ describe('CatalogService', () => {
 
     const request = controller.expectOne(
       ({ method, url, params }) =>
-        method === 'GET' &&
+        method === HttpMethod.Get &&
         url === `${environment.apiBaseUrl}/catalog/property-info/bathhouse-configuration-general` &&
         params.keys().length === 0,
     ).request;
@@ -113,7 +114,7 @@ describe('CatalogService', () => {
 
     const request = controller.expectOne(
       ({ method, url, params }) =>
-        method === 'GET' &&
+        method === HttpMethod.Get &&
         url ===
           `${environment.apiBaseUrl}/catalog/property-info/bathhouse-configuration-services` &&
         params.keys().length === 0,
@@ -129,7 +130,7 @@ describe('CatalogService', () => {
 
     const request = controller.expectOne(
       ({ method, url, params }) =>
-        method === 'GET' &&
+        method === HttpMethod.Get &&
         url === `${environment.apiBaseUrl}/catalog/property-info/bathhouse-configuration-media` &&
         params.keys().length === 0,
     ).request;
@@ -146,7 +147,8 @@ describe('CatalogService', () => {
 
     const request = controller.expectOne(
       ({ method, url }) =>
-        method === 'POST' && url === `${environment.apiBaseUrl}/catalog/property-info/main-photo`,
+        method === HttpMethod.Post &&
+        url === `${environment.apiBaseUrl}/catalog/property-info/main-photo`,
     );
     expect((request.request.body as FormData).get('file')).toBe(image);
     request.flush({
@@ -187,7 +189,8 @@ describe('CatalogService', () => {
 
     const request = controller.expectOne(
       ({ method, url }) =>
-        method === 'DELETE' && url === `${environment.apiBaseUrl}/catalog/property-info/main-photo`,
+        method === HttpMethod.Delete &&
+        url === `${environment.apiBaseUrl}/catalog/property-info/main-photo`,
     ).request;
     expect(request.body).toBeNull();
     controller.verify();
@@ -201,7 +204,8 @@ describe('CatalogService', () => {
 
     const request = controller.expectOne(
       ({ method, url }) =>
-        method === 'POST' && url === `${environment.apiBaseUrl}/catalog/property-info/photos`,
+        method === HttpMethod.Post &&
+        url === `${environment.apiBaseUrl}/catalog/property-info/photos`,
     ).request;
     expect((request.body as FormData).get('file')).toBe(image);
     controller.verify();
@@ -214,7 +218,7 @@ describe('CatalogService', () => {
 
     controller.expectOne(
       ({ method, url }) =>
-        method === 'DELETE' &&
+        method === HttpMethod.Delete &&
         url === `${environment.apiBaseUrl}/catalog/property-info/photos/0193f2a4%207d2e`,
     );
     controller.verify();
@@ -229,13 +233,13 @@ describe('CatalogService', () => {
 
     const upload = controller.expectOne(
       ({ method, url }) =>
-        method === 'POST' &&
+        method === HttpMethod.Post &&
         url === `${environment.apiBaseUrl}/catalog/property-info/documents/price-list`,
     ).request;
     expect((upload.body as FormData).get('file')).toBe(pdf);
     controller.expectOne(
       ({ method, url }) =>
-        method === 'DELETE' &&
+        method === HttpMethod.Delete &&
         url === `${environment.apiBaseUrl}/catalog/property-info/documents/menu`,
     );
     controller.verify();
@@ -252,7 +256,7 @@ describe('CatalogService', () => {
 
     const request = controller.expectOne(
       ({ method, url }) =>
-        method === 'POST' &&
+        method === HttpMethod.Post &&
         url ===
           `${environment.apiBaseUrl}/catalog/property-info/save-bathhouse-configuration-general`,
     ).request;
@@ -277,7 +281,7 @@ describe('CatalogService', () => {
 
     const request = controller.expectOne(
       ({ method, url }) =>
-        method === 'POST' &&
+        method === HttpMethod.Post &&
         url ===
           `${environment.apiBaseUrl}/catalog/property-info/save-bathhouse-configuration-services`,
     ).request;
@@ -303,7 +307,7 @@ describe('CatalogService', () => {
 
     const request = controller.expectOne(
       ({ method, url }) =>
-        method === 'POST' &&
+        method === HttpMethod.Post &&
         url ===
           `${environment.apiBaseUrl}/catalog/property-info/save-bathhouse-configuration-media`,
     ).request;
@@ -362,7 +366,7 @@ describe('CatalogService', () => {
 
     const call = controller.expectOne(
       ({ method, url }) =>
-        method === 'POST' &&
+        method === HttpMethod.Post &&
         url === `${environment.apiBaseUrl}/catalog/services/create-bar-service`,
     );
     expect(call.request.body).toEqual({ ...request, translations: [translation] });
@@ -379,7 +383,7 @@ describe('CatalogService', () => {
 
     const request = controller.expectOne(
       ({ method, url }) =>
-        method === 'POST' && url === `${environment.apiBaseUrl}/catalog/services/b1/image`,
+        method === HttpMethod.Post && url === `${environment.apiBaseUrl}/catalog/services/b1/image`,
     ).request;
     expect((request.body as FormData).get('file')).toBe(image);
     controller.verify();
@@ -392,7 +396,8 @@ describe('CatalogService', () => {
 
     const request = controller.expectOne(
       ({ method, url }) =>
-        method === 'DELETE' && url === `${environment.apiBaseUrl}/catalog/services/b1/image`,
+        method === HttpMethod.Delete &&
+        url === `${environment.apiBaseUrl}/catalog/services/b1/image`,
     ).request;
     expect(request.body).toBeNull();
     controller.verify();
@@ -407,7 +412,7 @@ describe('CatalogService', () => {
     const bodyOf = (action: string) =>
       controller.expectOne(
         ({ method, url }) =>
-          method === 'POST' &&
+          method === HttpMethod.Post &&
           url === `${environment.apiBaseUrl}/catalog/services/${action}-bar-service-item`,
       ).request.body;
     expect(bodyOf('delete')).toEqual({ idBarServices: ['b1', 'b2'] });
@@ -436,7 +441,7 @@ describe('CatalogService', () => {
 
     const body = controller.expectOne(
       ({ method, url }) =>
-        method === 'POST' &&
+        method === HttpMethod.Post &&
         url === `${environment.apiBaseUrl}/catalog/services/update-bar-service-general`,
     ).request.body;
     expect(body).toEqual({ ...request });
@@ -458,7 +463,7 @@ describe('CatalogService', () => {
       )
       .subscribe();
 
-    const { body } = controller.expectOne(({ method }) => method === 'POST').request;
+    const { body } = controller.expectOne(({ method }) => method === HttpMethod.Post).request;
     expect(body.translations).toEqual([
       { language: Language.It, serviceName: 'Pizza', description: 'Al taglio' },
       { language: Language.En, serviceName: null, description: null },
@@ -490,7 +495,7 @@ describe('CatalogService', () => {
 
     const body = controller.expectOne(
       ({ method, url }) =>
-        method === 'POST' &&
+        method === HttpMethod.Post &&
         url === `${environment.apiBaseUrl}/catalog/services/update-bar-service-prices`,
     ).request.body;
     expect(body).toEqual({ ...request });
@@ -531,7 +536,7 @@ describe('CatalogService', () => {
 
     const body = controller.expectOne(
       ({ method, url }) =>
-        method === 'POST' &&
+        method === HttpMethod.Post &&
         url === `${environment.apiBaseUrl}/catalog/services/update-bar-service-booking`,
     ).request.body;
     expect(body).toEqual({ ...request });
@@ -545,7 +550,7 @@ describe('CatalogService', () => {
 
     const request = controller.expectOne(
       ({ method, url, params }) =>
-        method === 'GET' &&
+        method === HttpMethod.Get &&
         url === `${environment.apiBaseUrl}/catalog/services/get-bar-service-general-info` &&
         params.get('idBarService') === 'b1',
     ).request;
@@ -560,7 +565,7 @@ describe('CatalogService', () => {
 
     const request = controller.expectOne(
       ({ method, url, params }) =>
-        method === 'GET' &&
+        method === HttpMethod.Get &&
         url === `${environment.apiBaseUrl}/catalog/services/get-bar-service-prices` &&
         params.get('idBarService') === 'b1',
     ).request;
@@ -575,7 +580,7 @@ describe('CatalogService', () => {
 
     const request = controller.expectOne(
       ({ method, url, params }) =>
-        method === 'GET' &&
+        method === HttpMethod.Get &&
         url === `${environment.apiBaseUrl}/catalog/services/get-bar-service-booking-options` &&
         params.get('idBarService') === 'b1',
     ).request;
@@ -631,7 +636,7 @@ describe('CatalogService', () => {
 
     const call = controller.expectOne(
       ({ method, url }) =>
-        method === 'POST' &&
+        method === HttpMethod.Post &&
         url === `${environment.apiBaseUrl}/catalog/services/create-standard-service`,
     );
     expect(call.request.body).toEqual({ ...request, translations: [translation] });
@@ -660,7 +665,7 @@ describe('CatalogService', () => {
 
     const body = controller.expectOne(
       ({ method, url }) =>
-        method === 'POST' &&
+        method === HttpMethod.Post &&
         url === `${environment.apiBaseUrl}/catalog/services/update-standard-service-general`,
     ).request.body;
     expect(body).toEqual({ ...request });
@@ -690,7 +695,7 @@ describe('CatalogService', () => {
 
     const body = controller.expectOne(
       ({ method, url }) =>
-        method === 'POST' &&
+        method === HttpMethod.Post &&
         url === `${environment.apiBaseUrl}/catalog/services/update-standard-service-prices`,
     ).request.body;
     expect(body).toEqual({ ...request });
@@ -731,7 +736,7 @@ describe('CatalogService', () => {
 
     const body = controller.expectOne(
       ({ method, url }) =>
-        method === 'POST' &&
+        method === HttpMethod.Post &&
         url === `${environment.apiBaseUrl}/catalog/services/update-standard-service-booking`,
     ).request.body;
     expect(body).toEqual({ ...request });
@@ -745,7 +750,7 @@ describe('CatalogService', () => {
 
     const request = controller.expectOne(
       ({ method, url, params }) =>
-        method === 'GET' &&
+        method === HttpMethod.Get &&
         url === `${environment.apiBaseUrl}/catalog/services/get-standard-service-general-info` &&
         params.get('idStandardService') === 's1',
     ).request;
@@ -760,7 +765,7 @@ describe('CatalogService', () => {
 
     const request = controller.expectOne(
       ({ method, url, params }) =>
-        method === 'GET' &&
+        method === HttpMethod.Get &&
         url === `${environment.apiBaseUrl}/catalog/services/get-standard-service-prices` &&
         params.get('idStandardService') === 's1',
     ).request;
@@ -775,7 +780,7 @@ describe('CatalogService', () => {
 
     const request = controller.expectOne(
       ({ method, url, params }) =>
-        method === 'GET' &&
+        method === HttpMethod.Get &&
         url === `${environment.apiBaseUrl}/catalog/services/get-standard-service-booking-options` &&
         params.get('idStandardService') === 's1',
     ).request;
@@ -866,7 +871,7 @@ describe('CatalogService', () => {
 
     const body = controller.expectOne(
       ({ method, url }) =>
-        method === 'POST' &&
+        method === HttpMethod.Post &&
         url === `${environment.apiBaseUrl}/catalog/services/create-hourly-service`,
     ).request.body;
     expect(body).toEqual({ ...request });
@@ -893,7 +898,7 @@ describe('CatalogService', () => {
 
     const body = controller.expectOne(
       ({ method, url }) =>
-        method === 'POST' &&
+        method === HttpMethod.Post &&
         url === `${environment.apiBaseUrl}/catalog/services/update-hourly-service-general`,
     ).request.body;
     expect(body).toEqual({ ...request });
@@ -928,7 +933,7 @@ describe('CatalogService', () => {
 
     const body = controller.expectOne(
       ({ method, url }) =>
-        method === 'POST' &&
+        method === HttpMethod.Post &&
         url === `${environment.apiBaseUrl}/catalog/services/update-hourly-service-prices`,
     ).request.body;
     expect(body).toEqual({ ...request });
@@ -966,7 +971,7 @@ describe('CatalogService', () => {
 
     const body = controller.expectOne(
       ({ method, url }) =>
-        method === 'POST' &&
+        method === HttpMethod.Post &&
         url === `${environment.apiBaseUrl}/catalog/services/update-hourly-service-booking`,
     ).request.body;
     expect(body).toEqual({ ...request });
@@ -980,7 +985,7 @@ describe('CatalogService', () => {
 
     const request = controller.expectOne(
       ({ method, url, params }) =>
-        method === 'GET' &&
+        method === HttpMethod.Get &&
         url === `${environment.apiBaseUrl}/catalog/services/get-hourly-service-general-info` &&
         params.get('idHourlyService') === 'h1',
     ).request;
@@ -995,7 +1000,7 @@ describe('CatalogService', () => {
 
     const request = controller.expectOne(
       ({ method, url, params }) =>
-        method === 'GET' &&
+        method === HttpMethod.Get &&
         url === `${environment.apiBaseUrl}/catalog/services/get-hourly-service-prices` &&
         params.get('idHourlyService') === 'h1',
     ).request;
@@ -1010,7 +1015,7 @@ describe('CatalogService', () => {
 
     const request = controller.expectOne(
       ({ method, url, params }) =>
-        method === 'GET' &&
+        method === HttpMethod.Get &&
         url === `${environment.apiBaseUrl}/catalog/services/get-hourly-service-booking-options` &&
         params.get('idHourlyService') === 'h1',
     ).request;
@@ -1025,7 +1030,7 @@ describe('CatalogService', () => {
 
     const request = controller.expectOne(
       ({ method, url, params }) =>
-        method === 'GET' &&
+        method === HttpMethod.Get &&
         url === `${environment.apiBaseUrl}/catalog/automatic-prices/get-automatic-price-services` &&
         params.keys().length === 0,
     ).request;
@@ -1076,7 +1081,7 @@ describe('CatalogService', () => {
 
     const body = controller.expectOne(
       ({ method, url }) =>
-        method === 'POST' &&
+        method === HttpMethod.Post &&
         url === `${environment.apiBaseUrl}/catalog/automatic-prices/create-automatic-price`,
     ).request.body;
     expect(body).toEqual({ ...request });
@@ -1096,8 +1101,8 @@ describe('CatalogService', () => {
           method === wanted &&
           url === `${environment.apiBaseUrl}/catalog/automatic-prices/a1/image`,
       ).request.body;
-    expect((bodyOf('POST') as FormData).get('file')).toBe(image);
-    expect(bodyOf('DELETE')).toBeNull();
+    expect((bodyOf(HttpMethod.Post) as FormData).get('file')).toBe(image);
+    expect(bodyOf(HttpMethod.Delete)).toBeNull();
     controller.verify();
   });
 
@@ -1108,7 +1113,7 @@ describe('CatalogService', () => {
 
     const request = controller.expectOne(
       ({ method, url, params }) =>
-        method === 'GET' &&
+        method === HttpMethod.Get &&
         url ===
           `${environment.apiBaseUrl}/catalog/automatic-prices/get-automatic-price-general-info` &&
         params.get('idAutomaticPrice') === 'a1',
@@ -1124,7 +1129,7 @@ describe('CatalogService', () => {
 
     const request = controller.expectOne(
       ({ method, url, params }) =>
-        method === 'GET' &&
+        method === HttpMethod.Get &&
         url ===
           `${environment.apiBaseUrl}/catalog/automatic-prices/get-automatic-price-prices-validity` &&
         params.get('idAutomaticPrice') === 'a1',
@@ -1155,7 +1160,7 @@ describe('CatalogService', () => {
 
     const body = controller.expectOne(
       ({ method, url }) =>
-        method === 'POST' &&
+        method === HttpMethod.Post &&
         url === `${environment.apiBaseUrl}/catalog/automatic-prices/update-automatic-price-general`,
     ).request.body;
     expect(body).toEqual({ ...request });
@@ -1203,7 +1208,7 @@ describe('CatalogService', () => {
 
     const body = controller.expectOne(
       ({ method, url }) =>
-        method === 'POST' &&
+        method === HttpMethod.Post &&
         url ===
           `${environment.apiBaseUrl}/catalog/automatic-prices/update-automatic-price-prices-validity`,
     ).request.body;
@@ -1275,7 +1280,7 @@ describe('CatalogService', () => {
 
     const body = controller.expectOne(
       ({ method, url }) =>
-        method === 'POST' &&
+        method === HttpMethod.Post &&
         url === `${environment.apiBaseUrl}/catalog/table-services/create-table-service`,
     ).request.body;
     expect(body).toEqual({ ...request });
@@ -1289,7 +1294,7 @@ describe('CatalogService', () => {
 
     const request = controller.expectOne(
       ({ method, url, params }) =>
-        method === 'GET' &&
+        method === HttpMethod.Get &&
         url === `${environment.apiBaseUrl}/catalog/table-services/get-table-service-general-info` &&
         params.get('idTableService') === 't1',
     ).request;
@@ -1304,7 +1309,7 @@ describe('CatalogService', () => {
 
     const request = controller.expectOne(
       ({ method, url, params }) =>
-        method === 'GET' &&
+        method === HttpMethod.Get &&
         url ===
           `${environment.apiBaseUrl}/catalog/table-services/get-table-service-availability-bookings` &&
         params.get('idTableService') === 't1',
@@ -1331,7 +1336,7 @@ describe('CatalogService', () => {
 
     const body = controller.expectOne(
       ({ method, url }) =>
-        method === 'POST' &&
+        method === HttpMethod.Post &&
         url === `${environment.apiBaseUrl}/catalog/table-services/update-table-service-general`,
     ).request.body;
     expect(body).toEqual({ ...request });
@@ -1391,7 +1396,7 @@ describe('CatalogService', () => {
 
     const body = controller.expectOne(
       ({ method, url }) =>
-        method === 'POST' &&
+        method === HttpMethod.Post &&
         url ===
           `${environment.apiBaseUrl}/catalog/table-services/update-table-service-availability-bookings`,
     ).request.body;
@@ -1506,7 +1511,7 @@ describe('CatalogService', () => {
       save().subscribe((version) => (saved = version));
       const call = controller.expectOne(
         ({ method, url }) =>
-          method === 'POST' && url === `${environment.apiBaseUrl}/catalog/${path}`,
+          method === HttpMethod.Post && url === `${environment.apiBaseUrl}/catalog/${path}`,
       );
       expect(ifMatchOf(call.request.headers)).toBe(READ_VERSION);
       call.flush(null, { headers: etag(SAVED_VERSION) });

@@ -5,6 +5,7 @@ import { environment } from '../../../../environments/environment';
 import { DiscountScope } from '../../../entities/enums/discount-scope';
 import { DiscountServiceCategory } from '../../../entities/enums/discount-service-category';
 import { DiscountType } from '../../../entities/enums/discount-type';
+import { HttpMethod } from '../../../entities/enums/http-method';
 import { Page, PageRequest } from '../../../entities/pagination/page';
 import { VoucherAddItemRequest } from '../../../entities/settings/vouchers/voucher-add-item-request';
 import { VoucherItem } from '../../../entities/settings/vouchers/voucher-item';
@@ -45,7 +46,8 @@ describe('VoucherService', () => {
 
     const call = controller.expectOne(
       ({ method, url }) =>
-        method === 'POST' && url === `${environment.apiBaseUrl}/catalog/discounts/voucher-list`,
+        method === HttpMethod.Post &&
+        url === `${environment.apiBaseUrl}/catalog/discounts/voucher-list`,
     );
     expect(call.request.body).toEqual(request);
     call.flush(page);
@@ -69,7 +71,8 @@ describe('VoucherService', () => {
     ] as const) {
       const call = controller.expectOne(
         ({ method, url }) =>
-          method === 'POST' && url === `${environment.apiBaseUrl}/catalog/discounts/${route}`,
+          method === HttpMethod.Post &&
+          url === `${environment.apiBaseUrl}/catalog/discounts/${route}`,
       );
       expect(call.request.body).toEqual({ idVouchers });
     }
@@ -198,7 +201,7 @@ describe('VoucherService', () => {
 
     const request = controller.expectOne(
       ({ method, url, params }) =>
-        method === 'GET' &&
+        method === HttpMethod.Get &&
         url === `${environment.apiBaseUrl}/catalog/discounts/get-selected-item` &&
         params.get('idVoucher') === 'v1',
     ).request;
