@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { FieldTree, FormField } from '@angular/forms/signals';
 import { TranslatePipe } from '@ngx-translate/core';
+import { LanguageBehaviour } from '../../../../../../behaviours/i18n/language.behaviour';
 import { ValidationTextBehaviour } from '../../../../../../behaviours/validation/validation-text.behaviour';
 import { ServiceTranslation } from '../../../../../../entities/settings/services/service-translation';
 import { Language } from '../../../../../../entities/shared/language';
@@ -21,7 +22,7 @@ export const SERVICE_LANGUAGES: readonly Language[] = [
   Language.Zh,
 ];
 
-/** Name and description of a service: in the user's language first, the others under "Altre lingue". */
+/** Name and description of a service: in its main language first, the others under "Altre lingue". */
 @Component({
   selector: 'app-services-translations',
   imports: [
@@ -40,10 +41,12 @@ export const SERVICE_LANGUAGES: readonly Language[] = [
 export class ServicesTranslations {
   /** The translations of the form of the panel, which validates and saves them. */
   readonly form = input.required<FieldTree<ServiceTranslation[]>>();
-  /** Language of the main name and description: the user's; the others are translations. */
+  /** Language of the main name and description, the service's `defaultLanguage`: the others are translations. */
   readonly mainLanguage = input.required<Language>();
 
   protected readonly validationText = inject(ValidationTextBehaviour);
+  /** The language of the app: the names of the languages are in it. */
+  protected readonly userLanguage = inject(LanguageBehaviour).current;
 
   /** [before the title, arrow]. */
   protected readonly languagesIcons = ['', '/assets/images/GeneralIcon_ChevronRight.svg'] as const;
@@ -69,13 +72,13 @@ export class ServicesTranslations {
     this.areDescriptionsOpen() ? null : this.firstError(({ description }) => description),
   );
   private readonly languageNames = computed(
-    () => new Intl.DisplayNames([this.mainLanguage()], { type: 'language' }),
+    () => new Intl.DisplayNames([this.userLanguage()], { type: 'language' }),
   );
 
-  /** The name of a language in the main one, with a capital letter (e.g. "Inglese"). */
+  /** The name of a language in the user's, with a capital letter (e.g. "Inglese"). */
   protected languageName(language: Language | null): string {
     const name = language ? (this.languageNames().of(language) ?? language) : '';
-    return name.charAt(0).toLocaleUpperCase(this.mainLanguage()) + name.slice(1);
+    return name.charAt(0).toLocaleUpperCase(this.userLanguage()) + name.slice(1);
   }
 
   /** "Inglese: …" for the first language with an error in that field. */

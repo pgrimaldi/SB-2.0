@@ -342,6 +342,7 @@ describe('CatalogService', () => {
       maxItemPerBookingQuantity: 2,
     };
     const request = {
+      defaultLanguage: Language.It,
       translations: [{ ...translation, unexpectedFlag: 'extra-field' }],
       category: BarServiceCategory.Bar,
       icon: BarServiceIcon.Coffee,
@@ -424,6 +425,7 @@ describe('CatalogService', () => {
     const { catalog, controller } = setup();
     const request = {
       idBarService: 'b1',
+      defaultLanguage: Language.It,
       translations: [{ language: Language.It, serviceName: 'Caffè', description: 'Espresso' }],
       category: BarServiceCategory.Bar,
       icon: BarServiceIcon.Coffee,
@@ -596,6 +598,7 @@ describe('CatalogService', () => {
       description: 'Acqua calda tutto il giorno',
     };
     const request = {
+      defaultLanguage: Language.It,
       translations: [{ ...translation, unexpectedFlag: 'extra-field' }],
       icon: StandardServiceIcon.Shower,
       isHighlighted: true,
@@ -649,6 +652,7 @@ describe('CatalogService', () => {
     const { catalog, controller } = setup();
     const request = {
       idStandardService: 's1',
+      defaultLanguage: Language.It,
       translations: [{ language: Language.It, serviceName: 'Parcheggio', description: 'Coperto' }],
       icon: StandardServiceIcon.Parking,
       isHighlighted: false,
@@ -795,8 +799,8 @@ describe('CatalogService', () => {
       endTime: '19:00',
       daysOfWeek: [1, 2, 3],
       timeSlotPrices: [
-        { timeSlot: ServiceTimeSlot.ThirtyMinutes, isEnabled: true, price: 8 },
-        { timeSlot: ServiceTimeSlot.OneHour, isEnabled: false, price: null },
+        { timeSlot: ServiceTimeSlot.ThirtyMinutes, isEnabled: true, price: 8, idTimeSlot: 't30' },
+        { timeSlot: ServiceTimeSlot.OneHour, isEnabled: false, price: null, idTimeSlot: null },
       ],
       isCustomTimeSlotEnabled: true,
       customTimeSlotMinuteQuantity: 20,
@@ -804,6 +808,7 @@ describe('CatalogService', () => {
       vatRate: 22,
       maxBookingPerTimeSlotQuantity: 4,
       hasFixedTimeSlots: true,
+      idCustomTimeSlot: 'c20',
     };
     const sent = {
       ...clean,
@@ -823,6 +828,7 @@ describe('CatalogService', () => {
     const periodOption = availability();
     const bookingOption = availability();
     const request = {
+      defaultLanguage: Language.It,
       translations: [translation],
       icon: StandardServiceIcon.Surfing,
       isHighlighted: true,
@@ -882,6 +888,7 @@ describe('CatalogService', () => {
     const { catalog, controller } = setup();
     const request = {
       idHourlyService: 'h1',
+      defaultLanguage: Language.It,
       translations: [{ language: Language.It, serviceName: 'Pedalò', description: 'A ore' }],
       icon: StandardServiceIcon.Sailing,
       isHighlighted: false,
@@ -1049,6 +1056,7 @@ describe('CatalogService', () => {
       timeSlots: [timeSlot],
     };
     const request = {
+      defaultLanguage: Language.It,
       translations: [translation],
       icon: BarServiceIcon.Cutlery,
       price: 2,
@@ -1143,6 +1151,7 @@ describe('CatalogService', () => {
     const translation = { language: Language.It, serviceName: 'Coperto', description: 'A persona' };
     const request = {
       idAutomaticPrice: 'a1',
+      defaultLanguage: Language.It,
       translations: [translation],
       icon: StandardServiceIcon.Pool,
     };
@@ -1234,6 +1243,7 @@ describe('CatalogService', () => {
     };
     const tableGroup = { tableQuantity: 10, seatPerTableQuantity: 2 };
     const request = {
+      defaultLanguage: Language.It,
       translations: [translation],
       isHighlighted: true,
       availabilities: [availability],
@@ -1321,7 +1331,12 @@ describe('CatalogService', () => {
   it('should save the Info Generali of the table service without the property', () => {
     const { catalog, controller } = setup();
     const translation = { language: Language.It, serviceName: 'Cena', description: 'Ai tavoli' };
-    const request = { idTableService: 't1', translations: [translation], isHighlighted: true };
+    const request = {
+      idTableService: 't1',
+      defaultLanguage: Language.It,
+      translations: [translation],
+      isHighlighted: true,
+    };
 
     catalog
       .updateTableServiceGeneral(

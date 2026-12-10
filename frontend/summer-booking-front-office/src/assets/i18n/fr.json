@@ -227,7 +227,8 @@
       "duplicate_vat_rate_not_allowed": "{{serviceName}} ne peut pas être dupliqué : sa TVA ne fait pas partie des taux autorisés ({{rates}}). Modifiez-la et réessayez.",
       "duplicate_period_not_found": "{{serviceName}} ne peut pas être dupliqué : il a des prix pour une période supprimée. Modifiez et enregistrez son onglet Prix, puis réessayez.",
       "duplicate_icon_not_found": "{{serviceName}} ne peut pas être dupliqué : son icône n'est plus disponible. Choisissez-en une autre et réessayez.",
-      "duplicate_sector_not_found": "{{serviceName}} ne peut pas être dupliqué : il est limité à une rangée ou un secteur supprimé. Vérifiez ses rangées et ses secteurs, enregistrez et réessayez."
+      "duplicate_sector_not_found": "{{serviceName}} ne peut pas être dupliqué : il est limité à une rangée ou un secteur supprimé. Vérifiez ses rangées et ses secteurs, enregistrez et réessayez.",
+      "time_slot_in_use": "Un créneau de {durationMinutes, plural, one {# minute} other {# minutes}} a {bookings, plural, one {# réservation} other {# réservations}} à partir d'aujourd'hui : il ne peut pas être supprimé, seulement désactivé."
     }
   },
   "alert": {
@@ -1798,6 +1799,7 @@
           "other_languages": "Autres langues",
           "translated_name": "Nom ({{language}})",
           "translated_description": "Description ({{language}})",
+          "time_slot_in_use": "Le créneau de {durationMinutes, plural, one {# minute} other {# minutes}} de la disponibilité {startTime}–{endTime} a {bookings, plural, one {# réservation} other {# réservations}} à partir d'aujourd'hui : il ne peut pas être supprimé, seulement désactivé.",
           "category": "Catégorie",
           "choose": "Sélectionner",
           "image": {

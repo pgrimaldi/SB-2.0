@@ -157,7 +157,7 @@ chi lo fa. Ogni servizio, prezzo automatico, servizio tavoli, pacchetto e artico
 Regola: il nome è obbligatorio nella `defaultLanguage`. La descrizione no, salvo diversa indicazione del frontend.
 `Accept-Language` resta per scegliere in quale lingua mostrare i nomi nelle tabelle e nelle tendine.
 
-**Frontend**: fatto per i pacchetti del Listino (gli articoli aggiuntivi nel backend non hanno `defaultLanguage`, `PriceListPanelDtos.cs`); da fare per servizi, prezzi automatici e servizi tavoli.
+**Frontend**: fatto per i pacchetti del Listino (gli articoli aggiuntivi nel backend non hanno `defaultLanguage`, `PriceListPanelDtos.cs`) e per servizi, prezzi automatici e servizi tavoli. Nel pannello dei servizi la descrizione resta obbligatoria nella lingua principale, che la modifica non cambia.
 
 ### 2.5 Listino: il "primo settore" non entra nella versione
 
@@ -321,7 +321,7 @@ periodo", con i periodi della stagione corrente (parte 3).
   - i limiti 1-50 per le righe e 1-80 per le colonne;
   - la mappa eliminata trattata come mai salvata.
 
-**Frontend**: fatti `weekdays` e `maxPerSlot` rimandati come letti, il controllo di versione sulle API di mappa esistenti e i limiti 1-50 e 1-80; da fare gli id delle fasce di Servizi orari e il 409 `service.time_slot_in_use`. Per `averageMealMinutes` vedi 4.1.
+**Frontend**: fatti `weekdays` e `maxPerSlot` rimandati come letti, il controllo di versione sulle API di mappa esistenti e i limiti 1-50 e 1-80, gli id delle fasce di Servizi orari e il 409 `service.time_slot_in_use` (avviso con durata, orari della disponibilità e prenotazioni). Per `averageMealMinutes` vedi 4.1.
 
 ---
 

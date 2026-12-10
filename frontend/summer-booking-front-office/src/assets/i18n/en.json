@@ -227,7 +227,8 @@
       "duplicate_vat_rate_not_allowed": "{{serviceName}} cannot be duplicated: its VAT is not one of the allowed rates ({{rates}}). Change it and try again.",
       "duplicate_period_not_found": "{{serviceName}} cannot be duplicated: it has prices for a deleted period. Edit and save its Prices tab, then try again.",
       "duplicate_icon_not_found": "{{serviceName}} cannot be duplicated: its icon is no longer available. Choose another one and try again.",
-      "duplicate_sector_not_found": "{{serviceName}} cannot be duplicated: it is limited to a deleted row or sector. Check its rows and sectors, save and try again."
+      "duplicate_sector_not_found": "{{serviceName}} cannot be duplicated: it is limited to a deleted row or sector. Check its rows and sectors, save and try again.",
+      "time_slot_in_use": "A time slot of {durationMinutes, plural, one {# minute} other {# minutes}} has {bookings, plural, one {# booking} other {# bookings}} from today on: it cannot be removed, only switched off."
     }
   },
   "alert": {
@@ -1798,6 +1799,7 @@
           "other_languages": "Other languages",
           "translated_name": "{{language}} name",
           "translated_description": "{{language}} description",
+          "time_slot_in_use": "The time slot of {durationMinutes, plural, one {# minute} other {# minutes}} of the availability {startTime}–{endTime} has {bookings, plural, one {# booking} other {# bookings}} from today on: it cannot be removed, only switched off.",
           "category": "Category",
           "choose": "Select",
           "image": {

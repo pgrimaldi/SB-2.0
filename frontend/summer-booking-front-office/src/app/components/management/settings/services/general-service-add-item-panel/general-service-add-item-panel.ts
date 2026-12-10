@@ -55,7 +55,11 @@ import { SidePanel } from '../../../../shared/ui/dialogs/side-panel/side-panel';
 import { TabGroup, TabGroupTab } from '../../../../shared/ui/tabs/tab-group/tab-group';
 import { GeneralServiceBookingsTab } from '../general-service-bookings-tab/general-service-bookings-tab';
 import { GeneralServicePricesTab } from '../general-service-prices-tab/general-service-prices-tab';
-import { serviceErrorFields, serviceFieldError } from '../service-field-errors';
+import {
+  HIDDEN_SERVICE_FIELDS,
+  serviceErrorFields,
+  serviceFieldError,
+} from '../service-field-errors';
 import { otherTranslationRules, serviceBookingOptionRules } from '../service-form-rules';
 import { GeneralServiceGeneralInfoTab } from '../general-service-general-info-tab/general-service-general-info-tab';
 import { ServiceImageErrorPopup } from '../service-image-error-popup/service-image-error-popup';
@@ -221,7 +225,10 @@ export class GeneralServiceAddItemPanel implements UnsavedChanges, OnDestroy {
       this.error.set(null);
       try {
         const idStandardService = await firstValueFrom(
-          this.catalog.createStandardService(this.draft()),
+          this.catalog.createStandardService({
+            ...this.draft(),
+            defaultLanguage: this.mainLanguage(),
+          }),
         );
         const imageError = await this.uploadImage(idStandardService);
         this.isSaving.set(false);
@@ -239,7 +246,12 @@ export class GeneralServiceAddItemPanel implements UnsavedChanges, OnDestroy {
         }
         return (
           serviceFieldError(problem, this.draftForm) ??
-          apiFieldErrorsOrGeneral(problem, this.draftForm, (general) => this.error.set(general))
+          apiFieldErrorsOrGeneral(
+            problem,
+            this.draftForm,
+            (general) => this.error.set(general),
+            HIDDEN_SERVICE_FIELDS,
+          )
         );
       } finally {
         this.isSaving.set(false);

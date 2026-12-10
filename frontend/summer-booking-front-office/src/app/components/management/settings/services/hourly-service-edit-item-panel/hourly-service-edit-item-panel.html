@@ -87,6 +87,18 @@
 </app-side-panel>
 <app-read-error-popup [pathIcon]="pathIcon()" [(problem)]="readError" (retry)="retryRead()" />
 <app-version-conflict-popup [pathIcon]="pathIcon()" [(open)]="isConflictShown" />
+<app-alert-popup
+  [title]="'alert.error_title' | translate"
+  [text]="
+    (isTimeSlotInUseTimeKnown()
+      ? 'management.settings.services.form.time_slot_in_use'
+      : 'error.service.time_slot_in_use'
+    ) | translate: timeSlotInUse()
+  "
+  [texts]="'alert' | translate"
+  [pathIcon]="alertIcons"
+  [(open)]="isTimeSlotInUseShown"
+/>
 <app-service-image-error-popup [pathIcon]="pathIcon()" [(problem)]="imageError" />
 <app-confirm-popup
   [pathIcon]="pathIcon()"

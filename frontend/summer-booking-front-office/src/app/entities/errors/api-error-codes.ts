@@ -126,6 +126,7 @@ export enum ApiErrorCode {
   ServiceDuplicatePeriodNotFound = 'service.duplicate_period_not_found',
   ServiceDuplicateIconNotFound = 'service.duplicate_icon_not_found',
   ServiceDuplicateSectorNotFound = 'service.duplicate_sector_not_found',
+  ServiceTimeSlotInUse = 'service.time_slot_in_use',
 }
 
 export const API_ERROR_CODES: readonly ApiErrorCode[] = Object.values(ApiErrorCode);

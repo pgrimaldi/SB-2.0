@@ -227,7 +227,8 @@
       "duplicate_vat_rate_not_allowed": "لا يمكن نسخ {{serviceName}}: ضريبته ليست ضمن النسب المسموح بها ({{rates}}). عدّلها وحاول مرة أخرى.",
       "duplicate_period_not_found": "لا يمكن نسخ {{serviceName}}: لديه أسعار لفترة محذوفة. عدّل تبويب الأسعار واحفظه ثم حاول مرة أخرى.",
       "duplicate_icon_not_found": "لا يمكن نسخ {{serviceName}}: أيقونته لم تعد متاحة. اختر أيقونة أخرى وحاول مرة أخرى.",
-      "duplicate_sector_not_found": "لا يمكن نسخ {{serviceName}}: إنه مقصور على صف أو قطاع محذوف. راجع صفوفه وقطاعاته واحفظ ثم حاول مرة أخرى."
+      "duplicate_sector_not_found": "لا يمكن نسخ {{serviceName}}: إنه مقصور على صف أو قطاع محذوف. راجع صفوفه وقطاعاته واحفظ ثم حاول مرة أخرى.",
+      "time_slot_in_use": "فترة مدتها {durationMinutes, plural, one {دقيقة واحدة} two {دقيقتين} few {# دقائق} many {# دقيقة} other {# دقيقة}} لديها {bookings, plural, one {حجز واحد} two {حجزين} few {# حجوزات} many {# حجزًا} other {# حجز}} من اليوم فصاعدًا: لا يمكن إزالتها، يمكن فقط إيقافها."
     }
   },
   "alert": {
@@ -1798,6 +1799,7 @@
           "other_languages": "لغات أخرى",
           "translated_name": "الاسم ({{language}})",
           "translated_description": "الوصف ({{language}})",
+          "time_slot_in_use": "الفترة التي مدتها {durationMinutes, plural, one {دقيقة واحدة} two {دقيقتين} few {# دقائق} many {# دقيقة} other {# دقيقة}} في التوفر {startTime}–{endTime} لديها {bookings, plural, one {حجز واحد} two {حجزين} few {# حجوزات} many {# حجزًا} other {# حجز}} من اليوم فصاعدًا: لا يمكن إزالتها، يمكن فقط إيقافها.",
           "category": "الفئة",
           "choose": "اختر",
           "image": {

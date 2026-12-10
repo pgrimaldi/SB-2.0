@@ -170,7 +170,12 @@ export class TableServiceAddItemPanel implements UnsavedChanges, OnDestroy {
       this.isSaving.set(true);
       this.error.set(null);
       try {
-        await firstValueFrom(this.catalog.createTableService(this.draft()));
+        await firstValueFrom(
+          this.catalog.createTableService({
+            ...this.draft(),
+            defaultLanguage: this.mainLanguage(),
+          }),
+        );
         this.isSaving.set(false);
         this.open.set(false);
         this.created.emit();

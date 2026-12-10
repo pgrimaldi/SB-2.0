@@ -1,10 +1,12 @@
 import { StandardServiceIcon } from '../../enums/standard-service-icon';
+import { Language } from '../../shared/language';
 import { HourlyServiceBookingOption } from './hourly-service-booking-option';
 import { ServiceAvailabilityOption } from './service-availability-option';
 import { ServicePeriodAvailability } from './service-period-availability';
 import { ServiceTranslation } from './service-translation';
 
 export class HourlyServiceAddItemRequest {
+  defaultLanguage: Language | null = null;
   translations: ServiceTranslation[] = [];
   icon: StandardServiceIcon | null = null;
   isHighlighted = false;

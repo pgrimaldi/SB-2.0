@@ -227,7 +227,8 @@
       "duplicate_vat_rate_not_allowed": "{{serviceName}} kann nicht dupliziert werden: Die MwSt. ist keiner der zulässigen Sätze ({{rates}}). Ändere sie und versuche es erneut.",
       "duplicate_period_not_found": "{{serviceName}} kann nicht dupliziert werden: Es gibt Preise für einen gelöschten Zeitraum. Bearbeite und speichere den Tab Preise und versuche es erneut.",
       "duplicate_icon_not_found": "{{serviceName}} kann nicht dupliziert werden: Das Symbol ist nicht mehr verfügbar. Wähle ein anderes und versuche es erneut.",
-      "duplicate_sector_not_found": "{{serviceName}} kann nicht dupliziert werden: Der Eintrag ist auf eine gelöschte Reihe oder einen gelöschten Sektor beschränkt. Prüfe die Reihen und Sektoren, speichere und versuche es erneut."
+      "duplicate_sector_not_found": "{{serviceName}} kann nicht dupliziert werden: Der Eintrag ist auf eine gelöschte Reihe oder einen gelöschten Sektor beschränkt. Prüfe die Reihen und Sektoren, speichere und versuche es erneut.",
+      "time_slot_in_use": "Ein Zeitfenster von {durationMinutes, plural, one {# Minute} other {# Minuten}} hat ab heute {bookings, plural, one {# Buchung} other {# Buchungen}}: Es kann nicht entfernt, nur deaktiviert werden."
     }
   },
   "alert": {
@@ -1798,6 +1799,7 @@
           "other_languages": "Weitere Sprachen",
           "translated_name": "Name ({{language}})",
           "translated_description": "Beschreibung ({{language}})",
+          "time_slot_in_use": "Das Zeitfenster von {durationMinutes, plural, one {# Minute} other {# Minuten}} der Verfügbarkeit {startTime}–{endTime} hat ab heute {bookings, plural, one {# Buchung} other {# Buchungen}}: Es kann nicht entfernt, nur deaktiviert werden.",
           "category": "Kategorie",
           "choose": "Auswählen",
           "image": {

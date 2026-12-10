@@ -109,6 +109,15 @@ describe('HourlyServiceAddItemPanel', () => {
     document.querySelectorAll('.cdk-overlay-container').forEach((overlay) => overlay.remove()),
   );
 
+  it("should create the service with the user's language as its main one", async () => {
+    const { fill, save, createHourlyService } = await setup();
+
+    await fill();
+    await save();
+
+    expect(createHourlyService.mock.lastCall?.[0].defaultLanguage).toBe(Language.It);
+  });
+
   it('should want the name in every language that has a description', async () => {
     const { panel, form, fill } = await setup();
 

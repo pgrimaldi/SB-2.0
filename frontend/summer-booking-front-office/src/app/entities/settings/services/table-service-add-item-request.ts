@@ -1,11 +1,13 @@
 import { TableServiceAvailabilityMode } from '../../enums/table-service-availability-mode';
 import { TableServiceBookingPayment } from '../../enums/table-service-booking-payment';
 import { TableServiceDepositMode } from '../../enums/table-service-deposit-mode';
+import { Language } from '../../shared/language';
 import { ServiceTranslation } from './service-translation';
 import { TableServiceAvailabilityDraft } from './table-service-availability-draft';
 import { TableServiceTableGroup } from './table-service-table-group';
 
 export class TableServiceAddItemRequest {
+  defaultLanguage: Language | null = null;
   translations: ServiceTranslation[] = [];
   isHighlighted = false;
   availabilities: TableServiceAvailabilityDraft[] = [];

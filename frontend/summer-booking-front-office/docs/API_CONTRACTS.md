@@ -3475,6 +3475,7 @@ Servizi: creazione servizio bar.
 
 ```json
 {
+  "defaultLanguage": "it",
   "translations": [
     {
       "language": "it",
@@ -3560,6 +3561,7 @@ Servizi: creazione servizio bar.
 
 | Property | Tipo | Esempio |
 |---|---|---|
+| `defaultLanguage` | string | `it` |
 | `translations[]` | ServiceTranslation[] (array di oggetti, una per lingua) | `[{"language": "it", "serviceName": "Caffè ginseng", "description": "Caffè al ginseng in tazza piccola"}, {"language": "en", "serviceName": "Ginseng coffee", "description": "Ginseng coffee in a small cup"}, {"language": "fr", "serviceName": null, "description": null}, {"language": "de", "serviceName": null, "description": null}, {"language": "es", "serviceName": null, "description": null}, {"language": "ar", "serviceName": null, "description": null}, {"language": "zh", "serviceName": null, "description": null}]` |
 | `translations[].language` | string | `it` |
 | `translations[].serviceName` | string \| null | `Caffè ginseng` |
@@ -3662,6 +3664,7 @@ Stato: 200 OK.
 ```json
 {
   "idBarService": "8a2c4e6f-1b3d-4f5a-9c7e-2d4f6a8b0c01",
+  "defaultLanguage": "it",
   "translations": [
     {
       "language": "it",
@@ -3685,6 +3688,7 @@ Stato: 200 OK.
 | Property | Tipo | Esempio |
 |---|---|---|
 | `idBarService` | string (UUID) | `8a2c4e6f-1b3d-4f5a-9c7e-2d4f6a8b0c01` |
+| `defaultLanguage` | string | `it` |
 | `translations[]` | ServiceTranslation[] (array di oggetti) | `[{"language": "it", "serviceName": "Caffè", "description": "Espresso in tazzina."}, {"language": "en", "serviceName": "Coffee", "description": "Espresso in a small cup."}]` |
 | `translations[].language` | string | `it` |
 | `translations[].serviceName` | string \| null | `Caffè` |
@@ -3825,6 +3829,7 @@ Servizi: servizio bar, salvataggio Info Generali.
 ```json
 {
   "idBarService": "8a2c4e6f-1b3d-4f5a-9c7e-2d4f6a8b0c01",
+  "defaultLanguage": "it",
   "translations": [
     {
       "language": "it",
@@ -3871,6 +3876,7 @@ Servizi: servizio bar, salvataggio Info Generali.
 | Property | Tipo | Esempio |
 |---|---|---|
 | `idBarService` | string (UUID) | `8a2c4e6f-1b3d-4f5a-9c7e-2d4f6a8b0c01` |
+| `defaultLanguage` | string | `it` |
 | `translations[]` | ServiceTranslation[] (array di oggetti, una per lingua) | `[{"language": "it", "serviceName": "Caffè espresso", "description": "Espresso in tazzina."}, {"language": "en", "serviceName": "Coffee", "description": "Espresso in a small cup."}, {"language": "fr", "serviceName": null, "description": null}, {"language": "de", "serviceName": null, "description": null}, {"language": "es", "serviceName": null, "description": null}, {"language": "ar", "serviceName": null, "description": null}, {"language": "zh", "serviceName": null, "description": null}]` |
 | `translations[].language` | string | `it` |
 | `translations[].serviceName` | string \| null | `Caffè espresso` |
@@ -4102,6 +4108,7 @@ Servizi: creazione servizio.
 
 ```json
 {
+  "defaultLanguage": "it",
   "translations": [
     {
       "language": "it",
@@ -4180,6 +4187,7 @@ Servizi: creazione servizio.
 
 | Property | Tipo | Esempio |
 |---|---|---|
+| `defaultLanguage` | string | `it` |
 | `translations[]` | ServiceTranslation[] (array di oggetti, una per lingua) | `[{"language": "it", "serviceName": "Doccia calda", "description": "Acqua calda nelle docce dello stabilimento."}, {"language": "en", "serviceName": "Hot shower", "description": "Hot water in the showers of the beach club."}, {"language": "fr", "serviceName": null, "description": null}, {"language": "de", "serviceName": null, "description": null}, {"language": "es", "serviceName": null, "description": null}, {"language": "ar", "serviceName": null, "description": null}, {"language": "zh", "serviceName": null, "description": null}]` |
 | `translations[].language` | string | `it` |
 | `translations[].serviceName` | string \| null | `Doccia calda` |
@@ -4242,6 +4250,7 @@ Stato: 200 OK.
 ```json
 {
   "idStandardService": "9b3d5f7a-2c4e-4a6b-8d0f-3e5a7b9c1d01",
+  "defaultLanguage": "it",
   "translations": [
     {
       "language": "it",
@@ -4264,6 +4273,7 @@ Stato: 200 OK.
 | Property | Tipo | Esempio |
 |---|---|---|
 | `idStandardService` | string (UUID) | `9b3d5f7a-2c4e-4a6b-8d0f-3e5a7b9c1d01` |
+| `defaultLanguage` | string | `it` |
 | `translations[]` | ServiceTranslation[] (array di oggetti) | `[{"language": "it", "serviceName": "Doccia calda", "description": "Acqua calda nelle docce dello stabilimento."}, {"language": "en", "serviceName": "Hot shower", "description": "Hot water in the showers of the beach club."}]` |
 | `translations[].language` | string | `it` |
 | `translations[].serviceName` | string \| null | `Doccia calda` |
@@ -4394,6 +4404,7 @@ Servizi: servizio, salvataggio Info Generali.
 ```json
 {
   "idStandardService": "9b3d5f7a-2c4e-4a6b-8d0f-3e5a7b9c1d01",
+  "defaultLanguage": "it",
   "translations": [
     {
       "language": "it",
@@ -4439,6 +4450,7 @@ Servizi: servizio, salvataggio Info Generali.
 | Property | Tipo | Esempio |
 |---|---|---|
 | `idStandardService` | string (UUID) | `9b3d5f7a-2c4e-4a6b-8d0f-3e5a7b9c1d01` |
+| `defaultLanguage` | string | `it` |
 | `translations[]` | ServiceTranslation[] (array di oggetti, una per lingua) | `[{"language": "it", "serviceName": "Doccia calda", "description": "Acqua calda nelle docce dello stabilimento."}, {"language": "en", "serviceName": "Hot shower", "description": "Hot water in the showers of the beach club."}, {"language": "fr", "serviceName": null, "description": null}, {"language": "de", "serviceName": null, "description": null}, {"language": "es", "serviceName": null, "description": null}, {"language": "ar", "serviceName": null, "description": null}, {"language": "zh", "serviceName": null, "description": null}]` |
 | `translations[].language` | string | `it` |
 | `translations[].serviceName` | string \| null | `Doccia calda` |
@@ -4707,6 +4719,7 @@ Servizi Orari: creazione servizio orario.
 
 ```json
 {
+  "defaultLanguage": "it",
   "translations": [
     {
       "language": "it",
@@ -4770,42 +4783,50 @@ Servizi Orari: creazione servizio orario.
             {
               "timeSlot": "ten_minutes",
               "isEnabled": true,
-              "price": 3
+              "price": 3,
+              "idTimeSlot": null
             },
             {
               "timeSlot": "fifteen_minutes",
               "isEnabled": false,
-              "price": null
+              "price": null,
+              "idTimeSlot": null
             },
             {
               "timeSlot": "thirty_minutes",
               "isEnabled": true,
-              "price": 8
+              "price": 8,
+              "idTimeSlot": null
             },
             {
               "timeSlot": "forty_five_minutes",
               "isEnabled": false,
-              "price": null
+              "price": null,
+              "idTimeSlot": null
             },
             {
               "timeSlot": "one_hour",
               "isEnabled": true,
-              "price": 15
+              "price": 15,
+              "idTimeSlot": null
             },
             {
               "timeSlot": "one_hour_thirty_minutes",
               "isEnabled": false,
-              "price": null
+              "price": null,
+              "idTimeSlot": null
             },
             {
               "timeSlot": "two_hours",
               "isEnabled": true,
-              "price": 25
+              "price": 25,
+              "idTimeSlot": null
             },
             {
               "timeSlot": "three_hours",
               "isEnabled": false,
-              "price": null
+              "price": null,
+              "idTimeSlot": null
             }
           ],
           "isCustomTimeSlotEnabled": true,
@@ -4813,7 +4834,8 @@ Servizi Orari: creazione servizio orario.
           "customTimeSlotPrice": 6,
           "vatRate": 22,
           "maxBookingPerTimeSlotQuantity": 4,
-          "hasFixedTimeSlots": false
+          "hasFixedTimeSlots": false,
+          "idCustomTimeSlot": null
         }
       ]
     }
@@ -4854,42 +4876,50 @@ Servizi Orari: creazione servizio orario.
             {
               "timeSlot": "ten_minutes",
               "isEnabled": true,
-              "price": 3
+              "price": 3,
+              "idTimeSlot": null
             },
             {
               "timeSlot": "fifteen_minutes",
               "isEnabled": false,
-              "price": null
+              "price": null,
+              "idTimeSlot": null
             },
             {
               "timeSlot": "thirty_minutes",
               "isEnabled": true,
-              "price": 8
+              "price": 8,
+              "idTimeSlot": null
             },
             {
               "timeSlot": "forty_five_minutes",
               "isEnabled": false,
-              "price": null
+              "price": null,
+              "idTimeSlot": null
             },
             {
               "timeSlot": "one_hour",
               "isEnabled": true,
-              "price": 15
+              "price": 15,
+              "idTimeSlot": null
             },
             {
               "timeSlot": "one_hour_thirty_minutes",
               "isEnabled": false,
-              "price": null
+              "price": null,
+              "idTimeSlot": null
             },
             {
               "timeSlot": "two_hours",
               "isEnabled": true,
-              "price": 25
+              "price": 25,
+              "idTimeSlot": null
             },
             {
               "timeSlot": "three_hours",
               "isEnabled": false,
-              "price": null
+              "price": null,
+              "idTimeSlot": null
             }
           ],
           "isCustomTimeSlotEnabled": true,
@@ -4897,7 +4927,8 @@ Servizi Orari: creazione servizio orario.
           "customTimeSlotPrice": 6,
           "vatRate": 22,
           "maxBookingPerTimeSlotQuantity": 4,
-          "hasFixedTimeSlots": false
+          "hasFixedTimeSlots": false,
+          "idCustomTimeSlot": null
         }
       ]
     }
@@ -4907,6 +4938,7 @@ Servizi Orari: creazione servizio orario.
 
 | Property | Tipo | Esempio |
 |---|---|---|
+| `defaultLanguage` | string | `it` |
 | `translations[]` | ServiceTranslation[] (array di oggetti, una per lingua) | `[{"language": "it", "serviceName": "Sup", "description": "Tavola da stand up paddle con pagaia, a noleggio a ore."}, {"language": "en", "serviceName": "Sup", "description": "Stand up paddle board with paddle, rented by the hour."}, {"language": "fr", "serviceName": null, "description": null}, {"language": "de", "serviceName": null, "description": null}, {"language": "es", "serviceName": null, "description": null}, {"language": "ar", "serviceName": null, "description": null}, {"language": "zh", "serviceName": null, "description": null}]` |
 | `translations[].language` | string | `it` |
 | `translations[].serviceName` | string \| null | `Sup` |
@@ -4917,25 +4949,27 @@ Servizi Orari: creazione servizio orario.
 | `vatRate` | number (decimale, %) \| null | `22` |
 | `isPeriodPricingEnabled` | boolean | `true` |
 | `availabilityOptions[]` | ServiceAvailabilityOption[] (array di oggetti) | `[]` |
-| `periodAvailabilities[]` | ServicePeriodAvailability[] (array di oggetti) | `[{"idPeriod": 0, "availabilityOptions": [{"startTime": "09:00", "endTime": "19:00", "daysOfWeek": [1, 2, 3, 4, 5, 6, 7], "timeSlotPrices": [{"timeSlot": "ten_minutes", "isEnabled": true, "price": 3}, {"timeSlot": "fifteen_minutes", "isEnabled": false, "price": null}, {"timeSlot": "thirty_minutes", "isEnabled": true, "price": 8}, {"timeSlot": "forty_five_minutes", "isEnabled": false, "price": null}, {"timeSlot": "one_hour", "isEnabled": true, "price": 15}, {"timeSlot": "one_hour_thirty_minutes", "isEnabled": false, "price": null}, {"timeSlot": "two_hours", "isEnabled": true, "price": 25}, {"timeSlot": "three_hours", "isEnabled": false, "price": null}], "isCustomTimeSlotEnabled": true, "customTimeSlotMinuteQuantity": 20, "customTimeSlotPrice": 6, "vatRate": 22, "maxBookingPerTimeSlotQuantity": 4, "hasFixedTimeSlots": false}]}]` |
+| `periodAvailabilities[]` | ServicePeriodAvailability[] (array di oggetti) | `[{"idPeriod": 0, "availabilityOptions": [{"startTime": "09:00", "endTime": "19:00", "daysOfWeek": [1, 2, 3, 4, 5, 6, 7], "timeSlotPrices": [{"timeSlot": "ten_minutes", "isEnabled": true, "price": 3, "idTimeSlot": null}, {"timeSlot": "fifteen_minutes", "isEnabled": false, "price": null, "idTimeSlot": null}, {"timeSlot": "thirty_minutes", "isEnabled": true, "price": 8, "idTimeSlot": null}, {"timeSlot": "forty_five_minutes", "isEnabled": false, "price": null, "idTimeSlot": null}, {"timeSlot": "one_hour", "isEnabled": true, "price": 15, "idTimeSlot": null}, {"timeSlot": "one_hour_thirty_minutes", "isEnabled": false, "price": null, "idTimeSlot": null}, {"timeSlot": "two_hours", "isEnabled": true, "price": 25, "idTimeSlot": null}, {"timeSlot": "three_hours", "isEnabled": false, "price": null, "idTimeSlot": null}], "isCustomTimeSlotEnabled": true, "customTimeSlotMinuteQuantity": 20, "customTimeSlotPrice": 6, "vatRate": 22, "maxBookingPerTimeSlotQuantity": 4, "hasFixedTimeSlots": false, "idCustomTimeSlot": null}]}]` |
 | `periodAvailabilities[].idPeriod` | number (intero) | `0` |
-| `periodAvailabilities[].availabilityOptions[]` | ServiceAvailabilityOption[] (array di oggetti) | `[{"startTime": "09:00", "endTime": "19:00", "daysOfWeek": [1, 2, 3, 4, 5, 6, 7], "timeSlotPrices": [{"timeSlot": "ten_minutes", "isEnabled": true, "price": 3}, {"timeSlot": "fifteen_minutes", "isEnabled": false, "price": null}, {"timeSlot": "thirty_minutes", "isEnabled": true, "price": 8}, {"timeSlot": "forty_five_minutes", "isEnabled": false, "price": null}, {"timeSlot": "one_hour", "isEnabled": true, "price": 15}, {"timeSlot": "one_hour_thirty_minutes", "isEnabled": false, "price": null}, {"timeSlot": "two_hours", "isEnabled": true, "price": 25}, {"timeSlot": "three_hours", "isEnabled": false, "price": null}], "isCustomTimeSlotEnabled": true, "customTimeSlotMinuteQuantity": 20, "customTimeSlotPrice": 6, "vatRate": 22, "maxBookingPerTimeSlotQuantity": 4, "hasFixedTimeSlots": false}]` |
+| `periodAvailabilities[].availabilityOptions[]` | ServiceAvailabilityOption[] (array di oggetti) | `[{"startTime": "09:00", "endTime": "19:00", "daysOfWeek": [1, 2, 3, 4, 5, 6, 7], "timeSlotPrices": [{"timeSlot": "ten_minutes", "isEnabled": true, "price": 3, "idTimeSlot": null}, {"timeSlot": "fifteen_minutes", "isEnabled": false, "price": null, "idTimeSlot": null}, {"timeSlot": "thirty_minutes", "isEnabled": true, "price": 8, "idTimeSlot": null}, {"timeSlot": "forty_five_minutes", "isEnabled": false, "price": null, "idTimeSlot": null}, {"timeSlot": "one_hour", "isEnabled": true, "price": 15, "idTimeSlot": null}, {"timeSlot": "one_hour_thirty_minutes", "isEnabled": false, "price": null, "idTimeSlot": null}, {"timeSlot": "two_hours", "isEnabled": true, "price": 25, "idTimeSlot": null}, {"timeSlot": "three_hours", "isEnabled": false, "price": null, "idTimeSlot": null}], "isCustomTimeSlotEnabled": true, "customTimeSlotMinuteQuantity": 20, "customTimeSlotPrice": 6, "vatRate": 22, "maxBookingPerTimeSlotQuantity": 4, "hasFixedTimeSlots": false, "idCustomTimeSlot": null}]` |
 | `periodAvailabilities[].availabilityOptions[].startTime` | string (HH:mm) \| null | `09:00` |
 | `periodAvailabilities[].availabilityOptions[].endTime` | string (HH:mm) \| null | `19:00` |
 | `periodAvailabilities[].availabilityOptions[].daysOfWeek` | number[] (interi ISO 8601: 1 = lunedì … 7 = domenica) | `[1, 2, 3, 4, 5, 6, 7]` |
-| `periodAvailabilities[].availabilityOptions[].timeSlotPrices[]` | ServiceTimeSlotPrice[] (array di oggetti) | `[{"timeSlot": "ten_minutes", "isEnabled": true, "price": 3}, {"timeSlot": "fifteen_minutes", "isEnabled": false, "price": null}, {"timeSlot": "thirty_minutes", "isEnabled": true, "price": 8}, {"timeSlot": "forty_five_minutes", "isEnabled": false, "price": null}, {"timeSlot": "one_hour", "isEnabled": true, "price": 15}, {"timeSlot": "one_hour_thirty_minutes", "isEnabled": false, "price": null}, {"timeSlot": "two_hours", "isEnabled": true, "price": 25}, {"timeSlot": "three_hours", "isEnabled": false, "price": null}]` |
+| `periodAvailabilities[].availabilityOptions[].timeSlotPrices[]` | ServiceTimeSlotPrice[] (array di oggetti) | `[{"timeSlot": "ten_minutes", "isEnabled": true, "price": 3, "idTimeSlot": null}, {"timeSlot": "fifteen_minutes", "isEnabled": false, "price": null, "idTimeSlot": null}, {"timeSlot": "thirty_minutes", "isEnabled": true, "price": 8, "idTimeSlot": null}, {"timeSlot": "forty_five_minutes", "isEnabled": false, "price": null, "idTimeSlot": null}, {"timeSlot": "one_hour", "isEnabled": true, "price": 15, "idTimeSlot": null}, {"timeSlot": "one_hour_thirty_minutes", "isEnabled": false, "price": null, "idTimeSlot": null}, {"timeSlot": "two_hours", "isEnabled": true, "price": 25, "idTimeSlot": null}, {"timeSlot": "three_hours", "isEnabled": false, "price": null, "idTimeSlot": null}]` |
 | `periodAvailabilities[].availabilityOptions[].timeSlotPrices[].timeSlot` | string (enum ServiceTimeSlot) | `ten_minutes` |
 | `periodAvailabilities[].availabilityOptions[].timeSlotPrices[].isEnabled` | boolean | `true` |
 | `periodAvailabilities[].availabilityOptions[].timeSlotPrices[].price` | number (decimale, €) \| null | `3` |
+| `periodAvailabilities[].availabilityOptions[].timeSlotPrices[].idTimeSlot` | string (UUID) \| null | `null` |
 | `periodAvailabilities[].availabilityOptions[].isCustomTimeSlotEnabled` | boolean | `true` |
 | `periodAvailabilities[].availabilityOptions[].customTimeSlotMinuteQuantity` | number (intero, minuti) \| null | `20` |
 | `periodAvailabilities[].availabilityOptions[].customTimeSlotPrice` | number (decimale, €) \| null | `6` |
 | `periodAvailabilities[].availabilityOptions[].vatRate` | number (decimale, %) \| null | `22` |
 | `periodAvailabilities[].availabilityOptions[].maxBookingPerTimeSlotQuantity` | number (intero) \| null | `4` |
 | `periodAvailabilities[].availabilityOptions[].hasFixedTimeSlots` | boolean | `false` |
+| `periodAvailabilities[].availabilityOptions[].idCustomTimeSlot` | string (UUID) \| null | `null` |
 | `idSectors` | string[] (UUID) | `["5c2a7e10-3b4d-4e6f-8a9b-0c1d2e3f4a01"]` |
 | `isOnlinePurchaseEnabled` | boolean | `true` |
-| `bookingOptions[]` | HourlyServiceBookingOption[] (array di oggetti) | `[{"dateFrom": "2026-06-01T00:00:00.000Z", "dateTo": "2026-09-15T00:00:00.000Z", "weekdays": [], "managementStartTime": null, "managementEndTime": null, "onlineStartTime": null, "onlineEndTime": null, "maxBookingPerHourQuantity": null, "maxBookingPerDayQuantity": null, "maxPerSlot": null, "intervalMinutes": null, "minItemPerBookingQuantity": null, "maxItemPerBookingQuantity": null, "availabilityOptions": [{"startTime": "09:00", "endTime": "19:00", "daysOfWeek": [1, 2, 3, 4, 5, 6, 7], "timeSlotPrices": [{"timeSlot": "ten_minutes", "isEnabled": true, "price": 3}, {"timeSlot": "fifteen_minutes", "isEnabled": false, "price": null}, {"timeSlot": "thirty_minutes", "isEnabled": true, "price": 8}, {"timeSlot": "forty_five_minutes", "isEnabled": false, "price": null}, {"timeSlot": "one_hour", "isEnabled": true, "price": 15}, {"timeSlot": "one_hour_thirty_minutes", "isEnabled": false, "price": null}, {"timeSlot": "two_hours", "isEnabled": true, "price": 25}, {"timeSlot": "three_hours", "isEnabled": false, "price": null}], "isCustomTimeSlotEnabled": true, "customTimeSlotMinuteQuantity": 20, "customTimeSlotPrice": 6, "vatRate": 22, "maxBookingPerTimeSlotQuantity": 4, "hasFixedTimeSlots": false}]}]` |
+| `bookingOptions[]` | HourlyServiceBookingOption[] (array di oggetti) | `[{"dateFrom": "2026-06-01T00:00:00.000Z", "dateTo": "2026-09-15T00:00:00.000Z", "weekdays": [], "managementStartTime": null, "managementEndTime": null, "onlineStartTime": null, "onlineEndTime": null, "maxBookingPerHourQuantity": null, "maxBookingPerDayQuantity": null, "maxPerSlot": null, "intervalMinutes": null, "minItemPerBookingQuantity": null, "maxItemPerBookingQuantity": null, "availabilityOptions": [{"startTime": "09:00", "endTime": "19:00", "daysOfWeek": [1, 2, 3, 4, 5, 6, 7], "timeSlotPrices": [{"timeSlot": "ten_minutes", "isEnabled": true, "price": 3, "idTimeSlot": null}, {"timeSlot": "fifteen_minutes", "isEnabled": false, "price": null, "idTimeSlot": null}, {"timeSlot": "thirty_minutes", "isEnabled": true, "price": 8, "idTimeSlot": null}, {"timeSlot": "forty_five_minutes", "isEnabled": false, "price": null, "idTimeSlot": null}, {"timeSlot": "one_hour", "isEnabled": true, "price": 15, "idTimeSlot": null}, {"timeSlot": "one_hour_thirty_minutes", "isEnabled": false, "price": null, "idTimeSlot": null}, {"timeSlot": "two_hours", "isEnabled": true, "price": 25, "idTimeSlot": null}, {"timeSlot": "three_hours", "isEnabled": false, "price": null, "idTimeSlot": null}], "isCustomTimeSlotEnabled": true, "customTimeSlotMinuteQuantity": 20, "customTimeSlotPrice": 6, "vatRate": 22, "maxBookingPerTimeSlotQuantity": 4, "hasFixedTimeSlots": false, "idCustomTimeSlot": null}]}]` |
 | `bookingOptions[].dateFrom` | string (ISO 8601, UTC) \| null | `2026-06-01T00:00:00.000Z` |
 | `bookingOptions[].dateTo` | string (ISO 8601, UTC) \| null | `2026-09-15T00:00:00.000Z` |
 | `bookingOptions[].weekdays` | string[] (enum Weekday) | `[]` |
@@ -4949,20 +4983,22 @@ Servizi Orari: creazione servizio orario.
 | `bookingOptions[].intervalMinutes` | number (intero) \| null | `null` |
 | `bookingOptions[].minItemPerBookingQuantity` | number (intero) \| null | `null` |
 | `bookingOptions[].maxItemPerBookingQuantity` | number (intero) \| null | `null` |
-| `bookingOptions[].availabilityOptions[]` | ServiceAvailabilityOption[] (anche vuoto, al massimo 20) | `[{"startTime": "09:00", "endTime": "19:00", "daysOfWeek": [1, 2, 3, 4, 5, 6, 7], "timeSlotPrices": [{"timeSlot": "ten_minutes", "isEnabled": true, "price": 3}, {"timeSlot": "fifteen_minutes", "isEnabled": false, "price": null}, {"timeSlot": "thirty_minutes", "isEnabled": true, "price": 8}, {"timeSlot": "forty_five_minutes", "isEnabled": false, "price": null}, {"timeSlot": "one_hour", "isEnabled": true, "price": 15}, {"timeSlot": "one_hour_thirty_minutes", "isEnabled": false, "price": null}, {"timeSlot": "two_hours", "isEnabled": true, "price": 25}, {"timeSlot": "three_hours", "isEnabled": false, "price": null}], "isCustomTimeSlotEnabled": true, "customTimeSlotMinuteQuantity": 20, "customTimeSlotPrice": 6, "vatRate": 22, "maxBookingPerTimeSlotQuantity": 4, "hasFixedTimeSlots": false}]` |
+| `bookingOptions[].availabilityOptions[]` | ServiceAvailabilityOption[] (anche vuoto, al massimo 20) | `[{"startTime": "09:00", "endTime": "19:00", "daysOfWeek": [1, 2, 3, 4, 5, 6, 7], "timeSlotPrices": [{"timeSlot": "ten_minutes", "isEnabled": true, "price": 3, "idTimeSlot": null}, {"timeSlot": "fifteen_minutes", "isEnabled": false, "price": null, "idTimeSlot": null}, {"timeSlot": "thirty_minutes", "isEnabled": true, "price": 8, "idTimeSlot": null}, {"timeSlot": "forty_five_minutes", "isEnabled": false, "price": null, "idTimeSlot": null}, {"timeSlot": "one_hour", "isEnabled": true, "price": 15, "idTimeSlot": null}, {"timeSlot": "one_hour_thirty_minutes", "isEnabled": false, "price": null, "idTimeSlot": null}, {"timeSlot": "two_hours", "isEnabled": true, "price": 25, "idTimeSlot": null}, {"timeSlot": "three_hours", "isEnabled": false, "price": null, "idTimeSlot": null}], "isCustomTimeSlotEnabled": true, "customTimeSlotMinuteQuantity": 20, "customTimeSlotPrice": 6, "vatRate": 22, "maxBookingPerTimeSlotQuantity": 4, "hasFixedTimeSlots": false, "idCustomTimeSlot": null}]` |
 | `bookingOptions[].availabilityOptions[].startTime` | string (HH:mm) \| null | `09:00` |
 | `bookingOptions[].availabilityOptions[].endTime` | string (HH:mm) \| null | `19:00` |
 | `bookingOptions[].availabilityOptions[].daysOfWeek` | number[] (interi ISO 8601: 1 = lunedì … 7 = domenica) | `[1, 2, 3, 4, 5, 6, 7]` |
-| `bookingOptions[].availabilityOptions[].timeSlotPrices[]` | ServiceTimeSlotPrice[] (array di oggetti) | `[{"timeSlot": "ten_minutes", "isEnabled": true, "price": 3}, {"timeSlot": "fifteen_minutes", "isEnabled": false, "price": null}, {"timeSlot": "thirty_minutes", "isEnabled": true, "price": 8}, {"timeSlot": "forty_five_minutes", "isEnabled": false, "price": null}, {"timeSlot": "one_hour", "isEnabled": true, "price": 15}, {"timeSlot": "one_hour_thirty_minutes", "isEnabled": false, "price": null}, {"timeSlot": "two_hours", "isEnabled": true, "price": 25}, {"timeSlot": "three_hours", "isEnabled": false, "price": null}]` |
+| `bookingOptions[].availabilityOptions[].timeSlotPrices[]` | ServiceTimeSlotPrice[] (array di oggetti) | `[{"timeSlot": "ten_minutes", "isEnabled": true, "price": 3, "idTimeSlot": null}, {"timeSlot": "fifteen_minutes", "isEnabled": false, "price": null, "idTimeSlot": null}, {"timeSlot": "thirty_minutes", "isEnabled": true, "price": 8, "idTimeSlot": null}, {"timeSlot": "forty_five_minutes", "isEnabled": false, "price": null, "idTimeSlot": null}, {"timeSlot": "one_hour", "isEnabled": true, "price": 15, "idTimeSlot": null}, {"timeSlot": "one_hour_thirty_minutes", "isEnabled": false, "price": null, "idTimeSlot": null}, {"timeSlot": "two_hours", "isEnabled": true, "price": 25, "idTimeSlot": null}, {"timeSlot": "three_hours", "isEnabled": false, "price": null, "idTimeSlot": null}]` |
 | `bookingOptions[].availabilityOptions[].timeSlotPrices[].timeSlot` | string (enum ServiceTimeSlot) | `ten_minutes` |
 | `bookingOptions[].availabilityOptions[].timeSlotPrices[].isEnabled` | boolean | `true` |
 | `bookingOptions[].availabilityOptions[].timeSlotPrices[].price` | number (decimale, €) \| null | `3` |
+| `bookingOptions[].availabilityOptions[].timeSlotPrices[].idTimeSlot` | string (UUID) \| null | `null` |
 | `bookingOptions[].availabilityOptions[].isCustomTimeSlotEnabled` | boolean | `true` |
 | `bookingOptions[].availabilityOptions[].customTimeSlotMinuteQuantity` | number (intero, minuti) \| null | `20` |
 | `bookingOptions[].availabilityOptions[].customTimeSlotPrice` | number (decimale, €) \| null | `6` |
 | `bookingOptions[].availabilityOptions[].vatRate` | number (decimale, %) \| null | `22` |
 | `bookingOptions[].availabilityOptions[].maxBookingPerTimeSlotQuantity` | number (intero) \| null | `4` |
 | `bookingOptions[].availabilityOptions[].hasFixedTimeSlots` | boolean | `false` |
+| `bookingOptions[].availabilityOptions[].idCustomTimeSlot` | string (UUID) \| null | `null` |
 
 #### Response
 
@@ -4997,6 +5033,7 @@ Stato: 200 OK.
 ```json
 {
   "idHourlyService": "4c6e8a0b-3d5f-4b7c-9e1a-5f7b9d1e3a01",
+  "defaultLanguage": "it",
   "translations": [
     {
       "language": "it",
@@ -5019,6 +5056,7 @@ Stato: 200 OK.
 | Property | Tipo | Esempio |
 |---|---|---|
 | `idHourlyService` | string (UUID) | `4c6e8a0b-3d5f-4b7c-9e1a-5f7b9d1e3a01` |
+| `defaultLanguage` | string | `it` |
 | `translations[]` | ServiceTranslation[] (array di oggetti) | `[{"language": "it", "serviceName": "Sup", "description": "Tavola da stand up paddle con pagaia, a noleggio a ore."}, {"language": "en", "serviceName": "Sup", "description": "Stand up paddle board with paddle, rented by the hour."}]` |
 | `translations[].language` | string | `it` |
 | `translations[].serviceName` | string \| null | `Sup` |
@@ -5074,42 +5112,50 @@ Stato: 200 OK.
             {
               "timeSlot": "ten_minutes",
               "isEnabled": true,
-              "price": 3
+              "price": 3,
+              "idTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b11"
             },
             {
               "timeSlot": "fifteen_minutes",
               "isEnabled": false,
-              "price": null
+              "price": null,
+              "idTimeSlot": null
             },
             {
               "timeSlot": "thirty_minutes",
               "isEnabled": true,
-              "price": 8
+              "price": 8,
+              "idTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b12"
             },
             {
               "timeSlot": "forty_five_minutes",
               "isEnabled": false,
-              "price": null
+              "price": null,
+              "idTimeSlot": null
             },
             {
               "timeSlot": "one_hour",
               "isEnabled": true,
-              "price": 15
+              "price": 15,
+              "idTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b13"
             },
             {
               "timeSlot": "one_hour_thirty_minutes",
               "isEnabled": false,
-              "price": null
+              "price": null,
+              "idTimeSlot": null
             },
             {
               "timeSlot": "two_hours",
               "isEnabled": true,
-              "price": 25
+              "price": 25,
+              "idTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b14"
             },
             {
               "timeSlot": "three_hours",
               "isEnabled": false,
-              "price": null
+              "price": null,
+              "idTimeSlot": null
             }
           ],
           "isCustomTimeSlotEnabled": true,
@@ -5117,7 +5163,8 @@ Stato: 200 OK.
           "customTimeSlotPrice": 6,
           "vatRate": 22,
           "maxBookingPerTimeSlotQuantity": 4,
-          "hasFixedTimeSlots": false
+          "hasFixedTimeSlots": false,
+          "idCustomTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b15"
         }
       ]
     }
@@ -5136,22 +5183,24 @@ Stato: 200 OK.
 | `vatRate` | number (decimale, %) \| null | `22` |
 | `isPeriodPricingEnabled` | boolean | `true` |
 | `availabilityOptions[]` | ServiceAvailabilityOption[] (array di oggetti) | `[]` |
-| `periodAvailabilities[]` | ServicePeriodAvailability[] (array di oggetti) | `[{"idPeriod": 0, "availabilityOptions": [{"startTime": "09:00", "endTime": "19:00", "daysOfWeek": [1, 2, 3, 4, 5, 6, 7], "timeSlotPrices": [{"timeSlot": "ten_minutes", "isEnabled": true, "price": 3}, {"timeSlot": "fifteen_minutes", "isEnabled": false, "price": null}, {"timeSlot": "thirty_minutes", "isEnabled": true, "price": 8}, {"timeSlot": "forty_five_minutes", "isEnabled": false, "price": null}, {"timeSlot": "one_hour", "isEnabled": true, "price": 15}, {"timeSlot": "one_hour_thirty_minutes", "isEnabled": false, "price": null}, {"timeSlot": "two_hours", "isEnabled": true, "price": 25}, {"timeSlot": "three_hours", "isEnabled": false, "price": null}], "isCustomTimeSlotEnabled": true, "customTimeSlotMinuteQuantity": 20, "customTimeSlotPrice": 6, "vatRate": 22, "maxBookingPerTimeSlotQuantity": 4, "hasFixedTimeSlots": false}]}]` |
+| `periodAvailabilities[]` | ServicePeriodAvailability[] (array di oggetti) | `[{"idPeriod": 0, "availabilityOptions": [{"startTime": "09:00", "endTime": "19:00", "daysOfWeek": [1, 2, 3, 4, 5, 6, 7], "timeSlotPrices": [{"timeSlot": "ten_minutes", "isEnabled": true, "price": 3, "idTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b11"}, {"timeSlot": "fifteen_minutes", "isEnabled": false, "price": null, "idTimeSlot": null}, {"timeSlot": "thirty_minutes", "isEnabled": true, "price": 8, "idTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b12"}, {"timeSlot": "forty_five_minutes", "isEnabled": false, "price": null, "idTimeSlot": null}, {"timeSlot": "one_hour", "isEnabled": true, "price": 15, "idTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b13"}, {"timeSlot": "one_hour_thirty_minutes", "isEnabled": false, "price": null, "idTimeSlot": null}, {"timeSlot": "two_hours", "isEnabled": true, "price": 25, "idTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b14"}, {"timeSlot": "three_hours", "isEnabled": false, "price": null, "idTimeSlot": null}], "isCustomTimeSlotEnabled": true, "customTimeSlotMinuteQuantity": 20, "customTimeSlotPrice": 6, "vatRate": 22, "maxBookingPerTimeSlotQuantity": 4, "hasFixedTimeSlots": false, "idCustomTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b15"}]}]` |
 | `periodAvailabilities[].idPeriod` | number (intero) | `0` |
-| `periodAvailabilities[].availabilityOptions[]` | ServiceAvailabilityOption[] (array di oggetti) | `[{"startTime": "09:00", "endTime": "19:00", "daysOfWeek": [1, 2, 3, 4, 5, 6, 7], "timeSlotPrices": [{"timeSlot": "ten_minutes", "isEnabled": true, "price": 3}, {"timeSlot": "fifteen_minutes", "isEnabled": false, "price": null}, {"timeSlot": "thirty_minutes", "isEnabled": true, "price": 8}, {"timeSlot": "forty_five_minutes", "isEnabled": false, "price": null}, {"timeSlot": "one_hour", "isEnabled": true, "price": 15}, {"timeSlot": "one_hour_thirty_minutes", "isEnabled": false, "price": null}, {"timeSlot": "two_hours", "isEnabled": true, "price": 25}, {"timeSlot": "three_hours", "isEnabled": false, "price": null}], "isCustomTimeSlotEnabled": true, "customTimeSlotMinuteQuantity": 20, "customTimeSlotPrice": 6, "vatRate": 22, "maxBookingPerTimeSlotQuantity": 4, "hasFixedTimeSlots": false}]` |
+| `periodAvailabilities[].availabilityOptions[]` | ServiceAvailabilityOption[] (array di oggetti) | `[{"startTime": "09:00", "endTime": "19:00", "daysOfWeek": [1, 2, 3, 4, 5, 6, 7], "timeSlotPrices": [{"timeSlot": "ten_minutes", "isEnabled": true, "price": 3, "idTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b11"}, {"timeSlot": "fifteen_minutes", "isEnabled": false, "price": null, "idTimeSlot": null}, {"timeSlot": "thirty_minutes", "isEnabled": true, "price": 8, "idTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b12"}, {"timeSlot": "forty_five_minutes", "isEnabled": false, "price": null, "idTimeSlot": null}, {"timeSlot": "one_hour", "isEnabled": true, "price": 15, "idTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b13"}, {"timeSlot": "one_hour_thirty_minutes", "isEnabled": false, "price": null, "idTimeSlot": null}, {"timeSlot": "two_hours", "isEnabled": true, "price": 25, "idTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b14"}, {"timeSlot": "three_hours", "isEnabled": false, "price": null, "idTimeSlot": null}], "isCustomTimeSlotEnabled": true, "customTimeSlotMinuteQuantity": 20, "customTimeSlotPrice": 6, "vatRate": 22, "maxBookingPerTimeSlotQuantity": 4, "hasFixedTimeSlots": false, "idCustomTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b15"}]` |
 | `periodAvailabilities[].availabilityOptions[].startTime` | string (HH:mm) \| null | `09:00` |
 | `periodAvailabilities[].availabilityOptions[].endTime` | string (HH:mm) \| null | `19:00` |
 | `periodAvailabilities[].availabilityOptions[].daysOfWeek` | number[] (interi ISO 8601: 1 = lunedì … 7 = domenica) | `[1, 2, 3, 4, 5, 6, 7]` |
-| `periodAvailabilities[].availabilityOptions[].timeSlotPrices[]` | ServiceTimeSlotPrice[] (array di oggetti) | `[{"timeSlot": "ten_minutes", "isEnabled": true, "price": 3}, {"timeSlot": "fifteen_minutes", "isEnabled": false, "price": null}, {"timeSlot": "thirty_minutes", "isEnabled": true, "price": 8}, {"timeSlot": "forty_five_minutes", "isEnabled": false, "price": null}, {"timeSlot": "one_hour", "isEnabled": true, "price": 15}, {"timeSlot": "one_hour_thirty_minutes", "isEnabled": false, "price": null}, {"timeSlot": "two_hours", "isEnabled": true, "price": 25}, {"timeSlot": "three_hours", "isEnabled": false, "price": null}]` |
+| `periodAvailabilities[].availabilityOptions[].timeSlotPrices[]` | ServiceTimeSlotPrice[] (array di oggetti) | `[{"timeSlot": "ten_minutes", "isEnabled": true, "price": 3, "idTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b11"}, {"timeSlot": "fifteen_minutes", "isEnabled": false, "price": null, "idTimeSlot": null}, {"timeSlot": "thirty_minutes", "isEnabled": true, "price": 8, "idTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b12"}, {"timeSlot": "forty_five_minutes", "isEnabled": false, "price": null, "idTimeSlot": null}, {"timeSlot": "one_hour", "isEnabled": true, "price": 15, "idTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b13"}, {"timeSlot": "one_hour_thirty_minutes", "isEnabled": false, "price": null, "idTimeSlot": null}, {"timeSlot": "two_hours", "isEnabled": true, "price": 25, "idTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b14"}, {"timeSlot": "three_hours", "isEnabled": false, "price": null, "idTimeSlot": null}]` |
 | `periodAvailabilities[].availabilityOptions[].timeSlotPrices[].timeSlot` | string (enum ServiceTimeSlot) | `ten_minutes` |
 | `periodAvailabilities[].availabilityOptions[].timeSlotPrices[].isEnabled` | boolean | `true` |
 | `periodAvailabilities[].availabilityOptions[].timeSlotPrices[].price` | number (decimale, €) \| null | `3` |
+| `periodAvailabilities[].availabilityOptions[].timeSlotPrices[].idTimeSlot` | string (UUID) \| null | `9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b11` |
 | `periodAvailabilities[].availabilityOptions[].isCustomTimeSlotEnabled` | boolean | `true` |
 | `periodAvailabilities[].availabilityOptions[].customTimeSlotMinuteQuantity` | number (intero, minuti) \| null | `20` |
 | `periodAvailabilities[].availabilityOptions[].customTimeSlotPrice` | number (decimale, €) \| null | `6` |
 | `periodAvailabilities[].availabilityOptions[].vatRate` | number (decimale, %) \| null | `22` |
 | `periodAvailabilities[].availabilityOptions[].maxBookingPerTimeSlotQuantity` | number (intero) \| null | `4` |
 | `periodAvailabilities[].availabilityOptions[].hasFixedTimeSlots` | boolean | `false` |
+| `periodAvailabilities[].availabilityOptions[].idCustomTimeSlot` | string (UUID) \| null | `9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b15` |
 | `idSectors` | string[] (UUID) | `["5c2a7e10-3b4d-4e6f-8a9b-0c1d2e3f4a01"]` |
 | `isOnlinePurchaseEnabled` | boolean | `true` |
 | `version` | string | `afabd0e9` |
@@ -5213,42 +5262,50 @@ Stato: 200 OK.
             {
               "timeSlot": "ten_minutes",
               "isEnabled": true,
-              "price": 3
+              "price": 3,
+              "idTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b21"
             },
             {
               "timeSlot": "fifteen_minutes",
               "isEnabled": false,
-              "price": null
+              "price": null,
+              "idTimeSlot": null
             },
             {
               "timeSlot": "thirty_minutes",
               "isEnabled": true,
-              "price": 8
+              "price": 8,
+              "idTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b22"
             },
             {
               "timeSlot": "forty_five_minutes",
               "isEnabled": false,
-              "price": null
+              "price": null,
+              "idTimeSlot": null
             },
             {
               "timeSlot": "one_hour",
               "isEnabled": true,
-              "price": 15
+              "price": 15,
+              "idTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b23"
             },
             {
               "timeSlot": "one_hour_thirty_minutes",
               "isEnabled": false,
-              "price": null
+              "price": null,
+              "idTimeSlot": null
             },
             {
               "timeSlot": "two_hours",
               "isEnabled": true,
-              "price": 25
+              "price": 25,
+              "idTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b24"
             },
             {
               "timeSlot": "three_hours",
               "isEnabled": false,
-              "price": null
+              "price": null,
+              "idTimeSlot": null
             }
           ],
           "isCustomTimeSlotEnabled": true,
@@ -5256,7 +5313,8 @@ Stato: 200 OK.
           "customTimeSlotPrice": 6,
           "vatRate": 22,
           "maxBookingPerTimeSlotQuantity": 4,
-          "hasFixedTimeSlots": false
+          "hasFixedTimeSlots": false,
+          "idCustomTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b25"
         }
       ]
     }
@@ -5267,7 +5325,7 @@ Stato: 200 OK.
 
 | Property | Tipo | Esempio |
 |---|---|---|
-| `bookingOptions[]` | HourlyServiceBookingOption[] (array di oggetti) | `[{"dateFrom": "2026-06-01T00:00:00.000Z", "dateTo": "2026-09-15T00:00:00.000Z", "weekdays": ["saturday", "sunday"], "managementStartTime": null, "managementEndTime": null, "onlineStartTime": null, "onlineEndTime": null, "maxBookingPerHourQuantity": null, "maxBookingPerDayQuantity": null, "maxPerSlot": null, "intervalMinutes": null, "minItemPerBookingQuantity": null, "maxItemPerBookingQuantity": null, "availabilityOptions": [{"startTime": "09:00", "endTime": "19:00", "daysOfWeek": [1, 2, 3, 4, 5, 6, 7], "timeSlotPrices": [{"timeSlot": "ten_minutes", "isEnabled": true, "price": 3}, {"timeSlot": "fifteen_minutes", "isEnabled": false, "price": null}, {"timeSlot": "thirty_minutes", "isEnabled": true, "price": 8}, {"timeSlot": "forty_five_minutes", "isEnabled": false, "price": null}, {"timeSlot": "one_hour", "isEnabled": true, "price": 15}, {"timeSlot": "one_hour_thirty_minutes", "isEnabled": false, "price": null}, {"timeSlot": "two_hours", "isEnabled": true, "price": 25}, {"timeSlot": "three_hours", "isEnabled": false, "price": null}], "isCustomTimeSlotEnabled": true, "customTimeSlotMinuteQuantity": 20, "customTimeSlotPrice": 6, "vatRate": 22, "maxBookingPerTimeSlotQuantity": 4, "hasFixedTimeSlots": false}]}]` |
+| `bookingOptions[]` | HourlyServiceBookingOption[] (array di oggetti) | `[{"dateFrom": "2026-06-01T00:00:00.000Z", "dateTo": "2026-09-15T00:00:00.000Z", "weekdays": ["saturday", "sunday"], "managementStartTime": null, "managementEndTime": null, "onlineStartTime": null, "onlineEndTime": null, "maxBookingPerHourQuantity": null, "maxBookingPerDayQuantity": null, "maxPerSlot": null, "intervalMinutes": null, "minItemPerBookingQuantity": null, "maxItemPerBookingQuantity": null, "availabilityOptions": [{"startTime": "09:00", "endTime": "19:00", "daysOfWeek": [1, 2, 3, 4, 5, 6, 7], "timeSlotPrices": [{"timeSlot": "ten_minutes", "isEnabled": true, "price": 3, "idTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b21"}, {"timeSlot": "fifteen_minutes", "isEnabled": false, "price": null, "idTimeSlot": null}, {"timeSlot": "thirty_minutes", "isEnabled": true, "price": 8, "idTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b22"}, {"timeSlot": "forty_five_minutes", "isEnabled": false, "price": null, "idTimeSlot": null}, {"timeSlot": "one_hour", "isEnabled": true, "price": 15, "idTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b23"}, {"timeSlot": "one_hour_thirty_minutes", "isEnabled": false, "price": null, "idTimeSlot": null}, {"timeSlot": "two_hours", "isEnabled": true, "price": 25, "idTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b24"}, {"timeSlot": "three_hours", "isEnabled": false, "price": null, "idTimeSlot": null}], "isCustomTimeSlotEnabled": true, "customTimeSlotMinuteQuantity": 20, "customTimeSlotPrice": 6, "vatRate": 22, "maxBookingPerTimeSlotQuantity": 4, "hasFixedTimeSlots": false, "idCustomTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b25"}]}]` |
 | `bookingOptions[].dateFrom` | string (ISO 8601, UTC) \| null | `2026-06-01T00:00:00.000Z` |
 | `bookingOptions[].dateTo` | string (ISO 8601, UTC) \| null | `2026-09-15T00:00:00.000Z` |
 | `bookingOptions[].weekdays` | string[] (enum Weekday) | `["saturday", "sunday"]` |
@@ -5281,20 +5339,22 @@ Stato: 200 OK.
 | `bookingOptions[].intervalMinutes` | number (intero) \| null | `null` |
 | `bookingOptions[].minItemPerBookingQuantity` | number (intero) \| null | `null` |
 | `bookingOptions[].maxItemPerBookingQuantity` | number (intero) \| null | `null` |
-| `bookingOptions[].availabilityOptions[]` | ServiceAvailabilityOption[] (anche vuoto, al massimo 20) | `[{"startTime": "09:00", "endTime": "19:00", "daysOfWeek": [1, 2, 3, 4, 5, 6, 7], "timeSlotPrices": [{"timeSlot": "ten_minutes", "isEnabled": true, "price": 3}, {"timeSlot": "fifteen_minutes", "isEnabled": false, "price": null}, {"timeSlot": "thirty_minutes", "isEnabled": true, "price": 8}, {"timeSlot": "forty_five_minutes", "isEnabled": false, "price": null}, {"timeSlot": "one_hour", "isEnabled": true, "price": 15}, {"timeSlot": "one_hour_thirty_minutes", "isEnabled": false, "price": null}, {"timeSlot": "two_hours", "isEnabled": true, "price": 25}, {"timeSlot": "three_hours", "isEnabled": false, "price": null}], "isCustomTimeSlotEnabled": true, "customTimeSlotMinuteQuantity": 20, "customTimeSlotPrice": 6, "vatRate": 22, "maxBookingPerTimeSlotQuantity": 4, "hasFixedTimeSlots": false}]` |
+| `bookingOptions[].availabilityOptions[]` | ServiceAvailabilityOption[] (anche vuoto, al massimo 20) | `[{"startTime": "09:00", "endTime": "19:00", "daysOfWeek": [1, 2, 3, 4, 5, 6, 7], "timeSlotPrices": [{"timeSlot": "ten_minutes", "isEnabled": true, "price": 3, "idTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b21"}, {"timeSlot": "fifteen_minutes", "isEnabled": false, "price": null, "idTimeSlot": null}, {"timeSlot": "thirty_minutes", "isEnabled": true, "price": 8, "idTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b22"}, {"timeSlot": "forty_five_minutes", "isEnabled": false, "price": null, "idTimeSlot": null}, {"timeSlot": "one_hour", "isEnabled": true, "price": 15, "idTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b23"}, {"timeSlot": "one_hour_thirty_minutes", "isEnabled": false, "price": null, "idTimeSlot": null}, {"timeSlot": "two_hours", "isEnabled": true, "price": 25, "idTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b24"}, {"timeSlot": "three_hours", "isEnabled": false, "price": null, "idTimeSlot": null}], "isCustomTimeSlotEnabled": true, "customTimeSlotMinuteQuantity": 20, "customTimeSlotPrice": 6, "vatRate": 22, "maxBookingPerTimeSlotQuantity": 4, "hasFixedTimeSlots": false, "idCustomTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b25"}]` |
 | `bookingOptions[].availabilityOptions[].startTime` | string (HH:mm) \| null | `09:00` |
 | `bookingOptions[].availabilityOptions[].endTime` | string (HH:mm) \| null | `19:00` |
 | `bookingOptions[].availabilityOptions[].daysOfWeek` | number[] (interi ISO 8601: 1 = lunedì … 7 = domenica) | `[1, 2, 3, 4, 5, 6, 7]` |
-| `bookingOptions[].availabilityOptions[].timeSlotPrices[]` | ServiceTimeSlotPrice[] (array di oggetti) | `[{"timeSlot": "ten_minutes", "isEnabled": true, "price": 3}, {"timeSlot": "fifteen_minutes", "isEnabled": false, "price": null}, {"timeSlot": "thirty_minutes", "isEnabled": true, "price": 8}, {"timeSlot": "forty_five_minutes", "isEnabled": false, "price": null}, {"timeSlot": "one_hour", "isEnabled": true, "price": 15}, {"timeSlot": "one_hour_thirty_minutes", "isEnabled": false, "price": null}, {"timeSlot": "two_hours", "isEnabled": true, "price": 25}, {"timeSlot": "three_hours", "isEnabled": false, "price": null}]` |
+| `bookingOptions[].availabilityOptions[].timeSlotPrices[]` | ServiceTimeSlotPrice[] (array di oggetti) | `[{"timeSlot": "ten_minutes", "isEnabled": true, "price": 3, "idTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b21"}, {"timeSlot": "fifteen_minutes", "isEnabled": false, "price": null, "idTimeSlot": null}, {"timeSlot": "thirty_minutes", "isEnabled": true, "price": 8, "idTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b22"}, {"timeSlot": "forty_five_minutes", "isEnabled": false, "price": null, "idTimeSlot": null}, {"timeSlot": "one_hour", "isEnabled": true, "price": 15, "idTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b23"}, {"timeSlot": "one_hour_thirty_minutes", "isEnabled": false, "price": null, "idTimeSlot": null}, {"timeSlot": "two_hours", "isEnabled": true, "price": 25, "idTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b24"}, {"timeSlot": "three_hours", "isEnabled": false, "price": null, "idTimeSlot": null}]` |
 | `bookingOptions[].availabilityOptions[].timeSlotPrices[].timeSlot` | string (enum ServiceTimeSlot) | `ten_minutes` |
 | `bookingOptions[].availabilityOptions[].timeSlotPrices[].isEnabled` | boolean | `true` |
 | `bookingOptions[].availabilityOptions[].timeSlotPrices[].price` | number (decimale, €) \| null | `3` |
+| `bookingOptions[].availabilityOptions[].timeSlotPrices[].idTimeSlot` | string (UUID) \| null | `9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b21` |
 | `bookingOptions[].availabilityOptions[].isCustomTimeSlotEnabled` | boolean | `true` |
 | `bookingOptions[].availabilityOptions[].customTimeSlotMinuteQuantity` | number (intero, minuti) \| null | `20` |
 | `bookingOptions[].availabilityOptions[].customTimeSlotPrice` | number (decimale, €) \| null | `6` |
 | `bookingOptions[].availabilityOptions[].vatRate` | number (decimale, %) \| null | `22` |
 | `bookingOptions[].availabilityOptions[].maxBookingPerTimeSlotQuantity` | number (intero) \| null | `4` |
 | `bookingOptions[].availabilityOptions[].hasFixedTimeSlots` | boolean | `false` |
+| `bookingOptions[].availabilityOptions[].idCustomTimeSlot` | string (UUID) \| null | `9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b25` |
 | `version` | string | `dec5d66e` |
 
 ### POST `/api/catalog/services/update-hourly-service-general`
@@ -5306,6 +5366,7 @@ Servizi Orari: servizio orario, salvataggio Info Generali.
 ```json
 {
   "idHourlyService": "4c6e8a0b-3d5f-4b7c-9e1a-5f7b9d1e3a01",
+  "defaultLanguage": "it",
   "translations": [
     {
       "language": "it",
@@ -5351,6 +5412,7 @@ Servizi Orari: servizio orario, salvataggio Info Generali.
 | Property | Tipo | Esempio |
 |---|---|---|
 | `idHourlyService` | string (UUID) | `4c6e8a0b-3d5f-4b7c-9e1a-5f7b9d1e3a01` |
+| `defaultLanguage` | string | `it` |
 | `translations[]` | ServiceTranslation[] (array di oggetti, una per lingua) | `[{"language": "it", "serviceName": "Sup", "description": "Tavola da stand up paddle con pagaia, a noleggio a ore."}, {"language": "en", "serviceName": "Sup", "description": "Stand up paddle board with paddle, rented by the hour."}, {"language": "fr", "serviceName": null, "description": null}, {"language": "de", "serviceName": null, "description": null}, {"language": "es", "serviceName": null, "description": null}, {"language": "ar", "serviceName": null, "description": null}, {"language": "zh", "serviceName": null, "description": null}]` |
 | `translations[].language` | string | `it` |
 | `translations[].serviceName` | string \| null | `Sup` |
@@ -5397,42 +5459,50 @@ Servizi Orari: servizio orario, salvataggio Prezzi.
             {
               "timeSlot": "ten_minutes",
               "isEnabled": true,
-              "price": 3
+              "price": 3,
+              "idTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b11"
             },
             {
               "timeSlot": "fifteen_minutes",
               "isEnabled": false,
-              "price": null
+              "price": null,
+              "idTimeSlot": null
             },
             {
               "timeSlot": "thirty_minutes",
               "isEnabled": true,
-              "price": 8
+              "price": 8,
+              "idTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b12"
             },
             {
               "timeSlot": "forty_five_minutes",
               "isEnabled": false,
-              "price": null
+              "price": null,
+              "idTimeSlot": null
             },
             {
               "timeSlot": "one_hour",
               "isEnabled": true,
-              "price": 15
+              "price": 15,
+              "idTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b13"
             },
             {
               "timeSlot": "one_hour_thirty_minutes",
               "isEnabled": false,
-              "price": null
+              "price": null,
+              "idTimeSlot": null
             },
             {
               "timeSlot": "two_hours",
               "isEnabled": true,
-              "price": 25
+              "price": 25,
+              "idTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b14"
             },
             {
               "timeSlot": "three_hours",
               "isEnabled": false,
-              "price": null
+              "price": null,
+              "idTimeSlot": null
             }
           ],
           "isCustomTimeSlotEnabled": true,
@@ -5440,7 +5510,8 @@ Servizi Orari: servizio orario, salvataggio Prezzi.
           "customTimeSlotPrice": 6,
           "vatRate": 22,
           "maxBookingPerTimeSlotQuantity": 4,
-          "hasFixedTimeSlots": false
+          "hasFixedTimeSlots": false,
+          "idCustomTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b15"
         }
       ]
     }
@@ -5459,22 +5530,24 @@ Servizi Orari: servizio orario, salvataggio Prezzi.
 | `vatRate` | number (decimale, %) \| null | `22` |
 | `isPeriodPricingEnabled` | boolean | `true` |
 | `availabilityOptions[]` | ServiceAvailabilityOption[] (array di oggetti) | `[]` |
-| `periodAvailabilities[]` | ServicePeriodAvailability[] (array di oggetti) | `[{"idPeriod": 0, "availabilityOptions": [{"startTime": "09:00", "endTime": "19:00", "daysOfWeek": [1, 2, 3, 4, 5, 6, 7], "timeSlotPrices": [{"timeSlot": "ten_minutes", "isEnabled": true, "price": 3}, {"timeSlot": "fifteen_minutes", "isEnabled": false, "price": null}, {"timeSlot": "thirty_minutes", "isEnabled": true, "price": 8}, {"timeSlot": "forty_five_minutes", "isEnabled": false, "price": null}, {"timeSlot": "one_hour", "isEnabled": true, "price": 15}, {"timeSlot": "one_hour_thirty_minutes", "isEnabled": false, "price": null}, {"timeSlot": "two_hours", "isEnabled": true, "price": 25}, {"timeSlot": "three_hours", "isEnabled": false, "price": null}], "isCustomTimeSlotEnabled": true, "customTimeSlotMinuteQuantity": 20, "customTimeSlotPrice": 6, "vatRate": 22, "maxBookingPerTimeSlotQuantity": 4, "hasFixedTimeSlots": false}]}]` |
+| `periodAvailabilities[]` | ServicePeriodAvailability[] (array di oggetti) | `[{"idPeriod": 0, "availabilityOptions": [{"startTime": "09:00", "endTime": "19:00", "daysOfWeek": [1, 2, 3, 4, 5, 6, 7], "timeSlotPrices": [{"timeSlot": "ten_minutes", "isEnabled": true, "price": 3, "idTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b11"}, {"timeSlot": "fifteen_minutes", "isEnabled": false, "price": null, "idTimeSlot": null}, {"timeSlot": "thirty_minutes", "isEnabled": true, "price": 8, "idTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b12"}, {"timeSlot": "forty_five_minutes", "isEnabled": false, "price": null, "idTimeSlot": null}, {"timeSlot": "one_hour", "isEnabled": true, "price": 15, "idTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b13"}, {"timeSlot": "one_hour_thirty_minutes", "isEnabled": false, "price": null, "idTimeSlot": null}, {"timeSlot": "two_hours", "isEnabled": true, "price": 25, "idTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b14"}, {"timeSlot": "three_hours", "isEnabled": false, "price": null, "idTimeSlot": null}], "isCustomTimeSlotEnabled": true, "customTimeSlotMinuteQuantity": 20, "customTimeSlotPrice": 6, "vatRate": 22, "maxBookingPerTimeSlotQuantity": 4, "hasFixedTimeSlots": false, "idCustomTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b15"}]}]` |
 | `periodAvailabilities[].idPeriod` | number (intero) | `0` |
-| `periodAvailabilities[].availabilityOptions[]` | ServiceAvailabilityOption[] (array di oggetti) | `[{"startTime": "09:00", "endTime": "19:00", "daysOfWeek": [1, 2, 3, 4, 5, 6, 7], "timeSlotPrices": [{"timeSlot": "ten_minutes", "isEnabled": true, "price": 3}, {"timeSlot": "fifteen_minutes", "isEnabled": false, "price": null}, {"timeSlot": "thirty_minutes", "isEnabled": true, "price": 8}, {"timeSlot": "forty_five_minutes", "isEnabled": false, "price": null}, {"timeSlot": "one_hour", "isEnabled": true, "price": 15}, {"timeSlot": "one_hour_thirty_minutes", "isEnabled": false, "price": null}, {"timeSlot": "two_hours", "isEnabled": true, "price": 25}, {"timeSlot": "three_hours", "isEnabled": false, "price": null}], "isCustomTimeSlotEnabled": true, "customTimeSlotMinuteQuantity": 20, "customTimeSlotPrice": 6, "vatRate": 22, "maxBookingPerTimeSlotQuantity": 4, "hasFixedTimeSlots": false}]` |
+| `periodAvailabilities[].availabilityOptions[]` | ServiceAvailabilityOption[] (array di oggetti) | `[{"startTime": "09:00", "endTime": "19:00", "daysOfWeek": [1, 2, 3, 4, 5, 6, 7], "timeSlotPrices": [{"timeSlot": "ten_minutes", "isEnabled": true, "price": 3, "idTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b11"}, {"timeSlot": "fifteen_minutes", "isEnabled": false, "price": null, "idTimeSlot": null}, {"timeSlot": "thirty_minutes", "isEnabled": true, "price": 8, "idTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b12"}, {"timeSlot": "forty_five_minutes", "isEnabled": false, "price": null, "idTimeSlot": null}, {"timeSlot": "one_hour", "isEnabled": true, "price": 15, "idTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b13"}, {"timeSlot": "one_hour_thirty_minutes", "isEnabled": false, "price": null, "idTimeSlot": null}, {"timeSlot": "two_hours", "isEnabled": true, "price": 25, "idTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b14"}, {"timeSlot": "three_hours", "isEnabled": false, "price": null, "idTimeSlot": null}], "isCustomTimeSlotEnabled": true, "customTimeSlotMinuteQuantity": 20, "customTimeSlotPrice": 6, "vatRate": 22, "maxBookingPerTimeSlotQuantity": 4, "hasFixedTimeSlots": false, "idCustomTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b15"}]` |
 | `periodAvailabilities[].availabilityOptions[].startTime` | string (HH:mm) \| null | `09:00` |
 | `periodAvailabilities[].availabilityOptions[].endTime` | string (HH:mm) \| null | `19:00` |
 | `periodAvailabilities[].availabilityOptions[].daysOfWeek` | number[] (interi ISO 8601: 1 = lunedì … 7 = domenica) | `[1, 2, 3, 4, 5, 6, 7]` |
-| `periodAvailabilities[].availabilityOptions[].timeSlotPrices[]` | ServiceTimeSlotPrice[] (array di oggetti) | `[{"timeSlot": "ten_minutes", "isEnabled": true, "price": 3}, {"timeSlot": "fifteen_minutes", "isEnabled": false, "price": null}, {"timeSlot": "thirty_minutes", "isEnabled": true, "price": 8}, {"timeSlot": "forty_five_minutes", "isEnabled": false, "price": null}, {"timeSlot": "one_hour", "isEnabled": true, "price": 15}, {"timeSlot": "one_hour_thirty_minutes", "isEnabled": false, "price": null}, {"timeSlot": "two_hours", "isEnabled": true, "price": 25}, {"timeSlot": "three_hours", "isEnabled": false, "price": null}]` |
+| `periodAvailabilities[].availabilityOptions[].timeSlotPrices[]` | ServiceTimeSlotPrice[] (array di oggetti) | `[{"timeSlot": "ten_minutes", "isEnabled": true, "price": 3, "idTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b11"}, {"timeSlot": "fifteen_minutes", "isEnabled": false, "price": null, "idTimeSlot": null}, {"timeSlot": "thirty_minutes", "isEnabled": true, "price": 8, "idTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b12"}, {"timeSlot": "forty_five_minutes", "isEnabled": false, "price": null, "idTimeSlot": null}, {"timeSlot": "one_hour", "isEnabled": true, "price": 15, "idTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b13"}, {"timeSlot": "one_hour_thirty_minutes", "isEnabled": false, "price": null, "idTimeSlot": null}, {"timeSlot": "two_hours", "isEnabled": true, "price": 25, "idTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b14"}, {"timeSlot": "three_hours", "isEnabled": false, "price": null, "idTimeSlot": null}]` |
 | `periodAvailabilities[].availabilityOptions[].timeSlotPrices[].timeSlot` | string (enum ServiceTimeSlot) | `ten_minutes` |
 | `periodAvailabilities[].availabilityOptions[].timeSlotPrices[].isEnabled` | boolean | `true` |
 | `periodAvailabilities[].availabilityOptions[].timeSlotPrices[].price` | number (decimale, €) \| null | `3` |
+| `periodAvailabilities[].availabilityOptions[].timeSlotPrices[].idTimeSlot` | string (UUID) \| null | `9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b11` |
 | `periodAvailabilities[].availabilityOptions[].isCustomTimeSlotEnabled` | boolean | `true` |
 | `periodAvailabilities[].availabilityOptions[].customTimeSlotMinuteQuantity` | number (intero, minuti) \| null | `20` |
 | `periodAvailabilities[].availabilityOptions[].customTimeSlotPrice` | number (decimale, €) \| null | `6` |
 | `periodAvailabilities[].availabilityOptions[].vatRate` | number (decimale, %) \| null | `22` |
 | `periodAvailabilities[].availabilityOptions[].maxBookingPerTimeSlotQuantity` | number (intero) \| null | `4` |
 | `periodAvailabilities[].availabilityOptions[].hasFixedTimeSlots` | boolean | `false` |
+| `periodAvailabilities[].availabilityOptions[].idCustomTimeSlot` | string (UUID) \| null | `9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b15` |
 | `idSectors` | string[] (UUID) | `["5c2a7e10-3b4d-4e6f-8a9b-0c1d2e3f4a01"]` |
 | `isOnlinePurchaseEnabled` | boolean | `true` |
 
@@ -5528,42 +5601,50 @@ Servizi Orari: servizio orario, salvataggio Prenotazioni.
             {
               "timeSlot": "ten_minutes",
               "isEnabled": true,
-              "price": 3
+              "price": 3,
+              "idTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b21"
             },
             {
               "timeSlot": "fifteen_minutes",
               "isEnabled": false,
-              "price": null
+              "price": null,
+              "idTimeSlot": null
             },
             {
               "timeSlot": "thirty_minutes",
               "isEnabled": true,
-              "price": 8
+              "price": 8,
+              "idTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b22"
             },
             {
               "timeSlot": "forty_five_minutes",
               "isEnabled": false,
-              "price": null
+              "price": null,
+              "idTimeSlot": null
             },
             {
               "timeSlot": "one_hour",
               "isEnabled": true,
-              "price": 15
+              "price": 15,
+              "idTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b23"
             },
             {
               "timeSlot": "one_hour_thirty_minutes",
               "isEnabled": false,
-              "price": null
+              "price": null,
+              "idTimeSlot": null
             },
             {
               "timeSlot": "two_hours",
               "isEnabled": true,
-              "price": 25
+              "price": 25,
+              "idTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b24"
             },
             {
               "timeSlot": "three_hours",
               "isEnabled": false,
-              "price": null
+              "price": null,
+              "idTimeSlot": null
             }
           ],
           "isCustomTimeSlotEnabled": true,
@@ -5571,7 +5652,8 @@ Servizi Orari: servizio orario, salvataggio Prenotazioni.
           "customTimeSlotPrice": 6,
           "vatRate": 22,
           "maxBookingPerTimeSlotQuantity": 4,
-          "hasFixedTimeSlots": false
+          "hasFixedTimeSlots": false,
+          "idCustomTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b25"
         }
       ]
     }
@@ -5582,7 +5664,7 @@ Servizi Orari: servizio orario, salvataggio Prenotazioni.
 | Property | Tipo | Esempio |
 |---|---|---|
 | `idHourlyService` | string (UUID) | `4c6e8a0b-3d5f-4b7c-9e1a-5f7b9d1e3a01` |
-| `bookingOptions[]` | HourlyServiceBookingOption[] (array di oggetti) | `[{"dateFrom": "2026-06-01T00:00:00.000Z", "dateTo": "2026-09-15T00:00:00.000Z", "weekdays": ["saturday", "sunday"], "managementStartTime": null, "managementEndTime": null, "onlineStartTime": null, "onlineEndTime": null, "maxBookingPerHourQuantity": null, "maxBookingPerDayQuantity": null, "maxPerSlot": null, "intervalMinutes": null, "minItemPerBookingQuantity": null, "maxItemPerBookingQuantity": null, "availabilityOptions": [{"startTime": "09:00", "endTime": "19:00", "daysOfWeek": [1, 2, 3, 4, 5, 6, 7], "timeSlotPrices": [{"timeSlot": "ten_minutes", "isEnabled": true, "price": 3}, {"timeSlot": "fifteen_minutes", "isEnabled": false, "price": null}, {"timeSlot": "thirty_minutes", "isEnabled": true, "price": 8}, {"timeSlot": "forty_five_minutes", "isEnabled": false, "price": null}, {"timeSlot": "one_hour", "isEnabled": true, "price": 15}, {"timeSlot": "one_hour_thirty_minutes", "isEnabled": false, "price": null}, {"timeSlot": "two_hours", "isEnabled": true, "price": 25}, {"timeSlot": "three_hours", "isEnabled": false, "price": null}], "isCustomTimeSlotEnabled": true, "customTimeSlotMinuteQuantity": 20, "customTimeSlotPrice": 6, "vatRate": 22, "maxBookingPerTimeSlotQuantity": 4, "hasFixedTimeSlots": false}]}]` |
+| `bookingOptions[]` | HourlyServiceBookingOption[] (array di oggetti) | `[{"dateFrom": "2026-06-01T00:00:00.000Z", "dateTo": "2026-09-15T00:00:00.000Z", "weekdays": ["saturday", "sunday"], "managementStartTime": null, "managementEndTime": null, "onlineStartTime": null, "onlineEndTime": null, "maxBookingPerHourQuantity": null, "maxBookingPerDayQuantity": null, "maxPerSlot": null, "intervalMinutes": null, "minItemPerBookingQuantity": null, "maxItemPerBookingQuantity": null, "availabilityOptions": [{"startTime": "09:00", "endTime": "19:00", "daysOfWeek": [1, 2, 3, 4, 5, 6, 7], "timeSlotPrices": [{"timeSlot": "ten_minutes", "isEnabled": true, "price": 3, "idTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b21"}, {"timeSlot": "fifteen_minutes", "isEnabled": false, "price": null, "idTimeSlot": null}, {"timeSlot": "thirty_minutes", "isEnabled": true, "price": 8, "idTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b22"}, {"timeSlot": "forty_five_minutes", "isEnabled": false, "price": null, "idTimeSlot": null}, {"timeSlot": "one_hour", "isEnabled": true, "price": 15, "idTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b23"}, {"timeSlot": "one_hour_thirty_minutes", "isEnabled": false, "price": null, "idTimeSlot": null}, {"timeSlot": "two_hours", "isEnabled": true, "price": 25, "idTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b24"}, {"timeSlot": "three_hours", "isEnabled": false, "price": null, "idTimeSlot": null}], "isCustomTimeSlotEnabled": true, "customTimeSlotMinuteQuantity": 20, "customTimeSlotPrice": 6, "vatRate": 22, "maxBookingPerTimeSlotQuantity": 4, "hasFixedTimeSlots": false, "idCustomTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b25"}]}]` |
 | `bookingOptions[].dateFrom` | string (ISO 8601, UTC) \| null | `2026-06-01T00:00:00.000Z` |
 | `bookingOptions[].dateTo` | string (ISO 8601, UTC) \| null | `2026-09-15T00:00:00.000Z` |
 | `bookingOptions[].weekdays` | string[] (enum Weekday) | `["saturday", "sunday"]` |
@@ -5596,20 +5678,22 @@ Servizi Orari: servizio orario, salvataggio Prenotazioni.
 | `bookingOptions[].intervalMinutes` | number (intero) \| null | `null` |
 | `bookingOptions[].minItemPerBookingQuantity` | number (intero) \| null | `null` |
 | `bookingOptions[].maxItemPerBookingQuantity` | number (intero) \| null | `null` |
-| `bookingOptions[].availabilityOptions[]` | ServiceAvailabilityOption[] (anche vuoto, al massimo 20) | `[{"startTime": "09:00", "endTime": "19:00", "daysOfWeek": [1, 2, 3, 4, 5, 6, 7], "timeSlotPrices": [{"timeSlot": "ten_minutes", "isEnabled": true, "price": 3}, {"timeSlot": "fifteen_minutes", "isEnabled": false, "price": null}, {"timeSlot": "thirty_minutes", "isEnabled": true, "price": 8}, {"timeSlot": "forty_five_minutes", "isEnabled": false, "price": null}, {"timeSlot": "one_hour", "isEnabled": true, "price": 15}, {"timeSlot": "one_hour_thirty_minutes", "isEnabled": false, "price": null}, {"timeSlot": "two_hours", "isEnabled": true, "price": 25}, {"timeSlot": "three_hours", "isEnabled": false, "price": null}], "isCustomTimeSlotEnabled": true, "customTimeSlotMinuteQuantity": 20, "customTimeSlotPrice": 6, "vatRate": 22, "maxBookingPerTimeSlotQuantity": 4, "hasFixedTimeSlots": false}]` |
+| `bookingOptions[].availabilityOptions[]` | ServiceAvailabilityOption[] (anche vuoto, al massimo 20) | `[{"startTime": "09:00", "endTime": "19:00", "daysOfWeek": [1, 2, 3, 4, 5, 6, 7], "timeSlotPrices": [{"timeSlot": "ten_minutes", "isEnabled": true, "price": 3, "idTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b21"}, {"timeSlot": "fifteen_minutes", "isEnabled": false, "price": null, "idTimeSlot": null}, {"timeSlot": "thirty_minutes", "isEnabled": true, "price": 8, "idTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b22"}, {"timeSlot": "forty_five_minutes", "isEnabled": false, "price": null, "idTimeSlot": null}, {"timeSlot": "one_hour", "isEnabled": true, "price": 15, "idTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b23"}, {"timeSlot": "one_hour_thirty_minutes", "isEnabled": false, "price": null, "idTimeSlot": null}, {"timeSlot": "two_hours", "isEnabled": true, "price": 25, "idTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b24"}, {"timeSlot": "three_hours", "isEnabled": false, "price": null, "idTimeSlot": null}], "isCustomTimeSlotEnabled": true, "customTimeSlotMinuteQuantity": 20, "customTimeSlotPrice": 6, "vatRate": 22, "maxBookingPerTimeSlotQuantity": 4, "hasFixedTimeSlots": false, "idCustomTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b25"}]` |
 | `bookingOptions[].availabilityOptions[].startTime` | string (HH:mm) \| null | `09:00` |
 | `bookingOptions[].availabilityOptions[].endTime` | string (HH:mm) \| null | `19:00` |
 | `bookingOptions[].availabilityOptions[].daysOfWeek` | number[] (interi ISO 8601: 1 = lunedì … 7 = domenica) | `[1, 2, 3, 4, 5, 6, 7]` |
-| `bookingOptions[].availabilityOptions[].timeSlotPrices[]` | ServiceTimeSlotPrice[] (array di oggetti) | `[{"timeSlot": "ten_minutes", "isEnabled": true, "price": 3}, {"timeSlot": "fifteen_minutes", "isEnabled": false, "price": null}, {"timeSlot": "thirty_minutes", "isEnabled": true, "price": 8}, {"timeSlot": "forty_five_minutes", "isEnabled": false, "price": null}, {"timeSlot": "one_hour", "isEnabled": true, "price": 15}, {"timeSlot": "one_hour_thirty_minutes", "isEnabled": false, "price": null}, {"timeSlot": "two_hours", "isEnabled": true, "price": 25}, {"timeSlot": "three_hours", "isEnabled": false, "price": null}]` |
+| `bookingOptions[].availabilityOptions[].timeSlotPrices[]` | ServiceTimeSlotPrice[] (array di oggetti) | `[{"timeSlot": "ten_minutes", "isEnabled": true, "price": 3, "idTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b21"}, {"timeSlot": "fifteen_minutes", "isEnabled": false, "price": null, "idTimeSlot": null}, {"timeSlot": "thirty_minutes", "isEnabled": true, "price": 8, "idTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b22"}, {"timeSlot": "forty_five_minutes", "isEnabled": false, "price": null, "idTimeSlot": null}, {"timeSlot": "one_hour", "isEnabled": true, "price": 15, "idTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b23"}, {"timeSlot": "one_hour_thirty_minutes", "isEnabled": false, "price": null, "idTimeSlot": null}, {"timeSlot": "two_hours", "isEnabled": true, "price": 25, "idTimeSlot": "9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b24"}, {"timeSlot": "three_hours", "isEnabled": false, "price": null, "idTimeSlot": null}]` |
 | `bookingOptions[].availabilityOptions[].timeSlotPrices[].timeSlot` | string (enum ServiceTimeSlot) | `ten_minutes` |
 | `bookingOptions[].availabilityOptions[].timeSlotPrices[].isEnabled` | boolean | `true` |
 | `bookingOptions[].availabilityOptions[].timeSlotPrices[].price` | number (decimale, €) \| null | `3` |
+| `bookingOptions[].availabilityOptions[].timeSlotPrices[].idTimeSlot` | string (UUID) \| null | `9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b21` |
 | `bookingOptions[].availabilityOptions[].isCustomTimeSlotEnabled` | boolean | `true` |
 | `bookingOptions[].availabilityOptions[].customTimeSlotMinuteQuantity` | number (intero, minuti) \| null | `20` |
 | `bookingOptions[].availabilityOptions[].customTimeSlotPrice` | number (decimale, €) \| null | `6` |
 | `bookingOptions[].availabilityOptions[].vatRate` | number (decimale, %) \| null | `22` |
 | `bookingOptions[].availabilityOptions[].maxBookingPerTimeSlotQuantity` | number (intero) \| null | `4` |
 | `bookingOptions[].availabilityOptions[].hasFixedTimeSlots` | boolean | `false` |
+| `bookingOptions[].availabilityOptions[].idCustomTimeSlot` | string (UUID) \| null | `9d3f5b7a-2c4e-4f6a-8b1d-3f5a7c9e1b25` |
 
 #### Response
 
@@ -5727,6 +5811,7 @@ Prezzi Automatici: creazione prezzo automatico.
 
 ```json
 {
+  "defaultLanguage": "it",
   "translations": [
     {
       "language": "it",
@@ -5808,6 +5893,7 @@ Prezzi Automatici: creazione prezzo automatico.
 
 | Property | Tipo | Esempio |
 |---|---|---|
+| `defaultLanguage` | string | `it` |
 | `translations[]` | ServiceTranslation[] (array di oggetti, una per lingua) | `[{"language": "it", "serviceName": "Menu pranzo", "description": "Prezzo fisso per il pranzo al bar."}, {"language": "en", "serviceName": "Lunch menu", "description": "Fixed price for lunch at the bar."}, {"language": "fr", "serviceName": null, "description": null}, {"language": "de", "serviceName": null, "description": null}, {"language": "es", "serviceName": null, "description": null}, {"language": "ar", "serviceName": null, "description": null}, {"language": "zh", "serviceName": null, "description": null}]` |
 | `translations[].language` | string | `it` |
 | `translations[].serviceName` | string \| null | `Menu pranzo` |
@@ -5862,6 +5948,7 @@ Stato: 200 OK.
 ```json
 {
   "idAutomaticPrice": "7e9a1c3d-5b7f-4d9a-8c2e-6a8c0e2b4d01",
+  "defaultLanguage": "it",
   "translations": [
     {
       "language": "it",
@@ -5883,6 +5970,7 @@ Stato: 200 OK.
 | Property | Tipo | Esempio |
 |---|---|---|
 | `idAutomaticPrice` | string (UUID) | `7e9a1c3d-5b7f-4d9a-8c2e-6a8c0e2b4d01` |
+| `defaultLanguage` | string | `it` |
 | `translations[]` | ServiceTranslation[] (array di oggetti) | `[{"language": "it", "serviceName": "Coperto", "description": "Coperto a persona per i servizi del bar."}, {"language": "en", "serviceName": "Cover charge", "description": "Cover charge per person for the bar services."}]` |
 | `translations[].language` | string | `it` |
 | `translations[].serviceName` | string \| null | `Coperto` |
@@ -5987,6 +6075,7 @@ Prezzi Automatici: prezzo automatico, salvataggio Info Generali.
 ```json
 {
   "idAutomaticPrice": "7e9a1c3d-5b7f-4d9a-8c2e-6a8c0e2b4d01",
+  "defaultLanguage": "it",
   "translations": [
     {
       "language": "it",
@@ -6031,6 +6120,7 @@ Prezzi Automatici: prezzo automatico, salvataggio Info Generali.
 | Property | Tipo | Esempio |
 |---|---|---|
 | `idAutomaticPrice` | string (UUID) | `7e9a1c3d-5b7f-4d9a-8c2e-6a8c0e2b4d01` |
+| `defaultLanguage` | string | `it` |
 | `translations[]` | ServiceTranslation[] (array di oggetti, una per lingua) | `[{"language": "it", "serviceName": "Coperto", "description": "Coperto a persona per i servizi del bar."}, {"language": "en", "serviceName": "Cover charge", "description": "Cover charge per person for the bar services."}, {"language": "fr", "serviceName": null, "description": null}, {"language": "de", "serviceName": null, "description": null}, {"language": "es", "serviceName": null, "description": null}, {"language": "ar", "serviceName": null, "description": null}, {"language": "zh", "serviceName": null, "description": null}]` |
 | `translations[].language` | string | `it` |
 | `translations[].serviceName` | string \| null | `Coperto` |
@@ -6313,6 +6403,7 @@ Prenotazione tavoli: creazione servizio tavoli.
 
 ```json
 {
+  "defaultLanguage": "it",
   "translations": [
     {
       "language": "it",
@@ -6434,6 +6525,7 @@ Prenotazione tavoli: creazione servizio tavoli.
 
 | Property | Tipo | Esempio |
 |---|---|---|
+| `defaultLanguage` | string | `it` |
 | `translations[]` | ServiceTranslation[] (array di oggetti, una per lingua) | `[{"language": "it", "serviceName": "Aperitivo", "description": "Tavoli per l'aperitivo al tramonto."}, {"language": "en", "serviceName": "Aperitif", "description": "Tables for the sunset aperitif."}, {"language": "fr", "serviceName": null, "description": null}, {"language": "de", "serviceName": null, "description": null}, {"language": "es", "serviceName": null, "description": null}, {"language": "ar", "serviceName": null, "description": null}, {"language": "zh", "serviceName": null, "description": null}]` |
 | `translations[].language` | string | `it` |
 | `translations[].serviceName` | string \| null | `Aperitivo` |
@@ -6492,6 +6584,7 @@ Stato: 200 OK.
 ```json
 {
   "idTableService": "2a4c6e8f-0b1d-4e3f-a5b7-c9d1e3f5a701",
+  "defaultLanguage": "it",
   "translations": [
     {
       "language": "it",
@@ -6512,6 +6605,7 @@ Stato: 200 OK.
 | Property | Tipo | Esempio |
 |---|---|---|
 | `idTableService` | string (UUID) | `2a4c6e8f-0b1d-4e3f-a5b7-c9d1e3f5a701` |
+| `defaultLanguage` | string | `it` |
 | `translations[]` | ServiceTranslation[] (array di oggetti) | `[{"language": "it", "serviceName": "Pranzo", "description": "Tavoli del ristorante per il pranzo."}, {"language": "en", "serviceName": "Lunch", "description": "Restaurant tables for lunch."}]` |
 | `translations[].language` | string | `it` |
 | `translations[].serviceName` | string \| null | `Pranzo` |
@@ -6663,6 +6757,7 @@ Prenotazione tavoli: servizio tavoli, salvataggio Info Generali.
 ```json
 {
   "idTableService": "2a4c6e8f-0b1d-4e3f-a5b7-c9d1e3f5a701",
+  "defaultLanguage": "it",
   "translations": [
     {
       "language": "it",
@@ -6707,6 +6802,7 @@ Prenotazione tavoli: servizio tavoli, salvataggio Info Generali.
 | Property | Tipo | Esempio |
 |---|---|---|
 | `idTableService` | string (UUID) | `2a4c6e8f-0b1d-4e3f-a5b7-c9d1e3f5a701` |
+| `defaultLanguage` | string | `it` |
 | `translations[]` | ServiceTranslation[] (array di oggetti, una per lingua) | `[{"language": "it", "serviceName": "Pranzo", "description": "Tavoli del ristorante per il pranzo."}, {"language": "en", "serviceName": "Lunch", "description": "Restaurant tables for lunch."}, {"language": "fr", "serviceName": null, "description": null}, {"language": "de", "serviceName": null, "description": null}, {"language": "es", "serviceName": null, "description": null}, {"language": "ar", "serviceName": null, "description": null}, {"language": "zh", "serviceName": null, "description": null}]` |
 | `translations[].language` | string | `it` |
 | `translations[].serviceName` | string \| null | `Pranzo` |

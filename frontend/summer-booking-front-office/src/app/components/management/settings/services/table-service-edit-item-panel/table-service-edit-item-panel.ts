@@ -89,7 +89,7 @@ enum PanelTab {
 
 /** The fields of the form each tab shows, reads and saves. */
 const TAB_FIELDS: Readonly<Record<PanelTab, readonly (keyof TableServiceAddItemRequest)[]>> = {
-  [PanelTab.GeneralInfo]: ['translations', 'isHighlighted'],
+  [PanelTab.GeneralInfo]: ['defaultLanguage', 'translations', 'isHighlighted'],
   [PanelTab.AvailabilityBookings]: [
     'availabilities',
     'availabilityMode',
@@ -142,7 +142,10 @@ export class TableServiceEditItemPanel implements UnsavedChanges, OnDestroy {
   protected readonly ButtonAppearance = ButtonAppearance;
   protected readonly ButtonSize = ButtonSize;
   protected readonly PanelTab = PanelTab;
-  protected readonly mainLanguage = this.language.current;
+  /** The service's: the user's until it has been read. */
+  protected readonly mainLanguage = computed(
+    () => this.draft().defaultLanguage ?? this.language.current(),
+  );
   protected readonly selectedTab = signal<number>(PanelTab.GeneralInfo);
   /** The tab marked in the bar: back to `selectedTab` when the user stays on the tab being edited. */
   protected readonly tabIndex = signal<number>(PanelTab.GeneralInfo);
@@ -473,6 +476,7 @@ export class TableServiceEditItemPanel implements UnsavedChanges, OnDestroy {
   private setGeneralInfo(info: TableServiceSelectedGeneralInfo): void {
     this.versions.set(PanelTab.GeneralInfo, info.version);
     this.applyLoaded({
+      defaultLanguage: info.defaultLanguage,
       translations: SERVICE_LANGUAGES.map((language) => {
         const translation = info.translations.find((item) => item.language === language);
         return Object.assign(new ServiceTranslation(), {
@@ -534,7 +538,7 @@ export class TableServiceEditItemPanel implements UnsavedChanges, OnDestroy {
   }
 }
 
-/** Empty, with a name and a description for every language: the user's one is the main. */
+/** Empty, with a name and a description for every language. */
 function newDraft(): TableServiceAddItemRequest {
   return Object.assign(new TableServiceAddItemRequest(), {
     translations: SERVICE_LANGUAGES.map((language) =>

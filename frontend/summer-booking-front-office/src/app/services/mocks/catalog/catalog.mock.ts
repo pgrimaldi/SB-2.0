@@ -1509,6 +1509,7 @@ function barGeneralInfoOf(
   const details = detailsOf(row);
   return {
     idBarService: row.idBarService,
+    defaultLanguage: details.defaultLanguage ?? Language.It,
     translations: details.translations.filter(
       ({ serviceName, description }) => serviceName || description,
     ),
@@ -1652,7 +1653,7 @@ export const createBarServiceMock = (
   const body = (request.body ?? {}) as CreateBarServiceBody;
   const property = DEMO_PROPERTY;
   const language = request.headers.get('Accept-Language') ?? 'it';
-  const errors = barServiceErrors(body, language);
+  const errors = barServiceErrors(body);
   if (errors.length) {
     return problem(request, 400, ApiErrorCode.ValidationFailed, {
       errors,
@@ -1735,9 +1736,9 @@ export const deleteServiceImageMock = (
   return of(new HttpResponse({ status: 200, url: request.url, body: {} })).pipe(delay(600));
 };
 
-function barServiceErrors(body: CreateBarServiceBody, language: string): MockFieldError[] {
+function barServiceErrors(body: CreateBarServiceBody): MockFieldError[] {
   return [
-    ...generalErrors(body, language),
+    ...generalErrors(body),
     ...iconErrors(body.icon, Object.values(BarServiceIcon)),
     ...barPriceErrors(body),
     ...bookingOptionErrors(body.bookingOptions),
@@ -1838,9 +1839,9 @@ function referenceProblem(
 }
 
 /** The texts, and the category among the values of its enum (see `translationErrors`). */
-function generalErrors(body: CreateBarServiceBody, language: string): MockFieldError[] {
+function generalErrors(body: CreateBarServiceBody): MockFieldError[] {
   return [
-    ...translationErrors(body.translations, language),
+    ...translationErrors(body),
     ...(body.category != null && !Object.values(BarServiceCategory).includes(body.category)
       ? [{ field: 'category', code: ApiErrorCode.ValidationInvalid }]
       : []),
@@ -1919,8 +1920,9 @@ export const updateBarServiceGeneralMock = (
   return updateBarService(
     request,
     barGeneralInfoOf,
-    (body) => generalErrors(body, language),
+    generalErrors,
     (details, body, row) => {
+      details.defaultLanguage = body.defaultLanguage ?? null;
       details.translations = body.translations ?? [];
       details.category = body.category ?? null;
       details.icon = body.icon ?? null;
@@ -2126,6 +2128,7 @@ function standardGeneralInfoOf(
   const details = standardDetailsOf(row);
   return {
     idStandardService: row.idStandardService,
+    defaultLanguage: details.defaultLanguage ?? Language.It,
     translations: details.translations.filter(
       ({ serviceName, description }) => serviceName || description,
     ),
@@ -2218,7 +2221,7 @@ export const createStandardServiceMock = (
   const property = DEMO_PROPERTY;
   const language = request.headers.get('Accept-Language') ?? 'it';
   const errors = [
-    ...translationErrors(body.translations, language),
+    ...translationErrors(body),
     ...iconErrors(body.icon, Object.values(StandardServiceIcon)),
     ...servicePriceErrors(body),
     ...bookingOptionErrors(body.bookingOptions),
@@ -2322,8 +2325,9 @@ export const updateStandardServiceGeneralMock = (
   return updateStandardService(
     request,
     standardGeneralInfoOf,
-    (body) => translationErrors(body.translations, language),
+    translationErrors,
     (details, body, row) => {
+      details.defaultLanguage = body.defaultLanguage ?? null;
       details.translations = body.translations ?? [];
       details.icon = body.icon ?? null;
       details.isHighlighted = body.isHighlighted === true;
@@ -2376,7 +2380,25 @@ const MAX_AVAILABILITY_QUANTITY = 20;
 const MAX_PERIOD_QUANTITY = 50;
 const TIME_SLOTS: readonly (string | null)[] = Object.values(ServiceTimeSlot);
 /** The durations of the backend that the frontend does not show. */
-const OTHER_TIME_SLOTS: readonly (string | null)[] = ['FourHours', 'FiveHours', 'SixHours'];
+const OTHER_TIME_SLOTS: readonly (string | null)[] = ['four_hours', 'five_hours', 'six_hours'];
+/** The minutes of every duration, as `PanelRules.Durations` of the backend. */
+const TIME_SLOT_MINUTES: Readonly<Record<string, number>> = {
+  [ServiceTimeSlot.TenMinutes]: 10,
+  [ServiceTimeSlot.FifteenMinutes]: 15,
+  [ServiceTimeSlot.ThirtyMinutes]: 30,
+  [ServiceTimeSlot.FortyFiveMinutes]: 45,
+  [ServiceTimeSlot.OneHour]: 60,
+  [ServiceTimeSlot.OneHourThirtyMinutes]: 90,
+  [ServiceTimeSlot.TwoHours]: 120,
+  [ServiceTimeSlot.ThreeHours]: 180,
+  four_hours: 240,
+  five_hours: 300,
+  six_hours: 360,
+};
+/** The `timeSlot` of `service.time_slot_in_use` for the custom time slot. */
+const CUSTOM_TIME_SLOT = 'custom';
+/** The time slots with bookings from today on, by id: how many. They cannot be taken away. */
+const BOOKED_TIME_SLOTS = new Map<string, number>();
 
 function isOtherTimeSlot(timeSlot: string | null): boolean {
   return OTHER_TIME_SLOTS.includes(timeSlot);
@@ -2403,8 +2425,11 @@ export const hourlyServiceListMock = (
 ): Observable<HttpEvent<unknown>> =>
   serviceListAnswer(request, HOURLY_SERVICE_TABLE, HourlyServiceItem, HOURLY_SERVICE_SORT_FIELDS);
 
-/** An availability of the examples: every day from 9 to 19, four time slots and a custom one. */
-function exampleAvailability(): ServiceAvailabilityOption {
+/**
+ * An availability of the examples: every day from 9 to 19, four time slots and a custom one, saved
+ * with their ids. With `bookings`, its hour has that many from today on.
+ */
+function exampleAvailability(bookings = 0): ServiceAvailabilityOption {
   const prices: Readonly<Record<string, number | undefined>> = {
     [ServiceTimeSlot.TenMinutes]: 3,
     [ServiceTimeSlot.ThirtyMinutes]: 8,
@@ -2420,22 +2445,144 @@ function exampleAvailability(): ServiceAvailabilityOption {
     customTimeSlotPrice: 6,
     vatRate: 22,
     maxBookingPerTimeSlotQuantity: 4,
+    idCustomTimeSlot: crypto.randomUUID(),
   });
   option.timeSlotPrices = option.timeSlotPrices.map((timeSlotPrice) => {
     const price = timeSlotPrice.timeSlot ? prices[timeSlotPrice.timeSlot] : undefined;
-    return price === undefined ? timeSlotPrice : { ...timeSlotPrice, isEnabled: true, price };
+    return price === undefined
+      ? timeSlotPrice
+      : { ...timeSlotPrice, isEnabled: true, price, idTimeSlot: crypto.randomUUID() };
   });
+  const idOneHour = option.timeSlotPrices.find(
+    ({ timeSlot }) => timeSlot === ServiceTimeSlot.OneHour,
+  )?.idTimeSlot;
+  if (bookings && idOneHour) {
+    BOOKED_TIME_SLOTS.set(idOneHour, bookings);
+  }
   return option;
+}
+
+/** A time slot saved (with its id), the custom one too while it has its minutes. */
+interface SavedTimeSlot {
+  idTimeSlot: string;
+  timeSlot: string;
+  durationMinutes: number;
+}
+
+function timeSlotsOf(option: ServiceAvailabilityOption): SavedTimeSlot[] {
+  const slots = option.timeSlotPrices.flatMap(({ idTimeSlot, timeSlot }) =>
+    idTimeSlot && timeSlot
+      ? [{ idTimeSlot, timeSlot, durationMinutes: TIME_SLOT_MINUTES[timeSlot] ?? 0 }]
+      : [],
+  );
+  const minutes = option.customTimeSlotMinuteQuantity;
+  return option.idCustomTimeSlot && minutes !== null
+    ? [
+        ...slots,
+        {
+          idTimeSlot: option.idCustomTimeSlot,
+          timeSlot: CUSTOM_TIME_SLOT,
+          durationMinutes: minutes,
+        },
+      ]
+    : slots;
+}
+
+/**
+ * The availability as the backend saves it: a time slot keeps its id when it is one of `saved`;
+ * otherwise one on or with a price gets a new one, and the custom one with its minutes.
+ */
+function withTimeSlotIds(
+  option: ServiceAvailabilityOption,
+  saved: ReadonlySet<string>,
+): ServiceAvailabilityOption {
+  const idOf = (id: string | null, isUsed: boolean): string | null =>
+    id && saved.has(id) ? id : isUsed ? crypto.randomUUID() : null;
+  return {
+    ...option,
+    timeSlotPrices: option.timeSlotPrices.map((timeSlotPrice) => ({
+      ...timeSlotPrice,
+      idTimeSlot: idOf(
+        timeSlotPrice.idTimeSlot,
+        timeSlotPrice.isEnabled || timeSlotPrice.price !== null,
+      ),
+    })),
+    idCustomTimeSlot:
+      option.customTimeSlotMinuteQuantity === null ? null : idOf(option.idCustomTimeSlot, true),
+  };
+}
+
+/** Every availability of the service (see `withTimeSlotIds`). */
+function withAllTimeSlotIds(
+  values: CreateHourlyServiceBody,
+  saved: ReadonlySet<string>,
+): CreateHourlyServiceBody {
+  const options = (list: readonly ServiceAvailabilityOption[] | undefined) =>
+    (list ?? []).map((option) => withTimeSlotIds(option, saved));
+  return {
+    ...values,
+    availabilityOptions: options(values.availabilityOptions),
+    periodAvailabilities: (values.periodAvailabilities ?? []).map((period) => ({
+      ...period,
+      availabilityOptions: options(period.availabilityOptions),
+    })),
+    bookingOptions: (values.bookingOptions ?? []).map((bookingOption) => ({
+      ...bookingOption,
+      availabilityOptions: options(bookingOption.availabilityOptions),
+    })),
+  };
+}
+
+/** The ids of every time slot saved of the service. */
+function savedTimeSlotIds(details: HourlyServiceAddItemRequest): Set<string> {
+  return new Set(
+    [
+      ...details.availabilityOptions,
+      ...details.periodAvailabilities.flatMap((period) => period.availabilityOptions),
+      ...details.bookingOptions.flatMap((bookingOption) => bookingOption.availabilityOptions),
+    ]
+      .flatMap(timeSlotsOf)
+      .map(({ idTimeSlot }) => idTimeSlot),
+  );
+}
+
+/**
+ * 409 `service.time_slot_in_use` for the first time slot of `saved` that has bookings from today on
+ * and that `sent` leaves out: turning it off is allowed.
+ */
+function timeSlotInUse(
+  request: HttpRequest<unknown>,
+  saved: readonly ServiceAvailabilityOption[],
+  sent: readonly ServiceAvailabilityOption[],
+): Observable<never> | null {
+  const kept = new Set(sent.flatMap(timeSlotsOf).map(({ idTimeSlot }) => idTimeSlot));
+  for (const { idTimeSlot, timeSlot, durationMinutes } of saved.flatMap(timeSlotsOf)) {
+    const bookings = BOOKED_TIME_SLOTS.get(idTimeSlot);
+    if (bookings && !kept.has(idTimeSlot)) {
+      return problem(request, 409, ApiErrorCode.ServiceTimeSlotInUse, {
+        args: { timeSlot, durationMinutes, idTimeSlot, bookings },
+      });
+    }
+  }
+  return null;
+}
+
+/** The availabilities of the Prezzi tab in force: of the periods or of the whole season. */
+function priceAvailabilitiesOf(values: CreateHourlyServiceBody): ServiceAvailabilityOption[] {
+  return values.isPeriodPricingEnabled
+    ? (values.periodAvailabilities ?? []).flatMap((period) => period.availabilityOptions)
+    : (values.availabilityOptions ?? []);
 }
 
 /**
  * The data of the add panel of an hourly service, by id: those created with the panel and Sup; the
- * other example rows get theirs from the list (see `hourlyDetailsOf`).
+ * other example rows get theirs at the first read (see `hourlyDetailsOf`).
  */
 const HOURLY_SERVICE_DETAILS = new Map<string, HourlyServiceAddItemRequest>([
   [
     '4c6e8a0b-3d5f-4b7c-9e1a-5f7b9d1e3a01',
     Object.assign(new HourlyServiceAddItemRequest(), {
+      defaultLanguage: Language.En,
       translations: [
         {
           language: Language.It,
@@ -2455,7 +2602,7 @@ const HOURLY_SERVICE_DETAILS = new Map<string, HourlyServiceAddItemRequest>([
       periodAvailabilities: [
         {
           idPeriod: 0,
-          availabilityOptions: [exampleAvailability()],
+          availabilityOptions: [exampleAvailability(3)],
         },
       ],
       idSectors: ['5c2a7e10-3b4d-4e6f-8a9b-0c1d2e3f4a01'],
@@ -2464,7 +2611,7 @@ const HOURLY_SERVICE_DETAILS = new Map<string, HourlyServiceAddItemRequest>([
         Object.assign(new HourlyServiceBookingOption(), {
           dateFrom: '2026-06-01T00:00:00.000Z',
           dateTo: '2026-09-15T00:00:00.000Z',
-          availabilityOptions: [exampleAvailability()],
+          availabilityOptions: [exampleAvailability(2)],
         }),
       ],
     }),
@@ -2515,9 +2662,11 @@ export function sectorLimits(idSector: string): { services: number; automaticPri
   };
 }
 
+/** Kept from the first read: the ids of the time slots stay the same. */
 function hourlyDetailsOf(row: HourlyServiceRow): HourlyServiceAddItemRequest {
-  return (
-    HOURLY_SERVICE_DETAILS.get(row.idHourlyService ?? '') ??
+  const idHourlyService = row.idHourlyService ?? '';
+  const details =
+    HOURLY_SERVICE_DETAILS.get(idHourlyService) ??
     Object.assign(new HourlyServiceAddItemRequest(), {
       translations: [
         {
@@ -2529,8 +2678,9 @@ function hourlyDetailsOf(row: HourlyServiceRow): HourlyServiceAddItemRequest {
       price: 10,
       vatRate: 22,
       availabilityOptions: [exampleAvailability()],
-    })
-  );
+    });
+  HOURLY_SERVICE_DETAILS.set(idHourlyService, details);
+  return details;
 }
 
 const HOURLY_SERVICE_TABLE = {
@@ -2539,7 +2689,17 @@ const HOURLY_SERVICE_TABLE = {
   details: HOURLY_SERVICE_DETAILS,
   detailsOf: hourlyDetailsOf,
   notFoundCode: ApiErrorCode.ServiceNotFound,
-  copyMore: copyImage,
+  /** The copy has its own time slots, with their own ids. */
+  copyMore: (id: string, idCopy: string) => {
+    copyImage(id, idCopy);
+    const details = HOURLY_SERVICE_DETAILS.get(idCopy);
+    if (details) {
+      HOURLY_SERVICE_DETAILS.set(idCopy, {
+        ...details,
+        ...withAllTimeSlotIds(details, new Set()),
+      } as HourlyServiceAddItemRequest);
+    }
+  },
   deleteMore: leaveAutomaticPrices,
   copyError: (details: HourlyServiceAddItemRequest) =>
     copyError(
@@ -2586,6 +2746,7 @@ function hourlyGeneralInfoOf(
   const details = hourlyDetailsOf(row);
   return {
     idHourlyService: row.idHourlyService,
+    defaultLanguage: details.defaultLanguage ?? Language.It,
     translations: details.translations.filter(
       ({ serviceName, description }) => serviceName || description,
     ),
@@ -2680,7 +2841,7 @@ export const createHourlyServiceMock = (
   const property = DEMO_PROPERTY;
   const language = request.headers.get('Accept-Language') ?? 'it';
   const errors = [
-    ...translationErrors(body.translations, language),
+    ...translationErrors(body),
     ...iconErrors(body.icon, Object.values(StandardServiceIcon)),
     ...hourlyPriceErrors(body),
     ...missingVatErrors(body, availabilitiesOf(body)),
@@ -2699,7 +2860,10 @@ export const createHourlyServiceMock = (
   HOURLY_SERVICE_DETAILS.set(
     idHourlyService,
     structuredClone({
-      ...onlyFieldsOf(HourlyServiceAddItemRequest, body as HourlyServiceAddItemRequest),
+      ...onlyFieldsOf(
+        HourlyServiceAddItemRequest,
+        withAllTimeSlotIds(body, new Set()) as HourlyServiceAddItemRequest,
+      ),
       vatRate: hourlyVatRate(body),
     }),
   );
@@ -2918,6 +3082,10 @@ function updateHourlyService(
     body: UpdateHourlyServiceBody,
     details: HourlyServiceAddItemRequest,
   ) => MockFieldError[] = () => [],
+  bookedOf: (
+    body: UpdateHourlyServiceBody,
+    details: HourlyServiceAddItemRequest,
+  ) => Observable<never> | null = () => null,
 ): Observable<HttpEvent<unknown>> {
   if (!isAuthorized(request)) {
     return unauthorized(request);
@@ -2948,6 +3116,10 @@ function updateHourlyService(
   if (missing) {
     return missing;
   }
+  const booked = bookedOf(body, hourlyDetailsOf(row));
+  if (booked) {
+    return booked;
+  }
   const details = structuredClone(hourlyDetailsOf(row));
   apply(details, structuredClone(body), row);
   HOURLY_SERVICE_DETAILS.set(row.idHourlyService, details);
@@ -2966,8 +3138,9 @@ export const updateHourlyServiceGeneralMock = (
   return updateHourlyService(
     request,
     hourlyGeneralInfoOf,
-    (body) => translationErrors(body.translations, language),
+    translationErrors,
     (details, body, row) => {
+      details.defaultLanguage = body.defaultLanguage ?? null;
       details.translations = body.translations ?? [];
       details.icon = body.icon ?? null;
       details.isHighlighted = body.isHighlighted === true;
@@ -2996,9 +3169,10 @@ export const updateHourlyServicePricesMock = (
       if (details.vatRate !== null || body.vatRate != null) {
         details.vatRate = hourlyVatRate({ ...body, bookingOptions: details.bookingOptions });
       }
+      const sent = withAllTimeSlotIds(body, savedTimeSlotIds(details));
       details.isPeriodPricingEnabled = body.isPeriodPricingEnabled === true;
-      details.availabilityOptions = body.availabilityOptions ?? [];
-      details.periodAvailabilities = body.periodAvailabilities ?? [];
+      details.availabilityOptions = sent.availabilityOptions ?? [];
+      details.periodAvailabilities = sent.periodAvailabilities ?? [];
       details.idSectors = body.idSectors ?? [];
       details.isOnlinePurchaseEnabled = body.isOnlinePurchaseEnabled === true;
     },
@@ -3008,6 +3182,8 @@ export const updateHourlyServicePricesMock = (
         availabilitiesOf({ ...body, bookingOptions: details.bookingOptions }),
         details.vatRate === null,
       ),
+    (body, details) =>
+      timeSlotInUse(request, priceAvailabilitiesOf(details), priceAvailabilitiesOf(body)),
   );
 
 /**
@@ -3017,9 +3193,22 @@ export const updateHourlyServicePricesMock = (
 export const updateHourlyServiceBookingMock = (
   request: HttpRequest<unknown>,
 ): Observable<HttpEvent<unknown>> =>
-  updateHourlyService(request, hourlyBookingOptionsOf, hourlyBookingErrors, (details, body) => {
-    details.bookingOptions = body.bookingOptions ?? [];
-  });
+  updateHourlyService(
+    request,
+    hourlyBookingOptionsOf,
+    hourlyBookingErrors,
+    (details, body) => {
+      details.bookingOptions =
+        withAllTimeSlotIds(body, savedTimeSlotIds(details)).bookingOptions ?? [];
+    },
+    undefined,
+    (body, details) =>
+      timeSlotInUse(
+        request,
+        details.bookingOptions.flatMap(({ availabilityOptions }) => availabilityOptions),
+        (body.bookingOptions ?? []).flatMap(({ availabilityOptions }) => availabilityOptions ?? []),
+      ),
+  );
 
 type AutomaticPriceRow = AutomaticPriceItem & { propertyId: number };
 
@@ -3175,7 +3364,7 @@ export const createAutomaticPriceMock = (
   const body = (request.body ?? {}) as CreateAutomaticPriceBody;
   const property = DEMO_PROPERTY;
   const language = request.headers.get('Accept-Language') ?? 'it';
-  const errors = [...automaticGeneralErrors(body, language), ...automaticPriceErrors(body)];
+  const errors = [...automaticGeneralErrors(body), ...automaticPriceErrors(body)];
   if (errors.length) {
     return problem(request, 400, ApiErrorCode.ValidationFailed, {
       errors,
@@ -3320,6 +3509,7 @@ function automaticGeneralInfoOf(
   const details = automaticDetailsOf(row);
   return {
     idAutomaticPrice: row.idAutomaticPrice,
+    defaultLanguage: details.defaultLanguage ?? Language.It,
     translations: details.translations.filter(
       ({ serviceName, description }) => serviceName || description,
     ),
@@ -3446,8 +3636,9 @@ export const updateAutomaticPriceGeneralMock = (
   return updateAutomaticPrice(
     request,
     automaticGeneralInfoOf,
-    (body) => translationErrors(body.translations, language),
+    translationErrors,
     (details, body, row) => {
+      details.defaultLanguage = body.defaultLanguage ?? null;
       details.translations = body.translations ?? [];
       details.icon = body.icon ?? null;
       row.serviceName = nameToSave(details.translations, language) ?? row.serviceName;
@@ -3499,14 +3690,8 @@ function areAutomaticServicesOf(body: CreateAutomaticPriceBody, propertyId: numb
   );
 }
 
-function automaticGeneralErrors(
-  body: CreateAutomaticPriceBody,
-  language: string,
-): MockFieldError[] {
-  return [
-    ...translationErrors(body.translations, language),
-    ...iconErrors(body.icon, AUTOMATIC_PRICE_ICONS),
-  ];
+function automaticGeneralErrors(body: CreateAutomaticPriceBody): MockFieldError[] {
+  return [...translationErrors(body), ...iconErrors(body.icon, AUTOMATIC_PRICE_ICONS)];
 }
 
 /**
@@ -3733,7 +3918,7 @@ export const createTableServiceMock = (
   const body = (request.body ?? {}) as CreateTableServiceBody;
   const property = DEMO_PROPERTY;
   const language = request.headers.get('Accept-Language') ?? 'it';
-  const errors = [...translationErrors(body.translations, language), ...tableServiceErrors(body)];
+  const errors = [...translationErrors(body), ...tableServiceErrors(body)];
   if (errors.length) {
     return problem(request, 400, ApiErrorCode.ValidationFailed, {
       errors,
@@ -3803,6 +3988,7 @@ function tableGeneralInfoOf(
   const details = tableDetailsOf(row);
   return {
     idTableService: row.idTableService,
+    defaultLanguage: details.defaultLanguage ?? Language.It,
     translations: details.translations.filter(
       ({ serviceName, description }) => serviceName || description,
     ),
@@ -3912,8 +4098,9 @@ export const updateTableServiceGeneralMock = (
   return updateTableService(
     request,
     tableGeneralInfoOf,
-    (body) => translationErrors(body.translations, language),
+    translationErrors,
     (details, body, row) => {
+      details.defaultLanguage = body.defaultLanguage ?? null;
       details.translations = body.translations ?? [];
       details.isHighlighted = body.isHighlighted === true;
       row.serviceName = nameToSave(details.translations, language) ?? row.serviceName;

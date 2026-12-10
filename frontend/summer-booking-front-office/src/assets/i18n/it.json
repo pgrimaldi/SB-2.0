@@ -227,7 +227,8 @@
       "duplicate_vat_rate_not_allowed": "{{serviceName}} non si può duplicare: la sua IVA non è tra le aliquote ammesse ({{rates}}). Modificala e riprova.",
       "duplicate_period_not_found": "{{serviceName}} non si può duplicare: ha dei prezzi per un periodo eliminato. Modifica e salva la sua tab Prezzi, poi riprova.",
       "duplicate_icon_not_found": "{{serviceName}} non si può duplicare: la sua icona non è più disponibile. Scegline un'altra e riprova.",
-      "duplicate_sector_not_found": "{{serviceName}} non si può duplicare: è limitato a una fila o un settore eliminato. Controlla le sue file e i suoi settori, salva e riprova."
+      "duplicate_sector_not_found": "{{serviceName}} non si può duplicare: è limitato a una fila o un settore eliminato. Controlla le sue file e i suoi settori, salva e riprova.",
+      "time_slot_in_use": "Una fascia oraria di {durationMinutes, plural, one {# minuto} other {# minuti}} ha {bookings, plural, one {# prenotazione} other {# prenotazioni}} da oggi in poi: non si può togliere, al massimo si può spegnere."
     }
   },
   "alert": {
@@ -1798,6 +1799,7 @@
           "other_languages": "Altre lingue",
           "translated_name": "Nome {{language}}",
           "translated_description": "Descrizione {{language}}",
+          "time_slot_in_use": "La fascia oraria di {durationMinutes, plural, one {# minuto} other {# minuti}} della disponibilità {startTime}–{endTime} ha {bookings, plural, one {# prenotazione} other {# prenotazioni}} da oggi in poi: non si può togliere, al massimo si può spegnere.",
           "category": "Categoria",
           "choose": "Seleziona",
           "image": {

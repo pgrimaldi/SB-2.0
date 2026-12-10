@@ -227,7 +227,8 @@
       "duplicate_vat_rate_not_allowed": "无法复制 {{serviceName}}：其增值税率不在允许的税率之内（{{rates}}）。请修改后重试。",
       "duplicate_period_not_found": "无法复制 {{serviceName}}：其中有已删除时段的价格。请编辑并保存其“价格”标签页后重试。",
       "duplicate_icon_not_found": "无法复制 {{serviceName}}：其图标已不可用。请选择其他图标后重试。",
-      "duplicate_sector_not_found": "无法复制 {{serviceName}}：它仅限于已删除的区域/排。请检查其区域/排，保存后重试。"
+      "duplicate_sector_not_found": "无法复制 {{serviceName}}：它仅限于已删除的区域/排。请检查其区域/排，保存后重试。",
+      "time_slot_in_use": "一个{durationMinutes, plural, other {# 分钟}}的时段从今天起有{bookings, plural, other {# 个预订}}：无法删除，只能关闭。"
     }
   },
   "alert": {
@@ -1798,6 +1799,7 @@
           "other_languages": "其他语言",
           "translated_name": "{{language}}名称",
           "translated_description": "{{language}}描述",
+          "time_slot_in_use": "可用时间 {startTime}–{endTime} 中{durationMinutes, plural, other {# 分钟}}的时段从今天起有{bookings, plural, other {# 个预订}}：无法删除，只能关闭。",
           "category": "类别",
           "choose": "请选择",
           "image": {
