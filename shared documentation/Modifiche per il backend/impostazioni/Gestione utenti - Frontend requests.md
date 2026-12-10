@@ -43,15 +43,15 @@ Oltre alle API, la sezione 9 dice quali codici di azione del registro usare per 
   delle tabelle del frontend (sezioni 1 e 5), con pagine, ricerca e ordinamento fatti dal backend.
 - **Richiesta delle tabelle** (`users-list`, `entries-list`; `print-log` ed `export-log` hanno gli stessi campi senza
   `page` e `pageSize`):
-  - `sortDirection` conta solo con `sortField` non vuoto: con `sortField` `""` il frontend manda sempre `Ascending` e il
+  - `sortDirection` conta solo con `sortField` non vuoto: con `sortField` `""` il frontend manda sempre `ascending` e il
     backend usa il suo ordine.
-  - I `null` della colonna ordinata stanno dove li mette PostgreSQL: in fondo con `Ascending`, in cima con
-    `Descending`.
+  - I `null` della colonna ordinata stanno dove li mette PostgreSQL: in fondo con `ascending`, in cima con
+    `descending`.
   - Una `page` oltre l'ultima risponde 200 con `rows` vuoto e il `total` vero: il frontend passa da solo all'ultima
     pagina che c'è.
   - Valori non validi: 400 `validation.failed` con un errore `validation.invalid` sul campo: `page` (meno di 1),
-    `pageSize` (non 10, 20, 50 o 100), `sortField` (non tra quelli della sezione), `sortDirection` (non `Ascending` o
-    `Descending`), `filters` (un `field` non previsto o ripetuto, un valore che non si legge). Il frontend non li manda.
+    `pageSize` (non 10, 20, 50 o 100), `sortField` (non tra quelli della sezione), `sortDirection` (non `ascending` o
+    `descending`), `filters` (un `field` non previsto o ripetuto, un valore che non si legge). Il frontend non li manda.
   - Il frontend mostra ogni errore di `users-list` ed `entries-list` nel popup di errore della tabella, con il testo del
     `code` e "Riprova" (senza "Riprova" per 403 e 404).
 - **Stabilimento**: tutte le API lo prendono dal token, comprese le tabelle (l'elenco degli utenti, il registro, la sua
@@ -95,7 +95,7 @@ Il corpo è la richiesta standard delle tabelle:
   "search": "ferri",
   "filters": [],
   "sortField": "email",
-  "sortDirection": "Ascending"
+  "sortDirection": "ascending"
 }
 ```
 
@@ -106,7 +106,7 @@ Il corpo è la richiesta standard delle tabelle:
 | `search` | string | Testo della barra di ricerca, `""` = nessuna ricerca. Il frontend lo manda senza spazi ai lati, da 3 caratteri in su e al massimo 100 (il campo non ne accetta di più). Trova gli utenti la cui email o il cui cellulare (il numero salvato, senza prefisso) contiene il testo, senza distinguere maiuscole e minuscole. |
 | `filters` | array | Sempre `[]`: la tabella non ha filtri. |
 | `sortField` | string | `email`, `phone` (il numero, senza prefisso) o `role`; `""` = ordine del backend: ruolo, poi email, come oggi `property-users` (`AccountRepository.ListByPropertyAsync`). |
-| `sortDirection` | string | `Ascending` o `Descending`. |
+| `sortDirection` | string | `ascending` o `descending`. |
 
 Ordinamento per `role`: secondo l'ordine dei ruoli del backend (`Role.SortOrder`), non in ordine alfabetico del codice.
 A parità di valore nella colonna ordinata: email crescente.
@@ -250,9 +250,9 @@ cambia: un'email già usata risponde 409 `account.email_taken`, che il frontend 
 ### Email e nome utente
 
 L'accesso cerca quello che si scrive sia tra le email sia tra i nomi utente (`AccountRepository.FindForLoginAsync`,
-`Module.Identity/Infrastructure/Repositories/AccountRepository.cs:23-33`) e, se lo trova in due account, fa entrare
+`Module.Identity/Infrastructure/Repositories/AccountRepository.cs:25-35`) e, se lo trova in due account, fa entrare
 quello con l'ultimo accesso più recente. L'unicità invece oggi si controlla una colonna alla volta (`EmailExistsAsync` e
-`UsernameExistsAsync`, `AccountRepository.cs:54-64`): `create-user` e `update-user` accettano un'email uguale al nome
+`UsernameExistsAsync`, `AccountRepository.cs:56-66`): `create-user` e `update-user` accettano un'email uguale al nome
 utente di un altro account, e da quel momento chi scrive quel testo per entrare può finire sull'account sbagliato, e il
 suo proprietario non riesce più a entrare.
 
@@ -435,7 +435,8 @@ Come `PATCH /api/identity/property-users/{userId}`:
 | 422 | `account.role_not_assignable` | Il nuovo ruolo non si assegna dal pannello. |
 | 409 | `account.email_taken` | L'email è già di un altro account non eliminato, come email o come nome utente (sezione 2, "Email e nome utente"). |
 | 404 | `account.not_found` | `idUser` non è un utente dello stabilimento. |
-| 409 | `resource.version_conflict` | La versione in `If-Match` non è più quella dell'utente, o manca `If-Match` (sezione 10). Niente cambia. |
+| 409 | `resource.version_conflict` | La versione in `If-Match` non è più quella dell'utente (sezione 10). Niente cambia. |
+| 428 | `resource.precondition_required` | `If-Match` manca o è vuoto, senza `errors[]`. Niente cambia. |
 | 403 | `account.role_not_assignable` | L'utente da modificare ha un ruolo che non si gestisce dal pannello (il titolare `superadmin` o `websiteadmin`). |
 | 422 | `account.cannot_modify_self` | L'utente collegato prova a modificare se stesso. |
 | 403 | `auth.forbidden` | Utente senza il permesso `StaffManage`. |
@@ -476,7 +477,7 @@ Il corpo è la richiesta standard delle tabelle:
     { "field": "idUser", "value": ["3b8f1c2d-5e6a-4b7c-9d0e-1f2a3b4c5d01", "3b8f1c2d-5e6a-4b7c-9d0e-1f2a3b4c5d02"] }
   ],
   "sortField": "occurredAt",
-  "sortDirection": "Descending"
+  "sortDirection": "descending"
 }
 ```
 
@@ -487,7 +488,7 @@ Il corpo è la richiesta standard delle tabelle:
 | `search` | string | Testo della barra di ricerca, `""` = nessuna ricerca; al massimo 100 caratteri (sotto, "Limiti"). Trova le voci il cui nome dell'operatore, numero della prenotazione o postazione contiene il testo, senza distinguere maiuscole e minuscole, come oggi `GET /api/audit/entries` (`AuditEntryRepository.Filter`). |
 | `filters` | array | Un elemento per campo, `value` sempre un array di stringhe; `[]` = nessun filtro. Campi qui sotto. |
 | `sortField` | string | Una delle quattro colonne ordinabili: `bookingNumber`, `actorName`, `spotLabel`, `occurredAt`; `""` = le più recenti prima (`occurredAt`, poi `idAuditEntry`, decrescenti, come oggi `GET /api/audit/entries`). |
-| `sortDirection` | string | `Ascending` o `Descending`. |
+| `sortDirection` | string | `ascending` o `descending`. |
 
 Il frontend non ordina per `actionCode`: la colonna Azione mostra il nome tradotto, che l'ordine per codice non
 seguirebbe. A parità di valore nella colonna ordinata: le più recenti prima (`occurredAt`, poi `idAuditEntry`,
@@ -671,7 +672,7 @@ Gli stessi filtri che la tabella del registro sta mostrando, senza pagina e righ
     { "field": "idUser", "value": ["3b8f1c2d-5e6a-4b7c-9d0e-1f2a3b4c5d02"] }
   ],
   "sortField": "occurredAt",
-  "sortDirection": "Descending"
+  "sortDirection": "descending"
 }
 ```
 
@@ -680,7 +681,7 @@ Gli stessi filtri che la tabella del registro sta mostrando, senza pagina e righ
 | `search` | string | Come in `entries-list` (sezione 5): `""` = nessuna ricerca, al massimo 100 caratteri; si cerca in nome dell'operatore, numero della prenotazione e postazione. |
 | `filters` | array | Come in `entries-list` (sezione 5): un elemento per campo, `value` sempre un array di stringhe, `[]` se non ci sono filtri. `datetimeFrom` / `datetimeTo`: il periodo, giorni nel fuso di `X-Time-Zone` ("Periodo"). `actionCode`: i codici delle azioni scelte (una qualsiasi), fino a tutti quelli del filtro ("Limiti"). `idUser`: gli utenti scelti (uno qualsiasi). |
 | `sortField` | string | Come in `entries-list`: `bookingNumber`, `actorName`, `spotLabel` o `occurredAt`; `""` = le più recenti prima. |
-| `sortDirection` | string | `Ascending` o `Descending`; conta solo con `sortField` non vuoto. |
+| `sortDirection` | string | `ascending` o `descending`; conta solo con `sortField` non vuoto. |
 
 ### Risposta
 
@@ -770,7 +771,7 @@ mostrando, senza pagina e righe per pagina, quindi **tutte** le voci che li risp
     { "field": "idUser", "value": ["3b8f1c2d-5e6a-4b7c-9d0e-1f2a3b4c5d01", "3b8f1c2d-5e6a-4b7c-9d0e-1f2a3b4c5d02"] }
   ],
   "sortField": "actorName",
-  "sortDirection": "Ascending"
+  "sortDirection": "ascending"
 }
 ```
 
@@ -858,7 +859,7 @@ l'`If-Match` è un numero, se manca o non si legge non si controlla niente, e il
   fallire per niente quello di un amministratore, e viceversa (per esempio per il ruolo).
 - **`If-Match` nel salvataggio**: il frontend manda la versione letta nell'header `If-Match: "<version>"`. Se non è più
   quella attuale, il backend non salva niente (nemmeno la password, e non chiude sessioni) e risponde
-  **409 `resource.version_conflict`**, senza `errors[]`. Senza `If-Match` risponde allo stesso modo: il frontend lo
+  **409 `resource.version_conflict`**, senza `errors[]`. Senza `If-Match` risponde 428 `resource.precondition_required`: il frontend lo
   manda sempre.
 - **`ETag` nella risposta**: ogni `update-user` riuscito restituisce la nuova versione nell'header `ETag: "<version>"`;
   il corpo resta quello della sezione 4.

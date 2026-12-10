@@ -20,7 +20,7 @@ describe('SectorService', () => {
       search: 'fila',
       filters: [],
       sortField: 'sectorName',
-      sortDirection: 'Descending',
+      sortDirection: 'descending',
     };
     const page: Page<SectorItem> = {
       total: 11,

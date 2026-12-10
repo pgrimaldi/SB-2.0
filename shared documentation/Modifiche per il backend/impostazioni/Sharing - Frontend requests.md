@@ -85,7 +85,7 @@ stato o un altro codice la pagina non rileggerebbe i dati.
   letture senza modifiche in mezzo danno la stessa versione. Ogni stabilimento ha la sua.
 - **`If-Match` nel salvataggio**: il frontend manda la versione letta nell'header `If-Match: "<version>"`; il corpo della `PUT` non la contiene. Se
   non è più quella attuale, il backend non salva niente e risponde **409 `resource.version_conflict`**, senza `errors[]`. Con un `If-Match` assente
-  o illeggibile risponde allo stesso modo: il frontend lo manda sempre.
+  o vuoto risponde 428 `resource.precondition_required`: il frontend lo manda sempre.
 - **`ETag` nella risposta**: il salvataggio riuscito risponde 200 con le impostazioni salvate nella forma della lettura, con la nuova
   `version` anche nel corpo, e con la nuova versione nell'header `ETag: "<version>"`. La pagina resta aperta e la usa per il salvataggio successivo. Frontend e API stanno sulla stessa origine (`/api`): se non
   fosse così, il CORS dovrebbe esporre l'header `ETag`.
@@ -143,8 +143,8 @@ Con un token che ha `bookings.read` e `catalog.settings`:
 1. `GET /api/booking/sharing/settings` risponde con `version` (per esempio `v1`); `PUT` con le impostazioni lette, `isEnabled` cambiato e
    `If-Match: "v1"`: 200 con le impostazioni salvate e l'header `ETag` di una versione nuova; una nuova `GET` risponde con `isEnabled` cambiato e con
    quella versione.
-2. La stessa `PUT` con `If-Match: "v1"` dopo la prima, senza `If-Match`, o con un `If-Match` qualunque: 409 `resource.version_conflict` senza
-   `errors[]`; le impostazioni non cambiano.
+2. La stessa `PUT` con `If-Match: "v1"` dopo la prima, o con un `If-Match` qualunque: 409 `resource.version_conflict` senza
+   `errors[]`; senza `If-Match`: 428 `resource.precondition_required`. Le impostazioni non cambiano.
 3. Due `GET` senza salvataggi in mezzo: la stessa `version`. Un salvataggio di un altro stabilimento non la cambia.
 4. Uno stabilimento senza riga: la `GET` risponde con i valori di partenza e una `version`, e non crea la riga; la `PUT` con quella versione e un campo
    cambiato: 200 con `ETag`. Una seconda `PUT` con la stessa versione di prima: 409. Due prime `PUT` diverse nello stesso momento: una 200 e una 409,

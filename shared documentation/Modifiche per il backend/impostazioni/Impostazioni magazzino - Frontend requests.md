@@ -15,8 +15,8 @@ articoli.
 | 1 | POST | `/api/catalog/inventory-items/inventory-items-list` | Elenco degli articoli per la tabella, a pagine |
 | 2 | POST | `/api/catalog/inventory-items/article-combobox` | Articoli per le tendine, tutti insieme |
 | 3 | POST | `/api/catalog/inventory-items/add-warehouse-item` | Aggiunge pezzi a un articolo che esiste già |
-| 4 | PUT | `/api/catalog/inventory-items/edit-warehouse-item/{id}` | Nuova rotta di `PUT /api/catalog/inventory-items/{id}`, con una regola in più sull'avviso |
-| 5 | POST | `/api/catalog/inventory-items/delete-warehouse-item` | Elimina uno o più articoli, tutto o niente |
+| 4 | PUT | `/api/catalog/inventory-items/edit-warehouse-item/{id}` | Nuova rotta di `PUT /api/catalog/inventory-items/{id}`, con una regola in più sull'avviso e la conferma per le quantità già prenotate |
+| 5 | POST | `/api/catalog/inventory-items/delete-warehouse-item` | Elimina uno o più articoli, tutto o niente, con la conferma per gli articoli prenotati |
 | 6 | POST | `/api/catalog/inventory-items/duplicate-warehouse-item` | Duplica uno o più articoli, tutto o niente |
 | 7 | GET + PUT | `/api/catalog/inventory-items/{id}` e `/api/catalog/inventory-items/edit-warehouse-item/{id}` | Controllo di versione: `version` nella lettura, `If-Match` ed `ETag` nel salvataggio, 409 `resource.version_conflict` |
 
@@ -64,11 +64,11 @@ articoli.
 - **Prenotazioni (modulo Booking)**: Booking usa gli articoli tramite il loro `public_id`, senza chiavi esterne
   (`resource_id` in `ResourceConsumptionConfiguration.cs`), e legge le quantità da Catalog **ogni volta** che salva una
   prenotazione (`InventoryPlanner.PlanAsync`, `BookingCatalog.ListInventoryAsync`): non c'è nessuna copia da aggiornare
-  (`booking.resource_availability_daily` esiste ma nessun codice la scrive o la legge). Le API di questo documento cambiano la
-  quantità totale (sezioni 3, 4 e 6) o eliminano articoli (sezione 5) senza guardare gli impegni delle prenotazioni, come fanno
-  oggi `PUT` e `DELETE` di `/api/catalog/inventory-items/{id}`: si può scendere sotto la quantità già impegnata, e da quel momento
-  modificare quelle prenotazioni chiede conferma (409 `booking.service_capacity_exceeded`). L'agente chiede allo sviluppatore se
-  serve un controllo; se ne nasce un errore nuovo, va scritto qui con status e `code`, perché il frontend lo mostri.
+  (`booking.resource_availability_daily` esiste ma nessun codice la scrive o la legge). La modifica (sezione 4) e
+  l'eliminazione (sezione 5) guardano gli impegni delle prenotazioni da oggi in poi (`IInventoryCommitments`, usato da
+  `InventoryService`): senza `force` rispondono 409 `inventory.item_booked`, il frontend chiede conferma all'utente e ripete
+  la stessa richiesta con `force`. Con `force` si può scendere sotto la quantità già impegnata, e da quel momento modificare
+  quelle prenotazioni chiede conferma (409 `booking.service_capacity_exceeded`).
 
 ## 1. POST /api/catalog/inventory-items/inventory-items-list
 
@@ -88,7 +88,7 @@ Il corpo è la richiesta standard delle tabelle del frontend, uguale per tutte l
   "search": "lett",
   "filters": [],
   "sortField": "name",
-  "sortDirection": "Ascending"
+  "sortDirection": "ascending"
 }
 ```
 
@@ -98,8 +98,8 @@ Il corpo è la richiesta standard delle tabelle del frontend, uguale per tutte l
 | `pageSize` | number (intero) | Righe per pagina: 10, 20, 50 o 100. Non valgono gli altri valori di `CatalogQueryRules.PageSizes` (25, 200, 300). |
 | `search` | string | Testo della barra di ricerca, `""` = nessuna ricerca. Il frontend lo manda senza spazi ai lati, da 3 caratteri in su e al massimo 100 (il campo non ne accetta di più). Trova gli articoli il cui nome contiene il testo, senza distinguere maiuscole e minuscole; `%` e `_` contano come caratteri normali, non come caratteri jolly (come già fa `GET /api/catalog/inventory-items` con `LikePattern.Contains`). Al massimo 100 caratteri (`CatalogQueryRules.SearchMaxLength`). |
 | `filters` | array | Sempre `[]`: la tabella non ha filtri. |
-| `sortField` | string | `name`, `totalQuantity`, `lowStockThreshold`, oppure `""`: senza un ordinamento scelto dall'utente la tabella mostra gli articoli per nome, come con `name` e `Ascending`. |
-| `sortDirection` | string | `Ascending` o `Descending`. Con `sortField` `""` il frontend manda `Ascending`. |
+| `sortField` | string | `name`, `totalQuantity`, `lowStockThreshold`, oppure `""`: senza un ordinamento scelto dall'utente la tabella mostra gli articoli per nome, come con `name` e `ascending`. |
+| `sortDirection` | string | `ascending` o `descending`. Con `sortField` `""` il frontend manda `ascending`. |
 
 Ordinamento:
 
@@ -108,8 +108,8 @@ Ordinamento:
 
   | `sortDirection` | Ordine atteso |
   |---|---|
-  | `Ascending` | Gazebo 1, Gazebo 2, Gazebo 9, Gazebo 10, Gazebo 11, Lettino, Ombrellone |
-  | `Descending` | Ombrellone, Lettino, Gazebo 11, Gazebo 10, Gazebo 9, Gazebo 2, Gazebo 1 |
+  | `ascending` | Gazebo 1, Gazebo 2, Gazebo 9, Gazebo 10, Gazebo 11, Lettino, Ombrellone |
+  | `descending` | Ombrellone, Lettino, Gazebo 11, Gazebo 10, Gazebo 9, Gazebo 2, Gazebo 1 |
 
   Il semplice `ORDER BY name` di oggi (`InventoryItemRepository.ListAsync`) non basta: un ordinamento testuale mette
   "Gazebo 10" e "Gazebo 11" prima di "Gazebo 2". Come ottenere l'ordine naturale (per esempio una collation ICU con
@@ -120,15 +120,15 @@ Ordinamento:
   (`uq_catalog_inventory_items_property_name`) devono continuare a funzionare.
 - **`totalQuantity`**: per quantità totale (`total_quantity`).
 - **`lowStockThreshold`**: per soglia (`low_stock_threshold`). Gli articoli **senza soglia** (`null`) stanno **sempre in
-  fondo**, sia con `Ascending` sia con `Descending` (`NULLS LAST`). Oggi `ORDER BY low_stock_threshold DESC` li mette in
-  cima: con `Descending` serve `NULLS LAST` esplicito.
+  fondo**, sia con `ascending` sia con `descending` (`NULLS LAST`). Oggi `ORDER BY low_stock_threshold DESC` li mette in
+  cima: con `descending` serve `NULLS LAST` esplicito.
 - A parità di valore (stessa quantità, stessa soglia, nomi che differiscono solo per maiuscole o accenti) l'ordine è
   quello del nome, naturale e crescente, poi l'id interno (`id`, come oggi `ThenBy(i => i.Id)` in
   `InventoryItemRepository.ListAsync`).
 
 Valori non validi: 400 `validation.failed` con un errore `validation.invalid` sul campo: `page` (meno di 1),
 `pageSize` (non 10, 20, 50 o 100), `sortField` (non `name`, `totalQuantity`, `lowStockThreshold` né `""`),
-`sortDirection` (non `Ascending` o `Descending`), `filters` (un elemento qualsiasi). `search` oltre 100 caratteri:
+`sortDirection` (non `ascending` o `descending`), `filters` (un elemento qualsiasi). `search` oltre 100 caratteri:
 `validation.max_length` su `search`, con `args.max` 100 (e `args.min` 0). Il frontend non manda questi valori.
 
 ### Risposta
@@ -290,15 +290,19 @@ o crearne uno nuovo (`POST /api/catalog/inventory-items`).
 Valori non validi: 400 `validation.failed` con un elemento di `errors[]` per campo, con `field` uguale al nome del
 campo:
 
-- `totalQuantity` assente: `validation.required`; 0 o meno, oppure una nuova quantità totale oltre il massimo di
-  `total_quantity` (intero a 32 bit): `validation.out_of_range`;
-- `lowStockThreshold` minore di 0 o maggiore della nuova quantità totale: `validation.out_of_range`;
+- `totalQuantity` assente: `validation.required`; 0 o meno: `validation.out_of_range`;
+- `lowStockThreshold` minore di 0: `validation.out_of_range`;
 - `lowStockAlertEnabled` `true` senza una `lowStockThreshold` maggiore di 0: `validation.invalid`;
 - `idArticle` assente: `validation.required`; un valore che non è un UUID: vedi "Valori che non si leggono" nelle
   regole comuni (il frontend non li manda).
 
+Le regole che dipendono dalla quantità di prima si controllano con l'articolo bloccato, nella transazione della somma
+(`InventoryService.AddStockAsync`), e rispondono 422 senza `errors[]` (tabella degli errori sotto): una nuova quantità
+totale oltre il massimo di `total_quantity` (intero a 32 bit) e una `lowStockThreshold` maggiore della nuova quantità
+totale.
+
 Il frontend mostra sotto il loro campo gli errori di `totalQuantity`, `lowStockThreshold` e
-`lowStockAlertEnabled`; quelli su `idArticle` sopra i bottoni.
+`lowStockAlertEnabled`, e i due 422 sotto la quantità e sotto la soglia; quelli su `idArticle` sopra i bottoni.
 
 ### Risposta
 
@@ -312,10 +316,12 @@ Nell'ordine in cui si controllano:
 |---|---|---|
 | 401 | `auth.unauthenticated` | Token assente, scaduto o non valido. |
 | 403 | `auth.forbidden` | Utente senza il permesso `InventoryManage`. |
-| 400 | `validation.failed` | Corpo non valido (sopra, "Valori non validi"), con `errors[]`. Le regole che dipendono dalla quantità di prima (soglia fino alla nuova quantità, nuova quantità entro l'intero a 32 bit) valgono sulla quantità che il database somma, non su una letta prima: un'aggiunta fatta nello stesso momento non deve lasciarle violate né portare a un 500. |
+| 400 | `validation.failed` | Corpo non valido (sopra, "Valori non validi"), con `errors[]`. |
 | 403 | `catalog.property_required` | Token senza stabilimento. |
 | 404 | `catalog.property_not_found` | Lo stabilimento del token non esiste. |
 | 404 | `inventory.item_not_found` | `idArticle` non è un articolo dello stabilimento (anche perché eliminato). Niente cambia. |
+| 422 | `inventory.quantity_out_of_range` | La nuova quantità totale supera l'intero a 32 bit. `args.max`: i pezzi che si possono ancora aggiungere (2147483647 meno la quantità di prima). Niente cambia. |
+| 422 | `inventory.threshold_above_quantity` | `lowStockThreshold` supera la nuova quantità totale. `args.max`: la nuova quantità totale. Niente cambia. |
 
 Con ogni errore l'articolo resta com'era. Il frontend mostra gli errori senza campo sopra i bottoni del popup, che
 resta aperto con i dati scritti.
@@ -342,6 +348,10 @@ API di questa pagina (`add-warehouse-item` della sezione 3). Il frontend chiama 
 - Articoli già salvati con l'avviso acceso e la soglia vuota o 0: lo sviluppatore decide se correggerli (per esempio
   con una migration che spegne l'avviso); l'agente glielo chiede. Il frontend li mostra con l'avviso spento e al Salva
   manda `false`.
+- **Conferma per le quantità già prenotate**: se la nuova `totalQuantity` è più bassa di quella salvata e dei pezzi
+  impegnati in un giorno dalle prenotazioni da oggi in poi, 409 `inventory.item_booked` e niente cambia. Con la query
+  `?force=true` (`bool? force` in `Endpoints/InventoryEndpoints.cs`) l'articolo si salva lo stesso e le prenotazioni
+  restano come sono. Il controllo viene dopo quello sul nome (`InventoryService.EditAsync`).
 - Tutto il resto resta com'è: `InventoryService.UpdateAsync`, corpo `SaveInventoryItemRequest`, risposta 200 con
   `InventoryItemDto`, le altre regole (`SaveInventoryItemRequestValidator`, nome unico), voce nel registro
   `catalog.inventory_item_updated` ed errori. Il totale può essere anche 0 (`GreaterThanOrEqualTo(0)`): il frontend
@@ -353,7 +363,8 @@ API di questa pagina (`add-warehouse-item` della sezione 3). Il frontend chiama 
 
 `{id}` è l'`id` dell'articolo letto con `GET /api/catalog/inventory-items/{id}` (il `public_id`, l'`idArticle` delle
 righe). Il corpo è tutto l'articolo: il frontend rimanda `articleCode` e `name` letti, invariati, con totale, soglia e
-avviso del popup.
+avviso del popup. La query `force=true` la aggiunge solo dopo un 409 `inventory.item_booked`, quando l'utente conferma:
+stesso corpo e stessa versione in `If-Match`.
 
 ```json
 {
@@ -383,9 +394,12 @@ Gli stessi di oggi, più la regola sull'avviso:
 | 404 | `inventory.item_not_found` | `{id}` non è un articolo dello stabilimento (anche perché eliminato). |
 | 409 | `resource.version_conflict` | La versione in `If-Match` non è più quella dell'articolo (sezione 7). Niente cambia. |
 | 409 | `inventory.name_taken` | Un altro articolo dello stabilimento ha già questo nome. |
+| 409 | `inventory.item_booked` | Senza `?force=true`: la nuova quantità è più bassa di quella salvata e dei pezzi impegnati in un giorno dalle prenotazioni da oggi in poi. `args`: `articleName`, `bookings` (le prenotazioni) e `committed` (i pezzi del giorno più pieno). Niente cambia. |
 
 Il frontend mostra sotto il loro campo gli errori su `totalQuantity`, `lowStockThreshold` e `lowStockAlertEnabled`;
-gli altri (anche su `name` e `articleCode`, 404 e 409) sopra i bottoni del popup.
+gli altri (anche su `name` e `articleCode`, 404 e 409) sopra i bottoni del popup. Per `inventory.item_booked` il popup
+resta aperto e chiede conferma ("Articolo già prenotato"): se l'utente conferma rimanda lo stesso corpo con
+`?force=true`.
 
 ## 5. POST /api/catalog/inventory-items/delete-warehouse-item
 
@@ -406,6 +420,10 @@ con un id, "Elimina selezione" della tabella (compare con almeno due righe scelt
   (`InventoryService.DeleteAsync`): l'articolo deve essere dello stabilimento e non usato nei listini né nei listini
   delle convenzioni (`InUseErrorAsync`, `ListUsagesAsync`); si elimina con il soft delete di sempre e nel registro va
   una voce `catalog.inventory_item_deleted` per ogni articolo.
+- **Conferma per gli articoli prenotati**: con `force` `false` (o assente), se un articolo è impegnato dalle
+  prenotazioni da oggi in poi, 409 `inventory.item_booked` e non si elimina nessun articolo. Con `force` `true` gli
+  articoli si eliminano e le prenotazioni restano come sono. Un articolo usato nei listini non si elimina mai, nemmeno
+  con `force`.
 - **Come farlo lo sceglie lo sviluppatore del backend** (metodo nuovo di `InventoryService`, controlli per più articoli
   insieme, transazione...), purché il risultato sia questo. Il controllo "articolo non usato" e l'eliminazione non sono
   atomici rispetto a un listino salvato nello stesso momento, come già con la `DELETE` di oggi: l'agente chiede allo
@@ -415,16 +433,18 @@ con un id, "Elimina selezione" della tabella (compare con almeno due righe scelt
 
 ```json
 {
-  "idItems": ["0193a5c2-7b1e-7c4d-9e2f-3a4b5c6d7e02", "0193a5c2-7b1e-7c4d-9e2f-3a4b5c6d7e03"]
+  "idItems": ["0193a5c2-7b1e-7c4d-9e2f-3a4b5c6d7e02", "0193a5c2-7b1e-7c4d-9e2f-3a4b5c6d7e03"],
+  "force": false
 }
 ```
 
 | Campo | Tipo | Regola |
 |---|---|---|
 | `idItems` | array di string (UUID) | Gli `idArticle` delle righe della tabella (il `public_id` degli articoli), almeno uno: uno solo per il cestino di una riga, tutti quelli scelti per "Elimina selezione". Lo stesso id ripetuto conta una volta. La selezione della tabella può comprendere righe di più pagine, quindi anche tutti gli articoli dello stabilimento. |
+| `force` | boolean | `false` alla prima richiesta; `true` solo dopo un 409 `inventory.item_booked`, quando l'utente conferma, con gli stessi `idItems`. |
 
-Il frontend non ha un tetto al numero di id. Se ne serve uno (come i 300 di `BulkIdsRequest.MaxIds`), lo decide lo
-sviluppatore backend: l'agente glielo chiede prima di scrivere codice e lo scrive qui, così il frontend lo rispetta.
+Al massimo 300 id diversi (`BulkIdsRequest.MaxIds`, regola `BulkIds` di `CommonRules.cs`): il frontend non
+manda la richiesta con più di 300 righe selezionate, ma mostra un avviso.
 
 ### Risposta
 
@@ -439,13 +459,17 @@ Nell'ordine in cui si controllano:
 | 401 | `auth.unauthenticated` | Token assente, scaduto o non valido. |
 | 403 | `auth.forbidden` | Utente senza il permesso `InventoryManage`. |
 | 400 | `validation.failed` | `idItems` assente o vuoto: `validation.required` su `idItems` in `errors[]`. Il frontend non lo manda. |
+| 400 | `validation.failed` | Più di 300 id diversi: `validation.max_items` su `idItems` con `args.max` 300 in `errors[]`. Il frontend non lo manda. |
 | 403 | `catalog.property_required` | Token senza stabilimento. |
 | 404 | `catalog.property_not_found` | Lo stabilimento del token non esiste. |
 | 404 | `inventory.item_not_found` | Un id non è un articolo dello stabilimento (anche perché già eliminato). Non si elimina nessun articolo. |
 | 409 | `inventory.item_in_use` | Un articolo è ancora usato. Non si elimina nessun articolo. `args` come in `DELETE /api/catalog/inventory-items/{id}` (`priceLists` e `agreementPriceLists`, gli elenchi dei nomi) e **in più `articleName`**, il nome di quell'articolo, anche con un id solo: il messaggio dice sempre quale. |
+| 409 | `inventory.item_booked` | Con `force` `false`: un articolo è impegnato dalle prenotazioni da oggi in poi. Non si elimina nessun articolo. `args`: `articleName`, `bookings` (le prenotazioni) e `committed` (i pezzi del giorno più pieno). |
 
 Prima si controlla che tutti gli id siano articoli dello stabilimento (404 se uno non lo è), poi che nessuno sia usato:
-con più articoli in uso, `articleName` e gli elenchi sono quelli del primo in uso nell'ordine di `idItems`.
+con più articoli in uso, `articleName` e gli elenchi sono quelli del primo in uso nell'ordine di `idItems`. Infine, senza
+`force`, che nessuno sia prenotato: con più articoli prenotati, gli `args` sono quelli del primo nell'ordine di
+`idItems`.
 
 ```json
 {
@@ -462,7 +486,9 @@ con più articoli in uso, `articleName` e gli elenchi sono quelli del primo in u
 }
 ```
 
-Il frontend mostra ogni errore di questa API nell'avviso "Operazione non riuscita", con il testo del suo `code`: per
+Per `inventory.item_booked` il frontend chiede una seconda conferma ("Articolo già prenotato") e, se l'utente conferma,
+rimanda gli stessi `idItems` con `force` `true`. Ogni altro errore di questa API lo mostra nell'avviso "Operazione non
+riuscita", con il testo del suo `code`: per
 `inventory.item_in_use` "L'articolo {{articleName}} è usato nei listini {{usedIn}} e non si può eliminare: toglilo
 prima da questi listini.", dove `usedIn` sono i nomi di `priceLists` e `agreementPriceLists` uniti dal frontend.
 
@@ -515,7 +541,7 @@ sola chiamata, tutto o niente**. È un'**API nuova**: oggi il backend non ha un 
 |---|---|---|
 | `idItems` | array di string (UUID) | Gli `idArticle` delle righe della tabella (il `public_id` degli articoli), almeno uno: uno solo per il bottone "Duplica" di una riga, tutti quelli scelti per "Duplica selezione". Lo stesso id ripetuto conta una volta. La selezione della tabella può comprendere righe di più pagine. |
 
-Per un eventuale tetto al numero di id vale la nota della sezione 5.
+Il tetto al numero di id (300) è quello della sezione 5.
 
 ### Risposta
 
@@ -530,6 +556,7 @@ Nell'ordine in cui si controllano:
 | 401 | `auth.unauthenticated` | Token assente, scaduto o non valido. |
 | 403 | `auth.forbidden` | Utente senza il permesso `InventoryManage`. |
 | 400 | `validation.failed` | `idItems` assente o vuoto: `validation.required` su `idItems` in `errors[]`. Il frontend non lo manda. |
+| 400 | `validation.failed` | Più di 300 id diversi: `validation.max_items` su `idItems` con `args.max` 300 in `errors[]`. Il frontend non lo manda. |
 | 403 | `catalog.property_required` | Token senza stabilimento. |
 | 404 | `catalog.property_not_found` | Lo stabilimento del token non esiste. |
 | 404 | `inventory.item_not_found` | Un id non è un articolo dello stabilimento (anche perché già eliminato). Non si duplica nessun articolo. |
@@ -556,7 +583,7 @@ l'`If-Match` è un numero, se manca o non si legge non si controlla niente, e il
   un'altra API (per esempio `add-warehouse-item` della sezione 3 o la `DELETE`), e solo allora.
 - **`If-Match` nei salvataggi**: il frontend manda la versione letta nell'header `If-Match: "<version>"`. Se non è più
   quella attuale, il backend non salva niente e risponde **409 `resource.version_conflict`**, senza `errors[]`. Senza
-  `If-Match` risponde allo stesso modo: il frontend lo manda sempre.
+  `If-Match` risponde 428 `resource.precondition_required`: il frontend lo manda sempre.
 - **`ETag` nelle risposte**: ogni salvataggio riuscito restituisce la nuova versione nell'header `ETag: "<version>"`,
   anche quando risponde 204 senza corpo.
 - Il 409 `resource.version_conflict` si controlla dopo il 404 dell'elemento e prima degli altri 409 (per esempio
@@ -599,16 +626,16 @@ API 1, con uno stabilimento di prova con 12 articoli e un token con `inventory.r
    `lowStockThreshold` di `GET /api/catalog/inventory-items`); `page` 2 dà le ultime 2; `page` 3 dà `rows` vuoto e
    `total` 12.
 2. `sortField` `name` con articoli "Gazebo 1", "Gazebo 2", "Gazebo 9", "Gazebo 10", "Gazebo 11", "gazebo 3": righe in
-   ordine naturale, Gazebo 1, Gazebo 2, gazebo 3, Gazebo 9, Gazebo 10, Gazebo 11; con `Descending` l'ordine opposto;
+   ordine naturale, Gazebo 1, Gazebo 2, gazebo 3, Gazebo 9, Gazebo 10, Gazebo 11; con `descending` l'ordine opposto;
    "Gazebo 10" non viene mai prima di "Gazebo 2".
-3. `sortField` `lowStockThreshold` con soglie 5, `null`, 2, `null`: con `Ascending` 2, 5, poi i due senza soglia; con
-   `Descending` 5, 2, poi i due senza soglia. A parità di soglia, gli articoli per nome.
+3. `sortField` `lowStockThreshold` con soglie 5, `null`, 2, `null`: con `ascending` 2, 5, poi i due senza soglia; con
+   `descending` 5, 2, poi i due senza soglia. A parità di soglia, gli articoli per nome.
 4. `sortField` `totalQuantity`: righe per quantità totale, a parità di quantità per nome.
 5. `search` `lett` trova gli articoli che hanno "lett", "Lett" o "LETT" nel nome, e `total` conta solo quelli; `search`
    `%` trova solo i nomi che contengono il carattere `%`.
 6. Un articolo eliminato (`deleted_at` valorizzato) non compare e non conta in `total`.
 7. Un articolo di un altro stabilimento non compare mai.
-8. Con articoli "Èlite", "Elite 2" e "elite 10": con `name` e `Ascending` "Èlite" sta accanto agli "Elite"/"elite",
+8. Con articoli "Èlite", "Elite 2" e "elite 10": con `name` e `ascending` "Èlite" sta accanto agli "Elite"/"elite",
    non in fondo, e "elite 10" viene dopo "Elite 2".
 9. `pageSize` 25, `page` 0, `sortField` `thresholdQuantity`, `sortDirection` `asc` o `filters` con un elemento: 400
    `validation.failed` con `validation.invalid` sul campo; `search` di 101 caratteri: 400 con `validation.max_length` su
@@ -634,14 +661,15 @@ API 3, con un token con `inventory.manage` e un articolo con quantità 100, sogl
    spento. Poi `totalQuantity` 1, `lowStockThreshold` 0, `lowStockAlertEnabled` `false`: 204; soglia 0, avviso
    spento.
 3. Dieci richieste da `totalQuantity` 1 mandate insieme sullo stesso articolo: alla fine la quantità è aumentata di 10.
-4. `totalQuantity` 0: 400 con `validation.out_of_range` su `totalQuantity`; `lowStockThreshold` maggiore della nuova
-   quantità: 400 con `validation.out_of_range` su `lowStockThreshold`; `lowStockAlertEnabled` `true` con
+4. `totalQuantity` 0: 400 con `validation.out_of_range` su `totalQuantity`; `lowStockAlertEnabled` `true` con
    `lowStockThreshold` `null` o 0: 400 con `validation.invalid` su `lowStockAlertEnabled`. L'articolo non cambia.
 5. `idArticle` di un altro stabilimento o di un articolo eliminato: 404 `inventory.item_not_found`, niente cambia.
 6. `totalQuantity` 10 e `lowStockThreshold` 105 (oltre la quantità di prima, entro la nuova): 204; quantità 110,
    soglia 105.
 7. Senza `inventory.manage` 403 `auth.forbidden`; senza token 401 `auth.unauthenticated`; token senza stabilimento 403
    `catalog.property_required`.
+8. `totalQuantity` 10 e `lowStockThreshold` 111: 422 `inventory.threshold_above_quantity` con `args.max` 110;
+   `totalQuantity` 2147483600: 422 `inventory.quantity_out_of_range` con `args.max` 2147483547. L'articolo non cambia.
 
 API 4, con un token con `inventory.manage`:
 
@@ -655,6 +683,9 @@ API 4, con un token con `inventory.manage`:
 4. `totalQuantity` 0 e `lowStockThreshold` `null`, avviso spento: 200, l'articolo ha 0 pezzi.
 5. `POST /api/catalog/inventory-items` con l'avviso acceso e la soglia `null`: 400 con `validation.invalid` su
    `lowStockAlertEnabled`.
+6. Un articolo con 20 pezzi e una prenotazione di domani che ne impegna 10: totale 5 dà 409 `inventory.item_booked` con
+   `articleName`, `bookings` 1 e `committed` 10, e l'articolo non cambia; la stessa richiesta con `?force=true`: 200.
+   Totale 12, senza `force`: 200.
 
 API 5, con un token con `inventory.manage`:
 
@@ -670,6 +701,9 @@ API 5, con un token con `inventory.manage`:
 6. Lo stesso id due volte (`[A, A]`) di un articolo non usato: 204 e una sola voce nel registro.
 7. Due articoli usati, B prima di C in `idItems`: 409 con gli `args` di B; nessuno è eliminato.
 8. Token senza stabilimento: 403 `catalog.property_required`.
+9. Un articolo non usato nei listini e prenotato da domani: 409 `inventory.item_booked` con `articleName`, `bookings` e
+   `committed`, nessun articolo eliminato; con `force` `true`: 204 e la prenotazione resta com'è. Un articolo usato in
+   un listino dà 409 `inventory.item_in_use` anche con `force` `true`.
 
 API 6, con un token con `inventory.manage` e l'articolo "Lettino" con `article_code` `sunbed`, quantità 120, soglia 5,
 avviso acceso e usato in un listino:
@@ -698,4 +732,4 @@ API 7, con un token con `inventory.manage`:
    cambia.
 3. `GET` (versione `v1`), poi `add-warehouse-item` di 10 pezzi sullo stesso articolo, poi `PUT` con `If-Match: "v1"`:
    409 `resource.version_conflict`; i 10 pezzi restano.
-4. `PUT` senza `If-Match`: 409 `resource.version_conflict`.
+4. `PUT` senza `If-Match`: 428 `resource.precondition_required`.

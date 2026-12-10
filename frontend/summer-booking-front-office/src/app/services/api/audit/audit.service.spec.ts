@@ -19,7 +19,7 @@ describe('AuditService', () => {
       search: 'ferri',
       filters: [{ field: FilterField.DatetimeFrom, value: ['2026-10-20T00:00:00.000Z'] }],
       sortField: 'occurredAt',
-      sortDirection: 'Descending',
+      sortDirection: 'descending',
     };
 
     audit.exportLog(filters).subscribe();
@@ -46,7 +46,7 @@ describe('AuditService', () => {
       search: '',
       filters: [{ field: FilterField.IdUser, value: ['3b8f1c2d-5e6a-4b7c-9d0e-1f2a3b4c5d01'] }],
       sortField: 'occurredAt',
-      sortDirection: 'Descending',
+      sortDirection: 'descending',
     };
     const page: Page<AuditEntryItem> = { total: 0, rows: [] };
 

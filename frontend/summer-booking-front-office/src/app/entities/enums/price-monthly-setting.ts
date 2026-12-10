@@ -1,5 +1,5 @@
 export enum PriceMonthlySetting {
-  EffectiveMonthDuration = 'EffectiveMonthDuration',
-  ActualMonthDuration = 'ActualMonthDuration',
-  Fixed30Days = 'Fixed30Days',
+  EffectiveMonthDuration = 'effective_month_duration',
+  ActualMonthDuration = 'actual_month_duration',
+  Fixed30Days = 'fixed30_days',
 }

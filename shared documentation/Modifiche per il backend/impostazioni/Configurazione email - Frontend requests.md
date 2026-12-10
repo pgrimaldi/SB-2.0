@@ -343,7 +343,8 @@ Errori, nell'ordine in cui si controllano:
 | 403 | `auth.forbidden` | Utente senza il permesso, o sessione impersonata |
 | 400 | `validation.failed` | Le regole dei campi, in `errors[]` con `field` uguale al nome nel corpo |
 | 403 | `notification.property_required` | Token senza stabilimento |
-| 409 | `resource.version_conflict` | Configurazione cambiata dopo la lettura, o `If-Match` assente o illeggibile: niente cambia |
+| 409 | `resource.version_conflict` | Configurazione cambiata dopo la lettura: niente cambia |
+| 428 | `resource.precondition_required` | `If-Match` manca o è vuoto, senza `errors[]`. Niente cambia. |
 | 400 | `validation.failed` | `validation.required` su `smtpPassword` e `validation.invalid` su `smtpHost` per un indirizzo interno, insieme in `errors[]` |
 | 503 | `notification.unavailable` | L'archivio dei segreti non risponde: niente cambia |
 
@@ -366,7 +367,8 @@ sotto: con un altro stato o un altro codice la pagina non rileggerebbe i dati.
   password non cambia la versione (la **prima** password sì, perché cambia `hasSmtpPassword`). **Non l'esito della prova**
   (`lastVerificationAt`, `lastVerificationError`): chi prova e subito dopo salva non deve ricevere un 409. Ogni stabilimento ha la
   sua.
-- **`If-Match`**: assente, illeggibile o con una versione che non è più quella attuale, 409 `resource.version_conflict` senza `errors[]`.
+- **`If-Match`**: con una versione che non è più quella attuale (anche un valore che non si legge), 409 `resource.version_conflict`
+  senza `errors[]`; assente o vuoto, 428 `resource.precondition_required`.
 - **Ordine**: prima le regole dei campi (400), poi la versione (409), poi password e server interno (400). Con una versione vecchia
   l'utente non ha mai visto la configurazione salvata e deve ricevere il 409, non un errore sulla password.
 - **Configurazione mai salvata**: anche senza riga la lettura dà una `version`, e il primo salvataggio con quella riesce. Se un altro
@@ -404,7 +406,7 @@ usati.
    spazi ai lati, `hasSmtpPassword` `true` se c'era una password e la versione dell'`ETag`. Un secondo `POST` con la versione di
    prima: 409 `resource.version_conflict` senza `errors[]`; niente cambia, nemmeno la password. Due `POST` insieme con la stessa
    versione: uno 204 e uno 409, una sola riga.
-4. Senza `If-Match`, o illeggibile: 409. Due `GET` senza salvataggi in mezzo: la stessa `version`. Un salvataggio di un altro
+4. Senza `If-Match`: 428 `resource.precondition_required`. Due `GET` senza salvataggi in mezzo: la stessa `version`. Un salvataggio di un altro
    stabilimento, o che non cambia niente, non la cambia. Primo salvataggio con `none` e la porta 25: la `GET` risponde `none`.
    Primo salvataggio con `isActive` e `verifyCertificate` `false`: la `GET` risponde `false` per tutti e due.
 5. 400 con il suo `errors[]`, e niente cambia: ogni campo obbligatorio assente, `null` o vuoto; `fromEmail` di 321 caratteri e senza

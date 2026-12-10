@@ -160,7 +160,7 @@ describe('IdentityService', () => {
       search: 'ferri',
       filters: [],
       sortField: 'role',
-      sortDirection: 'Ascending',
+      sortDirection: 'ascending',
     };
     const page: Page<UserItem> = {
       total: 11,

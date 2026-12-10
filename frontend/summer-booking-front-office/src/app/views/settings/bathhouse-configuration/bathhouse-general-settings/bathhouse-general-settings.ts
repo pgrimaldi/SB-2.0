@@ -289,6 +289,13 @@ export class BathhouseGeneralSettings implements UnsavedChanges, OnDestroy {
         if (problem.code === ApiErrorCode.CatalogCountryNotFound) {
           return apiFieldError(this.informationForm.country, problem.code, problem.args);
         }
+        if (problem.code === ApiErrorCode.CatalogNoticeExceedsPenalty) {
+          return apiFieldError(
+            this.informationForm.cancellationNoticeHours,
+            problem.code,
+            problem.args,
+          );
+        }
         return apiFieldErrorsOrGeneral(problem, this.informationForm, (general) =>
           this.error.set(general),
         );

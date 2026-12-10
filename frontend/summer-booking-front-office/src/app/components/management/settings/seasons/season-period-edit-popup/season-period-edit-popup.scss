@@ -37,6 +37,13 @@ app-season-period-edit-popup {
   line-height: 1.25rem;
 }
 
+// The name and, in the next season, the period it continues.
+.season__period__edit__popup__fields {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
 .season__period__edit__popup__field {
   flex: 1 1 10rem;
   min-width: 0;

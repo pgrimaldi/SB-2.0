@@ -25,7 +25,7 @@ describe('TaxationService', () => {
       search: '',
       filters: [],
       sortField: '',
-      sortDirection: 'Ascending',
+      sortDirection: 'ascending',
     } as unknown as Parameters<typeof taxation.printerList>[0];
 
     taxation.printerList(page).subscribe();

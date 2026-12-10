@@ -127,12 +127,12 @@ export const TABLE_SEARCH_MAX_LENGTH = 100;
 /** The options of the page size selector open in the shared select panel (see the theme). */
 const SELECT_CONFIG: MatPaginatorSelectConfig = { panelClass: 'select__panel' };
 
-/** .NET enum names, as the API expects them. */
-export type TableSortDirection = 'Ascending' | 'Descending';
+/** Codes of the backend, as the API expects them. */
+export type TableSortDirection = 'ascending' | 'descending';
 
 /**
  * A filter chosen by the page: one per field, with the chosen values as alternatives, e.g.
- * `{ field: 'bookingTypology', value: ['Daily', 'SevenDays'] }`.
+ * `{ field: 'bookingTypology', value: ['daily', 'seven_days'] }`.
  */
 export interface TableFilter {
   field: string;
@@ -326,8 +326,8 @@ export class Table<T, P extends object> implements OnDestroy {
           filters: [...(this.filters() ?? [])],
           sortField: sort?.active ?? '',
           sortDirection: (sort?.direction === 'desc'
-            ? 'Descending'
-            : 'Ascending') as TableSortDirection,
+            ? 'descending'
+            : 'ascending') as TableSortDirection,
         }
       : null;
   });

@@ -342,7 +342,7 @@ function bookingPageMock(
     );
   });
   const field = SORT_FIELDS.find((name) => name === body.sortField) ?? null;
-  const sign = body.sortDirection === 'Descending' ? -1 : 1;
+  const sign = body.sortDirection === 'descending' ? -1 : 1;
   const trashOrder = [...trashedBookings];
   found.sort((first, second) => {
     if (field) {

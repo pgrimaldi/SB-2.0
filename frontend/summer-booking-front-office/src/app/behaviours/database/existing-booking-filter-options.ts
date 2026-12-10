@@ -17,13 +17,13 @@ export interface ExistingBookingFilterTexts {
   };
 }
 
-/** Enum values as `PascalCase`, translation keys as `snake_case`. */
+/** The enum values are the translation keys. */
 export function filterOptionsOf<K extends string>(
   values: readonly K[],
   texts: FilterOptionTexts | undefined,
 ): readonly { value: K; label: string }[] {
   return values.map((value) => ({
     value,
-    label: texts?.[value.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase()] ?? '',
+    label: texts?.[value] ?? '',
   }));
 }

@@ -113,6 +113,7 @@ function periodOf(answer: SeasonPeriodItem): SeasonPeriodItem {
   const ranges = Array.isArray(period.ranges) ? period.ranges : [];
   return {
     ...period,
+    continuesPeriodKey: period.continuesPeriodKey ?? null,
     ranges: ranges.map((range) => {
       const days = onlyFieldsOf(SeasonPeriodInterval, range);
       return { startsOn: midnightOf(days.startsOn), endsOn: midnightOf(days.endsOn) };

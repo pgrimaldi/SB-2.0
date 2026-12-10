@@ -103,7 +103,7 @@ popup non avviserebbe l'utente.
   allora: due letture senza modifiche in mezzo danno la stessa versione. Ogni stabilimento ha la sua.
 - **`If-Match` nel salvataggio**: il frontend manda la versione letta nell'header `If-Match: "<version>"`; il corpo della
   `PUT` non la contiene. Se non è più quella attuale, il backend non salva niente e risponde **409
-  `resource.version_conflict`**, senza `errors[]`. Con un `If-Match` assente o illeggibile risponde allo stesso modo: il
+  `resource.version_conflict`**, senza `errors[]`. Con un `If-Match` assente o vuoto risponde 428 `resource.precondition_required`: il
   frontend lo manda sempre.
 - **`ETag` nella risposta**: il salvataggio riuscito risponde 200 con le opzioni salvate, come oggi, e con la nuova
   versione nell'header `ETag: "<version>"`. Frontend e API stanno sulla stessa origine (`/api`): se non fosse così, il
@@ -390,7 +390,8 @@ Nell'ordine in cui si controllano:
 | 403 | `auth.forbidden` | Utente senza il permesso |
 | 400 | `validation.failed` | Uno o più campi non validi, in `errors[]` (vedi sotto) |
 | 403 / 404 | `catalog.property_required` / `catalog.property_not_found` | Token senza stabilimento / stabilimento che non esiste più |
-| 409 | `resource.version_conflict` | `If-Match` assente, illeggibile o non più attuale |
+| 409 | `resource.version_conflict` | `If-Match` non più attuale (anche un valore che non si legge) |
+| 428 | `resource.precondition_required` | `If-Match` assente o vuoto |
 | 404 | `catalog.sector_not_found` | Una fila dei limiti che non esiste (più) |
 | 404 | `catalog.stay_limit_not_found` | Un `id` di limite che non è dello stabilimento |
 | 404 | `map.icon_not_found` | Un'icona nuova della legenda che non è attiva nel catalogo |
@@ -490,8 +491,8 @@ API 1, con un token di un utente dello stabilimento che può leggere e salvare l
    `ETag`, diverso da `v1`; una nuova `GET` risponde con `surchargeValue` cambiato e con quella versione.
 2. La stessa `PUT` con `If-Match: "v1"` dopo la prima: 409 `resource.version_conflict` senza `errors[]`; le opzioni non
    cambiano.
-3. `PUT` senza `If-Match`, con `If-Match: abc` e con `If-Match: "altro"`: 409 `resource.version_conflict`; le opzioni non
-   cambiano.
+3. `PUT` con `If-Match: abc` e con `If-Match: "altro"`: 409 `resource.version_conflict`; senza `If-Match`: 428
+   `resource.precondition_required`. Le opzioni non cambiano.
 4. Due `GET` senza salvataggi in mezzo, e una `PUT` che non cambia niente: la stessa `version`. Un salvataggio delle opzioni di
    un altro stabilimento non cambia la `version` di questo.
 5. Uno stabilimento senza opzioni salvate: la `GET` risponde con una `version`; la `PUT` con quella versione: 200 con

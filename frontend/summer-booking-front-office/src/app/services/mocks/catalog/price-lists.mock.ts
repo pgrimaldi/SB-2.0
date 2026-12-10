@@ -252,7 +252,7 @@ export const packageListMock = (request: HttpRequest<unknown>): Observable<HttpE
   }
   const { page = 1, pageSize = DEFAULT_PAGE_SIZE } = body;
   const search = typeof body.search === 'string' ? body.search.trim().toLowerCase() : '';
-  const sign = body.sortDirection === 'Descending' ? -1 : 1;
+  const sign = body.sortDirection === 'descending' ? -1 : 1;
   const found = packagesOfProperty()
     .map((row) => ({
       ...onlyFieldsOf(PackageItem, row),
@@ -934,7 +934,7 @@ export const additionalItemListMock = (
   }
   const { page = 1, pageSize = DEFAULT_PAGE_SIZE } = body;
   const search = typeof body.search === 'string' ? body.search.trim().toLowerCase() : '';
-  const sign = body.sortDirection === 'Descending' ? -1 : 1;
+  const sign = body.sortDirection === 'descending' ? -1 : 1;
   const found = additionalItemsOfProperty()
     .map((row) => onlyFieldsOf(AdditionalItem, row))
     .filter(

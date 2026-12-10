@@ -57,7 +57,7 @@ interface PackageGeneralInfoTexts {
 
 const FORM_KEY = 'management.settings.catalog.packages.form';
 const ARTICLES_KEY = `${FORM_KEY}.articles`;
-const CUSTOM_ARTICLE = /^CustomArticle(\d)$/;
+const CUSTOM_ARTICLE = /^custom_article(\d)$/;
 
 @Component({
   selector: 'app-package-general-info-tab',
@@ -127,7 +127,7 @@ export class PackageGeneralInfoTab {
   protected readonly articleRows = computed<readonly ArticleRow[]>(() =>
     this.articles().flatMap(({ article, items }): ArticleRow[] => {
       const number = article?.match(CUSTOM_ARTICLE)?.[1] ?? '';
-      const name = number ? 'custom_article' : snakeCase(article ?? '');
+      const name = number ? 'custom_article' : (article ?? '');
       const label = { labelKey: `${ARTICLES_KEY}.names.${name}`, labelParams: { number } };
       return items.length
         ? items.map(({ idInventoryItem, itemName, totalQuantity }) => {
@@ -250,8 +250,4 @@ function quantityOptions(
       (quantity) => ({ value: String(quantity), label: String(quantity) }),
     ),
   ];
-}
-
-function snakeCase(name: string): string {
-  return name.replace(/(?!^)([A-Z])/g, '_$1').toLowerCase();
 }

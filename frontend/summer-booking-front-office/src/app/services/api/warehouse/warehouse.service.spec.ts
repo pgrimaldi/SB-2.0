@@ -23,7 +23,7 @@ describe('WarehouseService', () => {
       search: 'lett',
       filters: [],
       sortField: 'lowStockThreshold',
-      sortDirection: 'Descending',
+      sortDirection: 'descending',
     };
     const page: Page<WarehouseSettingItem> = {
       total: 11,
@@ -123,6 +123,12 @@ describe('WarehouseService', () => {
     expect(put.request.headers.get('If-Match')).toBe('"v1"');
     put.flush(null, { headers: { ETag: '"v2"' } });
     expect(version).toBe('v2');
+
+    warehouse.updateArticle('a/1', { ...article, totalQuantity: 10 }, 'v2', true).subscribe();
+    const forced = controller.expectOne(
+      ({ method, urlWithParams }) => method === 'PUT' && urlWithParams === `${putUrl}?force=true`,
+    );
+    expect(forced.request.headers.get('If-Match')).toBe('"v2"');
     controller.verify();
   });
 
@@ -135,6 +141,7 @@ describe('WarehouseService', () => {
 
     warehouse.deleteArticles(['a1']).subscribe();
     warehouse.deleteArticles(['a1', 'a2']).subscribe();
+    warehouse.deleteArticles(['a1'], true).subscribe();
 
     const calls = controller.match(
       ({ method, url }) =>
@@ -142,8 +149,9 @@ describe('WarehouseService', () => {
         url === `${environment.apiBaseUrl}/catalog/inventory-items/delete-warehouse-item`,
     );
     expect(calls.map((call) => call.request.body)).toEqual([
-      { idItems: ['a1'] },
-      { idItems: ['a1', 'a2'] },
+      { idItems: ['a1'], force: false },
+      { idItems: ['a1', 'a2'], force: false },
+      { idItems: ['a1'], force: true },
     ]);
     controller.verify();
   });

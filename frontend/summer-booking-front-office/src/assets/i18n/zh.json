@@ -98,6 +98,7 @@
       "invalid": "值无效。",
       "email": "电子邮件地址无效。",
       "max_length": "最多 {{max}} 个字符。",
+      "max_items": "每次最多 {{max}} 项。",
       "min_length": "至少 {{min}} 个字符。",
       "length": "{{min}} 到 {{max}} 个字符。",
       "out_of_range": "值超出允许范围。",
@@ -111,7 +112,8 @@
     },
     "resource": {
       "not_found": "该项目已不存在。",
-      "version_conflict": "其他用户已同时修改了这些数据：数据已重新加载。请重新进行修改。"
+      "version_conflict": "其他用户已同时修改了这些数据：数据已重新加载。请重新进行修改。",
+      "precondition_required": "数据未保存。请重新加载页面后重试。"
     },
     "account": {
       "email_taken": "已存在使用此电子邮件的账户。",
@@ -178,6 +180,7 @@
       "property_required": "您的账户未关联任何浴场：请使用浴场的账户登录。",
       "property_not_found": "未找到您账户所属的浴场。请退出后重新登录；如果仍然出现，请联系支持。",
       "country_not_found": "所选国家已不可用：请选择其他国家。",
+      "notice_exceeds_penalty": "到达前 {{hours}} 小时起收取取消费用：请选择更短的提前通知时间。",
       "sector_not_found": "区域/排已不存在：可能已被删除。",
       "vat_rate_not_allowed": "不允许使用此税率。有效税率：{{rates}}。",
       "stay_limit_not_found": "预订规则已不存在：可能已被删除。",
@@ -188,6 +191,7 @@
       "next_season_required": "请先设置下一季节的日期。",
       "period_not_found": "时段已不存在：可能已被删除。",
       "period_name_taken": "已存在同名的时段。",
+      "period_key_taken": "所选时段已关联到下一季节的另一个时段：请选择其他时段。",
       "period_outside_season": "时段日期必须在季节范围内。",
       "period_range_not_found": "日期区间已不存在：可能已被删除。",
       "period_ranges_required": "时段至少需要一个日期区间。如要完全删除，请使用其名称旁的垃圾桶。",
@@ -208,7 +212,10 @@
     "inventory": {
       "item_not_found": "物品已不存在：可能已被删除。",
       "name_taken": "已有其他物品使用此名称。",
-      "item_in_use": "物品 {{articleName}} 用于价目表 {{usedIn}}，无法删除：请先从这些价目表中移除它。"
+      "item_in_use": "物品 {{articleName}} 用于价目表 {{usedIn}}，无法删除：请先从这些价目表中移除它。",
+      "item_booked": "物品 {articleName} 已在 {bookings, plural, other {# 个预订}}中被预订，单日最多 {committed, plural, other {# 件}}。",
+      "threshold_above_quantity": "阈值不能超过新的总数量（{max, number}）。",
+      "quantity_out_of_range": "此物品最多还能添加 {max, plural, other {# 件}}。"
     },
     "service": {
       "not_found": "服务已不存在：可能已被删除。",
@@ -783,6 +790,12 @@
           "save": "保存",
           "field_names": {
             "quantity": "数量"
+          },
+          "booked": {
+            "title": "物品已被预订",
+            "cancel": "取消",
+            "confirm": "保存",
+            "text": "物品 {articleName} 已在 {bookings, plural, other {# 个预订}}中被预订，单日最多 {committed, plural, other {# 件}}，而新数量更低。预订保持不变。仍要保存吗？"
           }
         },
         "delete": {
@@ -795,6 +808,13 @@
           "many": {
             "title": "删除物品",
             "text": "要删除所选的 {{count}} 个物品吗？"
+          },
+          "forced": {
+            "title": "物品已被预订",
+            "cancel": "取消",
+            "confirm": "删除",
+            "one": "物品 {articleName} 已在 {bookings, plural, other {# 个预订}}中被预订，单日最多 {committed, plural, other {# 件}}。预订保持不变。仍要删除吗？",
+            "many": "至少有一个所选物品已被预订，例如 {articleName} 已在 {bookings, plural, other {# 个预订}}中被预订，单日最多 {committed, plural, other {# 件}}。预订保持不变。仍要删除这些物品吗？"
           }
         },
         "duplicate": {
@@ -1508,6 +1528,8 @@
         "add_popup": {
           "title": "设置时段",
           "name": "时段名称：",
+          "continues": "对应的时段：",
+          "no_period": "无",
           "calendar": {
             "hint": "点击两个日期以选择一个时间段",
             "selected": "已选日期区间："
@@ -1521,6 +1543,8 @@
         "edit_period_popup": {
           "title": "编辑时段",
           "name": "时段名称：",
+          "continues": "对应的时段：",
+          "no_period": "无",
           "cancel": "取消",
           "save": "保存"
         },
@@ -2474,6 +2498,7 @@
       }
     },
     "min_items": "必须至少定义 {{count}} 个{{field}}",
+    "max_items": "每次最多可选择 {{max}} 项。请从选择中移除多余的项。",
     "min_length": "至少 {{min}} 个字符",
     "missing_digit": "至少 1 个数字",
     "missing_uppercase": "至少 1 个大写字母",

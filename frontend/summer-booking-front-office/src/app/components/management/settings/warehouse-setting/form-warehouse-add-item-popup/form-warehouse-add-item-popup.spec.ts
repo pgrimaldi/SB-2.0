@@ -325,6 +325,35 @@ describe('FormWarehouseAddItemPopup', () => {
     expect(add().disabled).toBe(true);
   });
 
+  it.each([
+    [ApiErrorCode.InventoryQuantityOutOfRange, 0],
+    [ApiErrorCode.InventoryThresholdAboveQuantity, 1],
+  ])('should show %s of the new total under its field', async (code, index) => {
+    const context = await setup();
+    const { fixture, popup, addWarehouseItem } = context;
+    addWarehouseItem.mockReturnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 422,
+            error: { status: 422, code, args: { max: 9 } },
+          }),
+      ),
+    );
+    const add = await fill(context);
+
+    add().click();
+    await new Promise((resolve) => setTimeout(resolve));
+    await fixture.whenStable();
+    expect(
+      popup()!
+        .querySelectorAll('app-filled-number-field')
+        [index].querySelector('.filled__number__field__error')
+        ?.textContent?.trim(),
+    ).toBe('error.unknown');
+    expect(popup()!.querySelector('.form__warehouse__add__item__popup__error')).toBeNull();
+  });
+
   it('should show an error of the API on a field under that field, not in the general message', async () => {
     const context = await setup();
     const { fixture, popup, addWarehouseItem } = context;

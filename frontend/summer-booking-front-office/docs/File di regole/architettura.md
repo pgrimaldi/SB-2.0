@@ -82,7 +82,7 @@ classi e commenti.
   comportamento di Material, motivi di sicurezza, dettagli del contratto con il backend, l'ordine delle icone di un
   wrapper. Esempio: il commento di `services/api/time-zone.interceptor.ts`, che spiega perché l'header va solo alle
   nostre API e a cosa serve con le date in UTC.
-- Niente commenti sulle entità e sui loro campi, nemmeno sulle regole dei valori (date UTC, nomi degli enum .NET, `page`
+- Niente commenti sulle entità e sui loro campi, nemmeno sulle regole dei valori (date UTC, codici snake_case degli enum, `page`
   da 1): stanno nel contratto delle API.
 - Niente commenti che dicono cosa è un tipo o un modello o dove si usa (es. `/** Answer of POST /api/identity/auth/login
   … */`, `/** The form of the edit popup */`): si trova con l'IDE.

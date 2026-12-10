@@ -28,7 +28,7 @@ describe('DatabaseService', () => {
       search: '',
       filters: [],
       sortField: '',
-      sortDirection: 'Ascending',
+      sortDirection: 'ascending',
     };
     database.existingBookingList(request).subscribe();
     database.trashItemList(request).subscribe();

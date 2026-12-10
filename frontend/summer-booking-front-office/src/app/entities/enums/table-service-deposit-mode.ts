@@ -1,4 +1,4 @@
 export enum TableServiceDepositMode {
-  Total = 'Total',
-  PerPerson = 'PerPerson',
+  Total = 'total',
+  PerPerson = 'per_person',
 }

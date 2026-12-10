@@ -23,7 +23,7 @@ describe('PriceListService', () => {
       search: 'ombrellone',
       filters: [],
       sortField: 'packageName',
-      sortDirection: 'Descending',
+      sortDirection: 'descending',
     };
     const page: Page<PackageItem> = {
       total: 11,
@@ -213,7 +213,7 @@ describe('PriceListService', () => {
       search: 'lettino',
       filters: [],
       sortField: 'additionalItemName',
-      sortDirection: 'Ascending',
+      sortDirection: 'ascending',
     };
     const page: Page<AdditionalItem> = {
       total: 1,
@@ -374,10 +374,10 @@ describe('PriceListService', () => {
     const controller = TestBed.inject(HttpTestingController);
     const articles = [
       {
-        article: 'Umbrella',
+        article: 'umbrella',
         items: [{ idInventoryItem: 'i1', itemName: 'Ombrellone', totalQuantity: 60 }],
       },
-      { article: 'SunbedMaxi', items: [] },
+      { article: 'sunbed_maxi', items: [] },
     ];
     let answer: unknown;
 

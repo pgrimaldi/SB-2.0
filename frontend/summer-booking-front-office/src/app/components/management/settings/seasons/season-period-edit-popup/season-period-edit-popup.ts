@@ -11,6 +11,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import {
   FormField,
   MAX_LENGTH,
@@ -22,10 +23,11 @@ import {
   validate,
 } from '@angular/forms/signals';
 import { MatDialogConfig } from '@angular/material/dialog';
-import { TranslatePipe } from '@ngx-translate/core';
-import { firstValueFrom } from 'rxjs';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { Observable, firstValueFrom } from 'rxjs';
 import { AuthBehaviour } from '../../../../../behaviours/auth/auth.behaviour';
 import { ErrorTextBehaviour } from '../../../../../behaviours/errors/error-text.behaviour';
+import { DropdownList } from '../../../../../behaviours/forms/dropdown-list';
 import {
   UnsavedChanges,
   UnsavedChangesBehaviour,
@@ -50,14 +52,26 @@ import { BasePopup } from '../../../../shared/ui/dialogs/base-popup/base-popup';
 import { rangesErrors, withoutRangesErrors } from '../season-ranges-errors';
 import { FormRow } from '../../../../shared/ui/forms/form-row/form-row';
 import { FilledTextField } from '../../../../shared/ui/inputs/filled-text-field/filled-text-field';
+import { FilledSelect } from '../../../../shared/ui/selects/filled-select/filled-select';
+import { SelectOption } from '../../../../shared/ui/selects/select/select';
 import { comparableJson } from '../../../../shared/forms/text-comparison';
 import { VersionConflictPopup } from '../../../version-conflict-popup/version-conflict-popup';
 
 const NAME_FIELD = 'name' satisfies keyof SeasonPeriodItem;
+/** The value of "Nessuno" among the periods of the current season. */
+const NO_PERIOD = '';
 
 @Component({
   selector: 'app-season-period-edit-popup',
-  imports: [Button, FilledTextField, FormField, FormRow, TranslatePipe, VersionConflictPopup],
+  imports: [
+    Button,
+    FilledSelect,
+    FilledTextField,
+    FormField,
+    FormRow,
+    TranslatePipe,
+    VersionConflictPopup,
+  ],
   templateUrl: './season-period-edit-popup.html',
   styleUrl: './season-period-edit-popup.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -78,6 +92,7 @@ export class SeasonPeriodEditPopup extends BasePopup implements UnsavedChanges, 
   private readonly errorText = inject(ErrorTextBehaviour);
   private readonly unsaved = inject(UnsavedChangesBehaviour);
   private readonly validationText = inject(ValidationTextBehaviour);
+  private readonly translateService = inject(TranslateService);
 
   protected readonly ButtonAppearance = ButtonAppearance;
   protected readonly ButtonSize = ButtonSize;
@@ -95,6 +110,27 @@ export class SeasonPeriodEditPopup extends BasePopup implements UnsavedChanges, 
   protected readonly rangesError = this.validationText.message(this.draftForm);
   protected readonly canSave = computed(() => this.draftForm().valid());
   protected readonly isConflictShown = signal(false);
+  /** Next season only: the periods of the current season, to show the one this period continues. */
+  protected readonly currentPeriods = new DropdownList(
+    () => this.seasons.periodList(false),
+    this.errorText,
+  );
+  private readonly noPeriod = toSignal(
+    this.translateService.stream(
+      'management.settings.seasons.edit_period_popup.no_period',
+    ) as Observable<string>,
+    { initialValue: '' },
+  );
+  protected readonly continuesOptions = computed<readonly SelectOption[]>(() => [
+    { value: NO_PERIOD, label: this.noPeriod() },
+    ...this.currentPeriods
+      .items()
+      .map(({ key, name }) => ({ value: String(key), label: name ?? '' })),
+  ]);
+  protected readonly continuesValue = computed(() => {
+    const key = this.draft().continuesPeriodKey;
+    return key === null ? NO_PERIOD : String(key);
+  });
   private readonly error = signal<ApiProblem | null>(null);
   protected readonly errorMessage = this.errorText.message(this.error);
 
@@ -102,8 +138,13 @@ export class SeasonPeriodEditPopup extends BasePopup implements UnsavedChanges, 
     super();
     this.unsaved.watch(this);
     effect(() => {
-      this.open();
-      untracked(() => this.reset());
+      const isOpen = this.open();
+      untracked(() => {
+        this.reset();
+        if (isOpen && this.isNextSeason()) {
+          this.currentPeriods.load();
+        }
+      });
     });
   }
 
@@ -197,9 +238,11 @@ export class SeasonPeriodEditPopup extends BasePopup implements UnsavedChanges, 
     this.draft.set(this.original());
     this.draftForm().reset();
     this.error.set(null);
+    this.currentPeriods.clear();
   }
 
   override ngOnDestroy(): void {
+    this.currentPeriods.destroy();
     this.unsaved.unwatch(this);
     super.ngOnDestroy();
   }

@@ -37,8 +37,11 @@ app-season-period-add-popup {
   line-height: 1.25rem;
 }
 
-// The name, then a line, then the calendar.
-.season__period__add__popup__name {
+// The name (and in the next season the period it continues), then a line, then the calendar.
+.season__period__add__popup__fields {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
   margin-bottom: 1.25rem;
   padding-bottom: 1.25rem;
   border-bottom: 0.0625rem solid var(--color__layout__border);

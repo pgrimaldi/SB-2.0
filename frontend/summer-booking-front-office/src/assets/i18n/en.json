@@ -98,6 +98,7 @@
       "invalid": "The value is not valid.",
       "email": "The email address is not valid.",
       "max_length": "At most {{max}} characters.",
+      "max_items": "At most {{max}} items at a time.",
       "min_length": "At least {{min}} characters.",
       "length": "From {{min}} to {{max}} characters.",
       "out_of_range": "The value is out of the allowed range.",
@@ -111,7 +112,8 @@
     },
     "resource": {
       "not_found": "This item no longer exists.",
-      "version_conflict": "Another user changed this data in the meantime: it has been reloaded. Please make your changes again."
+      "version_conflict": "Another user changed this data in the meantime: it has been reloaded. Please make your changes again.",
+      "precondition_required": "The data was not saved. Reload the page and try again."
     },
     "account": {
       "email_taken": "An account with this email already exists.",
@@ -178,6 +180,7 @@
       "property_required": "Your account is not linked to a property: sign in with an account of the property.",
       "property_not_found": "The property of your account was not found. Sign out and sign in again; if it happens again, contact support.",
       "country_not_found": "The selected country is no longer available: choose another one.",
+      "notice_exceeds_penalty": "A cancellation fee applies from {{hours}} hours before arrival: choose a shorter notice period.",
       "sector_not_found": "The sector/row is no longer there: it may already have been deleted.",
       "vat_rate_not_allowed": "This rate is not allowed. Valid rates: {{rates}}.",
       "stay_limit_not_found": "The booking rule is no longer there: it may already have been deleted.",
@@ -188,6 +191,7 @@
       "next_season_required": "Set the dates of the next season first.",
       "period_not_found": "The period is no longer there: it may already have been deleted.",
       "period_name_taken": "A period with this name already exists.",
+      "period_key_taken": "The selected period is already linked to another period of the next season: choose another one.",
       "period_outside_season": "The period dates must be within the season.",
       "period_range_not_found": "The date range is no longer there: it may already have been deleted.",
       "period_ranges_required": "A period needs at least one date range. To delete it completely, use the bin next to its name.",
@@ -208,7 +212,10 @@
     "inventory": {
       "item_not_found": "The item is no longer there: it may already have been deleted.",
       "name_taken": "Another item already has this name.",
-      "item_in_use": "The item {{articleName}} is used in the price lists {{usedIn}} and cannot be deleted: first remove it from these price lists."
+      "item_in_use": "The item {{articleName}} is used in the price lists {{usedIn}} and cannot be deleted: first remove it from these price lists.",
+      "item_booked": "The item {articleName} is already booked in {bookings, plural, one {# booking} other {# bookings}}, up to {committed, plural, one {# piece} other {# pieces}} in one day.",
+      "threshold_above_quantity": "The threshold cannot exceed the new total quantity ({max, number}).",
+      "quantity_out_of_range": "You can add at most {max, plural, one {# piece} other {# pieces}} to this item."
     },
     "service": {
       "not_found": "The service is no longer there: it may already have been deleted.",
@@ -783,6 +790,12 @@
           "save": "Save",
           "field_names": {
             "quantity": "quantity"
+          },
+          "booked": {
+            "title": "Item already booked",
+            "cancel": "Cancel",
+            "confirm": "Save",
+            "text": "The item {articleName} is already booked in {bookings, plural, one {# booking} other {# bookings}}, up to {committed, plural, one {# piece} other {# pieces}} in one day, and the new quantity is lower. The bookings stay as they are. Do you want to save anyway?"
           }
         },
         "delete": {
@@ -795,6 +808,13 @@
           "many": {
             "title": "Delete items",
             "text": "Do you want to delete the {{count}} selected items?"
+          },
+          "forced": {
+            "title": "Item already booked",
+            "cancel": "Cancel",
+            "confirm": "Delete",
+            "one": "The item {articleName} is already booked in {bookings, plural, one {# booking} other {# bookings}}, up to {committed, plural, one {# piece} other {# pieces}} in one day. The bookings stay as they are. Do you want to delete it anyway?",
+            "many": "At least one selected item is already booked, for example {articleName} in {bookings, plural, one {# booking} other {# bookings}}, up to {committed, plural, one {# piece} other {# pieces}} in one day. The bookings stay as they are. Do you want to delete them anyway?"
           }
         },
         "duplicate": {
@@ -1508,6 +1528,8 @@
         "add_popup": {
           "title": "Set period",
           "name": "Period name:",
+          "continues": "Matches the period:",
+          "no_period": "None",
           "calendar": {
             "hint": "Click two dates to select a range",
             "selected": "Selected date ranges:"
@@ -1521,6 +1543,8 @@
         "edit_period_popup": {
           "title": "Edit period",
           "name": "Period name:",
+          "continues": "Matches the period:",
+          "no_period": "None",
           "cancel": "Cancel",
           "save": "Save"
         },
@@ -2474,6 +2498,7 @@
       }
     },
     "min_items": "At least {{count}} {{field}} must be defined",
+    "max_items": "You can select at most {{max}} items at a time. Remove the extra ones from the selection.",
     "min_length": "At least {{min}} characters",
     "missing_digit": "At least 1 number",
     "missing_uppercase": "At least 1 uppercase letter",

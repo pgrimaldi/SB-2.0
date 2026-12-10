@@ -24,7 +24,7 @@ describe('VoucherService', () => {
       search: '',
       filters: [],
       sortField: 'validFrom',
-      sortDirection: 'Descending',
+      sortDirection: 'descending',
     };
     const page: Page<VoucherItem> = {
       total: 11,

@@ -55,7 +55,7 @@ Sono tutte **nuove**, tranne la 18 (il preventivo, che esiste già). Per il fron
 - **Stabilimento dal token**: nessuna richiesta lo contiene.
 - **Permessi**: come le API dei listini di oggi, salvo dove la sezione dice altro. Senza permesso: 403 `auth.forbidden`.
 - **JSON** in camelCase, con i nomi esatti di questo documento. Date: giorni in UTC ISO 8601
-  (`"2026-06-01T00:00:00.000Z"`). Enum: i nomi .NET (es. `Daily`, `SaturdaySunday`).
+  (`"2026-06-01T00:00:00.000Z"`). Enum: i codici snake_case del backend (es. `daily`, `saturday_sunday`).
 - **Lingua**: il frontend manda sempre `Accept-Language` con la lingua dell'utente (`it`, `en`, `fr`, `es`, `de`,
   `zh`, `ar`).
 - **Errori** nel formato Problem Details del backend, con `code`; gli errori di un campo in `errors[]` con i nomi del
@@ -89,7 +89,7 @@ Il corpo è la richiesta standard delle tabelle del frontend, uguale per tutte l
   "search": "ombrellone",
   "filters": [],
   "sortField": "packageName",
-  "sortDirection": "Ascending"
+  "sortDirection": "ascending"
 }
 ```
 
@@ -99,11 +99,11 @@ Il corpo è la richiesta standard delle tabelle del frontend, uguale per tutte l
 | `pageSize` | number (intero) | Righe per pagina: 10, 20, 50 o 100. Non valgono gli altri valori di `CatalogQueryRules.PageSizes` (25, 200, 300). |
 | `search` | string | Testo della barra di ricerca, `""` = nessuna ricerca. Il frontend lo manda senza spazi ai lati, da 3 caratteri in su. Trova i pacchetti il cui nome mostrato (`packageName`) contiene il testo, senza distinguere maiuscole e minuscole; `%` e `_` contano come caratteri normali (`LikePattern.Contains`, come `PriceListRepository.ListAsync`). Al massimo 100 caratteri (`CatalogQueryRules.SearchMaxLength`). |
 | `filters` | array | Sempre `[]`: la tabella non ha filtri. |
-| `sortField` | string | `packageName` oppure `""`: senza un ordinamento scelto dall'utente la tabella mostra le righe per nome, come con `packageName` e `Ascending`. |
-| `sortDirection` | string | `Ascending` o `Descending`. Con `sortField` `""` il frontend manda `Ascending`. |
+| `sortField` | string | `packageName` oppure `""`: senza un ordinamento scelto dall'utente la tabella mostra le righe per nome, come con `packageName` e `ascending`. |
+| `sortDirection` | string | `ascending` o `descending`. Con `sortField` `""` il frontend manda `ascending`. |
 
 Valori non validi: 400 `validation.failed` con un errore `validation.invalid` sul campo: `page` (meno di 1), `pageSize` (non
-10, 20, 50 o 100), `sortField`, `sortDirection` (non `Ascending` o `Descending`), `filters` (un elemento qualsiasi).
+10, 20, 50 o 100), `sortField`, `sortDirection` (non `ascending` o `descending`), `filters` (un elemento qualsiasi).
 `search` oltre 100 caratteri: `validation.max_length` su `search`, con `args.max` 100 (e `args.min` 0). Il frontend non
 manda questi valori.
 
@@ -120,8 +120,8 @@ manda questi valori.
 
   | `sortDirection` | Ordine atteso |
   |---|---|
-  | `Ascending` | Cabina 1, Cabina 2, Cabina 10, Gazebo e 2 lettini, Ombrellone, Ombrellone e 2 lettini |
-  | `Descending` | Ombrellone e 2 lettini, Ombrellone, Gazebo e 2 lettini, Cabina 10, Cabina 2, Cabina 1 |
+  | `ascending` | Cabina 1, Cabina 2, Cabina 10, Gazebo e 2 lettini, Ombrellone, Ombrellone e 2 lettini |
+  | `descending` | Ombrellone e 2 lettini, Ombrellone, Gazebo e 2 lettini, Cabina 10, Cabina 2, Cabina 1 |
 
   Il semplice `ORDER BY name` di oggi (`PriceListRepository.ListAsync`) non basta: mette "Cabina 10" prima di "Cabina 2".
   Come ottenerlo (per esempio una collation ICU con l'ordine numerico, `und-u-kn-true`) lo decide lo sviluppatore backend,
@@ -205,8 +205,8 @@ pacchetti in una sola chiamata, tutto o niente**, come `POST /api/catalog/servic
 
 - `idPackages`: gli `idPackage` delle righe di `packages-list` (sezione 1), almeno uno. Lo stesso id ripetuto conta una volta.
   La selezione può comprendere righe di più pagine, quindi anche tutti i pacchetti.
-- Il frontend non ha un tetto al numero di id. Se ne serve uno (come i 300 di `BulkIdsRequest.MaxIds`), lo decide lo
-  sviluppatore backend: l'agente glielo chiede prima di scrivere codice e lo scrive qui, così il frontend lo rispetta.
+- Al massimo 300 id diversi (`BulkIdsRequest.MaxIds`, regola `BulkIds` di `CommonRules.cs`): il frontend non
+  manda la richiesta con più di 300 righe selezionate, ma mostra un avviso.
 - Risposta: 204 senza corpo. Dopo il 204 gli id escono dalla selezione e la tabella si ricarica.
 
 ### Errori
@@ -218,6 +218,7 @@ Nell'ordine in cui si controllano:
 | 401 | `auth.unauthenticated` | Token assente, scaduto o non valido. |
 | 403 | `auth.forbidden` | Utente senza il permesso `CatalogPricing`. |
 | 400 | `validation.failed` | `idPackages` assente o vuoto: `validation.required` su `idPackages` in `errors[]`. Il frontend non lo manda. |
+| 400 | `validation.failed` | Più di 300 id diversi: `validation.max_items` su `idPackages` con `args.max` 300 in `errors[]`. Il frontend non lo manda. |
 | 403 | `catalog.property_required` | Token senza stabilimento. |
 | 404 | `catalog.property_not_found` | Lo stabilimento del token non esiste. |
 | 404 | `pricing.price_list_not_found` (`CatalogErrors.PriceListNotFound`) | Un id non è un pacchetto dello stabilimento (anche perché già eliminato, o perché è un articolo aggiuntivo). Non si elimina niente. |
@@ -408,7 +409,8 @@ Nell'ordine in cui si controllano. Le righe 404 `pricing.price_list_not_found` e
 | 403 | `catalog.property_required` | Token senza stabilimento. |
 | 404 | `catalog.property_not_found` | Lo stabilimento del token non esiste. |
 | 404 | `pricing.price_list_not_found` | `idPackage` non è un pacchetto dello stabilimento (anche perché già eliminato). Niente cambia. |
-| 409 | `resource.version_conflict` | `If-Match` manca o non è più la versione del pacchetto (sezione 16). Niente cambia. |
+| 409 | `resource.version_conflict` | `If-Match` non è più la versione del pacchetto (sezione 16). Niente cambia. |
+| 428 | `resource.precondition_required` | `If-Match` manca o è vuoto, senza `errors[]`. Niente cambia. |
 | 422 | `catalog.vat_rate_not_allowed` | `vatRate` non è un'aliquota del Paese dello stabilimento, con `args` `{ "rates": [22, 10, 4] }` come oggi per l'Italia (`VatPolicy.ResolveAsync`). Niente cambia. |
 | 422 | `pricing.calculation_method_not_found` | Il metodo di `calculationMethod` non è nel catalogo (`CatalogErrors.CalculationMethodNotFound`). Niente cambia. |
 | 404 | `catalog.sector_not_found` | Un id di `idSectors` non è un settore dello stabilimento, anche perché eliminato. Niente cambia. |
@@ -517,10 +519,10 @@ quello qui sotto.
     }
   ],
   "vatRate": 22,
-  "calculationMethod": "DailyWithWeekend",
+  "calculationMethod": "daily_with_weekend",
   "isCumulative": false,
-  "monthlySetting": "EffectiveMonthDuration",
-  "weekendSetting": "SaturdaySunday",
+  "monthlySetting": "effective_month_duration",
+  "weekendSetting": "saturday_sunday",
   "isPublicHolidaysIncluded": true,
   "publicHolidayDates": ["2026-06-02T00:00:00.000Z", "2026-08-15T00:00:00.000Z"],
   "isIntermediatePricesIncluded": true,
@@ -642,22 +644,20 @@ Modifiche, campo per campo, rispetto a `SavePriceListRequest`:
   cambiano.
 - `sectorPrices` e `periodPrices` arrivano vuoti se l'utente non ha aperto la tab Listino: il pacchetto si crea senza
   prezzi.
-- `calculationMethod`: tendina "Calcolo del prezzo", null se non scelta. I valori sono i nomi .NET, come in tutti gli
-  enum del frontend: `Proportional`, `Daily`, `Logarithmic`, `DailyWithWeekend` (oggi `proportional`, `daily`,
-  `logarithmic`, `daily_with_weekend`).
+- `calculationMethod`: tendina "Calcolo del prezzo", null se non scelta. I valori sono i codici snake_case, come in tutti gli
+  enum: `proportional`, `daily`, `logarithmic`, `daily_with_weekend`.
 - `vatRate`: il campo "IVA (%)" della tab Listino, number o `null`, come nei servizi (`Servizi - Frontend requests.md`, sezione
   17): in percentuale; `null` = senza aliquota, si salva la natura predefinita (`VatPolicy.ResolveAsync`,
   `VatRules.DefaultExemptNature`), come vuole il vincolo `ck_catalog_pricing_price_lists_vat`. La lettura di un pacchetto
   esente dà `null`; un pacchetto che ha già una natura la mantiene se `vatRate` è ancora `null`.
-- `monthlySetting`: tendina "Impostazione del mensile", null se non scelta: `EffectiveMonthDuration` (31 giorni),
-  `ActualMonthDuration` (i giorni veri del mese) o `Fixed30Days` (30 giorni), come `PackagePricer.MonthDays`; oggi
-  `effective_month_duration`, `actual_month_duration` e `fixed30_days` (`Codes.Of`).
-- `weekendSetting`: tendina "Impostazione del weekend", null se non scelta: `SaturdaySunday` (sabato e domenica) o
-  `SundayOnly` (solo domenica); oggi `saturday_sunday` e `sunday_only`.
+- `monthlySetting`: tendina "Impostazione del mensile", null se non scelta: `effective_month_duration` (31 giorni),
+  `actual_month_duration` (i giorni veri del mese) o `fixed30_days` (30 giorni), come `PackagePricer.MonthDays` (`Codes.Of`).
+- `weekendSetting`: tendina "Impostazione del weekend", null se non scelta: `saturday_sunday` (sabato e domenica) o
+  `sunday_only` (solo domenica).
 - **`monthlySetting` e `weekendSetting` `null` restano `null`** anche in creazione e nella copia. Oggi le due colonne hanno un valore
   predefinito nel database (`PriceListConfiguration.cs:191` e `203`) che EF usa quando inserisce un `null`: si salverebbero
   `effective_month_duration` e `saturday_sunday`, e il prezzo cambierebbe (senza scelta il mese vale 30 giorni, con
-  `EffectiveMonthDuration` 31).
+  `effective_month_duration` 31).
 - `isPublicHolidaysIncluded`: checkbox nell'intestazione della sezione "Festivi", al posto di `allowsPublicHolidays`.
 - `publicHolidayDates`: i giorni della sezione "Festivi" (scelti nel calendario di "Aggiungi festivi", tolti con il
   cestino), al posto di `holidayDates`. Giorni in UTC ISO 8601, in ordine, ognuno una volta sola, `[]` se nessuno.
@@ -769,10 +769,10 @@ quello del token. La risposta ha `idPackage` e gli stessi campi, con gli stessi 
   ],
   "periodPrices": [],
   "vatRate": 22,
-  "calculationMethod": "Daily",
+  "calculationMethod": "daily",
   "isCumulative": false,
-  "monthlySetting": "EffectiveMonthDuration",
-  "weekendSetting": "SaturdaySunday",
+  "monthlySetting": "effective_month_duration",
+  "weekendSetting": "saturday_sunday",
   "isPublicHolidaysIncluded": false,
   "publicHolidayDates": [],
   "isIntermediatePricesIncluded": false,
@@ -854,7 +854,7 @@ delle tabelle, valori non validi, nome e ordine naturale, permesso `CatalogRead`
 ordine), con queste differenze:
 
 - **Righe**: i listini con `kind` `additional` dello stabilimento, senza gli eliminati.
-- **`sortField`**: `additionalItemName` oppure `""` (per nome, come `additionalItemName` e `Ascending`).
+- **`sortField`**: `additionalItemName` oppure `""` (per nome, come `additionalItemName` e `ascending`).
 - **Risposta**: ogni riga ha solo `idAdditionalItem` (`public_id`) e `additionalItemName`, scelto come `packageName`: il nome
   nella lingua di `Accept-Language`, altrimenti la colonna `name`. Ricerca e ordinamento lavorano su questo nome.
 
@@ -865,7 +865,7 @@ ordine), con queste differenze:
   "search": "lettino",
   "filters": [],
   "sortField": "additionalItemName",
-  "sortDirection": "Ascending"
+  "sortDirection": "ascending"
 }
 ```
 
@@ -917,6 +917,7 @@ Nell'ordine in cui si controllano:
 | 401 | `auth.unauthenticated` | Token assente, scaduto o non valido. |
 | 403 | `auth.forbidden` | Utente senza il permesso `CatalogPricing`. |
 | 400 | `validation.failed` | `idAdditionalItems` assente o vuoto: `validation.required` su `idAdditionalItems` in `errors[]`. Il frontend non lo manda. |
+| 400 | `validation.failed` | Più di 300 id diversi: `validation.max_items` su `idAdditionalItems` con `args.max` 300 in `errors[]`. Il frontend non lo manda. |
 | 403 | `catalog.property_required` | Token senza stabilimento. |
 | 404 | `catalog.property_not_found` | Lo stabilimento del token non esiste. |
 | 404 | `pricing.price_list_not_found` (`CatalogErrors.PriceListNotFound`) | Un id non è un articolo aggiuntivo dello stabilimento (anche perché già eliminato, o perché è un pacchetto). Non si elimina niente. |
@@ -1047,7 +1048,8 @@ Nell'ordine in cui si controllano. Le righe 404 `pricing.price_list_not_found` e
 | 403 | `catalog.property_required` | Token senza stabilimento. |
 | 404 | `catalog.property_not_found` | Lo stabilimento del token non esiste. |
 | 404 | `pricing.price_list_not_found` | `idAdditionalItem` non è un articolo aggiuntivo dello stabilimento (anche perché già eliminato). Niente cambia. |
-| 409 | `resource.version_conflict` | `If-Match` manca o non è più la versione dell'articolo aggiuntivo (sezione 16). Niente cambia. |
+| 409 | `resource.version_conflict` | `If-Match` non è più la versione dell'articolo aggiuntivo (sezione 16). Niente cambia. |
+| 428 | `resource.precondition_required` | `If-Match` manca o è vuoto, senza `errors[]`. Niente cambia. |
 | 422 | `catalog.vat_rate_not_allowed` | `vatRate` non è un'aliquota del Paese dello stabilimento, con `args.rates`, come per i pacchetti. Niente cambia. |
 | 422 | `pricing.calculation_method_not_found` | Il metodo di `calculationMethod` non è nel catalogo. Niente cambia. |
 | 404 | `inventory.item_not_found` | `idArticle` non è un articolo del magazzino dello stabilimento, anche perché eliminato (`CatalogErrors.InventoryItemNotFound`). Niente cambia. |
@@ -1091,10 +1093,10 @@ accetta solo `SavePriceListRequest`.
   ],
   "periodPrices": [],
   "vatRate": 22,
-  "calculationMethod": "Daily",
+  "calculationMethod": "daily",
   "isCumulative": false,
-  "monthlySetting": "EffectiveMonthDuration",
-  "weekendSetting": "SaturdaySunday",
+  "monthlySetting": "effective_month_duration",
+  "weekendSetting": "saturday_sunday",
   "isPublicHolidaysIncluded": false,
   "publicHolidayDates": [],
   "isIntermediatePricesIncluded": false,
@@ -1149,10 +1151,10 @@ il frontend legge tutto l'articolo aggiuntivo in una sola chiamata e ci riempie 
   ],
   "periodPrices": [],
   "vatRate": 22,
-  "calculationMethod": "Daily",
+  "calculationMethod": "daily",
   "isCumulative": false,
-  "monthlySetting": "EffectiveMonthDuration",
-  "weekendSetting": "SaturdaySunday",
+  "monthlySetting": "effective_month_duration",
+  "weekendSetting": "saturday_sunday",
   "isPublicHolidaysIncluded": false,
   "publicHolidayDates": [],
   "isIntermediatePricesIncluded": false,
@@ -1225,7 +1227,7 @@ l'`If-Match` è un numero, se manca o non si legge non si controlla niente, e il
   cambia un'altra API (per esempio `PUT /api/catalog/price-lists/{id}`), e solo allora.
 - **`If-Match` nei salvataggi**: il frontend manda la versione letta nell'header `If-Match: "<version>"`. Se non è più
   quella attuale, il backend non salva niente e risponde **409 `resource.version_conflict`**, senza `errors[]`. Senza
-  `If-Match` risponde allo stesso modo: il frontend lo manda sempre.
+  `If-Match` risponde 428 `resource.precondition_required`: il frontend lo manda sempre.
 - **`ETag` nelle risposte**: ogni salvataggio riuscito restituisce la nuova versione nell'header `ETag: "<version>"`,
   anche se risponde 204 senza corpo.
 - Il 409 `resource.version_conflict` si controlla subito dopo il 404 dell'elemento (`pricing.price_list_not_found`), prima dei
@@ -1273,7 +1275,7 @@ non ci sono si vedono, spente, con la scritta "Non in magazzino".
   `GET /inventory-items/lookup` restano come sono per il Listino (a `GET /inventory-articles` si aggiunge solo il campo
   `isArea`, chiesto in `../Configurazione Mappa - Frontend requests.md`): vogliono `InventoryRead`, che chi può leggere il listino (`CatalogRead`) può non
   avere, e non danno le quantità.
-- **Tutti i 24 articoli dell'elenco fisso** (`InventoryArticle`), sempre, nell'ordine dell'enum, con il nome .NET; per ognuno
+- **Tutti i 24 articoli dell'elenco fisso** (`InventoryArticle`), sempre, nell'ordine dell'enum, con il codice snake_case; per ognuno
   gli articoli del magazzino dello stabilimento con quel codice (`catalog.inventory_items`, `article_code`), senza gli
   eliminati, in ordine naturale di nome; `[]` se non ce ne sono. Quelli senza codice ("Altro") non ci sono.
 - **Permesso**: `CatalogRead`. **Stabilimento** dal token (`CurrentProperty.IdAsync`).
@@ -1286,18 +1288,18 @@ non ci sono si vedono, spente, con la scritta "Non in magazzino".
 ```json
 [
   {
-    "article": "Umbrella",
+    "article": "umbrella",
     "items": [
       { "idInventoryItem": "276a67d2-d0eb-47f5-8223-4804b9a9dcf9", "itemName": "Ombrellone", "totalQuantity": 60 }
     ]
   },
   {
-    "article": "Sunbed",
+    "article": "sunbed",
     "items": [
       { "idInventoryItem": "c87770a7-74b6-4dc4-a5ad-e193e136bacb", "itemName": "Lettino", "totalQuantity": 120 }
     ]
   },
-  { "article": "SunbedMaxi", "items": [] }
+  { "article": "sunbed_maxi", "items": [] }
 ]
 ```
 
@@ -1417,7 +1419,7 @@ API 5-7, con un token con `CatalogRead` e `CatalogPricing`:
 - `PUT /price-lists/{id}` su un pacchetto con aree, testo dei servizi inclusi e prezzo ridotto di mezza giornata: restano.
 - Prezzi intermedi: "Altre file" a 5 giorni scritto: salvato in tutti gli altri settori. Un pacchetto con un prezzo a 5 giorni
   diverso fra gli altri settori e uno a 120 giorni: la lettura non li dà e un salvataggio non li cambia.
-- `monthlySetting` `ActualMonthDuration`: salvato e riletto. `maxPeopleQuantity` 40 già salvato: riletto e rimandato uguale.
+- `monthlySetting` `actual_month_duration`: salvato e riletto. `maxPeopleQuantity` 40 già salvato: riletto e rimandato uguale.
 - Con `isDefault` vero su un secondo pacchetto il primo non è più predefinito; lo stesso con `isDefaultOnline`.
 - Ogni riga della tabella degli errori di campo: 400 con quel `field` e quel `code`; mai un 500 per un vincolo del database.
 - `get-package` e `update-package` con l'id di un articolo aggiuntivo, di un altro stabilimento o di un pacchetto eliminato: 404
@@ -1434,7 +1436,7 @@ API 16, con un pacchetto e un articolo aggiuntivo di prova:
    pacchetto non cambia.
 3. `GET` (versione `v1`), poi `PUT /api/catalog/price-lists/{id}` sullo stesso pacchetto, poi `update-package` con
    `If-Match: "v1"`: 409 `resource.version_conflict`; resta quello che ha salvato la `PUT`.
-4. `update-package` senza `If-Match`: 409 `resource.version_conflict`; con un `idPackage` di un altro stabilimento:
+4. `update-package` senza `If-Match`: 428 `resource.precondition_required`; con un `idPackage` di un altro stabilimento:
    404 `pricing.price_list_not_found`, anche con un `If-Match` sbagliato.
 5. Gli stessi casi con `get-additional-services-article-item` e `update-additional-services-article-item`.
 
@@ -1443,8 +1445,8 @@ API 1, con uno stabilimento di prova e il token di un utente con `CatalogRead`:
 6. `packages-list` con 12 pacchetti e 3 articoli aggiuntivi, `page` 1 e `pageSize` 10: `total` 12 e 10 righe con solo
    `idPackage` e `packageName`; `page` 2 dà le ultime 2; `page` 3 dà `rows` vuoto e `total` 12. Un pacchetto eliminato o di
    un altro stabilimento non compare.
-7. Con "Cabina 10", "Cabina 2", "Ècru" e "Gazebo" e `sortField` `packageName`: con `Ascending` Cabina 2, Cabina 10, Ècru,
-   Gazebo; con `Descending` l'inverso. Con `sortField` `""` lo stesso ordine di `Ascending`.
+7. Con "Cabina 10", "Cabina 2", "Ècru" e "Gazebo" e `sortField` `packageName`: con `ascending` Cabina 2, Cabina 10, Ècru,
+   Gazebo; con `descending` l'inverso. Con `sortField` `""` lo stesso ordine di `ascending`.
 8. Un pacchetto "Ombrellone" con la traduzione inglese "Umbrella": con `Accept-Language: en` la riga ha "Umbrella" e
    `search` "umbr" la trova, "ombr" no; con `Accept-Language: fr` ha "Ombrellone".
 9. `search` "50%" non trova "Sconto 500"; `search` di 101 caratteri: 400 con `validation.max_length` su `search`.

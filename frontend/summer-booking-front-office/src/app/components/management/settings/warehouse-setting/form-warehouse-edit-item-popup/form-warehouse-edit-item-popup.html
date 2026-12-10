@@ -58,3 +58,11 @@
 </ng-template>
 <app-read-error-popup [pathIcon]="pathIcon()" [(problem)]="readError" (retry)="retryRead()" />
 <app-version-conflict-popup [pathIcon]="pathIcon()" [(open)]="isConflictShown" />
+<app-confirm-popup
+  [pathIcon]="pathIcon()"
+  [title]="'management.settings.warehouse.form.booked.title' | translate"
+  [text]="'management.settings.warehouse.form.booked.text' | translate: bookedArgs()"
+  [texts]="'management.settings.warehouse.form.booked' | translate"
+  [(open)]="isBookedAsked"
+  (confirmed)="saveAnyway()"
+/>

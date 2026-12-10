@@ -1,6 +1,6 @@
 export enum DiscountServiceCategory {
-  Bar = 'Bar',
-  Normal = 'Normal',
-  Hourly = 'Hourly',
-  Additional = 'Additional',
+  Bar = 'bar',
+  Normal = 'normal',
+  Hourly = 'hourly',
+  Additional = 'additional',
 }

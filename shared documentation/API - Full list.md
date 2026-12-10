@@ -2296,6 +2296,7 @@ Nessun payload.
         "endsOn": "string (data, AAAA-MM-GG)"
       }
     ],
+    "continuesPeriodKey": "number (intero) | null",
     "version": "string"
   }
 ]
@@ -2314,6 +2315,7 @@ Nessun payload.
 | `[].ranges[]` | SeasonPeriodInterval[] (array di oggetti) |
 | `[].ranges[].startsOn` | string (data, AAAA-MM-GG) |
 | `[].ranges[].endsOn` | string (data, AAAA-MM-GG) |
+| `[].continuesPeriodKey` | number (intero) \| null |
 | `[].version` | string |
 
 ### GET `/api/catalog/next-season/tariff-periods`
@@ -2335,6 +2337,7 @@ Nessun payload.
         "endsOn": "string (data, AAAA-MM-GG)"
       }
     ],
+    "continuesPeriodKey": "number (intero) | null",
     "version": "string"
   }
 ]
@@ -2353,6 +2356,7 @@ Nessun payload.
 | `[].ranges[]` | SeasonPeriodInterval[] (array di oggetti) |
 | `[].ranges[].startsOn` | string (data, AAAA-MM-GG) |
 | `[].ranges[].endsOn` | string (data, AAAA-MM-GG) |
+| `[].continuesPeriodKey` | number (intero) \| null |
 | `[].version` | string |
 
 ### POST `/api/catalog/tariff-periods`
@@ -2367,7 +2371,8 @@ Nessun payload.
       "startsOn": "string (data, AAAA-MM-GG)",
       "endsOn": "string (data, AAAA-MM-GG)"
     }
-  ]
+  ],
+  "continuesPeriodKey": "number (intero) | null"
 }
 ```
 
@@ -2383,6 +2388,7 @@ Nessun payload.
       "endsOn": "string (data, AAAA-MM-GG)"
     }
   ],
+  "continuesPeriodKey": "number (intero) | null",
   "version": "string"
 }
 ```
@@ -2395,6 +2401,7 @@ Nessun payload.
 | `ranges[]` | SeasonPeriodInterval[] (array di oggetti) |
 | `ranges[].startsOn` | string (data, AAAA-MM-GG) |
 | `ranges[].endsOn` | string (data, AAAA-MM-GG) |
+| `continuesPeriodKey` | number (intero) \| null |
 
 **Response tabella**
 
@@ -2405,6 +2412,7 @@ Nessun payload.
 | `ranges[]` | SeasonPeriodInterval[] (array di oggetti) |
 | `ranges[].startsOn` | string (data, AAAA-MM-GG) |
 | `ranges[].endsOn` | string (data, AAAA-MM-GG) |
+| `continuesPeriodKey` | number (intero) \| null |
 | `version` | string |
 
 ### POST `/api/catalog/next-season/tariff-periods`
@@ -2419,7 +2427,8 @@ Nessun payload.
       "startsOn": "string (data, AAAA-MM-GG)",
       "endsOn": "string (data, AAAA-MM-GG)"
     }
-  ]
+  ],
+  "continuesPeriodKey": "number (intero) | null"
 }
 ```
 
@@ -2435,6 +2444,7 @@ Nessun payload.
       "endsOn": "string (data, AAAA-MM-GG)"
     }
   ],
+  "continuesPeriodKey": "number (intero) | null",
   "version": "string"
 }
 ```
@@ -2447,6 +2457,7 @@ Nessun payload.
 | `ranges[]` | SeasonPeriodInterval[] (array di oggetti) |
 | `ranges[].startsOn` | string (data, AAAA-MM-GG) |
 | `ranges[].endsOn` | string (data, AAAA-MM-GG) |
+| `continuesPeriodKey` | number (intero) \| null |
 
 **Response tabella**
 
@@ -2457,6 +2468,7 @@ Nessun payload.
 | `ranges[]` | SeasonPeriodInterval[] (array di oggetti) |
 | `ranges[].startsOn` | string (data, AAAA-MM-GG) |
 | `ranges[].endsOn` | string (data, AAAA-MM-GG) |
+| `continuesPeriodKey` | number (intero) \| null |
 | `version` | string |
 
 ### DELETE `/api/catalog/tariff-periods/{key}`
@@ -2507,7 +2519,8 @@ Nessun corpo (204).
       "startsOn": "string (data, AAAA-MM-GG)",
       "endsOn": "string (data, AAAA-MM-GG)"
     }
-  ]
+  ],
+  "continuesPeriodKey": "number (intero) | null"
 }
 ```
 
@@ -2523,6 +2536,7 @@ Nessun corpo (204).
       "endsOn": "string (data, AAAA-MM-GG)"
     }
   ],
+  "continuesPeriodKey": "number (intero) | null",
   "version": "string"
 }
 ```
@@ -2535,6 +2549,7 @@ Nessun corpo (204).
 | `ranges[]` | SeasonPeriodInterval[] (array di oggetti) |
 | `ranges[].startsOn` | string (data, AAAA-MM-GG) |
 | `ranges[].endsOn` | string (data, AAAA-MM-GG) |
+| `continuesPeriodKey` | number (intero) \| null |
 
 **Response tabella**
 
@@ -2545,6 +2560,7 @@ Nessun corpo (204).
 | `ranges[]` | SeasonPeriodInterval[] (array di oggetti) |
 | `ranges[].startsOn` | string (data, AAAA-MM-GG) |
 | `ranges[].endsOn` | string (data, AAAA-MM-GG) |
+| `continuesPeriodKey` | number (intero) \| null |
 | `version` | string |
 
 ### PUT `/api/catalog/next-season/tariff-periods/{key}`
@@ -2559,7 +2575,8 @@ Nessun corpo (204).
       "startsOn": "string (data, AAAA-MM-GG)",
       "endsOn": "string (data, AAAA-MM-GG)"
     }
-  ]
+  ],
+  "continuesPeriodKey": "number (intero) | null"
 }
 ```
 
@@ -2575,6 +2592,7 @@ Nessun corpo (204).
       "endsOn": "string (data, AAAA-MM-GG)"
     }
   ],
+  "continuesPeriodKey": "number (intero) | null",
   "version": "string"
 }
 ```
@@ -2587,6 +2605,7 @@ Nessun corpo (204).
 | `ranges[]` | SeasonPeriodInterval[] (array di oggetti) |
 | `ranges[].startsOn` | string (data, AAAA-MM-GG) |
 | `ranges[].endsOn` | string (data, AAAA-MM-GG) |
+| `continuesPeriodKey` | number (intero) \| null |
 
 **Response tabella**
 
@@ -2597,6 +2616,7 @@ Nessun corpo (204).
 | `ranges[]` | SeasonPeriodInterval[] (array di oggetti) |
 | `ranges[].startsOn` | string (data, AAAA-MM-GG) |
 | `ranges[].endsOn` | string (data, AAAA-MM-GG) |
+| `continuesPeriodKey` | number (intero) \| null |
 | `version` | string |
 
 ### POST `/api/catalog/tariff-periods/bulk-delete-ranges`
@@ -2799,7 +2819,7 @@ Nessun corpo (204).
 
 ```json
 {
-  "idSectors": "string[] (UUID, almeno uno)"
+  "idSectors": "string[] (UUID, da 1 a 300)"
 }
 ```
 
@@ -2811,7 +2831,7 @@ Nessun corpo (204).
 
 | Campo | Tipo |
 |---|---|
-| `idSectors` | string[] (UUID, almeno uno) |
+| `idSectors` | string[] (UUID, da 1 a 300) |
 
 **Response tabella**
 
@@ -2823,7 +2843,7 @@ Nessun corpo (204).
 
 ```json
 {
-  "idSectors": "string[] (UUID, almeno uno)"
+  "idSectors": "string[] (UUID, da 1 a 300)"
 }
 ```
 
@@ -2835,7 +2855,7 @@ Nessun corpo (204).
 
 | Campo | Tipo |
 |---|---|
-| `idSectors` | string[] (UUID, almeno uno) |
+| `idSectors` | string[] (UUID, da 1 a 300) |
 
 **Response tabella**
 
@@ -3562,6 +3582,9 @@ Nessun payload.
 
 ### PUT `/api/catalog/inventory-items/edit-warehouse-item/{id}`
 
+Query facoltativa `force=true`: solo dopo che l'utente ha confermato di salvare una quantità più bassa dei pezzi già
+prenotati (409 `inventory.item_booked`).
+
 **Payload JSON**
 
 ```json
@@ -3618,7 +3641,8 @@ Nessun payload.
 
 ```json
 {
-  "idItems": "string[] (UUID, almeno uno)"
+  "idItems": "string[] (UUID, da 1 a 300)",
+  "force": "boolean"
 }
 ```
 
@@ -3630,7 +3654,8 @@ Nessun corpo (204).
 
 | Campo | Tipo |
 |---|---|
-| `idItems` | string[] (UUID, almeno uno) |
+| `idItems` | string[] (UUID, da 1 a 300) |
+| `force` | boolean |
 
 **Response tabella**
 
@@ -3642,7 +3667,7 @@ Nessun corpo (204).
 
 ```json
 {
-  "idItems": "string[] (UUID, almeno uno)"
+  "idItems": "string[] (UUID, da 1 a 300)"
 }
 ```
 
@@ -3654,7 +3679,7 @@ Nessun corpo (204).
 
 | Campo | Tipo |
 |---|---|
-| `idItems` | string[] (UUID, almeno uno) |
+| `idItems` | string[] (UUID, da 1 a 300) |
 
 **Response tabella**
 
@@ -3754,7 +3779,7 @@ Nessun payload.
 
 ```json
 {
-  "idPackages": "string[] (UUID, almeno uno)"
+  "idPackages": "string[] (UUID, da 1 a 300)"
 }
 ```
 
@@ -3766,7 +3791,7 @@ Nessun corpo (204).
 
 | Campo | Tipo |
 |---|---|
-| `idPackages` | string[] (UUID, almeno uno) |
+| `idPackages` | string[] (UUID, da 1 a 300) |
 
 **Response tabella**
 
@@ -3778,7 +3803,7 @@ Nessun corpo (204).
 
 ```json
 {
-  "idPackages": "string[] (UUID, almeno uno)"
+  "idPackages": "string[] (UUID, da 1 a 300)"
 }
 ```
 
@@ -3790,7 +3815,7 @@ Nessun corpo (204).
 
 | Campo | Tipo |
 |---|---|
-| `idPackages` | string[] (UUID, almeno uno) |
+| `idPackages` | string[] (UUID, da 1 a 300) |
 
 **Response tabella**
 
@@ -3858,7 +3883,7 @@ Nessun corpo (204).
 
 ```json
 {
-  "idAdditionalItems": "string[] (UUID, almeno uno)"
+  "idAdditionalItems": "string[] (UUID, da 1 a 300)"
 }
 ```
 
@@ -3870,7 +3895,7 @@ Nessun corpo (204).
 
 | Campo | Tipo |
 |---|---|
-| `idAdditionalItems` | string[] (UUID, almeno uno) |
+| `idAdditionalItems` | string[] (UUID, da 1 a 300) |
 
 **Response tabella**
 
@@ -3882,7 +3907,7 @@ Nessun corpo (204).
 
 ```json
 {
-  "idAdditionalItems": "string[] (UUID, almeno uno)"
+  "idAdditionalItems": "string[] (UUID, da 1 a 300)"
 }
 ```
 
@@ -3894,7 +3919,7 @@ Nessun corpo (204).
 
 | Campo | Tipo |
 |---|---|
-| `idAdditionalItems` | string[] (UUID, almeno uno) |
+| `idAdditionalItems` | string[] (UUID, da 1 a 300) |
 
 **Response tabella**
 
@@ -4842,6 +4867,7 @@ Nessun payload.
         "endsOn": "string (data, AAAA-MM-GG)"
       }
     ],
+    "continuesPeriodKey": "number (intero) | null",
     "version": "string"
   }
 ]
@@ -4860,6 +4886,7 @@ Nessun payload.
 | `[].ranges[]` | SeasonPeriodInterval[] (array di oggetti) |
 | `[].ranges[].startsOn` | string (data, AAAA-MM-GG) |
 | `[].ranges[].endsOn` | string (data, AAAA-MM-GG) |
+| `[].continuesPeriodKey` | number (intero) \| null |
 | `[].version` | string |
 
 ## Sconti e voucher
@@ -5132,7 +5159,7 @@ Nessun corpo (204).
 
 ```json
 {
-  "idVouchers": "string[] (UUID, almeno uno)"
+  "idVouchers": "string[] (UUID, da 1 a 300)"
 }
 ```
 
@@ -5144,7 +5171,7 @@ Nessun corpo (204).
 
 | Campo | Tipo |
 |---|---|
-| `idVouchers` | string[] (UUID, almeno uno) |
+| `idVouchers` | string[] (UUID, da 1 a 300) |
 
 **Response tabella**
 
@@ -5156,7 +5183,7 @@ Nessun corpo (204).
 
 ```json
 {
-  "idVouchers": "string[] (UUID, almeno uno)"
+  "idVouchers": "string[] (UUID, da 1 a 300)"
 }
 ```
 
@@ -5168,7 +5195,7 @@ Nessun corpo (204).
 
 | Campo | Tipo |
 |---|---|
-| `idVouchers` | string[] (UUID, almeno uno) |
+| `idVouchers` | string[] (UUID, da 1 a 300) |
 
 **Response tabella**
 
@@ -5313,6 +5340,7 @@ Nessun payload.
         "endsOn": "string (data, AAAA-MM-GG)"
       }
     ],
+    "continuesPeriodKey": "number (intero) | null",
     "version": "string"
   }
 ]
@@ -5331,6 +5359,7 @@ Nessun payload.
 | `[].ranges[]` | SeasonPeriodInterval[] (array di oggetti) |
 | `[].ranges[].startsOn` | string (data, AAAA-MM-GG) |
 | `[].ranges[].endsOn` | string (data, AAAA-MM-GG) |
+| `[].continuesPeriodKey` | number (intero) \| null |
 | `[].version` | string |
 
 ### POST `/api/catalog/services/create-bar-service`
@@ -5801,7 +5830,7 @@ Nessun corpo (204).
 
 ```json
 {
-  "idBarServices": "string[] (UUID, almeno uno)"
+  "idBarServices": "string[] (UUID, da 1 a 300)"
 }
 ```
 
@@ -5813,7 +5842,7 @@ Nessun corpo (204).
 
 | Campo | Tipo |
 |---|---|
-| `idBarServices` | string[] (UUID, almeno uno) |
+| `idBarServices` | string[] (UUID, da 1 a 300) |
 
 **Response tabella**
 
@@ -5825,7 +5854,7 @@ Nessun corpo (204).
 
 ```json
 {
-  "idBarServices": "string[] (UUID, almeno uno)"
+  "idBarServices": "string[] (UUID, da 1 a 300)"
 }
 ```
 
@@ -5837,7 +5866,7 @@ Nessun corpo (204).
 
 | Campo | Tipo |
 |---|---|
-| `idBarServices` | string[] (UUID, almeno uno) |
+| `idBarServices` | string[] (UUID, da 1 a 300) |
 
 **Response tabella**
 
@@ -6294,7 +6323,7 @@ Nessun corpo (204).
 
 ```json
 {
-  "idStandardServices": "string[] (UUID, almeno uno)"
+  "idStandardServices": "string[] (UUID, da 1 a 300)"
 }
 ```
 
@@ -6306,7 +6335,7 @@ Nessun corpo (204).
 
 | Campo | Tipo |
 |---|---|
-| `idStandardServices` | string[] (UUID, almeno uno) |
+| `idStandardServices` | string[] (UUID, da 1 a 300) |
 
 **Response tabella**
 
@@ -6318,7 +6347,7 @@ Nessun corpo (204).
 
 ```json
 {
-  "idStandardServices": "string[] (UUID, almeno uno)"
+  "idStandardServices": "string[] (UUID, da 1 a 300)"
 }
 ```
 
@@ -6330,7 +6359,7 @@ Nessun corpo (204).
 
 | Campo | Tipo |
 |---|---|
-| `idStandardServices` | string[] (UUID, almeno uno) |
+| `idStandardServices` | string[] (UUID, da 1 a 300) |
 
 **Response tabella**
 
@@ -6398,7 +6427,7 @@ Nessun corpo (204).
 
 ```json
 {
-  "idHourlyServices": "string[] (UUID, almeno uno)"
+  "idHourlyServices": "string[] (UUID, da 1 a 300)"
 }
 ```
 
@@ -6410,7 +6439,7 @@ Nessun corpo (204).
 
 | Campo | Tipo |
 |---|---|
-| `idHourlyServices` | string[] (UUID, almeno uno) |
+| `idHourlyServices` | string[] (UUID, da 1 a 300) |
 
 **Response tabella**
 
@@ -6422,7 +6451,7 @@ Nessun corpo (204).
 
 ```json
 {
-  "idHourlyServices": "string[] (UUID, almeno uno)"
+  "idHourlyServices": "string[] (UUID, da 1 a 300)"
 }
 ```
 
@@ -6434,7 +6463,7 @@ Nessun corpo (204).
 
 | Campo | Tipo |
 |---|---|
-| `idHourlyServices` | string[] (UUID, almeno uno) |
+| `idHourlyServices` | string[] (UUID, da 1 a 300) |
 
 **Response tabella**
 
@@ -7567,7 +7596,7 @@ Nessun payload.
 
 ```json
 {
-  "idAutomaticPrices": "string[] (UUID, almeno uno)"
+  "idAutomaticPrices": "string[] (UUID, da 1 a 300)"
 }
 ```
 
@@ -7579,7 +7608,7 @@ Nessun corpo (204).
 
 | Campo | Tipo |
 |---|---|
-| `idAutomaticPrices` | string[] (UUID, almeno uno) |
+| `idAutomaticPrices` | string[] (UUID, da 1 a 300) |
 
 **Response tabella**
 
@@ -7591,7 +7620,7 @@ Nessun corpo (204).
 
 ```json
 {
-  "idAutomaticPrices": "string[] (UUID, almeno uno)"
+  "idAutomaticPrices": "string[] (UUID, da 1 a 300)"
 }
 ```
 
@@ -7603,7 +7632,7 @@ Nessun corpo (204).
 
 | Campo | Tipo |
 |---|---|
-| `idAutomaticPrices` | string[] (UUID, almeno uno) |
+| `idAutomaticPrices` | string[] (UUID, da 1 a 300) |
 
 **Response tabella**
 
@@ -7671,7 +7700,7 @@ Nessun corpo (204).
 
 ```json
 {
-  "idTableServices": "string[] (UUID, almeno uno)"
+  "idTableServices": "string[] (UUID, da 1 a 300)"
 }
 ```
 
@@ -7683,7 +7712,7 @@ Nessun corpo (204).
 
 | Campo | Tipo |
 |---|---|
-| `idTableServices` | string[] (UUID, almeno uno) |
+| `idTableServices` | string[] (UUID, da 1 a 300) |
 
 **Response tabella**
 
@@ -7695,7 +7724,7 @@ Nessun corpo (204).
 
 ```json
 {
-  "idTableServices": "string[] (UUID, almeno uno)"
+  "idTableServices": "string[] (UUID, da 1 a 300)"
 }
 ```
 
@@ -7707,7 +7736,7 @@ Nessun corpo (204).
 
 | Campo | Tipo |
 |---|---|
-| `idTableServices` | string[] (UUID, almeno uno) |
+| `idTableServices` | string[] (UUID, da 1 a 300) |
 
 **Response tabella**
 
@@ -7747,7 +7776,7 @@ Nessun corpo (204).
       ]
     }
   ],
-  "availabilityMode": "string (enum TableServiceAvailabilityMode: Tables, Seats)",
+  "availabilityMode": "string (enum TableServiceAvailabilityMode: tables, seats)",
   "tableGroups": [
     {
       "tableQuantity": "number (intero)",
@@ -7759,8 +7788,8 @@ Nessun corpo (204).
   "maxBookingPerTimeSlotQuantity": "number (intero) | null",
   "minSeatPerBookingQuantity": "number (intero) | null",
   "maxSeatPerBookingQuantity": "number (intero) | null",
-  "bookingPayment": "string (enum TableServiceBookingPayment: None, Deposit)",
-  "depositMode": "string (enum TableServiceDepositMode: Total, PerPerson)",
+  "bookingPayment": "string (enum TableServiceBookingPayment: none, deposit)",
+  "depositMode": "string (enum TableServiceDepositMode: total, per_person)",
   "depositPercentage": "number (decimale, %) | null",
   "depositAmount": "number (decimale, €) | null",
   "isOnlineBookingEnabled": "boolean"
@@ -7791,7 +7820,7 @@ Nessun corpo (204).
 | `availabilities[].days[].otherTimeSlots[]` | TableServiceTimeSlot[] (array di oggetti) |
 | `availabilities[].days[].otherTimeSlots[].startTime` | string (HH:mm) |
 | `availabilities[].days[].otherTimeSlots[].endTime` | string (HH:mm) |
-| `availabilityMode` | string (enum TableServiceAvailabilityMode: Tables, Seats) |
+| `availabilityMode` | string (enum TableServiceAvailabilityMode: tables, seats) |
 | `tableGroups[]` | TableServiceTableGroup[] (array di oggetti) |
 | `tableGroups[].tableQuantity` | number (intero) |
 | `tableGroups[].seatPerTableQuantity` | number (intero) |
@@ -7800,8 +7829,8 @@ Nessun corpo (204).
 | `maxBookingPerTimeSlotQuantity` | number (intero) \| null |
 | `minSeatPerBookingQuantity` | number (intero) \| null |
 | `maxSeatPerBookingQuantity` | number (intero) \| null |
-| `bookingPayment` | string (enum TableServiceBookingPayment: None, Deposit) |
-| `depositMode` | string (enum TableServiceDepositMode: Total, PerPerson) |
+| `bookingPayment` | string (enum TableServiceBookingPayment: none, deposit) |
+| `depositMode` | string (enum TableServiceDepositMode: total, per_person) |
 | `depositPercentage` | number (decimale, %) \| null |
 | `depositAmount` | number (decimale, €) \| null |
 | `isOnlineBookingEnabled` | boolean |
@@ -7889,7 +7918,7 @@ Nessun corpo (204).
       ]
     }
   ],
-  "availabilityMode": "string (enum TableServiceAvailabilityMode: Tables, Seats)",
+  "availabilityMode": "string (enum TableServiceAvailabilityMode: tables, seats)",
   "tableGroups": [
     {
       "tableQuantity": "number (intero)",
@@ -7901,8 +7930,8 @@ Nessun corpo (204).
   "maxBookingPerTimeSlotQuantity": "number (intero) | null",
   "minSeatPerBookingQuantity": "number (intero) | null",
   "maxSeatPerBookingQuantity": "number (intero) | null",
-  "bookingPayment": "string (enum TableServiceBookingPayment: None, Deposit)",
-  "depositMode": "string (enum TableServiceDepositMode: Total, PerPerson)",
+  "bookingPayment": "string (enum TableServiceBookingPayment: none, deposit)",
+  "depositMode": "string (enum TableServiceDepositMode: total, per_person)",
   "depositPercentage": "number (decimale, %) | null",
   "depositAmount": "number (decimale, €) | null",
   "isOnlineBookingEnabled": "boolean",
@@ -7931,7 +7960,7 @@ Nessun corpo (204).
 | `availabilities[].days[].otherTimeSlots[]` | TableServiceTimeSlot[] (array di oggetti) |
 | `availabilities[].days[].otherTimeSlots[].startTime` | string (HH:mm) |
 | `availabilities[].days[].otherTimeSlots[].endTime` | string (HH:mm) |
-| `availabilityMode` | string (enum TableServiceAvailabilityMode: Tables, Seats) |
+| `availabilityMode` | string (enum TableServiceAvailabilityMode: tables, seats) |
 | `tableGroups[]` | TableServiceTableGroup[] (array di oggetti) |
 | `tableGroups[].tableQuantity` | number (intero) |
 | `tableGroups[].seatPerTableQuantity` | number (intero) |
@@ -7940,8 +7969,8 @@ Nessun corpo (204).
 | `maxBookingPerTimeSlotQuantity` | number (intero) \| null |
 | `minSeatPerBookingQuantity` | number (intero) \| null |
 | `maxSeatPerBookingQuantity` | number (intero) \| null |
-| `bookingPayment` | string (enum TableServiceBookingPayment: None, Deposit) |
-| `depositMode` | string (enum TableServiceDepositMode: Total, PerPerson) |
+| `bookingPayment` | string (enum TableServiceBookingPayment: none, deposit) |
+| `depositMode` | string (enum TableServiceDepositMode: total, per_person) |
 | `depositPercentage` | number (decimale, %) \| null |
 | `depositAmount` | number (decimale, €) \| null |
 | `isOnlineBookingEnabled` | boolean |
@@ -8011,7 +8040,7 @@ Nessun corpo (204).
       ]
     }
   ],
-  "availabilityMode": "string (enum TableServiceAvailabilityMode: Tables, Seats)",
+  "availabilityMode": "string (enum TableServiceAvailabilityMode: tables, seats)",
   "tableGroups": [
     {
       "tableQuantity": "number (intero)",
@@ -8023,8 +8052,8 @@ Nessun corpo (204).
   "maxBookingPerTimeSlotQuantity": "number (intero) | null",
   "minSeatPerBookingQuantity": "number (intero) | null",
   "maxSeatPerBookingQuantity": "number (intero) | null",
-  "bookingPayment": "string (enum TableServiceBookingPayment: None, Deposit)",
-  "depositMode": "string (enum TableServiceDepositMode: Total, PerPerson)",
+  "bookingPayment": "string (enum TableServiceBookingPayment: none, deposit)",
+  "depositMode": "string (enum TableServiceDepositMode: total, per_person)",
   "depositPercentage": "number (decimale, %) | null",
   "depositAmount": "number (decimale, €) | null",
   "isOnlineBookingEnabled": "boolean"
@@ -8051,7 +8080,7 @@ Nessun corpo (204).
 | `availabilities[].days[].otherTimeSlots[]` | TableServiceTimeSlot[] (array di oggetti) |
 | `availabilities[].days[].otherTimeSlots[].startTime` | string (HH:mm) |
 | `availabilities[].days[].otherTimeSlots[].endTime` | string (HH:mm) |
-| `availabilityMode` | string (enum TableServiceAvailabilityMode: Tables, Seats) |
+| `availabilityMode` | string (enum TableServiceAvailabilityMode: tables, seats) |
 | `tableGroups[]` | TableServiceTableGroup[] (array di oggetti) |
 | `tableGroups[].tableQuantity` | number (intero) |
 | `tableGroups[].seatPerTableQuantity` | number (intero) |
@@ -8060,8 +8089,8 @@ Nessun corpo (204).
 | `maxBookingPerTimeSlotQuantity` | number (intero) \| null |
 | `minSeatPerBookingQuantity` | number (intero) \| null |
 | `maxSeatPerBookingQuantity` | number (intero) \| null |
-| `bookingPayment` | string (enum TableServiceBookingPayment: None, Deposit) |
-| `depositMode` | string (enum TableServiceDepositMode: Total, PerPerson) |
+| `bookingPayment` | string (enum TableServiceBookingPayment: none, deposit) |
+| `depositMode` | string (enum TableServiceDepositMode: total, per_person) |
 | `depositPercentage` | number (decimale, %) \| null |
 | `depositAmount` | number (decimale, €) \| null |
 | `isOnlineBookingEnabled` | boolean |

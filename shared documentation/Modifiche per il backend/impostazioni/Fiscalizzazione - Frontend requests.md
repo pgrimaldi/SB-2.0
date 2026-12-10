@@ -109,7 +109,7 @@ Il corpo è la richiesta standard delle tabelle del frontend. La tabella non ha 
   "search": "",
   "filters": [],
   "sortField": "",
-  "sortDirection": "Ascending"
+  "sortDirection": "ascending"
 }
 ```
 
@@ -120,7 +120,7 @@ Il corpo è la richiesta standard delle tabelle del frontend. La tabella non ha 
 | `search` | string | Sempre `""` |
 | `filters` | array | Sempre `[]` |
 | `sortField` | string | Sempre `""` |
-| `sortDirection` | string | Sempre `Ascending` |
+| `sortDirection` | string | Sempre `ascending` |
 
 Altri valori: 400 `validation.failed` con `validation.invalid` sul campo, con un validatore proprio (5 non è fra i `PageSizes` di
 `CatalogQueryRules`). Il frontend non li manda.
@@ -409,7 +409,7 @@ Tutti i campi sono `string | null`; le colonne sono nella domanda 2.
   ricreavano); la cassa software e il ricalcolo di `fiscal_setup_level`, che non si scrive a mano.
 - **Due salvataggi insieme**: mai un 500 e mai due entità su Fiskaly.
 - **Versione**: finché non c'è la lettura (domande 1 e 4) il salvataggio ignora `If-Match` e non risponde `ETag`; il frontend oggi
-  non lo manda. Dopo, senza `If-Match` o con uno vecchio risponde 409 `resource.version_conflict`, come nelle altre pagine.
+  non lo manda. Dopo, con uno vecchio risponde 409 `resource.version_conflict` e senza `If-Match` 428 `resource.precondition_required`, come nelle altre pagine.
 - **Risposta**: 204 senza corpo, con l'header `ETag` quando ci sarà il controllo di versione. `updated_by_user_id` è l'utente del
   token.
 - **Registro**: `fiskaly.account_updated`.
@@ -571,7 +571,7 @@ stampanti USB si preparano nel database di prova; Fiskaly è sempre un client fi
     titolare.
 11. Lettura e versione dell'account (domande 1 e 4): la `GET` risponde 200 con i dati salvati e `version`, senza PIN e password;
     `POST` con `If-Match` uguale a quella `version`: 204 con l'header `ETag` della nuova; due `POST` che cambiano i dati con la stessa
-    `If-Match`: il primo 204, il secondo 409 `resource.version_conflict` e l'account resta quello del primo; senza `If-Match`: 409; un
+    `If-Match`: il primo 204, il secondo 409 `resource.version_conflict` e l'account resta quello del primo; senza `If-Match`: 428 `resource.precondition_required`; un
     `POST` che cambia solo PIN o password: 204 con `ETag` uguale alla versione letta.
 12. `download-guide-electronic-receipt`: 200 con il file, `Content-Type` e `Content-Disposition`. Senza
     la guida: 404 `fiskaly.guide_not_found`.

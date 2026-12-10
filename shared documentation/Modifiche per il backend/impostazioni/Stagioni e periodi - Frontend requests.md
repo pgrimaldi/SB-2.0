@@ -15,15 +15,17 @@ con "Cancella selezionati"; il cestino di un intervallo ne cancella uno solo.
 |---|---|---|---|
 | 1 | POST | `/api/catalog/tariff-periods/bulk-delete-ranges` | **Nuova**: cancella intervalli di uno o più periodi della stagione corrente, tutti o nessuno |
 | 2 | POST | `/api/catalog/next-season/tariff-periods/bulk-delete-ranges` | **Nuova**: lo stesso per la stagione successiva |
-| 3 | DELETE, POST | `/api/catalog/tariff-periods/{key}`, `/api/catalog/[next-season/]tariff-periods` | **Modifica**: prima di eliminare un periodo controlla anche i servizi che lo usano; la `key` di un periodo eliminato non si riusa |
+| 3 | DELETE, POST | `/api/catalog/tariff-periods/{key}`, `/api/catalog/[next-season/]tariff-periods` | **Modifica**: prima di eliminare un periodo controlla anche i servizi che lo usano; la `key` di un periodo eliminato non si riusa (un solo contatore per le due stagioni); nella stagione successiva `continuesPeriodKey` per il periodo corrispondente |
 | 4 | POST, PUT, DELETE | `/api/catalog/[next-season/]tariff-periods[/{key}]` e le API 1 e 2 | **Modifica**: una scrittura alla volta sui periodi di una stagione |
 | 5 | GET + PUT | `/api/catalog/season` e `/api/catalog/[next-season/]tariff-periods[/{key}]` | **Modifica**: controllo di versione: `version` nelle letture, `If-Match` ed `ETag` nei salvataggi, 409 `resource.version_conflict` |
+| 6 | POST | Le API 1 e 2 | **Modifica**: con più di 300 elementi `validation.max_items` con `args.max`, come le altre operazioni in blocco |
 
 `[next-season/]` vuol dire: tutte e due le rotte, quella della stagione corrente e quella con `/next-season`.
 
 Le API 1 e 2 sono **nuove**: oggi un intervallo si cancella solo con `PUT /tariff-periods/{key}`, un periodo alla volta.
 Il frontend ha bisogno di cancellare con **una sola chiamata** intervalli di periodi diversi, e di non cancellarne
-nessuno se uno non si può cancellare. La 3, la 4 e la 5 sono **modifiche** ad API che esistono già.
+nessuno se uno non si può cancellare. La 3, la 4 e la 5 sono **modifiche** ad API che esistono già; la 6 cambia il
+codice di un errore delle API 1 e 2.
 
 Tutto sta nel modulo Catalog (`Module.Catalog`): `Endpoints/SeasonEndpoints.cs`,
 `Application/Services/SeasonService.cs`, `Application/Dtos/SeasonDtos.cs`, `Application/Validators/SeasonValidators.cs`,
@@ -42,6 +44,7 @@ Vanno aggiunti a `CatalogErrors`, accanto agli altri `pricing.period_*`. Il fron
 | `PeriodRangeNotFound` | `pricing.period_range_not_found` | 404 | nessuno | 1, 2 |
 | `PeriodRangesRequired` | `pricing.period_ranges_required` | 422 | nessuno | 1, 2 |
 | `PeriodInUseByServices` | `pricing.period_in_use_by_services` | 409 | `services`: array di stringhe, mai vuoto | 3 |
+| `PeriodKeyTaken` | `pricing.period_key_taken` | 409 | `key`: intero | 3 |
 
 La sezione 5 usa anche `resource.version_conflict` (409, nessun `args`), il codice unico del controllo di versione per
 tutte le API, lo stesso di Impostazioni magazzino: non è un codice del Catalog. Se il backend non lo ha ancora, dove
@@ -117,8 +120,8 @@ Gli intervalli da cancellare, anche di periodi diversi:
 - Validatore `DeleteTariffPeriodRangesRequestValidator` in `Application/Validators/SeasonValidators.cs` (il modulo
   registra da solo i validatori), sul modello di `BulkIdsRequestValidator`
   (`Application/Validators/InventoryValidators.cs`):
-  - `ranges`: `NotEmpty()` (assente, `null` o `[]` → `validation.required`), poi al massimo 300 elementi (`Must` con
-    `WithErrorCode(ValidationErrorCodes.Invalid)` → `validation.invalid`);
+  - `ranges`: `NotEmpty()` (assente, `null` o `[]` → `validation.required`), poi al massimo 300 elementi
+    (`validation.max_items` con `args.max` 300, sezione 6);
   - ogni elemento, solo quando `ranges` ha da 1 a 300 elementi: `RuleForEach(x => x.Ranges)` con
     `.Cascade(CascadeMode.Continue)`, `NotNull()` (→ `ranges[i]`) e `ChildRules` con `NotNull()` su `key`, `startsOn`
     ed `endsOn` (→ `ranges[i].key`, `ranges[i].startsOn`, `ranges[i].endsOn`), tutti con `validation.required` e `i`
@@ -174,7 +177,7 @@ Nell'ordine in cui si controllano:
 | 403 | `auth.forbidden` | Utente senza il permesso `CatalogSettings`. |
 | 400 | `validation.failed` in Development, senza corpo negli altri ambienti | Corpo che non si legge (vedi "Regole comuni"): senza `errors[]`. |
 | 400 | `validation.failed` | `ranges` assente, `null` o vuota: `errors[]` con `field` `ranges` e `code` `validation.required`. |
-| 400 | `validation.failed` | Più di 300 elementi: `errors[]` con solo `field` `ranges` e `code` `validation.invalid`. |
+| 400 | `validation.failed` | Più di 300 elementi: `errors[]` con solo `field` `ranges`, `code` `validation.max_items` e `args.max` 300 (sezione 6). |
 | 400 | `validation.failed` | Un elemento `null`: `field` `ranges[i]` e `code` `validation.required`. |
 | 400 | `validation.failed` | Un elemento senza `key`, `startsOn` o `endsOn` (assente o `null`): un errore per campo mancante, con `field` `ranges[i].key`, `ranges[i].startsOn` o `ranges[i].endsOn` e `code` `validation.required`. |
 | 403 | `catalog.property_required` | Il token non ha lo stabilimento. |
@@ -285,9 +288,8 @@ Ordine dei controlli di `DeletePeriodAsync`; dal blocco in poi tutto sta nella t
   prezzi di listini e servizi si salvano con la `key` dei periodi della stagione corrente, quindi lì non cambia niente (si
   aggiunge solo il blocco della sezione 4).
 - **Da sapere**: il rinnovo di una prenotazione (`QuoteService.QuoteNextSeasonAsync`) prezza i giorni della stagione
-  successiva con i prezzi del periodo corrente che ha la **stessa `key`**. Le due numerazioni sono separate, oggi e dopo
-  questa modifica, quindi non c'è garanzia che la stessa `key` sia lo stesso periodo. Come abbinarli non fa parte di questo
-  documento: lo decidono committente e sviluppatore.
+  successiva con i prezzi del periodo corrente che ha la **stessa `key`**: come si abbinano i periodi delle due stagioni
+  è nella sottosezione "Periodi corrispondenti della stagione successiva", qui sotto.
 
 ### La `key` di un periodo eliminato non si riusa
 
@@ -309,69 +311,59 @@ raggruppa le righe per `key`); nella stagione corrente, se hanno giorni in comun
 
 Cosa cambiare:
 
-- Una `key` già data a un periodo della stagione non va più data a un altro periodo della stessa stagione, anche dopo
-  che quello è stato eliminato. Nell'esempio "Ferragosto" riceve `key` 3.
-- Due colonne nuove in `catalog.pricing_seasons`, mappate in `PricingSeason` (proprietà `short`) e
-  `PricingSeasonConfiguration`, con un commento come le altre colonne:
-
-  | Colonna | Tipo | Contiene |
-  |---|---|---|
-  | `next_period_group_key` | `smallint NOT NULL DEFAULT 0` | La `key` del prossimo periodo creato nella stagione corrente. |
-  | `next_season_next_period_group_key` | `smallint NOT NULL DEFAULT 0` | La `key` del prossimo periodo creato nella stagione successiva. |
-
+- Una `key` già data a un periodo, di una qualunque delle due stagioni, non va più data a un altro periodo, anche dopo
+  che quello è stato eliminato: **un solo contatore per le due stagioni**, perché il rinnovo abbina i periodi per `key`
+  (sotto). Nell'esempio "Ferragosto" riceve `key` 3.
+- Una colonna nuova in `catalog.pricing_seasons`, `next_period_group_key` (`smallint NOT NULL DEFAULT 0`, la `key` del
+  prossimo periodo creato in una delle due stagioni), mappata in `PricingSeason.NextPeriodGroupKey`
+  (`Domain/Entities/PricingSeason.cs:22`) e in `PricingSeasonConfiguration`, con un commento come le altre colonne.
   `smallint` come le colonne che tengono la `key` (`period_group_key`, `tariff_period_group`). Una stagione creata dopo
   la migration (`PUT /season` senza stagione) parte da 0.
 - `CreatePeriodAsync` e `CreateNextPeriodAsync`, dentro la transazione con la stagione bloccata (sezione 4), dopo tutti
-  i controlli e subito prima di scrivere, prendono la `key` dal contatore e lo fanno salire di 1 con una sola
-  istruzione:
-
-  ```sql
-  UPDATE catalog.pricing_seasons
-     SET next_period_group_key = next_period_group_key + 1
-   WHERE id = @seasonId
-  RETURNING next_period_group_key - 1;
-  ```
-
-  Per la stagione successiva la stessa istruzione su `next_season_next_period_group_key`. Dopo l'inserimento della
-  stagione le due colonne cambiano solo con questa istruzione, mai attraverso l'entità tracciata. Se la creazione non
-  va a buon fine, l'annullamento della transazione riporta indietro anche il contatore. Eliminazioni di periodi, le API
-  1 e 2 e `PUT /season` non toccano il contatore.
-- Valore di partenza, nella stessa migration che crea le colonne: per ogni stagione, 1 più la `key` più alta mai usata,
-  contando tutte le righe, eliminate o no; 0 se non ce n'è nessuna. Per la stagione corrente contano i periodi della
-  stagione e le tabelle dei prezzi dello stabilimento; per la successiva solo i suoi periodi (i prezzi non li usano):
-
-  ```sql
-  UPDATE catalog.pricing_seasons s
-     SET next_period_group_key = 1 + GREATEST(
-           COALESCE((SELECT MAX(tp.period_group_key) FROM catalog.pricing_tariff_periods tp
-                      WHERE tp.season_id = s.id), -1),
-           COALESCE((SELECT MAX(pp.tariff_period_group) FROM catalog.pricing_price_list_period_prices pp
-                       JOIN catalog.pricing_price_lists pl ON pl.id = pp.price_list_id
-                      WHERE pl.property_id = s.property_id), -1),
-           COALESCE((SELECT MAX(ap.tariff_period_group) FROM catalog.agreement_price_list_period_prices ap
-                       JOIN catalog.agreement_price_lists al ON al.id = ap.price_list_id
-                       JOIN catalog.agreement_partners pa ON pa.id = al.partner_id
-                      WHERE pa.property_id = s.property_id), -1),
-           COALESCE((SELECT MAX(sp.tariff_period_group) FROM catalog.service_sale_item_period_prices sp
-                       JOIN catalog.service_sale_items si ON si.id = sp.sale_item_id
-                      WHERE si.property_id = s.property_id), -1),
-           COALESCE((SELECT MAX(ho.period_group_key) FROM catalog.service_hourly_options ho
-                       JOIN catalog.service_sale_items si ON si.id = ho.sale_item_id
-                      WHERE si.property_id = s.property_id), -1),
-           COALESCE((SELECT MAX(sg.tariff_period_group) FROM catalog.pricing_suggested_prices sg
-                      WHERE sg.property_id = s.property_id), -1)),
-         next_season_next_period_group_key = 1 + COALESCE(
-           (SELECT MAX(np.period_group_key) FROM catalog.pricing_next_season_periods np
-             WHERE np.season_id = s.id), -1);
-  ```
-
-  Il `Down` della migration toglie le due colonne.
+  i controlli e subito prima di scrivere, prendono la `key` con `PricingSeason.TakePeriodKey()`
+  (`PricingSeason.cs:41`), che fa salire il contatore di 1. Se la creazione non va a buon fine, l'annullamento della
+  transazione lascia il contatore com'era. Eliminazioni di periodi, le API 1 e 2 e `PUT /season` non toccano il
+  contatore.
+- Valore di partenza, nella migration che crea la colonna (`20261201155008_SeasonPeriodKeyCounter`): per ogni riga di
+  `pricing_seasons` (le due stagioni di uno stabilimento), 1 più la `key` più alta mai usata, contando tutte le righe, eliminate o no, dei periodi delle due stagioni
+  (`pricing_tariff_periods`, `pricing_next_season_periods`) e delle tabelle dei prezzi dello stabilimento
+  (`pricing_price_list_period_prices`, `agreement_price_list_period_prices`, `service_sale_item_period_prices`,
+  `service_hourly_options`, `pricing_suggested_prices`); 0 se non ce n'è nessuna. Il `Down` della migration toglie la
+  colonna.
 - **Importazione**: quella dal vecchio sistema si rifà da capo **dopo** le migration (`shared documentation/backend/progettazione/83-retention-file.md`:
   schemi tolti, `dotnet ef database update`, importazione), quindi la migration da sola lavora su tabelle vuote.
-  Dopo un'importazione i due contatori vanno ricalcolati con la stessa istruzione, altrimenti il primo periodo nuovo prende
-  `key` 0 e si unisce a uno importato. L'importazione non è in questo repository: l'agente avverte lo sviluppatore.
+  Dopo un'importazione il contatore va ricalcolato con la stessa istruzione della migration (il suo commento dice che lo
+  fa l'utility di migrazione dopo il travaso), altrimenti il primo periodo nuovo prende `key` 0 e si unisce a uno
+  importato.
 - Le API non cambiano: `POST /api/catalog/[next-season/]tariff-periods` risponde come oggi (201 con il periodo), con
-  la `key` nuova.
+  la `key` nuova; nella stagione successiva c'è in più `continuesPeriodKey` (sotto).
+
+### Periodi corrispondenti della stagione successiva
+
+Il rinnovo di una prenotazione prezza i giorni della stagione successiva con i prezzi del periodo corrente che ha la
+stessa `key`; senza un periodo corrispondente risponde `booking.renewal_period_missing`. Con un solo contatore, un
+periodo nuovo della stagione successiva ha una `key` mai usata e non corrisponde a nessun periodo corrente, a meno di
+dirlo alla creazione:
+
+- `POST /api/catalog/next-season/tariff-periods` accetta il campo facoltativo `continuesPeriodKey` (intero o `null`):
+  la `key` del periodo della stagione corrente di cui il nuovo è la continuazione. Con un valore il periodo nuovo
+  prende quella `key` invece di una del contatore (`SeasonService.CreateNextPeriodAsync`, `SeasonService.cs:179-186`):
+  - se la stagione corrente non ha un periodo non eliminato con quella `key`: 404 `pricing.period_not_found`;
+  - se la stagione successiva ha già un periodo con quella `key`: 409 `pricing.period_key_taken` con `args.key`;
+  - i due controlli vengono dopo la validazione e la stagione, prima del nome e dei giorni; non si salva niente.
+- La `PUT` del periodo ignora il campo: il collegamento si sceglie solo alla creazione. Per cambiarlo si elimina il
+  periodo e lo si ricrea.
+- `GET /api/catalog/next-season/tariff-periods` restituisce per ogni periodo `continuesPeriodKey`: la sua `key` se la
+  stagione corrente ha un periodo non eliminato con la stessa `key`, altrimenti `null`. Nella stagione corrente vale
+  sempre `null`. Non entra nella `version` del periodo, che copre nome e intervalli (`SeasonService.cs:360-364`).
+- I periodi che esistono già non cambiano: le `key` delle due stagioni coincidono già per costruzione.
+
+Il frontend lo usa nel popup "Imposta periodo" della Prossima Stagione: la tendina facoltativa "Corrisponde al periodo"
+ha "Nessuno" e i periodi della stagione corrente non ancora collegati (letti con `GET /api/catalog/tariff-periods`);
+`pricing.period_key_taken` e `pricing.period_not_found` vanno sotto la tendina, che rilegge i periodi. "Modifica
+Periodo" mostra il collegamento in sola lettura, e tutte le `PUT` rimandano `continuesPeriodKey` com'è stato letto. È
+la risposta "sì" alla domanda 3 dello sviluppatore (2.14 di
+`shared documentation/Informazioni per il frontend/Impostazioni - Risposte del backend.md`).
 
 ## 4. Una scrittura alla volta sui periodi di una stagione
 
@@ -468,7 +460,7 @@ l'`If-Match` è un numero, se manca o non si legge non si controlla niente, e il
   delle date cambia solo con `PUT /api/catalog/season`.
 - **`If-Match` nei salvataggi**: il frontend manda la versione letta nell'header `If-Match: "<version>"`. Se non è più
   quella attuale, il backend non salva niente e risponde **409 `resource.version_conflict`**, senza `errors[]`. Senza
-  `If-Match` risponde allo stesso modo: il frontend lo manda sempre. Unica eccezione: la `PUT /api/catalog/season` di
+  `If-Match` risponde 428 `resource.precondition_required`: il frontend lo manda sempre. Unica eccezione: la `PUT /api/catalog/season` di
   uno stabilimento senza stagione (la `GET` ha risposto 204, quindi il frontend non ha una versione) arriva senza
   `If-Match` e crea la stagione, come oggi; se intanto la stagione esiste (l'ha creata un altro utente) risponde 409
   `resource.version_conflict` e non cambia niente.
@@ -568,6 +560,20 @@ ricaricati. Rifai le tue modifiche." e rilegge i dati: il riquadro delle date ri
 `GET /api/catalog/season`; i popup dei periodi si chiudono e la tab rilegge i periodi. Non mostra mai il testo
 generico per questo codice.
 
+## 6. Più di 300 intervalli: `validation.max_items`
+
+**Oggi** le API 1 e 2 rispondono a più di 300 elementi con `validation.invalid` su `ranges`
+(`DeleteTariffPeriodRangesRequestValidator`, `Application/Validators/SeasonValidators.cs:27`), mentre le altre operazioni
+in blocco del Catalog, con lo stesso tetto, rispondono `validation.max_items` con `args.max` (`CommonRules.BulkIds`,
+`BuildingBlocks.Application/Validation/CommonRules.cs:23-27`).
+
+**Cosa ci serve**: lo stesso errore delle altre. Più di 300 elementi (`BulkIdsRequest.MaxIds`) danno `errors[]` con solo
+`field` `ranges`, `code` `validation.max_items` e `args` `{ "max": 300 }`. Il resto non cambia: il limite vale sulla lista
+come arriva e oltre il limite gli elementi non si controllano. Come scriverlo (per esempio con `WithState`, come
+`BulkIds`) lo sceglie lo sviluppatore del backend.
+
+Il frontend non manda più di 300 elementi (mostra un avviso); il codice ha già il suo testo, `error.validation.max_items`.
+
 ## API esistenti usate così come sono
 
 Queste API del backend le usa già il frontend e, salvo le modifiche delle sezioni 3, 4 e 5, **non vanno cambiate**:
@@ -579,9 +585,9 @@ Le `GET` chiedono il permesso `CatalogRead`, le altre `CatalogSettings`.
 | GET | `/api/catalog/season` | Riquadro delle date, all'apertura e al cambio lingua: 200 con `startsOn`, `endsOn`, `nextStartsOn`, `nextEndsOn` (giorni `yyyy-MM-dd`) e `version` (sezione 5), oppure 204 senza corpo se la stagione non è ancora impostata. Con il 204, o con un primo giorno `null`, la pagina mostra l'1 gennaio dell'anno in corso (stagione corrente) e dell'anno dopo (prossima) e li manda con il primo Salva; i giorni finali restano vuoti. |
 | PUT | `/api/catalog/season` | "Salva" del riquadro delle date: le quattro date, con `If-Match` della versione letta (senza, dopo il 204: sezione 5); 200 con le date salvate, che la pagina mostra, e la nuova versione nell'`ETag`, che la pagina tiene per il salvataggio dopo. Il backend non controlla i periodi: prima di chiamarla il frontend legge i periodi delle due stagioni e non salva se un intervallo resterebbe fuori dalle nuove date. |
 | GET | `/api/catalog/tariff-periods` | Tab "Stagione Corrente": i periodi con `key`, `name`, `ranges` (`startsOn`, `endsOn`) e `version` (sezione 5), in ordine di primo giorno; `[]` senza stagione. Li leggono anche le pagine Listino e Servizi. |
-| GET | `/api/catalog/next-season/tariff-periods` | Tab "Prossima Stagione": lo stesso per la stagione successiva. |
-| POST | `/api/catalog/[next-season/]tariff-periods` | Popup "Imposta periodo": `name` e `ranges`; 201 con il periodo creato. Si aggiungono la `key` mai riusata della sezione 3 e il blocco della sezione 4. |
-| PUT | `/api/catalog/[next-season/]tariff-periods/{key}` | Popup "Modifica Periodo", "Aggiungi intervallo" e "Modifica Intervallo": il periodo intero (`name` e tutti i `ranges`), con `If-Match` della `version` del periodo letta con la lista; 200 con il periodo salvato e l'`ETag`, che la pagina non usa (chiude il popup e ricarica i periodi). Si aggiungono il blocco della sezione 4 e il controllo di versione della sezione 5. |
+| GET | `/api/catalog/next-season/tariff-periods` | Tab "Prossima Stagione": lo stesso per la stagione successiva, più `continuesPeriodKey` di ogni periodo (sezione 3, "Periodi corrispondenti della stagione successiva"). |
+| POST | `/api/catalog/[next-season/]tariff-periods` | Popup "Imposta periodo": `name`, `ranges` e, nella stagione successiva, `continuesPeriodKey` della tendina "Corrisponde al periodo" (`null` con "Nessuno"); 201 con il periodo creato. Si aggiungono la `key` mai riusata e `continuesPeriodKey` della sezione 3 e il blocco della sezione 4. |
+| PUT | `/api/catalog/[next-season/]tariff-periods/{key}` | Popup "Modifica Periodo", "Aggiungi intervallo" e "Modifica Intervallo": il periodo intero (`name`, tutti i `ranges` e `continuesPeriodKey` com'è stato letto, che il backend ignora), con `If-Match` della `version` del periodo letta con la lista; 200 con il periodo salvato e l'`ETag`, che la pagina non usa (chiude il popup e ricarica i periodi). Si aggiungono il blocco della sezione 4 e il controllo di versione della sezione 5. |
 | DELETE | `/api/catalog/tariff-periods/{key}` | Cestino di un periodo della stagione corrente, dopo la conferma; 204 senza corpo. Si aggiungono il controllo dei servizi della sezione 3 e il blocco della sezione 4. |
 | DELETE | `/api/catalog/next-season/tariff-periods/{key}` | Lo stesso per la stagione successiva; 204 senza corpo. Si aggiunge il blocco della sezione 4. |
 
@@ -612,7 +618,8 @@ rilegge anche le date della stagione (se il riquadro delle date non ha modifiche
 | 422 | `pricing.period_outside_season` | Sotto il calendario di "Imposta periodo" o sopra i bottoni degli altri popup. |
 | 409 | `resource.version_conflict` | Riquadro delle date e popup "Modifica Periodo", "Aggiungi intervallo" e "Modifica Intervallo": l'avviso della sezione 5, mai il testo generico; il riquadro rilegge le date, i popup si chiudono e la tab ricarica i periodi. |
 | 422 | `pricing.season_required` / `pricing.next_season_required` | Sopra i bottoni del popup; per le eliminazioni (periodo, API 1 e 2) nell'avviso "Operazione non riuscita". |
-| 404 | `pricing.period_not_found` | Nel popup o nell'avviso "Operazione non riuscita"; la tab ricarica i periodi. |
+| 404 | `pricing.period_not_found` | Nel popup o nell'avviso "Operazione non riuscita"; la tab ricarica i periodi. In "Imposta periodo" della Prossima Stagione con un periodo scelto in "Corrisponde al periodo": sotto la tendina, che rilegge i periodi della stagione corrente. |
+| 409 | `pricing.period_key_taken` | Sotto la tendina "Corrisponde al periodo" di "Imposta periodo" (Prossima Stagione), che rilegge i periodi della stagione corrente; la tab ricarica i periodi. |
 | 404 | `pricing.period_range_not_found` | Avviso "Operazione non riuscita" (API 1 e 2); la tab ricarica i periodi. |
 | 422 | `pricing.period_ranges_required` | Avviso "Operazione non riuscita" (API 1 e 2). |
 | 409 | `pricing.period_in_use` | Avviso "Operazione non riuscita" con i nomi dei listini (`args.priceLists`). |
@@ -655,10 +662,15 @@ Sezione 3:
   se il servizio ha più righe, e non elimina niente; con prezzi solo in un servizio eliminato, di un altro
   stabilimento o con `has_period_prices` = `false`, o solo in `catalog.pricing_suggested_prices`, il periodo si elimina e
   quelle righe restano; con prezzi anche in un listino risponde come oggi, `pricing.period_in_use`.
-- Eliminato il periodo con la `key` più alta, il periodo creato subito dopo riceve una `key` mai usata nella stagione
-  (es. 3, non 2); lo stesso nella stagione successiva. Una creazione che risponde 409 o 422 non consuma la `key`.
-- Dopo la migration il contatore di ogni stagione supera ogni `key` già usata, anche nelle righe eliminate e nelle
-  tabelle dei prezzi; una stagione senza periodi né prezzi parte da 0.
+- Eliminato il periodo con la `key` più alta, il periodo creato subito dopo riceve una `key` mai usata in nessuna delle
+  due stagioni (es. 3, non 2); un periodo nuovo della stagione successiva senza `continuesPeriodKey` riceve anche lui una
+  `key` mai usata. Una creazione che risponde 404, 409 o 422 non consuma la `key`.
+- Dopo la migration il contatore di ogni stabilimento supera ogni `key` già usata nelle due stagioni, anche nelle righe
+  eliminate e nelle tabelle dei prezzi; una stagione senza periodi né prezzi parte da 0.
+- Stagione corrente con i periodi 0 e 1, successiva con il periodo 0: `POST /next-season/tariff-periods` con
+  `continuesPeriodKey` 1 risponde 201 con `key` 1 e `continuesPeriodKey` 1; di nuovo con 1: 409
+  `pricing.period_key_taken` con `args.key` 1; con 7: 404 `pricing.period_not_found`. `GET /next-season/tariff-periods`
+  dà `continuesPeriodKey` 0 e 1, e `null` per un periodo creato senza; `GET /tariff-periods` sempre `null`.
 - Un periodo con una sola riga di prezzo "tutte le file" in un listino dello stabilimento: si elimina (204). Con una riga
   di un settore: 409 `pricing.period_in_use`.
 
@@ -680,7 +692,7 @@ Sezione 5, con un token con il permesso `CatalogSettings`:
    cambia.
 3. `GET` (versione `v1` di "Bassa", con due intervalli), poi API 1 che toglie un intervallo di "Bassa", poi `PUT` di
    "Bassa" con `If-Match: "v1"`: 409 `resource.version_conflict`; l'intervallo resta tolto.
-4. `PUT` di un periodo senza `If-Match`: 409 `resource.version_conflict`. Con un `If-Match` vecchio e insieme un nome
+4. `PUT` di un periodo senza `If-Match`: 428 `resource.precondition_required`. Con un `If-Match` vecchio e insieme un nome
    già preso: 409 `resource.version_conflict`, non `pricing.period_name_taken`; con una `key` che non esiste: 404
    `pricing.period_not_found`.
 5. Le stesse prove 1, 2 e 4 su `/api/catalog/next-season/tariff-periods`.
@@ -691,5 +703,10 @@ Sezione 5, con un token con il permesso `CatalogSettings`:
    `v1` e la `PUT /api/catalog/season` con `If-Match: "v1"` risponde 200.
 8. Stabilimento senza stagione: `GET /api/catalog/season` risponde 204; `PUT /api/catalog/season` senza `If-Match`:
    200 con l'`ETag`, la stagione c'è; una seconda `PUT` senza `If-Match`: 409 `resource.version_conflict`.
+
+Sezione 6:
+
+1. API 1 e 2 con 301 elementi: 400 `validation.failed` con `errors[]` `[{ "field": "ranges", "code": "validation.max_items",
+   "args": { "max": 300 } }]`; con 300 elementi la richiesta passa ai controlli successivi, come oggi.
 
 Ovunque: lo stabilimento è quello del token, nessuna richiesta lo contiene.

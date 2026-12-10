@@ -98,6 +98,7 @@
       "invalid": "La valeur n'est pas valide.",
       "email": "L'adresse e-mail n'est pas valide.",
       "max_length": "{{max}} caractères au maximum.",
+      "max_items": "{{max}} éléments au maximum à la fois.",
       "min_length": "{{min}} caractères au minimum.",
       "length": "De {{min}} à {{max}} caractères.",
       "out_of_range": "La valeur est hors de la plage autorisée.",
@@ -111,7 +112,8 @@
     },
     "resource": {
       "not_found": "Cet élément n'existe plus.",
-      "version_conflict": "Un autre utilisateur a modifié ces données entre-temps : elles ont été rechargées. Refaites vos modifications."
+      "version_conflict": "Un autre utilisateur a modifié ces données entre-temps : elles ont été rechargées. Refaites vos modifications.",
+      "precondition_required": "Les données n'ont pas été enregistrées. Rechargez la page et réessayez."
     },
     "account": {
       "email_taken": "Un compte existe déjà avec cet e-mail.",
@@ -178,6 +180,7 @@
       "property_required": "Votre compte n'est lié à aucun établissement : connectez-vous avec un compte de l'établissement.",
       "property_not_found": "L'établissement de votre compte est introuvable. Déconnectez-vous et reconnectez-vous ; si cela se reproduit, contactez l'assistance.",
       "country_not_found": "Le pays choisi n'est plus disponible : choisissez-en un autre.",
+      "notice_exceeds_penalty": "Une retenue d'annulation s'applique à partir de {{hours}} heures avant l'arrivée : choisissez un préavis plus court.",
       "sector_not_found": "Le secteur/la rangée n'existe plus : il a peut-être déjà été supprimé.",
       "vat_rate_not_allowed": "Ce taux n'est pas autorisé. Taux valides : {{rates}}.",
       "stay_limit_not_found": "La règle de réservation n'existe plus : elle a peut-être déjà été supprimée.",
@@ -188,6 +191,7 @@
       "next_season_required": "Définissez d'abord les dates de la saison prochaine.",
       "period_not_found": "La période n'existe plus : elle a peut-être déjà été supprimée.",
       "period_name_taken": "Une période porte déjà ce nom.",
+      "period_key_taken": "La période choisie est déjà liée à une autre période de la saison prochaine : choisissez-en une autre.",
       "period_outside_season": "Les dates de la période doivent être comprises dans la saison.",
       "period_range_not_found": "La plage de dates n'existe plus : elle a peut-être déjà été supprimée.",
       "period_ranges_required": "Une période doit avoir au moins une plage de dates. Pour la supprimer entièrement, utilisez la corbeille à côté de son nom.",
@@ -208,7 +212,10 @@
     "inventory": {
       "item_not_found": "L'article n'existe plus : il a peut-être déjà été supprimé.",
       "name_taken": "Un autre article porte déjà ce nom.",
-      "item_in_use": "L'article {{articleName}} est utilisé dans les tarifs {{usedIn}} et ne peut pas être supprimé : retirez-le d'abord de ces tarifs."
+      "item_in_use": "L'article {{articleName}} est utilisé dans les tarifs {{usedIn}} et ne peut pas être supprimé : retirez-le d'abord de ces tarifs.",
+      "item_booked": "L'article {articleName} est déjà réservé dans {bookings, plural, one {# réservation} other {# réservations}}, jusqu'à {committed, plural, one {# pièce} other {# pièces}} par jour.",
+      "threshold_above_quantity": "Le seuil ne peut pas dépasser la nouvelle quantité totale ({max, number}).",
+      "quantity_out_of_range": "Vous pouvez ajouter au maximum {max, plural, one {# pièce} other {# pièces}} à cet article."
     },
     "service": {
       "not_found": "Le service n'existe plus : il a peut-être déjà été supprimé.",
@@ -783,6 +790,12 @@
           "save": "Enregistrer",
           "field_names": {
             "quantity": "de la quantité"
+          },
+          "booked": {
+            "title": "Article déjà réservé",
+            "cancel": "Annuler",
+            "confirm": "Enregistrer",
+            "text": "L'article {articleName} est déjà réservé dans {bookings, plural, one {# réservation} other {# réservations}}, jusqu'à {committed, plural, one {# pièce} other {# pièces}} par jour, et la nouvelle quantité est inférieure. Les réservations restent inchangées. Voulez-vous enregistrer quand même ?"
           }
         },
         "delete": {
@@ -795,6 +808,13 @@
           "many": {
             "title": "Supprimer les articles",
             "text": "Voulez-vous supprimer les {{count}} articles sélectionnés ?"
+          },
+          "forced": {
+            "title": "Article déjà réservé",
+            "cancel": "Annuler",
+            "confirm": "Supprimer",
+            "one": "L'article {articleName} est déjà réservé dans {bookings, plural, one {# réservation} other {# réservations}}, jusqu'à {committed, plural, one {# pièce} other {# pièces}} par jour. Les réservations restent inchangées. Voulez-vous le supprimer quand même ?",
+            "many": "Au moins un article sélectionné est déjà réservé, par exemple {articleName} dans {bookings, plural, one {# réservation} other {# réservations}}, jusqu'à {committed, plural, one {# pièce} other {# pièces}} par jour. Les réservations restent inchangées. Voulez-vous les supprimer quand même ?"
           }
         },
         "duplicate": {
@@ -1508,6 +1528,8 @@
         "add_popup": {
           "title": "Définir la période",
           "name": "Nom de la période :",
+          "continues": "Correspond à la période :",
+          "no_period": "Aucune",
           "calendar": {
             "hint": "Cliquez sur deux dates pour choisir une période",
             "selected": "Périodes sélectionnées :"
@@ -1521,6 +1543,8 @@
         "edit_period_popup": {
           "title": "Modifier la période",
           "name": "Nom de la période :",
+          "continues": "Correspond à la période :",
+          "no_period": "Aucune",
           "cancel": "Annuler",
           "save": "Enregistrer"
         },
@@ -2474,6 +2498,7 @@
       }
     },
     "min_items": "Il faut définir au moins {{count}} {{field}}",
+    "max_items": "Vous pouvez sélectionner {{max}} éléments au maximum à la fois. Retirez de la sélection ceux en trop.",
     "min_length": "Au moins {{min}} caractères",
     "missing_digit": "Au moins 1 chiffre",
     "missing_uppercase": "Au moins 1 majuscule",

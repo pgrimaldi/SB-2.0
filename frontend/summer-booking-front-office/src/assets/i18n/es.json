@@ -98,6 +98,7 @@
       "invalid": "El valor no es válido.",
       "email": "La dirección de correo no es válida.",
       "max_length": "Como máximo {{max}} caracteres.",
+      "max_items": "Como máximo {{max}} elementos a la vez.",
       "min_length": "Al menos {{min}} caracteres.",
       "length": "De {{min}} a {{max}} caracteres.",
       "out_of_range": "El valor está fuera del intervalo permitido.",
@@ -111,7 +112,8 @@
     },
     "resource": {
       "not_found": "Este elemento ya no existe.",
-      "version_conflict": "Otro usuario ha modificado estos datos mientras tanto: se han vuelto a cargar. Repite tus cambios."
+      "version_conflict": "Otro usuario ha modificado estos datos mientras tanto: se han vuelto a cargar. Repite tus cambios.",
+      "precondition_required": "Los datos no se han guardado. Vuelve a cargar la página e inténtalo de nuevo."
     },
     "account": {
       "email_taken": "Ya existe una cuenta con este correo electrónico.",
@@ -178,6 +180,7 @@
       "property_required": "Tu cuenta no está vinculada a ningún establecimiento: inicia sesión con una cuenta del establecimiento.",
       "property_not_found": "No se ha encontrado el establecimiento de tu cuenta. Cierra sesión y vuelve a entrar; si se repite, contacta con el soporte.",
       "country_not_found": "El país elegido ya no está disponible: elige otro.",
+      "notice_exceeds_penalty": "Hay una penalización por cancelación desde {{hours}} horas antes de la llegada: elige un preaviso más corto.",
       "sector_not_found": "El sector/fila ya no existe: puede que ya se haya eliminado.",
       "vat_rate_not_allowed": "Tipo no permitido. Tipos válidos: {{rates}}.",
       "stay_limit_not_found": "La regla de reserva ya no existe: puede que ya se haya eliminado.",
@@ -188,6 +191,7 @@
       "next_season_required": "Configura primero las fechas de la próxima temporada.",
       "period_not_found": "El periodo ya no existe: puede que ya se haya eliminado.",
       "period_name_taken": "Ya existe un periodo con este nombre.",
+      "period_key_taken": "El periodo elegido ya está vinculado a otro periodo de la próxima temporada: elige otro.",
       "period_outside_season": "Las fechas del periodo deben estar dentro de la temporada.",
       "period_range_not_found": "El intervalo ya no existe: puede que ya se haya eliminado.",
       "period_ranges_required": "Un periodo debe tener al menos un intervalo. Para eliminarlo por completo, usa la papelera junto a su nombre.",
@@ -208,7 +212,10 @@
     "inventory": {
       "item_not_found": "El artículo ya no existe: puede que ya se haya eliminado.",
       "name_taken": "Otro artículo ya tiene este nombre.",
-      "item_in_use": "El artículo {{articleName}} se usa en las tarifas {{usedIn}} y no se puede eliminar: quítalo primero de estas tarifas."
+      "item_in_use": "El artículo {{articleName}} se usa en las tarifas {{usedIn}} y no se puede eliminar: quítalo primero de estas tarifas.",
+      "item_booked": "El artículo {articleName} ya está reservado en {bookings, plural, one {# reserva} other {# reservas}}, hasta {committed, plural, one {# unidad} other {# unidades}} en un día.",
+      "threshold_above_quantity": "El umbral no puede superar la nueva cantidad total ({max, number}).",
+      "quantity_out_of_range": "Puedes añadir como máximo {max, plural, one {# unidad} other {# unidades}} a este artículo."
     },
     "service": {
       "not_found": "El servicio ya no existe: puede que ya se haya eliminado.",
@@ -783,6 +790,12 @@
           "save": "Guardar",
           "field_names": {
             "quantity": "de la cantidad"
+          },
+          "booked": {
+            "title": "Artículo ya reservado",
+            "cancel": "Cancelar",
+            "confirm": "Guardar",
+            "text": "El artículo {articleName} ya está reservado en {bookings, plural, one {# reserva} other {# reservas}}, hasta {committed, plural, one {# unidad} other {# unidades}} en un día, y la nueva cantidad es menor. Las reservas no cambian. ¿Quieres guardar de todos modos?"
           }
         },
         "delete": {
@@ -795,6 +808,13 @@
           "many": {
             "title": "Eliminar artículos",
             "text": "¿Quieres eliminar los {{count}} artículos seleccionados?"
+          },
+          "forced": {
+            "title": "Artículo ya reservado",
+            "cancel": "Cancelar",
+            "confirm": "Eliminar",
+            "one": "El artículo {articleName} ya está reservado en {bookings, plural, one {# reserva} other {# reservas}}, hasta {committed, plural, one {# unidad} other {# unidades}} en un día. Las reservas no cambian. ¿Quieres eliminarlo de todos modos?",
+            "many": "Al menos un artículo seleccionado ya está reservado, por ejemplo {articleName} en {bookings, plural, one {# reserva} other {# reservas}}, hasta {committed, plural, one {# unidad} other {# unidades}} en un día. Las reservas no cambian. ¿Quieres eliminarlos de todos modos?"
           }
         },
         "duplicate": {
@@ -1508,6 +1528,8 @@
         "add_popup": {
           "title": "Definir periodo",
           "name": "Nombre del periodo:",
+          "continues": "Corresponde al periodo:",
+          "no_period": "Ninguno",
           "calendar": {
             "hint": "Haz clic en dos fechas para elegir un intervalo",
             "selected": "Intervalos de fechas seleccionados:"
@@ -1521,6 +1543,8 @@
         "edit_period_popup": {
           "title": "Editar periodo",
           "name": "Nombre del periodo:",
+          "continues": "Corresponde al periodo:",
+          "no_period": "Ninguno",
           "cancel": "Cancelar",
           "save": "Guardar"
         },
@@ -2474,6 +2498,7 @@
       }
     },
     "min_items": "Debe definirse al menos {{count}} {{field}}",
+    "max_items": "Puedes seleccionar como máximo {{max}} elementos a la vez. Quita de la selección los que sobran.",
     "min_length": "Al menos {{min}} caracteres",
     "missing_digit": "Al menos 1 número",
     "missing_uppercase": "Al menos 1 mayúscula",

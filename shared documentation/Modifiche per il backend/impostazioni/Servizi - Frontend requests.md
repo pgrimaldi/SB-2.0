@@ -148,8 +148,8 @@ l'`If-Match` è un numero, se manca o non si legge non si controlla niente, e il
 
 - **`If-Match` nei salvataggi**: il frontend manda la versione letta nell'header `If-Match: "<version>"`, mai nel
   corpo; i corpi restano quelli dei contratti. Se la versione non è più quella attuale, il backend non salva niente e
-  risponde **409 `resource.version_conflict`**, senza `errors[]`. Senza `If-Match` risponde allo stesso modo: il
-  frontend lo manda sempre.
+  risponde **409 `resource.version_conflict`**, senza `errors[]`. Senza `If-Match` risponde 428
+  `resource.precondition_required`: il frontend lo manda sempre.
 - **`ETag` nelle risposte**: ogni salvataggio riuscito risponde 204 senza corpo, come nei contratti, con la nuova
   versione nell'header `ETag: "<version>"`.
 - Il 409 si controlla dopo il 400 `validation.failed` e il 404 dell'elemento (`service.not_found`,
@@ -227,7 +227,7 @@ Il corpo è la richiesta standard delle tabelle del frontend, uguale per tutte l
   "search": "caff",
   "filters": [],
   "sortField": "serviceName",
-  "sortDirection": "Ascending"
+  "sortDirection": "ascending"
 }
 ```
 
@@ -237,8 +237,8 @@ Il corpo è la richiesta standard delle tabelle del frontend, uguale per tutte l
 | `pageSize` | number (intero) | Righe per pagina: 10, 20, 50 o 100. Non valgono gli altri valori di `CatalogQueryRules.PageSizes` (25, 200, 300). |
 | `search` | string | Testo della barra di ricerca, `""` = nessuna ricerca. Il frontend lo manda senza spazi ai lati, da 3 caratteri in su. Trova le righe il cui nome (`serviceName`, quello mostrato) contiene il testo, senza distinguere maiuscole e minuscole; `%` e `_` contano come caratteri normali, non come caratteri jolly (`LikePattern.Contains`, come `ServiceCatalogRepository.ListAsync`). Al massimo 100 caratteri (`CatalogQueryRules.SearchMaxLength`). |
 | `filters` | array | Sempre `[]`: le tabelle non hanno filtri. |
-| `sortField` | string | Uno dei campi della sezione della tabella, oppure `""`: senza un ordinamento scelto dall'utente la tabella mostra le righe per nome, come con `serviceName` e `Ascending`. |
-| `sortDirection` | string | `Ascending` o `Descending`. Con `sortField` `""` il frontend manda `Ascending`. |
+| `sortField` | string | Uno dei campi della sezione della tabella, oppure `""`: senza un ordinamento scelto dall'utente la tabella mostra le righe per nome, come con `serviceName` e `ascending`. |
+| `sortDirection` | string | `ascending` o `descending`. Con `sortField` `""` il frontend manda `ascending`. |
 
 ### Nome nella lingua dell'utente
 
@@ -258,8 +258,8 @@ francese, ha "Caffè".
 
   | `sortDirection` | Ordine atteso |
   |---|---|
-  | `Ascending` | Cabina 1, Cabina 2, Cabina 9, Cabina 10, Caffè, Ècole, Pedalò |
-  | `Descending` | Pedalò, Ècole, Caffè, Cabina 10, Cabina 9, Cabina 2, Cabina 1 |
+  | `ascending` | Cabina 1, Cabina 2, Cabina 9, Cabina 10, Caffè, Ècole, Pedalò |
+  | `descending` | Pedalò, Ècole, Caffè, Cabina 10, Cabina 9, Cabina 2, Cabina 1 |
 
   Il semplice `ORDER BY name` di oggi (`ServiceCatalogRepository.ListAsync`) non basta: un ordinamento testuale mette
   "Cabina 10" prima di "Cabina 2". Come ottenere l'ordine naturale (per esempio una collation ICU con l'ordine numerico,
@@ -272,7 +272,7 @@ francese, ha "Caffè".
 
 Valori non validi: 400 `validation.failed` con un errore `validation.invalid` sul campo: `page` (meno di 1),
 `pageSize` (non 10, 20, 50 o 100), `sortField` (non uno dei campi della sezione né `""`), `sortDirection` (non
-`Ascending` o `Descending`), `filters` (un elemento qualsiasi). `search` oltre 100 caratteri: `validation.max_length`
+`ascending` o `descending`), `filters` (un elemento qualsiasi). `search` oltre 100 caratteri: `validation.max_length`
 su `search`, con `args.max` 100 (e `args.min` 0). Il frontend non manda questi valori.
 
 ### Risposta
@@ -304,7 +304,7 @@ un'altra risposta (`{ total, page, pageSize, items }` con `ServiceListItemDto`).
 - Righe: i servizi con `kind` `bar` dello stabilimento.
 - `sortField`: `serviceName`, `category`, `price` oppure `""`.
 - **`category`** nell'ordinamento: nell'ordine dell'enum `BarCategory` (quello dell'elenco qui sotto, non alfabetico,
-  uguale in ogni lingua); i servizi senza categoria in fondo, sia con `Ascending` sia con `Descending`.
+  uguale in ogni lingua); i servizi senza categoria in fondo, sia con `ascending` sia con `descending`.
 
 ```json
 {
@@ -313,13 +313,13 @@ un'altra risposta (`{ total, page, pageSize, items }` con `ServiceListItemDto`).
     {
       "idBarService": "0193b6d1-4a2e-7c3f-8d1e-5b6c7d8e9f01",
       "serviceName": "Caffè",
-      "category": "Bar",
+      "category": "bar",
       "price": 1.2
     },
     {
       "idBarService": "0193b6d1-4a2e-7c3f-8d1e-5b6c7d8e9f02",
       "serviceName": "Spritz",
-      "category": "Drinks",
+      "category": "drinks",
       "price": 6
     }
   ]
@@ -330,12 +330,12 @@ un'altra risposta (`{ total, page, pageSize, items }` con `ServiceListItemDto`).
 |---|---|---|---|
 | `idBarService` | `public_id` | string (UUID) | Non si mostra: serve alle azioni della riga. |
 | `serviceName` | `name` o traduzione | string | Colonna "Servizio"; vedi "Nome nella lingua dell'utente". |
-| `category` | `category` | string o `null` | Colonna "Categoria", con il nome .NET dell'enum `BarCategory`; il frontend mostra il testo della categoria nella lingua dell'utente. |
+| `category` | `category` | string o `null` | Colonna "Categoria", con il codice snake_case dell'enum `BarCategory`; il frontend mostra il testo della categoria nella lingua dell'utente. |
 | `price` | `price` | number | Colonna "Prezzo", in euro. |
 
 Le categorie sono quelle dell'enum del backend `BarCategory` (`Domain/Enums/BarCategory.cs`, tipo
-`catalog.bar_category`), con il nome .NET: `Bar`, `Pizzeria`, `Restaurant`, `FryShop`, `SandwichShop`, `Appetizers`,
-`FirstCourses`, `SecondCourses`, `Desserts`, `Fruit`, `IceCreamShop`, `Drinks`. Il frontend usa lo stesso elenco
+`catalog.bar_category`), con il codice snake_case: `bar`, `pizzeria`, `restaurant`, `fry_shop`, `sandwich_shop`, `appetizers`,
+`first_courses`, `second_courses`, `desserts`, `fruit`, `ice_cream_shop`, `drinks`. Il frontend usa lo stesso elenco
 (`BarServiceCategory`).
 
 ## 3. POST /api/catalog/services/standard-service-list
@@ -484,8 +484,8 @@ Il corpo ha un solo campo, con il nome della sezione: un array di id (UUID, il `
 almeno uno. Uno solo per il cestino di una riga, tutti quelli scelti per "Elimina selezione". Lo stesso id ripetuto
 conta una volta. La selezione della tabella può comprendere righe di più pagine, quindi anche tutte le righe della tab.
 
-Il frontend non ha un tetto al numero di id. Se ne serve uno (come i 300 di `BulkIdsRequest.MaxIds`), lo decide lo
-sviluppatore backend: l'agente glielo chiede prima di scrivere codice e lo scrive qui, così il frontend lo rispetta.
+Al massimo 300 id diversi (`BulkIdsRequest.MaxIds`, regola `BulkIds` di `CommonRules.cs`): il frontend non
+manda la richiesta con più di 300 righe selezionate, ma mostra un avviso.
 
 ### Risposta
 
@@ -500,6 +500,7 @@ Nell'ordine in cui si controllano:
 | 401 | `auth.unauthenticated` | Token assente, scaduto o non valido. |
 | 403 | `auth.forbidden` | Utente senza il permesso `CatalogSettings`. |
 | 400 | `validation.failed` | Il campo degli id assente o vuoto: `validation.required` su quel campo in `errors[]`. Il frontend non lo manda. |
+| 400 | `validation.failed` | Più di 300 id diversi: `validation.max_items` su quel campo con `args.max` 300 in `errors[]`. Il frontend non lo manda. |
 | 403 | `catalog.property_required` | Token senza stabilimento. |
 | 404 | `catalog.property_not_found` | Lo stabilimento del token non esiste. |
 | 404 | il `code` della sezione | Un id non è un elemento dello stabilimento di quella tab (anche perché già eliminato, o perché è di un'altra tab). Non si elimina niente. |
@@ -647,12 +648,12 @@ in una sola chiamata, tutto o niente**, come `POST /api/catalog/inventory-items/
 
 - Corpo: un solo campo, con il nome della sezione, come nelle eliminazioni: un array di id (UUID, il `public_id` delle
   righe della tabella), almeno uno; uno solo per il bottone "Duplica" di una riga, tutti quelli scelti per "Duplica
-  selezione". La selezione può comprendere righe di più pagine. Per un eventuale tetto al numero di id vale la nota
+  selezione". La selezione può comprendere righe di più pagine. Il tetto al numero di id (300) è quello
   delle eliminazioni.
 - Risposta: 204 senza corpo. Dopo il 204 la selezione si svuota (solo per "Duplica selezione") e la tabella si ricarica: le copie compaiono al loro
   posto nell'ordine della tabella.
 - Errori: gli stessi delle eliminazioni, nello stesso ordine (401, 403 `auth.forbidden` senza `CatalogSettings`, 400
-  `validation.failed` con `validation.required` sul campo degli id assente o vuoto, 403 `catalog.property_required`, 404
+  `validation.failed` con `validation.required` sul campo degli id assente o vuoto o `validation.max_items` oltre 300 id, 403 `catalog.property_required`, 404
   `catalog.property_not_found`, 404 con il `code` della sezione per un id che non è un elemento dello stabilimento di
   quella tab). Con il 404 della sezione non si duplica niente.
 - **Un elemento che non si può copiare** (sezioni 12-15) risponde con un errore suo, che dice quale elemento e perché, e
@@ -789,7 +790,7 @@ salvataggio.
 - **Controllo di versione**: le tre letture restituiscono `version`, i tre salvataggi la ricevono in `If-Match` e
   rispondono con `ETag`, come dice la sezione 1.
 - **Registro**: `catalog.service_created` per la creazione, `catalog.service_updated` per ogni salvataggio, come oggi.
-- **JSON** in camelCase. Enum con il nome .NET. Giorni in UTC ISO 8601 (`"2026-07-01T00:00:00.000Z"`), orari `"HH:mm"`,
+- **JSON** in camelCase. Enum con i codici snake_case del backend. Giorni in UTC ISO 8601 (`"2026-07-01T00:00:00.000Z"`), orari `"HH:mm"`,
   nella richiesta e nella risposta.
 - **Errori**: gli stessi codici che il backend usa già per questi dati (`SaveServiceRequestValidator`, `VatPolicy`,
   `ContentMapping`, `UploadRules`). Il frontend li conosce e li traduce tutti; un codice nuovo va prima scritto qui.
@@ -897,7 +898,7 @@ Salva del pannello "Aggiungi nuovo servizio bar". Crea un servizio con `kind` `b
     { "language": "ar", "serviceName": null, "description": null },
     { "language": "zh", "serviceName": null, "description": null }
   ],
-  "category": "Bar",
+  "category": "bar",
   "icon": "Coffee",
   "isHighlighted": true,
   "price": 1.5,
@@ -950,7 +951,7 @@ Campi di ogni elemento di `bookingOptions`:
 | Campo | Tipo | Corrisponde a |
 |---|---|---|
 | `dateFrom`, `dateTo` | string (giorno UTC) o `null` | `starts_on`, `ends_on` |
-| `weekdays` | array di string | `weekdays`: nomi .NET dell'enum `Weekday` (`Monday`…`Sunday`); `[]` = tutti i giorni. Il pannello non lo mostra: lo rimanda come l'ha letto, `[]` per le opzioni nuove. |
+| `weekdays` | array di string | `weekdays`: codici snake_case dell'enum `Weekday` (`monday`…`sunday`); `[]` = tutti i giorni. Il pannello non lo mostra: lo rimanda come l'ha letto, `[]` per le opzioni nuove. |
 | `managementStartTime`, `managementEndTime` | string `"HH:mm"` o `null` | `management_from`, `management_to` |
 | `onlineStartTime`, `onlineEndTime` | string `"HH:mm"` o `null` | `online_from`, `online_to` |
 | `maxBookingPerHourQuantity`, `maxBookingPerDayQuantity` | number (intero) o `null` | `max_per_hour`, `max_per_day` |
@@ -984,7 +985,7 @@ Risposta 200:
     { "language": "it", "serviceName": "Caffè", "description": "Espresso in tazzina." },
     { "language": "en", "serviceName": "Coffee", "description": "Espresso in a small cup." }
   ],
-  "category": "Bar",
+  "category": "bar",
   "icon": "Coffee",
   "imageUrl": null,
   "isHighlighted": true,
@@ -1073,7 +1074,7 @@ descrizioni, categoria, icona e "Metti in evidenza".
     { "language": "ar", "serviceName": null, "description": null },
     { "language": "zh", "serviceName": null, "description": null }
   ],
-  "category": "Bar",
+  "category": "bar",
   "icon": "Coffee",
   "isHighlighted": true
 }
@@ -1507,14 +1508,14 @@ letta, finché l'utente non la toglie.
   "endTime": "19:00",
   "daysOfWeek": [1, 2, 3, 4, 5, 6, 7],
   "timeSlotPrices": [
-    { "timeSlot": "TenMinutes", "isEnabled": true, "price": 3 },
-    { "timeSlot": "FifteenMinutes", "isEnabled": false, "price": null },
-    { "timeSlot": "ThirtyMinutes", "isEnabled": true, "price": 8 },
-    { "timeSlot": "FortyFiveMinutes", "isEnabled": false, "price": null },
-    { "timeSlot": "OneHour", "isEnabled": true, "price": 15 },
-    { "timeSlot": "OneHourThirtyMinutes", "isEnabled": false, "price": null },
-    { "timeSlot": "TwoHours", "isEnabled": true, "price": 25 },
-    { "timeSlot": "ThreeHours", "isEnabled": false, "price": null }
+    { "timeSlot": "ten_minutes", "isEnabled": true, "price": 3 },
+    { "timeSlot": "fifteen_minutes", "isEnabled": false, "price": null },
+    { "timeSlot": "thirty_minutes", "isEnabled": true, "price": 8 },
+    { "timeSlot": "forty_five_minutes", "isEnabled": false, "price": null },
+    { "timeSlot": "one_hour", "isEnabled": true, "price": 15 },
+    { "timeSlot": "one_hour_thirty_minutes", "isEnabled": false, "price": null },
+    { "timeSlot": "two_hours", "isEnabled": true, "price": 25 },
+    { "timeSlot": "three_hours", "isEnabled": false, "price": null }
   ],
   "isCustomTimeSlotEnabled": true,
   "customTimeSlotMinuteQuantity": 20,
@@ -1529,7 +1530,7 @@ letta, finché l'utente non la toglie.
 |---|---|---|
 | `startTime`, `endTime` | string `"HH:mm"` o `null` | `time_from`, `time_to` |
 | `daysOfWeek` | array di number (ISO: 1 lunedì … 7 domenica) | `weekdays`. `[]` vuol dire tutti i giorni, come nel backend, e il pannello li mostra tutti scelti. Il frontend ne manda almeno uno per le disponibilità che mostra; quelle dei periodi che non mostra tornano come sono state lette, anche con `[]`. |
-| `timeSlotPrices` | array, sempre tutte e otto nell'ordine qui sopra, poi quelle di "Durate non integrate" | Le fasce con `is_custom` falso: `timeSlot` = `duration_minutes` (`TenMinutes` 10, `FifteenMinutes` 15, `ThirtyMinutes` 30, `FortyFiveMinutes` 45, `OneHour` 60, `OneHourThirtyMinutes` 90, `TwoHours` 120, `ThreeHours` 180), `isEnabled` = `is_active`, `price` = `price` (number o `null`) |
+| `timeSlotPrices` | array, sempre tutte e otto nell'ordine qui sopra, poi quelle di "Durate non integrate" | Le fasce con `is_custom` falso: `timeSlot` = `duration_minutes` (`ten_minutes` 10, `fifteen_minutes` 15, `thirty_minutes` 30, `forty_five_minutes` 45, `one_hour` 60, `one_hour_thirty_minutes` 90, `two_hours` 120, `three_hours` 180), `isEnabled` = `is_active`, `price` = `price` (number o `null`) |
 | `isCustomTimeSlotEnabled`, `customTimeSlotMinuteQuantity`, `customTimeSlotPrice` | boolean, number o `null`, number o `null` | La fascia con `is_custom` vero: `is_active`, `duration_minutes`, `price`. Con i minuti `null` la fascia non c'è. |
 | `vatRate` | number o `null` | `vat_rate`; `null` = quella del servizio |
 | `maxBookingPerTimeSlotQuantity` | number (intero) o `null` | `max_per_slot` |
@@ -1555,7 +1556,7 @@ e `:74-75`). Così il valore che il gestore scrive su una disponibilità può no
 
 Il backend ha 11 durate (`ContentRules.HourlyDurations`), il frontend per ora solo le 8 dell'esempio: **240, 300 e 360 minuti
 non sono state integrate**. Il pannello non le mostra e non le fa scegliere. Se una disponibilità le ha già, la lettura le dà
-in `timeSlotPrices` dopo le otto, come `FourHours`, `FiveHours` e `SixHours`, e il frontend le rimanda uguali: un Salva non le
+in `timeSlotPrices` dopo le otto, come `four_hours`, `five_hours` e `six_hours`, e il frontend le rimanda uguali: un Salva non le
 toglie. Il frontend non le controlla: una di queste accesa ma senza prezzo, già salvata così (la colonna `price` lo
 permette), si accetta com'è, perché l'utente non può correggerla.
 
@@ -1994,16 +1995,16 @@ Ogni elemento di `availabilities` è una riga di `catalog.table_service_availabi
 
 ### Tavoli, posti e caparra
 
-- `availabilityMode`: `Tables` o `Seats` (nomi .NET di `TableCapacityMode`, `capacity_mode`). Con `Tables` vale `tableGroups`
+- `availabilityMode`: `tables` o `seats` (codici di `TableCapacityMode`, `capacity_mode`). Con `tables` vale `tableGroups`
   (`catalog.table_service_table_types`: `tableQuantity` = `count`, `seatPerTableQuantity` = `seats`) e `totalSeatQuantity` è
-  `null`; con `Seats` vale `totalSeatQuantity` (`total_seats`) e `tableGroups` è `[]`.
-- `bookingPayment` `None` = `deposit_mode` `none`, senza tipo e valore; `depositMode` (sempre presente) non conta. `Deposit` =
-  `deposit_mode` `total` o `per_person`, secondo `depositMode` (`Total` o `PerPerson`). La lettura con `None` dà `depositMode`
-  `Total`.
+  `null`; con `seats` vale `totalSeatQuantity` (`total_seats`) e `tableGroups` è `[]`.
+- `bookingPayment` `none` = `deposit_mode` `none`, senza tipo e valore; `depositMode` (sempre presente) non conta. `deposit` =
+  `deposit_mode` `total` o `per_person`, secondo `depositMode` (`total` o `per_person`). La lettura con `none` dà `depositMode`
+  `total`.
 - La caparra è una **percentuale** (`depositPercentage`, `deposit_type` `percentage`) oppure un **importo** in euro
   (`depositAmount`, `deposit_type` `amount`), mai tutti e due. **Il pannello fa scrivere solo l'importo in euro**: un tavolo non ha
-  un prezzo su cui calcolare una percentuale, e Booking applica solo l'importo (`ServiceWriter`: con `Total` l'importo una volta,
-  con `PerPerson` l'importo per ogni coperto). Una percentuale già salvata si legge in `depositPercentage`, e il pannello chiede
+  un prezzo su cui calcolare una percentuale, e Booking applica solo l'importo (`ServiceWriter`: con `total` l'importo una volta,
+  con `per_person` l'importo per ogni coperto). Una percentuale già salvata si legge in `depositPercentage`, e il pannello chiede
   di scrivere l'importo: allora `depositPercentage` è `null`. Il frontend non manda mai una percentuale.
 
 ### Durata media del pasto: serve una modifica al backend
@@ -2035,13 +2036,13 @@ corpo:
 |---|---|---|
 | `translations…` | come Servizi Bar | Come Servizi Bar. |
 | `availabilityMode`, `bookingPayment`, `depositMode` | `validation.invalid` | Valore fuori dal suo enum. |
-| `tableGroups` | `validation.required` o `validation.invalid` | Con `Tables`: vuoto; oppure tavoli fuori da 1-500, posti fuori da 1-100, o due righe con gli stessi posti (`uq_catalog_table_service_table_types_seats`). |
-| `totalSeatQuantity` | `validation.required` o `validation.out_of_range` | Con `Seats`: assente, o fuori da 1-10.000. |
+| `tableGroups` | `validation.required` o `validation.invalid` | Con `tables`: vuoto; oppure tavoli fuori da 1-500, posti fuori da 1-100, o due righe con gli stessi posti (`uq_catalog_table_service_table_types_seats`). |
+| `totalSeatQuantity` | `validation.required` o `validation.out_of_range` | Con `seats`: assente, o fuori da 1-10.000. |
 | `averageMealMinutes` | `validation.out_of_range` | Fuori da 10-600. |
 | `maxBookingPerTimeSlotQuantity` | `validation.out_of_range` | Fuori da 1-32.767 (`smallint`). |
 | `minSeatPerBookingQuantity`, `maxSeatPerBookingQuantity` | `validation.out_of_range` | Non maggiore di 0, o il massimo minore del minimo. |
-| `depositPercentage` | `validation.required` o `validation.out_of_range` | Con `Deposit`: assente senza `depositAmount`; oppure non maggiore di 0 o oltre 100. |
-| `depositAmount` | `validation.out_of_range` o `validation.invalid` | Non maggiore di 0, o insieme a `depositPercentage`. Il frontend lo manda sempre con `Deposit`, maggiore di 0, al massimo 100.000 e con al massimo due decimali, come la colonna (`numeric(12,2)`). |
+| `depositPercentage` | `validation.required` o `validation.out_of_range` | Con `deposit`: assente senza `depositAmount`; oppure non maggiore di 0 o oltre 100. |
+| `depositAmount` | `validation.out_of_range` o `validation.invalid` | Non maggiore di 0, o insieme a `depositPercentage`. Il frontend lo manda sempre con `deposit`, maggiore di 0, al massimo 100.000 e con al massimo due decimali, come la colonna (`numeric(12,2)`). |
 | `availabilities` | `validation.invalid` | Più di 20. |
 | `availabilities[i].dateFrom`, `availabilities[i].dateTo` | `validation.required` | Assente. |
 | `availabilities[i].dateTo` | `validation.end_before_start` | Prima di `dateFrom`. |
@@ -2073,7 +2074,7 @@ Salva del pannello "Aggiungi nuovo servizio tavoli".
   ],
   "isHighlighted": true,
   "availabilities": ["…una o più disponibilità, anche nessuna…"],
-  "availabilityMode": "Tables",
+  "availabilityMode": "tables",
   "tableGroups": [
     { "tableQuantity": 10, "seatPerTableQuantity": 2 },
     { "tableQuantity": 8, "seatPerTableQuantity": 4 }
@@ -2083,8 +2084,8 @@ Salva del pannello "Aggiungi nuovo servizio tavoli".
   "maxBookingPerTimeSlotQuantity": 8,
   "minSeatPerBookingQuantity": null,
   "maxSeatPerBookingQuantity": null,
-  "bookingPayment": "Deposit",
-  "depositMode": "PerPerson",
+  "bookingPayment": "deposit",
+  "depositMode": "per_person",
   "depositPercentage": null,
   "depositAmount": 15,
   "isOnlineBookingEnabled": true
@@ -2163,7 +2164,7 @@ modificare i servizi:
    `If-Match: "v1"` risponde 204 con l'header `ETag` di una versione nuova, diversa da `v1`; una nuova
    `get-bar-service-general-info` risponde con quella versione.
 2. Lo stesso `update-bar-service-general` con `If-Match: "v1"` dopo il primo: 409 `resource.version_conflict` senza
-   `errors[]`, e la lettura restituisce i dati di prima. Senza `If-Match`: 409 `resource.version_conflict`.
+   `errors[]`, e la lettura restituisce i dati di prima. Senza `If-Match`: 428 `resource.precondition_required`.
 3. Lette le versioni delle tre tab: dopo un salvataggio riuscito di Prezzi le versioni di Info Generali e Prenotazioni
    non cambiano; dopo uno di Prenotazioni non cambiano quelle di Info Generali e Prezzi; dopo uno di Info Generali non
    cambiano quelle di Prezzi e Prenotazioni.
@@ -2183,12 +2184,12 @@ API 2-6, con uno stabilimento di prova e il token di un utente con `CatalogRead`
    `serviceName`, `category` e `price`; `page` 2 dà le ultime 2; `page` 3 dà `rows` vuoto e `total` 12.
 9. Le righe di `bar-service-list` sono solo i servizi `bar`, quelle di `standard-service-list` solo i `normal`, quelle
    di `hourly-service-list` solo gli `hourly`; un servizio eliminato o di un altro stabilimento non compare in nessuna.
-10. Con nomi "Cabina 10", "Cabina 2", "Caffè", "Ècole" e `sortField` `serviceName`: con `Ascending` Cabina 2,
-    Cabina 10, Caffè, Ècole; con `Descending` l'inverso. Con `sortField` `""` lo stesso ordine di `Ascending`.
+10. Con nomi "Cabina 10", "Cabina 2", "Caffè", "Ècole" e `sortField` `serviceName`: con `ascending` Cabina 2,
+    Cabina 10, Caffè, Ècole; con `descending` l'inverso. Con `sortField` `""` lo stesso ordine di `ascending`.
 11. Un servizio "Caffè" con la traduzione inglese "Coffee": con `Accept-Language: en` la riga ha "Coffee" e `search`
     "coff" la trova, "caff" no; con `Accept-Language: fr` ha "Caffè". Lo stesso per prezzi automatici e servizi
     tavoli.
-12. `sortField` `price` con prezzi 3, 1.2, 3: con `Ascending` 1.2 e poi i due da 3 per nome; con `Descending` i due da
+12. `sortField` `price` con prezzi 3, 1.2, 3: con `ascending` 1.2 e poi i due da 3 per nome; con `descending` i due da
     3 per nome e poi 1.2.
 13. `search` "50%" non trova "Sconto 500" (il `%` non è un carattere jolly); `search` di 101 caratteri: 400 con
     `validation.max_length` su `search`.
@@ -2343,7 +2344,7 @@ API 33-39, con un token con `CatalogRead` e `CatalogSettings`:
     22 la natura non c'è più.
 63. Una fascia accesa senza prezzo, la personalizzata accesa senza minuti o senza prezzo: 400 `validation.required` sul
     campo; i minuti a 0 o 1.441: 400 `validation.out_of_range`.
-64. Una disponibilità con 240 minuti accesi: la lettura dà `FourHours` dopo le otto fasce, e rimandata uguale resta salvata,
+64. Una disponibilità con 240 minuti accesi: la lettura dà `four_hours` dopo le otto fasce, e rimandata uguale resta salvata,
     anche accesa senza prezzo.
     Una disponibilità salvata senza giorni: la lettura dà `daysOfWeek` `[]`.
 65. Un'opzione di prenotazione con giorni, orari, massimi e intervallo già salvati: `update-hourly-service-booking` con gli
@@ -2394,8 +2395,8 @@ API 47-51, con un token con `CatalogRead` e `CatalogSettings`:
     con `create-table-service`.
 77. `update-table-service-general` non cambia disponibilità, tavoli e caparra; `update-table-service-availability-bookings` non
     cambia nomi e "Metti in evidenza". Nel registro una voce `catalog.table_service_updated` per salvataggio.
-78. Con `Tables`: nessuna riga → 400 `validation.required` su `tableGroups`; due righe con gli stessi posti, 501 tavoli o 101
-    posti → 400 `validation.invalid`. Con `Seats`: `totalSeatQuantity` `null` → 400 `validation.required`; 10.001 → 400
+78. Con `tables`: nessuna riga → 400 `validation.required` su `tableGroups`; due righe con gli stessi posti, 501 tavoli o 101
+    posti → 400 `validation.invalid`. Con `seats`: `totalSeatQuantity` `null` → 400 `validation.required`; 10.001 → 400
     `validation.out_of_range`. Mai un 500 per un vincolo del database.
 79. Una disponibilità senza `dateTo`, senza giorni scelti, o con un giorno senza `endTime` o con le due ore uguali: 400 con gli
     errori della tabella.
@@ -2405,9 +2406,9 @@ API 47-51, con un token con `CatalogRead` e `CatalogSettings`:
 81. `averageMealMinutes` `null`: 204, e la lettura dà `null`; 5 → 400 `validation.out_of_range`; 100 resta 100. Un servizio
     senza durata si duplica (sezione 16) e si legge con `GET /api/catalog/table-services/{id}`; una prenotazione di quel
     servizio a un'ora fuori fascia si salva con la fine decisa dallo sviluppatore, mai un 500.
-82. `Deposit` senza percentuale né importo: 400 `validation.required` su `depositPercentage`; 0 o 101 → 400
+82. `deposit` senza percentuale né importo: 400 `validation.required` su `depositPercentage`; 0 o 101 → 400
     `validation.out_of_range`. Un importo di 15 già salvato: la lettura dà `depositAmount` 15 e `depositPercentage` `null`;
-    rimandato uguale resta. `None`: 204, e tipo e valore non ci sono più.
+    rimandato uguale resta. `none`: 204, e tipo e valore non ci sono più.
 83. Posti minimi e massimi già salvati: un salvataggio con gli stessi valori letti non li cambia.
 84. Le letture e i salvataggi con un id di un altro stabilimento o eliminato: 404 `service.table_service_not_found`. Letture
     senza `CatalogRead`, creazione e salvataggi senza `CatalogSettings`: 403 `auth.forbidden`; senza token 401

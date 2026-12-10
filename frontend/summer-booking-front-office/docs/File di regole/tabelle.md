@@ -33,10 +33,10 @@ azioni di riga, errore di caricamento, misure e campi di ricerca.
   ricerca, filtri od ordinamento; nessuna interfaccia per la singola API.
 - Campi: `page` da 1; `pageSize` 10 (predefinito), 20, 50 o 100; `search` con il testo cercato o `''`
   (il backend lo cerca in alcuni campi specifici); `sortField` con il campo da ordinare o `''`; `sortDirection`
-  `Ascending` / `Descending`.
+  `ascending` / `descending`.
 - `filters`: array di `{ field, value }` composto dalla pagina, `[]` se non ce ne sono. Un oggetto per campo, con
   `value` sempre array di stringhe anche per un solo valore (es. `{ field: FilterField.BookingTypology, value:
-['Daily', 'SevenDays'] }`).
+['daily', 'seven_days'] }`).
 - I nomi dei campi dei filtri stanno solo nell'enum `FilterField` (`entities/enums/filter-field.ts`), con i nomi del
   backend: pagine, behaviour, mock e test usano il membro, mai la stringa. Un filtro nuovo aggiunge prima il suo membro.
 - I valori dello stesso campo sono alternative; un campo senza scelte non si manda.
@@ -80,7 +80,15 @@ azioni di riga, errore di caricamento, misure e campi di ricerca.
   parte, né con il mouse né con la tastiera (è un `<dialog>` modale del browser, che Esc non chiude).
 - Elimina e duplica chiedono conferma con `app-delete-items-popup` / `app-duplicate-items-popup`
   (`components/management/`): la pagina passa `translationKey` (il gruppo di testi), `action` (la funzione che chiama
-  la sua API) e `pathIcon`. Appena confermato, il popup si chiude e parte lo spinner.
+  la sua API) e `pathIcon`. Appena confermato, il popup si chiude e parte lo spinner. Con più di `MAX_BULK_ITEMS`
+  elementi (300, il tetto del backend, in `entities/pagination/page.ts`) il popup non chiede conferma e non chiama l'API:
+  mostra l'avviso `invalidate.max_items`. Se l'API risponde con un errore di campo (es. 400 `validation.max_items`), il
+  popup d'errore mostra il testo di quel campo.
+- Se il backend ha un errore che l'utente può superare confermando (es. 409 `inventory.item_booked`), la pagina passa
+  quel codice in `forceCode` di `app-delete-items-popup`: con quell'errore il popup non mostra l'avviso e non emette
+  `failed`, ma chiede una seconda conferma (testi `forced.title`, `forced.cancel`, `forced.confirm`, `forced.one`,
+  `forced.many`, con gli `args` dell'errore) e, se confermato, ripete la chiamata con `action(idItems, true)`. Senza
+  `forceCode` nulla cambia.
 - `idItems` sono gli elementi da eliminare, di solito gli id delle righe; `app-delete-items-popup` accetta qualunque
   tipo e lo passa uguale ad `action` (es. Stagioni e periodi passa la `key` del periodo o gli intervalli con la `key`
   del loro periodo).

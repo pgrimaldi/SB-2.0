@@ -11,6 +11,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import {
   FormField,
   MAX_LENGTH,
@@ -22,10 +23,11 @@ import {
   validate,
 } from '@angular/forms/signals';
 import { MatDialogConfig } from '@angular/material/dialog';
-import { TranslatePipe } from '@ngx-translate/core';
-import { firstValueFrom } from 'rxjs';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { Observable, firstValueFrom } from 'rxjs';
 import { AuthBehaviour } from '../../../../../behaviours/auth/auth.behaviour';
 import { ErrorTextBehaviour } from '../../../../../behaviours/errors/error-text.behaviour';
+import { DropdownList } from '../../../../../behaviours/forms/dropdown-list';
 import {
   UnsavedChanges,
   UnsavedChangesBehaviour,
@@ -58,11 +60,24 @@ import { BasePopup } from '../../../../shared/ui/dialogs/base-popup/base-popup';
 import { rangesErrors, withoutRangesErrors } from '../season-ranges-errors';
 import { FormRow } from '../../../../shared/ui/forms/form-row/form-row';
 import { FilledTextField } from '../../../../shared/ui/inputs/filled-text-field/filled-text-field';
+import { FilledSelect } from '../../../../shared/ui/selects/filled-select/filled-select';
+import { SelectOption } from '../../../../shared/ui/selects/select/select';
 import { comparableJson } from '../../../../shared/forms/text-comparison';
+
+/** The value of "Nessuno" among the periods of the current season. */
+const NO_PERIOD = '';
 
 @Component({
   selector: 'app-season-period-add-popup',
-  imports: [Button, FilledTextField, FormField, FormRow, PeriodCalendar, TranslatePipe],
+  imports: [
+    Button,
+    FilledSelect,
+    FilledTextField,
+    FormField,
+    FormRow,
+    PeriodCalendar,
+    TranslatePipe,
+  ],
   templateUrl: './season-period-add-popup.html',
   styleUrl: './season-period-add-popup.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -84,6 +99,7 @@ export class SeasonPeriodAddPopup extends BasePopup implements UnsavedChanges, O
   private readonly errorText = inject(ErrorTextBehaviour);
   private readonly unsaved = inject(UnsavedChangesBehaviour);
   private readonly validationText = inject(ValidationTextBehaviour);
+  private readonly translateService = inject(TranslateService);
 
   protected readonly ButtonAppearance = ButtonAppearance;
   protected readonly ButtonSize = ButtonSize;
@@ -120,6 +136,35 @@ export class SeasonPeriodAddPopup extends BasePopup implements UnsavedChanges, O
     this.draftForm.ranges,
     'management.settings.seasons.add_popup.field_names.interval',
   );
+  /** Next season only: the periods of the current season, one of which the new period can continue. */
+  protected readonly currentPeriods = new DropdownList(
+    () => this.seasons.periodList(false),
+    this.errorText,
+  );
+  private readonly noPeriod = toSignal(
+    this.translateService.stream(
+      'management.settings.seasons.add_popup.no_period',
+    ) as Observable<string>,
+    { initialValue: '' },
+  );
+  /** "Nessuno" and the periods of the current season that no period of the next one continues yet. */
+  protected readonly continuesOptions = computed<readonly SelectOption[]>(() => [
+    { value: NO_PERIOD, label: this.noPeriod() },
+    ...this.currentPeriods
+      .items()
+      .filter(({ key }) => !this.periods().some((period) => period.key === key))
+      .map(({ key, name }) => ({ value: String(key), label: name ?? '' })),
+  ]);
+  protected readonly continuesValue = computed(() => {
+    const key = this.draft().continuesPeriodKey;
+    return key === null ? NO_PERIOD : String(key);
+  });
+  private readonly continuesFieldError = this.validationText.message(
+    this.draftForm.continuesPeriodKey,
+  );
+  protected readonly continuesError = computed(
+    () => this.continuesFieldError() ?? this.currentPeriods.loadError(),
+  );
   /** The days of the intervals chosen already: those of the other periods can be chosen too. */
   protected readonly takenIntervals = computed(() => this.draft().ranges);
   /** The backend creates a period only in a season with both its days. */
@@ -132,8 +177,13 @@ export class SeasonPeriodAddPopup extends BasePopup implements UnsavedChanges, O
     super();
     this.unsaved.watch(this);
     effect(() => {
-      this.open();
-      untracked(() => this.reset());
+      const isOpen = this.open();
+      untracked(() => {
+        this.reset();
+        if (isOpen && this.isNextSeason()) {
+          this.currentPeriods.load();
+        }
+      });
     });
   }
 
@@ -141,6 +191,13 @@ export class SeasonPeriodAddPopup extends BasePopup implements UnsavedChanges, O
     return (
       this.open() && comparableJson(this.draft()) !== comparableJson(new SeasonPeriodAddRequest())
     );
+  }
+
+  protected setContinuesPeriod(value: string | null): void {
+    const field = this.draftForm.continuesPeriodKey();
+    field.value.set(value ? Number(value) : null);
+    field.markAsDirty();
+    field.markAsTouched();
   }
 
   protected save(): void {
@@ -164,6 +221,14 @@ export class SeasonPeriodAddPopup extends BasePopup implements UnsavedChanges, O
         }
         if (problem.code === ApiErrorCode.PricingPeriodOutsideSeason) {
           return apiFieldError(this.draftForm.ranges, problem.code);
+        }
+        if (
+          problem.code === ApiErrorCode.PricingPeriodKeyTaken ||
+          (problem.code === ApiErrorCode.PricingPeriodNotFound &&
+            this.draft().continuesPeriodKey !== null)
+        ) {
+          this.currentPeriods.load();
+          return apiFieldError(this.draftForm.continuesPeriodKey, problem.code, problem.args);
         }
         const ranges = rangesErrors(problem, this.draftForm.ranges);
         if (!ranges.length) {
@@ -215,9 +280,11 @@ export class SeasonPeriodAddPopup extends BasePopup implements UnsavedChanges, O
     this.draft.set(new SeasonPeriodAddRequest());
     this.draftForm().reset();
     this.error.set(null);
+    this.currentPeriods.clear();
   }
 
   override ngOnDestroy(): void {
+    this.currentPeriods.destroy();
     this.unsaved.unwatch(this);
     super.ngOnDestroy();
   }

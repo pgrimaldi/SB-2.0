@@ -65,7 +65,7 @@ Il corpo è la richiesta standard delle tabelle del frontend, uguale per tutte l
   "search": "fila",
   "filters": [],
   "sortField": "sectorName",
-  "sortDirection": "Ascending"
+  "sortDirection": "ascending"
 }
 ```
 
@@ -76,15 +76,15 @@ Il corpo è la richiesta standard delle tabelle del frontend, uguale per tutte l
 | `search` | string | Testo della barra di ricerca, `""` = nessuna ricerca. Il frontend lo manda senza spazi ai lati, da 3 caratteri in su e al massimo 100 (il campo non ne accetta di più). Trova i settori il cui nome contiene il testo, senza distinguere maiuscole e minuscole; `%` e `_` contano come caratteri normali, non come caratteri jolly. Al massimo 100 caratteri (`CatalogQueryRules.SearchMaxLength`, come le altre liste del Catalog). |
 | `filters` | array | Sempre `[]`: la tabella non ha filtri. |
 | `sortField` | string | `sectorName`, oppure `""` per l'ordine del backend: `sort_order`, poi `id`, come oggi `GET /api/catalog/sectors` (`SectorRepository.ListAsync`). |
-| `sortDirection` | string | `Ascending` o `Descending`. Conta solo con `sortField` non vuoto: con `sortField` `""` il frontend manda `Ascending` e il backend usa il suo ordine. |
+| `sortDirection` | string | `ascending` o `descending`. Conta solo con `sortField` non vuoto: con `sortField` `""` il frontend manda `ascending` e il backend usa il suo ordine. |
 
 Ordinamento per `sectorName`: **ordine naturale** del nome, cioè i numeri dentro il nome si confrontano come numeri,
 non cifra per cifra. Maiuscole e minuscole non contano e le lettere accentate stanno accanto a quelle senza accento.
 
 | `sortDirection` | Ordine atteso |
 |---|---|
-| `Ascending` | Fila 1, Fila 2, Fila 9, Fila 10, Fila 11, Gazebo, Settore Est |
-| `Descending` | Settore Est, Gazebo, Fila 11, Fila 10, Fila 9, Fila 2, Fila 1 |
+| `ascending` | Fila 1, Fila 2, Fila 9, Fila 10, Fila 11, Gazebo, Settore Est |
+| `descending` | Settore Est, Gazebo, Fila 11, Fila 10, Fila 9, Fila 2, Fila 1 |
 
 Il semplice `ORDER BY lower(name)` non basta: con l'ordinamento del database (`en_US.utf8`) mette "Fila 10" e
 "Fila 11" prima di "Fila 2". Come ottenere l'ordine naturale (per esempio una collation ICU con l'ordine numerico,
@@ -94,8 +94,8 @@ dal database su quell'ordine. A parità di ordine (nomi che differiscono solo pe
 backend: `sort_order`, poi `id`.
 
 Valori non validi: 400 `validation.failed` con un errore `validation.invalid` sul campo: `page` (meno di 1),
-`pageSize` (non 10, 20, 50 o 100), `sortField` (non `sectorName` né `""`), `sortDirection` (non `Ascending` o
-`Descending`), `filters` (un elemento qualsiasi). `search` oltre 100 caratteri: `validation.max_length` su `search`,
+`pageSize` (non 10, 20, 50 o 100), `sortField` (non `sectorName` né `""`), `sortDirection` (non `ascending` o
+`descending`), `filters` (un elemento qualsiasi). `search` oltre 100 caratteri: `validation.max_length` su `search`,
 con `args.max` 100 (e `args.min` 0). Il frontend non manda questi valori.
 
 ### Risposta
@@ -191,8 +191,8 @@ più settori in una sola chiamata, tutto o niente**. È un'**API nuova**: il fro
 |---|---|---|
 | `idSectors` | array di string (UUID) | Gli `idSector` delle righe di `sectors-list` (il `public_id` dei settori), almeno uno: uno solo per il cestino di una riga, tutti quelli scelti per "Elimina selezione". Lo stesso id ripetuto conta una volta. La selezione della tabella può comprendere righe di più pagine, quindi anche tutti i settori dello stabilimento. |
 
-Il frontend non ha un tetto al numero di id. Se ne serve uno (come i 300 di `BulkIdsRequest.MaxIds`), lo decide lo
-sviluppatore backend: l'agente glielo chiede prima di scrivere codice e lo scrive qui, così il frontend lo rispetta.
+Al massimo 300 id diversi (`BulkIdsRequest.MaxIds`, regola `BulkIds` di `CommonRules.cs`): il frontend non
+manda la richiesta con più di 300 righe selezionate, ma mostra un avviso.
 
 ### Risposta
 
@@ -207,6 +207,7 @@ Nell'ordine in cui si controllano:
 | 401 | `auth.unauthenticated` | Token assente, scaduto o non valido. |
 | 403 | `auth.forbidden` | Utente senza il permesso `CatalogSettings`. |
 | 400 | `validation.failed` | `idSectors` assente o vuoto: `validation.required` su `idSectors` in `errors[]`. Il frontend non lo manda. |
+| 400 | `validation.failed` | Più di 300 id diversi: `validation.max_items` su `idSectors` con `args.max` 300 in `errors[]`. Il frontend non lo manda. |
 | 403 | `catalog.property_required` | Token senza stabilimento. |
 | 404 | `catalog.property_not_found` | Lo stabilimento del token non esiste. |
 | 404 | `catalog.sector_not_found` | Un id non è un settore dello stabilimento (anche perché già eliminato). Non si elimina nessun settore. |
@@ -274,7 +275,7 @@ Come la sezione 2:
 |---|---|---|
 | `idSectors` | array di string (UUID) | Gli `idSector` delle righe di `sectors-list`, almeno uno. Lo stesso id ripetuto conta una volta (una copia sola). La selezione può comprendere righe di più pagine. |
 
-Per un eventuale tetto al numero di id vale la nota della sezione 2.
+Il tetto al numero di id (300) è quello della sezione 2.
 
 ### Risposta
 
@@ -289,6 +290,7 @@ Nell'ordine in cui si controllano:
 | 401 | `auth.unauthenticated` | Token assente, scaduto o non valido. |
 | 403 | `auth.forbidden` | Utente senza il permesso `CatalogSettings`. |
 | 400 | `validation.failed` | `idSectors` assente o vuoto: `validation.required` su `idSectors` in `errors[]`. Il frontend non lo manda. |
+| 400 | `validation.failed` | Più di 300 id diversi: `validation.max_items` su `idSectors` con `args.max` 300 in `errors[]`. Il frontend non lo manda. |
 | 403 | `catalog.property_required` | Token senza stabilimento. |
 | 404 | `catalog.property_not_found` | Lo stabilimento del token non esiste. |
 | 404 | `catalog.sector_not_found` | Un id non è un settore dello stabilimento (anche perché eliminato). Non si duplica nessun settore. |
@@ -318,7 +320,7 @@ l'`If-Match` è un numero, se manca o non si legge non si controlla niente, e il
   cambia un'altra chiamata (per esempio la `PUT` di un altro utente), e solo allora.
 - **`If-Match` nella `PUT`**: il frontend manda la `version` della riga nell'header `If-Match: "<version>"`. Se non è
   più quella attuale, il backend non salva niente e risponde **409 `resource.version_conflict`**, senza `errors[]`.
-  Senza `If-Match` risponde allo stesso modo: il frontend lo manda sempre.
+  Senza `If-Match` risponde 428 `resource.precondition_required`: il frontend lo manda sempre.
 - **`ETag` nella risposta**: la `PUT` riuscita restituisce la nuova versione nell'header `ETag: "<version>"`, oltre al
   `SectorDto` di oggi.
 - Il 409 `resource.version_conflict` si controlla dopo il 404 `catalog.sector_not_found` (`LoadAsync`) e prima del
@@ -350,7 +352,8 @@ Nell'ordine in cui si controllano:
 | 403 | `catalog.property_required` | Token senza stabilimento. |
 | 404 | `catalog.property_not_found` | Lo stabilimento del token non esiste. |
 | 404 | `catalog.sector_not_found` | `{id}` non è un settore dello stabilimento (anche perché eliminato). |
-| 409 | `resource.version_conflict` | `If-Match` manca o non è più la versione del settore. Niente cambia. |
+| 409 | `resource.version_conflict` | `If-Match` non è più la versione del settore. Niente cambia. |
+| 428 | `resource.precondition_required` | `If-Match` manca o è vuoto, senza `errors[]`. Niente cambia. |
 | 409 | `catalog.sector_name_taken` | Un altro settore dello stabilimento ha già questo nome. |
 
 ### Cosa fa il frontend
@@ -393,7 +396,7 @@ API 1, con uno stabilimento di prova con 12 settori e un token con `catalog.read
    `GET /api/catalog/sectors`, ognuna con solo `idSector`, `sectorName` (gli `id` e i `name` di quella lista) e
    `version` (sezione 4); `page` 2 dà le ultime 2; `page` 3 dà `rows` vuoto e `total` 12.
 2. `sortField` `sectorName` con settori "Fila 1", "Fila 2", "Fila 9", "Fila 10", "Fila 11", "fila 3": righe in
-   ordine naturale, Fila 1, Fila 2, fila 3, Fila 9, Fila 10, Fila 11; con `Descending` l'ordine opposto; "Fila 10" non
+   ordine naturale, Fila 1, Fila 2, fila 3, Fila 9, Fila 10, Fila 11; con `descending` l'ordine opposto; "Fila 10" non
    viene mai prima di "Fila 2".
 3. `search` `fila` trova i settori che hanno "Fila", "fila" o "FILA" nel nome, e `total` conta solo quelli; `search`
    `%` trova solo i nomi che contengono il carattere `%`.
@@ -441,7 +444,7 @@ API 4, con un token con `catalog.settings`:
    riga ha il nome nuovo e quella versione.
 2. La stessa `PUT` con `If-Match: "v1"` dopo la prima: 409 `resource.version_conflict` senza `errors[]`; il nome non
    cambia.
-3. `PUT` senza `If-Match`: 409 `resource.version_conflict`.
+3. `PUT` senza `If-Match`: 428 `resource.precondition_required`.
 4. Rinominare un settore non cambia la `version` degli altri settori in `sectors-list`.
 5. Due `PUT` nello stesso momento con lo stesso `If-Match` e nomi diversi: una 200 e una 409 `resource.version_conflict`.
 6. `PUT` su un settore eliminato, con qualsiasi `If-Match`: 404 `catalog.sector_not_found`. `PUT` con un nome già

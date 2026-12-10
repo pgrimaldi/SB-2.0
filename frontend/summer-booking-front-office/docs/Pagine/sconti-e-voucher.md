@@ -59,7 +59,7 @@ Rotta `/settings/vouchers`, vista `views/settings/vouchers/` (`Vouchers`).
   codice da digitare; in modifica il valore letto torna uguale. Con il codice i periodi sono facoltativi (senza, vale
   in ogni data); per uno sconto automatico ne serve almeno uno.
 - **Applica sconto/voucher a** (`app-voucher-scope`, `components/management/settings/vouchers/voucher-scope/`, nei due
-  popup): Tutto, Solo alcune scelte, Tutto tranne alcune scelte (`DiscountScope`: `All`, `Custom`, `WithoutCustom`). Con
+  popup): Tutto, Solo alcune scelte, Tutto tranne alcune scelte (`DiscountScope`: `all`, `custom`, `without_custom`). Con
   le ultime due compaiono le tendine a scelta multipla Categorie (`DiscountServiceCategory`, con i nomi delle tab di
   Servizi e Listino) e Settori e file (`POST /api/catalog/sectors/sector-combobox`, letta la prima volta che compare in
   ogni apertura), con almeno una scelta fra le due. Con Tutto si salvano vuote (`withScope`), anche se prima erano

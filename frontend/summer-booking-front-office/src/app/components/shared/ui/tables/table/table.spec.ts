@@ -107,7 +107,7 @@ describe('Table', () => {
         search: '',
         filters: [],
         sortField: '',
-        sortDirection: 'Ascending',
+        sortDirection: 'ascending',
       },
     ]);
     expect(element.querySelectorAll('thead th').length).toBe(2);
@@ -138,7 +138,7 @@ describe('Table', () => {
       search: '',
       filters: [],
       sortField: '',
-      sortDirection: 'Ascending',
+      sortDirection: 'ascending',
     });
     expect(names()[0]).toBe('Row 21'); // rows 21-40: row 21 still on screen
   });
@@ -156,7 +156,7 @@ describe('Table', () => {
       search: '',
       filters: [],
       sortField: '',
-      sortDirection: 'Ascending',
+      sortDirection: 'ascending',
     });
     expect(names()[0]).toBe('Row 11');
   });
@@ -176,7 +176,7 @@ describe('Table', () => {
       search: '',
       filters: [],
       sortField: '',
-      sortDirection: 'Ascending',
+      sortDirection: 'ascending',
     });
   });
 
@@ -185,7 +185,7 @@ describe('Table', () => {
     next().click();
     await fixture.whenStable();
 
-    host.filters.set([{ field: 'bookingDayType', value: ['Morning'] }]);
+    host.filters.set([{ field: 'bookingDayType', value: ['morning'] }]);
     await fixture.whenStable();
 
     expect(host.requests.at(-1)).toEqual({
@@ -193,9 +193,9 @@ describe('Table', () => {
       page: 1,
       pageSize: 10,
       search: '',
-      filters: [{ field: 'bookingDayType', value: ['Morning'] }],
+      filters: [{ field: 'bookingDayType', value: ['morning'] }],
       sortField: '',
-      sortDirection: 'Ascending',
+      sortDirection: 'ascending',
     });
   });
 
@@ -334,9 +334,9 @@ describe('Table', () => {
     };
 
     const base = { day: '2026-09-30', page: 1, pageSize: 10, search: '', filters: [] };
-    expect(await sortName()).toEqual({ ...base, sortField: 'name', sortDirection: 'Ascending' });
-    expect(await sortName()).toEqual({ ...base, sortField: 'name', sortDirection: 'Descending' });
-    expect(await sortName()).toEqual({ ...base, sortField: '', sortDirection: 'Ascending' });
+    expect(await sortName()).toEqual({ ...base, sortField: 'name', sortDirection: 'ascending' });
+    expect(await sortName()).toEqual({ ...base, sortField: 'name', sortDirection: 'descending' });
+    expect(await sortName()).toEqual({ ...base, sortField: '', sortDirection: 'ascending' });
 
     total.querySelector<HTMLElement>('.mat-sort-header-container')?.click(); // not sortable
     await fixture.whenStable();
@@ -400,7 +400,7 @@ describe('Table bar', () => {
       search: '',
       filters: [],
       sortField: '',
-      sortDirection: 'Ascending',
+      sortDirection: 'ascending',
     });
 
     const input = element.querySelector<HTMLInputElement>('.table__search input')!;
@@ -417,7 +417,7 @@ describe('Table bar', () => {
       search: 'Row 2',
       filters: [],
       sortField: '',
-      sortDirection: 'Ascending',
+      sortDirection: 'ascending',
     });
     const names = [...element.querySelectorAll('tbody td')].map((cell) => cell.textContent?.trim());
     expect(names).toEqual(['Row 2', 'Row 20', 'Row 21', 'Row 22', 'Row 23', 'Row 24', 'Row 25']);

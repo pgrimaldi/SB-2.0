@@ -543,8 +543,8 @@ Rotta `/settings/services` · vista `views/settings/services/` (`Services`, `app
 
 #### Disponibilità tavoli e posti (`app-table-service-capacity`)
 
-- "Gestisci la disponibilità per" con `app-radio-group` sull'enum `TableServiceAvailabilityMode` (`Tables`,
-  `Seats`).
+- "Gestisci la disponibilità per" con `app-radio-group` sull'enum `TableServiceAvailabilityMode` (`tables`,
+  `seats`).
 - Con Numero tavoli: righe "N° tavoli … da … posti" con il cestino e "Aggiungi tavoli"; almeno una riga, 1-500 tavoli da
   1-100 posti, mai due righe con gli stessi posti (`invalidate.services.tables.seats_taken`). Con Numero posti: solo il
   campo dei posti totali, obbligatorio, 1-10.000.
@@ -560,9 +560,9 @@ Rotta `/settings/services` · vista `views/settings/services/` (`Services`, `app
   "Nessuna durata", la toglie (`null`).
 - "Numero massimo di prenotazioni per fascia oraria", 1-32.767. I posti minimi e massimi per prenotazione non si mostrano
   e tornano come letti.
-- "Consenti prenotazione": `app-radio-group` sull'enum `TableServiceBookingPayment` (`None`, `Deposit`).
+- "Consenti prenotazione": `app-radio-group` sull'enum `TableServiceBookingPayment` (`none`, `deposit`).
 - Solo con "Con caparra confirmatoria", sotto una riga: "Gestione caparra" con la sua (i) e la tendina sull'enum
-  `TableServiceDepositMode` (`Total`, `PerPerson`, Totale di default) e "Importo caparra" in € (`depositAmount`).
+  `TableServiceDepositMode` (`total`, `per_person`, Totale di default) e "Importo caparra" in € (`depositAmount`).
   - La (i): Totale, una sola volta per il totale delle persone/posti; A persona, per ogni persona/posto.
   - L'importo è obbligatorio, maggiore di 0 e fino a 100.000 € (`MAX_SERVICE_PRICE`), con 2 decimali. Un tavolo non ha un
     prezzo su cui calcolare una percentuale, e Booking applica solo l'importo (Totale una volta, A persona per ogni

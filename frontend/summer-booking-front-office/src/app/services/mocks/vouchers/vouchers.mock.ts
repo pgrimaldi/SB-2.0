@@ -197,7 +197,7 @@ export const voucherListMock = (request: HttpRequest<unknown>): Observable<HttpE
   }
   const { page = 1, pageSize = DEFAULT_PAGE_SIZE } = body;
   const search = typeof body.search === 'string' ? body.search.trim().toLowerCase() : '';
-  const sign = body.sortDirection === 'Descending' ? -1 : 1;
+  const sign = body.sortDirection === 'descending' ? -1 : 1;
   const field = SORT_FIELDS.find((name) => name === body.sortField) ?? 'voucherName';
   const found = vouchersOfProperty()
     .filter(

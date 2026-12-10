@@ -45,6 +45,7 @@ describe('BathhouseGeneralSettings', () => {
     });
     const translate = TestBed.inject(TranslateService);
     translate.setTranslation('it', {
+      error: { catalog: { notice_exceeds_penalty: 'Trattenuta a {{hours}} ore' } },
       management: {
         settings: {
           bathhouse_configuration: {
@@ -131,6 +132,34 @@ describe('BathhouseGeneralSettings', () => {
     expect(generalInformation).toHaveBeenCalledTimes(2);
     expect(bathhouseName().value).toBe('Lido Demo');
     expect(document.querySelector('.table__error__popup')).not.toBeNull();
+    expect(element.querySelector('.bathhouse__general__settings__error')).toBeNull();
+  });
+
+  it('should show under Cancellazione that a saved cancellation fee needs a shorter notice', async () => {
+    const save = vi.fn((): Observable<string | null> =>
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 422,
+            error: {
+              status: 422,
+              code: ApiErrorCode.CatalogNoticeExceedsPenalty,
+              args: { hours: 48 },
+            },
+          }),
+      ),
+    );
+    const { fixture, element, actions, type } = await setup(save);
+    await type('Lido Nuovo');
+
+    actions()[1].click();
+    await fixture.whenStable();
+    const cancellation = [...element.querySelectorAll('app-filled-select')].find((select) =>
+      select.textContent?.includes('general_information.cancellation'),
+    );
+    expect(cancellation?.querySelector('.filled__select__error')?.textContent?.trim()).toBe(
+      'Trattenuta a 48 ore',
+    );
     expect(element.querySelector('.bathhouse__general__settings__error')).toBeNull();
   });
 });

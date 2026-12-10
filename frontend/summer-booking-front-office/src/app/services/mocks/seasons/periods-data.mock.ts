@@ -1,7 +1,7 @@
 import { SeasonPeriodItem } from '../../../entities/settings/seasons/season-period-item';
 
 /** The days of its date ranges as the backend keeps them (`2026-05-01`). */
-export type PeriodRow = Omit<SeasonPeriodItem, 'version'> & {
+export type PeriodRow = Omit<SeasonPeriodItem, 'version' | 'continuesPeriodKey'> & {
   propertyId: number;
   isNextSeason: boolean;
 };
@@ -44,7 +44,7 @@ export const PERIODS: PeriodRow[] = [
   {
     propertyId: 1,
     isNextSeason: true,
-    key: 1,
+    key: 2,
     name: 'Alta stagione',
     ranges: [{ startsOn: '2027-07-01', endsOn: '2027-08-31' }],
   },

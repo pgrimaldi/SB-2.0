@@ -1,5 +1,5 @@
 export enum PetPolicy {
-  Allowed = 'Allowed',
-  NotAllowed = 'NotAllowed',
-  OnRequest = 'OnRequest',
+  Allowed = 'allowed',
+  NotAllowed = 'not_allowed',
+  OnRequest = 'on_request',
 }

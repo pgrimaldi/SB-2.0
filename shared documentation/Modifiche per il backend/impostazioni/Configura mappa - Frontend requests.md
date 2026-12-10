@@ -165,7 +165,8 @@ Nell'ordine in cui si controllano:
 | 400 | `validation.failed` | `backgroundName` assente, vuoto o non nell'elenco, con `errors[]` (sopra, "Richiesta"). |
 | 403 | `catalog.property_required` | Token senza stabilimento. |
 | 404 | `catalog.property_not_found` | Lo stabilimento del token non esiste. |
-| 409 | `resource.version_conflict` | `If-Match` manca o non è più la `backgroundVersion` della mappa (sezione 4), senza `errors[]`. Niente cambia. |
+| 409 | `resource.version_conflict` | `If-Match` non è più la `backgroundVersion` della mappa (sezione 4), senza `errors[]`. Niente cambia. |
+| 428 | `resource.precondition_required` | `If-Match` manca o è vuoto, senza `errors[]`. Niente cambia. |
 
 ```json
 {
@@ -247,8 +248,8 @@ In una sola transazione, tutto o niente:
 
 1. Validazione: se non va, 400 e nient'altro.
 2. Stabilimento dal token: 403 `catalog.property_required` / 404 `catalog.property_not_found`.
-3. Controllo di versione (sezione 4): se `If-Match` manca o non è più la `configurationVersion` della mappa, 409
-   `resource.version_conflict` e nient'altro.
+3. Controllo di versione (sezione 4): senza `If-Match` 428 `resource.precondition_required`; se non è più la `configurationVersion` della mappa,
+   409 `resource.version_conflict` e nient'altro.
 4. Come oggi `SaveSettingsAsync`: se una postazione già sulla mappa resterebbe fuori dal nuovo reticolo, 409
    `map.spots_outside_grid` con `args.rows` e `args.columns`, le misure minime che servono. Ridurre il reticolo non
    elimina postazioni.
@@ -278,7 +279,8 @@ Nell'ordine in cui si controllano:
 | 400 | `validation.failed` | Corpo non valido (sopra, "Richiesta"), con `errors[]`. |
 | 403 | `catalog.property_required` | Token senza stabilimento. |
 | 404 | `catalog.property_not_found` | Lo stabilimento del token non esiste. |
-| 409 | `resource.version_conflict` | `If-Match` manca o non è più la `configurationVersion` della mappa (sezione 4), senza `errors[]`. Niente cambia. |
+| 409 | `resource.version_conflict` | `If-Match` non è più la `configurationVersion` della mappa (sezione 4), senza `errors[]`. Niente cambia. |
+| 428 | `resource.precondition_required` | `If-Match` manca o è vuoto, senza `errors[]`. Niente cambia. |
 | 409 | `map.spots_outside_grid` | Postazioni fuori dal nuovo reticolo, con `args.rows` e `args.columns`. Niente cambia. |
 
 ```json
@@ -449,7 +451,7 @@ l'`If-Match` è un numero, se manca o non si legge non si controlla niente, e il
 - **`If-Match` nei salvataggi**: `update-background` riceve `If-Match: "<backgroundVersion>"`,
   `update-configuration` riceve `If-Match: "<configurationVersion>"`. Se non è più la versione attuale di quei dati, il
   backend non salva niente e risponde **409 `resource.version_conflict`**, senza `errors[]`. Senza `If-Match` risponde
-  allo stesso modo: il frontend lo manda sempre.
+  428 `resource.precondition_required`: il frontend lo manda sempre.
 - **`ETag` nelle risposte**: ogni salvataggio riuscito restituisce la nuova versione dei suoi dati nell'header
   `ETag: "<version>"`, anche se risponde 204 senza corpo.
 - Il 409 `resource.version_conflict` si controlla dopo validazione e stabilimento e prima di
@@ -548,7 +550,7 @@ API 4, con un token con `catalog.read` e `catalog.settings`:
    `configurationVersion` di prima; `update-background` con la `backgroundVersion` della risposta: 204; con quella di
    prima del caricamento: 409.
 6. `POST /api/catalog/map/reset`: `settings` ha una `configurationVersion` nuova e la `backgroundVersion` di prima.
-7. `update-background` o `update-configuration` senza `If-Match`: 409 `resource.version_conflict`.
+7. `update-background` o `update-configuration` senza `If-Match`: 428 `resource.precondition_required`.
 8. Mappa mai configurata, e mappa con la riga eliminata: `update-configuration` e poi `update-background` con le versioni
    lette: 204 tutti e due.
 9. Due `update-configuration` nello stesso momento con lo stesso `If-Match` e valori diversi, anche su una mappa mai

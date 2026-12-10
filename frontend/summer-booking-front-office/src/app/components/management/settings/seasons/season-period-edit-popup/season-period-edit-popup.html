@@ -4,17 +4,33 @@
       {{ 'management.settings.seasons.edit_period_popup.title' | translate }}
     </h2>
 
-    <app-form-row>
-      <span appFormRowLabel>
-        {{ 'management.settings.seasons.edit_period_popup.name' | translate }}
-      </span>
-      <app-filled-text-field
-        class="season__period__edit__popup__field"
-        autocomplete="off"
-        [formField]="draftForm.name"
-        [error]="nameError()"
-      />
-    </app-form-row>
+    <div class="season__period__edit__popup__fields">
+      <app-form-row>
+        <span appFormRowLabel>
+          {{ 'management.settings.seasons.edit_period_popup.name' | translate }}
+        </span>
+        <app-filled-text-field
+          class="season__period__edit__popup__field"
+          autocomplete="off"
+          [formField]="draftForm.name"
+          [error]="nameError()"
+        />
+      </app-form-row>
+      @if (isNextSeason()) {
+        <app-form-row>
+          <span appFormRowLabel>
+            {{ 'management.settings.seasons.edit_period_popup.continues' | translate }}
+          </span>
+          <app-filled-select
+            class="season__period__edit__popup__field"
+            [options]="continuesOptions()"
+            [value]="continuesValue()"
+            [error]="currentPeriods.loadError()"
+            [readonly]="true"
+          />
+        </app-form-row>
+      }
+    </div>
 
     @if (rangesError(); as rangesError) {
       <p class="season__period__edit__popup__error">{{ rangesError }}</p>

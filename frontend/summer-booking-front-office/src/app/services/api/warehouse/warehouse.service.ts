@@ -56,28 +56,31 @@ export class WarehouseService {
 
   /**
    * Replaces the whole article: every field read goes back, with the changes, and the version read.
-   * Answers the new version.
+   * Answers the new version. `force` saves a quantity below the pieces booked from today on, after
+   * 409 `inventory.item_booked`.
    */
   readonly updateArticle = (
     idArticle: string,
     request: WarehouseItemUpdateRequest,
     version: string | null,
+    force = false,
   ): Observable<string | null> =>
     this.httpClient
       .put<WarehouseSelectedItem>(
         `${this.inventoryEndpoint}/edit-warehouse-item/${encodeURIComponent(idArticle)}`,
         onlyFieldsOf(WarehouseItemUpdateRequest, request),
-        { headers: ifMatch(version), observe: 'response' },
+        { headers: ifMatch(version), observe: 'response', params: force ? { force } : {} },
       )
       .pipe(map(versionOf));
 
   /**
    * One article (the trash of a row) or more (the selection), all or nothing: one id that cannot be
-   * deleted and none is. Answers 204 with no body.
+   * deleted and none is. `force` deletes also articles booked from today on, after 409
+   * `inventory.item_booked`. Answers 204 with no body.
    */
-  readonly deleteArticles = (idItems: string[]): Observable<void> =>
+  readonly deleteArticles = (idItems: string[], force = false): Observable<void> =>
     this.httpClient
-      .post<void>(`${this.inventoryEndpoint}/delete-warehouse-item`, { idItems })
+      .post<void>(`${this.inventoryEndpoint}/delete-warehouse-item`, { idItems, force })
       .pipe(catchError((error: unknown) => throwError(() => withUsedIn(error))));
 
   /**

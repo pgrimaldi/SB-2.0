@@ -1,5 +1,5 @@
 export enum DiscountScope {
-  All = 'All',
-  Custom = 'Custom',
-  WithoutCustom = 'WithoutCustom',
+  All = 'all',
+  Custom = 'custom',
+  WithoutCustom = 'without_custom',
 }

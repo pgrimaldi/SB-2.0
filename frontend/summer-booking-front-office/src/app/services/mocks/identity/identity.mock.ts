@@ -77,7 +77,7 @@ const USERS: UserRow[] = [
 ];
 
 const SORT_FIELDS = ['email', 'phone', 'role'] as const;
-const SORT_DIRECTIONS: readonly SortDirection[] = ['Ascending', 'Descending'];
+const SORT_DIRECTIONS: readonly SortDirection[] = ['ascending', 'descending'];
 /** As the backend (`CommonRules.PhonePrefix`). */
 const PHONE_PREFIX_MAX_LENGTH = 8;
 const PHONE = /^[0-9 ]*$/;
@@ -114,7 +114,7 @@ export const usersListMock = (request: HttpRequest<unknown>): Observable<HttpEve
         [row.email, row.phone].some((text) => text?.trim().toLowerCase().includes(search))),
   ).map((row) => onlyFieldsOf(UserItem, row));
   const field = SORT_FIELDS.find((name) => name === body.sortField);
-  const sign = field && sortDirection === 'Descending' ? -1 : 1;
+  const sign = field && sortDirection === 'descending' ? -1 : 1;
   found.sort(
     (first, second) =>
       sign *

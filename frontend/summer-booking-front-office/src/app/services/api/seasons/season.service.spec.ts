@@ -127,6 +127,7 @@ describe('SeasonService', () => {
         key: 0,
         name: 'Bassa stagione',
         ranges: [{ startsOn: '2026-05-01T00:00:00.000Z', endsOn: '2026-06-15T00:00:00.000Z' }],
+        continuesPeriodKey: null,
         version: 'v1',
       },
     ]);
@@ -149,7 +150,7 @@ describe('SeasonService', () => {
     controller.verify();
   });
 
-  it('should create the period of the next season with its name and date ranges as days, nothing else', () => {
+  it('should create the period of the next season with its name, date ranges as days and the period it continues, nothing else', () => {
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting()],
     });
@@ -161,6 +162,7 @@ describe('SeasonService', () => {
       ranges: [
         { startsOn: '2027-05-01T00:00:00.000Z', endsOn: '2027-06-15T00:00:00.000Z', extra: 1 },
       ],
+      continuesPeriodKey: 0,
       extra: true,
     };
     let created: SeasonPeriodItem | undefined;
@@ -174,19 +176,22 @@ describe('SeasonService', () => {
     expect(call.request.body).toEqual({
       name: 'Bassa stagione',
       ranges: [{ startsOn: '2027-05-01', endsOn: '2027-06-15' }],
+      continuesPeriodKey: 0,
     });
     call.flush(
       {
-        key: 2,
+        key: 0,
         name: 'Bassa stagione',
         ranges: [{ startsOn: '2027-05-01', endsOn: '2027-06-15' }],
+        continuesPeriodKey: 0,
       },
       { status: 201, statusText: 'Created' },
     );
     expect(created).toEqual({
-      key: 2,
+      key: 0,
       name: 'Bassa stagione',
       ranges: [{ startsOn: '2027-05-01T00:00:00.000Z', endsOn: '2027-06-15T00:00:00.000Z' }],
+      continuesPeriodKey: 0,
     });
     controller.verify();
   });
@@ -221,6 +226,7 @@ describe('SeasonService', () => {
         { startsOn: '2026-05-01T00:00:00.000Z', endsOn: '2026-06-15T00:00:00.000Z', extra: 1 },
         { startsOn: '2026-09-01T00:00:00.000Z', endsOn: '2026-09-30T00:00:00.000Z' },
       ],
+      continuesPeriodKey: null,
       extra: true,
     };
     let version: string | null | undefined;
@@ -235,6 +241,7 @@ describe('SeasonService', () => {
         { startsOn: '2026-05-01', endsOn: '2026-06-15' },
         { startsOn: '2026-09-01', endsOn: '2026-09-30' },
       ],
+      continuesPeriodKey: null,
     });
     expect(call.request.headers.get('If-Match')).toBe('"v1"');
     call.flush(

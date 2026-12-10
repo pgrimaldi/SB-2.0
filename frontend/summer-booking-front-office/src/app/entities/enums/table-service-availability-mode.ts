@@ -1,4 +1,4 @@
 export enum TableServiceAvailabilityMode {
-  Tables = 'Tables',
-  Seats = 'Seats',
+  Tables = 'tables',
+  Seats = 'seats',
 }

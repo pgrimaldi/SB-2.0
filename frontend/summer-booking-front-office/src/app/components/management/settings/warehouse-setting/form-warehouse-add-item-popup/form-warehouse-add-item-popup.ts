@@ -29,8 +29,12 @@ import {
   UnsavedChanges,
   UnsavedChangesBehaviour,
 } from '../../../../../behaviours/forms/unsaved-changes.behaviour';
-import { apiFieldErrorsOrGeneral } from '../../../../../behaviours/validation/api-field-errors';
+import {
+  apiFieldError,
+  apiFieldErrorsOrGeneral,
+} from '../../../../../behaviours/validation/api-field-errors';
 import { ValidationTextBehaviour } from '../../../../../behaviours/validation/validation-text.behaviour';
+import { ApiErrorCode } from '../../../../../entities/errors/api-error-codes';
 import { ApiProblem } from '../../../../../entities/errors/api-problem';
 import { WarehouseItemAddStock } from '../../../../../entities/warehouse/warehouse-item-add-stock';
 import { WarehouseItemAddRequest } from '../../../../../entities/warehouse/warehouse-item-add-request';
@@ -140,8 +144,15 @@ export class FormWarehouseAddItemPopup extends BasePopup implements UnsavedChang
         this.close();
         this.added.emit();
       } catch (error: unknown) {
-        return apiFieldErrorsOrGeneral(toApiProblem(error), this.draftForm, (problem) =>
-          this.error.set(problem),
+        const problem = toApiProblem(error);
+        if (problem.code === ApiErrorCode.InventoryThresholdAboveQuantity) {
+          return apiFieldError(this.draftForm.lowStockThreshold, problem.code, problem.args);
+        }
+        if (problem.code === ApiErrorCode.InventoryQuantityOutOfRange) {
+          return apiFieldError(this.draftForm.totalQuantity, problem.code, problem.args);
+        }
+        return apiFieldErrorsOrGeneral(problem, this.draftForm, (general) =>
+          this.error.set(general),
         );
       } finally {
         this.isLoading.set(false);

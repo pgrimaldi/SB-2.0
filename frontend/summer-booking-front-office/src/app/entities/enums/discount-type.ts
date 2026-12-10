@@ -1,4 +1,4 @@
 export enum DiscountType {
-  Percentage = 'Percentage',
-  Fixed = 'Fixed',
+  Percentage = 'percentage',
+  Fixed = 'fixed',
 }

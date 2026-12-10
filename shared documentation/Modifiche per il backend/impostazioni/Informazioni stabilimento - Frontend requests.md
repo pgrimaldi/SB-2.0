@@ -69,10 +69,9 @@ Valgono per le sei API nuove.
 - **JSON** in camelCase, con i nomi esatti di questo documento. Nelle risposte ogni campo c'è **sempre**, anche quando
   vale `null`: il frontend rimanda nei salvataggi i campi che ha letto, e un campo mancante nella lettura mancherebbe
   anche nel salvataggio.
-  - `petPolicy` è un testo con il **nome .NET** del membro di `PetsPolicy`: `Allowed`, `NotAllowed`, `OnRequest`. Non i
-    codici `allowed`, `not_allowed`, `on_request` che usa oggi `PropertyInfoDto` (`Codes.Of`).
-  - `categoryCode` dei servizi (API 3) non è un enum .NET del contratto: è un codice snake_case (es.
-    `accessibility_comfort`), da mandare così.
+  - `petPolicy` è un testo con il codice snake_case di `PetsPolicy` (`Codes.Of`, come `PropertyInfoDto`): `allowed`,
+    `not_allowed`, `on_request`.
+  - `categoryCode` dei servizi (API 3) è un codice snake_case (es. `accessibility_comfort`), da mandare così.
   - Gli orari sono testi `HH:mm` (es. `"08:30"`), senza secondi.
 - **Salvataggi**: rispondono 204 senza corpo, con la nuova versione nell'header `ETag` (sezione 10), e salvano **solo
   i campi della loro tab**; il resto della scheda resta com'è. Non vanno fatti richiamando `PUT /property-info`, che
@@ -119,7 +118,7 @@ Restituisce **solo i campi della tab**, con i nomi e i valori del frontend.
 
 - Nessun parametro.
 - Risposta 200 con i 20 campi qui sotto, sempre tutti, e `version` (sezione 10). Uno stabilimento senza scheda
-  risponde con tutti i campi `null`, tranne `isFreeCancellation` = `false` e `petPolicy` = `OnRequest`: sono i valori di
+  risponde con tutti i campi `null`, tranne `isFreeCancellation` = `false` e `petPolicy` = `on_request`: sono i valori di
   `Bathhouse.Create` e quelli che dà oggi `GET /property-info` senza scheda (`PropertyInfoService.ToDtoAsync`, lì
   scritto `on_request`).
 
@@ -143,7 +142,7 @@ Restituisce **solo i campi della tab**, con i nomi e i valori del frontend.
   "closingTime": "19:00",
   "isFreeCancellation": true,
   "cancellationNoticeHours": 48,
-  "petPolicy": "Allowed",
+  "petPolicy": "allowed",
   "regulation": "<p>Vietato <strong>fumare</strong> in spiaggia.</p>",
   "version": "5f1c2a9e"
 }
@@ -162,7 +161,7 @@ Tipi e provenienza, rispetto a `PropertyInfoDto` (cioè all'entità `Bathhouse`)
 | `openingTime`, `closingTime` | string `HH:mm` o `null` | `openHoursFrom`, `openHoursTo` | `TimeOnly` scritto con `ToString("HH:mm", CultureInfo.InvariantCulture)`; non il formato di `TimeOnly` in JSON (`"08:30:00"`). |
 | `isFreeCancellation` | boolean, mai `null` | `isFreeCancellation` | |
 | `cancellationNoticeHours` | integer o `null` | `cancellationNoticeHours` | La tendina del frontend sceglie `true` con 48 o 24 ore, oppure `false` con `null`. Una combinazione diversa (es. `true` con 72) lascia la tendina vuota e il salvataggio la rimanda così com'è; un valore fuori dall'elenco del backend (sezione 2) dà l'errore sotto la tendina, e l'utente ne sceglie un altro. |
-| `petPolicy` | string, mai `null` | `petsPolicy` | `bathhouse.PetsPolicy.ToString()`: `Allowed`, `NotAllowed`, `OnRequest`. |
+| `petPolicy` | string, mai `null` | `petsPolicy` | `Codes.Of(bathhouse.PetsPolicy)`: `allowed`, `not_allowed`, `on_request`. |
 | `version` | string, mai `null` | — | La versione dei 20 campi (sezione 10). Il frontend la rimanda nell'header `If-Match` della API 2, non nel corpo. |
 
 HTML di `description` e `regulation`: l'editor (TipTap) produce solo `<p>`, `<br>`, `<strong>`, `<em>`, `<u>`, `<ul>`,
@@ -188,7 +187,7 @@ Bottone "Salva" della tab Informazioni Generali.
   - manda `null` per `description` e `regulation` quando l'editor è vuoto;
   - se la API 1 ha dato `country` = `null`, propone la prima nazione di `GET /lookups/countries` (se la lista è
     arrivata) e manda quella;
-  - manda `isFreeCancellation` e `petPolicy` sempre (parte da `false` e `OnRequest`, come il backend).
+  - manda `isFreeCancellation` e `petPolicy` sempre (parte da `false` e `on_request`, come il backend).
 
 ```json
 {
@@ -210,7 +209,7 @@ Bottone "Salva" della tab Informazioni Generali.
   "closingTime": "19:00",
   "isFreeCancellation": true,
   "cancellationNoticeHours": 48,
-  "petPolicy": "Allowed",
+  "petPolicy": "allowed",
   "regulation": "<p>Vietato <strong>fumare</strong> in spiaggia.</p>"
 }
 ```
@@ -229,9 +228,11 @@ Bottone "Salva" della tab Informazioni Generali.
   trattenute si tolgono, come oggi.
 - **Trattenuta e preavviso**: nel backend ogni trattenuta sta oltre il preavviso (`SavePropertyInfoRequestValidator`).
   Questa API non manda le trattenute, quindi un preavviso nuovo può raggiungerne una salvata (trattenuta a 48 ore,
-  preavviso da 24 a 48). Se rifiutarlo (400 `validation.invalid` su `cancellationNoticeHours`, che il frontend mostra
-  sotto la tendina) o salvarlo lo decide lo sviluppatore: l'agente glielo chiede. In nessuno dei due casi la trattenuta si
-  toglie da sola.
+  preavviso da 24 a 48). In quel caso, con `isFreeCancellation` `true`, risponde 422 `catalog.notice_exceeds_penalty`
+  senza `errors[]`, con `args.hours` = le ore della trattenuta più breve raggiunta, e non salva niente
+  (`PropertyInfoService.SaveGeneralAsync`, `PropertyInfoService.cs:149-151`). Il frontend lo mostra sotto la tendina
+  Cancellazione con le ore della trattenuta, perché la pagina non mostra le trattenute. La trattenuta non si toglie da
+  sola; con `isFreeCancellation` `false` le trattenute si tolgono, come oggi.
 - Effetti, gli stessi di `PUT /property-info` di oggi (`PropertyInfoService.SaveAsync`):
   - se lo stabilimento non ha ancora la scheda, la crea (`Bathhouse.Create`) e poi la aggiorna;
   - `bathhouseName` diventa il nome della scheda e anche quello dello stabilimento (`catalog.properties.name`,
@@ -267,14 +268,14 @@ Bottone "Salva" della tab Informazioni Generali.
 | `isFreeCancellation` | `validation.required` | | **Nuova.** Mancante o `null`. |
 | `cancellationNoticeHours` | `validation.invalid` | | Non `null` con `isFreeCancellation` = `false`. Con `isFreeCancellation` mancante o `null` c'è solo l'errore su `isFreeCancellation` (sotto); la regola qui sotto vale comunque. |
 | `cancellationNoticeHours` | `validation.invalid` | | Non `null` e diverso da 3, 12, 24, 48, 72 e 168 (`SavePropertyInfoRequestValidator.CancellationWindows`). |
-| `petPolicy` | `validation.invalid` | | Mancante, `null` o diverso da `Allowed`, `NotAllowed`, `OnRequest` (la regola di oggi controlla i codici `allowed`…; qui valgono i nomi .NET). |
+| `petPolicy` | `validation.invalid` | | Mancante, `null` o diverso da `allowed`, `not_allowed`, `on_request`. |
 
 - Nazione: dopo la validazione e lo stabilimento, un `country` di 2 caratteri senza una nazione non cancellata con quel
   codice (confronto in maiuscolo, `PropertyInfoRepository.FindCountryIdAsync`; `is_active` non conta) risponde 422
   `catalog.country_not_found`, senza `errors[]`, e non si salva nulla. Il frontend lo mostra sotto Nazione.
 - Errori: 401 `auth.unauthenticated`, 403 `auth.forbidden`, 400 `validation.failed` (tabella sopra), 403
   `catalog.property_required`, 404 `catalog.property_not_found`, 409 `resource.version_conflict` (sezione 10), 422
-  `catalog.country_not_found`, in quest'ordine.
+  `catalog.country_not_found`, 422 `catalog.notice_exceeds_penalty`, in quest'ordine.
 
 ## 3. GET /api/catalog/property-info/bathhouse-configuration-services
 
@@ -600,8 +601,8 @@ Prova:
 
 1. Uno stabilimento senza scheda: `SELECT count(*) FROM catalog.bathhouses WHERE property_id = <id> AND deleted_at IS
    NULL` dà 0.
-2. API 2 con `"petPolicy": "Allowed"` e un nome: 204.
-3. API 1: `"petPolicy": "Allowed"`.
+2. API 2 con `"petPolicy": "allowed"` e un nome: 204.
+3. API 1: `"petPolicy": "allowed"`.
 4. `SELECT pets_policy FROM catalog.bathhouses WHERE property_id = <id> AND deleted_at IS NULL`: `allowed`.
 5. Lo stesso con `PUT /property-info` (un nome e `"petsPolicy": "allowed"`) su un altro stabilimento senza scheda: la
    risposta ha `"petsPolicy": "allowed"`.
@@ -658,11 +659,12 @@ l'`If-Match` è un numero, se manca o non si legge non si controlla niente, e il
   `catalog.bathhouse_amenities`.
 - **`If-Match` nei salvataggi**: il frontend manda la versione letta nell'header `If-Match: "<version>"`, mai nel
   corpo. Se non è più quella attuale, il backend non salva niente e risponde **409 `resource.version_conflict`**, senza
-  `errors[]`. Senza `If-Match` risponde allo stesso modo: il frontend lo manda sempre.
+  `errors[]`. Senza `If-Match` risponde 428 `resource.precondition_required`: il frontend lo manda sempre.
 - **`ETag` nelle risposte**: ogni salvataggio riuscito risponde 204 senza corpo con la nuova versione nell'header
   `ETag: "<version>"`. Il frontend la tiene per il Salva successivo della stessa tab, senza rileggere.
 - Il 409 si controlla dopo lo stabilimento e **prima** dei controlli sui dati della singola API (422
-  `catalog.country_not_found` della API 2, 404 `resource.not_found` della API 4; regole comuni, "Ordine dei controlli"), come
+  `catalog.country_not_found` e `catalog.notice_exceeds_penalty` della API 2, 404 `resource.not_found` della API 4; regole
+  comuni, "Ordine dei controlli"), come
   negli altri documenti: con dati vecchi l'utente deve rileggerli subito.
 - **Controllo e salvataggio sono una cosa sola**: di due salvataggi della stessa tab nello stesso momento con lo stesso
   `If-Match` uno risponde 204 e l'altro 409 `resource.version_conflict`; mai i dati di tutti e due mescolati, mai un 500.
@@ -733,10 +735,10 @@ file:
 Con uno stabilimento di prova e un token con `catalog.read` e `catalog.settings`:
 
 1. **Senza scheda**: la API 1 risponde con i 20 campi, tutti `null` tranne `"isFreeCancellation": false` e
-   `"petPolicy": "OnRequest"`; la API 3 con la lista e `isSelected` sempre `false`; la API 5 con `"photos": []` e gli
+   `"petPolicy": "on_request"`; la API 3 con la lista e `isSelected` sempre `false`; la API 5 con `"photos": []` e gli
    altri 8 campi `null`. Mai 404.
 2. **API 2**: dopo un 204 la API 1 restituisce i valori mandati, con gli orari `"HH:mm"` (non `"08:30:00"`) e
-   `petPolicy` col nome .NET; `catalog.properties.name` = `bathhouseName` senza spazi ai lati; al primo salvataggio
+   `petPolicy` col codice snake_case; `catalog.properties.name` = `bathhouseName` senza spazi ai lati; al primo salvataggio
    `catalog.bathhouses.slug` non è più `NULL`; `catalog.properties.country_id` è la nazione di `country`; latitudine,
    longitudine, tour virtuale, foto, PDF, servizi e trattenute di annullamento non cambiano (`GET /property-info` prima e
    dopo). Con `isFreeCancellation` `false` le trattenute si svuotano.
@@ -745,7 +747,9 @@ Con uno stabilimento di prova e un token con `catalog.read` e `catalog.settings`
    `openingTime` = `"8:30"`, `isFreeCancellation` = `null` e `cancellationNoticeHours` = `null` risponde 400 con
    quattro elementi in `errors[]`, con `field` `postalCode`, `petPolicy`, `openingTime` e `isFreeCancellation`;
    `cancellationNoticeHours` = 30 con `isFreeCancellation` = `true` risponde 400 con `validation.invalid`; `country` =
-   `"ZZ"` risponde 422 `catalog.country_not_found`; in tutti i casi la API 1 restituisce i valori di prima.
+   `"ZZ"` risponde 422 `catalog.country_not_found`; con una trattenuta salvata a 48 ore (`GET /property-info`),
+   `isFreeCancellation` = `true` e `cancellationNoticeHours` = 48 risponde 422 `catalog.notice_exceeds_penalty` con
+   `args.hours` = 48; in tutti i casi la API 1 restituisce i valori di prima.
 5. **API 3**: nel database locale restituisce i 48 servizi della tabella della sezione 7, in quell'ordine e con quel
    `categoryCode`; con `Accept-Language: en` i nomi sono in inglese dove c'è la traduzione; nessun servizio senza
    sezione o non attivo.
@@ -774,7 +778,7 @@ Controllo di versione (sezione 10), con lo stesso stabilimento e lo stesso token
 11. La API 1 risponde con `version` (per esempio `v1`); la API 2 con `If-Match: "v1"` risponde 204 con l'header `ETag`
     di una versione nuova, diversa da `v1`; una nuova API 1 risponde con quella versione.
 12. La stessa API 2 con `If-Match: "v1"` dopo la prima: 409 `resource.version_conflict` senza `errors[]`, e la API 1
-    restituisce i valori di prima. La API 2 senza `If-Match`: 409 `resource.version_conflict`.
+    restituisce i valori di prima. La API 2 senza `If-Match`: 428 `resource.precondition_required`.
 13. Lette le versioni delle API 1, 3 e 5: dopo un salvataggio riuscito della API 4 le versioni delle API 1 e 5 non
     cambiano; dopo uno della API 6 non cambiano quelle delle API 1 e 3; dopo uno della API 2 non cambiano quelle delle
     API 3 e 5.

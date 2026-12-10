@@ -154,6 +154,10 @@ campi bloccati durante le chiamate API, campi data e coppie Dal / Al.
     ricarica;
   - una pagina sempre modificabile (Sharing) rilegge i dati.
 
+  Senza `If-Match` il backend risponde 428 `resource.precondition_required`: non capita, perché Salva resta spento finché
+  la lettura non è riuscita; se capita, il form lo mostra come gli altri errori del salvataggio (testo
+  `error.resource.precondition_required`), non come un conflitto.
+
   Nei mock la versione è un hash dei dati coperti (`versionOf`, `versionConflict`, `savedWithVersion` di
   `services/mocks/versions/versions.mock.ts`). La richiesta al backend va nel documento delle richieste di ogni pagina
   (modello: sezione 7 di `Impostazioni magazzino - Frontend requests.md`).

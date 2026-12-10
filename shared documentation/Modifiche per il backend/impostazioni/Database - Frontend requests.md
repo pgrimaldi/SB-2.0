@@ -15,14 +15,15 @@ la stessa tabella con le prenotazioni del cestino (Ripristina, Elimina definitiv
 | 2 | POST | `/api/booking/trash/trash-list` | Elenco del cestino per la tabella, a pagine |
 | 3 | POST | `/api/catalog/agreement-partners/agreement-partner-combobox` | Tendina "Strutture convenzionate" del popup Filtri |
 | 4 | POST | `/api/booking/trash/restore` | **Modifica**: la prenotazione torna allo stato che aveva prima del cestino |
+| 5 | POST | `/api/booking/cleanup/move-to-trash`, `/api/booking/trash/restore`, `/api/booking/trash/purge` | **Modifica**: con più di 300 id `validation.max_items` con `args.max`, come le operazioni in blocco del Catalog |
 
-Le azioni usano le API che ci sono già, così come sono (tranne la 4): "Cancella dati" `POST /api/booking/cleanup/move-to-trash`, "Ripristina"
+Le azioni usano le API che ci sono già, così come sono (tranne la 4 e la 5): "Cancella dati" `POST /api/booking/cleanup/move-to-trash`, "Ripristina"
 `POST /api/booking/trash/restore`, "Elimina definitivamente" `POST /api/booking/trash/purge` e "Svuota cestino"
 `POST /api/booking/trash/empty`.
 
 ## Regole comuni
 
-- **Le API esistenti non cambiano** (tranne la 4): `GET /api/booking/reservations`, `GET /api/booking/trash` e
+- **Le API esistenti non cambiano** (tranne la 4 e la 5): `GET /api/booking/reservations`, `GET /api/booking/trash` e
   `GET /api/catalog/agreement-partners/lookup` restano come sono. Le tre API nuove servono perché le tabelle e le tendine del
   frontend hanno tutte la stessa richiesta e la stessa risposta.
 - **Moduli**: le API 1 e 2 in Booking (`Endpoints/Endpoints.cs`, `MapReservations` e `MapTrash`; `ReservationService.ListAsync`,
@@ -67,13 +68,13 @@ La richiesta standard delle tabelle del frontend, con le stesse regole e gli ste
   "filters": [
     { "field": "datetimeFrom", "value": ["2026-07-01T00:00:00.000Z"] },
     { "field": "datetimeTo", "value": ["2026-08-31T23:59:59.999Z"] },
-    { "field": "bookingTypology", "value": ["Daily", "SevenDays"] },
-    { "field": "agreementBooking", "value": ["Yes"] },
+    { "field": "bookingTypology", "value": ["daily", "seven_days"] },
+    { "field": "agreementBooking", "value": ["yes"] },
     { "field": "idAffiliatedHotel", "value": ["5b1d2c3e-4f50-4a61-8b72-9c0d1e2f3a41"] },
     { "field": "paymentStatus", "value": ["paid", "partial"] }
   ],
   "sortField": "dateFrom",
-  "sortDirection": "Ascending"
+  "sortDirection": "ascending"
 }
 ```
 
@@ -94,8 +95,8 @@ La richiesta standard delle tabelle del frontend, con le stesse regole e gli ste
 | `field` | Valori | Regola |
 |---|---|---|
 | `datetimeFrom`, `datetimeTo` | un valore | Le prenotazioni il cui intervallo da `StayFrom` a `StayTo` tocca il periodo, anche con giorni vuoti in mezzo. Una prenotazione senza date non sta in nessun periodo (la `GET` invece la include sempre). Sono **giorni**, non istanti: conta la data scritta (`2026-07-01`), senza fuso; `datetimeTo` è compreso. Il frontend li manda sempre insieme; uno solo limita solo da quel lato. Più di un valore: `validation.invalid` su `filters`. |
-| `bookingTypology` | `Daily`, `MultiDay`, `SevenDays`, `FourteenDays`, `Monthly`, `Seasonal` | Vedi sotto. |
-| `agreementBooking` | `Yes`, `No` | `Yes`: la prenotazione ha una convenzione (`AgreementPartnerId`, o una riga di convenzione non eliminata), anche se la convenzione è stata poi eliminata dall'anagrafica (la riga mostra `null`). `No`: le altre. |
+| `bookingTypology` | `daily`, `multi_day`, `seven_days`, `fourteen_days`, `monthly`, `seasonal` | Vedi sotto. |
+| `agreementBooking` | `yes`, `no` | `yes`: la prenotazione ha una convenzione (`AgreementPartnerId`, o una riga di convenzione non eliminata), anche se la convenzione è stata poi eliminata dall'anagrafica (la riga mostra `null`). `no`: le altre. |
 | `idAffiliatedHotel` | id delle convenzioni (API 3) | Le prenotazioni con una di quelle convenzioni, come `AgreementPartnerId` della `GET`. Un id che non c'è non è un errore: non trova niente. |
 | `paymentStatus` | `unpaid`, `paid`, `partial` | Come `PaymentStatus` della `GET`, ma anche più di uno. Una prenotazione con totale 0 è `paid`, mai `unpaid`. |
 
@@ -105,12 +106,12 @@ tipologia:
 
 | Valore | Nella pagina | Regola proposta |
 |---|---|---|
-| `Seasonal` | Stagionale | `HasSeasonalPass`, qualunque sia la durata |
-| `Daily` | Giornaliera | 1 giorno |
-| `SevenDays` | 7 giorni | 7 giorni |
-| `FourteenDays` | 14 giorni | 14 giorni |
-| `Monthly` | Mensile | da 28 a 31 giorni |
-| `MultiDay` | Più giorni | tutte le altre durate |
+| `seasonal` | Stagionale | `HasSeasonalPass`, qualunque sia la durata |
+| `daily` | Giornaliera | 1 giorno |
+| `seven_days` | 7 giorni | 7 giorni |
+| `fourteen_days` | 14 giorni | 14 giorni |
+| `monthly` | Mensile | da 28 a 31 giorni |
+| `multi_day` | Più giorni | tutte le altre durate |
 
 Una prenotazione senza date, e senza abbonamento, non ha tipologia.
 
@@ -252,6 +253,21 @@ Per il ripristino di uno stabilimento il caso è già gestito: `ReactivateAfterP
   le prenotazioni dopo, nella stessa richiesta, possono risultare non disponibili per sbaglio;
 - come conservare lo stato di prima (colonne nuove, con la migration) lo decide lo sviluppatore: l'agente glielo chiede prima di scrivere codice.
 
+## 5. Più di 300 prenotazioni: `validation.max_items`
+
+API che esistono già ("Cancella dati", "Ripristina" ed "Elimina definitivamente"): cambia solo il codice di un errore.
+
+**Oggi** con più di 300 id rispondono `validation.invalid` su `ids` (`CleanupMoveValidator` e `BulkIdsValidator`,
+`Module.Booking/Application/Validators/ReservationValidators.cs:146-160`), mentre le operazioni in blocco del Catalog, con lo
+stesso tetto (`BulkIdsRequest.MaxIds`), rispondono `validation.max_items` con `args.max` (`CommonRules.BulkIds`,
+`BuildingBlocks.Application/Validation/CommonRules.cs:23-27`).
+
+**Cosa ci serve**: più di 300 id danno `errors[]` con `field` `ids`, `code` `validation.max_items` e `args` `{ "max": 300 }`; il
+resto resta com'è. Se usare `BulkIds` (che conta una volta gli id ripetuti e rifiuta l'UUID vuoto) o cambiare solo il codice, e se
+farlo anche per le altre API di Booking con lo stesso tetto, lo decide lo sviluppatore: l'agente glielo chiede.
+
+Il frontend non manda più di 300 id (mostra un avviso); il codice ha già il suo testo, `error.validation.max_items`.
+
 ## Da segnalare allo sviluppatore
 
 **Affiliato**: vede solo le prenotazioni con una sua postazione (`90-api-booking.md`, "Affiliato"; `CanSeeAsync` in `BookingSupport.cs`), ma
@@ -271,8 +287,8 @@ postazioni (nella query, non dopo la paginazione). Se sì, **solo per chi ha le 
    prenotazione si trova sempre. Con più di 500 clienti che corrispondono, `total` le conta tutte.
 4. Ordine per ognuno dei sei campi, nei due versi, con i valori mancanti in fondo e le pagine coerenti fra loro.
 5. Ogni filtro da solo, due valori dello stesso campo (alternative) e due campi insieme. Periodo di un giorno: solo le prenotazioni che
-   lo toccano, nessuna senza date. Una prenotazione di 7 giorni con l'abbonamento è solo `Seasonal`; una con totale 0 è `paid`. Con due
-   convenzioni si vede quella con l'id interno più basso; con una convenzione eliminata `agreementName` è `null` e il filtro `Yes` la trova.
+   lo toccano, nessuna senza date. Una prenotazione di 7 giorni con l'abbonamento è solo `seasonal`; una con totale 0 è `paid`. Con due
+   convenzioni si vede quella con l'id interno più basso; con una convenzione eliminata `agreementName` è `null` e il filtro `yes` la trova.
 6. `page` 0, `pageSize` 25, `sortField` sconosciuto, un filtro con un valore fuori elenco o vuoto, `search` di 101 caratteri: 400 con il suo
    `errors[]`.
 7. `trash-list`: solo le prenotazioni del cestino, le ultime eliminate prima con `sortField` `""`, `isTrashed` `true`; ricerca, filtri, ordine
@@ -282,3 +298,5 @@ postazioni (nella query, non dopo la paginazione). Se sì, **solo per chi ha le 
    ognuna nel suo stato; l'annullata ha il motivo e la data di prima e non occupa la postazione, anche se nel frattempo è di un altro. Una
    confermata con la postazione occupata è in `failed` con `booking.spot_unavailable`, e quella dopo nella stessa richiesta si ripristina.
 10. Una prenotazione nel cestino da prima della modifica torna confermata, come oggi.
+11. `cleanup/move-to-trash`, `trash/restore` e `trash/purge` con 301 id: 400 con `errors[]` `[{ "field": "ids", "code":
+    "validation.max_items", "args": { "max": 300 } }]`; con 300 id come oggi.

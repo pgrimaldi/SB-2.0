@@ -109,7 +109,7 @@ describe('Taxation', () => {
       search: '',
       filters: [],
       sortField: '',
-      sortDirection: 'Ascending',
+      sortDirection: 'ascending',
     });
     expect(electronicReceipt).toHaveBeenCalledWith();
     expect(
@@ -158,7 +158,7 @@ describe('Taxation', () => {
       search: '',
       filters: [],
       sortField: '',
-      sortDirection: 'Ascending',
+      sortDirection: 'ascending',
     });
     expect(document.querySelector('.alert__popup__text')).toBeNull();
   });
@@ -183,7 +183,7 @@ describe('Taxation', () => {
       search: '',
       filters: [],
       sortField: '',
-      sortDirection: 'Ascending',
+      sortDirection: 'ascending',
     });
     // In a popup, the message of the code (here the fallback key: the test has no translations).
     expect(document.querySelector('.alert__popup__text')?.textContent?.trim()).toBe(
@@ -217,7 +217,7 @@ describe('Taxation', () => {
       search: '',
       filters: [],
       sortField: '',
-      sortDirection: 'Ascending',
+      sortDirection: 'ascending',
     });
   });
 

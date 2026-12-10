@@ -763,6 +763,9 @@ const SERVICES: readonly {
 ];
 
 let generalInformation = new BathhouseGeneralInformation();
+
+/** Hours before the arrival of the cancellation fees saved on the property, which no page shows. */
+let cancellationPenaltyHours: readonly number[] = [48, 72];
 let idOfferedServices = new Set<number>();
 
 /**
@@ -843,8 +846,10 @@ const GENERAL_TEXT_LIMITS: Partial<Record<keyof BathhouseGeneralInformation, num
  * letters, a time not `HH:mm`, no `isFreeCancellation`, notice hours with `isFreeCancellation`
  * false and not one of `NOTICE_HOURS` (two errors when both), no `petPolicy` of `PetPolicy`, a
  * `closingTime` not after the `openingTime`; 409 `resource.version_conflict` when `If-Match` is not
- * the version of the information; 422 catalog.country_not_found for a country not in the list; 401
- * without a valid access token.
+ * the version of the information; 422 catalog.country_not_found for a country not in the list; 422
+ * catalog.notice_exceeds_penalty with the hours of the shortest fee when a free cancellation's notice
+ * reaches one (`cancellationPenaltyHours`, emptied by a save without free cancellation); 401 without a
+ * valid access token.
  */
 export const saveBathhouseConfigurationGeneralMock = (
   request: HttpRequest<unknown>,
@@ -921,6 +926,18 @@ export const saveBathhouseConfigurationGeneralMock = (
   const country = body.country?.toUpperCase();
   if (country && !COUNTRY_CODES.some((code) => code === country)) {
     return problem(request, 422, ApiErrorCode.CatalogCountryNotFound);
+  }
+  const reached =
+    body.isFreeCancellation && typeof hours === 'number'
+      ? cancellationPenaltyHours.filter((penaltyHours) => penaltyHours <= hours)
+      : [];
+  if (reached.length) {
+    return problem(request, 422, ApiErrorCode.CatalogNoticeExceedsPenalty, {
+      args: { hours: Math.min(...reached) },
+    });
+  }
+  if (!body.isFreeCancellation) {
+    cancellationPenaltyHours = [];
   }
   generalInformation = onlyFieldsOf(BathhouseGeneralInformation, {
     ...generalInformation,

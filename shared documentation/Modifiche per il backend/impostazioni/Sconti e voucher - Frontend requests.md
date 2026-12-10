@@ -36,7 +36,7 @@ delle rotte non si confondono con `/{id:guid}`, perché non sono UUID. Per il fr
 - **Permessi**: come le API degli sconti di oggi (`DiscountEndpoints.cs:16-17`): `CatalogRead` per la tabella e la lettura,
   `CatalogPricing` per il resto. Senza permesso: 403 `auth.forbidden`.
 - **JSON** in camelCase, con i nomi esatti di questo documento. Date: giorni in UTC ISO 8601 (`"2026-08-12T00:00:00.000Z"`). Ore:
-  `"HH:mm"`. Enum: i nomi .NET (`Percentage`, `Fixed`).
+  `"HH:mm"`. Enum: i codici snake_case del backend (`percentage`, `fixed`).
 - **Errori** nel formato Problem Details del backend, con `code`; gli errori di un campo in `errors[]` con i nomi del corpo di questo
   documento (es. `validityPeriods[0].validTo`). Senza token valido: 401 `auth.unauthenticated`.
 - **Sconto che non c'è**: 404 `pricing.discount_not_found` (`CatalogErrors.DiscountNotFound`), come oggi. Vale anche per un `idVoucher`
@@ -72,12 +72,12 @@ La richiesta standard delle tabelle del frontend, con le stesse regole e gli ste
   "search": "",
   "filters": [],
   "sortField": "validFrom",
-  "sortDirection": "Ascending"
+  "sortDirection": "ascending"
 }
 ```
 
 - `sortField`: `voucherName`, `validFrom`, `validTo`, `discountType` o `discountValue`, oppure `""`: senza un ordinamento scelto
-  dall'utente le righe sono per nome, come con `voucherName` e `Ascending`.
+  dall'utente le righe sono per nome, come con `voucherName` e `ascending`.
 - `search`: la pagina non ha la barra di ricerca e manda sempre `""`. Con un testo, trova gli sconti il cui nome **o** codice lo
   contiene, come `GET /api/catalog/discounts` (`DiscountRepository.ListAsync`).
 - `pageSize`: 10, 20, 50 o 100.
@@ -88,7 +88,7 @@ La richiesta standard delle tabelle del frontend, con le stesse regole e gli ste
 |---|---|
 | `voucherName` | **Ordine naturale** del nome mostrato: i numeri si confrontano come numeri ("Sconto 2" prima di "Sconto 10"), maiuscole e accenti non contano. Lo stesso dei nomi dei pacchetti (`Listino`, sezione 1). |
 | `validFrom`, `validTo` | Per giorno. Gli sconti senza periodi in fondo, con tutti e due i versi. |
-| `discountType` | `Percentage`, poi `Fixed` (al contrario con `Descending`). |
+| `discountType` | `percentage`, poi `fixed` (al contrario con `descending`). |
 | `discountValue` | Per numero, senza guardare se è % o €. |
 
 A parità di valore: per nome (ordine naturale, sempre crescente), poi per id interno.
@@ -107,7 +107,7 @@ il `total` vero.
       "voucherName": "Ferragosto",
       "validFrom": "2026-08-12T00:00:00.000Z",
       "validTo": "2026-08-16T00:00:00.000Z",
-      "discountType": "Percentage",
+      "discountType": "percentage",
       "discountValue": 12.5
     },
     {
@@ -115,7 +115,7 @@ il `total` vero.
       "voucherName": "Clienti abituali",
       "validFrom": null,
       "validTo": null,
-      "discountType": "Fixed",
+      "discountType": "fixed",
       "discountValue": 15
     }
   ]
@@ -128,7 +128,7 @@ il `total` vero.
 | `voucherName` | `name`, o `code` se il nome manca | string | Colonna "Sconto". |
 | `validFrom` | il più piccolo `starts_on` dei periodi | string (giorno UTC) o `null` | Colonna "Valido dal". `null` senza periodi. |
 | `validTo` | il più grande `ends_on` dei periodi | string (giorno UTC) o `null` | Colonna "Valido fino al". `null` senza periodi. |
-| `discountType` | `type` | `Percentage` o `Fixed` | Colonna "Tipo di sconto". |
+| `discountType` | `type` | `percentage` o `fixed` | Colonna "Tipo di sconto". |
 | `discountValue` | `value` | number | Colonna "Valore", con % o €. |
 
 ### Errori
@@ -169,8 +169,8 @@ tabella, con il testo del `code` e "Riprova" (senza "Riprova" per 403 e 404).
 
 - `idVouchers`: gli `idVoucher` delle righe della tabella, almeno uno. Lo stesso id ripetuto conta una volta. La selezione può
   comprendere righe di più pagine.
-- Il frontend non ha un tetto al numero di id. Se ne serve uno (come i 300 di `BulkIdsRequest.MaxIds`), lo decide lo sviluppatore
-  backend: l'agente glielo chiede prima di scrivere codice e lo scrive qui, così il frontend lo rispetta.
+- Al massimo 300 id diversi (`BulkIdsRequest.MaxIds`, regola `BulkIds` di `CommonRules.cs`): il frontend non
+  manda la richiesta con più di 300 righe selezionate, ma mostra un avviso.
 - Risposta: 204 senza corpo. Dopo il 204 gli id escono dalla selezione e la tabella si ricarica.
 
 ### Errori
@@ -182,6 +182,7 @@ Nell'ordine in cui si controllano:
 | 401 | `auth.unauthenticated` | Token assente, scaduto o non valido. |
 | 403 | `auth.forbidden` | Utente senza il permesso `CatalogPricing`. |
 | 400 | `validation.failed` | `idVouchers` assente o vuoto: `validation.required` su `idVouchers` in `errors[]`. Il frontend non lo manda. |
+| 400 | `validation.failed` | Più di 300 id diversi: `validation.max_items` su `idVouchers` con `args.max` 300 in `errors[]`. Il frontend non lo manda. |
 | 403 | `catalog.property_required` | Token senza stabilimento. |
 | 404 | `catalog.property_not_found` | Lo stabilimento del token non esiste. |
 | 404 | `pricing.discount_not_found` | Un id non è uno sconto dello stabilimento (anche perché già eliminato). Non si elimina niente. |
@@ -238,11 +239,11 @@ le modifiche dell'utente.
 | `validityPeriods[].validFrom`, `validTo` | `startsOn`, `endsOn` | string (giorno UTC) | Obbligatori; `validTo` non prima di `validFrom`. Compresi tutti e due. Con un'ora diversa da mezzanotte vale il giorno UTC. I periodi possono avere giorni in comune, come oggi. |
 | `validityPeriods[].daysOfWeek` | `weekdays` (dello sconto) | number[] | Giorni ISO, da 1 (lunedì) a 7 (domenica), almeno uno; un giorno ripetuto conta una volta. Tutti e sette = ogni giorno. In `Weekday` il lunedì è 0: il giorno ISO è quel valore più 1. |
 | `validityPeriods[].timeSlots` | `timeRanges` (dello sconto) | array di `{ from, to }` | Al massimo 20, `"HH:mm"`, `to` dopo `from`. `[]` = tutto il giorno. |
-| `discountType` | `type` | string | `Percentage` o `Fixed`. |
-| `discountValue` | `value` | number | Più di 0, con al massimo 2 decimali. Fino a 100 per `Percentage`, fino a 100.000 per `Fixed`. |
-| `discountScope` | `scope` | string | `All`, `Custom` o `WithoutCustom` ("A cosa si applica"). |
-| `serviceCategories` | `serviceCategories` | string[] | `Bar`, `Normal`, `Hourly`, `Additional`; `[]` con `All`. Una categoria ripetuta conta una volta, come oggi. |
-| `idSectors` | `sectorIds` | string[] (UUID) | `public_id` dei settori; `[]` con `All`. Un id ripetuto conta una volta, come oggi. |
+| `discountType` | `type` | string | `percentage` o `fixed`. |
+| `discountValue` | `value` | number | Più di 0, con al massimo 2 decimali. Fino a 100 per `percentage`, fino a 100.000 per `fixed`. |
+| `discountScope` | `scope` | string | `all`, `custom` o `without_custom` ("A cosa si applica"). |
+| `serviceCategories` | `serviceCategories` | string[] | `bar`, `normal`, `hourly`, `additional`; `[]` con `all`. Una categoria ripetuta conta una volta, come oggi. |
+| `idSectors` | `sectorIds` | string[] (UUID) | `public_id` dei settori; `[]` con `all`. Un id ripetuto conta una volta, come oggi. |
 | `maxUseQuantity` | `maxUses` | number (intero) o `null` | Da 1 a 2.147.483.647 (la colonna è `integer`); `null` = illimitato, come oggi. Non meno degli utilizzi già fatti ("Utilizzi"). |
 | `isEnabled` | `isActive` | boolean | Obbligatorio (assente non vale `false`). |
 
@@ -300,7 +301,7 @@ scegliere **in ogni periodo**.
 Un'importazione può aver salvato dati che i popup non salverebbero. `get-selected-item` li dà come sono e il salvataggio dà gli errori di
 "Errori": più di 50 periodi o di 20 fasce, un valore 0, un nome mancante. Un'ora con i secondi si legge `HH:mm`.
 
-- **`Custom` o `WithoutCustom` senza categorie né settori** (l'importazione scarta i settori che non trova): la migrazione porta quelli
+- **`custom` o `without_custom` senza categorie né settori** (l'importazione scarta i settori che non trova): la migrazione porta quelli
   `without_custom` ad `all`, che ha lo stesso effetto (`QuoteRules.cs:67-72`: nessuna riga esclusa), e lo stesso fa un'importazione
   successiva. Quelli `custom` (nessuna riga scontata) restano così: il popup li mostra senza scelte e l'utente sceglie prima di salvare.
 
@@ -334,18 +335,18 @@ cambiano:
 
 | `discountScope` | `scope` | Nel popup | Su cosa vale lo sconto |
 |---|---|---|---|
-| `All` | `all` | Tutto | Tutte le righe |
-| `Custom` | `custom` | Solo alcune scelte | Le righe il cui settore è fra gli `idSectors` **oppure** la cui categoria è fra le `serviceCategories` |
-| `WithoutCustom` | `without_custom` | Tutto tranne alcune scelte | Tutte le altre righe |
+| `all` | `all` | Tutto | Tutte le righe |
+| `custom` | `custom` | Solo alcune scelte | Le righe il cui settore è fra gli `idSectors` **oppure** la cui categoria è fra le `serviceCategories` |
+| `without_custom` | `without_custom` | Tutto tranne alcune scelte | Tutte le altre righe |
 
 Le righe sono quelle della prenotazione, tranne il supplemento online (`QuoteService.cs:465`).
 
-- `serviceCategories`: `Bar` ("Servizi Bar"), `Normal` ("Servizi"), `Hourly` ("Servizi Orari"), `Additional` ("Articoli/Servizi aggiuntivi"): i
+- `serviceCategories`: `bar` ("Servizi Bar"), `normal` ("Servizi"), `hourly` ("Servizi Orari"), `additional` ("Articoli/Servizi aggiuntivi"): i
   nomi di `DiscountServiceCategory`.
 - `idSectors`: gli `id` di `POST /api/catalog/sectors/sector-combobox` (`Servizi - Frontend requests.md`, sezione 25), cioè i `public_id`
   dei settori.
-- **`Custom` e `WithoutCustom` vogliono almeno una categoria o un settore**, come oggi: 400 `validation.required` su `serviceCategories`.
-- **Con `All`** il frontend manda tutti e due gli elenchi vuoti; se arrivano pieni si ignorano e si salvano vuoti, come oggi
+- **`custom` e `without_custom` vogliono almeno una categoria o un settore**, come oggi: 400 `validation.required` su `serviceCategories`.
+- **Con `all`** il frontend manda tutti e due gli elenchi vuoti; se arrivano pieni si ignorano e si salvano vuoti, come oggi
   (`Discount.Update`, `SetSectors([])`).
 - **Un settore che non c'è** (eliminato da un altro utente mentre il popup è aperto, o di un altro stabilimento): 404
   `catalog.sector_not_found`, come oggi (`ContentMapping.SectorIdsAsync`). Un settore già salvato in uno sconto non si può eliminare
@@ -383,8 +384,8 @@ Errori dei campi (400 `validation.failed`, più di uno insieme):
 | `isCodeRequired`, `isEnabled` | `validation.invalid` | Mancante. |
 | `discountType`, `discountScope` | `validation.invalid` | Mancante, o un valore che non è il nome esatto di uno di quelli elencati (niente numeri). |
 | `serviceCategories` | `validation.invalid` | Una categoria che non esiste o `null`. |
-| `serviceCategories` | `validation.required` | Vuoto con `Custom` o `WithoutCustom`, se anche `idSectors` è vuoto. |
-| `discountValue` | `validation.out_of_range` | Mancante, 0 o meno, oltre 100 (`Percentage`) o oltre 100.000 (`Fixed`), o con più di 2 decimali (oggi 0,001 passa e la colonna `numeric(12,2)` salva 0). |
+| `serviceCategories` | `validation.required` | Vuoto con `custom` o `without_custom`, se anche `idSectors` è vuoto. |
+| `discountValue` | `validation.out_of_range` | Mancante, 0 o meno, oltre 100 (`percentage`) o oltre 100.000 (`fixed`), o con più di 2 decimali (oggi 0,001 passa e la colonna `numeric(12,2)` salva 0). |
 | `maxUseQuantity` | `validation.out_of_range` | Meno di 1. Più di 2.147.483.647 o non intero: "Valori che non si leggono". |
 
 Il frontend controlla gli stessi limiti e mostra gli errori sotto i campi: `pricing.discount_code_taken` sotto il codice,
@@ -431,10 +432,10 @@ con i dati di "Regole comuni dei popup", e nel registro una voce `catalog.discou
       "timeSlots": []
     }
   ],
-  "discountType": "Percentage",
+  "discountType": "percentage",
   "discountValue": 12.5,
-  "discountScope": "Custom",
-  "serviceCategories": ["Bar", "Normal"],
+  "discountScope": "custom",
+  "serviceCategories": ["bar", "normal"],
   "idSectors": ["5c2a7e10-3b4d-4e6f-8a9b-0c1d2e3f4a01"],
   "maxUseQuantity": 50,
   "isEnabled": true
@@ -449,8 +450,8 @@ Lettura del popup di modifica, a ogni apertura: `GET /api/catalog/discounts/get-
 sostituisce `GET /api/catalog/discounts/{id}`. **Permesso**: `CatalogRead`.
 
 200 con tutti i campi di "Regole comuni dei popup", più `idVoucher` e `version` (sezione 7). L'ordine è sempre lo stesso: i periodi per
-`validFrom`, poi `validTo`, poi id interno; le fasce per `from`; i giorni da 1 a 7; `serviceCategories` `Bar`, `Normal`, `Hourly`,
-`Additional`; `idSectors` come in `POST /api/catalog/sectors/sector-combobox`:
+`validFrom`, poi `validTo`, poi id interno; le fasce per `from`; i giorni da 1 a 7; `serviceCategories` `bar`, `normal`, `hourly`,
+`additional`; `idSectors` come in `POST /api/catalog/sectors/sector-combobox`:
 
 ```json
 {
@@ -469,10 +470,10 @@ sostituisce `GET /api/catalog/discounts/{id}`. **Permesso**: `CatalogRead`.
       ]
     }
   ],
-  "discountType": "Percentage",
+  "discountType": "percentage",
   "discountValue": 12.5,
-  "discountScope": "WithoutCustom",
-  "serviceCategories": ["Additional"],
+  "discountScope": "without_custom",
+  "serviceCategories": ["additional"],
   "idSectors": [],
   "maxUseQuantity": null,
   "isEnabled": false,
@@ -501,9 +502,9 @@ Salva del popup di modifica. Per il frontend sostituisce `PUT /api/catalog/disco
   "voucherCode": "FERRAGOSTO5",
   "isCodeRequired": true,
   "validityPeriods": [],
-  "discountType": "Fixed",
+  "discountType": "fixed",
   "discountValue": 5,
-  "discountScope": "All",
+  "discountScope": "all",
   "serviceCategories": [],
   "idSectors": [],
   "maxUseQuantity": null,
@@ -538,7 +539,7 @@ l'`If-Match` è un numero, se manca o non si legge non si controlla niente, e il
   massimo di utilizzi e stato. Stanno in più tabelle: un token della sola riga di `catalog.pricing_discounts` (come `xmin`) non basta, e
   cambierebbe anche con `used_count`.
 - **`If-Match` nel salvataggio**: il frontend manda la versione letta nell'header `If-Match: "<version>"`. Se non è più quella attuale, il
-  backend non salva niente e risponde **409 `resource.version_conflict`**, senza `errors[]`. Senza `If-Match` risponde allo stesso modo: il
+  backend non salva niente e risponde **409 `resource.version_conflict`**, senza `errors[]`. Senza `If-Match` risponde 428 `resource.precondition_required`: il
   frontend lo manda sempre.
 - **`ETag` nella risposta**: il salvataggio riuscito risponde 204 con la nuova versione nell'header `ETag: "<version>"`.
 - Il 409 si controlla **subito dopo il 404 dello sconto**, prima del codice già usato e degli utilizzi.
@@ -593,12 +594,12 @@ Con un token con `CatalogRead` e `CatalogPricing`:
     e illimitato; con 3000000000: 400 `validation.failed`. Se gli utilizzi (impostati nel database di prova) crescono fra il controllo e il
     salvataggio: 422, mai un 500.
 15. `update-voucher-item` di uno sconto `online_only`: il canale non cambia. Uno sconto `without_custom` con una categoria e un settore si
-    rilegge uguale; salvato con `All`, categorie e settori sono vuoti. `Custom` senza categorie e settori: 400 `validation.required` su
+    rilegge uguale; salvato con `all`, categorie e settori sono vuoti. `custom` senza categorie e settori: 400 `validation.required` su
     `serviceCategories`. Con un settore di un altro stabilimento: 404 `catalog.sector_not_found` e lo sconto non cambia.
 16. `get-selected-item` dà `version` (per esempio `v1`), la stessa a ogni lettura senza modifiche; `update-voucher-item` che cambia un campo con
     `If-Match: "v1"`: 204 con un `ETag` diverso, che è la versione della lettura dopo. Due nello stesso momento con `"v1"`: una 204, una 409.
-    Lo stesso salvataggio di nuovo con `"v1"`, o senza `If-Match`: 409 `resource.version_conflict` e lo sconto non cambia, anche con un
-    codice già usato.
+    Lo stesso salvataggio di nuovo con `"v1"`: 409 `resource.version_conflict` e lo sconto non cambia, anche con un codice già usato;
+    senza `If-Match`: 428 `resource.precondition_required`.
 17. Cambiare solo una fascia oraria cambia la versione; cambiare `used_count` (nel database di prova) no.
 18. `update-voucher-item` con un `idVoucher` di un altro stabilimento, eliminato, mancante o non UUID: 404 `pricing.discount_not_found`, anche con
     un `If-Match` qualunque. Lo stesso con `get-selected-item`.

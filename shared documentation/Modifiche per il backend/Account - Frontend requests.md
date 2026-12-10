@@ -38,9 +38,6 @@ sezioni 4 e 5 dati che il backend ha già o può calcolare; la sezione 6 allarga
 
 - I nomi dei campi sono una proposta: se lo sviluppatore ne preferisce altri, l'agente glielo chiede prima di scrivere
   codice e il frontend si allinea. I valori e le regole delle sezioni sono fissi.
-- Sezione 1: dove salvare le caselle "Abilita" è la stessa scelta di `impostazioni/Gestione utenti - Frontend
-  requests.md`, sezione 2, "Caselle Abilita" (due colonne di `identity.access_users` oppure il modulo Notification). Se
-  è già stata fatta, vale quella; altrimenti l'agente la chiede allo sviluppatore, una volta per tutti e due i documenti.
 - Sezioni 2 e 3: dove salvare i valori (per esempio colonne di `identity.access_users`, come `news_section_enabled`) lo
   decide lo sviluppatore: l'agente glielo chiede prima di scrivere codice.
 - Sezione 3: come la verifica dell'account si combina all'accesso con quella dello stabilimento lo decide lo
@@ -82,8 +79,9 @@ sezioni 4 e 5 dati che il backend ha già o può calcolare; la sezione 6 allarga
   `notificationSounds` (i codici degli avvisi sonori attivi, `NotificationSoundScope`), `newsSectionEnabled` e
   `subscription` (`SubscriptionSummaryDto`, `MeDtos.cs:35`, `null` senza abbonamento), che il frontend usa così come
   sono.
-- Le caselle "Abilita" non sono salvate: `StaffService` le manda solo nell'evento `StaffContactChannelsChanged`, che
-  nessun modulo gestisce (vedi `impostazioni/Gestione utenti - Frontend requests.md`, sezione 2).
+- Le caselle "Abilita" sono già salvate sull'account, da Gestione utenti (`EmailIsContact` e `PhoneIsContact`,
+  `Module.Identity/Domain/Entities/Account.cs:85-87`, scritte da `SetContactChannels`, `Account.cs:216`), ma `MeDto` non
+  le restituisce.
 - Le impostazioni della mappa non esistono.
 - `twoFactorEnabled` di `MeDto` è l'impostazione di tutto lo stabilimento (`PropertySecuritySettings.IsTwoFactorEnabled`,
   letta in `MeService.cs:80`), che si cambia con `PUT /api/identity/property-security-settings` e il permesso
@@ -93,8 +91,8 @@ sezioni 4 e 5 dati che il backend ha già o può calcolare; la sezione 6 allarga
   `LicensePlanTranslation.Label` (`LicensePlan.Translations`, `Module.Identity/Domain/Entities/LicensePlan.cs:15`); la
   lingua della richiesta il backend la legge con `IRequestLanguage` (`Shared/Localization/IRequestLanguage.cs:4`, header
   `Accept-Language`, che il frontend manda sempre).
-- Nessuna versione: `identity.access_users` non ha un token di concorrenza (vedi anche
-  `impostazioni/Gestione utenti - Frontend requests.md`, sezione 10).
+- `GET /api/identity/me` non ha una versione. `get-selected-user` di Gestione utenti ne ha una sua, l'hash dei soli dati
+  del popup "Modifica utente" (`StaffService.cs:297-304`, `VersionTag.FromHash`): è un'altra (sezione 5).
 - `POST /api/identity/me/password` (`AccountEndpoints.cs:24`) chiama `MeService.ChangePasswordAsync`
   (`MeService.cs:126-146`) con `ChangePasswordRequest` (`currentPassword`, `newPassword`, `MeDtos.cs:40`). Controlla la
   password attuale (mancante o sbagliata: 422 `auth.current_password_incorrect`) e la nuova, da 8 a 128 caratteri e non
@@ -272,9 +270,9 @@ Header `If-Match: "<version>"` con la `version` letta (sezione 5). Corpo:
 ### Email e nome utente
 
 L'accesso cerca quello che si scrive sia tra le email sia tra i nomi utente (`AccountRepository.FindForLoginAsync`,
-`Module.Identity/Infrastructure/Repositories/AccountRepository.cs:23-33`) e, se lo trova in due account, fa entrare
+`Module.Identity/Infrastructure/Repositories/AccountRepository.cs:25-35`) e, se lo trova in due account, fa entrare
 quello con l'ultimo accesso più recente. L'unicità invece oggi si controlla una colonna alla volta (`EmailExistsAsync` e
-`UsernameExistsAsync`, `AccountRepository.cs:54-64`): un utente può scegliersi come nome utente l'email di un altro, e
+`UsernameExistsAsync`, `AccountRepository.cs:56-66`): un utente può scegliersi come nome utente l'email di un altro, e
 da quel momento chi scrive quell'email per entrare può finire sull'account sbagliato, e il suo proprietario non riesce
 più a entrare.
 
@@ -290,7 +288,7 @@ più a entrare.
 ### Conferma con la password attuale
 
 - `currentPassword` è obbligatoria quando **cambia l'email** (senza spazi ai lati e **senza distinguere maiuscole** è
-  diversa da quella salvata, come `StaffService.UpdateAsync`, `StaffService.cs:96`: se cambiano solo le maiuscole non è
+  diversa da quella salvata, come `StaffService.UpdateAsync`, `StaffService.cs:216`: se cambiano solo le maiuscole non è
   un'email nuova, quindi niente password e niente codice, e resta l'email salvata), quando
   **cambia il cellulare** (`phone` senza spazi ai lati diverso da quello salvato, anche da vuoto a pieno o da pieno a
   vuoto; il prefisso da solo no: per esempio, a un cellulare salvato senza prefisso il frontend manda quello
@@ -413,13 +411,12 @@ due passi, con la stessa API e lo stesso corpo.
 
 - Se `If-Match` non è la versione attuale (sezione 5), il backend non salva niente e risponde 409
   `resource.version_conflict`, senza `errors[]`; il frontend avvisa l'utente e rilegge `GET /api/identity/me`.
-- `resource.version_conflict` è il codice comune chiesto anche dalle altre pagine, e oggi non c'è: `CommonErrorCodes`
-  (`Shared/Contracts/Errors/CommonErrorCodes.cs:4-12`) non l'ha, e `booking.version_conflict`
-  (`Module.Booking/Domain/BookingErrors.cs:55`) qui non va. Va aggiunto in `CommonErrorCodes`, una volta per tutte le
-  pagine.
+- Senza `If-Match` (header assente o vuoto) risponde 428 `resource.precondition_required`, come le altre API con la
+  versione (`VersionHeaders.RequiredIfMatch`, `BuildingBlocks.Infrastructure/Http/VersionHeaders.cs:13-14`). Per il
+  frontend è un errore generico, non un conflitto.
 - Controllo e salvataggio sono una cosa sola: di due salvataggi nello stesso momento con lo stesso `If-Match` uno
   riesce e l'altro risponde 409 `resource.version_conflict`; mai i dati di tutti e due mescolati.
-- Ordine dei controlli: 400 dei campi, poi 409 `resource.version_conflict`, poi (solo quando serve la password) 429
+- Ordine dei controlli: 400 dei campi, poi 428 `resource.precondition_required` e 409 `resource.version_conflict`, poi (solo quando serve la password) 429
   `auth.too_many_attempts` e 422 della password, poi 409 `account.email_taken` e `account.username_taken`, poi (solo
   quando cambia l'email) il codice: 429 `auth.too_many_attempts` o 202 nel primo passo, 422 `auth.otp_invalid` nel
   secondo.
@@ -439,7 +436,8 @@ niente salvato e la `version` di prima.
 | 400 | `validation.failed` | Un campo non valido (`errors[]`) | L'errore sotto il suo campo |
 | 401 | `auth.unauthenticated` | Senza token valido | Come per le altre API |
 | 401 | `auth.session_expired` | L'account del token è stato cancellato nel frattempo (`CurrentAccount.GetAsync`, `CurrentAccount.cs:30`) | Come per le altre API |
-| 409 | `resource.version_conflict` | `If-Match` mancante o non attuale | Avviso, chiude il popup e rilegge `GET /api/identity/me` |
+| 409 | `resource.version_conflict` | `If-Match` non attuale | Avviso, chiude il popup e rilegge `GET /api/identity/me` |
+| 428 | `resource.precondition_required` | `If-Match` mancante o vuoto | Il messaggio d'errore generico sopra i bottoni |
 | 409 | `account.email_taken` | Email già usata da un altro account, come email o come nome utente | L'errore sotto l'email |
 | 409 | `account.username_taken` | Nome utente già usato da un altro account, come nome utente o come email | L'errore sotto il nome utente |
 | 422 | `auth.current_password_incorrect` | Password attuale mancante o sbagliata | Chiude il popup della password e mostra "Credenziali non valide" in un popup d'errore; il popup Account resta aperto |
@@ -606,7 +604,7 @@ Con un token valido di un utente del pannello:
    `GET /api/identity/me` subito dopo hanno il nome utente nuovo, gli altri campi come mandati e una `version` nuova, la
    stessa dell'header `ETag` della risposta.
 9. Lo stesso `PUT` con la `version` vecchia risponde 409 `resource.version_conflict` e non cambia niente; senza
-   `If-Match` lo stesso. Due `PUT` nello stesso momento con lo stesso `If-Match`: uno risponde 200, l'altro 409
+   `If-Match` 428 `resource.precondition_required`, e niente cambia. Due `PUT` nello stesso momento con lo stesso `If-Match`: uno risponde 200, l'altro 409
    `resource.version_conflict`; mai un 500, mai i dati di tutti e due mescolati.
 10. Con un'email diversa e `currentPassword` `null` o sbagliata risponde 422 `auth.current_password_incorrect` e non
     cambia niente; con la password giusta risponde 202 (punto 16). Con un cellulare diverso (anche tolto o messo dove

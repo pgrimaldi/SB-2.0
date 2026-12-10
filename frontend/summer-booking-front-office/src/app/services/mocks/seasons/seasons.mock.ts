@@ -37,16 +37,11 @@ const SEASON_DATES: SeasonDatesRow[] = [
   },
 ];
 
-/** The next `key` of each season: it only grows, so the key of a deleted period never comes back. */
-const NEXT_KEYS = new Map<boolean, number>(
-  [false, true].map((isNextSeason) => [
-    isNextSeason,
-    Math.max(
-      -1,
-      ...PERIODS.filter((row) => row.isNextSeason === isNextSeason).map(({ key }) => key ?? 0),
-    ) + 1,
-  ]),
-);
+/**
+ * The next `key`, one counter for the two seasons: it only grows, so the key of a deleted period never
+ * comes back. A period of the next season with the key of one of the current season continues it.
+ */
+let nextKey = Math.max(-1, ...PERIODS.map(({ key }) => key ?? 0)) + 1;
 
 /**
  * `GET /api/catalog/season`: first and last day of the current season and of the next one (the next
@@ -168,8 +163,11 @@ export const seasonPeriodListMock = (
 /**
  * `POST /api/catalog/tariff-periods` (current season) and `POST /api/catalog/next-season/tariff-periods`
  * (next season) with the name and the date ranges as days: a new period of that season (until the page
- * is reloaded), with the next free key of the season, checked as the backend does. 201 with the period
- * created and its version; 401 without a valid access token; 400 with one error per wrong field; 422
+ * is reloaded), with a key never used in the two seasons, checked as the backend does. In the next
+ * season `continuesPeriodKey` gives it the key of that period of the current season: 404
+ * `pricing.period_not_found` when the current season has not got it, 409 `pricing.period_key_taken`
+ * (`args.key`) when a period of the next season continues it already. 201 with the period created and
+ * its version; 401 without a valid access token; 400 with one error per wrong field; 422
  * `pricing.season_required` / `pricing.next_season_required` while the season has no dates; 409
  * `pricing.period_name_taken` for the name of another period of the season; 422
  * `pricing.period_outside_season` for a day outside the season. Days of other periods are allowed.
@@ -195,6 +193,17 @@ export const createSeasonPeriodMock = (
     return seasonRequired(request, isNextSeason);
   }
   const periods = periodsOf(property.id, isNextSeason);
+  const continues = isNextSeason ? body.continuesPeriodKey : null;
+  if (typeof continues === 'number') {
+    if (!periodsOf(property.id, false).some(({ key }) => key === continues)) {
+      return problem(request, 404, ApiErrorCode.PricingPeriodNotFound);
+    }
+    if (periods.some(({ key }) => key === continues)) {
+      return problem(request, 409, ApiErrorCode.PricingPeriodKeyTaken, {
+        args: { key: continues },
+      });
+    }
+  }
   const name = (body.name as string).trim();
   if (periods.some((row) => sameTextIgnoringCase(row.name, name))) {
     return problem(request, 409, ApiErrorCode.PricingPeriodNameTaken);
@@ -208,7 +217,7 @@ export const createSeasonPeriodMock = (
   const period: PeriodRow = {
     propertyId: property.id,
     isNextSeason,
-    key: newKey(isNextSeason),
+    key: typeof continues === 'number' ? continues : nextKey++,
     name,
     ranges: sorted(ranges),
   };
@@ -456,13 +465,24 @@ function seasonDaysOf(row: SeasonDatesRow): Omit<SeasonDates, 'version'> {
   };
 }
 
+/**
+ * The period as the list answers it: in the next season `continuesPeriodKey` is its key when the
+ * current season has a period with that key, as the renewals match them.
+ */
 function periodItemOf(row: PeriodRow): SeasonPeriodItem {
   const period = periodDataOf(row);
-  return { ...period, version: versionOf(period) };
+  const isContinued =
+    row.isNextSeason &&
+    periodsOf(row.propertyId, false).some(({ key }) => key !== null && key === row.key);
+  return {
+    ...period,
+    continuesPeriodKey: isContinued ? row.key : null,
+    version: versionOf(period),
+  };
 }
 
-/** What the list answers for a period besides the version: the version covers it. */
-function periodDataOf(row: PeriodRow): Omit<SeasonPeriodItem, 'version'> {
+/** What the list answers for a period besides `continuesPeriodKey` and the version, which covers it. */
+function periodDataOf(row: PeriodRow): Omit<SeasonPeriodItem, 'version' | 'continuesPeriodKey'> {
   return structuredClone({ key: row.key, name: row.name, ranges: row.ranges });
 }
 
@@ -472,12 +492,6 @@ function seasonRequired(request: HttpRequest<unknown>, isNextSeason: boolean): O
   return isNextSeason && hasSeason
     ? problem(request, 422, ApiErrorCode.PricingNextSeasonRequired)
     : problem(request, 422, ApiErrorCode.PricingSeasonRequired);
-}
-
-function newKey(isNextSeason: boolean): number {
-  const key = NEXT_KEYS.get(isNextSeason) ?? 0;
-  NEXT_KEYS.set(isNextSeason, key + 1);
-  return key;
 }
 
 function removePeriods(propertyId: number, isNextSeason: boolean): void {
