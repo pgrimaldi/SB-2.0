@@ -56,6 +56,23 @@ Stato: 200 OK.
 | `user.propertyId` | string (UUID) | `5b1f3c7e-2d4a-4e8b-9c1d-7a6e5f4b3c2d` |
 | `Set-Cookie (header)` | cookie HttpOnly del refresh token | `sb_rt=<refresh-token>; HttpOnly; Secure; SameSite=Strict; Path=/api/identity; Max-Age=2592000` |
 
+Stato: 200 OK, con la verifica in due passaggi attiva: senza sessione né cookie. Il frontend non la gestisce ancora: non
+apre la sessione, non tiene `mfaToken` e il popup resta aperto con il messaggio `error.client.two_factor_unsupported`.
+
+```json
+{
+  "twoFactorRequired": true,
+  "mfaToken": "mfa-token-di-esempio",
+  "expiresIn": 300
+}
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `twoFactorRequired` | boolean | `true` |
+| `mfaToken` | string | `mfa-token-di-esempio` |
+| `expiresIn` | number (intero, secondi di validità di `mfaToken`) | `300` |
+
 ### POST `/api/identity/auth/refresh`
 
 Rinnovo del token.
