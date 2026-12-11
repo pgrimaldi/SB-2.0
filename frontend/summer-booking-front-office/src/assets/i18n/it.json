@@ -1502,7 +1502,7 @@
       },
       "seasons": {
         "season_dates": {
-          "title": "Impostazione inizio e fine di Stagione",
+          "title": "Imposta le date di inizio e fine della stagione",
           "current": "Stagione corrente",
           "next": "Prossima stagione",
           "from": "Dal",

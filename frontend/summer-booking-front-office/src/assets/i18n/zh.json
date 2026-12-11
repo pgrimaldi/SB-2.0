@@ -1502,7 +1502,7 @@
       },
       "seasons": {
         "season_dates": {
-          "title": "季节起止设置",
+          "title": "设置季节的开始和结束日期",
           "current": "当前季节",
           "next": "下一季节",
           "from": "从",

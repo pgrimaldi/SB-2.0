@@ -1502,7 +1502,7 @@
       },
       "seasons": {
         "season_dates": {
-          "title": "Début et fin de saison",
+          "title": "Définissez le début et la fin de la saison",
           "current": "Saison en cours",
           "next": "Saison prochaine",
           "from": "Du",

@@ -68,7 +68,7 @@ Leggi i file della riga che corrisponde alla richiesta (anche più righe se la r
 | Stili, SCSS, layout, misure, responsive, risoluzioni, mockup della grafica | `html-scss-e-layout.md` |
 | Immagini, icone, font, asset, bandiere | `asset-e-icone.md` |
 | Login, token, sessione, password, CSP, header di sicurezza, link esterni, chiavi | `sicurezza.md` |
-| Test, verifiche, lint, Prettier, backend locale, consegna | `test-e-verifiche.md` |
+| Test, verifiche, lint, Prettier, backend locale, prove sull'app pubblicata, consegna | `test-e-verifiche.md` |
 | Rotte, nuova pagina, menu, layout del gestionale, sezione Impostazioni, guard, permessi | `routing-e-autenticazione.md` e `architettura.md` |
 | Git, `.gitignore`, build per ambiente, deploy, CloudFront, PWA | `git-e-deploy.md` |
 | SEO, pagine pubbliche, home dell'hub | `seo.md` |

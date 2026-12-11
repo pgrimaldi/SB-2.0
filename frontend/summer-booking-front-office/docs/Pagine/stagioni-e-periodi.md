@@ -24,7 +24,7 @@ Rotta `/settings/seasons` · vista `views/settings/seasons/` (`Seasons`, `app-se
 
 ## Date delle stagioni (`app-season-dates-panel`)
 
-- Titolo "Impostazione inizio e fine di Stagione" (`app-section-title` senza icona, testo 1rem).
+- Titolo "Imposta le date di inizio e fine della stagione" (`app-section-title` senza icona, testo 1rem).
 - Righe Stagione corrente e Prossima stagione, ognuna un `app-form-row` bordato con "Dal" e "al" e due
   `app-filled-date-field` (icona `GeneralIcon_CalendarFilled.svg`); i nomi delle stagioni a 0.875rem.
 - "Dal" e "al" con i loro campi stanno a fine riga, in una griglia, così restano incolonnati; "al" va sotto "Dal"

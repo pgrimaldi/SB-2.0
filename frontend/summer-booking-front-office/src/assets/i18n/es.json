@@ -1502,7 +1502,7 @@
       },
       "seasons": {
         "season_dates": {
-          "title": "Inicio y fin de temporada",
+          "title": "Configura el inicio y el fin de la temporada",
           "current": "Temporada actual",
           "next": "Próxima temporada",
           "from": "Del",

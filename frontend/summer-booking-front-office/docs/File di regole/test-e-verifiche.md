@@ -65,6 +65,15 @@ della consegna.
   `Secure` su `http://localhost`.
 - Le pagine il cui backend non ha ancora le API rispondono con errori finché il backend non le aggiunge.
 
+## Prove sull'app pubblicata
+
+- L'accesso lo fa l'utente nel browser integrato; la password non si scrive e non si chiede in chat.
+- Di norma si prova solo quello che non scrive dati: navigazione, caricamento, dati mostrati, errori in console e
+  nelle chiamate, layout e lingue.
+- Scrivere, caricare o modificare dati solo nelle pagine e nelle azioni che l'utente indica, quando lo dice; le
+  eliminazioni si confermano una per una.
+- Email e password non si modificano mai, nemmeno nelle pagine dove scrivere è permesso.
+
 ## Checklist prima della consegna
 
 - La modifica risponde soltanto alla richiesta corrente; nessun elemento è stato anticipato.

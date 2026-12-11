@@ -1502,7 +1502,7 @@
       },
       "seasons": {
         "season_dates": {
-          "title": "Season start and end settings",
+          "title": "Set the season start and end dates",
           "current": "Current season",
           "next": "Next season",
           "from": "From",
