@@ -24,6 +24,7 @@ from app.env import plan as P
 from app.env.awsutil import (UPLOAD, Aws, Cancelled, OperationError, Progress, check_cancel, http_get, no_progress, sleep,
                          stack_info, update_stack_parameters)
 from app.logging_setup import LOGGER_NAME
+from app.env.infra import template_drift
 from app.env.power import _stack_resources, apply_now, db_status, now_utc, read_plan, services_status, update_plan
 from app.env.repo import Repo, commit_from_tag, image_tag
 
@@ -335,6 +336,15 @@ def update_backend(ctx: Ctx, branch: str, rev: str | None = None) -> str:
         commit = repo.commit(sha)
         tag = image_tag(branch, sha)
         ctx.step("commit", "Commit", OK, commit.label())
+
+    with ctx.phase("infra", "Template"):
+        drift = template_drift(aws)
+        if drift is None:
+            ctx.step("infra", "Template", OK, "uguale a quello locale")
+        elif not ctx.confirm("Template diverso", f"{drift[0].upper()}{drift[1:]}.\n\nRilasciare comunque il backend?"):
+            raise Cancelled()
+        else:
+            ctx.step("infra", "Template", WARN, drift)
 
     block = s.backend.migration == "blocca"
     if block:
