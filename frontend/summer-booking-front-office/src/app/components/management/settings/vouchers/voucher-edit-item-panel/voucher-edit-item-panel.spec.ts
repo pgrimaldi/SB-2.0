@@ -13,6 +13,7 @@ import { ApiErrorCode } from '../../../../../entities/errors/api-error-codes';
 import { ApiProblem } from '../../../../../entities/errors/api-problem';
 import { MAX_VOUCHER_USE_QUANTITY } from '../../../../../entities/settings/vouchers/voucher-add-item-request';
 import { VoucherSelectedItem } from '../../../../../entities/settings/vouchers/voucher-selected-item';
+import { VoucherValidityPeriod } from '../../../../../entities/settings/vouchers/voucher-validity-period';
 import { SectorService } from '../../../../../services/api/catalog/sector.service';
 import { VoucherService } from '../../../../../services/api/vouchers/voucher.service';
 import { VoucherEditItemPanel } from './voucher-edit-item-panel';
@@ -172,6 +173,19 @@ describe('VoucherEditItemPanel', () => {
     expect(form.maxUseQuantity().errors()).toHaveLength(1);
 
     form.maxUseQuantity().value.set(5);
+    form.validityPeriods().value.update((periods) => [
+      ...periods,
+      Object.assign(new VoucherValidityPeriod(), {
+        validFrom: '2026-08-01T00:00:00.000Z',
+        validTo: '2026-08-31T00:00:00.000Z',
+        daysOfWeek: [1],
+      }),
+    ]);
+    refuse(422, ApiErrorCode.PricingDiscountPeriodsOverlap, { firstIndex: 0, secondIndex: 1 });
+    await save();
+    expect(form.validityPeriods().errors()).toHaveLength(1);
+
+    form.validityPeriods().value.update((periods) => periods.slice(0, 1));
     expect(sectorCombobox).toHaveBeenCalledOnce();
     refuse(404, ApiErrorCode.CatalogSectorNotFound);
     await save();

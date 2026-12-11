@@ -115,7 +115,9 @@ export class WarehouseSetting {
     Permission.InventoryManage,
   );
 
-  protected readonly deleteItems = (idItems: string[]) => this.warehouse.deleteArticles(idItems);
+  protected readonly bookedCode = ApiErrorCode.InventoryItemBooked;
+  protected readonly deleteItems = (idItems: string[], force: boolean) =>
+    this.warehouse.deleteArticles(idItems, force);
   protected readonly duplicateItems = (idItems: string[]) =>
     this.warehouse.duplicateWarehouseItems(idItems);
 

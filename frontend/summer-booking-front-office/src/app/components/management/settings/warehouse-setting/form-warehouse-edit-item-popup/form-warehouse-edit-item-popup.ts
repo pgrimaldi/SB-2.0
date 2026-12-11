@@ -35,7 +35,7 @@ import {
 import { apiFieldErrorsOrGeneral } from '../../../../../behaviours/validation/api-field-errors';
 import { ValidationTextBehaviour } from '../../../../../behaviours/validation/validation-text.behaviour';
 import { ApiErrorCode } from '../../../../../entities/errors/api-error-codes';
-import { ApiProblem } from '../../../../../entities/errors/api-problem';
+import { ApiProblem, ApiProblemArgs } from '../../../../../entities/errors/api-problem';
 import { WarehouseItemStock } from '../../../../../entities/warehouse/warehouse-item-stock';
 import { MAX_WAREHOUSE_QUANTITY } from '../../../../../entities/warehouse/warehouse-limits';
 import { WarehouseSelectedItem } from '../../../../../entities/warehouse/warehouse-selected-item';
@@ -45,6 +45,7 @@ import { WarehouseService } from '../../../../../services/api/warehouse/warehous
 import { comparableJson } from '../../../../shared/forms/text-comparison';
 import { Button, ButtonAppearance, ButtonSize } from '../../../../shared/ui/buttons/button/button';
 import { BasePopup } from '../../../../shared/ui/dialogs/base-popup/base-popup';
+import { ConfirmPopup } from '../../../../shared/ui/dialogs/confirm-popup/confirm-popup';
 import { FilledNumberField } from '../../../../shared/ui/inputs/filled-number-field/filled-number-field';
 import { FilledSelect } from '../../../../shared/ui/selects/filled-select/filled-select';
 import { SelectOption } from '../../../../shared/ui/selects/select/select';
@@ -56,6 +57,7 @@ import { VersionConflictPopup } from '../../../version-conflict-popup/version-co
   selector: 'app-form-warehouse-edit-item-popup',
   imports: [
     Button,
+    ConfirmPopup,
     FilledNumberField,
     FilledSelect,
     FormField,
@@ -118,6 +120,8 @@ export class FormWarehouseEditItemPopup extends BasePopup implements UnsavedChan
   private readonly error = signal<ApiProblem | null>(null);
   protected readonly readError = signal<ApiProblem | null>(null);
   protected readonly isConflictShown = signal(false);
+  protected readonly isBookedAsked = signal(false);
+  protected readonly bookedArgs = signal<ApiProblemArgs>({});
   protected readonly errorMessage = this.errorText.message(this.error);
 
   constructor() {
@@ -147,7 +151,7 @@ export class FormWarehouseEditItemPopup extends BasePopup implements UnsavedChan
     );
   }
 
-  protected save(): void {
+  protected save(force = false): void {
     const loaded = this.loaded();
     const idArticle = loaded?.id;
     if (this.isLoading() || !this.auth.user()?.propertyId || !this.canSave() || !idArticle) {
@@ -167,6 +171,7 @@ export class FormWarehouseEditItemPopup extends BasePopup implements UnsavedChan
               ...this.draft(),
             },
             loaded.version,
+            force,
           ),
         );
         this.isLoading.set(false);
@@ -181,6 +186,11 @@ export class FormWarehouseEditItemPopup extends BasePopup implements UnsavedChan
           this.close();
           return undefined;
         }
+        if (!force && problem.code === ApiErrorCode.InventoryItemBooked) {
+          this.bookedArgs.set(problem.args ?? {});
+          this.isBookedAsked.set(true);
+          return undefined;
+        }
         return apiFieldErrorsOrGeneral(problem, this.draftForm, (general) =>
           this.error.set(general),
         );
@@ -188,6 +198,11 @@ export class FormWarehouseEditItemPopup extends BasePopup implements UnsavedChan
         this.isLoading.set(false);
       }
     });
+  }
+
+  protected saveAnyway(): void {
+    this.isBookedAsked.set(false);
+    this.save(true);
   }
 
   protected async leave(): Promise<void> {

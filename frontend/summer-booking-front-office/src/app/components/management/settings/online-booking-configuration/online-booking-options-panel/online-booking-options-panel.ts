@@ -89,6 +89,7 @@ import { toApiProblem } from '../../../../../services/api/errors/to-api-problem'
 import { onlyFieldsOf } from '../../../../../services/api/only-fields-of';
 import { showFirstError, showMessage } from '../../../../shared/forms/first-error';
 import {
+  MAX_LENGTH_KIND,
   MaxLengthError,
   maxHtmlLength,
   rangesOverlap,
@@ -426,7 +427,7 @@ export class OnlineBookingOptionsPanel implements UnsavedChanges, OnDestroy {
       metadata(item.label, MAX_LENGTH, () => MAX_LEGEND_LABEL_LENGTH);
       validate(item.label, ({ value }): MaxLengthError | undefined =>
         (value()?.length ?? 0) > MAX_LEGEND_LABEL_LENGTH
-          ? { kind: 'max_length', max: MAX_LEGEND_LABEL_LENGTH }
+          ? { kind: MAX_LENGTH_KIND, max: MAX_LEGEND_LABEL_LENGTH }
           : undefined,
       );
     });

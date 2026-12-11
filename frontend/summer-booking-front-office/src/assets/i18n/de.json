@@ -98,6 +98,7 @@
       "invalid": "Der Wert ist ungültig.",
       "email": "Die E-Mail-Adresse ist ungültig.",
       "max_length": "Höchstens {{max}} Zeichen.",
+      "max_items": "Höchstens {{max}} Einträge auf einmal.",
       "min_length": "Mindestens {{min}} Zeichen.",
       "length": "{{min}} bis {{max}} Zeichen.",
       "out_of_range": "Der Wert liegt außerhalb des zulässigen Bereichs.",
@@ -111,7 +112,8 @@
     },
     "resource": {
       "not_found": "Dieser Eintrag existiert nicht mehr.",
-      "version_conflict": "Ein anderer Benutzer hat diese Daten inzwischen geändert: Sie wurden neu geladen. Bitte nehmen Sie Ihre Änderungen erneut vor."
+      "version_conflict": "Ein anderer Benutzer hat diese Daten inzwischen geändert: Sie wurden neu geladen. Bitte nehmen Sie Ihre Änderungen erneut vor.",
+      "precondition_required": "Die Daten wurden nicht gespeichert. Laden Sie die Seite neu und versuchen Sie es erneut."
     },
     "account": {
       "email_taken": "Es gibt bereits ein Konto mit dieser E-Mail.",
@@ -178,6 +180,7 @@
       "property_required": "Dein Konto ist mit keinem Strandbad verbunden: Melde dich mit einem Konto des Strandbads an.",
       "property_not_found": "Das Strandbad deines Kontos wurde nicht gefunden. Melde dich ab und wieder an; wenn es erneut passiert, wende dich an den Support.",
       "country_not_found": "Das gewählte Land ist nicht mehr verfügbar: Wähle ein anderes.",
+      "notice_exceeds_penalty": "Ab {{hours}} Stunden vor der Ankunft gilt eine Stornogebühr: Wähle eine kürzere Frist.",
       "sector_not_found": "Der Sektor/die Reihe ist nicht mehr vorhanden: Er wurde vielleicht schon gelöscht.",
       "vat_rate_not_allowed": "Dieser Satz ist nicht zulässig. Gültige Sätze: {{rates}}.",
       "stay_limit_not_found": "Die Buchungsregel ist nicht mehr vorhanden: Sie wurde vielleicht schon gelöscht.",
@@ -188,6 +191,7 @@
       "next_season_required": "Lege zuerst die Daten der nächsten Saison fest.",
       "period_not_found": "Der Zeitraum ist nicht mehr vorhanden: Er wurde vielleicht schon gelöscht.",
       "period_name_taken": "Ein Zeitraum mit diesem Namen existiert bereits.",
+      "period_key_taken": "Der gewählte Zeitraum ist bereits mit einem anderen Zeitraum der nächsten Saison verknüpft: Wähle einen anderen.",
       "period_outside_season": "Die Daten des Zeitraums müssen innerhalb der Saison liegen.",
       "period_range_not_found": "Der Datumsbereich ist nicht mehr vorhanden: Er wurde vielleicht schon gelöscht.",
       "period_ranges_required": "Ein Zeitraum braucht mindestens einen Datumsbereich. Um ihn ganz zu löschen, verwende den Papierkorb neben seinem Namen.",
@@ -197,9 +201,11 @@
       "price_list_not_found": "Der Eintrag der Preisliste ist nicht mehr vorhanden: Er wurde vielleicht schon gelöscht.",
       "price_list_in_use": "{{priceListName}} kann nicht gelöscht werden: Die zusätzlichen Artikel/Leistungen {{additionalItems}} hätten dann kein Paket mehr und würden für alle gelten. Verknüpfe sie zuerst mit anderen Paketen oder lösche sie.",
       "package_not_found": "Ein gewähltes Paket ist nicht mehr vorhanden: Es wurde vielleicht schon gelöscht.",
+      "first_sector_changed": "Inzwischen hat sich die Reihenfolge der Reihen geändert: Wir haben die Daten neu geladen. Prüfe die Preise und wiederhole fehlende Änderungen.",
       "discount_not_found": "Der Rabatt ist nicht mehr vorhanden: Er wurde vielleicht schon gelöscht.",
       "discount_code_taken": "Der Code {{code}} wird schon von einem anderen Rabatt verwendet.",
       "discount_max_uses_below_used": "Der Rabatt wurde schon {{usedCount}} Mal verwendet: Die maximale Anzahl kann nicht niedriger sein.",
+      "discount_periods_overlap": "Zwei Gültigkeitszeiträume haben gemeinsame Tage: vom {firstFrom, date, medium} bis {firstTo, date, medium} und vom {secondFrom, date, medium} bis {secondTo, date, medium}.",
       "duplicate_vat_rate_not_allowed": "{{priceListName}} kann nicht dupliziert werden: Die MwSt. ist keiner der zulässigen Sätze ({{rates}}). Ändere sie und versuche es erneut.",
       "duplicate_period_not_found": "{{priceListName}} kann nicht dupliziert werden: Es gibt Preise für einen gelöschten Zeitraum. Öffne, bearbeite und speichere den Eintrag und versuche es erneut.",
       "duplicate_area_not_found": "{{priceListName}} kann nicht dupliziert werden: Es gibt einen gelöschten Bereich der Karte. Öffne den Eintrag, entferne den Bereich aus den freigegebenen und speichere, dann versuche es erneut.",
@@ -208,7 +214,10 @@
     "inventory": {
       "item_not_found": "Der Artikel ist nicht mehr vorhanden: Er wurde vielleicht schon gelöscht.",
       "name_taken": "Ein anderer Artikel hat bereits diesen Namen.",
-      "item_in_use": "Der Artikel {{articleName}} wird in den Preislisten {{usedIn}} verwendet und kann nicht gelöscht werden: Entferne ihn zuerst aus diesen Preislisten."
+      "item_in_use": "Der Artikel {{articleName}} wird in den Preislisten {{usedIn}} verwendet und kann nicht gelöscht werden: Entferne ihn zuerst aus diesen Preislisten.",
+      "item_booked": "Der Artikel {articleName} ist bereits in {bookings, plural, one {# Buchung} other {# Buchungen}} gebucht, bis zu {committed, plural, one {# Stück} other {# Stück}} an einem Tag.",
+      "threshold_above_quantity": "Der Schwellenwert darf die neue Gesamtmenge ({max, number}) nicht überschreiten.",
+      "quantity_out_of_range": "Sie können diesem Artikel höchstens {max, plural, one {# Stück} other {# Stück}} hinzufügen."
     },
     "service": {
       "not_found": "Die Leistung ist nicht mehr vorhanden: Sie wurde vielleicht schon gelöscht.",
@@ -218,7 +227,8 @@
       "duplicate_vat_rate_not_allowed": "{{serviceName}} kann nicht dupliziert werden: Die MwSt. ist keiner der zulässigen Sätze ({{rates}}). Ändere sie und versuche es erneut.",
       "duplicate_period_not_found": "{{serviceName}} kann nicht dupliziert werden: Es gibt Preise für einen gelöschten Zeitraum. Bearbeite und speichere den Tab Preise und versuche es erneut.",
       "duplicate_icon_not_found": "{{serviceName}} kann nicht dupliziert werden: Das Symbol ist nicht mehr verfügbar. Wähle ein anderes und versuche es erneut.",
-      "duplicate_sector_not_found": "{{serviceName}} kann nicht dupliziert werden: Der Eintrag ist auf eine gelöschte Reihe oder einen gelöschten Sektor beschränkt. Prüfe die Reihen und Sektoren, speichere und versuche es erneut."
+      "duplicate_sector_not_found": "{{serviceName}} kann nicht dupliziert werden: Der Eintrag ist auf eine gelöschte Reihe oder einen gelöschten Sektor beschränkt. Prüfe die Reihen und Sektoren, speichere und versuche es erneut.",
+      "time_slot_in_use": "Ein Zeitfenster von {durationMinutes, plural, one {# Minute} other {# Minuten}} hat ab heute {bookings, plural, one {# Buchung} other {# Buchungen}}: Es kann nicht entfernt, nur deaktiviert werden."
     }
   },
   "alert": {
@@ -323,7 +333,7 @@
         "two_factor_info": "Um die Zwei-Faktor-Authentifizierung ein- oder auszuschalten, musst du zur Sicherheit dein Passwort eingeben.",
         "news": "News-Bereich aktivieren"
       },
-      "reset_password": "Passwort zurücksetzen",
+      "reset_password": "Passwort ändern",
       "back_to_map": "Zurück zur Karte",
       "save": "Speichern",
       "saved": {
@@ -346,7 +356,7 @@
         "confirm": "Bestätigen"
       },
       "reset_password_popup": {
-        "title": "Passwort zurücksetzen",
+        "title": "Passwort ändern",
         "current_password": "Aktuelles Passwort",
         "new_password": "Neues Passwort",
         "repeated_password": "Neues Passwort wiederholen",
@@ -354,7 +364,7 @@
         "cancel": "Abbrechen",
         "save": "Speichern",
         "changed": {
-          "text": "Das Passwort wurde erfolgreich geändert. Auf Ihren anderen Geräten müssen Sie sich erneut anmelden.",
+          "text": "Das Passwort wurde erfolgreich geändert. Auf deinen anderen Geräten musst du dich erneut anmelden.",
           "close": "OK"
         }
       }
@@ -783,6 +793,12 @@
           "save": "Speichern",
           "field_names": {
             "quantity": "der Menge"
+          },
+          "booked": {
+            "title": "Artikel bereits gebucht",
+            "cancel": "Abbrechen",
+            "confirm": "Speichern",
+            "text": "Der Artikel {articleName} ist bereits in {bookings, plural, one {# Buchung} other {# Buchungen}} gebucht, bis zu {committed, plural, one {# Stück} other {# Stück}} an einem Tag, und die neue Menge ist niedriger. Die Buchungen bleiben unverändert. Möchten Sie trotzdem speichern?"
           }
         },
         "delete": {
@@ -795,6 +811,13 @@
           "many": {
             "title": "Artikel löschen",
             "text": "Möchten Sie die {{count}} ausgewählten Artikel löschen?"
+          },
+          "forced": {
+            "title": "Artikel bereits gebucht",
+            "cancel": "Abbrechen",
+            "confirm": "Löschen",
+            "one": "Der Artikel {articleName} ist bereits in {bookings, plural, one {# Buchung} other {# Buchungen}} gebucht, bis zu {committed, plural, one {# Stück} other {# Stück}} an einem Tag. Die Buchungen bleiben unverändert. Möchten Sie ihn trotzdem löschen?",
+            "many": "Mindestens ein ausgewählter Artikel ist bereits gebucht, zum Beispiel {articleName} in {bookings, plural, one {# Buchung} other {# Buchungen}}, bis zu {committed, plural, one {# Stück} other {# Stück}} an einem Tag. Die Buchungen bleiben unverändert. Möchten Sie die Artikel trotzdem löschen?"
           }
         },
         "duplicate": {
@@ -1416,7 +1439,7 @@
               "days_withdrawn": "Tage zurückgenommen",
               "sharing_settings_updated": "Sharing-Einstellungen geändert",
               "sharing_credit_adjusted": "Sharing-Guthaben geändert",
-              "arrival_reported": "Ankunft gemeldet"
+              "entrance_added": "Eintritt gemeldet"
             },
             "payment": {
               "payment_recorded": "Zahlung erfasst",
@@ -1508,6 +1531,8 @@
         "add_popup": {
           "title": "Zeitraum festlegen",
           "name": "Name des Zeitraums:",
+          "continues": "Entspricht dem Zeitraum:",
+          "no_period": "Keiner",
           "calendar": {
             "hint": "Klicken Sie auf zwei Daten, um einen Zeitraum zu wählen",
             "selected": "Gewählte Zeiträume:"
@@ -1521,6 +1546,8 @@
         "edit_period_popup": {
           "title": "Zeitraum bearbeiten",
           "name": "Name des Zeitraums:",
+          "continues": "Entspricht dem Zeitraum:",
+          "no_period": "Keiner",
           "cancel": "Abbrechen",
           "save": "Speichern"
         },
@@ -1772,6 +1799,7 @@
           "other_languages": "Weitere Sprachen",
           "translated_name": "Name ({{language}})",
           "translated_description": "Beschreibung ({{language}})",
+          "time_slot_in_use": "Das Zeitfenster von {durationMinutes, plural, one {# Minute} other {# Minuten}} der Verfügbarkeit {startTime}–{endTime} hat ab heute {bookings, plural, one {# Buchung} other {# Buchungen}}: Es kann nicht entfernt, nur deaktiviert werden.",
           "category": "Kategorie",
           "choose": "Auswählen",
           "image": {
@@ -2128,6 +2156,7 @@
             "enabled_areas": "Freigegebene Bereiche",
             "sectors": "Sektoren und Reihen",
             "all_sectors": "Alle Sektoren und Reihen",
+            "no_sectors": "Keine Sektoren oder Reihen",
             "missing_sector": "Reihe/Sektor nicht mehr verfügbar",
             "missing_area": "Bereich nicht mehr verfügbar",
             "is_default": "Als Standardpaket festlegen",
@@ -2474,6 +2503,7 @@
       }
     },
     "min_items": "Mindestens {{count}} {{field}} erforderlich",
+    "max_items": "Sie können höchstens {{max}} Einträge auf einmal auswählen. Entfernen Sie die überzähligen aus der Auswahl.",
     "min_length": "Mindestens {{min}} Zeichen",
     "missing_digit": "Mindestens 1 Zahl",
     "missing_uppercase": "Mindestens 1 Großbuchstabe",
@@ -2526,6 +2556,11 @@
       "tables": {
         "seats_taken": "Plätze schon verwendet",
         "deposit_in_euro": "Die Anzahlung wird jetzt in Euro angegeben: gib den Betrag ein."
+      }
+    },
+    "vouchers": {
+      "periods": {
+        "overlap": "Dieser Zeitraum hat gemeinsame Tage mit einem anderen Gültigkeitszeitraum."
       }
     },
     "online_booking_configuration": {

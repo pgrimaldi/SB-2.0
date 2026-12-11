@@ -155,15 +155,9 @@ describe('PackageEditItemPanel', () => {
     expect(panel.hasUnsavedChanges()).toBe(false);
   });
 
-  const conflict = () =>
+  const conflict = (code = ApiErrorCode.ResourceVersionConflict) =>
     vi.fn(() =>
-      throwError(
-        () =>
-          new HttpErrorResponse({
-            status: 409,
-            error: { status: 409, code: ApiErrorCode.ResourceVersionConflict },
-          }),
-      ),
+      throwError(() => new HttpErrorResponse({ status: 409, error: { status: 409, code } })),
     );
 
   it('should read the sectors once per opening', async () => {
@@ -210,6 +204,72 @@ describe('PackageEditItemPanel', () => {
     expect(panel['isEditing']()).toBe(false);
   });
 
+  it('should read the package again when Fila 1 is no longer the first sector, and say why', async () => {
+    const { panel, save, updatePackage } = await setup({
+      updatePackage: conflict(ApiErrorCode.PricingFirstSectorChanged),
+    });
+
+    panel['startEdit']();
+    await save();
+    expect(updatePackage).toHaveBeenCalledWith('k1', expect.anything(), 'v1', 's1');
+    expect(panel['isConflictShown']()).toBe(true);
+    expect(panel['conflictCode']()).toBe(ApiErrorCode.PricingFirstSectorChanged);
+    expect(panel['isEditing']()).toBe(false);
+  });
+
+  it('should require the name in the main language read, and send that language back', async () => {
+    const { panel, save, updatePackage } = await setup({
+      selected: {
+        defaultLanguage: Language.En,
+        translations: [
+          { language: Language.En, packageName: 'Umbrella' },
+          { language: Language.It, packageName: 'Ombrellone' },
+        ],
+      },
+    });
+    const nameIn = (language: Language) =>
+      [...panel['draftForm'].translations].find(
+        (translation) => translation.language().value() === language,
+      )!.packageName;
+
+    panel['startEdit']();
+    nameIn(Language.It)().value.set('');
+    expect(panel['draftForm']().invalid()).toBe(false);
+    nameIn(Language.En)().value.set('');
+    expect(panel['draftForm']().invalid()).toBe(true);
+    nameIn(Language.En)().value.set('Umbrella');
+    await save();
+    expect(updatePackage).toHaveBeenCalledWith(
+      'k1',
+      expect.objectContaining({ defaultLanguage: Language.En }),
+      'v1',
+      's1',
+    );
+  });
+
+  it('should keep a package sold in no sector so until its sectors are changed', async () => {
+    const { panel, save, updatePackage } = await setup({
+      selected: { isSectorRestricted: true, idSectors: [] },
+    });
+
+    panel['startEdit']();
+    expect(panel['isSectorRestricted']()).toBe(true);
+    expect(panel.hasUnsavedChanges()).toBe(false);
+    // What the multi-select of the sectors does when the user changes them.
+    panel['draftForm'].idSectors().value.set(['s1']);
+    panel['areSectorsChanged'].set(true);
+    panel['draftForm'].idSectors().value.set([]);
+    expect(panel['isSectorRestricted']()).toBe(false);
+    expect(panel.hasUnsavedChanges()).toBe(true);
+    await save();
+    expect(updatePackage).toHaveBeenCalledWith(
+      'k1',
+      expect.objectContaining({ isSectorRestricted: false, idSectors: [] }),
+      'v1',
+      's1',
+    );
+  });
+
   it('should show only the read error when the read after a version conflict fails', async () => {
     const reads: ((item: PackageSelectedItem) => Observable<PackageSelectedItem>)[] = [
       (item) => of(item),
@@ -228,7 +288,9 @@ describe('PackageEditItemPanel', () => {
   });
 
   it('should not count the order of the sectors as a change', async () => {
-    const { panel } = await setup({ selected: { idSectors: ['s2', 's1'] } });
+    const { panel } = await setup({
+      selected: { isSectorRestricted: true, idSectors: ['s2', 's1'] },
+    });
 
     panel['draftForm'].idSectors().value.set(['s1', 's2']);
     expect(panel.hasUnsavedChanges()).toBe(false);
@@ -246,7 +308,7 @@ describe('PackageEditItemPanel', () => {
     panel['startEdit']();
     await save();
     expect(updatePackage.mock.calls).toMatchObject([
-      ['k1', { periodPrices: [{ idSector: null, idPeriod: 0, dailyPrice: 9 }] }, 'v1'],
+      ['k1', { periodPrices: [{ idSector: null, idPeriod: 0, dailyPrice: 9 }] }, 'v1', 's1'],
     ]);
   });
 
@@ -288,6 +350,7 @@ describe('PackageEditItemPanel', () => {
           vatRate: 22,
         },
         'v1',
+        's1',
       ],
     ]);
   });

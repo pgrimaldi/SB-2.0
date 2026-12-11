@@ -1,5 +1,5 @@
 export enum BookingDayType {
-  FullDay = 'FullDay',
-  Morning = 'Morning',
-  Afternoon = 'Afternoon',
+  FullDay = 'full_day',
+  Morning = 'morning',
+  Afternoon = 'afternoon',
 }

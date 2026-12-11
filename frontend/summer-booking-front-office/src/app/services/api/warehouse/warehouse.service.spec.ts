@@ -2,9 +2,11 @@ import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { environment } from '../../../../environments/environment';
+import { HttpMethod } from '../../../entities/enums/http-method';
 import { ApiErrorCode } from '../../../entities/errors/api-error-codes';
 import { Page, PageRequest } from '../../../entities/pagination/page';
 import { WarehouseArticle } from '../../../entities/warehouse/warehouse-article';
+import { WarehouseItem } from '../../../entities/warehouse/warehouse-item';
 import { WarehouseItemAddRequest } from '../../../entities/warehouse/warehouse-item-add-request';
 import { WarehouseSelectedItem } from '../../../entities/warehouse/warehouse-selected-item';
 import { WarehouseSettingItem } from '../../../entities/warehouse/warehouse-setting-item';
@@ -23,7 +25,7 @@ describe('WarehouseService', () => {
       search: 'lett',
       filters: [],
       sortField: 'lowStockThreshold',
-      sortDirection: 'Descending',
+      sortDirection: 'descending',
     };
     const page: Page<WarehouseSettingItem> = {
       total: 11,
@@ -42,8 +44,50 @@ describe('WarehouseService', () => {
 
     const call = controller.expectOne(
       ({ method, url }) =>
-        method === 'POST' &&
+        method === HttpMethod.Post &&
         url === `${environment.apiBaseUrl}/catalog/inventory-items/inventory-items-list`,
+    );
+    expect(call.request.body).toEqual(request);
+    call.flush(page);
+    expect(answer).toEqual(page);
+    controller.verify();
+  });
+
+  it('should ask the page of the Magazzino table with today availability', () => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    const warehouse = TestBed.inject(WarehouseService);
+    const controller = TestBed.inject(HttpTestingController);
+    const request: PageRequest = {
+      page: 1,
+      pageSize: 10,
+      search: '',
+      filters: [],
+      sortField: 'availableQuantity',
+      sortDirection: 'ascending',
+    };
+    const page: Page<WarehouseItem> = {
+      total: 1,
+      rows: [
+        {
+          idArticle: 'a1',
+          name: 'Lettino',
+          totalQuantity: 20,
+          availableQuantity: -3,
+          thresholdQuantity: null,
+          isThresholdWarningActive: false,
+        },
+      ],
+    };
+    let answer: Page<WarehouseItem> | undefined;
+
+    warehouse.list(request).subscribe((read) => (answer = read));
+
+    const call = controller.expectOne(
+      ({ method, url }) =>
+        method === HttpMethod.Post &&
+        url === `${environment.apiBaseUrl}/catalog/inventory-items/warehouse-list`,
     );
     expect(call.request.body).toEqual(request);
     call.flush(page);
@@ -67,7 +111,7 @@ describe('WarehouseService', () => {
 
     const call = controller.expectOne(
       ({ method, url }) =>
-        method === 'POST' &&
+        method === HttpMethod.Post &&
         url === `${environment.apiBaseUrl}/catalog/inventory-items/add-warehouse-item`,
     );
     expect(call.request.body).toEqual({
@@ -107,11 +151,11 @@ describe('WarehouseService', () => {
 
     expect(
       controller.expectOne(
-        ({ method, urlWithParams }) => method === 'GET' && urlWithParams === url,
+        ({ method, urlWithParams }) => method === HttpMethod.Get && urlWithParams === url,
       ),
     ).toBeTruthy();
     const put = controller.expectOne(
-      ({ method, urlWithParams }) => method === 'PUT' && urlWithParams === putUrl,
+      ({ method, urlWithParams }) => method === HttpMethod.Put && urlWithParams === putUrl,
     );
     expect(put.request.body).toEqual({
       articleCode: 'sunbed',
@@ -123,6 +167,13 @@ describe('WarehouseService', () => {
     expect(put.request.headers.get('If-Match')).toBe('"v1"');
     put.flush(null, { headers: { ETag: '"v2"' } });
     expect(version).toBe('v2');
+
+    warehouse.updateArticle('a/1', { ...article, totalQuantity: 10 }, 'v2', true).subscribe();
+    const forced = controller.expectOne(
+      ({ method, urlWithParams }) =>
+        method === HttpMethod.Put && urlWithParams === `${putUrl}?force=true`,
+    );
+    expect(forced.request.headers.get('If-Match')).toBe('"v2"');
     controller.verify();
   });
 
@@ -135,15 +186,17 @@ describe('WarehouseService', () => {
 
     warehouse.deleteArticles(['a1']).subscribe();
     warehouse.deleteArticles(['a1', 'a2']).subscribe();
+    warehouse.deleteArticles(['a1'], true).subscribe();
 
     const calls = controller.match(
       ({ method, url }) =>
-        method === 'POST' &&
+        method === HttpMethod.Post &&
         url === `${environment.apiBaseUrl}/catalog/inventory-items/delete-warehouse-item`,
     );
     expect(calls.map((call) => call.request.body)).toEqual([
-      { idItems: ['a1'] },
-      { idItems: ['a1', 'a2'] },
+      { idItems: ['a1'], force: false },
+      { idItems: ['a1', 'a2'], force: false },
+      { idItems: ['a1'], force: true },
     ]);
     controller.verify();
   });
@@ -204,7 +257,7 @@ describe('WarehouseService', () => {
 
     const calls = controller.match(
       ({ method, url }) =>
-        method === 'POST' &&
+        method === HttpMethod.Post &&
         url === `${environment.apiBaseUrl}/catalog/inventory-items/duplicate-warehouse-item`,
     );
     expect(calls.map((call) => call.request.body)).toEqual([
@@ -226,7 +279,7 @@ describe('WarehouseService', () => {
     const request = controller.expectOne(
       `${environment.apiBaseUrl}/catalog/inventory-items/article-combobox`,
     ).request;
-    expect(request.method).toBe('POST');
+    expect(request.method).toBe(HttpMethod.Post);
     expect(request.body).toBeNull();
     controller.verify();
   });
@@ -247,7 +300,7 @@ describe('WarehouseService', () => {
     warehouse.inventoryArticles().subscribe((read) => (answer = read));
 
     const request = controller.expectOne(`${environment.apiBaseUrl}/catalog/inventory-articles`);
-    expect(request.request.method).toBe('GET');
+    expect(request.request.method).toBe(HttpMethod.Get);
     expect(request.request.params.keys()).toEqual([]);
     request.flush(articles);
     expect(answer).toEqual(articles);

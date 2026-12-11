@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { environment } from '../../../../environments/environment';
+import { HttpMethod } from '../../../entities/enums/http-method';
 import { PaymentService } from './payment.service';
 
 describe('PaymentService', () => {
@@ -17,7 +18,7 @@ describe('PaymentService', () => {
 
     const call = controller.expectOne(
       ({ method, url, params }) =>
-        method === 'GET' &&
+        method === HttpMethod.Get &&
         url === `${environment.apiBaseUrl}/payment/get-stripe-information` &&
         params.keys().length === 0,
     );

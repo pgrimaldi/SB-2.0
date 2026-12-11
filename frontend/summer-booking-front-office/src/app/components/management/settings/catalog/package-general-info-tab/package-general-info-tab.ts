@@ -5,12 +5,14 @@ import {
   inject,
   input,
   linkedSignal,
+  output,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FieldTree, FormField } from '@angular/forms/signals';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Observable } from 'rxjs';
 import { DropdownList } from '../../../../../behaviours/forms/dropdown-list';
+import { LanguageBehaviour } from '../../../../../behaviours/i18n/language.behaviour';
 import { ValidationTextBehaviour } from '../../../../../behaviours/validation/validation-text.behaviour';
 import { ComboboxItem } from '../../../../../entities/combobox/combobox-item';
 import {
@@ -57,7 +59,7 @@ interface PackageGeneralInfoTexts {
 
 const FORM_KEY = 'management.settings.catalog.packages.form';
 const ARTICLES_KEY = `${FORM_KEY}.articles`;
-const CUSTOM_ARTICLE = /^CustomArticle(\d)$/;
+const CUSTOM_ARTICLE = /^custom_article(\d)$/;
 
 @Component({
   selector: 'app-package-general-info-tab',
@@ -79,8 +81,12 @@ const CUSTOM_ARTICLE = /^CustomArticle(\d)$/;
 })
 export class PackageGeneralInfoTab {
   readonly form = input.required<FieldTree<PackageAddItemRequest>>();
-  /** Language of the main name: the user's; the others are translations. */
+  /** Language of the main name, the package's `defaultLanguage`: the others are translations. */
   readonly mainLanguage = input.required<Language>();
+  /** With no sector chosen the package is sold in none of them, instead of in all of them. */
+  readonly isSectorRestricted = input(false);
+  /** The user changed the sectors chosen. */
+  readonly sectorsChanged = output<void>();
   /** The lists of the panel, read once per opening. */
   readonly sectors = input.required<DropdownList<ComboboxItem>>();
   readonly sectorAreas = input.required<DropdownList<ComboboxItem>>();
@@ -89,6 +95,8 @@ export class PackageGeneralInfoTab {
   readonly isPanelOpen = input(true);
 
   protected readonly validationText = inject(ValidationTextBehaviour);
+  /** The language of the app: the names of the languages are in it. */
+  protected readonly userLanguage = inject(LanguageBehaviour).current;
 
   /** [before the title, arrow]. */
   protected readonly languagesIcons = ['', '/assets/images/GeneralIcon_ChevronRight.svg'] as const;
@@ -127,7 +135,7 @@ export class PackageGeneralInfoTab {
   protected readonly articleRows = computed<readonly ArticleRow[]>(() =>
     this.articles().flatMap(({ article, items }): ArticleRow[] => {
       const number = article?.match(CUSTOM_ARTICLE)?.[1] ?? '';
-      const name = number ? 'custom_article' : snakeCase(article ?? '');
+      const name = number ? 'custom_article' : (article ?? '');
       const label = { labelKey: `${ARTICLES_KEY}.names.${name}`, labelParams: { number } };
       return items.length
         ? items.map(({ idInventoryItem, itemName, totalQuantity }) => {
@@ -190,13 +198,13 @@ export class PackageGeneralInfoTab {
     ),
   );
   private readonly languageNames = computed(
-    () => new Intl.DisplayNames([this.mainLanguage()], { type: 'language' }),
+    () => new Intl.DisplayNames([this.userLanguage()], { type: 'language' }),
   );
 
-  /** The name of a language in the main one, with a capital letter (e.g. "Inglese"). */
+  /** The name of a language in the user's one, with a capital letter (e.g. "Inglese"). */
   protected languageName(language: Language | null): string {
     const name = language ? (this.languageNames().of(language) ?? language) : '';
-    return name.charAt(0).toLocaleUpperCase(this.mainLanguage()) + name.slice(1);
+    return name.charAt(0).toLocaleUpperCase(this.userLanguage()) + name.slice(1);
   }
 
   protected articleLabel({ itemName }: ArticleRow, article: string): string {
@@ -250,8 +258,4 @@ function quantityOptions(
       (quantity) => ({ value: String(quantity), label: String(quantity) }),
     ),
   ];
-}
-
-function snakeCase(name: string): string {
-  return name.replace(/(?!^)([A-Z])/g, '_$1').toLowerCase();
 }

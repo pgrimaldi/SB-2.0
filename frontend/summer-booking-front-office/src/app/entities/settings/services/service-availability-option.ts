@@ -20,4 +20,6 @@ export class ServiceAvailabilityOption {
   vatRate: number | null = null;
   maxBookingPerTimeSlotQuantity: number | null = null;
   hasFixedTimeSlots = false;
+  /** Of the custom time slot saved: its bookings stay with it. Null for a new one. */
+  idCustomTimeSlot: string | null = null;
 }

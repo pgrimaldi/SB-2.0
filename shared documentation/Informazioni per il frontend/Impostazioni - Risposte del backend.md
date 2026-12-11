@@ -38,6 +38,8 @@ i documenti lasciavano la decisione al backend.
 | Nomi o codici duplicati salvati nello stesso momento | Sempre il 409 di dominio del documento (`sector_name_taken`, `discount_code_taken`, `account.email_taken`…), mai 500 | Come richiesto |
 | Riga di impostazioni eliminata | Vale come "mai salvata" (mappa, opzioni online, Sharing) | Come richiesto |
 
+**Frontend**: fatto: con più di 300 elementi selezionati i popup di eliminazione e duplicazione avvisano e non chiamano l'API.
+
 ### Scelte per pagina
 
 - **Gestione utenti**
@@ -76,6 +78,8 @@ i documenti lasciavano la decisione al backend.
 - **Servizi orari**: massimo per fascia e fasce fisse per singola disponibilità valgono dalla prossima prenotazione o
   modifica. Le prenotazioni già fatte non si ricalcolano.
 
+**Frontend**: fatti il 422 `catalog.notice_exceeds_penalty`, sotto il campo del preavviso, e il Magazzino (4.7).
+
 ---
 
 ## 2. Cambia rispetto alle richieste
@@ -101,6 +105,8 @@ La lunghezza massima si controlla prima della pulizia.
 **Per il frontend**: niente, l'HTML di TipTap passa intatto. Se l'editor in futuro produce altri tag (tabelle, immagini,
 colori, titoli), vanno concordati prima, altrimenti spariscono al salvataggio.
 
+**Frontend**: niente da fare: l'editor (`rich-text-field`) usa solo `p`, `br`, `strong`, `em`, `u`, `ul`, `ol`, `li` e `a`, e il `rel` dei link (`noopener noreferrer nofollow`) resta com'è.
+
 ### 2.2 Stripe: lo `state` lo emette il backend
 
 **Richiesta**: [Prenotazioni online §4 (righe 420-476)](../Modifiche%20per%20il%20backend/impostazioni/Prenotazioni%20online%20-%20Frontend%20requests.md#L420).
@@ -119,6 +125,8 @@ colori, titoli), vanno concordati prima, altrimenti spariscono al salvataggio.
 - **Permesso**: probabilmente un permesso dedicato invece di `catalog.settings` (parte 4). Il blocco delle sessioni
   impersonate resta.
 
+**Frontend**: da fare, con la pagina di ritorno da Stripe e il modulo Payment: oggi il frontend genera lo `state` da sé. La sezione 4 di `Prenotazioni online - Frontend requests.md` è già allineata a questo punto.
+
 ### 2.3 `If-Match` mancante: 428, non 409
 
 **Richiesta**: tutte le sezioni "Controllo di versione", per esempio
@@ -132,6 +140,8 @@ colori, titoli), vanno concordati prima, altrimenti spariscono al salvataggio.
 
 **Per il frontend**: il 428 non va mostrato come conflitto. È un errore di programmazione, da trattare come errore
 generico.
+
+**Frontend**: fatto: il 428 si mostra come errore generico, non come conflitto.
 
 ### 2.4 Lingua principale esplicita invece di `Accept-Language`
 
@@ -149,6 +159,8 @@ chi lo fa. Ogni servizio, prezzo automatico, servizio tavoli, pacchetto e artico
 Regola: il nome è obbligatorio nella `defaultLanguage`. La descrizione no, salvo diversa indicazione del frontend.
 `Accept-Language` resta per scegliere in quale lingua mostrare i nomi nelle tabelle e nelle tendine.
 
+**Frontend**: fatto per i pacchetti del Listino (gli articoli aggiuntivi nel backend non hanno `defaultLanguage`, `PriceListPanelDtos.cs`) e per servizi, prezzi automatici e servizi tavoli. Nel pannello dei servizi la descrizione resta obbligatoria nella lingua principale, che la modifica non cambia.
+
 ### 2.5 Listino: il "primo settore" non entra nella versione
 
 **Richiesta**: [Listino §16 (righe 1248-1252)](../Modifiche%20per%20il%20backend/impostazioni/Listino%20-%20Frontend%20requests.md#L1248).
@@ -159,6 +171,8 @@ Regola: il nome è obbligatorio nella `defaultLanguage`. La descrizione no, salv
   pannello ha usato come "Fila 1", letto da `sector-combobox`;
 - se non è più il primo settore: **409 `pricing.first_sector_changed`**, da trattare come un conflitto di versione
   (ricarica il pannello).
+
+**Frontend**: fatto: i quattro salvataggi mandano `idFirstSector`; il 409 `pricing.first_sector_changed` si tratta come un conflitto di versione.
 
 ### 2.6 Listino: `isSectorRestricted` esplicito
 
@@ -171,6 +185,8 @@ primo Salva diventerebbe vendibile ovunque. Pacchetti e articoli aggiuntivi hann
 lettura e in scrittura, indipendente da `idSectors`. Con `isSectorRestricted: true` e `idSectors: []` il listino non si
 vende in nessun settore.
 
+**Frontend**: fatto.
+
 ### 2.7 Listino: `dayQuantity` resta 1-90
 
 **Richiesta**: [Listino, errori dei pannelli (riga 440)](../Modifiche%20per%20il%20backend/impostazioni/Listino%20-%20Frontend%20requests.md#L440).
@@ -178,6 +194,8 @@ vende in nessun settore.
 **Cosa cambia**: niente per il frontend, si conferma 1-90. Il backend oggi accetta fino a 366 e torna a 90. Nei dati non
 esistono prezzi intermedi oltre i 90 giorni, quindi il caso "dati oltre 90 non restituiti ma conservati" non si
 presenta e non va gestito.
+
+**Frontend**: niente da fare: i prezzi intermedi arrivano già fino a 90 giorni (`MAX_INTERMEDIATE_PRICE_DAY_QUANTITY`).
 
 ### 2.8 Enum come codici snake_case
 
@@ -193,6 +211,8 @@ usano **sempre i codici snake_case**, in lettura e in scrittura. Un valore scono
 **Per il frontend**: una tabella di corrispondenza per enum. Riguarda quasi tutti i documenti, quindi va deciso prima che
 il backend scriva le API nuove (parte 3).
 
+**Frontend**: fatto (domanda 2).
+
 ### 2.9 Un solo file per esportare e stampare il registro
 
 **Richiesta**: [Gestione utenti §7](../Modifiche%20per%20il%20backend/impostazioni/Gestione%20utenti%20-%20Frontend%20requests.md#L636)
@@ -202,6 +222,8 @@ e [§8](../Modifiche%20per%20il%20backend/impostazioni/Gestione%20utenti%20-%20F
 **Cosa cambia**: una sola API, **`POST /api/audit/export-log`**, con un campo `format` (`xlsx`; `pdf` se in futuro
 serve un documento da stampare). Niente `print-log`. Per il bottone "Stampa" il frontend può stampare la tabella dal
 browser, oppure scaricare lo stesso file.
+
+**Frontend**: fatto: "Esporta" chiama `export-log` senza `format` (Excel), niente `print-log`; "Stampa" è spento finché non si decide cosa deve fare (domanda 5).
 
 ### 2.10 Il registro usa il fuso dello stabilimento
 
@@ -214,6 +236,8 @@ fuso dall'header `X-Time-Zone`.
 `X-Time-Zone` si può continuare a mandare, ma il backend lo ignora. Il resto di §5 (giorni presi dai primi 10
 caratteri) resta com'è.
 
+**Frontend**: fatto: il periodo va come giorni (mezzanotte UTC del primo, 23:59:59.999 UTC dell'ultimo) e i documenti dicono il fuso dello stabilimento; `X-Time-Zone` resta in tutte le chiamate.
+
 ### 2.11 Sessioni chiuse anche quando cambia l'email
 
 **Richiesta**: [Gestione utenti §4, "Sessioni dell'utente modificato" (righe 380-390)](../Modifiche%20per%20il%20backend/impostazioni/Gestione%20utenti%20-%20Frontend%20requests.md#L380).
@@ -221,6 +245,8 @@ caratteri) resta com'è.
 **Cosa cambia**: le sessioni si chiudono se cambia la password, il ruolo **o l'email**. L'email è il nome con cui si
 accede: se il titolare la cambia, chi era collegato con la vecchia deve rientrare. Per cellulare e caselle non si
 chiudono, come richiesto.
+
+**Frontend**: fatto: per il frontend non cambia niente (chi rientra trova la sessione chiusa); allineati i documenti.
 
 ### 2.12 Ordine degli errori, uguale per tutte le API
 
@@ -236,6 +262,8 @@ alcuni 404/422 intrecciati, per esempio
 - Per il frontend cambia solo quale errore si vede per primo quando ce n'è più d'uno. I codici restano quelli dei
   documenti, tranne questi casi di 400 → 422, che verranno elencati nella documentazione delle API.
 
+**Frontend**: fatto.
+
 ### 2.13 Rotte vecchie tolte dopo il passaggio
 
 **Richiesta**: le API nuove sostituiscono quelle esistenti per le stesse operazioni, per esempio
@@ -248,6 +276,8 @@ usano. Il frontend deve segnalare quando una pagina è passata alle API nuove.
 
 Fino ad allora vale lo stesso codice d'errore nelle due versioni: per i servizi offerti, 404 `resource.not_found` anche
 in `PUT /amenities` ([Informazioni stabilimento, righe 385-387](../Modifiche%20per%20il%20backend/impostazioni/Informazioni%20stabilimento%20-%20Frontend%20requests.md#L385)).
+
+**Frontend**: fatto: le pagine delle Impostazioni sono passate alle API nuove; le rotte vecchie che il frontend chiama ancora sono nella risposta 6.
 
 ### 2.14 Stagioni: un solo contatore di `key` per le due stagioni e periodi "corrispondenti"
 
@@ -270,6 +300,8 @@ con due contatori separati, e il ["Da sapere" sul rinnovo (riga 287)](../Modific
 
 **Per il frontend**: nel popup di un periodo della stagione successiva serve una tendina facoltativa "Corrisponde al
 periodo", con i periodi della stagione corrente (parte 3).
+
+**Frontend**: fatto (domanda 3).
 
 ### 2.15 Altri punti delle specifiche
 
@@ -297,6 +329,8 @@ periodo", con i periodi della stagione corrente (parte 3).
   - i limiti 1-50 per le righe e 1-80 per le colonne;
   - la mappa eliminata trattata come mai salvata.
 
+**Frontend**: fatti `weekdays` e `maxPerSlot` rimandati come letti, il controllo di versione sulle API di mappa esistenti e i limiti 1-50 e 1-80, gli id delle fasce di Servizi orari e il 409 `service.time_slot_in_use` (avviso con durata, orari della disponibilità e prenotazioni). Per `averageMealMinutes` vedi 4.1.
+
 ---
 
 ## 3. Domande al frontend
@@ -310,6 +344,15 @@ periodo", con i periodi della stagione corrente (parte 3).
 4. **`defaultLanguage`** (2.4): la descrizione deve essere obbligatoria nella lingua principale, o basta il nome?
 5. **Registro** (2.9): per "Stampa" basta lo stesso Excel, oppure serve un PDF?
 6. **Rotte vecchie** (2.13): quali pagine o client usano ancora le API esistenti che le nuove sostituiscono?
+
+**Risposte del frontend**:
+
+1. Non è il check-in: è «Segnala ingresso» del pannello della prenotazione (`POST /api/booking/reservations/{id}/entrances`), che l'operatore con il permesso `bookings.checkin` fa su una postazione, per il giorno. Oggi il registro ha solo `booking.entrance_removed`: al posto di `booking.arrival_reported` chiediamo `booking.entrance_added` quando l'ingresso si aggiunge (Gestione utenti §9).
+2. Sì: il frontend usa già i codici snake_case, in lettura e in scrittura.
+3. Sì: la tendina c'è nel popup dei periodi della stagione successiva.
+4. Per il backend basta il nome: la descrizione resta facoltativa. Nel pannello dei servizi il frontend la chiede comunque nella lingua principale (2.4).
+5. Per ora basta lo stesso Excel: "Stampa" è spento e il file si scarica con "Esporta". Se servirà un PDF, lo chiederemo nel documento delle richieste di Gestione utenti.
+6. Le pagine delle Impostazioni non chiamano più le rotte vecchie che hanno un'API nuova: `GET /`, `POST /` e `PATCH /{userId}` di `/api/identity/property-users`; `GET /`, `POST /`, `PUT /{id}`, `DELETE /{id}` e `bulk-delete` di `/api/catalog/inventory-items`; `PUT /` e `PUT /amenities` di `/api/catalog/property-info`; lista, lettura, creazione, modifica, eliminazione e duplicazione REST di `/services`, `/automatic-prices`, `/table-services`, `/price-lists` e `/discounts`; `GET /` e `DELETE /{id}` di `/sectors`. Se servono al sito pubblico o all'app lo sa il backend. Il frontend chiama ancora, e vanno tenute perché non hanno un'API nuova: `DELETE /api/identity/property-users/{userId}` (Gestione utenti), `GET /api/catalog/inventory-items/{id}` (Impostazioni magazzino), `POST /api/catalog/sectors` e `PUT /sectors/{id}` (Settori e file), `POST` e `DELETE /services/{id}/image`, `POST /automatic-prices/{id}/image` (Servizi). `GET /api/catalog/property-info` serve solo per lo `slug` di Prenotazioni online: chiediamo lo `slug` in `GET /api/catalog/online-settings` (Prenotazioni online §5); fino ad allora va tenuta.
 
 ---
 
@@ -327,6 +370,8 @@ I codici degli enum sotto sono scritti nella forma della 2.8, che attende la vos
 accettato. `averageMealMinutes` può essere `null`. Senza durata il tavolo resta occupato **1 ora e 30**: lo calcola il
 backend, l'API restituisce `null` com'è salvato. Nel pannello conviene dirlo vicino al campo («se vuoto: 1 ora e 30»).
 
+**Frontend**: il campo è già facoltativo (la voce "Nessuna durata" manda `null`); la nota "se vuoto: 1 ora e 30" vicino al campo non c'è ancora.
+
 ### 4.2 Database: `bookingTypology`
 
 [Database §1 (riga 102)](../Modifiche%20per%20il%20backend/impostazioni/Database%20-%20Frontend%20requests.md#L102):
@@ -341,6 +386,8 @@ una sola tipologia per prenotazione, calcolata **solo dai giorni** prenotati (pr
 | `monthly` | Da 28 a 31 giorni |
 | `multi_day` | Tutte le altre durate (8 e 15 giorni compresi) |
 
+**Frontend**: fatto: il filtro della tipologia usa questi sei codici.
+
 ### 4.3 Prenotazioni online: blocco in ore
 
 [Prenotazioni online §3 (riga 320)](../Modifiche%20per%20il%20backend/impostazioni/Prenotazioni%20online%20-%20Frontend%20requests.md#L320):
@@ -349,6 +396,8 @@ una sola tipologia per prenotazione, calcolata **solo dai giorni** prenotati (pr
 - il sito e l'app **non** ricevono il blocco per disabilitare i giorni nel calendario: basta l'errore quando il cliente
   prova a prenotare. Preventivo e prenotazione online rispondono 422 **`pricing.online_booking_too_late`** con
   `args.hours`, come gli altri errori sulle date (`pricing.same_day_not_allowed`).
+
+**Frontend**: niente da fare nel gestionale: "Blocco prenotazioni online" resta la scelta delle ore (`OnlineBookingBlock`); l'errore `pricing.online_booking_too_late` riguarda il sito e l'app.
 
 ### 4.4 Sconti: giorni e fasce per ogni periodo
 
@@ -360,16 +409,22 @@ accettato, con la struttura del documento. In più:
 - una prenotazione a cavallo di più periodi ha lo sconto se ogni suo giorno rispetta le regole del proprio periodo. Per
   il frontend non cambia niente: lo decide il preventivo.
 
+**Frontend**: fatto: il pannello segnala già i periodi sovrapposti, sotto il loro "al"; il 422 va sotto l'elenco dei periodi.
+
 ### 4.5 Listino "solo online"
 
 [Listino §18](../Modifiche%20per%20il%20backend/impostazioni/Listino%20-%20Frontend%20requests.md#L1317): confermato.
 Resta valido modificando dal gestionale una prenotazione che lo ha, e nel rinnovo.
+
+**Frontend**: niente da fare: i pannelli dei pacchetti e degli articoli aggiuntivi hanno già "solo online" (`isOnlineOnly`).
 
 ### 4.6 Servizi orari
 
 [Servizi (riga 1538)](../Modifiche%20per%20il%20backend/impostazioni/Servizi%20-%20Frontend%20requests.md#L1538):
 confermato. Le regole nuove delle fasce valgono dalle prossime prenotazioni e modifiche; quelle già fatte restano come
 sono.
+
+**Frontend**: niente da fare: le fasce si rimandano come lette e il 409 `service.time_slot_in_use` si mostra nel pannello (2.15).
 
 ### 4.7 Magazzino: articolo impegnato da prenotazioni
 
@@ -383,6 +438,8 @@ cambia rispetto a oggi. Il gestionale avvisa e lascia forzare.
   `edit-warehouse-item`, nel corpo (`"force": true`) su `delete-warehouse-item`.
 - Dopo aver forzato, le prenotazioni restano come sono; le nuove vedono solo la quantità rimasta.
 - `inventory.item_in_use` resta com'è: articolo usato nei **listini**, eliminazione bloccata e non forzabile.
+
+**Frontend**: fatto: avviso "Articolo già prenotato" e stessa richiesta con `force=true`.
 
 ---
 

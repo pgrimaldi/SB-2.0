@@ -42,7 +42,7 @@ import {
   priceListsOfArticle,
 } from '../warehouse/warehouse.mock';
 import { savedWithVersion, versionConflict, versionOf } from '../versions/versions.mock';
-import { DELETED_SECTOR } from './sectors-data.mock';
+import { DELETED_SECTOR, SECTORS } from './sectors-data.mock';
 import {
   VAT_RATES,
   isAreaOfProperty,
@@ -55,6 +55,9 @@ import { copyName, languageOf, naturalOrder, tableRequestErrors } from './servic
 type PackageRow = PackageItem & { propertyId: number };
 
 /** The backend's ranges (`SavePriceListRequestValidator`): wider than the frontend's lists. */
+const ID_SECTOR_FIELD = 'idSector' satisfies keyof PackageSectorPrice;
+const ID_PERIOD_FIELD = 'idPeriod' satisfies keyof PackagePeriodPrice;
+const INTERMEDIATE_PRICES_FIELD = 'intermediatePrices' satisfies keyof PackageAddItemRequest;
 const PEOPLE_QUANTITY_RANGE = { from: 1, to: 100 };
 const ADDITIONAL_ITEM_QUANTITY_RANGE = { from: 0, to: 100 };
 const MAX_ARTICLE_QUANTITY = 100;
@@ -64,7 +67,7 @@ const PACKAGE_NAMES = [
   'Ombrellone e 2 lettini',
   'Ombrellone, sdraio e lettino',
   'Ombrellone e lettino',
-  'Ombrellone e 2 sdraio',
+  'Umbrella and 2 deckchairs',
   'Ombrellone e 3 lettini',
   'Ombrellone famiglia e 4 lettini',
   'Gazebo e 2 lettini',
@@ -89,6 +92,7 @@ const PACKAGE_DETAILS = new Map<string, PackageAddItemRequest>([
   [
     PACKAGES[0].idPackage ?? '',
     Object.assign(new PackageAddItemRequest(), {
+      defaultLanguage: Language.It,
       translations: [
         { language: Language.It, packageName: PACKAGES[0].packageName },
         { language: Language.En, packageName: 'Umbrella and 2 sunbeds' },
@@ -102,6 +106,7 @@ const PACKAGE_DETAILS = new Map<string, PackageAddItemRequest>([
       ],
       vatRate: 22,
       includedServices: 'Cassetta di sicurezza',
+      isSectorRestricted: true,
       idSectors: ['5c2a7e10-3b4d-4e6f-8a9b-0c1d2e3f4a01', '5c2a7e10-3b4d-4e6f-8a9b-0c1d2e3f4a02'],
       isDefault: true,
       isOnlineEnabled: true,
@@ -163,6 +168,25 @@ const PACKAGE_DETAILS = new Map<string, PackageAddItemRequest>([
       ],
     }),
   ],
+  // Saved by a user who writes in English.
+  [
+    PACKAGES[3].idPackage ?? '',
+    Object.assign(new PackageAddItemRequest(), {
+      defaultLanguage: Language.En,
+      translations: [
+        { language: Language.En, packageName: PACKAGES[3].packageName },
+        { language: Language.It, packageName: 'Ombrellone e 2 sdraio' },
+      ],
+    }),
+  ],
+  // Limited to some sectors, but with none of them: sold in no sector.
+  [
+    PACKAGES[2].idPackage ?? '',
+    Object.assign(new PackageAddItemRequest(), {
+      translations: [{ language: Language.It, packageName: PACKAGES[2].packageName }],
+      isSectorRestricted: true,
+    }),
+  ],
   [
     PACKAGES[8].idPackage ?? '',
     Object.assign(new PackageAddItemRequest(), {
@@ -189,6 +213,7 @@ const PACKAGE_DETAILS = new Map<string, PackageAddItemRequest>([
           dailyPrice: 12,
         }),
       ],
+      isSectorRestricted: true,
       idSectors: ['5c2a7e10-3b4d-4e6f-8a9b-0c1d2e3f4a01', DELETED_SECTOR],
     }),
   ],
@@ -215,14 +240,15 @@ export function priceListsUsingPeriod(key: number): string[] {
   const hasPrice = (price: PackagePeriodPrice): boolean =>
     price.idPeriod === key &&
     Object.entries(price).some(
-      ([field, value]) => field !== 'idSector' && field !== 'idPeriod' && typeof value === 'number',
+      ([field, value]) =>
+        field !== ID_SECTOR_FIELD && field !== ID_PERIOD_FIELD && typeof value === 'number',
     );
   const uses = (
     details: PackageAddItemRequest | AdditionalItemAddItemRequest | undefined,
   ): boolean =>
     !!details &&
     (details.periodPrices.some(hasPrice) ||
-      ('intermediatePrices' in details &&
+      (INTERMEDIATE_PRICES_FIELD in details &&
         details.intermediatePrices.some(({ idPeriod }) => idPeriod === key)));
   return [
     ...PACKAGES.filter(({ idPackage }) => uses(PACKAGE_DETAILS.get(idPackage ?? ''))).map(
@@ -252,7 +278,7 @@ export const packageListMock = (request: HttpRequest<unknown>): Observable<HttpE
   }
   const { page = 1, pageSize = DEFAULT_PAGE_SIZE } = body;
   const search = typeof body.search === 'string' ? body.search.trim().toLowerCase() : '';
-  const sign = body.sortDirection === 'Descending' ? -1 : 1;
+  const sign = body.sortDirection === 'descending' ? -1 : 1;
   const found = packagesOfProperty()
     .map((row) => ({
       ...onlyFieldsOf(PackageItem, row),
@@ -323,21 +349,22 @@ export const duplicatePackageItemsMock = (
       }
     }
     for (const item of packages) {
+      const details = PACKAGE_DETAILS.get(item.idPackage ?? '');
+      const mainLanguage = details?.defaultLanguage ?? Language.It;
       const copy: PackageRow = {
         propertyId: item.propertyId,
         idPackage: crypto.randomUUID(),
         packageName: copyName(
           item.packageName ?? '',
-          Language.It,
+          mainLanguage,
           packagesOfProperty().map(({ packageName }) => packageName),
         ),
       };
-      const details = PACKAGE_DETAILS.get(item.idPackage ?? '');
       if (details) {
         PACKAGE_DETAILS.set(copy.idPackage ?? '', {
           ...structuredClone(details),
           translations: details.translations.map((translation) =>
-            copiedTranslation(translation, copy.packageName),
+            copiedTranslation(translation, copy.packageName, mainLanguage),
           ),
           isDefault: false,
           isDefaultOnline: false,
@@ -462,7 +489,8 @@ function onlyWith({ idPackage }: PackageRow, deleted: readonly PackageRow[]): st
 
 function copiedTranslation(
   translation: PackageTranslation,
-  italianName: string | null,
+  mainName: string | null,
+  mainLanguage: Language,
 ): PackageTranslation {
   const { language, packageName } = translation;
   if (!language || !packageName) {
@@ -471,8 +499,8 @@ function copiedTranslation(
   return {
     ...translation,
     packageName:
-      language === Language.It
-        ? italianName
+      language === mainLanguage
+        ? mainName
         : copyName(
             packageName,
             language,
@@ -538,24 +566,44 @@ function packageNameIn(row: PackageRow, language: string): string | null {
   return translatedNameOf(row, language) ?? row.packageName;
 }
 
-/** The `name` of a saved package: the Italian name when written, otherwise the one in `language`. */
-function savedPackageName(
-  translations: readonly Partial<PackageTranslation>[] | undefined,
-  language: string,
-): string | null {
-  const nameIn = (code: string): string | undefined =>
-    translations?.find((translation) => translation.language === code)?.packageName?.trim();
-  return nameIn(Language.It) || nameIn(language) || null;
+/** The `name` of a saved package: the one in its main language. */
+function savedPackageName({ translations, defaultLanguage }: CreatePackageBody): string | null {
+  return (
+    translations
+      ?.find((translation) => translation.language === defaultLanguage)
+      ?.packageName?.trim() || null
+  );
 }
 
-type CreatePackageBody = Partial<PackageAddItemRequest>;
+type CreatePackageBody = Partial<PackageAddItemRequest> & { idFirstSector?: unknown };
 
 /**
- * `POST /api/catalog/price-lists/create-package` with `PackageAddItemRequest`, the property from the
- * access token: the new package goes into the list, its `name` the Italian name or, when missing,
- * the one in the language of `Accept-Language` (`savedPackageName`). 204 without a body; 401 without
- * a valid access token; 400 with one error per wrong field (see `packageErrors`); 404
- * `catalog.sector_not_found` for a deleted sector among the enabled ones.
+ * As the backend: with the intermediate prices, `idFirstSector` must still be the first sector of
+ * the property (in a creation only when sent), else 409 `pricing.first_sector_changed`.
+ */
+function firstSectorChanged(
+  request: HttpRequest<unknown>,
+  { isIntermediatePricesIncluded, idFirstSector }: CreatePackageBody | CreateAdditionalItemBody,
+  isNew: boolean,
+): Observable<never> | null {
+  if (isIntermediatePricesIncluded !== true || (isNew && idFirstSector == null)) {
+    return null;
+  }
+  const first =
+    SECTORS.filter(({ propertyId }) => propertyId === DEMO_PROPERTY.id).sort(
+      (one, other) => one.sortOrder - other.sortOrder,
+    )[0]?.idSector ?? null;
+  return (idFirstSector ?? null) === first
+    ? null
+    : problem(request, 409, ApiErrorCode.PricingFirstSectorChanged);
+}
+
+/**
+ * `POST /api/catalog/price-lists/create-package` with `PackageAddItemRequest` and `idFirstSector`,
+ * the property from the access token: the new package goes into the list, its `name` the one in its
+ * `defaultLanguage` (`savedPackageName`). 204 without a body; 401 without a valid access token; 400
+ * with one error per wrong field (see `packageErrors`); 409 `pricing.first_sector_changed`
+ * (`firstSectorChanged`); 422 and 404 of its references (`referenceProblem`).
  */
 export const createPackageMock = (
   request: HttpRequest<unknown>,
@@ -564,32 +612,35 @@ export const createPackageMock = (
     return unauthorized(request);
   }
   const body = (request.body ?? {}) as CreatePackageBody;
-  const language = languageOf(request);
-  const errors = packageErrors(body, language);
+  const errors = packageErrors(body);
   if (errors.length) {
     return problem(request, 400, ApiErrorCode.ValidationFailed, {
       errors,
     });
   }
-  const missing = referenceProblem(request, body);
+  const missing = firstSectorChanged(request, body, true) ?? referenceProblem(request, body);
   if (missing) {
     return missing;
   }
   const row: PackageRow = {
     propertyId: DEMO_PROPERTY.id,
     idPackage: crypto.randomUUID(),
-    packageName: savedPackageName(body.translations, language),
+    packageName: savedPackageName(body),
   };
   PACKAGES.push(row);
   savePackage(row, body);
   return of(new HttpResponse({ status: 204, url: request.url })).pipe(delay(600));
 };
 
-/** Only one default, and only one default online: the other packages stop being it. */
+/**
+ * Only one default, and only one default online: the other packages stop being it. The enabled
+ * sectors only when the package is limited to them.
+ */
 function savePackage({ idPackage }: PackageRow, body: CreatePackageBody): void {
   const details = savedRows(
     structuredClone(onlyFieldsOf(PackageAddItemRequest, body as PackageAddItemRequest)),
   );
+  details.idSectors = details.isSectorRestricted ? details.idSectors : [];
   for (const other of PACKAGE_DETAILS.values()) {
     other.isDefault &&= !details.isDefault;
     other.isDefaultOnline &&= !details.isDefaultOnline;
@@ -598,16 +649,17 @@ function savePackage({ idPackage }: PackageRow, body: CreatePackageBody): void {
 }
 
 /**
- * The VAT, the sectors, the areas and the items of the body, in the order of the backend: 422
- * `catalog.vat_rate_not_allowed`, 404 `catalog.sector_not_found`, `map.spot_not_found` and
- * `inventory.item_not_found`.
+ * The VAT, the sectors (only when the package is limited to them), the areas and the items of the
+ * body, in the order of the backend: 422 `catalog.vat_rate_not_allowed`, 404
+ * `catalog.sector_not_found`, `map.spot_not_found` and `inventory.item_not_found`.
  */
 function referenceProblem(
   request: HttpRequest<unknown>,
   body: CreatePackageBody,
 ): Observable<never> | null {
   const missing =
-    vatRateNotAllowed(request, body.vatRate) ?? missingSector(request, body.idSectors);
+    vatRateNotAllowed(request, body.vatRate) ??
+    (body.isSectorRestricted ? missingSector(request, body.idSectors) : null);
   if (missing) {
     return missing;
   }
@@ -642,21 +694,34 @@ export const packageArticlesMock = (
 };
 
 /**
- * The name in the language of the request (the user's), as the panel requires, and every name at most
- * `MAX_PACKAGE_NAME_LENGTH` characters; the quantities, when given, within the ranges of the
+ * The main language among the ones of the app, the names each in another one of them and the one in
+ * the main language written, every name at most `MAX_PACKAGE_NAME_LENGTH` characters; the quantities, when given, within the ranges of the
  * backend; calculation method, monthly and weekend settings, when given, among the values of their
  * enums; prices between 0 and `MAX_PRICE_LIST_PRICE`; every reduced seasonal price with its name (at
  * most `MAX_REDUCED_SEASONAL_PRICE_NAME_LENGTH` characters) and its days in order, without days in
  * common with another one.
  */
-function packageErrors(body: CreatePackageBody, language: string): MockFieldError[] {
+function packageErrors(body: CreatePackageBody): MockFieldError[] {
   const errors: MockFieldError[] = [];
+  const languages: readonly unknown[] = Object.values(Language);
+  const isLanguage = languages.includes(body.defaultLanguage);
+  if (!body.defaultLanguage) {
+    errors.push({ field: 'defaultLanguage', code: ApiErrorCode.ValidationRequired });
+  } else if (!isLanguage) {
+    errors.push({ field: 'defaultLanguage', code: ApiErrorCode.ValidationInvalid });
+  }
   const translations = Array.isArray(body.translations) ? body.translations : [];
-  const index = translations.findIndex((translation) => translation.language === language);
-  const main = translations[index];
-  if (typeof main?.packageName !== 'string' || !main.packageName.trim()) {
+  const index = translations.findIndex(({ language }) => language === body.defaultLanguage);
+  if (
+    translations.some(({ language }) => !languages.includes(language)) ||
+    hasRepeated(translations.map(({ language }) => language))
+  ) {
+    errors.push({ field: 'translations', code: ApiErrorCode.ValidationInvalid });
+  } else if (isLanguage && index < 0) {
+    errors.push({ field: 'translations', code: ApiErrorCode.ValidationRequired });
+  } else if (index >= 0 && !translations[index].packageName?.trim()) {
     errors.push({
-      field: `translations[${Math.max(index, 0)}].packageName`,
+      field: `translations[${index}].packageName`,
       code: ApiErrorCode.ValidationRequired,
     });
   }
@@ -759,8 +824,9 @@ function packageOf(idPackage: string): PackageRow | null {
 
 /**
  * `GET /api/catalog/price-lists/get-package`, the property from the access token: everything the
- * package has, as the panels send it, and its version; a package never saved has only its name in
- * Italian. 200; 401 without a valid access token; 404 `pricing.price_list_not_found` for a package
+ * package has, as the panels send it (the name in the main language first, the enabled sectors only
+ * when it is limited to them), and its version; a package never saved has only its name in Italian,
+ * its main language. 200; 401 without a valid access token; 404 `pricing.price_list_not_found` for a package
  * that is not one of its.
  */
 export const selectedPackageMock = (
@@ -785,20 +851,30 @@ function packageData(row: PackageRow): Omit<PackageSelectedItem, 'version'> {
     Object.assign(new PackageAddItemRequest(), {
       translations: [{ language: Language.It, packageName: row.packageName }],
     });
+  const defaultLanguage = detail.defaultLanguage ?? Language.It;
+  const named = detail.translations.filter(({ packageName }) => packageName);
   return {
     ...withoutDeletedRows(structuredClone(detail)),
-    translations: detail.translations.filter(({ packageName }) => packageName),
+    defaultLanguage,
+    translations: [
+      ...named.filter(({ language }) => language === defaultLanguage),
+      ...named
+        .filter(({ language }) => language !== defaultLanguage)
+        .sort((first, second) => (first.language ?? '').localeCompare(second.language ?? '')),
+    ],
+    idSectors: detail.isSectorRestricted ? [...detail.idSectors] : [],
     idPackage: row.idPackage,
   };
 }
 
 /**
- * `POST /api/catalog/price-lists/update-package` with `PackageAddItemRequest` and `idPackage`, the
- * property from the access token: the package takes all the values sent, its `name` as in
- * `createPackageMock`. 204 without a body, with the new version in `ETag`; 401 without a valid access
- * token; 400 as `createPackageMock`; 404 `pricing.price_list_not_found` for a package that is not one
- * of its; 409 `resource.version_conflict` when `If-Match` is not the version of the package; 422 and
- * 404 of its references (`referenceProblem`). The rows of deleted sectors and periods, or without
+ * `POST /api/catalog/price-lists/update-package` with `PackageAddItemRequest`, `idPackage` and
+ * `idFirstSector`, the property from the access token: the package takes all the values sent, its
+ * `name` as in `createPackageMock`. 204 without a body, with the new version in `ETag`; 401 without a
+ * valid access token; 400 as `createPackageMock`; 404 `pricing.price_list_not_found` for a package
+ * that is not one of its; 409 `resource.version_conflict` when `If-Match` is not the version of the
+ * package, then 409 `pricing.first_sector_changed` (`firstSectorChanged`); 422 and 404 of its
+ * references (`referenceProblem`). The rows of deleted sectors and periods, or without
  * prices, are not saved.
  */
 export const updatePackageMock = (
@@ -808,8 +884,7 @@ export const updatePackageMock = (
     return unauthorized(request);
   }
   const body = (request.body ?? {}) as CreatePackageBody & { idPackage?: unknown };
-  const language = languageOf(request);
-  const errors = packageErrors(body, language);
+  const errors = packageErrors(body);
   if (errors.length) {
     return problem(request, 400, ApiErrorCode.ValidationFailed, {
       errors,
@@ -819,7 +894,8 @@ export const updatePackageMock = (
   if (!row) {
     return problem(request, 404, ApiErrorCode.PricingPriceListNotFound);
   }
-  const conflict = versionConflict(request, packageData(row));
+  const conflict =
+    versionConflict(request, packageData(row)) ?? firstSectorChanged(request, body, false);
   if (conflict) {
     return conflict;
   }
@@ -827,7 +903,7 @@ export const updatePackageMock = (
   if (missing) {
     return missing;
   }
-  row.packageName = savedPackageName(body.translations, language) ?? row.packageName;
+  row.packageName = savedPackageName(body) ?? row.packageName;
   savePackage(row, body);
   return savedWithVersion(request, packageData(row));
 };
@@ -891,6 +967,10 @@ Object.assign(ADDITIONAL_ITEM_DETAILS.get(ADDITIONAL_ITEMS[8].idAdditionalItem ?
 Object.assign(ADDITIONAL_ITEM_DETAILS.get(ADDITIONAL_ITEMS[9].idAdditionalItem ?? '') ?? {}, {
   vatRate: VAT_RATE_NO_LONGER_ALLOWED,
 });
+// Brought over from the old data without its article: the panel asks for one.
+Object.assign(ADDITIONAL_ITEM_DETAILS.get(ADDITIONAL_ITEMS[10].idAdditionalItem ?? '') ?? {}, {
+  idArticle: null,
+});
 
 priceListsOfArticle.names = (idArticle) => [
   ...packagesOfProperty()
@@ -934,7 +1014,7 @@ export const additionalItemListMock = (
   }
   const { page = 1, pageSize = DEFAULT_PAGE_SIZE } = body;
   const search = typeof body.search === 'string' ? body.search.trim().toLowerCase() : '';
-  const sign = body.sortDirection === 'Descending' ? -1 : 1;
+  const sign = body.sortDirection === 'descending' ? -1 : 1;
   const found = additionalItemsOfProperty()
     .map((row) => onlyFieldsOf(AdditionalItem, row))
     .filter(
@@ -1099,7 +1179,7 @@ function choiceErrors(body: {
       ),
     ).size !== prices.length
   ) {
-    errors.push({ field: 'intermediatePrices', code: ApiErrorCode.ValidationInvalid });
+    errors.push({ field: INTERMEDIATE_PRICES_FIELD, code: ApiErrorCode.ValidationInvalid });
   }
   return errors;
 }
@@ -1111,7 +1191,7 @@ function hasRepeated(values: readonly unknown[]): boolean {
 /** A row with at least one price: the others are not saved. */
 function hasPrice(row: PackageSectorPrice | PackagePeriodPrice): boolean {
   return Object.entries(row).some(
-    ([field, value]) => field !== 'idSector' && field !== 'idPeriod' && value !== null,
+    ([field, value]) => field !== ID_SECTOR_FIELD && field !== ID_PERIOD_FIELD && value !== null,
   );
 }
 
@@ -1159,13 +1239,14 @@ export const packageComboboxMock = (
   return of(new HttpResponse({ status: 200, url: request.url, body: items })).pipe(delay(150));
 };
 
-type CreateAdditionalItemBody = Partial<AdditionalItemAddItemRequest>;
+type CreateAdditionalItemBody = Partial<AdditionalItemAddItemRequest> & { idFirstSector?: unknown };
 
 /**
  * `POST /api/catalog/price-lists/create-additional-services-article-item` with
- * `AdditionalItemAddItemRequest`: the new additional item goes into the list with the name of its
- * article. 204 without a body; 401 without a valid access token; 400 with one error per wrong field
- * (see `additionalItemErrors`); 422 and 404 of its references (`additionalItemReferenceProblem`).
+ * `AdditionalItemAddItemRequest` and `idFirstSector`: the new additional item goes into the list with
+ * the name of its article. 204 without a body; 401 without a valid access token; 400 with one error
+ * per wrong field (see `additionalItemErrors`); 409 `pricing.first_sector_changed`
+ * (`firstSectorChanged`); 422 and 404 of its references (`additionalItemReferenceProblem`).
  */
 export const createAdditionalItemMock = (
   request: HttpRequest<unknown>,
@@ -1180,7 +1261,8 @@ export const createAdditionalItemMock = (
       errors,
     });
   }
-  const missing = additionalItemReferenceProblem(request, body);
+  const missing =
+    firstSectorChanged(request, body, true) ?? additionalItemReferenceProblem(request, body);
   if (missing) {
     return missing;
   }
@@ -1278,11 +1360,12 @@ function additionalItemData(row: AdditionalItemRow): Omit<AdditionalItemSelected
 
 /**
  * `POST /api/catalog/price-lists/update-additional-services-article-item` with
- * `AdditionalItemAddItemRequest` and `idAdditionalItem`: the item takes all the values sent, and the
- * name of its article only when the article changes. 204 without a body, with the new version in
- * `ETag`; 401 without a valid access token; 400, 422 and 404 as `createAdditionalItemMock`; 404
- * `pricing.price_list_not_found` for an item that is not one of the property; 409
- * `resource.version_conflict` when `If-Match` is not the version of the item.
+ * `AdditionalItemAddItemRequest`, `idAdditionalItem` and `idFirstSector`: the item takes all the
+ * values sent, and the name of its article only when the article changes. 204 without a body, with
+ * the new version in `ETag`; 401 without a valid access token; 400, 422 and 404 as
+ * `createAdditionalItemMock`; 404 `pricing.price_list_not_found` for an item that is not one of the
+ * property; 409 `resource.version_conflict` when `If-Match` is not the version of the item, then 409
+ * `pricing.first_sector_changed` (`firstSectorChanged`).
  */
 export const updateAdditionalItemMock = (
   request: HttpRequest<unknown>,
@@ -1301,7 +1384,8 @@ export const updateAdditionalItemMock = (
   if (!row) {
     return problem(request, 404, ApiErrorCode.PricingPriceListNotFound);
   }
-  const conflict = versionConflict(request, additionalItemData(row));
+  const conflict =
+    versionConflict(request, additionalItemData(row)) ?? firstSectorChanged(request, body, false);
   if (conflict) {
     return conflict;
   }

@@ -1,5 +1,6 @@
 import { HttpInterceptorFn } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
+import { HttpMethod } from '../../entities/enums/http-method';
 import { entriesListMock } from './audit/audit.mock';
 import { mapDayMock } from './booking/booking-map.mock';
 import { loginMock, logoutMock, refreshMock } from './auth/auth.mock';
@@ -196,107 +197,119 @@ const EDIT_WAREHOUSE_ITEM_URL = /^\/catalog\/inventory-items\/edit-warehouse-ite
 /** Answers the mocked endpoints; included only in builds with mocks (see `mock-interceptors.ts`). */
 export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/identity/auth/login`
   ) {
     return loginMock(request);
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/identity/auth/refresh`
   ) {
     return refreshMock(request);
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/identity/auth/logout`
   ) {
     return logoutMock(request);
   }
 
-  if (request.method === 'GET' && request.url === `${environment.apiBaseUrl}/identity/me`) {
+  if (
+    request.method === HttpMethod.Get &&
+    request.url === `${environment.apiBaseUrl}/identity/me`
+  ) {
     return meMock(request);
   }
 
-  if (request.method === 'PUT' && request.url === `${environment.apiBaseUrl}/identity/me`) {
+  if (
+    request.method === HttpMethod.Put &&
+    request.url === `${environment.apiBaseUrl}/identity/me`
+  ) {
     return updateMeMock(request);
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/identity/me/password`
   ) {
     return changePasswordMock(request);
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/identity/property-users/users-list`
   ) {
     return usersListMock(request);
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/identity/property-users/create-user`
   ) {
     return createUserMock(request);
   }
 
   if (
-    request.method === 'DELETE' &&
+    request.method === HttpMethod.Delete &&
     request.url.startsWith(`${environment.apiBaseUrl}/identity/property-users/`)
   ) {
     return deleteUserMock(request);
   }
 
   if (
-    request.method === 'GET' &&
+    request.method === HttpMethod.Get &&
     request.url === `${environment.apiBaseUrl}/identity/property-users/get-selected-user`
   ) {
     return selectedUserMock(request);
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/identity/property-users/update-user`
   ) {
     return updateUserMock(request);
   }
 
-  if (request.method === 'POST' && request.url === `${environment.apiBaseUrl}/audit/entries-list`) {
+  if (
+    request.method === HttpMethod.Post &&
+    request.url === `${environment.apiBaseUrl}/audit/entries-list`
+  ) {
     return entriesListMock(request);
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/identity/property-users/user-combobox`
   ) {
     return userComboboxMock(request);
   }
 
-  if (request.method === 'POST' && request.url === `${environment.apiBaseUrl}/warehouse/list`) {
+  if (
+    request.method === HttpMethod.Post &&
+    request.url === `${environment.apiBaseUrl}/catalog/inventory-items/warehouse-list`
+  ) {
     return warehouseMock(request);
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/catalog/inventory-items/inventory-items-list`
   ) {
     return inventoryItemsListMock(request);
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/catalog/inventory-items/article-combobox`
   ) {
     return articleComboboxMock(request);
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/catalog/inventory-items/add-warehouse-item`
   ) {
     return warehouseAddMock(request);
@@ -305,174 +318,174 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
   const inventoryItem = request.url.startsWith(environment.apiBaseUrl)
     ? INVENTORY_ITEM_URL.exec(request.url.slice(environment.apiBaseUrl.length))
     : null;
-  if (inventoryItem && request.method === 'GET') {
+  if (inventoryItem && request.method === HttpMethod.Get) {
     return selectedArticleMock(request, decodeURIComponent(inventoryItem[1]));
   }
   const editedItem = request.url.startsWith(environment.apiBaseUrl)
     ? EDIT_WAREHOUSE_ITEM_URL.exec(request.url.slice(environment.apiBaseUrl.length))
     : null;
-  if (editedItem && request.method === 'PUT') {
+  if (editedItem && request.method === HttpMethod.Put) {
     return updateArticleMock(request, decodeURIComponent(editedItem[1]));
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/catalog/inventory-items/delete-warehouse-item`
   ) {
     return deleteArticlesMock(request);
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/catalog/inventory-items/duplicate-warehouse-item`
   ) {
     return warehouseDuplicateMock(request);
   }
 
   if (
-    request.method === 'GET' &&
+    request.method === HttpMethod.Get &&
     request.url === `${environment.apiBaseUrl}/notification/email-configuration`
   ) {
     return emailConfigurationMock(request);
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/notification/save-email-configuration`
   ) {
     return saveEmailConfigurationMock(request);
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/notification/send-test-email`
   ) {
     return sendTestEmailMock(request);
   }
 
   if (
-    request.method === 'GET' &&
+    request.method === HttpMethod.Get &&
     request.url === `${environment.apiBaseUrl}/notification/support/info`
   ) {
     return supportInfoMock(request);
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/notification/support/contact`
   ) {
     return contactSupportMock(request);
   }
 
   if (
-    request.method === 'GET' &&
+    request.method === HttpMethod.Get &&
     request.url === `${environment.apiBaseUrl}/payment/get-stripe-information`
   ) {
     return stripeInformationMock(request);
   }
 
   if (request.url === `${environment.apiBaseUrl}/catalog/online-settings`) {
-    if (request.method === 'GET') {
+    if (request.method === HttpMethod.Get) {
       return onlineBookingOptionsMock(request);
     }
-    if (request.method === 'PUT') {
+    if (request.method === HttpMethod.Put) {
       return updateOnlineBookingOptionsMock(request);
     }
   }
 
   if (
-    request.method === 'GET' &&
+    request.method === HttpMethod.Get &&
     request.url === `${environment.apiBaseUrl}/catalog/map/icon-catalog`
   ) {
     return mapIconCatalogMock(request);
   }
 
   if (
-    request.method === 'GET' &&
+    request.method === HttpMethod.Get &&
     request.url === `${environment.apiBaseUrl}/catalog/property-info`
   ) {
     return propertyInfoMock(request);
   }
 
   if (
-    request.method === 'GET' &&
+    request.method === HttpMethod.Get &&
     request.url === `${environment.apiBaseUrl}/catalog/online-settings/services`
   ) {
     return onlineServicesOptionsMock(request);
   }
 
   if (
-    request.method === 'PUT' &&
+    request.method === HttpMethod.Put &&
     request.url === `${environment.apiBaseUrl}/catalog/online-settings/services`
   ) {
     return updateOnlineServicesOptionsMock(request);
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/fiscalprint/printers/printer-list`
   ) {
     return printerListMock(request);
   }
 
   if (
-    request.method === 'GET' &&
+    request.method === HttpMethod.Get &&
     request.url === `${environment.apiBaseUrl}/fiskaly/electronic-receipt`
   ) {
     return electronicReceiptMock(request);
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/fiscalprint/printers/set-is-active`
   ) {
     return setPrinterIsActiveMock(request);
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/fiskaly/electronic-receipt-activation`
   ) {
     return electronicReceiptActivationMock(request);
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/fiskaly/save-electronic-receipt-account`
   ) {
     return saveElectronicReceiptAccountMock(request);
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/fiscalprint/printers/add-printer`
   ) {
     return addPrinterMock(request);
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/fiscalprint/printers/delete-printer`
   ) {
     return deletePrinterMock(request);
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/fiskaly/download-guide-electronic-receipt`
   ) {
     return downloadGuideElectronicReceiptMock(request);
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/booking/reservations/reservation-list`
   ) {
     return existingBookingListMock(request);
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url ===
       `${environment.apiBaseUrl}/catalog/agreement-partners/agreement-partner-combobox`
   ) {
@@ -480,45 +493,51 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/booking/cleanup/move-to-trash`
   ) {
     return moveToTrashMock(request);
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/booking/trash/trash-list`
   ) {
     return trashItemListMock(request);
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/booking/trash/empty`
   ) {
     return emptyTrashMock(request);
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/booking/trash/restore`
   ) {
     return restoreBookingItemMock(request);
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/booking/trash/purge`
   ) {
     return deleteSelectedItemMock(request);
   }
 
-  if (request.method === 'GET' && request.url === `${environment.apiBaseUrl}/catalog/season`) {
+  if (
+    request.method === HttpMethod.Get &&
+    request.url === `${environment.apiBaseUrl}/catalog/season`
+  ) {
     return seasonDatesMock(request);
   }
 
-  if (request.method === 'PUT' && request.url === `${environment.apiBaseUrl}/catalog/season`) {
+  if (
+    request.method === HttpMethod.Put &&
+    request.url === `${environment.apiBaseUrl}/catalog/season`
+  ) {
     return saveSeasonDatesMock(request);
   }
 
@@ -528,99 +547,102 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
   if (tariffPeriods) {
     const [, nextSeason, key, bulkDeleteRanges] = tariffPeriods;
     const isNextSeason = nextSeason !== undefined;
-    if (request.method === 'GET' && key === undefined && bulkDeleteRanges === undefined) {
+    if (request.method === HttpMethod.Get && key === undefined && bulkDeleteRanges === undefined) {
       return seasonPeriodListMock(request, isNextSeason);
     }
-    if (request.method === 'PUT' && key !== undefined) {
+    if (request.method === HttpMethod.Put && key !== undefined) {
       return updateSeasonPeriodMock(request, isNextSeason, Number(key));
     }
-    if (request.method === 'DELETE' && key !== undefined) {
+    if (request.method === HttpMethod.Delete && key !== undefined) {
       return deleteSeasonPeriodMock(request, isNextSeason, Number(key));
     }
-    if (request.method === 'POST' && key === undefined && bulkDeleteRanges === undefined) {
+    if (request.method === HttpMethod.Post && key === undefined && bulkDeleteRanges === undefined) {
       return createSeasonPeriodMock(request, isNextSeason);
     }
-    if (request.method === 'POST' && bulkDeleteRanges !== undefined) {
+    if (request.method === HttpMethod.Post && bulkDeleteRanges !== undefined) {
       return deleteSeasonRangesMock(request, isNextSeason);
     }
   }
 
   if (
-    request.method === 'GET' &&
+    request.method === HttpMethod.Get &&
     request.url === `${environment.apiBaseUrl}/booking/sharing/settings`
   ) {
     return sharingSettingsMock(request);
   }
 
-  if (request.method === 'GET' && request.url === `${environment.apiBaseUrl}/booking/map`) {
+  if (
+    request.method === HttpMethod.Get &&
+    request.url === `${environment.apiBaseUrl}/booking/map`
+  ) {
     return mapDayMock(request);
   }
 
   if (
-    request.method === 'PUT' &&
+    request.method === HttpMethod.Put &&
     request.url === `${environment.apiBaseUrl}/booking/sharing/settings`
   ) {
     return saveSharingSettingsMock(request);
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/catalog/discounts/voucher-list`
   ) {
     return voucherListMock(request);
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/catalog/discounts/delete-voucher-item`
   ) {
     return deleteVoucherItemsMock(request);
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/catalog/discounts/duplicate-voucher-item`
   ) {
     return duplicateVoucherItemsMock(request);
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/catalog/discounts/add-voucher-item`
   ) {
     return addVoucherItemMock(request);
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/catalog/discounts/update-voucher-item`
   ) {
     return updateVoucherItemMock(request);
   }
 
   if (
-    request.method === 'GET' &&
+    request.method === HttpMethod.Get &&
     request.url === `${environment.apiBaseUrl}/catalog/discounts/get-selected-item`
   ) {
     return selectedVoucherItemMock(request);
   }
 
   if (
-    request.method === 'GET' &&
+    request.method === HttpMethod.Get &&
     request.url === `${environment.apiBaseUrl}/catalog/lookups/countries`
   ) {
     return lookupCountriesMock(request);
   }
 
   if (
-    request.method === 'GET' &&
+    request.method === HttpMethod.Get &&
     request.url === `${environment.apiBaseUrl}/catalog/lookups/vat-options`
   ) {
     return vatOptionsMock(request);
   }
 
   if (
-    request.method === 'GET' &&
+    request.method === HttpMethod.Get &&
     request.url ===
       `${environment.apiBaseUrl}/catalog/property-info/bathhouse-configuration-general`
   ) {
@@ -628,7 +650,7 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
   }
 
   if (
-    request.method === 'GET' &&
+    request.method === HttpMethod.Get &&
     request.url ===
       `${environment.apiBaseUrl}/catalog/property-info/bathhouse-configuration-services`
   ) {
@@ -636,46 +658,46 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
   }
 
   if (
-    request.method === 'GET' &&
+    request.method === HttpMethod.Get &&
     request.url === `${environment.apiBaseUrl}/catalog/property-info/bathhouse-configuration-media`
   ) {
     return bathhouseConfigurationMediaMock(request);
   }
 
   if (request.url === `${environment.apiBaseUrl}/catalog/property-info/main-photo`) {
-    if (request.method === 'POST') {
+    if (request.method === HttpMethod.Post) {
       return uploadBathhouseMainPhotoMock(request);
     }
-    if (request.method === 'DELETE') {
+    if (request.method === HttpMethod.Delete) {
       return deleteBathhouseMainPhotoMock(request);
     }
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/catalog/property-info/photos`
   ) {
     return addBathhousePhotoMock(request);
   }
 
   if (
-    request.method === 'DELETE' &&
+    request.method === HttpMethod.Delete &&
     request.url.startsWith(`${environment.apiBaseUrl}/catalog/property-info/photos/`)
   ) {
     return deleteBathhousePhotoMock(request);
   }
 
   if (request.url.startsWith(`${environment.apiBaseUrl}/catalog/property-info/documents/`)) {
-    if (request.method === 'POST') {
+    if (request.method === HttpMethod.Post) {
       return uploadBathhouseDocumentMock(request);
     }
-    if (request.method === 'DELETE') {
+    if (request.method === HttpMethod.Delete) {
       return deleteBathhouseDocumentMock(request);
     }
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url ===
       `${environment.apiBaseUrl}/catalog/property-info/save-bathhouse-configuration-general`
   ) {
@@ -683,14 +705,14 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url ===
       `${environment.apiBaseUrl}/catalog/property-info/save-bathhouse-configuration-services`
   ) {
     return saveBathhouseConfigurationServicesMock(request);
   }
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url ===
       `${environment.apiBaseUrl}/catalog/property-info/save-bathhouse-configuration-media`
   ) {
@@ -698,14 +720,14 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/catalog/services/bar-service-list`
   ) {
     return barServiceListMock(request);
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/catalog/services/create-bar-service`
   ) {
     return createBarServiceMock(request);
@@ -715,10 +737,10 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
     request.url.startsWith(`${environment.apiBaseUrl}/catalog/services/`) &&
     request.url.endsWith('/image')
   ) {
-    if (request.method === 'POST') {
+    if (request.method === HttpMethod.Post) {
       return uploadServiceImageMock(request);
     }
-    if (request.method === 'DELETE') {
+    if (request.method === HttpMethod.Delete) {
       return deleteServiceImageMock(request);
     }
   }
@@ -727,100 +749,100 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
     request.url.startsWith(`${environment.apiBaseUrl}/catalog/automatic-prices/`) &&
     request.url.endsWith('/image')
   ) {
-    if (request.method === 'POST') {
+    if (request.method === HttpMethod.Post) {
       return uploadAutomaticPriceImageMock(request);
     }
-    if (request.method === 'DELETE') {
+    if (request.method === HttpMethod.Delete) {
       return deleteAutomaticPriceImageMock(request);
     }
   }
 
   if (
-    request.method === 'GET' &&
+    request.method === HttpMethod.Get &&
     request.url === `${environment.apiBaseUrl}/catalog/services/get-bar-service-general-info`
   ) {
     return barServiceGeneralInfoMock(request);
   }
 
   if (
-    request.method === 'GET' &&
+    request.method === HttpMethod.Get &&
     request.url === `${environment.apiBaseUrl}/catalog/services/get-bar-service-prices`
   ) {
     return barServicePricesMock(request);
   }
 
   if (
-    request.method === 'GET' &&
+    request.method === HttpMethod.Get &&
     request.url === `${environment.apiBaseUrl}/catalog/services/get-bar-service-booking-options`
   ) {
     return barServiceBookingOptionsMock(request);
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/catalog/services/update-bar-service-general`
   ) {
     return updateBarServiceGeneralMock(request);
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/catalog/services/update-bar-service-prices`
   ) {
     return updateBarServicePricesMock(request);
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/catalog/services/update-bar-service-booking`
   ) {
     return updateBarServiceBookingMock(request);
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/catalog/services/delete-bar-service-item`
   ) {
     return deleteBarServiceItemsMock(request);
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/catalog/services/duplicate-bar-service-item`
   ) {
     return duplicateBarServiceItemsMock(request);
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/catalog/services/standard-service-list`
   ) {
     return standardServiceListMock(request);
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/catalog/services/create-standard-service`
   ) {
     return createStandardServiceMock(request);
   }
 
   if (
-    request.method === 'GET' &&
+    request.method === HttpMethod.Get &&
     request.url === `${environment.apiBaseUrl}/catalog/services/get-standard-service-general-info`
   ) {
     return standardServiceGeneralInfoMock(request);
   }
 
   if (
-    request.method === 'GET' &&
+    request.method === HttpMethod.Get &&
     request.url === `${environment.apiBaseUrl}/catalog/services/get-standard-service-prices`
   ) {
     return standardServicePricesMock(request);
   }
 
   if (
-    request.method === 'GET' &&
+    request.method === HttpMethod.Get &&
     request.url ===
       `${environment.apiBaseUrl}/catalog/services/get-standard-service-booking-options`
   ) {
@@ -828,119 +850,119 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/catalog/services/update-standard-service-general`
   ) {
     return updateStandardServiceGeneralMock(request);
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/catalog/services/update-standard-service-prices`
   ) {
     return updateStandardServicePricesMock(request);
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/catalog/services/update-standard-service-booking`
   ) {
     return updateStandardServiceBookingMock(request);
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/catalog/services/delete-standard-service-item`
   ) {
     return deleteStandardServiceItemsMock(request);
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/catalog/services/duplicate-standard-service-item`
   ) {
     return duplicateStandardServiceItemsMock(request);
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/catalog/services/hourly-service-list`
   ) {
     return hourlyServiceListMock(request);
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/catalog/services/create-hourly-service`
   ) {
     return createHourlyServiceMock(request);
   }
 
   if (
-    request.method === 'GET' &&
+    request.method === HttpMethod.Get &&
     request.url === `${environment.apiBaseUrl}/catalog/services/get-hourly-service-general-info`
   ) {
     return hourlyServiceGeneralInfoMock(request);
   }
 
   if (
-    request.method === 'GET' &&
+    request.method === HttpMethod.Get &&
     request.url === `${environment.apiBaseUrl}/catalog/services/get-hourly-service-prices`
   ) {
     return hourlyServicePricesMock(request);
   }
 
   if (
-    request.method === 'GET' &&
+    request.method === HttpMethod.Get &&
     request.url === `${environment.apiBaseUrl}/catalog/services/get-hourly-service-booking-options`
   ) {
     return hourlyServiceBookingOptionsMock(request);
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/catalog/services/update-hourly-service-general`
   ) {
     return updateHourlyServiceGeneralMock(request);
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/catalog/services/update-hourly-service-prices`
   ) {
     return updateHourlyServicePricesMock(request);
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/catalog/services/update-hourly-service-booking`
   ) {
     return updateHourlyServiceBookingMock(request);
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/catalog/services/delete-hourly-service-item`
   ) {
     return deleteHourlyServiceItemsMock(request);
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/catalog/services/duplicate-hourly-service-item`
   ) {
     return duplicateHourlyServiceItemsMock(request);
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/catalog/automatic-prices/automatic-price-list`
   ) {
     return automaticPriceListMock(request);
   }
 
   if (
-    request.method === 'GET' &&
+    request.method === HttpMethod.Get &&
     request.url ===
       `${environment.apiBaseUrl}/catalog/automatic-prices/get-automatic-price-services`
   ) {
@@ -948,14 +970,14 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/catalog/automatic-prices/create-automatic-price`
   ) {
     return createAutomaticPriceMock(request);
   }
 
   if (
-    request.method === 'GET' &&
+    request.method === HttpMethod.Get &&
     request.url ===
       `${environment.apiBaseUrl}/catalog/automatic-prices/get-automatic-price-general-info`
   ) {
@@ -963,7 +985,7 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
   }
 
   if (
-    request.method === 'GET' &&
+    request.method === HttpMethod.Get &&
     request.url ===
       `${environment.apiBaseUrl}/catalog/automatic-prices/get-automatic-price-prices-validity`
   ) {
@@ -971,7 +993,7 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url ===
       `${environment.apiBaseUrl}/catalog/automatic-prices/update-automatic-price-general`
   ) {
@@ -979,7 +1001,7 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url ===
       `${environment.apiBaseUrl}/catalog/automatic-prices/update-automatic-price-prices-validity`
   ) {
@@ -987,14 +1009,14 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/catalog/automatic-prices/delete-automatic-price-item`
   ) {
     return deleteAutomaticPriceItemsMock(request);
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url ===
       `${environment.apiBaseUrl}/catalog/automatic-prices/duplicate-automatic-price-item`
   ) {
@@ -1002,35 +1024,35 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/catalog/table-services/table-service-list`
   ) {
     return tableServiceListMock(request);
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/catalog/table-services/delete-table-service-item`
   ) {
     return deleteTableServiceItemsMock(request);
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/catalog/table-services/duplicate-table-service-item`
   ) {
     return duplicateTableServiceItemsMock(request);
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/catalog/table-services/create-table-service`
   ) {
     return createTableServiceMock(request);
   }
 
   if (
-    request.method === 'GET' &&
+    request.method === HttpMethod.Get &&
     request.url ===
       `${environment.apiBaseUrl}/catalog/table-services/get-table-service-general-info`
   ) {
@@ -1038,7 +1060,7 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
   }
 
   if (
-    request.method === 'GET' &&
+    request.method === HttpMethod.Get &&
     request.url ===
       `${environment.apiBaseUrl}/catalog/table-services/get-table-service-availability-bookings`
   ) {
@@ -1046,14 +1068,14 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/catalog/table-services/update-table-service-general`
   ) {
     return updateTableServiceGeneralMock(request);
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url ===
       `${environment.apiBaseUrl}/catalog/table-services/update-table-service-availability-bookings`
   ) {
@@ -1061,21 +1083,21 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/catalog/sectors/sectors-list`
   ) {
     return sectorListMock(request);
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/catalog/sectors/sector-combobox`
   ) {
     return sectorComboboxMock(request);
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/catalog/sectors/sector-area-combobox`
   ) {
     return sectorAreaComboboxMock(request);
@@ -1086,43 +1108,43 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
     : null;
   if (sectors) {
     const [, bulk, idSector] = sectors;
-    if (request.method === 'POST' && bulk === undefined && idSector === undefined) {
+    if (request.method === HttpMethod.Post && bulk === undefined && idSector === undefined) {
       return addSectorMock(request);
     }
-    if (request.method === 'PUT' && idSector !== undefined) {
+    if (request.method === HttpMethod.Put && idSector !== undefined) {
       return updateSectorMock(request, decodeURIComponent(idSector));
     }
-    if (request.method === 'POST' && bulk === 'bulk-delete') {
+    if (request.method === HttpMethod.Post && bulk === 'bulk-delete') {
       return deleteSectorsMock(request);
     }
-    if (request.method === 'POST' && bulk === 'bulk-duplicate') {
+    if (request.method === HttpMethod.Post && bulk === 'bulk-duplicate') {
       return duplicateSectorsMock(request);
     }
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/catalog/price-lists/packages-list`
   ) {
     return packageListMock(request);
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/catalog/price-lists/delete-package-item`
   ) {
     return deletePackageItemsMock(request);
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/catalog/price-lists/duplicate-package-item`
   ) {
     return duplicatePackageItemsMock(request);
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url ===
       `${environment.apiBaseUrl}/catalog/price-lists/additional-services-articles-list`
   ) {
@@ -1130,7 +1152,7 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url ===
       `${environment.apiBaseUrl}/catalog/price-lists/delete-additional-services-article-item`
   ) {
@@ -1138,7 +1160,7 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url ===
       `${environment.apiBaseUrl}/catalog/price-lists/duplicate-additional-services-article-item`
   ) {
@@ -1146,14 +1168,14 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/catalog/price-lists/package-combobox`
   ) {
     return packageComboboxMock(request);
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url ===
       `${environment.apiBaseUrl}/catalog/price-lists/create-additional-services-article-item`
   ) {
@@ -1161,7 +1183,7 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
   }
 
   if (
-    request.method === 'GET' &&
+    request.method === HttpMethod.Get &&
     request.url ===
       `${environment.apiBaseUrl}/catalog/price-lists/get-additional-services-article-item`
   ) {
@@ -1169,7 +1191,7 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url ===
       `${environment.apiBaseUrl}/catalog/price-lists/update-additional-services-article-item`
   ) {
@@ -1177,101 +1199,110 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/catalog/price-lists/create-package`
   ) {
     return createPackageMock(request);
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/catalog/price-lists/update-package`
   ) {
     return updatePackageMock(request);
   }
 
   if (
-    request.method === 'GET' &&
+    request.method === HttpMethod.Get &&
     request.url === `${environment.apiBaseUrl}/catalog/price-lists/get-package-articles`
   ) {
     return packageArticlesMock(request);
   }
 
   if (
-    request.method === 'GET' &&
+    request.method === HttpMethod.Get &&
     request.url === `${environment.apiBaseUrl}/catalog/price-lists/get-package`
   ) {
     return selectedPackageMock(request);
   }
 
   if (
-    request.method === 'GET' &&
+    request.method === HttpMethod.Get &&
     request.url === `${environment.apiBaseUrl}/catalog/inventory-articles`
   ) {
     return inventoryArticlesMock(request);
   }
 
   if (
-    request.method === 'GET' &&
+    request.method === HttpMethod.Get &&
     request.url === `${environment.apiBaseUrl}/catalog/map/beach-elements`
   ) {
     return beachElementsMock(request);
   }
 
-  if (request.method === 'GET' && request.url === `${environment.apiBaseUrl}/catalog/map`) {
+  if (
+    request.method === HttpMethod.Get &&
+    request.url === `${environment.apiBaseUrl}/catalog/map`
+  ) {
     return mapLayoutMock(request);
   }
 
   if (
-    request.method === 'GET' &&
+    request.method === HttpMethod.Get &&
     request.url === `${environment.apiBaseUrl}/catalog/map/settings`
   ) {
     return mapSettingsMock(request);
   }
 
   if (
-    request.method === 'POST' &&
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/catalog/map/background`
   ) {
     return uploadMapBackgroundMock(request);
   }
 
   if (
-    request.method === 'DELETE' &&
+    request.method === HttpMethod.Delete &&
     request.url === `${environment.apiBaseUrl}/catalog/map/background`
   ) {
     return removeMapBackgroundMock(request);
   }
 
   if (
-    request.method === 'PUT' &&
+    request.method === HttpMethod.Put &&
     request.url === `${environment.apiBaseUrl}/catalog/map/update-background`
   ) {
     return updateMapBackgroundMock(request);
   }
 
   if (
-    request.method === 'PUT' &&
+    request.method === HttpMethod.Put &&
     request.url === `${environment.apiBaseUrl}/catalog/map/update-configuration`
   ) {
     return updateMapConfigurationMock(request);
   }
 
-  if (request.method === 'POST' && request.url === `${environment.apiBaseUrl}/catalog/map/spots`) {
+  if (
+    request.method === HttpMethod.Post &&
+    request.url === `${environment.apiBaseUrl}/catalog/map/spots`
+  ) {
     return fillMapCellsMock(request);
   }
 
   const mapSpot = request.url.startsWith(environment.apiBaseUrl)
     ? MAP_SPOT_URL.exec(request.url.slice(environment.apiBaseUrl.length))
     : null;
-  if (mapSpot && request.method === 'PUT') {
+  if (mapSpot && request.method === HttpMethod.Put) {
     return updateMapSpotMock(request, decodeURIComponent(mapSpot[1]));
   }
-  if (mapSpot && request.method === 'DELETE') {
+  if (mapSpot && request.method === HttpMethod.Delete) {
     return deleteMapSpotMock(request, decodeURIComponent(mapSpot[1]));
   }
 
-  if (request.method === 'POST' && request.url === `${environment.apiBaseUrl}/catalog/map/reset`) {
+  if (
+    request.method === HttpMethod.Post &&
+    request.url === `${environment.apiBaseUrl}/catalog/map/reset`
+  ) {
     return resetMapMock(request);
   }
 

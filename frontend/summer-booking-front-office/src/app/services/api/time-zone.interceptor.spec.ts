@@ -15,10 +15,14 @@ describe('timeZoneInterceptor', () => {
     const httpClient = TestBed.inject(HttpClient);
     const controller = TestBed.inject(HttpTestingController);
 
-    httpClient.post(`${environment.apiBaseUrl}/warehouse/list`, {}).subscribe();
+    httpClient
+      .post(`${environment.apiBaseUrl}/catalog/inventory-items/warehouse-list`, {})
+      .subscribe();
     httpClient.get('https://example.com/other').subscribe();
 
-    const api = controller.expectOne(`${environment.apiBaseUrl}/warehouse/list`);
+    const api = controller.expectOne(
+      `${environment.apiBaseUrl}/catalog/inventory-items/warehouse-list`,
+    );
     const other = controller.expectOne('https://example.com/other');
     expect(api.request.headers.get(TIME_ZONE_HEADER)).toBe(
       Intl.DateTimeFormat().resolvedOptions().timeZone,

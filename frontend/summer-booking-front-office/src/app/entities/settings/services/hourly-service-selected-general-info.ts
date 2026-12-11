@@ -1,7 +1,9 @@
+import { Language } from '../../shared/language';
 import { ServiceTranslation } from './service-translation';
 
 export class HourlyServiceSelectedGeneralInfo {
   idHourlyService: string | null = null;
+  defaultLanguage: Language | null = null;
   translations: ServiceTranslation[] = [];
   /** Also the name of an icon that is not one of `StandardServiceIcon`. */
   icon: string | null = null;

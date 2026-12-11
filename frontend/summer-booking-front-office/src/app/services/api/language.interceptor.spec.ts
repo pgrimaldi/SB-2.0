@@ -20,7 +20,7 @@ describe('languageInterceptor', () => {
     });
     const httpClient = TestBed.inject(HttpClient);
     const controller = TestBed.inject(HttpTestingController);
-    const api = `${environment.apiBaseUrl}/warehouse/list`;
+    const api = `${environment.apiBaseUrl}/catalog/inventory-items/warehouse-list`;
 
     httpClient.post(api, {}).subscribe();
     expect(controller.expectOne(api).request.headers.get('Accept-Language')).toBe('it');

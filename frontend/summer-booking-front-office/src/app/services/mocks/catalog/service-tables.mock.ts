@@ -17,7 +17,7 @@ import { isAuthorized, unauthorized } from '../auth/auth.mock';
 import { MockFieldError, MockProblemDetails, problem } from '../errors/problem.mock';
 import { DEMO_PROPERTY } from '../properties/properties.mock';
 
-const SORT_DIRECTIONS: readonly SortDirection[] = ['Ascending', 'Descending'];
+const SORT_DIRECTIONS: readonly SortDirection[] = ['ascending', 'descending'];
 
 const COPY_SUFFIXES: Readonly<Record<Language, string>> = {
   [Language.It]: ' copia',
@@ -94,7 +94,7 @@ export function serviceListAnswer<
     }))
     .filter(({ serviceName }) => !search || serviceName?.trim().toLowerCase().includes(search));
   const field = sortFields.find((name) => name === body.sortField) ?? 'serviceName';
-  const sign = body.sortDirection === 'Descending' ? -1 : 1;
+  const sign = body.sortDirection === 'descending' ? -1 : 1;
   found.sort(
     (first, second) =>
       compare(first[field as keyof Item], second[field as keyof Item], sign, choices[field]) ||

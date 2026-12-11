@@ -82,7 +82,7 @@ classi e commenti.
   comportamento di Material, motivi di sicurezza, dettagli del contratto con il backend, l'ordine delle icone di un
   wrapper. Esempio: il commento di `services/api/time-zone.interceptor.ts`, che spiega perché l'header va solo alle
   nostre API e a cosa serve con le date in UTC.
-- Niente commenti sulle entità e sui loro campi, nemmeno sulle regole dei valori (date UTC, nomi degli enum .NET, `page`
+- Niente commenti sulle entità e sui loro campi, nemmeno sulle regole dei valori (date UTC, codici snake_case degli enum, `page`
   da 1): stanno nel contratto delle API.
 - Niente commenti che dicono cosa è un tipo o un modello o dove si usa (es. `/** Answer of POST /api/identity/auth/login
   … */`, `/** The form of the edit popup */`): si trova con l'IDE.
@@ -102,7 +102,7 @@ classi e commenti.
   `<app-… [(open)]="…" />`, mai il popup e i suoi campi. Componenti dichiarativi: vedi `componenti-e-wrapper.md`.
 - `components/shared/`: componenti davvero trasversali. Solo `components/shared/ui/` andrà nella futura libreria; le
   altre cartelle restano dell'app perché conoscono le sue traduzioni, immagini o configurazione:
-  - `layout/` (es. `appEqualHeight`);
+  - `layout/` (es. `appEqualHeight`, `appRowOrStack`);
   - `forms/`: validatori dei form (vedi `form-e-validazioni.md`);
   - `i18n/`: la libreria dei messaggi `message-format` (vedi `traduzioni-e-lingue.md`);
   - `tables/`: `standardRowActions`, i bottoni di riga standard (vedi `tabelle.md`).
@@ -241,6 +241,7 @@ Ogni classe (componente, direttiva, behaviour, service) ha i membri in quest'ord
 
 ## Niente stringhe come opzioni
 
+- Ogni stringa è legata a una variabile: centralizzata se la usano più pagine, nella pagina se la usa una pagina sola.
 - Due valori → un booleano con un nome che si legge come una frase (`isSubmitButton`, `hasLabelBefore`, `isHourOnly`).
 - Più valori → un enum: dentro il componente se è libreria (`ButtonAppearance`, `ButtonSize`, `TableColumnAlign`,
   `MessagePartKind`, `NumberStyle`), altrimenti in `entities` (`LogoutOutcome`).
@@ -255,4 +256,10 @@ Ogni classe (componente, direttiva, behaviour, service) ha i membri in quest'ord
 - I nomi dei campi del backend che il codice deve scrivere (es. per mettere un errore sotto il campo giusto) vanno in
   una costante legata al modello, scritta una volta sola (`const LABEL_FIELD = 'label' satisfies keyof
   UpdateMapSpotRequest`): tutta la pagina usa la costante, così un nome che cambia si cambia in un punto solo.
+  Vale anche per i controlli `in` (`TWO_FACTOR_REQUIRED_FIELD in answer`) e per i mock.
+- Il `kind` di una validazione nostra è una costante `…_KIND`: quelle comuni in `validators.ts` (`MAX_LENGTH_KIND`,
+  `MIN_ITEMS_KIND`, `OVERLAP_KIND`…), quelle di una pagina nel suo file di regole (`price-limits.ts`,
+  `service-form-rules.ts`, `voucher-form-rules.ts`, `seasons/season-constants.ts`); l'interfaccia dell'errore usa
+  `typeof` della costante. `scripts/check-translation-keys.mjs` controlla che `invalidate.<valore>` esista anche per le costanti
+  (tranne `API_ERROR_KIND`, il cui testo è `error.<code>`).
 - Prima di usare una stringa come opzione si chiede all'utente, spiegando perché l'alternativa non va.

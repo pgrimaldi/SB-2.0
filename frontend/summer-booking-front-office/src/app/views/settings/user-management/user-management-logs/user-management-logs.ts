@@ -1,14 +1,12 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  WritableSignal,
   computed,
   inject,
   signal,
   viewChild,
 } from '@angular/core';
 import { Location } from '@angular/common';
-import { HttpResponse } from '@angular/common/http';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { DateAdapter } from '@angular/material/core';
 import { RouterLink } from '@angular/router';
@@ -51,7 +49,6 @@ import { PageFilter } from '../../../../entities/pagination/page';
 import { ComboboxItem } from '../../../../entities/combobox/combobox-item';
 import { AuditLogFilters } from '../../../../entities/settings/user-management/audit-log-filters';
 import { AuditLogUserState } from '../../../../entities/settings/user-management/audit-log-user-state';
-import { AuditLogFiltersRequest } from '../../../../entities/settings/user-management/audit-log-filters-request';
 import { DateRange } from '../../../../entities/shared/date-range';
 import { AuditService } from '../../../../services/api/audit/audit.service';
 import { toApiProblem } from '../../../../services/api/errors/to-api-problem';
@@ -97,7 +94,6 @@ interface AuditEntryRow {
 }
 
 const EXPORT_FALLBACK_NAME = 'log.xlsx';
-const PRINT_FALLBACK_NAME = 'log-print.xlsx';
 
 @Component({
   selector: 'app-user-management-logs',
@@ -135,7 +131,6 @@ export class UserManagementLogs {
   protected readonly ButtonSize = ButtonSize;
   protected readonly loadProblem = signal<ApiProblem | null>(null);
   protected readonly isExporting = signal(false);
-  protected readonly isPrinting = signal(false);
   private readonly downloadError = signal<ApiProblem | null>(null);
   protected readonly downloadErrorMessage = this.errorText.message(this.downloadError);
   protected readonly isDownloadErrorShown = signal(false);
@@ -326,11 +321,7 @@ export class UserManagementLogs {
   }
 
   protected exportLog(): void {
-    void this.download(this.isExporting, this.audit.exportLog, EXPORT_FALLBACK_NAME);
-  }
-
-  protected printLog(): void {
-    void this.download(this.isPrinting, this.audit.printLog, PRINT_FALLBACK_NAME);
+    void this.download();
   }
 
   /** From the Log button of a user row: the log starts filtered on that user. */
@@ -361,25 +352,23 @@ export class UserManagementLogs {
   }
 
   /** One file at a time, with the search, filters and sorting the table is showing. */
-  private async download(
-    isRunning: WritableSignal<boolean>,
-    call: (request: AuditLogFiltersRequest) => Observable<HttpResponse<Blob>>,
-    fallbackName: string,
-  ): Promise<void> {
+  private async download(): Promise<void> {
     const request = this.table().currentRequest();
-    if (!request || this.isExporting() || this.isPrinting()) {
+    if (!request || this.isExporting()) {
       return;
     }
     const { search, filters, sortField, sortDirection } = request;
-    isRunning.set(true);
+    this.isExporting.set(true);
     try {
-      const file = await firstValueFrom(call({ search, filters, sortField, sortDirection }));
-      this.fileDownload.save(file, fallbackName);
+      const file = await firstValueFrom(
+        this.audit.exportLog({ search, filters, sortField, sortDirection }),
+      );
+      this.fileDownload.save(file, EXPORT_FALLBACK_NAME);
     } catch (error: unknown) {
       this.downloadError.set(toApiProblem(error));
       this.isDownloadErrorShown.set(true);
     } finally {
-      isRunning.set(false);
+      this.isExporting.set(false);
     }
   }
 }

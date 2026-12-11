@@ -58,7 +58,7 @@ const AUDIT_ENTRIES: AuditEntryRow[] = [
 ];
 
 const SORT_FIELDS = ['bookingNumber', 'actorName', 'spotLabel', 'occurredAt'] as const;
-const SORT_DIRECTIONS: readonly SortDirection[] = ['Ascending', 'Descending'];
+const SORT_DIRECTIONS: readonly SortDirection[] = ['ascending', 'descending'];
 const FILTER_FIELDS: readonly string[] = [
   FilterField.DatetimeFrom,
   FilterField.DatetimeTo,
@@ -114,7 +114,7 @@ export const entriesListMock = (request: HttpRequest<unknown>): Observable<HttpE
     );
   }).map((row) => onlyFieldsOf(AuditEntryItem, row));
   const field = SORT_FIELDS.find((name) => name === body.sortField);
-  const sign = body.sortDirection === 'Descending' ? -1 : 1;
+  const sign = body.sortDirection === 'descending' ? -1 : 1;
   found.sort(
     (first, second) =>
       (field ? sign * compare(first[field], second[field]) : 0) || newestFirst(first, second),

@@ -4,15 +4,33 @@
       {{ 'management.settings.seasons.add_popup.title' | translate }}
     </h2>
 
-    <app-form-row class="season__period__add__popup__name">
-      <span appFormRowLabel>{{ 'management.settings.seasons.add_popup.name' | translate }}</span>
-      <app-filled-text-field
-        class="season__period__add__popup__field"
-        autocomplete="off"
-        [formField]="draftForm.name"
-        [error]="nameError()"
-      />
-    </app-form-row>
+    <div class="season__period__add__popup__fields">
+      <app-form-row>
+        <span appFormRowLabel>{{ 'management.settings.seasons.add_popup.name' | translate }}</span>
+        <app-filled-text-field
+          class="season__period__add__popup__field"
+          autocomplete="off"
+          [formField]="draftForm.name"
+          [error]="nameError()"
+        />
+      </app-form-row>
+      @if (isNextSeason()) {
+        <app-form-row>
+          <span appFormRowLabel>{{
+            'management.settings.seasons.add_popup.continues' | translate
+          }}</span>
+          <app-filled-select
+            class="season__period__add__popup__field"
+            [options]="continuesOptions()"
+            [value]="continuesValue()"
+            [error]="continuesError()"
+            [readonly]="draftForm.continuesPeriodKey().readonly()"
+            (valueChange)="setContinuesPeriod($event)"
+            (openRequest)="currentPeriods.retry()"
+          />
+        </app-form-row>
+      }
+    </div>
 
     <app-period-calendar
       [texts]="'management.settings.seasons.add_popup.calendar' | translate"

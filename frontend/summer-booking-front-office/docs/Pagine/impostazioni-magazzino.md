@@ -19,7 +19,7 @@ Rotta `/settings/warehouse-setting`, vista `views/settings/warehouse-setting/` (
 
 - Righe da `POST /api/catalog/inventory-items/inventory-items-list` (`WarehouseService.inventoryItemsList`, righe
   `WarehouseSettingItem`), con la richiesta standard delle tabelle e `filters: []`. La pagina Magazzino usa invece
-  `warehouse/list`, che ha anche la disponibilità.
+  `warehouse-list`, che ha anche la disponibilità.
 - Senza un ordinamento scelto gli articoli sono per nome, in ordine naturale; ordinando per Soglia quelli senza soglia
   stanno sempre in fondo.
 - Colonne Articoli, Totale e Soglia (`totalQuantity` e `lowStockThreshold`, intestazione
@@ -45,7 +45,9 @@ Rotta `/settings/warehouse-setting`, vista `views/settings/warehouse-setting/` (
 - Aggiungi funziona solo con un articolo scelto e una quantità maggiore di 0; quantità e soglia arrivano al massimo al
   limite del backend, un intero a 32 bit (`MAX_WAREHOUSE_QUANTITY` = 2.147.483.647 in
   `entities/warehouse/warehouse-limits.ts`, errore `invalidate.max` sotto il campo). Che la nuova quantità totale
-  resti entro il limite lo controlla il backend (`validation.out_of_range` sotto la quantità).
+  resti entro il limite e che la soglia non la superi lo controlla il backend: 422 `inventory.quantity_out_of_range`
+  sotto la quantità (`args.max`, i pezzi che si possono ancora aggiungere) e 422 `inventory.threshold_above_quantity`
+  sotto la soglia (`args.max`, la nuova quantità totale).
   **Somma la quantità** al totale dell'articolo scelto: non crea un articolo. Gli articoli, per ora, li creano e li rinominano i gestori di Summer Booking, non l'utente: per questo la pagina non ha la creazione e nella modifica il nome non si cambia.
 - Il form è `WarehouseItemAddStock` (`entities/warehouse/warehouse-item-add-stock.ts`): articolo, quantità, soglia e
   avviso, che parte spento.
@@ -78,6 +80,11 @@ Rotta `/settings/warehouse-setting`, vista `views/settings/warehouse-setting/` (
   `WarehouseItemUpdateRequest` con `articleCode` e `name` letti, invariati, e totale, soglia e avviso del popup. Stesso
   spinner e stessa gestione degli errori (sotto i campi quelli su `totalQuantity`, `lowStockThreshold`,
   `lowStockAlertEnabled`); se riesce emette `saved` e la pagina ricarica la tabella.
+- Se la nuova quantità è più bassa di quella salvata e dei pezzi prenotati in un giorno da oggi in poi, il backend
+  risponde 409 `inventory.item_booked` (`articleName`, `bookings`, `committed`): il popup resta aperto con le modifiche
+  e chiede conferma con `app-confirm-popup` (testi `form.booked.*`). Annulla torna al popup; Salva rimanda lo stesso
+  articolo con la stessa versione e `?force=true` (`updateArticle(..., force)`), con lo stesso spinner. Le prenotazioni
+  restano come sono.
 - Controllo di versione: la lettura porta `version` (in `WarehouseSelectedItem`) e il Salva la rimanda nell'header
   `If-Match`. Con 409 `resource.version_conflict` (un altro utente ha cambiato l'articolo dopo la lettura) compare
   `app-version-conflict-popup`, il popup si chiude e la pagina ricarica la tabella (`reloadIfChanged`): per rifare le
@@ -94,7 +101,7 @@ Rotta `/settings/warehouse-setting`, vista `views/settings/warehouse-setting/` (
   `app-delete-items-popup` (`components/management/delete-items-popup/`), condiviso con altre pagine (es. Sconti e
   voucher, Gestione utenti).
 - La pagina gli passa `translationKey` (il gruppo di testi con `cancel`, `confirm`, `one.title`, `one.text` con
-  `{{name}}`, `many.title`, `many.text` con `{{count}}`), `action` (la funzione `(idItems) => Observable<void>`
+  `{{name}}`, `many.title`, `many.text` con `{{count}}`), `action` (la funzione `(idItems, force) => Observable<void>`
   che chiama la sua API) e `pathIcon` (l'icona d'errore della pagina).
 - Il popup usa `app-confirm-popup`: "Vuoi eliminare l'articolo Lettino?" per una riga, "Vuoi eliminare i 3 articoli
   selezionati?" per la selezione (testi `management.settings.warehouse.delete.*`).
@@ -106,6 +113,10 @@ Rotta `/settings/warehouse-setting`, vista `views/settings/warehouse-setting/` (
   `WarehouseService`).
 - Con 404 `inventory.item_not_found` (articolo già eliminato da un altro utente) gli id escono dalla selezione e la
   tabella si ricarica (`reloadIfGone`, uscita `failed` del popup).
+- Un articolo prenotato da oggi in poi chiede una seconda conferma: la pagina passa `[forceCode]` =
+  `inventory.item_booked` e il popup, con quel 409, chiede "Articolo già prenotato" (testi `delete.forced.*`, `one` per
+  un articolo e `many` per la selezione, con `articleName`, `bookings` e `committed`). Confermando rimanda gli stessi
+  id con `force: true` (`deleteArticles(idItems, force)`); le prenotazioni restano come sono.
 - Appena confermato il popup si chiude e la pagina è coperta da `app-page-spinner` fino alla risposta.
 - Se riesce gli id cancellati escono dalla selezione della tabella (`[(selection)]="idSelectedItems"`) e la tabella si
   ricarica; se fallisce compare il popup d'errore (vedi `api-e-mock.md`, errori delle azioni).
@@ -130,18 +141,12 @@ In `WarehouseService` (lo stabilimento lo prende il backend dal token):
 
 - `POST /api/catalog/inventory-items/inventory-items-list` (`inventoryItemsList`): corpo standard delle tabelle, risposta
   `Page<WarehouseSettingItem>` (`idArticle`, `name`, `totalQuantity`, `lowStockThreshold`).
-  È un'API nuova, chiesta al backend in
-  `shared documentation/Modifiche per il backend/impostazioni/Impostazioni magazzino - Frontend requests.md`
-  (sezione 1); in locale risponde il mock.
+  In locale risponde il mock.
 - `POST /api/catalog/inventory-items/article-combobox` (`articleCombobox`): POST senza corpo, gli articoli della tendina in ordine
-  naturale di nome (la usa anche il Listino). È un'API nuova, chiesta al backend in
-  `shared documentation/Modifiche per il backend/impostazioni/Impostazioni magazzino - Frontend requests.md`
-  (sezione 2); in locale risponde il mock (`services/mocks/warehouse/warehouse.mock.ts`).
+  naturale di nome (la usa anche il Listino). In locale risponde il mock (`services/mocks/warehouse/warehouse.mock.ts`).
 - `POST /api/catalog/inventory-items/add-warehouse-item` (`addWarehouseItem(request)`): corpo `WarehouseItemAddRequest`
   (`idArticle`, `totalQuantity` da aggiungere, `lowStockThreshold` e `lowStockAlertEnabled`, `null` = lascia com'è),
-  risposta 204; 404 `inventory.item_not_found` per un articolo che non c'è più. È un'API nuova, chiesta al backend in
-  `shared documentation/Modifiche per il backend/impostazioni/Impostazioni magazzino - Frontend requests.md`
-  (sezione 3); in locale risponde il mock (`services/mocks/warehouse/warehouse.mock.ts`).
+  risposta 204; 404 `inventory.item_not_found` per un articolo che non c'è più. In locale risponde il mock (`services/mocks/warehouse/warehouse.mock.ts`).
 - `GET /api/catalog/inventory-items/{id}` (`selectedArticle(idArticle)`): risposta `WarehouseSelectedItem`
   (`InventoryItemDto` del backend); 404 `inventory.item_not_found`.
 - `PUT /api/catalog/inventory-items/edit-warehouse-item/{id}` (`updateArticle(idArticle, request, version)`): corpo
@@ -149,18 +154,11 @@ In `WarehouseService` (lo stabilimento lo prende il backend dal token):
   versione letta; risposta 200 con l'articolo e l'header `ETag` della nuova versione; 404 `inventory.item_not_found`,
   409 `resource.version_conflict`, 409 `inventory.name_taken`. È `PUT /api/catalog/inventory-items/{id}` del backend con
   un'altra rotta e la regola dell'avviso (acceso solo con una soglia maggiore di 0, altrimenti 400 `validation.invalid`
-  su `lowStockAlertEnabled`), chiesta in
-  `shared documentation/Modifiche per il backend/impostazioni/Impostazioni magazzino - Frontend requests.md`
-  (sezione 4); in locale risponde il mock. La GET è un'API del backend a cui si chiede la `version` (sezione 7 dello stesso
-  documento).
+  su `lowStockAlertEnabled`); in locale risponde il mock. La GET restituisce anche la `version`.
 - `POST /api/catalog/inventory-items/delete-warehouse-item` (`deleteArticles(idItems)`): corpo `{ idItems }` (un id per il cestino di
   una riga, tutti quelli scelti per "Elimina selezione"), tutto o niente, 204; 404 `inventory.item_not_found`, 409
   `inventory.item_in_use` con `articleName`, `priceLists` e `agreementPriceLists` (il service aggiunge `usedIn`, i due
-  elenchi uniti). È un'API nuova, chiesta al backend in
-  `shared documentation/Modifiche per il backend/impostazioni/Impostazioni magazzino - Frontend requests.md`
-  (sezione 5); in locale risponde il mock.
+  elenchi uniti). In locale risponde il mock.
 - `POST /api/catalog/inventory-items/duplicate-warehouse-item` (`duplicateWarehouseItems(idItems)`): corpo `{ idItems }` (un id per il
   bottone duplica di una riga, tutti quelli scelti per "Duplica selezione"), tutto o niente, 204; 404
-  `inventory.item_not_found`. È un'API nuova, chiesta al backend in
-  `shared documentation/Modifiche per il backend/impostazioni/Impostazioni magazzino - Frontend requests.md`
-  (sezione 6); in locale risponde il mock.
+  `inventory.item_not_found`. In locale risponde il mock.

@@ -197,7 +197,7 @@ export const voucherListMock = (request: HttpRequest<unknown>): Observable<HttpE
   }
   const { page = 1, pageSize = DEFAULT_PAGE_SIZE } = body;
   const search = typeof body.search === 'string' ? body.search.trim().toLowerCase() : '';
-  const sign = body.sortDirection === 'Descending' ? -1 : 1;
+  const sign = body.sortDirection === 'descending' ? -1 : 1;
   const field = SORT_FIELDS.find((name) => name === body.sortField) ?? 'voucherName';
   const found = vouchersOfProperty()
     .filter(
@@ -328,7 +328,8 @@ function voucherOf(idVoucher: unknown): VoucherRow | undefined {
 /**
  * `POST /api/catalog/discounts/add-voucher-item` with `VoucherAddItemRequest`: a new voucher, with a
  * code to type. 204 without a body; 401 without a valid access token; 400 with one error per wrong
- * field (see `voucherErrors`); 409 `pricing.discount_code_taken`; 404 `catalog.sector_not_found`.
+ * field (see `voucherErrors`); 409 `pricing.discount_code_taken`; 422
+ * `pricing.discount_periods_overlap` (see `periodsOverlap`); 404 `catalog.sector_not_found`.
  */
 export const addVoucherItemMock = (
   request: HttpRequest<unknown>,
@@ -343,7 +344,8 @@ export const addVoucherItemMock = (
       errors,
     });
   }
-  const refused = codeTaken(request, body) ?? missingSectorOf(request, body);
+  const refused =
+    codeTaken(request, body) ?? periodsOverlap(request, body) ?? missingSectorOf(request, body);
   if (refused) {
     return refused;
   }
@@ -361,8 +363,9 @@ export const addVoucherItemMock = (
  * `idVoucher` takes the new values. 204 without a body, with the new version in `ETag`; 401 without a
  * valid access token; 400 as the add; 404 `pricing.discount_not_found` for an id that is not one of
  * its vouchers; 409 `resource.version_conflict` when `If-Match` is not the version of the voucher, then
- * `pricing.discount_code_taken`; 422 `pricing.discount_max_uses_below_used`; 404
- * `catalog.sector_not_found` for a sector that is not of the property.
+ * `pricing.discount_code_taken`; 422 `pricing.discount_max_uses_below_used`, then
+ * `pricing.discount_periods_overlap`; 404 `catalog.sector_not_found` for a sector that is not of the
+ * property.
  */
 export const updateVoucherItemMock = (
   request: HttpRequest<unknown>,
@@ -390,7 +393,7 @@ export const updateVoucherItemMock = (
       args: { usedCount: voucher.usedQuantity },
     });
   }
-  const missing = missingSectorOf(request, body);
+  const missing = periodsOverlap(request, body) ?? missingSectorOf(request, body);
   if (missing) {
     return missing;
   }
@@ -470,6 +473,39 @@ function codeTaken(
         args: { code: voucherCode?.trim() ?? '' },
       })
     : null;
+}
+
+/**
+ * As the backend: the first two periods, in the order sent, with a day in common (one ending the day
+ * before the other starts is fine), with their positions from 0 and their days.
+ */
+function periodsOverlap(
+  request: HttpRequest<unknown>,
+  { validityPeriods = [] }: AddVoucherBody,
+): Observable<never> | null {
+  const days = validityPeriods.map(({ validFrom, validTo }) => ({
+    from: validFrom?.slice(0, 10) ?? '',
+    to: validTo?.slice(0, 10) ?? '',
+  }));
+  for (const [firstIndex, first] of days.entries()) {
+    const secondIndex = days.findIndex(
+      (second, index) => index > firstIndex && first.from <= second.to && second.from <= first.to,
+    );
+    if (secondIndex >= 0) {
+      const second = days[secondIndex];
+      return problem(request, 422, ApiErrorCode.PricingDiscountPeriodsOverlap, {
+        args: {
+          firstIndex,
+          firstFrom: first.from,
+          firstTo: first.to,
+          secondIndex,
+          secondFrom: second.from,
+          secondTo: second.to,
+        },
+      });
+    }
+  }
+  return null;
 }
 
 /** The sectors count only when the voucher does not apply to everything. */

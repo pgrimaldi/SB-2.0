@@ -178,6 +178,8 @@ export class PackageAddItemPanel implements UnsavedChanges, OnDestroy {
   /** The form with nothing typed: with an empty price for every row once the rows are read. */
   private readonly pristine = signal(comparableJson(newDraft()));
   protected readonly sectors = signal<readonly ComboboxItem[]>([]);
+  /** The sector of Fila 1 for the backend: none until the price rows are read. */
+  private readonly idFirstSector = computed(() => this.sectors().at(0)?.id ?? null);
   /** The sectors of Info Generali and of the price rows, read once per opening. */
   private sectorRead: Observable<ComboboxItem[]> = EMPTY;
   protected readonly sectorList = new DropdownList(() => this.sectorRead, this.errorText);
@@ -269,7 +271,7 @@ export class PackageAddItemPanel implements UnsavedChanges, OnDestroy {
       this.isSaving.set(true);
       this.error.set(null);
       try {
-        await firstValueFrom(this.priceLists.createPackage(this.draft()));
+        await firstValueFrom(this.priceLists.createPackage(this.toRequest(), this.idFirstSector()));
         this.isSaving.set(false);
         this.open.set(false);
         this.created.emit();
@@ -284,6 +286,11 @@ export class PackageAddItemPanel implements UnsavedChanges, OnDestroy {
         }
         if (problem.code === ApiErrorCode.InventoryItemNotFound) {
           this.refreshArticles();
+        }
+        if (problem.code === ApiErrorCode.PricingFirstSectorChanged) {
+          this.loadSectors();
+          this.isPriceListLoaded.set(false);
+          this.selectedTab.set(PanelTab.PriceList);
         }
         if (problem.code === ApiErrorCode.PricingCalculationMethodNotFound) {
           return apiFieldError(this.draftForm.calculationMethod, problem.code);
@@ -307,6 +314,16 @@ export class PackageAddItemPanel implements UnsavedChanges, OnDestroy {
     this.sectorRead = this.readSectors();
     this.sectorList.load();
     this.sectorAreaList.load();
+  }
+
+  /** The main language is the user's; the package is sold only in the sectors chosen, if any. */
+  private toRequest(): PackageAddItemRequest {
+    const draft = this.draft();
+    return {
+      ...draft,
+      defaultLanguage: this.mainLanguage(),
+      isSectorRestricted: draft.idSectors.length > 0,
+    };
   }
 
   private readSectors(): Observable<ComboboxItem[]> {
@@ -393,26 +410,40 @@ export class PackageAddItemPanel implements UnsavedChanges, OnDestroy {
       });
   }
 
-  /** An empty price for every sector, and for every sector in every period. */
+  /**
+   * A price for every sector, and for every sector in every period: empty, or the one already
+   * written when the rows are read again.
+   */
   private setPriceRows(
     sectors: readonly ComboboxItem[],
     periods: readonly SeasonPeriodItem[],
   ): void {
-    const sectorPrices = sectors.map(({ id }) =>
-      Object.assign(new PackageSectorPrice(), { idSector: id }),
-    );
-    const periodPrices = sectors.flatMap(({ id }) =>
-      periods.map(({ key }) =>
-        Object.assign(new PackagePeriodPrice(), { idSector: id, idPeriod: key }),
+    const rowsOf = ({ sectorPrices, periodPrices }: PackageAddItemRequest) => ({
+      sectorPrices: sectors.map(({ id }) =>
+        Object.assign(
+          new PackageSectorPrice(),
+          sectorPrices.find(({ idSector }) => idSector === id),
+          { idSector: id },
+        ),
       ),
-    );
+      periodPrices: sectors.flatMap(({ id }) =>
+        periods.map(({ key }) =>
+          Object.assign(
+            new PackagePeriodPrice(),
+            periodPrices.find(({ idSector, idPeriod }) => idSector === id && idPeriod === key),
+            { idSector: id, idPeriod: key },
+          ),
+        ),
+      ),
+    });
+    const rows = rowsOf(this.draft());
     this.sectors.set(sectors);
     this.periods.set(periods);
-    this.draftForm.sectorPrices().value.set(sectorPrices);
-    this.draftForm.periodPrices().value.set(periodPrices);
+    this.draftForm.sectorPrices().value.set(rows.sectorPrices);
+    this.draftForm.periodPrices().value.set(rows.periodPrices);
     this.pristine.set(
       comparableJson(
-        Object.assign(newDraft(), { vatRate: this.startVatRate, sectorPrices, periodPrices }),
+        Object.assign(newDraft(), { vatRate: this.startVatRate, ...rowsOf(newDraft()) }),
       ),
     );
   }

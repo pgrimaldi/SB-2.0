@@ -1,7 +1,6 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  computed,
   effect,
   inject,
   input,
@@ -14,6 +13,7 @@ import { FormField, TreeValidationResult, form, readonly, submit } from '@angula
 import { TranslatePipe } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
 import { AuthBehaviour } from '../../../../../behaviours/auth/auth.behaviour';
+import { MeBehaviour } from '../../../../../behaviours/auth/me.behaviour';
 import {
   apiFieldError,
   apiFieldErrors,
@@ -48,6 +48,7 @@ export class ConfirmDeleteBookingPopup {
 
   private readonly database = inject(DatabaseService);
   private readonly auth = inject(AuthBehaviour);
+  private readonly me = inject(MeBehaviour);
   private readonly validationText = inject(ValidationTextBehaviour);
 
   protected readonly closeIcon = ['/assets/images/GeneralIcon_Close.svg'] as const;
@@ -55,7 +56,7 @@ export class ConfirmDeleteBookingPopup {
     '/assets/images/GeneralIcon_EyeClose.svg',
     '/assets/images/GeneralIcon_EyeStart.svg',
   ] as const;
-  protected readonly username = computed(() => this.auth.user()?.email ?? '');
+  protected readonly username = this.me.email;
   protected readonly isLoading = signal(false);
   private readonly request = signal(new MoveToTrashRequest());
   protected readonly requestForm = form(this.request, (path) => {

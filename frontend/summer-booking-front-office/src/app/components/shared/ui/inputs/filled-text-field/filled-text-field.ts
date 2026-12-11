@@ -39,6 +39,8 @@ export class FilledTextField {
   readonly isPhoneField = input(false);
   /** Left-to-right content, e.g. a code, on the same side as the other fields also in Arabic. */
   readonly isCodeField = input(false);
+  /** Digits only, e.g. a code sent by email: numeric keypad on phones and left-to-right content. */
+  readonly isDigitsField = input(false);
   readonly name = input<string>();
   readonly placeholder = input<string>();
   /** Browser autofill hint, e.g. `given-name`, `email`, `tel`. */

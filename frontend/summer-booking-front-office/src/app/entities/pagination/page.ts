@@ -1,6 +1,9 @@
 export const DEFAULT_PAGE_SIZE = 10;
 
-export type SortDirection = 'Ascending' | 'Descending';
+/** Ids of one delete or duplicate at most, as the backend (`BulkIdsRequest.MaxIds`). */
+export const MAX_BULK_ITEMS = 300;
+
+export type SortDirection = 'ascending' | 'descending';
 
 export interface PageFilter {
   field: string;

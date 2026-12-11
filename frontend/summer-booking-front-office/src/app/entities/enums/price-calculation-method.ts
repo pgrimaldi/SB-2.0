@@ -1,6 +1,6 @@
 export enum PriceCalculationMethod {
-  Proportional = 'Proportional',
-  Daily = 'Daily',
-  Logarithmic = 'Logarithmic',
-  DailyWithWeekend = 'DailyWithWeekend',
+  Proportional = 'proportional',
+  Daily = 'daily',
+  Logarithmic = 'logarithmic',
+  DailyWithWeekend = 'daily_with_weekend',
 }

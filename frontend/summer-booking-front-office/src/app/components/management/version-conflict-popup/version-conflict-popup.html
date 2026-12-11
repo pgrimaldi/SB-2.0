@@ -1,7 +1,7 @@
 <app-table-error-popup
   [pathIcon]="pathIcon()"
   [title]="'alert.error_title' | translate"
-  [text]="'error.resource.version_conflict' | translate"
+  [text]="'error.' + code() | translate"
   [texts]="'table.load_error' | translate"
   [isRetryButtonHidden]="true"
   [(open)]="open"

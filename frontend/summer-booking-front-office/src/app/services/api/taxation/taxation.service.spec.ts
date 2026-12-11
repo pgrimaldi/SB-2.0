@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { environment } from '../../../../environments/environment';
+import { HttpMethod } from '../../../entities/enums/http-method';
 import { AddPrinterItemRequest } from '../../../entities/settings/taxation/add-printer-item-request';
 import { ElectronicReceiptAccount } from '../../../entities/settings/taxation/electronic-receipt-account';
 import { TaxationService } from './taxation.service';
@@ -25,7 +26,7 @@ describe('TaxationService', () => {
       search: '',
       filters: [],
       sortField: '',
-      sortDirection: 'Ascending',
+      sortDirection: 'ascending',
     } as unknown as Parameters<typeof taxation.printerList>[0];
 
     taxation.printerList(page).subscribe();
@@ -37,7 +38,7 @@ describe('TaxationService', () => {
 
     const bodyOf = (name: string): unknown =>
       controller.expectOne({
-        method: 'POST',
+        method: HttpMethod.Post,
         url: `${environment.apiBaseUrl}/fiscalprint/printers/${name}`,
       }).request.body;
     expect(bodyOf('printer-list')).toEqual(page);
@@ -63,14 +64,14 @@ describe('TaxationService', () => {
     const bodyOf = (method: string, name: string): unknown =>
       controller.expectOne({ method, url: `${environment.apiBaseUrl}/fiskaly/${name}` }).request
         .body;
-    expect(bodyOf('GET', 'electronic-receipt')).toBeNull();
-    expect(bodyOf('POST', 'electronic-receipt-activation')).toEqual({
+    expect(bodyOf(HttpMethod.Get, 'electronic-receipt')).toBeNull();
+    expect(bodyOf(HttpMethod.Post, 'electronic-receipt-activation')).toEqual({
       isElectronicReceiptAccepted: true,
     });
-    expect(bodyOf('POST', 'save-electronic-receipt-account')).toEqual({
+    expect(bodyOf(HttpMethod.Post, 'save-electronic-receipt-account')).toEqual({
       ...new ElectronicReceiptAccount(),
     });
-    expect(bodyOf('POST', 'download-guide-electronic-receipt')).toBeNull();
+    expect(bodyOf(HttpMethod.Post, 'download-guide-electronic-receipt')).toBeNull();
     controller.verify();
   });
 });

@@ -1,7 +1,6 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  computed,
   effect,
   inject,
   input,
@@ -9,10 +8,19 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { FormField, TreeValidationResult, form, readonly, submit } from '@angular/forms/signals';
+import {
+  FormField,
+  MAX_LENGTH,
+  TreeValidationResult,
+  form,
+  metadata,
+  readonly,
+  submit,
+} from '@angular/forms/signals';
 import { TranslatePipe } from '@ngx-translate/core';
-import { AuthBehaviour } from '../../../behaviours/auth/auth.behaviour';
+import { MeBehaviour } from '../../../behaviours/auth/me.behaviour';
 import { ValidationTextBehaviour } from '../../../behaviours/validation/validation-text.behaviour';
+import { CURRENT_PASSWORD_MAX_LENGTH } from '../../../entities/account/change-password-request';
 import { requiredText } from '../../shared/forms/validators';
 import { ConfirmPopup } from '../../shared/ui/dialogs/confirm-popup/confirm-popup';
 import { FilledTextField } from '../../shared/ui/inputs/filled-text-field/filled-text-field';
@@ -30,7 +38,7 @@ export class AccountPasswordPopup {
   /** Saves with the typed password; the popup closes with the answer, whatever it is. */
   readonly save = input.required<(password: string) => Promise<void>>();
 
-  private readonly auth = inject(AuthBehaviour);
+  private readonly me = inject(MeBehaviour);
   private readonly validationText = inject(ValidationTextBehaviour);
 
   protected readonly closeIcon = ['/assets/images/GeneralIcon_Close.svg'] as const;
@@ -38,11 +46,12 @@ export class AccountPasswordPopup {
     '/assets/images/GeneralIcon_EyeClose.svg',
     '/assets/images/GeneralIcon_EyeStart.svg',
   ] as const;
-  protected readonly username = computed(() => this.auth.user()?.email ?? '');
+  protected readonly username = this.me.email;
   protected readonly isLoading = signal(false);
   private readonly password = signal<string | null>(null);
   protected readonly passwordForm = form(this.password, (path) => {
     requiredText(path);
+    metadata(path, MAX_LENGTH, () => CURRENT_PASSWORD_MAX_LENGTH);
     readonly(path, () => this.isLoading());
   });
   protected readonly passwordError = this.validationText.message(this.passwordForm);

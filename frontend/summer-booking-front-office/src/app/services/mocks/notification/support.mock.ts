@@ -14,6 +14,8 @@ import { SupportInfo } from '../../../entities/settings/contact-support/support-
 import { isAuthorized, unauthorized } from '../auth/auth.mock';
 import { MockFieldError, problem } from '../errors/problem.mock';
 
+const EMAIL_FIELD = 'email' satisfies keyof ContactSupportRequest;
+const MOBILE_PHONE_FIELD = 'mobilePhone' satisfies keyof ContactSupportRequest;
 const MAX_LENGTHS: Readonly<Record<keyof ContactSupportRequest, number>> = {
   firstName: MAX_CONTACT_NAME_LENGTH,
   lastName: MAX_CONTACT_NAME_LENGTH,
@@ -80,15 +82,15 @@ export const contactSupportMock = (
 function fieldErrors(field: keyof ContactSupportRequest, text: string | null): MockFieldError[] {
   const max = MAX_LENGTHS[field];
   if (!text) {
-    return field === 'mobilePhone' ? [] : [{ field, code: ApiErrorCode.ValidationRequired }];
+    return field === MOBILE_PHONE_FIELD ? [] : [{ field, code: ApiErrorCode.ValidationRequired }];
   }
   if (text.length > max) {
     return [{ field, code: ApiErrorCode.ValidationMaxLength, args: { max, min: 0 } }];
   }
-  if (field === 'email' && !isEmailAddress(text)) {
+  if (field === EMAIL_FIELD && !isEmailAddress(text)) {
     return [{ field, code: ApiErrorCode.ValidationEmail }];
   }
-  return field === 'mobilePhone' && !/^[0-9 ]*$/.test(text)
+  return field === MOBILE_PHONE_FIELD && !/^[0-9 ]*$/.test(text)
     ? [{ field, code: ApiErrorCode.ValidationPhone }]
     : [];
 }

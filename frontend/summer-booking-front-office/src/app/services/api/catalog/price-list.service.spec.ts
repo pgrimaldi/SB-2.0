@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { environment } from '../../../../environments/environment';
+import { HttpMethod } from '../../../entities/enums/http-method';
 import { Page, PageRequest } from '../../../entities/pagination/page';
 import { AdditionalItem } from '../../../entities/settings/catalog/additional-item';
 import { AdditionalItemAddItemRequest } from '../../../entities/settings/catalog/additional-item-add-item-request';
@@ -23,7 +24,7 @@ describe('PriceListService', () => {
       search: 'ombrellone',
       filters: [],
       sortField: 'packageName',
-      sortDirection: 'Descending',
+      sortDirection: 'descending',
     };
     const page: Page<PackageItem> = {
       total: 11,
@@ -35,7 +36,8 @@ describe('PriceListService', () => {
 
     const call = controller.expectOne(
       ({ method, url }) =>
-        method === 'POST' && url === `${environment.apiBaseUrl}/catalog/price-lists/packages-list`,
+        method === HttpMethod.Post &&
+        url === `${environment.apiBaseUrl}/catalog/price-lists/packages-list`,
     );
     expect(call.request.body).toEqual(request);
     call.flush(page);
@@ -54,7 +56,7 @@ describe('PriceListService', () => {
 
     const call = controller.expectOne(
       ({ method, url }) =>
-        method === 'POST' &&
+        method === HttpMethod.Post &&
         url === `${environment.apiBaseUrl}/catalog/price-lists/delete-package-item`,
     );
     expect(call.request.body).toEqual({ idPackages: ['k1', 'k2'] });
@@ -72,7 +74,7 @@ describe('PriceListService', () => {
 
     const call = controller.expectOne(
       ({ method, url }) =>
-        method === 'POST' &&
+        method === HttpMethod.Post &&
         url === `${environment.apiBaseUrl}/catalog/price-lists/duplicate-package-item`,
     );
     expect(call.request.body).toEqual({ idPackages: ['k1', 'k2'] });
@@ -91,7 +93,7 @@ describe('PriceListService', () => {
 
     const call = controller.expectOne(
       ({ method, url }) =>
-        method === 'POST' &&
+        method === HttpMethod.Post &&
         url === `${environment.apiBaseUrl}/catalog/price-lists/package-combobox`,
     );
     expect(call.request.body).toBeNull();
@@ -126,15 +128,15 @@ describe('PriceListService', () => {
       extra: 'not sent',
     });
 
-    priceLists.createAdditionalItem(sent).subscribe();
+    priceLists.createAdditionalItem(sent, 's1').subscribe();
 
     const call = controller.expectOne(
       ({ method, url }) =>
-        method === 'POST' &&
+        method === HttpMethod.Post &&
         url ===
           `${environment.apiBaseUrl}/catalog/price-lists/create-additional-services-article-item`,
     );
-    expect(call.request.body).toEqual({ ...request });
+    expect(call.request.body).toEqual({ ...request, idFirstSector: 's1' });
     controller.verify();
   });
 
@@ -150,7 +152,7 @@ describe('PriceListService', () => {
 
     const call = controller.expectOne(
       ({ method, url }) =>
-        method === 'GET' &&
+        method === HttpMethod.Get &&
         url ===
           `${environment.apiBaseUrl}/catalog/price-lists/get-additional-services-article-item`,
     );
@@ -185,16 +187,17 @@ describe('PriceListService', () => {
           extra: 'not sent',
         } as AdditionalItemAddItemRequest,
         'v1',
+        's1',
       )
       .subscribe((saved) => (version = saved));
 
     const call = controller.expectOne(
       ({ method, url }) =>
-        method === 'POST' &&
+        method === HttpMethod.Post &&
         url ===
           `${environment.apiBaseUrl}/catalog/price-lists/update-additional-services-article-item`,
     );
-    expect(call.request.body).toEqual({ ...request, idAdditionalItem: 'a1' });
+    expect(call.request.body).toEqual({ ...request, idAdditionalItem: 'a1', idFirstSector: 's1' });
     expect(call.request.headers.get('If-Match')).toBe('"v1"');
     call.flush(null, { status: 204, statusText: 'No Content', headers: { ETag: '"v2"' } });
     expect(version).toBe('v2');
@@ -213,7 +216,7 @@ describe('PriceListService', () => {
       search: 'lettino',
       filters: [],
       sortField: 'additionalItemName',
-      sortDirection: 'Ascending',
+      sortDirection: 'ascending',
     };
     const page: Page<AdditionalItem> = {
       total: 1,
@@ -225,7 +228,7 @@ describe('PriceListService', () => {
 
     const call = controller.expectOne(
       ({ method, url }) =>
-        method === 'POST' &&
+        method === HttpMethod.Post &&
         url === `${environment.apiBaseUrl}/catalog/price-lists/additional-services-articles-list`,
     );
     expect(call.request.body).toEqual(request);
@@ -245,7 +248,7 @@ describe('PriceListService', () => {
 
     const call = controller.expectOne(
       ({ method, url }) =>
-        method === 'POST' &&
+        method === HttpMethod.Post &&
         url ===
           `${environment.apiBaseUrl}/catalog/price-lists/delete-additional-services-article-item`,
     );
@@ -264,7 +267,7 @@ describe('PriceListService', () => {
 
     const call = controller.expectOne(
       ({ method, url }) =>
-        method === 'POST' &&
+        method === HttpMethod.Post &&
         url ===
           `${environment.apiBaseUrl}/catalog/price-lists/duplicate-additional-services-article-item`,
     );
@@ -285,6 +288,7 @@ describe('PriceListService', () => {
           translations: [{ language: Language.It, packageName: '  ' }],
           includedServices: ' ',
         }),
+        null,
       )
       .subscribe();
 
@@ -331,16 +335,18 @@ describe('PriceListService', () => {
       ],
     });
 
-    priceLists.createPackage(request).subscribe();
+    priceLists.createPackage(request, 's1').subscribe();
 
     const call = controller.expectOne(
       ({ method, url }) =>
-        method === 'POST' && url === `${environment.apiBaseUrl}/catalog/price-lists/create-package`,
+        method === HttpMethod.Post &&
+        url === `${environment.apiBaseUrl}/catalog/price-lists/create-package`,
     );
     expect(call.request.body).toEqual({
       ...request,
       reducedSeasonalPrices: [reducedSeasonalPrice],
       intermediatePrices: [intermediatePrice],
+      idFirstSector: 's1',
     });
     expect(call.request.body).not.toHaveProperty('idProperty');
     controller.verify();
@@ -358,7 +364,8 @@ describe('PriceListService', () => {
 
     const call = controller.expectOne(
       ({ method, url }) =>
-        method === 'GET' && url === `${environment.apiBaseUrl}/catalog/price-lists/get-package`,
+        method === HttpMethod.Get &&
+        url === `${environment.apiBaseUrl}/catalog/price-lists/get-package`,
     );
     expect(call.request.params.get('idPackage')).toBe('k1');
     call.flush({ idPackage: 'k1', maxPeopleQuantity: 4 });
@@ -374,10 +381,10 @@ describe('PriceListService', () => {
     const controller = TestBed.inject(HttpTestingController);
     const articles = [
       {
-        article: 'Umbrella',
+        article: 'umbrella',
         items: [{ idInventoryItem: 'i1', itemName: 'Ombrellone', totalQuantity: 60 }],
       },
-      { article: 'SunbedMaxi', items: [] },
+      { article: 'sunbed_maxi', items: [] },
     ];
     let answer: unknown;
 
@@ -386,7 +393,7 @@ describe('PriceListService', () => {
     controller
       .expectOne(
         ({ method, url }) =>
-          method === 'GET' &&
+          method === HttpMethod.Get &&
           url === `${environment.apiBaseUrl}/catalog/price-lists/get-package-articles`,
       )
       .flush(articles);
@@ -426,13 +433,14 @@ describe('PriceListService', () => {
 
     let version: string | null | undefined;
 
-    priceLists.updatePackage('k1', sent, 'v1').subscribe((saved) => (version = saved));
+    priceLists.updatePackage('k1', sent, 'v1', 's1').subscribe((saved) => (version = saved));
 
     const call = controller.expectOne(
       ({ method, url }) =>
-        method === 'POST' && url === `${environment.apiBaseUrl}/catalog/price-lists/update-package`,
+        method === HttpMethod.Post &&
+        url === `${environment.apiBaseUrl}/catalog/price-lists/update-package`,
     );
-    expect(call.request.body).toEqual({ ...request, idPackage: 'k1' });
+    expect(call.request.body).toEqual({ ...request, idPackage: 'k1', idFirstSector: 's1' });
     expect(call.request.headers.get('If-Match')).toBe('"v1"');
     call.flush(null, { status: 204, statusText: 'No Content', headers: { ETag: '"v2"' } });
     expect(version).toBe('v2');

@@ -38,6 +38,7 @@ const CONFIGURATION: Configuration = {
   lastVerificationError: null,
 };
 /** An address inside the network, as it is written. */
+const SMTP_PASSWORD_FIELD = 'smtpPassword' satisfies keyof EmailConfigurationRequest;
 const INTERNAL_HOST = /^(localhost|127\.|10\.|192\.168\.|169\.254\.|0\.0\.0\.0)/i;
 /** Kept apart, like the real server keeps it as a secret: it is never part of an answer. */
 let smtpPassword: string | null = 'password-di-esempio';
@@ -138,7 +139,7 @@ function versionedData(): unknown {
 
 function isSaved(body: Partial<EmailConfigurationRequest>): boolean {
   return (Object.keys(new EmailConfigurationRequest()) as (keyof EmailConfigurationRequest)[])
-    .filter((name) => name !== 'smtpPassword')
+    .filter((name) => name !== SMTP_PASSWORD_FIELD)
     .every(
       (name) =>
         comparableJson(body[name]) === comparableJson(CONFIGURATION[name as keyof Configuration]),
@@ -157,7 +158,7 @@ function connectionErrors(body: Partial<EmailConfigurationRequest>): MockFieldEr
   const errors: MockFieldError[] = [];
   const isMissing = !trimmedText(body.smtpPassword ?? null);
   if (isMissing && smtpPassword !== null && hasOther(body, SMTP_CONNECTION_FIELDS)) {
-    errors.push({ field: 'smtpPassword', code: ApiErrorCode.ValidationRequired });
+    errors.push({ field: SMTP_PASSWORD_FIELD, code: ApiErrorCode.ValidationRequired });
   }
   if (INTERNAL_HOST.test(trimmedText(body.smtpHost ?? null) ?? '')) {
     errors.push({ field: 'smtpHost', code: ApiErrorCode.ValidationInvalid });

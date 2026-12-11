@@ -161,11 +161,14 @@ describe('AuthBehaviour', () => {
     expect(storedValues()).toBe('');
   });
 
-  it('should give the pages the same user after a refresh of the same person and property', async () => {
+  it('should give the pages the same user after a refresh of the same account and property, even with a new email', async () => {
     const auth = load();
     auth.start(session('first'), false);
     const before = auth.user();
-    server.refresh.mockReturnValue(of(session('second')));
+    const second = session('second');
+    server.refresh.mockReturnValue(
+      of({ ...second, user: { ...second.user, email: 'new@example.com' } }),
+    );
 
     await firstValueFrom(auth.refresh());
 
@@ -605,6 +608,38 @@ describe('AuthBehaviour', () => {
       1,
       'renewed',
     ]);
+  });
+
+  it('should make no renewing call for a session that changed hands while the call waited', async () => {
+    const auth = load();
+    vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    auth.start(session('first'), true);
+    const late = new Subject<AuthSession>();
+    server.refresh.mockReturnValue(late);
+    auth.refresh().subscribe();
+    await settle();
+    const call = vi.fn().mockReturnValue(of(session('renewed')));
+    const answers: boolean[] = [];
+    auth.renew(call).subscribe((isRenewed) => answers.push(isRenewed));
+
+    auth.expire();
+    late.complete();
+    await settle();
+
+    expect([call.mock.calls.length, answers, auth.isAuthenticated()]).toEqual([0, [false], false]);
+  });
+
+  it('should make no renewing call, and leave this tab, when the cookie belongs to another session', async () => {
+    const auth = load();
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    auth.start(session('anna-token', 'anna@example.com'), true);
+    localStorage.setItem('sb.session-name', 'another-session');
+    const call = vi.fn().mockReturnValue(of(session('renewed')));
+
+    expect(await firstValueFrom(auth.renew(call))).toBe(false);
+
+    expect([call.mock.calls.length, auth.isAuthenticated()]).toEqual([0, false]);
+    expect(navigate).toHaveBeenCalledWith('/');
   });
 
   it('should remove the token that older versions kept in storage', () => {

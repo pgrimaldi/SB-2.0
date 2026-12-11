@@ -39,7 +39,7 @@ import {
   clearApiFieldErrors,
 } from '../../../../../behaviours/validation/api-field-errors';
 import { ApiErrorCode } from '../../../../../entities/errors/api-error-codes';
-import { ApiProblem } from '../../../../../entities/errors/api-problem';
+import { ApiProblem, ApiProblemArgs } from '../../../../../entities/errors/api-problem';
 import { StandardServiceIcon } from '../../../../../entities/enums/standard-service-icon';
 import { SeasonPeriodItem } from '../../../../../entities/settings/seasons/season-period-item';
 import { ServiceTimeSlot } from '../../../../../entities/enums/service-time-slot';
@@ -66,6 +66,7 @@ import { toApiProblem } from '../../../../../services/api/errors/to-api-problem'
 import { SeasonService } from '../../../../../services/api/seasons/season.service';
 import { requiredText } from '../../../../shared/forms/validators';
 import { Button, ButtonAppearance, ButtonSize } from '../../../../shared/ui/buttons/button/button';
+import { AlertPopup } from '../../../../shared/ui/dialogs/alert-popup/alert-popup';
 import { ConfirmPopup } from '../../../../shared/ui/dialogs/confirm-popup/confirm-popup';
 import { SidePanel } from '../../../../shared/ui/dialogs/side-panel/side-panel';
 import { SidePanelButtons } from '../../../../shared/ui/dialogs/side-panel/side-panel-buttons';
@@ -103,9 +104,12 @@ enum PanelTab {
   Bookings,
 }
 
+/** The argument of `service.time_slot_in_use` with the id of the time slot booked. */
+const ID_TIME_SLOT_ARG = 'idTimeSlot';
+
 /** The fields of the form each tab shows, reads and saves. */
 const TAB_FIELDS: Readonly<Record<PanelTab, readonly (keyof HourlyServiceAddItemRequest)[]>> = {
-  [PanelTab.GeneralInfo]: ['translations', 'icon', 'isHighlighted'],
+  [PanelTab.GeneralInfo]: ['defaultLanguage', 'translations', 'icon', 'isHighlighted'],
   [PanelTab.Prices]: [
     'price',
     'vatRate',
@@ -121,6 +125,7 @@ const TAB_FIELDS: Readonly<Record<PanelTab, readonly (keyof HourlyServiceAddItem
 @Component({
   selector: 'app-hourly-service-edit-item-panel',
   imports: [
+    AlertPopup,
     Button,
     ConfirmPopup,
     HourlyServiceBookingsTab,
@@ -158,7 +163,10 @@ export class HourlyServiceEditItemPanel implements UnsavedChanges, OnDestroy {
   protected readonly ButtonAppearance = ButtonAppearance;
   protected readonly ButtonSize = ButtonSize;
   protected readonly PanelTab = PanelTab;
-  protected readonly mainLanguage = this.language.current;
+  /** The service's: the user's until it has been read. */
+  protected readonly mainLanguage = computed(
+    () => this.draft().defaultLanguage ?? this.language.current(),
+  );
   protected readonly selectedTab = signal<number>(PanelTab.GeneralInfo);
   /** The tab marked in the bar: back to `selectedTab` when the user stays on the tab being edited. */
   protected readonly tabIndex = signal<number>(PanelTab.GeneralInfo);
@@ -268,6 +276,17 @@ export class HourlyServiceEditItemPanel implements UnsavedChanges, OnDestroy {
   protected readonly imageRemovalMessage = this.errorText.message(this.imageRemovalError);
   protected readonly readError = signal<ApiProblem | null>(null);
   protected readonly isConflictShown = signal(false);
+  /**
+   * A time slot taken away has bookings from today on: what the backend says, with the hours of its
+   * availability when it is one of those read. The form stays as it is.
+   */
+  protected readonly timeSlotInUse = signal<ApiProblemArgs>({});
+  protected readonly isTimeSlotInUseTimeKnown = signal(false);
+  protected readonly isTimeSlotInUseShown = signal(false);
+  protected readonly alertIcons = [
+    '/assets/images/GeneralIcon_Close.svg',
+    '/assets/images/GeneralIcon_Warning.svg',
+  ] as const;
   private readonly tabErrors = signal<ReadonlyMap<PanelTab, ApiProblem>>(new Map());
   private readonly tabError = computed(
     () => this.tabErrors().get(this.selectedTab() as PanelTab) ?? null,
@@ -434,6 +453,10 @@ export class HourlyServiceEditItemPanel implements UnsavedChanges, OnDestroy {
           this.reloadTab(tab);
           return undefined;
         }
+        if (problem.code === ApiErrorCode.ServiceTimeSlotInUse) {
+          this.showTimeSlotInUse(problem.args ?? {});
+          return undefined;
+        }
         if (problem.code === ApiErrorCode.CatalogSectorNotFound) {
           this.sectorsVersion.update((version) => version + 1);
         }
@@ -454,6 +477,25 @@ export class HourlyServiceEditItemPanel implements UnsavedChanges, OnDestroy {
         this.isSaving.set(false);
       }
     });
+  }
+
+  private showTimeSlotInUse(args: ApiProblemArgs): void {
+    const pristine = this.pristine();
+    const availability = [
+      ...pristine.availabilityOptions,
+      ...[...pristine.periodAvailabilities, ...this.hiddenPeriodAvailabilities()].flatMap(
+        (period) => period.availabilityOptions,
+      ),
+      ...pristine.bookingOptions.flatMap((option) => option.availabilityOptions),
+    ].find(
+      ({ idCustomTimeSlot, timeSlotPrices }) =>
+        idCustomTimeSlot === args[ID_TIME_SLOT_ARG] ||
+        timeSlotPrices.some(({ idTimeSlot }) => idTimeSlot === args[ID_TIME_SLOT_ARG]),
+    );
+    const { startTime, endTime } = availability ?? {};
+    this.isTimeSlotInUseTimeKnown.set(!!startTime && !!endTime);
+    this.timeSlotInUse.set({ ...args, startTime: startTime ?? '', endTime: endTime ?? '' });
+    this.isTimeSlotInUseShown.set(true);
   }
 
   protected async leave(): Promise<void> {
@@ -648,6 +690,7 @@ export class HourlyServiceEditItemPanel implements UnsavedChanges, OnDestroy {
     const icon = Object.values(StandardServiceIcon).find((value) => value === info.icon) ?? null;
     this.otherIcon.set(icon ? null : info.icon);
     this.applyLoaded({
+      defaultLanguage: info.defaultLanguage,
       translations: SERVICE_LANGUAGES.map((language) => {
         const translation = info.translations.find((item) => item.language === language);
         return Object.assign(new ServiceTranslation(), {
@@ -793,7 +836,7 @@ export class HourlyServiceEditItemPanel implements UnsavedChanges, OnDestroy {
   }
 }
 
-/** Empty, with a name and a description for every language: the user's one is the main. */
+/** Empty, with a name and a description for every language. */
 function newDraft(): HourlyServiceDraft {
   return Object.assign(new HourlyServiceDraft(), {
     translations: SERVICE_LANGUAGES.map((language) =>

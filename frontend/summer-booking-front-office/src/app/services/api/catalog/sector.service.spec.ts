@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { environment } from '../../../../environments/environment';
+import { HttpMethod } from '../../../entities/enums/http-method';
 import { Page, PageRequest } from '../../../entities/pagination/page';
 import { Sector } from '../../../entities/settings/rows-and-sectors/sector';
 import { SectorItem } from '../../../entities/settings/rows-and-sectors/sector-item';
@@ -20,7 +21,7 @@ describe('SectorService', () => {
       search: 'fila',
       filters: [],
       sortField: 'sectorName',
-      sortDirection: 'Descending',
+      sortDirection: 'descending',
     };
     const page: Page<SectorItem> = {
       total: 11,
@@ -32,7 +33,8 @@ describe('SectorService', () => {
 
     const call = controller.expectOne(
       ({ method, url }) =>
-        method === 'POST' && url === `${environment.apiBaseUrl}/catalog/sectors/sectors-list`,
+        method === HttpMethod.Post &&
+        url === `${environment.apiBaseUrl}/catalog/sectors/sectors-list`,
     );
     expect(call.request.body).toEqual(request);
     call.flush(page);
@@ -52,7 +54,8 @@ describe('SectorService', () => {
 
     const call = controller.expectOne(
       ({ method, url }) =>
-        method === 'POST' && url === `${environment.apiBaseUrl}/catalog/sectors/sector-combobox`,
+        method === HttpMethod.Post &&
+        url === `${environment.apiBaseUrl}/catalog/sectors/sector-combobox`,
     );
     expect(call.request.body).toBeNull();
     call.flush([{ id: 's1', value: 'Fila 1' }]);
@@ -72,7 +75,7 @@ describe('SectorService', () => {
 
     const call = controller.expectOne(
       ({ method, url }) =>
-        method === 'POST' &&
+        method === HttpMethod.Post &&
         url === `${environment.apiBaseUrl}/catalog/sectors/sector-area-combobox`,
     );
     expect(call.request.body).toBeNull();
@@ -93,7 +96,8 @@ describe('SectorService', () => {
     sectors.addSector('Fila 9').subscribe((created) => (answer = created));
 
     const call = controller.expectOne(
-      ({ method, url }) => method === 'POST' && url === `${environment.apiBaseUrl}/catalog/sectors`,
+      ({ method, url }) =>
+        method === HttpMethod.Post && url === `${environment.apiBaseUrl}/catalog/sectors`,
     );
     expect(call.request.body).toEqual({ name: 'Fila 9' });
     call.flush(sector, { status: 201, statusText: 'Created' });
@@ -114,7 +118,7 @@ describe('SectorService', () => {
 
     const call = controller.expectOne(
       ({ method, url }) =>
-        method === 'PUT' && url === `${environment.apiBaseUrl}/catalog/sectors/s1`,
+        method === HttpMethod.Put && url === `${environment.apiBaseUrl}/catalog/sectors/s1`,
     );
     expect(call.request.body).toEqual({ name: 'Fila A' });
     expect(call.request.headers.get('If-Match')).toBe('"v1"');
@@ -133,7 +137,7 @@ describe('SectorService', () => {
 
     sectors.updateSector('../settings?x=1', 'Fila A', null).subscribe();
 
-    controller.expectOne(({ method, url }) => method === 'PUT' && url === encoded);
+    controller.expectOne(({ method, url }) => method === HttpMethod.Put && url === encoded);
     controller.verify();
   });
 
@@ -149,7 +153,8 @@ describe('SectorService', () => {
 
     const calls = controller.match(
       ({ method, url }) =>
-        method === 'POST' && url === `${environment.apiBaseUrl}/catalog/sectors/bulk-delete`,
+        method === HttpMethod.Post &&
+        url === `${environment.apiBaseUrl}/catalog/sectors/bulk-delete`,
     );
     expect(calls.map((call) => call.request.body)).toEqual([
       { idSectors: ['s1'] },
@@ -169,7 +174,8 @@ describe('SectorService', () => {
 
     const call = controller.expectOne(
       ({ method, url }) =>
-        method === 'POST' && url === `${environment.apiBaseUrl}/catalog/sectors/bulk-duplicate`,
+        method === HttpMethod.Post &&
+        url === `${environment.apiBaseUrl}/catalog/sectors/bulk-duplicate`,
     );
     expect(call.request.body).toEqual({ idSectors: ['s1', 's2'] });
     controller.verify();

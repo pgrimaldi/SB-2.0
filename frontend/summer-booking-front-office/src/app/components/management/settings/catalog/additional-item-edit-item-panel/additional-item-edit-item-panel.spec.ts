@@ -112,6 +112,7 @@ describe('AdditionalItemEditItemPanel', () => {
       'a1',
       expect.objectContaining({ idArticle: 'r1', vatRate: 22 }),
       'v1',
+      's1',
     );
   });
 
@@ -138,6 +139,14 @@ describe('AdditionalItemEditItemPanel', () => {
     again.next(new AdditionalItemSelectedItem());
     again.complete();
     expect(panel['isConflictShown']()).toBe(true);
+  });
+
+  it('should read the item again when Fila 1 is no longer the first sector, and say why', async () => {
+    const { panel, save } = await setup(failing(ApiErrorCode.PricingFirstSectorChanged, 409));
+
+    await save();
+    expect(panel['isConflictShown']()).toBe(true);
+    expect(panel['conflictCode']()).toBe(ApiErrorCode.PricingFirstSectorChanged);
   });
 
   it('should keep a deleted package among the chosen ones, to be taken away', async () => {

@@ -24,7 +24,7 @@ import { SECTOR_AREAS, SECTORS, SectorRow, SectorUsage } from './sectors-data.mo
 import { naturalOrder } from './service-tables.mock';
 
 const SORT_FIELDS = ['sectorName'] as const;
-const SORT_DIRECTIONS: readonly SortDirection[] = ['Ascending', 'Descending'];
+const SORT_DIRECTIONS: readonly SortDirection[] = ['ascending', 'descending'];
 
 /**
  * `POST /api/catalog/sectors/sectors-list`: one page of the sectors (rows) of the property of the token, in
@@ -53,7 +53,7 @@ export const sectorListMock = (request: HttpRequest<unknown>): Observable<HttpEv
     .map(listRowOf);
   const field = SORT_FIELDS.find((name) => name === body.sortField);
   if (field) {
-    const sign = body.sortDirection === 'Descending' ? -1 : 1;
+    const sign = body.sortDirection === 'descending' ? -1 : 1;
     found.sort((first, second) => sign * compare(first[field], second[field]));
   }
   const answer: Page<SectorItem> = {

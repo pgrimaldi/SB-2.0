@@ -1,6 +1,11 @@
 @if (mainTranslation(); as main) {
   <app-filled-text-field
-    [label]="'management.settings.services.form.name' | translate"
+    [label]="
+      mainLanguage() === userLanguage()
+        ? ('management.settings.services.form.name' | translate)
+        : ('management.settings.services.form.translated_name'
+          | translate: { language: languageName(mainLanguage()) })
+    "
     [isMandatory]="true"
     [formField]="main.serviceName"
     [error]="validationText.text(main.serviceName)"
@@ -36,7 +41,12 @@
 
 @if (mainTranslation(); as main) {
   <app-filled-textarea
-    [label]="'management.settings.services.form.description' | translate"
+    [label]="
+      mainLanguage() === userLanguage()
+        ? ('management.settings.services.form.description' | translate)
+        : ('management.settings.services.form.translated_description'
+          | translate: { language: languageName(mainLanguage()) })
+    "
     [isMandatory]="true"
     [formField]="main.description"
     [error]="validationText.text(main.description)"

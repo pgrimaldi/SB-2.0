@@ -4,9 +4,9 @@ import { InjectionToken, inject } from '@angular/core';
 const LOCK_NAME = 'sb-auth-cookie';
 
 /**
- * One call at a time on the refresh cookie (sign-in, refresh, logout). The browser applies the
- * cookie of each answer by itself, and scripts can neither read nor undo it: two of these calls
- * running together could leave the cookie of the wrong one (RFC 6265, 4.1.1).
+ * One call at a time on the refresh cookie (sign-in, refresh, logout, change of the password). The
+ * browser applies the cookie of each answer by itself, and scripts can neither read nor undo it: two
+ * of these calls running together could leave the cookie of the wrong one (RFC 6265, 4.1.1).
  */
 export interface AuthLock {
   /** Runs `task` once no other call holds the lock; an aborted wait never runs it. */

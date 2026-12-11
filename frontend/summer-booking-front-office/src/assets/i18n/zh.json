@@ -98,6 +98,7 @@
       "invalid": "值无效。",
       "email": "电子邮件地址无效。",
       "max_length": "最多 {{max}} 个字符。",
+      "max_items": "每次最多 {{max}} 项。",
       "min_length": "至少 {{min}} 个字符。",
       "length": "{{min}} 到 {{max}} 个字符。",
       "out_of_range": "值超出允许范围。",
@@ -111,7 +112,8 @@
     },
     "resource": {
       "not_found": "该项目已不存在。",
-      "version_conflict": "其他用户已同时修改了这些数据：数据已重新加载。请重新进行修改。"
+      "version_conflict": "其他用户已同时修改了这些数据：数据已重新加载。请重新进行修改。",
+      "precondition_required": "数据未保存。请重新加载页面后重试。"
     },
     "account": {
       "email_taken": "已存在使用此电子邮件的账户。",
@@ -178,6 +180,7 @@
       "property_required": "您的账户未关联任何浴场：请使用浴场的账户登录。",
       "property_not_found": "未找到您账户所属的浴场。请退出后重新登录；如果仍然出现，请联系支持。",
       "country_not_found": "所选国家已不可用：请选择其他国家。",
+      "notice_exceeds_penalty": "到达前 {{hours}} 小时起收取取消费用：请选择更短的提前通知时间。",
       "sector_not_found": "区域/排已不存在：可能已被删除。",
       "vat_rate_not_allowed": "不允许使用此税率。有效税率：{{rates}}。",
       "stay_limit_not_found": "预订规则已不存在：可能已被删除。",
@@ -188,6 +191,7 @@
       "next_season_required": "请先设置下一季节的日期。",
       "period_not_found": "时段已不存在：可能已被删除。",
       "period_name_taken": "已存在同名的时段。",
+      "period_key_taken": "所选时段已关联到下一季节的另一个时段：请选择其他时段。",
       "period_outside_season": "时段日期必须在季节范围内。",
       "period_range_not_found": "日期区间已不存在：可能已被删除。",
       "period_ranges_required": "时段至少需要一个日期区间。如要完全删除，请使用其名称旁的垃圾桶。",
@@ -197,9 +201,11 @@
       "price_list_not_found": "价目表项目已不存在：可能已被删除。",
       "price_list_in_use": "无法删除 {{priceListName}}：附加物品/服务 {{additionalItems}} 将不再关联任何套餐，并会适用于所有套餐。请先将它们关联到其他套餐，或将其删除。",
       "package_not_found": "所选套餐已不存在：可能已被删除。",
+      "first_sector_changed": "与此同时，排的顺序已更改：我们已重新加载数据。请检查价格，并重新进行缺少的修改。",
       "discount_not_found": "折扣已不存在：可能已被删除。",
       "discount_code_taken": "代码 {{code}} 已被其他折扣使用。",
       "discount_max_uses_below_used": "该折扣已使用 {{usedCount}} 次：最大次数不能更低。",
+      "discount_periods_overlap": "有两个有效期间有重叠的日期：{firstFrom, date, medium} 至 {firstTo, date, medium} 和 {secondFrom, date, medium} 至 {secondTo, date, medium}。",
       "duplicate_vat_rate_not_allowed": "无法复制 {{priceListName}}：其增值税率不在允许的税率之内（{{rates}}）。请修改后重试。",
       "duplicate_period_not_found": "无法复制 {{priceListName}}：其中有已删除时段的价格。请打开并编辑、保存后重试。",
       "duplicate_area_not_found": "无法复制 {{priceListName}}：其中包含已删除的地图区域。请打开并从启用的区域中移除，保存后重试。",
@@ -208,7 +214,10 @@
     "inventory": {
       "item_not_found": "物品已不存在：可能已被删除。",
       "name_taken": "已有其他物品使用此名称。",
-      "item_in_use": "物品 {{articleName}} 用于价目表 {{usedIn}}，无法删除：请先从这些价目表中移除它。"
+      "item_in_use": "物品 {{articleName}} 用于价目表 {{usedIn}}，无法删除：请先从这些价目表中移除它。",
+      "item_booked": "物品 {articleName} 已在 {bookings, plural, other {# 个预订}}中被预订，单日最多 {committed, plural, other {# 件}}。",
+      "threshold_above_quantity": "阈值不能超过新的总数量（{max, number}）。",
+      "quantity_out_of_range": "此物品最多还能添加 {max, plural, other {# 件}}。"
     },
     "service": {
       "not_found": "服务已不存在：可能已被删除。",
@@ -218,7 +227,8 @@
       "duplicate_vat_rate_not_allowed": "无法复制 {{serviceName}}：其增值税率不在允许的税率之内（{{rates}}）。请修改后重试。",
       "duplicate_period_not_found": "无法复制 {{serviceName}}：其中有已删除时段的价格。请编辑并保存其“价格”标签页后重试。",
       "duplicate_icon_not_found": "无法复制 {{serviceName}}：其图标已不可用。请选择其他图标后重试。",
-      "duplicate_sector_not_found": "无法复制 {{serviceName}}：它仅限于已删除的区域/排。请检查其区域/排，保存后重试。"
+      "duplicate_sector_not_found": "无法复制 {{serviceName}}：它仅限于已删除的区域/排。请检查其区域/排，保存后重试。",
+      "time_slot_in_use": "一个{durationMinutes, plural, other {# 分钟}}的时段从今天起有{bookings, plural, other {# 个预订}}：无法删除，只能关闭。"
     }
   },
   "alert": {
@@ -323,7 +333,7 @@
         "two_factor_info": "开启或关闭双重身份验证时需要输入密码进行安全验证。",
         "news": "启用新闻栏目"
       },
-      "reset_password": "重置密码",
+      "reset_password": "修改密码",
       "back_to_map": "返回地图",
       "save": "保存",
       "saved": {
@@ -346,7 +356,7 @@
         "confirm": "确认"
       },
       "reset_password_popup": {
-        "title": "重置密码",
+        "title": "修改密码",
         "current_password": "当前密码",
         "new_password": "新密码",
         "repeated_password": "再次输入新密码",
@@ -783,6 +793,12 @@
           "save": "保存",
           "field_names": {
             "quantity": "数量"
+          },
+          "booked": {
+            "title": "物品已被预订",
+            "cancel": "取消",
+            "confirm": "保存",
+            "text": "物品 {articleName} 已在 {bookings, plural, other {# 个预订}}中被预订，单日最多 {committed, plural, other {# 件}}，而新数量更低。预订保持不变。仍要保存吗？"
           }
         },
         "delete": {
@@ -795,6 +811,13 @@
           "many": {
             "title": "删除物品",
             "text": "要删除所选的 {{count}} 个物品吗？"
+          },
+          "forced": {
+            "title": "物品已被预订",
+            "cancel": "取消",
+            "confirm": "删除",
+            "one": "物品 {articleName} 已在 {bookings, plural, other {# 个预订}}中被预订，单日最多 {committed, plural, other {# 件}}。预订保持不变。仍要删除吗？",
+            "many": "至少有一个所选物品已被预订，例如 {articleName} 已在 {bookings, plural, other {# 个预订}}中被预订，单日最多 {committed, plural, other {# 件}}。预订保持不变。仍要删除这些物品吗？"
           }
         },
         "duplicate": {
@@ -1416,7 +1439,7 @@
               "days_withdrawn": "已收回天数",
               "sharing_settings_updated": "已修改 Sharing 设置",
               "sharing_credit_adjusted": "已修改 Sharing 积分",
-              "arrival_reported": "已登记到达"
+              "entrance_added": "已登记入场"
             },
             "payment": {
               "payment_recorded": "已登记付款",
@@ -1508,6 +1531,8 @@
         "add_popup": {
           "title": "设置时段",
           "name": "时段名称：",
+          "continues": "对应的时段：",
+          "no_period": "无",
           "calendar": {
             "hint": "点击两个日期以选择一个时间段",
             "selected": "已选日期区间："
@@ -1521,6 +1546,8 @@
         "edit_period_popup": {
           "title": "编辑时段",
           "name": "时段名称：",
+          "continues": "对应的时段：",
+          "no_period": "无",
           "cancel": "取消",
           "save": "保存"
         },
@@ -1772,6 +1799,7 @@
           "other_languages": "其他语言",
           "translated_name": "{{language}}名称",
           "translated_description": "{{language}}描述",
+          "time_slot_in_use": "可用时间 {startTime}–{endTime} 中{durationMinutes, plural, other {# 分钟}}的时段从今天起有{bookings, plural, other {# 个预订}}：无法删除，只能关闭。",
           "category": "类别",
           "choose": "请选择",
           "image": {
@@ -2128,6 +2156,7 @@
             "enabled_areas": "启用的区域",
             "sectors": "区域和排",
             "all_sectors": "所有区域和排",
+            "no_sectors": "没有区域或排",
             "missing_sector": "排/区域已不可用",
             "missing_area": "区域已不可用",
             "is_default": "设为默认套餐",
@@ -2474,6 +2503,7 @@
       }
     },
     "min_items": "必须至少定义 {{count}} 个{{field}}",
+    "max_items": "每次最多可选择 {{max}} 项。请从选择中移除多余的项。",
     "min_length": "至少 {{min}} 个字符",
     "missing_digit": "至少 1 个数字",
     "missing_uppercase": "至少 1 个大写字母",
@@ -2526,6 +2556,11 @@
       "tables": {
         "seats_taken": "座位数重复",
         "deposit_in_euro": "定金现以欧元计：请输入金额。"
+      }
+    },
+    "vouchers": {
+      "periods": {
+        "overlap": "此期间与另一个有效期间有重叠的日期。"
       }
     },
     "online_booking_configuration": {

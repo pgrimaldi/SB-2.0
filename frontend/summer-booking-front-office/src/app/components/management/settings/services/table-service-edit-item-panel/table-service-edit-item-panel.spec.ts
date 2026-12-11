@@ -14,6 +14,7 @@ import { TableServiceSelectedGeneralInfo } from '../../../../../entities/setting
 import { TableServiceUpdateAvailabilityBookingsRequest } from '../../../../../entities/settings/services/table-service-update-availability-bookings-request';
 import { Language } from '../../../../../entities/shared/language';
 import { CatalogService } from '../../../../../services/api/catalog/catalog.service';
+import { TABLES_DEPOSIT_IN_EURO_KIND } from '../service-form-rules';
 import { TableServiceEditItemPanel } from './table-service-edit-item-panel';
 
 /** The index of the Disponibilità e Prenotazioni tab. */
@@ -143,7 +144,7 @@ describe('TableServiceEditItemPanel', () => {
     panel['startEdit']();
     const { depositAmount } = panel['draftForm'];
     expect(depositAmount().errors()).toEqual([
-      expect.objectContaining({ kind: 'services.tables.deposit_in_euro' }),
+      expect.objectContaining({ kind: TABLES_DEPOSIT_IN_EURO_KIND }),
     ]);
     expect(panel['isSaveDisabled']()).toBe(true);
     depositAmount().value.set(15);

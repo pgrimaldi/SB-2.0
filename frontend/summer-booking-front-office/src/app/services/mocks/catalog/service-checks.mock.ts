@@ -11,6 +11,7 @@ import {
   MAX_SERVICE_NAME_LENGTH,
   ServiceTranslation,
 } from '../../../entities/settings/services/service-translation';
+import { Language } from '../../../entities/shared/language';
 import { MockFieldError, problem } from '../errors/problem.mock';
 import { DEMO_PROPERTY } from '../properties/properties.mock';
 import { PERIODS } from '../seasons/periods-data.mock';
@@ -18,25 +19,46 @@ import { SECTOR_AREAS, SECTORS } from './sectors-data.mock';
 
 /** As the backend for Italy: `catalog.country_vat_rates` in `sort_order`, without 5. */
 export const VAT_RATES: readonly number[] = [22, 10, 4];
+const MAX_ITEMS_FIELD = 'maxItemPerBookingQuantity' satisfies keyof ServiceBookingOption;
 const MAX_SECTOR_QUANTITY = 500;
 const MAX_BOOKING_OPTION_QUANTITY = 20;
 
+/** What every service sends about its texts. */
+interface TranslatedBody {
+  defaultLanguage?: unknown;
+  translations?: readonly ServiceTranslation[];
+}
+
+const DEFAULT_LANGUAGE_FIELD = 'defaultLanguage' satisfies keyof TranslatedBody;
+
 /**
- * Name and description in the language of the request (the user's), within their limits; in the
- * others the name where there is a description, one error for all of them.
+ * The main language (`defaultLanguage`) among those of the app, with the name in it and both its
+ * texts within their limits; in the others the name where there is a description, one error for
+ * all of them. Without the main language among the texts, `translations` is required.
  */
-export function translationErrors(
-  translations: readonly ServiceTranslation[] | undefined,
-  language: string,
-): MockFieldError[] {
+export function translationErrors({
+  defaultLanguage,
+  translations,
+}: TranslatedBody): MockFieldError[] {
+  const isLanguage = (Object.values(Language) as readonly unknown[]).includes(defaultLanguage);
+  const errors: MockFieldError[] = [];
+  if (!defaultLanguage) {
+    errors.push({ field: DEFAULT_LANGUAGE_FIELD, code: ApiErrorCode.ValidationRequired });
+  } else if (!isLanguage) {
+    errors.push({ field: DEFAULT_LANGUAGE_FIELD, code: ApiErrorCode.ValidationInvalid });
+  }
   const all = Array.isArray(translations) ? translations : [];
-  const index = all.findIndex((translation) => translation.language === language);
-  const main = all[index];
-  const at = `translations[${Math.max(index, 0)}]`;
-  const errors = [
-    ...mainTextErrors(`${at}.serviceName`, main?.serviceName, MAX_SERVICE_NAME_LENGTH),
-    ...mainTextErrors(`${at}.description`, main?.description, MAX_SERVICE_DESCRIPTION_LENGTH),
-  ];
+  const index = all.findIndex((translation) => translation.language === defaultLanguage);
+  const main = all.at(index);
+  if (main && index >= 0) {
+    const at = `translations[${index}]`;
+    errors.push(
+      ...mainTextErrors(`${at}.serviceName`, main.serviceName, MAX_SERVICE_NAME_LENGTH),
+      ...maxLengthErrors(`${at}.description`, main.description, MAX_SERVICE_DESCRIPTION_LENGTH),
+    );
+  } else if (isLanguage) {
+    errors.push({ field: 'translations', code: ApiErrorCode.ValidationRequired });
+  }
   const isOtherWrong = all.some(
     (translation) =>
       translation !== main &&
@@ -158,7 +180,7 @@ export function bookingOptionErrors(
                 (!Number.isInteger(quantity) ||
                   quantity < 1 ||
                   quantity > MAX_SERVICE_BOOKING_QUANTITY)) ||
-              (field === 'maxItemPerBookingQuantity' &&
+              (field === MAX_ITEMS_FIELD &&
                 minimum !== null &&
                 maximum !== null &&
                 maximum < minimum),
@@ -178,10 +200,17 @@ function mainTextErrors(
   text: string | null | undefined,
   max: number,
 ): MockFieldError[] {
-  if (!text?.trim()) {
-    return [{ field, code: ApiErrorCode.ValidationRequired }];
-  }
-  return text.trim().length > max
+  return text?.trim()
+    ? maxLengthErrors(field, text, max)
+    : [{ field, code: ApiErrorCode.ValidationRequired }];
+}
+
+function maxLengthErrors(
+  field: string,
+  text: string | null | undefined,
+  max: number,
+): MockFieldError[] {
+  return (text ?? '').trim().length > max
     ? [{ field, code: ApiErrorCode.ValidationMaxLength, args: { max } }]
     : [];
 }

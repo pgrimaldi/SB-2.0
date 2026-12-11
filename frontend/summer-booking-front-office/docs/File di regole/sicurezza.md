@@ -31,7 +31,9 @@ header di sicurezza e CSP.
 
 ## Password e login
 
-- Le password non si salvano mai nel browser, non finiscono mai nei log e viaggiano solo nel body di una `POST` HTTPS.
+- Le password non si salvano mai nel browser, non finiscono mai nei log e viaggiano solo nel body di una richiesta
+  HTTPS, `POST` o `PUT` come vuole il backend (es. `PUT /api/identity/me` con la password attuale): mai nell'URL, nei
+  parametri o negli header.
 - Campi con `autocomplete` corretto: `username` o `email` per l'utente, `current-password`, `new-password`.
 - Errori di login generici ("Credenziali non valide"): non rivelano se l'utente esiste.
 - Cambio della password ("Reimposta password" del popup Account): password attuale, nuova e nuova ripetuta, mandate e
@@ -126,9 +128,11 @@ header di sicurezza e CSP.
 
 ### Il rinnovo non cambia nulla per le pagine
 
-- `AuthBehaviour.user` resta lo stesso oggetto finché id, email, ruolo e stabilimento sono gli stessi (funzione
+- `AuthBehaviour.user` resta lo stesso oggetto finché id dell'account, ruolo e stabilimento sono gli stessi (funzione
   `equal` del computed): un rinnovo del token non fa rileggere i dati (es. la bozza della Configurazione email resta)
-  e le tabelle non tornano a pagina 1.
+  e le tabelle non tornano a pagina 1. L'email non conta, perché si cambia dal popup Account: la sua `email` resta
+  quella del primo token, e l'email attuale (iniziale dell'header, nome utente nascosto per i gestori di password) è
+  `MeBehaviour.email`.
 
 ### Chiusura della sessione in una scheda
 

@@ -4,6 +4,7 @@ import { Observable, catchError, map, throwError } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { ComboboxItem } from '../../../entities/combobox/combobox-item';
 import { ApiErrorCode } from '../../../entities/errors/api-error-codes';
+import { ApiProblem } from '../../../entities/errors/api-problem';
 import { Page, PageRequest } from '../../../entities/pagination/page';
 import { WarehouseArticle } from '../../../entities/warehouse/warehouse-article';
 import { WarehouseItem } from '../../../entities/warehouse/warehouse-item';
@@ -14,10 +15,11 @@ import { WarehouseSettingItem } from '../../../entities/warehouse/warehouse-sett
 import { onlyFieldsOf } from '../only-fields-of';
 import { ifMatch, versionOf } from '../versions/version-headers';
 
+const CODE_FIELD = 'code' satisfies keyof ApiProblem;
+
 @Injectable({ providedIn: 'root' })
 export class WarehouseService {
   private readonly httpClient = inject(HttpClient);
-  private readonly endpoint = `${environment.apiBaseUrl}/warehouse`;
   private readonly inventoryEndpoint = `${environment.apiBaseUrl}/catalog/inventory-items`;
 
   /**
@@ -26,7 +28,7 @@ export class WarehouseService {
    * passed around on its own; a method would lose it and fail on `this.httpClient`.
    */
   readonly list = (request: PageRequest): Observable<Page<WarehouseItem>> =>
-    this.httpClient.post<Page<WarehouseItem>>(`${this.endpoint}/list`, request);
+    this.httpClient.post<Page<WarehouseItem>>(`${this.inventoryEndpoint}/warehouse-list`, request);
 
   readonly inventoryItemsList = (request: PageRequest): Observable<Page<WarehouseSettingItem>> =>
     this.httpClient.post<Page<WarehouseSettingItem>>(
@@ -56,28 +58,31 @@ export class WarehouseService {
 
   /**
    * Replaces the whole article: every field read goes back, with the changes, and the version read.
-   * Answers the new version.
+   * Answers the new version. `force` saves a quantity below the pieces booked from today on, after
+   * 409 `inventory.item_booked`.
    */
   readonly updateArticle = (
     idArticle: string,
     request: WarehouseItemUpdateRequest,
     version: string | null,
+    force = false,
   ): Observable<string | null> =>
     this.httpClient
       .put<WarehouseSelectedItem>(
         `${this.inventoryEndpoint}/edit-warehouse-item/${encodeURIComponent(idArticle)}`,
         onlyFieldsOf(WarehouseItemUpdateRequest, request),
-        { headers: ifMatch(version), observe: 'response' },
+        { headers: ifMatch(version), observe: 'response', params: force ? { force } : {} },
       )
       .pipe(map(versionOf));
 
   /**
    * One article (the trash of a row) or more (the selection), all or nothing: one id that cannot be
-   * deleted and none is. Answers 204 with no body.
+   * deleted and none is. `force` deletes also articles booked from today on, after 409
+   * `inventory.item_booked`. Answers 204 with no body.
    */
-  readonly deleteArticles = (idItems: string[]): Observable<void> =>
+  readonly deleteArticles = (idItems: string[], force = false): Observable<void> =>
     this.httpClient
-      .post<void>(`${this.inventoryEndpoint}/delete-warehouse-item`, { idItems })
+      .post<void>(`${this.inventoryEndpoint}/delete-warehouse-item`, { idItems, force })
       .pipe(catchError((error: unknown) => throwError(() => withUsedIn(error))));
 
   /**
@@ -97,7 +102,7 @@ function withUsedIn(error: unknown): unknown {
   if (
     typeof body !== 'object' ||
     body === null ||
-    !('code' in body) ||
+    !(CODE_FIELD in body) ||
     body.code !== ApiErrorCode.InventoryItemInUse
   ) {
     return error;

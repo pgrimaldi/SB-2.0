@@ -1,4 +1,4 @@
 export enum TableServiceBookingPayment {
-  None = 'None',
-  Deposit = 'Deposit',
+  None = 'none',
+  Deposit = 'deposit',
 }

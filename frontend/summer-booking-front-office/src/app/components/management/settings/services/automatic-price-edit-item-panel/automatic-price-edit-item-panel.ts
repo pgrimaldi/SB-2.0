@@ -93,7 +93,7 @@ enum PanelTab {
 
 /** The fields of the form each tab shows, reads and saves. */
 const TAB_FIELDS: Readonly<Record<PanelTab, readonly (keyof AutomaticPriceAddItemRequest)[]>> = {
-  [PanelTab.GeneralInfo]: ['translations', 'icon'],
+  [PanelTab.GeneralInfo]: ['defaultLanguage', 'translations', 'icon'],
   [PanelTab.PricesValidity]: [
     'price',
     'vatRate',
@@ -150,7 +150,10 @@ export class AutomaticPriceEditItemPanel implements UnsavedChanges, OnDestroy {
   protected readonly ButtonAppearance = ButtonAppearance;
   protected readonly ButtonSize = ButtonSize;
   protected readonly PanelTab = PanelTab;
-  protected readonly mainLanguage = this.language.current;
+  /** The service's: the user's until it has been read. */
+  protected readonly mainLanguage = computed(
+    () => this.draft().defaultLanguage ?? this.language.current(),
+  );
   protected readonly selectedTab = signal<number>(PanelTab.GeneralInfo);
   /** The tab marked in the bar: back to `selectedTab` when the user stays on the tab being edited. */
   protected readonly tabIndex = signal<number>(PanelTab.GeneralInfo);
@@ -584,6 +587,7 @@ export class AutomaticPriceEditItemPanel implements UnsavedChanges, OnDestroy {
     const icon = ICONS.find((value) => value === info.icon) ?? null;
     this.otherIcon.set(icon ? null : info.icon);
     this.applyLoaded({
+      defaultLanguage: info.defaultLanguage,
       translations: SERVICE_LANGUAGES.map((language) => {
         const translation = info.translations.find((item) => item.language === language);
         return Object.assign(new ServiceTranslation(), {
@@ -682,7 +686,7 @@ export class AutomaticPriceEditItemPanel implements UnsavedChanges, OnDestroy {
   }
 }
 
-/** Empty, with a name and a description for every language: the user's one is the main. */
+/** Empty, with a name and a description for every language. */
 function newDraft(): AutomaticPriceAddItemRequest {
   return Object.assign(new AutomaticPriceAddItemRequest(), {
     translations: SERVICE_LANGUAGES.map((language) =>

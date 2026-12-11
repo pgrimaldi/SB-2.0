@@ -6,6 +6,7 @@ import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { Observable, of, throwError } from 'rxjs';
 import { AuthBehaviour } from '../../../../../behaviours/auth/auth.behaviour';
 import { LanguageBehaviour } from '../../../../../behaviours/i18n/language.behaviour';
+import { ServiceTimeSlot } from '../../../../../entities/enums/service-time-slot';
 import { StandardServiceIcon } from '../../../../../entities/enums/standard-service-icon';
 import { ApiErrorCode } from '../../../../../entities/errors/api-error-codes';
 import { SeasonPeriodItem } from '../../../../../entities/settings/seasons/season-period-item';
@@ -174,6 +175,128 @@ describe('HourlyServiceEditItemPanel', () => {
     expect(panel['draftForm'].icon().value()).toBeNull();
     await save();
     expect(updateHourlyServiceGeneral.mock.calls[0][0].icon).toBe(StandardServiceIcon.Shower);
+  });
+
+  it('should keep the main language read: the name is wanted in it and it is sent back', async () => {
+    const { panel, save, updateHourlyServiceGeneral } = await setup({
+      generalInfo: {
+        defaultLanguage: Language.En,
+        translations: [{ language: Language.En, serviceName: 'Shower', description: 'Hot' }],
+      },
+    });
+
+    panel['startEdit']();
+    const english = panel['draftForm'].translations[1];
+    english.serviceName().value.set('');
+    expect(panel['isSaveDisabled']()).toBe(true);
+    english.serviceName().value.set('Hot shower');
+    expect(panel['isSaveDisabled']()).toBe(false);
+    await save();
+
+    expect(updateHourlyServiceGeneral.mock.calls[0][0]).toMatchObject({
+      defaultLanguage: Language.En,
+      translations: expect.arrayContaining([
+        { language: Language.En, serviceName: 'Hot shower', description: 'Hot' },
+      ]),
+    });
+  });
+
+  it('should send back the ids of the time slots read, also of those turned off', async () => {
+    const { fixture, panel, save, updateHourlyServicePrices } = await setup({
+      prices: {
+        availabilityOptions: [
+          savedAvailability({
+            timeSlotPrices: [
+              {
+                timeSlot: ServiceTimeSlot.OneHour,
+                isEnabled: true,
+                price: 15,
+                idTimeSlot: 'slot-1',
+              },
+            ],
+            customTimeSlotMinuteQuantity: 20,
+            idCustomTimeSlot: 'slot-2',
+          }),
+        ],
+      },
+    });
+
+    await panel['requestTab'](PRICES);
+    await fixture.whenStable();
+    panel['startEdit']();
+    const [option] = panel['draftForm'].availabilityOptions;
+    const oneHour = [...option.timeSlotPrices].find(
+      (timeSlotPrice) => timeSlotPrice.timeSlot().value() === ServiceTimeSlot.OneHour,
+    );
+    oneHour?.isEnabled().value.set(false);
+    await save();
+
+    const [sent] = updateHourlyServicePrices.mock.calls[0][0].availabilityOptions;
+    expect(sent.idCustomTimeSlot).toBe('slot-2');
+    expect(sent.timeSlotPrices).toContainEqual(
+      expect.objectContaining({
+        timeSlot: ServiceTimeSlot.OneHour,
+        isEnabled: false,
+        idTimeSlot: 'slot-1',
+      }),
+    );
+  });
+
+  it('should say which time slot taken away is booked and keep the form as it is', async () => {
+    const { fixture, panel, save, updateHourlyServicePrices } = await setup({
+      prices: {
+        availabilityOptions: [
+          savedAvailability({
+            startTime: '09:00',
+            endTime: '13:00',
+            timeSlotPrices: [
+              {
+                timeSlot: ServiceTimeSlot.OneHour,
+                isEnabled: true,
+                price: 15,
+                idTimeSlot: 'slot-1',
+              },
+            ],
+          }),
+        ],
+      },
+    });
+    updateHourlyServicePrices.mockReturnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 409,
+            error: {
+              status: 409,
+              code: ApiErrorCode.ServiceTimeSlotInUse,
+              args: {
+                timeSlot: ServiceTimeSlot.OneHour,
+                durationMinutes: 60,
+                idTimeSlot: 'slot-1',
+                bookings: 3,
+              },
+            },
+          }),
+      ),
+    );
+
+    await panel['requestTab'](PRICES);
+    await fixture.whenStable();
+    panel['startEdit']();
+    panel['draftForm'].availabilityOptions().value.set([new ServiceAvailabilityOptionDraft()]);
+    await save();
+
+    expect(panel['isTimeSlotInUseShown']()).toBe(true);
+    expect(panel['isTimeSlotInUseTimeKnown']()).toBe(true);
+    expect(panel['timeSlotInUse']()).toMatchObject({
+      durationMinutes: 60,
+      bookings: 3,
+      startTime: '09:00',
+      endTime: '13:00',
+    });
+    expect(panel['error']()).toBeNull();
+    expect(panel['isEditing']()).toBe(true);
+    expect(panel['draft']().availabilityOptions[0].startTime).toBeNull();
   });
 
   it('should send back the durations not shown, and every day when none is saved', async () => {

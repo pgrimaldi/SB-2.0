@@ -9,11 +9,12 @@ import {
   MAX_SEASON_PERIOD_RANGES,
   SeasonPeriodItem,
 } from '../../../../entities/settings/seasons/season-period-item';
+import { RANGES_INVALID_KIND } from './season-constants';
 
 const RANGES_FIELD = 'ranges' satisfies keyof SeasonPeriodItem;
 
 export interface RangesInvalidError extends ValidationError.WithFieldTree {
-  readonly kind: 'seasons.ranges.invalid';
+  readonly kind: typeof RANGES_INVALID_KIND;
   readonly max: number;
 }
 
@@ -30,7 +31,7 @@ export function rangesErrors(
     .filter(({ field }) => isRangesField(field))
     .map(({ field, code, args }) =>
       field === RANGES_FIELD && code === ApiErrorCode.ValidationInvalid
-        ? { kind: 'seasons.ranges.invalid', max: MAX_SEASON_PERIOD_RANGES, fieldTree }
+        ? { kind: RANGES_INVALID_KIND, max: MAX_SEASON_PERIOD_RANGES, fieldTree }
         : apiFieldError(fieldTree, code, args),
     );
 }

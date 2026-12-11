@@ -23,6 +23,7 @@ import { MatDialogConfig } from '@angular/material/dialog';
 import { TranslatePipe } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
 import { AuthBehaviour } from '../../../behaviours/auth/auth.behaviour';
+import { MeBehaviour } from '../../../behaviours/auth/me.behaviour';
 import { ErrorTextBehaviour } from '../../../behaviours/errors/error-text.behaviour';
 import {
   UnsavedChanges,
@@ -51,6 +52,7 @@ import { BasePopup } from '../../shared/ui/dialogs/base-popup/base-popup';
 import { InfoPopup } from '../../shared/ui/dialogs/info-popup/info-popup';
 import { MessagePopup } from '../../shared/ui/dialogs/message-popup/message-popup';
 import { FilledTextField } from '../../shared/ui/inputs/filled-text-field/filled-text-field';
+import { RowOrStack } from '../../shared/layout/row-or-stack/row-or-stack';
 import { FilledTextFieldLabelAction } from '../../shared/ui/inputs/filled-text-field/filled-text-field-label-action';
 
 /** Answered to the current password: shown under its field, the popup stays open. */
@@ -78,6 +80,7 @@ enum ResetPasswordErrorKind {
     IconButton,
     InfoPopup,
     MessagePopup,
+    RowOrStack,
     TranslatePipe,
   ],
   templateUrl: './account-reset-password-popup.html',
@@ -90,6 +93,7 @@ export class AccountResetPasswordPopup extends BasePopup implements UnsavedChang
   private readonly validationText = inject(ValidationTextBehaviour);
   private readonly errorText = inject(ErrorTextBehaviour);
   private readonly auth = inject(AuthBehaviour);
+  private readonly me = inject(MeBehaviour);
   private readonly identity = inject(IdentityService);
 
   protected readonly ButtonAppearance = ButtonAppearance;
@@ -104,7 +108,7 @@ export class AccountResetPasswordPopup extends BasePopup implements UnsavedChang
     '/assets/images/GeneralIcon_Close.svg',
     '/assets/images/GeneralIcon_InfoTitle.svg',
   ] as const;
-  protected readonly username = computed(() => this.auth.user()?.email ?? '');
+  protected readonly username = this.me.email;
   protected readonly isRulesInfoShown = signal(false);
   protected readonly isChangedShown = signal(false);
   protected readonly isLoading = signal(false);

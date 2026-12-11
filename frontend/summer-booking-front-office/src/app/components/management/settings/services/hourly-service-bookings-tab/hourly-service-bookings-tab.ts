@@ -16,10 +16,8 @@ import { FormRow } from '../../../../shared/ui/forms/form-row/form-row';
 import { FormRowLabel } from '../../../../shared/ui/forms/form-row/form-row-label';
 import { FilledDateField } from '../../../../shared/ui/inputs/filled-date-field/filled-date-field';
 import { SectionTitle } from '../../../../shared/ui/titles/section-title/section-title';
-import { MissingVatError } from '../service-form-rules';
+import { AVAILABILITY_VAT_MISSING_KIND } from '../service-form-rules';
 import { ServicesAvailabilityOptions } from '../shared/services-availability-options/services-availability-options';
-
-const VAT_MISSING: MissingVatError['kind'] = 'services.availability.vat_missing';
 
 /** "Opzioni di prenotazione" of an hourly service: a period and its availabilities in each box. */
 @Component({
@@ -58,7 +56,7 @@ export class HourlyServiceBookingsTab {
       for (const option of this.form()) {
         for (const availability of option.availabilityOptions) {
           const vatRate = availability.vatRate();
-          if (vatRate.errors().some(({ kind }) => kind === VAT_MISSING)) {
+          if (vatRate.errors().some(({ kind }) => kind === AVAILABILITY_VAT_MISSING_KIND)) {
             untracked(() => vatRate.markAsTouched());
           }
         }

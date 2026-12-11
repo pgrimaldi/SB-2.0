@@ -99,6 +99,7 @@ const INVENTORY_ITEMS: InventoryRow[] = [
     articleCode: null,
     name: 'Spogliatoio',
     mapPlaceable: false,
+    futureBookings: { bookings: 3, committed: 4 },
     totalQuantity: 4,
     lowStockThreshold: 1,
     lowStockAlertEnabled: false,
@@ -135,6 +136,7 @@ const INVENTORY_ITEMS: InventoryRow[] = [
     articleCode: 'directors_chair',
     name: 'Sedia regista',
     mapPlaceable: false,
+    futureBookings: { bookings: 9, committed: 25 },
     totalQuantity: 30,
     lowStockThreshold: 3,
     lowStockAlertEnabled: false,
@@ -299,9 +301,11 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  * `POST /api/catalog/inventory-items/add-warehouse-item`: adds `totalQuantity` pieces to the total of an article that
  * exists already; a null threshold or alert stays as it is (until the page is reloaded). 204 without
  * a body. 401 without a valid access token; 400 without `errors[]` for an `idArticle` that is not a
- * UUID (the backend cannot read it); 400 with one error per wrong field (see `addErrors`), also a new
- * total over the limit or a threshold over it; 404 `inventory.item_not_found` for an article that is
- * not an active one of the property.
+ * UUID (the backend cannot read it); 400 with one error per wrong field (see `addErrors`); 404
+ * `inventory.item_not_found` for an article that is not an active one of the property; 422
+ * `inventory.quantity_out_of_range` for a new total over the limit (`args.max`: the pieces that can
+ * still be added) and 422 `inventory.threshold_above_quantity` for a threshold over the new total
+ * (`args.max`: the new total).
  */
 export const warehouseAddMock = (request: HttpRequest<unknown>): Observable<HttpEvent<unknown>> => {
   if (!isAuthorized(request)) {
@@ -321,16 +325,15 @@ export const warehouseAddMock = (request: HttpRequest<unknown>): Observable<Http
   }
   const total = item.totalQuantity + (body.totalQuantity as number);
   const threshold = body.lowStockThreshold ?? null;
-  const totalErrors: MockFieldError[] = [
-    ...(total > MAX_WAREHOUSE_QUANTITY
-      ? [{ field: 'totalQuantity', code: ApiErrorCode.ValidationOutOfRange }]
-      : []),
-    ...(threshold !== null && threshold > total
-      ? [{ field: 'lowStockThreshold', code: ApiErrorCode.ValidationOutOfRange }]
-      : []),
-  ];
-  if (totalErrors.length) {
-    return problem(request, 400, ApiErrorCode.ValidationFailed, { errors: totalErrors });
+  if (total > MAX_WAREHOUSE_QUANTITY) {
+    return problem(request, 422, ApiErrorCode.InventoryQuantityOutOfRange, {
+      args: { max: MAX_WAREHOUSE_QUANTITY - item.totalQuantity },
+    });
+  }
+  if (threshold !== null && threshold > total) {
+    return problem(request, 422, ApiErrorCode.InventoryThresholdAboveQuantity, {
+      args: { max: total },
+    });
   }
 
   item.totalQuantity = total;
@@ -398,7 +401,8 @@ export const selectedArticleMock = (
  * `PUT /api/catalog/inventory-items/edit-warehouse-item/{id}` with `SaveInventoryItemRequest`: replaces the whole article
  * (until the page is reloaded) and answers 200 with it. 401 without a valid access token; 400 with
  * one error per wrong field (see `updateErrors`); 404 `inventory.item_not_found`; 409
- * `inventory.name_taken` for a name another article of the property has, ignoring case.
+ * `inventory.name_taken` for a name another article of the property has, ignoring case; without
+ * `?force=true`, 409 `inventory.item_booked` for a quantity lowered below the pieces booked in one day.
  */
 export const updateArticleMock = (
   request: HttpRequest<unknown>,
@@ -431,10 +435,21 @@ export const updateArticleMock = (
   if (isNameTaken) {
     return problem(request, 409, ApiErrorCode.InventoryNameTaken);
   }
+  const totalQuantity = body.totalQuantity as number;
+  const booked = item.futureBookings;
+  const isForced = request.params.get('force') === 'true';
+  if (
+    !isForced &&
+    booked &&
+    totalQuantity < item.totalQuantity &&
+    totalQuantity < booked.committed
+  ) {
+    return bookedProblem(request, item);
+  }
 
   item.articleCode = body.articleCode ?? null;
   item.name = name;
-  item.totalQuantity = body.totalQuantity as number;
+  item.totalQuantity = totalQuantity;
   item.lowStockThreshold = body.lowStockThreshold ?? null;
   item.lowStockAlertEnabled = body.lowStockAlertEnabled as boolean;
   return savedWithVersion(request, articleData(item), selectedOf(item));
@@ -462,6 +477,17 @@ function articleData(item: InventoryRow): Omit<WarehouseSelectedItem, 'version'>
  * The rules of `SaveInventoryItemRequestValidator` with the alert rule asked to the backend (on only
  * with a threshold above 0), one error per wrong field.
  */
+/** 409 `inventory.item_booked` with the article and its bookings from today on. */
+function bookedProblem(request: HttpRequest<unknown>, item: InventoryRow): Observable<never> {
+  return problem(request, 409, ApiErrorCode.InventoryItemBooked, {
+    args: {
+      articleName: item.name,
+      bookings: item.futureBookings?.bookings ?? 0,
+      committed: item.futureBookings?.committed ?? 0,
+    },
+  });
+}
+
 function updateErrors(body: Partial<WarehouseItemUpdateRequest>): MockFieldError[] {
   const { articleCode, name, totalQuantity, lowStockAlertEnabled } = body;
   const threshold = body.lowStockThreshold ?? null;
@@ -497,11 +523,12 @@ function updateErrors(body: Partial<WarehouseItemUpdateRequest>): MockFieldError
 }
 
 /**
- * `POST /api/catalog/inventory-items/delete-warehouse-item` with `{ idItems }`, one id or more: all or nothing. 400
- * `validation.required` without ids; 404 `inventory.item_not_found` when one id is not an active
- * article of the property; 409 `inventory.item_in_use` for the first article in use, with its
- * `articleName`; nothing is deleted then. Otherwise every row gets `deletedAt`; 204 without a body.
- * Repeated ids count once; 401 without a valid access token.
+ * `POST /api/catalog/inventory-items/delete-warehouse-item` with `{ idItems, force }`, one id or more: all or
+ * nothing. 400 `validation.required` without ids; 404 `inventory.item_not_found` when one id is not an
+ * active article of the property; 409 `inventory.item_in_use` for the first article in use, with its
+ * `articleName`; without `force`, 409 `inventory.item_booked` for the first article booked from today
+ * on; nothing is deleted then. Otherwise every row gets `deletedAt`; 204 without a body. Repeated ids
+ * count once; 401 without a valid access token.
  */
 export const deleteArticlesMock = (
   request: HttpRequest<unknown>,
@@ -509,7 +536,7 @@ export const deleteArticlesMock = (
   if (!isAuthorized(request)) {
     return unauthorized(request);
   }
-  const idItems = (request.body as { idItems?: unknown } | null)?.idItems;
+  const { idItems, force } = (request.body ?? {}) as { idItems?: unknown; force?: unknown };
   if (!Array.isArray(idItems) || !idItems.length) {
     return problem(request, 400, ApiErrorCode.ValidationFailed, {
       errors: [{ field: 'idItems', code: ApiErrorCode.ValidationRequired }],
@@ -526,6 +553,10 @@ export const deleteArticlesMock = (
         args: { articleName: name, priceLists, agreementPriceLists },
       });
     }
+  }
+  const booked = force === true ? undefined : items.find((item) => item.futureBookings);
+  if (booked) {
+    return bookedProblem(request, booked);
   }
 
   const deletedAt = new Date().toISOString();
@@ -665,9 +696,9 @@ function copyName(item: InventoryRow): string {
 const MAX_PAGE_SIZE = 100;
 
 /**
- * `POST /api/warehouse/list`: one page of the active articles of the property of the token (never
- * of other properties) with today's availability; released consumptions free the stock. The filters
- * are not read: the invented consumptions are all for today. 401 without a valid access token.
+ * `POST /api/catalog/inventory-items/warehouse-list`: one page of the active articles of the property of
+ * the token (never of other properties) with today's availability, negative when more is booked than
+ * there is; released consumptions free the stock. 401 without a valid access token.
  */
 export const warehouseMock = (request: HttpRequest<unknown>): Observable<HttpEvent<unknown>> => {
   if (!isAuthorized(request)) {
@@ -702,7 +733,7 @@ export const warehouseMock = (request: HttpRequest<unknown>): Observable<HttpEve
     : items;
   const field = SORT_FIELDS.find((name) => name === body.sortField);
   if (field) {
-    const sign = body.sortDirection === 'Descending' ? -1 : 1;
+    const sign = body.sortDirection === 'descending' ? -1 : 1;
     found.sort((first, second) => sign * compare(first[field], second[field]));
   }
 
@@ -735,7 +766,7 @@ export const inventoryItemsListMock = (
   }
   const { page = 1, pageSize = TABLE_PAGE_SIZE_OPTIONS[0] } = body;
   const search = typeof body.search === 'string' ? body.search.trim().toLowerCase() : '';
-  const sign = body.sortDirection === 'Descending' ? -1 : 1;
+  const sign = body.sortDirection === 'descending' ? -1 : 1;
   const found = INVENTORY_ITEMS.filter(
     (item) =>
       item.propertyId === DEMO_PROPERTY.id &&
@@ -754,8 +785,14 @@ export const inventoryItemsListMock = (
   return of(new HttpResponse({ status: 200, url: request.url, body: answer })).pipe(delay(150));
 };
 
-const INVENTORY_LIST_SORT_FIELDS = ['name', 'totalQuantity', 'lowStockThreshold'] as const;
-const SORT_DIRECTIONS: readonly SortDirection[] = ['Ascending', 'Descending'];
+const TOTAL_QUANTITY_FIELD = 'totalQuantity' satisfies keyof WarehouseSettingItem;
+const LOW_STOCK_THRESHOLD_FIELD = 'lowStockThreshold' satisfies keyof WarehouseSettingItem;
+const INVENTORY_LIST_SORT_FIELDS = [
+  'name',
+  TOTAL_QUANTITY_FIELD,
+  LOW_STOCK_THRESHOLD_FIELD,
+] as const;
+const SORT_DIRECTIONS: readonly SortDirection[] = ['ascending', 'descending'];
 
 function inventoryOrder(
   first: InventoryRow,
@@ -764,10 +801,10 @@ function inventoryOrder(
   sign: number,
 ): number {
   const byName = naturalOrder(first.name, second.name) || first.id - second.id;
-  if (sortField === 'totalQuantity') {
+  if (sortField === TOTAL_QUANTITY_FIELD) {
     return sign * (first.totalQuantity - second.totalQuantity) || byName;
   }
-  if (sortField === 'lowStockThreshold') {
+  if (sortField === LOW_STOCK_THRESHOLD_FIELD) {
     if (first.lowStockThreshold === null || second.lowStockThreshold === null) {
       if (first.lowStockThreshold === second.lowStockThreshold) {
         return byName;
@@ -820,6 +857,8 @@ interface InventoryRow {
   mapPlaceable: boolean;
   /** Names of the price lists of the agreements the article is in. */
   agreementPriceLists?: string[];
+  /** Bookings from today on that use the article, and the most pieces they take in one day. */
+  futureBookings?: { bookings: number; committed: number };
   totalQuantity: number;
   lowStockThreshold: number | null;
   lowStockAlertEnabled: boolean;

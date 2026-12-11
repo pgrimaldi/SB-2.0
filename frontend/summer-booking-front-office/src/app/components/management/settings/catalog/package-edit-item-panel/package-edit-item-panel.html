@@ -12,6 +12,8 @@
         [attr.inert]="isLoading() ? '' : null"
         [form]="draftForm"
         [mainLanguage]="mainLanguage()"
+        [isSectorRestricted]="isSectorRestricted()"
+        (sectorsChanged)="areSectorsChanged.set(true)"
         [sectors]="sectorList"
         [sectorAreas]="sectorAreaList"
         [isPanelOpen]="open()"
@@ -75,4 +77,8 @@
   </div>
 </app-side-panel>
 <app-read-error-popup [pathIcon]="pathIcon()" [(problem)]="readError" (retry)="retryRead()" />
-<app-version-conflict-popup [pathIcon]="pathIcon()" [(open)]="isConflictShown" />
+<app-version-conflict-popup
+  [code]="conflictCode()"
+  [pathIcon]="pathIcon()"
+  [(open)]="isConflictShown"
+/>

@@ -1,17 +1,17 @@
 import { ComboboxItem } from '../combobox/combobox-item';
 
 export enum BookingTypologyFilter {
-  Daily = 'Daily',
-  MultiDay = 'MultiDay',
-  SevenDays = 'SevenDays',
-  FourteenDays = 'FourteenDays',
-  Monthly = 'Monthly',
-  Seasonal = 'Seasonal',
+  Daily = 'daily',
+  MultiDay = 'multi_day',
+  SevenDays = 'seven_days',
+  FourteenDays = 'fourteen_days',
+  Monthly = 'monthly',
+  Seasonal = 'seasonal',
 }
 
 export enum AgreementBookingFilter {
-  Yes = 'Yes',
-  No = 'No',
+  Yes = 'yes',
+  No = 'no',
 }
 
 export enum PaymentStatusFilter {

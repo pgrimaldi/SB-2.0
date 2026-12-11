@@ -17,14 +17,11 @@ Rotta `/settings/rows-and-sectors` · vista `views/settings/rows-and-sectors/` (
 ## Tabella
 
 - Ricerca, selezione per le azioni multiple, bottone "Aggiungi settore/fila", colonna Nome ordinabile in ordine
-  naturale (Fila 2 prima di Fila 10, chiesto al backend nella sezione 1 del documento delle richieste; il mock fa lo
-  stesso), azioni di riga elimina, duplica e modifica.
+  naturale (Fila 2 prima di Fila 10, come il backend; il mock fa lo stesso), azioni di riga elimina, duplica e modifica.
 - Si carica con `SectorService.sectorList` (`POST /api/catalog/sectors/sectors-list`, richiesta e risposta standard delle
   tabelle, righe `SectorItem` { idSector, sectorName, version }: `version` è la versione del settore, che il popup
   Modifica rimanda con il Salva).
-- È un'API nuova, chiesta al backend in
-  `shared documentation/Modifiche per il backend/impostazioni/Settori e file - Frontend requests.md` (sezione 1); in
-  locale rispondono i mock (`services/mocks/catalog/sectors.mock.ts`), per tutte le API della pagina.
+- In locale rispondono i mock (`services/mocks/catalog/sectors.mock.ts`), per tutte le API della pagina.
 - Errore di caricamento in `app-read-error-popup`: il messaggio del `code`, con Riprova tranne per 404 e 403.
 
 ## Azioni di riga e sui selezionati
@@ -32,8 +29,7 @@ Rotta `/settings/rows-and-sectors` · vista `views/settings/rows-and-sectors/` (
 - Elimina (di riga e sui selezionati): `app-delete-items-popup` (testi
   `management.settings.rows_and_sectors.delete.*`), poi una sola API per tutti e due: `SectorService.deleteSectors`
   (`POST /api/catalog/sectors/bulk-delete` con `{ idSectors }`: l'id della riga per il cestino, tutti gli id scelti
-  per "Elimina selezione", che compare con almeno due righe scelte; tutto o niente, 204), API nuova chiesta al
-  backend (sezione 2 del documento delle richieste).
+  per "Elimina selezione", che compare con almeno due righe scelte; tutto o niente, 204).
   - Spinner a pagina intera, poi tabella ricaricata e righe tolte dalla selezione.
   - Un errore, per esempio 404 `catalog.sector_not_found` o 409 `catalog.sector_in_use`
     (`error.catalog.sector_in_use` con nome e utilizzi, anche i servizi e i prezzi automatici limitati a quel settore:
@@ -44,7 +40,7 @@ Rotta `/settings/rows-and-sectors` · vista `views/settings/rows-and-sectors/` (
 - Duplica (di riga e sui selezionati): `app-duplicate-items-popup` (testi
   `management.settings.rows_and_sectors.duplicate.*`), poi `SectorService.duplicateSectors`
   (`POST /api/catalog/sectors/bulk-duplicate` con `{ idSectors }`, tutto o niente, 204; i nomi delle copie li
-  sceglie il backend), API nuova chiesta al backend (sezione 3 del documento delle richieste).
+  sceglie il backend).
   - Spinner a pagina intera, poi tabella ricaricata; dopo "duplica selezionati" la selezione si svuota.
   - Un errore va nel popup "Operazione non riuscita"; dopo `catalog.sector_not_found` la pagina fa come per Elimina
     (`reloadIfGone` con `(failed)` del popup).

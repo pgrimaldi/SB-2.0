@@ -72,7 +72,7 @@ import { PageSpinner } from '../../../../shared/ui/spinners/page-spinner/page-sp
 import { TabGroup, TabGroupTab } from '../../../../shared/ui/tabs/tab-group/tab-group';
 import { GeneralServiceBookingsTab } from '../general-service-bookings-tab/general-service-bookings-tab';
 import { GeneralServicePricesTab } from '../general-service-prices-tab/general-service-prices-tab';
-import { serviceFieldError } from '../service-field-errors';
+import { HIDDEN_SERVICE_FIELDS, serviceFieldError } from '../service-field-errors';
 import { otherTranslationRules, serviceBookingOptionRules } from '../service-form-rules';
 import { GeneralServiceGeneralInfoTab } from '../general-service-general-info-tab/general-service-general-info-tab';
 import { ServiceImageErrorPopup } from '../service-image-error-popup/service-image-error-popup';
@@ -98,7 +98,7 @@ enum PanelTab {
 
 /** The fields of the form each tab shows, reads and saves. */
 const TAB_FIELDS: Readonly<Record<PanelTab, readonly (keyof StandardServiceAddItemRequest)[]>> = {
-  [PanelTab.GeneralInfo]: ['translations', 'icon', 'isHighlighted'],
+  [PanelTab.GeneralInfo]: ['defaultLanguage', 'translations', 'icon', 'isHighlighted'],
   [PanelTab.Prices]: [
     'price',
     'vatRate',
@@ -150,7 +150,10 @@ export class GeneralServiceEditItemPanel implements UnsavedChanges, OnDestroy {
   protected readonly ButtonAppearance = ButtonAppearance;
   protected readonly ButtonSize = ButtonSize;
   protected readonly PanelTab = PanelTab;
-  protected readonly mainLanguage = this.language.current;
+  /** The service's: the user's until it has been read. */
+  protected readonly mainLanguage = computed(
+    () => this.draft().defaultLanguage ?? this.language.current(),
+  );
   protected readonly selectedTab = signal<number>(PanelTab.GeneralInfo);
   /** The tab marked in the bar: back to `selectedTab` when the user stays on the tab being edited. */
   protected readonly tabIndex = signal<number>(PanelTab.GeneralInfo);
@@ -427,7 +430,12 @@ export class GeneralServiceEditItemPanel implements UnsavedChanges, OnDestroy {
         }
         return (
           serviceFieldError(problem, this.draftForm) ??
-          apiFieldErrorsOrGeneral(problem, this.draftForm, (general) => this.error.set(general))
+          apiFieldErrorsOrGeneral(
+            problem,
+            this.draftForm,
+            (general) => this.error.set(general),
+            HIDDEN_SERVICE_FIELDS,
+          )
         );
       } finally {
         this.isSaving.set(false);
@@ -619,6 +627,7 @@ export class GeneralServiceEditItemPanel implements UnsavedChanges, OnDestroy {
     const icon = Object.values(StandardServiceIcon).find((value) => value === info.icon) ?? null;
     this.otherIcon.set(icon ? null : info.icon);
     this.applyLoaded({
+      defaultLanguage: info.defaultLanguage,
       translations: SERVICE_LANGUAGES.map((language) => {
         const translation = info.translations.find((item) => item.language === language);
         return Object.assign(new ServiceTranslation(), {
@@ -739,7 +748,7 @@ export class GeneralServiceEditItemPanel implements UnsavedChanges, OnDestroy {
   }
 }
 
-/** Empty, with a name and a description for every language: the user's one is the main. */
+/** Empty, with a name and a description for every language. */
 function newDraft(): StandardServiceAddItemRequest {
   return Object.assign(new StandardServiceAddItemRequest(), {
     translations: SERVICE_LANGUAGES.map((language) =>

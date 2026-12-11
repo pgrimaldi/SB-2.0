@@ -93,16 +93,16 @@ Rotta `/settings/seasons` · vista `views/settings/seasons/` (`Seasons`, `app-se
   uno per riga).
 - Una sottosezione apribile (`app-expansion-panel`) per ogni periodo della stagione della tab, nell'ordine del
   backend (per primo giorno): `GET /api/catalog/tariff-periods` (Stagione Corrente) o
-  `GET /api/catalog/next-season/tariff-periods` (Prossima Stagione), API del backend a cui si chiede la `version` di ogni
-  periodo (sezione 5 di `Stagioni e periodi - Frontend requests.md`), all'apertura
-  della tab, al cambio lingua e dopo ogni modifica dei periodi.
+  `GET /api/catalog/next-season/tariff-periods` (Prossima Stagione), con la `version` di ogni periodo,
+  all'apertura della tab, al cambio lingua e dopo ogni modifica dei periodi.
   - Senza periodi compare "Nessun periodo inserito" (`management.settings.seasons.periods.empty`).
   - Se la lettura fallisce, il messaggio del `code` compare sotto il titolo "Periodi".
 - Ogni sottosezione si apre e si chiude per conto suo: se ne possono tenere aperte più insieme ("Mostra tutti" le
   apre tutte).
-- `SeasonPeriodItem` ha i nomi del backend: `key` (numero, da 0, distinto per stagione), `name`, `ranges`
-  (`SeasonPeriodInterval`: `startsOn`, `endsOn`) e `version`, la versione del periodo (nome e intervalli: vedi
-  "Controllo di versione"). Il backend manda i giorni senza ora (`2026-05-01`), che `SeasonService` converte a
+- `SeasonPeriodItem` ha i nomi del backend: `key` (numero, da 0, unico per le due stagioni: il backend ha un solo
+  contatore), `name`, `ranges` (`SeasonPeriodInterval`: `startsOn`, `endsOn`), `continuesPeriodKey` (solo Prossima
+  Stagione: la `key` del periodo corrente che il periodo continua, perché il rinnovo di una prenotazione li abbina per
+  `key`; altrimenti `null`) e `version`, la versione del periodo (nome e intervalli: vedi "Controllo di versione"). Il backend manda i giorni senza ora (`2026-05-01`), che `SeasonService` converte a
   mezzanotte UTC per la pagina e riconverte quando li manda. Gli intervalli non hanno un id.
 
 ### Righe degli intervalli
@@ -144,9 +144,7 @@ Rotta `/settings/seasons` · vista `views/settings/seasons/` (`Seasons`, `app-se
   riuscita" e, se è un 404, un 409 o un 422 (es. `pricing.period_not_found` o `pricing.period_range_not_found`: periodo
   o intervallo già eliminato da qualcun altro), la tab ricarica anche i periodi (`(failed)` del popup e
   `reloadIfStale`).
-- È un'API chiesta al backend (sezioni 1 e 2 di
-  `shared documentation/Modifiche per il backend/impostazioni/Stagioni e periodi - Frontend requests.md`): finché non
-  c'è risponde il mock (`deleteSeasonRangesMock` in `services/mocks/seasons/seasons.mock.ts`).
+- In locale risponde il mock (`deleteSeasonRangesMock` in `services/mocks/seasons/seasons.mock.ts`).
 
 ### Azioni sul periodo
 
@@ -160,8 +158,7 @@ Rotta `/settings/seasons` · vista `views/settings/seasons/` (`Seasons`, `app-se
 - Un periodo della stagione corrente con prezzi in qualche listino non si elimina: il backend risponde
   `pricing.period_in_use` con i nomi dei listini e il popup dice "Il periodo ha dei prezzi nei listini …: togli prima
   i suoi prezzi da questi listini, poi eliminalo.".
-- Il controllo sui servizi che usano il periodo è chiesto al backend (sezione 3 del documento di richieste della
-  pagina): un periodo usato da servizi risponde `pricing.period_in_use_by_services` con i loro nomi (`args.services`)
+- Un periodo usato da servizi risponde `pricing.period_in_use_by_services` con i loro nomi (`args.services`)
   e il popup dice "Il periodo è usato dai servizi …: togli prima i suoi prezzi da questi servizi, poi eliminalo.".
   Bloccano solo i servizi con i prezzi per periodo attivi; i prezzi suggeriti non bloccano. I mock lo simulano con i
   servizi che hanno i prezzi per periodo attivi e prezzi o disponibilità sul periodo (`servicesUsingPeriod`).
@@ -183,22 +180,32 @@ Rotta `/settings/seasons` · vista `views/settings/seasons/` (`Seasons`, `app-se
   - Se la stagione della tab non ha le due date salvate (`season` vuoto), sopra i bottoni compare
     `invalidate.seasons.season_required` / `next_season_required` ("Imposta e salva prima le date di inizio e fine
     della stagione corrente." / "… della prossima stagione.") e Salva resta spento, come chiederebbe il backend.
-  - Salva manda `SeasonPeriodAddRequest` (`name`, `ranges` come giorni) all'API del backend
-    `POST /api/catalog/tariff-periods` (o `/api/catalog/next-season/tariff-periods`), API del backend (con la `key` mai
-    riusata chiesta in `Stagioni e periodi - Frontend requests.md`): risponde 201
+  - Solo nella Prossima Stagione, fra il nome e il calendario, la tendina facoltativa "Corrisponde al periodo"
+    (`app-filled-select` in un `app-form-row`): "Nessuno" (la scelta di partenza) e i periodi della stagione corrente
+    che nessun periodo della prossima continua ancora (la loro `key` non è fra quelle della tab). Li legge
+    `GET /api/catalog/tariff-periods` all'apertura del popup (`DropdownList`: se la lettura fallisce l'errore va sotto
+    la tendina e si riprova aprendola). La scelta va in `continuesPeriodKey`.
+  - Salva manda `SeasonPeriodAddRequest` (`name`, `ranges` come giorni, `continuesPeriodKey`) all'API del backend
+    `POST /api/catalog/tariff-periods` (o `/api/catalog/next-season/tariff-periods`), API del backend (la `key` non si riusa
+    mai): risponde 201
     con il periodo creato (con la sua `key`), che la tab non usa: ricarica i periodi.
   - Errori del backend: `name`, `pricing.period_name_taken` e `validation.max_length` sotto il nome; `ranges`,
-    `ranges[i]` e `pricing.period_outside_season` sotto il calendario; gli altri (es.
-    `pricing.season_required`, `catalog.property_required`) sopra i bottoni.
+    `ranges[i]` e `pricing.period_outside_season` sotto il calendario; `pricing.period_key_taken` (il periodo scelto
+    lo continua già un altro, salvato intanto) e `pricing.period_not_found` con un periodo scelto (eliminato intanto)
+    sotto la tendina, che rilegge i periodi della stagione corrente; gli altri (es. `pricing.season_required`,
+    `catalog.property_required`) sopra i bottoni.
 - Gli altri tre popup salvano tutti il periodo intero con l'API del backend
   `PUT /api/catalog/tariff-periods/{key}` (o `/api/catalog/next-season/tariff-periods/{key}`,
   `SeasonService.updatePeriod(isNextSeason, key, request, version)`), corpo `SeasonPeriodUpdateRequest` (`name` e tutti
-  i `ranges`, anche quelli che non cambiano, come giorni) e l'header `If-Match` con la `version` del periodo letta con
+  i `ranges`, anche quelli che non cambiano, come giorni, e `continuesPeriodKey` com'è stato letto: il backend lo
+  ignora, il collegamento si sceglie solo alla creazione) e l'header `If-Match` con la `version` del periodo letta con
   la lista; risponde 200 con il periodo salvato e l'header `ETag` della nuova versione (il service restituisce solo la
   versione, che i popup non usano: si chiudono) e la tab ricarica i periodi:
   - "Modifica Periodo" (`app-season-period-edit-popup`, dalla matita del periodo): il solo campo "Nome del periodo",
     obbligatorio (al massimo 80 caratteri, come in Imposta periodo) e già riempito, Annulla e Salva; manda il nuovo
-    nome con gli intervalli che il periodo ha.
+    nome con gli intervalli che il periodo ha. Nella Prossima Stagione, sotto il nome, "Corrisponde al periodo" in sola
+    lettura (grigia), con il periodo corrente che il periodo continua o "Nessuno": i nomi li legge
+    `GET /api/catalog/tariff-periods` all'apertura, e se la lettura fallisce l'errore va sotto la tendina.
   - "Aggiungi intervallo" (`app-season-interval-add-popup`, dal "+"): copia di Modifica Intervallo con le date vuote e
     le stesse regole (giorni della stagione, Al da Dal in poi); manda gli intervalli del periodo più il nuovo.
   - "Modifica Intervallo" (`app-season-interval-edit-popup`, dalla matita della riga): Data inizio e Data fine,
@@ -242,8 +249,6 @@ Rotta `/settings/seasons` · vista `views/settings/seasons/` (`Seasons`, `app-se
   delle stagioni e i popup); le modifiche dell'utente si perdono e le rifà.
 - I mock calcolano la versione come hash dei dati coperti (`versionOf`, `versionConflict`, `savedWithVersion` di
   `services/mocks/versions/versions.mock.ts`, in `seasons.mock.ts`).
-- È chiesto al backend nella sezione 5 di
-  `shared documentation/Modifiche per il backend/impostazioni/Stagioni e periodi - Frontend requests.md`.
 
 ## Sovrapposizioni degli intervalli
 

@@ -91,8 +91,9 @@ Rotta `/settings/services` · vista `views/settings/services/` (`Services`, `app
 
 - Le tab dei pannelli restano componenti separati per tipo di servizio (potranno cambiare) e usano questi
   sottocomponenti:
-  - `app-services-translations`: Nome e Descrizione nella lingua dell'utente, obbligatori, e le altre lingue nei
-    riquadri "Altre lingue", sull'elenco `translations` del form; nello stesso file `SERVICE_LANGUAGES`;
+  - `app-services-translations`: Nome e Descrizione nella lingua principale del servizio, obbligatori, e le altre
+    lingue nei riquadri "Altre lingue", sull'elenco `translations` del form; nello stesso file `SERVICE_LANGUAGES`. Se la
+    lingua principale non è quella dell'utente le etichette dicono quale è ("Nome Inglese", "Descrizione Inglese");
   - `app-services-highlighted`: "Metti in evidenza" con la sua (i), sul campo `isHighlighted`;
   - `app-services-images`: sezione Immagine servizio; riceve l'array delle icone (`ServicesImagesIcon`, valore e
     immagine), l'icona scelta, l'anteprima dell'immagine caricata e `isReadonly`; emette `iconChosen` e
@@ -224,10 +225,8 @@ Rotta `/settings/services` · vista `views/settings/services/` (`Services`, `app
   (`reloadTab`): l'utente rifà le modifiche. Il messaggio sopra i bottoni non compare. L'avviso arriva dopo la rilettura; se
   questa fallisce non compare e valgono le regole delle letture qui sopra. La tabella si ricarica (`reloadIfChanged`).
 - Chiudendo il pannello durante una lettura, la lettura si ferma (`stopLoadings`): un errore arrivato tardi non apre popup.
-- La richiesta al backend è in
-  `shared documentation/Modifiche per il backend/impostazioni/Servizi - Frontend requests.md`.
 - **Modifica** rende modificabile la tab aperta, segna subito i campi letti già sbagliati (es. un prezzo automatico rimasto
-  senza servizi, il nome che manca nella lingua dell'utente) e mostra **Annulla** (rimette i valori letti, toglie gli
+  senza servizi, il nome che manca nella lingua principale) e mostra **Annulla** (rimette i valori letti, toglie gli
   errori del backend con `clearApiFieldErrors`, perché `reset()` di Angular non li toglie dai campi non cambiati, e torna in
   sola lettura) e **Salva**, che manda la sola tab aperta alla sua API con l'id (risposta 204).
 - Spinner su Salva e pannello bloccato; se riesce il pannello si chiude e la tabella si ricarica (`(updated)`); se
@@ -235,7 +234,7 @@ Rotta `/settings/services` · vista `views/settings/services/` (`Services`, `app
 - Ogni interruttore ha il suo `[error]`. I campi senza un posto per l'errore (`service-field-errors.ts`: la casella del
   prezzo per servizio, le scelte e i campi non mostrati dei tavoli, le disponibilità della stagione con i prezzi per
   periodo) lo mostrano sopra i bottoni, anche nell'aggiunta.
-- I campi obbligatori (nome e descrizione nella lingua dell'utente) contano solo sulla tab Info Generali, gli altri
+- I campi obbligatori (nome e descrizione nella lingua principale) contano solo sulla tab Info Generali, gli altri
   controlli (prezzi, coppie Dalle / alle con `timeRange`) solo sulla loro tab.
 - Cambiare tab in modifica con modifiche non salvate chiede "Modifiche non salvate" (Resta: si rimane sulla tab,
   la barra la segna di nuovo; Esci senza salvare: la tab torna ai valori letti e si cambia tab); senza modifiche
@@ -251,7 +250,9 @@ Rotta `/settings/services` · vista `views/settings/services/` (`Services`, `app
   periodo, settori, acquisto online, opzioni di prenotazione.
 - Salva: `POST /api/catalog/services/create-bar-service` (`CatalogService.createBarService`), che risponde con l'id del
   servizio creato; poi, se c'è, l'immagine (sotto).
-- Obbligatori, come nel backend: Nome e Descrizione nella lingua dell'utente, il nome nelle altre lingue che hanno una
+- Lingua principale (`defaultLanguage`): nell'aggiunta quella dell'utente, nella modifica quella letta, che il pannello non
+  cambia; non è un campo del pannello, quindi un suo errore del backend va sopra i bottoni (`HIDDEN_SERVICE_FIELDS`).
+- Obbligatori: Nome e Descrizione nella lingua principale (il backend vuole solo il nome), il nome nelle altre lingue che hanno una
   descrizione (`otherTranslationRules`: l'errore "Scrivi anche il nome in questa lingua" è sotto la descrizione, perché il
   nome può stare in un riquadro chiuso), Prezzo, e nome e sovrapprezzo di ogni variante. I limiti dell'IVA (tra 0 e 100), delle
   varianti (50) e delle opzioni di prenotazione (20) non sono nel form: si vede l'errore del backend.
@@ -455,6 +456,11 @@ Rotta `/settings/services` · vista `views/settings/services/` (`Services`, `app
 - Le opzioni lette si completano con tutte le otto fasce (`availabilityOf`); senza giorni valgono tutti, e dove non ce ne
   sono se ne mostra una vuota, come nell'aggiunta (anche in un'opzione di prenotazione senza disponibilità, `availabilityOptions` `[]`).
 - Un servizio letto senza IVA (esente) può restare senza: resta esente anche se le disponibilità hanno la loro aliquota.
+- Ogni fascia letta torna con il suo id (`idTimeSlot`, `idCustomTimeSlot`), anche spenta, così le sue prenotazioni restano
+  con lei. Se una fascia tolta (disponibilità tolta, minuti della personalizzata cancellati) ha prenotazioni da oggi in poi,
+  il backend risponde 409 `service.time_slot_in_use`: il pannello resta in modifica con i dati scritti e `app-alert-popup`
+  dice la durata, gli orari della disponibilità letta e le prenotazioni; se la disponibilità non si trova, il testo
+  dell'errore senza gli orari. Il messaggio sopra i bottoni non compare.
 
 ## Prezzi Automatici
 
@@ -519,7 +525,7 @@ Rotta `/settings/services` · vista `views/settings/services/` (`Services`, `app
 - `app-table-service-add-item-panel` (titolo `table_booking.add_title`), tab "Info Generali" e "Disponibilità e
   Prenotazioni" (50% e 50%). Form `TableServiceAddItemRequest`.
 - Info Generali (`app-table-service-general-info-tab`): nome e descrizione con `app-services-translations`,
-  obbligatori nella lingua dell'utente, e "Metti in evidenza" con la sua (i) (`app-services-highlighted`); niente
+  obbligatori nella lingua principale, e "Metti in evidenza" con la sua (i) (`app-services-highlighted`); niente
   immagine servizio.
 - Disponibilità e Prenotazioni (`app-table-service-availability-bookings-tab`): le tre sezioni sotto.
 - Validazioni: nome, descrizione e nome nelle lingue con una descrizione come negli altri pannelli; per l'altra tab
@@ -543,8 +549,8 @@ Rotta `/settings/services` · vista `views/settings/services/` (`Services`, `app
 
 #### Disponibilità tavoli e posti (`app-table-service-capacity`)
 
-- "Gestisci la disponibilità per" con `app-radio-group` sull'enum `TableServiceAvailabilityMode` (`Tables`,
-  `Seats`).
+- "Gestisci la disponibilità per" con `app-radio-group` sull'enum `TableServiceAvailabilityMode` (`tables`,
+  `seats`).
 - Con Numero tavoli: righe "N° tavoli … da … posti" con il cestino e "Aggiungi tavoli"; almeno una riga, 1-500 tavoli da
   1-100 posti, mai due righe con gli stessi posti (`invalidate.services.tables.seats_taken`). Con Numero posti: solo il
   campo dei posti totali, obbligatorio, 1-10.000.
@@ -560,9 +566,9 @@ Rotta `/settings/services` · vista `views/settings/services/` (`Services`, `app
   "Nessuna durata", la toglie (`null`).
 - "Numero massimo di prenotazioni per fascia oraria", 1-32.767. I posti minimi e massimi per prenotazione non si mostrano
   e tornano come letti.
-- "Consenti prenotazione": `app-radio-group` sull'enum `TableServiceBookingPayment` (`None`, `Deposit`).
+- "Consenti prenotazione": `app-radio-group` sull'enum `TableServiceBookingPayment` (`none`, `deposit`).
 - Solo con "Con caparra confirmatoria", sotto una riga: "Gestione caparra" con la sua (i) e la tendina sull'enum
-  `TableServiceDepositMode` (`Total`, `PerPerson`, Totale di default) e "Importo caparra" in € (`depositAmount`).
+  `TableServiceDepositMode` (`total`, `per_person`, Totale di default) e "Importo caparra" in € (`depositAmount`).
   - La (i): Totale, una sola volta per il totale delle persone/posti; A persona, per ogni persona/posto.
   - L'importo è obbligatorio, maggiore di 0 e fino a 100.000 € (`MAX_SERVICE_PRICE`), con 2 decimali. Un tavolo non ha un
     prezzo su cui calcolare una percentuale, e Booking applica solo l'importo (Totale una volta, A persona per ogni

@@ -59,8 +59,6 @@ Rotta `/settings/user-management`, vista `views/settings/user-management/` (`Use
     (`PASSWORD_MAX_LENGTH`, come il backend: il campo non accetta caratteri oltre);
   - Tipo di account (`role`, obbligatorio con l'asterisco, `required`): i ruoli che il backend permette di assegnare dal
     pannello, quindi senza Titolare e Website admin.
-- Le caselle "Abilita" il backend oggi non le salva: la richiesta è nel documento delle richieste al backend della
-  pagina (sezione 2).
 - Accanto all'etichetta Password, la (i) (`app-icon-button` con `GeneralIcon_Info.svg` e `@include info.info-button`,
   nello spazio `appFilledTextFieldLabelAction`) apre `app-info-popup` con il titolo "Password" e le regole, una per riga:
   "Almeno 8 caratteri", "Almeno 1 Maiuscola", "Almeno 1 Minuscola", "Almeno 1 numero"
@@ -120,7 +118,7 @@ Rotta `/settings/user-management`, vista `views/settings/user-management/` (`Use
   scelti sul calendario della tendina con "Conferma".
 - Il periodo va in `filters` come `datetimeFrom` / `datetimeTo` (`FilterField`, `dateRangeFilters`): mezzanotte UTC del
   primo giorno e 23:59:59.999 UTC dell'ultimo, senza conversione di fuso. Sono giorni, che il backend legge nel fuso
-  dell'header `X-Time-Zone`, con l'ultimo giorno compreso. "Tutte le date" non manda nessuno dei due.
+  dello stabilimento, con l'ultimo giorno compreso. "Tutte le date" non manda nessuno dei due.
 
 ### Apertura da una riga
 
@@ -145,7 +143,7 @@ Rotta `/settings/user-management`, vista `views/settings/user-management/` (`Use
   `GeneralIcon_CalendarFilled.svg` scelta per tipo di azione (aggiunta, modifica, eliminazione, duplicazione,
   ripristino, spostamento, pagamento, accesso…), nome tradotto in `logs.actions.<modulo>.<azione>` con l'icona prima
   (`SelectOption.icon`). Si possono scegliere tutte.
-- Le azioni che nessun modulo registra ancora (`booking.arrival_reported`, `cash.*`, `order.*`) hanno già i testi ma non
+- Le azioni che nessun modulo registra ancora (`booking.entrance_added`, `cash.*`, `order.*`) hanno già i testi ma non
   sono nel filtro: i loro codici sono nella sezione 9 del documento di richieste della pagina.
 - L'elenco scorre, è largo quanto il nome più lungo e mai meno del campo, con ogni nome su una riga sola in ogni lingua
   (`isPanelSizedToOptions` di `app-filled-multi-select`).
@@ -161,15 +159,13 @@ Rotta `/settings/user-management`, vista `views/settings/user-management/` (`Use
 
 ### Esporta e Stampa
 
-- Chiamano le API di export e stampa con gli stessi filtri che la tabella sta mostrando (`AuditLogFiltersRequest`:
+- "Esporta" chiama `export-log` con gli stessi filtri che la tabella sta mostrando (`AuditLogFiltersRequest`:
   `search`, `filters`, `sortField`, `sortDirection`, presi da `table.currentRequest()`, senza pagina), con lo spinner
-  sul bottone e l'altro spento.
-- Il file ricevuto si salva con `FileDownloadBehaviour` (nome da `Content-Disposition`, di riserva `log.xlsx` /
-  `log-print.xlsx`).
-  Stampa ed Esporta ricevono lo stesso file Excel (`xlsx`), che l'utente stampa dal suo programma.
+  sul bottone. Non manda `format`: il backend dà il file Excel (`xlsx`), con le date nell'ora dello stabilimento.
+- Il file ricevuto si salva con `FileDownloadBehaviour` (nome da `Content-Disposition`, di riserva `log.xlsx`).
+- "Stampa" è sempre spento: il backend non ha un'API di stampa, e cosa deve fare il bottone è in `docs/TODO.md`.
 - Un errore mostra in "Operazione non riuscita" il messaggio del suo codice (`ErrorTextBehaviour`, testi `error.`),
-  es. 422 `audit.export_too_large` con il numero di voci (`args.total`) e il massimo (`args.max`). Le due API non hanno
-  mock.
+  es. 422 `audit.export_too_large` con il numero di voci (`args.total`) e il massimo (`args.max`). L'API non ha mock.
 
 ## API
 
@@ -192,8 +188,4 @@ Rotta `/settings/user-management`, vista `views/settings/user-management/` (`Use
 `AuditService`, mock in `services/mocks/audit/audit.mock.ts`:
 
 - `POST /api/audit/entries-list` (`entriesList`): corpo standard delle tabelle, risposta `Page<AuditEntryItem>`.
-- `POST /api/audit/export-log` (`exportLog`) e `POST /api/audit/print-log` (`printLog`): corpo
-  `AuditLogFiltersRequest`, risposta un file, senza mock.
-
-Tutte tranne `DELETE /api/identity/property-users/{id}` sono API nuove, con i requisiti nel documento
-`shared documentation/Modifiche per il backend/impostazioni/Gestione utenti - Frontend requests.md`.
+- `POST /api/audit/export-log` (`exportLog`): corpo `AuditLogFiltersRequest`, risposta il file Excel, senza mock.

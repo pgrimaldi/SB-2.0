@@ -51,14 +51,16 @@ import { Button, ButtonAppearance, ButtonSize } from '../../../../shared/ui/butt
 import { IconButton } from '../../../../shared/ui/buttons/icon-button/icon-button';
 import { FilledTextField } from '../../../../shared/ui/inputs/filled-text-field/filled-text-field';
 
+const PIN_FIELD = 'pin' satisfies keyof ElectronicReceiptAccount;
+const PASSWORD_FIELD = 'password' satisfies keyof ElectronicReceiptAccount;
 /** Once saved the password cannot be changed here: its error has no field to go under. */
-const LOCKED_FIELDS: readonly (keyof ElectronicReceiptAccount)[] = ['password'];
+const LOCKED_FIELDS: readonly (keyof ElectronicReceiptAccount)[] = [PASSWORD_FIELD];
 const CODE_FIELDS: readonly (keyof ElectronicReceiptAccount)[] = [
   'postalCode',
   'taxCode',
   'revenueAgencyCode',
   'vatNumber',
-  'pin',
+  PIN_FIELD,
 ];
 
 @Component({
@@ -138,8 +140,8 @@ export class ElectronicReceiptAccountForm implements UnsavedChanges, OnDestroy {
       ['tax_code', 'taxCode', 20],
       ['revenue_agency_code', 'revenueAgencyCode', 20],
       ['vat_number', 'vatNumber', 20],
-      ['pin', 'pin', 30],
-      ['password', 'password', 30],
+      ['pin', PIN_FIELD, 30],
+      ['password', PASSWORD_FIELD, 30],
     ] as const
   ).map(([key, name, columns]) => ({
     key,
@@ -148,7 +150,7 @@ export class ElectronicReceiptAccountForm implements UnsavedChanges, OnDestroy {
     error: this.validationText.message(this.accountForm[name]),
     isCode: CODE_FIELDS.includes(name),
     isSecretSaved:
-      name === 'pin' ? this.isPinSaved : name === 'password' ? this.isPasswordSaved : null,
+      name === PIN_FIELD ? this.isPinSaved : name === PASSWORD_FIELD ? this.isPasswordSaved : null,
   }));
   protected readonly savedIcon = '/assets/images/Taxation_AccountSaved.svg';
   private readonly error = signal<ApiProblem | null>(null);

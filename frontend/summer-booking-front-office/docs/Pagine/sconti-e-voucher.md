@@ -49,7 +49,9 @@ Rotta `/settings/vouchers`, vista `views/settings/vouchers/` (`Vouchers`).
   - riquadro "Opzioni": tipo, valore con % o €, applica a (sotto), numero massimo di utilizzi;
   - interruttore "Abilita sconto/voucher".
 - Form `VoucherAddItemRequest` con i Signal Forms: nome (al massimo 120 caratteri) e codice (60) obbligatori; per ogni
-  periodo Dal, al e almeno un giorno; in ogni fascia oraria i due orari obbligatori e "alle" dopo "dalle" (`timeRange`,
+  periodo Dal, al e almeno un giorno; due periodi senza giorni in comune, come il backend (contano solo le date; due che
+  si toccano, 31 agosto e 1° settembre, vanno bene): altrimenti sotto l'"al" di ognuno "Questo periodo ha giorni in comune
+  con un altro periodo di validità." (`invalidate.vouchers.periods.overlap`, regola `noPeriodOverlap` di `voucher-form-rules.ts`, usata dai due pannelli); in ogni fascia oraria i due orari obbligatori e "alle" dopo "dalle" (`timeRange`,
   errore sotto i due orari); valore obbligatorio, più di 0 con 2 decimali (fino a 100 la percentuale, fino a 100.000
   l'importo); utilizzi da 1 a 2.147.483.647, vuoto = illimitati (partono da 1).
 - **Salva resta acceso anche con il form non valido**, un'eccezione alla regola dei form: premendolo si vedono tutti gli
@@ -59,7 +61,7 @@ Rotta `/settings/vouchers`, vista `views/settings/vouchers/` (`Vouchers`).
   codice da digitare; in modifica il valore letto torna uguale. Con il codice i periodi sono facoltativi (senza, vale
   in ogni data); per uno sconto automatico ne serve almeno uno.
 - **Applica sconto/voucher a** (`app-voucher-scope`, `components/management/settings/vouchers/voucher-scope/`, nei due
-  popup): Tutto, Solo alcune scelte, Tutto tranne alcune scelte (`DiscountScope`: `All`, `Custom`, `WithoutCustom`). Con
+  popup): Tutto, Solo alcune scelte, Tutto tranne alcune scelte (`DiscountScope`: `all`, `custom`, `without_custom`). Con
   le ultime due compaiono le tendine a scelta multipla Categorie (`DiscountServiceCategory`, con i nomi delle tab di
   Servizi e Listino) e Settori e file (`POST /api/catalog/sectors/sector-combobox`, letta la prima volta che compare in
   ogni apertura), con almeno una scelta fra le due. Con Tutto si salvano vuote (`withScope`), anche se prima erano
@@ -70,7 +72,9 @@ Rotta `/settings/vouchers`, vista `views/settings/vouchers/` (`Vouchers`).
 - Un errore del backend su un campo che non si vede (`isCodeRequired`; `serviceCategories` con Tutto) va nel messaggio
   sopra i bottoni (`hiddenVoucherFields`, `voucher-scope/hidden-voucher-fields.ts`).
 - Salva chiama l'aggiunta con lo spinner sul bottone, poi chiude il popup e ricarica la tabella. Il 409
-  `pricing.discount_code_taken` compare sotto il codice.
+  `pricing.discount_code_taken` compare sotto il codice. Il 422 `pricing.discount_periods_overlap`, se arriva nonostante
+  il controllo, compare sotto l'elenco dei periodi con le date dei due periodi (`args`) e sparisce alla prima modifica dei
+  periodi: messo sotto un periodo resterebbe finché non cambia quel periodo, anche se si toglie l'altro.
 - Con dati scritti chiede prima di chiudere (`UnsavedChangesBehaviour`).
 - Dal mockup vengono stile e posizioni, non le misure: bottoni, titoli, etichette e campi hanno quelle standard dei
   wrapper.
@@ -89,7 +93,8 @@ Rotta `/settings/vouchers`, vista `views/settings/vouchers/` (`Vouchers`).
 - Per il resto è una copia identica del popup di aggiunta (codice duplicato voluto, accorpamento nel TODO), con tutti i
   campi modificabili.
 - Salva chiama l'aggiornamento con l'`idVoucher` della risposta della GET (non quello della riga), poi chiude il popup e
-  ricarica la tabella. Il 422 `pricing.discount_max_uses_below_used` compare sotto il numero massimo di utilizzi.
+  ricarica la tabella. Il 422 `pricing.discount_max_uses_below_used` compare sotto il numero massimo di utilizzi;
+  `pricing.discount_periods_overlap` come in Aggiungi.
 - Controllo di versione: la lettura porta `version` (in `VoucherSelectedItem`) e il Salva la rimanda nell'header
   `If-Match`. Con 409 `resource.version_conflict` (un altro utente ha cambiato lo sconto dopo la lettura) compare
   `app-version-conflict-popup`, il pannello si chiude e la pagina ricarica la tabella (`reloadIfChanged`): per rifare
@@ -114,6 +119,3 @@ In `VoucherService` (lo stabilimento lo prende il backend dal token):
 - `POST /api/catalog/discounts/update-voucher-item` (`updateVoucherItem(request, version)`): corpo = form
   `VoucherUpdateItemRequest` e header `If-Match` con la versione letta; risposta 204 con l'header `ETag` della nuova
   versione (`updateVoucherItem` restituisce la versione); 409 `resource.version_conflict`.
-
-Tutte e sei sono chieste al backend in
-`shared documentation/Modifiche per il backend/impostazioni/Sconti e voucher - Frontend requests.md`.

@@ -231,6 +231,7 @@ describe('FormWarehouseEditItemPopup', () => {
         lowStockAlertEnabled: false,
       },
       'v1',
+      false,
     );
     expect(popup()!.querySelector('mat-progress-spinner')).not.toBeNull();
     save().click();
@@ -239,6 +240,42 @@ describe('FormWarehouseEditItemPopup', () => {
     answer.next('v2');
     answer.complete();
     await fixture.whenStable();
+    expect(host.open()).toBe(false);
+    expect(host.saved).toBe(1);
+  });
+
+  it('should ask before saving a quantity below the booked pieces, then send the same article with force', async () => {
+    const { fixture, host, inputs, save, type, updateArticle } = await setup();
+    updateArticle.mockImplementation((...[, , , force]: unknown[]) =>
+      force
+        ? of('v2')
+        : throwError(
+            () =>
+              new HttpErrorResponse({
+                status: 409,
+                error: {
+                  status: 409,
+                  code: ApiErrorCode.InventoryItemBooked,
+                  args: { articleName: 'Lettino', bookings: 9, committed: 25 },
+                },
+              }),
+          ),
+    );
+    const confirmButtons = () => [
+      ...document.querySelectorAll<HTMLButtonElement>('.confirm__popup app-button button'),
+    ];
+    await type(inputs()[0], '10');
+
+    save().click();
+    await fixture.whenStable();
+    expect(host.open()).toBe(true);
+    expect(host.saved).toBe(0);
+    expect(confirmButtons()).toHaveLength(2);
+
+    confirmButtons()[1].click();
+    await fixture.whenStable();
+    expect(updateArticle).toHaveBeenCalledTimes(2);
+    expect(updateArticle.mock.calls[1]).toEqual([...updateArticle.mock.calls[0].slice(0, 3), true]);
     expect(host.open()).toBe(false);
     expect(host.saved).toBe(1);
   });

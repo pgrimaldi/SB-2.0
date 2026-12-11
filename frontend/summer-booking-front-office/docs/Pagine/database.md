@@ -142,8 +142,7 @@ Rotta `/settings/database`, vista `views/settings/database/` (`Database`). Il Ce
 In `DatabaseService` (lo stabilimento lo prende il backend dal token):
 
 - `POST /api/booking/reservations/reservation-list` (`existingBookingList`): corpo `PageRequest` come tutte le tabelle,
-  risposta `Page<ExistingBookingItem>`. Chiesta al backend, come le due dopo, in
-  `Modifiche per il backend/impostazioni/Database - Frontend requests.md`.
+  risposta `Page<ExistingBookingItem>`.
 - `POST /api/booking/trash/trash-list` (`trashItemList`): stesso corpo e stessa risposta.
 - `POST /api/catalog/agreement-partners/agreement-partner-combobox` (`affiliatedHotelCombobox`): POST senza corpo,
   `ComboboxItem[]`.

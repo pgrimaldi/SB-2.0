@@ -206,7 +206,10 @@ export class AutomaticPriceAddItemPanel implements UnsavedChanges, OnDestroy {
       this.error.set(null);
       try {
         const idAutomaticPrice = await firstValueFrom(
-          this.catalog.createAutomaticPrice(this.draft()),
+          this.catalog.createAutomaticPrice({
+            ...this.draft(),
+            defaultLanguage: this.mainLanguage(),
+          }),
         );
         const imageError = await this.uploadImage(idAutomaticPrice);
         this.isSaving.set(false);

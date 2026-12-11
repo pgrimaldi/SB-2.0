@@ -1,6 +1,11 @@
 @if (mainTranslation(); as main) {
   <app-filled-text-field
-    [label]="'management.settings.catalog.packages.form.name' | translate"
+    [label]="
+      mainLanguage() === userLanguage()
+        ? ('management.settings.catalog.packages.form.name' | translate)
+        : ('management.settings.catalog.packages.form.translated_name'
+          | translate: { language: languageName(mainLanguage()) })
+    "
     [isMandatory]="true"
     [formField]="main.packageName"
     [error]="validationText.text(main.packageName) ?? validationText.text(form().translations)"
@@ -106,12 +111,15 @@
   [placeholder]="
     sectors().loadError()
       ? ''
-      : ('management.settings.catalog.packages.form.all_sectors' | translate)
+      : isSectorRestricted()
+        ? ('management.settings.catalog.packages.form.no_sectors' | translate)
+        : ('management.settings.catalog.packages.form.all_sectors' | translate)
   "
   [options]="sectorOptions()"
   [formField]="form().idSectors"
   [error]="sectors().loadError() ?? validationText.text(form().idSectors)"
   (openRequest)="sectors().retry()"
+  (valueChange)="sectorsChanged.emit()"
 />
 
 <div class="package__general__info__tab__options">

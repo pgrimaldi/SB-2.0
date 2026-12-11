@@ -12,6 +12,7 @@ import { Observable } from 'rxjs';
 import { AuthBehaviour } from '../../../behaviours/auth/auth.behaviour';
 import { ErrorTextBehaviour } from '../../../behaviours/errors/error-text.behaviour';
 import { ApiProblem } from '../../../entities/errors/api-problem';
+import { MAX_BULK_ITEMS } from '../../../entities/pagination/page';
 import { toApiProblem } from '../../../services/api/errors/to-api-problem';
 import { AlertPopup } from '../../shared/ui/dialogs/alert-popup/alert-popup';
 import { ConfirmPopup } from '../../shared/ui/dialogs/confirm-popup/confirm-popup';
@@ -41,6 +42,7 @@ export class DuplicateItemsPopup {
   private readonly auth = inject(AuthBehaviour);
   private readonly errorText = inject(ErrorTextBehaviour);
 
+  protected readonly maxItems = MAX_BULK_ITEMS;
   protected readonly isLoading = signal(false);
   protected readonly isErrorShown = signal(false);
   private readonly error = signal<ApiProblem | null>(null);
@@ -60,8 +62,11 @@ export class DuplicateItemsPopup {
       },
       error: (error: unknown) => {
         const problem = toApiProblem(error);
+        const [fieldError] = problem.errors ?? [];
         this.isLoading.set(false);
-        this.error.set(problem);
+        this.error.set(
+          fieldError ? { ...problem, code: fieldError.code, args: fieldError.args } : problem,
+        );
         this.isErrorShown.set(true);
         this.failed.emit(problem);
       },

@@ -15,22 +15,22 @@ ombrellone e articoli personalizzati), ognuno con Modifica, Annulla e Salva, e i
 | 1 | PUT | `/api/catalog/map/update-background` | Salva lo sfondo scelto fra quelli del frontend |
 | 2 | PUT | `/api/catalog/map/update-configuration` | Salva tutto il reticolo, icone comprese, in una chiamata |
 | 3 | GET | `/api/catalog/map/settings` | API esistente: aggiungere il nome di sfondo e icone alla risposta |
-| 4 | GET + PUT | `/api/catalog/map/settings`, `/api/catalog/map/update-background` e `/api/catalog/map/update-configuration` | Controllo di versione: due versioni nella lettura, `If-Match` ed `ETag` nei due salvataggi, 409 `resource.version_conflict` |
+| 4 | PUT | `/api/catalog/map/update-background` e `/api/catalog/map/update-configuration` | Controllo di versione nei due salvataggi: `If-Match` ed `ETag`, 409 `resource.version_conflict` |
 
 Caricamento ed eliminazione dello sfondo personalizzato e "Reimposta mappa" usano le API che ci sono già, così come sono
-(sotto, "API esistenti usate così come sono"), salvo il campo `name` della sezione 3 e le due versioni della sezione 4
-nelle loro risposte.
+(sotto, "API esistenti usate così come sono"), salvo il campo `name` della sezione 3 nelle loro risposte.
 
 **Prima di scrivere codice** va presa una decisione su come salvare sfondi e icone: vedi "Attenzione" in "Sfondi e icone
 sono nomi del frontend" (Regole comuni). La prende lo sviluppatore backend, dopo aver sentito lo sviluppatore del frontend.
+Per ora le sezioni 1, 2 e 3 sono rimandate finché la configurazione della mappa non è definita (2.15 di
+`Informazioni per il frontend/Impostazioni - Risposte del backend.md`).
 
 ## Regole comuni
 
 - **Modulo**: le API stanno in Catalog (`Module.Catalog`), accanto alle altre della mappa (`Endpoints/MapEndpoints.cs`,
   `Application/Services/MapSettingsService.cs`), con i dati di `MapLayout` (`catalog.map_layouts`) e
   `MapLayoutSpecialIcon` (`catalog.map_layout_special_icons`).
-- **Le API esistenti non cambiano**, salvo il campo `name` (sezione 3) e le due versioni (sezione 4) nelle risposte
-  con `MapSettingsDto`:
+- **Le API esistenti non cambiano**, salvo il campo `name` (sezione 3) nelle risposte con `MapSettingsDto`:
   `PUT /api/catalog/map/settings`, `PUT /api/catalog/map/icons/umbrella` e
   `PUT /api/catalog/map/icons/custom-articles/{variant}` restano come sono. Il frontend non le usa: le sostituiscono,
   per lui, le API 1 e 2.
@@ -70,7 +70,7 @@ immagini stanno nell'app: al backend manda il nome e dal backend vuole indietro 
   nullo), non nomi. Le strade possibili sono due:
   - **colonne nuove con il nome** (sfondo e due icone dell'ombrellone in `catalog.map_layouts`, le icone degli articoli
     in `catalog.map_layout_special_icons` o in una tabella nuova), con la loro migration; il catalogo non serve alla pagina
-    (serve però alla legenda di Prenotazioni online: `Prenotazioni online - Frontend requests.md`, sezione 3);
+    (serve però alla legenda di Prenotazioni online, `GET /api/catalog/online-settings`);
   - **legame con il catalogo**: per ogni nome del frontend un'icona attiva di `catalog.map_icons` con lo stesso `name`
     (`varchar(255)`, oggi non unico), della categoria giusta; si salva il suo `media_asset_id` come oggi e si restituisce
     il suo `name`. Funziona solo se il catalogo contiene già, una volta sola, tutti i nomi degli elenchi: va controllato
@@ -84,7 +84,7 @@ immagini stanno nell'app: al backend manda il nome e dal backend vuole indietro 
 - **Attenzione: la strada «colonne nuove» con i riferimenti azzerati non funziona con la lettura di oggi.** La lettura
   (`MapProjection.SettingsAsync`) costruisce sfondo e icone dai riferimenti alle immagini (`template_asset_id`,
   `umbrella_free_asset_id`, `umbrella_occupied_asset_id`, le righe di `catalog.map_layout_special_icons`): lo sfondo esiste
-  solo se c'è `TemplateAssetId` (righe 71-74) e la funzione `Slot` (righe 53-59), senza riferimento, risponde con l'icona
+  solo se c'è `TemplateAssetId` (righe 72-75) e la funzione `Slot` (righe 52-61), senza riferimento, risponde con l'icona
   predefinita (`isDefault` vero, `name` `null`). Così, se i riferimenti si azzerano e i nomi stanno nelle colonne nuove:
   - dopo `update-background` la lettura dà `background` `null`, e la pagina non mostra lo sfondo scelto;
   - dopo `update-configuration` tutte le icone tornano vuote, e il Salva successivo di "Imposta reticolo" (anche solo per
@@ -165,7 +165,8 @@ Nell'ordine in cui si controllano:
 | 400 | `validation.failed` | `backgroundName` assente, vuoto o non nell'elenco, con `errors[]` (sopra, "Richiesta"). |
 | 403 | `catalog.property_required` | Token senza stabilimento. |
 | 404 | `catalog.property_not_found` | Lo stabilimento del token non esiste. |
-| 409 | `resource.version_conflict` | `If-Match` manca o non è più la `backgroundVersion` della mappa (sezione 4), senza `errors[]`. Niente cambia. |
+| 409 | `resource.version_conflict` | `If-Match` non è più la `backgroundVersion` della mappa (sezione 4), senza `errors[]`. Niente cambia. |
+| 428 | `resource.precondition_required` | `If-Match` manca o è vuoto, senza `errors[]`. Niente cambia. |
 
 ```json
 {
@@ -217,8 +218,8 @@ cambiate: le icone di tutti gli 8 articoli, comprese quelle vuote (`null`).
 
 | Campo | Tipo | Regola |
 |---|---|---|
-| `rowQuantity` | number (intero) | "Numero di file". Obbligatorio (`validation.required`), da 1 a 50 (`validation.out_of_range`, `args.from` 1, `args.to` 50). Oggi `PUT /map/settings` accetta da 0 (`MapValidators.cs:14`). |
-| `maxRowItemQuantity` | number (intero) | "Numero massimo articoli per fila". Obbligatorio, da 1 a 80 (`args.from` 1, `args.to` 80). Oggi da 0 (`MapValidators.cs:15`). |
+| `rowQuantity` | number (intero) | "Numero di file". Obbligatorio (`validation.required`), da 1 a 50 (`validation.out_of_range`, `args.from` 1, `args.to` 50). Come `PUT /map/settings` (`MapValidators.cs:14`). |
+| `maxRowItemQuantity` | number (intero) | "Numero massimo articoli per fila". Obbligatorio, da 1 a 80 (`args.from` 1, `args.to` 80). Come `PUT /map/settings` (`MapValidators.cs:15`). |
 | `tiltDegrees` | number (intero) | "Inclinazione mappa". Obbligatorio, da -45 a 45 (`args.from` -45, `args.to` 45), come `MapLayout.MaxTiltDegrees`. |
 | `umbrellaIcons` | oggetto | Riga Ombrellone, obbligatoria. `freeIcon`: un ombrellone (`Umbrella1` … `Umbrella13`) o `null`; `occupiedIcon`: una delle 9 postazioni miste dell'ombrellone occupato o `null`. |
 | `customArticleIcons` | array di oggetti | Righe "Articolo personalizzato 1" … "8": **esattamente 8** voci, una per `variant` da 1 a 8 (`MapLayoutSpecialIcon.MaxVariant`), ognuna una volta sola. `freeIcon` e `occupiedIcon`: una postazione mista (`MixedSpot1` … `MixedSpot36`) o `null`. |
@@ -236,7 +237,7 @@ ammesso). Gli errori dei vari campi tornano tutti insieme in `errors[]`.
 `field` deve essere **esattamente** `rowQuantity`, `maxRowItemQuantity`, `tiltDegrees`, `umbrellaIcons` o
 `customArticleIcons`, con un solo errore per ciascuno: il frontend mette sotto la riga solo gli errori con questi nomi.
 `ValidatorExtensions.ToFieldError` usa il percorso intero della regola (`BuildingBlocks.Application/Validation/
-ValidatorExtensions.cs:44`), quindi una regola scritta su un sotto-campo darebbe `umbrellaIcons.freeIcon` o
+ValidatorExtensions.cs:48`), quindi una regola scritta su un sotto-campo darebbe `umbrellaIcons.freeIcon` o
 `customArticleIcons[2].freeIcon`, che il frontend non sa dove mettere e mostra come errore generico: le regole sulle
 icone vanno scritte sull'oggetto `umbrellaIcons` e sulla lista `customArticleIcons` (per esempio con `Must`), con
 `WithErrorCode(ValidationErrorCodes.Invalid)`.
@@ -247,8 +248,8 @@ In una sola transazione, tutto o niente:
 
 1. Validazione: se non va, 400 e nient'altro.
 2. Stabilimento dal token: 403 `catalog.property_required` / 404 `catalog.property_not_found`.
-3. Controllo di versione (sezione 4): se `If-Match` manca o non è più la `configurationVersion` della mappa, 409
-   `resource.version_conflict` e nient'altro.
+3. Controllo di versione (sezione 4): senza `If-Match` 428 `resource.precondition_required`; se non è più la `configurationVersion` della mappa,
+   409 `resource.version_conflict` e nient'altro.
 4. Come oggi `SaveSettingsAsync`: se una postazione già sulla mappa resterebbe fuori dal nuovo reticolo, 409
    `map.spots_outside_grid` con `args.rows` e `args.columns`, le misure minime che servono. Ridurre il reticolo non
    elimina postazioni.
@@ -278,7 +279,8 @@ Nell'ordine in cui si controllano:
 | 400 | `validation.failed` | Corpo non valido (sopra, "Richiesta"), con `errors[]`. |
 | 403 | `catalog.property_required` | Token senza stabilimento. |
 | 404 | `catalog.property_not_found` | Lo stabilimento del token non esiste. |
-| 409 | `resource.version_conflict` | `If-Match` manca o non è più la `configurationVersion` della mappa (sezione 4), senza `errors[]`. Niente cambia. |
+| 409 | `resource.version_conflict` | `If-Match` non è più la `configurationVersion` della mappa (sezione 4), senza `errors[]`. Niente cambia. |
+| 428 | `resource.precondition_required` | `If-Match` manca o è vuoto, senza `errors[]`. Niente cambia. |
 | 409 | `map.spots_outside_grid` | Postazioni fuori dal nuovo reticolo, con `args.rows` e `args.columns`. Niente cambia. |
 
 ```json
@@ -323,7 +325,7 @@ scelte. Serve un campo **`name`** nello sfondo e in ogni icona:
   nome fuori elenco la pagina lo mostra come "Icona non esistente" (X rossa) e non lascia salvare finché l'utente non
   lo cambia.
 - `name` è `null` anche quando, per un'icona non scelta, il backend mette in `iconId`, `url` e `isDefault` la sua icona
-  predefinita (funzione `Slot` di `MapProjection.SettingsAsync`, riga 59), con `isDefault` vero.
+  predefinita (funzione `Slot` di `MapProjection.SettingsAsync`, righe 59-60), con `isDefault` vero.
 - **`isDefault` distingue i due casi di `name` `null`**, e il frontend lo usa solo per questo:
   - `isDefault` vero: nessuna icona scelta; la pagina mostra il bottone vuoto e al salvataggio manda `null`;
   - `isDefault` falso: un'icona scelta che non ha un nome del frontend (per esempio scelta con le API che usano gli id
@@ -392,9 +394,9 @@ gestore:
    - `MapIconRefDto(Guid? IconId, string? Name, string? Url, bool IsDefault)`.
 3. **`MapProjection.SettingsAsync`** (`Application/Services/MapProjection.cs`), l'unico punto che costruisce questi
    DTO:
-   - riga 56, icona scelta: `Name` = il nome salvato per quella casella;
-   - riga 59, nessuna icona scelta (icona predefinita del backend): `Name` = `null`;
-   - riga 72, sfondo: `Name` = il nome salvato, `null` con `IsCustomTemplate`.
+   - riga 57, icona scelta: `Name` = il nome salvato per quella casella;
+   - riga 60, nessuna icona scelta (icona predefinita del backend): `Name` = `null`;
+   - righe 73-75, sfondo: `Name` = il nome salvato, `null` con `IsCustomTemplate`.
    Tutte le API dell'elenco sopra passano da qui, quindi non serve altro. Con le colonne nuove e i riferimenti azzerati
    (strada 1 di "Attenzione", Regole comuni) questi rami non bastano: `Slot` e il ramo dello sfondo partono dal nome
    salvato.
@@ -406,50 +408,15 @@ gestore:
 
 ## 4. Controllo di versione sui salvataggi
 
-Oggi, se due utenti cambiano la stessa mappa, vince chi salva per ultimo: i due riquadri rimandano tutto quello che
-hanno letto all'apertura della pagina (sezioni 1 e 2) e cancellano, senza che nessuno se ne accorga, quello che un
-altro utente ha cambiato nel frattempo (per esempio file e colonne aggiunte nell'editor della mappa, che "Imposta
-reticolo" riporterebbe alle misure lette). Il backend non ha un controllo di concorrenza sugli aggiornamenti della
-mappa: nessun token di concorrenza in `MapLayoutConfiguration` e `MapLayoutSpecialIconConfiguration`, nessun
-`If-Match`. Il frontend chiede la **concorrenza ottimistica** degli altri documenti, con un **codice di errore unico per
-tutte le API**: `resource.version_conflict`. È lo stesso di `Impostazioni magazzino - Frontend requests.md` (sezione 7):
-se lì è già fatto, qui si aggiungono solo le API della tabella sotto.
+Le due versioni ci sono già, mai `null`, in ogni `MapSettingsDto` (`GET /api/catalog/map/settings`, `POST` e
+`DELETE /api/catalog/map/background`, `settings` di `POST /api/catalog/map/reset` e di `GET /api/catalog/map`):
+`backgroundVersion` per l'immagine di sfondo e `configurationVersion` per reticolo, inclinazione, colore di sfondo,
+`resetDeletesBookings` e icone (`Application/Dtos/MapDtos.cs`). Le API 1 e 2 le controllano così:
 
-**Non è quello che Booking ha già per le prenotazioni** (`Endpoints.cs:253-255`, `ReservationService.cs:114-115`): lì
-l'`If-Match` è un numero, se manca o non si legge non si controlla niente, e il conflitto è 412 o 409
-`booking.version_conflict`. Qui valgono le regole sotto: con un altro codice il frontend non rileggerebbe i dati.
-
-### Cosa ci serve
-
-- **Due versioni nella lettura**: una sola lettura (`GET /api/catalog/map/settings`, sezione 3) riempie due riquadri
-  che si salvano ognuno per conto suo e scrivono dati diversi. Per questo la risposta (`MapSettingsDto`) ha **una
-  versione per salvataggio**, due campi stringa opachi:
-  - `backgroundVersion`: lo sfondo della mappa, cioè quello che scrive `update-background` (sezione 1). Cambia anche
-    con `POST` e `DELETE /api/catalog/map/background` e con `PUT /api/catalog/map/settings` quando cambia lo sfondo
-    (`SetBackground` in `MapSettingsService`, righe 70, 97 e 106).
-  - `configurationVersion`: file, colonne, inclinazione e le icone di ombrellone e articoli personalizzati, cioè
-    quello che scrive `update-configuration` (sezione 2). Cambia anche con `POST /api/catalog/map/reset`
-    (`MapLayout.ClearGrid`), con l'aggiunta e l'eliminazione di file e colonne dell'editor (`/api/catalog/map/rows` e
-    `/api/catalog/map/columns`, `MapEditorService.InsertLineAsync` e `DeleteLineAsync`), con
-    `PUT /api/catalog/map/settings` e con `PUT /api/catalog/map/icons/umbrella` e
-    `PUT /api/catalog/map/icons/custom-articles/{variant}`.
-  - Ognuna cambia ogni volta che cambiano i suoi dati, e solo allora: salvare lo sfondo non cambia
-    `configurationVersion` e salvare il reticolo non cambia `backgroundVersion`, altrimenti un riquadro farebbe
-    fallire il Salva dell'altro.
-  - **Mai `null`, anche senza una mappa salvata** (`MapSettingsService.GetSettingsAsync` lavora anche senza riga): senza
-    versione il frontend non manda `If-Match` e ogni Salva darebbe 409. Il primo salvataggio con la versione letta riesce
-    e crea la mappa.
-  - **Riga eliminata** (`deleted_at` valorizzato, per esempio da un'importazione: nessun codice la elimina oggi): vale
-    come mappa mai salvata, e il salvataggio riesce. Oggi darebbe un 500: il filtro globale la nasconde (`MapLayout` è
-    `ISoftDeletable`) ma l'indice unico `uq_catalog_map_layouts_property` non ha il filtro.
-- **In ogni risposta con `MapSettingsDto`**: `GET /api/catalog/map/settings`, `POST` e
-  `DELETE /api/catalog/map/background`, `settings` di `POST /api/catalog/map/reset` e di `GET /api/catalog/map`.
-  Dopo il caricamento o l'eliminazione dello sfondo personalizzato il frontend prende da lì la nuova
-  `backgroundVersion`; dopo "Reimposta mappa" prende tutte e due le versioni da `settings`.
 - **`If-Match` nei salvataggi**: `update-background` riceve `If-Match: "<backgroundVersion>"`,
   `update-configuration` riceve `If-Match: "<configurationVersion>"`. Se non è più la versione attuale di quei dati, il
   backend non salva niente e risponde **409 `resource.version_conflict`**, senza `errors[]`. Senza `If-Match` risponde
-  allo stesso modo: il frontend lo manda sempre.
+  428 `resource.precondition_required`: il frontend lo manda sempre.
 - **`ETag` nelle risposte**: ogni salvataggio riuscito restituisce la nuova versione dei suoi dati nell'header
   `ETag: "<version>"`, anche se risponde 204 senza corpo.
 - Il 409 `resource.version_conflict` si controlla dopo validazione e stabilimento e prima di
@@ -457,11 +424,6 @@ l'`If-Match` è un numero, se manca o non si legge non si controlla niente, e il
 - **Controllo e salvataggio sono una cosa sola**: di due salvataggi della stessa API nello stesso momento con lo stesso
   `If-Match` uno risponde 204 e l'altro 409 `resource.version_conflict`; mai i dati di tutti e due mescolati, mai un 500.
   Vale anche per il primo in assoluto dello stabilimento, e per i due riquadri salvati insieme: riescono tutti e due.
-- **Come farlo lo sceglie lo sviluppatore del backend** (un hash dei dati coperti da ogni versione, due contatori...):
-  l'agente glielo chiede prima di scrivere codice. Un solo token di riga su `catalog.map_layouts` (come `xmin`) non
-  basta: cambierebbe con tutti e due i salvataggi, e le icone degli articoli personalizzati
-  stanno in un'altra tabella (`catalog.map_layout_special_icons`). Il frontend tratta le versioni come stringhe opache
-  e non le confronta mai.
 
 ### API coinvolte
 
@@ -483,7 +445,7 @@ con le sue modifiche non salvate.
 ## API esistenti usate così come sono
 
 Il frontend le chiama senza modifiche; qui solo come le usa e dove mostra le risposte. Le loro risposte con
-`MapSettingsDto` hanno il campo `name` della sezione 3 e le due versioni della sezione 4.
+`MapSettingsDto` hanno il campo `name` della sezione 3.
 
 | Azione | API | Corpo | Risposta | Errori e dove li mostra il frontend |
 |---|---|---|---|---|
@@ -547,9 +509,8 @@ API 4, con un token con `catalog.read` e `catalog.settings`:
 5. `POST /api/catalog/map/background` con un'immagine: la risposta ha una `backgroundVersion` nuova e la
    `configurationVersion` di prima; `update-background` con la `backgroundVersion` della risposta: 204; con quella di
    prima del caricamento: 409.
-6. `POST /api/catalog/map/reset`: `settings` ha una `configurationVersion` nuova e la `backgroundVersion` di prima.
-7. `update-background` o `update-configuration` senza `If-Match`: 409 `resource.version_conflict`.
-8. Mappa mai configurata, e mappa con la riga eliminata: `update-configuration` e poi `update-background` con le versioni
+6. `update-background` o `update-configuration` senza `If-Match`: 428 `resource.precondition_required`.
+7. Mappa mai configurata, e mappa con la riga eliminata: `update-configuration` e poi `update-background` con le versioni
    lette: 204 tutti e due.
-9. Due `update-configuration` nello stesso momento con lo stesso `If-Match` e valori diversi, anche su una mappa mai
+8. Due `update-configuration` nello stesso momento con lo stesso `If-Match` e valori diversi, anche su una mappa mai
    configurata: uno 204 e uno 409, mai 500.

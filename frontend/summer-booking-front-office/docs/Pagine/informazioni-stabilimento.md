@@ -76,8 +76,12 @@ Rotta `/settings/bathhouse-configuration/1` … `/3`, vista `views/settings/bath
   Modifica (clic, Invio o Spazio: `(openRequest)` di `app-filled-select`, legato a `retry()`) rilegge le nazioni; con la
   lista già caricata non parte nessuna chiamata, e in sola lettura la tendina non rilegge. Con l'errore la tendina
   non mostra la sua dicitura ("Scegli"), come le altre tendine.
-- Se il salvataggio risponde `catalog.country_not_found` (codice che non è nel catalogo del backend), l'errore va sotto
-  Nazione (`apiFieldError`) e sparisce appena si sceglie un'altra nazione.
+- Se il salvataggio risponde `catalog.country_not_found`, l'errore va sotto Nazione (`apiFieldError`) e sparisce appena
+  si sceglie un'altra nazione.
+- Se il salvataggio risponde 422 `catalog.notice_exceeds_penalty`, il preavviso scelto raggiunge una trattenuta di
+  annullamento salvata, che la pagina non mostra. L'errore va sotto Cancellazione (`apiFieldError` su
+  `cancellationNoticeHours`), con le ore della trattenuta (`args.hours`), e sparisce appena si cambia scelta. Con
+  "Nessuna" il backend toglie le trattenute.
 - Salva manda tutti i campi della tab, cambiati o no, ed è spento finché il form non è valido (es. senza Nome
   stabilimento). Gli errori del backend su un campo (`errors[]`) vanno sotto quel campo, gli altri in fondo alla tab.
 - Sui telefoni i campi vanno uno per riga, tranne Cap (spostato sotto Città) con Provincia e Regione con Nazione, a metà
@@ -86,7 +90,7 @@ Rotta `/settings/bathhouse-configuration/1` … `/3`, vista `views/settings/bath
 - Dopo un salvataggio riuscito la tab e la cache tengono i valori come li salva il backend: testi senza spazi ai lati e
   un testo vuoto `null`.
 - I campi che il backend restituisce `null` restano vuoti, come un form da compilare. I mock partono con tutti i campi
-  `null`, tranne `isFreeCancellation` (`false`, Cancellazione "Nessuna") e `petPolicy` (`OnRequest`).
+  `null`, tranne `isFreeCancellation` (`false`, Cancellazione "Nessuna") e `petPolicy` (`on_request`).
 
 ## Tab 2 – Servizi
 
@@ -134,7 +138,8 @@ Rotta `/settings/bathhouse-configuration/1` … `/3`, vista `views/settings/bath
   Una foto della galleria con un link non sicuro resta al suo posto senza anteprima (icona delle immagini) ma con la X:
   conta nei 30 posti e si può cancellare. Lo stesso vale per l'immagine principale (icona delle immagini, senza testo)
   e per un PDF (nome del file senza "Apri il documento"): presenti, con la X, si cancellano o si sostituiscono
-  caricandone un altro. Un link `null` vuol dire file assente.
+  caricandone un altro. Con il link `null` l'immagine principale risulta assente, mentre un PDF che ha il nome del file
+  e una foto della galleria restano, come con un link non sicuro.
 - La CSP pubblicata (`docs/README_DEPLOY.md`) accetta immagini solo dal nostro dominio, da Google e `data:`: le foto e
   le icone dei servizi su un altro dominio richiedono quel dominio in `img-src` (vedi `docs/SECURITY_TODO.md`).
 - Modifica, Annulla e Salva valgono per il link del tour virtuale e per la posizione: form Signal Forms su
@@ -190,10 +195,9 @@ l'utente autenticato.
 - I tre salvataggi mandano la versione letta nell'header `If-Match` e rispondono 204 senza corpo, con la nuova
   versione nell'header `ETag`; 409 `resource.version_conflict` se nel frattempo i dati sono cambiati. I caricamenti
   mandano il file in `multipart/form-data`, campo `file`; le API di foto e PDF rispondono 200 con la scheda.
-- Le sei API `bathhouse-configuration-*` e il loro controllo di versione sono richiesti al backend in
-  `shared documentation/Modifiche per il backend/impostazioni/Informazioni stabilimento - Frontend requests.md`, con
-  le API esistenti che la pagina usa così come sono. In locale rispondono i mock di
-  `services/mocks/catalog/catalog.mock.ts`.
+- In locale rispondono i mock di `services/mocks/catalog/catalog.mock.ts`. I link `https://` dei file negli ambienti
+  diversi da quello di sviluppo sono chiesti in
+  `shared documentation/Modifiche per il backend/impostazioni/Informazioni stabilimento - Frontend requests.md`.
 
 ## Comportamenti
 

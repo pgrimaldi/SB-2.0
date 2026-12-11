@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { environment } from '../../../../environments/environment';
+import { HttpMethod } from '../../../entities/enums/http-method';
 import { UserRole } from '../../../entities/enums/user-role';
 import { Page, PageRequest } from '../../../entities/pagination/page';
 import { CreateUserRequest } from '../../../entities/settings/user-management/create-user-request';
@@ -23,7 +24,7 @@ describe('IdentityService', () => {
     const request = controller.expectOne(
       `${environment.apiBaseUrl}/identity/property-users/user-combobox`,
     ).request;
-    expect(request.method).toBe('POST');
+    expect(request.method).toBe(HttpMethod.Post);
     expect(request.body).toBeNull();
     controller.verify();
   });
@@ -120,7 +121,7 @@ describe('IdentityService', () => {
 
     const call = controller.expectOne(
       ({ method, url, params }) =>
-        method === 'GET' &&
+        method === HttpMethod.Get &&
         url === `${environment.apiBaseUrl}/identity/property-users/get-selected-user` &&
         params.get('idUser') === 'u7',
     );
@@ -143,7 +144,7 @@ describe('IdentityService', () => {
     const request = controller.expectOne(
       `${environment.apiBaseUrl}/identity/property-users/u7%208`,
     ).request;
-    expect(request.method).toBe('DELETE');
+    expect(request.method).toBe(HttpMethod.Delete);
     expect(request.body).toBeNull();
     controller.verify();
   });
@@ -160,7 +161,7 @@ describe('IdentityService', () => {
       search: 'ferri',
       filters: [],
       sortField: 'role',
-      sortDirection: 'Ascending',
+      sortDirection: 'ascending',
     };
     const page: Page<UserItem> = {
       total: 11,
@@ -180,7 +181,7 @@ describe('IdentityService', () => {
     const call = controller.expectOne(
       `${environment.apiBaseUrl}/identity/property-users/users-list`,
     );
-    expect(call.request.method).toBe('POST');
+    expect(call.request.method).toBe(HttpMethod.Post);
     expect(call.request.body).toEqual(pageRequest);
     call.flush(page);
     expect(answer).toEqual(page);

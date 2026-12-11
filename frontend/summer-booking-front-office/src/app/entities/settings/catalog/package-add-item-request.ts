@@ -1,6 +1,7 @@
 import { PriceCalculationMethod } from '../../enums/price-calculation-method';
 import { PriceMonthlySetting } from '../../enums/price-monthly-setting';
 import { PriceWeekendSetting } from '../../enums/price-weekend-setting';
+import { Language } from '../../shared/language';
 import { PackageIntermediatePrice } from './package-intermediate-price';
 import { PackageItemQuantity } from './package-item-quantity';
 import { PackagePeriodPrice } from './package-period-price';
@@ -16,12 +17,14 @@ export const MAX_PRICE_LIST_PRICE = 1_000_000;
 export const MAX_PUBLIC_HOLIDAY_QUANTITY = 100;
 
 export class PackageAddItemRequest {
+  defaultLanguage: Language | null = null;
   translations: PackageTranslation[] = [];
   maxAdditionalItemQuantity: number | null = null;
   maxPeopleQuantity: number | null = null;
   items: PackageItemQuantity[] = [];
   includedServices: string | null = null;
   idSectorAreas: string[] = [];
+  isSectorRestricted = false;
   idSectors: string[] = [];
   isDefault = false;
   isDefaultOnline = false;

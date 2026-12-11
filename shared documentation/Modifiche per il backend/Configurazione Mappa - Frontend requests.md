@@ -81,8 +81,8 @@ restano fissi.
   `InventoryArticleDto(string Code, bool MapPlaceable)` (`Application/Dtos/InventoryDtos.cs:43`). `code` è `Codes.Of(articolo)`
   (snake_case, es. `sunbed_xl`, `custom_article1`); `mapPlaceable` viene da `InventoryArticles.IsMapPlaceable`
   (`Domain/Enums/InventoryArticle.cs:42`): falso solo per `sunbed_maxi`, `deckchair`, `directors_chair` e `gazebo`.
-- Sulla mappa le aree sono i tipi per cui `MapSpot.IsAreaType` è vero (`Domain/Entities/MapSpot.cs:127-128`): `UmbrellaArea`,
-  `CabinArea`, `SunbedArea` e `ParkingArea`. `Ticket` non è un'area.
+- Sulla mappa le aree sono i tipi per cui `MapSpot.IsAreaType` è vero (`Domain/Entities/MapSpot.cs:127-128`): `umbrella_area`,
+  `cabin_area`, `sunbed_area` e `parking_area`. `ticket` non è un'area.
 - `POST /api/catalog/map/spots` (`Endpoints/MapEndpoints.cs:68-71`, permesso `CatalogSettings`) per un tipo area vuole
   `areaSeatCount` maggiore di 0 (`Application/Validators/MapValidators.cs:39`) e salva la postazione con `is_area` vero e
   il numero di posti (`MapSpot.cs:51-57`); per gli altri tipi, Ticket compreso, `areaSeatCount` viene ignorato: la
@@ -284,7 +284,8 @@ dipendono da `spotType`: per un articolo le righe "articolo", per `beach_element
 | 403 | `catalog.property_required` | Token senza stabilimento (`CurrentProperty`, `Application/Services/CurrentProperty.cs:23`). |
 | 404 | `catalog.property_not_found` | Lo stabilimento del token non esiste (`CurrentProperty.cs:34`). |
 | 404 | `map.spot_not_found` | `{id}` non è una postazione della mappa dello stabilimento. |
-| 409 | `resource.version_conflict` | `If-Match` manca o non è più la versione della postazione (sezione 6). |
+| 409 | `resource.version_conflict` | `If-Match` non è più la versione della postazione (sezione 6). |
+| 428 | `resource.precondition_required` | `If-Match` manca o è vuoto, senza `errors[]`. Niente cambia. |
 | 409 | `map.spot_booked` | `spotType` diverso con prenotazioni da oggi in poi, senza `args`. |
 | 422 | `map.spot_spans_cells` | Articolo: la postazione è un elemento su più caselle, senza `args`. |
 | 409 | `map.label_taken` | Articolo: `label` è il numero/nome di un'altra postazione, con `args.label`. |
@@ -392,9 +393,9 @@ manda tutto il modello, quindi riscrive in silenzio quello che un altro utente h
 ha un controllo di concorrenza sulle postazioni: nessun token di concorrenza su `MapSpot`, nessun `If-Match`
 (`MapEditorService.UpdateAsync`, `Application/Services/MapEditorService.cs:101-119`; `MapSpotDto` senza versione,
 `Application/Dtos/MapDtos.cs:31-33`). Il frontend chiede la **concorrenza ottimistica** degli altri documenti, con il
-**codice di errore unico** `resource.version_conflict`, come `impostazioni/Impostazioni magazzino - Frontend
-requests.md` (sezione 7) e `impostazioni/Settori e file - Frontend requests.md` (sezione 4): se lì è già fatto, qui si
-aggiunge solo l'API della tabella sotto.
+**codice di errore unico** `resource.version_conflict`, come le API delle Impostazioni che il backend ha già ("Controllo
+di versione" in `Informazioni per il frontend/Impostazioni - API implementate.md`): qui si aggiunge solo l'API della
+tabella sotto.
 
 ### Cosa ci serve
 
@@ -406,7 +407,7 @@ aggiunge solo l'API della tabella sotto.
   spostamento (`PUT /api/catalog/map/spots/placements`) non la cambiano.
 - **`If-Match` nella `PUT`**: il frontend manda la `version` della postazione nell'header `If-Match: "<version>"`. Se
   non è più quella attuale, il backend non salva niente e risponde **409 `resource.version_conflict`**, senza
-  `errors[]`. Senza `If-Match` risponde allo stesso modo: il frontend lo manda sempre.
+  `errors[]`. Senza `If-Match` risponde 428 `resource.precondition_required`: il frontend lo manda sempre.
 - **`ETag` nella risposta**: la `PUT` riuscita restituisce la nuova versione nell'header `ETag: "<version>"`, oltre al
   `MapSpotDto`.
 - Il 409 `resource.version_conflict` si controlla dopo il 404 `map.spot_not_found` e prima di tutti gli altri errori
@@ -480,14 +481,13 @@ sue quattro icone piccole) si riconosce da `isArea`; finché il backend non lo m
 ## API esistenti usate così come sono
 
 - `DELETE /api/catalog/map/spots/{id}` (Libero, dopo la conferma): così com'è; il frontend non usa la risposta (204).
+- `POST /api/catalog/sectors/sector-combobox` (tendina della fila): così com'è.
 
 Altre API che la pagina usa sono chieste in altri documenti, non qui:
 
 - `GET /api/catalog/map`: i nomi di sfondo e icone (`settings.background.name`, `settings.icons`) sono chiesti in
   `impostazioni/Configura mappa - Frontend requests.md` (sezione 3, la stessa lettura delle impostazioni); `version` e
   `code` sono nelle sezioni 6 e 4 di questo documento.
-- `POST /api/catalog/sectors/sector-combobox` (tendina della fila): oggi il backend non ce l'ha; è chiesta in
-  `impostazioni/Servizi - Frontend requests.md` (sezione 25), con la stessa risposta per tutte le pagine che la usano.
 
 ## Cosa fa il frontend
 

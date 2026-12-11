@@ -29,8 +29,14 @@ export function serviceFieldError(
   return fieldTree ? apiFieldError(fieldTree, problem.code, problem.args) : null;
 }
 
+/** The fields of every service with no place for their error: the main language is not in the form. */
+export const HIDDEN_SERVICE_FIELDS = ['defaultLanguage'] as const satisfies readonly (
+  keyof AutomaticPriceAddItemRequest | keyof HourlyServiceDraft | keyof TableServiceAddItemRequest
+)[];
+
 /** The fields of an automatic price with no place for their error. */
 export const HIDDEN_AUTOMATIC_PRICE_FIELDS: readonly (keyof AutomaticPriceAddItemRequest)[] = [
+  ...HIDDEN_SERVICE_FIELDS,
   'isPricePerServiceEnabled',
 ];
 
@@ -38,7 +44,10 @@ export const HIDDEN_AUTOMATIC_PRICE_FIELDS: readonly (keyof AutomaticPriceAddIte
 export function hiddenHourlyServiceFields({
   isPeriodPricingEnabled,
 }: HourlyServiceDraft): readonly (keyof HourlyServiceDraft)[] {
-  return isPeriodPricingEnabled ? ['availabilityOptions'] : [];
+  return [
+    ...HIDDEN_SERVICE_FIELDS,
+    ...(isPeriodPricingEnabled ? (['availabilityOptions'] as const) : []),
+  ];
 }
 
 /** The fields of a table service with no place for their error, as it is filled now. */
@@ -47,6 +56,7 @@ export function hiddenTableServiceFields({
   bookingPayment,
 }: TableServiceAddItemRequest): readonly (keyof TableServiceAddItemRequest)[] {
   return [
+    ...HIDDEN_SERVICE_FIELDS,
     'availabilityMode',
     'bookingPayment',
     'depositPercentage',

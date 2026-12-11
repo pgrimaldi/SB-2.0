@@ -1,11 +1,11 @@
-import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpClient, HttpContext, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import { AuthBehaviour } from '../../behaviours/auth/auth.behaviour';
 import { AuthSession } from '../../entities/auth/credentials';
-import { authInterceptor } from './auth.interceptor';
+import { RENEWS_SESSION, authInterceptor } from './auth.interceptor';
 
 describe('authInterceptor', () => {
   const api = environment.apiBaseUrl;
@@ -45,10 +45,10 @@ describe('authInterceptor', () => {
   it('should send the access token to our API only', () => {
     const { http, controller } = setup();
 
-    http.get(`${api}/warehouse/list`).subscribe();
+    http.get(`${api}/catalog/inventory-items/warehouse-list`).subscribe();
     http.get('https://example.com/other').subscribe();
 
-    const ours = controller.expectOne(`${api}/warehouse/list`);
+    const ours = controller.expectOne(`${api}/catalog/inventory-items/warehouse-list`);
     const other = controller.expectOne('https://example.com/other');
     expect(ours.request.headers.get('Authorization')).toBe('Bearer first');
     expect(other.request.headers.has('Authorization')).toBe(false);
@@ -58,13 +58,13 @@ describe('authInterceptor', () => {
     const { http, controller } = setup();
     let answer: unknown;
 
-    http.get(`${api}/warehouse/list`).subscribe((body) => (answer = body));
-    controller.expectOne(`${api}/warehouse/list`).flush(null, unauthorized);
+    http.get(`${api}/catalog/inventory-items/warehouse-list`).subscribe((body) => (answer = body));
+    controller.expectOne(`${api}/catalog/inventory-items/warehouse-list`).flush(null, unauthorized);
     await settle();
     const refresh = controller.expectOne(`${api}/identity/auth/refresh`);
     expect(refresh.request.headers.has('Authorization')).toBe(false); // the cookie is enough
     refresh.flush(session('second'));
-    const repeated = controller.expectOne(`${api}/warehouse/list`);
+    const repeated = controller.expectOne(`${api}/catalog/inventory-items/warehouse-list`);
     repeated.flush({ total: 0, rows: [] });
 
     expect(repeated.request.headers.get('Authorization')).toBe('Bearer second');
@@ -76,14 +76,38 @@ describe('authInterceptor', () => {
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     let status = 0;
 
-    http.get(`${api}/warehouse/list`).subscribe({ error: (error) => (status = error.status) });
-    controller.expectOne(`${api}/warehouse/list`).flush(null, unauthorized);
+    http
+      .get(`${api}/catalog/inventory-items/warehouse-list`)
+      .subscribe({ error: (error) => (status = error.status) });
+    controller.expectOne(`${api}/catalog/inventory-items/warehouse-list`).flush(null, unauthorized);
     await settle();
     controller.expectOne(`${api}/identity/auth/refresh`).flush(null, unauthorized);
 
     expect(status).toBe(401);
     expect(auth.isAuthenticated()).toBe(false);
     expect(navigate).toHaveBeenCalledWith('/');
+  });
+
+  it('should leave the 401 to a request that renews the session itself, with no refresh', async () => {
+    const { auth, http, controller } = setup();
+    let status = 0;
+
+    http
+      .post(
+        `${api}/identity/me/password`,
+        {},
+        {
+          context: new HttpContext().set(RENEWS_SESSION, true),
+        },
+      )
+      .subscribe({ error: (error) => (status = error.status) });
+    const sent = controller.expectOne(`${api}/identity/me/password`);
+    expect(sent.request.headers.get('Authorization')).toBe('Bearer first');
+    sent.flush(null, unauthorized);
+    await settle();
+
+    expect([status, auth.isAuthenticated()]).toEqual([401, true]);
+    controller.expectNone(`${api}/identity/auth/refresh`);
   });
 
   it('should not renew nor repeat for the new user a request sent by the previous one', () => {
@@ -107,15 +131,17 @@ describe('authInterceptor', () => {
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     let status = 0;
 
-    http.get(`${api}/warehouse/list`).subscribe({ error: (error) => (status = error.status) });
-    controller.expectOne(`${api}/warehouse/list`).flush(null, unauthorized);
+    http
+      .get(`${api}/catalog/inventory-items/warehouse-list`)
+      .subscribe({ error: (error) => (status = error.status) });
+    controller.expectOne(`${api}/catalog/inventory-items/warehouse-list`).flush(null, unauthorized);
     await settle();
     const refresh = controller.expectOne(`${api}/identity/auth/refresh`);
     auth.start(session('bea-token', 'bea@example.com'), false);
     refresh.flush(session('anna-late'));
 
     expect(status).toBe(401);
-    controller.expectNone(`${api}/warehouse/list`);
+    controller.expectNone(`${api}/catalog/inventory-items/warehouse-list`);
     expect(auth.token()).toBe('bea-token');
     expect(navigate).not.toHaveBeenCalled();
   });

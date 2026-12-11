@@ -10,6 +10,7 @@ import { ReservationAdditional } from '../../../entities/beachmap/reservation-ad
 import { ReservationLine } from '../../../entities/beachmap/reservation-line';
 import { ReservationService } from '../../../entities/beachmap/reservation-service';
 import { DayPart } from '../../../entities/enums/day-part';
+import { HttpMethod } from '../../../entities/enums/http-method';
 import { MapOccupantKind } from '../../../entities/enums/map-occupant-kind';
 import { BookingMapService } from './booking-map.service';
 
@@ -25,7 +26,8 @@ describe('BookingMapService', () => {
     bookingMap.day('2027-07-15T00:00:00.000Z').subscribe((answer) => days.push(answer));
 
     const get = controller.expectOne(
-      ({ method, url }) => method === 'GET' && url === `${environment.apiBaseUrl}/booking/map`,
+      ({ method, url }) =>
+        method === HttpMethod.Get && url === `${environment.apiBaseUrl}/booking/map`,
     );
     expect(get.request.params.keys()).toEqual(['date']);
     expect(get.request.params.get('date')).toBe('2027-07-15');

@@ -23,16 +23,16 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { ErrorTextBehaviour } from '../../../behaviours/errors/error-text.behaviour';
 import { apiFieldError } from '../../../behaviours/validation/api-field-errors';
 import { ValidationTextBehaviour } from '../../../behaviours/validation/validation-text.behaviour';
+import {
+  EMAIL_CODE_MAX_LENGTH,
+  EMAIL_CODE_PATTERN,
+} from '../../../entities/account/update-me-request';
 import { ApiProblem } from '../../../entities/errors/api-problem';
 import { trimmedText } from '../../shared/forms/text-comparison';
 import { requiredText } from '../../shared/forms/validators';
 import { Button, ButtonAppearance, ButtonSize } from '../../shared/ui/buttons/button/button';
 import { ConfirmPopup } from '../../shared/ui/dialogs/confirm-popup/confirm-popup';
 import { FilledTextField } from '../../shared/ui/inputs/filled-text-field/filled-text-field';
-
-/** Digits only, as the backend wants a code (`VerifyOtpRequestValidator`). */
-const EMAIL_CODE_PATTERN = /^[0-9]{4,10}$/;
-const EMAIL_CODE_MAX_LENGTH = 10;
 
 enum EmailCodeErrorKind {
   Digits = 'account.email_code_digits',

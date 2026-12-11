@@ -232,7 +232,9 @@ export class HourlyServiceAddItemPanel implements UnsavedChanges, OnDestroy {
       this.error.set(null);
       try {
         const idHourlyService = await firstValueFrom(
-          this.catalog.createHourlyService(withAvailabilitiesInForce(this.draft())),
+          this.catalog.createHourlyService(
+            withAvailabilitiesInForce({ ...this.draft(), defaultLanguage: this.mainLanguage() }),
+          ),
         );
         const imageError = await this.uploadImage(idHourlyService);
         this.isSaving.set(false);

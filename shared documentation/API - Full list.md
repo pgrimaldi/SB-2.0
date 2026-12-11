@@ -28,6 +28,16 @@
 }
 ```
 
+200 con la verifica in due passaggi attiva (senza sessione né cookie):
+
+```json
+{
+  "twoFactorRequired": "boolean",
+  "mfaToken": "string",
+  "expiresIn": "number (intero, secondi di validità di mfaToken)"
+}
+```
+
 **Payload tabella**
 
 | Campo | Tipo |
@@ -48,6 +58,14 @@
 | `user.email` | string |
 | `user.role` | string |
 | `user.propertyId` | string (UUID) |
+
+200 con la verifica in due passaggi attiva (senza sessione né cookie):
+
+| Campo | Tipo |
+|---|---|
+| `twoFactorRequired` | boolean |
+| `mfaToken` | string |
+| `expiresIn` | number (intero, secondi di validità di `mfaToken`) |
 
 ## POST `/api/identity/auth/refresh`
 
@@ -642,7 +660,7 @@ Nessun payload.
 
 # Magazzino
 
-## POST `/api/warehouse/list`
+## POST `/api/catalog/inventory-items/warehouse-list`
 
 **Payload JSON**
 
@@ -2162,43 +2180,6 @@ File (binario), non JSON.
 
 File (binario), non JSON.
 
-### POST `/api/audit/print-log`
-
-**Payload JSON**
-
-```json
-{
-  "search": "string",
-  "filters": [
-    {
-      "field": "string",
-      "value": "string[] (array di stringhe, almeno una)"
-    }
-  ],
-  "sortField": "string",
-  "sortDirection": "string (enum SortDirection)"
-}
-```
-
-**Response JSON**
-
-File (binario), non JSON.
-
-**Payload tabella**
-
-| Campo | Tipo |
-|---|---|
-| `search` | string |
-| `filters[]` | PageFilter[] (array di oggetti) |
-| `filters[].field` | string |
-| `filters[].value` | string[] (array di stringhe, almeno una) |
-| `sortField` | string |
-| `sortDirection` | string (enum SortDirection) |
-
-**Response tabella**
-
-File (binario), non JSON.
-
 ## Stagioni e periodi
 
 ### GET `/api/catalog/season`
@@ -2296,6 +2277,7 @@ Nessun payload.
         "endsOn": "string (data, AAAA-MM-GG)"
       }
     ],
+    "continuesPeriodKey": "number (intero) | null",
     "version": "string"
   }
 ]
@@ -2314,6 +2296,7 @@ Nessun payload.
 | `[].ranges[]` | SeasonPeriodInterval[] (array di oggetti) |
 | `[].ranges[].startsOn` | string (data, AAAA-MM-GG) |
 | `[].ranges[].endsOn` | string (data, AAAA-MM-GG) |
+| `[].continuesPeriodKey` | number (intero) \| null |
 | `[].version` | string |
 
 ### GET `/api/catalog/next-season/tariff-periods`
@@ -2335,6 +2318,7 @@ Nessun payload.
         "endsOn": "string (data, AAAA-MM-GG)"
       }
     ],
+    "continuesPeriodKey": "number (intero) | null",
     "version": "string"
   }
 ]
@@ -2353,6 +2337,7 @@ Nessun payload.
 | `[].ranges[]` | SeasonPeriodInterval[] (array di oggetti) |
 | `[].ranges[].startsOn` | string (data, AAAA-MM-GG) |
 | `[].ranges[].endsOn` | string (data, AAAA-MM-GG) |
+| `[].continuesPeriodKey` | number (intero) \| null |
 | `[].version` | string |
 
 ### POST `/api/catalog/tariff-periods`
@@ -2367,7 +2352,8 @@ Nessun payload.
       "startsOn": "string (data, AAAA-MM-GG)",
       "endsOn": "string (data, AAAA-MM-GG)"
     }
-  ]
+  ],
+  "continuesPeriodKey": "number (intero) | null"
 }
 ```
 
@@ -2383,6 +2369,7 @@ Nessun payload.
       "endsOn": "string (data, AAAA-MM-GG)"
     }
   ],
+  "continuesPeriodKey": "number (intero) | null",
   "version": "string"
 }
 ```
@@ -2395,6 +2382,7 @@ Nessun payload.
 | `ranges[]` | SeasonPeriodInterval[] (array di oggetti) |
 | `ranges[].startsOn` | string (data, AAAA-MM-GG) |
 | `ranges[].endsOn` | string (data, AAAA-MM-GG) |
+| `continuesPeriodKey` | number (intero) \| null |
 
 **Response tabella**
 
@@ -2405,6 +2393,7 @@ Nessun payload.
 | `ranges[]` | SeasonPeriodInterval[] (array di oggetti) |
 | `ranges[].startsOn` | string (data, AAAA-MM-GG) |
 | `ranges[].endsOn` | string (data, AAAA-MM-GG) |
+| `continuesPeriodKey` | number (intero) \| null |
 | `version` | string |
 
 ### POST `/api/catalog/next-season/tariff-periods`
@@ -2419,7 +2408,8 @@ Nessun payload.
       "startsOn": "string (data, AAAA-MM-GG)",
       "endsOn": "string (data, AAAA-MM-GG)"
     }
-  ]
+  ],
+  "continuesPeriodKey": "number (intero) | null"
 }
 ```
 
@@ -2435,6 +2425,7 @@ Nessun payload.
       "endsOn": "string (data, AAAA-MM-GG)"
     }
   ],
+  "continuesPeriodKey": "number (intero) | null",
   "version": "string"
 }
 ```
@@ -2447,6 +2438,7 @@ Nessun payload.
 | `ranges[]` | SeasonPeriodInterval[] (array di oggetti) |
 | `ranges[].startsOn` | string (data, AAAA-MM-GG) |
 | `ranges[].endsOn` | string (data, AAAA-MM-GG) |
+| `continuesPeriodKey` | number (intero) \| null |
 
 **Response tabella**
 
@@ -2457,6 +2449,7 @@ Nessun payload.
 | `ranges[]` | SeasonPeriodInterval[] (array di oggetti) |
 | `ranges[].startsOn` | string (data, AAAA-MM-GG) |
 | `ranges[].endsOn` | string (data, AAAA-MM-GG) |
+| `continuesPeriodKey` | number (intero) \| null |
 | `version` | string |
 
 ### DELETE `/api/catalog/tariff-periods/{key}`
@@ -2507,7 +2500,8 @@ Nessun corpo (204).
       "startsOn": "string (data, AAAA-MM-GG)",
       "endsOn": "string (data, AAAA-MM-GG)"
     }
-  ]
+  ],
+  "continuesPeriodKey": "number (intero) | null"
 }
 ```
 
@@ -2523,6 +2517,7 @@ Nessun corpo (204).
       "endsOn": "string (data, AAAA-MM-GG)"
     }
   ],
+  "continuesPeriodKey": "number (intero) | null",
   "version": "string"
 }
 ```
@@ -2535,6 +2530,7 @@ Nessun corpo (204).
 | `ranges[]` | SeasonPeriodInterval[] (array di oggetti) |
 | `ranges[].startsOn` | string (data, AAAA-MM-GG) |
 | `ranges[].endsOn` | string (data, AAAA-MM-GG) |
+| `continuesPeriodKey` | number (intero) \| null |
 
 **Response tabella**
 
@@ -2545,6 +2541,7 @@ Nessun corpo (204).
 | `ranges[]` | SeasonPeriodInterval[] (array di oggetti) |
 | `ranges[].startsOn` | string (data, AAAA-MM-GG) |
 | `ranges[].endsOn` | string (data, AAAA-MM-GG) |
+| `continuesPeriodKey` | number (intero) \| null |
 | `version` | string |
 
 ### PUT `/api/catalog/next-season/tariff-periods/{key}`
@@ -2559,7 +2556,8 @@ Nessun corpo (204).
       "startsOn": "string (data, AAAA-MM-GG)",
       "endsOn": "string (data, AAAA-MM-GG)"
     }
-  ]
+  ],
+  "continuesPeriodKey": "number (intero) | null"
 }
 ```
 
@@ -2575,6 +2573,7 @@ Nessun corpo (204).
       "endsOn": "string (data, AAAA-MM-GG)"
     }
   ],
+  "continuesPeriodKey": "number (intero) | null",
   "version": "string"
 }
 ```
@@ -2587,6 +2586,7 @@ Nessun corpo (204).
 | `ranges[]` | SeasonPeriodInterval[] (array di oggetti) |
 | `ranges[].startsOn` | string (data, AAAA-MM-GG) |
 | `ranges[].endsOn` | string (data, AAAA-MM-GG) |
+| `continuesPeriodKey` | number (intero) \| null |
 
 **Response tabella**
 
@@ -2597,6 +2597,7 @@ Nessun corpo (204).
 | `ranges[]` | SeasonPeriodInterval[] (array di oggetti) |
 | `ranges[].startsOn` | string (data, AAAA-MM-GG) |
 | `ranges[].endsOn` | string (data, AAAA-MM-GG) |
+| `continuesPeriodKey` | number (intero) \| null |
 | `version` | string |
 
 ### POST `/api/catalog/tariff-periods/bulk-delete-ranges`
@@ -2799,7 +2800,7 @@ Nessun corpo (204).
 
 ```json
 {
-  "idSectors": "string[] (UUID, almeno uno)"
+  "idSectors": "string[] (UUID, da 1 a 300)"
 }
 ```
 
@@ -2811,7 +2812,7 @@ Nessun corpo (204).
 
 | Campo | Tipo |
 |---|---|
-| `idSectors` | string[] (UUID, almeno uno) |
+| `idSectors` | string[] (UUID, da 1 a 300) |
 
 **Response tabella**
 
@@ -2823,7 +2824,7 @@ Nessun corpo (204).
 
 ```json
 {
-  "idSectors": "string[] (UUID, almeno uno)"
+  "idSectors": "string[] (UUID, da 1 a 300)"
 }
 ```
 
@@ -2835,7 +2836,7 @@ Nessun corpo (204).
 
 | Campo | Tipo |
 |---|---|
-| `idSectors` | string[] (UUID, almeno uno) |
+| `idSectors` | string[] (UUID, da 1 a 300) |
 
 **Response tabella**
 
@@ -3562,6 +3563,9 @@ Nessun payload.
 
 ### PUT `/api/catalog/inventory-items/edit-warehouse-item/{id}`
 
+Query facoltativa `force=true`: solo dopo che l'utente ha confermato di salvare una quantità più bassa dei pezzi già
+prenotati (409 `inventory.item_booked`).
+
 **Payload JSON**
 
 ```json
@@ -3618,7 +3622,8 @@ Nessun payload.
 
 ```json
 {
-  "idItems": "string[] (UUID, almeno uno)"
+  "idItems": "string[] (UUID, da 1 a 300)",
+  "force": "boolean"
 }
 ```
 
@@ -3630,7 +3635,8 @@ Nessun corpo (204).
 
 | Campo | Tipo |
 |---|---|
-| `idItems` | string[] (UUID, almeno uno) |
+| `idItems` | string[] (UUID, da 1 a 300) |
+| `force` | boolean |
 
 **Response tabella**
 
@@ -3642,7 +3648,7 @@ Nessun corpo (204).
 
 ```json
 {
-  "idItems": "string[] (UUID, almeno uno)"
+  "idItems": "string[] (UUID, da 1 a 300)"
 }
 ```
 
@@ -3654,7 +3660,7 @@ Nessun corpo (204).
 
 | Campo | Tipo |
 |---|---|
-| `idItems` | string[] (UUID, almeno uno) |
+| `idItems` | string[] (UUID, da 1 a 300) |
 
 **Response tabella**
 
@@ -3754,7 +3760,7 @@ Nessun payload.
 
 ```json
 {
-  "idPackages": "string[] (UUID, almeno uno)"
+  "idPackages": "string[] (UUID, da 1 a 300)"
 }
 ```
 
@@ -3766,7 +3772,7 @@ Nessun corpo (204).
 
 | Campo | Tipo |
 |---|---|
-| `idPackages` | string[] (UUID, almeno uno) |
+| `idPackages` | string[] (UUID, da 1 a 300) |
 
 **Response tabella**
 
@@ -3778,7 +3784,7 @@ Nessun corpo (204).
 
 ```json
 {
-  "idPackages": "string[] (UUID, almeno uno)"
+  "idPackages": "string[] (UUID, da 1 a 300)"
 }
 ```
 
@@ -3790,7 +3796,7 @@ Nessun corpo (204).
 
 | Campo | Tipo |
 |---|---|
-| `idPackages` | string[] (UUID, almeno uno) |
+| `idPackages` | string[] (UUID, da 1 a 300) |
 
 **Response tabella**
 
@@ -3858,7 +3864,7 @@ Nessun corpo (204).
 
 ```json
 {
-  "idAdditionalItems": "string[] (UUID, almeno uno)"
+  "idAdditionalItems": "string[] (UUID, da 1 a 300)"
 }
 ```
 
@@ -3870,7 +3876,7 @@ Nessun corpo (204).
 
 | Campo | Tipo |
 |---|---|
-| `idAdditionalItems` | string[] (UUID, almeno uno) |
+| `idAdditionalItems` | string[] (UUID, da 1 a 300) |
 
 **Response tabella**
 
@@ -3882,7 +3888,7 @@ Nessun corpo (204).
 
 ```json
 {
-  "idAdditionalItems": "string[] (UUID, almeno uno)"
+  "idAdditionalItems": "string[] (UUID, da 1 a 300)"
 }
 ```
 
@@ -3894,7 +3900,7 @@ Nessun corpo (204).
 
 | Campo | Tipo |
 |---|---|
-| `idAdditionalItems` | string[] (UUID, almeno uno) |
+| `idAdditionalItems` | string[] (UUID, da 1 a 300) |
 
 **Response tabella**
 
@@ -3906,6 +3912,7 @@ Nessun corpo (204).
 
 ```json
 {
+  "idFirstSector": "string (UUID) | null",
   "idArticle": "string (UUID)",
   "idPackages": "string[] (UUID)",
   "isOnlineEnabled": "boolean",
@@ -3961,6 +3968,7 @@ Nessun corpo (204).
 
 | Campo | Tipo |
 |---|---|
+| `idFirstSector` | string (UUID) \| null |
 | `idArticle` | string (UUID) |
 | `idPackages` | string[] (UUID) |
 | `isOnlineEnabled` | boolean |
@@ -4119,6 +4127,7 @@ Nessun corpo (204).
 ```json
 {
   "idAdditionalItem": "string (UUID)",
+  "idFirstSector": "string (UUID) | null",
   "idArticle": "string (UUID)",
   "idPackages": "string[] (UUID)",
   "isOnlineEnabled": "boolean",
@@ -4175,6 +4184,7 @@ Nessun corpo (204).
 | Campo | Tipo |
 |---|---|
 | `idAdditionalItem` | string (UUID) |
+| `idFirstSector` | string (UUID) \| null |
 | `idArticle` | string (UUID) |
 | `idPackages` | string[] (UUID) |
 | `isOnlineEnabled` | boolean |
@@ -4277,6 +4287,8 @@ Nessun payload.
 
 ```json
 {
+  "idFirstSector": "string (UUID) | null",
+  "defaultLanguage": "string",
   "translations": [
     {
       "language": "string",
@@ -4293,6 +4305,7 @@ Nessun payload.
   ],
   "includedServices": "string | null",
   "idSectorAreas": "string[] (UUID)",
+  "isSectorRestricted": "boolean",
   "idSectors": "string[] (UUID)",
   "isDefault": "boolean",
   "isDefaultOnline": "boolean",
@@ -4362,6 +4375,8 @@ Nessun corpo (204).
 
 | Campo | Tipo |
 |---|---|
+| `idFirstSector` | string (UUID) \| null |
+| `defaultLanguage` | string |
 | `translations[]` | PackageTranslation[] (array di oggetti, una per lingua) |
 | `translations[].language` | string |
 | `translations[].packageName` | string \| null |
@@ -4372,6 +4387,7 @@ Nessun corpo (204).
 | `items[].quantity` | number (intero) |
 | `includedServices` | string \| null |
 | `idSectorAreas` | string[] (UUID) |
+| `isSectorRestricted` | boolean |
 | `idSectors` | string[] (UUID) |
 | `isDefault` | boolean |
 | `isDefaultOnline` | boolean |
@@ -4488,6 +4504,7 @@ Nessun payload.
   ],
   "includedServices": "string | null",
   "idSectorAreas": "string[] (UUID)",
+  "isSectorRestricted": "boolean",
   "idSectors": "string[] (UUID)",
   "isDefault": "boolean",
   "isDefaultOnline": "boolean",
@@ -4546,7 +4563,8 @@ Nessun payload.
       "price": "number"
     }
   ],
-  "version": "string"
+  "version": "string",
+  "defaultLanguage": "string"
 }
 ```
 
@@ -4571,6 +4589,7 @@ Nessun payload.
 | `items[].quantity` | number (intero) |
 | `includedServices` | string \| null |
 | `idSectorAreas` | string[] (UUID) |
+| `isSectorRestricted` | boolean |
 | `idSectors` | string[] (UUID) |
 | `isDefault` | boolean |
 | `isDefaultOnline` | boolean |
@@ -4615,6 +4634,7 @@ Nessun payload.
 | `intermediatePrices[].dayQuantity` | number (intero) |
 | `intermediatePrices[].price` | number |
 | `version` | string |
+| `defaultLanguage` | string |
 
 ### POST `/api/catalog/price-lists/update-package`
 
@@ -4623,6 +4643,8 @@ Nessun payload.
 ```json
 {
   "idPackage": "string (UUID)",
+  "idFirstSector": "string (UUID) | null",
+  "defaultLanguage": "string",
   "translations": [
     {
       "language": "string",
@@ -4639,6 +4661,7 @@ Nessun payload.
   ],
   "includedServices": "string | null",
   "idSectorAreas": "string[] (UUID)",
+  "isSectorRestricted": "boolean",
   "idSectors": "string[] (UUID)",
   "isDefault": "boolean",
   "isDefaultOnline": "boolean",
@@ -4709,6 +4732,8 @@ Nessun corpo (204).
 | Campo | Tipo |
 |---|---|
 | `idPackage` | string (UUID) |
+| `idFirstSector` | string (UUID) \| null |
+| `defaultLanguage` | string |
 | `translations[]` | PackageTranslation[] (array di oggetti, una per lingua) |
 | `translations[].language` | string |
 | `translations[].packageName` | string \| null |
@@ -4719,6 +4744,7 @@ Nessun corpo (204).
 | `items[].quantity` | number (intero) |
 | `includedServices` | string \| null |
 | `idSectorAreas` | string[] (UUID) |
+| `isSectorRestricted` | boolean |
 | `idSectors` | string[] (UUID) |
 | `isDefault` | boolean |
 | `isDefaultOnline` | boolean |
@@ -4842,6 +4868,7 @@ Nessun payload.
         "endsOn": "string (data, AAAA-MM-GG)"
       }
     ],
+    "continuesPeriodKey": "number (intero) | null",
     "version": "string"
   }
 ]
@@ -4860,6 +4887,7 @@ Nessun payload.
 | `[].ranges[]` | SeasonPeriodInterval[] (array di oggetti) |
 | `[].ranges[].startsOn` | string (data, AAAA-MM-GG) |
 | `[].ranges[].endsOn` | string (data, AAAA-MM-GG) |
+| `[].continuesPeriodKey` | number (intero) \| null |
 | `[].version` | string |
 
 ## Sconti e voucher
@@ -5132,7 +5160,7 @@ Nessun corpo (204).
 
 ```json
 {
-  "idVouchers": "string[] (UUID, almeno uno)"
+  "idVouchers": "string[] (UUID, da 1 a 300)"
 }
 ```
 
@@ -5144,7 +5172,7 @@ Nessun corpo (204).
 
 | Campo | Tipo |
 |---|---|
-| `idVouchers` | string[] (UUID, almeno uno) |
+| `idVouchers` | string[] (UUID, da 1 a 300) |
 
 **Response tabella**
 
@@ -5156,7 +5184,7 @@ Nessun corpo (204).
 
 ```json
 {
-  "idVouchers": "string[] (UUID, almeno uno)"
+  "idVouchers": "string[] (UUID, da 1 a 300)"
 }
 ```
 
@@ -5168,7 +5196,7 @@ Nessun corpo (204).
 
 | Campo | Tipo |
 |---|---|
-| `idVouchers` | string[] (UUID, almeno uno) |
+| `idVouchers` | string[] (UUID, da 1 a 300) |
 
 **Response tabella**
 
@@ -5313,6 +5341,7 @@ Nessun payload.
         "endsOn": "string (data, AAAA-MM-GG)"
       }
     ],
+    "continuesPeriodKey": "number (intero) | null",
     "version": "string"
   }
 ]
@@ -5331,6 +5360,7 @@ Nessun payload.
 | `[].ranges[]` | SeasonPeriodInterval[] (array di oggetti) |
 | `[].ranges[].startsOn` | string (data, AAAA-MM-GG) |
 | `[].ranges[].endsOn` | string (data, AAAA-MM-GG) |
+| `[].continuesPeriodKey` | number (intero) \| null |
 | `[].version` | string |
 
 ### POST `/api/catalog/services/create-bar-service`
@@ -5382,7 +5412,8 @@ Nessun payload.
       "minItemPerBookingQuantity": "number (intero) | null",
       "maxItemPerBookingQuantity": "number (intero) | null"
     }
-  ]
+  ],
+  "defaultLanguage": "string"
 }
 ```
 
@@ -5428,6 +5459,7 @@ Nessun payload.
 | `bookingOptions[].intervalMinutes` | number (intero) \| null |
 | `bookingOptions[].minItemPerBookingQuantity` | number (intero) \| null |
 | `bookingOptions[].maxItemPerBookingQuantity` | number (intero) \| null |
+| `defaultLanguage` | string |
 
 **Response tabella**
 
@@ -5492,6 +5524,7 @@ Nessun payload.
 ```json
 {
   "idBarService": "string (UUID)",
+  "defaultLanguage": "string",
   "translations": [
     {
       "language": "string",
@@ -5518,6 +5551,7 @@ Nessun payload.
 | Campo | Tipo |
 |---|---|
 | `idBarService` | string (UUID) |
+| `defaultLanguage` | string |
 | `translations[]` | ServiceTranslation[] (array di oggetti) |
 | `translations[].language` | string |
 | `translations[].serviceName` | string \| null |
@@ -5654,6 +5688,7 @@ Nessun payload.
 ```json
 {
   "idBarService": "string (UUID)",
+  "defaultLanguage": "string",
   "translations": [
     {
       "language": "string",
@@ -5676,6 +5711,7 @@ Nessun corpo (204).
 | Campo | Tipo |
 |---|---|
 | `idBarService` | string (UUID) |
+| `defaultLanguage` | string |
 | `translations[]` | ServiceTranslation[] (array di oggetti, una per lingua) |
 | `translations[].language` | string |
 | `translations[].serviceName` | string \| null |
@@ -5801,7 +5837,7 @@ Nessun corpo (204).
 
 ```json
 {
-  "idBarServices": "string[] (UUID, almeno uno)"
+  "idBarServices": "string[] (UUID, da 1 a 300)"
 }
 ```
 
@@ -5813,7 +5849,7 @@ Nessun corpo (204).
 
 | Campo | Tipo |
 |---|---|
-| `idBarServices` | string[] (UUID, almeno uno) |
+| `idBarServices` | string[] (UUID, da 1 a 300) |
 
 **Response tabella**
 
@@ -5825,7 +5861,7 @@ Nessun corpo (204).
 
 ```json
 {
-  "idBarServices": "string[] (UUID, almeno uno)"
+  "idBarServices": "string[] (UUID, da 1 a 300)"
 }
 ```
 
@@ -5837,7 +5873,7 @@ Nessun corpo (204).
 
 | Campo | Tipo |
 |---|---|
-| `idBarServices` | string[] (UUID, almeno uno) |
+| `idBarServices` | string[] (UUID, da 1 a 300) |
 
 **Response tabella**
 
@@ -5943,7 +5979,8 @@ Nessun corpo (204).
       "minItemPerBookingQuantity": "number (intero) | null",
       "maxItemPerBookingQuantity": "number (intero) | null"
     }
-  ]
+  ],
+  "defaultLanguage": "string"
 }
 ```
 
@@ -5985,6 +6022,7 @@ Nessun corpo (204).
 | `bookingOptions[].intervalMinutes` | number (intero) \| null |
 | `bookingOptions[].minItemPerBookingQuantity` | number (intero) \| null |
 | `bookingOptions[].maxItemPerBookingQuantity` | number (intero) \| null |
+| `defaultLanguage` | string |
 
 **Response tabella**
 
@@ -6007,6 +6045,7 @@ Nessun corpo (204).
 ```json
 {
   "idStandardService": "string (UUID)",
+  "defaultLanguage": "string",
   "translations": [
     {
       "language": "string",
@@ -6032,6 +6071,7 @@ Nessun corpo (204).
 | Campo | Tipo |
 |---|---|
 | `idStandardService` | string (UUID) |
+| `defaultLanguage` | string |
 | `translations[]` | ServiceTranslation[] (array di oggetti) |
 | `translations[].language` | string |
 | `translations[].serviceName` | string \| null |
@@ -6158,6 +6198,7 @@ Nessun corpo (204).
 ```json
 {
   "idStandardService": "string (UUID)",
+  "defaultLanguage": "string",
   "translations": [
     {
       "language": "string",
@@ -6179,6 +6220,7 @@ Nessun corpo (204).
 | Campo | Tipo |
 |---|---|
 | `idStandardService` | string (UUID) |
+| `defaultLanguage` | string |
 | `translations[]` | ServiceTranslation[] (array di oggetti, una per lingua) |
 | `translations[].language` | string |
 | `translations[].serviceName` | string \| null |
@@ -6294,7 +6336,7 @@ Nessun corpo (204).
 
 ```json
 {
-  "idStandardServices": "string[] (UUID, almeno uno)"
+  "idStandardServices": "string[] (UUID, da 1 a 300)"
 }
 ```
 
@@ -6306,7 +6348,7 @@ Nessun corpo (204).
 
 | Campo | Tipo |
 |---|---|
-| `idStandardServices` | string[] (UUID, almeno uno) |
+| `idStandardServices` | string[] (UUID, da 1 a 300) |
 
 **Response tabella**
 
@@ -6318,7 +6360,7 @@ Nessun corpo (204).
 
 ```json
 {
-  "idStandardServices": "string[] (UUID, almeno uno)"
+  "idStandardServices": "string[] (UUID, da 1 a 300)"
 }
 ```
 
@@ -6330,7 +6372,7 @@ Nessun corpo (204).
 
 | Campo | Tipo |
 |---|---|
-| `idStandardServices` | string[] (UUID, almeno uno) |
+| `idStandardServices` | string[] (UUID, da 1 a 300) |
 
 **Response tabella**
 
@@ -6398,7 +6440,7 @@ Nessun corpo (204).
 
 ```json
 {
-  "idHourlyServices": "string[] (UUID, almeno uno)"
+  "idHourlyServices": "string[] (UUID, da 1 a 300)"
 }
 ```
 
@@ -6410,7 +6452,7 @@ Nessun corpo (204).
 
 | Campo | Tipo |
 |---|---|
-| `idHourlyServices` | string[] (UUID, almeno uno) |
+| `idHourlyServices` | string[] (UUID, da 1 a 300) |
 
 **Response tabella**
 
@@ -6422,7 +6464,7 @@ Nessun corpo (204).
 
 ```json
 {
-  "idHourlyServices": "string[] (UUID, almeno uno)"
+  "idHourlyServices": "string[] (UUID, da 1 a 300)"
 }
 ```
 
@@ -6434,7 +6476,7 @@ Nessun corpo (204).
 
 | Campo | Tipo |
 |---|---|
-| `idHourlyServices` | string[] (UUID, almeno uno) |
+| `idHourlyServices` | string[] (UUID, da 1 a 300) |
 
 **Response tabella**
 
@@ -6467,7 +6509,8 @@ Nessun corpo (204).
         {
           "timeSlot": "string (enum ServiceTimeSlot)",
           "isEnabled": "boolean",
-          "price": "number (decimale, €) | null"
+          "price": "number (decimale, €) | null",
+          "idTimeSlot": "string (UUID) | null"
         }
       ],
       "isCustomTimeSlotEnabled": "boolean",
@@ -6475,7 +6518,8 @@ Nessun corpo (204).
       "customTimeSlotPrice": "number (decimale, €) | null",
       "vatRate": "number (decimale, %) | null",
       "maxBookingPerTimeSlotQuantity": "number (intero) | null",
-      "hasFixedTimeSlots": "boolean"
+      "hasFixedTimeSlots": "boolean",
+      "idCustomTimeSlot": "string (UUID) | null"
     }
   ],
   "periodAvailabilities": [
@@ -6490,7 +6534,8 @@ Nessun corpo (204).
             {
               "timeSlot": "string (enum ServiceTimeSlot)",
               "isEnabled": "boolean",
-              "price": "number (decimale, €) | null"
+              "price": "number (decimale, €) | null",
+              "idTimeSlot": "string (UUID) | null"
             }
           ],
           "isCustomTimeSlotEnabled": "boolean",
@@ -6498,7 +6543,8 @@ Nessun corpo (204).
           "customTimeSlotPrice": "number (decimale, €) | null",
           "vatRate": "number (decimale, %) | null",
           "maxBookingPerTimeSlotQuantity": "number (intero) | null",
-          "hasFixedTimeSlots": "boolean"
+          "hasFixedTimeSlots": "boolean",
+          "idCustomTimeSlot": "string (UUID) | null"
         }
       ]
     }
@@ -6529,7 +6575,8 @@ Nessun corpo (204).
             {
               "timeSlot": "string (enum ServiceTimeSlot)",
               "isEnabled": "boolean",
-              "price": "number (decimale, €) | null"
+              "price": "number (decimale, €) | null",
+              "idTimeSlot": "string (UUID) | null"
             }
           ],
           "isCustomTimeSlotEnabled": "boolean",
@@ -6537,11 +6584,13 @@ Nessun corpo (204).
           "customTimeSlotPrice": "number (decimale, €) | null",
           "vatRate": "number (decimale, %) | null",
           "maxBookingPerTimeSlotQuantity": "number (intero) | null",
-          "hasFixedTimeSlots": "boolean"
+          "hasFixedTimeSlots": "boolean",
+          "idCustomTimeSlot": "string (UUID) | null"
         }
       ]
     }
-  ]
+  ],
+  "defaultLanguage": "string"
 }
 ```
 
@@ -6572,12 +6621,14 @@ Nessun corpo (204).
 | `availabilityOptions[].timeSlotPrices[].timeSlot` | string (enum ServiceTimeSlot) |
 | `availabilityOptions[].timeSlotPrices[].isEnabled` | boolean |
 | `availabilityOptions[].timeSlotPrices[].price` | number (decimale, €) \| null |
+| `availabilityOptions[].timeSlotPrices[].idTimeSlot` | string (UUID) \| null |
 | `availabilityOptions[].isCustomTimeSlotEnabled` | boolean |
 | `availabilityOptions[].customTimeSlotMinuteQuantity` | number (intero, minuti) \| null |
 | `availabilityOptions[].customTimeSlotPrice` | number (decimale, €) \| null |
 | `availabilityOptions[].vatRate` | number (decimale, %) \| null |
 | `availabilityOptions[].maxBookingPerTimeSlotQuantity` | number (intero) \| null |
 | `availabilityOptions[].hasFixedTimeSlots` | boolean |
+| `availabilityOptions[].idCustomTimeSlot` | string (UUID) \| null |
 | `periodAvailabilities[]` | ServicePeriodAvailability[] (array di oggetti) |
 | `periodAvailabilities[].idPeriod` | number (intero) |
 | `periodAvailabilities[].availabilityOptions[]` | ServiceAvailabilityOption[] (array di oggetti) |
@@ -6588,12 +6639,14 @@ Nessun corpo (204).
 | `periodAvailabilities[].availabilityOptions[].timeSlotPrices[].timeSlot` | string (enum ServiceTimeSlot) |
 | `periodAvailabilities[].availabilityOptions[].timeSlotPrices[].isEnabled` | boolean |
 | `periodAvailabilities[].availabilityOptions[].timeSlotPrices[].price` | number (decimale, €) \| null |
+| `periodAvailabilities[].availabilityOptions[].timeSlotPrices[].idTimeSlot` | string (UUID) \| null |
 | `periodAvailabilities[].availabilityOptions[].isCustomTimeSlotEnabled` | boolean |
 | `periodAvailabilities[].availabilityOptions[].customTimeSlotMinuteQuantity` | number (intero, minuti) \| null |
 | `periodAvailabilities[].availabilityOptions[].customTimeSlotPrice` | number (decimale, €) \| null |
 | `periodAvailabilities[].availabilityOptions[].vatRate` | number (decimale, %) \| null |
 | `periodAvailabilities[].availabilityOptions[].maxBookingPerTimeSlotQuantity` | number (intero) \| null |
 | `periodAvailabilities[].availabilityOptions[].hasFixedTimeSlots` | boolean |
+| `periodAvailabilities[].availabilityOptions[].idCustomTimeSlot` | string (UUID) \| null |
 | `idSectors` | string[] (UUID) |
 | `isOnlinePurchaseEnabled` | boolean |
 | `bookingOptions[]` | HourlyServiceBookingOption[] (array di oggetti) |
@@ -6618,12 +6671,15 @@ Nessun corpo (204).
 | `bookingOptions[].availabilityOptions[].timeSlotPrices[].timeSlot` | string (enum ServiceTimeSlot) |
 | `bookingOptions[].availabilityOptions[].timeSlotPrices[].isEnabled` | boolean |
 | `bookingOptions[].availabilityOptions[].timeSlotPrices[].price` | number (decimale, €) \| null |
+| `bookingOptions[].availabilityOptions[].timeSlotPrices[].idTimeSlot` | string (UUID) \| null |
 | `bookingOptions[].availabilityOptions[].isCustomTimeSlotEnabled` | boolean |
 | `bookingOptions[].availabilityOptions[].customTimeSlotMinuteQuantity` | number (intero, minuti) \| null |
 | `bookingOptions[].availabilityOptions[].customTimeSlotPrice` | number (decimale, €) \| null |
 | `bookingOptions[].availabilityOptions[].vatRate` | number (decimale, %) \| null |
 | `bookingOptions[].availabilityOptions[].maxBookingPerTimeSlotQuantity` | number (intero) \| null |
 | `bookingOptions[].availabilityOptions[].hasFixedTimeSlots` | boolean |
+| `bookingOptions[].availabilityOptions[].idCustomTimeSlot` | string (UUID) \| null |
+| `defaultLanguage` | string |
 
 **Response tabella**
 
@@ -6646,6 +6702,7 @@ Nessun corpo (204).
 ```json
 {
   "idHourlyService": "string (UUID)",
+  "defaultLanguage": "string",
   "translations": [
     {
       "language": "string",
@@ -6671,6 +6728,7 @@ Nessun corpo (204).
 | Campo | Tipo |
 |---|---|
 | `idHourlyService` | string (UUID) |
+| `defaultLanguage` | string |
 | `translations[]` | ServiceTranslation[] (array di oggetti) |
 | `translations[].language` | string |
 | `translations[].serviceName` | string \| null |
@@ -6706,7 +6764,8 @@ Nessun corpo (204).
         {
           "timeSlot": "string (enum ServiceTimeSlot)",
           "isEnabled": "boolean",
-          "price": "number (decimale, €) | null"
+          "price": "number (decimale, €) | null",
+          "idTimeSlot": "string (UUID) | null"
         }
       ],
       "isCustomTimeSlotEnabled": "boolean",
@@ -6714,7 +6773,8 @@ Nessun corpo (204).
       "customTimeSlotPrice": "number (decimale, €) | null",
       "vatRate": "number (decimale, %) | null",
       "maxBookingPerTimeSlotQuantity": "number (intero) | null",
-      "hasFixedTimeSlots": "boolean"
+      "hasFixedTimeSlots": "boolean",
+      "idCustomTimeSlot": "string (UUID) | null"
     }
   ],
   "periodAvailabilities": [
@@ -6729,7 +6789,8 @@ Nessun corpo (204).
             {
               "timeSlot": "string (enum ServiceTimeSlot)",
               "isEnabled": "boolean",
-              "price": "number (decimale, €) | null"
+              "price": "number (decimale, €) | null",
+              "idTimeSlot": "string (UUID) | null"
             }
           ],
           "isCustomTimeSlotEnabled": "boolean",
@@ -6737,7 +6798,8 @@ Nessun corpo (204).
           "customTimeSlotPrice": "number (decimale, €) | null",
           "vatRate": "number (decimale, %) | null",
           "maxBookingPerTimeSlotQuantity": "number (intero) | null",
-          "hasFixedTimeSlots": "boolean"
+          "hasFixedTimeSlots": "boolean",
+          "idCustomTimeSlot": "string (UUID) | null"
         }
       ]
     }
@@ -6769,12 +6831,14 @@ Nessun corpo (204).
 | `availabilityOptions[].timeSlotPrices[].timeSlot` | string (enum ServiceTimeSlot) |
 | `availabilityOptions[].timeSlotPrices[].isEnabled` | boolean |
 | `availabilityOptions[].timeSlotPrices[].price` | number (decimale, €) \| null |
+| `availabilityOptions[].timeSlotPrices[].idTimeSlot` | string (UUID) \| null |
 | `availabilityOptions[].isCustomTimeSlotEnabled` | boolean |
 | `availabilityOptions[].customTimeSlotMinuteQuantity` | number (intero, minuti) \| null |
 | `availabilityOptions[].customTimeSlotPrice` | number (decimale, €) \| null |
 | `availabilityOptions[].vatRate` | number (decimale, %) \| null |
 | `availabilityOptions[].maxBookingPerTimeSlotQuantity` | number (intero) \| null |
 | `availabilityOptions[].hasFixedTimeSlots` | boolean |
+| `availabilityOptions[].idCustomTimeSlot` | string (UUID) \| null |
 | `periodAvailabilities[]` | ServicePeriodAvailability[] (array di oggetti) |
 | `periodAvailabilities[].idPeriod` | number (intero) |
 | `periodAvailabilities[].availabilityOptions[]` | ServiceAvailabilityOption[] (array di oggetti) |
@@ -6785,12 +6849,14 @@ Nessun corpo (204).
 | `periodAvailabilities[].availabilityOptions[].timeSlotPrices[].timeSlot` | string (enum ServiceTimeSlot) |
 | `periodAvailabilities[].availabilityOptions[].timeSlotPrices[].isEnabled` | boolean |
 | `periodAvailabilities[].availabilityOptions[].timeSlotPrices[].price` | number (decimale, €) \| null |
+| `periodAvailabilities[].availabilityOptions[].timeSlotPrices[].idTimeSlot` | string (UUID) \| null |
 | `periodAvailabilities[].availabilityOptions[].isCustomTimeSlotEnabled` | boolean |
 | `periodAvailabilities[].availabilityOptions[].customTimeSlotMinuteQuantity` | number (intero, minuti) \| null |
 | `periodAvailabilities[].availabilityOptions[].customTimeSlotPrice` | number (decimale, €) \| null |
 | `periodAvailabilities[].availabilityOptions[].vatRate` | number (decimale, %) \| null |
 | `periodAvailabilities[].availabilityOptions[].maxBookingPerTimeSlotQuantity` | number (intero) \| null |
 | `periodAvailabilities[].availabilityOptions[].hasFixedTimeSlots` | boolean |
+| `periodAvailabilities[].availabilityOptions[].idCustomTimeSlot` | string (UUID) \| null |
 | `idSectors` | string[] (UUID) |
 | `isOnlinePurchaseEnabled` | boolean |
 | `version` | string |
@@ -6833,7 +6899,8 @@ Nessun corpo (204).
             {
               "timeSlot": "string (enum ServiceTimeSlot)",
               "isEnabled": "boolean",
-              "price": "number (decimale, €) | null"
+              "price": "number (decimale, €) | null",
+              "idTimeSlot": "string (UUID) | null"
             }
           ],
           "isCustomTimeSlotEnabled": "boolean",
@@ -6841,7 +6908,8 @@ Nessun corpo (204).
           "customTimeSlotPrice": "number (decimale, €) | null",
           "vatRate": "number (decimale, %) | null",
           "maxBookingPerTimeSlotQuantity": "number (intero) | null",
-          "hasFixedTimeSlots": "boolean"
+          "hasFixedTimeSlots": "boolean",
+          "idCustomTimeSlot": "string (UUID) | null"
         }
       ]
     }
@@ -6882,12 +6950,14 @@ Nessun corpo (204).
 | `bookingOptions[].availabilityOptions[].timeSlotPrices[].timeSlot` | string (enum ServiceTimeSlot) |
 | `bookingOptions[].availabilityOptions[].timeSlotPrices[].isEnabled` | boolean |
 | `bookingOptions[].availabilityOptions[].timeSlotPrices[].price` | number (decimale, €) \| null |
+| `bookingOptions[].availabilityOptions[].timeSlotPrices[].idTimeSlot` | string (UUID) \| null |
 | `bookingOptions[].availabilityOptions[].isCustomTimeSlotEnabled` | boolean |
 | `bookingOptions[].availabilityOptions[].customTimeSlotMinuteQuantity` | number (intero, minuti) \| null |
 | `bookingOptions[].availabilityOptions[].customTimeSlotPrice` | number (decimale, €) \| null |
 | `bookingOptions[].availabilityOptions[].vatRate` | number (decimale, %) \| null |
 | `bookingOptions[].availabilityOptions[].maxBookingPerTimeSlotQuantity` | number (intero) \| null |
 | `bookingOptions[].availabilityOptions[].hasFixedTimeSlots` | boolean |
+| `bookingOptions[].availabilityOptions[].idCustomTimeSlot` | string (UUID) \| null |
 | `version` | string |
 
 ### POST `/api/catalog/services/update-hourly-service-general`
@@ -6897,6 +6967,7 @@ Nessun corpo (204).
 ```json
 {
   "idHourlyService": "string (UUID)",
+  "defaultLanguage": "string",
   "translations": [
     {
       "language": "string",
@@ -6918,6 +6989,7 @@ Nessun corpo (204).
 | Campo | Tipo |
 |---|---|
 | `idHourlyService` | string (UUID) |
+| `defaultLanguage` | string |
 | `translations[]` | ServiceTranslation[] (array di oggetti, una per lingua) |
 | `translations[].language` | string |
 | `translations[].serviceName` | string \| null |
@@ -6948,7 +7020,8 @@ Nessun corpo (204).
         {
           "timeSlot": "string (enum ServiceTimeSlot)",
           "isEnabled": "boolean",
-          "price": "number (decimale, €) | null"
+          "price": "number (decimale, €) | null",
+          "idTimeSlot": "string (UUID) | null"
         }
       ],
       "isCustomTimeSlotEnabled": "boolean",
@@ -6956,7 +7029,8 @@ Nessun corpo (204).
       "customTimeSlotPrice": "number (decimale, €) | null",
       "vatRate": "number (decimale, %) | null",
       "maxBookingPerTimeSlotQuantity": "number (intero) | null",
-      "hasFixedTimeSlots": "boolean"
+      "hasFixedTimeSlots": "boolean",
+      "idCustomTimeSlot": "string (UUID) | null"
     }
   ],
   "periodAvailabilities": [
@@ -6971,7 +7045,8 @@ Nessun corpo (204).
             {
               "timeSlot": "string (enum ServiceTimeSlot)",
               "isEnabled": "boolean",
-              "price": "number (decimale, €) | null"
+              "price": "number (decimale, €) | null",
+              "idTimeSlot": "string (UUID) | null"
             }
           ],
           "isCustomTimeSlotEnabled": "boolean",
@@ -6979,7 +7054,8 @@ Nessun corpo (204).
           "customTimeSlotPrice": "number (decimale, €) | null",
           "vatRate": "number (decimale, %) | null",
           "maxBookingPerTimeSlotQuantity": "number (intero) | null",
-          "hasFixedTimeSlots": "boolean"
+          "hasFixedTimeSlots": "boolean",
+          "idCustomTimeSlot": "string (UUID) | null"
         }
       ]
     }
@@ -7009,12 +7085,14 @@ Nessun corpo (204).
 | `availabilityOptions[].timeSlotPrices[].timeSlot` | string (enum ServiceTimeSlot) |
 | `availabilityOptions[].timeSlotPrices[].isEnabled` | boolean |
 | `availabilityOptions[].timeSlotPrices[].price` | number (decimale, €) \| null |
+| `availabilityOptions[].timeSlotPrices[].idTimeSlot` | string (UUID) \| null |
 | `availabilityOptions[].isCustomTimeSlotEnabled` | boolean |
 | `availabilityOptions[].customTimeSlotMinuteQuantity` | number (intero, minuti) \| null |
 | `availabilityOptions[].customTimeSlotPrice` | number (decimale, €) \| null |
 | `availabilityOptions[].vatRate` | number (decimale, %) \| null |
 | `availabilityOptions[].maxBookingPerTimeSlotQuantity` | number (intero) \| null |
 | `availabilityOptions[].hasFixedTimeSlots` | boolean |
+| `availabilityOptions[].idCustomTimeSlot` | string (UUID) \| null |
 | `periodAvailabilities[]` | ServicePeriodAvailability[] (array di oggetti) |
 | `periodAvailabilities[].idPeriod` | number (intero) |
 | `periodAvailabilities[].availabilityOptions[]` | ServiceAvailabilityOption[] (array di oggetti) |
@@ -7025,12 +7103,14 @@ Nessun corpo (204).
 | `periodAvailabilities[].availabilityOptions[].timeSlotPrices[].timeSlot` | string (enum ServiceTimeSlot) |
 | `periodAvailabilities[].availabilityOptions[].timeSlotPrices[].isEnabled` | boolean |
 | `periodAvailabilities[].availabilityOptions[].timeSlotPrices[].price` | number (decimale, €) \| null |
+| `periodAvailabilities[].availabilityOptions[].timeSlotPrices[].idTimeSlot` | string (UUID) \| null |
 | `periodAvailabilities[].availabilityOptions[].isCustomTimeSlotEnabled` | boolean |
 | `periodAvailabilities[].availabilityOptions[].customTimeSlotMinuteQuantity` | number (intero, minuti) \| null |
 | `periodAvailabilities[].availabilityOptions[].customTimeSlotPrice` | number (decimale, €) \| null |
 | `periodAvailabilities[].availabilityOptions[].vatRate` | number (decimale, %) \| null |
 | `periodAvailabilities[].availabilityOptions[].maxBookingPerTimeSlotQuantity` | number (intero) \| null |
 | `periodAvailabilities[].availabilityOptions[].hasFixedTimeSlots` | boolean |
+| `periodAvailabilities[].availabilityOptions[].idCustomTimeSlot` | string (UUID) \| null |
 | `idSectors` | string[] (UUID) |
 | `isOnlinePurchaseEnabled` | boolean |
 
@@ -7069,7 +7149,8 @@ Nessun corpo (204).
             {
               "timeSlot": "string (enum ServiceTimeSlot)",
               "isEnabled": "boolean",
-              "price": "number (decimale, €) | null"
+              "price": "number (decimale, €) | null",
+              "idTimeSlot": "string (UUID) | null"
             }
           ],
           "isCustomTimeSlotEnabled": "boolean",
@@ -7077,7 +7158,8 @@ Nessun corpo (204).
           "customTimeSlotPrice": "number (decimale, €) | null",
           "vatRate": "number (decimale, %) | null",
           "maxBookingPerTimeSlotQuantity": "number (intero) | null",
-          "hasFixedTimeSlots": "boolean"
+          "hasFixedTimeSlots": "boolean",
+          "idCustomTimeSlot": "string (UUID) | null"
         }
       ]
     }
@@ -7116,12 +7198,14 @@ Nessun corpo (204).
 | `bookingOptions[].availabilityOptions[].timeSlotPrices[].timeSlot` | string (enum ServiceTimeSlot) |
 | `bookingOptions[].availabilityOptions[].timeSlotPrices[].isEnabled` | boolean |
 | `bookingOptions[].availabilityOptions[].timeSlotPrices[].price` | number (decimale, €) \| null |
+| `bookingOptions[].availabilityOptions[].timeSlotPrices[].idTimeSlot` | string (UUID) \| null |
 | `bookingOptions[].availabilityOptions[].isCustomTimeSlotEnabled` | boolean |
 | `bookingOptions[].availabilityOptions[].customTimeSlotMinuteQuantity` | number (intero, minuti) \| null |
 | `bookingOptions[].availabilityOptions[].customTimeSlotPrice` | number (decimale, €) \| null |
 | `bookingOptions[].availabilityOptions[].vatRate` | number (decimale, %) \| null |
 | `bookingOptions[].availabilityOptions[].maxBookingPerTimeSlotQuantity` | number (intero) \| null |
 | `bookingOptions[].availabilityOptions[].hasFixedTimeSlots` | boolean |
+| `bookingOptions[].availabilityOptions[].idCustomTimeSlot` | string (UUID) \| null |
 
 **Response tabella**
 
@@ -7264,6 +7348,7 @@ Nessun payload.
       ]
     }
   ],
+  "defaultLanguage": "string",
   "idBarServices": "string[] (UUID)",
   "idStandardServices": "string[] (UUID)",
   "idHourlyServices": "string[] (UUID)",
@@ -7297,6 +7382,7 @@ Nessun payload.
 | `validityPeriods[].timeSlots[]` | AutomaticPriceTimeSlot[] (array di oggetti) |
 | `validityPeriods[].timeSlots[].startTime` | string (HH:mm) |
 | `validityPeriods[].timeSlots[].endTime` | string (HH:mm) |
+| `defaultLanguage` | string |
 | `idBarServices` | string[] (UUID) |
 | `idStandardServices` | string[] (UUID) |
 | `idHourlyServices` | string[] (UUID) |
@@ -7324,6 +7410,7 @@ Nessun payload.
 ```json
 {
   "idAutomaticPrice": "string (UUID)",
+  "defaultLanguage": "string",
   "translations": [
     {
       "language": "string",
@@ -7348,6 +7435,7 @@ Nessun payload.
 | Campo | Tipo |
 |---|---|
 | `idAutomaticPrice` | string (UUID) |
+| `defaultLanguage` | string |
 | `translations[]` | ServiceTranslation[] (array di oggetti) |
 | `translations[].language` | string |
 | `translations[].serviceName` | string \| null |
@@ -7429,6 +7517,7 @@ Nessun payload.
 ```json
 {
   "idAutomaticPrice": "string (UUID)",
+  "defaultLanguage": "string",
   "translations": [
     {
       "language": "string",
@@ -7449,6 +7538,7 @@ Nessun corpo (204).
 | Campo | Tipo |
 |---|---|
 | `idAutomaticPrice` | string (UUID) |
+| `defaultLanguage` | string |
 | `translations[]` | ServiceTranslation[] (array di oggetti, una per lingua) |
 | `translations[].language` | string |
 | `translations[].serviceName` | string \| null |
@@ -7567,7 +7657,7 @@ Nessun payload.
 
 ```json
 {
-  "idAutomaticPrices": "string[] (UUID, almeno uno)"
+  "idAutomaticPrices": "string[] (UUID, da 1 a 300)"
 }
 ```
 
@@ -7579,7 +7669,7 @@ Nessun corpo (204).
 
 | Campo | Tipo |
 |---|---|
-| `idAutomaticPrices` | string[] (UUID, almeno uno) |
+| `idAutomaticPrices` | string[] (UUID, da 1 a 300) |
 
 **Response tabella**
 
@@ -7591,7 +7681,7 @@ Nessun corpo (204).
 
 ```json
 {
-  "idAutomaticPrices": "string[] (UUID, almeno uno)"
+  "idAutomaticPrices": "string[] (UUID, da 1 a 300)"
 }
 ```
 
@@ -7603,7 +7693,7 @@ Nessun corpo (204).
 
 | Campo | Tipo |
 |---|---|
-| `idAutomaticPrices` | string[] (UUID, almeno uno) |
+| `idAutomaticPrices` | string[] (UUID, da 1 a 300) |
 
 **Response tabella**
 
@@ -7671,7 +7761,7 @@ Nessun corpo (204).
 
 ```json
 {
-  "idTableServices": "string[] (UUID, almeno uno)"
+  "idTableServices": "string[] (UUID, da 1 a 300)"
 }
 ```
 
@@ -7683,7 +7773,7 @@ Nessun corpo (204).
 
 | Campo | Tipo |
 |---|---|
-| `idTableServices` | string[] (UUID, almeno uno) |
+| `idTableServices` | string[] (UUID, da 1 a 300) |
 
 **Response tabella**
 
@@ -7695,7 +7785,7 @@ Nessun corpo (204).
 
 ```json
 {
-  "idTableServices": "string[] (UUID, almeno uno)"
+  "idTableServices": "string[] (UUID, da 1 a 300)"
 }
 ```
 
@@ -7707,7 +7797,7 @@ Nessun corpo (204).
 
 | Campo | Tipo |
 |---|---|
-| `idTableServices` | string[] (UUID, almeno uno) |
+| `idTableServices` | string[] (UUID, da 1 a 300) |
 
 **Response tabella**
 
@@ -7747,20 +7837,21 @@ Nessun corpo (204).
       ]
     }
   ],
-  "availabilityMode": "string (enum TableServiceAvailabilityMode: Tables, Seats)",
+  "availabilityMode": "string (enum TableServiceAvailabilityMode: tables, seats)",
   "tableGroups": [
     {
       "tableQuantity": "number (intero)",
       "seatPerTableQuantity": "number (intero)"
     }
   ],
+  "defaultLanguage": "string",
   "totalSeatQuantity": "number (intero) | null",
   "averageMealMinutes": "number (intero, minuti) | null",
   "maxBookingPerTimeSlotQuantity": "number (intero) | null",
   "minSeatPerBookingQuantity": "number (intero) | null",
   "maxSeatPerBookingQuantity": "number (intero) | null",
-  "bookingPayment": "string (enum TableServiceBookingPayment: None, Deposit)",
-  "depositMode": "string (enum TableServiceDepositMode: Total, PerPerson)",
+  "bookingPayment": "string (enum TableServiceBookingPayment: none, deposit)",
+  "depositMode": "string (enum TableServiceDepositMode: total, per_person)",
   "depositPercentage": "number (decimale, %) | null",
   "depositAmount": "number (decimale, €) | null",
   "isOnlineBookingEnabled": "boolean"
@@ -7791,17 +7882,18 @@ Nessun corpo (204).
 | `availabilities[].days[].otherTimeSlots[]` | TableServiceTimeSlot[] (array di oggetti) |
 | `availabilities[].days[].otherTimeSlots[].startTime` | string (HH:mm) |
 | `availabilities[].days[].otherTimeSlots[].endTime` | string (HH:mm) |
-| `availabilityMode` | string (enum TableServiceAvailabilityMode: Tables, Seats) |
+| `availabilityMode` | string (enum TableServiceAvailabilityMode: tables, seats) |
 | `tableGroups[]` | TableServiceTableGroup[] (array di oggetti) |
 | `tableGroups[].tableQuantity` | number (intero) |
 | `tableGroups[].seatPerTableQuantity` | number (intero) |
+| `defaultLanguage` | string |
 | `totalSeatQuantity` | number (intero) \| null |
 | `averageMealMinutes` | number (intero, minuti) \| null |
 | `maxBookingPerTimeSlotQuantity` | number (intero) \| null |
 | `minSeatPerBookingQuantity` | number (intero) \| null |
 | `maxSeatPerBookingQuantity` | number (intero) \| null |
-| `bookingPayment` | string (enum TableServiceBookingPayment: None, Deposit) |
-| `depositMode` | string (enum TableServiceDepositMode: Total, PerPerson) |
+| `bookingPayment` | string (enum TableServiceBookingPayment: none, deposit) |
+| `depositMode` | string (enum TableServiceDepositMode: total, per_person) |
 | `depositPercentage` | number (decimale, %) \| null |
 | `depositAmount` | number (decimale, €) \| null |
 | `isOnlineBookingEnabled` | boolean |
@@ -7825,6 +7917,7 @@ Nessun corpo (204).
 ```json
 {
   "idTableService": "string (UUID)",
+  "defaultLanguage": "string",
   "translations": [
     {
       "language": "string",
@@ -7848,6 +7941,7 @@ Nessun corpo (204).
 | Campo | Tipo |
 |---|---|
 | `idTableService` | string (UUID) |
+| `defaultLanguage` | string |
 | `translations[]` | ServiceTranslation[] (array di oggetti) |
 | `translations[].language` | string |
 | `translations[].serviceName` | string \| null |
@@ -7889,7 +7983,7 @@ Nessun corpo (204).
       ]
     }
   ],
-  "availabilityMode": "string (enum TableServiceAvailabilityMode: Tables, Seats)",
+  "availabilityMode": "string (enum TableServiceAvailabilityMode: tables, seats)",
   "tableGroups": [
     {
       "tableQuantity": "number (intero)",
@@ -7901,8 +7995,8 @@ Nessun corpo (204).
   "maxBookingPerTimeSlotQuantity": "number (intero) | null",
   "minSeatPerBookingQuantity": "number (intero) | null",
   "maxSeatPerBookingQuantity": "number (intero) | null",
-  "bookingPayment": "string (enum TableServiceBookingPayment: None, Deposit)",
-  "depositMode": "string (enum TableServiceDepositMode: Total, PerPerson)",
+  "bookingPayment": "string (enum TableServiceBookingPayment: none, deposit)",
+  "depositMode": "string (enum TableServiceDepositMode: total, per_person)",
   "depositPercentage": "number (decimale, %) | null",
   "depositAmount": "number (decimale, €) | null",
   "isOnlineBookingEnabled": "boolean",
@@ -7931,7 +8025,7 @@ Nessun corpo (204).
 | `availabilities[].days[].otherTimeSlots[]` | TableServiceTimeSlot[] (array di oggetti) |
 | `availabilities[].days[].otherTimeSlots[].startTime` | string (HH:mm) |
 | `availabilities[].days[].otherTimeSlots[].endTime` | string (HH:mm) |
-| `availabilityMode` | string (enum TableServiceAvailabilityMode: Tables, Seats) |
+| `availabilityMode` | string (enum TableServiceAvailabilityMode: tables, seats) |
 | `tableGroups[]` | TableServiceTableGroup[] (array di oggetti) |
 | `tableGroups[].tableQuantity` | number (intero) |
 | `tableGroups[].seatPerTableQuantity` | number (intero) |
@@ -7940,8 +8034,8 @@ Nessun corpo (204).
 | `maxBookingPerTimeSlotQuantity` | number (intero) \| null |
 | `minSeatPerBookingQuantity` | number (intero) \| null |
 | `maxSeatPerBookingQuantity` | number (intero) \| null |
-| `bookingPayment` | string (enum TableServiceBookingPayment: None, Deposit) |
-| `depositMode` | string (enum TableServiceDepositMode: Total, PerPerson) |
+| `bookingPayment` | string (enum TableServiceBookingPayment: none, deposit) |
+| `depositMode` | string (enum TableServiceDepositMode: total, per_person) |
 | `depositPercentage` | number (decimale, %) \| null |
 | `depositAmount` | number (decimale, €) \| null |
 | `isOnlineBookingEnabled` | boolean |
@@ -7954,6 +8048,7 @@ Nessun corpo (204).
 ```json
 {
   "idTableService": "string (UUID)",
+  "defaultLanguage": "string",
   "translations": [
     {
       "language": "string",
@@ -7974,6 +8069,7 @@ Nessun corpo (204).
 | Campo | Tipo |
 |---|---|
 | `idTableService` | string (UUID) |
+| `defaultLanguage` | string |
 | `translations[]` | ServiceTranslation[] (array di oggetti, una per lingua) |
 | `translations[].language` | string |
 | `translations[].serviceName` | string \| null |
@@ -8011,7 +8107,7 @@ Nessun corpo (204).
       ]
     }
   ],
-  "availabilityMode": "string (enum TableServiceAvailabilityMode: Tables, Seats)",
+  "availabilityMode": "string (enum TableServiceAvailabilityMode: tables, seats)",
   "tableGroups": [
     {
       "tableQuantity": "number (intero)",
@@ -8023,8 +8119,8 @@ Nessun corpo (204).
   "maxBookingPerTimeSlotQuantity": "number (intero) | null",
   "minSeatPerBookingQuantity": "number (intero) | null",
   "maxSeatPerBookingQuantity": "number (intero) | null",
-  "bookingPayment": "string (enum TableServiceBookingPayment: None, Deposit)",
-  "depositMode": "string (enum TableServiceDepositMode: Total, PerPerson)",
+  "bookingPayment": "string (enum TableServiceBookingPayment: none, deposit)",
+  "depositMode": "string (enum TableServiceDepositMode: total, per_person)",
   "depositPercentage": "number (decimale, %) | null",
   "depositAmount": "number (decimale, €) | null",
   "isOnlineBookingEnabled": "boolean"
@@ -8051,7 +8147,7 @@ Nessun corpo (204).
 | `availabilities[].days[].otherTimeSlots[]` | TableServiceTimeSlot[] (array di oggetti) |
 | `availabilities[].days[].otherTimeSlots[].startTime` | string (HH:mm) |
 | `availabilities[].days[].otherTimeSlots[].endTime` | string (HH:mm) |
-| `availabilityMode` | string (enum TableServiceAvailabilityMode: Tables, Seats) |
+| `availabilityMode` | string (enum TableServiceAvailabilityMode: tables, seats) |
 | `tableGroups[]` | TableServiceTableGroup[] (array di oggetti) |
 | `tableGroups[].tableQuantity` | number (intero) |
 | `tableGroups[].seatPerTableQuantity` | number (intero) |
@@ -8060,8 +8156,8 @@ Nessun corpo (204).
 | `maxBookingPerTimeSlotQuantity` | number (intero) \| null |
 | `minSeatPerBookingQuantity` | number (intero) \| null |
 | `maxSeatPerBookingQuantity` | number (intero) \| null |
-| `bookingPayment` | string (enum TableServiceBookingPayment: None, Deposit) |
-| `depositMode` | string (enum TableServiceDepositMode: Total, PerPerson) |
+| `bookingPayment` | string (enum TableServiceBookingPayment: none, deposit) |
+| `depositMode` | string (enum TableServiceDepositMode: total, per_person) |
 | `depositPercentage` | number (decimale, %) \| null |
 | `depositAmount` | number (decimale, €) \| null |
 | `isOnlineBookingEnabled` | boolean |
@@ -8563,7 +8659,7 @@ Nessun payload.
   "surchargeType": "string (enum SupplementType)",
   "surchargeValue": "number (decimale)",
   "requiresManualConfirmation": "boolean",
-  "sectionTitle": "string (HTML, al massimo 2.000 caratteri, limite chiesto al backend) | null",
+  "sectionTitle": "string (HTML, al massimo 2.000 caratteri) | null",
   "usefulInfo": "string (HTML, al massimo 10.000 caratteri) | null",
   "paymentMethods": "string[] (enum OnlinePaymentMethod, anche vuoto)",
   "version": "string"
@@ -8582,7 +8678,7 @@ Nessun payload.
 | `surchargeType` | string (enum SupplementType) |
 | `surchargeValue` | number (decimale) |
 | `requiresManualConfirmation` | boolean |
-| `sectionTitle` | string (HTML, al massimo 2.000 caratteri, limite chiesto al backend) \| null |
+| `sectionTitle` | string (HTML, al massimo 2.000 caratteri) \| null |
 | `usefulInfo` | string (HTML, al massimo 10.000 caratteri) \| null |
 | `paymentMethods` | string[] (enum OnlinePaymentMethod, anche vuoto) |
 | `version` | string |
@@ -8597,7 +8693,7 @@ Nessun payload.
   "surchargeType": "string (enum SupplementType)",
   "surchargeValue": "number (decimale)",
   "requiresManualConfirmation": "boolean",
-  "sectionTitle": "string (HTML, al massimo 2.000 caratteri, limite chiesto al backend) | null",
+  "sectionTitle": "string (HTML, al massimo 2.000 caratteri) | null",
   "usefulInfo": "string (HTML, al massimo 10.000 caratteri) | null",
   "paymentMethods": "string[] (enum OnlinePaymentMethod, anche vuoto)"
 }
@@ -8611,7 +8707,7 @@ Nessun payload.
   "surchargeType": "string (enum SupplementType)",
   "surchargeValue": "number (decimale)",
   "requiresManualConfirmation": "boolean",
-  "sectionTitle": "string (HTML, al massimo 2.000 caratteri, limite chiesto al backend) | null",
+  "sectionTitle": "string (HTML, al massimo 2.000 caratteri) | null",
   "usefulInfo": "string (HTML, al massimo 10.000 caratteri) | null",
   "paymentMethods": "string[] (enum OnlinePaymentMethod, anche vuoto)",
   "version": "string"
@@ -8626,7 +8722,7 @@ Nessun payload.
 | `surchargeType` | string (enum SupplementType) |
 | `surchargeValue` | number (decimale) |
 | `requiresManualConfirmation` | boolean |
-| `sectionTitle` | string (HTML, al massimo 2.000 caratteri, limite chiesto al backend) \| null |
+| `sectionTitle` | string (HTML, al massimo 2.000 caratteri) \| null |
 | `usefulInfo` | string (HTML, al massimo 10.000 caratteri) \| null |
 | `paymentMethods` | string[] (enum OnlinePaymentMethod, anche vuoto) |
 
@@ -8638,7 +8734,7 @@ Nessun payload.
 | `surchargeType` | string (enum SupplementType) |
 | `surchargeValue` | number (decimale) |
 | `requiresManualConfirmation` | boolean |
-| `sectionTitle` | string (HTML, al massimo 2.000 caratteri, limite chiesto al backend) \| null |
+| `sectionTitle` | string (HTML, al massimo 2.000 caratteri) \| null |
 | `usefulInfo` | string (HTML, al massimo 10.000 caratteri) \| null |
 | `paymentMethods` | string[] (enum OnlinePaymentMethod, anche vuoto) |
 | `version` | string |

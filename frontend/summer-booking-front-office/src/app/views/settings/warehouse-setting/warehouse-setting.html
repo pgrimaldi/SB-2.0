@@ -47,6 +47,7 @@
   [itemName]="itemNameToDelete()"
   translationKey="management.settings.warehouse.delete"
   [action]="deleteItems"
+  [forceCode]="bookedCode"
   [pathIcon]="alertIcons"
   [(open)]="deleting"
   (deleted)="forgetDeleted($event); table.reload()"

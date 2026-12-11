@@ -1,4 +1,4 @@
 export enum PriceWeekendSetting {
-  SaturdaySunday = 'SaturdaySunday',
-  SundayOnly = 'SundayOnly',
+  SaturdaySunday = 'saturday_sunday',
+  SundayOnly = 'sunday_only',
 }
