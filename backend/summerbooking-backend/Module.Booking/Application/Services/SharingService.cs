@@ -245,9 +245,20 @@ public sealed class SharingService
 
 	public async Task<CustomerCreditsDto> GetCreditsAsync(Guid customerId, CancellationToken ct = default)
 	{
+		// chi ha le postazioni limitate vede i crediti solo dei clienti di cui vede almeno una prenotazione
+		if (await _spots.IsRestrictedAsync(ct) && !await SeesCustomerAsync(customerId, ct))
+			throw DomainException.NotFound(BookingErrors.CustomerNotFound);
 		var entries = await _resale.ListCreditsAsync(_scope.PropertyId, customerId, ct);
 		return new CustomerCreditsDto(customerId, entries.Sum(e => e.CreditUnits), entries.Sum(e => e.Amount),
 			entries.Select(e => new CreditEntryDto(e.OccurredAt, Codes.Of(e.EntryType), e.CreditUnits, e.Amount, e.SourceReservation?.BookingNumber, e.Note)).ToList());
+	}
+
+	private async Task<bool> SeesCustomerAsync(Guid customerId, CancellationToken ct)
+	{
+		foreach (var reservation in await _reservations.ListByCustomersAsync([customerId], ct))
+			if (reservation.PropertyId == _scope.PropertyId && await _spots.CanSeeAsync(reservation, ct))
+				return true;
+		return false;
 	}
 
 	/// <summary>Il gestore usa i crediti (valori negativi) o ne aggiunge a mano.</summary>

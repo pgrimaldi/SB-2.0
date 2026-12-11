@@ -117,6 +117,12 @@
   <data name="Action_identity_password_reset_completed" xml:space="preserve">
     <value>Mot de passe réinitialisé</value>
   </data>
+  <data name="Action_identity_email_verified" xml:space="preserve">
+    <value>E-mail vérifiée</value>
+  </data>
+  <data name="Action_identity_login_method_linked" xml:space="preserve">
+    <value>Connexion sociale associée</value>
+  </data>
   <data name="Action_identity_password_changed" xml:space="preserve">
     <value>Mot de passe modifié</value>
   </data>

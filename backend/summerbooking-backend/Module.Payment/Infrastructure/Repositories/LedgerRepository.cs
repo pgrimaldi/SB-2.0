@@ -1,3 +1,4 @@
+using BuildingBlocks.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Module.Payment.Application.Abstractions;
 using Module.Payment.Domain.Entities;
@@ -21,7 +22,27 @@ public sealed class LedgerRepository : ILedgerRepository
 
 	public void Add(LedgerEntry entry) => _db.LedgerEntries.Add(entry);
 
-	public void Void(LedgerEntry entry) => _db.LedgerEntries.Remove(entry);
+	public Task<LedgerEntry?> FindReversalAsync(long entryId, CancellationToken ct = default)
+		=> _db.LedgerEntries.FirstOrDefaultAsync(e => e.ReversedEntryId == entryId, ct);
 
 	public Task SaveChangesAsync(CancellationToken ct = default) => _db.SaveChangesAsync(ct);
+
+	private static readonly HashSet<string> DuplicateConstraints =
+		["uq_payment_ledger_entries_reversed_entry", "uq_payment_ledger_entries_idempotency_key"];
+
+	public async Task<bool> TrySaveChangesAsync(CancellationToken ct = default)
+	{
+		try
+		{
+			await _db.SaveChangesAsync(ct);
+			return true;
+		}
+		catch (DbUpdateException ex) when (DbErrors.ViolatedConstraint(ex) is { } name && DuplicateConstraints.Contains(name))
+		{
+			// i movimenti non salvati non devono finire nel salvataggio successivo
+			foreach (var entry in _db.ChangeTracker.Entries<LedgerEntry>().Where(e => e.State == EntityState.Added).ToList())
+				entry.State = EntityState.Detached;
+			return false;
+		}
+	}
 }

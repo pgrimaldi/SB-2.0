@@ -1,4 +1,5 @@
 using Shared.Utils;
+using System.Globalization;
 using System.Security.Claims;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
@@ -17,6 +18,7 @@ public sealed class JwtTokenIssuer : ITokenIssuer
 {
 	private const string MfaAudience = "summerbooking-mfa";
 	private const string ImpersonationAudience = "summerbooking-impersonation";
+	private const string ChallengeClaim = "challenge_id";
 
 	private readonly JwtOptions _jwt;
 	private readonly IdentityAuthOptions _auth;
@@ -69,6 +71,7 @@ public sealed class JwtTokenIssuer : ITokenIssuer
 		=> Issue(new Dictionary<string, object>
 		{
 			[AuthClaims.Subject] = ticket.UserId.ToString(),
+			[ChallengeClaim] = ticket.ChallengeId.ToString(CultureInfo.InvariantCulture),
 			["remember"] = ticket.Remember,
 			["app"] = ticket.App,
 			["method"] = Codes.Of(ticket.Method),
@@ -79,11 +82,12 @@ public sealed class JwtTokenIssuer : ITokenIssuer
 		var claims = await ValidateAsync(token, MfaAudience, _userKeys);
 		if (claims is null
 			|| !Guid.TryParse(Get(claims, AuthClaims.Subject), out var userId)
+			|| !long.TryParse(Get(claims, ChallengeClaim), NumberStyles.None, CultureInfo.InvariantCulture, out var challengeId)
 			|| !Codes.TryParse<LoginMethod>(Get(claims, "method"), out var method)
 			|| Get(claims, "app") is not { } app)
 			return null;
 
-		return new MfaTicket(userId, claims.TryGetValue("remember", out var r) && r is true, app, method);
+		return new MfaTicket(userId, challengeId, claims.TryGetValue("remember", out var r) && r is true, app, method);
 	}
 
 	public IssuedToken IssueImpersonationTicket(ImpersonationTicket ticket)

@@ -1,3 +1,4 @@
+using BuildingBlocks.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Module.Identity.Application.Abstractions;
 using Module.Identity.Domain.Entities;
@@ -53,6 +54,9 @@ public sealed class AuthChallengeRepository : IAuthChallengeRepository
 	public Task<AuthChallenge?> FindBySecretHashAsync(AuthChallengePurpose purpose, string secretHash, CancellationToken ct = default)
 		=> _db.AuthChallenges.FirstOrDefaultAsync(c => c.SecretHash == secretHash && c.Purpose == purpose, ct);
 
+	public Task<AuthChallenge?> GetForUpdateAsync(long id, long userId, AuthChallengePurpose purpose, CancellationToken ct = default)
+		=> _db.AuthChallenges.Where(c => c.Id == id && c.UserId == userId && c.Purpose == purpose).ForUpdate().FirstOrDefaultAsync(ct);
+
 	public void Add(AuthChallenge challenge) => _db.AuthChallenges.Add(challenge);
 }
 
@@ -68,24 +72,61 @@ public sealed class PropertySecuritySettingsRepository : IPropertySecuritySettin
 	public void Add(PropertySecuritySettings settings) => _db.PropertySecuritySettings.Add(settings);
 }
 
+/// <summary>
+/// Salvataggio del modulo. Ogni account modificato esce dalla cache dello stato d'accesso prima e dopo il salvataggio e, dentro
+/// una transazione, anche dopo il commit: altrimenti una richiesta concorrente potrebbe rimettere in cache i valori vecchi.
+/// </summary>
 public sealed class UnitOfWork : IUnitOfWork
 {
 	private readonly DbContext _db;
+	private readonly IAccountAccessStateCache _accessCache;
+	private readonly HashSet<Guid> _changedAccounts = [];
 
-	public UnitOfWork(DbContext db) => _db = db;
+	public UnitOfWork(DbContext db, IAccountAccessStateCache accessCache)
+	{
+		_db = db;
+		_accessCache = accessCache;
+	}
 
-	public Task SaveChangesAsync(CancellationToken ct = default) => _db.SaveChangesAsync(ct);
+	public async Task SaveChangesAsync(CancellationToken ct = default)
+	{
+		foreach (var entry in _db.ChangeTracker.Entries<Account>())
+			if (entry.State is EntityState.Modified or EntityState.Deleted)
+				_changedAccounts.Add(entry.Entity.PublicId);
+
+		InvalidateChanged();
+		await _db.SaveChangesAsync(ct);
+		InvalidateChanged();
+		if (_db.Database.CurrentTransaction is null)
+			_changedAccounts.Clear();
+	}
 
 	public async Task<IIdentityTransaction> BeginTransactionAsync(CancellationToken ct = default)
-		=> new Transaction(await _db.Database.BeginTransactionAsync(ct));
+		=> new Transaction(await _db.Database.BeginTransactionAsync(ct), this);
+
+	private void InvalidateChanged()
+	{
+		foreach (var id in _changedAccounts)
+			_accessCache.Invalidate(id);
+	}
 
 	private sealed class Transaction : IIdentityTransaction
 	{
 		private readonly Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction _inner;
+		private readonly UnitOfWork _owner;
 
-		public Transaction(Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction inner) => _inner = inner;
+		public Transaction(Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction inner, UnitOfWork owner)
+		{
+			_inner = inner;
+			_owner = owner;
+		}
 
-		public Task CommitAsync(CancellationToken ct = default) => _inner.CommitAsync(ct);
+		public async Task CommitAsync(CancellationToken ct = default)
+		{
+			await _inner.CommitAsync(ct);
+			_owner.InvalidateChanged();
+			_owner._changedAccounts.Clear();
+		}
 
 		public ValueTask DisposeAsync() => _inner.DisposeAsync();
 	}

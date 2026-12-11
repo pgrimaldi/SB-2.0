@@ -1,3 +1,4 @@
+using Module.Identity.Application.Dtos;
 using Module.Identity.Domain.Enums;
 
 namespace Module.Identity.Application.Abstractions;
@@ -29,8 +30,8 @@ public interface ISecureTokenGenerator
 /// <summary>Contenuto del token di accesso di un utente.</summary>
 public sealed record AccessTokenSubject(Guid UserId, string Role, Guid? PropertyId, Guid? ImpersonatorUserId = null);
 
-/// <summary>Contenuto del token intermedio del login con 2FA.</summary>
-public sealed record MfaTicket(Guid UserId, bool Remember, string App, LoginMethod Method);
+/// <summary>Contenuto del token intermedio del login con 2FA: vale solo per la sfida con cui è stato emesso.</summary>
+public sealed record MfaTicket(Guid UserId, long ChallengeId, bool Remember, string App, LoginMethod Method);
 
 /// <summary>Contenuto del codice di impersonazione (monouso, vita brevissima).</summary>
 public sealed record ImpersonationTicket(string TicketId, Guid TargetUserId, Guid ImpersonatorUserId);
@@ -60,12 +61,36 @@ public interface ISocialIdentityVerifier
 	Task<SocialIdentity?> VerifyAsync(LoginMethod provider, string token, CancellationToken ct = default);
 }
 
-/// <summary>Conteggio dei tentativi falliti per chiave (account, email): blocco temporaneo oltre la soglia.</summary>
-public interface ILoginThrottle
+/// <summary>
+/// Regola di un contatore: tentativi liberi, finestra senza fallimenti dopo cui il conteggio riparte, attesa iniziale e
+/// massima (uguali = blocco fisso).
+/// </summary>
+public sealed record ThrottlePolicy(int FreeAttempts, TimeSpan Window, TimeSpan BaseDelay, TimeSpan MaxDelay);
+
+/// <summary>
+/// Tentativi falliti per chiave, condivisi fra le istanze: oltre i tentativi liberi ogni fallimento impone un'attesa prima del
+/// successivo. Ogni chiamata lavora in una transazione sua, indipendente dalle modifiche in corso del chiamante.
+/// </summary>
+public interface IAttemptThrottle
 {
-	bool IsLocked(string key);
-	void RegisterFailure(string key);
-	void Reset(string key);
+	/// <summary>Attesa più lunga ancora da rispettare fra le chiavi; zero se nessuna è bloccata.</summary>
+	Task<TimeSpan> GetRemainingBlockAsync(IReadOnlyCollection<string> keys, CancellationToken ct = default);
+
+	/// <summary>Conta un fallimento (o un evento da limitare) e restituisce l'attesa che ne deriva.</summary>
+	Task<TimeSpan> RegisterFailureAsync(string key, ThrottlePolicy policy, CancellationToken ct = default);
+
+	Task ResetAsync(string key, CancellationToken ct = default);
+}
+
+/// <summary>
+/// Stato dell'account che decide se un access token vale ancora, tenuto in memoria per poco tempo. Identity toglie la voce
+/// appena modifica l'account, così il cambio vale subito su questa istanza.
+/// </summary>
+public interface IAccountAccessStateCache
+{
+	bool TryGet(Guid userId, out AccountAccessState? state);
+	void Set(Guid userId, AccountAccessState? state);
+	void Invalidate(Guid userId);
 }
 
 /// <summary>Segna un identificativo come usato; false se lo era già (codici monouso).</summary>

@@ -35,12 +35,14 @@ public sealed class TrashService
 	private readonly SharingLedger _sharing;
 	private readonly IDiscountRedemption _redemptions;
 	private readonly IReservationReceipts _receipts;
+	private readonly SpotDirectory _spots;
 
 	public TrashService(
 		IReservationRepository reservations, IReservationPayments payments, IUserDirectory users, BookingScope scope, BookingAudit audit,
 		DeleteReservationsValidator deleteValidator, CleanupMoveValidator cleanupValidator, BulkIdsValidator idsValidator, SharingLedger sharing, IDiscountRedemption redemptions,
-		IReservationReceipts receipts)
+		IReservationReceipts receipts, SpotDirectory spots)
 	{
+		_spots = spots;
 		_receipts = receipts;
 		_sharing = sharing;
 		_redemptions = redemptions;
@@ -63,24 +65,34 @@ public sealed class TrashService
 	public async Task<DeleteResultDto> DeleteAsync(DeleteReservationsRequest request, CancellationToken ct = default)
 	{
 		_deleteValidator.EnsureValid(request);
+		// rimborso e annullo degli scontrini muovono la cassa: non li fa chi non può rimborsare (l'affiliato elimina senza).
+		// Il permesso viene prima delle regole sulla combinazione, così chi non può riceve sempre lo stesso 403.
+		if ((request.Refund || request.VoidReceipts) && !_scope.CanRefund)
+			throw DomainException.Forbidden(BookingErrors.RefundForbidden);
 		if (request.Refund && !request.VoidReceipts)
 			throw DomainException.Unprocessable(BookingErrors.RefundRequiresVoidReceipts);
 
 		var propertyId = _scope.PropertyId;
-		var found = (await _reservations.GetManyAsync(propertyId, request.Ids.Distinct().ToList(), trashed: false, ct)).ToDictionary(r => r.PublicId);
 		var succeeded = new List<Guid>();
 		var failed = new List<BulkFailure>();
 		decimal refunded = 0, pending = 0;
 		int receiptsVoided = 0, receiptsPending = 0;
 		foreach (var id in request.Ids.Distinct())
 		{
-			if (!found.TryGetValue(id, out var reservation))
+			// La prenotazione si blocca prima di leggerla e va nel cestino prima del rimborso: una seconda eliminazione
+			// contemporanea aspetta, poi la trova già nel cestino e non rimborsa una seconda volta.
+			await using var tx = await _reservations.BeginTransactionAsync(ct);
+			await _reservations.LockAsync(propertyId, id, ct);
+			var reservation = await _reservations.GetAsync(propertyId, id, includeTrashed: false, ct);
+			if (reservation is null || reservation.DeletedAt is not null || !await _spots.CanSeeAsync(reservation, ct))
 			{
 				failed.Add(new BulkFailure(id, BookingErrors.ReservationNotFound));
 				continue;
 			}
+			var paid = reservation.Paid;
+			await MoveToTrashAsync(reservation, ct);
 			ReservationRefundResult? refund = null;
-			if (request.Refund && reservation.Paid > 0)
+			if (request.Refund && paid > 0)
 			{
 				refund = await _payments.RefundAllAsync(propertyId, reservation.PublicId, PaymentLabels.Of(reservation), ct);
 				refunded += refund.Refunded;
@@ -94,12 +106,12 @@ public sealed class TrashService
 				if (!receipts.Available || receipts.Pending > 0)
 					receiptsPending++;
 			}
-			await MoveToTrashAsync(reservation, ct);
+			await tx.CommitAsync(ct);
 			await _audit.RecordAsync(AuditActionCodes.Booking.ReservationTrashed, reservation, new Dictionary<string, object?>
 			{
 				["refund"] = request.Refund, ["voidReceipts"] = request.VoidReceipts, ["receiptsVoided"] = receipts?.Voided ?? 0,
 				["receiptsVoidPending"] = receipts is { } rv && (!rv.Available || rv.Pending > 0), ["refunded"] = refund?.Refunded ?? 0,
-				["refundPendingOnline"] = refund?.PendingOnline ?? 0, ["total"] = reservation.Total, ["paid"] = reservation.Paid,
+				["refundPendingOnline"] = refund?.PendingOnline ?? 0, ["total"] = reservation.Total, ["paid"] = paid,
 			}, ct: ct);
 			succeeded.Add(id);
 		}
@@ -122,7 +134,7 @@ public sealed class TrashService
 		var failed = new List<BulkFailure>();
 		foreach (var id in request.Ids.Distinct())
 		{
-			if (!found.TryGetValue(id, out var reservation))
+			if (!found.TryGetValue(id, out var reservation) || !await _spots.CanSeeAsync(reservation, ct))
 			{
 				failed.Add(new BulkFailure(id, BookingErrors.ReservationNotFound));
 				continue;
@@ -147,7 +159,7 @@ public sealed class TrashService
 		var failed = new List<BulkFailure>();
 		foreach (var id in request.Ids.Distinct())
 		{
-			if (!found.TryGetValue(id, out var reservation))
+			if (!found.TryGetValue(id, out var reservation) || !await _spots.CanSeeAsync(reservation, ct))
 			{
 				failed.Add(new BulkFailure(id, BookingErrors.ReservationNotInTrash));
 				continue;

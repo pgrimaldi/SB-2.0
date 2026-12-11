@@ -8,6 +8,7 @@ using Module.Identity.Application.Dtos;
 using Module.Identity.Application.Services;
 using Module.Identity.Domain;
 using Shared.Contracts.Errors;
+using Shared.Security;
 
 namespace Module.Identity.Endpoints;
 
@@ -26,7 +27,8 @@ internal static class ExternalEndpoints
 				? Results.Ok(token)
 				: throw DomainException.Unauthorized(IdentityErrors.InvalidClient))
 			.WithTags("Identity - Partner esterni")
-			.AllowAnonymous();
+			.AllowAnonymous()
+			.RequireRateLimiting(RateLimitPolicies.PartnerToken);
 
 		// OfSale, Transactions: { apiKey, signature, timestamp } -> { token }.
 		app.MapPost("/api/auth/signinApi", async (SignedPartnerTokenRequest request, ExternalTokenService service, CancellationToken ct) =>
@@ -40,7 +42,8 @@ internal static class ExternalEndpoints
 		})
 			.WithGroupName(Endpoints.GroupName)
 			.WithTags("Identity - Partner esterni")
-			.AllowAnonymous();
+			.AllowAnonymous()
+			.RequireRateLimiting(RateLimitPolicies.PartnerToken);
 
 		// TeamSystem / Cassa in Cloud: credenziali in querystring, risposta in ISO-8859-1 come da specifica.
 		app.MapGet("/api/sb/teamsystem/v1/oauth/access_token", async (
@@ -65,7 +68,8 @@ internal static class ExternalEndpoints
 		})
 			.WithGroupName(Endpoints.GroupName)
 			.WithTags("Identity - Partner esterni")
-			.AllowAnonymous();
+			.AllowAnonymous()
+			.RequireRateLimiting(RateLimitPolicies.PartnerToken);
 	}
 
 	private static IResult Latin1Json(object body, int status)

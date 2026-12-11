@@ -20,6 +20,15 @@ public static class RateLimitPolicies
 
 	/// <summary>Form pubblici senza login (registrazione di una struttura): per indirizzo IP.</summary>
 	public const string PublicForms = "public_forms";
+
+	/// <summary>Letture e calcoli pubblici senza login (vetrina, preventivi, contatori): per indirizzo IP.</summary>
+	public const string PublicApi = "public_api";
+
+	/// <summary>Prenotazioni online: per indirizzo IP e per stabilimento.</summary>
+	public const string OnlineBooking = "online_booking";
+
+	/// <summary>Emissione dei token dei partner (M2M): per indirizzo IP e per client_id.</summary>
+	public const string PartnerToken = "partner_token";
 }
 
 /// <summary>Nomi dei claim nei JWT emessi da Identity.</summary>

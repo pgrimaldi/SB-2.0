@@ -31,7 +31,10 @@ public sealed class SyncService
 		limit = Math.Clamp(limit, 1, 1000);
 		var changes = await _reservations.ListChangesAsync(_scope.PropertyId, since, _scope.UtcNow - Settle, limit, ct);
 		var visible = await _spots.VisibleIdsAsync(ct);
-		var reservations = changes.Reservations.Where(r => r.Lines.Count == 0 || r.Lines.Any(l => l.SpotId is { } s && visible.Contains(s))).ToList();
+		var reservations = new List<Domain.Entities.Reservation>();
+		foreach (var r in changes.Reservations)
+			if (await _spots.CanSeeAsync(r, ct))
+				reservations.Add(r);
 		// il cursore avanza fino al più basso fra gli ultimi numeri letti, così nessuna delle due liste salta righe
 		var lastReservation = changes.Reservations.Count == limit ? changes.Reservations[^1].SyncSeq : long.MaxValue;
 		var lastHold = changes.Holds.Count == limit ? changes.Holds[^1].SyncSeq : long.MaxValue;

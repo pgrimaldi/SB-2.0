@@ -22,6 +22,12 @@ public sealed class AccountRepository : IAccountRepository
 	public Task<Account?> GetByPublicIdAsync(Guid publicId, CancellationToken ct = default)
 		=> Accounts.FirstOrDefaultAsync(a => a.PublicId == publicId, ct);
 
+	public Task<AccountAccessState?> GetAccessStateAsync(Guid publicId, CancellationToken ct = default)
+		=> _db.Accounts.AsNoTracking()
+			.Where(a => a.PublicId == publicId)
+			.Select(a => new AccountAccessState(a.Role.Code, a.PropertyId, a.AccessTokensRevokedAt))
+			.FirstOrDefaultAsync(ct);
+
 	public Task<Account?> FindForLoginAsync(string identifier, CancellationToken ct = default)
 	{
 		// lower() su entrambi i lati: email è citext, ma il confronto con un parametro text sarebbe case-sensitive.

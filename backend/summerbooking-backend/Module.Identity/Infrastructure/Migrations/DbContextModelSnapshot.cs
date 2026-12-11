@@ -29,7 +29,7 @@ namespace Module.Identity.Infrastructure.Migrations
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "identity", "auth_challenge_purpose", new[] { "second_factor_login", "email_verification", "password_reset", "email_change_confirmation", "invitation" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "identity", "contract_acceptance_event", new[] { "accepted", "revoked" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "identity", "contract_document_status", new[] { "draft", "published", "retired" });
-            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "identity", "customer_source", new[] { "contact_form", "booking", "service_reservation", "card_transaction", "import" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "identity", "customer_source", new[] { "contact_form", "booking", "service_reservation", "card_transaction", "import", "online_booking" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "identity", "login_method", new[] { "normal", "google", "facebook", "apple" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "identity", "notification_sound_scope", new[] { "management_booking", "online_booking", "management_service_booking", "online_service_booking" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "identity", "refresh_revoke_reason", new[] { "logout", "password_changed", "account_disabled", "manual", "reuse_detected", "superseded" });
@@ -51,6 +51,11 @@ namespace Module.Identity.Infrastructure.Migrations
                         .HasColumnName("id");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime?>("AccessTokensRevokedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("access_tokens_revoked_at")
+                        .HasComment("Gli access token emessi prima di questo istante sono rifiutati; valorizzato quando si chiudono tutte le sessioni.");
 
                     b.Property<string>("AppleSubject")
                         .HasMaxLength(255)
@@ -84,6 +89,11 @@ namespace Module.Identity.Infrastructure.Migrations
                         .HasDefaultValue(false)
                         .HasColumnName("email_is_contact")
                         .HasComment("L'email è anche un contatto dello stabilimento (casella «Abilita» di Gestione utenti).");
+
+                    b.Property<DateTime?>("EmailVerifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("email_verified_at")
+                        .HasComment("Verifica dell'indirizzo email (link, reset password o provider social); NULL = da verificare. Per gli account migrati vale la data di creazione.");
 
                     b.PrimitiveCollection<NotificationSoundScope[]>("EnabledNotificationSounds")
                         .IsRequired()
@@ -377,6 +387,63 @@ namespace Module.Identity.Infrastructure.Migrations
                     b.ToTable("access_user_auth_challenges", "identity", t =>
                         {
                             t.HasComment("Sfide di autenticazione a tempo (OTP 2FA, verifica email, reset password, inviti).");
+                        });
+                });
+
+            modelBuilder.Entity("Module.Identity.Domain.Entities.AuthThrottle", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime?>("BlockedUntil")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("blocked_until")
+                        .HasComment("Fino a quando i tentativi con questa chiave sono rifiutati senza essere verificati.");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int>("FailureCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("failure_count")
+                        .HasComment("Fallimenti contati dall'inizio della finestra corrente.");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("character varying(400)")
+                        .HasColumnName("key")
+                        .HasComment("Chiave del contatore: tipo e soggetto (es. utente+IP, utente, client partner).");
+
+                    b.Property<DateTime>("LastFailureAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_failure_at")
+                        .HasComment("Ultimo fallimento: senza fallimenti per tutta la finestra il conteggio riparte.");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_identity_access_auth_throttles");
+
+                    b.HasIndex("Key")
+                        .IsUnique()
+                        .HasDatabaseName("uq_identity_access_auth_throttles_key");
+
+                    b.HasIndex("LastFailureAt")
+                        .HasDatabaseName("ix_identity_access_auth_throttles_last_failure_at");
+
+                    b.ToTable("access_auth_throttles", "identity", t =>
+                        {
+                            t.HasComment("Contatori dei tentativi falliti (login per utente+IP e per utente, secondo fattore, client partner) con l'attesa imposta.");
                         });
                 });
 

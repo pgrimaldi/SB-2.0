@@ -9,5 +9,7 @@ public enum CustomerSource
 	Booking = 1,
 	ServiceReservation = 2,
 	CardTransaction = 3,
-	Import = 4
+	Import = 4,
+	/// <summary>Prenotazione online senza account: contatti non verificati, la scheda non si abbina a quelle esistenti.</summary>
+	OnlineBooking = 5
 }

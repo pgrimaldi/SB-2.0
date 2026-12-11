@@ -1,3 +1,4 @@
+using Module.Identity.Application.Dtos;
 using Module.Identity.Domain.Entities;
 using Module.Identity.Domain.Enums;
 
@@ -11,6 +12,9 @@ public interface IAccountRepository
 {
 	Task<Account?> GetByIdAsync(long id, CancellationToken ct = default);
 	Task<Account?> GetByPublicIdAsync(Guid publicId, CancellationToken ct = default);
+
+	/// <summary>Ruolo, stabilimento e ultima revoca dell'account, senza caricarlo; null se non esiste o è cancellato.</summary>
+	Task<AccountAccessState?> GetAccessStateAsync(Guid publicId, CancellationToken ct = default);
 
 	/// <summary>
 	/// Account per email o username. Con più account vivi sullo stesso valore (dati storici, PROMEMORIA-85-2)

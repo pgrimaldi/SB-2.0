@@ -56,14 +56,18 @@ public sealed class GroupService
 	public async Task<PagedResult<GroupSummaryDto>> ListAsync(GroupQuery query, CancellationToken ct = default)
 	{
 		_queryValidator.EnsureValid(query);
+		var restricted = await _spots.RestrictedSpotIdsAsync(ct);
 		var (items, total) = await _groups.ListAsync(
 			_scope.PropertyId, query.Search, query.SortBy ?? "createdAt", query.SortDir == SortDirections.Desc || (query.SortDir is null && query.SortBy is null),
-			query.Page, query.PageSize, ct);
-		var cards = await _reservationService.CardsAsync(items.SelectMany(g => g.LiveMembers.Select(m => m.Reservation.CustomerId)), ct);
+			query.Page, query.PageSize, restricted is null ? null : (_scope.RequiredUserId, restricted), ct);
+		var visible = new Dictionary<long, List<Reservation>>();
+		foreach (var g in items)
+			visible[g.Id] = await VisibleMembersAsync(g, ct);
+		var cards = await _reservationService.CardsAsync(visible.Values.SelectMany(m => m.Select(r => r.CustomerId)), ct);
 		return new PagedResult<GroupSummaryDto>(total, query.Page, query.PageSize, items.Select(g =>
 		{
-			var members = g.LiveMembers.ToList();
-			var names = members.Select(m => m.Reservation.CustomerId is { } c && cards.TryGetValue(c, out var card) ? card.FullName : null)
+			var members = visible[g.Id];
+			var names = members.Select(r => r.CustomerId is { } c && cards.TryGetValue(c, out var card) ? card.FullName : null)
 				.Where(n => !string.IsNullOrWhiteSpace(n)).Select(n => n!).Distinct().ToList();
 			return new GroupSummaryDto(g.PublicId, g.Name, members.Count, names, g.CreatedAt);
 		}).ToList());
@@ -71,6 +75,28 @@ public sealed class GroupService
 
 	public async Task<GroupDto> GetAsync(Guid id, CancellationToken ct = default)
 		=> await ToDtoAsync(await LoadAsync(id, ct), ct);
+
+	// Chi ha le postazioni limitate vede un gruppo se ne vede almeno una prenotazione (o se l'ha creato lui ed è vuoto), e ne
+	// vede solo quelle prenotazioni; lo cambia o lo elimina solo se le vede tutte, perché toccherebbe anche quelle degli altri.
+	private async Task<bool> CanSeeAsync(BookingGroup group, bool all, CancellationToken ct)
+	{
+		if (!await _spots.IsRestrictedAsync(ct))
+			return true;
+		var members = group.LiveMembers.Select(m => m.Reservation).ToList();
+		if (members.Count == 0)
+			return group.CreatedByUserId is { } creator && creator == _scope.UserId;
+		var visible = (await VisibleMembersAsync(group, ct)).Count;
+		return all ? visible == members.Count : visible > 0;
+	}
+
+	private async Task<List<Reservation>> VisibleMembersAsync(BookingGroup group, CancellationToken ct)
+	{
+		var result = new List<Reservation>();
+		foreach (var member in group.LiveMembers)
+			if (await _spots.CanSeeAsync(member.Reservation, ct))
+				result.Add(member.Reservation);
+		return result;
+	}
 
 	/// <summary>Le prenotazioni già in un altro gruppo, annullate o non visibili restano fuori, con il motivo.</summary>
 	public async Task<GroupChangeDto> CreateAsync(CreateGroupRequest request, CancellationToken ct = default)
@@ -98,7 +124,7 @@ public sealed class GroupService
 	public async Task<GroupDto> RenameAsync(Guid id, RenameGroupRequest request, CancellationToken ct = default)
 	{
 		_renameValidator.EnsureValid(request);
-		var group = await LoadAsync(id, ct);
+		var group = await LoadAsync(id, ct, all: true);
 		if (await _groups.NameExistsAsync(group.PropertyId, request.Name, group.Id, ct))
 			throw DomainException.Conflict(BookingErrors.GroupNameTaken);
 		var previous = group.Name;
@@ -131,6 +157,8 @@ public sealed class GroupService
 		var group = await LoadAsync(id, ct);
 		var member = group.LiveMembers.FirstOrDefault(m => m.Reservation.PublicId == reservationId)
 			?? throw DomainException.NotFound(BookingErrors.ReservationNotFound);
+		if (!await _spots.CanSeeAsync(member.Reservation, ct))
+			throw DomainException.NotFound(BookingErrors.ReservationNotFound);
 		_groups.RemoveMember(member);
 		await _groups.SaveChangesAsync(ct);
 		group.Members.Remove(member);
@@ -146,7 +174,10 @@ public sealed class GroupService
 	{
 		_bulkValidator.EnsureValid(request);
 		var ids = request.Ids.Distinct().ToList();
-		var groups = (await _groups.GetManyAsync(_scope.PropertyId, ids, ct)).ToDictionary(g => g.PublicId);
+		var groups = new Dictionary<Guid, BookingGroup>();
+		foreach (var g in await _groups.GetManyAsync(_scope.PropertyId, ids, ct))
+			if (await CanSeeAsync(g, all: true, ct))
+				groups[g.PublicId] = g;
 		var failed = ids.Where(i => !groups.ContainsKey(i)).Select(i => new BulkFailure(i, BookingErrors.GroupNotFound)).ToList();
 		foreach (var group in groups.Values)
 			_groups.Remove(group);
@@ -168,7 +199,7 @@ public sealed class GroupService
 	{
 		_paymentValidator.EnsureValid(request);
 		var group = await LoadAsync(id, ct);
-		var members = group.LiveMembers.Select(m => m.Reservation).Where(r => r.IsActive).ToList();
+		var members = (await VisibleMembersAsync(group, ct)).Where(r => r.IsActive).ToList();
 		if (request.ReservationIds is { } only)
 		{
 			var wanted = only.ToHashSet();
@@ -214,8 +245,13 @@ public sealed class GroupService
 
 	// ----- Supporto -----
 
-	private async Task<BookingGroup> LoadAsync(Guid id, CancellationToken ct)
-		=> await _groups.GetAsync(_scope.PropertyId, id, ct) ?? throw DomainException.NotFound(BookingErrors.GroupNotFound);
+	private async Task<BookingGroup> LoadAsync(Guid id, CancellationToken ct, bool all = false)
+	{
+		var group = await _groups.GetAsync(_scope.PropertyId, id, ct);
+		if (group is null || !await CanSeeAsync(group, all, ct))
+			throw DomainException.NotFound(BookingErrors.GroupNotFound);
+		return group;
+	}
 
 	/// <summary>Prenotazioni che possono entrare nel gruppo e quelle scartate con il motivo.</summary>
 	private async Task<(List<Reservation> Accepted, List<BulkFailure> Failed)> SelectMembersAsync(
@@ -245,7 +281,7 @@ public sealed class GroupService
 
 	private async Task<GroupDto> ToDtoAsync(BookingGroup group, CancellationToken ct)
 	{
-		var reservations = group.LiveMembers.Select(m => m.Reservation).Where(r => r.DeletedAt is null)
+		var reservations = (await VisibleMembersAsync(group, ct)).Where(r => r.DeletedAt is null)
 			.OrderBy(r => r.StayFrom).ThenBy(r => r.BookingNumber).ToList();
 		var cards = await _reservationService.CardsAsync(reservations.Select(r => r.CustomerId), ct);
 		var amounts = _scope.CanSeeAmounts;

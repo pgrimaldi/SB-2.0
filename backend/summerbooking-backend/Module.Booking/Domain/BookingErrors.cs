@@ -30,6 +30,8 @@ public static class BookingErrors
 	public const string MoveOutsideLine = "booking.move_outside_line";
 	public const string PasswordInvalid = "booking.password_invalid";
 	public const string PricingForbidden = "booking.pricing_forbidden";
+	public const string PaymentForbidden = "booking.payment_forbidden";
+	public const string RefundForbidden = "booking.refund_forbidden";
 	public const string GroupNotFound = "booking.group_not_found";
 	public const string GroupNameTaken = "booking.group_name_taken";
 	public const string AlreadyInGroup = "booking.already_in_group";
@@ -64,6 +66,7 @@ public static class BookingErrors
 	public const string OnlineContactsOnly = "booking.online_contacts_only";
 	public const string OnlineNotAllowed = "booking.online_not_allowed";
 	public const string OnlineDailyLimit = "booking.online_daily_limit";
+	public const string OnlineSpotsLimit = "booking.online_spots_limit";
 	public const string SpotNotOnline = "booking.spot_not_online";
 	public const string NotAwaitingConfirmation = "booking.not_awaiting_confirmation";
 	public const string CustomerAreaOnly = "booking.customer_area_only";

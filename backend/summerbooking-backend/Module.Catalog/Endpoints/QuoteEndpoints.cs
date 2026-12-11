@@ -21,6 +21,7 @@ internal static class QuoteEndpoints
 			=> Results.Ok(await service.QuoteOnlineAsync(slug, request, ct)))
 			.WithTags("Catalog - Sito pubblico")
 			.Produces<QuoteDto>()
-			.AllowAnonymous();
+			.AllowAnonymous()
+			.RequireRateLimiting(RateLimitPolicies.PublicApi);
 	}
 }

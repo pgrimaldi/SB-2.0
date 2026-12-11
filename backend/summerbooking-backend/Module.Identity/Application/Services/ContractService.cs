@@ -96,6 +96,8 @@ public sealed class ContractService
 
 	public async Task<CurrentContractDto> SetAcceptanceAsync(Guid documentId, SetContractAcceptanceRequest request, CancellationToken ct = default)
 	{
+		// L'accettazione impegna lo stabilimento: la dà solo il titolare in persona.
+		_current.ForbidWhenImpersonated();
 		var propertyId = _current.RequirePropertyId();
 		var actor = await _current.GetAsync(ct);
 		var document = await _contracts.GetDocumentAsync(documentId, ct) ?? throw DomainException.NotFound(IdentityErrors.ContractNotFound);

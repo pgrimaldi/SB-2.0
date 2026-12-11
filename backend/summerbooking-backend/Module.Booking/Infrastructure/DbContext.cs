@@ -53,7 +53,7 @@ public sealed class DbContext : Microsoft.EntityFrameworkCore.DbContext
 
 	protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
 	{
-		optionsBuilder.AddInterceptors(new ReservationTouchInterceptor(), new AuditInterceptor(_dateTimeProvider), new SoftDeleteInterceptor(_dateTimeProvider));
+		optionsBuilder.AddInterceptors(new ReservationTouchInterceptor(), new AuditInterceptor(_dateTimeProvider), new SoftDeleteInterceptor(_dateTimeProvider), RowLockInterceptor.Instance);
 		if (_realtime is not null)
 			optionsBuilder.AddInterceptors(new RealtimeInterceptor(_realtime));
 	}

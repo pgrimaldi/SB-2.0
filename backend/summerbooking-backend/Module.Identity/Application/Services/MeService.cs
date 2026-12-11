@@ -88,7 +88,7 @@ public sealed class MeService
 		var allFeaturesUnlocked = true;
 
 		return new MeDto(
-			account.PublicId, account.Email, account.Username, account.FirstName, account.LastName,
+			account.PublicId, account.Email, account.IsEmailVerified, account.Username, account.FirstName, account.LastName,
 			account.PhoneCountryCode, account.Phone, SupportedLanguages.Code(account.Language),
 			_files.Resolve(account.ProfilePictureOrigin, account.ProfilePicturePath),
 			account.Role.Code, account.PropertyId, RolePermissions.For(account.Role.Code), account.HasPassword,
@@ -137,7 +137,7 @@ public sealed class MeService
 			&& (await _tokens.FindByHashAsync(_generator.Hash(currentRefreshToken), ct))?.IsPersistent == true;
 
 		account.ChangePassword(_hasher.Hash(request.NewPassword), _clock.UtcNow);
-		await _sessions.RevokeAllAsync(account.Id, RefreshRevokeReason.PasswordChanged, ct);
+		await _sessions.RevokeAllAsync(account, RefreshRevokeReason.PasswordChanged, ct);
 		var session = _sessions.Open(account, persistent);
 		await _uow.SaveChangesAsync(ct);
 
@@ -166,6 +166,9 @@ public sealed class MeService
 
 		foreach (var token in tokens)
 			token.Revoke(RefreshRevokeReason.Manual, _clock.UtcNow);
+		// L'access token della sessione chiusa non si distingue dagli altri: si invalidano tutti e i dispositivi rimasti, che
+		// hanno ancora il loro refresh, ne ottengono uno nuovo.
+		account.RevokeAccessTokens(_clock.UtcNow);
 		await _uow.SaveChangesAsync(ct);
 		await RecordAsync(IdentityAudit.SessionRevoked, account, ct);
 	}
@@ -184,7 +187,7 @@ public sealed class MeService
 		await EnsureReauthenticatedAsync(account, request, ct);
 
 		var now = _clock.UtcNow;
-		await _sessions.RevokeAllAsync(account.Id, RefreshRevokeReason.AccountDisabled, ct);
+		await _sessions.RevokeAllAsync(account, RefreshRevokeReason.AccountDisabled, ct);
 
 		var likes = await _likes.ListAllByUserAsync(account.Id, ct);
 		foreach (var like in likes)
@@ -228,11 +231,7 @@ public sealed class MeService
 			throw DomainException.Unprocessable(IdentityErrors.ReauthenticationRequired);
 	}
 
-	private void ForbidWhenImpersonated()
-	{
-		if (_current.IsImpersonated)
-			throw DomainException.Forbidden(CommonErrorCodes.Forbidden);
-	}
+	private void ForbidWhenImpersonated() => _current.ForbidWhenImpersonated();
 
 	private Task RecordAsync(string action, Account account, CancellationToken ct)
 		=> _audit.RecordAsync(new AuditEntry(

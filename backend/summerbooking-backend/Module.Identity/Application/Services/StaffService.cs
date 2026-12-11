@@ -86,6 +86,7 @@ public sealed class StaffService
 	/// <summary>Popup «Aggiungi nuovo utente»: solo i suoi campi, il resto vuoto e la lingua di chi crea.</summary>
 	public async Task<PanelUserDto> CreateFromPanelAsync(CreatePanelUserRequest request, CancellationToken ct = default)
 	{
+		_current.ForbidWhenImpersonated();
 		var propertyId = _current.RequirePropertyId();
 		_panelCreateValidator.EnsureValid(request);
 		var creator = await _current.GetAsync(ct);
@@ -127,6 +128,7 @@ public sealed class StaffService
 	public async Task<(PanelUserDto User, string Version)> UpdateFromPanelAsync(
 		UpdatePanelUserRequest request, string expectedVersion, CancellationToken ct = default)
 	{
+		_current.ForbidWhenImpersonated();
 		_current.RequirePropertyId();
 		_panelUpdateValidator.EnsureValid(request);
 		var userId = ParseUserId(request.IdUser);
@@ -159,12 +161,12 @@ public sealed class StaffService
 			if (request.Password is not null)
 			{
 				account.ChangePassword(_hasher.Hash(request.Password), _clock.UtcNow);
-				await _sessions.RevokeAllAsync(account.Id, RefreshRevokeReason.PasswordChanged, ct);
+				await _sessions.RevokeAllAsync(account, RefreshRevokeReason.PasswordChanged, ct);
 			}
 			else if (roleChanged || emailChanged)
 			{
 				// Ruolo ed email viaggiano nel token e nel login: chi era collegato deve rientrare.
-				await _sessions.RevokeAllAsync(account.Id, RefreshRevokeReason.Manual, ct);
+				await _sessions.RevokeAllAsync(account, RefreshRevokeReason.Manual, ct);
 			}
 
 			await _uow.SaveChangesAsync(ct);
@@ -182,6 +184,7 @@ public sealed class StaffService
 
 	public async Task<StaffUserDto> CreateAsync(CreateStaffUserRequest request, CancellationToken ct = default)
 	{
+		_current.ForbidWhenImpersonated();
 		_createValidator.EnsureValid(request);
 		var propertyId = _current.RequirePropertyId();
 		var creator = await _current.GetAsync(ct);
@@ -210,6 +213,7 @@ public sealed class StaffService
 
 	public async Task<StaffUserDto> UpdateAsync(Guid userId, UpdateStaffUserRequest request, CancellationToken ct = default)
 	{
+		_current.ForbidWhenImpersonated();
 		_updateValidator.EnsureValid(request);
 		var (account, propertyId) = await GetManageableAsync(userId, ct);
 
@@ -244,12 +248,12 @@ public sealed class StaffService
 		if (request.Password is not null)
 		{
 			account.ChangePassword(_hasher.Hash(request.Password), _clock.UtcNow);
-			await _sessions.RevokeAllAsync(account.Id, RefreshRevokeReason.PasswordChanged, ct);
+			await _sessions.RevokeAllAsync(account, RefreshRevokeReason.PasswordChanged, ct);
 		}
 		else if (request.Role is not null)
 		{
 			// Il ruolo viaggia nel token: senza revoca il vecchio resterebbe valido fino al refresh.
-			await _sessions.RevokeAllAsync(account.Id, RefreshRevokeReason.Manual, ct);
+			await _sessions.RevokeAllAsync(account, RefreshRevokeReason.Manual, ct);
 		}
 
 		await _uow.SaveChangesAsync(ct);
@@ -264,8 +268,9 @@ public sealed class StaffService
 
 	public async Task DeleteAsync(Guid userId, CancellationToken ct = default)
 	{
+		_current.ForbidWhenImpersonated();
 		var (account, _) = await GetManageableAsync(userId, ct);
-		await _sessions.RevokeAllAsync(account.Id, RefreshRevokeReason.AccountDisabled, ct);
+		await _sessions.RevokeAllAsync(account, RefreshRevokeReason.AccountDisabled, ct);
 		_accounts.Remove(account);
 		await _uow.SaveChangesAsync(ct);
 		await RecordAsync(IdentityAudit.UserDeleted, account, ct);

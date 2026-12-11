@@ -158,8 +158,13 @@ public interface IReservationRepository
 	/// <summary>Prenotazioni online in attesa con il pagamento o la conferma scaduti.</summary>
 	Task<IReadOnlyList<Reservation>> ListOnlineExpiredAsync(DateTime now, int max, CancellationToken ct = default);
 
-	/// <summary>Postazioni per giorno delle prenotazioni online vive del cliente (limite giornaliero).</summary>
-	Task<IReadOnlyDictionary<DateOnly, int>> CountOnlineSpotsPerDayAsync(Guid propertyId, Guid customerId, DateOnly from, DateOnly to, CancellationToken ct = default);
+	/// <summary>
+	/// Postazioni per giorno delle prenotazioni online vive dello stesso cliente (limite giornaliero): stessa scheda, stesso
+	/// account consumer, oppure stessa email o stesso telefono scritti online (già nella forma di <c>OnlineContactKeys</c>).
+	/// </summary>
+	Task<IReadOnlyDictionary<DateOnly, int>> CountOnlineSpotsPerDayAsync(
+		Guid propertyId, Guid customerId, Guid? accountId, string? contactEmail, string? contactPhone, DateOnly from, DateOnly to,
+		CancellationToken ct = default);
 
 	/// <summary>Consumi di tutte le righe (postazioni e servizi) della prenotazione.</summary>
 	Task<IReadOnlyList<ResourceConsumption>> ListAllConsumptionsAsync(Reservation reservation, CancellationToken ct = default);
@@ -187,6 +192,13 @@ public interface IReservationRepository
 	Task RenameAgreementAsync(Guid propertyId, Guid partnerId, string? name, CancellationToken ct = default);
 
 	Task<IBookingTransaction> BeginTransactionAsync(CancellationToken ct = default);
+
+	/// <summary>
+	/// Blocca la testata della prenotazione (anche nel cestino) fino alla fine della transazione aperta: chi arriva dopo
+	/// aspetta e poi legge lo stato aggiornato. Va chiamato prima di leggere la prenotazione, perché una prenotazione già
+	/// letta resta con i valori di prima.
+	/// </summary>
+	Task LockAsync(Guid propertyId, Guid publicId, CancellationToken ct = default);
 }
 
 /// <summary>Il gruppo di una prenotazione: id, nome e quante prenotazioni contiene.</summary>
@@ -201,8 +213,13 @@ public interface IBookingGroupRepository
 	Task<IReadOnlyList<BookingGroup>> GetManyAsync(Guid propertyId, IReadOnlyCollection<Guid> publicIds, CancellationToken ct = default);
 
 	/// <summary>Elenco con i membri vivi e le loro prenotazioni; ricerca sul nome del gruppo.</summary>
+	/// <param name="visibleTo">
+	/// Utente con le postazioni limitate e le sue postazioni: solo i gruppi con almeno una prenotazione che lui vede (una sua
+	/// postazione, o senza postazioni e creata da lui) e i gruppi vuoti creati da lui. Null = tutti.
+	/// </param>
 	Task<(IReadOnlyList<BookingGroup> Items, int Total)> ListAsync(
-		Guid propertyId, string? search, string sortBy, bool descending, int page, int pageSize, CancellationToken ct = default);
+		Guid propertyId, string? search, string sortBy, bool descending, int page, int pageSize,
+		(Guid UserId, IReadOnlySet<Guid> SpotIds)? visibleTo = null, CancellationToken ct = default);
 
 	Task<bool> NameExistsAsync(Guid propertyId, string name, long? exceptId, CancellationToken ct = default);
 

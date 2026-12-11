@@ -32,6 +32,8 @@ public static class AuditActionCodes
 		public const string Logout = "identity.logout";
 		public const string PasswordResetRequested = "identity.password_reset_requested";
 		public const string PasswordResetCompleted = "identity.password_reset_completed";
+		public const string EmailVerified = "identity.email_verified";
+		public const string LoginMethodLinked = "identity.login_method_linked";
 		public const string PasswordChanged = "identity.password_changed";
 		public const string AccountRegistered = "identity.account_registered";
 		public const string AccountDeleted = "identity.account_deleted";
@@ -249,6 +251,8 @@ public static class AuditActionCodes
 		Security(Identity.Logout),
 		Security(Identity.PasswordResetRequested),
 		Security(Identity.PasswordResetCompleted),
+		Security(Identity.EmailVerified),
+		Security(Identity.LoginMethodLinked),
 		Security(Identity.PasswordChanged),
 		Security(Identity.AccountRegistered),
 		Security(Identity.AccountDeleted),

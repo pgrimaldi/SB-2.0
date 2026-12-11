@@ -182,6 +182,9 @@ public sealed class MapService
 		var hold = await _holds.GetAsync(_scope.PropertyId, id, ct);
 		if (hold is null || !hold.IsActive)
 			throw DomainException.NotFound(BookingErrors.HoldNotFound);
+		// togliere una riserva libera la postazione: chi gestisce solo alcune postazioni può togliere solo le riserve su quelle
+		if (await _spots.RestrictedSpotIdsAsync(ct) is { } allowed && !allowed.Contains(hold.ResourceId))
+			throw DomainException.NotFound(BookingErrors.HoldNotFound);
 		foreach (var consumption in await _holds.ListConsumptionsAsync([hold.Id], ct))
 			consumption.Release();
 		hold.Release(_scope.UserId, _scope.UtcNow);
@@ -196,6 +199,6 @@ public sealed class MapService
 	private async Task<Dictionary<Guid, string?>> NamesAsync(IEnumerable<Guid?> ids, CancellationToken ct)
 	{
 		var list = ids.Where(i => i is not null).Select(i => i!.Value).Distinct().ToList();
-		return list.Count == 0 ? [] : (await _customers.ListAsync(_scope.PropertyId, list, ct)).ToDictionary(c => c.Id, c => c.FullName);
+		return list.Count == 0 || !_scope.CanSeeCustomerNames ? [] : (await _customers.ListAsync(_scope.PropertyId, list, ct)).ToDictionary(c => c.Id, c => c.FullName);
 	}
 }

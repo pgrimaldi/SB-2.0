@@ -1,8 +1,9 @@
-﻿using System.Threading.RateLimiting;
+using System.Threading.RateLimiting;
 using BuildingBlocks.Infrastructure.Security;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 using Shared.Contracts.Audit;
 using Shared.Contracts.Errors;
@@ -37,6 +38,9 @@ public static class SecuritySetup
 
 		// Anti-robot dei form pubblici: prova di lavoro (nessun servizio esterno) o Cloudflare Turnstile.
 		var humanVerification = configuration.GetSection(HumanVerificationOptions.Section).Get<HumanVerificationOptions>() ?? new HumanVerificationOptions();
+		// fuori dallo sviluppo la verifica spenta lascerebbe passare ogni robot senza che nessuno se ne accorga
+		if (!environment.IsDevelopment() && !humanVerification.Enabled)
+			throw new InvalidOperationException($"{HumanVerificationOptions.Section}:Enabled deve essere true in {environment.EnvironmentName}.");
 		services.AddSingleton(humanVerification);
 		services.AddMemoryCache();
 		services.AddSingleton<ProofOfWorkHumanVerification>();
@@ -67,6 +71,8 @@ public static class SecuritySetup
 						context.Token = token;
 					return Task.CompletedTask;
 				};
+				// la firma non basta: il token dura a lungo e ruolo, stabilimento e revoche cambiano nel frattempo
+				o.Events.OnTokenValidated = ValidateUserTokenAsync;
 			})
 			.AddJwtBearer(AuthSchemes.ApiBearer, o =>
 			{
@@ -117,6 +123,21 @@ public static class SecuritySetup
 			options.AddPolicy(RateLimitPolicies.PublicForms, context => RateLimitPartition.GetFixedWindowLimiter(
 				context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
 				_ => new FixedWindowRateLimiterOptions { PermitLimit = formsPer10Minutes, Window = TimeSpan.FromMinutes(10) }));
+			// letture e calcoli pubblici (vetrina, preventivi, contatori): limite largo per IP, contro gli script
+			var publicPerMinute = configuration.GetValue("Security:PublicApi:PermitPerMinute", 600);
+			options.AddPolicy(RateLimitPolicies.PublicApi, context => RateLimitPartition.GetFixedWindowLimiter(
+				context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+				_ => new FixedWindowRateLimiterOptions { PermitLimit = publicPerMinute, Window = TimeSpan.FromMinutes(1) }));
+			// prenotazioni online: per IP e per stabilimento (lo slug della rotta), così uno script non occupa la spiaggia
+			var bookingsPer10Minutes = configuration.GetValue("Security:OnlineBooking:PermitPer10Minutes", 10);
+			options.AddPolicy(RateLimitPolicies.OnlineBooking, context => RateLimitPartition.GetFixedWindowLimiter(
+				$"{context.Connection.RemoteIpAddress}|{context.Request.RouteValues["slug"]}",
+				_ => new FixedWindowRateLimiterOptions { PermitLimit = bookingsPer10Minutes, Window = TimeSpan.FromMinutes(10) }));
+			// token dei partner: per IP; il blocco del singolo client dopo i fallimenti è in Identity
+			var partnerPerMinute = configuration.GetValue("Security:PartnerToken:PermitPerMinute", 10);
+			options.AddPolicy(RateLimitPolicies.PartnerToken, context => RateLimitPartition.GetFixedWindowLimiter(
+				context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+				_ => new FixedWindowRateLimiterOptions { PermitLimit = partnerPerMinute, Window = TimeSpan.FromMinutes(1) }));
 			options.OnRejected = (context, _) => new ValueTask(
 				ProblemDetailsWriter.WriteAsync(context.HttpContext, StatusCodes.Status429TooManyRequests, CommonErrorCodes.TooManyRequests));
 		});
@@ -128,14 +149,27 @@ public static class SecuritySetup
 				p.WithOrigins(origins).AllowCredentials().AllowAnyHeader().AllowAnyMethod();
 		}));
 
+		// letto qui e non dentro Configure: una configurazione sbagliata deve fermare l'avvio, non la prima richiesta
+		var trustForwardedHeaders = configuration.GetValue("Hosting:TrustForwardedHeaders", false);
+		var trustedProxyNetworks = trustForwardedHeaders ? ForwardedHeadersGuard.TrustedNetworks(configuration) : [];
 		services.Configure<ForwardedHeadersOptions>(options =>
 		{
 			options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
-			// Dietro il load balancer AWS l'IP del client arriva in X-Forwarded-For; ci si fida solo se configurato.
-			if (configuration.GetValue("Hosting:TrustForwardedHeaders", false))
+			// Dietro il proxy (VPC Link, load balancer) l'IP del client arriva in X-Forwarded-For. Ci si fida dell'header
+			// solo se la richiesta arriva da una delle reti del proxy: chi raggiunge l'host per altre strade non può
+			// scegliersi l'IP con cui vengono contati i limiti e scritto il registro.
+			if (trustForwardedHeaders)
 			{
 				options.KnownIPNetworks.Clear();
 				options.KnownProxies.Clear();
+				foreach (var network in trustedProxyNetworks)
+					options.KnownIPNetworks.Add(network);
+			}
+			else
+			{
+				// Senza fiducia gli header si ignorano del tutto. Non basta svuotare gli elenchi dei proxy: elenchi vuoti per
+				// ASP.NET vogliono dire «qualunque proxy», e il default ammette comunque il loopback.
+				options.ForwardedHeaders = ForwardedHeaders.None;
 			}
 		});
 
@@ -154,6 +188,37 @@ public static class SecuritySetup
 		NameClaimType = AuthClaims.Subject,
 		RoleClaimType = AuthClaims.Role,
 	};
+
+	/// <summary>
+	/// Confronta il token utente con lo stato attuale dell'account (anche di chi impersona). Il rifiuto passa da
+	/// <c>OnChallenge</c> e produce il solito 401 in Problem Details.
+	/// </summary>
+	private static async Task ValidateUserTokenAsync(TokenValidatedContext context)
+	{
+		var principal = context.Principal;
+		var issuedAt = context.SecurityToken is JsonWebToken jwt && jwt.TryGetPayloadValue<long>(JwtRegisteredClaimNames.Iat, out var iat)
+			? DateTimeOffset.FromUnixTimeSeconds(iat)
+			: (DateTimeOffset?)null;
+		if (principal is null || issuedAt is null || !Guid.TryParse(principal.FindFirst(AuthClaims.Subject)?.Value, out var userId))
+		{
+			context.Fail("Token senza soggetto o data di emissione.");
+			return;
+		}
+
+		Guid? propertyId = Guid.TryParse(principal.FindFirst(AuthClaims.PropertyId)?.Value, out var property) ? property : null;
+		var validator = context.HttpContext.RequestServices.GetRequiredService<Module.Identity.IAccessTokenValidator>();
+		var ct = context.HttpContext.RequestAborted;
+
+		if (!await validator.IsValidAsync(userId, principal.FindFirst(AuthClaims.Role)?.Value, propertyId, issuedAt.Value, ct))
+		{
+			context.Fail("Token non più valido per l'account.");
+			return;
+		}
+
+		if (ActorClaim.ReadSubject(principal.FindFirst(AuthClaims.Actor)?.Value) is { } impersonator
+			&& !await validator.IsImpersonatorValidAsync(impersonator, issuedAt.Value, ct))
+			context.Fail("Token di impersonazione non più valido.");
+	}
 
 	/// <summary>401 e 403 nello stesso formato degli altri errori, invece del corpo vuoto di default.</summary>
 	private static JwtBearerEvents ProblemEvents() => new()

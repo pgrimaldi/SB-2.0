@@ -73,6 +73,10 @@ public sealed class Reservation : IAuditable, ISoftDeletable
 	public DateTime? DeletedAt { get; private set; }
 	/// <summary>Copia del nome del cliente (Identity): serve a ordinare e cercare le prenotazioni senza leggere Identity.</summary>
 	public string? CustomerNameSnapshot { get; private set; }
+	/// <summary>Prenotazione online: email di chi prenota nella forma di <see cref="ValueObjects.OnlineContactKeys"/> (limite giornaliero).</summary>
+	public string? OnlineContactEmail { get; private set; }
+	/// <summary>Prenotazione online: telefono di chi prenota nella forma di <see cref="ValueObjects.OnlineContactKeys"/> (limite giornaliero).</summary>
+	public string? OnlineContactPhone { get; private set; }
 	/// <summary>Copia del nome della convenzione mostrata (Catalog), come <see cref="CustomerNameSnapshot"/>.</summary>
 	public string? AgreementNameSnapshot { get; private set; }
 	/// <summary>Stato prima del cestino; null per le prenotazioni messe nel cestino senza questa informazione.</summary>
@@ -126,7 +130,7 @@ public sealed class Reservation : IAuditable, ISoftDeletable
 	/// </summary>
 	public static Reservation CreateOnline(
 		Guid propertyId, string bookingNumber, string reservationCode, Guid customerId, Guid? accountId, bool seasonal, string currency,
-		DateTime? confirmationExpiresAt, DateTime? paymentHoldUntil, bool payNow)
+		DateTime? confirmationExpiresAt, DateTime? paymentHoldUntil, bool payNow, string? contactEmail = null, string? contactPhone = null)
 	{
 		var r = CreateByManager(propertyId, bookingNumber, reservationCode, customerId, accountId ?? Guid.Empty, seasonal, currency);
 		r.OperatorUserId = accountId;
@@ -134,6 +138,9 @@ public sealed class Reservation : IAuditable, ISoftDeletable
 		r.Channel = BookingChannel.Customer;
 		r.PayNow = payNow;
 		r.ConfirmationExpiresAt = confirmationExpiresAt;
+		// chi prenota online senza account ha ogni volta una scheda cliente nuova: il limite giornaliero lo riconosce da qui
+		r.OnlineContactEmail = ValueObjects.OnlineContactKeys.Email(contactEmail);
+		r.OnlineContactPhone = ValueObjects.OnlineContactKeys.Phone(contactPhone);
 		r.OnlineConfirmationState = confirmationExpiresAt is null ? OnlineConfirmationState.NotRequired : OnlineConfirmationState.Pending;
 		r.PaymentHoldUntil = paymentHoldUntil;
 		r.Status = confirmationExpiresAt is not null || paymentHoldUntil is not null ? ReservationStatus.Pending : ReservationStatus.Confirmed;
@@ -289,9 +296,14 @@ public sealed class Reservation : IAuditable, ISoftDeletable
 		RefreshBalance();
 	}
 
-	/// <summary>Totali dei movimenti, calcolati da Payment.</summary>
+	/// <summary>
+	/// Totali dei movimenti, calcolati da Payment. Se l'incassato cala (movimento stornato, rimborso, conto diviso) la
+	/// spunta «Pagato» non è più vera: si toglie, così non resta legata a un incasso che non c'è più.
+	/// </summary>
 	public void ApplyPayments(decimal paid, decimal deposit, PaymentMode? prevalentMode)
 	{
+		if (paid < Paid)
+			PaidMarkEntryId = null;
 		Paid = paid;
 		Deposit = deposit;
 		PrevalentPaymentMode = prevalentMode;

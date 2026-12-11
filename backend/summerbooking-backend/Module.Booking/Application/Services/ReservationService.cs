@@ -76,6 +76,9 @@ public sealed class ReservationService
 	public async Task<ReservationDto> CreateAsync(CreateReservationRequest request, CancellationToken ct = default)
 	{
 		_createValidator.EnsureValid(request);
+		// «Pagato» già in creazione è un incasso: chi non può incassare non lo registra nemmeno da qui
+		if (request.PaidWith is not null && !_scope.CanRecordPayments)
+			throw DomainException.Forbidden(BookingErrors.PaymentForbidden);
 		var save = request.Reservation;
 		var propertyId = _scope.PropertyId;
 		var customerId = await ResolveCustomerAsync(save.Customer, null, save.ConfirmBlacklisted, requireCustomer: true, ct);
@@ -234,7 +237,7 @@ public sealed class ReservationService
 		var (items, total) = await _reservations.ListTableAsync(filter, ct);
 		static DateTime? Day(DateOnly? d) => d is { } day ? day.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc) : null;
 		return new TablePage<ReservationRowDto>(total, items.Select(r => new ReservationRowDto(
-			r.PublicId, r.CustomerNameSnapshot, Codes.Of(r.Kind), Day(r.StayFrom), Day(r.StayTo), r.AgreementNameSnapshot, Codes.Of(r.Status),
+			r.PublicId, _scope.VisibleName(r.CustomerNameSnapshot), Codes.Of(r.Kind), Day(r.StayFrom), Day(r.StayTo), r.AgreementNameSnapshot, Codes.Of(r.Status),
 			r.IsTrashed)).ToList());
 	}
 
@@ -324,16 +327,22 @@ public sealed class ReservationService
 		return await ToDtoAsync(reservation, [], ct);
 	}
 
-	/// <summary>Spunta «Pagato»: incasso del residuo con il metodo scelto, data di oggi.</summary>
+	/// <summary>
+	/// Spunta «Pagato»: incasso del residuo con il metodo scelto, data di oggi. La prenotazione resta bloccata finché
+	/// l'incasso non è segnato, così due spunte contemporanee non incassano due volte: la seconda trova la prima.
+	/// </summary>
 	public async Task<ReservationDto> MarkPaidAsync(Guid id, MarkPaidRequest request, CancellationToken ct = default)
 	{
 		_markPaidValidator.EnsureValid(request);
+		await using var tx = await _reservations.BeginTransactionAsync(ct);
+		await _reservations.LockAsync(_scope.PropertyId, id, ct);
 		var reservation = await LoadActiveAsync(id, ct);
 		if (reservation.PaidMarkEntryId is not null)
 			throw DomainException.Conflict(BookingErrors.AlreadyMarkedPaid);
 		if (reservation.BalanceDue <= 0)
 			throw DomainException.Unprocessable(BookingErrors.NothingToPay);
 		await MarkPaidCoreAsync(reservation, request.Mode, ct);
+		await tx.CommitAsync(ct);
 		return await ToDtoAsync(reservation, [], ct);
 	}
 
@@ -343,12 +352,15 @@ public sealed class ReservationService
 	/// </summary>
 	public async Task<ReservationDto> UnmarkPaidAsync(Guid id, CancellationToken ct = default)
 	{
+		await using var tx = await _reservations.BeginTransactionAsync(ct);
+		await _reservations.LockAsync(_scope.PropertyId, id, ct);
 		var reservation = await LoadActiveAsync(id, ct);
 		if (reservation.PaidMarkEntryId is not { } entry)
 			throw DomainException.Conflict(BookingErrors.NotMarkedPaid);
 		await _payments.VoidAsync(reservation.PropertyId, entry, PaymentLabels.Of(reservation), ct);
 		reservation.MarkPaidEntry(null);
 		await _reservations.SaveChangesAsync(ct);
+		await tx.CommitAsync(ct);
 		return await ToDtoAsync(reservation, [], ct);
 	}
 
@@ -543,7 +555,7 @@ public sealed class ReservationService
 	public async Task<Dictionary<Guid, CustomerCard>> CardsAsync(IEnumerable<Guid?> ids, CancellationToken ct)
 	{
 		var list = ids.Where(i => i is not null).Select(i => i!.Value).Distinct().ToList();
-		return list.Count == 0 ? [] : (await _customers.ListAsync(_scope.PropertyId, list, ct)).ToDictionary(c => c.Id);
+		return list.Count == 0 ? [] : (await _customers.ListAsync(_scope.PropertyId, list, ct)).Select(_scope.Visible).ToDictionary(c => c.Id);
 	}
 
 	public async Task<ReservationDto> ToDtoAsync(Reservation r, IReadOnlyList<string> warnings, CancellationToken ct)

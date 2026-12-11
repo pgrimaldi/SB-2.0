@@ -45,6 +45,33 @@ public sealed class BookingScope
 
 	public bool CanSetPrices => _user.HasPermission(Permissions.BookingsPricing);
 
+	public bool CanRecordPayments => _user.HasPermission(Permissions.PaymentsRecord);
+
+	public bool CanRefund => _user.HasPermission(Permissions.PaymentsRefund);
+
+	/// <summary>Nome del cliente: non lo vede chi non ha accesso ai clienti (bagnino avanzato, affiliato).</summary>
+	public bool CanSeeCustomerNames => _user.HasPermission(Permissions.CustomersRead);
+
+	/// <summary>Email e telefono del cliente: solo chi può contattarlo.</summary>
+	public bool CanSeeCustomerContacts => _user.HasPermission(Permissions.CustomersContacts);
+
+	/// <summary>La scheda cliente con i soli dati che l'utente può vedere.</summary>
+	public CustomerCard Visible(CustomerCard card)
+	{
+		var names = CanSeeCustomerNames;
+		var contacts = CanSeeCustomerContacts;
+		return names && contacts ? card : card with
+		{
+			FullName = names ? card.FullName : null,
+			Email = contacts ? card.Email : null,
+			PhoneCountryCode = contacts ? card.PhoneCountryCode : null,
+			Phone = contacts ? card.Phone : null,
+		};
+	}
+
+	/// <summary>Il nome copiato nella prenotazione, solo se l'utente può vedere i clienti.</summary>
+	public string? VisibleName(string? name) => CanSeeCustomerNames ? name : null;
+
 	public DateTime UtcNow => _clock.UtcNow;
 
 	/// <summary>Oggi in Italia: ingressi, check-out e «primo giorno» seguono il giorno civile dello stabilimento.</summary>
@@ -133,11 +160,19 @@ public sealed class SpotDirectory
 		return spot;
 	}
 
+	private UserResourceScope? _resourceScope;
+
+	private async Task<UserResourceScope> ResourceScopeAsync(CancellationToken ct)
+		=> _resourceScope ??= _scope.UserId is { } user ? await _users.GetResourceScopeAsync(user, ct) : new UserResourceScope(false, []);
+
+	/// <summary>L'utente ha le postazioni limitate (affiliato con postazioni assegnate).</summary>
+	public async Task<bool> IsRestrictedAsync(CancellationToken ct = default) => (await ResourceScopeAsync(ct)).IsRestricted;
+
 	public async Task<bool> IsAllowedAsync(BookableSpot spot, CancellationToken ct = default)
 	{
 		if (_allowed is null)
 		{
-			var scope = _scope.UserId is { } user ? await _users.GetResourceScopeAsync(user, ct) : new UserResourceScope(false, []);
+			var scope = await ResourceScopeAsync(ct);
 			if (!scope.IsRestricted)
 				_allowed = _ => true;
 			else
@@ -166,22 +201,28 @@ public sealed class SpotDirectory
 	/// </summary>
 	public async Task<IReadOnlySet<Guid>?> RestrictedSpotIdsAsync(CancellationToken ct = default)
 	{
-		var scope = _scope.UserId is { } user ? await _users.GetResourceScopeAsync(user, ct) : new UserResourceScope(false, []);
-		if (!scope.IsRestricted)
-			return null;
+		if (_restrictedIds is not null || !await IsRestrictedAsync(ct))
+			return _restrictedIds;
+		var scope = await ResourceScopeAsync(ct);
 		var ids = scope.Scopes.Select(s => Guid.TryParse(s, out var id) ? id : (Guid?)null).Where(id => id is not null).Select(id => id!.Value).ToHashSet();
 		ids.UnionWith(await VisibleIdsAsync(ct));
-		return ids;
+		return _restrictedIds = ids;
 	}
 
-	/// <summary>L'affiliato vede solo le prenotazioni che hanno almeno una delle sue postazioni.</summary>
+	private HashSet<Guid>? _restrictedIds;
+
+	/// <summary>
+	/// L'affiliato vede solo le prenotazioni che hanno almeno una delle sue postazioni. Una prenotazione senza postazioni
+	/// (solo servizi, o righe rimaste senza postazione) non ha niente che la leghi a lui: la vede solo se l'ha creata lui.
+	/// </summary>
 	public async Task<bool> CanSeeAsync(Reservation reservation, CancellationToken ct = default)
 	{
+		if (await RestrictedSpotIdsAsync(ct) is not { } allowed)
+			return true;
 		var spots = reservation.Lines.Where(l => l.DeletedAt is null && l.SpotId is not null).Select(l => l.SpotId!.Value).ToList();
 		if (spots.Count == 0)
-			return true;
-		var visible = await VisibleIdsAsync(ct);
-		return spots.Any(visible.Contains);
+			return reservation.OperatorUserId is { } creator && creator == _scope.UserId;
+		return spots.Any(allowed.Contains);
 	}
 
 	public static SpotSnapshot Snapshot(BookableSpot s) => new(s.Id, s.Label, s.SpotType, s.IsArea, s.SectorId, s.SectorName, s.Row, s.Column);

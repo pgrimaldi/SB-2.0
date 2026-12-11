@@ -117,6 +117,12 @@
   <data name="Action_identity_password_reset_completed" xml:space="preserve">
     <value>密码已重置</value>
   </data>
+  <data name="Action_identity_email_verified" xml:space="preserve">
+    <value>电子邮件已验证</value>
+  </data>
+  <data name="Action_identity_login_method_linked" xml:space="preserve">
+    <value>已关联社交登录</value>
+  </data>
   <data name="Action_identity_password_changed" xml:space="preserve">
     <value>密码已更改</value>
   </data>

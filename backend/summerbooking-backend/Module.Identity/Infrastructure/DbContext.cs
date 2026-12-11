@@ -30,6 +30,7 @@ public sealed class DbContext : Microsoft.EntityFrameworkCore.DbContext
 	public DbSet<PropertySecuritySettings> PropertySecuritySettings => Set<PropertySecuritySettings>();
 	public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 	public DbSet<AuthChallenge> AuthChallenges => Set<AuthChallenge>();
+	public DbSet<AuthThrottle> AuthThrottles => Set<AuthThrottle>();
 	public DbSet<ContractAcceptanceEvent> ContractAcceptanceEvents => Set<ContractAcceptanceEvent>();
 	public DbSet<ContractDocument> ContractDocuments => Set<ContractDocument>();
 	public DbSet<LicensePlanTranslation> LicensePlanTranslations => Set<LicensePlanTranslation>();

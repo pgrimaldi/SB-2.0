@@ -11,6 +11,7 @@ namespace Module.Identity.Application.Dtos;
 public sealed record MeDto(
 	Guid Id,
 	string Email,
+	bool EmailVerified,
 	string? Username,
 	string? FirstName,
 	string? LastName,

@@ -31,9 +31,12 @@ public sealed class SavePropertyInfoRequestValidator : AbstractValidator<SavePro
 		RuleFor(x => x.Phone).PhoneNumber();
 		RuleFor(x => x.Whatsapp).PhoneNumber();
 		RuleFor(x => x.Email).OptionalEmail().When(x => !string.IsNullOrEmpty(x.Email));
-		RuleFor(x => x.Website).MaximumLength(255);
-		RuleFor(x => x.Facebook).MaximumLength(255);
-		RuleFor(x => x.Instagram).MaximumLength(255);
+		RuleFor(x => x.Website).MaximumLength(255).Must(BeWebAddress).WithErrorCode(ValidationErrorCodes.Invalid)
+			.When(x => !string.IsNullOrEmpty(x.Website));
+		RuleFor(x => x.Facebook).MaximumLength(255).Must(BeWebAddress).WithErrorCode(ValidationErrorCodes.Invalid)
+			.When(x => !string.IsNullOrEmpty(x.Facebook));
+		RuleFor(x => x.Instagram).MaximumLength(255).Must(BeWebAddress).WithErrorCode(ValidationErrorCodes.Invalid)
+			.When(x => !string.IsNullOrEmpty(x.Instagram));
 		RuleFor(x => x.VirtualTourUrl).MaximumLength(500).Must(BeHttpUrl).WithErrorCode(ValidationErrorCodes.Invalid)
 			.When(x => !string.IsNullOrEmpty(x.VirtualTourUrl));
 		RuleFor(x => x.OpenHoursTo).GreaterThan(x => x.OpenHoursFrom!.Value).When(x => x.OpenHoursFrom is not null && x.OpenHoursTo is not null);
@@ -56,8 +59,28 @@ public sealed class SavePropertyInfoRequestValidator : AbstractValidator<SavePro
 	/// <summary>Tempi di cancellazione ammessi (elenco chiuso): 3, 12, 24, 48, 72 ore e una settimana.</summary>
 	public static readonly IReadOnlySet<short> CancellationWindows = new HashSet<short> { 3, 12, 24, 48, 72, 168 };
 
+	/// <summary>
+	/// Solo indirizzi assoluti http o https: i link finiscono in pagine pubbliche e nel gestionale, e uno schema come
+	/// <c>javascript:</c> o <c>data:</c> eseguirebbe codice nel browser di chi ci clicca.
+	/// </summary>
 	public static bool BeHttpUrl(string? url)
 		=> Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https";
+
+	/// <summary>
+	/// Sito e pagine social: come <see cref="BeHttpUrl"/>, ma si accetta anche l'indirizzo scritto senza schema
+	/// («www.sito.it», «facebook.com/pagina»), che si salva con https davanti (<see cref="NormalizeWebAddress"/>).
+	/// Uno schema diverso da http/https resta rifiutato.
+	/// </summary>
+	public static bool BeWebAddress(string? url) => BeHttpUrl(NormalizeWebAddress(url));
+
+	/// <summary>Indirizzo senza schema → con https davanti; gli altri restano come sono (e la validazione li giudica).</summary>
+	public static string? NormalizeWebAddress(string? url)
+	{
+		var value = url?.Trim();
+		if (string.IsNullOrEmpty(value) || value.Contains(':'))
+			return value;
+		return "https://" + value.TrimStart('/');
+	}
 }
 
 public sealed class SaveBathhouseGeneralRequestValidator : AbstractValidator<SaveBathhouseGeneralRequest>
@@ -75,9 +98,12 @@ public sealed class SaveBathhouseGeneralRequestValidator : AbstractValidator<Sav
 		RuleFor(x => x.Phone).PhoneNumber();
 		RuleFor(x => x.Whatsapp).PhoneNumber();
 		RuleFor(x => x.Email).OptionalEmail().When(x => !string.IsNullOrEmpty(x.Email));
-		RuleFor(x => x.Website).MaximumLength(255);
-		RuleFor(x => x.Facebook).MaximumLength(255);
-		RuleFor(x => x.Instagram).MaximumLength(255);
+		RuleFor(x => x.Website).MaximumLength(255).Must(SavePropertyInfoRequestValidator.BeWebAddress).WithErrorCode(ValidationErrorCodes.Invalid)
+			.When(x => !string.IsNullOrEmpty(x.Website));
+		RuleFor(x => x.Facebook).MaximumLength(255).Must(SavePropertyInfoRequestValidator.BeWebAddress).WithErrorCode(ValidationErrorCodes.Invalid)
+			.When(x => !string.IsNullOrEmpty(x.Facebook));
+		RuleFor(x => x.Instagram).MaximumLength(255).Must(SavePropertyInfoRequestValidator.BeWebAddress).WithErrorCode(ValidationErrorCodes.Invalid)
+			.When(x => !string.IsNullOrEmpty(x.Instagram));
 		RuleFor(x => x.Description).MaximumLength(20_000);
 		RuleFor(x => x.Regulation).MaximumLength(20_000);
 		RuleFor(x => x.Country).Length(2).When(x => x.Country is not null);

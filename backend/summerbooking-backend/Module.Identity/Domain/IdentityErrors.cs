@@ -1,3 +1,4 @@
+using Shared.Contracts.Errors;
 namespace Module.Identity.Domain;
 
 /// <summary>Codici d'errore del modulo; il frontend li traduce. Un codice rilasciato non si rinomina.</summary>
@@ -11,10 +12,18 @@ public static class IdentityErrors
 	public const string SocialTokenInvalid = "auth.social_token_invalid";
 	public const string SocialEmailRequired = "auth.social_email_required";
 	public const string ResetTokenInvalid = "auth.reset_token_invalid";
+	/// <summary>Link di verifica dell'email scaduto, già usato, sostituito da uno più recente o di un indirizzo cambiato.</summary>
+	public const string EmailVerificationInvalid = "auth.email_verification_invalid";
 	public const string ImpersonationCodeInvalid = "auth.impersonation_code_invalid";
 	public const string CurrentPasswordIncorrect = "auth.current_password_incorrect";
 	public const string ReauthenticationRequired = "auth.reauthentication_required";
 	public const string InvalidClient = "auth.invalid_client";
+	/// <summary>Troppe sfide o troppi codici errati sul secondo fattore: l'account resta bloccato per un periodo.</summary>
+	public const string OtpLocked = "auth.otp_locked";
+	/// <summary>Accesso con Google, Apple o Facebook rifiutato per gli account dello staff e del systemadmin.</summary>
+	public const string SocialLoginNotAllowed = "auth.social_login_not_allowed";
+	/// <summary>Operazione che chi impersona non può compiere al posto del titolare.</summary>
+	public const string NotAllowedWhileImpersonating = "auth.not_allowed_while_impersonating";
 
 	public const string EmailTaken = "account.email_taken";
 	public const string UsernameTaken = "account.username_taken";
@@ -40,4 +49,6 @@ public static class IdentityErrors
 	public const string PasswordTooShort = "validation.password_too_short";
 	public const string PasswordTooLong = "validation.password_too_long";
 	public const string PasswordTooCommon = "validation.password_too_common";
+	/// <summary>Nome o cognome con indirizzi web o caratteri di controllo.</summary>
+	public const string PersonNameInvalid = ValidationErrorCodes.PersonNameInvalid;
 }

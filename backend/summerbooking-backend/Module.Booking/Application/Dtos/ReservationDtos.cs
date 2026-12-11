@@ -56,8 +56,13 @@ public sealed record ReservationSpotInput(
 /// <param name="StartTime">Servizi orari: l'ora di inizio.</param>
 /// <param name="ManualPrice">Importo scritto a mano per la riga (prezzo × quantità); serve il permesso sui prezzi.</param>
 /// <param name="SpotId">Servizio legato a una postazione della prenotazione.</param>
+/// <param name="LineId">
+/// La riga di servizio già salvata che questa riscrive (id di <c>services[]</c> nel dettaglio). Chi non può cambiare i prezzi
+/// tiene un prezzo scritto a mano solo indicando la sua riga, con lo stesso servizio, variante, giorno, quantità e importo.
+/// </param>
 public sealed record ServiceInput(
-	Guid ServiceId, short Quantity, string? Variant, DateOnly? Date, Guid? TimeSlotId, TimeOnly? StartTime, decimal? ManualPrice, Guid? SpotId);
+	Guid ServiceId, short Quantity, string? Variant, DateOnly? Date, Guid? TimeSlotId, TimeOnly? StartTime, decimal? ManualPrice, Guid? SpotId,
+	Guid? LineId = null);
 
 /// <summary>Un tavolo: servizio tavoli, giorno, inizio della fascia, coperti.</summary>
 /// <param name="TableSeats">Tavoli scelti a mano (posti di ciascuno); senza, si assegna il tavolo con i posti uguali o più vicini per eccesso.</param>

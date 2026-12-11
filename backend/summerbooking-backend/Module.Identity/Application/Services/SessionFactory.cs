@@ -53,10 +53,15 @@ public sealed class SessionFactory
 		return new SessionResult(new AuthSessionResponse(access.Token, access.ExpiresInSeconds, ToAuthUser(account)), plain, expiresAt, persistent);
 	}
 
-	public async Task RevokeAllAsync(long userId, RefreshRevokeReason reason, CancellationToken ct = default)
+	/// <summary>
+	/// Chiude tutte le sessioni dell'account: i refresh si revocano e gli access token già emessi smettono di valere, perché
+	/// durano a lungo e portano ruolo e stabilimento nei claim. Il salvataggio è del chiamante.
+	/// </summary>
+	public async Task RevokeAllAsync(Account account, RefreshRevokeReason reason, CancellationToken ct = default)
 	{
 		var now = _clock.UtcNow;
-		foreach (var token in await _tokens.ListActiveByUserAsync(userId, now, ct))
+		foreach (var token in await _tokens.ListActiveByUserAsync(account.Id, now, ct))
 			token.Revoke(reason, now);
+		account.RevokeAccessTokens(now);
 	}
 }

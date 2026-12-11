@@ -85,6 +85,6 @@ public sealed class ServicePlannerService
 	private async Task<Dictionary<Guid, string?>> NamesAsync(IEnumerable<Guid?> ids, CancellationToken ct)
 	{
 		var list = ids.Where(i => i is not null).Select(i => i!.Value).Distinct().ToList();
-		return list.Count == 0 ? [] : (await _customers.ListAsync(_scope.PropertyId, list, ct)).ToDictionary(c => c.Id, c => c.FullName);
+		return list.Count == 0 || !_scope.CanSeeCustomerNames ? [] : (await _customers.ListAsync(_scope.PropertyId, list, ct)).ToDictionary(c => c.Id, c => c.FullName);
 	}
 }

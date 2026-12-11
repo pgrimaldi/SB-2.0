@@ -133,6 +133,11 @@ public sealed class ReservationWriter
 				toCreate.Add(seg);
 		}
 
+		// Togliere una riga libera la sua postazione: chi ha le postazioni limitate non toglie quelle che non sono sue.
+		if (unmatched.Count > 0 && await _spots.RestrictedSpotIdsAsync(ct) is { } allowed
+			&& unmatched.Any(l => l.SpotId is not { } spotId || !allowed.Contains(spotId)))
+			throw DomainException.Forbidden(BookingErrors.SpotNotAllowed);
+
 		// Prezzo del pacchetto scritto a mano: cambiando le date si perde (vale di nuovo il listino).
 		decimal? ManualPriceFor(Segment seg, BookingLine? keptLine)
 		{
@@ -343,19 +348,50 @@ public sealed class ReservationWriter
 		}
 	}
 
-	/// <summary>Prezzi scritti a mano, sconto manuale e incremento: solo chi ha il permesso, salvo lasciarli come sono.</summary>
+	/// <summary>
+	/// Prezzi scritti a mano, sconto manuale e incremento: solo chi ha il permesso, salvo lasciarli come sono. «Come sono»
+	/// vuol dire tutto uguale: tipo e valore (e descrizione dell'incremento), perché lo stesso numero da importo a percentuale
+	/// è un altro prezzo; il prezzo a mano di un servizio resta solo sulla stessa riga, con lo stesso servizio e la stessa
+	/// quantità, e una riga non si può copiare su un'altra.
+	/// </summary>
 	private void EnsurePricingAllowed(Reservation reservation, SaveReservationRequest request, IReadOnlyList<BookingLine> existing)
 	{
 		if (_scope.CanSetPrices)
 			return;
 		var changed = request.PriceOverride != reservation.PriceOverride
-			|| (request.ManualDiscount?.Value ?? 0) != (reservation.ManualDiscountValue ?? 0)
-			|| (request.Surcharge?.Value ?? 0) != (reservation.SurchargeValue ?? 0)
+			|| !SameAdjustment(request.ManualDiscount, reservation.ManualDiscountType, reservation.ManualDiscountValue, null, withLabel: false)
+			|| !SameAdjustment(request.Surcharge, reservation.SurchargeType, reservation.SurchargeValue, reservation.SurchargeLabel, withLabel: true)
 			|| request.Spots.Any(s => s.ManualPrice is { } p && !existing.Any(l => l.SpotId == s.SpotId && l.ManualPrice == p))
-			|| (request.Services ?? []).Any(s => s.ManualPrice is { } p
-				&& !reservation.ServiceLines.Any(l => l.DeletedAt is null && l.SaleItemId == s.ServiceId && l.LineTotal == p));
+			|| !SameServicePrices(reservation, request);
 		if (changed)
 			throw DomainException.Forbidden(BookingErrors.PricingForbidden);
+	}
+
+	private static bool SameAdjustment(AdjustmentInput? input, AdjustmentType? type, decimal? value, string? label, bool withLabel)
+	{
+		if (input is null || input.Value == 0)
+			return (value ?? 0) == 0;
+		var inputType = input.Type == "percentage" ? AdjustmentType.Percentage : AdjustmentType.Amount;
+		return type == inputType && value == input.Value
+			&& (!withLabel || string.Equals(input.Label?.Trim() ?? "", label ?? "", StringComparison.Ordinal));
+	}
+
+	/// <summary>Ogni prezzo a mano dei servizi indica la riga di prima (id) e la ritrova identica: servizio, variante, giorno, quantità e importo.</summary>
+	private static bool SameServicePrices(Reservation reservation, SaveReservationRequest request)
+	{
+		var available = reservation.ServiceLines.Where(l => l.DeletedAt is null).ToList();
+		foreach (var s in request.Services ?? [])
+		{
+			if (s.ManualPrice is not { } price)
+				continue;
+			var line = s.LineId is { } lineId ? available.FirstOrDefault(l => l.PublicId == lineId) : null;
+			if (line is null || line.SaleItemId != s.ServiceId || line.Quantity != s.Quantity || line.LineTotal != price
+				|| line.ServiceDate != (s.Date ?? request.From)
+				|| !string.Equals(line.VariantLabel ?? "", s.Variant?.Trim() ?? "", StringComparison.Ordinal))
+				return false;
+			available.Remove(line);
+		}
+		return true;
 	}
 
 	private sealed class Quoted

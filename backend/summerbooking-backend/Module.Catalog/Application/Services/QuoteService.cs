@@ -10,6 +10,7 @@ using Module.Catalog.Domain.Pricing;
 using Shared.Contracts.Errors;
 using Shared.Infrastructure;
 using Shared.Localization;
+using Shared.Security;
 using Shared.Utils;
 
 namespace Module.Catalog.Application.Services;
@@ -38,11 +39,14 @@ public sealed class QuoteService
 	private readonly IRequestLanguage _language;
 	private readonly IDateTimeProvider _clock;
 	private readonly QuoteRequestValidator _validator;
+	private readonly IDiscountCodeThrottle _codeThrottle;
+	private readonly IRequestContext _request;
 
 	public QuoteService(
 		IPriceListRepository priceLists, IAgreementRepository agreements, IPlatformRepository platform, IPublicCatalogRepository publicCatalog,
 		ISectorRepository sectors, IMapRepository map, IOnlineSettingsRepository online, IRevenueRepository revenue, IServiceCatalogRepository services,
-		CurrentProperty property, IRequestLanguage language, IDateTimeProvider clock, QuoteRequestValidator validator)
+		CurrentProperty property, IRequestLanguage language, IDateTimeProvider clock, QuoteRequestValidator validator,
+		IDiscountCodeThrottle codeThrottle, IRequestContext request)
 	{
 		_priceLists = priceLists;
 		_agreements = agreements;
@@ -57,6 +61,8 @@ public sealed class QuoteService
 		_language = language;
 		_clock = clock;
 		_validator = validator;
+		_codeThrottle = codeThrottle;
+		_request = request;
 	}
 
 	/// <summary>Preventivo dal gestionale, per lo stabilimento del token.</summary>
@@ -465,9 +471,19 @@ public sealed class QuoteService
 		Discount? discount;
 		if (!string.IsNullOrWhiteSpace(r.DiscountCode))
 		{
+			// online chiunque può provare codici a raffica: si contano per IP quelli inesistenti, mentre un codice vero
+			// fuori date o esaurito non conta, così chi cambia le date del proprio codice non resta bloccato
+			var throttleIp = channel == QuoteChannel.Online ? _request.ClientIp : null;
+			if (throttleIp is not null && _codeThrottle.IsLocked(throttleIp))
+				throw DomainException.TooManyRequests(CatalogErrors.QuoteDiscountCodeLocked);
 			discount = await _public.FindDiscountByCodeAsync(propertyId, r.DiscountCode, ct);
-			if (discount is null || !discount.RequiresCode
-				|| !DiscountRules.IsValid(discount, channel, r.From, r.To, nowLocal, ignoreUses: discount.PublicId == redeemedDiscountId))
+			if (discount is null || !discount.RequiresCode)
+			{
+				if (throttleIp is not null)
+					_codeThrottle.RegisterFailure(throttleIp);
+				throw DomainException.Unprocessable(CatalogErrors.QuoteDiscountNotValid);
+			}
+			if (!DiscountRules.IsValid(discount, channel, r.From, r.To, nowLocal, ignoreUses: discount.PublicId == redeemedDiscountId))
 				throw DomainException.Unprocessable(CatalogErrors.QuoteDiscountNotValid);
 		}
 		else
