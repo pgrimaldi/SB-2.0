@@ -53,6 +53,7 @@ azioni di riga, errore di caricamento, misure e campi di ricerca.
 - Gli stessi bottoni restano visibili ma spenti con `areMassiveActionsDisabled` e `isCreateButtonDisabled`: si usano
   per chi non ha il permesso di cambiare i dati (vedi "Permessi" in `routing-e-autenticazione.md`).
 - Caselle delle righe senza duplica ed elimina: `[isSelectable]="true"`; le righe scelte con `[(selection)]`.
+- Con le righe scelte solo elimina, senza duplica: `[isDuplicateSelectedHidden]="true"` (es. Prenotazioni).
 - Il titolo (`[title]`, sempre con il binding) e la sua icona, quella della sezione, si passano solo se servono.
 - Le azioni della barra sopra le righe si scrivono dentro `<app-table>`: `appTableIconAction` (a icona, a sinistra) e
   `appTableTextAction` (con testo, a destra), ciascuna con il suo gestore nella pagina.

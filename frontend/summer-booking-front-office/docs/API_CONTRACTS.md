@@ -818,7 +818,7 @@ Stato: 200 OK.
 
 ### POST `/api/booking/reservations/reservation-list`
 
-Database: elenco prenotazioni.
+Database e Prenotazioni: elenco prenotazioni. `paymentStatus`, `spotLabels`, `total` e `balanceDue` li usa solo la pagina Prenotazioni e sono chiesti al backend (`Modifiche per il backend/prenotazioni/Prenotazioni - Frontend requests.md`, sezioni 1 e 2): finché non arrivano la pagina mostra «—». `total` e `balanceDue` sono `null` senza il permesso `bookings.amounts`.
 
 #### Payload
 
@@ -901,7 +901,14 @@ Stato: 200 OK.
       "dateTo": "2026-07-12T00:00:00.000Z",
       "agreementName": "Hotel Esempio",
       "reservationStatus": "confirmed",
-      "isTrashed": false
+      "isTrashed": false,
+      "paymentStatus": "partial",
+      "spotLabels": [
+        "A4",
+        "B4"
+      ],
+      "total": 200.0,
+      "balanceDue": 100.0
     },
     {
       "idBooking": "7a8b9c0d-1e2f-4a3b-9c4d-5e6f7a8b9c01",
@@ -911,7 +918,11 @@ Stato: 200 OK.
       "dateTo": "2026-08-02T00:00:00.000Z",
       "agreementName": "Hotel Miramare",
       "reservationStatus": "pending",
-      "isTrashed": false
+      "isTrashed": false,
+      "paymentStatus": "unpaid",
+      "spotLabels": [],
+      "total": 45.0,
+      "balanceDue": 45.0
     }
   ]
 }
@@ -920,7 +931,7 @@ Stato: 200 OK.
 | Property | Tipo | Esempio |
 |---|---|---|
 | `total` | number (intero) | `2` |
-| `rows[]` | ExistingBookingItem[] (array di oggetti) | `[{"idBooking": "3d1e5f7a-9b2c-4d6e-8f1a-2b3c4d5e6f70", "customerName": "Mario Rossi", "reservationKind": "spot", "dateFrom": "2026-07-05T00:00:00.000Z", "dateTo": "2026-07-12T00:00:00.000Z", "agreementName": "Hotel Esempio", "reservationStatus": "confirmed", "isTrashed": false}, {"idBooking": "7a8b9c0d-1e2f-4a3b-9c4d-5e6f7a8b9c01", "customerName": "Anna Rossi", "reservationKind": "service", "dateFrom": "2026-08-02T00:00:00.000Z", "dateTo": "2026-08-02T00:00:00.000Z", "agreementName": "Hotel Miramare", "reservationStatus": "pending", "isTrashed": false}]` |
+| `rows[]` | ExistingBookingItem[] / ReservationItem[] (array di oggetti) | `[{"idBooking": "3d1e5f7a-9b2c-4d6e-8f1a-2b3c4d5e6f70", "customerName": "Mario Rossi", "reservationKind": "spot", "dateFrom": "2026-07-05T00:00:00.000Z", "dateTo": "2026-07-12T00:00:00.000Z", "agreementName": "Hotel Esempio", "reservationStatus": "confirmed", "isTrashed": false, "paymentStatus": "partial", "spotLabels": ["A4", "B4"], "total": 200.0, "balanceDue": 100.0}, {"idBooking": "7a8b9c0d-1e2f-4a3b-9c4d-5e6f7a8b9c01", "customerName": "Anna Rossi", "reservationKind": "service", "dateFrom": "2026-08-02T00:00:00.000Z", "dateTo": "2026-08-02T00:00:00.000Z", "agreementName": "Hotel Miramare", "reservationStatus": "pending", "isTrashed": false, "paymentStatus": "unpaid", "spotLabels": [], "total": 45.0, "balanceDue": 45.0}]` |
 | `rows[].idBooking` | string (UUID) | `3d1e5f7a-9b2c-4d6e-8f1a-2b3c4d5e6f70` |
 | `rows[].customerName` | string \| null | `Mario Rossi` |
 | `rows[].reservationKind` | string (enum ReservationKind) \| null | `spot` |
@@ -929,6 +940,10 @@ Stato: 200 OK.
 | `rows[].agreementName` | string \| null | `Hotel Esempio` |
 | `rows[].reservationStatus` | string (enum ReservationStatus) \| null | `confirmed` |
 | `rows[].isTrashed` | boolean | `false` |
+| `rows[].paymentStatus` | string (enum PaymentStatus: `paid`, `partial`, `unpaid`) | `partial` |
+| `rows[].spotLabels` | string[] (anche vuoto) | `["A4", "B4"]` |
+| `rows[].total` | number \| null | `200.0` |
+| `rows[].balanceDue` | number \| null | `100.0` |
 
 ### POST `/api/catalog/agreement-partners/agreement-partner-combobox`
 
@@ -2183,6 +2198,62 @@ Stato: 200 OK.
 | `reservations[].group.id` | string (UUID) | `9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5e00` |
 | `reservations[].group.name` | string | `Prenotazioni estate Giulia Ferri` |
 | `reservations[].group.reservationCount` | number (intero) | `3` |
+
+### POST `/api/booking/reservations/bulk-delete`
+
+Prenotazioni: sposta nel cestino le prenotazioni di una riga o delle righe scelte, senza rimborsi e senza annullare gli scontrini. Il frontend legge solo `succeeded` e `failed`.
+
+#### Payload
+
+```json
+{
+  "ids": [
+    "3d1e5f7a-9b2c-4d6e-8f1a-2b3c4d5e6f70",
+    "7a8b9c0d-1e2f-4a3b-9c4d-5e6f7a8b9c01"
+  ],
+  "refund": false,
+  "voidReceipts": false
+}
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `ids` | string[] (UUID, da 1 a 300) | `["3d1e5f7a-9b2c-4d6e-8f1a-2b3c4d5e6f70", "7a8b9c0d-1e2f-4a3b-9c4d-5e6f7a8b9c01"]` |
+| `refund` | boolean (sempre `false`) | `false` |
+| `voidReceipts` | boolean (sempre `false`) | `false` |
+
+#### Response
+
+Stato: 200 OK.
+
+```json
+{
+  "succeeded": [
+    "3d1e5f7a-9b2c-4d6e-8f1a-2b3c4d5e6f70"
+  ],
+  "failed": [
+    {
+      "id": "7a8b9c0d-1e2f-4a3b-9c4d-5e6f7a8b9c01",
+      "code": "booking.reservation_not_found"
+    }
+  ],
+  "refunded": 0,
+  "refundPendingOnline": 0,
+  "receiptsVoided": 0,
+  "receiptsVoidPending": 0
+}
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `succeeded` | string[] (UUID) | `["3d1e5f7a-9b2c-4d6e-8f1a-2b3c4d5e6f70"]` |
+| `failed[]` | BulkFailure[] (array di oggetti, anche vuoto) | `[{"id": "7a8b9c0d-1e2f-4a3b-9c4d-5e6f7a8b9c01", "code": "booking.reservation_not_found"}]` |
+| `failed[].id` | string (UUID) | `7a8b9c0d-1e2f-4a3b-9c4d-5e6f7a8b9c01` |
+| `failed[].code` | string | `booking.reservation_not_found` |
+| `refunded` | number (non letto) | `0` |
+| `refundPendingOnline` | number (non letto) | `0` |
+| `receiptsVoided` | number (intero, non letto) | `0` |
+| `receiptsVoidPending` | number (intero, non letto) | `0` |
 
 ## /catalog
 

@@ -1,9 +1,8 @@
-// As wide as the management menu fully open (9.375rem, management-menu.scss), like the panel of the
-// Impostazioni. Every page on one line.
+// A little wider than the panel of the Impostazioni: every page on one line, in every language.
 :host {
   display: block;
   flex: none;
-  width: 9.375rem;
+  width: 10.5rem;
 }
 
 .bookings__menu {

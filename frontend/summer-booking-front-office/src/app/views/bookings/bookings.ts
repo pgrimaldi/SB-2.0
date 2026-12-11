@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+import { PermissionBehaviour } from '../../behaviours/auth/permission.behaviour';
 import {
   BookingsLink,
   BookingsMenu,
@@ -14,8 +15,11 @@ import { BOOKINGS_PAGES } from './bookings-pages';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Bookings {
-  protected readonly links: readonly BookingsLink[] = BOOKINGS_PAGES.map(({ path, label }) => ({
-    route: `/bookings/${path}`,
-    label,
-  }));
+  private readonly permissions = inject(PermissionBehaviour);
+
+  protected readonly links = computed<readonly BookingsLink[]>(() =>
+    BOOKINGS_PAGES.filter(({ readPermission }) => this.permissions.can(readPermission)).map(
+      ({ path, label }) => ({ route: `/bookings/${path}`, label }),
+    ),
+  );
 }

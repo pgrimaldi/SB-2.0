@@ -119,6 +119,7 @@ import {
 } from './catalog/price-lists.mock';
 import {
   affiliatedHotelComboboxMock,
+  deleteReservationsMock,
   deleteSelectedItemMock,
   emptyTrashMock,
   existingBookingListMock,
@@ -497,6 +498,13 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
     request.url === `${environment.apiBaseUrl}/booking/cleanup/move-to-trash`
   ) {
     return moveToTrashMock(request);
+  }
+
+  if (
+    request.method === HttpMethod.Post &&
+    request.url === `${environment.apiBaseUrl}/booking/reservations/bulk-delete`
+  ) {
+    return deleteReservationsMock(request);
   }
 
   if (

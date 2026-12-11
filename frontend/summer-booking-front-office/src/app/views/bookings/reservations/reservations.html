@@ -1,0 +1,74 @@
+<main class="reservations">
+  <app-page-title
+    class="reservations__title"
+    [text]="'management.bookings.reservations.title' | translate"
+  />
+  <app-table
+    #table
+    [columns]="columns()"
+    [params]="params()"
+    [filters]="filters()"
+    [load]="load"
+    idField="idBooking"
+    [texts]="'table' | translate"
+    [isSearchable]="true"
+    [areMassiveActionsHidden]="false"
+    [areMassiveActionsDisabled]="isDeleteDenied()"
+    [isDuplicateSelectedHidden]="true"
+    [isCreateButtonHidden]="true"
+    [rowActions]="rowActions()"
+    [(selection)]="idSelectedBookings"
+    [pathIcon]="tableIcons"
+    (loadError)="showLoadError($event)"
+    (deleteSelected)="askDelete($event)"
+  >
+    <app-date-range-select
+      appTableHeadingAction
+      [options]="dateOptions()"
+      [(range)]="dateRange"
+      [texts]="'management.bookings.reservations.date_filter' | translate"
+      [pathIcon]="dateFilterIcons"
+    />
+    <button appTableHeadingAction class="reservations__filters" type="button" disabled>
+      {{ 'management.bookings.reservations.filters' | translate }}
+    </button>
+    <app-button
+      appTableHeadingAction
+      class="reservations__export"
+      [appearance]="ButtonAppearance.Light"
+      [size]="ButtonSize.Small"
+      [disabled]="true"
+    >
+      {{ 'management.bookings.reservations.export' | translate }}
+    </app-button>
+    <app-button
+      appTableHeadingAction
+      class="reservations__print"
+      [appearance]="ButtonAppearance.Light"
+      [size]="ButtonSize.Small"
+      [disabled]="true"
+    >
+      {{ 'management.bookings.reservations.print' | translate }}
+    </app-button>
+  </app-table>
+</main>
+
+<app-delete-items-popup
+  [idItems]="idBookingsToDelete()"
+  [itemName]="customerNameToDelete()"
+  translationKey="management.bookings.reservations.delete"
+  [action]="deleteBookings"
+  [pathIcon]="alertIcons"
+  [(open)]="deleting"
+  (deleted)="afterDelete($event, table)"
+  (failed)="afterDeleteError(table)"
+/>
+<app-alert-popup
+  [title]="'alert.error_title' | translate"
+  [text]="failureMessage() ?? ''"
+  [texts]="'alert' | translate"
+  [pathIcon]="alertIcons"
+  [(open)]="isFailureShown"
+/>
+
+<app-read-error-popup [pathIcon]="closeIcon" [(problem)]="loadProblem" (retry)="table.reload()" />

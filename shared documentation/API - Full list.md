@@ -658,6 +658,137 @@ Nessun payload.
 | `reservations[].group.name` | string |
 | `reservations[].group.reservationCount` | number (intero) |
 
+# Prenotazioni
+
+## Prenotazioni
+
+### POST `/api/booking/reservations/reservation-list`
+
+**Payload JSON**
+
+```json
+{
+  "page": "number (intero, da 1)",
+  "pageSize": "number (intero)",
+  "search": "string",
+  "filters": [
+    {
+      "field": "string",
+      "value": "string[] (array di stringhe, almeno una)"
+    }
+  ],
+  "sortField": "string",
+  "sortDirection": "string (enum SortDirection)"
+}
+```
+
+**Response JSON**
+
+```json
+{
+  "total": "number (intero)",
+  "rows": [
+    {
+      "idBooking": "string (UUID)",
+      "customerName": "string | null",
+      "reservationKind": "string (enum ReservationKind) | null",
+      "dateFrom": "string (ISO 8601, UTC) | null",
+      "dateTo": "string (ISO 8601, UTC) | null",
+      "agreementName": "string | null",
+      "reservationStatus": "string (enum ReservationStatus) | null",
+      "isTrashed": "boolean",
+      "paymentStatus": "string (enum PaymentStatus: paid, partial, unpaid)",
+      "spotLabels": "string[] (anche vuoto)",
+      "total": "number | null",
+      "balanceDue": "number | null"
+    }
+  ]
+}
+```
+
+**Payload tabella**
+
+| Campo | Tipo |
+|---|---|
+| `page` | number (intero, da 1) |
+| `pageSize` | number (intero) |
+| `search` | string |
+| `filters[]` | PageFilter[] (array di oggetti) |
+| `filters[].field` | string |
+| `filters[].value` | string[] (array di stringhe, almeno una) |
+| `sortField` | string |
+| `sortDirection` | string (enum SortDirection) |
+
+**Response tabella**
+
+| Campo | Tipo |
+|---|---|
+| `total` | number (intero) |
+| `rows[]` | ExistingBookingItem[] / ReservationItem[] (array di oggetti) |
+| `rows[].idBooking` | string (UUID) |
+| `rows[].customerName` | string \| null |
+| `rows[].reservationKind` | string (enum ReservationKind) \| null |
+| `rows[].dateFrom` | string (ISO 8601, UTC) \| null |
+| `rows[].dateTo` | string (ISO 8601, UTC) \| null |
+| `rows[].agreementName` | string \| null |
+| `rows[].reservationStatus` | string (enum ReservationStatus) \| null |
+| `rows[].isTrashed` | boolean |
+| `rows[].paymentStatus` | string (enum PaymentStatus: paid, partial, unpaid) |
+| `rows[].spotLabels` | string[] (anche vuoto) |
+| `rows[].total` | number \| null |
+| `rows[].balanceDue` | number \| null |
+
+### POST `/api/booking/reservations/bulk-delete`
+
+**Payload JSON**
+
+```json
+{
+  "ids": "string[] (UUID, da 1 a 300)",
+  "refund": "boolean (sempre false)",
+  "voidReceipts": "boolean (sempre false)"
+}
+```
+
+**Response JSON**
+
+```json
+{
+  "succeeded": "string[] (UUID)",
+  "failed": [
+    {
+      "id": "string (UUID)",
+      "code": "string"
+    }
+  ],
+  "refunded": "number (non letto)",
+  "refundPendingOnline": "number (non letto)",
+  "receiptsVoided": "number (intero, non letto)",
+  "receiptsVoidPending": "number (intero, non letto)"
+}
+```
+
+**Payload tabella**
+
+| Campo | Tipo |
+|---|---|
+| `ids` | string[] (UUID, da 1 a 300) |
+| `refund` | boolean (sempre false) |
+| `voidReceipts` | boolean (sempre false) |
+
+**Response tabella**
+
+| Campo | Tipo |
+|---|---|
+| `succeeded` | string[] (UUID) |
+| `failed[]` | BulkFailure[] (array di oggetti, anche vuoto) |
+| `failed[].id` | string (UUID) |
+| `failed[].code` | string |
+| `refunded` | number (non letto) |
+| `refundPendingOnline` | number (non letto) |
+| `receiptsVoided` | number (intero, non letto) |
+| `receiptsVoidPending` | number (intero, non letto) |
+
 # Magazzino
 
 ## POST `/api/catalog/inventory-items/warehouse-list`
@@ -9261,7 +9392,11 @@ Nessun corpo (204).
       "dateTo": "string (ISO 8601, UTC) | null",
       "agreementName": "string | null",
       "reservationStatus": "string (enum ReservationStatus) | null",
-      "isTrashed": "boolean"
+      "isTrashed": "boolean",
+      "paymentStatus": "string (enum PaymentStatus: paid, partial, unpaid)",
+      "spotLabels": "string[] (anche vuoto)",
+      "total": "number | null",
+      "balanceDue": "number | null"
     }
   ]
 }
@@ -9285,7 +9420,7 @@ Nessun corpo (204).
 | Campo | Tipo |
 |---|---|
 | `total` | number (intero) |
-| `rows[]` | ExistingBookingItem[] (array di oggetti) |
+| `rows[]` | ExistingBookingItem[] / ReservationItem[] (array di oggetti) |
 | `rows[].idBooking` | string (UUID) |
 | `rows[].customerName` | string \| null |
 | `rows[].reservationKind` | string (enum ReservationKind) \| null |
@@ -9294,6 +9429,10 @@ Nessun corpo (204).
 | `rows[].agreementName` | string \| null |
 | `rows[].reservationStatus` | string (enum ReservationStatus) \| null |
 | `rows[].isTrashed` | boolean |
+| `rows[].paymentStatus` | string (enum PaymentStatus: paid, partial, unpaid) |
+| `rows[].spotLabels` | string[] (anche vuoto) |
+| `rows[].total` | number \| null |
+| `rows[].balanceDue` | number \| null |
 
 ### POST `/api/catalog/agreement-partners/agreement-partner-combobox`
 

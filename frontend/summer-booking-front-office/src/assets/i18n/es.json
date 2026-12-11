@@ -499,9 +499,54 @@
         "reservations": "Reservas",
         "transactions": "Transacciones",
         "payment_requests": "Solicitudes de pago",
+        "online_reservations": "Reservas online",
+        "online_service_reservations": "Servicios reservados online",
         "sharing": "Sharing creados",
+        "entrances": "Entradas",
         "payment_schedule": "Vencimientos",
         "groups": "Grupos"
+      },
+      "reservations": {
+        "title": "Reservas",
+        "table": {
+          "customer": "Apellidos y nombre",
+          "date_from": "Desde",
+          "date_to": "hasta",
+          "payment_status": "Estado",
+          "spots": "Puesto",
+          "total": "Total",
+          "balance_due": "Por cobrar"
+        },
+        "payment_status": {
+          "unpaid": "Pendiente de pago",
+          "paid": "Pagada totalmente",
+          "partial": "Pagada parcialmente"
+        },
+        "date_filter": {
+          "all": "Todas las fechas",
+          "today": "Hoy",
+          "this_week": "Esta semana",
+          "next_seven_days": "Próximos siete días",
+          "next_month": "Próximo mes",
+          "next_six_months": "Próximos seis meses",
+          "confirm": "Confirmar"
+        },
+        "filters": "Filtros",
+        "export": "Exportar",
+        "print": "Imprimir",
+        "open": "Abrir reserva",
+        "delete": {
+          "cancel": "Cancelar",
+          "confirm": "Eliminar",
+          "one": {
+            "title": "Eliminar reserva",
+            "text": "¿Quieres eliminar la reserva de {{name}}? Irá a la papelera."
+          },
+          "many": {
+            "title": "Eliminar reservas",
+            "text": "¿Quieres eliminar las {{count}} reservas seleccionadas? Irán a la papelera."
+          }
+        }
       }
     },
     "warehouse": {

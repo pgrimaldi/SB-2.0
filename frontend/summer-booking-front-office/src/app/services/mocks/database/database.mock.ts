@@ -7,9 +7,11 @@ import {
   BookingTypologyFilter,
   PaymentStatusFilter,
 } from '../../../entities/database/existing-booking-filters';
+import { ReservationItem } from '../../../entities/bookings/reservation-item';
 import { ExistingBookingItem } from '../../../entities/database/existing-booking-item';
 import { MAX_BOOKING_IDS } from '../../../entities/database/move-to-trash-request';
 import { FilterField } from '../../../entities/enums/filter-field';
+import { PaymentStatus } from '../../../entities/enums/payment-status';
 import { ReservationKind } from '../../../entities/enums/reservation-kind';
 import { ReservationStatus } from '../../../entities/enums/reservation-status';
 import { ApiErrorCode } from '../../../entities/errors/api-error-codes';
@@ -25,6 +27,10 @@ import { MockFieldError, problem } from '../errors/problem.mock';
 import { DEMO_PROPERTY } from '../properties/properties.mock';
 
 type ReservationRow = Omit<ExistingBookingItem, 'isTrashed'> & { propertyId: number };
+
+/** The columns of the Prenotazioni page that the requests doc asks to add to the list. */
+type ListedBooking = ExistingBookingItem &
+  Partial<Pick<ReservationItem, 'paymentStatus' | 'spotLabels' | 'total' | 'balanceDue'>>;
 
 /**
  * Rows of `booking.reservations` with the customer and agreement names already joined: same
@@ -274,7 +280,8 @@ const DAY = 86_400_000;
 /**
  * `POST /api/booking/reservations/reservation-list`: one page of the bookings of the property of the token
  * (never of other properties) that are not in the trash, with search, filters and order as the requests
- * doc says. 400 for a wrong table request; 401 without a valid access token.
+ * doc says, and the columns the Prenotazioni page asks for. 400 for a wrong table request; 401 without a
+ * valid access token.
  */
 export const existingBookingListMock = (
   request: HttpRequest<unknown>,
@@ -303,7 +310,8 @@ function bookingPageMock(
   const rows = RESERVATIONS.filter(
     (row) => row.propertyId === property.id && trashedBookings.has(row.idBooking ?? '') === isTrash,
   );
-  const bookings = rows.map((row): ExistingBookingItem => ({
+  const bookings = rows.map((row): ListedBooking => ({
+    ...(!isTrash && listedDataOf(row)),
     idBooking: row.idBooking,
     customerName: row.customerName,
     reservationKind: row.reservationKind,
@@ -361,7 +369,7 @@ function bookingPageMock(
     );
   });
 
-  const answer: Page<ExistingBookingItem> = {
+  const answer: Page<ListedBooking> = {
     total: found.length,
     rows: found.slice((page - 1) * pageSize, page * pageSize),
   };
@@ -425,6 +433,19 @@ export const emptyTrashMock = (request: HttpRequest<unknown>): Observable<HttpEv
   }
   return of(new HttpResponse({ status: 200, url: request.url, body: { purged } })).pipe(delay(600));
 };
+
+/**
+ * `POST /api/booking/reservations/bulk-delete` with `{ ids, refund, voidReceipts }`: moves the bookings
+ * to the trash, as the Prenotazioni page does it (no refunds, no voided receipts).
+ */
+export const deleteReservationsMock = (
+  request: HttpRequest<unknown>,
+): Observable<HttpEvent<unknown>> =>
+  isAuthorized(request)
+    ? bulkResult(request, false, ApiErrorCode.BookingReservationNotFound, (id) =>
+        trashedBookings.add(id),
+      )
+    : unauthorized(request);
 
 /** `POST /api/booking/trash/restore` with `{ ids }`: back to the bookings list, with the status it had before. */
 export const restoreBookingItemMock = (
@@ -537,6 +558,31 @@ function hiddenDataOf(row: ReservationRow): {
     idAgreementPartner:
       AFFILIATED_HOTELS.find(({ value }) => value === row.agreementName)?.id ?? null,
     paymentStatus: statuses[index % statuses.length],
+  };
+}
+
+/** Spots, amounts and payment of a booking, invented from the row: what is paid follows the status. */
+function listedDataOf(row: ReservationRow): Partial<ListedBooking> {
+  const index = RESERVATIONS.indexOf(row);
+  const paymentStatus = hiddenDataOf(row).paymentStatus as string as PaymentStatus;
+  const days =
+    row.dateFrom && row.dateTo
+      ? Math.round((Date.parse(row.dateTo) - Date.parse(row.dateFrom)) / DAY) + 1
+      : 1;
+  const total = days * 25 + (index % 3) * 10;
+  const balanceDue = {
+    [PaymentStatus.Paid]: 0,
+    [PaymentStatus.Partial]: total / 2,
+    [PaymentStatus.Unpaid]: total,
+  }[paymentStatus];
+  return {
+    paymentStatus,
+    spotLabels:
+      row.reservationKind === ReservationKind.Spot
+        ? [`A${index + 1}`, ...(days > 7 ? [`B${index + 1}`] : [])]
+        : [],
+    total,
+    balanceDue,
   };
 }
 

@@ -499,9 +499,54 @@
         "reservations": "Réservations",
         "transactions": "Transactions",
         "payment_requests": "Demandes de paiement",
+        "online_reservations": "Réservations en ligne",
+        "online_service_reservations": "Services réservés en ligne",
         "sharing": "Sharing créés",
+        "entrances": "Entrées",
         "payment_schedule": "Échéancier",
         "groups": "Groupes"
+      },
+      "reservations": {
+        "title": "Réservations",
+        "table": {
+          "customer": "Nom et prénom",
+          "date_from": "Du",
+          "date_to": "au",
+          "payment_status": "Statut",
+          "spots": "Emplacement",
+          "total": "Total",
+          "balance_due": "À encaisser"
+        },
+        "payment_status": {
+          "unpaid": "En attente de paiement",
+          "paid": "Payée intégralement",
+          "partial": "Payée partiellement"
+        },
+        "date_filter": {
+          "all": "Toutes les dates",
+          "today": "Aujourd'hui",
+          "this_week": "Cette semaine",
+          "next_seven_days": "Sept prochains jours",
+          "next_month": "Mois prochain",
+          "next_six_months": "Six prochains mois",
+          "confirm": "Confirmer"
+        },
+        "filters": "Filtres",
+        "export": "Exporter",
+        "print": "Imprimer",
+        "open": "Ouvrir la réservation",
+        "delete": {
+          "cancel": "Annuler",
+          "confirm": "Supprimer",
+          "one": {
+            "title": "Supprimer la réservation",
+            "text": "Voulez-vous supprimer la réservation de {{name}} ? Elle ira dans la corbeille."
+          },
+          "many": {
+            "title": "Supprimer les réservations",
+            "text": "Voulez-vous supprimer les {{count}} réservations sélectionnées ? Elles iront dans la corbeille."
+          }
+        }
       }
     },
     "warehouse": {

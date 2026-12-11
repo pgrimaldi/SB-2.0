@@ -499,9 +499,54 @@
         "reservations": "Buchungen",
         "transactions": "Transaktionen",
         "payment_requests": "Zahlungsanfragen",
+        "online_reservations": "Online-Buchungen",
+        "online_service_reservations": "Online-Servicebuchungen",
         "sharing": "Erstellte Sharings",
+        "entrances": "Eintritte",
         "payment_schedule": "Fälligkeiten",
         "groups": "Gruppen"
+      },
+      "reservations": {
+        "title": "Buchungen",
+        "table": {
+          "customer": "Name",
+          "date_from": "Von",
+          "date_to": "bis",
+          "payment_status": "Status",
+          "spots": "Platz",
+          "total": "Gesamt",
+          "balance_due": "Offen"
+        },
+        "payment_status": {
+          "unpaid": "Zahlung ausstehend",
+          "paid": "Vollständig bezahlt",
+          "partial": "Teilweise bezahlt"
+        },
+        "date_filter": {
+          "all": "Alle Daten",
+          "today": "Heute",
+          "this_week": "Diese Woche",
+          "next_seven_days": "Nächste sieben Tage",
+          "next_month": "Nächster Monat",
+          "next_six_months": "Nächste sechs Monate",
+          "confirm": "Bestätigen"
+        },
+        "filters": "Filter",
+        "export": "Exportieren",
+        "print": "Drucken",
+        "open": "Buchung öffnen",
+        "delete": {
+          "cancel": "Abbrechen",
+          "confirm": "Löschen",
+          "one": {
+            "title": "Buchung löschen",
+            "text": "Möchtest du die Buchung von {{name}} löschen? Sie kommt in den Papierkorb."
+          },
+          "many": {
+            "title": "Buchungen löschen",
+            "text": "Möchtest du die {{count}} ausgewählten Buchungen löschen? Sie kommen in den Papierkorb."
+          }
+        }
       }
     },
     "warehouse": {
