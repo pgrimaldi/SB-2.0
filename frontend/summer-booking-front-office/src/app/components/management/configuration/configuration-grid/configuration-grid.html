@@ -6,6 +6,7 @@
     [style.--map-columns]="grid.columns"
     [style.--map-tilt]="grid.tilt"
     [style.--map-angle]="grid.angle"
+    [style.zoom]="zoom()"
   >
     <div class="configuration__grid__map" [class.configuration__grid__choosing]="choosesSpots()">
       @let spots = spotCells();

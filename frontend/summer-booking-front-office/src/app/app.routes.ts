@@ -7,6 +7,7 @@ import {
 } from './behaviours/i18n/language.guards';
 import { unsavedChangesGuard } from './behaviours/forms/unsaved-changes.guard';
 import { SETTINGS_PAGES, settingsPageGuard } from './views/settings/settings-pages';
+import { BOOKINGS_PAGES } from './views/bookings/bookings-pages';
 import { permissionGuard } from './behaviours/auth/permission.guard';
 import { Permission } from './entities/auth/permission';
 
@@ -51,6 +52,21 @@ export const routes: Routes = [
         canDeactivate: [unsavedChangesGuard],
         loadComponent: () =>
           import('./views/beachmap/beachmap').then((component) => component.Beachmap),
+      },
+      // Like the settings: a page not built yet (no `loadComponent` in BOOKINGS_PAGES) gets an empty
+      // route; the section opens on its first page.
+      {
+        path: 'bookings',
+        loadComponent: () =>
+          import('./views/bookings/bookings').then((component) => component.Bookings),
+        children: [
+          { path: '', pathMatch: 'full', redirectTo: BOOKINGS_PAGES[0].path },
+          ...BOOKINGS_PAGES.map(({ path, loadComponent }) =>
+            loadComponent
+              ? { path, loadComponent, canDeactivate: [unsavedChangesGuard] }
+              : { path, children: [] },
+          ),
+        ],
       },
       {
         path: 'warehouse',

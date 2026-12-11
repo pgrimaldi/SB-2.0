@@ -8,7 +8,9 @@ $sea-share: math.div(20, 614);
 // Below the header and above the menu bar. The background stays still, the grid scrolls inside.
 .configuration {
   display: flex;
-  height: calc(100svh - 3.75rem - var(--layout-bottom-bar-height, 0rem));
+  height: calc(
+    100svh - var(--layout-header-height, 3.75rem) - var(--layout-bottom-bar-height, 0rem)
+  );
   flex-direction: column;
   background: var(--color__white) center top / cover no-repeat;
   container-type: size;

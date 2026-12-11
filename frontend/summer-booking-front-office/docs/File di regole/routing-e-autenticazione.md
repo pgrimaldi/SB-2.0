@@ -43,6 +43,7 @@ pannello.
 - Menu: una pagina si vede solo con il suo permesso di lettura. Nelle Impostazioni è `readPermission` della voce di
   `SETTINGS_PAGES` (senza, la leggono tutti); Magazzino vuole `inventory.read`, Configurazione (bottone dell'header)
   `catalog.read`. Mappa (`/beachmap`, prima voce del menu) si vede sempre: è la pagina dove si arriva dopo l'accesso.
+  Per ora si vede sempre anche Prenotazioni, finché le sue pagine sono vuote.
 - Indirizzi: `permissionGuard(permesso)` aspetta i permessi e, senza quello chiesto, porta alla mappa;
   `settingsPageGuard(permesso)` porta alla prima pagina delle Impostazioni che l'utente può leggere. Le route delle
   Impostazioni ce l'hanno da `readPermission`, le `subPages` lo mettono da sé (Log: `audit.read`, Cestino:
@@ -82,6 +83,9 @@ pannello.
   di 1.75rem distanziate a destra. Nelle finestre più strette si stringe prima la ricerca, poi gli spazi; sulla Mappa
   fra la ricerca e le azioni resta sempre almeno il 4% della larghezza della finestra. Sotto 64rem (sulla Mappa sotto
   80rem) i filtri vanno su una seconda riga sotto il logo.
+- L'altezza vera dell'header (una riga o più) la misura il layout e arriva alle pagine in `--layout-header-height`:
+  la usano le pagine alte quanto lo schermo (Mappa, Configurazione) e i menu che restano sotto l'header (menu del
+  gestionale, pannello delle Impostazioni), mai un'altezza scritta a mano.
 - Solo sulla Mappa, dopo il logo, nell'ordine del mockup: le date dal-al (`app-datepicker`), il bottone "Oggi" / "Non
   oggi", la tendina della parte della giornata e la ricerca. Comandano il giorno della Mappa (`day` e `period` di
   `ManagementFiltersBehaviour`; vedi `docs/Pagine/mappa.md`); dal e al sono tutte e due `day`, quindi si muovono
@@ -127,3 +131,18 @@ pannello.
   (`--color__tertiary__theme`).
 - Sotto i 64rem (tablet e telefono) il pannello è una striscia sopra la pagina che scorre in orizzontale; ogni testo è
   centrato nello spazio riservato alla sua traduzione più lunga, come le etichette della barra in basso.
+
+## Sezione Prenotazioni
+
+- Voce "Prenotazioni" del menu del gestionale, fra Mappa e Magazzino (`management.menu.bookings`); per ora l'icona è
+  `GeneralIcon_Calendar.svg`, in attesa di quella definitiva.
+- È fatta come la sezione Impostazioni, con una copia dei suoi pezzi: la route `bookings` carica
+  `views/bookings/bookings.ts` (`Bookings`), a sinistra il pannello `app-bookings-menu`
+  (`components/management/bookings/bookings-menu/`, copia di `app-settings-menu`, stesse misure e stesso comportamento,
+  anche la striscia sotto i 64rem), accanto la pagina scelta nel suo `<router-outlet />`.
+- L'elenco delle pagine è `BOOKINGS_PAGES` in `views/bookings/bookings-pages.ts` (percorso sotto `/bookings` e chiave
+  `management.bookings.menu.*`), da cui vengono le voci del pannello e le route figlie: Prenotazioni (`reservations`),
+  Transazioni (`transactions`), Richieste di pagamento (`payment-requests`), Sharing creati (`sharing`), Scadenziario
+  (`payment-schedule`) e Gruppi (`groups`). `/bookings` apre la prima.
+- Per ora le pagine sono vuote (nessun `loadComponent`) e non chiedono permessi: ogni pagina avrà il suo in
+  `views/bookings/<pagina>/` quando arriverà il suo mockup.

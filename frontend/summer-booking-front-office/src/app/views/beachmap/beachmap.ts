@@ -1,13 +1,18 @@
+import { Directionality } from '@angular/cdk/bidi';
 import { DOCUMENT } from '@angular/common';
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
   effect,
+  ElementRef,
   inject,
+  Injector,
   OnDestroy,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { DateAdapter } from '@angular/material/core';
@@ -38,7 +43,10 @@ import {
 } from '../../components/management/configuration/map-background';
 import { LegendPanel } from '../../components/management/beachmap/legend-panel/legend-panel';
 import { ReadErrorPopup } from '../../components/management/read-error-popup/read-error-popup';
-import { IconButton } from '../../components/shared/ui/buttons/icon-button/icon-button';
+import {
+  IconButton,
+  IconButtonTooltipPosition,
+} from '../../components/shared/ui/buttons/icon-button/icon-button';
 import { DATA_RELOAD } from '../../components/shared/ui/data/data-reload';
 import { DayBar } from '../../components/shared/ui/datepickers/day-bar/day-bar';
 import { SIDE_PANEL_POPUP } from '../../components/shared/ui/dialogs/side-panel-config';
@@ -69,6 +77,9 @@ const DAY_PARTS: Readonly<Record<BookingDayType, DayPart>> = {
   [BookingDayType.Morning]: DayPart.Morning,
   [BookingDayType.Afternoon]: DayPart.Afternoon,
 };
+/** Each Zoom avanti draws the map a quarter bigger than its size, up to four times. */
+const MAP_ZOOM_STEP = 0.25;
+const MAX_MAP_ZOOM_STEPS = 4;
 const SPOT_MENU_ACTIONS = Object.values(SpotMenuAction);
 const BOOKED_SPOT_MENU_ACTIONS = Object.values(BookedSpotMenuAction);
 const SPOT_MENU_ICONS: Readonly<Record<SpotMenuAction, string>> = {
@@ -119,7 +130,11 @@ export class Beachmap implements OnDestroy {
   private readonly dateAdapter = inject<DateAdapter<Date>>(DateAdapter);
   private readonly origin = inject(DOCUMENT).location.origin;
   private readonly panelPopupQuery = inject(DOCUMENT).defaultView?.matchMedia?.(SIDE_PANEL_POPUP);
+  private readonly directionality = inject(Directionality);
+  private readonly injector = inject(Injector);
+  private readonly viewport = viewChild.required<ElementRef<HTMLElement>>('viewport');
 
+  protected readonly IconButtonTooltipPosition = IconButtonTooltipPosition;
   protected readonly closeIcon = ['/assets/images/GeneralIcon_Close.svg'] as const;
   protected readonly dayBarIcons = [
     '/assets/images/GeneralIcon_Calendar.svg',
@@ -287,6 +302,14 @@ export class Beachmap implements OnDestroy {
   });
   /** Booked spots as their occupied icon in place of the box (the eye). */
   protected readonly areBookingsHidden = signal(false);
+  /**
+   * Times Zoom avanti was used from the size of the map, the farthest out: kept when the day changes,
+   * back to the size when the page opens again.
+   */
+  private readonly zoomSteps = signal(0);
+  protected readonly mapZoom = computed(() => 1 + this.zoomSteps() * MAP_ZOOM_STEP);
+  protected readonly canZoomIn = computed(() => this.zoomSteps() < MAX_MAP_ZOOM_STEPS);
+  protected readonly canZoomOut = computed(() => this.zoomSteps() > 0);
   protected readonly isPanelOpen = signal(false);
   /** The legend of the boxes, where the booking panel opens: one of the two at a time. */
   protected readonly isLegendOpen = signal(false);
@@ -407,6 +430,37 @@ export class Beachmap implements OnDestroy {
   private openBookingPanel(): void {
     this.isLegendOpen.set(false);
     this.isPanelOpen.set(true);
+  }
+
+  protected zoomIn(): void {
+    this.zoomBy(1);
+  }
+
+  protected zoomOut(): void {
+    this.zoomBy(-1);
+  }
+
+  /** The point in the middle of what is shown stays in the middle. */
+  private zoomBy(steps: number): void {
+    const viewport = this.viewport().nativeElement;
+    // Right to left the scroll goes from 0 below 0.
+    const towardsEnd = this.directionality.valueSignal() === 'rtl' ? -1 : 1;
+    const middleX =
+      (towardsEnd * viewport.scrollLeft + viewport.clientWidth / 2) / viewport.scrollWidth;
+    const middleY = (viewport.scrollTop + viewport.clientHeight / 2) / viewport.scrollHeight;
+    this.zoomSteps.update((zoomSteps) =>
+      Math.min(Math.max(zoomSteps + steps, 0), MAX_MAP_ZOOM_STEPS),
+    );
+    afterNextRender(
+      {
+        write: () => {
+          viewport.scrollLeft =
+            towardsEnd * (middleX * viewport.scrollWidth - viewport.clientWidth / 2);
+          viewport.scrollTop = middleY * viewport.scrollHeight - viewport.clientHeight / 2;
+        },
+      },
+      { injector: this.injector },
+    );
   }
 
   /** Another day: its bookings are read. */

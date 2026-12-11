@@ -375,6 +375,7 @@
     },
     "menu": {
       "beachmap": "الخريطة",
+      "bookings": "الحجوزات",
       "warehouse": "المخزن",
       "logout": "خروج"
     },
@@ -393,7 +394,10 @@
         "print": "طباعة",
         "legend": "مفتاح الخريطة",
         "zoom_in": "تكبير",
-        "zoom_out": "تصغير"
+        "zoom_out": "تصغير",
+        "multiple_selection": "تحديد متعدد",
+        "move_booking": "نقل الحجز",
+        "create_group": "إنشاء مجموعة"
       },
       "spot_menu": {
         "new_booking": "حجز جديد",
@@ -488,6 +492,16 @@
           "arrow_up": "سهم لأعلى",
           "car": "سيارة"
         }
+      }
+    },
+    "bookings": {
+      "menu": {
+        "reservations": "الحجوزات",
+        "transactions": "المعاملات",
+        "payment_requests": "طلبات الدفع",
+        "sharing": "Sharing المُنشأة",
+        "payment_schedule": "جدول الاستحقاقات",
+        "groups": "المجموعات"
       }
     },
     "warehouse": {

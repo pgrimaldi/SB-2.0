@@ -153,6 +153,38 @@ describe('Beachmap', () => {
     expect(shown()).toEqual([true, 5]);
   });
 
+  it('should open the map at its size, the farthest out, and draw it a quarter bigger at each Zoom avanti up to four times, Zoom indietro going back, also after another day', async () => {
+    const fixture = setUp(LAYOUT, DAY);
+    await fixture.whenStable();
+    const element: HTMLElement = fixture.nativeElement;
+    const [zoomIn, zoomOut] = [
+      ...element.querySelectorAll<HTMLButtonElement>('.beachmap__tools button'),
+    ].slice(2);
+    const zoom = () => [
+      element.querySelector<HTMLElement>('.configuration__grid__frame')!.style.zoom,
+      zoomIn.disabled,
+      zoomOut.disabled,
+    ];
+    expect(zoom()).toEqual(['1', false, true]);
+
+    for (const shown of ['1.25', '1.5', '1.75']) {
+      zoomIn.click();
+      await fixture.whenStable();
+      expect(zoom()).toEqual([shown, false, false]);
+    }
+    zoomIn.click();
+    await fixture.whenStable();
+    expect(zoom()).toEqual(['2', true, false]);
+
+    TestBed.inject(ManagementFiltersBehaviour).day.set(new Date(2026, 6, 1));
+    await fixture.whenStable();
+    expect(zoom()).toEqual(['2', true, false]);
+
+    zoomOut.click();
+    await fixture.whenStable();
+    expect(zoom()).toEqual(['1.75', false, false]);
+  });
+
   it('should read the bookings of the day chosen in the day bar, hiding the map when that read fails, with the month moving only within this year, "Non oggi" going back to today, the day kept when coming back to the page and followed, with its month, when it changes elsewhere ("Non oggi" of the header)', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2027, 6, 15, 10, 0));
