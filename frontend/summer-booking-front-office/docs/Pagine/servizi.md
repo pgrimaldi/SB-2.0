@@ -314,7 +314,7 @@ Rotta `/settings/services` · vista `views/settings/services/` (`Services`, `app
   - Intervallo di tempo (enum `BookingTimeInterval`: 15, 30, 45 minuti, 1 e 2 ore; nel form i minuti,
     `intervalMinutes`, con `BOOKING_TIME_INTERVAL_MINUTES`), con la (i) accanto all'etichetta: quanto tempo deve passare
     tra un'ordinazione e l'altra dello stesso servizio. Minuti diversi da questi già salvati non si vedono nella tendina e
-    restano finché non si sceglie un valore. La prima voce, "Nessun intervallo", lo toglie (`null`);
+    restano finché non si sceglie un valore. La prima voce, "Nessun intervallo", lo toglie (`null`, e si vede anche per un `null` letto);
   - Numero minimo e massimo di articoli per prenotazione.
 - Ogni opzione ha anche `weekdays` (enum `Weekday`) e `maxPerSlot`, che il form non mostra: tornano al backend come letti
   (`[]` e `null` per le opzioni nuove), così un Salva non li cancella. In Servizi Bar e Servizi il backend li vuole sempre
@@ -563,7 +563,7 @@ Rotta `/settings/services` · vista `views/settings/services/` (`Services`, `app
 
 - "Durata media del pasto", facoltativa: `app-filled-select` sull'enum `TableServiceMealDuration`, da 30 minuti a 3 ore. Si
   mandano i minuti (`averageMealMinutes`); altri minuti già salvati restano finché non se ne sceglie una. La prima voce,
-  "Nessuna durata", la toglie (`null`).
+  "Nessuna durata", la toglie (`null`, e si vede anche per un `null` letto).
 - "Numero massimo di prenotazioni per fascia oraria", 1-32.767. I posti minimi e massimi per prenotazione non si mostrano
   e tornano come letti.
 - "Consenti prenotazione": `app-radio-group` sull'enum `TableServiceBookingPayment` (`none`, `deposit`).

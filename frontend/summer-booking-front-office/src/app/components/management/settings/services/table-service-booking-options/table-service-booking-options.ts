@@ -116,14 +116,18 @@ export class TableServiceBookingOptions {
       label: this.texts()?.meal_durations[MEAL_DURATION_KEYS[value]] ?? '',
     })),
   ]);
-  /** The choice of the minutes; none for other minutes, which stay until one is chosen. */
-  protected readonly mealDuration = computed(
-    () =>
+  /** The choice of the minutes, the empty one for null; none for other minutes, which stay until one is chosen. */
+  protected readonly mealDuration = computed((): TableServiceMealDuration | '' | null => {
+    const minutes = this.averageMealMinutes()().value();
+    if (minutes === null) {
+      return '';
+    }
+    return (
       Object.values(TableServiceMealDuration).find(
-        (value) =>
-          TABLE_SERVICE_MEAL_DURATION_MINUTES[value] === this.averageMealMinutes()().value(),
-      ) ?? null,
-  );
+        (value) => TABLE_SERVICE_MEAL_DURATION_MINUTES[value] === minutes,
+      ) ?? null
+    );
+  });
   protected readonly payments = computed<readonly RadioOption<TableServiceBookingPayment>[]>(() => [
     { value: TableServiceBookingPayment.None, label: this.texts()?.payments.none ?? '' },
     { value: TableServiceBookingPayment.Deposit, label: this.texts()?.payments.deposit ?? '' },

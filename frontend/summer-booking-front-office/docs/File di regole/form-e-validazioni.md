@@ -121,6 +121,9 @@ campi bloccati durante le chiamate API, campi data e coppie Dal / Al.
   altre letture dell'apertura). Il campo vuoto vuol dire esente e lo dice con il segnaposto "Esente"
   (`management.settings.vat_exempt`, `placeholder` di `app-filled-number-field`), tranne dove vuoto vuol dire altro (servizi
   orari: l'IVA delle disponibilità).
+- Una tendina che comincia con una scelta vuota ("Nessuno", "Nessun limite", "Nessun calcolo"…) mostra quella scelta
+  anche quando il valore letto è `null`, non il segnaposto: il valore della tendina per `null` è `''`, il valore della
+  scelta vuota (es. `?? ''` nel template). Il segnaposto resta per i valori che non sono tra le scelte.
 
 ## Mai salvare sopra dati non letti
 

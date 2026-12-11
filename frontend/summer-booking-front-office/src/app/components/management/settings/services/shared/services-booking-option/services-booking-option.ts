@@ -97,8 +97,11 @@ export class ServicesBookingOption {
     })),
   ]);
 
-  /** The choice of those minutes; none for other minutes, which stay until one is chosen. */
-  protected timeIntervalOf(minutes: number | null): BookingTimeInterval | null {
+  /** The choice of those minutes, the empty one for null; none for other minutes, which stay until one is chosen. */
+  protected timeIntervalOf(minutes: number | null): BookingTimeInterval | '' | null {
+    if (minutes === null) {
+      return '';
+    }
     return (
       Object.values(BookingTimeInterval).find(
         (value) => BOOKING_TIME_INTERVAL_MINUTES[value] === minutes,

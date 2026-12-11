@@ -121,13 +121,13 @@ Rotta `/settings/catalog` · vista `views/settings/catalog/` (`Catalog`, `app-ca
 - Nome nella lingua principale (`[mainLanguage]`) con "Altre lingue" come Servizi; i nomi delle lingue sono nella lingua
   dell'utente. Ogni nome al massimo 255 caratteri (`MAX_PACKAGE_NAME_LENGTH` di
   `PackageTranslation`, come il backend): il campo non lascia scrivere oltre.
-- Tendine "Numero max di articoli aggiuntivi" e "Numero max di persone": "Nessun limite" (`packages.form.no_limit`, `null`) e
+- Tendine "Numero max di articoli aggiuntivi" e "Numero max di persone": "Nessun limite" (`packages.form.no_limit`, `null`, anche letto) e
   da 1 a 15 (costanti `MAX_PACKAGE_*_QUANTITY` di `PackageAddItemRequest`); un valore salvato più alto è una scelta in più. Le tendine lavorano con testi, il modulo tiene il
   numero.
 - "Articoli che compongono il pacchetto": una riga per ognuno dei 24 articoli del backend (`InventoryArticle`), letti all'apertura
   del pannello con `GET /api/catalog/price-lists/get-package-articles` (`PriceListService.packageArticles`, `PackageArticle`);
   con più elementi dello stesso articolo in magazzino una riga ciascuno, con il nome dopo quello dell'articolo.
-  - Tendina "Nessuno", da 1 a 10 e l'eventuale quantità salvata più alta; il modulo tiene `items` (`PackageItemQuantity`:
+  - Tendina "Nessuno" (anche per un articolo non scelto), da 1 a 10 e l'eventuale quantità salvata più alta; il modulo tiene `items` (`PackageItemQuantity`:
     `idInventoryItem`, `quantity`), nell'ordine delle righe (`orderedItems` di `package-items.ts`).
   - Un articolo senza elementi in magazzino (nessuno, o quantità 0) ha la riga spenta con "Non in magazzino", e sopra le righe
     "Gli articoli in grigio non hanno elementi in magazzino."; se il pacchetto lo ha già, la riga resta usabile con lo stesso
@@ -206,7 +206,7 @@ Rotta `/settings/catalog` · vista `views/settings/catalog/` (`Catalog`, `app-ca
   `VatRateBehaviour`, letta all'apertura del pannello, in quello degli articoli aggiuntivi insieme a settori e periodi;
   Crea resta spento finché non arriva, anche se il pacchetto si crea senza aprire la tab Listino), vuota vuol dire esente e lo mostra ("Esente"); deve essere maggiore
   di 0 e minore di 100 (`vatRange`, `invalidate.catalog.vat.range`).
-- Le tre tendine qui sotto cominciano con la scelta vuota ("Nessun calcolo", "Nessuna impostazione"), che le riporta a `null`.
+- Le tre tendine qui sotto cominciano con la scelta vuota ("Nessun calcolo", "Nessuna impostazione"), che le riporta a `null` e che si vede anche per un `null` letto.
 - "Impostazione del mensile" (`monthlySetting`, `PriceMonthlySetting`: Durata effettiva del mese, che per il backend sono 31
   giorni; Giorni reali del mese; 30 giorni).
 - "Impostazione del weekend" (`weekendSetting`, `PriceWeekendSetting`: sabato e domenica, solo domenica).

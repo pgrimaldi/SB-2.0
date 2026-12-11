@@ -235,9 +235,9 @@ export class PackageGeneralInfoTab {
     items.markAsTouched();
   }
 
-  /** The dropdowns work with texts: the form keeps the number. */
-  protected optionOf(quantity: number | null): string | null {
-    return quantity === null ? null : String(quantity);
+  /** The dropdowns work with texts: the form keeps the number, null is the empty choice. */
+  protected optionOf(quantity: number | null): string {
+    return quantity === null ? '' : String(quantity);
   }
 
   protected setQuantity(field: FieldTree<number | null>, option: string | null): void {

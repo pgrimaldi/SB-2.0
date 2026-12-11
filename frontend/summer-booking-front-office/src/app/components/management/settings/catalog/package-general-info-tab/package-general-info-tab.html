@@ -73,7 +73,7 @@
         ) | translate
       "
       [options]="row.options"
-      [value]="optionOf(row.quantity)"
+      [value]="row.isAvailable || row.quantity !== null ? optionOf(row.quantity) : null"
       [disabled]="!row.isAvailable && row.quantity === null"
       [readonly]="form().items().readonly()"
       [error]="
