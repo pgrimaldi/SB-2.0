@@ -89,6 +89,10 @@ creazione di uno stack con template grande va fatta a mano.
 Come la 20 (zip del commit del remoto → CodeBuild → rilascio con `ImageTag` → verifica servizio e
 `/health`), con le regole della 23 dove servono:
 
+- prima di tutto il backend confronta il template dello stack in esercizio con quello locale
+  (`infra.template`): se sono diversi chiede conferma, perché il rilascio cambia solo `ImageTag` e un
+  backend che ha bisogno di risorse o variabili nuove (segreti, impostazioni) non parte. Si aggiorna
+  prima l'Infrastruttura (Anteprima → Applica), poi il backend;
 - `backend.migration = applica` (dev): le migration pendenti si applicano dal PC, DB in manutenzione,
   con seconda conferma;
 - `backend.migration = blocca` (prod): se il commit cambia file di migration rispetto a quello in

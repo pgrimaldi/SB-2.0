@@ -84,6 +84,30 @@ def _template(aws: Aws, st: StackInfo | None) -> dict:
     return {"TemplateURL": f"https://{bucket}.s3.{region}.amazonaws.com/{key}"}
 
 
+def template_drift(aws: Aws) -> str | None:
+    """Differenza fra il template dello stack in esercizio e quello locale della linguetta Infrastruttura.
+
+    None se coincidono (a meno di fine riga e spazi in coda). Un aggiornamento del backend cambia solo ImageTag
+    e tiene il template in esercizio: se il backend nuovo ha bisogno di risorse o variabili del template nuovo,
+    non parte. Senza template in configurazione il controllo non si puo' fare e lo si dice.
+    """
+    path = aws.settings.template_path
+    if not aws.settings.infra.template or not path.exists():
+        return f"template locale non configurato o assente ({path}): confronto non fatto"
+
+    def norm(text: str) -> list[str]:
+        return [line.rstrip() for line in text.replace("\r\n", "\n").strip().split("\n")]
+
+    local = norm(path.read_text(encoding="utf-8"))
+    deployed = norm(aws.client("cloudformation").get_template(StackName=aws.settings.stack,
+                                                               TemplateStage="Original")["TemplateBody"])
+    if local == deployed:
+        return None
+    changed = sum(1 for a, b in zip(local, deployed) if a != b) + abs(len(local) - len(deployed))
+    return (f"il template in esercizio e' diverso da {path.name} (circa {changed} righe): il backend nuovo "
+            f"potrebbe non partire. Prima Infrastruttura > Anteprima e Applica")
+
+
 def _parameters(aws: Aws, template: dict, existing: dict[str, str] | None) -> list[dict]:
     """Valori della configurazione; gli altri restano quelli in esercizio o il default del template."""
     declared = [p["ParameterKey"] for p in
