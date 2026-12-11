@@ -11,6 +11,7 @@ using Shared.Contracts.Errors;
 using Shared.Contracts.Notification;
 using Shared.Infrastructure;
 using Shared.Localization;
+using Shared.Security;
 
 namespace Module.Identity.Application.Services;
 
@@ -64,7 +65,7 @@ public sealed class AccountRecoveryService
 		if (await _throttle.GetRemainingBlockAsync([key], ct) > TimeSpan.Zero)
 			return;
 		var lockout = TimeSpan.FromMinutes(_options.LockoutMinutes);
-		await _throttle.RegisterFailureAsync(key, new ThrottlePolicy(_options.LockoutThreshold, lockout, lockout, lockout), ct);
+		await _throttle.RegisterFailureAsync(key, new ThrottlePolicy(_options.LockoutThreshold, lockout, lockout, lockout, SecurityEvents.EmailFlood), ct);
 
 		var account = await _accounts.FindByEmailAsync(email, ct);
 		if (account is null || !_options.FrontendUrls.TryGetValue(request.App, out var frontendUrl))

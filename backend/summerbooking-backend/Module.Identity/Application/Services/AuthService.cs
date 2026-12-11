@@ -96,10 +96,10 @@ public sealed class AuthService
 		{
 			await _throttle.RegisterFailureAsync(clientKey, new ThrottlePolicy(
 				_options.LoginFreeAttempts, TimeSpan.FromMinutes(_options.LoginWindowMinutes),
-				TimeSpan.FromSeconds(_options.LoginDelayBaseSeconds), TimeSpan.FromSeconds(_options.LoginDelayMaxSeconds)), ct);
+				TimeSpan.FromSeconds(_options.LoginDelayBaseSeconds), TimeSpan.FromSeconds(_options.LoginDelayMaxSeconds), SecurityEvents.AccountBlocked), ct);
 			await _throttle.RegisterFailureAsync(userKey, new ThrottlePolicy(
 				_options.LoginUserFreeAttempts, TimeSpan.FromMinutes(_options.LoginUserWindowMinutes),
-				TimeSpan.FromSeconds(_options.LoginDelayBaseSeconds), TimeSpan.FromSeconds(_options.LoginUserDelayMaxSeconds)), ct);
+				TimeSpan.FromSeconds(_options.LoginDelayBaseSeconds), TimeSpan.FromSeconds(_options.LoginUserDelayMaxSeconds), SecurityEvents.AccountBlocked), ct);
 			await RecordSecurityAsync(IdentityAudit.LoginFailed, account, AuditOutcome.Failed, ct);
 			throw DomainException.Unauthorized(IdentityErrors.InvalidCredentials);
 		}
@@ -173,7 +173,7 @@ public sealed class AuthService
 				challenge.RegisterFailedAttempt(now);
 				await _uow.SaveChangesAsync(ct);
 				await tx.CommitAsync(ct);
-				await _throttle.RegisterFailureAsync(OtpFailuresKey(account.PublicId), OtpPolicy(_options.OtpMaxFailuresPerWindow), ct);
+				await _throttle.RegisterFailureAsync(OtpFailuresKey(account.PublicId), OtpPolicy(_options.OtpMaxFailuresPerWindow, SecurityEvents.AccountBlocked), ct);
 				await RecordSecurityAsync(IdentityAudit.SecondFactorFailed, account, AuditOutcome.Failed, ct);
 				throw DomainException.Unauthorized(IdentityErrors.OtpInvalid);
 			}
@@ -278,7 +278,7 @@ public sealed class AuthService
 			await RecordSecurityAsync(IdentityAudit.LoginLocked, account, AuditOutcome.Failed, ct, new() { ["reason"] = "otp_challenges" });
 			throw TooManyAttempts(IdentityErrors.OtpLocked, wait);
 		}
-		await _throttle.RegisterFailureAsync(OtpChallengesKey(account.PublicId), OtpPolicy(_options.OtpMaxChallengesPerWindow), ct);
+		await _throttle.RegisterFailureAsync(OtpChallengesKey(account.PublicId), OtpPolicy(_options.OtpMaxChallengesPerWindow, SecurityEvents.EmailFlood), ct);
 
 		var now = _clock.UtcNow;
 		foreach (var open in await _challenges.ListOpenAsync(account.Id, AuthChallengePurpose.SecondFactorLogin, ct))
@@ -302,9 +302,9 @@ public sealed class AuthService
 	}
 
 	/// <summary>Blocco fisso: oltre il tetto della finestra si attende l'intero periodo.</summary>
-	private ThrottlePolicy OtpPolicy(int maxPerWindow)
+	private ThrottlePolicy OtpPolicy(int maxPerWindow, string blockedEvent)
 		=> new(maxPerWindow, TimeSpan.FromMinutes(_options.OtpWindowMinutes),
-			TimeSpan.FromMinutes(_options.OtpLockoutMinutes), TimeSpan.FromMinutes(_options.OtpLockoutMinutes));
+			TimeSpan.FromMinutes(_options.OtpLockoutMinutes), TimeSpan.FromMinutes(_options.OtpLockoutMinutes), blockedEvent);
 
 	/// <summary>Nome dell'argomento dell'errore con i secondi da attendere.</summary>
 	internal const string RetryAfterArg = "retryAfterSeconds";

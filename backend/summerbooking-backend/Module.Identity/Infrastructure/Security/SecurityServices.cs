@@ -4,6 +4,7 @@ using BuildingBlocks.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Module.Identity.Application;
@@ -12,6 +13,7 @@ using Module.Identity.Application.Dtos;
 using Module.Identity.Domain.Entities;
 using Npgsql;
 using Shared.Infrastructure;
+using Shared.Security;
 
 namespace Module.Identity.Infrastructure.Security;
 
@@ -43,11 +45,13 @@ public sealed class DbAttemptThrottle : IAttemptThrottle
 
 	private readonly IServiceScopeFactory _scopes;
 	private readonly IDateTimeProvider _clock;
+	private readonly ILogger<DbAttemptThrottle> _logger;
 
-	public DbAttemptThrottle(IServiceScopeFactory scopes, IDateTimeProvider clock)
+	public DbAttemptThrottle(IServiceScopeFactory scopes, IDateTimeProvider clock, ILogger<DbAttemptThrottle> logger)
 	{
 		_scopes = scopes;
 		_clock = clock;
+		_logger = logger;
 	}
 
 	public async Task<TimeSpan> GetRemainingBlockAsync(IReadOnlyCollection<string> keys, CancellationToken ct = default)
@@ -82,7 +86,10 @@ public sealed class DbAttemptThrottle : IAttemptThrottle
 			{
 				await db.SaveChangesAsync(ct);
 				await tx.CommitAsync(ct);
-				return row.RemainingBlock(now);
+				var block = row.RemainingBlock(now);
+				if (block > TimeSpan.Zero && policy.BlockedEvent is not null)
+					_logger.LogWarning(SecurityEvents.LogTemplate, policy.BlockedEvent, KeyScope(key));
+				return block;
 			}
 			catch (DbUpdateException ex) when (attempt < MaxInsertRetries && IsUniqueViolation(ex))
 			{
@@ -106,6 +113,10 @@ public sealed class DbAttemptThrottle : IAttemptThrottle
 
 	private static bool IsUniqueViolation(DbUpdateException ex)
 		=> ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation };
+
+	// Solo il tipo di contatore («login», «forgot», ...): il resto della chiave contiene email e indirizzi.
+	private static string KeyScope(string key)
+		=> key.IndexOf(':') is var colon and > 0 ? key[..colon] : "unknown";
 }
 
 /// <summary>Stato d'accesso degli account in memoria del processo, con durata breve da configurazione.</summary>

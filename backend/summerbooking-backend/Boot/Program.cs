@@ -139,6 +139,7 @@ namespace Boot
 					.AllowAnonymous();
 			}
 
+			app.UseMiddleware<ForwardedHeaderTranslation>();
 			app.UseForwardedHeaders();
 			app.UseExceptionHandler();
 			app.UseHttpsRedirection();

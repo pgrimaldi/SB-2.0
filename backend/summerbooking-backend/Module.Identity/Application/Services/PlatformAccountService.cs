@@ -13,6 +13,7 @@ using Shared.Contracts.Identity;
 using Shared.Infrastructure;
 using Shared.Localization;
 using Shared.Security;
+using Microsoft.Extensions.Logging;
 
 namespace Module.Identity.Application.Services;
 
@@ -35,12 +36,14 @@ public sealed class PlatformAccountService
 	private readonly IDateTimeProvider _clock;
 	private readonly CreateOwnerRequestValidator _createValidator;
 	private readonly UpdateOwnerRequestValidator _updateValidator;
+	private readonly ILogger<PlatformAccountService> _logger;
 
 	public PlatformAccountService(
 		IAccountRepository accounts, IRoleRepository roles, CurrentAccount current, IUnitOfWork uow, IPasswordHasher hasher,
 		ITokenIssuer issuer, SessionFactory sessions, IIntegrationEventPublisher events, IAuditTrail audit,
 		IOptions<IdentityAuthOptions> options, IDateTimeProvider clock,
-		CreateOwnerRequestValidator createValidator, UpdateOwnerRequestValidator updateValidator)
+		CreateOwnerRequestValidator createValidator, UpdateOwnerRequestValidator updateValidator,
+		ILogger<PlatformAccountService> logger)
 	{
 		_accounts = accounts;
 		_roles = roles;
@@ -55,6 +58,7 @@ public sealed class PlatformAccountService
 		_clock = clock;
 		_createValidator = createValidator;
 		_updateValidator = updateValidator;
+		_logger = logger;
 	}
 
 	public async Task<StaffUserDto> GetOwnerAsync(Guid propertyId, CancellationToken ct = default)
@@ -122,6 +126,7 @@ public sealed class PlatformAccountService
 
 		var ticket = _issuer.IssueImpersonationTicket(new ImpersonationTicket(Guid.CreateVersion7().ToString("N"), owner.PublicId, admin.PublicId));
 		await RecordAsync(IdentityAudit.ImpersonationStarted, owner, ct);
+		_logger.LogWarning(SecurityEvents.LogTemplate, SecurityEvents.ImpersonationStarted, $"admin={admin.PublicId} owner={owner.PublicId}");
 		return new ImpersonationCodeResponse(ticket.Token, ticket.ExpiresInSeconds);
 	}
 
