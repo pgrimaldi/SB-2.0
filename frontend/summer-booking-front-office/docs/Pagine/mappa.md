@@ -135,13 +135,25 @@ Rotta `/beachmap` · vista `views/beachmap/` (`Beachmap`, `app-beachmap`). È la
   bianchi di 1.75rem, alti quanto la barra, con l'ombra (`app-icon-button`, `beachmap__tools`), a 1rem l'uno
   dall'altro: Stampa, Legenda, Zoom avanti e Zoom indietro (tooltip in `management.beachmap.tools`, icone
   `Beachmap_Print.svg`, `Beachmap_Legend.svg`, `Beachmap_ZoomIn.svg` e `Beachmap_ZoomOut.svg`, di 1.25rem). Legenda
-  apre la legenda dei riquadri (vedi "Legenda"); gli altri per ora non fanno niente.
+  apre la legenda dei riquadri (vedi "Legenda"); Stampa per ora non fa niente.
+- Zoom: la mappa si apre alla sua misura, che è il massimo zoom indietro, con Zoom indietro spento. Ogni Zoom avanti
+  la disegna un quarto più grande, tutta insieme (caselle, icone, riquadri e testi; `[zoom]` di `app-configuration-grid`,
+  la proprietà CSS `zoom` sul reticolo), fino a quattro volte (200%): allora Zoom avanti si spegne. Zoom indietro torna
+  indietro di un passo. Il punto al centro di quello che si vede resta al centro, anche da destra a sinistra. Lo zoom
+  resta cambiando giorno e torna alla misura quando si rientra nella pagina (`zoomSteps`, `MAP_ZOOM_STEP`,
+  `MAX_MAP_ZOOM_STEPS`).
 - All'inizio della fascia, sulla stessa linea, l'occhio che nasconde e mostra le prenotazioni (`areBookingsHidden`:
   all'inizio visibili, la scelta resta finché si resta nella pagina, anche cambiando giorno): un bottone tondo bianco
   come gli altri (`beachmap__eye`), con l'occhio pieno `GeneralIcon_EyeClose.svg` di 1rem e il tooltip "Nascondi
   prenotazioni" (`management.beachmap.tools.hide_bookings`). Con le prenotazioni nascoste il bottone è azzurro chiaro
   (`--color__layout__text__soft` al 40%, senza ombra, classe `beachmap__eye__hiding`) con l'occhio bianco
   (`GeneralIcon_EyeCloseWhite.svg`) e il tooltip "Mostra prenotazioni" (`show_bookings`).
+- In basso, sotto l'occhio (a 1rem dall'inizio e a 1.5rem dal fondo della pagina), una colonna di tre bottoni tondi
+  bianchi come gli altri, a 1rem l'uno dall'altro come i bottoni in alto a destra, fermi mentre la mappa scorre (`beachmap__map__tools`): Selezione
+  multipla, Sposta prenotazione e Crea gruppo (tooltip `multiple_selection`, `move_booking` e `create_group` di
+  `management.beachmap.tools`, icone `Beachmap_MultipleSelection.svg`, `Beachmap_MoveBooking.svg` e
+  `Beachmap_CreateGroup.svg`). I loro tooltip compaiono accanto, verso la mappa
+  (`IconButtonTooltipPosition.After`). Per ora il clic non fa niente.
 - Con le prenotazioni nascoste (`hidesBookings` di `app-configuration-grid`) una postazione prenotata mostra, al posto
   del riquadro, `app-booked-spot` (`components/management/beachmap/booked-spot/`): l'icona "occupata" scelta in
   Configura mappa per l'ombrellone o per il suo articolo (`occupied` di `settings.icons`; senza, quella libera), di

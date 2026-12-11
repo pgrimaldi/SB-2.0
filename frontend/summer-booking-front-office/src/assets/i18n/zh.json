@@ -375,6 +375,7 @@
     },
     "menu": {
       "beachmap": "地图",
+      "bookings": "预订",
       "warehouse": "仓库",
       "logout": "退出登录"
     },
@@ -393,7 +394,10 @@
         "print": "打印",
         "legend": "图例",
         "zoom_in": "放大",
-        "zoom_out": "缩小"
+        "zoom_out": "缩小",
+        "multiple_selection": "多选",
+        "move_booking": "移动预订",
+        "create_group": "创建分组"
       },
       "spot_menu": {
         "new_booking": "新预订",
@@ -488,6 +492,16 @@
           "arrow_up": "向上箭头",
           "car": "汽车"
         }
+      }
+    },
+    "bookings": {
+      "menu": {
+        "reservations": "预订",
+        "transactions": "交易",
+        "payment_requests": "付款请求",
+        "sharing": "已创建的 Sharing",
+        "payment_schedule": "到期表",
+        "groups": "分组"
       }
     },
     "warehouse": {

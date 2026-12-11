@@ -54,6 +54,7 @@ circolare "Configurazione" dell'header, a sinistra dell'ingranaggio.
 - Una casella per ogni postazione di ogni fila, quadrata e di misura fissa (3.125rem, `--map-cell-width` e
   `--map-cell-height`; con `[isBookingMap]` della pagina Mappa 3.75rem × 4.25rem, senza linee e con icone più
   grandi): il reticolo è grande quanto file e postazioni, non quanto la pagina. Con 0 file o 0 postazioni non c'è reticolo.
+  `[zoom]` (1 se non si passa, solo la pagina Mappa lo cambia) lo disegna più grande tutto insieme.
 - Le caselle hanno i bordi visibili: linee nere di 1px (`--color__black`) fra una casella e l'altra e intorno al
   reticolo (ogni casella disegna il bordo destro e quello in basso, il reticolo il primo in alto e a sinistra); dentro
   si vede lo sfondo.

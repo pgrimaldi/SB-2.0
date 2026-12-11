@@ -1,0 +1,74 @@
+// As wide as the management menu fully open (9.375rem, management-menu.scss), like the panel of the
+// Impostazioni. Every page on one line.
+:host {
+  display: block;
+  flex: none;
+  width: 9.375rem;
+}
+
+.bookings__menu {
+  position: sticky;
+  top: var(--layout-header-height, 3.75rem);
+  height: calc(
+    100svh - var(--layout-header-height, 3.75rem) - var(--layout-bottom-bar-height, 0rem)
+  );
+  padding-block: 0.5625rem 0.3125rem;
+  overflow-y: auto;
+  background: var(--color__white);
+  box-shadow: 0.25rem 0 0.75rem rgb(18 45 87 / 8%);
+}
+
+.bookings__menu__links {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4375rem;
+}
+
+.bookings__menu__item {
+  display: flex;
+  height: 2.25rem;
+  flex: none;
+  align-items: center;
+  padding: 0 0.75rem;
+  color: #365e96;
+  font-size: 0.6875rem;
+  line-height: 1.125rem;
+  text-decoration: none;
+}
+
+// Hover only where there is a mouse: on touch screens the colour would stay after the tap.
+.bookings__menu__item__active {
+  background: var(--color__tertiary__theme);
+}
+
+@media (hover: hover) {
+  .bookings__menu__item:hover {
+    background: var(--color__tertiary__theme);
+  }
+}
+
+// Tablet and phone: a strip above the page that scrolls sideways.
+@media (width < 64rem) {
+  :host {
+    width: auto;
+  }
+
+  .bookings__menu {
+    position: static;
+    height: auto;
+    padding-block: 0;
+    overflow-x: auto;
+    border-bottom: 0.0625rem solid var(--color__layout__border);
+    box-shadow: none;
+  }
+
+  .bookings__menu__links {
+    flex-direction: row;
+  }
+
+  // Centred in the room of the longest translation, like the labels of the bottom bar.
+  .bookings__menu__item {
+    text-align: center;
+    white-space: nowrap;
+  }
+}

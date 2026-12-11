@@ -26,7 +26,9 @@ $longest-today-width: 5.875rem;
 .beachmap {
   position: relative;
   display: flex;
-  height: calc(100svh - 3.75rem - var(--layout-bottom-bar-height, 0rem));
+  height: calc(
+    100svh - var(--layout-header-height, 3.75rem) - var(--layout-bottom-bar-height, 0rem)
+  );
   flex-direction: column;
   background: var(--color__white) center top / cover no-repeat;
   container-type: size;
@@ -62,7 +64,8 @@ $longest-today-width: 5.875rem;
 
 // Round white buttons as tall as the bar, with the icon in the proportions of the mockup.
 .beachmap__eye,
-.beachmap__tools app-icon-button {
+.beachmap__tools app-icon-button,
+.beachmap__map__tools app-icon-button {
   --icon-button-size: #{$tool-size};
   --icon-button-icon-size: 1.25rem;
   --icon-button-background: var(--color__white);
@@ -172,6 +175,17 @@ $longest-today-width: 5.875rem;
 // height at the width of the page.
 .beachmap__with__sea .beachmap__days {
   min-height: calc(max(100cqw * #{$background-ratio}, 100cqh) * #{$sea-share});
+}
+
+// Selezione multipla, Sposta prenotazione and Crea gruppo: a column at the bottom, under the eye, still
+// while the map scrolls.
+.beachmap__map__tools {
+  position: absolute;
+  bottom: 1.5rem;
+  inset-inline-start: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: $tools-gap;
 }
 
 .beachmap__reading {

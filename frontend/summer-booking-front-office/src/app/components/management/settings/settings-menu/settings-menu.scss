@@ -8,8 +8,10 @@
 
 .settings__menu {
   position: sticky;
-  top: 3.75rem;
-  height: calc(100svh - 3.75rem - var(--layout-bottom-bar-height, 0rem));
+  top: var(--layout-header-height, 3.75rem);
+  height: calc(
+    100svh - var(--layout-header-height, 3.75rem) - var(--layout-bottom-bar-height, 0rem)
+  );
   padding-block: 0.5625rem 0.3125rem;
   overflow-y: auto;
   background: var(--color__white);

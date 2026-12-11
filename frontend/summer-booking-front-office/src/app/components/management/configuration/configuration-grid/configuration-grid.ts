@@ -94,6 +94,8 @@ export class ConfigurationGrid {
    * under the mouse even when `disabled`; beach elements and empty cells do not.
    */
   readonly isBookingMap = input(false);
+  /** How many times bigger the whole map is drawn (the zoom of Mappa): 1 is its size. */
+  readonly zoom = input(1);
   /** Spots neither booked nor beach elements open this menu on a click (Mappa), even when `disabled`. */
   readonly spotMenu = input<readonly DropdownMenuItem[]>([]);
   /** Icons of `spotMenu` as image paths, one per item. */

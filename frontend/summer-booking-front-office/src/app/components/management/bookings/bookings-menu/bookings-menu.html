@@ -1,0 +1,13 @@
+<aside class="bookings__menu">
+  <nav class="bookings__menu__links">
+    @for (link of links(); track link.route) {
+      <a
+        class="bookings__menu__item"
+        routerLinkActive="bookings__menu__item__active"
+        [routerLink]="link.route"
+      >
+        <span [appI18nText]="link.label"></span>
+      </a>
+    }
+  </nav>
+</aside>

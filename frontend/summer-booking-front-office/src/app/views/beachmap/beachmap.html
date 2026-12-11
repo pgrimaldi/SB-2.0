@@ -37,7 +37,7 @@
         />
       }
 
-      <!-- Print and zoom not wired for now: a click does nothing. -->
+      <!-- Print not wired for now: a click does nothing. -->
       <div class="beachmap__tools">
         <app-icon-button
           [label]="'management.beachmap.tools.print' | translate"
@@ -51,16 +51,20 @@
         <app-icon-button
           [label]="'management.beachmap.tools.zoom_in' | translate"
           [pathIcon]="['/assets/images/Beachmap_ZoomIn.svg']"
+          [disabled]="!canZoomIn()"
+          (click)="zoomIn()"
         />
         <app-icon-button
           [label]="'management.beachmap.tools.zoom_out' | translate"
           [pathIcon]="['/assets/images/Beachmap_ZoomOut.svg']"
+          [disabled]="!canZoomOut()"
+          (click)="zoomOut()"
         />
       </div>
     </div>
   </div>
 
-  <div class="beachmap__viewport">
+  <div class="beachmap__viewport" #viewport>
     @if (settings(); as settings) {
       @if (day()) {
         <app-configuration-grid
@@ -70,6 +74,7 @@
           [bookings]="bookings()"
           [hidesBookings]="areBookingsHidden()"
           [isBookingMap]="true"
+          [zoom]="mapZoom()"
           [spotMenu]="spotMenu()"
           [spotMenuIcons]="spotMenuIcons"
           [bookedSpotMenu]="bookedSpotMenu()"
@@ -81,6 +86,24 @@
         />
       }
     }
+  </div>
+  <!-- Not wired for now: a click does nothing. -->
+  <div class="beachmap__map__tools">
+    <app-icon-button
+      [label]="'management.beachmap.tools.multiple_selection' | translate"
+      [pathIcon]="['/assets/images/Beachmap_MultipleSelection.svg']"
+      [tooltipPosition]="IconButtonTooltipPosition.After"
+    />
+    <app-icon-button
+      [label]="'management.beachmap.tools.move_booking' | translate"
+      [pathIcon]="['/assets/images/Beachmap_MoveBooking.svg']"
+      [tooltipPosition]="IconButtonTooltipPosition.After"
+    />
+    <app-icon-button
+      [label]="'management.beachmap.tools.create_group' | translate"
+      [pathIcon]="['/assets/images/Beachmap_CreateGroup.svg']"
+      [tooltipPosition]="IconButtonTooltipPosition.After"
+    />
   </div>
   @if (isReading()) {
     <app-spinner class="beachmap__reading" [diameter]="32" />

@@ -375,6 +375,7 @@
     },
     "menu": {
       "beachmap": "Mappa",
+      "bookings": "Prenotazioni",
       "warehouse": "Magazzino",
       "logout": "Disconnetti"
     },
@@ -393,7 +394,10 @@
         "print": "Stampa",
         "legend": "Legenda",
         "zoom_in": "Zoom avanti",
-        "zoom_out": "Zoom indietro"
+        "zoom_out": "Zoom indietro",
+        "multiple_selection": "Selezione multipla",
+        "move_booking": "Sposta prenotazione",
+        "create_group": "Crea gruppo"
       },
       "spot_menu": {
         "new_booking": "Nuova prenotazione",
@@ -488,6 +492,16 @@
           "arrow_up": "Freccia in su",
           "car": "Auto"
         }
+      }
+    },
+    "bookings": {
+      "menu": {
+        "reservations": "Prenotazioni",
+        "transactions": "Transazioni",
+        "payment_requests": "Richieste di pagamento",
+        "sharing": "Sharing creati",
+        "payment_schedule": "Scadenziario",
+        "groups": "Gruppi"
       }
     },
     "warehouse": {

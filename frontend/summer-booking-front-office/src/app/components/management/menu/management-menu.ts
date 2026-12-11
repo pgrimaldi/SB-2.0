@@ -30,6 +30,12 @@ export class ManagementMenu {
         permission: null,
       },
       {
+        route: '/bookings',
+        icon: '/assets/images/GeneralIcon_Calendar.svg',
+        label: 'management.menu.bookings',
+        permission: null,
+      },
+      {
         route: '/warehouse',
         icon: '/assets/images/Manager_Menu_Warehouse.svg',
         label: 'management.menu.warehouse',
