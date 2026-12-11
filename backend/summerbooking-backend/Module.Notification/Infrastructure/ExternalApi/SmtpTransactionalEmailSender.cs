@@ -71,10 +71,41 @@ public sealed class SmtpTransactionalEmailSender : ITransactionalEmailSender
 		_logger.LogInformation("Email {Kind} inviata a {To}", email.Kind, email.ToEmail);
 	}
 
+	// Un nome può arrivare da chi si registra con l'email di un altro: un segnaposto non deve poter aggiungere righe o
+	// paragrafi al testo ufficiale. I link generati dal sistema sono più lunghi dei testi e hanno un tetto proprio.
+	private const int MaxPlaceholderLength = 120;
+	private const int MaxUrlPlaceholderLength = 2048;
+
+	/// <summary>Valore su una sola riga: via i caratteri di controllo e i separatori di riga, spazi compressi, lunghezza limitata.</summary>
+	private static string Placeholder(string key, string value)
+	{
+		var max = key.EndsWith("Url", StringComparison.Ordinal) ? MaxUrlPlaceholderLength : MaxPlaceholderLength;
+		var text = new System.Text.StringBuilder(Math.Min(value.Length, max));
+		var pendingSpace = false;
+		foreach (var c in value)
+		{
+			if (char.IsControl(c) || char.IsWhiteSpace(c) || char.GetUnicodeCategory(c) is System.Globalization.UnicodeCategory.LineSeparator
+				or System.Globalization.UnicodeCategory.ParagraphSeparator or System.Globalization.UnicodeCategory.Format)
+			{
+				pendingSpace = text.Length > 0;
+				continue;
+			}
+			if (pendingSpace)
+			{
+				text.Append(' ');
+				pendingSpace = false;
+			}
+			text.Append(c);
+			if (text.Length >= max)
+				break;
+		}
+		return text.Length > max ? text.ToString(0, max) : text.ToString();
+	}
+
 	private static (string Subject, string Body) Render(TransactionalEmail email)
 	{
 		var en = email.Language == "en";
-		string V(string key) => email.Values.TryGetValue(key, out var value) ? value : string.Empty;
+		string V(string key) => email.Values.TryGetValue(key, out var value) ? Placeholder(key, value) : string.Empty;
 		string Pay(string label) => V("paymentUrl") is { Length: > 0 } url ? label + url : string.Empty;
 
 		return email.Kind switch
@@ -85,6 +116,12 @@ public sealed class SmtpTransactionalEmailSender : ITransactionalEmailSender
 			TransactionalEmailKind.SecondFactorCode => en
 				? ("Your access code", $"Your access code is {V("code")}. It expires in {V("minutes")} minutes.")
 				: ("Il tuo codice di accesso", $"Il tuo codice di accesso è {V("code")}. Scade tra {V("minutes")} minuti."),
+			TransactionalEmailKind.EmailVerification => en
+				? ("Confirm your email", $"Hi {V("firstName")},\n\nto confirm that this address is yours open this link within {V("hours")} hours:\n\n{V("verifyUrl")}\n\nUntil then the bookings made at the beach clubs with this email do not appear in your account. If you did not create a Summer Booking account, ignore this email.")
+				: ("Conferma la tua email", $"Ciao {V("firstName")},\n\nper confermare che questo indirizzo è tuo apri questo link entro {V("hours")} ore:\n\n{V("verifyUrl")}\n\nFino ad allora le prenotazioni fatte negli stabilimenti con questa email non compaiono nel tuo account. Se non hai creato un account Summer Booking, ignora questa email."),
+			TransactionalEmailKind.LoginMethodLinked => en
+				? ($"Sign-in with {V("provider")} linked", $"Hi {V("firstName")},\n\nsign-in with {V("provider")} has been linked to your Summer Booking account. If it was not you, change your password and contact us.")
+				: ($"Accesso con {V("provider")} collegato", $"Ciao {V("firstName")},\n\nal tuo account Summer Booking è stato collegato l'accesso con {V("provider")}. Se non sei stato tu, cambia la password e scrivici."),
 			TransactionalEmailKind.Welcome => en
 				? ("Welcome to Summer Booking", $"Hi {V("firstName")},\n\nyour Summer Booking account is ready.")
 				: ("Benvenuto su Summer Booking", $"Ciao {V("firstName")},\n\nil tuo account Summer Booking è pronto."),

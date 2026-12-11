@@ -22,6 +22,16 @@ public sealed class CurrentAccount
 
 	public Guid? ImpersonatorUserId => _currentUser.ImpersonatorUserId;
 
+	/// <summary>
+	/// 403 durante l'impersonazione: credenziali, utenti, sicurezza e impegni contrattuali restano decisioni del titolare,
+	/// non di chi lo assiste.
+	/// </summary>
+	public void ForbidWhenImpersonated()
+	{
+		if (IsImpersonated)
+			throw DomainException.Forbidden(IdentityErrors.NotAllowedWhileImpersonating);
+	}
+
 	/// <summary>Account vivo dell'utente; 401 se nel frattempo è stato cancellato.</summary>
 	public async Task<Account> GetAsync(CancellationToken ct = default)
 	{

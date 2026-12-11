@@ -2178,6 +2178,18 @@ namespace Module.Booking.Infrastructure.Migrations
                         .HasDefaultValueSql("'not_required'")
                         .HasComment("Conferma del gestore delle prenotazioni online che la richiedono: not_required, pending, confirmed.");
 
+                    b.Property<string>("OnlineContactEmail")
+                        .HasMaxLength(180)
+                        .HasColumnType("character varying(180)")
+                        .HasColumnName("online_contact_email")
+                        .HasComment("Prenotazioni online: email scritta da chi prenota, minuscola e senza alias +qualcosa; conta le prenotazioni dello stesso cliente per il limite giornaliero.");
+
+                    b.Property<string>("OnlineContactPhone")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("online_contact_phone")
+                        .HasComment("Prenotazioni online: telefono scritto da chi prenota, solo cifre senza prefisso; conta le prenotazioni dello stesso cliente per il limite giornaliero.");
+
                     b.Property<Guid?>("OperatorUserId")
                         .HasColumnType("uuid")
                         .HasColumnName("operator_user_id")
@@ -2389,6 +2401,14 @@ namespace Module.Booking.Infrastructure.Migrations
                     b.HasIndex("PropertyId", "Channel")
                         .HasDatabaseName("ix_booking_reservations_property_channel")
                         .HasFilter("deleted_at IS NULL");
+
+                    b.HasIndex("PropertyId", "OnlineContactEmail")
+                        .HasDatabaseName("ix_booking_reservations_online_email")
+                        .HasFilter("online_contact_email IS NOT NULL AND deleted_at IS NULL");
+
+                    b.HasIndex("PropertyId", "OnlineContactPhone")
+                        .HasDatabaseName("ix_booking_reservations_online_phone")
+                        .HasFilter("online_contact_phone IS NOT NULL AND deleted_at IS NULL");
 
                     b.HasIndex("PropertyId", "Status")
                         .HasDatabaseName("ix_booking_reservations_property_status")

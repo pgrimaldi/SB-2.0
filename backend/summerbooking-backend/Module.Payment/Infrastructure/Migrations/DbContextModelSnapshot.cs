@@ -568,6 +568,12 @@ namespace Module.Payment.Infrastructure.Migrations
                         .HasComputedColumnSql("net_amount + vat_amount", true)
                         .HasComment("Importo lordo del movimento, IVA inclusa — colonna generata (net_amount + vat_amount). Sola lettura: le rettifiche contabili sono un nuovo movimento con entry_kind = 'adjustment', mai un UPDATE dell'importo esistente.");
 
+                    b.Property<string>("IdempotencyKey")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("idempotency_key")
+                        .HasComment("Chiave dei movimenti che la stessa operazione non deve creare due volte (rimborsi di richieste contemporanee); unica nello stabilimento.");
+
                     b.Property<decimal>("NetAmount")
                         .HasColumnType("numeric(12,2)")
                         .HasColumnName("net_amount")
@@ -606,6 +612,11 @@ namespace Module.Payment.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("reservation_public_id")
                         .HasComment("public_id di booking.booking_reservations, copiato — nessuna FK cross-schema; prenotazione del movimento.");
+
+                    b.Property<long?>("ReversedEntryId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("reversed_entry_id")
+                        .HasComment("Storno: id del movimento annullato da questa riga; il movimento annullato resta invariato. Al massimo uno storno per movimento.");
 
                     b.Property<LedgerSource>("Source")
                         .ValueGeneratedOnAdd()
@@ -657,6 +668,16 @@ namespace Module.Payment.Infrastructure.Migrations
                         .IsUnique()
                         .HasDatabaseName("uq_payment_ledger_entries_public_id");
 
+                    b.HasIndex("ReversedEntryId")
+                        .IsUnique()
+                        .HasDatabaseName("uq_payment_ledger_entries_reversed_entry")
+                        .HasFilter("reversed_entry_id IS NOT NULL");
+
+                    b.HasIndex("PropertyId", "IdempotencyKey")
+                        .IsUnique()
+                        .HasDatabaseName("uq_payment_ledger_entries_idempotency_key")
+                        .HasFilter("idempotency_key IS NOT NULL");
+
                     b.HasIndex("PropertyId", "OccurredAt")
                         .HasDatabaseName("ix_payment_ledger_entries_property_date");
 
@@ -671,7 +692,7 @@ namespace Module.Payment.Infrastructure.Migrations
 
                     b.ToTable("ledger_entries", "payment", t =>
                         {
-                            t.HasComment("Movimento di incasso/acconto/spesa/rimborso/rettifica relativo a una prenotazione; append-only.");
+                            t.HasComment("Movimento di incasso/acconto/spesa/rimborso/rettifica relativo a una prenotazione; append-only: un annullo è un movimento di storno.");
 
                             t.HasCheckConstraint("ck_payment_ledger_entries_gross_amount", "gross_amount > 0");
                         });
@@ -1477,6 +1498,12 @@ namespace Module.Payment.Infrastructure.Migrations
 
             modelBuilder.Entity("Module.Payment.Domain.Entities.LedgerEntry", b =>
                 {
+                    b.HasOne("Module.Payment.Domain.Entities.LedgerEntry", null)
+                        .WithMany()
+                        .HasForeignKey("ReversedEntryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_payment_ledger_entries_reversed_entry");
+
                     b.OwnsMany("Module.Payment.Domain.Entities.LedgerEntryLine", "Lines", b1 =>
                         {
                             b1.Property<long>("Id")

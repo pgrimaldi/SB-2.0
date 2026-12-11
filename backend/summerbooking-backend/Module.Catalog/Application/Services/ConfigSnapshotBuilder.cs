@@ -20,6 +20,9 @@ public sealed class ConfigSnapshotBuilder
 {
 	private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
+	/// <summary>Nome JSON del blocco revenue nello snapshot del gestionale: chi legge lo snapshot lo toglie a chi non può vederlo.</summary>
+	public const string ManagementRevenueField = "revenue";
+
 	private readonly PropertyInfoService _info;
 	private readonly OnlineSettingsService _online;
 	private readonly SeasonService _seasons;

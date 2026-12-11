@@ -13,7 +13,7 @@ internal static class PublicEndpoints
 {
 	public static void Map(RouteGroupBuilder api)
 	{
-		var pub = api.MapGroup("/public").WithTags("Catalog - Sito pubblico").AllowAnonymous();
+		var pub = api.MapGroup("/public").WithTags("Catalog - Sito pubblico").AllowAnonymous().RequireRateLimiting(RateLimitPolicies.PublicApi);
 
 		pub.MapGet("/home", async (PublicShowcaseService service, CancellationToken ct) => Results.Ok(await service.HomeAsync(ct)))
 			.Produces<PublicHomeDto>();

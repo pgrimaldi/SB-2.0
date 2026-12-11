@@ -25,9 +25,20 @@ public sealed class BookingGroupRepository : IBookingGroupRepository
 		=> await WithMembers().Where(g => g.PropertyId == propertyId && publicIds.Contains(g.PublicId)).ToListAsync(ct);
 
 	public async Task<(IReadOnlyList<BookingGroup> Items, int Total)> ListAsync(
-		Guid propertyId, string? search, string sortBy, bool descending, int page, int pageSize, CancellationToken ct = default)
+		Guid propertyId, string? search, string sortBy, bool descending, int page, int pageSize,
+		(Guid UserId, IReadOnlySet<Guid> SpotIds)? visibleTo = null, CancellationToken ct = default)
 	{
 		var query = _db.BookingGroups.Where(g => g.PropertyId == propertyId);
+		if (visibleTo is { } v)
+		{
+			var user = v.UserId;
+			var spots = v.SpotIds.ToList();
+			query = query.Where(g =>
+				g.Members.Any(m => m.DeletedAt == null && (
+					m.Reservation.Lines.Any(l => l.DeletedAt == null && l.SpotId != null && spots.Contains(l.SpotId.Value))
+					|| (m.Reservation.OperatorUserId == user && !m.Reservation.Lines.Any(l => l.DeletedAt == null && l.SpotId != null))))
+				|| (g.CreatedByUserId == user && !g.Members.Any(m => m.DeletedAt == null)));
+		}
 		if (!string.IsNullOrWhiteSpace(search))
 			query = query.Where(g => EF.Functions.ILike(g.Name, LikePattern.Contains(search.Trim())));
 		var total = await query.CountAsync(ct);

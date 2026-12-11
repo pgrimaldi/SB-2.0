@@ -64,7 +64,8 @@ public static class Module
 			services.AddHostedService<CommonPasswordRefreshJob>();
 		services.AddSingleton<ISecureTokenGenerator, SecureTokenGenerator>();
 		services.AddSingleton<ITokenIssuer, JwtTokenIssuer>();
-		services.AddSingleton<ILoginThrottle, MemoryLoginThrottle>();
+		services.AddSingleton<IAttemptThrottle, DbAttemptThrottle>();
+		services.AddSingleton<IAccountAccessStateCache, MemoryAccountAccessStateCache>();
 		services.AddSingleton<IReplayGuard, MemoryReplayGuard>();
 		services.AddSingleton<ISocialIdentityVerifier, SocialIdentityVerifier>();
 		// Archivio file e URL pubblici comuni (BuildingBlocks.Infrastructure/Storage); qui solo la sezione dei contratti.
@@ -87,6 +88,7 @@ public static class Module
 		services.AddScoped<SocialAuthService>();
 		services.AddScoped<RegistrationService>();
 		services.AddScoped<AccountRecoveryService>();
+		services.AddScoped<EmailVerificationService>();
 		services.AddScoped<MeService>();
 		services.AddScoped<BathhouseLikeService>();
 		services.AddScoped<StaffService>();
@@ -97,6 +99,8 @@ public static class Module
 		services.AddScoped<ContractService>();
 		services.AddScoped<PlatformAccountService>();
 		services.AddScoped<ExternalTokenService>();
+		// Chiamato dall'host a ogni richiesta autenticata, dopo la verifica della firma del token.
+		services.AddScoped<IAccessTokenValidator, AccessTokenValidator>();
 
 		// Contratti verso gli altri moduli (Booking, Payment, Audit).
 		services.AddScoped<ICustomerDirectory, CustomerDirectory>();

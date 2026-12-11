@@ -77,6 +77,13 @@ public sealed class Account : IAuditable, ISoftDeletable
 	/// <summary>Accettazione di privacy e termini alla registrazione pubblica (prova del consenso).</summary>
 	public DateTime? TermsAcceptedAt { get; private set; }
 	public string? TermsVersion { get; private set; }
+	/// <summary>Gli access token emessi prima di questo istante non valgono più (sessioni chiuse d'autorità).</summary>
+	public DateTime? AccessTokensRevokedAt { get; private set; }
+	/// <summary>
+	/// Momento in cui chi usa l'account ha dimostrato di ricevere la posta all'indirizzo <see cref="Email"/>. Senza, le
+	/// schede cliente degli stabilimenti con la stessa email non si abbinano all'account.
+	/// </summary>
+	public DateTime? EmailVerifiedAt { get; private set; }
 	public DateTime CreatedAt { get; private set; }
 	public DateTime UpdatedAt { get; private set; }
 	public DateTime? DeletedAt { get; private set; }
@@ -103,6 +110,8 @@ public sealed class Account : IAuditable, ISoftDeletable
 
 	public bool HasPassword => PasswordHash is not null;
 
+	public bool IsEmailVerified => EmailVerifiedAt is not null;
+
 	public static Account RegisterConsumer(
 		string email, string passwordHash, string? firstName, string? lastName,
 		string? phoneCountryCode, string? phone, AppLanguage language, long consumerRoleId,
@@ -121,9 +130,11 @@ public sealed class Account : IAuditable, ISoftDeletable
 
 	public static Account RegisterFromSocial(
 		LoginMethod provider, string subject, string email, string? firstName, string? lastName,
-		string? pictureUrl, AppLanguage language, long consumerRoleId, string termsVersion, DateTime now)
+		string? pictureUrl, bool emailVerified, AppLanguage language, long consumerRoleId, string termsVersion, DateTime now)
 	{
 		var account = NewAccount(email, consumerRoleId, language);
+		if (emailVerified)
+			account.EmailVerifiedAt = now;
 		account.FirstName = firstName;
 		account.LastName = lastName;
 		account.LinkProvider(provider, subject);
@@ -189,10 +200,32 @@ public sealed class Account : IAuditable, ISoftDeletable
 	/// <summary>Re-hash silenzioso con i parametri correnti: la password non cambia, le sessioni restano.</summary>
 	public void UpgradePasswordHash(string passwordHash) => PasswordHash = passwordHash;
 
+	/// <summary>
+	/// Invalida gli access token già emessi: durano più a lungo dei controlli sui claim, quindi la chiusura delle sessioni deve
+	/// raggiungere anche loro.
+	/// </summary>
+	public void RevokeAccessTokens(DateTime now) => AccessTokensRevokedAt = now;
+
 	public void RecordLogin(LoginMethod method, DateTime now)
 	{
 		LoginMethod = method;
 		LastLoginAt = now;
+	}
+
+	/// <summary>
+	/// L'account con l'email mai verificata passa a chi dimostra con il provider di possedere quella casella: spariscono la
+	/// password e gli accessi social scelti da chi l'aveva creato, l'email risulta verificata. Le sessioni le chiude il servizio.
+	/// </summary>
+	public void ClaimByEmailOwner(LoginMethod provider, string subject, DateTime now)
+	{
+		PasswordHash = null;
+		PasswordChangedAt = now;
+		GoogleId = null;
+		FacebookId = null;
+		AppleSubject = null;
+		LinkProvider(provider, subject);
+		LoginMethod = provider;
+		EmailVerifiedAt = now;
 	}
 
 	public void LinkProvider(LoginMethod provider, string subject)
@@ -232,7 +265,17 @@ public sealed class Account : IAuditable, ISoftDeletable
 		return (countryCode.StartsWith('+') ? countryCode : "+" + countryCode, phone);
 	}
 
-	public void ChangeEmail(string email) => Email = email.Trim();
+	/// <summary>Un indirizzo nuovo va verificato di nuovo.</summary>
+	public void ChangeEmail(string email)
+	{
+		var value = email.Trim();
+		if (!string.Equals(Email, value, StringComparison.OrdinalIgnoreCase))
+			EmailVerifiedAt = null;
+		Email = value;
+	}
+
+	/// <summary>Chi usa l'account ha ricevuto un messaggio all'indirizzo attuale (link di verifica, reset password, provider social).</summary>
+	public void MarkEmailVerified(DateTime now) => EmailVerifiedAt ??= now;
 
 	public void ChangeUsername(string? username) => Username = username;
 
@@ -254,6 +297,7 @@ public sealed class Account : IAuditable, ISoftDeletable
 	public void Anonymize()
 	{
 		Email = AnonymizedEmail(Id);
+		EmailVerifiedAt = null;
 		Username = null;
 		PasswordHash = null;
 		FirstName = null;

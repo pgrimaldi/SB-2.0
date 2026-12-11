@@ -32,14 +32,15 @@ public interface ICustomerDirectory
 	Task<bool> IsRegisteredContactAsync(Guid propertyId, string email, string phone, CancellationToken ct = default);
 
 	/// <summary>
-	/// Contatti di tutti gli stabilimenti che appartengono all'account del cliente: quelli collegati all'account e quelli con
-	/// la sua email (l'account ha l'email verificata). Serve all'area cliente.
+	/// Contatti di tutti gli stabilimenti che appartengono all'account del cliente: quelli collegati all'account e, solo se
+	/// l'email dell'account è verificata, quelli non collegati con la stessa email. Serve all'area cliente.
 	/// </summary>
 	Task<IReadOnlyList<CustomerOfAccount>> ListForAccountAsync(Guid accountId, CancellationToken ct = default);
 
 	/// <summary>
-	/// Contatto dello stabilimento per un cliente registrato che prenota online: quello già collegato o con la stessa email,
-	/// altrimenti uno nuovo con i dati dell'account; resta collegato all'account.
+	/// Contatto dello stabilimento per un cliente registrato che prenota online: quello già collegato o, se l'email è
+	/// verificata, quello non collegato con la stessa email; altrimenti uno nuovo con i dati dell'account. Resta collegato
+	/// all'account.
 	/// </summary>
 	Task<Guid> FindOrCreateForAccountAsync(Guid propertyId, Guid accountId, CustomerContact contact, CancellationToken ct = default);
 }

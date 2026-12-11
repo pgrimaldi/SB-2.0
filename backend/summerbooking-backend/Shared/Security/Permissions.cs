@@ -33,13 +33,15 @@ public static class Permissions
 	public const string BookingsDelete = "bookings.delete";
 	public const string BookingsCleanup = "bookings.cleanup";
 	public const string PaymentsRecord = "payments.record";
+	public const string PaymentsRefund = "payments.refund";
+	public const string PaymentsVoid = "payments.void";
 
 	public static readonly IReadOnlyList<string> All =
 	[
 		StaffManage, SecurityManage, CustomersRead, CustomersContacts, CustomersWrite,
 		ContractsAccept, AuditRead, PlatformManage,
 		CatalogRead, CatalogSettings, CatalogPricing, InventoryRead, InventoryManage, AgreementsManage, RevenueManage,
-		BookingsRead, BookingsList, BookingsPlanner, BookingsAmounts, BookingsWrite, BookingsMove, BookingsOnline, BookingsPricing, BookingsCheckIn, BookingsDelete, BookingsCleanup, PaymentsRecord,
+		BookingsRead, BookingsList, BookingsPlanner, BookingsAmounts, BookingsWrite, BookingsMove, BookingsOnline, BookingsPricing, BookingsCheckIn, BookingsDelete, BookingsCleanup, PaymentsRecord, PaymentsRefund, PaymentsVoid,
 	];
 
 	public static string PolicyName(string permission) => $"perm:{permission}";

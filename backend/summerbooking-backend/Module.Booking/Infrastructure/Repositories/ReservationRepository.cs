@@ -334,10 +334,14 @@ public sealed class ReservationRepository : IReservationRepository
 			.OrderBy(r => r.Id).Take(max).ToListAsync(ct);
 
 	public async Task<IReadOnlyDictionary<DateOnly, int>> CountOnlineSpotsPerDayAsync(
-		Guid propertyId, Guid customerId, DateOnly from, DateOnly to, CancellationToken ct = default)
+		Guid propertyId, Guid customerId, Guid? accountId, string? contactEmail, string? contactPhone, DateOnly from, DateOnly to,
+		CancellationToken ct = default)
 	{
 		var lines = await _db.BookingLines
-			.Where(l => l.PropertyId == propertyId && l.StartDate <= to && l.EndDate >= from && l.Reservation.CustomerId == customerId
+			.Where(l => l.PropertyId == propertyId && l.StartDate <= to && l.EndDate >= from && l.DeletedAt == null
+				&& (l.Reservation.CustomerId == customerId || (accountId != null && l.Reservation.OperatorUserId == accountId)
+					|| (contactEmail != null && l.Reservation.OnlineContactEmail == contactEmail)
+					|| (contactPhone != null && l.Reservation.OnlineContactPhone == contactPhone))
 				&& l.Reservation.Channel == BookingChannel.Customer && l.Reservation.Status != ReservationStatus.Cancelled && l.Reservation.DeletedAt == null)
 			.Select(l => new { l.StartDate, l.EndDate }).ToListAsync(ct);
 		var result = new Dictionary<DateOnly, int>();
@@ -514,6 +518,9 @@ public sealed class ReservationRepository : IReservationRepository
 
 	public async Task<IBookingTransaction> BeginTransactionAsync(CancellationToken ct = default)
 		=> new Transaction(await _db.Database.BeginTransactionAsync(ct));
+
+	public Task LockAsync(Guid propertyId, Guid publicId, CancellationToken ct = default)
+		=> _db.Reservations.IgnoreQueryFilters().Where(r => r.PropertyId == propertyId && r.PublicId == publicId).Select(r => r.Id).ForUpdate().ToListAsync(ct);
 
 	private sealed class Transaction : IBookingTransaction
 	{

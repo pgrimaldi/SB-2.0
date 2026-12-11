@@ -122,10 +122,14 @@ public sealed class OrphanReportService
 	{
 		var current = (await _spots.AllAsync(ct)).Keys.ToHashSet();
 		var live = (await _reservations.ListForPropertyAsync(_scope.PropertyId, _scope.Today, ct)).Where(r => r.IsActive).ToList();
-		var rows = live.SelectMany(r => r.Lines.Where(l => l.DeletedAt is null && l.SpotId is { } s && !current.Contains(s) && l.EndDate >= _scope.Today)
+		// chi ha le postazioni limitate vede solo le righe delle postazioni assegnate a lui (per id: quelle per posizione non
+		// esistono più sulla mappa)
+		var restricted = await _spots.RestrictedSpotIdsAsync(ct);
+		var rows = live.SelectMany(r => r.Lines.Where(l => l.DeletedAt is null && l.SpotId is { } s && !current.Contains(s) && l.EndDate >= _scope.Today
+				&& (restricted is null || restricted.Contains(s)))
 			.Select(l => (Reservation: r, Line: l))).ToList();
 		var ids = rows.Select(x => x.Reservation.CustomerId).Where(c => c is not null).Select(c => c!.Value).Distinct().ToList();
-		var names = ids.Count == 0 ? [] : (await _customers.ListAsync(_scope.PropertyId, ids, ct)).ToDictionary(c => c.Id, c => c.FullName);
+		var names = ids.Count == 0 || !_scope.CanSeeCustomerNames ? [] : (await _customers.ListAsync(_scope.PropertyId, ids, ct)).ToDictionary(c => c.Id, c => c.FullName);
 		return rows.OrderBy(x => x.Line.StartDate).Select(x => new OrphanLineDto(
 			x.Reservation.PublicId, x.Reservation.BookingNumber, x.Reservation.CustomerId is { } c ? names.GetValueOrDefault(c) : null, x.Line.PublicId,
 			x.Line.SpotLabelSnapshot, x.Line.SpotTypeSnapshot, x.Line.SpotRowSnapshot, x.Line.SpotColumnSnapshot, x.Line.StartDate, x.Line.EndDate)).ToList();

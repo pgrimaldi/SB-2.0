@@ -27,7 +27,8 @@ internal static class SnapshotEndpoints
 		api.MapGet("/public/bathhouses/{slug}/snapshots/{kind}", async (string slug, string kind, HttpContext http, SnapshotReadService service, CancellationToken ct)
 			=> Respond(http, await service.GetPublicAsync(slug, kind, ct)))
 			.WithTags("Catalog - Sito pubblico")
-			.AllowAnonymous();
+			.AllowAnonymous()
+			.RequireRateLimiting(RateLimitPolicies.PublicApi);
 
 		api.MapGet("/public/media-origins", (HttpContext http, IMediaUrls urls) =>
 		{
@@ -36,7 +37,8 @@ internal static class SnapshotEndpoints
 			return Respond(http, new SnapshotContent(body, etag));
 		})
 			.WithTags("Catalog - Sito pubblico")
-			.AllowAnonymous();
+			.AllowAnonymous()
+			.RequireRateLimiting(RateLimitPolicies.PublicApi);
 
 		api.MapPost("/admin/snapshots/rebuild", async (RebuildSnapshotsRequest request, SnapshotReadService service, CancellationToken ct)
 			=> Results.Ok(await service.RebuildAsync(request, ct)))

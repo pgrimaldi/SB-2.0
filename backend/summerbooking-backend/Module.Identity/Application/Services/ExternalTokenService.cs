@@ -19,16 +19,21 @@ public sealed class ExternalTokenService
 	// Motivi del rifiuto nel registro di audit.
 	private const string ReasonInvalidSignature = "invalid_signature";
 	private const string ReasonStaleTimestamp = "stale_timestamp";
+	private const string ReasonClientLocked = "client_locked";
 
 	private readonly IPartnerClientAuthenticator _partners;
+	private readonly IAttemptThrottle _throttle;
 	private readonly ITokenIssuer _issuer;
 	private readonly IAuditTrail _audit;
 	private readonly IdentityAuthOptions _options;
 	private readonly IDateTimeProvider _clock;
 
-	public ExternalTokenService(IPartnerClientAuthenticator partners, ITokenIssuer issuer, IAuditTrail audit, IOptions<IdentityAuthOptions> options, IDateTimeProvider clock)
+	public ExternalTokenService(
+		IPartnerClientAuthenticator partners, IAttemptThrottle throttle, ITokenIssuer issuer, IAuditTrail audit,
+		IOptions<IdentityAuthOptions> options, IDateTimeProvider clock)
 	{
 		_partners = partners;
+		_throttle = throttle;
 		_issuer = issuer;
 		_audit = audit;
 		_options = options.Value;
@@ -41,9 +46,13 @@ public sealed class ExternalTokenService
 		if (request.GrantType is not (null or OAuthValues.GrantClientCredentials) || string.IsNullOrEmpty(request.ClientId) || string.IsNullOrEmpty(request.ClientSecret))
 			return null;
 
+		if (await IsLockedAsync(request.ClientId, ct))
+			return null;
+
 		var client = await _partners.ValidateSecretAsync(request.ClientId, request.ClientSecret, ct);
 		if (client is null)
 		{
+			await RegisterFailureAsync(request.ClientId, ct);
 			await RecordAsync(IdentityAudit.ExternalTokenDenied, request.ClientId, null, ct);
 			return null;
 		}
@@ -55,6 +64,9 @@ public sealed class ExternalTokenService
 	/// <summary>Contratto <c>auth/signinApi</c>: firma HMAC di <c>"apiKey:timestamp"</c>.</summary>
 	public async Task<string?> IssueSignedAsync(SignedPartnerTokenRequest request, CancellationToken ct = default)
 	{
+		if (await IsLockedAsync(request.ApiKey!, ct))
+			return null;
+
 		if (!IsFresh(request.Timestamp!))
 		{
 			await RecordAsync(IdentityAudit.ExternalTokenDenied, request.ApiKey, ReasonStaleTimestamp, ct);
@@ -64,6 +76,7 @@ public sealed class ExternalTokenService
 		var client = await _partners.ValidateSignatureAsync(request.ApiKey!, request.Signature!, request.Timestamp!, ct);
 		if (client is null)
 		{
+			await RegisterFailureAsync(request.ApiKey!, ct);
 			await RecordAsync(IdentityAudit.ExternalTokenDenied, request.ApiKey, ReasonInvalidSignature, ct);
 			return null;
 		}
@@ -74,9 +87,13 @@ public sealed class ExternalTokenService
 	/// <summary>Contratto TeamSystem: solo client dell'app TeamSystem.</summary>
 	public async Task<string?> IssueTeamSystemAsync(string clientId, string clientSecret, CancellationToken ct = default)
 	{
+		if (await IsLockedAsync(clientId, ct))
+			return null;
+
 		var client = await _partners.ValidateSecretAsync(clientId, clientSecret, ct);
 		if (client is null || client.App != PartnerApps.TeamSystem)
 		{
+			await RegisterFailureAsync(clientId, ct);
 			await RecordAsync(IdentityAudit.ExternalTokenDenied, clientId, OAuthValues.ErrorInvalidClient, ct);
 			return null;
 		}
@@ -84,8 +101,31 @@ public sealed class ExternalTokenService
 		return (await IssueForAsync(client, TimeSpan.FromDays(_options.TeamSystemTokenDays), ct)).Token;
 	}
 
+	private static string ThrottleKey(string clientId) => "partner:" + clientId.Trim().ToLowerInvariant();
+
+	/// <summary>
+	/// Client sospeso dopo troppi fallimenti: la risposta resta quella delle credenziali errate, così chi prova a indovinare il
+	/// secret non distingue la sospensione e i partner continuano a ricevere il formato che conoscono.
+	/// </summary>
+	private async Task<bool> IsLockedAsync(string clientId, CancellationToken ct)
+	{
+		if (await _throttle.GetRemainingBlockAsync([ThrottleKey(clientId)], ct) <= TimeSpan.Zero)
+			return false;
+		await RecordAsync(IdentityAudit.ExternalTokenDenied, clientId, ReasonClientLocked, ct);
+		return true;
+	}
+
+	private Task RegisterFailureAsync(string clientId, CancellationToken ct)
+	{
+		var lockout = TimeSpan.FromMinutes(_options.PartnerLockoutMinutes);
+		return _throttle.RegisterFailureAsync(ThrottleKey(clientId), new ThrottlePolicy(
+			_options.PartnerFailureThreshold, TimeSpan.FromMinutes(_options.PartnerFailureWindowMinutes), lockout, lockout), ct);
+	}
+
 	private async Task<IssuedToken> IssueForAsync(PartnerClient client, TimeSpan lifetime, CancellationToken ct)
 	{
+		// I fallimenti contano solo se consecutivi: un'emissione riuscita azzera il contatore.
+		await _throttle.ResetAsync(ThrottleKey(client.ClientId), ct);
 		var token = _issuer.IssueExternalToken(new ExternalTokenSubject(client.PublicId, client.ClientId, client.App, client.PropertyId), lifetime);
 		await _audit.RecordAsync(new AuditEntry(
 			AuditCategory.Security, IdentityAudit.Module, IdentityAudit.ExternalTokenIssued, PropertyId: client.PropertyId,

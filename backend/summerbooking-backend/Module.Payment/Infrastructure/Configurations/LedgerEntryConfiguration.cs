@@ -12,7 +12,7 @@ public sealed class LedgerEntryConfiguration : IEntityTypeConfiguration<LedgerEn
 	{
 		builder.ToTable("ledger_entries", "payment", t =>
 		{
-			t.HasComment("Movimento di incasso/acconto/spesa/rimborso/rettifica relativo a una prenotazione; append-only.");
+			t.HasComment("Movimento di incasso/acconto/spesa/rimborso/rettifica relativo a una prenotazione; append-only: un annullo è un movimento di storno.");
 			t.HasCheckConstraint("ck_payment_ledger_entries_gross_amount", "gross_amount > 0");
 		});
 
@@ -142,6 +142,15 @@ public sealed class LedgerEntryConfiguration : IEntityTypeConfiguration<LedgerEn
 			.HasColumnName("stay_to")
 			.HasComment("Fine del soggiorno/servizio, denormalizzato per export contabile e filtri stagionali.");
 
+		builder.Property(x => x.ReversedEntryId)
+			.HasColumnName("reversed_entry_id")
+			.HasComment("Storno: id del movimento annullato da questa riga; il movimento annullato resta invariato. Al massimo uno storno per movimento.");
+
+		builder.Property(x => x.IdempotencyKey)
+			.HasColumnName("idempotency_key")
+			.HasMaxLength(120)
+			.HasComment("Chiave dei movimenti che la stessa operazione non deve creare due volte (rimborsi di richieste contemporanee); unica nello stabilimento.");
+
 		builder.Property(x => x.CreatedAt).HasColumnName("created_at").HasDefaultValueSql("now()").IsRequired()
 			.HasComment("Creazione della riga.");
 		builder.Property(x => x.UpdatedAt).HasColumnName("updated_at").HasDefaultValueSql("now()").IsRequired()
@@ -168,6 +177,22 @@ public sealed class LedgerEntryConfiguration : IEntityTypeConfiguration<LedgerEn
 		builder.HasIndex(x => x.AgreementLinePublicId)
 			.HasFilter("agreement_line_public_id IS NOT NULL")
 			.HasDatabaseName("ix_payment_ledger_entries_agreement_line");
+
+		builder.HasOne<LedgerEntry>()
+			.WithMany()
+			.HasForeignKey(x => x.ReversedEntryId)
+			.HasConstraintName("fk_payment_ledger_entries_reversed_entry")
+			.OnDelete(DeleteBehavior.Restrict);
+
+		builder.HasIndex(x => x.ReversedEntryId)
+			.IsUnique()
+			.HasFilter("reversed_entry_id IS NOT NULL")
+			.HasDatabaseName("uq_payment_ledger_entries_reversed_entry");
+
+		builder.HasIndex(x => new { x.PropertyId, x.IdempotencyKey })
+			.IsUnique()
+			.HasFilter("idempotency_key IS NOT NULL")
+			.HasDatabaseName("uq_payment_ledger_entries_idempotency_key");
 
 		builder.OwnsMany(x => x.Lines, lines => LedgerEntryLineConfiguration.Configure(lines));
 	}

@@ -187,7 +187,8 @@ public static class Endpoints
 			return Results.Created($"/api/booking/me/reservations/{created.Reservation.Id}", created);
 		})
 			.Produces<OnlineReservationResultDto>(StatusCodes.Status201Created)
-			.AllowAnonymous();
+			.AllowAnonymous()
+			.RequireRateLimiting(RateLimitPolicies.OnlineBooking);
 
 		var reservations = api.MapGroup("/reservations").WithTags("Booking - Prenotazione online");
 

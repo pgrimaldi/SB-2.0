@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Routing;
 using Module.Identity.Application.Dtos;
 using Module.Identity.Application.Services;
 using Module.Identity.Domain.Enums;
+using Shared.Contracts.Errors;
 using Shared.Security;
 
 namespace Module.Identity.Endpoints;
@@ -16,7 +17,8 @@ internal static class AuthEndpoints
 		var auth = api.MapGroup("/auth")
 			.WithTags("Identity - Auth")
 			.AllowAnonymous()
-			.RequireRateLimiting(RateLimitPolicies.Auth);
+			.RequireRateLimiting(RateLimitPolicies.Auth)
+			.AddEndpointFilter(RetryAfterHeader);
 
 		auth.MapPost("/login", async (LoginRequest request, AuthService service, HttpContext http, CancellationToken ct)
 			=> ToResult(http, await service.LoginAsync(request, ct)))
@@ -70,6 +72,12 @@ internal static class AuthEndpoints
 			return Results.NoContent();
 		});
 
+		auth.MapPost("/email/verify", async (VerifyEmailRequest request, EmailVerificationService service, CancellationToken ct) =>
+		{
+			await service.ConfirmAsync(request, ct);
+			return Results.NoContent();
+		});
+
 		auth.MapPost("/impersonation/exchange", async (ImpersonationExchangeRequest request, AuthService service, CancellationToken ct)
 			=> Results.Ok(await service.ExchangeImpersonationCodeAsync(request, ct)));
 	}
@@ -78,6 +86,29 @@ internal static class AuthEndpoints
 	{
 		RefreshCookie.Write(http, session);
 		return Results.Ok(session.Response);
+	}
+
+	/// <summary>
+	/// Sui 429 di Identity i secondi da attendere viaggiano negli argomenti dell'errore; qui diventano anche l'header
+	/// Retry-After. Si imposta alla partenza della risposta perché il gestore degli errori svuota gli header già scritti.
+	/// </summary>
+	private static async ValueTask<object?> RetryAfterHeader(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
+	{
+		try
+		{
+			return await next(context);
+		}
+		catch (DomainException ex) when (ex.HttpStatus == StatusCodes.Status429TooManyRequests
+			&& ex.Args?.GetValueOrDefault(AuthService.RetryAfterArg) is int seconds)
+		{
+			var response = context.HttpContext.Response;
+			response.OnStarting(() =>
+			{
+				response.Headers.RetryAfter = seconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
+				return Task.CompletedTask;
+			});
+			throw;
+		}
 	}
 
 	private static IResult ToResult(HttpContext http, LoginResult result)

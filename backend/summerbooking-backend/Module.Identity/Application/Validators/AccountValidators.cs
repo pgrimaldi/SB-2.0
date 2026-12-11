@@ -21,8 +21,8 @@ public sealed class UpdateProfileRequestValidator : AbstractValidator<UpdateProf
 {
 	public UpdateProfileRequestValidator()
 	{
-		RuleFor(x => x.FirstName).MaximumLength(100);
-		RuleFor(x => x.LastName).MaximumLength(100);
+		RuleFor(x => x.FirstName).PersonName();
+		RuleFor(x => x.LastName).PersonName();
 		RuleFor(x => x.PhoneCountryCode).PhonePrefix();
 		RuleFor(x => x.Phone).PhoneNumber();
 	}
@@ -45,8 +45,8 @@ public sealed class CreateStaffUserRequestValidator : AbstractValidator<CreateSt
 		RuleFor(x => x.Email).NotEmpty().OptionalEmail();
 		RuleFor(x => x.Username).MaximumLength(100);
 		RuleFor(x => x.Password).NewPassword(commonPasswords);
-		RuleFor(x => x.FirstName).MaximumLength(100);
-		RuleFor(x => x.LastName).MaximumLength(100);
+		RuleFor(x => x.FirstName).PersonName();
+		RuleFor(x => x.LastName).PersonName();
 		RuleFor(x => x.PhoneCountryCode).PhonePrefix();
 		RuleFor(x => x.Phone).PhoneNumber();
 		RuleFor(x => x.Role).NotEmpty();
@@ -62,8 +62,8 @@ public sealed class UpdateStaffUserRequestValidator : AbstractValidator<UpdateSt
 		RuleFor(x => x.Email).OptionalEmail().Must(e => e is null || e.Trim().Length > 0).WithErrorCode(ValidationErrorCodes.Required);
 		RuleFor(x => x.Username).MaximumLength(100);
 		RuleFor(x => x.Password).NewPassword(commonPasswords).When(x => x.Password is not null);
-		RuleFor(x => x.FirstName).MaximumLength(100);
-		RuleFor(x => x.LastName).MaximumLength(100);
+		RuleFor(x => x.FirstName).PersonName();
+		RuleFor(x => x.LastName).PersonName();
 		RuleFor(x => x.PhoneCountryCode).PhonePrefix();
 		RuleFor(x => x.Phone).PhoneNumber();
 		RuleFor(x => x.Language).LanguageCode();
@@ -107,8 +107,8 @@ public sealed class CreateOwnerRequestValidator : AbstractValidator<CreateOwnerR
 		RuleFor(x => x.Email).NotEmpty().OptionalEmail();
 		RuleFor(x => x.Username).MaximumLength(100);
 		RuleFor(x => x.Password).NewPassword(commonPasswords);
-		RuleFor(x => x.FirstName).MaximumLength(100);
-		RuleFor(x => x.LastName).MaximumLength(100);
+		RuleFor(x => x.FirstName).PersonName();
+		RuleFor(x => x.LastName).PersonName();
 		RuleFor(x => x.PhoneCountryCode).PhonePrefix();
 		RuleFor(x => x.Phone).PhoneNumber();
 		RuleFor(x => x.Language).LanguageCode();
@@ -120,8 +120,8 @@ public sealed class UpdateOwnerRequestValidator : AbstractValidator<UpdateOwnerR
 	public UpdateOwnerRequestValidator(ICommonPasswordList commonPasswords)
 	{
 		RuleFor(x => x.Password).NewPassword(commonPasswords).When(x => x.Password is not null);
-		RuleFor(x => x.FirstName).MaximumLength(100);
-		RuleFor(x => x.LastName).MaximumLength(100);
+		RuleFor(x => x.FirstName).PersonName();
+		RuleFor(x => x.LastName).PersonName();
 		RuleFor(x => x.PhoneCountryCode).PhonePrefix();
 		RuleFor(x => x.Phone).PhoneNumber();
 		RuleFor(x => x.Language).LanguageCode();

@@ -50,6 +50,9 @@ public static class Module
 		services.AddScoped<ISearchProjection, SearchProjection>();
 		services.AddScoped<IConfigSnapshotRepository, ConfigSnapshotRepository>();
 		services.Configure<CatalogJobOptions>(configuration.GetSection(CatalogJobOptions.Section));
+		services.Configure<DiscountCodeThrottleOptions>(configuration.GetSection(DiscountCodeThrottleOptions.Section));
+		services.AddMemoryCache();
+		services.AddSingleton<IDiscountCodeThrottle, MemoryDiscountCodeThrottle>();
 		services.AddHostedService<CatalogNightlyJob>();
 		services.ConfigureSwaggerGen(CatalogOpenApi.Configure);
 		services.AddHttpClient(OpenMeteoWeather.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(10));

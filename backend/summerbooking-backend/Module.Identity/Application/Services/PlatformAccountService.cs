@@ -105,7 +105,7 @@ public sealed class PlatformAccountService
 		if (request.Password is not null)
 		{
 			owner.ChangePassword(_hasher.Hash(request.Password), _clock.UtcNow);
-			await _sessions.RevokeAllAsync(owner.Id, RefreshRevokeReason.PasswordChanged, ct);
+			await _sessions.RevokeAllAsync(owner, RefreshRevokeReason.PasswordChanged, ct);
 		}
 		await _uow.SaveChangesAsync(ct);
 

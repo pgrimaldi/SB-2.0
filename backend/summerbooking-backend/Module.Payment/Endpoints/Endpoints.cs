@@ -25,16 +25,18 @@ public static class Endpoints
 		MapStripe(api);
 
 		api.MapGet("/reservations/{reservationId:guid}/entries", async (Guid reservationId, ICurrentUser user, ReservationPayments payments, CancellationToken ct)
-			=> Results.Ok(await payments.ListAsync(PropertyOf(user), reservationId, ct)))
+			=> Results.Ok(await payments.ListVisibleAsync(PropertyOf(user), reservationId, ct)))
 			.Produces<IReadOnlyList<LedgerEntryDto>>()
 			.RequireAuthorization(Permissions.PolicyName(Permissions.BookingsAmounts));
 
+		// Annullo di un movimento: uno storno, mai una cancellazione. La spunta «Pagato» si toglie da Booking
+		// (DELETE /api/booking/reservations/{id}/mark-paid), che la tiene allineata.
 		api.MapDelete("/entries/{id:guid}", async (Guid id, ICurrentUser user, ReservationPayments payments, CancellationToken ct) =>
 		{
 			await payments.VoidAsync(PropertyOf(user), id, null, ct);
 			return Results.NoContent();
 		})
-			.RequireAuthorization(Permissions.PolicyName(Permissions.PaymentsRecord));
+			.RequireAuthorization(Permissions.PolicyName(Permissions.PaymentsVoid));
 
 		return app;
 	}

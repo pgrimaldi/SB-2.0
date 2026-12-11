@@ -5,6 +5,7 @@ using Module.Booking.Application.Validators;
 using Module.Booking.Domain;
 using Module.Booking.Domain.Entities;
 using Module.Booking.Domain.Enums;
+using Module.Booking.Domain.ValueObjects;
 using Shared.Contracts.Audit;
 using Shared.Contracts.Booking;
 using Shared.Contracts.Catalog;
@@ -35,8 +36,9 @@ public static class OnlineExpiry
 /// <summary>
 /// Prenotazione dal sito dello stabilimento (anche da cliente registrato), conferma o rifiuto del gestore, pagamento
 /// online e scadenze. Valgono le regole online di Catalog: periodi, postazioni, mezza giornata, stagionali, giorno stesso,
-/// orizzonte, limiti di soggiorno (nel preventivo online), più quelle di Booking: solo contatti registrati, massimo di
-/// postazioni al giorno per cliente (riconosciuto da email e telefono), blacklist, riserve occupate, limiti dei servizi.
+/// orizzonte, limiti di soggiorno (nel preventivo online), massimo di postazioni per prenotazione, più quelle di Booking:
+/// solo contatti registrati, massimo di postazioni al giorno per cliente (riconosciuto da email e telefono o dall'account),
+/// blacklist, riserve occupate, limiti dei servizi.
 /// </summary>
 public sealed class OnlineBookingService : IOnlineBookingPayments
 {
@@ -115,8 +117,12 @@ public sealed class OnlineBookingService : IOnlineBookingPayments
 		_validator.EnsureValid(request);
 		var rules = await RulesAsync(slug, ct);
 		var accountId = _scope.IsCustomer ? _scope.UserId : null;
-		if (accountId is null && !await _human.VerifyAsync(request.HumanToken, _request.ClientIp, ct))
+		// La verifica anti-robot vale anche per i clienti registrati: un account consumer si crea da solo in pochi secondi,
+		// quindi non prova che dall'altra parte ci sia una persona e non basta a fermare chi occupa la spiaggia con uno script.
+		if (!await _human.VerifyAsync(request.HumanToken, _request.ClientIp, ct))
 			throw DomainException.Forbidden(BookingErrors.HumanVerificationFailed);
+		if (rules.MaxSpotsPerBooking is { } maxSpots && request.Spots.Count > maxSpots)
+			throw DomainException.Unprocessable(BookingErrors.OnlineSpotsLimit, new Dictionary<string, object?> { ["max"] = maxSpots });
 		if (!rules.PaymentMethods.Contains(request.PaymentMethod) || (OnlinePaid.Contains(request.PaymentMethod) && rules.IsOnlinePaymentBlocked))
 			throw DomainException.Unprocessable(BookingErrors.OnlinePaymentMethodNotAllowed, new Dictionary<string, object?> { ["methods"] = rules.PaymentMethods });
 
@@ -141,10 +147,14 @@ public sealed class OnlineBookingService : IOnlineBookingPayments
 				? await _customers.FindOrCreateAsync(rules.PropertyId, contact, ct)
 				: await _customers.CreateAsync(rules.PropertyId, contact, ct);
 
-		// massimo di postazioni al giorno per cliente, solo online
+		// massimo di postazioni al giorno per cliente, solo online. Chi prenota senza account ha ogni volta una scheda nuova,
+		// quindi lo stesso cliente si riconosce anche dall'email o dal telefono scritti; il cliente registrato anche dall'account
+		var contactEmail = OnlineContactKeys.Email(c.Email);
+		var contactPhone = OnlineContactKeys.Phone(c.Phone);
 		if (rules.MaxBookingsPerDay is { } max)
 		{
-			var counts = await _reservations.CountOnlineSpotsPerDayAsync(rules.PropertyId, customerId, request.From, request.To, ct);
+			var counts = await _reservations.CountOnlineSpotsPerDayAsync(
+				rules.PropertyId, customerId, accountId, contactEmail, contactPhone, request.From, request.To, ct);
 			for (var day = request.From; day <= request.To; day = day.AddDays(1))
 				if (counts.GetValueOrDefault(day) + request.Spots.Count > max)
 					throw DomainException.Unprocessable(BookingErrors.OnlineDailyLimit, new Dictionary<string, object?> { ["max"] = max, ["day"] = day });
@@ -156,7 +166,7 @@ public sealed class OnlineBookingService : IOnlineBookingPayments
 		// con la conferma del gestore si incassa dopo: la carta non si addebita subito
 		DateTime? payBy = payOnline && confirmBy is null ? now.AddMinutes(PaymentHoldMinutes) : null;
 		var reservation = Reservation.CreateOnline(rules.PropertyId, await _numbers.NextNumberAsync(rules.PropertyId, ct), await _numbers.NewCodeAsync(ct),
-			customerId, accountId, request.Seasonal, "EUR", confirmBy, payBy, payOnline);
+			customerId, accountId, request.Seasonal, "EUR", confirmBy, payBy, payOnline, contactEmail, contactPhone);
 		reservation.SetNote(request.Note, null, accountId, now);
 
 		var save = new SaveReservationRequest(

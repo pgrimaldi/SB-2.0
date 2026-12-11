@@ -56,6 +56,9 @@ public sealed class SplitService
 	public async Task<SplitResultDto> SplitAsync(Guid id, SplitReservationRequest request, CancellationToken ct = default)
 	{
 		_validator.EnsureValid(request);
+		// le quote scritte a mano fissano i prezzi delle prenotazioni divise: servono i permessi sui prezzi
+		if (request.Mode == SplitModes.Manual && !_scope.CanSetPrices)
+			throw DomainException.Forbidden(BookingErrors.PricingForbidden);
 		var source = await _reservations.GetAsync(_scope.PropertyId, id, includeTrashed: false, ct)
 			?? throw DomainException.NotFound(BookingErrors.ReservationNotFound);
 		if (!await _spots.CanSeeAsync(source, ct))

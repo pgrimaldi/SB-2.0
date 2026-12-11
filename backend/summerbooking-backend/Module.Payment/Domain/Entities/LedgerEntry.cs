@@ -32,6 +32,12 @@ public sealed class LedgerEntry : IAuditable, ISoftDeletable
 	public DateTime OccurredAt { get; private set; }
 	public DateOnly? StayFrom { get; private set; }
 	public DateOnly? StayTo { get; private set; }
+	/// <summary>Storno: il movimento che annulla. Il movimento annullato resta com'è e si riconosce da questo riferimento.</summary>
+	public long? ReversedEntryId { get; private set; }
+	/// <summary>
+	/// Chiave dei movimenti che non devono nascere due volte dalla stessa operazione (rimborsi): unica nello stabilimento.
+	/// </summary>
+	public string? IdempotencyKey { get; private set; }
 	public DateTime CreatedAt { get; private set; }
 	public DateTime UpdatedAt { get; private set; }
 	public DateTime? DeletedAt { get; private set; }
@@ -71,7 +77,8 @@ public sealed class LedgerEntry : IAuditable, ISoftDeletable
 
 	/// <summary>Uscita di rimborso con lo stesso metodo dell'incasso: l'incasso originale resta.</summary>
 	public static LedgerEntry RefundOf(
-		Guid propertyId, Guid reservationId, decimal amount, PaymentMode? mode, LedgerSource source, Guid? customerId, Guid? recordedBy, DateTime occurredAt)
+		Guid propertyId, Guid reservationId, decimal amount, PaymentMode? mode, LedgerSource source, Guid? customerId, Guid? recordedBy, DateTime occurredAt,
+		string? idempotencyKey = null)
 	{
 		if (amount <= 0)
 			throw new ArgumentOutOfRangeException(nameof(amount));
@@ -89,8 +96,37 @@ public sealed class LedgerEntry : IAuditable, ISoftDeletable
 			CustomerPublicId = customerId,
 			RecordedByUserId = recordedBy,
 			OccurredAt = occurredAt,
+			IdempotencyKey = idempotencyKey,
 		};
 	}
+
+	/// <summary>
+	/// Storno di un movimento: stesso tipo, metodo, origine e importo, verso opposto, così pagato, acconto e saldi per metodo
+	/// tornano come prima senza cancellare niente.
+	/// </summary>
+	public static LedgerEntry ReversalOf(LedgerEntry original, Guid? recordedBy, DateTime occurredAt)
+		=> new()
+		{
+			PublicId = Guid.CreateVersion7(),
+			PropertyId = original.PropertyId,
+			ReservationPublicId = original.ReservationPublicId,
+			EntryType = original.EntryType,
+			Direction = original.Direction == LedgerDirection.In ? LedgerDirection.Out : LedgerDirection.In,
+			PaymentMode = original.PaymentMode,
+			Source = original.Source,
+			NetAmount = original.NetAmount,
+			VatAmount = original.VatAmount,
+			VatRate = original.VatRate,
+			Currency = original.Currency,
+			CustomerPublicId = original.CustomerPublicId,
+			RecordedByUserId = recordedBy,
+			OccurredAt = occurredAt,
+			StayFrom = original.StayFrom,
+			StayTo = original.StayTo,
+			ReversedEntryId = original.Id,
+		};
+
+	public bool IsReversal => ReversedEntryId is not null;
 
 	/// <summary>
 	/// Metà di uno spostamento di incassato fra due prenotazioni («Dividi conto»): uscita da una, entrata nell'altra, con lo

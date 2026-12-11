@@ -117,6 +117,12 @@
   <data name="Action_identity_password_reset_completed" xml:space="preserve">
     <value>تمت إعادة تعيين كلمة المرور</value>
   </data>
+  <data name="Action_identity_email_verified" xml:space="preserve">
+    <value>تم التحقق من البريد الإلكتروني</value>
+  </data>
+  <data name="Action_identity_login_method_linked" xml:space="preserve">
+    <value>تم ربط تسجيل الدخول الاجتماعي</value>
+  </data>
   <data name="Action_identity_password_changed" xml:space="preserve">
     <value>تم تغيير كلمة المرور</value>
   </data>

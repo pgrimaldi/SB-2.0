@@ -298,7 +298,7 @@ public sealed class OnlineReservationValidator : AbstractValidator<OnlineReserva
 	public OnlineReservationValidator()
 	{
 		RuleFor(x => x.Customer).NotNull();
-		RuleFor(x => x.Customer.FullName).NotEmpty().MaximumLength(BookingRules.NameMaxLength).When(x => x.Customer is not null);
+		RuleFor(x => x.Customer.FullName).NotEmpty().PersonName(BookingRules.NameMaxLength).When(x => x.Customer is not null);
 		RuleFor(x => x.Customer.Email).OptionalEmail().When(x => x.Customer is not null && !string.IsNullOrEmpty(x.Customer.Email));
 		RuleFor(x => x.Customer.Phone).PhoneNumber().When(x => x.Customer is not null);
 		RuleFor(x => x.Customer.PhoneCountryCode).PhonePrefix().When(x => x.Customer is not null);

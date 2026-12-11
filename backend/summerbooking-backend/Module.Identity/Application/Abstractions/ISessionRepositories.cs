@@ -16,6 +16,11 @@ public interface IAuthChallengeRepository
 {
 	Task<IReadOnlyList<AuthChallenge>> ListOpenAsync(long userId, AuthChallengePurpose purpose, CancellationToken ct = default);
 	Task<AuthChallenge?> FindBySecretHashAsync(AuthChallengePurpose purpose, string secretHash, CancellationToken ct = default);
+
+	/// <summary>
+	/// Sfida dell'account bloccata fino alla fine della transazione: i tentativi paralleli sulla stessa sfida si contano tutti.
+	/// </summary>
+	Task<AuthChallenge?> GetForUpdateAsync(long id, long userId, AuthChallengePurpose purpose, CancellationToken ct = default);
 	void Add(AuthChallenge challenge);
 }
 

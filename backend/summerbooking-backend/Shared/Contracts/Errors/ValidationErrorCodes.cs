@@ -18,6 +18,8 @@ public static class ValidationErrorCodes
 	public const string Phone = "validation.phone";
 	public const string PhonePrefix = "validation.phone_prefix";
 	public const string MustAccept = "validation.must_accept";
+	/// <summary>Nome di persona con un indirizzo web, una @, &lt; &gt; o caratteri di controllo.</summary>
+	public const string PersonNameInvalid = "validation.person_name_invalid";
 	public const string EndBeforeStart = "validation.end_before_start";
 	public const string InvalidFileType = "validation.invalid_file_type";
 	/// <summary>Troppi elementi in una lista; <c>args.max</c> è il massimo.</summary>

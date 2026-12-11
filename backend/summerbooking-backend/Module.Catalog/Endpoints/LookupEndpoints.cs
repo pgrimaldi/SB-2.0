@@ -17,11 +17,13 @@ internal static class LookupEndpoints
 
 		lookups.MapGet("/countries", async (LookupService service, CancellationToken ct) => Results.Ok(await service.ListCountriesAsync(ct)))
 			.Produces<IReadOnlyList<CountryDto>>()
-			.AllowAnonymous();
+			.AllowAnonymous()
+			.RequireRateLimiting(RateLimitPolicies.PublicApi);
 
 		lookups.MapGet("/amenity-categories", async (LookupService service, CancellationToken ct) => Results.Ok(await service.ListAmenityCategoriesAsync(ct)))
 			.Produces<IReadOnlyList<AmenityCategoryDto>>()
-			.AllowAnonymous();
+			.AllowAnonymous()
+			.RequireRateLimiting(RateLimitPolicies.PublicApi);
 
 		lookups.MapGet("/service-icons", async (string? type, LookupService service, CancellationToken ct) => Results.Ok(await service.ListServiceIconsAsync(type, ct)))
 			.Produces<IReadOnlyList<ServiceIconDto>>()

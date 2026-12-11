@@ -18,9 +18,46 @@ public sealed class IdentityAuthOptions
 	public int OtpChallengeMinutes { get; set; } = 10;
 	public int OtpDigits { get; set; } = 6;
 	public short OtpMaxAttempts { get; set; } = 5;
+	/// <summary>Finestra su cui si contano le sfide del secondo fattore e i codici errati di un account.</summary>
+	public int OtpWindowMinutes { get; set; } = 60;
+	/// <summary>Sfide del secondo fattore ammesse nella finestra, oltre le quali l'account è bloccato per l'OTP.</summary>
+	public int OtpMaxChallengesPerWindow { get; set; } = 10;
+	/// <summary>Codici errati ammessi nella finestra, sommando tutte le sfide dell'account.</summary>
+	public int OtpMaxFailuresPerWindow { get; set; } = 10;
+	public int OtpLockoutMinutes { get; set; } = 30;
 	public int PasswordResetMinutes { get; set; } = 60;
+	/// <summary>Validità del link di verifica dell'email.</summary>
+	public int EmailVerificationHours { get; set; } = 48;
+	/// <summary>Link di verifica che un account può farsi inviare nella finestra <see cref="EmailVerificationWindowMinutes"/>.</summary>
+	public int EmailVerificationMaxPerWindow { get; set; } = 5;
+	public int EmailVerificationWindowMinutes { get; set; } = 60;
+	/// <summary>Richieste di reset password ammesse per email nella finestra <see cref="LockoutMinutes"/>.</summary>
 	public int LockoutThreshold { get; set; } = 5;
 	public int LockoutMinutes { get; set; } = 15;
+	/// <summary>
+	/// Password errate ammesse senza attesa per la coppia utente+IP; dopo, ogni tentativo impone un'attesa che raddoppia
+	/// fino a <see cref="LoginDelayMaxSeconds"/>. Il conteggio riparte quando non ci sono errori per <see cref="LoginWindowMinutes"/>.
+	/// </summary>
+	public int LoginFreeAttempts { get; set; } = 5;
+	public int LoginWindowMinutes { get; set; } = 15;
+	public int LoginDelayBaseSeconds { get; set; } = 2;
+	public int LoginDelayMaxSeconds { get; set; } = 300;
+	/// <summary>
+	/// Tetto per utente da qualunque IP, contro i tentativi distribuiti: molto più alto di quello per IP e con un'attesa
+	/// massima breve, così chi attacca da fuori non tiene il titolare fuori dal gestionale.
+	/// </summary>
+	public int LoginUserFreeAttempts { get; set; } = 50;
+	public int LoginUserWindowMinutes { get; set; } = 60;
+	public int LoginUserDelayMaxSeconds { get; set; } = 60;
+	/// <summary>Fallimenti consecutivi di un client partner nella finestra, oltre i quali il client è sospeso.</summary>
+	public int PartnerFailureThreshold { get; set; } = 10;
+	public int PartnerFailureWindowMinutes { get; set; } = 15;
+	public int PartnerLockoutMinutes { get; set; } = 15;
+	/// <summary>
+	/// Per quanto si riusa lo stato dell'account (ruolo, stabilimento, revoca) letto per validare un access token. Le modifiche
+	/// fatte da questa istanza lo aggiornano subito; il valore copre le altre istanze.
+	/// </summary>
+	public int AccessTokenCheckSeconds { get; set; } = 30;
 	public int ImpersonationTicketSeconds { get; set; } = 60;
 	public int ImpersonationSessionMinutes { get; set; } = 60;
 	/// <summary>

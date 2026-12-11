@@ -99,6 +99,7 @@ public static class CatalogErrors
 	public const string QuoteTimeSlotNotFound = "pricing.time_slot_not_found";
 	public const string QuoteDiscountNotValid = "pricing.discount_not_valid";
 	public const string QuoteVoucherNotFound = "pricing.voucher_not_found";
+	public const string QuoteDiscountCodeLocked = "pricing.discount_code_locked";
 
 	public const string SnapshotNotFound = "catalog.snapshot_not_found";
 

@@ -19,7 +19,10 @@ using Shared.Security;
 
 namespace Module.Identity.Application.Services;
 
-/// <summary>Registrazione del cliente finale (consumer) con accesso immediato.</summary>
+/// <summary>
+/// Registrazione del cliente finale (consumer) con accesso immediato; l'email resta da verificare con il link che parte
+/// subito dopo.
+/// </summary>
 public sealed class RegistrationService
 {
 	private readonly IAccountRepository _accounts;
@@ -28,6 +31,7 @@ public sealed class RegistrationService
 	private readonly IPasswordHasher _hasher;
 	private readonly SessionFactory _sessions;
 	private readonly IIntegrationEventPublisher _events;
+	private readonly EmailVerificationService _verification;
 	private readonly ITransactionalEmailSender _email;
 	private readonly IAuditTrail _audit;
 	private readonly IdentityAuthOptions _options;
@@ -37,7 +41,7 @@ public sealed class RegistrationService
 
 	public RegistrationService(
 		IAccountRepository accounts, IRoleRepository roles, IUnitOfWork uow, IPasswordHasher hasher, SessionFactory sessions,
-		IIntegrationEventPublisher events, ITransactionalEmailSender email, IAuditTrail audit,
+		IIntegrationEventPublisher events, EmailVerificationService verification, ITransactionalEmailSender email, IAuditTrail audit,
 		IOptions<IdentityAuthOptions> options, IDateTimeProvider clock, RegisterRequestValidator validator,
 		ILogger<RegistrationService> logger)
 	{
@@ -47,6 +51,7 @@ public sealed class RegistrationService
 		_hasher = hasher;
 		_sessions = sessions;
 		_events = events;
+		_verification = verification;
 		_email = email;
 		_audit = audit;
 		_options = options.Value;
@@ -89,7 +94,7 @@ public sealed class RegistrationService
 		return new EmailAvailabilityResponse(!await _accounts.EmailExistsAsync(email!.Trim(), ct: ct));
 	}
 
-	/// <summary>Effetti dopo il salvataggio: consenso newsletter a Notification, email di benvenuto, audit.</summary>
+	/// <summary>Effetti dopo il salvataggio: consenso newsletter a Notification, email di benvenuto e di verifica, audit.</summary>
 	internal async Task AfterRegistrationAsync(Account account, bool newsletterConsent, CancellationToken ct)
 	{
 		var language = SupportedLanguages.Code(account.Language);
@@ -113,6 +118,9 @@ public sealed class RegistrationService
 			// L'account esiste già: un benvenuto mancato non annulla la registrazione.
 			_logger.LogWarning(ex, "Email di benvenuto non inviata all'account {UserId}", account.PublicId);
 		}
+
+		if (!account.IsEmailVerified)
+			await _verification.SendAsync(account, ct);
 
 		await _audit.RecordAsync(new AuditEntry(
 			AuditCategory.Security, IdentityAudit.Module, IdentityAudit.AccountRegistered,

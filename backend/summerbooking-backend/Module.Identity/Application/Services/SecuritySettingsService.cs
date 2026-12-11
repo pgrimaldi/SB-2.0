@@ -26,6 +26,7 @@ public sealed class SecuritySettingsService
 
 	public async Task<SecuritySettingsDto> UpdateAsync(UpdateSecuritySettingsRequest request, CancellationToken ct = default)
 	{
+		_current.ForbidWhenImpersonated();
 		var propertyId = _current.RequirePropertyId();
 		var settings = await _settings.GetAsync(propertyId, ct);
 		if (settings is null)

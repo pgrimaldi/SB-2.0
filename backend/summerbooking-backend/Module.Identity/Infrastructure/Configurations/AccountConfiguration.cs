@@ -162,6 +162,14 @@ public sealed class AccountConfiguration : IEntityTypeConfiguration<Account>
 			.HasMaxLength(50)
 			.HasComment("Versione del testo di privacy e termini accettato.");
 
+		builder.Property(x => x.AccessTokensRevokedAt)
+			.HasColumnName("access_tokens_revoked_at")
+			.HasComment("Gli access token emessi prima di questo istante sono rifiutati; valorizzato quando si chiudono tutte le sessioni.");
+
+		builder.Property(x => x.EmailVerifiedAt)
+			.HasColumnName("email_verified_at")
+			.HasComment("Verifica dell'indirizzo email (link, reset password o provider social); NULL = da verificare. Per gli account migrati vale la data di creazione.");
+
 		builder.Property(x => x.CreatedByUserId)
 			.HasColumnName("created_by_user_id")
 			.HasComment("Account che ha creato questo account (staff creato da admin/superadmin); NULL per i consumer auto-registrati.");

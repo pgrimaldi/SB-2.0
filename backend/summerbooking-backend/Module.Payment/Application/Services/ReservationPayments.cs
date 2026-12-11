@@ -6,6 +6,7 @@ using Module.Payment.Domain.Enums;
 using Shared.Contracts.Audit;
 using Shared.Contracts.Errors;
 using Shared.Contracts.Events;
+using Shared.Contracts.Booking;
 using Shared.Contracts.Payment;
 using Shared.Infrastructure;
 using Shared.Security;
@@ -26,9 +27,13 @@ public sealed class ReservationPayments : IReservationPayments
 	private readonly IDateTimeProvider _clock;
 	private readonly IIntegrationEventPublisher _events;
 	private readonly IAuditTrail _audit;
+	private readonly IReservationVisibility _visibility;
 
-	public ReservationPayments(ILedgerRepository ledger, ICurrentUser user, IDateTimeProvider clock, IIntegrationEventPublisher events, IAuditTrail audit)
+	public ReservationPayments(
+		ILedgerRepository ledger, ICurrentUser user, IDateTimeProvider clock, IIntegrationEventPublisher events, IAuditTrail audit,
+		IReservationVisibility visibility)
 	{
+		_visibility = visibility;
 		_ledger = ledger;
 		_user = user;
 		_clock = clock;
@@ -55,15 +60,26 @@ public sealed class ReservationPayments : IReservationPayments
 		return entry.PublicId;
 	}
 
+	/// <summary>
+	/// Annullo di un incasso manuale: un movimento di storno di verso opposto, il movimento annullato resta. Non si annullano
+	/// i rimborsi (l'uscita di cassa c'è stata), gli storni né un movimento già stornato; due annulli contemporanei dello
+	/// stesso movimento si fermano sull'indice unico dello storno.
+	/// </summary>
 	public async Task VoidAsync(Guid propertyId, Guid entryId, ReservationAuditLabels? labels, CancellationToken ct = default)
 	{
 		var entry = await _ledger.FindAsync(propertyId, entryId, ct) ?? throw DomainException.NotFound(PaymentErrors.EntryNotFound);
-		if (entry.Source != LedgerSource.Manual || entry.ReservationPublicId is not { } reservationId)
+		if (entry.EntryType == LedgerEntryType.Refund)
+			throw DomainException.Conflict(PaymentErrors.RefundNotVoidable);
+		if (entry.Source != LedgerSource.Manual || entry.IsReversal || entry.ReservationPublicId is not { } reservationId)
 			throw DomainException.Conflict(PaymentErrors.EntryNotVoidable);
-		_ledger.Void(entry);
-		await _ledger.SaveChangesAsync(ct);
+		if (await _ledger.FindReversalAsync(entry.Id, ct) is not null)
+			throw DomainException.Conflict(PaymentErrors.EntryAlreadyVoided);
+		var reversal = LedgerEntry.ReversalOf(entry, _user.UserId, _clock.UtcNow);
+		_ledger.Add(reversal);
+		if (!await _ledger.TrySaveChangesAsync(ct))
+			throw DomainException.Conflict(PaymentErrors.EntryAlreadyVoided);
 		await RecordAuditAsync(AuditActionCodes.Payment.PaymentVoided, propertyId, entry.PublicId,
-			new Dictionary<string, object?> { ["reservationId"] = reservationId, ["amount"] = entry.SignedAmount }, labels, ct);
+			new Dictionary<string, object?> { ["reservationId"] = reservationId, ["amount"] = entry.SignedAmount, ["reversalId"] = reversal.PublicId }, labels, ct);
 		await PublishAsync(propertyId, reservationId, ct);
 	}
 
@@ -85,13 +101,15 @@ public sealed class ReservationPayments : IReservationPayments
 				pendingOnline += balance;
 				continue;
 			}
-			_ledger.Add(LedgerEntry.RefundOf(propertyId, reservationId, balance, group.Key.PaymentMode, LedgerSource.Manual, customerId, _user.UserId, now));
+			_ledger.Add(LedgerEntry.RefundOf(propertyId, reservationId, balance, group.Key.PaymentMode, LedgerSource.Manual, customerId, _user.UserId, now,
+				RefundKey(reservationId, entries, group.Key.PaymentMode)));
 			refunded += balance;
 		}
 
 		if (refunded > 0)
 		{
-			await _ledger.SaveChangesAsync(ct);
+			if (!await _ledger.TrySaveChangesAsync(ct))
+				return new ReservationRefundResult(0, 0);
 			await RecordAuditAsync(AuditActionCodes.Payment.PaymentsRefunded, propertyId, null,
 				new Dictionary<string, object?> { ["reservationId"] = reservationId, ["amount"] = refunded, ["pendingOnline"] = pendingOnline }, labels, ct);
 			await PublishAsync(propertyId, reservationId, ct);
@@ -120,7 +138,8 @@ public sealed class ReservationPayments : IReservationPayments
 				pendingOnline += share;
 				continue;
 			}
-			_ledger.Add(LedgerEntry.RefundOf(propertyId, reservationId, share, group.Key.PaymentMode, LedgerSource.Manual, customerId, _user.UserId, now));
+			_ledger.Add(LedgerEntry.RefundOf(propertyId, reservationId, share, group.Key.PaymentMode, LedgerSource.Manual, customerId, _user.UserId, now,
+				RefundKey(reservationId, entries, group.Key.PaymentMode)));
 			refunded += share;
 			if (left <= 0)
 				break;
@@ -128,7 +147,8 @@ public sealed class ReservationPayments : IReservationPayments
 
 		if (refunded > 0)
 		{
-			await _ledger.SaveChangesAsync(ct);
+			if (!await _ledger.TrySaveChangesAsync(ct))
+				return new ReservationRefundResult(0, 0);
 			await RecordAuditAsync(AuditActionCodes.Payment.PaymentsRefunded, propertyId, null,
 				new Dictionary<string, object?> { ["reservationId"] = reservationId, ["amount"] = refunded, ["pendingOnline"] = pendingOnline, ["requested"] = amount }, labels, ct);
 			await PublishAsync(propertyId, reservationId, ct);
@@ -178,17 +198,45 @@ public sealed class ReservationPayments : IReservationPayments
 	public async Task<ReservationPaymentTotals> GetTotalsAsync(Guid propertyId, Guid reservationId, CancellationToken ct = default)
 		=> Totals(reservationId, await _ledger.ListByReservationAsync(propertyId, reservationId, ct));
 
-	/// <summary>Movimenti di una prenotazione dello stabilimento.</summary>
+	/// <summary>Movimenti di una prenotazione dello stabilimento, con il legame fra movimento annullato e storno.</summary>
 	public async Task<IReadOnlyList<LedgerEntryDto>> ListAsync(Guid propertyId, Guid reservationId, CancellationToken ct = default)
-		=> (await _ledger.ListByReservationAsync(propertyId, reservationId, ct)).Select(LedgerEntryDto.FromEntity).ToList();
+	{
+		var entries = await _ledger.ListByReservationAsync(propertyId, reservationId, ct);
+		var byId = entries.ToDictionary(e => e.Id);
+		var reversals = entries.Where(e => e.ReversedEntryId is not null).ToDictionary(e => e.ReversedEntryId!.Value);
+		return entries.Select(e => LedgerEntryDto.FromEntity(e,
+			e.ReversedEntryId is { } original && byId.TryGetValue(original, out var o) ? o.PublicId : null,
+			reversals.TryGetValue(e.Id, out var r) ? r.PublicId : null)).ToList();
+	}
+
+	/// <summary>
+	/// Movimenti di una prenotazione per chi li consulta dal gestionale. Chi ha le postazioni limitate vede solo le
+	/// prenotazioni delle sue postazioni (lo decide Booking): per le altre la prenotazione è come se non ci fosse.
+	/// </summary>
+	public async Task<IReadOnlyList<LedgerEntryDto>> ListVisibleAsync(Guid propertyId, Guid reservationId, CancellationToken ct = default)
+	{
+		if (!await _visibility.CanSeeAsync(propertyId, reservationId, ct))
+			throw DomainException.NotFound(PaymentErrors.ReservationNotFound);
+		return await ListAsync(propertyId, reservationId, ct);
+	}
 
 	private static bool IsOnline(LedgerSource source) => source is LedgerSource.OnlineGateway or LedgerSource.PaymentLink;
+
+	/// <summary>
+	/// Chiave di un rimborso: la prenotazione, l'ultimo movimento letto e il metodo. Due rimborsi partiti insieme leggono gli
+	/// stessi movimenti e producono la stessa chiave, quindi il secondo non si salva; un rimborso successivo, dopo nuovi
+	/// incassi, ha un'altra chiave.
+	/// </summary>
+	private static string RefundKey(Guid reservationId, IReadOnlyList<LedgerEntry> entries, PaymentMode? mode)
+		=> $"refund:{reservationId:N}:{entries.Max(e => e.Id)}:{(mode is { } m ? Codes.Of(m) : "none")}";
 
 	private static ReservationPaymentTotals Totals(Guid reservationId, IReadOnlyList<LedgerEntry> entries)
 	{
 		var paid = entries.Sum(e => e.SignedAmount);
 		var deposit = entries.Where(e => e.EntryType == LedgerEntryType.Deposit).Sum(e => e.SignedAmount);
-		var prevalent = entries.Where(e => e.Direction == LedgerDirection.In && e.PaymentMode is not null)
+		// il metodo prevalente non conta gli incassi stornati né i loro storni
+		var reversed = entries.Where(e => e.ReversedEntryId is not null).Select(e => e.ReversedEntryId!.Value).ToHashSet();
+		var prevalent = entries.Where(e => e.Direction == LedgerDirection.In && e.PaymentMode is not null && !e.IsReversal && !reversed.Contains(e.Id))
 			.GroupBy(e => e.PaymentMode!.Value)
 			.OrderByDescending(g => g.Sum(e => e.SignedAmount))
 			.Select(g => (PaymentMode?)g.Key)

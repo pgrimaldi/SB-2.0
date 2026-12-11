@@ -33,8 +33,8 @@ public sealed class SocialLoginRequestValidator : AbstractValidator<SocialLoginR
 		RuleFor(x => x.Token).NotEmpty().MaximumLength(8192);
 		RuleFor(x => x.App).ClientApp();
 		RuleFor(x => x.Email).OptionalEmail();
-		RuleFor(x => x.FirstName).MaximumLength(100);
-		RuleFor(x => x.LastName).MaximumLength(100);
+		RuleFor(x => x.FirstName).PersonName();
+		RuleFor(x => x.LastName).PersonName();
 		RuleFor(x => x.Language).LanguageCode();
 	}
 }
@@ -45,8 +45,8 @@ public sealed class RegisterRequestValidator : AbstractValidator<RegisterRequest
 	{
 		RuleFor(x => x.Email).NotEmpty().OptionalEmail();
 		RuleFor(x => x.Password).NewPassword(commonPasswords);
-		RuleFor(x => x.FirstName).MaximumLength(100);
-		RuleFor(x => x.LastName).MaximumLength(100);
+		RuleFor(x => x.FirstName).PersonName();
+		RuleFor(x => x.LastName).PersonName();
 		RuleFor(x => x.PhoneCountryCode).PhonePrefix();
 		RuleFor(x => x.Phone).PhoneNumber();
 		RuleFor(x => x.Language).NotEmpty().LanguageCode();
@@ -60,6 +60,14 @@ public sealed class ForgotPasswordRequestValidator : AbstractValidator<ForgotPas
 	{
 		RuleFor(x => x.Email).NotEmpty().OptionalEmail();
 		RuleFor(x => x.App).ClientApp();
+	}
+}
+
+public sealed class VerifyEmailRequestValidator : AbstractValidator<VerifyEmailRequest>
+{
+	public VerifyEmailRequestValidator()
+	{
+		RuleFor(x => x.Token).NotEmpty().MaximumLength(256);
 	}
 }
 

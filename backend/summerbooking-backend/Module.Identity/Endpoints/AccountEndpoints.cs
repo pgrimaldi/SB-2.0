@@ -35,6 +35,13 @@ internal static class AccountEndpoints
 			return Results.NoContent();
 		});
 
+		// POST: nuovo link di verifica all'email dell'account (solo clienti finali con l'indirizzo da verificare).
+		me.MapPost("/email-verification", async (EmailVerificationService service, CancellationToken ct) =>
+		{
+			await service.ResendAsync(ct);
+			return Results.NoContent();
+		});
+
 		me.MapGet("/sessions", async (MeService service, HttpContext http, CancellationToken ct)
 			=> Results.Ok(await service.ListSessionsAsync(RefreshCookie.Read(http), ct)));
 

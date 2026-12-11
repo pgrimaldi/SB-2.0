@@ -11,8 +11,14 @@ public interface ILedgerRepository
 
 	void Add(LedgerEntry entry);
 
-	/// <summary>Annulla il movimento (cancellazione logica): resta nella base dati e nel registro.</summary>
-	void Void(LedgerEntry entry);
+	/// <summary>Lo storno del movimento, se è già stato annullato.</summary>
+	Task<LedgerEntry?> FindReversalAsync(long entryId, CancellationToken ct = default);
 
 	Task SaveChangesAsync(CancellationToken ct = default);
+
+	/// <summary>
+	/// Salva i movimenti aggiunti; false, senza salvare niente, se un'operazione contemporanea ha già scritto lo stesso
+	/// storno o un rimborso con la stessa chiave.
+	/// </summary>
+	Task<bool> TrySaveChangesAsync(CancellationToken ct = default);
 }

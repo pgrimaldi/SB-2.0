@@ -115,9 +115,9 @@ public sealed class SocialIdentityVerifier : ISocialIdentityVerifier
 		var picture = root.TryGetProperty("picture", out var pic) && pic.TryGetProperty("data", out var pd) && pd.TryGetProperty("url", out var url)
 			? url.GetString() : null;
 
-		// Graph API restituisce solo l'email primaria confermata del profilo.
-		var email = Get("email");
-		return new SocialIdentity(id.GetString()!, email, email is not null, Get("first_name"), Get("last_name"), picture);
+		// Graph API non dice se l'email è confermata: vale come email da verificare, quindi non si aggancia ad account esistenti
+		// e per un account nuovo parte il link di verifica.
+		return new SocialIdentity(id.GetString()!, Get("email"), false, Get("first_name"), Get("last_name"), picture);
 	}
 
 	private async Task<JsonDocument?> GetJsonAsync(HttpClient client, string url, CancellationToken ct)

@@ -83,6 +83,10 @@ public static class RolePermissions
 		Grant(Permissions.BookingsDelete, RoleCodes.SuperAdmin, RoleCodes.Admin, RoleCodes.User1, RoleCodes.Manager, RoleCodes.CashOperator, RoleCodes.Affiliate);
 		Grant(Permissions.BookingsCleanup, RoleCodes.SuperAdmin, RoleCodes.Admin);
 		Grant(Permissions.PaymentsRecord, CashRoles);
+		// Rimborsi (eliminazione con rimborso, annullo scontrini): chi sta in cassa, mai l'affiliato.
+		Grant(Permissions.PaymentsRefund, CashRoles);
+		// Annullo di un movimento di cassa già registrato: solo chi risponde della cassa, non chi la tiene.
+		Grant(Permissions.PaymentsVoid, RoleCodes.SuperAdmin, RoleCodes.Admin, RoleCodes.Manager);
 		return matrix;
 	}
 }

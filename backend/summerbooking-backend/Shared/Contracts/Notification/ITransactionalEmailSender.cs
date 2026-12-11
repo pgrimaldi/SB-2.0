@@ -17,6 +17,10 @@ public enum TransactionalEmailKind
 	BookingCancelled = 7,
 	/// <summary>Pagamento arrivato quando la postazione era già stata presa: rimborso totale.</summary>
 	BookingPaymentRefunded = 8,
+	/// <summary>Link per confermare che l'indirizzo dell'account appartiene a chi l'ha registrato.</summary>
+	EmailVerification = 9,
+	/// <summary>A un account esistente è stato collegato l'accesso con Google, Apple o Facebook.</summary>
+	LoginMethodLinked = 10,
 }
 
 /// <summary>Nomi dei segnaposto dei modelli di email, condivisi fra chi invia e i modelli.</summary>
@@ -25,7 +29,11 @@ public static class EmailPlaceholders
 	public const string FirstName = "firstName";
 	public const string Code = "code";
 	public const string Minutes = "minutes";
+	public const string Hours = "hours";
 	public const string ResetUrl = "resetUrl";
+	public const string VerifyUrl = "verifyUrl";
+	/// <summary>Nome del provider social (Google, Apple, Facebook).</summary>
+	public const string Provider = "provider";
 	public const string LoginUrl = "loginUrl";
 	public const string PropertyName = "propertyName";
 	public const string BookingNumber = "bookingNumber";

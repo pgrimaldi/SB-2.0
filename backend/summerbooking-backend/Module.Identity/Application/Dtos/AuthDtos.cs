@@ -34,6 +34,8 @@ public sealed record ForgotPasswordRequest(string Email, string App);
 
 public sealed record ResetPasswordRequest(string Token, string NewPassword);
 
+public sealed record VerifyEmailRequest(string Token);
+
 public sealed record ImpersonationExchangeRequest(string Code);
 
 public sealed record EmailAvailabilityResponse(bool Available);
@@ -56,3 +58,6 @@ public sealed record LoginResult(SessionResult? Session, TwoFactorRequiredRespon
 public sealed record ImpersonationSessionResponse(string AccessToken, int ExpiresIn, AuthUserDto User, Guid ImpersonatorId);
 
 public sealed record ImpersonationCodeResponse(string Code, int ExpiresIn);
+
+/// <summary>Quanto serve per decidere se un access token vale ancora: ruolo, stabilimento e ultima revoca dell'account.</summary>
+public sealed record AccountAccessState(string RoleCode, Guid? PropertyId, DateTime? AccessTokensRevokedAt);

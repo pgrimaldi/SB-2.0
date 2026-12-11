@@ -267,6 +267,16 @@ public sealed class ReservationConfiguration : IEntityTypeConfiguration<Reservat
 			.HasColumnName("cancelled_at")
 			.HasComment("Quando la prenotazione è stata annullata.");
 
+		builder.Property(x => x.OnlineContactEmail)
+			.HasColumnName("online_contact_email")
+			.HasMaxLength(Domain.ValueObjects.OnlineContactKeys.EmailMaxLength)
+			.HasComment("Prenotazioni online: email scritta da chi prenota, minuscola e senza alias +qualcosa; conta le prenotazioni dello stesso cliente per il limite giornaliero.");
+
+		builder.Property(x => x.OnlineContactPhone)
+			.HasColumnName("online_contact_phone")
+			.HasMaxLength(Domain.ValueObjects.OnlineContactKeys.PhoneMaxLength)
+			.HasComment("Prenotazioni online: telefono scritto da chi prenota, solo cifre senza prefisso; conta le prenotazioni dello stesso cliente per il limite giornaliero.");
+
 		builder.Property(x => x.CustomerNameSnapshot)
 			.HasColumnName("customer_name_snapshot")
 			.HasMaxLength(200)
@@ -384,6 +394,14 @@ public sealed class ReservationConfiguration : IEntityTypeConfiguration<Reservat
 		builder.HasIndex(x => new { x.PropertyId, x.Channel })
 			.HasFilter("deleted_at IS NULL")
 			.HasDatabaseName("ix_booking_reservations_property_channel");
+
+		builder.HasIndex(x => new { x.PropertyId, x.OnlineContactEmail })
+			.HasFilter("online_contact_email IS NOT NULL AND deleted_at IS NULL")
+			.HasDatabaseName("ix_booking_reservations_online_email");
+
+		builder.HasIndex(x => new { x.PropertyId, x.OnlineContactPhone })
+			.HasFilter("online_contact_phone IS NOT NULL AND deleted_at IS NULL")
+			.HasDatabaseName("ix_booking_reservations_online_phone");
 
 		builder.HasIndex(x => x.AgreementPartnerId)
 			.HasFilter("agreement_partner_id IS NOT NULL AND deleted_at IS NULL")

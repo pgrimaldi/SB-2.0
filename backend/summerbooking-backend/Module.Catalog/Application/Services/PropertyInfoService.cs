@@ -81,7 +81,7 @@ public sealed class PropertyInfoService
 		bathhouse.Update(new BathhouseInfo(
 			request.Name, _html.Sanitize(Clean(request.Description)), _html.Sanitize(Clean(request.Regulation)), Clean(request.Address), Clean(request.City), Clean(request.Cap),
 			Clean(request.Province), Clean(request.Region), countryId, request.Latitude, request.Longitude, Clean(request.Phone), Clean(request.Email),
-			Clean(request.Website), Clean(request.Facebook), Clean(request.Instagram), Clean(request.Whatsapp), request.OpenHoursFrom, request.OpenHoursTo,
+			Web(request.Website), Web(request.Facebook), Web(request.Instagram), Clean(request.Whatsapp), request.OpenHoursFrom, request.OpenHoursTo,
 			request.IsFreeCancellation, request.CancellationNoticeHours, pets, Clean(request.VirtualTourUrl),
 			request.CancellationPenalties?.Select(p => (p.NoticeHours, p.Percent)).ToList()), _user.UserId);
 
@@ -155,7 +155,7 @@ public sealed class PropertyInfoService
 			bathhouse.UpdateGeneral(new BathhouseGeneralInfo(
 				request.BathhouseName!, _html.Sanitize(Clean(request.Description)), _html.Sanitize(Clean(request.Regulation)), Clean(request.Address),
 				Clean(request.City), Clean(request.PostalCode), Clean(request.Province), Clean(request.Region), countryId, Clean(request.Phone),
-				Clean(request.Email), Clean(request.Website), Clean(request.Facebook), Clean(request.Instagram), Clean(request.Whatsapp),
+				Clean(request.Email), Web(request.Website), Web(request.Facebook), Web(request.Instagram), Clean(request.Whatsapp),
 				SaveBathhouseGeneralRequestValidator.Time(request.OpeningTime), SaveBathhouseGeneralRequestValidator.Time(request.ClosingTime),
 				free, request.CancellationNoticeHours, pets), _user.UserId);
 			if (bathhouse.Slug is null)
@@ -450,6 +450,8 @@ public sealed class PropertyInfoService
 	}
 
 	private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+	private static string? Web(string? value) => SavePropertyInfoRequestValidator.NormalizeWebAddress(Clean(value));
 
 	private Task RecordAsync(string actionCode, IReadOnlyDictionary<string, object?> metadata, CancellationToken ct)
 		=> _audit.RecordAsync(actionCode, AuditActionCodes.Catalog.Targets.Property, _property.PublicId, metadata, ct);

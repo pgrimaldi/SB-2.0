@@ -24,7 +24,7 @@ public sealed class AccountRecoveryService
 	private readonly IUnitOfWork _uow;
 	private readonly IPasswordHasher _hasher;
 	private readonly ISecureTokenGenerator _generator;
-	private readonly ILoginThrottle _throttle;
+	private readonly IAttemptThrottle _throttle;
 	private readonly ITransactionalEmailSender _email;
 	private readonly IAuditTrail _audit;
 	private readonly SessionFactory _sessions;
@@ -35,7 +35,7 @@ public sealed class AccountRecoveryService
 
 	public AccountRecoveryService(
 		IAccountRepository accounts, IAuthChallengeRepository challenges, IUnitOfWork uow, IPasswordHasher hasher,
-		ISecureTokenGenerator generator, ILoginThrottle throttle, ITransactionalEmailSender email, IAuditTrail audit,
+		ISecureTokenGenerator generator, IAttemptThrottle throttle, ITransactionalEmailSender email, IAuditTrail audit,
 		SessionFactory sessions, IOptions<IdentityAuthOptions> options, IDateTimeProvider clock,
 		ForgotPasswordRequestValidator forgotValidator, ResetPasswordRequestValidator resetValidator)
 	{
@@ -61,9 +61,10 @@ public sealed class AccountRecoveryService
 		var email = request.Email.Trim();
 		var key = "forgot:" + email.ToLowerInvariant();
 
-		if (_throttle.IsLocked(key))
+		if (await _throttle.GetRemainingBlockAsync([key], ct) > TimeSpan.Zero)
 			return;
-		_throttle.RegisterFailure(key);
+		var lockout = TimeSpan.FromMinutes(_options.LockoutMinutes);
+		await _throttle.RegisterFailureAsync(key, new ThrottlePolicy(_options.LockoutThreshold, lockout, lockout, lockout), ct);
 
 		var account = await _accounts.FindByEmailAsync(email, ct);
 		if (account is null || !_options.FrontendUrls.TryGetValue(request.App, out var frontendUrl))
@@ -101,11 +102,15 @@ public sealed class AccountRecoveryService
 			?? throw DomainException.BadRequest(IdentityErrors.ResetTokenInvalid);
 
 		account.ChangePassword(_hasher.Hash(request.NewPassword), now);
+		// Il link è arrivato all'indirizzo dell'account: vale anche come verifica dell'email.
+		if (string.Equals(challenge.DeliveryTarget, account.Email, StringComparison.OrdinalIgnoreCase))
+			account.MarkEmailVerified(now);
 		challenge.Consume(now);
-		await _sessions.RevokeAllAsync(account.Id, RefreshRevokeReason.PasswordChanged, ct);
+		await _sessions.RevokeAllAsync(account, RefreshRevokeReason.PasswordChanged, ct);
 		await _uow.SaveChangesAsync(ct);
 
-		_throttle.Reset(AuthService.LoginThrottleKey(account.Email));
+		// Con la password nuova il proprietario non deve restare rallentato dai tentativi di altri.
+		await _throttle.ResetAsync(AuthService.LoginThrottleKey(account.Email), ct);
 		await Record(IdentityAudit.PasswordResetCompleted, account, ct);
 	}
 
