@@ -499,9 +499,54 @@
         "reservations": "Bookings",
         "transactions": "Transactions",
         "payment_requests": "Payment requests",
+        "online_reservations": "Online bookings",
+        "online_service_reservations": "Online service bookings",
         "sharing": "Created Sharing",
+        "entrances": "Entries",
         "payment_schedule": "Payment schedule",
         "groups": "Groups"
+      },
+      "reservations": {
+        "title": "Bookings",
+        "table": {
+          "customer": "Full name",
+          "date_from": "From",
+          "date_to": "to",
+          "payment_status": "Status",
+          "spots": "Spot",
+          "total": "Total",
+          "balance_due": "To collect"
+        },
+        "payment_status": {
+          "unpaid": "Awaiting payment",
+          "paid": "Fully paid",
+          "partial": "Partially paid"
+        },
+        "date_filter": {
+          "all": "All dates",
+          "today": "Today",
+          "this_week": "This week",
+          "next_seven_days": "Next seven days",
+          "next_month": "Next month",
+          "next_six_months": "Next six months",
+          "confirm": "Confirm"
+        },
+        "filters": "Filters",
+        "export": "Export",
+        "print": "Print",
+        "open": "Open booking",
+        "delete": {
+          "cancel": "Cancel",
+          "confirm": "Delete",
+          "one": {
+            "title": "Delete booking",
+            "text": "Do you want to delete the booking of {{name}}? It will go to the trash."
+          },
+          "many": {
+            "title": "Delete bookings",
+            "text": "Do you want to delete the {{count}} selected bookings? They will go to the trash."
+          }
+        }
       }
     },
     "warehouse": {

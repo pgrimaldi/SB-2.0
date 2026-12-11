@@ -499,9 +499,54 @@
         "reservations": "الحجوزات",
         "transactions": "المعاملات",
         "payment_requests": "طلبات الدفع",
+        "online_reservations": "الحجوزات عبر الإنترنت",
+        "online_service_reservations": "حجوزات الخدمات عبر الإنترنت",
         "sharing": "Sharing المُنشأة",
+        "entrances": "الدخول",
         "payment_schedule": "جدول الاستحقاقات",
         "groups": "المجموعات"
+      },
+      "reservations": {
+        "title": "الحجوزات",
+        "table": {
+          "customer": "الاسم الكامل",
+          "date_from": "من",
+          "date_to": "إلى",
+          "payment_status": "الحالة",
+          "spots": "الموقع",
+          "total": "الإجمالي",
+          "balance_due": "المستحق"
+        },
+        "payment_status": {
+          "unpaid": "في انتظار الدفع",
+          "paid": "مدفوع بالكامل",
+          "partial": "مدفوع جزئيًا"
+        },
+        "date_filter": {
+          "all": "كل التواريخ",
+          "today": "اليوم",
+          "this_week": "هذا الأسبوع",
+          "next_seven_days": "الأيام السبعة القادمة",
+          "next_month": "الشهر القادم",
+          "next_six_months": "الأشهر الستة القادمة",
+          "confirm": "تأكيد"
+        },
+        "filters": "تصفية",
+        "export": "تصدير",
+        "print": "طباعة",
+        "open": "فتح الحجز",
+        "delete": {
+          "cancel": "إلغاء",
+          "confirm": "حذف",
+          "one": {
+            "title": "حذف الحجز",
+            "text": "هل تريد حذف حجز {{name}}؟ سيُنقل إلى سلة المهملات."
+          },
+          "many": {
+            "title": "حذف الحجوزات",
+            "text": "هل تريد حذف {{count}} من الحجوزات المحددة؟ ستُنقل إلى سلة المهملات."
+          }
+        }
       }
     },
     "warehouse": {

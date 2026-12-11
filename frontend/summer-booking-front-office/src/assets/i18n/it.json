@@ -499,9 +499,54 @@
         "reservations": "Prenotazioni",
         "transactions": "Transazioni",
         "payment_requests": "Richieste di pagamento",
+        "online_reservations": "Prenotazioni online",
+        "online_service_reservations": "Prenotazioni online servizi",
         "sharing": "Sharing creati",
+        "entrances": "Ingressi",
         "payment_schedule": "Scadenziario",
         "groups": "Gruppi"
+      },
+      "reservations": {
+        "title": "Prenotazioni",
+        "table": {
+          "customer": "Cognome e nome",
+          "date_from": "Dal",
+          "date_to": "al",
+          "payment_status": "Stato",
+          "spots": "Postazione",
+          "total": "Totale",
+          "balance_due": "Da incassare"
+        },
+        "payment_status": {
+          "unpaid": "In attesa di pagamento",
+          "paid": "Pagato totalmente",
+          "partial": "Pagato parzialmente"
+        },
+        "date_filter": {
+          "all": "Tutte le date",
+          "today": "Oggi",
+          "this_week": "Questa settimana",
+          "next_seven_days": "Prossimi sette giorni",
+          "next_month": "Prossimo mese",
+          "next_six_months": "Prossimi sei mesi",
+          "confirm": "Conferma"
+        },
+        "filters": "Filtri",
+        "export": "Esporta",
+        "print": "Stampa",
+        "open": "Apri prenotazione",
+        "delete": {
+          "cancel": "Annulla",
+          "confirm": "Elimina",
+          "one": {
+            "title": "Elimina prenotazione",
+            "text": "Vuoi eliminare la prenotazione di {{name}}? Finirà nel cestino."
+          },
+          "many": {
+            "title": "Elimina prenotazioni",
+            "text": "Vuoi eliminare le {{count}} prenotazioni selezionate? Finiranno nel cestino."
+          }
+        }
       }
     },
     "warehouse": {

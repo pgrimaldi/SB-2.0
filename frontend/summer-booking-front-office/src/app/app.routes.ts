@@ -7,7 +7,7 @@ import {
 } from './behaviours/i18n/language.guards';
 import { unsavedChangesGuard } from './behaviours/forms/unsaved-changes.guard';
 import { SETTINGS_PAGES, settingsPageGuard } from './views/settings/settings-pages';
-import { BOOKINGS_PAGES } from './views/bookings/bookings-pages';
+import { BOOKINGS_PAGES, bookingsPageGuard } from './views/bookings/bookings-pages';
 import { permissionGuard } from './behaviours/auth/permission.guard';
 import { Permission } from './entities/auth/permission';
 
@@ -61,11 +61,13 @@ export const routes: Routes = [
           import('./views/bookings/bookings').then((component) => component.Bookings),
         children: [
           { path: '', pathMatch: 'full', redirectTo: BOOKINGS_PAGES[0].path },
-          ...BOOKINGS_PAGES.map(({ path, loadComponent }) =>
-            loadComponent
-              ? { path, loadComponent, canDeactivate: [unsavedChangesGuard] }
-              : { path, children: [] },
-          ),
+          ...BOOKINGS_PAGES.map(({ path, readPermission, loadComponent }) => ({
+            path,
+            canActivate: readPermission ? [bookingsPageGuard(readPermission)] : [],
+            ...(loadComponent
+              ? { loadComponent, canDeactivate: [unsavedChangesGuard] }
+              : { children: [] }),
+          })),
         ],
       },
       {

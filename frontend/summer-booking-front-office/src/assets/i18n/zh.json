@@ -499,9 +499,54 @@
         "reservations": "预订",
         "transactions": "交易",
         "payment_requests": "付款请求",
+        "online_reservations": "在线预订",
+        "online_service_reservations": "在线服务预订",
         "sharing": "已创建的 Sharing",
+        "entrances": "入场记录",
         "payment_schedule": "到期表",
         "groups": "分组"
+      },
+      "reservations": {
+        "title": "预订",
+        "table": {
+          "customer": "姓名",
+          "date_from": "从",
+          "date_to": "至",
+          "payment_status": "状态",
+          "spots": "位置",
+          "total": "总额",
+          "balance_due": "待收款"
+        },
+        "payment_status": {
+          "unpaid": "待付款",
+          "paid": "已全额付款",
+          "partial": "已部分付款"
+        },
+        "date_filter": {
+          "all": "所有日期",
+          "today": "今天",
+          "this_week": "本周",
+          "next_seven_days": "未来七天",
+          "next_month": "下个月",
+          "next_six_months": "未来六个月",
+          "confirm": "确认"
+        },
+        "filters": "筛选",
+        "export": "导出",
+        "print": "打印",
+        "open": "打开预订",
+        "delete": {
+          "cancel": "取消",
+          "confirm": "删除",
+          "one": {
+            "title": "删除预订",
+            "text": "要删除 {{name}} 的预订吗？它将移至回收站。"
+          },
+          "many": {
+            "title": "删除预订",
+            "text": "要删除所选的 {{count}} 个预订吗？它们将移至回收站。"
+          }
+        }
       }
     },
     "warehouse": {

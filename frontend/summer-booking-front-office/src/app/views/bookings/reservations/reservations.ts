@@ -1,0 +1,311 @@
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { DateAdapter } from '@angular/material/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { Observable, map, switchMap, tap } from 'rxjs';
+import { AuthBehaviour } from '../../../behaviours/auth/auth.behaviour';
+import { PermissionBehaviour } from '../../../behaviours/auth/permission.behaviour';
+import { ErrorTextBehaviour } from '../../../behaviours/errors/error-text.behaviour';
+import {
+  dateRangeFilters,
+  nextMonthsPeriod,
+  nextWeekPeriod,
+  thisWeekPeriod,
+  todayPeriod,
+} from '../../../behaviours/dates/date-periods';
+import {
+  DATE_FORMATS,
+  DateLanguageBehaviour,
+} from '../../../behaviours/i18n/date-language.behaviour';
+import { DeleteItemsPopup } from '../../../components/management/delete-items-popup/delete-items-popup';
+import { ReadErrorPopup } from '../../../components/management/read-error-popup/read-error-popup';
+import { standardRowActions } from '../../../components/shared/tables/standard-row-actions';
+import {
+  Button,
+  ButtonAppearance,
+  ButtonSize,
+} from '../../../components/shared/ui/buttons/button/button';
+import { AlertPopup } from '../../../components/shared/ui/dialogs/alert-popup/alert-popup';
+import {
+  DateRangeSelect,
+  DateRangeSelectOption,
+} from '../../../components/shared/ui/selects/date-range-select/date-range-select';
+import { TableHeadingAction } from '../../../components/shared/ui/tables/table/table-heading-action';
+import {
+  Table,
+  TableColumn,
+  TableLoad,
+  TableRowAction,
+  TableRowId,
+} from '../../../components/shared/ui/tables/table/table';
+import { NO_VALUE } from '../../../components/shared/ui/texts/no-value';
+import { PageTitle } from '../../../components/shared/ui/titles/page-title/page-title';
+import { Permission } from '../../../entities/auth/permission';
+import { ReservationItem } from '../../../entities/bookings/reservation-item';
+import { PaymentStatus } from '../../../entities/enums/payment-status';
+import { ApiProblem } from '../../../entities/errors/api-problem';
+import { BulkResult } from '../../../entities/shared/bulk-result';
+import { DateRange } from '../../../entities/shared/date-range';
+import { ReservationsService } from '../../../services/api/booking/reservations.service';
+import { toApiProblem } from '../../../services/api/errors/to-api-problem';
+
+interface ReservationsTexts {
+  table: {
+    customer: string;
+    date_from: string;
+    date_to: string;
+    payment_status: string;
+    spots: string;
+    total: string;
+    balance_due: string;
+  };
+  payment_status: Record<PaymentStatus, string>;
+  date_filter: {
+    all: string;
+    today: string;
+    this_week: string;
+    next_seven_days: string;
+    next_month: string;
+    next_six_months: string;
+  };
+}
+
+/** The row as the table shows it: dates, amounts and enums already written in the current language. */
+interface ReservationRow {
+  idBooking: string | null;
+  customerName: string;
+  dateFrom: string | null;
+  dateTo: string | null;
+  paymentStatus: string;
+  spotLabels: string;
+  total: string;
+  balanceDue: string;
+}
+
+const CURRENCY = 'EUR';
+const OPEN_ICON = '/assets/images/GeneralIcon_ArrowRight.svg';
+const SPOT_SEPARATOR = ', ';
+
+@Component({
+  selector: 'app-reservations',
+  imports: [
+    AlertPopup,
+    Button,
+    DateRangeSelect,
+    DeleteItemsPopup,
+    PageTitle,
+    ReadErrorPopup,
+    Table,
+    TableHeadingAction,
+    TranslatePipe,
+  ],
+  templateUrl: './reservations.html',
+  styleUrl: './reservations.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class Reservations {
+  private readonly auth = inject(AuthBehaviour);
+  private readonly reservations = inject(ReservationsService);
+  private readonly dateLanguage = inject(DateLanguageBehaviour);
+  private readonly dateAdapter = inject<DateAdapter<Date>>(DateAdapter);
+  private readonly translateService = inject(TranslateService);
+  private readonly errorText = inject(ErrorTextBehaviour);
+
+  protected readonly ButtonAppearance = ButtonAppearance;
+  protected readonly ButtonSize = ButtonSize;
+  protected readonly loadProblem = signal<ApiProblem | null>(null);
+  protected readonly params = computed<object | null>(() =>
+    this.auth.user()?.propertyId ? {} : null,
+  );
+  protected readonly dateRange = signal<DateRange | null>(null);
+  protected readonly filters = computed(() => dateRangeFilters(this.dateRange()));
+  protected readonly idSelectedBookings = signal<readonly TableRowId[]>([]);
+  protected readonly deleting = signal(false);
+  protected readonly idBookingsToDelete = signal<readonly string[]>([]);
+  protected readonly customerNameToDelete = signal<string | null>(null);
+  protected readonly isFailureShown = signal(false);
+  /** The first reason why some bookings stayed where they were. */
+  private readonly failure = signal<ApiProblem | null>(null);
+  protected readonly failureMessage = this.errorText.message(this.failure);
+  protected readonly closeIcon = ['/assets/images/GeneralIcon_Close.svg'] as const;
+  /** [X, warning]. */
+  protected readonly alertIcons = [
+    '/assets/images/GeneralIcon_Close.svg',
+    '/assets/images/GeneralIcon_Warning.svg',
+  ] as const;
+  /** In the table's order: [search magnifier, search X, duplicate chosen, delete chosen]. */
+  protected readonly tableIcons = [
+    '/assets/images/GeneralIcon_Search.svg',
+    '/assets/images/GeneralIcon_Clear.svg',
+    '/assets/images/GeneralIcon_DuplicateSelected.svg',
+    '/assets/images/GeneralIcon_DeleteSelected.svg',
+  ] as const;
+  /** In the select's order: [open, previous month, next month]. */
+  protected readonly dateFilterIcons = [
+    '/assets/images/GeneralIcon_DateFilterOpen.svg',
+    '/assets/images/GeneralIcon_Previous.svg',
+    '/assets/images/GeneralIcon_Next.svg',
+  ] as const;
+  private readonly dateFilterTexts = toSignal(
+    this.translateService.stream('management.bookings.reservations.date_filter') as Observable<
+      ReservationsTexts['date_filter']
+    >,
+    {
+      initialValue: {
+        all: '',
+        today: '',
+        this_week: '',
+        next_seven_days: '',
+        next_month: '',
+        next_six_months: '',
+      },
+    },
+  );
+  protected readonly dateOptions = computed<readonly DateRangeSelectOption[]>(() => {
+    const texts = this.dateFilterTexts();
+    const today = this.dateAdapter.today();
+    return [
+      { label: texts.all, range: null },
+      { label: texts.today, range: todayPeriod(today) },
+      { label: texts.this_week, range: thisWeekPeriod(today) },
+      { label: texts.next_seven_days, range: nextWeekPeriod(today) },
+      { label: texts.next_month, range: nextMonthsPeriod(today, 1) },
+      { label: texts.next_six_months, range: nextMonthsPeriod(today, 6) },
+    ];
+  });
+  private readonly headers = toSignal(
+    this.translateService.stream('management.bookings.reservations.table') as Observable<
+      ReservationsTexts['table']
+    >,
+    {
+      initialValue: {
+        customer: '',
+        date_from: '',
+        date_to: '',
+        payment_status: '',
+        spots: '',
+        total: '',
+        balance_due: '',
+      },
+    },
+  );
+  protected readonly columns = computed<readonly TableColumn<ReservationRow>[]>(() => [
+    { field: 'customerName', header: this.headers().customer, width: 18, sortable: true },
+    { field: 'dateFrom', header: this.headers().date_from, sortable: true },
+    { field: 'dateTo', header: this.headers().date_to, sortable: true },
+    { field: 'paymentStatus', header: this.headers().payment_status, width: 18 },
+    { field: 'spotLabels', header: this.headers().spots },
+    { field: 'total', header: this.headers().total },
+    { field: 'balanceDue', header: this.headers().balance_due },
+  ]);
+  protected readonly isDeleteDenied = inject(PermissionBehaviour).isDenied(
+    Permission.BookingsDelete,
+  );
+  private readonly deleteAction = standardRowActions<ReservationRow>(
+    {
+      delete: ({ idBooking, customerName }) =>
+        idBooking && this.askDelete([idBooking], customerName),
+    },
+    {},
+    Permission.BookingsDelete,
+  );
+  private readonly openLabel = toSignal(
+    this.translateService.stream('management.bookings.reservations.open') as Observable<string>,
+    { initialValue: '' },
+  );
+  /** Opening a booking waits for its page: the arrow is there, off. */
+  protected readonly rowActions = computed<readonly TableRowAction<ReservationRow>[]>(() => [
+    ...this.deleteAction(),
+    {
+      label: this.openLabel(),
+      icon: OPEN_ICON,
+      action: () => undefined,
+      isDisabled: () => true,
+    },
+  ]);
+
+  /** The texts are asked with each page: after a language change they are those of the new one. */
+  protected readonly load: TableLoad<object, ReservationRow> = (request) =>
+    this.reservations.reservationList(request).pipe(
+      switchMap((page) =>
+        (
+          this.translateService.get(
+            'management.bookings.reservations',
+          ) as Observable<ReservationsTexts>
+        ).pipe(
+          map((texts) => {
+            const locale = this.dateLanguage.locale();
+            const day = new Intl.DateTimeFormat(locale, {
+              ...DATE_FORMATS.display.dateInput,
+              timeZone: 'UTC',
+            });
+            const price = new Intl.NumberFormat(locale, { style: 'currency', currency: CURRENCY });
+            return {
+              total: page.total,
+              rows: page.rows.map((item) => toRow(item, texts, day, price)),
+            };
+          }),
+        ),
+      ),
+    );
+
+  /** Some bookings may be gone meanwhile: the answer says which, the rest went to the trash. */
+  protected readonly deleteBookings = (idBookings: string[]): Observable<void> =>
+    this.reservations.deleteReservations(idBookings).pipe(
+      tap(({ failed: [first] }: BulkResult) =>
+        this.failure.set(first ? { status: 0, code: first.code } : null),
+      ),
+      map(() => undefined),
+    );
+
+  protected showLoadError(error: unknown): void {
+    this.loadProblem.set(toApiProblem(error));
+  }
+
+  protected askDelete(idBookings: readonly TableRowId[], customerName: string | null = null): void {
+    this.idBookingsToDelete.set(idBookings.map(String));
+    this.customerNameToDelete.set(customerName);
+    this.deleting.set(true);
+  }
+
+  /** Done or not found, none of them stays chosen; the table shows them where they are now. */
+  protected afterDelete(idBookings: readonly string[], table: { reload(): void }): void {
+    this.forget(idBookings);
+    this.isFailureShown.set(this.failure() !== null);
+    table.reload();
+  }
+
+  /** After an error some bookings may already be in the trash. */
+  protected afterDeleteError(table: { reload(): void }): void {
+    this.forget(this.idBookingsToDelete());
+    table.reload();
+  }
+
+  private forget(idBookings: readonly string[]): void {
+    this.idSelectedBookings.update((idSelected) =>
+      idSelected.filter((idSelectedBooking) => !idBookings.includes(String(idSelectedBooking))),
+    );
+  }
+}
+
+function toRow(
+  item: ReservationItem,
+  texts: ReservationsTexts,
+  day: Intl.DateTimeFormat,
+  price: Intl.NumberFormat,
+): ReservationRow {
+  const amountOf = (amount: number | null | undefined) =>
+    typeof amount === 'number' ? price.format(amount) : NO_VALUE;
+  return {
+    idBooking: item.idBooking,
+    customerName: item.customerName ?? NO_VALUE,
+    dateFrom: item.dateFrom ? day.format(new Date(item.dateFrom)) : null,
+    dateTo: item.dateTo ? day.format(new Date(item.dateTo)) : null,
+    paymentStatus: item.paymentStatus
+      ? (texts.payment_status[item.paymentStatus] ?? item.paymentStatus)
+      : NO_VALUE,
+    spotLabels: item.spotLabels?.length ? item.spotLabels.join(SPOT_SEPARATOR) : NO_VALUE,
+    total: amountOf(item.total),
+    balanceDue: amountOf(item.balanceDue),
+  };
+}

@@ -41,13 +41,14 @@ pannello.
   `entities/auth/permission.ts`), presi da `PermissionBehaviour` (`behaviours/auth/`). Finché non sono letti, o se la
   lettura fallisce, è tutto permesso: decide comunque il backend, che risponde 403.
 - Menu: una pagina si vede solo con il suo permesso di lettura. Nelle Impostazioni è `readPermission` della voce di
-  `SETTINGS_PAGES` (senza, la leggono tutti); Magazzino vuole `inventory.read`, Configurazione (bottone dell'header)
-  `catalog.read`. Mappa (`/beachmap`, prima voce del menu) si vede sempre: è la pagina dove si arriva dopo l'accesso.
-  Per ora si vede sempre anche Prenotazioni, finché le sue pagine sono vuote.
+  `SETTINGS_PAGES` (senza, la leggono tutti), nella sezione Prenotazioni `readPermission` della voce di
+  `BOOKINGS_PAGES`; Magazzino vuole `inventory.read`, Configurazione (bottone dell'header) `catalog.read`. Mappa
+  (`/beachmap`, prima voce del menu) si vede sempre: è la pagina dove si arriva dopo l'accesso. Per ora si vede sempre
+  anche la voce Prenotazioni del menu, perché le sue pagine vuote le leggono tutti.
 - Indirizzi: `permissionGuard(permesso)` aspetta i permessi e, senza quello chiesto, porta alla mappa;
   `settingsPageGuard(permesso)` porta alla prima pagina delle Impostazioni che l'utente può leggere. Le route delle
   Impostazioni ce l'hanno da `readPermission`, le `subPages` lo mettono da sé (Log: `audit.read`, Cestino:
-  `bookings.delete`).
+  `bookings.delete`). `bookingsPageGuard(permesso)` fa lo stesso nella sezione Prenotazioni.
 - Senza il permesso di scrittura i bottoni che cambiano i dati sono spenti, non nascosti: Aggiungi e i bottoni sulle
   righe scelte (`isCreateButtonDisabled`, `areMassiveActionsDisabled`, vedi `tabelle.md`), Elimina e Duplica di riga
   (`standardRowActions` con il permesso), Modifica o Salva di pannelli, popup e pagine, caricamenti ed eliminazioni di
@@ -134,15 +135,18 @@ pannello.
 
 ## Sezione Prenotazioni
 
-- Voce "Prenotazioni" del menu del gestionale, fra Mappa e Magazzino (`management.menu.bookings`); per ora l'icona è
-  `GeneralIcon_Calendar.svg`, in attesa di quella definitiva.
+- Voce "Prenotazioni" del menu del gestionale, fra Mappa e Magazzino (`management.menu.bookings`), con l'icona
+  `GeneralIcon_Calendar.svg`.
 - È fatta come la sezione Impostazioni, con una copia dei suoi pezzi: la route `bookings` carica
   `views/bookings/bookings.ts` (`Bookings`), a sinistra il pannello `app-bookings-menu`
-  (`components/management/bookings/bookings-menu/`, copia di `app-settings-menu`, stesse misure e stesso comportamento,
-  anche la striscia sotto i 64rem), accanto la pagina scelta nel suo `<router-outlet />`.
+  (`components/management/bookings/bookings-menu/`, copia di `app-settings-menu` con lo stesso comportamento, anche la
+  striscia sotto i 64rem), accanto la pagina scelta nel suo `<router-outlet />`. Il pannello è largo 10.5rem, un po'
+  più di quello delle Impostazioni, perché ogni voce stia su una riga in tutte le lingue.
 - L'elenco delle pagine è `BOOKINGS_PAGES` in `views/bookings/bookings-pages.ts` (percorso sotto `/bookings` e chiave
   `management.bookings.menu.*`), da cui vengono le voci del pannello e le route figlie: Prenotazioni (`reservations`),
-  Transazioni (`transactions`), Richieste di pagamento (`payment-requests`), Sharing creati (`sharing`), Scadenziario
-  (`payment-schedule`) e Gruppi (`groups`). `/bookings` apre la prima.
-- Per ora le pagine sono vuote (nessun `loadComponent`) e non chiedono permessi: ogni pagina avrà il suo in
-  `views/bookings/<pagina>/` quando arriverà il suo mockup.
+  Transazioni (`transactions`), Richieste di pagamento (`payment-requests`), Prenotazioni online
+  (`online-reservations`), Prenotazioni online servizi (`online-service-reservations`), Sharing creati (`sharing`),
+  Ingressi (`entrances`), Scadenziario (`payment-schedule`) e Gruppi (`groups`). `/bookings` apre la prima.
+- Ogni pagina sta in `views/bookings/<pagina>/` e ha in `BOOKINGS_PAGES` il suo `loadComponent` e il suo
+  `readPermission`. È fatta Prenotazioni (`reservations`, `bookings.list`, `docs/Pagine/prenotazioni.md`); le altre
+  sono vuote (nessun `loadComponent`) e senza permesso finché non arriva il loro mockup.
