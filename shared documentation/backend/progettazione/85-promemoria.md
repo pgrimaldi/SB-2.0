@@ -202,6 +202,20 @@ Catalog (2026-10); non hanno ancora punti nel codice.
   periodo, oppure da reinserire), e se avviene da sé alla data di inizio o con un'azione del gestore.
 - **Quando chiuderlo**: prima della prima stagione gestita con il nuovo sistema.
 
+### PROMEMORIA-85-21 — Allegati dei modelli di email: sempre privati
+
+- **Situazione**: i file allegati ai modelli di email (`notification.media_assets` con `kind = template_attachment`,
+  collegati da `notification.template_attachments`) arrivano dalla migrazione con `origin = cloudfront`, come tutti i
+  file di Notification, ma non sono pubblici: CloudFront li rifiuta (403) e la policy del bucket non li concede. Nel
+  legacy l'URL pubblico serviva solo a nodemailer per scaricare il file e allegarlo all'email; il cliente riceve un
+  allegato, mai un link. Decisione del 2026-12-11: restano privati. L'etichetta `cloudfront` non si corregge nella
+  migrazione.
+- **Cosa fare**: nell'API dei modelli, gli allegati si leggono **sempre** dall'archivio di file (`IObjectStorage`) per
+  allegarli al messaggio, e il gestionale li scarica con un link a tempo, come i PDF contrattuali; mai l'URL di
+  `PublicFileUrlResolver`, qualunque sia l'origine scritta nel DB. I file nuovi caricati dal gestionale si salvano con
+  un'origine privata.
+- **Quando chiuderlo**: sviluppando i modelli di email di Notification.
+
 ## Prima della produzione
 
 ### PROMEMORIA-85-20 — Non esporre le API che il front non usa

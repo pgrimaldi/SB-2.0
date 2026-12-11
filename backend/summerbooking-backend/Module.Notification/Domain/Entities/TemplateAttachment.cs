@@ -4,7 +4,8 @@ namespace Module.Notification.Domain.Entities;
 
 /// <summary>
 /// Giunzione ordinata: il template T allega il file F in posizione N, spedito con ogni messaggio
-/// renderizzato da quel template.
+/// renderizzato da quel template. Il file è privato anche se la sua origine dice cloudfront: si legge
+/// dall'archivio di file, mai da un URL pubblico (PROMEMORIA-85-21).
 /// </summary>
 public sealed class TemplateAttachment : IAuditable, ISoftDeletable
 {
