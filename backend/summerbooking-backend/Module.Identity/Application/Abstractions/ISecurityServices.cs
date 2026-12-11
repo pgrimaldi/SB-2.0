@@ -63,9 +63,10 @@ public interface ISocialIdentityVerifier
 
 /// <summary>
 /// Regola di un contatore: tentativi liberi, finestra senza fallimenti dopo cui il conteggio riparte, attesa iniziale e
-/// massima (uguali = blocco fisso).
+/// massima (uguali = blocco fisso). <paramref name="BlockedEvent"/> è l'evento di sicurezza scritto nel log quando un
+/// fallimento fa scattare un'attesa (una costante di <see cref="Shared.Security.SecurityEvents"/>).
 /// </summary>
-public sealed record ThrottlePolicy(int FreeAttempts, TimeSpan Window, TimeSpan BaseDelay, TimeSpan MaxDelay);
+public sealed record ThrottlePolicy(int FreeAttempts, TimeSpan Window, TimeSpan BaseDelay, TimeSpan MaxDelay, string? BlockedEvent = null);
 
 /// <summary>
 /// Tentativi falliti per chiave, condivisi fra le istanze: oltre i tentativi liberi ogni fallimento impone un'attesa prima del

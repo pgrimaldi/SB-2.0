@@ -71,7 +71,7 @@ public sealed class EmailVerificationService
 		if (wait > TimeSpan.Zero)
 			throw AuthService.TooManyAttempts(IdentityErrors.TooManyAttempts, wait);
 		var window = TimeSpan.FromMinutes(_options.EmailVerificationWindowMinutes);
-		await _throttle.RegisterFailureAsync(key, new ThrottlePolicy(_options.EmailVerificationMaxPerWindow, window, window, window), ct);
+		await _throttle.RegisterFailureAsync(key, new ThrottlePolicy(_options.EmailVerificationMaxPerWindow, window, window, window, SecurityEvents.EmailFlood), ct);
 
 		await SendAsync(account, ct);
 	}

@@ -10,6 +10,7 @@ using Shared.Contracts.Errors;
 using Shared.Contracts.Events;
 using Shared.Localization;
 using Shared.Security;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Boot.Web;
 
@@ -138,8 +139,15 @@ public static class SecuritySetup
 			options.AddPolicy(RateLimitPolicies.PartnerToken, context => RateLimitPartition.GetFixedWindowLimiter(
 				context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
 				_ => new FixedWindowRateLimiterOptions { PermitLimit = partnerPerMinute, Window = TimeSpan.FromMinutes(1) }));
-			options.OnRejected = (context, _) => new ValueTask(
-				ProblemDetailsWriter.WriteAsync(context.HttpContext, StatusCodes.Status429TooManyRequests, CommonErrorCodes.TooManyRequests));
+			options.OnRejected = (context, _) =>
+			{
+				var http = context.HttpContext;
+				var policy = http.GetEndpoint()?.Metadata.GetMetadata<EnableRateLimitingAttribute>()?.PolicyName ?? "unknown";
+				http.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("Security").LogWarning(SecurityEvents.LogTemplate,
+					policy == RateLimitPolicies.OnlineBooking ? SecurityEvents.OnlineBookingLimited : SecurityEvents.RateLimited,
+					$"policy={policy} ip={http.Connection.RemoteIpAddress} path={http.Request.Path}");
+				return new ValueTask(ProblemDetailsWriter.WriteAsync(http, StatusCodes.Status429TooManyRequests, CommonErrorCodes.TooManyRequests));
+			};
 		});
 
 		var origins = configuration.GetSection("Auth:AllowedOrigins").Get<string[]>() ?? [];

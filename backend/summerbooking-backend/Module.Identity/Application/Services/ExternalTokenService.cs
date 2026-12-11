@@ -5,6 +5,7 @@ using Module.Identity.Application.Dtos;
 using Shared.Contracts.Audit;
 using Shared.Contracts.Infra;
 using Shared.Infrastructure;
+using Shared.Security;
 
 namespace Module.Identity.Application.Services;
 
@@ -119,7 +120,8 @@ public sealed class ExternalTokenService
 	{
 		var lockout = TimeSpan.FromMinutes(_options.PartnerLockoutMinutes);
 		return _throttle.RegisterFailureAsync(ThrottleKey(clientId), new ThrottlePolicy(
-			_options.PartnerFailureThreshold, TimeSpan.FromMinutes(_options.PartnerFailureWindowMinutes), lockout, lockout), ct);
+			_options.PartnerFailureThreshold, TimeSpan.FromMinutes(_options.PartnerFailureWindowMinutes), lockout, lockout,
+			SecurityEvents.PartnerBlocked), ct);
 	}
 
 	private async Task<IssuedToken> IssueForAsync(PartnerClient client, TimeSpan lifetime, CancellationToken ct)
