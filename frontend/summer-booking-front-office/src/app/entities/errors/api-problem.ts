@@ -41,4 +41,11 @@ export const FRONTEND_ERROR_CODES = {
   client: 'client.unexpected',
   /** The account signs in with two-step verification, not handled by the app yet. */
   twoFactor: 'client.two_factor_unsupported',
+  /** Sign-in refused after too many attempts: the seconds still to wait, counted down. */
+  loginWait: 'client.login_wait',
+  /** Sign-in refused after too many wrong or asked codes of the second step: the seconds still to wait. */
+  codeWait: 'client.code_wait',
 } as const;
+
+/** The `args` of a 429 with the seconds to wait before trying again. */
+export const RETRY_AFTER_SECONDS_ARG = 'retryAfterSeconds';

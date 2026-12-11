@@ -7,6 +7,7 @@ import {
   TwoFactorRequired,
 } from '../../../entities/auth/credentials';
 import { ApiErrorCode } from '../../../entities/errors/api-error-codes';
+import { RETRY_AFTER_SECONDS_ARG } from '../../../entities/errors/api-problem';
 import { UserRole } from '../../../entities/enums/user-role';
 import { problem } from '../errors/problem.mock';
 import { DEMO_PROPERTY } from '../properties/properties.mock';
@@ -26,6 +27,12 @@ const MOCK_ACCOUNT = {
 const TWO_FACTOR_USERNAME = 'duepassaggi@example.com';
 /** As the backend's second-step ticket. */
 const MFA_TOKEN_SECONDS = 300;
+/** With any password: 429 as after too many wrong passwords. */
+const LOCKED_USERNAME = 'bloccato@example.com';
+/** With any password: 429 as after too many wrong or asked codes of the second step. */
+const CODES_LOCKED_USERNAME = 'codicibloccati@example.com';
+/** The wait of both, in seconds (the backend's grows with each failure). */
+const LOCKED_SECONDS = 40;
 
 /** The test account as a user of its property, e.g. a row of the users mock. */
 export const MOCK_SIGNED_IN_USER = {
@@ -58,7 +65,8 @@ const accessTokens = new Map<string, number>();
 
 /**
  * `POST /api/identity/auth/login`: session and refresh cookie for the test account; with
- * `TWO_FACTOR_USERNAME` `twoFactorRequired`, without a session nor a cookie; 401 otherwise.
+ * `TWO_FACTOR_USERNAME` `twoFactorRequired`, without a session nor a cookie; 429 with the seconds to
+ * wait for `LOCKED_USERNAME` and `CODES_LOCKED_USERNAME`; 401 otherwise.
  */
 export const loginMock = (request: HttpRequest<unknown>): Observable<HttpEvent<unknown>> => {
   const { username, password, remember = false } = (request.body ?? {}) as Partial<LoginRequest>;
@@ -66,6 +74,16 @@ export const loginMock = (request: HttpRequest<unknown>): Observable<HttpEvent<u
   return from(sha256(password ?? '')).pipe(
     delay(400),
     switchMap((passwordSha256) => {
+      if (sameTextIgnoringCase(username, LOCKED_USERNAME)) {
+        return problem(request, 429, ApiErrorCode.AuthTooManyAttempts, {
+          args: { [RETRY_AFTER_SECONDS_ARG]: LOCKED_SECONDS },
+        });
+      }
+      if (sameTextIgnoringCase(username, CODES_LOCKED_USERNAME)) {
+        return problem(request, 429, ApiErrorCode.AuthOtpLocked, {
+          args: { [RETRY_AFTER_SECONDS_ARG]: LOCKED_SECONDS },
+        });
+      }
       if (sameTextIgnoringCase(username, TWO_FACTOR_USERNAME)) {
         const answer: TwoFactorRequired = {
           twoFactorRequired: true,

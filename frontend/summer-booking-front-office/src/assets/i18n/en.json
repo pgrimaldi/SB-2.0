@@ -78,7 +78,9 @@
     },
     "client": {
       "unexpected": "Something went wrong in the application. Reload the page and try again.",
-      "two_factor_unsupported": "This account uses two-step verification, which is not available here yet."
+      "two_factor_unsupported": "This account uses two-step verification, which is not available here yet.",
+      "login_wait": "Too many attempts. Please try again in {seconds, plural, one {# second} other {# seconds}}.",
+      "code_wait": "Too many wrong or requested verification codes. Please try again in {seconds, plural, one {# second} other {# seconds}}."
     },
     "auth": {
       "invalid_credentials": "Invalid credentials",
@@ -89,7 +91,8 @@
       "forbidden": "You are not allowed to do this.",
       "current_password_incorrect": "Invalid credentials",
       "reauthentication_required": "Your account has no password: set one to confirm this change.",
-      "otp_invalid": "Invalid or expired code."
+      "otp_invalid": "Invalid or expired code.",
+      "otp_locked": "Too many wrong or requested verification codes. Please try again later."
     },
     "validation": {
       "end_before_start": "The end date comes before the start date.",
@@ -108,7 +111,8 @@
       "invalid_file_type": "This file type is not allowed.",
       "password_too_short": "The password is too short: at least {{min}} characters.",
       "password_too_long": "The password is too long: at most {{max}} characters.",
-      "password_too_common": "This password is too common: choose a safer one."
+      "password_too_common": "This password is too common: choose a safer one.",
+      "person_name_invalid": "First and last name can't contain web addresses, @, < or >."
     },
     "resource": {
       "not_found": "This item no longer exists.",
@@ -2512,6 +2516,7 @@
     "max_file_size": "The file is larger than {{max}} MB",
     "unknown_icon": "Icon does not exist",
     "web_link": "Enter a full link starting with http:// or https://",
+    "web_address": "Enter a web address, for example www.site.com",
     "email": "Invalid email",
     "max_length": "At most {{max}} characters",
     "max_html_length": "At most {{max}} characters, formatting included",

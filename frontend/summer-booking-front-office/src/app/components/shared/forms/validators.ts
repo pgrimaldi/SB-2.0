@@ -63,6 +63,12 @@ export interface WebLinkError extends ValidationError {
   readonly kind: typeof WEB_LINK_KIND;
 }
 
+export const WEB_ADDRESS_KIND = 'web_address';
+
+export interface WebAddressError extends ValidationError {
+  readonly kind: typeof WEB_ADDRESS_KIND;
+}
+
 export const EMAIL_KIND = 'email';
 
 export interface EmailError extends ValidationError {
@@ -179,6 +185,33 @@ export function webLink<TPathKind extends PathKind = PathKind.Root>(
   });
 }
 
+/** A site or social page as the backend takes it (see `isWebAddress`). An empty field is valid. */
+export function webAddress<TPathKind extends PathKind = PathKind.Root>(
+  path: SchemaPath<string | null, SchemaPathRules.Supported, TPathKind>,
+): void {
+  validate(path, ({ value }): WebAddressError | undefined => {
+    const text = value()?.trim();
+    return !text || isWebAddress(text) ? undefined : { kind: WEB_ADDRESS_KIND };
+  });
+}
+
+/** The backend's check of a site or social page: an http or https link, also written without its scheme. */
+export function isWebAddress(text: string): boolean {
+  const address = withWebScheme(text);
+  return address !== null && isWebLink(address);
+}
+
+/** As the backend saves a site or social page: written without a scheme, with `https://` in front. */
+export function withWebScheme(text: string | null): string | null {
+  const address = text?.trim();
+  if (!address) {
+    return null;
+  }
+  return address.includes(SCHEME_END)
+    ? address
+    : `${DEFAULT_WEB_SCHEME}${address.replace(LEADING_SLASHES, '')}`;
+}
+
 /** Like the backend: one `@`, neither first nor last. An empty field is left to `requiredText`. */
 export function emailAddress<TPathKind extends PathKind = PathKind.Root>(
   path: SchemaPath<string | null, SchemaPathRules.Supported, TPathKind>,
@@ -275,6 +308,10 @@ function visibleTextLength(html: string | null): number {
     ? (new DOMParser().parseFromString(html, 'text/html').body.textContent ?? '').length
     : 0;
 }
+
+const SCHEME_END = ':';
+const DEFAULT_WEB_SCHEME = 'https://';
+const LEADING_SLASHES = /^\/+/;
 
 function isWebLink(text: string): boolean {
   try {

@@ -16,6 +16,7 @@ import { IconButton } from '../../../shared/ui/buttons/icon-button/icon-button';
 import { DetailSidePanel } from '../../../shared/ui/dialogs/detail-side-panel/detail-side-panel';
 import { FilledTextField } from '../../../shared/ui/inputs/filled-text-field/filled-text-field';
 import { FilledTextarea } from '../../../shared/ui/inputs/filled-textarea/filled-textarea';
+import { NO_VALUE } from '../../../shared/ui/texts/no-value';
 import { SectionTitle } from '../../../shared/ui/titles/section-title/section-title';
 
 /** Width of the panel, as a percentage of the page, and the least one: the map leaves it this room. */
@@ -163,7 +164,7 @@ export class BookingPanel {
           ? Math.round((Date.parse(line.to) - Date.parse(line.from)) / DAY_MS) + 1
           : null,
       paymentStatus: reservation.paymentStatus,
-      customerName: reservation.customer?.fullName ?? null,
+      customerName: reservation.customer?.fullName ?? NO_VALUE,
       lines: reservation.lines.map(lineOf),
       barServices: rowsOf(ReservationServiceKind.Bar),
       services: rowsOf(ReservationServiceKind.Normal, ReservationServiceKind.AutomaticPrice),

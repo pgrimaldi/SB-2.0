@@ -78,7 +78,9 @@
     },
     "client": {
       "unexpected": "Se ha producido un error en la aplicación. Recarga la página e inténtalo de nuevo.",
-      "two_factor_unsupported": "Esta cuenta usa la verificación en dos pasos, que aún no está disponible aquí."
+      "two_factor_unsupported": "Esta cuenta usa la verificación en dos pasos, que aún no está disponible aquí.",
+      "login_wait": "Demasiados intentos. Inténtalo de nuevo en {seconds, plural, one {# segundo} other {# segundos}}.",
+      "code_wait": "Demasiados códigos de verificación incorrectos o solicitados. Inténtalo de nuevo en {seconds, plural, one {# segundo} other {# segundos}}."
     },
     "auth": {
       "invalid_credentials": "Credenciales no válidas",
@@ -89,7 +91,8 @@
       "forbidden": "No tienes permisos para esta operación.",
       "current_password_incorrect": "Credenciales no válidas",
       "reauthentication_required": "Tu cuenta no tiene contraseña: establece una para confirmar este cambio.",
-      "otp_invalid": "Código no válido o caducado."
+      "otp_invalid": "Código no válido o caducado.",
+      "otp_locked": "Demasiados códigos de verificación incorrectos o solicitados. Inténtalo de nuevo más tarde."
     },
     "validation": {
       "end_before_start": "La fecha de fin es anterior a la fecha de inicio.",
@@ -108,7 +111,8 @@
       "invalid_file_type": "Este tipo de archivo no está permitido.",
       "password_too_short": "La contraseña es demasiado corta: al menos {{min}} caracteres.",
       "password_too_long": "La contraseña es demasiado larga: como máximo {{max}} caracteres.",
-      "password_too_common": "Esta contraseña es demasiado común: elige una más segura."
+      "password_too_common": "Esta contraseña es demasiado común: elige una más segura.",
+      "person_name_invalid": "El nombre y los apellidos no pueden contener direcciones web, @, < ni >."
     },
     "resource": {
       "not_found": "Este elemento ya no existe.",
@@ -2512,6 +2516,7 @@
     "max_file_size": "El archivo supera los {{max}} MB",
     "unknown_icon": "Icono inexistente",
     "web_link": "Introduce un enlace completo que empiece por http:// o https://",
+    "web_address": "Introduce una dirección web, por ejemplo www.sitio.es",
     "email": "Correo electrónico no válido",
     "max_length": "Máximo {{max}} caracteres",
     "max_html_length": "Como máximo {{max}} caracteres, formato incluido",

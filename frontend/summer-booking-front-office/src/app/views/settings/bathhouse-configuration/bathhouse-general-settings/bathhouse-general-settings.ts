@@ -49,6 +49,8 @@ import {
   phoneNumberWithoutPrefix,
   requiredText,
   timeRange,
+  webAddress,
+  withWebScheme,
 } from '../../../../components/shared/forms/validators';
 import { FilledTextField } from '../../../../components/shared/ui/inputs/filled-text-field/filled-text-field';
 import { FilledTimeField } from '../../../../components/shared/ui/inputs/filled-time-field/filled-time-field';
@@ -135,6 +137,9 @@ export class BathhouseGeneralSettings implements UnsavedChanges, OnDestroy {
       path.instagram,
     ]) {
       metadata(text, MAX_LENGTH, () => MAX_BATHHOUSE_TEXT_LENGTH);
+    }
+    for (const link of [path.website, path.facebook, path.instagram]) {
+      webAddress(link);
     }
     metadata(path.postalCode, MAX_LENGTH, () => MAX_BATHHOUSE_POSTAL_CODE_LENGTH);
     metadata(path.email, MAX_LENGTH, () => MAX_EMAIL_LENGTH);
@@ -354,12 +359,18 @@ export class BathhouseGeneralSettings implements UnsavedChanges, OnDestroy {
 
 /** As the backend keeps the information: texts without spaces at the ends, an empty one null. */
 function savedAs(information: BathhouseGeneralInformation): BathhouseGeneralInformation {
-  return Object.fromEntries(
+  const saved = Object.fromEntries(
     Object.entries(information).map(([field, value]) => [
       field,
       typeof value === 'string' ? value.trim() || null : value,
     ]),
   ) as BathhouseGeneralInformation;
+  return {
+    ...saved,
+    website: withWebScheme(saved.website),
+    facebook: withWebScheme(saved.facebook),
+    instagram: withWebScheme(saved.instagram),
+  };
 }
 
 /** Without a saved country, the first one of the backend's list. */

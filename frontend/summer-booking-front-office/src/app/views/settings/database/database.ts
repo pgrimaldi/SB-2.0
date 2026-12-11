@@ -70,6 +70,7 @@ import { BulkResult } from '../../../entities/shared/bulk-result';
 import { DateRange } from '../../../entities/shared/date-range';
 import { DatabaseService } from '../../../services/api/database/database.service';
 import { toApiProblem } from '../../../services/api/errors/to-api-problem';
+import { NO_VALUE } from '../../../components/shared/ui/texts/no-value';
 
 interface DatabaseTexts {
   table: {
@@ -431,6 +432,7 @@ export class Database {
     const { reservationKind: kind, reservationStatus: status } = item;
     return {
       ...item,
+      customerName: item.customerName ?? NO_VALUE,
       reservationKind: kind && (texts.reservation_kind[kind] ?? kind),
       dateFrom: item.dateFrom ? day.format(new Date(item.dateFrom)) : null,
       dateTo: item.dateTo ? day.format(new Date(item.dateTo)) : null,

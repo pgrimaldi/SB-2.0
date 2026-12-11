@@ -62,6 +62,7 @@ import { MapSettings } from '../../entities/settings/map-configuration/map-setti
 import { BookingMapService } from '../../services/api/booking/booking-map.service';
 import { MapService } from '../../services/api/catalog/map.service';
 import { toApiProblem } from '../../services/api/errors/to-api-problem';
+import { NO_VALUE } from '../../components/shared/ui/texts/no-value';
 
 const DAY_PARTS: Readonly<Record<BookingDayType, DayPart>> = {
   [BookingDayType.FullDay]: DayPart.FullDay,
@@ -212,7 +213,7 @@ export class Beachmap implements OnDestroy {
           dayPart === null || dayPart === DayPart.FullDay
             ? null
             : (dayPartTexts?.[dayPart] ?? null),
-        customerName,
+        customerName: customerName ?? NO_VALUE,
         startDate: from === null ? null : format.format(new Date(from)),
         endDate: to === null ? null : format.format(new Date(to)),
         isArrival: isFirstDay,

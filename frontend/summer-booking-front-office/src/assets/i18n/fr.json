@@ -78,7 +78,9 @@
     },
     "client": {
       "unexpected": "Une erreur s'est produite dans l'application. Rechargez la page et réessayez.",
-      "two_factor_unsupported": "Ce compte utilise la validation en deux étapes, qui n'est pas encore disponible ici."
+      "two_factor_unsupported": "Ce compte utilise la validation en deux étapes, qui n'est pas encore disponible ici.",
+      "login_wait": "Trop de tentatives. Réessayez dans {seconds, plural, one {# seconde} other {# secondes}}.",
+      "code_wait": "Trop de codes de vérification erronés ou demandés. Réessayez dans {seconds, plural, one {# seconde} other {# secondes}}."
     },
     "auth": {
       "invalid_credentials": "Identifiants non valides",
@@ -89,7 +91,8 @@
       "forbidden": "Vous n'avez pas les droits pour cette opération.",
       "current_password_incorrect": "Identifiants non valides",
       "reauthentication_required": "Votre compte n'a pas de mot de passe : définissez-en un pour confirmer cette modification.",
-      "otp_invalid": "Code non valide ou expiré."
+      "otp_invalid": "Code non valide ou expiré.",
+      "otp_locked": "Trop de codes de vérification erronés ou demandés. Réessayez plus tard."
     },
     "validation": {
       "end_before_start": "La date de fin est antérieure à la date de début.",
@@ -108,7 +111,8 @@
       "invalid_file_type": "Ce type de fichier n'est pas autorisé.",
       "password_too_short": "Le mot de passe est trop court : au moins {{min}} caractères.",
       "password_too_long": "Le mot de passe est trop long : au maximum {{max}} caractères.",
-      "password_too_common": "Ce mot de passe est trop courant : choisissez-en un plus sûr."
+      "password_too_common": "Ce mot de passe est trop courant : choisissez-en un plus sûr.",
+      "person_name_invalid": "Le prénom et le nom ne peuvent pas contenir d'adresses web, @, < ou >."
     },
     "resource": {
       "not_found": "Cet élément n'existe plus.",
@@ -2512,6 +2516,7 @@
     "max_file_size": "Le fichier dépasse {{max}} Mo",
     "unknown_icon": "Icône inexistante",
     "web_link": "Saisissez un lien complet commençant par http:// ou https://",
+    "web_address": "Saisissez une adresse web, par exemple www.site.fr",
     "email": "E-mail non valide",
     "max_length": "{{max}} caractères maximum",
     "max_html_length": "Au maximum {{max}} caractères, mise en forme comprise",

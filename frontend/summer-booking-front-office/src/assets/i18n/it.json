@@ -78,7 +78,9 @@
     },
     "client": {
       "unexpected": "Si è verificato un errore nell'applicazione. Ricarica la pagina e riprova.",
-      "two_factor_unsupported": "Questo account usa la verifica in due passaggi, che qui non è ancora disponibile."
+      "two_factor_unsupported": "Questo account usa la verifica in due passaggi, che qui non è ancora disponibile.",
+      "login_wait": "Troppi tentativi. Riprova tra {seconds, plural, one {# secondo} other {# secondi}}.",
+      "code_wait": "Troppi codici di verifica errati o richiesti. Riprova tra {seconds, plural, one {# secondo} other {# secondi}}."
     },
     "auth": {
       "invalid_credentials": "Credenziali non valide",
@@ -89,7 +91,8 @@
       "forbidden": "Non hai i permessi per questa operazione.",
       "current_password_incorrect": "Credenziali non valide",
       "reauthentication_required": "Il tuo account non ha una password: impostane una per confermare questa modifica.",
-      "otp_invalid": "Codice non valido o scaduto."
+      "otp_invalid": "Codice non valido o scaduto.",
+      "otp_locked": "Troppi codici di verifica errati o richiesti. Riprova più tardi."
     },
     "validation": {
       "end_before_start": "La data di fine viene prima di quella di inizio.",
@@ -108,7 +111,8 @@
       "invalid_file_type": "Il tipo di file non è consentito.",
       "password_too_short": "La password è troppo corta: almeno {{min}} caratteri.",
       "password_too_long": "La password è troppo lunga: al massimo {{max}} caratteri.",
-      "password_too_common": "Questa password è troppo comune: scegline una più sicura."
+      "password_too_common": "Questa password è troppo comune: scegline una più sicura.",
+      "person_name_invalid": "Nome e cognome non possono contenere indirizzi web, @, < o >."
     },
     "resource": {
       "not_found": "Questo elemento non esiste più.",
@@ -2512,6 +2516,7 @@
     "max_file_size": "Il file supera i {{max}} MB",
     "unknown_icon": "Icona non esistente",
     "web_link": "Inserisci un link completo, che inizi con http:// o https://",
+    "web_address": "Inserisci un indirizzo web, ad esempio www.sito.it",
     "email": "Email non valida",
     "max_length": "Al massimo {{max}} caratteri",
     "max_html_length": "Al massimo {{max}} caratteri, formattazione compresa",

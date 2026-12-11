@@ -25,6 +25,7 @@ describe('BathhouseGeneralSettings', () => {
     country.name = 'Italia';
     const generalInformation = vi.fn(() => of(information));
     const forgetGeneralInformation = vi.fn();
+    const keepGeneralInformation = vi.fn();
     TestBed.configureTestingModule({
       providers: [
         provideTranslateService(),
@@ -35,7 +36,7 @@ describe('BathhouseGeneralSettings', () => {
           useValue: {
             generalInformation,
             countries: () => of([country]),
-            keepGeneralInformation: vi.fn(),
+            keepGeneralInformation,
             forgetGeneralInformation,
           },
         },
@@ -86,6 +87,7 @@ describe('BathhouseGeneralSettings', () => {
       type,
       generalInformation,
       forgetGeneralInformation,
+      keepGeneralInformation,
       saveBathhouseConfigurationGeneral,
     };
   };
@@ -99,6 +101,34 @@ describe('BathhouseGeneralSettings', () => {
     expect(fixture.componentInstance.hasUnsavedChanges()).toBe(true);
     await type(' Lido Demo ');
     expect(fixture.componentInstance.hasUnsavedChanges()).toBe(false);
+  });
+
+  it('should take only web addresses as website and keep one without https:// as the backend saves it', async () => {
+    const { fixture, element, actions, keepGeneralInformation, saveBathhouseConfigurationGeneral } =
+      await setup();
+    const website = [...element.querySelectorAll('app-filled-text-field')]
+      .find((field) => field.textContent?.includes('general_information.website'))!
+      .querySelector('input')!;
+    const typeWebsite = async (text: string) => {
+      website.value = text;
+      website.dispatchEvent(new Event('input'));
+      await fixture.whenStable();
+    };
+
+    await typeWebsite('mailto:info@lido.it');
+    expect(actions()[1].disabled).toBe(true);
+
+    await typeWebsite(' www.lido.it ');
+    expect(actions()[1].disabled).toBe(false);
+    actions()[1].click();
+    await fixture.whenStable();
+    expect(saveBathhouseConfigurationGeneral).toHaveBeenCalledWith(
+      expect.objectContaining({ website: ' www.lido.it ' }),
+      'v1',
+    );
+    expect(keepGeneralInformation).toHaveBeenCalledWith(
+      expect.objectContaining({ website: 'https://www.lido.it', version: 'v2' }),
+    );
   });
 
   it('should read the information again and say why when someone changed it after the read', async () => {

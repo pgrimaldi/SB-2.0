@@ -1,7 +1,11 @@
 import { HttpEvent, HttpRequest, HttpResponse } from '@angular/common/http';
 import { Observable, delay, of } from 'rxjs';
 import { isUploadable } from '../../../behaviours/files/uploadable-file';
-import { isEmailAddress } from '../../../components/shared/forms/validators';
+import {
+  isEmailAddress,
+  isWebAddress,
+  withWebScheme,
+} from '../../../components/shared/forms/validators';
 import { ComboboxItem } from '../../../entities/combobox/combobox-item';
 import { BarServiceCategory } from '../../../entities/enums/bar-service-category';
 import { BarServiceIcon } from '../../../entities/enums/bar-service-icon';
@@ -851,12 +855,20 @@ const GENERAL_TEXT_LIMITS: Partial<Record<keyof BathhouseGeneralInformation, num
   regulation: MAX_BACKEND_RICH_TEXT_LENGTH,
 };
 
+/** Fields the backend takes only as web addresses, saved with `https://` when written without it. */
+const WEB_ADDRESS_FIELDS = [
+  'website',
+  'facebook',
+  'instagram',
+] as const satisfies readonly (keyof BathhouseGeneralInformation)[];
+
 /**
  * `POST /api/catalog/property-info/save-bathhouse-configuration-general` with every field of the
  * tab, for the property of the token: keeps them (until the page is reloaded). 204 without a body,
  * with the new version in its `ETag`; 400 with an error per field, as the backend: no name, a text
  * over its limit (`GENERAL_TEXT_LIMITS`), an email that is not one, a phone or WhatsApp number that
- * is not digits and spaces up to 32 characters (see `phoneErrors`), a country code not of 2
+ * is not digits and spaces up to 32 characters (see `phoneErrors`), a website, Facebook or Instagram
+ * that is not a web address (kept with `https://` in front when written without it), a country code not of 2
  * letters, a time not `HH:mm`, no `isFreeCancellation`, notice hours with `isFreeCancellation`
  * false and not one of `NOTICE_HOURS` (two errors when both), no `petPolicy` of `PetPolicy`, a
  * `closingTime` not after the `openingTime`; 409 `resource.version_conflict` when `If-Match` is not
@@ -889,6 +901,17 @@ export const saveBathhouseConfigurationGeneralMock = (
     !isEmailAddress(body.email)
   ) {
     errors.push({ field: 'email', code: ApiErrorCode.ValidationEmail });
+  }
+  for (const field of WEB_ADDRESS_FIELDS) {
+    const value = body[field];
+    if (
+      typeof value === 'string' &&
+      value.trim() &&
+      value.length <= MAX_BATHHOUSE_TEXT_LENGTH &&
+      !isWebAddress(value)
+    ) {
+      errors.push({ field, code: ApiErrorCode.ValidationInvalid });
+    }
   }
   errors.push(...phoneErrors('phone', body.phone), ...phoneErrors('whatsapp', body.whatsapp));
   if (typeof body.country === 'string' && body.country.length !== COUNTRY_CODE_LENGTH) {
@@ -956,6 +979,9 @@ export const saveBathhouseConfigurationGeneralMock = (
   generalInformation = onlyFieldsOf(BathhouseGeneralInformation, {
     ...generalInformation,
     ...body,
+    website: withWebScheme(body.website ?? null),
+    facebook: withWebScheme(body.facebook ?? null),
+    instagram: withWebScheme(body.instagram ?? null),
   });
   return savedWithVersion(request, generalInformation);
 };

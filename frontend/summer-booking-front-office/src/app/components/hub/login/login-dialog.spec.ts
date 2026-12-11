@@ -7,6 +7,7 @@ import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { Observable, Subject, of, throwError } from 'rxjs';
 import { AuthBehaviour } from '../../../behaviours/auth/auth.behaviour';
 import { ApiErrorCode } from '../../../entities/errors/api-error-codes';
+import { RETRY_AFTER_SECONDS_ARG } from '../../../entities/errors/api-problem';
 import { LoginDialog } from './login-dialog';
 
 @Component({
@@ -69,8 +70,14 @@ describe('LoginDialog', () => {
       error: {
         unknown: 'Si è verificato un errore. Riprova.',
         network: { unavailable: 'Connessione assente. Controlla la rete e riprova.' },
-        client: { two_factor_unsupported: 'Verifica in due passaggi non ancora disponibile' },
-        auth: { invalid_credentials: 'Credenziali non valide' },
+        client: {
+          two_factor_unsupported: 'Verifica in due passaggi non ancora disponibile',
+          login_wait: 'Riprova tra {{seconds}} s',
+        },
+        auth: {
+          invalid_credentials: 'Credenziali non valide',
+          too_many_attempts: 'Troppi tentativi. Riprova più tardi.',
+        },
         validation: { failed: 'Richiesta non valida', max_length: 'Al massimo {{max}} caratteri.' },
       },
     });
@@ -97,6 +104,47 @@ describe('LoginDialog', () => {
       );
 
     expect(await loginError(wrongCredentials)).toBe('Credenziali non valide');
+  });
+
+  const tooManyAttempts = (args?: Readonly<Record<string, number>>) => () =>
+    throwError(
+      () =>
+        new HttpErrorResponse({
+          status: 429,
+          error: {
+            status: 429,
+            code: ApiErrorCode.AuthTooManyAttempts,
+            title: ApiErrorCode.AuthTooManyAttempts,
+            args,
+          },
+        }),
+    );
+  const submitButton = () =>
+    document.querySelector<HTMLButtonElement>('mat-dialog-container button[type="submit"]');
+
+  it('should count the wait of a 429 down with Accedi off, then let the user try again', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+
+    expect(await loginError(tooManyAttempts({ [RETRY_AFTER_SECONDS_ARG]: 2 }))).toBe(
+      'Riprova tra 2 s',
+    );
+    expect(submitButton()?.disabled).toBe(true);
+
+    vi.advanceTimersByTime(1000);
+    TestBed.tick();
+    expect(document.querySelector('.login__dialog__error')?.textContent?.trim()).toBe(
+      'Riprova tra 1 s',
+    );
+
+    vi.advanceTimersByTime(1000);
+    TestBed.tick();
+    expect(document.querySelector('.login__dialog__error')).toBeNull();
+    expect(submitButton()?.disabled).toBe(false);
+  });
+
+  it('should show the general message of a 429 without the seconds to wait, Accedi still on', async () => {
+    expect(await loginError(tooManyAttempts())).toBe('Troppi tentativi. Riprova più tardi.');
+    expect(submitButton()?.disabled).toBe(false);
   });
 
   it('should stay open with its message when the account asks for two-step verification', async () => {

@@ -56,7 +56,8 @@ Rotta `/beachmap` · vista `views/beachmap/` (`Beachmap`, `app-beachmap`). È la
   prenotazioni conta quella della mattina. Una postazione con una di queste prenotazioni ha, al posto dell'icona, il
   riquadro della prenotazione (`[bookings]` di `app-configuration-grid`, disegnato da `app-booking-box`, `BookingBox` in
   `components/management/beachmap/booking-box/`, con i dati di `BookingBoxContent`): su tre righe il numero
-  della postazione (`label`, centrato), il nome del cliente (`customerName`) e le date dal-al della postazione
+  della postazione (`label`, centrato), il nome del cliente (`customerName`, «—» quando il backend non lo manda: prenotazione
+  senza cliente o ruolo che non può vederlo, `NO_VALUE` di `components/shared/ui/texts/no-value.ts`) e le date dal-al della postazione
   (`from` - `to`, giorno e mese scritti con `Intl` nella lingua scelta, in italiano `06/12 - 08/12`). Il riquadro è
   di 3.5rem; numero e date di 0.5rem, il nome di 0.625rem, maiuscolo e in grassetto. Testi più lunghi del riquadro
   finiscono con "…"; nome e date seguono la direzione del loro testo (`dir="auto"`, in arabo da destra).
@@ -206,7 +207,8 @@ Rotta `/beachmap` · vista `views/beachmap/` (`Beachmap`, `app-beachmap`). È la
   prenotazione". Mostra i dati dell'ultima lettura della mappa.
 - In cima, della riga cliccata: icona della postazione (in grigio), settore - numero, i giorni ("Prenotazione - 3
   giorni") e lo stato del pagamento (Pagato in verde, Pagato in parte in arancio, Da pagare in rosso).
-- Poi, in ordine: "Cosa vuoi fare?" (bordo blu), "Apri prenotazione →", il cliente con "Scheda cliente →", "Segnala
+- Poi, in ordine: "Cosa vuoi fare?" (bordo blu), "Apri prenotazione →", il cliente (`customer.fullName`, «—» se
+  manca) con "Scheda cliente →", "Segnala
   ingresso" (bordo blu); un riquadro per ogni riga della prenotazione (`lines`), con Dal / al e il calendario, le
   Convenzioni in un campo in sola lettura, "Postazione: 91" e il Pacchetto con gli articoli aggiunti ("+ 1 sdraio");
   un riquadro per ogni tipo di servizio che ha righe (Servizi bar; Servizi, anche quelli a prezzo automatico; Servizi

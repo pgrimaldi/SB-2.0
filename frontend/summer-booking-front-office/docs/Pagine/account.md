@@ -81,7 +81,8 @@ pagina del gestionale. Testi
   resta in memoria (`AccountPopup`) solo mentre il popup del codice è aperto; chiudendolo non si salva
   niente e il popup Account resta aperto con le modifiche.
 - Errori di "Salva": `account.email_taken` sotto Email, `account.username_taken` sotto Nome utente, gli errori dei campi
-  (`errors[]`) sotto il loro campo, caselle e interruttori compresi, gli altri in rosso sopra i bottoni. 409 `resource.version_conflict`: il popup si
+  (`errors[]`) sotto il loro campo, caselle e interruttori compresi, gli altri in rosso sopra i bottoni (es.
+  `validation.person_name_invalid` su `firstName` o `lastName`, che il popup rimanda come letti senza mostrarli). 409 `resource.version_conflict`: il popup si
   chiude, compare l'avviso di conflitto (`app-version-conflict-popup`) e `MeBehaviour` rilegge `GET /api/identity/me`.
 - "Reimposta password" (spento durante il salvataggio) apre `app-account-reset-password-popup`
   (`components/management/account-reset-password-popup/`, testi `management.account.reset_password_popup.*`, form

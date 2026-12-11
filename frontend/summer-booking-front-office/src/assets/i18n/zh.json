@@ -78,7 +78,9 @@
     },
     "client": {
       "unexpected": "应用程序出错。请刷新页面后重试。",
-      "two_factor_unsupported": "此账户启用了两步验证，此处暂不支持。"
+      "two_factor_unsupported": "此账户启用了两步验证，此处暂不支持。",
+      "login_wait": "尝试次数过多，请 {seconds, plural, other {# 秒}}后重试。",
+      "code_wait": "验证码错误或请求次数过多，请 {seconds, plural, other {# 秒}}后重试。"
     },
     "auth": {
       "invalid_credentials": "凭据无效",
@@ -89,7 +91,8 @@
       "forbidden": "你无权执行此操作。",
       "current_password_incorrect": "凭据无效",
       "reauthentication_required": "您的账户没有密码：请先设置密码以确认此更改。",
-      "otp_invalid": "验证码无效或已过期。"
+      "otp_invalid": "验证码无效或已过期。",
+      "otp_locked": "验证码错误或请求次数过多，请稍后重试。"
     },
     "validation": {
       "end_before_start": "结束日期早于开始日期。",
@@ -108,7 +111,8 @@
       "invalid_file_type": "不允许此文件类型。",
       "password_too_short": "密码太短：至少 {{min}} 个字符。",
       "password_too_long": "密码太长：最多 {{max}} 个字符。",
-      "password_too_common": "此密码过于常见：请选择更安全的密码。"
+      "password_too_common": "此密码过于常见：请选择更安全的密码。",
+      "person_name_invalid": "名字和姓氏不能包含网址、@、< 或 >。"
     },
     "resource": {
       "not_found": "该项目已不存在。",
@@ -2512,6 +2516,7 @@
     "max_file_size": "文件超过 {{max}} MB",
     "unknown_icon": "图标不存在",
     "web_link": "请输入以 http:// 或 https:// 开头的完整链接",
+    "web_address": "请输入网址，例如 www.site.com",
     "email": "电子邮件无效",
     "max_length": "最多 {{max}} 个字符",
     "max_html_length": "最多 {{max}} 个字符（含格式）",

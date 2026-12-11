@@ -10,7 +10,7 @@ Rotta `/settings/database`, vista `views/settings/database/` (`Database`). Il Ce
   ricerca), che apre la schermata Cestino.
 - Sotto, `app-table` con la ricerca, le caselle delle righe (`[isSelectable]="true"` senza i bottoni duplica ed elimina,
   righe scelte in `idSelectedBookings`) e le colonne ordinabili Cliente, Tipologia prenotazione, Dal, al, Convenzioni,
-  Stato.
+  Stato. Cliente mostra «—» (`NO_VALUE`) quando il backend non manda il nome (es. il ruolo non può vederlo).
 - La ricerca trova, in qualunque punto, il nome del cliente ("gia" trova Gianni Riva e Marco Giallo); il backend cerca anche numero
   di prenotazione, email e telefono del cliente e nome della postazione.
 - La pagina scrive le date (giorni a mezzanotte UTC, mostrati in UTC nel formato della lingua) e traduce gli enum

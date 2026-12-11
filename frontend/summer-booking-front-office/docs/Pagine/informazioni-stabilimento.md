@@ -49,6 +49,9 @@ Rotta `/settings/bathhouse-configuration/1` … `/3`, vista `views/settings/bath
   (`MAX_BATHHOUSE_TEXT_LENGTH`); 16 per il Cap (`MAX_BATHHOUSE_POSTAL_CODE_LENGTH`); 255 per l'Email
   (`MAX_EMAIL_LENGTH` di `entities/shared/email-address.ts`).
 - Email: `emailAddress`, cioè vuota oppure con una sola `@`, né all'inizio né alla fine, come il backend.
+- Sito web, Facebook e Instagram: `webAddress`, cioè vuoti oppure un indirizzo web (`http://`, `https://` o senza schema,
+  es. `www.lidodemo.it`), come il backend; altrimenti l'errore è sotto il campo e Salva resta spento. Il backend salva
+  l'indirizzo senza schema con `https://` davanti, e dopo Salva la tab lo mostra così (`withWebScheme` in `savedAs`).
 - Telefono e Whatsapp: `isPhoneField` e `phoneNumberWithoutPrefix`, solo cifre e spazi, al massimo 32 caratteri
   (`MAX_BATHHOUSE_PHONE_LENGTH`), come il backend, che non ha un prefisso per questi numeri. Il campo accetta anche
   caratteri oltre il limite: l'errore va sotto il campo e Salva si spegne.

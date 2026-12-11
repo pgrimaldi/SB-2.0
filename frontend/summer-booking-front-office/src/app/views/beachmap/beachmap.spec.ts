@@ -31,6 +31,7 @@ import { MapIcon } from '../../entities/settings/map-configuration/map-settings'
 import { BookingMapService } from '../../services/api/booking/booking-map.service';
 import { MapService } from '../../services/api/catalog/map.service';
 import { Beachmap } from './beachmap';
+import { NO_VALUE } from '../../components/shared/ui/texts/no-value';
 
 const LAYOUT: MapLayout = {
   ...new MapLayout(),
@@ -559,7 +560,7 @@ describe('Beachmap', () => {
         ['A1', null, 'Giulia Ferri', '01/07-31/07'],
         ['A2', 'M', 'Marco Bassi', '15/07 - 16/07'],
         ['A3', 'P', 'Elena Russo', '14/07-15/07'],
-        ['A5', null, '', ''],
+        ['A5', null, NO_VALUE, ''],
         ['A6', 'M', 'Luca Neri', ''],
       ],
       freeIcons: [free],
@@ -586,7 +587,7 @@ describe('Beachmap', () => {
       bookings: [
         ['A1', null, 'Giulia Ferri', '01/07-31/07'],
         ['A2', 'M', 'Marco Bassi', '15/07 - 16/07'],
-        ['A5', null, '', ''],
+        ['A5', null, NO_VALUE, ''],
         ['A6', 'M', 'Luca Neri', ''],
       ],
       freeIcons: [free, free],
@@ -595,7 +596,7 @@ describe('Beachmap', () => {
       bookings: [
         ['A1', null, 'Giulia Ferri', '01/07-31/07'],
         ['A3', 'P', 'Elena Russo', '14/07-15/07'],
-        ['A5', null, '', ''],
+        ['A5', null, NO_VALUE, ''],
         ['A6', 'P', 'Sara Conti', ''],
       ],
       freeIcons: [free, free],

@@ -78,7 +78,9 @@
     },
     "client": {
       "unexpected": "In der Anwendung ist ein Fehler aufgetreten. Laden Sie die Seite neu und versuchen Sie es erneut.",
-      "two_factor_unsupported": "Dieses Konto nutzt die Zwei-Faktor-Authentifizierung, die hier noch nicht verfügbar ist."
+      "two_factor_unsupported": "Dieses Konto nutzt die Zwei-Faktor-Authentifizierung, die hier noch nicht verfügbar ist.",
+      "login_wait": "Zu viele Versuche. Bitte versuche es in {seconds, plural, one {# Sekunde} other {# Sekunden}} erneut.",
+      "code_wait": "Zu viele falsche oder angeforderte Bestätigungscodes. Bitte versuche es in {seconds, plural, one {# Sekunde} other {# Sekunden}} erneut."
     },
     "auth": {
       "invalid_credentials": "Ungültige Zugangsdaten",
@@ -89,7 +91,8 @@
       "forbidden": "Du hast keine Berechtigung für diesen Vorgang.",
       "current_password_incorrect": "Ungültige Zugangsdaten",
       "reauthentication_required": "Dein Konto hat kein Passwort: Lege eines fest, um diese Änderung zu bestätigen.",
-      "otp_invalid": "Ungültiger oder abgelaufener Code."
+      "otp_invalid": "Ungültiger oder abgelaufener Code.",
+      "otp_locked": "Zu viele falsche oder angeforderte Bestätigungscodes. Bitte versuche es später erneut."
     },
     "validation": {
       "end_before_start": "Das Enddatum liegt vor dem Startdatum.",
@@ -108,7 +111,8 @@
       "invalid_file_type": "Dieser Dateityp ist nicht erlaubt.",
       "password_too_short": "Das Passwort ist zu kurz: mindestens {{min}} Zeichen.",
       "password_too_long": "Das Passwort ist zu lang: höchstens {{max}} Zeichen.",
-      "password_too_common": "Dieses Passwort ist zu häufig: Wähle ein sichereres."
+      "password_too_common": "Dieses Passwort ist zu häufig: Wähle ein sichereres.",
+      "person_name_invalid": "Vor- und Nachname dürfen keine Webadressen, @, < oder > enthalten."
     },
     "resource": {
       "not_found": "Dieser Eintrag existiert nicht mehr.",
@@ -2512,6 +2516,7 @@
     "max_file_size": "Die Datei ist größer als {{max}} MB",
     "unknown_icon": "Symbol existiert nicht",
     "web_link": "Gib einen vollständigen Link ein, der mit http:// oder https:// beginnt",
+    "web_address": "Gib eine Webadresse ein, zum Beispiel www.seite.de",
     "email": "Ungültige E-Mail-Adresse",
     "max_length": "Höchstens {{max}} Zeichen",
     "max_html_length": "Höchstens {{max}} Zeichen, einschließlich Formatierung",

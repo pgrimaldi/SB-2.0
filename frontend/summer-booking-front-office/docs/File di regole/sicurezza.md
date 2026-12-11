@@ -49,6 +49,11 @@ header di sicurezza e CSP.
   apre la sessione e scarta `mfaToken`; il popup resta aperto con `error.client.two_factor_unsupported`. Il secondo
   passaggio (`login/verify-otp`) è in `docs/TODO.md`. Nei mock risponde così `duepassaggi@example.com`, con qualunque
   password.
+- 429 del login: con `args.retryAfterSeconds` (troppe password sbagliate, `auth.too_many_attempts`, o troppi codici del
+  secondo passaggio, `auth.otp_locked`) il popup conta i secondi sotto il form (`error.client.login_wait`,
+  `error.client.code_wait`) e Accedi resta spento fino alla fine dell'attesa; senza (limite di richieste per indirizzo)
+  mostra il messaggio del codice. Nei mock rispondono così `bloccato@example.com` e `codicibloccati@example.com`, con
+  qualunque password, con 40 secondi.
 
 ## Token
 

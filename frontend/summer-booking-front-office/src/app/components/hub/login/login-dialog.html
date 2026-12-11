@@ -39,7 +39,7 @@
         [size]="ButtonSize.Large"
         [isSubmitButton]="true"
         [isFullWidth]="true"
-        [disabled]="pending()"
+        [disabled]="pending() || isWaiting()"
         [isLoading]="pending()"
       >
         <span appI18nText="hub.login.submit"></span>

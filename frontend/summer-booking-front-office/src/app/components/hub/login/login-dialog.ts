@@ -24,7 +24,12 @@ import { ErrorTextBehaviour } from '../../../behaviours/errors/error-text.behavi
 import { apiFieldErrorsOrGeneral } from '../../../behaviours/validation/api-field-errors';
 import { ValidationTextBehaviour } from '../../../behaviours/validation/validation-text.behaviour';
 import { LoginRequest } from '../../../entities/auth/credentials';
-import { ApiProblem, FRONTEND_ERROR_CODES } from '../../../entities/errors/api-problem';
+import { ApiErrorCode } from '../../../entities/errors/api-error-codes';
+import {
+  ApiProblem,
+  FRONTEND_ERROR_CODES,
+  RETRY_AFTER_SECONDS_ARG,
+} from '../../../entities/errors/api-problem';
 import { toApiProblem } from '../../../services/api/errors/to-api-problem';
 import { requiredText } from '../../shared/forms/validators';
 import { I18nText } from '../../i18n/i18n-text/i18n-text';
@@ -53,6 +58,14 @@ const DEFAULT_SIZES: LoginDialogSizes = {
 const MIN_WIDTH = 'min(26rem, 90vw)';
 const MAX_HEIGHT = '90svh';
 const MOBILE_QUERY = '(width < 48rem)';
+
+/** 429 answers whose wait the popup counts down, with the error shown meanwhile. */
+const WAIT_CODES: Readonly<Partial<Record<string, string>>> = {
+  [ApiErrorCode.AuthTooManyAttempts]: FRONTEND_ERROR_CODES.loginWait,
+  [ApiErrorCode.AuthOtpLocked]: FRONTEND_ERROR_CODES.codeWait,
+};
+const SECONDS_ARG = 'seconds';
+const SECOND_MS = 1000;
 
 /** Password recovery and registration are not wired yet. */
 @Component({
@@ -87,6 +100,9 @@ export class LoginDialog implements OnDestroy {
   protected readonly usernameError = this.validationText.message(this.credentialsForm.username);
   protected readonly passwordError = this.validationText.message(this.credentialsForm.password);
   protected readonly pending = signal(false);
+  /** Until the server accepts a new attempt: Accedi stays off and the error counts the seconds down. */
+  protected readonly isWaiting = signal(false);
+  private waitTimer?: number;
   protected readonly error = signal<ApiProblem | null>(null);
   protected readonly errorKey = toSignal(
     toObservable(this.error).pipe(
@@ -118,7 +134,7 @@ export class LoginDialog implements OnDestroy {
 
   protected login(event: Event): void {
     event.preventDefault();
-    if (this.pending()) {
+    if (this.pending() || this.isWaiting()) {
       return;
     }
     // Every field becomes touched, so each shows its error; nothing is sent while one is wrong.
@@ -152,11 +168,45 @@ export class LoginDialog implements OnDestroy {
     } catch (error: unknown) {
       this.pending.set(false);
       if (this.dialogRef && opening === this.opening) {
-        return apiFieldErrorsOrGeneral(toApiProblem(error), this.credentialsForm, (general) =>
+        const problem = toApiProblem(error);
+        if (this.waitFor(problem)) {
+          return;
+        }
+        return apiFieldErrorsOrGeneral(problem, this.credentialsForm, (general) =>
           this.error.set(general),
         );
       }
     }
+  }
+
+  /** False when the answer has no wait to count down (e.g. a 429 without `retryAfterSeconds`). */
+  private waitFor(problem: ApiProblem): boolean {
+    const code = WAIT_CODES[problem.code];
+    const seconds = problem.args?.[RETRY_AFTER_SECONDS_ARG];
+    if (!code || typeof seconds !== 'number' || seconds <= 0) {
+      return false;
+    }
+    const until = Date.now() + seconds * SECOND_MS;
+    const tick = () => {
+      const left = Math.ceil((until - Date.now()) / SECOND_MS);
+      if (left > 0) {
+        this.error.set({ status: problem.status, code, args: { [SECONDS_ARG]: left } });
+        return;
+      }
+      this.stopWaiting();
+      this.error.set(null);
+    };
+    this.stopWaiting();
+    this.isWaiting.set(true);
+    tick();
+    this.waitTimer = this.window?.setInterval(tick, SECOND_MS);
+    return true;
+  }
+
+  private stopWaiting(): void {
+    this.window?.clearInterval(this.waitTimer);
+    this.waitTimer = undefined;
+    this.isWaiting.set(false);
   }
 
   private show(): void {
@@ -204,6 +254,7 @@ export class LoginDialog implements OnDestroy {
   }
 
   private reset(): void {
+    this.stopWaiting();
     this.credentials.set(new LoginRequest());
     this.credentialsForm().reset();
     this.error.set(null);
@@ -227,6 +278,7 @@ export class LoginDialog implements OnDestroy {
 
   ngOnDestroy(): void {
     this.stopFollowingScreen();
+    this.stopWaiting();
     const dialogRef = this.dialogRef;
     this.dialogRef = undefined;
     dialogRef?.close();

@@ -32,6 +32,9 @@ campi bloccati durante le chiamate API, campi data e coppie Dal / Al.
   `invalidate.time_after_start`), così si vede sotto quello che l'utente ha cambiato.
 - `webLink(path)`: un testo che non è un link completo http o https (`invalidate.web_link`). Il campo vuoto lo lascia
   a `requiredText`.
+- `webAddress(path)`: un sito o una pagina social come li prende il backend, cioè un link http o https anche scritto
+  senza schema (`www.sito.it`), altrimenti `invalidate.web_address`. Il backend salva quello senza schema con `https://`
+  davanti: `withWebScheme` fa lo stesso sui valori salvati. Il campo vuoto è valido.
 - `emailAddress(path)`: un'email (senza gli spazi ai lati) come la controlla il backend, cioè una sola `@`, né prima né ultima
   (`invalidate.email`). Il campo vuoto lo lascia a `requiredText`. La lunghezza massima è `MAX_EMAIL_LENGTH` (255,
   `entities/shared/email-address.ts`). Lo stesso controllo fuori da un form (es. nei mock) è `isEmailAddress(testo)`.
