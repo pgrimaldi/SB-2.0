@@ -12,7 +12,8 @@ internal static class AccountEndpoints
 {
 	public static void Map(RouteGroupBuilder api)
 	{
-		var me = api.MapGroup("/me").WithTags("Identity - Me");
+		// Qualunque utente autenticato: si opera solo sul proprio account.
+		var me = api.MapGroup("/me").WithTags("Identity - Me").RequireAuthorization();
 
 		me.MapGet("/", async (MeService service, CancellationToken ct) => Results.Ok(await service.GetAsync(ct)));
 

@@ -636,6 +636,34 @@ mutation testing (§12) smaschera.
 gli sviluppatori smettono di aspettarlo e iniziano a mergiare "tanto poi si vede" — a quel punto la pipeline
 esiste ma non protegge più nulla.
 
+### 16.1 Cosa gira oggi
+
+`.github/workflows/backend-ci.yml` parte a ogni push e pull request che tocca `backend/`. È un job solo; gli stage
+qui sopra restano il traguardo. In ordine fa:
+1. build in Release: con `TreatWarningsAsErrors` ogni avviso del compilatore blocca;
+2. controllo che il modello EF di ogni modulo coincida con la sua ultima migration (§8);
+3. migration di tutti i moduli applicate da zero su un PostgreSQL 17 vuoto (§8);
+4. tutti i test, su quello stesso database:
+   - architettura (§1);
+   - integrazione su PostgreSQL (§4);
+   - **matrice di autorizzazione** (§6.1): snapshot `Boot.IntegrationTests/Snapshots/authorization.txt` con, per
+     ogni endpoint, se è anonimo e quali policy richiede;
+   - **contratti OpenAPI** dei 12 moduli (§7): `Boot.IntegrationTests/Snapshots/openapi/*.json`;
+   - outbox: consegna, ritentativi, atomicità;
+   - concorrenza delle prenotazioni (§9) e prezzi del preventivo;
+5. elenco dei pacchetti con vulnerabilità note: avviso, non blocca.
+
+**Come si aggiorna uno snapshot.** Quando un cambiamento voluto fa fallire la matrice di autorizzazione o un
+contratto:
+1. si rilanciano i test con `SB_UPDATE_SNAPSHOTS=1`;
+2. si rivede il diff dei file in `Snapshots/`;
+3. lo si committa insieme al codice.
+
+Il diff è la revisione: un endpoint anonimo nuovo o un campo tolto si vedono lì.
+
+**Database dei test.** È la variabile `SB_TEST_DB`, oppure in mancanza il PostgreSQL di sviluppo. I test che
+scrivono creano i propri dati e li tolgono: non devono dipendere dai dati migrati né alterarli.
+
 ---
 
 ## 17. Ordine di adozione consigliato

@@ -1,0 +1,6270 @@
+{
+  "components": {
+    "schemas": {
+      "AdditionalInput": {
+        "additionalProperties": false,
+        "properties": {
+          "dates": {
+            "items": {
+              "format": "date",
+              "type": "string"
+            },
+            "nullable": true,
+            "type": "array"
+          },
+          "priceListId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "quantity": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "AdjustmentInput": {
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "nullable": true,
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "value": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "type": "object"
+      },
+      "AttachmentDto": {
+        "additionalProperties": false,
+        "properties": {
+          "contentType": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "fileDeletedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "fileName": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "sizeBytes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "uploadedBy": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "url": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "contentType",
+          "fileName"
+        ],
+        "type": "object"
+      },
+      "BulkFailure": {
+        "additionalProperties": false,
+        "properties": {
+          "args": {
+            "additionalProperties": {
+              "nullable": true
+            },
+            "nullable": true,
+            "type": "object"
+          },
+          "code": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "type": "object"
+      },
+      "BulkIdsRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "ids"
+        ],
+        "type": "object"
+      },
+      "BulkResult": {
+        "additionalProperties": false,
+        "properties": {
+          "failed": {
+            "items": {
+              "$ref": "#/components/schemas/BulkFailure"
+            },
+            "type": "array"
+          },
+          "succeeded": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "failed",
+          "succeeded"
+        ],
+        "type": "object"
+      },
+      "CleanupMoveRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "password": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ids",
+          "password"
+        ],
+        "type": "object"
+      },
+      "CreateGroupRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "reservationIds": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "reservationIds"
+        ],
+        "type": "object"
+      },
+      "CreateHoldsRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "dayPart": {
+            "nullable": true,
+            "type": "string"
+          },
+          "from": {
+            "format": "date",
+            "type": "string"
+          },
+          "segments": {
+            "items": {
+              "$ref": "#/components/schemas/HoldSegmentInput"
+            },
+            "nullable": true,
+            "type": "array"
+          },
+          "spotIds": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "nullable": true,
+            "type": "array"
+          },
+          "to": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CreateReservationRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "paidWith": {
+            "nullable": true,
+            "type": "string"
+          },
+          "reservation": {
+            "$ref": "#/components/schemas/SaveReservationRequest"
+          }
+        },
+        "required": [
+          "reservation"
+        ],
+        "type": "object"
+      },
+      "CreditAdjustmentRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "format": "double",
+            "type": "number"
+          },
+          "customerId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "note": {
+            "nullable": true,
+            "type": "string"
+          },
+          "units": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "CreditEntryDto": {
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "format": "double",
+            "type": "number"
+          },
+          "bookingNumber": {
+            "nullable": true,
+            "type": "string"
+          },
+          "note": {
+            "nullable": true,
+            "type": "string"
+          },
+          "occurredAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "units": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "type": "object"
+      },
+      "CustomerCancellationDto": {
+        "additionalProperties": false,
+        "properties": {
+          "paid": {
+            "format": "double",
+            "type": "number"
+          },
+          "penalty": {
+            "format": "double",
+            "type": "number"
+          },
+          "penaltyPercent": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "refundDue": {
+            "format": "double",
+            "type": "number"
+          },
+          "refundPendingOnline": {
+            "format": "double",
+            "type": "number"
+          },
+          "refunded": {
+            "format": "double",
+            "type": "number"
+          },
+          "reservation": {
+            "$ref": "#/components/schemas/CustomerReservationDto"
+          }
+        },
+        "required": [
+          "reservation"
+        ],
+        "type": "object"
+      },
+      "CustomerCreditsDto": {
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "format": "double",
+            "type": "number"
+          },
+          "customerId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/CreditEntryDto"
+            },
+            "type": "array"
+          },
+          "units": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "entries"
+        ],
+        "type": "object"
+      },
+      "CustomerInput": {
+        "additionalProperties": false,
+        "properties": {
+          "customerId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "email": {
+            "nullable": true,
+            "type": "string"
+          },
+          "fullName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "isGeneric": {
+            "type": "boolean"
+          },
+          "phone": {
+            "nullable": true,
+            "type": "string"
+          },
+          "phoneCountryCode": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CustomerLineDto": {
+        "additionalProperties": false,
+        "properties": {
+          "dayPart": {
+            "type": "string"
+          },
+          "from": {
+            "format": "date",
+            "type": "string"
+          },
+          "lineId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "packageName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "spotLabel": {
+            "nullable": true,
+            "type": "string"
+          },
+          "spotType": {
+            "nullable": true,
+            "type": "string"
+          },
+          "to": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "dayPart"
+        ],
+        "type": "object"
+      },
+      "CustomerReservationDto": {
+        "additionalProperties": false,
+        "properties": {
+          "balanceDue": {
+            "format": "double",
+            "type": "number"
+          },
+          "bookingNumber": {
+            "type": "string"
+          },
+          "canShare": {
+            "type": "boolean"
+          },
+          "cancellationDeadline": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "cancellationReason": {
+            "nullable": true,
+            "type": "string"
+          },
+          "confirmationExpiresAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "confirmationState": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "from": {
+            "format": "date",
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/CustomerLineDto"
+            },
+            "type": "array"
+          },
+          "paid": {
+            "format": "double",
+            "type": "number"
+          },
+          "paymentHoldUntil": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "propertyId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "propertyName": {
+            "type": "string"
+          },
+          "reservationCode": {
+            "type": "string"
+          },
+          "services": {
+            "items": {
+              "$ref": "#/components/schemas/ReservationServiceDto"
+            },
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          },
+          "to": {
+            "format": "date",
+            "nullable": true,
+            "type": "string"
+          },
+          "total": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "bookingNumber",
+          "confirmationState",
+          "lines",
+          "propertyName",
+          "reservationCode",
+          "services",
+          "status"
+        ],
+        "type": "object"
+      },
+      "DateRangeDto": {
+        "additionalProperties": false,
+        "properties": {
+          "from": {
+            "format": "date",
+            "type": "string"
+          },
+          "to": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DeleteReservationsRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "refund": {
+            "type": "boolean"
+          },
+          "voidReceipts": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ids"
+        ],
+        "type": "object"
+      },
+      "DeleteResultDto": {
+        "additionalProperties": false,
+        "properties": {
+          "failed": {
+            "items": {
+              "$ref": "#/components/schemas/BulkFailure"
+            },
+            "type": "array"
+          },
+          "receiptsVoidPending": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "receiptsVoided": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "refundPendingOnline": {
+            "format": "double",
+            "type": "number"
+          },
+          "refunded": {
+            "format": "double",
+            "type": "number"
+          },
+          "succeeded": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "failed",
+          "succeeded"
+        ],
+        "type": "object"
+      },
+      "EntranceRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "lineId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "FreeRangesDto": {
+        "additionalProperties": false,
+        "properties": {
+          "from": {
+            "format": "date",
+            "type": "string"
+          },
+          "spots": {
+            "items": {
+              "$ref": "#/components/schemas/SpotFreeRangesDto"
+            },
+            "type": "array"
+          },
+          "to": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "spots"
+        ],
+        "type": "object"
+      },
+      "GroupChangeDto": {
+        "additionalProperties": false,
+        "properties": {
+          "failed": {
+            "items": {
+              "$ref": "#/components/schemas/BulkFailure"
+            },
+            "type": "array"
+          },
+          "group": {
+            "$ref": "#/components/schemas/GroupDto"
+          }
+        },
+        "required": [
+          "failed",
+          "group"
+        ],
+        "type": "object"
+      },
+      "GroupDto": {
+        "additionalProperties": false,
+        "properties": {
+          "balanceDue": {
+            "format": "double",
+            "nullable": true,
+            "type": "number"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "createdBy": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "reservations": {
+            "items": {
+              "$ref": "#/components/schemas/ReservationSummaryDto"
+            },
+            "type": "array"
+          },
+          "total": {
+            "format": "double",
+            "nullable": true,
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "reservations"
+        ],
+        "type": "object"
+      },
+      "GroupMembersRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "reservationIds": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "reservationIds"
+        ],
+        "type": "object"
+      },
+      "GroupPaymentRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "format": "double",
+            "type": "number"
+          },
+          "isDeposit": {
+            "type": "boolean"
+          },
+          "mode": {
+            "type": "string"
+          },
+          "payerCustomerId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "reservationIds": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "nullable": true,
+            "type": "array"
+          }
+        },
+        "required": [
+          "amount",
+          "mode"
+        ],
+        "type": "object"
+      },
+      "GroupPaymentResultDto": {
+        "additionalProperties": false,
+        "properties": {
+          "group": {
+            "$ref": "#/components/schemas/GroupDto"
+          },
+          "shares": {
+            "items": {
+              "$ref": "#/components/schemas/GroupPaymentShareDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "group",
+          "shares"
+        ],
+        "type": "object"
+      },
+      "GroupPaymentShareDto": {
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "format": "double",
+            "type": "number"
+          },
+          "bookingNumber": {
+            "type": "string"
+          },
+          "reservationId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "bookingNumber"
+        ],
+        "type": "object"
+      },
+      "GroupSummaryDto": {
+        "additionalProperties": false,
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "customerNames": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "reservationCount": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "customerNames",
+          "name"
+        ],
+        "type": "object"
+      },
+      "GroupSummaryDtoPagedResult": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/GroupSummaryDto"
+            },
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "pageSize": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "total": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "GuidedSearchDto": {
+        "additionalProperties": false,
+        "properties": {
+          "solutions": {
+            "items": {
+              "$ref": "#/components/schemas/GuidedSolutionDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "solutions"
+        ],
+        "type": "object"
+      },
+      "GuidedSegmentDto": {
+        "additionalProperties": false,
+        "properties": {
+          "from": {
+            "format": "date",
+            "type": "string"
+          },
+          "label": {
+            "nullable": true,
+            "type": "string"
+          },
+          "sectorId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "spotId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "to": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "GuidedSolutionDto": {
+        "additionalProperties": false,
+        "properties": {
+          "moves": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "segments": {
+            "items": {
+              "$ref": "#/components/schemas/GuidedSegmentDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "segments"
+        ],
+        "type": "object"
+      },
+      "HoldDto": {
+        "additionalProperties": false,
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "createdBy": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "dayPart": {
+            "type": "string"
+          },
+          "from": {
+            "format": "date",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "spotId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "spotLabel": {
+            "nullable": true,
+            "type": "string"
+          },
+          "to": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "dayPart"
+        ],
+        "type": "object"
+      },
+      "HoldSegmentInput": {
+        "additionalProperties": false,
+        "properties": {
+          "from": {
+            "format": "date",
+            "type": "string"
+          },
+          "spotId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "to": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "HourlyServicePlanDto": {
+        "additionalProperties": false,
+        "properties": {
+          "bookings": {
+            "items": {
+              "$ref": "#/components/schemas/ServiceBookingDto"
+            },
+            "type": "array"
+          },
+          "from": {
+            "format": "time",
+            "nullable": true,
+            "type": "string"
+          },
+          "hasFixedTimeSlots": {
+            "type": "boolean"
+          },
+          "isAvailable": {
+            "type": "boolean"
+          },
+          "maxPerSlot": {
+            "format": "int32",
+            "nullable": true,
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "serviceId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "slots": {
+            "items": {
+              "$ref": "#/components/schemas/ServiceSlotDto"
+            },
+            "type": "array"
+          },
+          "to": {
+            "format": "time",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "bookings",
+          "name",
+          "slots"
+        ],
+        "type": "object"
+      },
+      "HumanChallenge": {
+        "additionalProperties": false,
+        "properties": {
+          "algorithm": {
+            "type": "string"
+          },
+          "challenge": {
+            "type": "string"
+          },
+          "maxNumber": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "salt": {
+            "type": "string"
+          },
+          "signature": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "algorithm",
+          "challenge",
+          "salt",
+          "signature"
+        ],
+        "type": "object"
+      },
+      "MapDayDto": {
+        "additionalProperties": false,
+        "properties": {
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "occupants": {
+            "items": {
+              "$ref": "#/components/schemas/MapOccupantDto"
+            },
+            "type": "array"
+          },
+          "released": {
+            "items": {
+              "$ref": "#/components/schemas/MapReleasedDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "occupants",
+          "released"
+        ],
+        "type": "object"
+      },
+      "MapOccupantDto": {
+        "additionalProperties": false,
+        "properties": {
+          "balanceDue": {
+            "format": "double",
+            "nullable": true,
+            "type": "number"
+          },
+          "bookingNumber": {
+            "nullable": true,
+            "type": "string"
+          },
+          "customerName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "dayPart": {
+            "type": "string"
+          },
+          "enteredToday": {
+            "type": "boolean"
+          },
+          "hasNote": {
+            "type": "boolean"
+          },
+          "holdId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "isCheckedIn": {
+            "type": "boolean"
+          },
+          "isCheckedOut": {
+            "type": "boolean"
+          },
+          "isFirstDay": {
+            "type": "boolean"
+          },
+          "isLastDay": {
+            "type": "boolean"
+          },
+          "isSeasonal": {
+            "type": "boolean"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "lineId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "paymentStatus": {
+            "nullable": true,
+            "type": "string"
+          },
+          "reservationId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "seats": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "spotId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "dayPart",
+          "kind"
+        ],
+        "type": "object"
+      },
+      "MapReleasedDto": {
+        "additionalProperties": false,
+        "properties": {
+          "bookingNumber": {
+            "type": "string"
+          },
+          "dayPart": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "offerId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "reservationId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "spotId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "bookingNumber",
+          "dayPart",
+          "kind",
+          "state"
+        ],
+        "type": "object"
+      },
+      "MarkPaidRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "mode": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "mode"
+        ],
+        "type": "object"
+      },
+      "MoveReservationRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "from": {
+            "format": "date",
+            "nullable": true,
+            "type": "string"
+          },
+          "lineId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "to": {
+            "format": "date",
+            "nullable": true,
+            "type": "string"
+          },
+          "toSpotId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "OnlineAvailabilityDto": {
+        "additionalProperties": false,
+        "properties": {
+          "freeSpotIds": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "from": {
+            "format": "date",
+            "type": "string"
+          },
+          "to": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "freeSpotIds"
+        ],
+        "type": "object"
+      },
+      "OnlineCustomerInput": {
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "nullable": true,
+            "type": "string"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "phone": {
+            "nullable": true,
+            "type": "string"
+          },
+          "phoneCountryCode": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "fullName"
+        ],
+        "type": "object"
+      },
+      "OnlinePaymentDto": {
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "format": "double",
+            "type": "number"
+          },
+          "clientSecret": {
+            "nullable": true,
+            "type": "string"
+          },
+          "holdUntil": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "provider": {
+            "nullable": true,
+            "type": "string"
+          },
+          "redirectUrl": {
+            "nullable": true,
+            "type": "string"
+          },
+          "required": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "OnlineReservationRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "customer": {
+            "$ref": "#/components/schemas/OnlineCustomerInput"
+          },
+          "dayPart": {
+            "nullable": true,
+            "type": "string"
+          },
+          "discountCode": {
+            "nullable": true,
+            "type": "string"
+          },
+          "from": {
+            "format": "date",
+            "type": "string"
+          },
+          "humanToken": {
+            "nullable": true,
+            "type": "string"
+          },
+          "note": {
+            "nullable": true,
+            "type": "string"
+          },
+          "paymentMethod": {
+            "type": "string"
+          },
+          "seasonal": {
+            "type": "boolean"
+          },
+          "services": {
+            "items": {
+              "$ref": "#/components/schemas/ServiceInput"
+            },
+            "nullable": true,
+            "type": "array"
+          },
+          "spots": {
+            "items": {
+              "$ref": "#/components/schemas/OnlineSpotInput"
+            },
+            "type": "array"
+          },
+          "to": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "customer",
+          "paymentMethod",
+          "spots"
+        ],
+        "type": "object"
+      },
+      "OnlineReservationResultDto": {
+        "additionalProperties": false,
+        "properties": {
+          "payment": {
+            "$ref": "#/components/schemas/OnlinePaymentDto"
+          },
+          "reservation": {
+            "$ref": "#/components/schemas/CustomerReservationDto"
+          }
+        },
+        "required": [
+          "payment",
+          "reservation"
+        ],
+        "type": "object"
+      },
+      "OnlineSpotInput": {
+        "additionalProperties": false,
+        "properties": {
+          "additionals": {
+            "items": {
+              "$ref": "#/components/schemas/AdditionalInput"
+            },
+            "nullable": true,
+            "type": "array"
+          },
+          "priceListId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "spotId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "OrphanLineDto": {
+        "additionalProperties": false,
+        "properties": {
+          "bookingNumber": {
+            "type": "string"
+          },
+          "column": {
+            "format": "int32",
+            "nullable": true,
+            "type": "integer"
+          },
+          "customerName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "from": {
+            "format": "date",
+            "type": "string"
+          },
+          "lineId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "reservationId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "row": {
+            "format": "int32",
+            "nullable": true,
+            "type": "integer"
+          },
+          "spotLabel": {
+            "nullable": true,
+            "type": "string"
+          },
+          "spotType": {
+            "nullable": true,
+            "type": "string"
+          },
+          "to": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "bookingNumber"
+        ],
+        "type": "object"
+      },
+      "PlannerDto": {
+        "additionalProperties": false,
+        "properties": {
+          "from": {
+            "format": "date",
+            "type": "string"
+          },
+          "holds": {
+            "items": {
+              "$ref": "#/components/schemas/PlannerHoldDto"
+            },
+            "type": "array"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/PlannerLineDto"
+            },
+            "type": "array"
+          },
+          "to": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "holds",
+          "lines"
+        ],
+        "type": "object"
+      },
+      "PlannerHoldDto": {
+        "additionalProperties": false,
+        "properties": {
+          "dayPart": {
+            "type": "string"
+          },
+          "from": {
+            "format": "date",
+            "type": "string"
+          },
+          "holdId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "spotId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "to": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "dayPart"
+        ],
+        "type": "object"
+      },
+      "PlannerLineDto": {
+        "additionalProperties": false,
+        "properties": {
+          "bookingNumber": {
+            "type": "string"
+          },
+          "customerName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "dayPart": {
+            "type": "string"
+          },
+          "from": {
+            "format": "date",
+            "type": "string"
+          },
+          "isSeasonal": {
+            "type": "boolean"
+          },
+          "lineId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "paymentStatus": {
+            "type": "string"
+          },
+          "reservationId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "seats": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "spotId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "to": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "bookingNumber",
+          "dayPart",
+          "paymentStatus",
+          "status"
+        ],
+        "type": "object"
+      },
+      "RecordPaymentRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "format": "double",
+            "type": "number"
+          },
+          "confirmOverBalance": {
+            "type": "boolean"
+          },
+          "isDeposit": {
+            "type": "boolean"
+          },
+          "mode": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "amount",
+          "mode"
+        ],
+        "type": "object"
+      },
+      "ReleaseDaysRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "dates": {
+            "items": {
+              "format": "date",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "dayPart": {
+            "nullable": true,
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "lineId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "recalculatePrice": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "dates",
+          "kind"
+        ],
+        "type": "object"
+      },
+      "ReleasedDayDto": {
+        "additionalProperties": false,
+        "properties": {
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "dayPart": {
+            "type": "string"
+          },
+          "excludesFromPrice": {
+            "type": "boolean"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "offerId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "takenByReservationId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "dayPart",
+          "kind",
+          "state"
+        ],
+        "type": "object"
+      },
+      "RenameGroupRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "RenewResultDto": {
+        "additionalProperties": false,
+        "properties": {
+          "failed": {
+            "items": {
+              "$ref": "#/components/schemas/BulkFailure"
+            },
+            "type": "array"
+          },
+          "succeeded": {
+            "items": {
+              "$ref": "#/components/schemas/RenewedDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "failed",
+          "succeeded"
+        ],
+        "type": "object"
+      },
+      "RenewedDto": {
+        "additionalProperties": false,
+        "properties": {
+          "bookingNumber": {
+            "type": "string"
+          },
+          "reservationId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "sourceId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "total": {
+            "format": "double",
+            "nullable": true,
+            "type": "number"
+          }
+        },
+        "required": [
+          "bookingNumber"
+        ],
+        "type": "object"
+      },
+      "RepeatBlockDto": {
+        "additionalProperties": false,
+        "properties": {
+          "busyDays": {
+            "items": {
+              "format": "date",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "from": {
+            "format": "date",
+            "type": "string"
+          },
+          "to": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "busyDays"
+        ],
+        "type": "object"
+      },
+      "RepeatPlanDto": {
+        "additionalProperties": false,
+        "properties": {
+          "blocks": {
+            "items": {
+              "$ref": "#/components/schemas/RepeatBlockDto"
+            },
+            "type": "array"
+          },
+          "spotId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "blocks"
+        ],
+        "type": "object"
+      },
+      "RepeatPlanRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "dayPart": {
+            "nullable": true,
+            "type": "string"
+          },
+          "excludeReservationId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "from": {
+            "format": "date",
+            "type": "string"
+          },
+          "spotId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "to": {
+            "format": "date",
+            "type": "string"
+          },
+          "weekdays": {
+            "items": {
+              "format": "int32",
+              "type": "integer"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "weekdays"
+        ],
+        "type": "object"
+      },
+      "ReservationAdditionalDto": {
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "format": "double",
+            "nullable": true,
+            "type": "number"
+          },
+          "dates": {
+            "items": {
+              "format": "date",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "priceListId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "quantity": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "dates",
+          "name"
+        ],
+        "type": "object"
+      },
+      "ReservationAmountsDto": {
+        "additionalProperties": false,
+        "properties": {
+          "balanceDue": {
+            "format": "double",
+            "type": "number"
+          },
+          "codeDiscount": {
+            "format": "double",
+            "type": "number"
+          },
+          "creditAmount": {
+            "format": "double",
+            "type": "number"
+          },
+          "deposit": {
+            "format": "double",
+            "type": "number"
+          },
+          "discountCode": {
+            "nullable": true,
+            "type": "string"
+          },
+          "isMarkedPaid": {
+            "type": "boolean"
+          },
+          "manualDiscount": {
+            "$ref": "#/components/schemas/AdjustmentInput"
+          },
+          "manualDiscountAmount": {
+            "format": "double",
+            "type": "number"
+          },
+          "paid": {
+            "format": "double",
+            "type": "number"
+          },
+          "prevalentPaymentMode": {
+            "nullable": true,
+            "type": "string"
+          },
+          "priceOverride": {
+            "format": "double",
+            "nullable": true,
+            "type": "number"
+          },
+          "subtotal": {
+            "format": "double",
+            "type": "number"
+          },
+          "surcharge": {
+            "$ref": "#/components/schemas/AdjustmentInput"
+          },
+          "surchargeAmount": {
+            "format": "double",
+            "type": "number"
+          },
+          "total": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "ReservationCustomerDto": {
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "nullable": true,
+            "type": "string"
+          },
+          "fullName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "isBlacklisted": {
+            "type": "boolean"
+          },
+          "phone": {
+            "nullable": true,
+            "type": "string"
+          },
+          "phoneCountryCode": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ReservationDto": {
+        "additionalProperties": false,
+        "properties": {
+          "amounts": {
+            "$ref": "#/components/schemas/ReservationAmountsDto"
+          },
+          "bookingNumber": {
+            "type": "string"
+          },
+          "cancellationReason": {
+            "nullable": true,
+            "type": "string"
+          },
+          "channel": {
+            "type": "string"
+          },
+          "checkedInAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "checkedOutAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "createdBy": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "customer": {
+            "$ref": "#/components/schemas/ReservationCustomerDto"
+          },
+          "customerTags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "from": {
+            "format": "date",
+            "nullable": true,
+            "type": "string"
+          },
+          "group": {
+            "$ref": "#/components/schemas/ReservationGroupDto"
+          },
+          "guests": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "isRenewal": {
+            "type": "boolean"
+          },
+          "isSeasonal": {
+            "type": "boolean"
+          },
+          "isSplitPart": {
+            "type": "boolean"
+          },
+          "isTrashed": {
+            "type": "boolean"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/ReservationLineDto"
+            },
+            "type": "array"
+          },
+          "note": {
+            "nullable": true,
+            "type": "string"
+          },
+          "noteUpdatedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "noteUpdatedBy": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "paymentStatus": {
+            "type": "string"
+          },
+          "reservationCode": {
+            "type": "string"
+          },
+          "services": {
+            "items": {
+              "$ref": "#/components/schemas/ReservationServiceDto"
+            },
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          },
+          "tables": {
+            "items": {
+              "$ref": "#/components/schemas/ReservationTableDto"
+            },
+            "type": "array"
+          },
+          "to": {
+            "format": "date",
+            "nullable": true,
+            "type": "string"
+          },
+          "trashedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "version": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "bookingNumber",
+          "channel",
+          "customerTags",
+          "guests",
+          "kind",
+          "lines",
+          "paymentStatus",
+          "reservationCode",
+          "services",
+          "status",
+          "tables",
+          "warnings"
+        ],
+        "type": "object"
+      },
+      "ReservationGroupDto": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "reservationCount": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "ReservationLineDto": {
+        "additionalProperties": false,
+        "properties": {
+          "additionals": {
+            "items": {
+              "$ref": "#/components/schemas/ReservationAdditionalDto"
+            },
+            "type": "array"
+          },
+          "agreementPartnerId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "agreementPriceListId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "amount": {
+            "format": "double",
+            "nullable": true,
+            "type": "number"
+          },
+          "dayPart": {
+            "type": "string"
+          },
+          "enteredToday": {
+            "type": "boolean"
+          },
+          "from": {
+            "format": "date",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "isArea": {
+            "type": "boolean"
+          },
+          "lineNumber": {
+            "type": "string"
+          },
+          "manualPrice": {
+            "format": "double",
+            "nullable": true,
+            "type": "number"
+          },
+          "packageName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "priceListId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "releasedDays": {
+            "items": {
+              "$ref": "#/components/schemas/ReleasedDayDto"
+            },
+            "type": "array"
+          },
+          "seats": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "sectorId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "sectorName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "spotId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "spotLabel": {
+            "nullable": true,
+            "type": "string"
+          },
+          "spotType": {
+            "nullable": true,
+            "type": "string"
+          },
+          "to": {
+            "format": "date",
+            "type": "string"
+          },
+          "voucherPriceListId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "additionals",
+          "dayPart",
+          "lineNumber",
+          "releasedDays"
+        ],
+        "type": "object"
+      },
+      "ReservationRowDto": {
+        "additionalProperties": false,
+        "properties": {
+          "agreementName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "customerName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "dateFrom": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "dateTo": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "idBooking": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "isTrashed": {
+            "type": "boolean"
+          },
+          "reservationKind": {
+            "type": "string"
+          },
+          "reservationStatus": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reservationKind",
+          "reservationStatus"
+        ],
+        "type": "object"
+      },
+      "ReservationRowDtoTablePage": {
+        "additionalProperties": false,
+        "properties": {
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/ReservationRowDto"
+            },
+            "type": "array"
+          },
+          "total": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "rows"
+        ],
+        "type": "object"
+      },
+      "ReservationServiceDto": {
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "format": "double",
+            "nullable": true,
+            "type": "number"
+          },
+          "date": {
+            "format": "date",
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "quantity": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "serviceId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "slotEnd": {
+            "format": "time",
+            "nullable": true,
+            "type": "string"
+          },
+          "slotStart": {
+            "format": "time",
+            "nullable": true,
+            "type": "string"
+          },
+          "spotId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "timeSlotId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "variant": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "name"
+        ],
+        "type": "object"
+      },
+      "ReservationSpotInput": {
+        "additionalProperties": false,
+        "properties": {
+          "additionals": {
+            "items": {
+              "$ref": "#/components/schemas/AdditionalInput"
+            },
+            "nullable": true,
+            "type": "array"
+          },
+          "agreementPartnerId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "agreementPriceListId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "from": {
+            "format": "date",
+            "nullable": true,
+            "type": "string"
+          },
+          "manualPrice": {
+            "format": "double",
+            "nullable": true,
+            "type": "number"
+          },
+          "priceListId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "seats": {
+            "format": "int32",
+            "nullable": true,
+            "type": "integer"
+          },
+          "spotId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "to": {
+            "format": "date",
+            "nullable": true,
+            "type": "string"
+          },
+          "voucherPriceListId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ReservationSummaryDto": {
+        "additionalProperties": false,
+        "properties": {
+          "agreementPartnerId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "balanceDue": {
+            "format": "double",
+            "nullable": true,
+            "type": "number"
+          },
+          "bookingNumber": {
+            "type": "string"
+          },
+          "channel": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "customerId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "customerName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "from": {
+            "format": "date",
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "isCheckedIn": {
+            "type": "boolean"
+          },
+          "isSeasonal": {
+            "type": "boolean"
+          },
+          "isTrashed": {
+            "type": "boolean"
+          },
+          "paymentStatus": {
+            "type": "string"
+          },
+          "spotLabels": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          },
+          "to": {
+            "format": "date",
+            "nullable": true,
+            "type": "string"
+          },
+          "total": {
+            "format": "double",
+            "nullable": true,
+            "type": "number"
+          },
+          "trashedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "bookingNumber",
+          "channel",
+          "paymentStatus",
+          "spotLabels",
+          "status"
+        ],
+        "type": "object"
+      },
+      "ReservationSummaryDtoPagedResult": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReservationSummaryDto"
+            },
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "pageSize": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "total": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "ReservationTableDto": {
+        "additionalProperties": false,
+        "properties": {
+          "covers": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "depositDue": {
+            "format": "double",
+            "nullable": true,
+            "type": "number"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "slotEnd": {
+            "format": "time",
+            "type": "string"
+          },
+          "slotStart": {
+            "format": "time",
+            "type": "string"
+          },
+          "tableSeats": {
+            "items": {
+              "format": "int32",
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "tableServiceId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "tableSeats"
+        ],
+        "type": "object"
+      },
+      "SaveReservationRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "confirmBlacklisted": {
+            "type": "boolean"
+          },
+          "confirmCapacity": {
+            "type": "boolean"
+          },
+          "customer": {
+            "$ref": "#/components/schemas/CustomerInput"
+          },
+          "customerTags": {
+            "items": {
+              "type": "string"
+            },
+            "nullable": true,
+            "type": "array"
+          },
+          "dayPart": {
+            "nullable": true,
+            "type": "string"
+          },
+          "discountCode": {
+            "nullable": true,
+            "type": "string"
+          },
+          "from": {
+            "format": "date",
+            "type": "string"
+          },
+          "guests": {
+            "items": {
+              "type": "string"
+            },
+            "nullable": true,
+            "type": "array"
+          },
+          "manualDiscount": {
+            "$ref": "#/components/schemas/AdjustmentInput"
+          },
+          "note": {
+            "nullable": true,
+            "type": "string"
+          },
+          "priceOverride": {
+            "format": "double",
+            "nullable": true,
+            "type": "number"
+          },
+          "seasonal": {
+            "type": "boolean"
+          },
+          "services": {
+            "items": {
+              "$ref": "#/components/schemas/ServiceInput"
+            },
+            "nullable": true,
+            "type": "array"
+          },
+          "spots": {
+            "items": {
+              "$ref": "#/components/schemas/ReservationSpotInput"
+            },
+            "type": "array"
+          },
+          "surcharge": {
+            "$ref": "#/components/schemas/AdjustmentInput"
+          },
+          "tables": {
+            "items": {
+              "$ref": "#/components/schemas/TableInput"
+            },
+            "nullable": true,
+            "type": "array"
+          },
+          "to": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "spots"
+        ],
+        "type": "object"
+      },
+      "ServiceBookingDto": {
+        "additionalProperties": false,
+        "properties": {
+          "bookingNumber": {
+            "type": "string"
+          },
+          "customerName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "end": {
+            "format": "time",
+            "type": "string"
+          },
+          "quantity": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "reservationId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "start": {
+            "format": "time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "bookingNumber"
+        ],
+        "type": "object"
+      },
+      "ServiceInput": {
+        "additionalProperties": false,
+        "properties": {
+          "date": {
+            "format": "date",
+            "nullable": true,
+            "type": "string"
+          },
+          "lineId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "manualPrice": {
+            "format": "double",
+            "nullable": true,
+            "type": "number"
+          },
+          "quantity": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "serviceId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "spotId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "startTime": {
+            "format": "time",
+            "nullable": true,
+            "type": "string"
+          },
+          "timeSlotId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "variant": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ServicePlannerDto": {
+        "additionalProperties": false,
+        "properties": {
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "services": {
+            "items": {
+              "$ref": "#/components/schemas/HourlyServicePlanDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "services"
+        ],
+        "type": "object"
+      },
+      "ServiceSlotDto": {
+        "additionalProperties": false,
+        "properties": {
+          "booked": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "capacity": {
+            "format": "int32",
+            "nullable": true,
+            "type": "integer"
+          },
+          "end": {
+            "format": "time",
+            "type": "string"
+          },
+          "start": {
+            "format": "time",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SharingRowDto": {
+        "additionalProperties": false,
+        "properties": {
+          "availableDates": {
+            "items": {
+              "format": "date",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "availableOfferIds": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "bookingNumber": {
+            "type": "string"
+          },
+          "customerName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "dates": {
+            "items": {
+              "format": "date",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "lineId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "reservationId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "spotLabel": {
+            "nullable": true,
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "availableDates",
+          "availableOfferIds",
+          "bookingNumber",
+          "dates",
+          "kind",
+          "status"
+        ],
+        "type": "object"
+      },
+      "SharingRowDtoPagedResult": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SharingRowDto"
+            },
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "pageSize": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "total": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "SharingSettingsDto": {
+        "additionalProperties": false,
+        "properties": {
+          "absencesAsSharing": {
+            "type": "boolean"
+          },
+          "allArticles": {
+            "type": "boolean"
+          },
+          "cardTopUpAmount": {
+            "format": "double",
+            "type": "number"
+          },
+          "cardTopUpEnabled": {
+            "type": "boolean"
+          },
+          "isEnabled": {
+            "type": "boolean"
+          },
+          "manualCreditAmount": {
+            "format": "double",
+            "type": "number"
+          },
+          "manualCreditEnabled": {
+            "type": "boolean"
+          },
+          "manualCreditUnitsPerDay": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "minBookingDays": {
+            "format": "int32",
+            "nullable": true,
+            "type": "integer"
+          },
+          "seasonalOnly": {
+            "type": "boolean"
+          },
+          "version": {
+            "nullable": true,
+            "type": "string"
+          },
+          "voucherCreditAmount": {
+            "format": "double",
+            "type": "number"
+          },
+          "voucherCreditEnabled": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "SplitReservationRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "mode": {
+            "nullable": true,
+            "type": "string"
+          },
+          "shares": {
+            "items": {
+              "$ref": "#/components/schemas/SplitShareInput"
+            },
+            "nullable": true,
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "SplitResultDto": {
+        "additionalProperties": false,
+        "properties": {
+          "reservations": {
+            "items": {
+              "$ref": "#/components/schemas/ReservationDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "reservations"
+        ],
+        "type": "object"
+      },
+      "SplitShareInput": {
+        "additionalProperties": false,
+        "properties": {
+          "paid": {
+            "format": "double",
+            "nullable": true,
+            "type": "number"
+          },
+          "spotId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "total": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "SpotAvailabilityDto": {
+        "additionalProperties": false,
+        "properties": {
+          "busyDays": {
+            "items": {
+              "format": "date",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "spotId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "busyDays",
+          "status"
+        ],
+        "type": "object"
+      },
+      "SpotFreeRangesDto": {
+        "additionalProperties": false,
+        "properties": {
+          "freeRanges": {
+            "items": {
+              "$ref": "#/components/schemas/DateRangeDto"
+            },
+            "type": "array"
+          },
+          "label": {
+            "nullable": true,
+            "type": "string"
+          },
+          "sectorId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "spotId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "spotType": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "freeRanges",
+          "spotType",
+          "status"
+        ],
+        "type": "object"
+      },
+      "SwapReservationsRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "from": {
+            "format": "date",
+            "nullable": true,
+            "type": "string"
+          },
+          "lineId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "to": {
+            "format": "date",
+            "nullable": true,
+            "type": "string"
+          },
+          "withLineId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SwapResultDto": {
+        "additionalProperties": false,
+        "properties": {
+          "first": {
+            "$ref": "#/components/schemas/ReservationDto"
+          },
+          "from": {
+            "format": "date",
+            "type": "string"
+          },
+          "second": {
+            "$ref": "#/components/schemas/ReservationDto"
+          },
+          "to": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "first",
+          "second"
+        ],
+        "type": "object"
+      },
+      "SyncDto": {
+        "additionalProperties": false,
+        "properties": {
+          "cursor": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "holds": {
+            "items": {
+              "$ref": "#/components/schemas/SyncHoldDto"
+            },
+            "type": "array"
+          },
+          "reservations": {
+            "items": {
+              "$ref": "#/components/schemas/SyncReservationDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "holds",
+          "reservations"
+        ],
+        "type": "object"
+      },
+      "SyncHoldDto": {
+        "additionalProperties": false,
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "dayPart": {
+            "type": "string"
+          },
+          "from": {
+            "format": "date",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "seq": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "spotId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "to": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "dayPart"
+        ],
+        "type": "object"
+      },
+      "SyncLineDto": {
+        "additionalProperties": false,
+        "properties": {
+          "dayPart": {
+            "type": "string"
+          },
+          "from": {
+            "format": "date",
+            "type": "string"
+          },
+          "lineId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "spotId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "to": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "dayPart"
+        ],
+        "type": "object"
+      },
+      "SyncReservationDto": {
+        "additionalProperties": false,
+        "properties": {
+          "bookingNumber": {
+            "type": "string"
+          },
+          "from": {
+            "format": "date",
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/SyncLineDto"
+            },
+            "type": "array"
+          },
+          "removed": {
+            "type": "boolean"
+          },
+          "seq": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "to": {
+            "format": "date",
+            "nullable": true,
+            "type": "string"
+          },
+          "version": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "bookingNumber",
+          "lines",
+          "status"
+        ],
+        "type": "object"
+      },
+      "TableBookingDto": {
+        "additionalProperties": false,
+        "properties": {
+          "bookingNumber": {
+            "type": "string"
+          },
+          "covers": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "customerName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "reservationId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "tableSeats": {
+            "items": {
+              "format": "int32",
+              "type": "integer"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "bookingNumber",
+          "tableSeats"
+        ],
+        "type": "object"
+      },
+      "TableFilter": {
+        "additionalProperties": false,
+        "properties": {
+          "field": {
+            "type": "string"
+          },
+          "value": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "field",
+          "value"
+        ],
+        "type": "object"
+      },
+      "TableInput": {
+        "additionalProperties": false,
+        "properties": {
+          "covers": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "slotStart": {
+            "format": "time",
+            "type": "string"
+          },
+          "tableSeats": {
+            "items": {
+              "format": "int32",
+              "type": "integer"
+            },
+            "nullable": true,
+            "type": "array"
+          },
+          "tableServiceId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "TablePlannerDto": {
+        "additionalProperties": false,
+        "properties": {
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "services": {
+            "items": {
+              "$ref": "#/components/schemas/TableServicePlanDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "services"
+        ],
+        "type": "object"
+      },
+      "TableQuery": {
+        "additionalProperties": false,
+        "properties": {
+          "descending": {
+            "readOnly": true,
+            "type": "boolean"
+          },
+          "filters": {
+            "items": {
+              "$ref": "#/components/schemas/TableFilter"
+            },
+            "nullable": true,
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "pageSize": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "search": {
+            "nullable": true,
+            "type": "string"
+          },
+          "searchText": {
+            "nullable": true,
+            "readOnly": true,
+            "type": "string"
+          },
+          "sortDirection": {
+            "nullable": true,
+            "type": "string"
+          },
+          "sortField": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "page",
+          "pageSize",
+          "sortDirection"
+        ],
+        "type": "object"
+      },
+      "TableServicePlanDto": {
+        "additionalProperties": false,
+        "properties": {
+          "capacityMode": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "slots": {
+            "items": {
+              "$ref": "#/components/schemas/TableSlotPlanDto"
+            },
+            "type": "array"
+          },
+          "tableServiceId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "capacityMode",
+          "name",
+          "slots"
+        ],
+        "type": "object"
+      },
+      "TableSlotPlanDto": {
+        "additionalProperties": false,
+        "properties": {
+          "bookings": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "covers": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "freeTables": {
+            "additionalProperties": {
+              "format": "int32",
+              "type": "integer"
+            },
+            "type": "object"
+          },
+          "from": {
+            "format": "time",
+            "type": "string"
+          },
+          "maxBookings": {
+            "format": "int32",
+            "nullable": true,
+            "type": "integer"
+          },
+          "reservations": {
+            "items": {
+              "$ref": "#/components/schemas/TableBookingDto"
+            },
+            "type": "array"
+          },
+          "seatsLeft": {
+            "format": "int32",
+            "nullable": true,
+            "type": "integer"
+          },
+          "to": {
+            "format": "time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "freeTables",
+          "reservations"
+        ],
+        "type": "object"
+      },
+      "WithdrawDaysRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "offerIds": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "offerIds"
+        ],
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "Bearer": {
+        "bearerFormat": "JWT",
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  },
+  "info": {
+    "title": "Booking API",
+    "version": "v1"
+  },
+  "openapi": "3.0.4",
+  "paths": {
+    "/api/booking/availability": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "dayPart",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "excludeReservationId",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SpotAvailabilityDto"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Booking - Mappa e planner"
+        ]
+      }
+    },
+    "/api/booking/cleanup/move-to-trash": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CleanupMoveRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkResult"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Booking - Cestino e pulizia dati"
+        ]
+      }
+    },
+    "/api/booking/groups": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "Search",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "Page",
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "PageSize",
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "SortBy",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "SortDir",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupSummaryDtoPagedResult"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Booking - Gruppi"
+        ]
+      },
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateGroupRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupChangeDto"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Booking - Gruppi"
+        ]
+      }
+    },
+    "/api/booking/groups/bulk-delete": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkIdsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkResult"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Booking - Gruppi"
+        ]
+      }
+    },
+    "/api/booking/groups/{id}": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupDto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Booking - Gruppi"
+        ]
+      },
+      "put": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenameGroupRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupDto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Booking - Gruppi"
+        ]
+      }
+    },
+    "/api/booking/groups/{id}/members": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GroupMembersRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupChangeDto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Booking - Gruppi"
+        ]
+      }
+    },
+    "/api/booking/groups/{id}/members/{reservationId}": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "reservationId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupDto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Booking - Gruppi"
+        ]
+      }
+    },
+    "/api/booking/groups/{id}/payments": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GroupPaymentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupPaymentResultDto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Booking - Gruppi"
+        ]
+      }
+    },
+    "/api/booking/holds": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateHoldsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/HoldDto"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Booking - Mappa e planner"
+        ]
+      }
+    },
+    "/api/booking/holds/{id}": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Booking - Mappa e planner"
+        ]
+      }
+    },
+    "/api/booking/map": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "date",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MapDayDto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Booking - Mappa e planner"
+        ]
+      }
+    },
+    "/api/booking/map/free-ranges": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sectorId",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "spotType",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FreeRangesDto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Booking - Mappa e planner"
+        ]
+      }
+    },
+    "/api/booking/map/guided-search": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "From",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "To",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "DayPart",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "SpotType",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "SectorId",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "MaxMoves",
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "NearSpotId",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuidedSearchDto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Booking - Mappa e planner"
+        ]
+      }
+    },
+    "/api/booking/map/orphans": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/OrphanLineDto"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Booking - Mappa e planner"
+        ]
+      }
+    },
+    "/api/booking/map/orphans/pdf": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Booking - Mappa e planner"
+        ]
+      }
+    },
+    "/api/booking/me/reservations": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CustomerReservationDto"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Booking - Area cliente"
+        ]
+      }
+    },
+    "/api/booking/me/reservations/{id}": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerReservationDto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Booking - Area cliente"
+        ]
+      }
+    },
+    "/api/booking/me/reservations/{id}/cancel": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerCancellationDto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Booking - Area cliente"
+        ]
+      }
+    },
+    "/api/booking/me/reservations/{id}/released-days": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReleaseDaysRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerReservationDto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Booking - Area cliente"
+        ]
+      }
+    },
+    "/api/booking/planner": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlannerDto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Booking - Mappa e planner"
+        ]
+      }
+    },
+    "/api/booking/public/{slug}/availability": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "dayPart",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnlineAvailabilityDto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Booking - Prenotazione online"
+        ]
+      }
+    },
+    "/api/booking/public/{slug}/reservations": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OnlineReservationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnlineReservationResultDto"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "tags": [
+          "Booking - Prenotazione online"
+        ]
+      }
+    },
+    "/api/booking/reservations": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "From",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "To",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "Status",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "PaymentStatus",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "Channel",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "AgreementPartnerId",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "Seasonal",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "Search",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "Page",
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "PageSize",
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "SortBy",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "SortDir",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "SpotId",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReservationSummaryDtoPagedResult"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Booking - Prenotazioni"
+        ]
+      },
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateReservationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReservationDto"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Booking - Prenotazioni"
+        ]
+      }
+    },
+    "/api/booking/reservations/bulk-delete": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteReservationsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeleteResultDto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Booking - Prenotazioni"
+        ]
+      }
+    },
+    "/api/booking/reservations/renew": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkIdsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RenewResultDto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Booking - Rinnovo, dividi conto, scambio"
+        ]
+      }
+    },
+    "/api/booking/reservations/repeat-plan": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RepeatPlanRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepeatPlanDto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Booking - Rinnovo, dividi conto, scambio"
+        ]
+      }
+    },
+    "/api/booking/reservations/reservation-list": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TableQuery"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReservationRowDtoTablePage"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Booking - Prenotazioni"
+        ]
+      }
+    },
+    "/api/booking/reservations/{id}": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "refund",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "voidReceipts",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeleteResultDto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Booking - Prenotazioni"
+        ]
+      },
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReservationDto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Booking - Prenotazioni"
+        ]
+      },
+      "put": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveReservationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReservationDto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Booking - Prenotazioni"
+        ]
+      }
+    },
+    "/api/booking/reservations/{id}/attachments": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AttachmentDto"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Booking - Prenotazioni"
+        ]
+      },
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "encoding": {
+                "file": {
+                  "style": "form"
+                }
+              },
+              "schema": {
+                "properties": {
+                  "file": {
+                    "format": "binary",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "file"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttachmentDto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Booking - Prenotazioni"
+        ]
+      }
+    },
+    "/api/booking/reservations/{id}/attachments/{attachmentId}": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "attachmentId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Booking - Prenotazioni"
+        ]
+      }
+    },
+    "/api/booking/reservations/{id}/check-in": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReservationDto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Booking - Prenotazioni"
+        ]
+      },
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReservationDto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Booking - Prenotazioni"
+        ]
+      }
+    },
+    "/api/booking/reservations/{id}/check-out": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReservationDto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Booking - Prenotazioni"
+        ]
+      }
+    },
+    "/api/booking/reservations/{id}/confirm": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReservationDto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Booking - Prenotazione online"
+        ]
+      }
+    },
+    "/api/booking/reservations/{id}/entrances": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntranceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReservationDto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Booking - Prenotazioni"
+        ]
+      }
+    },
+    "/api/booking/reservations/{id}/entrances/{lineId}": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "lineId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReservationDto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Booking - Prenotazioni"
+        ]
+      }
+    },
+    "/api/booking/reservations/{id}/mark-paid": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReservationDto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Booking - Prenotazioni"
+        ]
+      },
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarkPaidRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReservationDto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Booking - Prenotazioni"
+        ]
+      }
+    },
+    "/api/booking/reservations/{id}/move": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveReservationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReservationDto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Booking - Prenotazioni"
+        ]
+      }
+    },
+    "/api/booking/reservations/{id}/payments": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordPaymentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReservationDto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Booking - Prenotazioni"
+        ]
+      }
+    },
+    "/api/booking/reservations/{id}/reject": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReservationDto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Booking - Prenotazione online"
+        ]
+      }
+    },
+    "/api/booking/reservations/{id}/released-days": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReleaseDaysRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReservationDto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Booking - Sharing e assenze"
+        ]
+      }
+    },
+    "/api/booking/reservations/{id}/released-days/withdraw": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WithdrawDaysRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReservationDto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Booking - Sharing e assenze"
+        ]
+      }
+    },
+    "/api/booking/reservations/{id}/renew": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RenewedDto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Booking - Rinnovo, dividi conto, scambio"
+        ]
+      }
+    },
+    "/api/booking/reservations/{id}/split": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SplitReservationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SplitResultDto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Booking - Rinnovo, dividi conto, scambio"
+        ]
+      }
+    },
+    "/api/booking/reservations/{id}/swap": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SwapReservationsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SwapResultDto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Booking - Rinnovo, dividi conto, scambio"
+        ]
+      }
+    },
+    "/api/booking/services/planner": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "date",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServicePlannerDto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Booking - Servizi e tavoli"
+        ]
+      }
+    },
+    "/api/booking/sharing": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "From",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "To",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "Kind",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "Status",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "Search",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "Page",
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "PageSize",
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SharingRowDtoPagedResult"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Booking - Sharing e assenze"
+        ]
+      }
+    },
+    "/api/booking/sharing/credits/adjustments": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreditAdjustmentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerCreditsDto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Booking - Sharing e assenze"
+        ]
+      }
+    },
+    "/api/booking/sharing/credits/{customerId}": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "customerId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerCreditsDto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Booking - Sharing e assenze"
+        ]
+      }
+    },
+    "/api/booking/sharing/settings": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SharingSettingsDto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Booking - Sharing e assenze"
+        ]
+      },
+      "put": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SharingSettingsDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SharingSettingsDto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Booking - Sharing e assenze"
+        ]
+      }
+    },
+    "/api/booking/sharing/withdraw": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WithdrawDaysRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkResult"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Booking - Sharing e assenze"
+        ]
+      }
+    },
+    "/api/booking/sync": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "since",
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncDto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Booking - Offline"
+        ]
+      }
+    },
+    "/api/booking/tables/planner": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "date",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TablePlannerDto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Booking - Servizi e tavoli"
+        ]
+      }
+    },
+    "/api/booking/trash": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "From",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "To",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "Status",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "PaymentStatus",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "Channel",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "AgreementPartnerId",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "Seasonal",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "Search",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "Page",
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "PageSize",
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "SortBy",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "SortDir",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "SpotId",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReservationSummaryDtoPagedResult"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Booking - Cestino e pulizia dati"
+        ]
+      }
+    },
+    "/api/booking/trash/empty": {
+      "post": {
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Booking - Cestino e pulizia dati"
+        ]
+      }
+    },
+    "/api/booking/trash/purge": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkIdsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkResult"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Booking - Cestino e pulizia dati"
+        ]
+      }
+    },
+    "/api/booking/trash/restore": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkIdsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkResult"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Booking - Cestino e pulizia dati"
+        ]
+      }
+    },
+    "/api/booking/trash/trash-list": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TableQuery"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReservationRowDtoTablePage"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Booking - Cestino e pulizia dati"
+        ]
+      }
+    },
+    "/api/security/human-challenge": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HumanChallenge"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Sicurezza"
+        ]
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Booking - Area cliente"
+    },
+    {
+      "name": "Booking - Cestino e pulizia dati"
+    },
+    {
+      "name": "Booking - Gruppi"
+    },
+    {
+      "name": "Booking - Mappa e planner"
+    },
+    {
+      "name": "Booking - Offline"
+    },
+    {
+      "name": "Booking - Prenotazione online"
+    },
+    {
+      "name": "Booking - Prenotazioni"
+    },
+    {
+      "name": "Booking - Rinnovo, dividi conto, scambio"
+    },
+    {
+      "name": "Booking - Servizi e tavoli"
+    },
+    {
+      "name": "Booking - Sharing e assenze"
+    },
+    {
+      "name": "Sicurezza"
+    }
+  ]
+}

@@ -1,9 +1,10 @@
 namespace Shared.Contracts.Events;
 
 /// <summary>
-/// Pubblica un evento ai moduli interessati (in-process oggi, broker domani).
-/// ⚠️ Nessun outbox ancora: l'evento parte dopo il salvataggio, non nella stessa transazione
-/// (PROMEMORIA-85-7).
+/// Pubblica un evento ai moduli interessati, passando dall'outbox del modulo (in-process oggi, broker domani).
+/// Pubblicato dentro una transazione o prima del salvataggio, l'evento si salva insieme all'azione; pubblicato dopo,
+/// si salva subito e si consegna nella stessa richiesta. Un gestore che fallisce viene ripreso piu' tardi: i gestori
+/// devono poter ricevere due volte lo stesso <see cref="IIntegrationEvent.EventId"/>.
 /// </summary>
 public interface IIntegrationEventPublisher
 {

@@ -723,6 +723,51 @@ logica.
 | Modulo estratto in microservizio | Logica e trigger migrano **col modulo**, nel suo repo/solution (API host + Worker host di quel servizio) |
 | Job "indipendente" | Non esiste come concetto: se sembra indipendente, o è mal ritagliato o è una saga con un proprietario preciso |
 
+### 5.1 Passaggio a più istanze e a microservizi
+
+**Oggi.**
+- In produzione gira **una sola istanza** dell'API: `WebMaxCount` vale 1 in `infra/summerbooking-aws.yaml`.
+- Worker e job schedulato del template sono **spenti** (`DesiredCount: 0`, `State: DISABLED`): Boot non ha
+  ancora i ruoli `--role worker` e `--job <nome>`, e quei task avvierebbero un'API completa.
+- I job con un effetto condiviso prendono un **advisory lock** di PostgreSQL prima di lavorare
+  (`BuildingBlocks.Infrastructure/Persistence/JobLock.cs`): `booking.nightly`, `booking.online-expiry`,
+  `catalog.nightly`. Se un'altra istanza lo tiene, saltano il giro.
+- `CommonPasswordRefreshJob` resta **senza lock**: aggiorna una copia in memoria, quindi ogni istanza deve
+  farlo per sé.
+
+**Per alzare il numero di istanze dell'API**, nell'ordine:
+1. **Backplane di SignalR.** Senza, un utente riceve gli aggiornamenti della mappa solo se è collegato
+   all'istanza che li ha prodotti. Opzioni:
+   - Redis (ElastiCache, circa 12-15 $/mese, vedi [16-redis.md](16-redis.md));
+   - un backplane su `LISTEN/NOTIFY` di PostgreSQL: nessun costo, ma codice da scrivere.
+   
+   In più servono le sessioni sticky sul target group dell'ALB per la negoziazione di SignalR.
+2. **Verifica dei job nuovi.** Ogni job aggiunto nel frattempo con un effetto condiviso deve passare da
+   `JobLock`.
+3. **Alzare `WebMaxCount`** e controllare che la somma dei pool (log «Pool dei moduli» all'avvio) per il
+   numero di istanze stia nel budget del database o del proxy.
+
+**Per togliere i job dal processo web** (target di [infra §3.7](../../../../../infra/infrastruttura-aws.md)):
+1. **Verbi in Boot.** Aggiungere `job <nome>` (esegue un giro ed esce) e `worker` (consuma la coda), sul
+   modello dei verbi `retention` già presenti in `Program.cs`. La logica resta nei servizi dei moduli; il
+   `BackgroundService` diventa solo uno dei trigger.
+2. **Accendere i task del template.**
+   - Il job schedulato con EventBridge Scheduler → ECS RunTask, un task per job, ognuno con il suo
+     `Command`. Il lock resta come protezione da due esecuzioni sovrapposte, per esempio un rilancio a mano.
+   - La scadenza delle prenotazioni online gira ogni pochi minuti: avviare un task a ogni giro costa avvio
+     e tempo. Va nel `worker` sempre acceso, oppure resta nel web con il lock.
+3. **Spegnere i `BackgroundService` nel web** con un'opzione di configurazione (per esempio
+   `Jobs:InProcess=false`), così web e job non girano due volte.
+
+**Quando un modulo diventa microservizio:**
+- **I job vanno con il modulo** (vedi la tabella sopra): il lock resta valido perché è sul database del
+  modulo. Se il modulo ha un database suo, il nome del lock deve essere unico solo lì.
+- **Gli eventi fra moduli passano dall'outbox** ([91-outbox.md](91-outbox.md)). Il dispatcher, invece di chiamare
+  i gestori nello stesso processo, pubblica su SQS; il gestore nel servizio di destinazione resta
+  idempotente sull'`EventId`.
+- **Il pool di connessioni del modulo è già separato**: il servizio estratto tiene la sua costante
+  `MaxPoolSize` e la sua chiave `Database:MaxPoolSize:<schema>`.
+
 ---
 
 ## 6. Il progetto `Shared` serve? Va su NuGet?

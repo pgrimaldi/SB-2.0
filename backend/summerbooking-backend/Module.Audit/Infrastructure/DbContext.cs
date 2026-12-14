@@ -1,3 +1,4 @@
+using BuildingBlocks.Infrastructure.Messaging;
 using BuildingBlocks.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Module.Audit.Domain.Entities;
@@ -37,6 +38,7 @@ public sealed class DbContext : Microsoft.EntityFrameworkCore.DbContext
 	protected override void OnModelCreating(ModelBuilder modelBuilder)
 	{
 		modelBuilder.HasDefaultSchema(Schema);
+		modelBuilder.AddOutbox(Schema);
 
 		modelBuilder.HasPostgresEnum<EntryCategory>(Schema, "entry_category");
 		modelBuilder.HasPostgresEnum<SourceModule>(Schema, "source_module");

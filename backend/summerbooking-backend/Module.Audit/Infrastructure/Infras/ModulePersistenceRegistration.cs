@@ -1,3 +1,4 @@
+using BuildingBlocks.Infrastructure.Messaging;
 using BuildingBlocks.Infrastructure.Persistence;
 using BuildingBlocks.Infrastructure.Retention;
 using Microsoft.EntityFrameworkCore;
@@ -15,6 +16,9 @@ namespace Module.Audit.Infrastructure.Infras;
 /// </summary>
 public static class ModulePersistenceRegistration
 {
+	/// <summary>Tetto del pool di connessioni del modulo. Motivo: una scrittura per ogni azione registrata, via eventi.</summary>
+	private const int MaxPoolSize = 5;
+
 	public static IServiceCollection AddModuleAuditPersistence(this IServiceCollection services, IConfiguration configuration)
 	{
 		services.AddSingleton<IDateTimeProvider, SystemDateTimeProvider>();
@@ -22,8 +26,8 @@ public static class ModulePersistenceRegistration
 		var dataSourceBuilder = new NpgsqlDataSourceBuilder(ModuleConnectionStrings.Resolve(configuration));
 		AuditEnumMappings.Apply(dataSourceBuilder);
 
-		// Tetto del pool: ogni modulo ha il PROPRIO NpgsqlDataSource (vedi ModuleConnectionStrings).
-		ModuleConnectionStrings.ApplyModulePoolLimit(dataSourceBuilder, configuration);
+		// Tetto del pool di questo modulo, regolabile per ambiente: vedi ModuleConnectionStrings.
+		ModuleConnectionStrings.ApplyModulePoolLimit(dataSourceBuilder, configuration, DbContext.Schema, MaxPoolSize);
 
 		var dataSource = dataSourceBuilder.Build();
 
@@ -31,6 +35,9 @@ public static class ModulePersistenceRegistration
 			optionsBuilder.UseNpgsql(dataSource, npgsql => AuditEnumMappings.Apply(npgsql)
 				.MigrationsHistoryTable(ModuleConnectionStrings.MigrationsHistoryTable, DbContext.Schema))
 			.UseSnakeCaseNamingConvention());
+
+		// Eventi verso gli altri moduli: outbox nello schema del modulo, salvata con le sue transazioni.
+		services.AddModuleOutbox<DbContext>(DbContext.Schema);
 
 		// Job di retention del modulo: le tre policy per categoria girano su questo schema.
 		services.AddModuleRetention<DbContext>(DbContext.Schema);

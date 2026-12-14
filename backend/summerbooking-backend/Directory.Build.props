@@ -1,0 +1,20 @@
+<Project>
+
+  <!-- Impostazioni comuni a tutti i progetti della solution: un progetto le eredita senza ripeterle
+       e puo' sovrascriverle nel proprio csproj se ha un motivo. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+
+    <!-- Un warning del compilatore blocca la build: un possibile NullReference non passa in silenzio. -->
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- Le vulnerabilita' note dei pacchetti restano avvisi: un advisory pubblicato stanotte non deve
+         impedire il rilascio di una correzione urgente. La CI le elenca in un passo dedicato. -->
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
+
+    <!-- Gli analyzer .NET di base (stesso livello della SDK) girano in build. -->
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+  </PropertyGroup>
+
+</Project>

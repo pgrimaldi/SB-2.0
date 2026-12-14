@@ -86,12 +86,30 @@
   `/.well-known/jwks.json`, per la durata dei token si accettano entrambe le chiavi, poi si rimuove la
   vecchia. Le sessioni non cadono (i refresh token non sono JWT).
 
-### PROMEMORIA-85-7 — Eventi senza outbox
+### PROMEMORIA-85-7 — Eventi senza outbox ✅ chiuso il 2026-12-11
 
-- **Situazione**: gli eventi fra moduli (`IIntegrationEventPublisher`, Boot/Web/InProcessEventPublisher.cs) sono
-  consegnati in-process **dopo** il salvataggio, non nella stessa transazione. Se il processo cade in mezzo,
-  l'evento si perde (es. un'azione salvata senza la sua voce di audit).
-- **Quando chiuderlo**: con l'outbox previsto da [20-jobs.md](20-jobs.md), prima del go-live di Audit.
+Funzionamento completo in [91-outbox.md](91-outbox.md).
+
+- **Fatto**:
+  - Outbox in `BuildingBlocks.Infrastructure/Messaging`, con una tabella `outbox_messages` per schema
+    (migration `AddOutbox` nei 12 moduli).
+  - Se l'evento è pubblicato dentro una transazione o prima del salvataggio **del modulo che lo pubblica**, si salva
+    con l'azione e lo consegna il dispatcher. La transazione di un altro modulo non conta: Payment che pubblica
+    dentro una transazione aperta da Booking (spunta «Pagato») consegna subito, come prima.
+  - Se è pubblicato dopo il salvataggio, si salva subito e si consegna nella stessa richiesta, come prima.
+  - Un gestore che fallisce viene ritentato con attese crescenti, senza riconsegnare l'evento ai gestori che
+    l'hanno già ricevuto. Dopo 10 tentativi l'evento si ferma (`failed_at`) e lo segnala il log.
+  - Gli eventi consegnati restano 7 giorni, poi il dispatcher li toglie.
+  - Test: `BuildingBlocks.Infrastructure.Tests/OutboxTests.cs`.
+- **Limiti noti**:
+  - **Pubblicazione dopo il salvataggio.** L'azione e l'evento sono due commit vicini, non uno. Per avere
+    l'atomicità si pubblica prima del salvataggio o dentro la transazione (vedi PROMEMORIA-85-23). Le 34
+    chiamate esistenti funzionano senza modifiche.
+  - **Consegna da parte del dispatcher** (ritentativi, eventi salvati con l'azione). Avviene senza richiesta: un
+    gestore che legge l'utente corrente non lo trova. Oggi capita a `MapSpotsChangedHandler` e
+    `ReservationPaymentsChangedHandler`, la cui voce di audit risulterebbe senza operatore.
+  - **Dati personali nel payload.** Gli eventi contengono nomi ed email, con una conservazione tecnica di 7
+    giorni che non passa da `privacy_retention_policies`. Da confermare o da aggiungere come policy.
 
 ### PROMEMORIA-85-8 — Mappatura degli enum nelle opzioni EF degli altri moduli
 
@@ -232,3 +250,54 @@ Catalog (2026-10); non hanno ancora punti nel codice.
 - **Come verificarlo**: chiamando un endpoint disattivato in produzione si ottiene `404`; lo Swagger/OpenAPI di
   produzione (se pubblicato) non lo elenca.
 - **Quando riattivarle**: una per volta, quando il front comincia a usarle, togliendo il commento o il flag.
+
+### PROMEMORIA-85-22 — Una sola istanza in produzione, worker e job del template spenti
+
+- **Situazione**:
+  - `infra/summerbooking-aws.yaml` ha `WebMaxCount` a 1. Il worker (`DesiredCount: 0`) e il job notturno
+    (`State: DISABLED`) sono spenti, perché Boot non conosce ancora `--role worker` né `--job`.
+  - I job con effetti condivisi sono protetti dal lock su PostgreSQL (`JobLock`).
+  - SignalR non ha backplane.
+- **Quando chiuderlo**: prima di alzare il numero di istanze o di spostare i job fuori dal web. I passi sono in
+  [20-jobs.md §5.1](20-jobs.md).
+- **Da verificare insieme, nel template di produzione**:
+  - la sonda del container usa `curl`, che l'immagine `aspnet` non contiene: va sostituita, oppure va tolta
+    e si lascia la sonda dell'ALB su `/health`;
+  - su sb-dev (API Gateway HTTP API) SignalR non può usare WebSocket: va controllato che gli aggiornamenti
+    della mappa arrivino con SSE o long polling entro il timeout di 30 secondi dell'integrazione.
+
+### PROMEMORIA-85-23 — Passi fra moduli fuori dalla stessa transazione
+
+- **Situazione**: ogni modulo salva con il proprio DbContext, quindi un'operazione che tocca due moduli fa due commit.
+  Se il secondo fallisce, o il processo cade fra i due, i moduli non sono più allineati. Censimento del
+  2026-12-11:
+  - **Utilizzi dei codici sconto.** Booking chiede a Catalog di contare l'utilizzo (`IDiscountRedemption.TryRedeemAsync`,
+    già salvato), poi salva la prenotazione. Se il salvataggio fallisce, compensa con `ReleaseAsync`, ma la
+    compensazione si perde se cade il processo o se fallisce essa stessa: l'utilizzo resta contato senza
+    prenotazione. Succede in `ReservationWriter`, `TrashService` (ripristino) e `OnlineBookingService`
+    (scadenza).
+  - **Eventi pubblicati dopo il salvataggio**: le 34 chiamate a `PublishAsync`, tra cui le voci di audit di
+    quasi tutti i servizi. Con l'outbox il rischio si riduce a un intervallo di pochi millisecondi fra due commit.
+- **Come chiuderlo**, un caso alla volta:
+  - spostare la pubblicazione prima del salvataggio (l'evento entra nello stesso commit);
+  - per gli sconti, scegliere fra due strade:
+    - ricalcolare di notte il conteggio degli utilizzi dalle prenotazioni (riconciliazione);
+    - oppure trasformare il conteggio in un evento di Booking che Catalog applica in modo idempotente.
+- **Quando**: gli sconti prima del go-live di Booking online. Le pubblicazioni dei moduli nuovi (Payment, Fiskaly)
+  vanno fatte da subito prima del salvataggio.
+
+### PROMEMORIA-85-24 — Emersi dai test di concorrenza e dei prezzi (2026-12-11)
+
+- **Deadlock sulle prenotazioni simultanee.** Due inserimenti contemporanei sulla stessa postazione a volte non
+  producono la violazione del vincolo di esclusione ma un deadlock (40P01): prima uscivano come errore 500.
+  - **Correzione applicata:** `ReservationRepository.SaveChangesAsync` traduce il deadlock in 409 «postazione non
+    disponibile».
+  - **Da decidere:** così ogni deadlock in quel salvataggio diventa «postazione non disponibile». Oggi l'unica causa
+    plausibile è la gara sulla postazione, ma non è dimostrato per tutti i casi. In alternativa si può:
+    - serializzare le prenotazioni per postazione e giorno, con un advisory lock prima di scrivere i consumi;
+    - oppure ripetere la transazione.
+- **Prezzi fissati dai test come «comportamento attuale, da confermare»** (`Boot.IntegrationTests/QuoteGoldenTests.cs`):
+  - **30 giorni di luglio costano più del mese intero** (820 contro 700). Il mensile vale solo se la durata coincide
+    esattamente con il mese di inizio; altrimenti si paga lo scaglione di 14 giorni più i giorni restanti.
+  - **7 giorni a cavallo fra due periodi tariffari non hanno il prezzo settimanale**: ogni periodo si calcola da sé.
+  - Se il committente li considera errori, si correggono nel motore e nei casi del test.

@@ -39,61 +39,82 @@ public static class ModuleConnectionStrings
 	public const int DesignTimeCommandTimeoutSeconds = 1800;
 
 	/// <summary>
-	/// Tetto di connessioni del pool di UN modulo. Serve perche' ogni modulo costruisce il proprio
-	/// NpgsqlDataSource (necessario: le mappature degli enum nativi sono per data source), quindi
-	/// l'host ha <b>un pool per modulo</b>, non uno solo.
+	/// Ogni modulo costruisce il proprio NpgsqlDataSource (necessario: le mappature degli enum nativi sono per
+	/// data source, e un modulo estratto in servizio porta con se' solo il suo), quindi l'host ha <b>un pool
+	/// per modulo</b>. Senza tetto sarebbero 100 connessioni ciascuno (default Npgsql) contro un
+	/// <c>max_connections</c> che su una RDS piccola e' intorno a 80-100 in tutto.
 	/// </summary>
 	/// <remarks>
-	/// Il default Npgsql e' 100 per pool. Con i 12 moduli cablati in Boot questo significa fino a
-	/// 1.200 connessioni possibili verso un PostgreSQL che di default ne accetta 100
-	/// (<c>max_connections</c>), e su RDS qualche centinaio secondo la taglia: sotto carico
-	/// simultaneo l'istanza rifiuterebbe le connessioni prima che i pool raggiungano il proprio
-	/// tetto, con errori che sembrano problemi di rete e non di dimensionamento.
 	/// <para>
-	/// Il valore 7 nasce da 100 meno una riserva per migration, monitoraggio e sessioni
-	/// amministrative, diviso per i 12 moduli (12 x 7 = 84, riserva 16). Va rivisto a ogni modulo aggiunto. E' volutamente tarato sull'ambiente piu' piccolo:
-	/// un tetto troppo basso si manifesta come attesa in coda, misurabile e diagnosticabile; uno
-	/// troppo alto come rifiuto di connessione a livello di istanza, che colpisce anche chi sta
-	/// gia' lavorando.
+	/// Il tetto lo dichiara ogni modulo in base al proprio carico (vedi la costante <c>MaxPoolSize</c> nella sua
+	/// <c>ModulePersistenceRegistration</c>): i moduli non usano il database in parti uguali, e dividere il
+	/// budget in parti uguali lascerebbe in coda Booking mentre le connessioni di Chatbot restano inutilizzate.
 	/// </para>
 	/// <para>
-	/// Non e' una prenotazione: <c>MinPoolSize</c> resta 0, quindi un modulo inattivo non tiene
-	/// aperta alcuna connessione e il costo reale a riposo e' nullo. Il tetto conta solo sotto
-	/// carico contemporaneo su piu' moduli.
+	/// Per ambiente si regola in tre modi, in quest'ordine di precedenza:
+	/// <list type="number">
+	/// <item><c>Maximum Pool Size</c> nella connection string: vale per tutti i moduli e disattiva il resto.</item>
+	/// <item><c>Database:MaxPoolSize:&lt;schema&gt;</c> (es. <c>Database:MaxPoolSize:booking</c>): il tetto di un modulo.</item>
+	/// <item><c>Database:MaxPoolSizeScale</c>: moltiplica i tetti dichiarati dai moduli (es. 0.85 su un'istanza
+	/// piccola), arrotondando per difetto e senza scendere sotto <see cref="MinModulePoolSize"/>.</item>
+	/// </list>
 	/// </para>
 	/// <para>
-	/// Si sovrascrive per ambiente con <c>Database:MaxPoolSizePerModule</c> in appsettings, oppure
-	/// dichiarando <c>Maximum Pool Size</c> direttamente nella connection string (che ha la
-	/// precedenza e disattiva questo default). La soluzione strutturale, quando i moduli avranno
-	/// carichi molto diversi fra loro, non e' alzare questo numero ma mettere un pooler
-	/// (PgBouncer) davanti al database: qui si dividono in parti uguali connessioni che i moduli
-	/// non usano affatto in parti uguali.
+	/// Non e' una prenotazione: <c>MinPoolSize</c> resta 0, quindi un modulo inattivo non tiene aperta alcuna
+	/// connessione. La somma dei tetti effettivi si legge all'avvio nel log (<see cref="ModulePoolLimits"/>).
 	/// </para>
 	/// </remarks>
-	public const int DefaultMaxPoolSizePerModule = 7;
+	public const string MaxPoolSizeSectionKey = "Database:MaxPoolSize";
 
-	/// <summary>Chiave di configurazione per sovrascrivere <see cref="DefaultMaxPoolSizePerModule"/>.</summary>
-	public const string MaxPoolSizeConfigurationKey = "Database:MaxPoolSizePerModule";
+	/// <summary>Chiave del fattore che scala i tetti dichiarati dai moduli.</summary>
+	public const string MaxPoolSizeScaleKey = "Database:MaxPoolSizeScale";
+
+	/// <summary>Tetto minimo di un modulo dopo la scala: con una connessione sola un job e una richiesta si bloccano a vicenda.</summary>
+	public const int MinModulePoolSize = 2;
 
 	/// <summary>
 	/// Applica il tetto del pool al data source di un modulo, se l'ambiente non ne ha gia' dichiarato
 	/// uno proprio nella connection string. Da chiamare in ogni ModulePersistenceRegistration prima
 	/// di Build().
 	/// </summary>
-	public static void ApplyModulePoolLimit(NpgsqlDataSourceBuilder dataSourceBuilder, IConfiguration configuration)
+	/// <param name="schema">Schema del modulo: e' anche il nome della sua chiave di configurazione.</param>
+	/// <param name="moduleMaxPoolSize">Tetto dichiarato dal modulo per il proprio carico.</param>
+	public static void ApplyModulePoolLimit(NpgsqlDataSourceBuilder dataSourceBuilder, IConfiguration configuration, string schema, int moduleMaxPoolSize)
 	{
 		var connectionString = dataSourceBuilder.ConnectionStringBuilder;
 
 		// Una scelta esplicita dell'ambiente vince sempre: chi ha scritto "Maximum Pool Size" nella
 		// connection string sapeva cosa stava facendo, e sovrascriverlo qui sarebbe una sorpresa.
-		if (connectionString.ContainsKey("Maximum Pool Size"))
+		if (DeclaresMaxPoolSize(connectionString.ConnectionString))
+		{
+			ModulePoolLimits.Record(schema, connectionString.MaxPoolSize);
 			return;
+		}
 
-		var limite = DefaultMaxPoolSizePerModule;
-		if (int.TryParse(configuration[MaxPoolSizeConfigurationKey], out var configurato) && configurato > 0)
-			limite = configurato;
+		int limite;
+		if (int.TryParse(configuration[$"{MaxPoolSizeSectionKey}:{schema}"], out var delModulo) && delModulo > 0)
+			limite = delModulo;
+		else if (decimal.TryParse(configuration[MaxPoolSizeScaleKey], System.Globalization.NumberStyles.Number,
+					 System.Globalization.CultureInfo.InvariantCulture, out var scala) && scala > 0)
+			limite = Math.Max(MinModulePoolSize, (int)Math.Floor(moduleMaxPoolSize * scala));
+		else
+			limite = moduleMaxPoolSize;
 
 		connectionString.MaxPoolSize = limite;
+		ModulePoolLimits.Record(schema, limite);
+	}
+
+	/// <summary>
+	/// Vero se la connection string scrive davvero il tetto del pool. Non si puo' chiedere a
+	/// <see cref="NpgsqlConnectionStringBuilder.ContainsKey"/>: risponde si' per ogni parola chiave che Npgsql
+	/// conosce, anche se nella stringa non c'e', e il tetto del modulo non verrebbe mai applicato.
+	/// </summary>
+	private static bool DeclaresMaxPoolSize(string connectionString)
+	{
+		var parti = new System.Data.Common.DbConnectionStringBuilder { ConnectionString = connectionString };
+		return parti.Keys.Cast<string>().Any(chiave =>
+			string.Equals(chiave.Replace(" ", "", StringComparison.Ordinal), "MaximumPoolSize", StringComparison.OrdinalIgnoreCase)
+			|| string.Equals(chiave.Replace(" ", "", StringComparison.Ordinal), "MaxPoolSize", StringComparison.OrdinalIgnoreCase));
 	}
 
 	/// <summary>

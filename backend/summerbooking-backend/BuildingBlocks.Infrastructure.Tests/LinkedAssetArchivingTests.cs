@@ -27,8 +27,9 @@ public sealed class LinkedAssetArchivingTests
 {
 	private const string Endpoint = "http://localhost:4566";
 
-	private const string Conn =
-		"Host=localhost;Port=5432;Database=summer_booking_dev;Username=postgres;Password=postgres";
+	private static readonly string Conn =
+		Environment.GetEnvironmentVariable("SB_TEST_DB")
+		?? "Host=localhost;Port=5432;Database=summer_booking_dev;Username=postgres;Password=postgres";
 
 	private static async Task<bool> LocalStackIsUpAsync()
 	{

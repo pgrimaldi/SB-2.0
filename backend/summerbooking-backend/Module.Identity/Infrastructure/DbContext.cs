@@ -1,3 +1,4 @@
+using BuildingBlocks.Infrastructure.Messaging;
 using BuildingBlocks.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Module.Identity.Domain.Entities;
@@ -53,6 +54,7 @@ public sealed class DbContext : Microsoft.EntityFrameworkCore.DbContext
 	protected override void OnModelCreating(ModelBuilder modelBuilder)
 	{
 		modelBuilder.HasDefaultSchema(Schema);
+		modelBuilder.AddOutbox(Schema);
 
 		// Enum nativi PostgreSQL del modulo (modelBuilder.HasPostgresEnum<TEnum>(Schema, "..."))
 		// vanno qui.

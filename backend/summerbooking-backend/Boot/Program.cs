@@ -1,4 +1,5 @@
 using Boot.Web;
+using BuildingBlocks.Infrastructure.Messaging;
 using FluentValidation;
 using Microsoft.OpenApi;
 using Module.Audit;
@@ -100,11 +101,10 @@ namespace Boot
 			// costruisce con "dotnet ef database update".
 			//
 			// Nota sul dimensionamento: ogni modulo costruisce il proprio NpgsqlDataSource, quindi
-			// il proprio pool. I pool sono pigri (Build() non apre connessioni, si riempiono al
-			// primo uso), ma il default di Npgsql e' MaxPoolSize=100 per data source: con dodici
-			// moduli sotto carico il tetto teorico supera di molto un max_connections tipico. Per
-			// questo ogni modulo ha un tetto esplicito (ModuleConnectionStrings.ApplyModulePoolLimit,
-			// configurabile con Database:MaxPoolSizePerModule); in produzione va valutato un pooler.
+			// il proprio pool, con un tetto proporzionato al suo carico e regolabile per ambiente
+			// (ModuleConnectionStrings.ApplyModulePoolLimit). La somma si legge nel log all'avvio.
+			// Eventi fra moduli: publisher con outbox (una tabella per schema) e dispatcher dei ritentativi.
+			builder.Services.AddOutboxMessaging(builder.Configuration);
 			builder.Services.AddSignalR();
 			builder.Services.AddSingleton<Shared.Realtime.IRealtimeNotifier, Boot.Web.SignalRRealtimeNotifier>();
 			builder.Services.AddBookingModule(builder.Configuration);
@@ -121,6 +121,8 @@ namespace Boot
 			builder.Services.AddAuditModule(builder.Configuration);
 
 			var app = builder.Build();
+
+			LogModulePoolLimits(app);
 
 			// Configure the HTTP request pipeline.
 			if (app.Environment.IsDevelopment())
@@ -171,6 +173,24 @@ namespace Boot
 
 			app.Run();
 			return 0;
+		}
+
+		/// <summary>
+		/// Scrive i tetti dei pool dei moduli e la loro somma: e' il numero massimo di connessioni che questa
+		/// istanza puo' aprire, da confrontare con il max_connections del database (o con il proxy).
+		/// </summary>
+		private static void LogModulePoolLimits(WebApplication app)
+		{
+			var logger = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("Boot.Database");
+			var limits = BuildingBlocks.Infrastructure.Persistence.ModulePoolLimits.Snapshot();
+			var total = BuildingBlocks.Infrastructure.Persistence.ModulePoolLimits.Total;
+			var detail = string.Join(", ", limits.Select(x => $"{x.Key}={x.Value}"));
+
+			if (int.TryParse(app.Configuration[BuildingBlocks.Infrastructure.Persistence.ModulePoolLimits.BudgetKey], out var budget)
+				&& budget > 0 && total > budget)
+				logger.LogWarning("Pool dei moduli: {Total} connessioni possibili, oltre il budget di {Budget} ({Detail})", total, budget, detail);
+			else
+				logger.LogInformation("Pool dei moduli: {Total} connessioni possibili ({Detail})", total, detail);
 		}
 
 		private static string BuildDevHomePage()

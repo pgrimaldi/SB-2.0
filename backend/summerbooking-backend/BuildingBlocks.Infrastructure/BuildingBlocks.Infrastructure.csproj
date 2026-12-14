@@ -1,26 +1,20 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
-  </PropertyGroup>
-
   <!-- Implementazioni tecniche riusate da piu' moduli:
        qui le dipendenze pesanti, che Shared non deve imporre a tutti. La referenziano solo i moduli che
        ne hanno bisogno, e solo la loro Infrastructure puo' usarla (regola negli ArchitectureTests). -->
   <ItemGroup>
     <!-- Esportazione CSV/XLSX (Export/TabularExportWriter.cs). -->
-    <PackageReference Include="ClosedXML" Version="0.105.1" />
+    <PackageReference Include="ClosedXML" />
     <!-- Rapporti PDF (Export/PdfReportWriter.cs). Ferma alla 6.2.x: dalla 6.5.0 PDFsharp-MigraDoc e' passata alla
          licenza AGPL-3.0, che non va bene per un servizio chiuso; le 6.2.x sono MIT. Non aggiornare oltre senza
          ricontrollare la licenza. -->
-    <PackageReference Include="PDFsharp-MigraDoc" Version="6.2.4" />
+    <PackageReference Include="PDFsharp-MigraDoc" />
     <!-- Pulizia dell'HTML degli editor (Text/TipTapHtmlSanitizer.cs): i testi formattati finiscono sul sito pubblico. -->
-    <PackageReference Include="HtmlSanitizer" Version="9.2.1039" />
+    <PackageReference Include="HtmlSanitizer" />
     <!-- Pinnato: la versione che PDFsharp tira da sola (8.0.1) ha avvisi NU1902/NU1903 (vulnerabilita' note) e la
          build pretende zero avvisi. -->
-    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.13" />
+    <PackageReference Include="System.Security.Cryptography.Pkcs" />
   </ItemGroup>
 
   <ItemGroup>
@@ -33,26 +27,26 @@
   <ItemGroup>
     <!-- Plumbing EF Core/Npgsql comune (converter, interceptor, query filter) usata da ogni Module.*,
          che la riceve dalla ProjectReference a BuildingBlocks.Infrastructure. -->
-    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.12" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
     <!-- Npgsql.EntityFrameworkCore.PostgreSQL dichiara solo il floor "10.0.4" per questo pacchetto:
          senza un pin esplicito, NuGet risolve la versione piu' bassa compatibile invece di allinearla
          a Microsoft.EntityFrameworkCore sopra, causando un conflitto di assembly (MSB3277) rilevato
          nella build della solution intera (Boot/ArchitectureTests, che vedono entrambe le versioni). -->
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.12" />
-    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.3" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
     <!-- UseSnakeCaseNamingConvention(): converte PascalCase -> snake_case per tabelle/colonne non
          mappate esplicitamente, cosi created_at/updated_at/deleted_at non vanno
          ripetuti in ogni IEntityTypeConfiguration<T>. -->
-    <PackageReference Include="EFCore.NamingConventions" Version="10.0.1" />
+    <PackageReference Include="EFCore.NamingConventions" />
     <!-- Configurazione (IConfiguration, provider Json e variabili d'ambiente, Binder): arriva dal framework
          Microsoft.AspNetCore.App referenziato sotto, che serve anche al percorso design-time (dotnet ef) di
          ModuleConnectionStrings. -->
     <!-- Archivio delle righe scadute dalle policy archive_cold (Retention/S3ArchiveStore.cs).
          Sta qui e non in un modulo perche' il motore di retention serve tutti gli schemi. -->
-    <PackageReference Include="AWSSDK.S3" Version="4.0.104.1" />
+    <PackageReference Include="AWSSDK.S3" />
     <!-- AWSSDK.Core pinnato: la versione che AWSSDK.S3 tira da sola ha un avviso NU1901
          (vulnerabilita' nota di gravita' bassa) e la build del progetto pretende zero avvisi. -->
-    <PackageReference Include="AWSSDK.Core" Version="4.0.102.8" />
+    <PackageReference Include="AWSSDK.Core" />
   </ItemGroup>
 
   <ItemGroup>
