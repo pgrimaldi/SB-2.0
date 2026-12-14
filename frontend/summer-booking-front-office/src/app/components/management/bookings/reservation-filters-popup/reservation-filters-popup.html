@@ -28,23 +28,36 @@
       />
       <app-filled-multi-select
         [label]="'management.bookings.reservations.filters.group.label' | translate"
-        [placeholder]="'management.bookings.reservations.filters.choose' | translate"
+        [placeholder]="
+          groups.loadError() ? '' : ('management.bookings.reservations.filters.choose' | translate)
+        "
+        [options]="groupOptions()"
+        [error]="groups.loadError()"
+        (openRequest)="groups.retry()"
       />
       <app-filled-multi-select
         [label]="'management.bookings.reservations.filters.expiring.label' | translate"
         [placeholder]="'management.bookings.reservations.filters.choose' | translate"
+        [options]="expiringOptions()"
+        [value]="expiringChoice()"
+        (valueChange)="expiringChoice.set(singleTick(expiringChoice(), $event))"
       />
       <app-filled-multi-select
         [label]="'management.bookings.reservations.filters.online.label' | translate"
         [placeholder]="'management.bookings.reservations.filters.choose' | translate"
+        [options]="onlineOptions()"
+        [value]="onlineChoice()"
+        (valueChange)="onlineChoice.set(singleTick(onlineChoice(), $event))"
       />
       <app-filled-multi-select
         [label]="'management.bookings.reservations.filters.voucher_booking.label' | translate"
         [placeholder]="'management.bookings.reservations.filters.choose' | translate"
+        [options]="yesNoOptions()"
       />
       <app-filled-multi-select
         [label]="'management.bookings.reservations.filters.booking_typology.label' | translate"
         [placeholder]="'management.bookings.reservations.filters.choose' | translate"
+        [options]="bookingTypologyOptions()"
       />
     </div>
 

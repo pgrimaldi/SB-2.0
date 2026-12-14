@@ -555,16 +555,31 @@
             "label": "Groupe"
           },
           "expiring": {
-            "label": "À échéance"
+            "label": "À échéance",
+            "options": {
+              "next_day": "Jour suivant",
+              "next_three_days": "3 prochains jours",
+              "next_seven_days": "7 prochains jours",
+              "next_fifteen_days": "15 prochains jours"
+            }
           },
           "online": {
-            "label": "En ligne"
+            "label": "En ligne",
+            "options": {
+              "yes": "Oui",
+              "no": "Non",
+              "payment_link": "Lien de paiement"
+            }
           },
           "voucher_booking": {
             "label": "Réservations avec bons"
           },
           "booking_typology": {
-            "label": "Type de réservation"
+            "label": "Type de réservation",
+            "options": {
+              "spot": "Plage",
+              "service": "Caisse"
+            }
           }
         },
         "export": "Exporter",

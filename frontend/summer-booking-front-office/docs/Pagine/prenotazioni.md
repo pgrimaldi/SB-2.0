@@ -45,6 +45,9 @@ Rotta `/bookings/reservations`, prima pagina della sezione Prenotazioni (vedi "S
   di Database: titolo, otto tendine a più scelte su due colonne (una sul telefono) e "Annulla" / "Applica". Le tendine
   sono Stato pagamento, Prenotazioni stagionali, Prenotazioni con convenzioni, Gruppo, In scadenza, Online,
   Prenotazioni con voucher e Tipologia prenotazioni.
+- In scadenza e Online sono a scelta singola con la stessa tendina a spunte delle altre: spuntando una voce si toglie
+  quella di prima, togliendo la spunta non resta nessuna scelta (`singleTick` del popup). A ogni apertura del popup
+  ripartono vuote, come le altre.
 - Stato pagamento ha le voci dell'enum `PaymentStatusFilter` (lo stesso della tendina di Database): In attesa di
   pagamento, Pagato totalmente, Pagato parzialmente, con i testi della colonna Stato
   (`management.bookings.reservations.payment_status`).
@@ -54,9 +57,26 @@ Rotta `/bookings/reservations`, prima pagina della sezione Prenotazioni (vedi "S
   `POST /api/catalog/agreement-partners/agreement-partner-combobox` (`ReservationsService.agreementPartnerCombobox`),
   letta con `DropdownList` a ogni apertura del popup. Se la lettura fallisce, sotto la tendina compare l'errore e
   aprendola si rilegge.
-- Le altre tendine sono ancora vuote e la tabella non riceve filtri: "Annulla", "Applica", la X ed Esc chiudono soltanto
-  il popup, e le scelte si perdono. Valori, scelta singola o multipla e filtri mandati all'API si decidono tendina per
-  tendina.
+- Gruppo ha i gruppi dello stabilimento: `POST /api/booking/groups/group-combobox`
+  (`ReservationsService.groupCombobox`), letta allo stesso modo. È chiesta al backend (sezione 3 del documento delle
+  richieste della pagina): finché non c'è, con il backend vero sotto la tendina compare l'errore. Il mock è in
+  `services/mocks/booking/groups.mock.ts`.
+- In scadenza ha Prossimo giorno, Prossimi 3 giorni, Prossimi 7 giorni e Prossimi 15 giorni: l'enum `ExpiringFilter`
+  (`entities/enums/expiring-filter.ts`), con i testi `management.bookings.reservations.filters.expiring.options`.
+  Il filtro è chiesto al backend in `booking-list` (sezione 1 del documento delle richieste): campo `expiring`, un solo
+  valore, prenotazioni il cui ultimo giorno cade fra domani e oggi più 1, 3, 7 o 15 giorni.
+- Online ha Sì, No e Link di pagamento: l'enum `OnlineFilter` (`entities/enums/online-filter.ts`), con i testi
+  `management.bookings.reservations.filters.online.options`. Il filtro è chiesto al backend in `booking-list` (sezione
+  1 del documento delle richieste): campo `online`, un solo valore; Sì = prenotate dal cliente online, No = fatte dal
+  gestionale senza link di pagamento, Link di pagamento = fatte dal gestionale con un link nato con la prenotazione.
+- Prenotazioni con voucher ha Sì e No, come Prenotazioni stagionali (`AgreementBookingFilter`, testi
+  `management.bookings.reservations.filters.yes_no`).
+- Tipologia prenotazioni ha Spiaggia e Cassa: l'enum `ReservationKind` (`entities/enums/reservation-kind.ts`), Spiaggia
+  = prenotazioni con postazioni (`spot`), Cassa = prenotazioni di soli servizi (`service`), con i testi
+  `management.bookings.reservations.filters.booking_typology.options`. Il filtro è chiesto al backend in `booking-list`
+  (sezione 1 del documento delle richieste): campo `reservationKind`, uno o tutti e due i valori.
+- La tabella non riceve ancora i filtri: "Annulla", "Applica", la X ed Esc chiudono soltanto il popup, e le scelte si
+  perdono.
 - "Esporta" e "Stampa" ci sono ma sono spenti: il backend non ha ancora le API, chieste nel documento delle richieste
   della pagina.
 
@@ -94,5 +114,8 @@ In `ReservationsService` (`services/api/booking/reservations.service.ts`; lo sta
 - `POST /api/catalog/agreement-partners/agreement-partner-combobox` (`agreementPartnerCombobox`): senza corpo, risposta
   `ComboboxItem[]` con gli hotel convenzionati, per la tendina Prenotazioni con convenzioni dei Filtri (permesso
   `catalog.read`). È l'API del backend così com'è.
+- `POST /api/booking/groups/group-combobox` (`groupCombobox`): senza corpo, risposta `ComboboxItem[]` con i gruppi, per
+  la tendina Gruppo dei Filtri (permesso `bookings.read`). Chiesta al backend
+  (`Prenotazioni - Frontend requests.md`, sezione 3).
 
 Nei mock le eliminate finiscono nello stesso cestino della pagina Database, fino al ricaricamento della pagina.

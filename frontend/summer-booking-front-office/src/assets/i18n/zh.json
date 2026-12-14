@@ -555,16 +555,31 @@
             "label": "分组"
           },
           "expiring": {
-            "label": "即将到期"
+            "label": "即将到期",
+            "options": {
+              "next_day": "未来1天",
+              "next_three_days": "未来3天",
+              "next_seven_days": "未来7天",
+              "next_fifteen_days": "未来15天"
+            }
           },
           "online": {
-            "label": "在线"
+            "label": "在线",
+            "options": {
+              "yes": "是",
+              "no": "否",
+              "payment_link": "支付链接"
+            }
           },
           "voucher_booking": {
             "label": "使用代金券的预订"
           },
           "booking_typology": {
-            "label": "预订类型"
+            "label": "预订类型",
+            "options": {
+              "spot": "海滩",
+              "service": "收银台"
+            }
           }
         },
         "export": "导出",

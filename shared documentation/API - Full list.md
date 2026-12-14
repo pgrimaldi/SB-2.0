@@ -783,6 +783,34 @@ Nessun payload.
 
 # Magazzino
 
+### POST `/api/booking/groups/group-combobox`
+
+**Payload JSON**
+
+Nessun payload.
+
+**Response JSON**
+
+```json
+[
+  {
+    "id": "string (UUID)",
+    "value": "string"
+  }
+]
+```
+
+**Payload tabella**
+
+Nessun payload.
+
+**Response tabella**
+
+| Campo | Tipo |
+|---|---|
+| `[].id` | string (UUID) |
+| `[].value` | string |
+
 ## POST `/api/catalog/inventory-items/warehouse-list`
 
 **Payload JSON**

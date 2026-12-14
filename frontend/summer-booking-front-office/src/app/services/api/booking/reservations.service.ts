@@ -22,6 +22,12 @@ export class ReservationsService {
       ids,
     } satisfies DeleteReservationsRequest);
 
+  readonly groupCombobox = (): Observable<ComboboxItem[]> =>
+    this.httpClient.post<ComboboxItem[]>(
+      `${environment.apiBaseUrl}/booking/groups/group-combobox`,
+      null,
+    );
+
   readonly agreementPartnerCombobox = (): Observable<ComboboxItem[]> =>
     this.httpClient.post<ComboboxItem[]>(
       `${environment.apiBaseUrl}/catalog/agreement-partners/agreement-partner-combobox`,

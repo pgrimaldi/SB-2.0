@@ -30,14 +30,17 @@ Come si lavora con l'utente e dove stanno i documenti del frontend, da tenere ag
 - Quando il contesto della chat diventa troppo esteso e può compromettere precisione o continuità, si avvisa l'utente in
   anticipo e gli si consiglia chiaramente di aprire una nuova chat, che riparte da `docs/File di regole/00-indice.md`.
 - Una pagina è chiusa solo dopo un audit completo e i test dell'utente. L'audit confronta regole, codice del frontend
-  (componenti, servizi, mock, test, documenti), backend e struttura del database (mai righe di dati), e controlla che il
-  documento delle richieste al backend della pagina contenga tutti i requisiti. Ogni punto trovato va nella lista per
-  l'utente: nessuno resta solo nei resoconti.
+  (componenti, servizi, mock, test, documenti), backend e database, e controlla che il documento delle richieste al
+  backend della pagina contenga tutti i requisiti. Ogni punto trovato va nella lista per l'utente: nessuno resta solo
+  nei resoconti.
+- Il database si legge solo nel docker locale (`summerbooking-postgres-local`) e solo con l'utente in sola lettura
+  `claude_lettura`: struttura e dati sì, ma i dati personali (nomi, email, telefoni, codici fiscali, indirizzi) non si
+  riportano mai in chat, nei documenti o nei mock. Nessuna scrittura sul database finché l'utente non la chiede.
 - La lista dei punti aperti di un audit la tiene aggiornata chi fa l'audit: ogni punto si segna chiuso appena è fatto o
   confermato dall'utente.
-- Un incarico dato a un altro agente ripete sempre le regole che lo riguardano: sul database solo query di struttura
-  (`information_schema`, `pg_catalog`), mai righe di dati; backend e documenti del collega in sola lettura; niente
-  credenziali.
+- Un incarico dato a un altro agente ripete sempre le regole che lo riguardano: database solo nel docker locale con
+  `claude_lettura`, mai scritture, mai dati personali riportati; backend e documenti del collega in sola lettura;
+  niente credenziali.
 
 ## Documentazione
 

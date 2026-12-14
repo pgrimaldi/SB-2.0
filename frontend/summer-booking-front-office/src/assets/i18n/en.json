@@ -555,16 +555,31 @@
             "label": "Group"
           },
           "expiring": {
-            "label": "Expiring"
+            "label": "Expiring",
+            "options": {
+              "next_day": "Next day",
+              "next_three_days": "Next 3 days",
+              "next_seven_days": "Next 7 days",
+              "next_fifteen_days": "Next 15 days"
+            }
           },
           "online": {
-            "label": "Online"
+            "label": "Online",
+            "options": {
+              "yes": "Yes",
+              "no": "No",
+              "payment_link": "Payment link"
+            }
           },
           "voucher_booking": {
             "label": "Bookings with vouchers"
           },
           "booking_typology": {
-            "label": "Booking type"
+            "label": "Booking type",
+            "options": {
+              "spot": "Beach",
+              "service": "Cash desk"
+            }
           }
         },
         "export": "Export",

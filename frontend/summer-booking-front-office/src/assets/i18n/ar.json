@@ -555,16 +555,31 @@
             "label": "المجموعة"
           },
           "expiring": {
-            "label": "مستحقة قريبًا"
+            "label": "مستحقة قريبًا",
+            "options": {
+              "next_day": "اليوم التالي",
+              "next_three_days": "الأيام الثلاثة القادمة",
+              "next_seven_days": "الأيام السبعة القادمة",
+              "next_fifteen_days": "الأيام الخمسة عشر القادمة"
+            }
           },
           "online": {
-            "label": "عبر الإنترنت"
+            "label": "عبر الإنترنت",
+            "options": {
+              "yes": "نعم",
+              "no": "لا",
+              "payment_link": "رابط الدفع"
+            }
           },
           "voucher_booking": {
             "label": "حجوزات مع قسائم"
           },
           "booking_typology": {
-            "label": "نوع الحجز"
+            "label": "نوع الحجز",
+            "options": {
+              "spot": "الشاطئ",
+              "service": "الصندوق"
+            }
           }
         },
         "export": "تصدير",

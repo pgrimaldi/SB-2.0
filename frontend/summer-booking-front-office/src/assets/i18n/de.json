@@ -555,16 +555,31 @@
             "label": "Gruppe"
           },
           "expiring": {
-            "label": "Bald fällig"
+            "label": "Bald fällig",
+            "options": {
+              "next_day": "Nächster Tag",
+              "next_three_days": "Nächste 3 Tage",
+              "next_seven_days": "Nächste 7 Tage",
+              "next_fifteen_days": "Nächste 15 Tage"
+            }
           },
           "online": {
-            "label": "Online"
+            "label": "Online",
+            "options": {
+              "yes": "Ja",
+              "no": "Nein",
+              "payment_link": "Zahlungslink"
+            }
           },
           "voucher_booking": {
             "label": "Buchungen mit Gutscheinen"
           },
           "booking_typology": {
-            "label": "Buchungsart"
+            "label": "Buchungsart",
+            "options": {
+              "spot": "Strand",
+              "service": "Kasse"
+            }
           }
         },
         "export": "Exportieren",

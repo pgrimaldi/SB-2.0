@@ -555,16 +555,31 @@
             "label": "Grupo"
           },
           "expiring": {
-            "label": "Por vencer"
+            "label": "Por vencer",
+            "options": {
+              "next_day": "Próximo día",
+              "next_three_days": "Próximos 3 días",
+              "next_seven_days": "Próximos 7 días",
+              "next_fifteen_days": "Próximos 15 días"
+            }
           },
           "online": {
-            "label": "Online"
+            "label": "Online",
+            "options": {
+              "yes": "Sí",
+              "no": "No",
+              "payment_link": "Enlace de pago"
+            }
           },
           "voucher_booking": {
             "label": "Reservas con vales"
           },
           "booking_typology": {
-            "label": "Tipo de reserva"
+            "label": "Tipo de reserva",
+            "options": {
+              "spot": "Playa",
+              "service": "Caja"
+            }
           }
         },
         "export": "Exportar",

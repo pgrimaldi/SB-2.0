@@ -43,11 +43,13 @@ describe('ReservationsService', () => {
     controller.verify();
   });
 
-  it('should read the affiliated hotels of the dropdown without a body', () => {
+  it('should read the affiliated hotels and the groups of the dropdowns without a body', () => {
     const { reservations, controller, bodyOf } = setup();
     reservations.agreementPartnerCombobox().subscribe();
+    reservations.groupCombobox().subscribe();
 
     expect(bodyOf('/catalog/agreement-partners/agreement-partner-combobox')).toBeNull();
+    expect(bodyOf('/booking/groups/group-combobox')).toBeNull();
     controller.verify();
   });
 });

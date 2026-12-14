@@ -2329,6 +2329,40 @@ Stato: 200 OK.
 | `receiptsVoided` | number (intero, non letto) | `0` |
 | `receiptsVoidPending` | number (intero, non letto) | `0` |
 
+### POST `/api/booking/groups/group-combobox`
+
+Prenotazioni: gruppi dello stabilimento per la tendina "Gruppo" del popup Filtri (`ReservationsService.groupCombobox`), letta a ogni apertura del popup; se la chiamata fallisce, sotto la tendina compare l'errore e aprendola si rilegge. API chiesta al backend (`Modifiche per il backend/prenotazioni/Prenotazioni - Frontend requests.md`, sezione 3): finché non c'è, sotto la tendina compare l'errore. Permesso `bookings.read`; ordinati per nome.
+
+#### Payload
+
+Nessun corpo né parametri: lo stabilimento viene dal token.
+
+#### Response
+
+Stato: 200 OK.
+
+```json
+[
+  {
+    "id": "7c2e4a10-5b3d-4e6f-9a1b-2c3d4e5f6a73",
+    "value": "Famiglia Bianchi"
+  },
+  {
+    "id": "7c2e4a10-5b3d-4e6f-9a1b-2c3d4e5f6a71",
+    "value": "Gruppo Mario Rossi"
+  },
+  {
+    "id": "7c2e4a10-5b3d-4e6f-9a1b-2c3d4e5f6a72",
+    "value": "Hotel 5 Stelle"
+  }
+]
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `id` | string (UUID) | `7c2e4a10-5b3d-4e6f-9a1b-2c3d4e5f6a73` |
+| `value` | string | `Famiglia Bianchi` |
+
 ## /catalog
 
 ### GET `/api/catalog/season`

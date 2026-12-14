@@ -555,16 +555,31 @@
             "label": "Gruppo"
           },
           "expiring": {
-            "label": "In scadenza"
+            "label": "In scadenza",
+            "options": {
+              "next_day": "Prossimo giorno",
+              "next_three_days": "Prossimi 3 giorni",
+              "next_seven_days": "Prossimi 7 giorni",
+              "next_fifteen_days": "Prossimi 15 giorni"
+            }
           },
           "online": {
-            "label": "Online"
+            "label": "Online",
+            "options": {
+              "yes": "Sì",
+              "no": "No",
+              "payment_link": "Link di pagamento"
+            }
           },
           "voucher_booking": {
             "label": "Prenotazioni con voucher"
           },
           "booking_typology": {
-            "label": "Tipologia prenotazioni"
+            "label": "Tipologia prenotazioni",
+            "options": {
+              "spot": "Spiaggia",
+              "service": "Cassa"
+            }
           }
         },
         "export": "Esporta",
