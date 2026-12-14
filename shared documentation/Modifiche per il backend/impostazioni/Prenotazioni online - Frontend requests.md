@@ -2,9 +2,7 @@
 
 Quello che il backend deve ancora fare perché la pagina **Prenotazioni online** del gestionale funzioni come la vuole il
 frontend: due casi limite dei limiti di booking, il collegamento del conto Stripe, che arriva con il modulo Payment, e
-lo `slug` dello stabilimento nella lettura delle opzioni.
-Il documento è pensato per chi lo
-implementa (anche un agente).
+lo `slug` dello stabilimento nella lettura delle opzioni. Il documento è pensato per chi lo implementa (anche un agente).
 
 La pagina è `/settings/online-booking-configuration`: il collegamento a Stripe, i comandi per le opzioni della
 prenotazione online e il codice iframe.
@@ -59,7 +57,10 @@ gestionale con `code` e `state`. Il frontend manda tutti e due a questa API.
   piattaforma e della stessa modalità (prova o produzione) del `client_id` del frontend. Pacchetto e configurazione li
   decide lo sviluppatore.
 - **Permesso**: `catalog.settings`, salvo un permesso dedicato se lo decide il committente (parte 4 di
-  `Informazioni per il frontend/Impostazioni - Risposte del backend.md`). Una sessione impersonata dal systemadmin riceve 403 `auth.forbidden`: non collega il conto
+  `Informazioni per il frontend/Impostazioni - Risposte del backend.md`). Una sessione impersonata dal systemadmin riceve 403
+  `auth.not_allowed_while_impersonating`, come le operazioni vietate durante l'impersonazione in Identity
+  (`CurrentAccount.ForbidWhenImpersonated` in `Module.Identity/Application/Services/CurrentAccount.cs:29-33`, codice in
+  `Module.Identity/Domain/IdentityErrors.cs:26`; come usarlo da Payment lo decide lo sviluppatore): non collega il conto
   che riceve i soldi.
 - **Richiesta**: `{ "code": "ac_...", "state": "..." }`; `code` da 1 a 500 caratteri.
 - **`state`**: lo emette e lo controlla il backend, come ha scelto lo sviluppatore (2.2 di
@@ -96,9 +97,10 @@ gestionale con `code` e `state`. Il frontend manda tutti e due a questa API.
 | Status | `code` | Quando |
 |---|---|---|
 | 401 | `auth.unauthenticated` | Token assente, scaduto o non valido |
-| 403 | `auth.forbidden` | Utente senza il permesso, o sessione impersonata |
-| 400 | `validation.failed` | `code` assente, vuoto (`validation.required`) o oltre 500 caratteri (`validation.max_length`) |
+| 403 | `auth.forbidden` | Utente senza il permesso |
+| 403 | `auth.not_allowed_while_impersonating` | Sessione impersonata |
 | 403 / 404 | `payment.property_required` / `catalog.property_not_found` | Token senza stabilimento / stabilimento che non esiste più |
+| 400 | `validation.failed` | `code` assente, vuoto (`validation.required`) o oltre 500 caratteri (`validation.max_length`) |
 | 422 | `payment.stripe_code_invalid` | Stripe rifiuta il `code` (`invalid_grant`: scaduto, già usato, di un'altra piattaforma): niente cambia |
 | 422 | `payment.stripe_state_invalid` | `state` mancante, scaduto, già usato o di un altro utente o stabilimento: niente cambia |
 | 409 | `payment.stripe_account_taken` | Il conto è già collegato, e non revocato, a uno stabilimento di un altro proprietario (lo stesso conto su più stabilimenti dello stesso proprietario è ammesso): niente cambia |
@@ -150,7 +152,8 @@ Sezione 3:
 Sezione 4, con un conto di prova di Stripe:
 
 3. Con un `code` valido: 200 con `acct_…`, e `get-stripe-information` risponde con lo stesso id; nel registro c'è una voce.
-   Senza `code`: 400. Utente senza permesso e sessione impersonata: 403. Con Stripe irraggiungibile: 503 e niente cambia.
+   Senza `code`: 400. Utente senza permesso: 403 `auth.forbidden`; sessione impersonata: 403
+   `auth.not_allowed_while_impersonating`. Con Stripe irraggiungibile: 503 e niente cambia.
 4. Un `code` già usato: 422 `payment.stripe_code_invalid` (prima va controllato su Stripe se riusarlo revoca il collegamento:
    in quel caso la prova si fa con un `code` scaduto).
 5. Il conto già collegato a uno stabilimento di un altro proprietario: 409 `payment.stripe_account_taken`, nessuna riga cambia e l'altro

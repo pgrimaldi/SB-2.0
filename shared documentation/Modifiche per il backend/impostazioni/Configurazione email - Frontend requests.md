@@ -94,12 +94,14 @@ Sono tutte API nuove.
 - **`security`**: i codici `none`, `starttls`, `ssl` (`Codes.Of(SmtpSecurity)`, uguali ai valori dell'enum del database).
 - **Errori** nel formato Problem Details del backend (`Boot/Web/ProblemDetailsWriter.cs`), con `code`, `traceId` ed
   `errors[]` quando ci sono.
-- **Ordine dei controlli**: 401, 403 `auth.forbidden`, 400 sulle sole regole del corpo, 403 `notification.property_required`, poi gli
-  errori della sezione nell'ordine della sua tabella. Si valida prima di leggere lo stabilimento, come `InventoryService.ListAsync`
-  (`EnsureValid` e poi `IdAsync`): di `PropertyOf` (`Module.Payment/Endpoints/Endpoints.cs`) si copia solo il 403.
-- **Sessione impersonata** dal systemadmin: le sezioni 2 e 3 rispondono 403 `auth.forbidden` (`ICurrentUser.ImpersonatorUserId`
-  valorizzato, come `ForbidWhenImpersonated` in `MeService`): usano e cambiano le credenziali dello stabilimento, come il conto Stripe e
-  Fisconline. La lettura resta permessa.
+- **Ordine dei controlli**: 401, 403 `auth.forbidden`, 403 `notification.property_required`, 400 sulle sole regole del corpo, poi gli
+  errori della sezione nell'ordine della sua tabella: è l'ordine comune di tutte le API (2.12 di
+  `Informazioni per il frontend/Impostazioni - Risposte del backend.md`). Di `PropertyOf` (`Module.Payment/Endpoints/Endpoints.cs`)
+  si copia solo il 403.
+- **Sessione impersonata** dal systemadmin: le sezioni 2 e 3 rispondono 403 `auth.not_allowed_while_impersonating`
+  (`ICurrentUser.ImpersonatorUserId` valorizzato, come `CurrentAccount.ForbidWhenImpersonated` in
+  `Module.Identity/Application/Services/CurrentAccount.cs:29-33`; codice in `Module.Identity/Domain/IdentityErrors.cs:26`):
+  usano e cambiano le credenziali dello stabilimento, come il conto Stripe e Fisconline. La lettura resta permessa.
 - **Valori che non si leggono**: un numero che non entra in un intero a 32 bit, un tipo sbagliato o un corpo non JSON non arrivano ai
   validatori: in Development 400 `validation.failed` senza `errors[]` (`BadHttpRequestException`), negli altri ambienti 400 senza corpo
   (`Boot/Program.cs` non imposta `RouteHandlerOptions.ThrowOnBadRequest`). Nei DTO i campi sono nullable (`string?`, `int?`, `bool?`,
@@ -245,8 +247,9 @@ Con i campi ancora in sola lettura la pagina manda i valori letti, se c'è una c
 - **Nel salvataggio niente DNS**: si rifiuta solo un indirizzo o un nome interno scritto com'è (sezione 3). Un nome che non si risolve
   si salva: il controllo vero è al collegamento, dove dà 422.
 - **Limite di frequenza**: oltre il limite 429 `auth.too_many_attempts` (`CommonErrorCodes.TooManyRequests`), che il frontend conosce
-  già. Contano tutti i tentativi, anche quelli non validi. Oggi ci sono solo i limiti `Auth` e `PublicForms`, per IP: qui serve per
-  stabilimento, dal claim del token. `UseRateLimiter` (`Program.cs:150`) viene prima dell'endpoint, quindi il 429 arriva prima del
+  già. Contano tutti i tentativi, anche quelli non validi. Oggi i limiti (`RateLimitPolicies`, `Shared/Security/AuthConstants.cs:16-32`)
+  contano per indirizzo IP, `OnlineBooking` anche per lo stabilimento della rotta: nessuno per lo stabilimento del token,
+  che qui serve, dal claim del token. `UseRateLimiter` (`Program.cs:151`) viene prima dell'endpoint, quindi il 429 arriva prima del
   corpo; se invece il limite sta nel servizio deve venire prima di ogni DNS. Quante prove lo decide lo sviluppatore.
 - **Tempo massimo** totale (DNS, connessione, TLS, autenticazione e invio): lo decide lo sviluppatore, al di sotto di quello del proxy.
   DNS, segreto e invio non stanno dentro una transazione del database.
@@ -258,9 +261,9 @@ Errori, nell'ordine in cui si controllano:
 |---|---|---|
 | 403 | `auth.forbidden` | Utente senza il permesso |
 | 429 | `auth.too_many_attempts` | Troppe prove |
-| 403 | `auth.forbidden` | Sessione impersonata |
-| 400 | `validation.failed` | Le regole dei campi (sezione 3) e almeno un destinatario, in `errors[]` |
+| 403 | `auth.not_allowed_while_impersonating` | Sessione impersonata |
 | 403 | `notification.property_required` | Token senza stabilimento |
+| 400 | `validation.failed` | Le regole dei campi (sezione 3) e almeno un destinatario, in `errors[]` |
 | 400 | `validation.failed` | `validation.required` su `smtpPassword` (regola della password, sezione 3) e `validation.invalid` su `smtpHost` per un indirizzo interno, insieme in `errors[]` |
 | 422 | `notification.test_email_blocked` | `OutboundGuard` non ammette un destinatario: niente è partito |
 | 503 | `notification.unavailable` | Segreto che non si trova o archivio che non risponde: niente è partito, nessun esito |
@@ -340,11 +343,12 @@ Errori, nell'ordine in cui si controllano:
 
 | Status | `code` | Quando |
 |---|---|---|
-| 403 | `auth.forbidden` | Utente senza il permesso, o sessione impersonata |
-| 400 | `validation.failed` | Le regole dei campi, in `errors[]` con `field` uguale al nome nel corpo |
+| 403 | `auth.forbidden` | Utente senza il permesso |
+| 403 | `auth.not_allowed_while_impersonating` | Sessione impersonata |
 | 403 | `notification.property_required` | Token senza stabilimento |
-| 409 | `resource.version_conflict` | Configurazione cambiata dopo la lettura: niente cambia |
+| 400 | `validation.failed` | Le regole dei campi, in `errors[]` con `field` uguale al nome nel corpo |
 | 428 | `resource.precondition_required` | `If-Match` manca o è vuoto, senza `errors[]`. Niente cambia. |
+| 409 | `resource.version_conflict` | Configurazione cambiata dopo la lettura: niente cambia |
 | 400 | `validation.failed` | `validation.required` su `smtpPassword` e `validation.invalid` su `smtpHost` per un indirizzo interno, insieme in `errors[]` |
 | 503 | `notification.unavailable` | L'archivio dei segreti non risponde: niente cambia |
 
@@ -356,7 +360,7 @@ configurazione letta e cancella, senza che nessuno se ne accorga, quello che un 
 per le prenotazioni offline (`shared documentation/backend/progettazione/19-frontend-offline.md`, sezioni 4.4 e 5.8), con un
 **codice di errore unico per tutte le API**: `resource.version_conflict`, senza l'entità e la versione attuale nel corpo.
 
-**Non è quello che Booking ha già per le prenotazioni** (`Endpoints.cs:253-255`, `ReservationService.cs:114-115`): lì l'`If-Match` è un
+**Non è quello che Booking ha già per le prenotazioni** (`Endpoints.cs:265-267`, `ReservationService.cs:119-120`): lì l'`If-Match` è un
 numero, se manca o non si legge non si controlla niente, e il conflitto è 412 o 409 `booking.version_conflict`. Qui valgono le regole
 sotto: con un altro stato o un altro codice la pagina non rileggerebbe i dati.
 
@@ -369,14 +373,17 @@ sotto: con un altro stato o un altro codice la pagina non rileggerebbe i dati.
   sua.
 - **`If-Match`**: con una versione che non è più quella attuale (anche un valore che non si legge), 409 `resource.version_conflict`
   senza `errors[]`; assente o vuoto, 428 `resource.precondition_required`.
-- **Ordine**: prima le regole dei campi (400), poi la versione (409), poi password e server interno (400). Con una versione vecchia
+- **Ordine**: prima le regole dei campi (400), poi la versione (428 o 409), poi password e server interno (400). Con una versione vecchia
   l'utente non ha mai visto la configurazione salvata e deve ricevere il 409, non un errore sulla password.
 - **Configurazione mai salvata**: anche senza riga la lettura dà una `version`, e il primo salvataggio con quella riesce. Se un altro
   utente salva per primo, chi salva dopo con la stessa versione riceve il 409.
 - **Come farlo lo sceglie lo sviluppatore** (né il token `xmin` di Npgsql né `updated_at`, che `AuditInterceptor` aggiorna, vanno bene
   da soli, perché cambiano anche con l'esito della prova; un hash dei dati coperti, un contatore...): l'agente glielo chiede prima di
-  scrivere codice. Il frontend tratta la versione come una stringa opaca e non la confronta con altre, tranne che per sapere se l'esito
-  riletto è della configurazione che mostra.
+  scrivere codice. Le altre pagine di Impostazioni usano già `VersionTag` (`BuildingBlocks.Application/Concurrency/VersionTag.cs`:
+  `FromHash` per l'hash dei dati coperti, `EnsureMatches` per il 409) e `VersionHeaders`
+  (`BuildingBlocks.Infrastructure/Http/VersionHeaders.cs`: `RequiredIfMatch` per il 428, `SetETag` per la risposta). Il frontend
+  tratta la versione come una stringa opaca e non la confronta con altre, tranne che per sapere se l'esito riletto è della
+  configurazione che mostra.
 
 ## Cosa fa il frontend
 
@@ -385,7 +392,8 @@ sotto: con un altro stato o un altro codice la pagina non rileggerebbe i dati.
 - **Avviso** sopra i campi, sulla configurazione salvata: nessuna configurazione, configurazione spenta, mai provata, ultima prova
   fallita (con `lastVerificationError`) o riuscita.
 - **Validazioni**: le stesse della sezione 3 (obbligatori, lunghezze, email, porta, porta e sicurezza, al massimo 10 destinatari,
-  password da riscrivere), prima di chiamare. Gli errori su un campo vanno sotto quel campo, gli altri sopra i bottoni.
+  password da riscrivere), prima di chiamare. Gli errori su un campo vanno sotto quel campo, gli altri sopra i bottoni; con i
+  campi in sola lettura vanno tutti sopra i bottoni, con il nome del campo.
 - **Dopo un salvataggio** non rilegge: azzera da sé l'esito della prova con la stessa regola della sezione 3.
 - **409**: avviso "Nel frattempo un altro utente ha modificato questi dati: li abbiamo ricaricati. Rifai le tue modifiche." e rilettura,
   come Reset; l'avviso compare a rilettura riuscita. Dopo ogni salvataggio riuscito tiene la versione dell'`ETag`.
@@ -397,8 +405,8 @@ nel database di prova; il server SMTP è sempre un finto (scelta 6) e `Notificat
 usati.
 
 1. Ogni API con un token senza il permesso: 403 `auth.forbidden`; senza token: 401; con un token senza stabilimento: 403
-   `notification.property_required`. Sessione impersonata: 403 `auth.forbidden` nelle due `POST`, 200 nella `GET`. Un corpo che non si
-   legge: 400. `ArchitectureTests` passano.
+   `notification.property_required`. Sessione impersonata: 403 `auth.not_allowed_while_impersonating` nelle due `POST`,
+   200 nella `GET`. Un corpo che non si legge: 400. `ArchitectureTests` passano.
 2. `GET` senza configurazione, e con una configurazione eliminata: 200 con `fromEmail`, `fromName`, `smtpHost` e `smtpUsername` `null`,
    `smtpPort` 465, `security` `ssl`, `verifyCertificate` e `isActive` `true`, `testRecipients` `[]`, `hasSmtpPassword` `false`, esito
    `null` e una `version`; nessuna riga creata. Con una configurazione: i suoi valori, mai la password né il riferimento al segreto.

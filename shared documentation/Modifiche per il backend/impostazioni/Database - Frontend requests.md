@@ -17,14 +17,16 @@ Svuota cestino).
 
 ## 1. Tabella delle prenotazioni e del cestino
 
-Le due tabelle (`ReservationService.TableAsync`, `Module.Booking/Application/Services/ReservationService.cs:217-239`)
+Le due tabelle (`ReservationService.TableAsync`, `Module.Booking/Application/Services/ReservationService.cs:220-242`)
 leggono, ordinano e cercano sulla copia dei nomi nella prenotazione, come ha scelto lo sviluppatore. Restano tre punti.
 
 ### Nomi delle prenotazioni già salvate
 
 `customerName` e `agreementName` vengono da `customer_name_snapshot` e `agreement_name_snapshot`
-(`ReservationService.cs:237`). La migration `20261201154139_DatabasePageSnapshots` aggiunge le colonne senza riempirle, e
-`ReservationRepository.RefreshNameSnapshotsAsync` (`Module.Booking/Infrastructure/Repositories/ReservationRepository.cs:375-398`)
+(`ReservationService.cs:240`); `customerName` arriva solo a chi ha il permesso `customers.read`, agli altri è sempre
+`null` (`BookingSupport.VisibleName`, `Module.Booking/Application/Services/BookingSupport.cs:73`). La migration
+`20261201154139_DatabasePageSnapshots` aggiunge le colonne senza riempirle, e
+`ReservationRepository.RefreshNameSnapshotsAsync` (`Module.Booking/Infrastructure/Repositories/ReservationRepository.cs:379-402`)
 le scrive solo per le prenotazioni nuove o a cui cambiano cliente o convenzione. Le prenotazioni salvate prima escono
 quindi con `customerName` e `agreementName` `null`: finiscono in fondo quando si ordina per nome e non si trovano
 cercando il nome.
@@ -36,7 +38,7 @@ migration, nel travaso dei dati o all'avvio) lo decide lo sviluppatore: l'agente
 
 La ricerca trova le prenotazioni anche per email e telefono del cliente con `CustomerRepository.SearchIdsAsync`
 (`Module.Identity/Infrastructure/Repositories/CustomerRepository.cs:37-47`), che si ferma ai 10.000 clienti con
-l'attività più recente (`TableCustomerSearchMax`, `ReservationService.cs:211` e `:222`): oltre quel numero mancano righe
+l'attività più recente (`TableCustomerSearchMax`, `ReservationService.cs:214` e `:225`): oltre quel numero mancano righe
 e `total` è sbagliato, proprio per le prenotazioni vecchie che questa pagina serve a ripulire.
 
 **Cosa ci serve**: la ricerca trova tutte le prenotazioni dei clienti che corrispondono, senza tetto. Come farlo (per
@@ -45,8 +47,8 @@ esempio con una sottoquery invece della lista di id) lo decide lo sviluppatore.
 ### Ricerca della postazione
 
 La tabella cerca la postazione solo sul nome salvato nella riga della prenotazione (`SpotLabelSnapshot`,
-`ReservationRepository.cs:467`), che non cambia quando la postazione si rinomina. `GET /api/booking/reservations` cerca
-invece sul nome attuale della mappa (`ReservationService.cs:195-196`).
+`ReservationRepository.cs:471`), che non cambia quando la postazione si rinomina. `GET /api/booking/reservations` cerca
+invece sul nome attuale della mappa (`ReservationService.cs:198-199`).
 
 **Cosa ci serve**: la ricerca trova la prenotazione sia con il nome attuale della postazione sia con quello salvato nella
 prenotazione (per le postazioni tolte dalla mappa).
@@ -68,8 +70,8 @@ Il frontend non manda più di 300 id (mostra un avviso); il codice ha già il su
 
 ## Verifica
 
-1. Una prenotazione salvata prima della migration ha in `reservation-list` il nome del cliente e della convenzione; si
-   ordina per nome insieme alle altre e si trova cercando il nome.
+1. Con un utente che ha `customers.read`, una prenotazione salvata prima della migration ha in `reservation-list` il nome
+   del cliente e della convenzione; si ordina per nome insieme alle altre e si trova cercando il nome.
 2. Con più di 10.000 clienti che corrispondono alla ricerca (per esempio una parte comune delle email), `total` conta
    tutte le prenotazioni e nessuna manca.
 3. Una postazione rinominata dopo la prenotazione: la prenotazione si trova sia con il nome nuovo sia con quello vecchio;

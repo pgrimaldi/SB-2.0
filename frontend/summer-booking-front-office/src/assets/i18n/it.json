@@ -89,6 +89,7 @@
       "too_many_attempts": "Troppi tentativi. Riprova tra qualche minuto.",
       "unauthenticated": "La sessione non è più valida. Accedi di nuovo.",
       "forbidden": "Non hai i permessi per questa operazione.",
+      "not_allowed_while_impersonating": "Operazione non consentita mentre accedi come un altro utente.",
       "current_password_incorrect": "Credenziali non valide",
       "reauthentication_required": "Il tuo account non ha una password: impostane una per confermare questa modifica.",
       "otp_invalid": "Codice non valido o scaduto.",

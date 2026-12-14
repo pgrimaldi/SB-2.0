@@ -22,6 +22,7 @@ export enum ApiErrorCode {
   ResourceVersionConflict = 'resource.version_conflict',
   ResourcePreconditionRequired = 'resource.precondition_required',
   AuthForbidden = 'auth.forbidden',
+  AuthNotAllowedWhileImpersonating = 'auth.not_allowed_while_impersonating',
   ServerUnexpected = 'server.unexpected',
   ValidationRequired = 'validation.required',
   ValidationEmail = 'validation.email',

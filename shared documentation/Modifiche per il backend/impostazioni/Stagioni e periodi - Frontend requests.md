@@ -12,14 +12,15 @@ con "Cancella selezionati".
 
 | # | Metodo | Rotta | Cosa cambia |
 |---|---|---|---|
-| 6 | POST | `/api/catalog/tariff-periods/bulk-delete-ranges`, `/api/catalog/next-season/tariff-periods/bulk-delete-ranges` | Con più di 300 elementi `validation.max_items` con `args.max`, come le altre operazioni in blocco |
+| 6 | POST | `/api/catalog/tariff-periods/bulk-delete-ranges`, `/api/catalog/next-season/tariff-periods/bulk-delete-ranges` | Con più di 300 elementi `validation.max_items` con `args.max`, come le operazioni in blocco delle altre pagine di Impostazioni |
 
 ## 6. Più di 300 intervalli: `validation.max_items`
 
 **Oggi** le due API rispondono a più di 300 elementi con `validation.invalid` su `ranges`
 (`DeleteTariffPeriodRangesRequestValidator`, `Module.Catalog/Application/Validators/SeasonValidators.cs:27`), mentre le
-altre operazioni in blocco del Catalog, con lo stesso tetto, rispondono `validation.max_items` con `args.max`
-(`CommonRules.BulkIds`, `BuildingBlocks.Application/Validation/CommonRules.cs:23-27`).
+operazioni in blocco delle altre pagine di Impostazioni (Listino, Sconti e voucher, Impostazioni magazzino, Settori e file,
+Servizi), con lo stesso tetto, rispondono `validation.max_items` con `args.max` (`CommonRules.BulkIds`,
+`BuildingBlocks.Application/Validation/CommonRules.cs:23-27`).
 
 **Cosa ci serve**: lo stesso errore delle altre. Più di 300 elementi (`BulkIdsRequest.MaxIds`) danno `errors[]` con solo
 `field` `ranges`, `code` `validation.max_items` e `args` `{ "max": 300 }`. Il resto non cambia: il limite vale sulla lista

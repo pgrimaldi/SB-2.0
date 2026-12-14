@@ -19,9 +19,9 @@ La pagina è `/settings/user-management`; la schermata del registro è `/setting
 ## 2. Email e nome utente
 
 L'accesso cerca quello che si scrive sia tra le email sia tra i nomi utente (`AccountRepository.FindForLoginAsync`,
-`Module.Identity/Infrastructure/Repositories/AccountRepository.cs:25-35`) e, se lo trova in due account, fa entrare
+`Module.Identity/Infrastructure/Repositories/AccountRepository.cs:31-41`) e, se lo trova in due account, fa entrare
 quello con l'ultimo accesso più recente. L'unicità invece oggi si controlla una colonna alla volta: `StaffService.CreateFromPanelAsync` e
-`UpdateFromPanelAsync` controllano solo `EmailExistsAsync` (`StaffService.cs:100` e `:147`, `AccountRepository.cs:56-66`),
+`UpdateFromPanelAsync` controllano solo `EmailExistsAsync` (`StaffService.cs:101` e `:149`, `AccountRepository.cs:62-72`),
 che guarda solo le email: `create-user` e `update-user` accettano un'email uguale al nome utente di un altro account, e
 da quel momento chi scrive quel testo per entrare può finire sull'account sbagliato, e il suo proprietario non riesce
 più a entrare.
@@ -40,9 +40,9 @@ Il frontend mostra `account.email_taken` sotto il campo Email, come oggi.
 L'ordine è quello comune (`Informazioni per il frontend/Impostazioni - Risposte del backend.md`, punto 2.12): prima lo
 stabilimento del token (403 `account.property_required`), poi l'utente (404 `account.not_found`). Oggi
 `StaffService.GetSelectedAsync` legge l'id con `ParseUserId` prima di `GetManageableAsync`
-(`Module.Identity/Application/Services/StaffService.cs:119` e `:308-309`): con un token senza stabilimento e un `idUser`
+(`Module.Identity/Application/Services/StaffService.cs:120` e `:313-314`): con un token senza stabilimento e un `idUser`
 che non è un GUID risponde 404 invece di 403. `UpdateFromPanelAsync` ha già l'ordine giusto (`RequirePropertyId` a
-`:130`).
+`:132`).
 
 ## 5. Registro: ordine a parità di data
 
@@ -76,10 +76,10 @@ le altre voci.
 
 `booking.entrance_added` è «Segnala ingresso» del pannello della prenotazione, non il check-in (che ha già
 `booking.reservation_checked_in`). La scrive `POST /api/booking/reservations/{id}/entrances`
-(`ReservationService.AddEntranceAsync`, `Module.Booking/Application/Services/ReservationService.cs:401-416`) solo quando
+(`ReservationService.AddEntranceAsync`, `Module.Booking/Application/Services/ReservationService.cs:413-428`) solo quando
 crea l'ingresso della postazione per oggi, come `RemoveEntranceAsync` scrive già `booking.entrance_removed` con
-`line.SpotLabelSnapshot` (`:428`): se l'ingresso c'era già o la chiamata fallisce, nessuna voce. Il codice fa coppia con
-`booking.entrance_removed` (`Shared/Contracts/Audit/AuditActionCodes.cs:190`).
+`line.SpotLabelSnapshot` (`:440`): se l'ingresso c'era già o la chiamata fallisce, nessuna voce. Il codice fa coppia con
+`booking.entrance_removed` (`Shared/Contracts/Audit/AuditActionCodes.cs:192`).
 
 ## Verifica
 

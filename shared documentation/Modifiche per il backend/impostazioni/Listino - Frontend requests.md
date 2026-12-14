@@ -69,7 +69,9 @@ non manda mai lingue ripetute: è la regola comune "nessun valore del corpo dà 
 
 1. Un pacchetto con una riga per periodo, con prezzi intermedi, di una fila eliminata: dopo `update-package`, la riga non
    c'è più e `duplicate-package-item` risponde 204. Lo stesso con un periodo eliminato e con un articolo aggiuntivo.
-2. Si elimina la prima fila, non usata, mentre è aperto il pannello di un pacchetto con prezzi intermedi salvati: `update-package` con la `version` e
-   l'`idFirstSector` letti risponde 409 `pricing.first_sector_changed`. Lo stesso per un articolo aggiuntivo.
+2. Un pacchetto ha prezzi intermedi salvati solo per le altre file: la prima fila non è usata da nessuno (una fila usata,
+   anche solo dai prezzi intermedi, non si elimina: `SectorService` con `CountUsagesAsync`). Si elimina la prima fila mentre
+   è aperto il pannello del pacchetto: `update-package` con la `version` e l'`idFirstSector` letti risponde 409
+   `pricing.first_sector_changed`. Lo stesso per un articolo aggiuntivo.
 3. `create-package` con `translations` `[{ "language": "it", … }, { "language": " it", … }]`, tutte e due con il nome:
    400, non 500.

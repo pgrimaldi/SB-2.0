@@ -89,6 +89,7 @@
       "too_many_attempts": "尝试次数过多，请几分钟后重试。",
       "unauthenticated": "会话已失效，请重新登录。",
       "forbidden": "你无权执行此操作。",
+      "not_allowed_while_impersonating": "以其他用户身份登录时无法执行此操作。",
       "current_password_incorrect": "凭据无效",
       "reauthentication_required": "您的账户没有密码：请先设置密码以确认此更改。",
       "otp_invalid": "验证码无效或已过期。",

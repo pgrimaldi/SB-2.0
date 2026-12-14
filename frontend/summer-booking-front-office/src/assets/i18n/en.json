@@ -89,6 +89,7 @@
       "too_many_attempts": "Too many attempts. Please try again in a few minutes.",
       "unauthenticated": "The session is no longer valid. Sign in again.",
       "forbidden": "You are not allowed to do this.",
+      "not_allowed_while_impersonating": "You can't do this while signed in as another user.",
       "current_password_incorrect": "Invalid credentials",
       "reauthentication_required": "Your account has no password: set one to confirm this change.",
       "otp_invalid": "Invalid or expired code.",

@@ -54,17 +54,22 @@ Sono tutte API nuove.
 - **JSON** in camelCase, con i nomi esatti di questo documento. Gli id sono UUID.
 - **Errori** nel formato Problem Details del backend (`Boot/Web/ProblemDetailsWriter.cs`), con `code`, `traceId` ed
   `errors[]` quando ci sono.
-- **Ordine dei controlli**: 401, 403 `auth.forbidden`, 400 sulle sole regole del corpo, 403 `…property_required`, poi gli errori
-  della sezione nell'ordine della sua tabella. Si valida prima di leggere lo stabilimento, come `InventoryService.ListAsync`
-  (`EnsureValid` e poi `IdAsync`): di `PropertyOf` (`Module.Payment/Endpoints/Endpoints.cs`) si copia solo il 403.
+- **Ordine dei controlli**: 401, 403 `auth.forbidden`, 403 `…property_required`, 400 sulle sole regole del corpo, poi gli errori
+  della sezione nell'ordine della sua tabella: è l'ordine comune di tutte le API (2.12 di
+  `Informazioni per il frontend/Impostazioni - Risposte del backend.md`). Di `PropertyOf` (`Module.Payment/Endpoints/Endpoints.cs`)
+  si copia solo il 403.
 - **Valori che non si leggono**: un id che non è un UUID, un numero che non entra in un intero a 32 bit o un tipo sbagliato non
-  arrivano ai validatori: 400 `validation.failed` senza `errors[]` (`BadHttpRequestException` in `ProblemDetailsWriter.cs`). Nei
+  arrivano ai validatori: in Development 400 `validation.failed` senza `errors[]` (`BadHttpRequestException` in
+  `ProblemDetailsWriter.cs`), negli altri ambienti 400 senza corpo (`Boot/Program.cs` non imposta
+  `RouteHandlerOptions.ThrowOnBadRequest`). Nei
   DTO i campi sono nullable (`Guid?`, `bool?`, `int?`, `string?`), così assente e `null` danno `validation.required`. Il frontend
   non manda questi valori.
 - **Id che non si trovano**: `idPrinter` assente, `null`, inesistente, eliminato o di un altro stabilimento dà sempre 404
   `fiscalprint.printer_not_found`, mai un errore in `errors[]`.
-- **Sessione impersonata** dal systemadmin: le sezioni 6 e 7 rispondono 403 `auth.forbidden` (`ICurrentUser.ImpersonatorUserId`, come
-  `ForbidWhenImpersonated` in `MeService`): non accetta i termini e non salva le credenziali Fisconline. Nelle altre
+- **Sessione impersonata** dal systemadmin: le sezioni 6 e 7 rispondono 403 `auth.not_allowed_while_impersonating`
+  (`ICurrentUser.ImpersonatorUserId`, come `CurrentAccount.ForbidWhenImpersonated` in
+  `Module.Identity/Application/Services/CurrentAccount.cs:29-33`; codice in `Module.Identity/Domain/IdentityErrors.cs:26`):
+  non accetta i termini e non salva le credenziali Fisconline. Nelle altre
   `created_by_user_id` e `updated_by_user_id` sono il titolare, e il registro porta l'impersonatore.
 - **Scontrino elettronico abilitato** (sezioni 5, 6 e 7): lo stabilimento deve avere un account non chiuso (`deleted_at` `null`)
   con `is_enabled` `true`, altrimenti 403 `fiskaly.not_enabled`, come faceva il vecchio sistema con `fiskalyEnabled`. La guida
@@ -100,7 +105,8 @@ La tabella della pagina: il frontend la chiama all'apertura, al cambio di pagina
 
 ### Richiesta
 
-Il corpo è la richiesta standard delle tabelle del frontend. La tabella non ha ricerca, filtri né ordinamenti:
+Il corpo è la richiesta standard delle tabelle (`TableQuery`, `Shared/Dtos/TableQuery.cs`). La tabella non ha ricerca, filtri né
+ordinamenti:
 
 ```json
 {
@@ -122,14 +128,15 @@ Il corpo è la richiesta standard delle tabelle del frontend. La tabella non ha 
 | `sortField` | string | Sempre `""` |
 | `sortDirection` | string | Sempre `ascending` |
 
-Altri valori: 400 `validation.failed` con `validation.invalid` sul campo, con un validatore proprio (5 non è fra i `PageSizes` di
-`CatalogQueryRules`). Il frontend non li manda.
+Altri valori: 400 `validation.failed` con `validation.invalid` sul campo, con un validatore proprio: `TableQueryValidator`
+(`BuildingBlocks.Application/Validation/TableQueryValidator.cs`) ammette solo `TableQuery.PageSizes` (10, 20, 50, 100), non 5.
+Il frontend non li manda.
 
 ### Risposta
 
 200: `total` conta tutte le stampanti dello stabilimento, `rows` è la pagina richiesta. Oltre l'ultima pagina `rows` è vuoto e
-`total` resta quello vero: la tabella torna da sola all'ultima pagina (succede eliminando l'ultima riga). È un DTO con `total` e
-`rows`, non `PagedResult`.
+`total` resta quello vero: la tabella torna da sola all'ultima pagina (succede eliminando l'ultima riga). È `TablePage<T>`
+(`Shared/Dtos/TableQuery.cs`), non `PagedResult`.
 
 ```json
 {
@@ -174,8 +181,8 @@ Altri valori: 400 `validation.failed` con `validation.invalid` sul campo, con un
 
 | Status | `code` | Quando |
 |---|---|---|
-| 400 | `validation.failed` | Un valore diverso da quelli della tabella |
 | 403 | `fiscalprint.property_required` | Token senza stabilimento |
+| 400 | `validation.failed` | Un valore diverso da quelli della tabella |
 
 ## 2. POST /api/fiscalprint/printers/add-printer
 
@@ -229,8 +236,8 @@ Altri valori: 400 `validation.failed` con `validation.invalid` sul campo, con un
 
 | Status | `code` | Quando |
 |---|---|---|
-| 400 | `validation.failed` | Uno o più campi non validi, in `errors[]` (vedi sotto) |
 | 403 | `fiscalprint.property_required` | Token senza stabilimento |
+| 400 | `validation.failed` | Uno o più campi non validi, in `errors[]` (vedi sotto) |
 
 In `errors[]`:
 
@@ -275,8 +282,8 @@ L'interruttore della riga.
 
 | Status | `code` | Quando |
 |---|---|---|
-| 400 | `validation.failed` | `isEnabled` assente o `null` (`validation.required`) |
 | 403 | `fiscalprint.property_required` | Token senza stabilimento |
+| 400 | `validation.failed` | `isEnabled` assente o `null` (`validation.required`) |
 | 404 | `fiscalprint.printer_not_found` | Stampante che non esiste, eliminata o di un altro stabilimento |
 
 ## 4. POST /api/fiscalprint/printers/delete-printer
@@ -355,10 +362,11 @@ I termini e condizioni dello scontrino elettronico, letti all'apertura della pag
 
 | Status | `code` | Quando |
 |---|---|---|
-| 403 | `auth.forbidden` | Utente senza il permesso, o sessione impersonata |
-| 400 | `validation.failed` | Vedi sopra |
+| 403 | `auth.forbidden` | Utente senza il permesso |
+| 403 | `auth.not_allowed_while_impersonating` | Sessione impersonata |
 | 403 | `fiskaly.property_required` | Token senza stabilimento |
 | 403 | `fiskaly.not_enabled` | Scontrino elettronico non abilitato per lo stabilimento |
+| 400 | `validation.failed` | Vedi sopra |
 
 ## 7. POST /api/fiskaly/save-electronic-receipt-account
 
@@ -418,12 +426,14 @@ Errori, nell'ordine in cui si controllano:
 
 | Status | `code` | Quando |
 |---|---|---|
-| 403 | `auth.forbidden` | Utente senza il permesso, o sessione impersonata |
-| 400 | `validation.failed` | Campi obbligatori e lunghezze, in `errors[]` con `field` uguale al nome nel corpo (`validation.required`, `validation.max_length`) |
+| 403 | `auth.forbidden` | Utente senza il permesso |
+| 403 | `auth.not_allowed_while_impersonating` | Sessione impersonata |
 | 403 | `fiskaly.property_required` | Token senza stabilimento |
 | 403 | `fiskaly.not_enabled` | Scontrino elettronico non abilitato per lo stabilimento: niente cambia |
-| 409 | `fiskaly.terms_not_accepted` | Termini non accettati: niente cambia |
+| 400 | `validation.failed` | Campi obbligatori e lunghezze, in `errors[]` con `field` uguale al nome nel corpo (`validation.required`, `validation.max_length`) |
+| 428 | `resource.precondition_required` | `If-Match` manca o è vuoto (dalla domanda 4): niente cambia |
 | 409 | `resource.version_conflict` | Account cambiato dopo la lettura (dalla domanda 4): niente cambia |
+| 409 | `fiskaly.terms_not_accepted` | Termini non accettati: niente cambia |
 | 400 | `validation.failed` | `validation.required` su `pin` o `password` quando non ce n'è uno salvato |
 | 503 | `fiskaly.unavailable` | Fiskaly o l'archivio dei segreti non rispondono |
 
@@ -561,8 +571,8 @@ stampanti USB si preparano nel database di prova; Fiskaly è sempre un client fi
    `save-electronic-receipt-account` rispondono 403 `fiskaly.not_enabled` e niente cambia; `download-guide-electronic-receipt`
    risponde 200.
 9. `electronic-receipt-activation` con `true`: 204 e `terms_accepted_at` valorizzato; di nuovo: 204 e la stessa data. Con `false` e
-   senza il campo: 400 `validation.must_accept`. Sessione impersonata: 403 `auth.forbidden`. Due chiamate insieme: nessun 500 e
-   una sola data.
+   senza il campo: 400 `validation.must_accept`. Sessione impersonata: 403 `auth.not_allowed_while_impersonating`.
+   Due chiamate insieme: nessun 500 e una sola data.
 10. `save-electronic-receipt-account` senza termini accettati: 409 `fiskaly.terms_not_accepted`. Con un campo vuoto: 400
     `validation.required` su quel campo; con un CAP di 6 caratteri: 400 `validation.max_length`. Con `pin` `null` e credenziali salvate:
     204 e il PIN resta quello di prima; senza credenziali salvate: 400 su `pin`. Dopo un 204 il PIN nuovo si rilegge subito, anche da

@@ -89,6 +89,7 @@
       "too_many_attempts": "Zu viele Versuche. Bitte versuche es in einigen Minuten erneut.",
       "unauthenticated": "Die Sitzung ist nicht mehr gültig. Bitte erneut anmelden.",
       "forbidden": "Du hast keine Berechtigung für diesen Vorgang.",
+      "not_allowed_while_impersonating": "Dieser Vorgang ist nicht möglich, während du als anderer Benutzer angemeldet bist.",
       "current_password_incorrect": "Ungültige Zugangsdaten",
       "reauthentication_required": "Dein Konto hat kein Passwort: Lege eines fest, um diese Änderung zu bestätigen.",
       "otp_invalid": "Ungültiger oder abgelaufener Code.",

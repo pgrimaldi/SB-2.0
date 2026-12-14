@@ -89,6 +89,7 @@
       "too_many_attempts": "Trop de tentatives. Réessayez dans quelques minutes.",
       "unauthenticated": "La session n'est plus valide. Reconnectez-vous.",
       "forbidden": "Vous n'avez pas les droits pour cette opération.",
+      "not_allowed_while_impersonating": "Opération impossible lorsque vous êtes connecté en tant qu'un autre utilisateur.",
       "current_password_incorrect": "Identifiants non valides",
       "reauthentication_required": "Votre compte n'a pas de mot de passe : définissez-en un pour confirmer cette modification.",
       "otp_invalid": "Code non valide ou expiré.",

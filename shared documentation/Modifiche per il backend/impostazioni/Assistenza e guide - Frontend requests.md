@@ -32,8 +32,10 @@ Sono tutte e due API nuove: nel backend oggi non ci sono endpoint, tabelle, impo
    gestore) o un altro. Non si prende mai dalla richiesta.
 3. **Con cosa si manda**: `ITransactionalEmailSender` non basta com'è. `TransactionalEmailKind` non ha un tipo per l'assistenza,
    `TransactionalEmail` non ha l'indirizzo a cui rispondere (`Reply-To`), e `SmtpTransactionalEmailSender` non segnala un invio non
-   fatto perché manca l'SMTP (`Host` vuoto: scrive solo nel log, con il destinatario). Si decide insieme alla scelta 2 di
-   `Configurazione email - Frontend requests.md`: una sola libreria SMTP.
+   fatto perché manca l'SMTP (`Host` vuoto: scrive solo nel log, con il destinatario). In più ogni valore inserito nel testo
+   passa da `Placeholder` (`Module.Notification/Infrastructure/ExternalApi/SmtpTransactionalEmailSender.cs:76-104`), che lo
+   mette su una riga sola e lo taglia a 120 caratteri: il messaggio, fino a 2000 caratteri e su più righe, arriverebbe tagliato.
+   Si decide insieme alla scelta 2 di `Configurazione email - Frontend requests.md`: una sola libreria SMTP.
 4. **Se il messaggio si salva** (una tabella con la sua policy in `privacy_retention_policies`, di durata decisa dallo sviluppatore) e se
    l'email parte subito o da una coda.
 5. **Il nome dello stabilimento** nell'email: `Notification` oggi non ha un contratto per leggerlo (in `Shared/Contracts/Catalog` si
@@ -104,7 +106,7 @@ Il frontend la chiama con "Invia messaggio".
 
 | Campo | Tipo | Regola |
 |---|---|---|
-| `firstName` | string | Obbligatorio, al massimo 100 caratteri (come `FirstName` in `AccountValidators.cs`) |
+| `firstName` | string | Obbligatorio, al massimo 100 caratteri |
 | `lastName` | string | Obbligatorio, al massimo 100 caratteri |
 | `email` | string | Obbligatoria, `CommonRules.OptionalEmail` (al massimo 255 caratteri) |
 | `mobilePhone` | string \| null | Facoltativo, `CommonRules.PhoneNumber` (al massimo 32 caratteri, solo cifre e spazi) |
@@ -137,7 +139,7 @@ Risposta: **204** senza corpo.
 - **Troppi messaggi**: 5 chiamate ogni 10 minuti **per utente** (`sub` del token), anche quelle non valide, poi 429
   `auth.too_many_attempts`. Non si usa `RateLimitPolicies.PublicForms`, che conta per indirizzo IP: gli utenti di uno stabilimento hanno
   spesso lo stesso. Serve una policy propria in `SecuritySetup.cs` (`UseRateLimiter` viene dopo `UseAuthentication`,
-  `Boot/Program.cs:148-150`: l'utente c'è già), con il numero in configurazione come `Security:PublicForms:PermitPer10Minutes`. Un limite
+  `Boot/Program.cs:149-151`: l'utente c'è già), con il numero in configurazione come `Security:PublicForms:PermitPer10Minutes`. Un limite
   in memoria, che conta per ogni istanza (PROMEMORIA-85-9), va bene.
 
 Errori, nell'ordine in cui si controllano:
@@ -146,8 +148,8 @@ Errori, nell'ordine in cui si controllano:
 |---|---|---|
 | 401 | `auth.unauthenticated` | Token assente, scaduto o non valido |
 | 429 | `auth.too_many_attempts` | Troppi messaggi dello stesso utente |
-| 400 | `validation.failed` | Le regole dei campi, in `errors[]` |
 | 403 | `notification.property_required` | Token senza stabilimento |
+| 400 | `validation.failed` | Le regole dei campi, in `errors[]` |
 | 503 | `notification.unavailable` | Il messaggio non si può mandare né mettere in coda |
 
 Un corpo assente, non JSON o con un tipo sbagliato non arriva ai validatori: 400 come nelle altre API. Il frontend non lo manda.
@@ -178,7 +180,7 @@ messaggi si alza in configurazione.
    `firstName` e `lastName` di 101 caratteri, `email` di 256, `mobilePhone` di 33, `message` di 2001 (`validation.max_length`); `email` senza
    chiocciola (`validation.email`); `+39 333 123 4567` come `mobilePhone` (`validation.phone`); un a capo in mezzo a `firstName`, `lastName` ed
    `email` (`validation.invalid`); `foo,bar@x`, `<a@b>` e `mariò@example.com` come `email` (`validation.email`). Con due campi sbagliati: due voci.
-6. `message` di 2000 caratteri, con più righe e con `<b>ciao</b>`: 204; nell'email il testo è uguale, non interpretato.
+6. `message` di 2000 caratteri, con più righe e con `<b>ciao</b>`: 204; nell'email il testo è uguale, intero e con le sue righe, non interpretato.
 7. Il server SMTP che non risponde o rifiuta, e `Host` vuoto: 503 `notification.unavailable`, entro il tempo massimo, con una riga nel log;
    oppure 204 se c'è una coda e l'email parte quando il server torna.
 8. Sei `POST` dello stesso utente in 10 minuti, anche con corpi non validi: la sesta è 429 `auth.too_many_attempts`, senza email. Un altro utente dello stesso
