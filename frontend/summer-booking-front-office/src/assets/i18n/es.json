@@ -132,6 +132,8 @@
       "property_required": "Tu cuenta no está vinculada a ningún establecimiento: inicia sesión con una cuenta del establecimiento.",
       "password_invalid": "Contraseña incorrecta.",
       "reservation_not_found": "Una o más reservas ya no existen.",
+      "refund_forbidden": "No tienes permiso para reembolsar los cobros y anular los tickets.",
+      "refund_requires_void_receipts": "Para reembolsar los cobros hay que anular también los tickets.",
       "reservation_not_in_trash": "Una o más reservas ya no están en la papelera.",
       "restore_window_expired": "Una o más reservas ya no se pueden restaurar: llevan más de 30 días en la papelera.",
       "spot_unavailable": "Uno o más puestos ya no están libres en los días de la reserva.",
@@ -585,17 +587,22 @@
         "export": "Exportar",
         "print": "Imprimir",
         "open": "Abrir reserva",
-        "delete": {
-          "cancel": "Cancelar",
-          "confirm": "Eliminar",
+        "cancel": {
           "one": {
-            "title": "Eliminar reserva",
-            "text": "¿Quieres eliminar la reserva de {{name}}? Irá a la papelera."
+            "title": "¿Anular la reserva?",
+            "text": "Estás **anulando la reserva de {{name}}**.\nTambién se anulará su solicitud de pago pendiente.\nLa reserva ya está pagada: puedes anular también las transacciones o generar un vale para el cliente.\nLa acción es **irreversible**.",
+            "unpaid_text": "Estás anulando la reserva seleccionada. También se anularán sus solicitudes de pago pendientes. La acción es **irreversible**."
           },
           "many": {
-            "title": "Eliminar reservas",
-            "text": "¿Quieres eliminar las {{count}} reservas seleccionadas? Irán a la papelera."
-          }
+            "title": "¿Anular las reservas?",
+            "text": "Estás **anulando las reservas seleccionadas**.\nTambién se anularán sus solicitudes de pago pendientes.\nLas reservas seleccionadas ya están pagadas: puedes anular también las transacciones o generar un vale para el cliente.\nLa acción es **irreversible**.",
+            "unpaid_text": "Estás anulando las reservas seleccionadas. También se anularán sus solicitudes de pago pendientes. La acción es **irreversible**."
+          },
+          "refund": "Anular las transacciones",
+          "voucher": "Generar vale (%)",
+          "voucher_percentage": "Introduce un porcentaje del precio de la reserva",
+          "cancel": "Volver",
+          "confirm": "Confirmar"
         }
       }
     },

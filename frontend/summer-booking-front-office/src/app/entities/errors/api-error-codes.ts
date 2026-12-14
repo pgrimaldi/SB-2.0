@@ -62,6 +62,8 @@ export enum ApiErrorCode {
   BookingPropertyRequired = 'booking.property_required',
   BookingPasswordInvalid = 'booking.password_invalid',
   BookingReservationNotFound = 'booking.reservation_not_found',
+  BookingRefundForbidden = 'booking.refund_forbidden',
+  BookingRefundRequiresVoidReceipts = 'booking.refund_requires_void_receipts',
   BookingReservationNotInTrash = 'booking.reservation_not_in_trash',
   BookingRestoreWindowExpired = 'booking.restore_window_expired',
   BookingSpotUnavailable = 'booking.spot_unavailable',

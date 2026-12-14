@@ -132,6 +132,8 @@
       "property_required": "Votre compte n'est lié à aucun établissement : connectez-vous avec un compte de l'établissement.",
       "password_invalid": "Mot de passe incorrect.",
       "reservation_not_found": "Une ou plusieurs réservations n'existent plus.",
+      "refund_forbidden": "Vous n'êtes pas autorisé à rembourser les encaissements et à annuler les tickets.",
+      "refund_requires_void_receipts": "Pour rembourser les encaissements, il faut aussi annuler les tickets.",
       "reservation_not_in_trash": "Une ou plusieurs réservations ne sont plus dans la corbeille.",
       "restore_window_expired": "Une ou plusieurs réservations ne peuvent plus être rétablies : elles sont dans la corbeille depuis plus de 30 jours.",
       "spot_unavailable": "Un ou plusieurs emplacements ne sont plus libres aux jours de la réservation.",
@@ -585,17 +587,22 @@
         "export": "Exporter",
         "print": "Imprimer",
         "open": "Ouvrir la réservation",
-        "delete": {
-          "cancel": "Annuler",
-          "confirm": "Supprimer",
+        "cancel": {
           "one": {
-            "title": "Supprimer la réservation",
-            "text": "Voulez-vous supprimer la réservation de {{name}} ? Elle ira dans la corbeille."
+            "title": "Annuler la réservation ?",
+            "text": "Vous **annulez la réservation de {{name}}**.\nSa demande de paiement en attente sera également annulée.\nLa réservation a déjà été payée : vous pouvez aussi annuler les transactions ou générer un bon pour le client.\nL'action est **irréversible**.",
+            "unpaid_text": "Vous annulez la réservation sélectionnée. Ses demandes de paiement en attente seront également annulées. L'action est **irréversible**."
           },
           "many": {
-            "title": "Supprimer les réservations",
-            "text": "Voulez-vous supprimer les {{count}} réservations sélectionnées ? Elles iront dans la corbeille."
-          }
+            "title": "Annuler les réservations ?",
+            "text": "Vous **annulez les réservations sélectionnées**.\nLeurs demandes de paiement en attente seront également annulées.\nLes réservations sélectionnées ont déjà été payées : vous pouvez aussi annuler les transactions ou générer un bon pour le client.\nL'action est **irréversible**.",
+            "unpaid_text": "Vous annulez les réservations sélectionnées. Leurs demandes de paiement en attente seront également annulées. L'action est **irréversible**."
+          },
+          "refund": "Annuler les transactions",
+          "voucher": "Générer un bon (%)",
+          "voucher_percentage": "Saisissez un pourcentage du prix de la réservation",
+          "cancel": "Retour",
+          "confirm": "Confirmer"
         }
       }
     },

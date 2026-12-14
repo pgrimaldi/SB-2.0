@@ -737,8 +737,9 @@ Nessun payload.
 ```json
 {
   "ids": "string[] (UUID, da 1 a 300)",
-  "refund": "boolean (sempre false)",
-  "voidReceipts": "boolean (sempre false)"
+  "refund": "boolean",
+  "voidReceipts": "boolean (uguale a refund)",
+  "voucherPercentage": "number o null (maggiore di 0, al massimo 100, 2 decimali; solo con refund false; chiesto al backend)"
 }
 ```
 
@@ -765,8 +766,9 @@ Nessun payload.
 | Campo | Tipo |
 |---|---|
 | `ids` | string[] (UUID, da 1 a 300) |
-| `refund` | boolean (sempre false) |
-| `voidReceipts` | boolean (sempre false) |
+| `refund` | boolean |
+| `voidReceipts` | boolean (uguale a refund) |
+| `voucherPercentage` | number o null (maggiore di 0, al massimo 100, 2 decimali; solo con refund false; chiesto al backend) |
 
 **Response tabella**
 

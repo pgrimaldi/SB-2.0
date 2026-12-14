@@ -1,0 +1,69 @@
+@let name = customerName();
+@let key = 'management.bookings.reservations.cancel';
+<ng-template #content>
+  <div class="reservation__cancel__popup">
+    <h2 class="reservation__cancel__popup__title">
+      {{ (name ? key + '.one.title' : key + '.many.title') | translate }}
+    </h2>
+    <p class="reservation__cancel__popup__text">
+      @for (
+        part of partsOf(
+          (name ? key + '.one.' : key + '.many.') + (hasPayment() ? 'text' : 'unpaid_text')
+            | translate: { name }
+        );
+        track $index
+      ) {
+        @if (part.isBold) {
+          <strong>{{ part.text }}</strong>
+        } @else {
+          <span>{{ part.text }}</span>
+        }
+      }
+    </p>
+
+    @if (hasPayment()) {
+      <div class="reservation__cancel__popup__choices">
+        <app-checkbox [formField]="choiceForm.isRefund">
+          {{ key + '.refund' | translate }}
+        </app-checkbox>
+        <app-checkbox [formField]="choiceForm.isVoucher">
+          {{ key + '.voucher' | translate }}
+        </app-checkbox>
+        <app-filled-number-field
+          [label]="key + '.voucher_percentage' | translate"
+          [isDecimal]="true"
+          [maxDecimals]="2"
+          [formField]="choiceForm.voucherPercentage"
+          [error]="voucherPercentageError()"
+        />
+      </div>
+    }
+
+    <div class="reservation__cancel__popup__buttons">
+      <app-button
+        [appearance]="ButtonAppearance.Light"
+        [size]="ButtonSize.Small"
+        [isFullWidth]="true"
+        (clicked)="close()"
+      >
+        {{ key + '.cancel' | translate }}
+      </app-button>
+      <app-button
+        [size]="ButtonSize.Small"
+        [isFullWidth]="true"
+        [disabled]="isConfirmDisabled()"
+        (clicked)="cancelBookings()"
+      >
+        {{ key + '.confirm' | translate }}
+      </app-button>
+    </div>
+  </div>
+</ng-template>
+<app-page-spinner [isLoading]="isLoading()" />
+<app-alert-popup
+  [title]="'alert.error_title' | translate"
+  [text]="errorMessage() ?? ''"
+  [texts]="'alert' | translate"
+  [pathIcon]="pathIcon()"
+  [(open)]="isErrorShown"
+/>

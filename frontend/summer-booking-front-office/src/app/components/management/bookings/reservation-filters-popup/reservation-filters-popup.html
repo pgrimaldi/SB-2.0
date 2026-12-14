@@ -14,6 +14,8 @@
         [label]="'management.bookings.reservations.filters.seasonal_booking.label' | translate"
         [placeholder]="'management.bookings.reservations.filters.choose' | translate"
         [options]="yesNoOptions()"
+        [value]="seasonalChoice()"
+        (valueChange)="seasonalChoice.set(singleTick(seasonalChoice(), $event))"
       />
       <app-filled-multi-select
         [label]="'management.bookings.reservations.filters.agreement_booking.label' | translate"
@@ -47,17 +49,21 @@
         [placeholder]="'management.bookings.reservations.filters.choose' | translate"
         [options]="onlineOptions()"
         [value]="onlineChoice()"
-        (valueChange)="onlineChoice.set(singleTick(onlineChoice(), $event))"
+        (valueChange)="onlineChoice.set($event)"
       />
       <app-filled-multi-select
         [label]="'management.bookings.reservations.filters.voucher_booking.label' | translate"
         [placeholder]="'management.bookings.reservations.filters.choose' | translate"
         [options]="yesNoOptions()"
+        [value]="voucherChoice()"
+        (valueChange)="voucherChoice.set(singleTick(voucherChoice(), $event))"
       />
       <app-filled-multi-select
         [label]="'management.bookings.reservations.filters.booking_typology.label' | translate"
         [placeholder]="'management.bookings.reservations.filters.choose' | translate"
         [options]="bookingTypologyOptions()"
+        [value]="bookingTypologyChoice()"
+        (valueChange)="bookingTypologyChoice.set(singleTick(bookingTypologyChoice(), $event))"
       />
     </div>
 

@@ -60,15 +60,22 @@
 
 <app-reservation-filters-popup [pathIcon]="closeIcon" [(open)]="isFiltersOpen" />
 
-<app-delete-items-popup
-  [idItems]="idBookingsToDelete()"
-  [itemName]="customerNameToDelete()"
-  translationKey="management.bookings.reservations.delete"
-  [action]="deleteBookings"
+<app-reservation-cancel-popup
+  [idBookings]="idBookingsToDelete()"
+  [customerName]="customerNameToDelete()"
+  [hasPayment]="hasPaymentToCancel()"
+  [action]="cancelBookings"
   [pathIcon]="alertIcons"
-  [(open)]="deleting"
-  (deleted)="afterDelete($event, table)"
+  [(open)]="cancelling"
+  (cancelled)="afterDelete($event, table)"
   (failed)="afterDeleteError(table)"
+/>
+<app-alert-popup
+  [title]="'alert.error_title' | translate"
+  [text]="'invalidate.max_items' | translate: { max: maxItems }"
+  [texts]="'alert' | translate"
+  [pathIcon]="alertIcons"
+  [(open)]="isTooManyShown"
 />
 <app-alert-popup
   [title]="'alert.error_title' | translate"

@@ -18,6 +18,7 @@ della pagina Database (Impostazioni → Database) ha la sua `reservation-list`, 
 | 1 | POST | `/api/booking/reservations/booking-list` | Nuova: le righe della tabella Prenotazioni, con i soli campi della pagina e i filtri "In scadenza", "Online" e "Tipologia prenotazioni" |
 | 2 | POST | `/api/booking/reservations/export-booking-list` | Nuova: il file di Esporta e di Stampa, con le righe della tabella |
 | 3 | POST | `/api/booking/groups/group-combobox` | Nuova: i gruppi dello stabilimento per la tendina Gruppo del popup Filtri |
+| 4 | POST | `/api/booking/reservations/bulk-delete` | Modifica: il voucher al posto del rimborso (`voucherPercentage`) e l'annullo dei link di pagamento ancora da pagare |
 
 ## Scelte che l'agente chiede allo sviluppatore
 
@@ -32,6 +33,11 @@ della pagina Database (Impostazioni → Database) ha la sua `reservation-list`, 
 - Per il filtro `online` (sezione 1): come Booking sa quali prenotazioni sono nate con un link di pagamento (per esempio
   un dato salvato sulla prenotazione quando il link nasce con lei, o una lettura dal modulo Payment) lo decide lo
   sviluppatore, anche se serve una colonna nuova nel database. Il risultato atteso è quello della sezione 1.
+
+- Per la sezione 4: com'è fatto il voucher (per esempio un codice sconto di `catalog.pricing_discounts` a importo fisso,
+  valido una volta sola), come arriva al cliente, quanto dura, quale permesso serve per crearlo e se anche
+  `DELETE /api/booking/reservations/{id}` deve avere il voucher li decide lo sviluppatore. Il frontend usa solo
+  `bulk-delete` e mostra il messaggio del `code` di ogni errore.
 
 L'agente chiede allo sviluppatore anche ogni altra cosa interna al backend che questo documento non fissa.
 
@@ -91,7 +97,7 @@ L'agente chiede allo sviluppatore anche ogni altra cosa interna al backend che q
     { "field": "datetimeFrom", "value": ["2026-07-01T00:00:00.000Z"] },
     { "field": "datetimeTo", "value": ["2026-08-31T23:59:59.999Z"] },
     { "field": "expiring", "value": ["next_seven_days"] },
-    { "field": "online", "value": ["payment_link"] },
+    { "field": "online", "value": ["no", "payment_link"] },
     { "field": "reservationKind", "value": ["spot"] }
   ],
   "sortField": "dateFrom",
@@ -104,7 +110,7 @@ L'agente chiede allo sviluppatore anche ogni altra cosa interna al backend che q
 | `page` | int | Da 1 in su |
 | `pageSize` | int | 10, 20, 50 o 100 (`TableQuery.PageSizes`) |
 | `search` | string | Al massimo 100 caratteri. Trova come `reservation-list`: numero della prenotazione, nome del cliente, email o telefono del cliente, nome di una postazione (`ReservationService.cs:225`, `ReservationRepository.cs:464-471`) |
-| `filters` | array | Solo `datetimeFrom`, `datetimeTo`, `expiring`, `online` e `reservationKind`, ognuno al massimo una volta; un solo valore, tranne `reservationKind` che ne ha uno o due. `datetimeFrom` e `datetimeTo`: il giorno nei primi 10 caratteri (`ReservationTableFilters.Day`); come in `reservation-list`, una prenotazione è nel periodo se almeno un suo giorno ci cade, una senza date non è in nessun periodo (`ReservationRepository.cs:426-429`). `expiring`: `next_day`, `next_three_days`, `next_seven_days` o `next_fifteen_days`; `online`: `yes`, `no` o `payment_link`; `reservationKind`: `spot` e/o `service` (regole qui sotto). I filtri valgono tutti insieme, e insieme alla ricerca |
+| `filters` | array | Solo `datetimeFrom`, `datetimeTo`, `expiring`, `online` e `reservationKind`, ognuno al massimo una volta; un solo valore, tranne `online` che ne ha da uno a tre. `datetimeFrom` e `datetimeTo`: il giorno nei primi 10 caratteri (`ReservationTableFilters.Day`); come in `reservation-list`, una prenotazione è nel periodo se almeno un suo giorno ci cade, una senza date non è in nessun periodo (`ReservationRepository.cs:426-429`). `expiring`: `next_day`, `next_three_days`, `next_seven_days` o `next_fifteen_days`; `online`: `yes`, `no` e/o `payment_link`; `reservationKind`: `spot` o `service` (regole qui sotto). I filtri valgono tutti insieme, e insieme alla ricerca |
 | `sortField` | string | Vuoto (ordine predefinito: primo giorno crescente, come `reservation-list`), `customerName`, `dateFrom`, `dateTo`, `paymentStatus`, `spotLabels`, `total` o `balanceDue` |
 | `sortDirection` | string | `ascending` o `descending` |
 
@@ -140,8 +146,9 @@ nemmeno quelle che finiscono oggi o sono già finite.
 I valori sono fissi: nel frontend sono l'enum `ExpiringFilter`. Più di un valore o un valore diverso da questi quattro
 danno 400 `validation.invalid` su `filters`.
 
-Il filtro `online` è la tendina "Online" del popup Filtri, a scelta singola. Le tre voci non si sovrappongono: ogni
-prenotazione è in una sola.
+Il filtro `online` è la tendina "Online" del popup Filtri, a più scelte. Le tre voci non si sovrappongono: ogni
+prenotazione è in una sola. Con più valori la lista ha le prenotazioni di ognuna delle voci scelte; senza il filtro, o
+con tutti e tre i valori, ha tutte le prenotazioni.
 
 | Valore | Prenotazioni |
 |---|---|
@@ -150,10 +157,11 @@ prenotazione è in una sola.
 | `payment_link` | Fatte dal gestionale e mandate al cliente con un link di pagamento nato con la prenotazione (`Origin` `BookingCreation`), qualunque sia lo stato del link: da pagare, pagato, scaduto o revocato |
 
 Un link mandato dopo, dal dettaglio della prenotazione (`Origin` `BookingDetail`), non cambia la voce: la prenotazione
-resta in `no`. I valori sono fissi: nel frontend sono l'enum `OnlineFilter`. Più di un valore o un valore diverso da
-questi tre danno 400 `validation.invalid` su `filters`.
+resta in `no`. I valori sono fissi: nel frontend sono l'enum `OnlineFilter`. Un valore diverso da questi tre o
+ripetuto dà 400 `validation.invalid` su `filters`.
 
-Il filtro `reservationKind` è la tendina "Tipologia prenotazioni" del popup Filtri, a più scelte. Usa il tipo della
+Il filtro `reservationKind` è la tendina "Tipologia prenotazioni" del popup Filtri, a scelta singola: senza il filtro
+la lista ha le prenotazioni di tutti e due i tipi, con il filtro solo quelle del tipo scelto. Usa il tipo della
 prenotazione che il backend ha già, `Reservation.Kind` (`Module.Booking/Domain/Entities/Reservation.cs:21`, enum
 `ReservationKind`, `Module.Booking/Domain/Enums/ReservationKind.cs:6`), lo stesso che `reservation-list` ordina in
 `reservationKind` (`ReservationRepository.cs:484`):
@@ -163,8 +171,8 @@ prenotazione che il backend ha già, `Reservation.Kind` (`Module.Booking/Domain/
 | `spot` | Spiaggia | Con postazioni (`ReservationKind.Spot`) |
 | `service` | Cassa | Di soli servizi (`ReservationKind.Service`) |
 
-Con tutti e due i valori ci sono le prenotazioni di tutti e due i tipi. I valori sono quelli che il frontend ha
-nell'enum `ReservationKind`. Un valore diverso da questi due o ripetuto dà 400 `validation.invalid` su `filters`.
+I valori sono quelli che il frontend ha nell'enum `ReservationKind`. Più di un valore o un valore diverso da questi
+due danno 400 `validation.invalid` su `filters`.
 
 ### Risposta
 
@@ -220,7 +228,7 @@ Nell'ordine comune (`Informazioni per il frontend/Impostazioni - Risposte del ba
 | 401 | `auth.unauthenticated` | Senza token valido |
 | 403 | `auth.forbidden` | Senza `bookings.list` |
 | 403 | `booking.property_required` | Token senza stabilimento (`BookingSupport.cs:31`) |
-| 400 | `validation.failed` | Richiesta non valida, con l'errore sul campo: `validation.invalid` su `page`, `pageSize`, `sortField`, `sortDirection` o `filters` (campo non ammesso, ripetuto, senza un valore, con un giorno non valido, `expiring` od `online` con più di un valore o con un valore non ammesso, `reservationKind` con un valore non ammesso o ripetuto); `validation.max_length` su `search`; `validation.end_before_start` su `filters` con `datetimeTo` prima di `datetimeFrom` |
+| 400 | `validation.failed` | Richiesta non valida, con l'errore sul campo: `validation.invalid` su `page`, `pageSize`, `sortField`, `sortDirection` o `filters` (campo non ammesso, ripetuto, senza un valore, con un giorno non valido, `expiring` o `reservationKind` con più di un valore o con un valore non ammesso, `online` con un valore non ammesso o ripetuto); `validation.max_length` su `search`; `validation.end_before_start` su `filters` con `datetimeTo` prima di `datetimeFrom` |
 | 403 | `auth.forbidden` | `sortField` `total` o `balanceDue` senza `bookings.amounts`, o `customerName` senza `customers.read` |
 
 ## 2. POST `/api/booking/reservations/export-booking-list`
@@ -328,12 +336,67 @@ Nell'ordine comune (punto 2.12):
 | 403 | `auth.forbidden` | Senza `bookings.read` |
 | 403 | `booking.property_required` | Token senza stabilimento (`BookingSupport.cs:31`) |
 
+## 4. POST `/api/booking/reservations/bulk-delete`
+
+### Cosa ci serve
+
+- La rotta c'è (`Endpoints.cs:316-319`, permesso `bookings.delete`, `TrashService.DeleteAsync`,
+  `TrashService.cs:65-118`): mette le prenotazioni nel cestino annullandole, e con `refund` e `voidReceipts` rimborsa
+  gli incassi e annulla gli scontrini. Il frontend la usa per il cestino di una riga e per quello delle righe scelte.
+- Se fra le prenotazioni scelte ce n'è almeno una con un incasso, il frontend mostra il popup "Vuoi annullare le
+  prenotazioni?" con due caselle, una o l'altra: "Annulla le transazioni" manda `refund` e `voidReceipts` `true`;
+  "Genera voucher (%)" manda il campo nuovo `voucherPercentage`. Senza incassi lo stesso popup non ha caselle e manda
+  `refund` e `voidReceipts` `false` e `voucherPercentage` `null`. In entrambi i casi il testo dice che si annullano
+  anche le richieste di pagamento in attesa.
+- **Il voucher.** Con `voucherPercentage` il backend crea un voucher per ogni prenotazione scelta che ha un incasso
+  (`Paid` maggiore di 0): vale `voucherPercentage` per cento del prezzo della prenotazione (`Total`). Le prenotazioni
+  senza incassi vanno nel cestino senza voucher. Il voucher è al posto del rimborso: con `voucherPercentage` non si
+  rimborsa niente.
+- **I link di pagamento.** Mettendo una prenotazione nel cestino, i suoi link di pagamento ancora da pagare
+  (`PaymentRequestLink` con `ReservationPublicId` uguale all'id della prenotazione e `Status` `Pending`,
+  `Module.Payment/Domain/Entities/PaymentRequestLink.cs:14-15`, `Module.Payment/Domain/Enums/PaymentRequestStatus.cs:6`)
+  diventano `Canceled` e non si possono più pagare. Vale con o senza rimborso e voucher. Oggi `MoveToTrashAsync`
+  (`TrashService.cs:276-291`) non li tocca.
+- Il resto non cambia: un id che non c'è più va in `failed` con `booking.reservation_not_found`, gli altri vanno avanti.
+
+### Richiesta
+
+```json
+{
+  "ids": ["5d3c2b1a-7e6f-4a1b-9c2d-3e4f5a6b7c81", "5d3c2b1a-7e6f-4a1b-9c2d-3e4f5a6b7c82"],
+  "refund": false,
+  "voidReceipts": false,
+  "voucherPercentage": 15.5
+}
+```
+
+| Campo | Tipo | Regola |
+|---|---|---|
+| `ids` | array di string (UUID) | Come oggi (`DeleteReservationsValidator`, `ReservationValidators.cs:141-145`) |
+| `refund` | boolean | Come oggi |
+| `voidReceipts` | boolean | Come oggi; `true` se `refund` è `true` |
+| `voucherPercentage` | number o `null` | Nuovo. `null`: nessun voucher. Altrimenti maggiore di 0, al massimo 100, con al massimo 2 decimali; solo con `refund` `false` |
+
+Il frontend manda sempre tutti e quattro i campi.
+
+### Risposta
+
+Come oggi: 200 con `DeleteResultDto` (`ReservationDtos.cs:159-161`). Il frontend legge `succeeded` e `failed`.
+
+### Errori
+
+Quelli di oggi più quelli del voucher, nell'ordine comune (punto 2.12):
+
+| Stato | Codice | Quando |
+|---|---|---|
+| 400 | `validation.failed` | `validation.invalid` su `voucherPercentage`: 0 o meno, più di 100, più di 2 decimali, oppure insieme a `refund` `true` |
+| 401 | `auth.unauthenticated` | Senza token valido |
+| 403 | `auth.forbidden` | Senza `bookings.delete`, o senza il permesso che lo sviluppatore sceglie per il voucher |
+| 403 | `booking.refund_forbidden` | Come oggi: `refund` o `voidReceipts` senza `payments.refund` (`TrashService.cs:70-71`) |
+| 422 | `booking.refund_requires_void_receipts` | Come oggi: `refund` senza `voidReceipts` (`TrashService.cs:72-73`) |
+
 ## API esistenti usate così come sono
 
-- `POST /api/booking/reservations/bulk-delete` (`Endpoints.cs:315-318`, permesso `bookings.delete`,
-  `TrashService.DeleteAsync`, `TrashService.cs:65-119`): il cestino di una riga e quello delle righe scelte, con gli id
-  e sempre `refund` e `voidReceipts` `false`. Il frontend legge `succeeded` e `failed` della risposta e mostra il primo
-  motivo di `failed`.
 - `POST /api/catalog/agreement-partners/agreement-partner-combobox` (`AgreementEndpoints.cs:30-33`, permesso
   `catalog.read`, `AgreementsService.ComboboxPartnersAsync`,
   `Module.Catalog/Application/Services/AgreementsService.cs:109-110`): gli hotel convenzionati della tendina
@@ -346,6 +409,10 @@ Nell'ordine comune (punto 2.12):
   righe per pagina, ricerca, ordinamento o periodo.
 - Mostra Cognome e nome, Dal, al, Stato (`paymentStatus` tradotto), Postazione (`spotLabels` separati da virgola),
   Totale e Da incassare (in euro). Un valore `null` o `[]` si vede come «—».
+- Il cestino guarda lo Stato delle prenotazioni scelte: se almeno una è `paid` o `partial` mostra il popup della
+  sezione 4, con "Annulla le transazioni" spenta per chi non ha `payments.refund`; se no lo stesso popup, senza
+  caselle, chiede solo la conferma e manda `refund` e `voidReceipts` `false` e `voucherPercentage` `null`. Dopo la
+  risposta rilegge la tabella e mostra il primo motivo di `failed`.
 - Oggi rende ordinabili Dal, al e, per chi ha `customers.read`, Cognome e nome; Stato, Postazione e, per chi ha
   `bookings.amounts`, Totale e Da incassare quando `booking-list` c'è.
 - Esporta e Stampa sono spenti finché non c'è la sezione 2.
@@ -353,7 +420,7 @@ Nell'ordine comune (punto 2.12):
   3): ogni tendina mostra le voci con `value` e tiene l'`id`. Se una lettura fallisce, sotto la tendina compare il
   messaggio del `code` e aprendola la si rilegge. Finché non c'è la sezione 3, sotto la tendina Gruppo compare l'errore.
   Le scelte del popup non sono ancora mandate a `booking-list`: quando lo saranno, "In scadenza" manderà `expiring` e
-  "Online" `online`, ognuno con il solo valore scelto, e "Tipologia prenotazioni" `reservationKind` con i valori
+  "Tipologia prenotazioni" `reservationKind`, ognuno con il solo valore scelto, e "Online" `online` con i valori
   scelti.
 
 ## Verifica
@@ -390,8 +457,15 @@ Mario Rossi dal 5 al 12 luglio sulle postazioni A4 e B4, totale 200 e 100 già p
     `validation.invalid` su `filters`; `export-booking-list` con `expiring` dà le stesse righe di `booking-list`.
 12. Con una prenotazione fatta dal cliente online, una del gestionale senza link, una del gestionale nata con un link
     (anche scaduto) e una del gestionale a cui il link è stato mandato dopo dal dettaglio, `online` `yes` dà solo la
-    prima, `no` la seconda e la quarta, `payment_link` solo la terza.
-13. `online` con `["yes", "no"]` o con `["sms"]` dà 400 `validation.failed` con `validation.invalid` su `filters`.
+    prima, `no` la seconda e la quarta, `payment_link` solo la terza, `["no", "payment_link"]` le ultime tre e
+    `["yes", "no", "payment_link"]` tutte e quattro.
+13. `online` con `["yes", "yes"]` o con `["sms"]` dà 400 `validation.failed` con `validation.invalid` su `filters`.
 14. Con una prenotazione con postazioni e una di soli servizi, `reservationKind` `["spot"]` dà solo la prima,
-    `["service"]` solo la seconda, `["spot", "service"]` tutte e due; `["spot", "spot"]` o `["bar"]` danno 400
+    `["service"]` solo la seconda e senza il filtro ci sono tutte e due; `["spot", "service"]` o `["bar"]` danno 400
     `validation.failed` con `validation.invalid` su `filters`.
+15. Con due prenotazioni, una di totale 200 con 100 pagati e una senza incassi, `bulk-delete` con `voucherPercentage`
+    `15.5` le mette tutte e due nel cestino, crea un voucher da 31 euro solo per la prima e non rimborsa niente.
+16. `voucherPercentage` `0`, `100.5`, `12.345` o `10` insieme a `refund` `true` dà 400 `validation.failed` con
+    `validation.invalid` su `voucherPercentage`, e nessuna prenotazione va nel cestino.
+17. Una prenotazione con un link di pagamento `Pending` e uno `Paid`, messa nel cestino con `bulk-delete`, ha il primo
+    `Canceled` e il secondo `Paid`; il link annullato non si può più pagare.

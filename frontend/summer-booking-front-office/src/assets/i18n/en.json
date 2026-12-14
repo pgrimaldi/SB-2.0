@@ -132,6 +132,8 @@
       "property_required": "Your account is not linked to a property: sign in with an account of the property.",
       "password_invalid": "Wrong password.",
       "reservation_not_found": "One or more bookings no longer exist.",
+      "refund_forbidden": "You are not allowed to refund payments and void receipts.",
+      "refund_requires_void_receipts": "To refund payments, the receipts must be voided too.",
       "reservation_not_in_trash": "One or more bookings are no longer in the trash.",
       "restore_window_expired": "One or more bookings can no longer be restored: they have been in the trash for more than 30 days.",
       "spot_unavailable": "One or more spots are no longer free on the days of the booking.",
@@ -585,17 +587,22 @@
         "export": "Export",
         "print": "Print",
         "open": "Open booking",
-        "delete": {
-          "cancel": "Cancel",
-          "confirm": "Delete",
+        "cancel": {
           "one": {
-            "title": "Delete booking",
-            "text": "Do you want to delete the booking of {{name}}? It will go to the trash."
+            "title": "Cancel the booking?",
+            "text": "You are **cancelling the booking of {{name}}**.\nIts pending payment request will be cancelled too.\nThe booking has already been paid: you can also cancel the transactions or generate a voucher for the customer.\nThis action is **irreversible**.",
+            "unpaid_text": "You are cancelling the selected booking. Its pending payment requests will be cancelled too. This action is **irreversible**."
           },
           "many": {
-            "title": "Delete bookings",
-            "text": "Do you want to delete the {{count}} selected bookings? They will go to the trash."
-          }
+            "title": "Cancel the bookings?",
+            "text": "You are **cancelling the selected bookings**.\nTheir pending payment requests will be cancelled too.\nThe selected bookings have already been paid: you can also cancel the transactions or generate a voucher for the customer.\nThis action is **irreversible**.",
+            "unpaid_text": "You are cancelling the selected bookings. Their pending payment requests will be cancelled too. This action is **irreversible**."
+          },
+          "refund": "Cancel the transactions",
+          "voucher": "Generate voucher (%)",
+          "voucher_percentage": "Enter a percentage of the booking price",
+          "cancel": "Back",
+          "confirm": "Confirm"
         }
       }
     },

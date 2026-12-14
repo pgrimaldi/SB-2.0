@@ -1,0 +1,32 @@
+@use '../../../shared/ui/dialogs/popup' as popup;
+
+@include popup.popup(reservation__cancel__popup, app-reservation-cancel-popup);
+
+// Title in the middle, as in every popup; text and choices from the start of the line.
+.reservation__cancel__popup {
+  align-items: stretch;
+  text-align: start;
+}
+
+.reservation__cancel__popup__title {
+  margin-inline: 1.5rem;
+  text-align: center;
+}
+
+// Each sentence of the text on its own line.
+.reservation__cancel__popup__text {
+  white-space: pre-line;
+}
+
+.reservation__cancel__popup__choices {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.reservation__cancel__popup__buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-top: 0.75rem;
+}

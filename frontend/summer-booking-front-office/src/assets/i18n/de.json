@@ -132,6 +132,8 @@
       "property_required": "Dein Konto ist mit keinem Strandbad verbunden: Melde dich mit einem Konto des Strandbads an.",
       "password_invalid": "Falsches Passwort.",
       "reservation_not_found": "Eine oder mehrere Buchungen gibt es nicht mehr.",
+      "refund_forbidden": "Du darfst keine Zahlungen erstatten und keine Kassenbelege stornieren.",
+      "refund_requires_void_receipts": "Um Zahlungen zu erstatten, müssen auch die Kassenbelege storniert werden.",
       "reservation_not_in_trash": "Eine oder mehrere Buchungen sind nicht mehr im Papierkorb.",
       "restore_window_expired": "Eine oder mehrere Buchungen können nicht mehr wiederhergestellt werden: Sie sind seit mehr als 30 Tagen im Papierkorb.",
       "spot_unavailable": "Ein oder mehrere Plätze sind an den Tagen der Buchung nicht mehr frei.",
@@ -585,17 +587,22 @@
         "export": "Exportieren",
         "print": "Drucken",
         "open": "Buchung öffnen",
-        "delete": {
-          "cancel": "Abbrechen",
-          "confirm": "Löschen",
+        "cancel": {
           "one": {
-            "title": "Buchung löschen",
-            "text": "Möchtest du die Buchung von {{name}} löschen? Sie kommt in den Papierkorb."
+            "title": "Buchung stornieren?",
+            "text": "Du **stornierst die Buchung von {{name}}**.\nIhre offene Zahlungsanforderung wird ebenfalls storniert.\nDie Buchung ist bereits bezahlt: Du kannst auch die Transaktionen stornieren oder einen Gutschein für den Kunden erstellen.\nDie Aktion ist **unwiderruflich**.",
+            "unpaid_text": "Du stornierst die ausgewählte Buchung. Ihre offenen Zahlungsanforderungen werden ebenfalls storniert. Die Aktion ist **unwiderruflich**."
           },
           "many": {
-            "title": "Buchungen löschen",
-            "text": "Möchtest du die {{count}} ausgewählten Buchungen löschen? Sie kommen in den Papierkorb."
-          }
+            "title": "Buchungen stornieren?",
+            "text": "Du **stornierst die ausgewählten Buchungen**.\nIhre offenen Zahlungsanforderungen werden ebenfalls storniert.\nDie ausgewählten Buchungen sind bereits bezahlt: Du kannst auch die Transaktionen stornieren oder einen Gutschein für den Kunden erstellen.\nDie Aktion ist **unwiderruflich**.",
+            "unpaid_text": "Du stornierst die ausgewählten Buchungen. Ihre offenen Zahlungsanforderungen werden ebenfalls storniert. Die Aktion ist **unwiderruflich**."
+          },
+          "refund": "Transaktionen stornieren",
+          "voucher": "Gutschein erstellen (%)",
+          "voucher_percentage": "Gib einen Prozentsatz des Buchungspreises ein",
+          "cancel": "Zurück",
+          "confirm": "Bestätigen"
         }
       }
     },

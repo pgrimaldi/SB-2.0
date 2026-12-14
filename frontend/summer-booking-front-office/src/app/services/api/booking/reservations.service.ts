@@ -16,10 +16,17 @@ export class ReservationsService {
   readonly bookingList = (request: PageRequest): Observable<Page<ReservationItem>> =>
     this.httpClient.post<Page<ReservationItem>>(`${this.endpoint}/booking-list`, request);
 
-  readonly deleteReservations = (ids: string[]): Observable<BulkResult> =>
+  readonly deleteReservations = ({
+    ids,
+    refund,
+    voidReceipts,
+    voucherPercentage,
+  }: DeleteReservationsRequest): Observable<BulkResult> =>
     this.httpClient.post<BulkResult>(`${this.endpoint}/bulk-delete`, {
-      ...new DeleteReservationsRequest(),
       ids,
+      refund,
+      voidReceipts,
+      voucherPercentage,
     } satisfies DeleteReservationsRequest);
 
   readonly groupCombobox = (): Observable<ComboboxItem[]> =>

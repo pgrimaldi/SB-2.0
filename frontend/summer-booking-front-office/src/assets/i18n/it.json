@@ -132,6 +132,8 @@
       "property_required": "Il tuo account non è collegato a uno stabilimento: accedi con un account dello stabilimento.",
       "password_invalid": "Password non corretta.",
       "reservation_not_found": "Una o più prenotazioni non ci sono più.",
+      "refund_forbidden": "Non hai il permesso di rimborsare gli incassi e annullare gli scontrini.",
+      "refund_requires_void_receipts": "Per rimborsare gli incassi bisogna annullare anche gli scontrini.",
       "reservation_not_in_trash": "Una o più prenotazioni non sono più nel cestino.",
       "restore_window_expired": "Una o più prenotazioni non si possono più ripristinare: sono nel cestino da più di 30 giorni.",
       "spot_unavailable": "Una o più postazioni non sono più libere nei giorni della prenotazione.",
@@ -585,17 +587,22 @@
         "export": "Esporta",
         "print": "Stampa",
         "open": "Apri prenotazione",
-        "delete": {
-          "cancel": "Annulla",
-          "confirm": "Elimina",
+        "cancel": {
           "one": {
-            "title": "Elimina prenotazione",
-            "text": "Vuoi eliminare la prenotazione di {{name}}? Finirà nel cestino."
+            "title": "Vuoi annullare la prenotazione?",
+            "text": "Stai **annullando la prenotazione di {{name}}**.\nVerrà annullata anche la rispettiva richiesta di pagamento in attesa.\nLa prenotazione è già stata pagata, puoi decidere se annullare anche le transazioni o generare un voucher per il cliente.\nL'azione è **irreversibile**.",
+            "unpaid_text": "Stai annullando la prenotazione selezionata. Verranno annullate anche le rispettive richieste di pagamento in attesa. L'azione è **irreversibile**."
           },
           "many": {
-            "title": "Elimina prenotazioni",
-            "text": "Vuoi eliminare le {{count}} prenotazioni selezionate? Finiranno nel cestino."
-          }
+            "title": "Vuoi annullare le prenotazioni?",
+            "text": "Stai **annullando le prenotazioni selezionate**.\nVerranno annullate anche le rispettive richieste di pagamento in attesa.\nLe prenotazioni selezionate sono già state pagate, puoi decidere se annullare anche le transazioni o generare un voucher per il cliente.\nL'azione è **irreversibile**.",
+            "unpaid_text": "Stai annullando le prenotazioni selezionate. Verranno annullate anche le rispettive richieste di pagamento in attesa. L'azione è **irreversibile**."
+          },
+          "refund": "Annulla le transazioni",
+          "voucher": "Genera voucher (%)",
+          "voucher_percentage": "Inserisci valore in percentuale rispetto al prezzo della prenotazione",
+          "cancel": "Annulla",
+          "confirm": "Conferma"
         }
       }
     },

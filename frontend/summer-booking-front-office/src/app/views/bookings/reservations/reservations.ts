@@ -17,8 +17,8 @@ import {
   DATE_FORMATS,
   DateLanguageBehaviour,
 } from '../../../behaviours/i18n/date-language.behaviour';
+import { ReservationCancelPopup } from '../../../components/management/bookings/reservation-cancel-popup/reservation-cancel-popup';
 import { ReservationFiltersPopup } from '../../../components/management/bookings/reservation-filters-popup/reservation-filters-popup';
-import { DeleteItemsPopup } from '../../../components/management/delete-items-popup/delete-items-popup';
 import { ReadErrorPopup } from '../../../components/management/read-error-popup/read-error-popup';
 import { standardRowActions } from '../../../components/shared/tables/standard-row-actions';
 import {
@@ -42,9 +42,11 @@ import {
 import { NO_VALUE } from '../../../components/shared/ui/texts/no-value';
 import { PageTitle } from '../../../components/shared/ui/titles/page-title/page-title';
 import { Permission } from '../../../entities/auth/permission';
+import { DeleteReservationsRequest } from '../../../entities/bookings/delete-reservations-request';
 import { ReservationItem } from '../../../entities/bookings/reservation-item';
 import { PaymentStatus } from '../../../entities/enums/payment-status';
 import { ApiProblem } from '../../../entities/errors/api-problem';
+import { MAX_BULK_ITEMS } from '../../../entities/pagination/page';
 import { BulkResult } from '../../../entities/shared/bulk-result';
 import { DateRange } from '../../../entities/shared/date-range';
 import { ReservationsService } from '../../../services/api/booking/reservations.service';
@@ -93,9 +95,9 @@ const SPOT_SEPARATOR = ', ';
     AlertPopup,
     Button,
     DateRangeSelect,
-    DeleteItemsPopup,
     PageTitle,
     ReadErrorPopup,
+    ReservationCancelPopup,
     ReservationFiltersPopup,
     Table,
     TableHeadingAction,
@@ -123,7 +125,12 @@ export class Reservations {
   protected readonly filters = computed(() => dateRangeFilters(this.dateRange()));
   protected readonly idSelectedBookings = signal<readonly TableRowId[]>([]);
   protected readonly isFiltersOpen = signal(false);
-  protected readonly deleting = signal(false);
+  protected readonly maxItems = MAX_BULK_ITEMS;
+  protected readonly isTooManyShown = signal(false);
+  protected readonly cancelling = signal(false);
+  protected readonly hasPaymentToCancel = signal(false);
+  /** Of the pages read so far: the bookings with something paid are cancelled with a refund or a voucher. */
+  private readonly idPaidBookings = new Set<string>();
   protected readonly idBookingsToDelete = signal<readonly string[]>([]);
   protected readonly customerNameToDelete = signal<string | null>(null);
   protected readonly isFailureShown = signal(false);
@@ -251,6 +258,13 @@ export class Reservations {
               timeZone: 'UTC',
             });
             const price = new Intl.NumberFormat(locale, { style: 'currency', currency: CURRENCY });
+            page.rows.forEach(({ idBooking, paymentStatus }) => {
+              if (idBooking && paymentStatus && paymentStatus !== PaymentStatus.Unpaid) {
+                this.idPaidBookings.add(idBooking);
+              } else if (idBooking) {
+                this.idPaidBookings.delete(idBooking);
+              }
+            });
             return {
               total: page.total,
               rows: page.rows.map((item) => toRow(item, texts, day, price)),
@@ -261,8 +275,8 @@ export class Reservations {
     );
 
   /** Some bookings may be gone meanwhile: the answer says which, the rest went to the trash. */
-  protected readonly deleteBookings = (idBookings: string[]): Observable<void> =>
-    this.reservations.deleteReservations(idBookings).pipe(
+  protected readonly cancelBookings = (request: DeleteReservationsRequest): Observable<void> =>
+    this.reservations.deleteReservations(request).pipe(
       tap(({ failed: [first] }: BulkResult) =>
         this.failure.set(first ? { status: 0, code: first.code } : null),
       ),
@@ -274,9 +288,16 @@ export class Reservations {
   }
 
   protected askDelete(idBookings: readonly TableRowId[], customerName: string | null = null): void {
+    if (idBookings.length > MAX_BULK_ITEMS) {
+      this.isTooManyShown.set(true);
+      return;
+    }
     this.idBookingsToDelete.set(idBookings.map(String));
     this.customerNameToDelete.set(customerName);
-    this.deleting.set(true);
+    this.hasPaymentToCancel.set(
+      idBookings.some((idBooking) => this.idPaidBookings.has(String(idBooking))),
+    );
+    this.cancelling.set(true);
   }
 
   /** Done or not found, none of them stays chosen; the table shows them where they are now. */

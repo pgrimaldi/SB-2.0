@@ -32,13 +32,21 @@ describe('ReservationsService', () => {
       sortDirection: 'ascending',
     };
     reservations.bookingList(request).subscribe();
-    reservations.deleteReservations(['b1', 'b2']).subscribe();
+    reservations
+      .deleteReservations({
+        ids: ['b1', 'b2'],
+        refund: false,
+        voidReceipts: false,
+        voucherPercentage: 10,
+      })
+      .subscribe();
 
     expect(bodyOf('/booking/reservations/booking-list')).toEqual(request);
     expect(bodyOf('/booking/reservations/bulk-delete')).toEqual({
       ids: ['b1', 'b2'],
       refund: false,
       voidReceipts: false,
+      voucherPercentage: 10,
     });
     controller.verify();
   });

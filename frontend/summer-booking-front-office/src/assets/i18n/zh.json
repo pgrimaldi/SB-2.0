@@ -132,6 +132,8 @@
       "property_required": "您的账户未关联任何浴场：请使用浴场的账户登录。",
       "password_invalid": "密码不正确。",
       "reservation_not_found": "一个或多个预订已不存在。",
+      "refund_forbidden": "您无权退还收款和作废收据。",
+      "refund_requires_void_receipts": "退还收款时必须同时作废收据。",
       "reservation_not_in_trash": "一个或多个预订已不在回收站中。",
       "restore_window_expired": "一个或多个预订无法再恢复：它们在回收站中已超过 30 天。",
       "spot_unavailable": "一个或多个位置在预订日期内已不再空闲。",
@@ -585,17 +587,22 @@
         "export": "导出",
         "print": "打印",
         "open": "打开预订",
-        "delete": {
-          "cancel": "取消",
-          "confirm": "删除",
+        "cancel": {
           "one": {
-            "title": "删除预订",
-            "text": "要删除 {{name}} 的预订吗？它将移至回收站。"
+            "title": "取消该预订？",
+            "text": "你正在**取消 {{name}} 的预订**。\n其待处理的付款请求也将被取消。\n该预订已付款：你还可以取消交易或为客户生成代金券。\n此操作**不可撤销**。",
+            "unpaid_text": "你正在取消所选预订。其待处理的付款请求也将被取消。此操作**不可撤销**。"
           },
           "many": {
-            "title": "删除预订",
-            "text": "要删除所选的 {{count}} 个预订吗？它们将移至回收站。"
-          }
+            "title": "取消这些预订？",
+            "text": "你正在**取消所选预订**。\n它们待处理的付款请求也将被取消。\n所选预订已付款：你还可以取消交易或为客户生成代金券。\n此操作**不可撤销**。",
+            "unpaid_text": "你正在取消所选预订。它们待处理的付款请求也将被取消。此操作**不可撤销**。"
+          },
+          "refund": "取消交易",
+          "voucher": "生成代金券 (%)",
+          "voucher_percentage": "输入预订价格的百分比",
+          "cancel": "返回",
+          "confirm": "确认"
         }
       }
     },

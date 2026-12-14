@@ -2275,7 +2275,7 @@ Stato: 200 OK.
 
 ### POST `/api/booking/reservations/bulk-delete`
 
-Prenotazioni: sposta nel cestino le prenotazioni di una riga o delle righe scelte, senza rimborsi e senza annullare gli scontrini. Il frontend legge solo `succeeded` e `failed`.
+Prenotazioni: sposta nel cestino le prenotazioni di una riga o delle righe scelte (`ReservationsService.deleteReservations`). Se almeno una ha un incasso, il popup di annullamento sceglie fra il rimborso ("Annulla le transazioni": `refund` e `voidReceipts` `true`, solo con `payments.refund`) e il voucher (`voucherPercentage`); senza incassi `refund` e `voidReceipts` sono `false` e `voucherPercentage` `null`. `voucherPercentage` e l'annullo dei link di pagamento in attesa sono chiesti al backend (`Modifiche per il backend/prenotazioni/Prenotazioni - Frontend requests.md`, sezione 4): finché non ci sono, il backend ignora `voucherPercentage`. Il frontend legge solo `succeeded` e `failed`.
 
 #### Payload
 
@@ -2286,15 +2286,17 @@ Prenotazioni: sposta nel cestino le prenotazioni di una riga o delle righe scelt
     "7a8b9c0d-1e2f-4a3b-9c4d-5e6f7a8b9c01"
   ],
   "refund": false,
-  "voidReceipts": false
+  "voidReceipts": false,
+  "voucherPercentage": 15.5
 }
 ```
 
 | Property | Tipo | Esempio |
 |---|---|---|
 | `ids` | string[] (UUID, da 1 a 300) | `["3d1e5f7a-9b2c-4d6e-8f1a-2b3c4d5e6f70", "7a8b9c0d-1e2f-4a3b-9c4d-5e6f7a8b9c01"]` |
-| `refund` | boolean (sempre `false`) | `false` |
-| `voidReceipts` | boolean (sempre `false`) | `false` |
+| `refund` | boolean | `false` |
+| `voidReceipts` | boolean (uguale a `refund`) | `false` |
+| `voucherPercentage` | number o null (maggiore di 0, al massimo 100, 2 decimali; solo con `refund` `false`; chiesto al backend) | `15.5` |
 
 #### Response
 

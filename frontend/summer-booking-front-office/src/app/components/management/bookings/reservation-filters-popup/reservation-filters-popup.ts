@@ -84,6 +84,8 @@ export class ReservationFiltersPopup extends BasePopup implements OnDestroy {
     filterOptionsOf(Object.values(OnlineFilter), this.onlineTexts()),
   );
   protected readonly onlineChoice = signal<readonly OnlineFilter[]>([]);
+  protected readonly seasonalChoice = signal<readonly AgreementBookingFilter[]>([]);
+  protected readonly voucherChoice = signal<readonly AgreementBookingFilter[]>([]);
   private readonly bookingTypologyTexts = toSignal(
     this.translateService.stream(
       'management.bookings.reservations.filters.booking_typology.options',
@@ -92,6 +94,7 @@ export class ReservationFiltersPopup extends BasePopup implements OnDestroy {
   protected readonly bookingTypologyOptions = computed(() =>
     filterOptionsOf(Object.values(ReservationKind), this.bookingTypologyTexts()),
   );
+  protected readonly bookingTypologyChoice = signal<readonly ReservationKind[]>([]);
   protected readonly agreementPartners = new DropdownList(
     () => (this.auth.user()?.propertyId ? this.reservations.agreementPartnerCombobox() : EMPTY),
     this.errorText,
@@ -118,6 +121,9 @@ export class ReservationFiltersPopup extends BasePopup implements OnDestroy {
           this.groups.load();
           this.expiringChoice.set([]);
           this.onlineChoice.set([]);
+          this.seasonalChoice.set([]);
+          this.voucherChoice.set([]);
+          this.bookingTypologyChoice.set([]);
         });
       }
     });
