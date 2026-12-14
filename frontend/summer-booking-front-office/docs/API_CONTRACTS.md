@@ -932,7 +932,7 @@ Stato: 200 OK.
 
 ### POST `/api/catalog/agreement-partners/agreement-partner-combobox`
 
-Database: hotel convenzionati per la tendina.
+Database e Prenotazioni: hotel convenzionati per le tendine. In Prenotazioni è la tendina "Prenotazioni con convenzioni" del popup Filtri (`ReservationsService.agreementPartnerCombobox`), letta a ogni apertura del popup; se la chiamata fallisce, sotto la tendina compare l'errore e aprendola si rilegge.
 
 #### Payload
 

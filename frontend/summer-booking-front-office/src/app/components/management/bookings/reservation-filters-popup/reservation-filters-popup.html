@@ -13,10 +13,18 @@
       <app-filled-multi-select
         [label]="'management.bookings.reservations.filters.seasonal_booking.label' | translate"
         [placeholder]="'management.bookings.reservations.filters.choose' | translate"
+        [options]="yesNoOptions()"
       />
       <app-filled-multi-select
         [label]="'management.bookings.reservations.filters.agreement_booking.label' | translate"
-        [placeholder]="'management.bookings.reservations.filters.choose' | translate"
+        [placeholder]="
+          agreementPartners.loadError()
+            ? ''
+            : ('management.bookings.reservations.filters.choose' | translate)
+        "
+        [options]="agreementPartnerOptions()"
+        [error]="agreementPartners.loadError()"
+        (openRequest)="agreementPartners.retry()"
       />
       <app-filled-multi-select
         [label]="'management.bookings.reservations.filters.group.label' | translate"

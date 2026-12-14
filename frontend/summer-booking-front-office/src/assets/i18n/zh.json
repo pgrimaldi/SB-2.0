@@ -538,6 +538,10 @@
           "choose": "请选择",
           "cancel": "取消",
           "apply": "应用",
+          "yes_no": {
+            "yes": "是",
+            "no": "否"
+          },
           "payment_status": {
             "label": "付款状态"
           },

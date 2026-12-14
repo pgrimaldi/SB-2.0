@@ -538,6 +538,10 @@
           "choose": "اختر",
           "cancel": "إلغاء",
           "apply": "تطبيق",
+          "yes_no": {
+            "yes": "نعم",
+            "no": "لا"
+          },
           "payment_status": {
             "label": "حالة الدفع"
           },

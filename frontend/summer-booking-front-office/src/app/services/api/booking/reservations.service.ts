@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { DeleteReservationsRequest } from '../../../entities/bookings/delete-reservations-request';
 import { ReservationItem } from '../../../entities/bookings/reservation-item';
+import { ComboboxItem } from '../../../entities/combobox/combobox-item';
 import { Page, PageRequest } from '../../../entities/pagination/page';
 import { BulkResult } from '../../../entities/shared/bulk-result';
 
@@ -20,4 +21,10 @@ export class ReservationsService {
       ...new DeleteReservationsRequest(),
       ids,
     } satisfies DeleteReservationsRequest);
+
+  readonly agreementPartnerCombobox = (): Observable<ComboboxItem[]> =>
+    this.httpClient.post<ComboboxItem[]>(
+      `${environment.apiBaseUrl}/catalog/agreement-partners/agreement-partner-combobox`,
+      null,
+    );
 }

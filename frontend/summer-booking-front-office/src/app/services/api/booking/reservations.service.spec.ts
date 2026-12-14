@@ -42,4 +42,12 @@ describe('ReservationsService', () => {
     });
     controller.verify();
   });
+
+  it('should read the affiliated hotels of the dropdown without a body', () => {
+    const { reservations, controller, bodyOf } = setup();
+    reservations.agreementPartnerCombobox().subscribe();
+
+    expect(bodyOf('/catalog/agreement-partners/agreement-partner-combobox')).toBeNull();
+    controller.verify();
+  });
 });

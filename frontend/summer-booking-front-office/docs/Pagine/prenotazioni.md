@@ -48,6 +48,12 @@ Rotta `/bookings/reservations`, prima pagina della sezione Prenotazioni (vedi "S
 - Stato pagamento ha le voci dell'enum `PaymentStatusFilter` (lo stesso della tendina di Database): In attesa di
   pagamento, Pagato totalmente, Pagato parzialmente, con i testi della colonna Stato
   (`management.bookings.reservations.payment_status`).
+- Prenotazioni stagionali ha Sì e No: l'enum `AgreementBookingFilter` (lo stesso di "Prenotazioni con convenzioni" di
+  Database), con i testi `management.bookings.reservations.filters.yes_no`.
+- Prenotazioni con convenzioni ha gli hotel convenzionati dello stabilimento:
+  `POST /api/catalog/agreement-partners/agreement-partner-combobox` (`ReservationsService.agreementPartnerCombobox`),
+  letta con `DropdownList` a ogni apertura del popup. Se la lettura fallisce, sotto la tendina compare l'errore e
+  aprendola si rilegge.
 - Le altre tendine sono ancora vuote e la tabella non riceve filtri: "Annulla", "Applica", la X ed Esc chiudono soltanto
   il popup, e le scelte si perdono. Valori, scelta singola o multipla e filtri mandati all'API si decidono tendina per
   tendina.
@@ -85,5 +91,8 @@ In `ReservationsService` (`services/api/booking/reservations.service.ts`; lo sta
   `services/mocks/booking/reservations.mock.ts`.
 - `POST /api/booking/reservations/bulk-delete` (`deleteReservations`): corpo `DeleteReservationsRequest`
   (`{ ids, refund: false, voidReceipts: false }`), risposta `BulkResult`.
+- `POST /api/catalog/agreement-partners/agreement-partner-combobox` (`agreementPartnerCombobox`): senza corpo, risposta
+  `ComboboxItem[]` con gli hotel convenzionati, per la tendina Prenotazioni con convenzioni dei Filtri (permesso
+  `catalog.read`). È l'API del backend così com'è.
 
 Nei mock le eliminate finiscono nello stesso cestino della pagina Database, fino al ricaricamento della pagina.

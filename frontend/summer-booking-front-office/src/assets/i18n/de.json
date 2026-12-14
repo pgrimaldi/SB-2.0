@@ -538,6 +538,10 @@
           "choose": "Auswählen",
           "cancel": "Abbrechen",
           "apply": "Anwenden",
+          "yes_no": {
+            "yes": "Ja",
+            "no": "Nein"
+          },
           "payment_status": {
             "label": "Zahlungsstatus"
           },
