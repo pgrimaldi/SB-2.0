@@ -25,8 +25,9 @@ namespace Module.Catalog.Tests;
 /// </remarks>
 public class CeasedPropertyPhotoPerimeterTests
 {
-	private const string Conn =
-		"Host=localhost;Port=5432;Database=summer_booking_dev;Username=postgres;Password=postgres";
+	private static readonly string Conn =
+		Environment.GetEnvironmentVariable("SB_TEST_DB")
+		?? "Host=localhost;Port=5432;Database=summer_booking_dev;Username=postgres;Password=postgres";
 
 	private static async Task<NpgsqlConnection?> ApriAsync()
 	{
@@ -98,9 +99,10 @@ public class CeasedPropertyPhotoPerimeterTests
 
 			await using var link = db.CreateCommand();
 			link.CommandText = """
-				INSERT INTO catalog.bathhouse_photos (bathhouse_id, media_asset_id, sort_order, created_at, updated_at)
-				VALUES (@b, @m, @s, now(), now())
+				INSERT INTO catalog.bathhouse_photos (public_id, bathhouse_id, media_asset_id, sort_order, created_at, updated_at)
+				VALUES (@pub, @b, @m, @s, now(), now())
 				""";
+			link.Parameters.AddWithValue("@pub", Guid.CreateVersion7());
 			link.Parameters.AddWithValue("@b", bathhouseId);
 			link.Parameters.AddWithValue("@m", mediaIds[i]);
 			link.Parameters.AddWithValue("@s", (short)i);

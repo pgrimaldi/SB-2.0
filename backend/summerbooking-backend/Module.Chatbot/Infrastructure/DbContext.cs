@@ -1,3 +1,4 @@
+using BuildingBlocks.Infrastructure.Messaging;
 using BuildingBlocks.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Module.Chatbot.Domain.Entities;
@@ -39,6 +40,7 @@ public sealed class DbContext : Microsoft.EntityFrameworkCore.DbContext
 	protected override void OnModelCreating(ModelBuilder modelBuilder)
 	{
 		modelBuilder.HasDefaultSchema(Schema);
+		modelBuilder.AddOutbox(Schema);
 
 		modelBuilder.HasPostgresEnum<ChannelKind>(Schema, "channel_kind");
 		modelBuilder.HasPostgresEnum<TurnStatus>(Schema, "turn_status");

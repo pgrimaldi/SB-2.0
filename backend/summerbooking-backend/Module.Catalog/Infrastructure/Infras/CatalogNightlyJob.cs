@@ -1,3 +1,4 @@
+using BuildingBlocks.Infrastructure.Persistence;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -13,10 +14,12 @@ namespace Module.Catalog.Infrastructure.Infras;
 /// proiezione di ricerca (così si aggiornano anche i prezzi «da» che dipendono dal giorno) e tutti gli snapshot di
 /// configurazione. All'avvio dell'host ricostruisce
 /// subito la proiezione (pochi secondi), così dopo una migrazione dei dati la ricerca è già allineata. Gira nel processo dell'host
-/// finché non esiste un host dedicato ai job; con più istanze il lavoro si ripete, il che è innocuo.
+/// finché non esiste un host dedicato ai job; con più istanze lo esegue solo quella che prende il lock.
 /// </summary>
 public sealed class CatalogNightlyJob : BackgroundService
 {
+	private const string LockName = "catalog.nightly";
+
 	private static readonly TimeZoneInfo Rome = TimeZoneInfo.FindSystemTimeZoneById("Europe/Rome");
 
 	private readonly IServiceScopeFactory _scopes;
@@ -37,12 +40,17 @@ public sealed class CatalogNightlyJob : BackgroundService
 	{
 		try
 		{
-			using var scope = _scopes.CreateScope();
-			var rows = await scope.ServiceProvider.GetRequiredService<ISearchProjection>().RefreshAsync(SearchScope.All, stoppingToken);
-			_logger.LogInformation("Ricerca pubblica ricostruita all'avvio: {Rows} righe", rows);
-			var snapshots = await scope.ServiceProvider.GetRequiredService<ConfigSnapshotService>()
-				.RebuildAsync(null, ConfigSnapshotService.AllKinds, onlyMissing: true, stoppingToken);
-			_logger.LogInformation("Snapshot mancanti costruiti all'avvio: {Written} (errori {Failed})", snapshots.Written, snapshots.Failed);
+			// All'avvio di piu' istanze insieme basta che ricostruisca una sola.
+			await using var held = await JobLock.TryAcquireAsync<DbContext>(_scopes, LockName, stoppingToken);
+			if (held is not null)
+			{
+				using var scope = _scopes.CreateScope();
+				var rows = await scope.ServiceProvider.GetRequiredService<ISearchProjection>().RefreshAsync(SearchScope.All, stoppingToken);
+				_logger.LogInformation("Ricerca pubblica ricostruita all'avvio: {Rows} righe", rows);
+				var snapshots = await scope.ServiceProvider.GetRequiredService<ConfigSnapshotService>()
+					.RebuildAsync(null, ConfigSnapshotService.AllKinds, onlyMissing: true, stoppingToken);
+				_logger.LogInformation("Snapshot mancanti costruiti all'avvio: {Written} (errori {Failed})", snapshots.Written, snapshots.Failed);
+			}
 		}
 		catch (Exception ex) when (ex is not OperationCanceledException)
 		{
@@ -59,6 +67,12 @@ public sealed class CatalogNightlyJob : BackgroundService
 			}
 			try
 			{
+				await using var held = await JobLock.TryAcquireAsync<DbContext>(_scopes, LockName, stoppingToken);
+				if (held is null)
+				{
+					_logger.LogInformation("Job notturno di Catalog: lo sta eseguendo un'altra istanza");
+					continue;
+				}
 				using var scope = _scopes.CreateScope();
 				var reset = await scope.ServiceProvider.GetRequiredService<IPublicCatalogRepository>().ResetBannerCountersAsync(stoppingToken);
 				var rows = await scope.ServiceProvider.GetRequiredService<ISearchProjection>().RefreshAsync(SearchScope.All, stoppingToken);

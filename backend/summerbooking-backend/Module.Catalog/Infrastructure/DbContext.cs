@@ -1,4 +1,5 @@
-﻿using BuildingBlocks.Infrastructure.Persistence;
+﻿using BuildingBlocks.Infrastructure.Messaging;
+using BuildingBlocks.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Module.Catalog.Domain.Entities;
 using Module.Catalog.Domain.Enums;
@@ -136,6 +137,7 @@ public sealed class DbContext : Microsoft.EntityFrameworkCore.DbContext
 	protected override void OnModelCreating(ModelBuilder modelBuilder)
 	{
 		modelBuilder.HasDefaultSchema(Schema);
+		modelBuilder.AddOutbox(Schema);
 
 		// Enum nativi PostgreSQL del modulo. Stessa lista (nome C# + label PG) di DesignTimeDbContextFactory e di
 		// ModulePersistenceRegistration.AddModuleCatalogPersistence — non farla divergere.

@@ -40,6 +40,89 @@ namespace Module.Privacy.Infrastructure.Migrations
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "privacy", "subject_kind", new[] { "customer", "user" });
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("BuildingBlocks.Infrastructure.Messaging.OutboxMessage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasComment("Id dell'evento (EventId).");
+
+                    b.Property<int>("Attempts")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("attempts")
+                        .HasDefaultValueSql("0")
+                        .HasComment("Tentativi di consegna falliti.");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasComment("Istante di scrittura nell'outbox.");
+
+                    b.PrimitiveCollection<List<string>>("DeliveredHandlers")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text[]")
+                        .HasColumnName("delivered_handlers")
+                        .HasDefaultValueSql("'{}'::text[]")
+                        .HasComment("Gestori che lo hanno gia' ricevuto.");
+
+                    b.Property<string>("EventType")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("event_type")
+                        .HasComment("Nome completo del tipo dell'evento.");
+
+                    b.Property<DateTime?>("FailedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("failed_at")
+                        .HasComment("Tentativi esauriti: non si riprova piu'.");
+
+                    b.Property<string>("LastError")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("last_error")
+                        .HasComment("Ultimo errore di consegna.");
+
+                    b.Property<DateTime>("NextAttemptAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("next_attempt_at")
+                        .HasComment("Da quando il dispatcher puo' consegnarlo.");
+
+                    b.Property<DateTime>("OccurredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("occurred_at")
+                        .HasComment("Istante dell'evento.");
+
+                    b.Property<string>("Payload")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("payload")
+                        .HasComment("Evento serializzato.");
+
+                    b.Property<DateTime?>("ProcessedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("processed_at")
+                        .HasComment("Consegnato a tutti i gestori.");
+
+                    b.HasKey("Id")
+                        .HasName("pk_privacy_outbox_messages");
+
+                    b.HasIndex("NextAttemptAt")
+                        .HasDatabaseName("ix_privacy_outbox_messages_due")
+                        .HasFilter("processed_at IS NULL AND failed_at IS NULL");
+
+                    b.HasIndex("ProcessedAt")
+                        .HasDatabaseName("ix_privacy_outbox_messages_processed")
+                        .HasFilter("processed_at IS NOT NULL");
+
+                    b.ToTable("outbox_messages", "privacy", t =>
+                        {
+                            t.HasComment("Eventi verso gli altri moduli in attesa di consegna, salvati nella stessa transazione dell'azione che li genera.");
+                        });
+                });
+
             modelBuilder.Entity("Module.Privacy.Domain.Entities.ArchiveManifest", b =>
                 {
                     b.Property<long>("Id")

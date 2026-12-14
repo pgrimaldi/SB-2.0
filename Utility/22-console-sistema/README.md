@@ -51,6 +51,10 @@ powershell -ExecutionPolicy Bypass -File setup.ps1     # una volta
 .venv\Scripts\python.exe main.py                       # oppure F5 da VS Code
 ```
 
+Per aprirla con un doppio clic: `powershell -ExecutionPolicy Bypass -File crea-collegamento.ps1`, una volta sola.
+Crea sul desktop il collegamento «SummerBooking - Console sistema», che avvia i sorgenti di questa cartella senza la
+finestra della console. L'icona si sceglie con `-Icona "file,indice"` o da Proprietà del collegamento.
+
 All'avvio legge utente e ruoli, poi da sola stato, bucket e gruppi di log dell'ambiente. Cambiando
 ambiente i dati si svuotano e si rileggono; il passaggio a `prod` chiede conferma e l'intestazione
 diventa rossa. In prod ogni scrittura si conferma scrivendo il nome dello stack.

@@ -1,0 +1,3402 @@
+{
+  "components": {
+    "schemas": {
+      "ChangePasswordRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "currentPassword": {
+            "example": "Sdraio-2025!",
+            "nullable": true,
+            "type": "string"
+          },
+          "newPassword": {
+            "example": "Ombrellone-2026!",
+            "type": "string"
+          }
+        },
+        "required": [
+          "newPassword"
+        ],
+        "type": "object"
+      },
+      "ComboboxItem": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "value"
+        ],
+        "type": "object"
+      },
+      "CreateLicensePlanRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "example": "premium",
+            "type": "string"
+          },
+          "durationMonths": {
+            "example": 12,
+            "format": "int32",
+            "type": "integer"
+          },
+          "sortOrder": {
+            "example": 2,
+            "format": "int32",
+            "type": "integer"
+          },
+          "translations": {
+            "items": {
+              "$ref": "#/components/schemas/LicensePlanTranslationDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "code",
+          "durationMonths",
+          "translations"
+        ],
+        "type": "object"
+      },
+      "CreateOwnerRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "example": "mario.rossi@example.com",
+            "type": "string"
+          },
+          "firstName": {
+            "example": "Mario",
+            "nullable": true,
+            "type": "string"
+          },
+          "language": {
+            "enum": [
+              "it",
+              "en",
+              "fr",
+              "es",
+              "de",
+              "zh",
+              "ar"
+            ],
+            "example": "it",
+            "nullable": true,
+            "type": "string"
+          },
+          "lastName": {
+            "example": "Rossi",
+            "nullable": true,
+            "type": "string"
+          },
+          "onlineReservationEnabled": {
+            "example": true,
+            "nullable": true,
+            "type": "boolean"
+          },
+          "password": {
+            "example": "Ombrellone-2026!",
+            "type": "string"
+          },
+          "phone": {
+            "example": "333 1234567",
+            "nullable": true,
+            "type": "string"
+          },
+          "phoneCountryCode": {
+            "example": "\u002B39",
+            "nullable": true,
+            "type": "string"
+          },
+          "username": {
+            "example": "cassa1",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ],
+        "type": "object"
+      },
+      "CreatePanelUserRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "example": "mario.rossi@example.com",
+            "nullable": true,
+            "type": "string"
+          },
+          "emailIsContact": {
+            "example": true,
+            "type": "boolean"
+          },
+          "password": {
+            "example": "Ombrellone-2026!",
+            "nullable": true,
+            "type": "string"
+          },
+          "phone": {
+            "example": "333 1234567",
+            "nullable": true,
+            "type": "string"
+          },
+          "phoneCountryCode": {
+            "example": "\u002B39",
+            "nullable": true,
+            "type": "string"
+          },
+          "phoneIsContact": {
+            "example": true,
+            "type": "boolean"
+          },
+          "role": {
+            "enum": [
+              "systemadmin",
+              "superadmin",
+              "consumer",
+              "admin",
+              "lifeguard",
+              "manager",
+              "cashoperator",
+              "websiteadmin",
+              "user1",
+              "waiter",
+              "affiliate",
+              "advancedlifeguard",
+              "marketing",
+              "dailycashoperator"
+            ],
+            "example": "manager",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "password",
+          "role"
+        ],
+        "type": "object"
+      },
+      "CreateStaffUserRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "example": "mario.rossi@example.com",
+            "type": "string"
+          },
+          "emailIsContact": {
+            "example": true,
+            "type": "boolean"
+          },
+          "firstName": {
+            "example": "Mario",
+            "nullable": true,
+            "type": "string"
+          },
+          "isResourceScopeRestricted": {
+            "example": false,
+            "type": "boolean"
+          },
+          "language": {
+            "enum": [
+              "it",
+              "en",
+              "fr",
+              "es",
+              "de",
+              "zh",
+              "ar"
+            ],
+            "example": "it",
+            "nullable": true,
+            "type": "string"
+          },
+          "lastName": {
+            "example": "Rossi",
+            "nullable": true,
+            "type": "string"
+          },
+          "password": {
+            "example": "Ombrellone-2026!",
+            "type": "string"
+          },
+          "phone": {
+            "example": "333 1234567",
+            "nullable": true,
+            "type": "string"
+          },
+          "phoneCountryCode": {
+            "example": "\u002B39",
+            "nullable": true,
+            "type": "string"
+          },
+          "phoneIsContact": {
+            "example": true,
+            "type": "boolean"
+          },
+          "resourceScopes": {
+            "example": [
+              "settore-a",
+              "settore-b"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "nullable": true,
+            "type": "array"
+          },
+          "role": {
+            "enum": [
+              "admin",
+              "lifeguard",
+              "manager",
+              "cashoperator",
+              "dailycashoperator",
+              "user1",
+              "waiter",
+              "affiliate",
+              "advancedlifeguard",
+              "marketing"
+            ],
+            "example": "cashoperator",
+            "type": "string"
+          },
+          "username": {
+            "example": "cassa1",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "password",
+          "role"
+        ],
+        "type": "object"
+      },
+      "CurrentContractDto": {
+        "additionalProperties": false,
+        "properties": {
+          "accepted": {
+            "example": true,
+            "type": "boolean"
+          },
+          "acceptedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "downloadUrl": {
+            "example": "https://documenti.summerbooking.it/contracts/2026.1.pdf?X-Amz-Expires=300\u0026X-Amz-Signature=esempio",
+            "type": "string"
+          },
+          "id": {
+            "example": "0199c2a4-5b7e-7d21-8f3a-2c4b6d8e0f12",
+            "format": "uuid",
+            "type": "string"
+          },
+          "publishedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "title": {
+            "example": "Condizioni di servizio 2026",
+            "nullable": true,
+            "type": "string"
+          },
+          "versionCode": {
+            "example": "2026.1",
+            "type": "string"
+          }
+        },
+        "required": [
+          "downloadUrl",
+          "versionCode"
+        ],
+        "type": "object"
+      },
+      "CustomerMaskedListItemDto": {
+        "additionalProperties": false,
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "emailMasked": {
+            "example": "m*********@example.com",
+            "nullable": true,
+            "type": "string"
+          },
+          "fullName": {
+            "example": "Rossi Mario",
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "example": "0199c2a4-5b7e-7d21-8f3a-2c4b6d8e0f12",
+            "format": "uuid",
+            "type": "string"
+          },
+          "isBlacklisted": {
+            "example": false,
+            "type": "boolean"
+          },
+          "lastActivityAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "phoneMasked": {
+            "example": "*******567",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CustomerMaskedListItemDtoPagedResult": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CustomerMaskedListItemDto"
+            },
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "pageSize": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "total": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "DeleteAccountRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "password": {
+            "example": "Ombrellone-2026!",
+            "nullable": true,
+            "type": "string"
+          },
+          "provider": {
+            "enum": [
+              "google",
+              "facebook",
+              "apple"
+            ],
+            "example": "google",
+            "nullable": true,
+            "type": "string"
+          },
+          "providerToken": {
+            "example": "eyJhbGciOiJSUzI1NiIsImtpZCI6Imdvb2dsZS0xIn0.eyJzdWIiOiIxMDk4NzY1NDMyMTAifQ.firma-del-provider",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ExternalTokenRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "client_id": {
+            "type": "string"
+          },
+          "client_secret": {
+            "type": "string"
+          },
+          "grant_type": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ForgotPasswordRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "app": {
+            "enum": [
+              "hub",
+              "customer",
+              "admin"
+            ],
+            "example": "hub",
+            "type": "string"
+          },
+          "email": {
+            "example": "mario.rossi@example.com",
+            "type": "string"
+          }
+        },
+        "required": [
+          "app",
+          "email"
+        ],
+        "type": "object"
+      },
+      "HumanChallenge": {
+        "additionalProperties": false,
+        "properties": {
+          "algorithm": {
+            "type": "string"
+          },
+          "challenge": {
+            "type": "string"
+          },
+          "maxNumber": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "salt": {
+            "type": "string"
+          },
+          "signature": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "algorithm",
+          "challenge",
+          "salt",
+          "signature"
+        ],
+        "type": "object"
+      },
+      "ImpersonationExchangeRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "example": "eyJhbGciOiJIUzI1NiIsImtpZCI6ImRldi11c2VyLTEiLCJ0eXAiOiJKV1QifQ.eyJzdWIiOiIwMTk5YzJhNC01YjdlLTdkMjEtOGYzYS0yYzRiNmQ4ZTBmMTIifQ.Qm9yZGVyLWZpcm1hLWRpLWVzZW1waW8",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "type": "object"
+      },
+      "LicensePlanTranslationDto": {
+        "additionalProperties": false,
+        "properties": {
+          "culture": {
+            "example": "it",
+            "type": "string"
+          },
+          "description": {
+            "example": "Tutte le funzioni del gestionale, compresa la prenotazione online",
+            "nullable": true,
+            "type": "string"
+          },
+          "label": {
+            "example": "Advanced",
+            "type": "string"
+          }
+        },
+        "required": [
+          "culture",
+          "label"
+        ],
+        "type": "object"
+      },
+      "LoginRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "app": {
+            "enum": [
+              "hub",
+              "customer",
+              "admin"
+            ],
+            "example": "hub",
+            "type": "string"
+          },
+          "password": {
+            "example": "Ombrellone-2026!",
+            "type": "string"
+          },
+          "remember": {
+            "example": true,
+            "type": "boolean"
+          },
+          "username": {
+            "example": "cassa1",
+            "type": "string"
+          }
+        },
+        "required": [
+          "app",
+          "password",
+          "username"
+        ],
+        "type": "object"
+      },
+      "PanelUserDto": {
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "example": "mario.rossi@example.com",
+            "type": "string"
+          },
+          "emailIsContact": {
+            "example": true,
+            "type": "boolean"
+          },
+          "idUser": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "phone": {
+            "example": "333 1234567",
+            "nullable": true,
+            "type": "string"
+          },
+          "phoneCountryCode": {
+            "example": "\u002B39",
+            "nullable": true,
+            "type": "string"
+          },
+          "phoneIsContact": {
+            "example": true,
+            "type": "boolean"
+          },
+          "role": {
+            "enum": [
+              "systemadmin",
+              "superadmin",
+              "consumer",
+              "admin",
+              "lifeguard",
+              "manager",
+              "cashoperator",
+              "websiteadmin",
+              "user1",
+              "waiter",
+              "affiliate",
+              "advancedlifeguard",
+              "marketing",
+              "dailycashoperator"
+            ],
+            "example": "manager",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "role"
+        ],
+        "type": "object"
+      },
+      "RegisterRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "example": "mario.rossi@example.com",
+            "type": "string"
+          },
+          "firstName": {
+            "example": "Mario",
+            "nullable": true,
+            "type": "string"
+          },
+          "language": {
+            "enum": [
+              "it",
+              "en",
+              "fr",
+              "es",
+              "de",
+              "zh",
+              "ar"
+            ],
+            "example": "it",
+            "type": "string"
+          },
+          "lastName": {
+            "example": "Rossi",
+            "nullable": true,
+            "type": "string"
+          },
+          "newsletterConsent": {
+            "example": false,
+            "type": "boolean"
+          },
+          "password": {
+            "example": "Ombrellone-2026!",
+            "type": "string"
+          },
+          "phone": {
+            "example": "333 1234567",
+            "nullable": true,
+            "type": "string"
+          },
+          "phoneCountryCode": {
+            "example": "\u002B39",
+            "nullable": true,
+            "type": "string"
+          },
+          "termsAccepted": {
+            "example": true,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "email",
+          "language",
+          "password",
+          "termsAccepted"
+        ],
+        "type": "object"
+      },
+      "ResetPasswordRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "newPassword": {
+            "example": "Ombrellone-2026!",
+            "type": "string"
+          },
+          "token": {
+            "example": "q8Zx3vN1kPf7Lr2Ws9Ty4Ua6Ob0Mc5Hd",
+            "type": "string"
+          }
+        },
+        "required": [
+          "newPassword",
+          "token"
+        ],
+        "type": "object"
+      },
+      "SaveCustomerRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "address": {
+            "example": "Viale Regina Elena 12",
+            "nullable": true,
+            "type": "string"
+          },
+          "blacklistReason": {
+            "example": "Mancato pagamento stagione 2025",
+            "nullable": true,
+            "type": "string"
+          },
+          "city": {
+            "example": "Rimini",
+            "nullable": true,
+            "type": "string"
+          },
+          "dateOfBirth": {
+            "example": "1980-01-01",
+            "format": "date",
+            "nullable": true,
+            "type": "string"
+          },
+          "discountNote": {
+            "example": "Sconto 10% cliente abituale",
+            "nullable": true,
+            "type": "string"
+          },
+          "email": {
+            "example": "mario.rossi@example.com",
+            "nullable": true,
+            "type": "string"
+          },
+          "fiscalCode": {
+            "example": "RSSMRA80A01H294L",
+            "nullable": true,
+            "type": "string"
+          },
+          "fullName": {
+            "example": "Rossi Mario",
+            "type": "string"
+          },
+          "isBlacklisted": {
+            "example": false,
+            "type": "boolean"
+          },
+          "note": {
+            "example": "Preferisce la prima fila",
+            "nullable": true,
+            "type": "string"
+          },
+          "otherNames": {
+            "example": "Anna Rossi, Luca Rossi",
+            "nullable": true,
+            "type": "string"
+          },
+          "phone": {
+            "example": "333 1234567",
+            "nullable": true,
+            "type": "string"
+          },
+          "phoneCountryCode": {
+            "example": "\u002B39",
+            "nullable": true,
+            "type": "string"
+          },
+          "phoneSecondary": {
+            "example": "0541 123456",
+            "nullable": true,
+            "type": "string"
+          },
+          "postalCode": {
+            "example": "47921",
+            "nullable": true,
+            "type": "string"
+          },
+          "vatNumber": {
+            "example": "01234567890",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "fullName"
+        ],
+        "type": "object"
+      },
+      "SelectedUserDto": {
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "example": "mario.rossi@example.com",
+            "type": "string"
+          },
+          "emailIsContact": {
+            "example": true,
+            "type": "boolean"
+          },
+          "idUser": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "phone": {
+            "example": "333 1234567",
+            "nullable": true,
+            "type": "string"
+          },
+          "phoneCountryCode": {
+            "example": "\u002B39",
+            "nullable": true,
+            "type": "string"
+          },
+          "phoneIsContact": {
+            "example": true,
+            "type": "boolean"
+          },
+          "role": {
+            "enum": [
+              "systemadmin",
+              "superadmin",
+              "consumer",
+              "admin",
+              "lifeguard",
+              "manager",
+              "cashoperator",
+              "websiteadmin",
+              "user1",
+              "waiter",
+              "affiliate",
+              "advancedlifeguard",
+              "marketing",
+              "dailycashoperator"
+            ],
+            "example": "manager",
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "role",
+          "version"
+        ],
+        "type": "object"
+      },
+      "SetContractAcceptanceRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "accepted": {
+            "example": true,
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "SetSubscriptionRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "example": 600,
+            "format": "double",
+            "nullable": true,
+            "type": "number"
+          },
+          "currency": {
+            "example": "EUR",
+            "nullable": true,
+            "type": "string"
+          },
+          "endsAt": {
+            "example": "2027-03-31T23:59:59Z",
+            "format": "date-time",
+            "type": "string"
+          },
+          "licensePlanCode": {
+            "example": "advanced",
+            "type": "string"
+          },
+          "startsAt": {
+            "example": "2026-04-01T00:00:00Z",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "endsAt",
+          "licensePlanCode"
+        ],
+        "type": "object"
+      },
+      "SignedPartnerTokenRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "apiKey": {
+            "nullable": true,
+            "type": "string"
+          },
+          "signature": {
+            "nullable": true,
+            "type": "string"
+          },
+          "timestamp": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SocialLoginRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "app": {
+            "enum": [
+              "hub",
+              "customer",
+              "admin"
+            ],
+            "example": "hub",
+            "type": "string"
+          },
+          "email": {
+            "example": "mario.rossi@example.com",
+            "nullable": true,
+            "type": "string"
+          },
+          "firstName": {
+            "example": "Mario",
+            "nullable": true,
+            "type": "string"
+          },
+          "language": {
+            "enum": [
+              "it",
+              "en",
+              "fr",
+              "es",
+              "de",
+              "zh",
+              "ar"
+            ],
+            "example": "it",
+            "nullable": true,
+            "type": "string"
+          },
+          "lastName": {
+            "example": "Rossi",
+            "nullable": true,
+            "type": "string"
+          },
+          "remember": {
+            "example": true,
+            "type": "boolean"
+          },
+          "termsAccepted": {
+            "example": true,
+            "type": "boolean"
+          },
+          "token": {
+            "example": "eyJhbGciOiJSUzI1NiIsImtpZCI6Imdvb2dsZS0xIn0.eyJzdWIiOiIxMDk4NzY1NDMyMTAifQ.firma-del-provider",
+            "type": "string"
+          }
+        },
+        "required": [
+          "app",
+          "token"
+        ],
+        "type": "object"
+      },
+      "StaffUserRowDto": {
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "example": "mario.rossi@example.com",
+            "type": "string"
+          },
+          "idUser": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "phone": {
+            "example": "333 1234567",
+            "nullable": true,
+            "type": "string"
+          },
+          "phoneCountryCode": {
+            "example": "\u002B39",
+            "nullable": true,
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "systemadmin",
+              "superadmin",
+              "consumer",
+              "admin",
+              "lifeguard",
+              "manager",
+              "cashoperator",
+              "websiteadmin",
+              "user1",
+              "waiter",
+              "affiliate",
+              "advancedlifeguard",
+              "marketing",
+              "dailycashoperator"
+            ],
+            "example": "manager",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "role"
+        ],
+        "type": "object"
+      },
+      "StaffUserRowDtoTablePage": {
+        "additionalProperties": false,
+        "properties": {
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/StaffUserRowDto"
+            },
+            "type": "array"
+          },
+          "total": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "rows"
+        ],
+        "type": "object"
+      },
+      "TableFilter": {
+        "additionalProperties": false,
+        "properties": {
+          "field": {
+            "type": "string"
+          },
+          "value": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "field",
+          "value"
+        ],
+        "type": "object"
+      },
+      "TableQuery": {
+        "additionalProperties": false,
+        "properties": {
+          "descending": {
+            "readOnly": true,
+            "type": "boolean"
+          },
+          "filters": {
+            "items": {
+              "$ref": "#/components/schemas/TableFilter"
+            },
+            "nullable": true,
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "pageSize": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "search": {
+            "nullable": true,
+            "type": "string"
+          },
+          "searchText": {
+            "nullable": true,
+            "readOnly": true,
+            "type": "string"
+          },
+          "sortDirection": {
+            "nullable": true,
+            "type": "string"
+          },
+          "sortField": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "page",
+          "pageSize",
+          "sortDirection"
+        ],
+        "type": "object"
+      },
+      "TwoFactorRequiredResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "expiresIn": {
+            "example": 604800,
+            "format": "int32",
+            "type": "integer"
+          },
+          "mfaToken": {
+            "example": "eyJhbGciOiJIUzI1NiIsImtpZCI6ImRldi11c2VyLTEiLCJ0eXAiOiJKV1QifQ.eyJzdWIiOiIwMTk5YzJhNC01YjdlLTdkMjEtOGYzYS0yYzRiNmQ4ZTBmMTIifQ.Qm9yZGVyLWZpcm1hLWRpLWVzZW1waW8",
+            "type": "string"
+          },
+          "twoFactorRequired": {
+            "example": true,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "mfaToken"
+        ],
+        "type": "object"
+      },
+      "UpdateLicensePlanRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "durationMonths": {
+            "example": 12,
+            "format": "int32",
+            "type": "integer"
+          },
+          "isActive": {
+            "example": true,
+            "type": "boolean"
+          },
+          "sortOrder": {
+            "example": 2,
+            "format": "int32",
+            "type": "integer"
+          },
+          "translations": {
+            "items": {
+              "$ref": "#/components/schemas/LicensePlanTranslationDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "durationMonths",
+          "translations"
+        ],
+        "type": "object"
+      },
+      "UpdateOwnerRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "firstName": {
+            "example": "Mario",
+            "nullable": true,
+            "type": "string"
+          },
+          "language": {
+            "enum": [
+              "it",
+              "en",
+              "fr",
+              "es",
+              "de",
+              "zh",
+              "ar"
+            ],
+            "example": "it",
+            "nullable": true,
+            "type": "string"
+          },
+          "lastName": {
+            "example": "Rossi",
+            "nullable": true,
+            "type": "string"
+          },
+          "onlineReservationEnabled": {
+            "example": true,
+            "nullable": true,
+            "type": "boolean"
+          },
+          "password": {
+            "example": "Ombrellone-2026!",
+            "nullable": true,
+            "type": "string"
+          },
+          "phone": {
+            "example": "333 1234567",
+            "nullable": true,
+            "type": "string"
+          },
+          "phoneCountryCode": {
+            "example": "\u002B39",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "UpdatePanelUserRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "example": "mario.rossi@example.com",
+            "nullable": true,
+            "type": "string"
+          },
+          "emailIsContact": {
+            "example": true,
+            "type": "boolean"
+          },
+          "idUser": {
+            "nullable": true,
+            "type": "string"
+          },
+          "password": {
+            "example": "Ombrellone-2026!",
+            "nullable": true,
+            "type": "string"
+          },
+          "phone": {
+            "example": "333 1234567",
+            "nullable": true,
+            "type": "string"
+          },
+          "phoneCountryCode": {
+            "example": "\u002B39",
+            "nullable": true,
+            "type": "string"
+          },
+          "phoneIsContact": {
+            "example": true,
+            "type": "boolean"
+          },
+          "role": {
+            "enum": [
+              "systemadmin",
+              "superadmin",
+              "consumer",
+              "admin",
+              "lifeguard",
+              "manager",
+              "cashoperator",
+              "websiteadmin",
+              "user1",
+              "waiter",
+              "affiliate",
+              "advancedlifeguard",
+              "marketing",
+              "dailycashoperator"
+            ],
+            "example": "manager",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "role"
+        ],
+        "type": "object"
+      },
+      "UpdatePreferencesRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "language": {
+            "enum": [
+              "it",
+              "en",
+              "fr",
+              "es",
+              "de",
+              "zh",
+              "ar"
+            ],
+            "example": "it",
+            "nullable": true,
+            "type": "string"
+          },
+          "newsSectionEnabled": {
+            "example": true,
+            "nullable": true,
+            "type": "boolean"
+          },
+          "notificationSounds": {
+            "example": [
+              "management_booking",
+              "online_booking"
+            ],
+            "items": {
+              "enum": [
+                "management_booking",
+                "online_booking",
+                "management_service_booking",
+                "online_service_booking"
+              ],
+              "type": "string"
+            },
+            "nullable": true,
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "UpdateProfileRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "firstName": {
+            "example": "Mario",
+            "nullable": true,
+            "type": "string"
+          },
+          "lastName": {
+            "example": "Rossi",
+            "nullable": true,
+            "type": "string"
+          },
+          "phone": {
+            "example": "333 1234567",
+            "nullable": true,
+            "type": "string"
+          },
+          "phoneCountryCode": {
+            "example": "\u002B39",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "UpdateSecuritySettingsRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "twoFactorEnabled": {
+            "example": true,
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "UpdateStaffUserRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "example": "mario.rossi@example.com",
+            "nullable": true,
+            "type": "string"
+          },
+          "emailIsContact": {
+            "example": true,
+            "nullable": true,
+            "type": "boolean"
+          },
+          "firstName": {
+            "example": "Mario",
+            "nullable": true,
+            "type": "string"
+          },
+          "isResourceScopeRestricted": {
+            "example": false,
+            "nullable": true,
+            "type": "boolean"
+          },
+          "language": {
+            "enum": [
+              "it",
+              "en",
+              "fr",
+              "es",
+              "de",
+              "zh",
+              "ar"
+            ],
+            "example": "it",
+            "nullable": true,
+            "type": "string"
+          },
+          "lastName": {
+            "example": "Rossi",
+            "nullable": true,
+            "type": "string"
+          },
+          "password": {
+            "example": "Ombrellone-2026!",
+            "nullable": true,
+            "type": "string"
+          },
+          "phone": {
+            "example": "333 1234567",
+            "nullable": true,
+            "type": "string"
+          },
+          "phoneCountryCode": {
+            "example": "\u002B39",
+            "nullable": true,
+            "type": "string"
+          },
+          "phoneIsContact": {
+            "example": true,
+            "nullable": true,
+            "type": "boolean"
+          },
+          "resourceScopes": {
+            "example": [
+              "settore-a",
+              "settore-b"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "nullable": true,
+            "type": "array"
+          },
+          "role": {
+            "enum": [
+              "admin",
+              "lifeguard",
+              "manager",
+              "cashoperator",
+              "dailycashoperator",
+              "user1",
+              "waiter",
+              "affiliate",
+              "advancedlifeguard",
+              "marketing"
+            ],
+            "example": "cashoperator",
+            "nullable": true,
+            "type": "string"
+          },
+          "username": {
+            "example": "cassa1",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "VerifyEmailRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "token": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "type": "object"
+      },
+      "VerifyOtpRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "example": "482913",
+            "type": "string"
+          },
+          "mfaToken": {
+            "example": "eyJhbGciOiJIUzI1NiIsImtpZCI6ImRldi11c2VyLTEiLCJ0eXAiOiJKV1QifQ.eyJzdWIiOiIwMTk5YzJhNC01YjdlLTdkMjEtOGYzYS0yYzRiNmQ4ZTBmMTIifQ.Qm9yZGVyLWZpcm1hLWRpLWVzZW1waW8",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "mfaToken"
+        ],
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "Bearer": {
+        "bearerFormat": "JWT",
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  },
+  "info": {
+    "title": "Identity API",
+    "version": "v1"
+  },
+  "openapi": "3.0.4",
+  "paths": {
+    "/api/auth/signinApi": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignedPartnerTokenRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Identity - Partner esterni"
+        ]
+      }
+    },
+    "/api/identity/admin/contract-documents": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Identity - Contratti"
+        ]
+      },
+      "post": {
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "encoding": {
+                "file": {
+                  "style": "form"
+                },
+                "notes": {
+                  "style": "form"
+                },
+                "title": {
+                  "style": "form"
+                },
+                "versionCode": {
+                  "style": "form"
+                }
+              },
+              "schema": {
+                "properties": {
+                  "file": {
+                    "format": "binary",
+                    "type": "string"
+                  },
+                  "notes": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "versionCode": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "file",
+                  "versionCode"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Identity - Contratti"
+        ]
+      }
+    },
+    "/api/identity/admin/contract-documents/{documentId}/publish": {
+      "post": {
+        "parameters": [
+          {
+            "example": "0199c2a4-9d0e-7f1a-8b2c-3d4e5f6a7b8c",
+            "in": "path",
+            "name": "documentId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Identity - Contratti"
+        ]
+      }
+    },
+    "/api/identity/admin/license-plans": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Identity - Piani di licenza"
+        ]
+      },
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateLicensePlanRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Identity - Piani di licenza"
+        ]
+      }
+    },
+    "/api/identity/admin/license-plans/{code}": {
+      "put": {
+        "parameters": [
+          {
+            "example": "advanced",
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateLicensePlanRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Identity - Piani di licenza"
+        ]
+      }
+    },
+    "/api/identity/admin/properties/{propertyId}/impersonation": {
+      "post": {
+        "parameters": [
+          {
+            "example": "0199c2a4-1a2b-7c3d-9e4f-5a6b7c8d9e01",
+            "in": "path",
+            "name": "propertyId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Identity - Admin stabilimenti"
+        ]
+      }
+    },
+    "/api/identity/admin/properties/{propertyId}/owner": {
+      "get": {
+        "parameters": [
+          {
+            "example": "0199c2a4-1a2b-7c3d-9e4f-5a6b7c8d9e01",
+            "in": "path",
+            "name": "propertyId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Identity - Admin stabilimenti"
+        ]
+      },
+      "patch": {
+        "parameters": [
+          {
+            "example": "0199c2a4-1a2b-7c3d-9e4f-5a6b7c8d9e01",
+            "in": "path",
+            "name": "propertyId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateOwnerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Identity - Admin stabilimenti"
+        ]
+      },
+      "post": {
+        "parameters": [
+          {
+            "example": "0199c2a4-1a2b-7c3d-9e4f-5a6b7c8d9e01",
+            "in": "path",
+            "name": "propertyId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateOwnerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Identity - Admin stabilimenti"
+        ]
+      }
+    },
+    "/api/identity/admin/properties/{propertyId}/subscription": {
+      "get": {
+        "parameters": [
+          {
+            "example": "0199c2a4-1a2b-7c3d-9e4f-5a6b7c8d9e01",
+            "in": "path",
+            "name": "propertyId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Identity - Admin stabilimenti"
+        ]
+      }
+    },
+    "/api/identity/admin/properties/{propertyId}/subscription/cancel": {
+      "post": {
+        "parameters": [
+          {
+            "example": "0199c2a4-1a2b-7c3d-9e4f-5a6b7c8d9e01",
+            "in": "path",
+            "name": "propertyId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Identity - Admin stabilimenti"
+        ]
+      }
+    },
+    "/api/identity/admin/properties/{propertyId}/subscription/periods": {
+      "get": {
+        "parameters": [
+          {
+            "example": "0199c2a4-1a2b-7c3d-9e4f-5a6b7c8d9e01",
+            "in": "path",
+            "name": "propertyId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Identity - Admin stabilimenti"
+        ]
+      },
+      "post": {
+        "parameters": [
+          {
+            "example": "0199c2a4-1a2b-7c3d-9e4f-5a6b7c8d9e01",
+            "in": "path",
+            "name": "propertyId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetSubscriptionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Identity - Admin stabilimenti"
+        ]
+      }
+    },
+    "/api/identity/admin/properties/{propertyId}/subscription/reactivate": {
+      "post": {
+        "parameters": [
+          {
+            "example": "0199c2a4-1a2b-7c3d-9e4f-5a6b7c8d9e01",
+            "in": "path",
+            "name": "propertyId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Identity - Admin stabilimenti"
+        ]
+      }
+    },
+    "/api/identity/admin/properties/{propertyId}/subscription/suspend": {
+      "post": {
+        "parameters": [
+          {
+            "example": "0199c2a4-1a2b-7c3d-9e4f-5a6b7c8d9e01",
+            "in": "path",
+            "name": "propertyId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Identity - Admin stabilimenti"
+        ]
+      }
+    },
+    "/api/identity/auth/email-availability": {
+      "get": {
+        "parameters": [
+          {
+            "example": "mario.rossi@example.com",
+            "in": "query",
+            "name": "email",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Identity - Auth"
+        ]
+      }
+    },
+    "/api/identity/auth/email/verify": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyEmailRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Identity - Auth"
+        ]
+      }
+    },
+    "/api/identity/auth/impersonation/exchange": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImpersonationExchangeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Identity - Auth"
+        ]
+      }
+    },
+    "/api/identity/auth/login": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TwoFactorRequiredResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Identity - Auth"
+        ]
+      }
+    },
+    "/api/identity/auth/login/apple": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SocialLoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TwoFactorRequiredResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Identity - Auth"
+        ]
+      }
+    },
+    "/api/identity/auth/login/facebook": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SocialLoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TwoFactorRequiredResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Identity - Auth"
+        ]
+      }
+    },
+    "/api/identity/auth/login/google": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SocialLoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TwoFactorRequiredResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Identity - Auth"
+        ]
+      }
+    },
+    "/api/identity/auth/login/verify-otp": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyOtpRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Identity - Auth"
+        ]
+      }
+    },
+    "/api/identity/auth/logout": {
+      "post": {
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Identity - Auth"
+        ]
+      }
+    },
+    "/api/identity/auth/password/forgot": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ForgotPasswordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Identity - Auth"
+        ]
+      }
+    },
+    "/api/identity/auth/password/reset": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetPasswordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Identity - Auth"
+        ]
+      }
+    },
+    "/api/identity/auth/refresh": {
+      "post": {
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Identity - Auth"
+        ]
+      }
+    },
+    "/api/identity/auth/register": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Identity - Auth"
+        ]
+      }
+    },
+    "/api/identity/contract-documents/current": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrentContractDto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Identity - Contratti"
+        ]
+      }
+    },
+    "/api/identity/contract-documents/{documentId}/acceptance": {
+      "put": {
+        "parameters": [
+          {
+            "example": "0199c2a4-9d0e-7f1a-8b2c-3d4e5f6a7b8c",
+            "in": "path",
+            "name": "documentId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetContractAcceptanceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Identity - Contratti"
+        ]
+      }
+    },
+    "/api/identity/customers": {
+      "get": {
+        "parameters": [
+          {
+            "example": "mario",
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "example": false,
+            "in": "query",
+            "name": "blacklistOnly",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "example": "fullName",
+            "in": "query",
+            "name": "sortBy",
+            "schema": {
+              "enum": [
+                "fullName",
+                "email",
+                "phone",
+                "createdAt",
+                "lastActivityAt"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "example": "asc",
+            "in": "query",
+            "name": "sortDir",
+            "schema": {
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "example": 1,
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "example": 20,
+            "in": "query",
+            "name": "pageSize",
+            "schema": {
+              "enum": [
+                10,
+                20,
+                25,
+                50,
+                100,
+                200,
+                300
+              ],
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerMaskedListItemDtoPagedResult"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Identity - Contatti"
+        ]
+      },
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveCustomerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Identity - Contatti"
+        ]
+      }
+    },
+    "/api/identity/customers/export": {
+      "get": {
+        "parameters": [
+          {
+            "example": "mario",
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "example": false,
+            "in": "query",
+            "name": "blacklistOnly",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "example": "fullName",
+            "in": "query",
+            "name": "sortBy",
+            "schema": {
+              "enum": [
+                "fullName",
+                "email",
+                "phone",
+                "createdAt",
+                "lastActivityAt"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "example": "asc",
+            "in": "query",
+            "name": "sortDir",
+            "schema": {
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "example": 1,
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "example": 20,
+            "in": "query",
+            "name": "pageSize",
+            "schema": {
+              "enum": [
+                10,
+                20,
+                25,
+                50,
+                100,
+                200,
+                300
+              ],
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "example": "xlsx",
+            "in": "query",
+            "name": "format",
+            "schema": {
+              "enum": [
+                "csv",
+                "xlsx"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Identity - Contatti"
+        ]
+      }
+    },
+    "/api/identity/customers/{customerId}": {
+      "delete": {
+        "parameters": [
+          {
+            "example": "0199c2a4-7c8d-7e9f-8a0b-1c2d3e4f5a6b",
+            "in": "path",
+            "name": "customerId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Identity - Contatti"
+        ]
+      },
+      "get": {
+        "parameters": [
+          {
+            "example": "0199c2a4-7c8d-7e9f-8a0b-1c2d3e4f5a6b",
+            "in": "path",
+            "name": "customerId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Identity - Contatti"
+        ]
+      },
+      "put": {
+        "parameters": [
+          {
+            "example": "0199c2a4-7c8d-7e9f-8a0b-1c2d3e4f5a6b",
+            "in": "path",
+            "name": "customerId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveCustomerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Identity - Contatti"
+        ]
+      }
+    },
+    "/api/identity/external/token": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExternalTokenRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Identity - Partner esterni"
+        ]
+      }
+    },
+    "/api/identity/license-plans": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Identity - Piani di licenza"
+        ]
+      }
+    },
+    "/api/identity/me": {
+      "delete": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteAccountRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Identity - Me"
+        ]
+      },
+      "get": {
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Identity - Me"
+        ]
+      },
+      "put": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProfileRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Identity - Me"
+        ]
+      }
+    },
+    "/api/identity/me/email-verification": {
+      "post": {
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Identity - Me"
+        ]
+      }
+    },
+    "/api/identity/me/liked-bathhouses": {
+      "get": {
+        "parameters": [
+          {
+            "example": 1,
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "default": 1,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "example": 20,
+            "in": "query",
+            "name": "pageSize",
+            "schema": {
+              "default": 20,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Identity - Preferiti"
+        ]
+      }
+    },
+    "/api/identity/me/liked-bathhouses/{bathhouseId}": {
+      "delete": {
+        "parameters": [
+          {
+            "example": "0199c2a4-1a2b-7c3d-9e4f-5a6b7c8d9e01",
+            "in": "path",
+            "name": "bathhouseId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Identity - Preferiti"
+        ]
+      },
+      "put": {
+        "parameters": [
+          {
+            "example": "0199c2a4-1a2b-7c3d-9e4f-5a6b7c8d9e01",
+            "in": "path",
+            "name": "bathhouseId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Identity - Preferiti"
+        ]
+      }
+    },
+    "/api/identity/me/password": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Identity - Me"
+        ]
+      }
+    },
+    "/api/identity/me/preferences": {
+      "patch": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePreferencesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Identity - Me"
+        ]
+      }
+    },
+    "/api/identity/me/sessions": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Identity - Me"
+        ]
+      }
+    },
+    "/api/identity/me/sessions/{sessionId}": {
+      "delete": {
+        "parameters": [
+          {
+            "example": "0199c2a4-2b3c-7d4e-8f5a-6b7c8d9e0f1a",
+            "in": "path",
+            "name": "sessionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Identity - Me"
+        ]
+      }
+    },
+    "/api/identity/property-security-settings": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Identity - Utenti stabilimento"
+        ]
+      },
+      "put": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSecuritySettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Identity - Utenti stabilimento"
+        ]
+      }
+    },
+    "/api/identity/property-users": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Identity - Utenti stabilimento"
+        ]
+      },
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateStaffUserRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Identity - Utenti stabilimento"
+        ]
+      }
+    },
+    "/api/identity/property-users/create-user": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePanelUserRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PanelUserDto"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Identity - Utenti stabilimento"
+        ]
+      }
+    },
+    "/api/identity/property-users/get-selected-user": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "idUser",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SelectedUserDto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Identity - Utenti stabilimento"
+        ]
+      }
+    },
+    "/api/identity/property-users/update-user": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePanelUserRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PanelUserDto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Identity - Utenti stabilimento"
+        ]
+      }
+    },
+    "/api/identity/property-users/user-combobox": {
+      "post": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ComboboxItem"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Identity - Utenti stabilimento"
+        ]
+      }
+    },
+    "/api/identity/property-users/users-list": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TableQuery"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffUserRowDtoTablePage"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Identity - Utenti stabilimento"
+        ]
+      }
+    },
+    "/api/identity/property-users/{userId}": {
+      "delete": {
+        "parameters": [
+          {
+            "example": "0199c2a4-5b7e-7d21-8f3a-2c4b6d8e0f12",
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Identity - Utenti stabilimento"
+        ]
+      },
+      "patch": {
+        "parameters": [
+          {
+            "example": "0199c2a4-5b7e-7d21-8f3a-2c4b6d8e0f12",
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateStaffUserRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Identity - Utenti stabilimento"
+        ]
+      }
+    },
+    "/api/identity/roles/assignable": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Identity - Utenti stabilimento"
+        ]
+      }
+    },
+    "/api/sb/teamsystem/v1/oauth/access_token": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "client_id",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "client_secret",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "grant_type",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Identity - Partner esterni"
+        ]
+      }
+    },
+    "/api/security/human-challenge": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HumanChallenge"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Sicurezza"
+        ]
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Identity - Admin stabilimenti"
+    },
+    {
+      "name": "Identity - Auth"
+    },
+    {
+      "name": "Identity - Contatti"
+    },
+    {
+      "name": "Identity - Contratti"
+    },
+    {
+      "name": "Identity - Me"
+    },
+    {
+      "name": "Identity - Partner esterni"
+    },
+    {
+      "name": "Identity - Piani di licenza"
+    },
+    {
+      "name": "Identity - Preferiti"
+    },
+    {
+      "name": "Identity - Utenti stabilimento"
+    },
+    {
+      "name": "Sicurezza"
+    }
+  ]
+}

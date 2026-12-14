@@ -202,7 +202,8 @@ public static class Endpoints
 			.Produces<ReservationDto>()
 			.RequireAuthorization(Policy(Permissions.BookingsOnline));
 
-		var me = api.MapGroup("/me/reservations").WithTags("Booking - Area cliente");
+		// Qualunque utente autenticato: ogni servizio filtra sulle prenotazioni del cliente del token.
+		var me = api.MapGroup("/me/reservations").WithTags("Booking - Area cliente").RequireAuthorization();
 
 		me.MapGet("/", async (CustomerAreaService service, CancellationToken ct) => Results.Ok(await service.ListAsync(ct)))
 			.Produces<IReadOnlyList<CustomerReservationDto>>();

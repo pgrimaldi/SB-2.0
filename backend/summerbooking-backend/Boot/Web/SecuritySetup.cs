@@ -34,7 +34,6 @@ public static class SecuritySetup
 		services.AddScoped<ICurrentUser>(sp => sp.GetRequiredService<HttpRequestUser>());
 		services.AddScoped<IRequestContext>(sp => sp.GetRequiredService<HttpRequestUser>());
 		services.AddScoped<IRequestLanguage>(sp => sp.GetRequiredService<HttpRequestUser>());
-		services.AddScoped<IIntegrationEventPublisher, InProcessEventPublisher>();
 		services.AddScoped<IAuditTrail, AuditTrail>();
 
 		// Anti-robot dei form pubblici: prova di lavoro (nessun servizio esterno) o Cloudflare Turnstile.

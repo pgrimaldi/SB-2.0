@@ -1,6 +1,7 @@
 ﻿<Solution>
   <Project Path="ArchitectureTests/ArchitectureTests.csproj" />
   <Project Path="Boot/Boot.csproj" />
+  <Project Path="Boot.IntegrationTests/Boot.IntegrationTests.csproj" />
   <Project Path="BuildingBlocks.Application/BuildingBlocks.Application.csproj" />
   <Project Path="BuildingBlocks.Infrastructure/BuildingBlocks.Infrastructure.csproj" />
   <Project Path="Module.Audit/Module.Audit.csproj" />
@@ -16,8 +17,10 @@
   <Project Path="Module.Payment/Module.Payment.csproj" />
   <Project Path="Module.Privacy/Module.Privacy.csproj" />
   <Project Path="Module.Switchboard/Module.Switchboard.csproj" />
-  <Project Path="Module.ZTest/Module.ZTest.csproj" Id="0bca0924-5109-4197-b4b3-c8124c4d750b" />
-  <Project Path="Module/Module._Template.csproj" />
   <Project Path="Shared/Shared.csproj" />
   <Project Path="BuildingBlocks.Infrastructure.Tests/BuildingBlocks.Infrastructure.Tests.csproj" />
+  <!-- Modulo di esempio, non applicativo: Boot non lo referenzia; serve agli architecture test. -->
+  <Folder Name="/esempi/">
+    <Project Path="Module.ZTest/Module.ZTest.csproj" Id="0bca0924-5109-4197-b4b3-c8124c4d750b" />
+  </Folder>
 </Solution>

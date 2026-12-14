@@ -1,3 +1,4 @@
+using BuildingBlocks.Infrastructure.Persistence;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -12,10 +13,12 @@ namespace Module.Booking.Infrastructure.Infras;
 /// Job notturno di Booking, all'ora italiana di <see cref="BookingJobOptions.NightlyAt"/>: elimina davvero le prenotazioni
 /// rimaste nel cestino oltre il tempo di conservazione (della prenotazione resta la traccia nel registro; incassi e scontrini
 /// restano in Payment e Fiskaly), dimentica i comandi offline vecchi e cancella i file allegati degli anni passati. Gira nel
-/// processo dell'host finché non esiste un host dedicato ai job; con più istanze il lavoro si ripete, il che è innocuo.
+/// processo dell'host finché non esiste un host dedicato ai job; con più istanze lo esegue solo quella che prende il lock.
 /// </summary>
 public sealed class BookingNightlyJob : BackgroundService
 {
+	private const string LockName = "booking.nightly";
+
 	private static readonly TimeZoneInfo Rome = TimeZoneInfo.FindSystemTimeZoneById("Europe/Rome");
 
 	private readonly IServiceScopeFactory _scopes;
@@ -44,6 +47,12 @@ public sealed class BookingNightlyJob : BackgroundService
 			}
 			try
 			{
+				await using var held = await JobLock.TryAcquireAsync<DbContext>(_scopes, LockName, stoppingToken);
+				if (held is null)
+				{
+					_logger.LogInformation("Job notturno di Booking: lo sta eseguendo un'altra istanza");
+					continue;
+				}
 				using var scope = _scopes.CreateScope();
 				var purged = await scope.ServiceProvider.GetRequiredService<TrashService>().PurgeExpiredAsync(_clock.UtcNow, stoppingToken);
 				_logger.LogInformation("Job notturno di Booking: {Purged} prenotazioni eliminate dal cestino", purged);

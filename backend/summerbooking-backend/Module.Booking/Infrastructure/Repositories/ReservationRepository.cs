@@ -514,6 +514,13 @@ public sealed class ReservationRepository : IReservationRepository
 		{
 			throw DomainException.Conflict(BookingErrors.VersionConflict);
 		}
+		// Due inserimenti contemporanei sulla stessa postazione possono aspettarsi a vicenda sul vincolo di esclusione:
+		// PostgreSQL ne interrompe uno con un deadlock invece che con la violazione (e la strategia di esecuzione lo
+		// avvolge come errore transitorio). Chi perde ha comunque trovato la postazione presa.
+		catch (Exception ex) when (ex.GetBaseException() is PostgresException { SqlState: PostgresErrorCodes.DeadlockDetected })
+		{
+			throw DomainException.Conflict(BookingErrors.SpotUnavailable);
+		}
 	}
 
 	public async Task<IBookingTransaction> BeginTransactionAsync(CancellationToken ct = default)

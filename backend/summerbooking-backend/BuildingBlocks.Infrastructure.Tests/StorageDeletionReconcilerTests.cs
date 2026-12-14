@@ -18,7 +18,9 @@ namespace BuildingBlocks.Infrastructure.Tests;
 public sealed class StorageDeletionReconcilerTests
 {
 	private const string Endpoint = "http://localhost:4566";
-	private const string Conn = "Host=localhost;Port=5432;Database=summer_booking_dev;Username=postgres;Password=postgres";
+	private static readonly string Conn =
+		Environment.GetEnvironmentVariable("SB_TEST_DB")
+		?? "Host=localhost;Port=5432;Database=summer_booking_dev;Username=postgres;Password=postgres";
 	private const string Marker = "prova-riconciliatore";
 
 	private static async Task<bool> AmbienteDisponibileAsync()

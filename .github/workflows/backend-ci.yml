@@ -1,0 +1,105 @@
+name: Backend CI
+
+# Build, controlli e test del backend .NET a ogni push e pull request che lo tocca.
+on:
+  push:
+    branches: [dev, main]
+    paths:
+      - "backend/**"
+      - ".github/workflows/backend-ci.yml"
+  pull_request:
+    paths:
+      - "backend/**"
+      - ".github/workflows/backend-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+    working-directory: backend/summerbooking-backend
+
+env:
+  DOTNET_NOLOGO: "true"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+  # Stesso nome e credenziali del database di sviluppo: i test d'integrazione lo trovano senza configurazione.
+  ConnectionStrings__SummerBooking: "Host=localhost;Port=5432;Database=summer_booking_dev;Username=postgres;Password=postgres"
+  SB_TEST_DB: "Host=localhost;Port=5432;Database=summer_booking_dev;Username=postgres;Password=postgres"
+  MODULES: "Identity Catalog Booking Payment Fiskaly FiscalPrint Notification Switchboard Chatbot Privacy Infra Audit"
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    services:
+      postgres:
+        # Stessa major di sb-dev (infra/dev/sb-dev.yaml, DBMajorVersion).
+        image: postgres:17.6
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: summer_booking_dev
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: .NET SDK
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Strumento dotnet-ef
+        run: dotnet tool install --global dotnet-ef --version 10.0.12
+
+      - name: Restore
+        run: dotnet restore summerbooking-backend.slnx
+
+      # Directory.Build.props: ogni avviso del compilatore e' un errore.
+      - name: Build
+        run: dotnet build summerbooking-backend.slnx --no-restore -c Release
+
+      # Il modello EF di ogni modulo deve coincidere con la sua ultima migration.
+      - name: Migration allineate al modello
+        run: |
+          for m in $MODULES; do
+            echo "::group::Module.$m"
+            dotnet ef migrations has-pending-model-changes --project "Module.$m/Module.$m.csproj" --no-build --configuration Release
+            echo "::endgroup::"
+          done
+
+      # Da zero su un database vuoto, come in un ambiente nuovo.
+      - name: Migration applicate da zero
+        run: |
+          for m in $MODULES; do
+            echo "::group::Module.$m"
+            dotnet ef database update --project "Module.$m/Module.$m.csproj" --no-build --configuration Release
+            echo "::endgroup::"
+          done
+
+      # Architettura, unit, integrazione su PostgreSQL, matrice di autorizzazione e contratti OpenAPI.
+      - name: Test
+        run: dotnet test summerbooking-backend.slnx --no-build -c Release --logger "console;verbosity=normal"
+
+      # Le vulnerabilita' note restano avvisi (non bloccano un rilascio urgente): qui si elencano.
+      - name: Pacchetti con vulnerabilita' note
+        run: |
+          dotnet list summerbooking-backend.slnx package --vulnerable --include-transitive | tee vulnerable.txt
+          if grep -q "has the following vulnerable packages" vulnerable.txt; then
+            echo "::warning::Ci sono pacchetti con vulnerabilita' note: vedere il log di questo passo."
+          fi

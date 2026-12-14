@@ -1,0 +1,30 @@
+# Fine riga del backend: nel repository sempre LF (come gia' oggi), in lavorazione CRLF per i file che
+# Visual Studio scrive su Windows. Evita i diff fatti di soli fine riga fra macchine diverse.
+* text=auto
+
+*.cs      text eol=crlf diff=csharp
+*.csproj  text eol=crlf
+*.slnx    text eol=crlf
+*.props   text eol=crlf
+*.targets text eol=crlf
+*.resx    text eol=crlf
+*.json    text eol=crlf
+*.http    text eol=crlf
+*.md      text eol=crlf
+*.txt     text eol=crlf
+
+# Letti da Linux (immagine Docker, CI): sempre LF
+Dockerfile      text eol=lf
+.dockerignore   text eol=lf
+*.sh            text eol=lf
+*.yml           text eol=lf
+*.yaml          text eol=lf
+
+# Binari
+*.ttf   binary
+*.png   binary
+*.jpg   binary
+*.ico   binary
+*.pdf   binary
+*.docx  binary
+*.xlsx  binary

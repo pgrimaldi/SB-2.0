@@ -1,0 +1,42 @@
+# Stile del codice del backend: applicato dall'IDE; in build solo come suggerimento (non blocca).
+root = true
+
+[*]
+end_of_line = crlf
+trim_trailing_whitespace = true
+
+[*.cs]
+indent_style = tab
+tab_width = 4
+indent_size = 4
+
+# Namespace a livello di file per i file nuovi
+csharp_style_namespace_declarations = file_scoped:suggestion
+# using di System per primi
+dotnet_sort_system_directives_first = true
+# var dove il tipo si legge dal lato destro
+csharp_style_var_when_type_is_apparent = true:suggestion
+# Campi privati con il trattino basso
+dotnet_naming_rule.private_fields_underscore.symbols = private_fields
+dotnet_naming_rule.private_fields_underscore.style = underscore_camel
+dotnet_naming_rule.private_fields_underscore.severity = suggestion
+dotnet_naming_symbols.private_fields.applicable_kinds = field
+dotnet_naming_symbols.private_fields.applicable_accessibilities = private
+dotnet_naming_style.underscore_camel.required_prefix = _
+dotnet_naming_style.underscore_camel.capitalization = camel_case
+
+[*.{csproj,props,targets,slnx,resx,xml}]
+indent_style = space
+indent_size = 2
+
+[*.json]
+indent_style = space
+indent_size = 2
+
+[*.{yml,yaml}]
+indent_style = space
+indent_size = 2
+end_of_line = lf
+
+[Dockerfile]
+end_of_line = lf

@@ -1,3 +1,4 @@
+using BuildingBlocks.Infrastructure.Messaging;
 using Module.Booking.Infrastructure.Infras;
 using Shared.Realtime;
 using BuildingBlocks.Infrastructure.Persistence;
@@ -66,6 +67,7 @@ public sealed class DbContext : Microsoft.EntityFrameworkCore.DbContext
 	protected override void OnModelCreating(ModelBuilder modelBuilder)
 	{
 		modelBuilder.HasDefaultSchema(Schema);
+		modelBuilder.AddOutbox(Schema);
 
 		// Enum nativi PostgreSQL del modulo (modelBuilder.HasPostgresEnum<TEnum>(Schema, "..."))
 		// vanno qui.
