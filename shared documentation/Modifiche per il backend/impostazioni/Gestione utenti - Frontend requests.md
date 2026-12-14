@@ -2,8 +2,9 @@
 
 Quello che il backend deve ancora fare perché la pagina **Gestione utenti** del gestionale funzioni come la vuole il
 frontend: il controllo fra email e nome utente nei salvataggi degli utenti, due dettagli di ordine (dei controlli di
-`get-selected-user` e delle voci del registro) e i codici di azione del registro per le azioni che nessun modulo registra
-ancora. Il documento è pensato per chi li implementa (anche un agente).
+`get-selected-user` e delle voci del registro), i codici di azione del registro per le azioni che nessun modulo registra
+ancora, gli utenti cancellati nel vecchio sistema, che oggi arrivano come attivi, e le ricerche con «_», «%» o «\», che
+oggi non trovano niente in nessuna tabella. Il documento è pensato per chi li implementa (anche un agente).
 
 La pagina è `/settings/user-management`; la schermata del registro è `/settings/user-management/logs`.
 
@@ -15,6 +16,8 @@ La pagina è `/settings/user-management`; la schermata del registro è `/setting
 | 3 | GET | `/api/identity/property-users/get-selected-user` | Lo stabilimento del token si controlla prima dell'id |
 | 5 | POST | `/api/audit/entries-list`, `/api/audit/export-log` | A parità di data, con `occurredAt` crescente, le voci più recenti prima |
 | 9 | | Registro | I codici delle azioni che nessun modulo registra ancora |
+| 10 | | Travaso dei dati | Gli utenti cancellati nel vecchio sistema non arrivano come attivi |
+| 11 | | Tutte le ricerche (`search`) | «_», «%» e «\» nel testo cercato valgono come caratteri |
 
 ## 2. Email e nome utente
 
@@ -81,6 +84,65 @@ crea l'ingresso della postazione per oggi, come `RemoveEntranceAsync` scrive gi�
 `line.SpotLabelSnapshot` (`:440`): se l'ingresso c'era già o la chiamata fallisce, nessuna voce. Il codice fa coppia con
 `booking.entrance_removed` (`Shared/Contracts/Audit/AuditActionCodes.cs:192`).
 
+## 10. Utenti cancellati nel vecchio sistema
+
+Su DEV la tabella della pagina (`POST /api/identity/property-users/users-list`) mostra anche account con l'email nella
+forma `del_<giorno>/<mese>/<anno>_<email>`, con il ruolo Amministratore o Bagnino; a volte la stessa email compare più
+volte con date diverse. Il backend di oggi non scrive email così: `StaffService.DeleteAsync`
+(`Module.Identity/Application/Services/StaffService.cs:268-276`) segna l'account come eliminato (`Account` è
+`ISoftDeletable`, `BuildingBlocks.Infrastructure/Persistence/SoftDeleteInterceptor.cs`) e il filtro globale lo toglie da
+tutte le letture (`ApplySoftDeleteQueryFilter`, `Module.Identity/Infrastructure/DbContext.cs:81`); l'email anonima che
+usa è un'altra (`Account.AnonymizedEmail`, `Module.Identity/Domain/Entities/Account.cs:100`). Sono quindi account
+cancellati nel vecchio sistema, arrivati con il travaso dei dati come account attivi (`deleted_at` `null`).
+
+Così compaiono nella tabella, nella combobox degli utenti (`user-combobox`, `StaffService.ComboboxAsync`) e nei filtri
+del registro, e il titolare può modificarli come utenti veri. L'accesso cerca anche fra i nomi utente
+(`AccountRepository.FindForLoginAsync`, `Module.Identity/Infrastructure/Repositories/AccountRepository.cs:31-41`): se
+questi account hanno ancora un nome utente e una password, chi li usava può ancora entrare.
+
+**Cosa ci serve**: gli account cancellati nel vecchio sistema non arrivano come attivi, né nei travasi futuri né in quelli
+già fatti. Come riconoscerli (il prefisso `del_` o un dato del vecchio sistema) e se travasarli come eliminati
+(`deleted_at` valorizzato) o non travasarli lo decide lo sviluppatore: l'agente glielo chiede, insieme al controllo su
+nome utente e password di quelli già travasati.
+
+Il frontend non cambia: mostra gli utenti che il backend restituisce.
+
+## 11. Ricerche con «_», «%» e «\»
+
+Il testo della ricerca delle tabelle (`search`) deve trovare «_», «%» e «\» come caratteri. Oggi un testo che ne contiene
+uno non trova niente: su DEV, in questa pagina, `users-list` con `"search": "del_"` risponde `{"total":0,"rows":[]}`,
+mentre con `"del"` restituisce anche gli account `del_…` della sezione 10. Il frontend manda il testo come è scritto
+(senza spazi ai lati, da 3 caratteri in su).
+
+`LikePattern.Contains` e `StartsWith` mettono `\` davanti a `\`, `%` e `_`
+(`BuildingBlocks.Infrastructure/Persistence/LikePattern.cs:10`), ma nessuna chiamata a `EF.Functions.ILike` passa il
+carattere di escape. Con Npgsql.EntityFrameworkCore.PostgreSQL 10.0.3 (`BuildingBlocks.Infrastructure.csproj:42`),
+`EF.Functions.ILike(a.Email, pattern)` diventa `a."Email" ILIKE @pattern ESCAPE ''`, che toglie a `\` il valore di escape:
+«del_» cerca quindi `del\` seguito da un carattere qualsiasi. `EF.Functions.ILike(a.Email, pattern, "\\")` diventa
+`ILIKE @pattern ESCAPE '\'` e il testo si cerca com'è.
+
+- **Ogni** `EF.Functions.ILike` con un pattern di `LikePattern` passa come terzo argomento il carattere di escape `"\\"`,
+  da una costante pubblica di `LikePattern`, così il carattere che mette `Escape` e quello della query sono lo stesso.
+- Oggi sono 40 chiamate in 13 file (su alcune righe ce n'è più di una), tutte in `Infrastructure/Repositories/` del modulo:
+
+| Modulo | File | Righe |
+|---|---|---|
+| `Module.Audit` | `AuditEntryRepository.cs` | 77, 78, 79 |
+| `Module.Booking` | `BookingGroupRepository.cs` | 43 |
+| `Module.Booking` | `ReservationRepository.cs` | 97, 468, 469, 471 |
+| `Module.Catalog` | `AgreementRepository.cs` | 20 |
+| `Module.Catalog` | `CatalogRepositories.cs` | 194 |
+| `Module.Catalog` | `DiscountRepository.cs` | 26, 48 |
+| `Module.Catalog` | `PlatformRepository.cs` | 23, 24 |
+| `Module.Catalog` | `PriceListRepository.cs` | 22, 74 |
+| `Module.Catalog` | `PublicCatalogRepository.cs` | 25, 26, 127, 143 |
+| `Module.Catalog` | `SeasonSectorRepositories.cs` | 98 |
+| `Module.Catalog` | `ServiceCatalogRepository.cs` | 23, 112, 138, 161 |
+| `Module.Identity` | `AccountRepository.cs` | 86 |
+| `Module.Identity` | `CustomerRepository.cs` | 42, 86, 87, 88, 89 |
+
+Il frontend non cambia.
+
 ## Verifica
 
 1. `create-user` con un'email uguale al nome utente di un altro account (anche con maiuscole diverse o spazi ai lati):
@@ -93,3 +155,7 @@ crea l'ingresso della postazione per oggi, come `RemoveEntranceAsync` scrive gi�
 5. `POST /api/booking/reservations/{id}/entrances` su una postazione senza ingresso oggi: una voce
    `booking.entrance_added` con `bookingNumber` e `spotLabel` della postazione; la stessa chiamata ripetuta nello stesso
    giorno non scrive una seconda voce.
+6. Dopo il travaso, `users-list` e `user-combobox` non restituiscono account con l'email che inizia per `del_`, e
+   l'accesso con il nome utente di un account cancellato nel vecchio sistema risponde 401 `auth.invalid_credentials`.
+7. Con due account `a_b@example.com` e `axb@example.com`, `users-list` con `"search": "a_b"` restituisce solo il primo e
+   con `"search": "a%b"` nessuno dei due; lo stesso vale per le altre ricerche della sezione 11.
