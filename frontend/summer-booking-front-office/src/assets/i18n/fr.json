@@ -532,7 +532,37 @@
           "next_six_months": "Six prochains mois",
           "confirm": "Confirmer"
         },
-        "filters": "Filtres",
+        "filters": {
+          "button": "Filtres",
+          "title": "Filtres",
+          "choose": "Sélectionner",
+          "cancel": "Annuler",
+          "apply": "Appliquer",
+          "payment_status": {
+            "label": "État du paiement"
+          },
+          "seasonal_booking": {
+            "label": "Réservations saisonnières"
+          },
+          "agreement_booking": {
+            "label": "Réservations avec conventions"
+          },
+          "group": {
+            "label": "Groupe"
+          },
+          "expiring": {
+            "label": "À échéance"
+          },
+          "online": {
+            "label": "En ligne"
+          },
+          "voucher_booking": {
+            "label": "Réservations avec bons"
+          },
+          "booking_typology": {
+            "label": "Type de réservation"
+          }
+        },
         "export": "Exporter",
         "print": "Imprimer",
         "open": "Ouvrir la réservation",

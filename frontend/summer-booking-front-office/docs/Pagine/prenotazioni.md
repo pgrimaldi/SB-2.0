@@ -41,7 +41,16 @@ Rotta `/bookings/reservations`, prima pagina della sezione Prenotazioni (vedi "S
 
 ## Filtri, Esporta e Stampa
 
-- "Filtri" c'è ma è spento: il suo popup arriverà con il suo mockup.
+- "Filtri" apre `app-reservation-filters-popup` (`components/management/bookings/`), con la grafica del popup Filtri
+  di Database: titolo, otto tendine a più scelte su due colonne (una sul telefono) e "Annulla" / "Applica". Le tendine
+  sono Stato pagamento, Prenotazioni stagionali, Prenotazioni con convenzioni, Gruppo, In scadenza, Online,
+  Prenotazioni con voucher e Tipologia prenotazioni.
+- Stato pagamento ha le voci dell'enum `PaymentStatusFilter` (lo stesso della tendina di Database): In attesa di
+  pagamento, Pagato totalmente, Pagato parzialmente, con i testi della colonna Stato
+  (`management.bookings.reservations.payment_status`).
+- Le altre tendine sono ancora vuote e la tabella non riceve filtri: "Annulla", "Applica", la X ed Esc chiudono soltanto
+  il popup, e le scelte si perdono. Valori, scelta singola o multipla e filtri mandati all'API si decidono tendina per
+  tendina.
 - "Esporta" e "Stampa" ci sono ma sono spenti: il backend non ha ancora le API, chieste nel documento delle richieste
   della pagina.
 

@@ -17,6 +17,7 @@ import {
   DATE_FORMATS,
   DateLanguageBehaviour,
 } from '../../../behaviours/i18n/date-language.behaviour';
+import { ReservationFiltersPopup } from '../../../components/management/bookings/reservation-filters-popup/reservation-filters-popup';
 import { DeleteItemsPopup } from '../../../components/management/delete-items-popup/delete-items-popup';
 import { ReadErrorPopup } from '../../../components/management/read-error-popup/read-error-popup';
 import { standardRowActions } from '../../../components/shared/tables/standard-row-actions';
@@ -95,6 +96,7 @@ const SPOT_SEPARATOR = ', ';
     DeleteItemsPopup,
     PageTitle,
     ReadErrorPopup,
+    ReservationFiltersPopup,
     Table,
     TableHeadingAction,
     TranslatePipe,
@@ -120,6 +122,7 @@ export class Reservations {
   protected readonly dateRange = signal<DateRange | null>(null);
   protected readonly filters = computed(() => dateRangeFilters(this.dateRange()));
   protected readonly idSelectedBookings = signal<readonly TableRowId[]>([]);
+  protected readonly isFiltersOpen = signal(false);
   protected readonly deleting = signal(false);
   protected readonly idBookingsToDelete = signal<readonly string[]>([]);
   protected readonly customerNameToDelete = signal<string | null>(null);

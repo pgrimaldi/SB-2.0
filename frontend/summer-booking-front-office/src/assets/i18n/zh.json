@@ -532,7 +532,37 @@
           "next_six_months": "未来六个月",
           "confirm": "确认"
         },
-        "filters": "筛选",
+        "filters": {
+          "button": "筛选",
+          "title": "筛选",
+          "choose": "请选择",
+          "cancel": "取消",
+          "apply": "应用",
+          "payment_status": {
+            "label": "付款状态"
+          },
+          "seasonal_booking": {
+            "label": "季节性预订"
+          },
+          "agreement_booking": {
+            "label": "协议预订"
+          },
+          "group": {
+            "label": "分组"
+          },
+          "expiring": {
+            "label": "即将到期"
+          },
+          "online": {
+            "label": "在线"
+          },
+          "voucher_booking": {
+            "label": "使用代金券的预订"
+          },
+          "booking_typology": {
+            "label": "预订类型"
+          }
+        },
         "export": "导出",
         "print": "打印",
         "open": "打开预订",

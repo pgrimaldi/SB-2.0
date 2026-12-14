@@ -1,0 +1,57 @@
+<ng-template #content>
+  <div class="reservation__filters__popup">
+    <h2 class="reservation__filters__popup__title">
+      {{ 'management.bookings.reservations.filters.title' | translate }}
+    </h2>
+
+    <div class="reservation__filters__popup__fields">
+      <app-filled-multi-select
+        [label]="'management.bookings.reservations.filters.payment_status.label' | translate"
+        [placeholder]="'management.bookings.reservations.filters.choose' | translate"
+        [options]="paymentStatusOptions()"
+      />
+      <app-filled-multi-select
+        [label]="'management.bookings.reservations.filters.seasonal_booking.label' | translate"
+        [placeholder]="'management.bookings.reservations.filters.choose' | translate"
+      />
+      <app-filled-multi-select
+        [label]="'management.bookings.reservations.filters.agreement_booking.label' | translate"
+        [placeholder]="'management.bookings.reservations.filters.choose' | translate"
+      />
+      <app-filled-multi-select
+        [label]="'management.bookings.reservations.filters.group.label' | translate"
+        [placeholder]="'management.bookings.reservations.filters.choose' | translate"
+      />
+      <app-filled-multi-select
+        [label]="'management.bookings.reservations.filters.expiring.label' | translate"
+        [placeholder]="'management.bookings.reservations.filters.choose' | translate"
+      />
+      <app-filled-multi-select
+        [label]="'management.bookings.reservations.filters.online.label' | translate"
+        [placeholder]="'management.bookings.reservations.filters.choose' | translate"
+      />
+      <app-filled-multi-select
+        [label]="'management.bookings.reservations.filters.voucher_booking.label' | translate"
+        [placeholder]="'management.bookings.reservations.filters.choose' | translate"
+      />
+      <app-filled-multi-select
+        [label]="'management.bookings.reservations.filters.booking_typology.label' | translate"
+        [placeholder]="'management.bookings.reservations.filters.choose' | translate"
+      />
+    </div>
+
+    <div class="reservation__filters__popup__buttons">
+      <app-button
+        [appearance]="ButtonAppearance.Light"
+        [size]="ButtonSize.Small"
+        [isFullWidth]="true"
+        (clicked)="close()"
+      >
+        {{ 'management.bookings.reservations.filters.cancel' | translate }}
+      </app-button>
+      <app-button [size]="ButtonSize.Small" [isFullWidth]="true" (clicked)="apply()">
+        {{ 'management.bookings.reservations.filters.apply' | translate }}
+      </app-button>
+    </div>
+  </div>
+</ng-template>

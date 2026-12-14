@@ -29,8 +29,13 @@
       [texts]="'management.bookings.reservations.date_filter' | translate"
       [pathIcon]="dateFilterIcons"
     />
-    <button appTableHeadingAction class="reservations__filters" type="button" disabled>
-      {{ 'management.bookings.reservations.filters' | translate }}
+    <button
+      appTableHeadingAction
+      class="reservations__filters"
+      type="button"
+      (click)="isFiltersOpen.set(true)"
+    >
+      {{ 'management.bookings.reservations.filters.button' | translate }}
     </button>
     <app-button
       appTableHeadingAction
@@ -52,6 +57,8 @@
     </app-button>
   </app-table>
 </main>
+
+<app-reservation-filters-popup [pathIcon]="closeIcon" [(open)]="isFiltersOpen" />
 
 <app-delete-items-popup
   [idItems]="idBookingsToDelete()"

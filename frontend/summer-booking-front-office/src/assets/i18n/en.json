@@ -532,7 +532,37 @@
           "next_six_months": "Next six months",
           "confirm": "Confirm"
         },
-        "filters": "Filters",
+        "filters": {
+          "button": "Filters",
+          "title": "Filters",
+          "choose": "Select",
+          "cancel": "Cancel",
+          "apply": "Apply",
+          "payment_status": {
+            "label": "Payment status"
+          },
+          "seasonal_booking": {
+            "label": "Seasonal bookings"
+          },
+          "agreement_booking": {
+            "label": "Bookings with agreements"
+          },
+          "group": {
+            "label": "Group"
+          },
+          "expiring": {
+            "label": "Expiring"
+          },
+          "online": {
+            "label": "Online"
+          },
+          "voucher_booking": {
+            "label": "Bookings with vouchers"
+          },
+          "booking_typology": {
+            "label": "Booking type"
+          }
+        },
         "export": "Export",
         "print": "Print",
         "open": "Open booking",

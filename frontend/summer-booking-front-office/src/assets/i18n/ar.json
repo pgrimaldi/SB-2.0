@@ -532,7 +532,37 @@
           "next_six_months": "الأشهر الستة القادمة",
           "confirm": "تأكيد"
         },
-        "filters": "تصفية",
+        "filters": {
+          "button": "تصفية",
+          "title": "عوامل التصفية",
+          "choose": "اختر",
+          "cancel": "إلغاء",
+          "apply": "تطبيق",
+          "payment_status": {
+            "label": "حالة الدفع"
+          },
+          "seasonal_booking": {
+            "label": "حجوزات موسمية"
+          },
+          "agreement_booking": {
+            "label": "حجوزات مع اتفاقيات"
+          },
+          "group": {
+            "label": "المجموعة"
+          },
+          "expiring": {
+            "label": "مستحقة قريبًا"
+          },
+          "online": {
+            "label": "عبر الإنترنت"
+          },
+          "voucher_booking": {
+            "label": "حجوزات مع قسائم"
+          },
+          "booking_typology": {
+            "label": "نوع الحجز"
+          }
+        },
         "export": "تصدير",
         "print": "طباعة",
         "open": "فتح الحجز",
