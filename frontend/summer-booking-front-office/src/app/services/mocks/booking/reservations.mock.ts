@@ -1,0 +1,224 @@
+import { HttpEvent, HttpRequest, HttpResponse } from '@angular/common/http';
+import { Observable, delay, of } from 'rxjs';
+import { TABLE_PAGE_SIZE_OPTIONS } from '../../../components/shared/ui/tables/table/table';
+import { ReservationItem } from '../../../entities/bookings/reservation-item';
+import { FilterField } from '../../../entities/enums/filter-field';
+import { PaymentStatus } from '../../../entities/enums/payment-status';
+import { ReservationKind } from '../../../entities/enums/reservation-kind';
+import { ApiErrorCode } from '../../../entities/errors/api-error-codes';
+import {
+  DEFAULT_PAGE_SIZE,
+  Page,
+  PageFilter,
+  PageRequest,
+} from '../../../entities/pagination/page';
+import { isAuthorized, unauthorized } from '../auth/auth.mock';
+import {
+  RESERVATIONS,
+  ReservationRow,
+  bulkResult,
+  filterValue,
+  hiddenDataOf,
+  trashedBookings,
+} from '../database/database.mock';
+import { MockFieldError, problem } from '../errors/problem.mock';
+import { DEMO_PROPERTY } from '../properties/properties.mock';
+
+const PAYMENT_STATUS_FIELD = 'paymentStatus' satisfies keyof ReservationItem;
+const SPOT_LABELS_FIELD = 'spotLabels' satisfies keyof ReservationItem;
+const SORT_FIELDS = [
+  'customerName',
+  'dateFrom',
+  'dateTo',
+  PAYMENT_STATUS_FIELD,
+  SPOT_LABELS_FIELD,
+  'total',
+  'balanceDue',
+] as const;
+
+const PAYMENT_ORDER: readonly (PaymentStatus | null)[] = [
+  PaymentStatus.Unpaid,
+  PaymentStatus.Partial,
+  PaymentStatus.Paid,
+];
+const PERIOD_FIELDS: readonly string[] = [FilterField.DatetimeFrom, FilterField.DatetimeTo];
+const NATURAL_ORDER = new Intl.Collator('it', { numeric: true, sensitivity: 'base' });
+const DAY = 86_400_000;
+
+/**
+ * `POST /api/booking/reservations/booking-list`: one page of the bookings of the property of the token
+ * (never of other properties) that are not in the trash, with the columns of the Prenotazioni page and
+ * the search, period and order the requests doc asks for. 400 for a wrong table request; 401 without a
+ * valid access token.
+ */
+export const bookingListMock = (request: HttpRequest<unknown>): Observable<HttpEvent<unknown>> => {
+  if (!isAuthorized(request)) {
+    return unauthorized(request);
+  }
+  const body = (request.body ?? {}) as Partial<PageRequest>;
+  const errors = tableRequestErrors(body);
+  if (errors.length) {
+    return problem(request, 400, ApiErrorCode.ValidationFailed, { errors });
+  }
+
+  const page = body.page ?? 1;
+  const pageSize = body.pageSize ?? DEFAULT_PAGE_SIZE;
+  const search = typeof body.search === 'string' ? body.search.trim().toLowerCase() : '';
+  const from = filterValue(body.filters, FilterField.DatetimeFrom);
+  const to = filterValue(body.filters, FilterField.DatetimeTo);
+  const found = RESERVATIONS.filter(
+    (row) => row.propertyId === DEMO_PROPERTY.id && !trashedBookings.has(row.idBooking ?? ''),
+  )
+    .map((row) => ({ row, item: bookingOf(row) }))
+    .filter(({ row, item }) => {
+      const hidden = hiddenDataOf(row);
+      return (
+        (!search ||
+          [
+            hidden.bookingNumber,
+            row.customerName,
+            ...hidden.texts,
+            ...(item.spotLabels ?? []),
+          ].some((text) => text?.trim().toLowerCase().includes(search))) &&
+        // A booking is in the period when some of its days are; one without dates is in none.
+        (!from || (!!item.dateTo && item.dateTo >= from)) &&
+        (!to || (!!item.dateFrom && item.dateFrom <= to))
+      );
+    })
+    .map(({ item }) => item);
+  const field = SORT_FIELDS.find((name) => name === body.sortField) ?? null;
+  const sign = body.sortDirection === 'descending' ? -1 : 1;
+  found.sort(
+    (first, second) =>
+      (field ? compareLast(sortValue(first, field), sortValue(second, field), sign) : 0) ||
+      compareLast(first.dateFrom, second.dateFrom, 1) ||
+      (first.idBooking ?? '').localeCompare(second.idBooking ?? ''),
+  );
+
+  const answer: Page<ReservationItem> = {
+    total: found.length,
+    rows: found.slice((page - 1) * pageSize, page * pageSize),
+  };
+  return of(new HttpResponse({ status: 200, url: request.url, body: answer })).pipe(delay(150));
+};
+
+/**
+ * `POST /api/booking/reservations/bulk-delete` with `{ ids, refund, voidReceipts }`: moves the bookings
+ * to the trash of the Database page, as the Prenotazioni page does it (no refunds, no voided receipts).
+ */
+export const deleteReservationsMock = (
+  request: HttpRequest<unknown>,
+): Observable<HttpEvent<unknown>> =>
+  isAuthorized(request)
+    ? bulkResult(request, false, ApiErrorCode.BookingReservationNotFound, (id) =>
+        trashedBookings.add(id),
+      )
+    : unauthorized(request);
+
+/** The row of the table: spots, amounts and payment invented from the booking, what is paid follows the status. */
+function bookingOf(row: ReservationRow): ReservationItem {
+  const index = RESERVATIONS.indexOf(row);
+  const paymentStatus = hiddenDataOf(row).paymentStatus as string as PaymentStatus;
+  const days =
+    row.dateFrom && row.dateTo
+      ? Math.round((Date.parse(row.dateTo) - Date.parse(row.dateFrom)) / DAY) + 1
+      : 1;
+  const total = days * 25 + (index % 3) * 10;
+  return {
+    idBooking: row.idBooking,
+    customerName: row.customerName,
+    dateFrom: row.dateFrom,
+    dateTo: row.dateTo,
+    paymentStatus,
+    spotLabels:
+      row.reservationKind === ReservationKind.Spot
+        ? [`A${index + 1}`, ...(days > 7 ? [`B${index + 1}`] : [])]
+        : [],
+    total,
+    balanceDue: {
+      [PaymentStatus.Paid]: 0,
+      [PaymentStatus.Partial]: total / 2,
+      [PaymentStatus.Unpaid]: total,
+    }[paymentStatus],
+  };
+}
+
+/** Texts in natural order ("A2" before "A10"), ignoring case and accents; a missing value last in both directions. */
+function compareLast(
+  first: string | number | null,
+  second: string | number | null,
+  sign: number,
+): number {
+  if (first === null || second === null) {
+    return first === second ? 0 : first === null ? 1 : -1;
+  }
+  return (
+    sign *
+    (typeof first === 'number' && typeof second === 'number'
+      ? first - second
+      : NATURAL_ORDER.compare(String(first).trim(), String(second).trim()))
+  );
+}
+
+function sortValue(
+  item: ReservationItem,
+  field: (typeof SORT_FIELDS)[number],
+): string | number | null {
+  switch (field) {
+    case PAYMENT_STATUS_FIELD:
+      return PAYMENT_ORDER.indexOf(item.paymentStatus);
+    case SPOT_LABELS_FIELD:
+      return item.spotLabels?.[0] ?? null;
+    default:
+      return item[field];
+  }
+}
+
+function tableRequestErrors(body: Partial<PageRequest>): MockFieldError[] {
+  const filters: unknown[] = Array.isArray(body.filters) ? body.filters : [];
+  const fields = filters.map((filter) => (filter as Partial<PageFilter> | null)?.field);
+  const isFilterWrong =
+    !Array.isArray(body.filters) ||
+    new Set(fields).size !== fields.length ||
+    filters.some((filter) => {
+      const { field, value } = (filter ?? {}) as Partial<PageFilter>;
+      const values: unknown[] = Array.isArray(value) ? value : [];
+      return (
+        !PERIOD_FIELDS.includes(field ?? '') ||
+        values.length !== 1 ||
+        typeof values[0] !== 'string' ||
+        Number.isNaN(Date.parse(values[0]))
+      );
+    });
+  const from = filterValue(body.filters, FilterField.DatetimeFrom);
+  const to = filterValue(body.filters, FilterField.DatetimeTo);
+  const wrong = [
+    {
+      field: 'page',
+      code: ApiErrorCode.ValidationInvalid,
+      isWrong: !Number.isInteger(body.page) || (body.page ?? 0) < 1,
+    },
+    {
+      field: 'pageSize',
+      code: ApiErrorCode.ValidationInvalid,
+      isWrong: !TABLE_PAGE_SIZE_OPTIONS.includes(body.pageSize ?? 0),
+    },
+    {
+      field: 'search',
+      code: ApiErrorCode.ValidationMaxLength,
+      isWrong: (body.search ?? '').length > 100,
+    },
+    {
+      field: 'sortField',
+      code: ApiErrorCode.ValidationInvalid,
+      isWrong: !!body.sortField && !SORT_FIELDS.some((name) => name === body.sortField),
+    },
+    { field: 'filters', code: ApiErrorCode.ValidationInvalid, isWrong: isFilterWrong },
+    {
+      field: 'filters',
+      code: ApiErrorCode.ValidationEndBeforeStart,
+      isWrong: !isFilterWrong && !!from && !!to && to.slice(0, 10) < from.slice(0, 10),
+    },
+  ];
+  return wrong.filter(({ isWrong }) => isWrong).map(({ field, code }) => ({ field, code }));
+}

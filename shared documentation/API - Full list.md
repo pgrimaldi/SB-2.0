@@ -662,7 +662,7 @@ Nessun payload.
 
 ## Prenotazioni
 
-### POST `/api/booking/reservations/reservation-list`
+### POST `/api/booking/reservations/booking-list`
 
 **Payload JSON**
 
@@ -691,12 +691,8 @@ Nessun payload.
     {
       "idBooking": "string (UUID)",
       "customerName": "string | null",
-      "reservationKind": "string (enum ReservationKind) | null",
       "dateFrom": "string (ISO 8601, UTC) | null",
       "dateTo": "string (ISO 8601, UTC) | null",
-      "agreementName": "string | null",
-      "reservationStatus": "string (enum ReservationStatus) | null",
-      "isTrashed": "boolean",
       "paymentStatus": "string (enum PaymentStatus: paid, partial, unpaid)",
       "spotLabels": "string[] (anche vuoto)",
       "total": "number | null",
@@ -724,15 +720,11 @@ Nessun payload.
 | Campo | Tipo |
 |---|---|
 | `total` | number (intero) |
-| `rows[]` | ExistingBookingItem[] / ReservationItem[] (array di oggetti) |
+| `rows[]` | ReservationItem[] (array di oggetti) |
 | `rows[].idBooking` | string (UUID) |
 | `rows[].customerName` | string \| null |
-| `rows[].reservationKind` | string (enum ReservationKind) \| null |
 | `rows[].dateFrom` | string (ISO 8601, UTC) \| null |
 | `rows[].dateTo` | string (ISO 8601, UTC) \| null |
-| `rows[].agreementName` | string \| null |
-| `rows[].reservationStatus` | string (enum ReservationStatus) \| null |
-| `rows[].isTrashed` | boolean |
 | `rows[].paymentStatus` | string (enum PaymentStatus: paid, partial, unpaid) |
 | `rows[].spotLabels` | string[] (anche vuoto) |
 | `rows[].total` | number \| null |
@@ -9392,11 +9384,7 @@ Nessun corpo (204).
       "dateTo": "string (ISO 8601, UTC) | null",
       "agreementName": "string | null",
       "reservationStatus": "string (enum ReservationStatus) | null",
-      "isTrashed": "boolean",
-      "paymentStatus": "string (enum PaymentStatus: paid, partial, unpaid)",
-      "spotLabels": "string[] (anche vuoto)",
-      "total": "number | null",
-      "balanceDue": "number | null"
+      "isTrashed": "boolean"
     }
   ]
 }
@@ -9420,7 +9408,7 @@ Nessun corpo (204).
 | Campo | Tipo |
 |---|---|
 | `total` | number (intero) |
-| `rows[]` | ExistingBookingItem[] / ReservationItem[] (array di oggetti) |
+| `rows[]` | ExistingBookingItem[] (array di oggetti) |
 | `rows[].idBooking` | string (UUID) |
 | `rows[].customerName` | string \| null |
 | `rows[].reservationKind` | string (enum ReservationKind) \| null |
@@ -9429,10 +9417,6 @@ Nessun corpo (204).
 | `rows[].agreementName` | string \| null |
 | `rows[].reservationStatus` | string (enum ReservationStatus) \| null |
 | `rows[].isTrashed` | boolean |
-| `rows[].paymentStatus` | string (enum PaymentStatus: paid, partial, unpaid) |
-| `rows[].spotLabels` | string[] (anche vuoto) |
-| `rows[].total` | number \| null |
-| `rows[].balanceDue` | number \| null |
 
 ### POST `/api/catalog/agreement-partners/agreement-partner-combobox`
 

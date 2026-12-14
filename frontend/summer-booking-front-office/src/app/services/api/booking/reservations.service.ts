@@ -12,8 +12,8 @@ export class ReservationsService {
   private readonly httpClient = inject(HttpClient);
   private readonly endpoint = `${environment.apiBaseUrl}/booking/reservations`;
 
-  readonly reservationList = (request: PageRequest): Observable<Page<ReservationItem>> =>
-    this.httpClient.post<Page<ReservationItem>>(`${this.endpoint}/reservation-list`, request);
+  readonly bookingList = (request: PageRequest): Observable<Page<ReservationItem>> =>
+    this.httpClient.post<Page<ReservationItem>>(`${this.endpoint}/booking-list`, request);
 
   readonly deleteReservations = (ids: string[]): Observable<BulkResult> =>
     this.httpClient.post<BulkResult>(`${this.endpoint}/bulk-delete`, {

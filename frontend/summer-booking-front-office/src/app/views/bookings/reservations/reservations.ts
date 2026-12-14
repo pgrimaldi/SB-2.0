@@ -189,8 +189,16 @@ export class Reservations {
       },
     },
   );
+  private readonly isCustomersReadDenied = inject(PermissionBehaviour).isDenied(
+    Permission.CustomersRead,
+  );
   protected readonly columns = computed<readonly TableColumn<ReservationRow>[]>(() => [
-    { field: 'customerName', header: this.headers().customer, width: 18, sortable: true },
+    {
+      field: 'customerName',
+      header: this.headers().customer,
+      width: 18,
+      sortable: !this.isCustomersReadDenied(),
+    },
     { field: 'dateFrom', header: this.headers().date_from, sortable: true },
     { field: 'dateTo', header: this.headers().date_to, sortable: true },
     { field: 'paymentStatus', header: this.headers().payment_status, width: 18 },
@@ -226,7 +234,7 @@ export class Reservations {
 
   /** The texts are asked with each page: after a language change they are those of the new one. */
   protected readonly load: TableLoad<object, ReservationRow> = (request) =>
-    this.reservations.reservationList(request).pipe(
+    this.reservations.bookingList(request).pipe(
       switchMap((page) =>
         (
           this.translateService.get(

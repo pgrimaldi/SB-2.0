@@ -31,10 +31,10 @@ describe('ReservationsService', () => {
       sortField: '',
       sortDirection: 'ascending',
     };
-    reservations.reservationList(request).subscribe();
+    reservations.bookingList(request).subscribe();
     reservations.deleteReservations(['b1', 'b2']).subscribe();
 
-    expect(bodyOf('/booking/reservations/reservation-list')).toEqual(request);
+    expect(bodyOf('/booking/reservations/booking-list')).toEqual(request);
     expect(bodyOf('/booking/reservations/bulk-delete')).toEqual({
       ids: ['b1', 'b2'],
       refund: false,

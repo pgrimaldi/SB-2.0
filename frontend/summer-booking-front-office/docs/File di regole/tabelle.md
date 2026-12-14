@@ -31,6 +31,10 @@ azioni di riga, errore di caricamento, misure e campi di ricerca.
 
 - Ogni tabella chiama una `POST` con lo stesso corpo `PageRequest` (`entities/pagination/page.ts`), anche quando non ha
   ricerca, filtri od ordinamento; nessuna interfaccia per la singola API.
+- Ogni pagina con tabella ha la sua API e il suo oggetto di risposta, con i soli campi che la tabella usa (es. Database
+  `reservation-list` con `ExistingBookingItem`, Prenotazioni `booking-list` con `ReservationItem`). Mai l'API di
+  un'altra pagina con campi aggiunti: se il backend non ha l'API giusta se ne chiede una nuova nel documento delle
+  richieste della pagina. Unica eccezione il Magazzino, dove la tabella è usata in due pagine.
 - Campi: `page` da 1; `pageSize` 10 (predefinito), 20, 50 o 100; `search` con il testo cercato o `''`
   (il backend lo cerca in alcuni campi specifici); `sortField` con il campo da ordinare o `''`; `sortDirection`
   `ascending` / `descending`.

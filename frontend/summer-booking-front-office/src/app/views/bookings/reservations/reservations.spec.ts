@@ -12,7 +12,7 @@ import { Reservations } from './reservations';
 
 describe('Reservations', () => {
   const setup = async (result: BulkResult) => {
-    const reservationList = vi.fn(() => of({ total: 0, rows: [] }));
+    const bookingList = vi.fn(() => of({ total: 0, rows: [] }));
     const deleteReservations = vi.fn(() => of(result));
     TestBed.configureTestingModule({
       providers: [
@@ -20,20 +20,20 @@ describe('Reservations', () => {
         provideRouter([]),
         provideNativeDateAdapter(),
         { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
-        { provide: ReservationsService, useValue: { reservationList, deleteReservations } },
+        { provide: ReservationsService, useValue: { bookingList, deleteReservations } },
         { provide: AuthBehaviour, useValue: { user: signal({ propertyId: 'p1' }) } },
       ],
     });
     TestBed.inject(TranslateService).use('it');
     const fixture = TestBed.createComponent(Reservations);
     await fixture.whenStable();
-    return { fixture, page: fixture.componentInstance, reservationList, deleteReservations };
+    return { fixture, page: fixture.componentInstance, bookingList, deleteReservations };
   };
 
   afterEach(() => document.querySelector('.cdk-overlay-container')?.replaceChildren());
 
   it('should move the bookings to the trash only once confirmed, then say which were gone and read the table again', async () => {
-    const { fixture, page, reservationList, deleteReservations } = await setup({
+    const { fixture, page, bookingList, deleteReservations } = await setup({
       succeeded: ['b1'],
       failed: [{ id: 'b2', code: ApiErrorCode.BookingReservationNotFound }],
     });
@@ -41,14 +41,14 @@ describe('Reservations', () => {
     page['askDelete'](['b1', 'b2']);
     await fixture.whenStable();
     expect(deleteReservations).not.toHaveBeenCalled();
-    reservationList.mockClear();
+    bookingList.mockClear();
 
     [...document.querySelectorAll<HTMLButtonElement>('.confirm__popup__actions button')]
       .at(-1)!
       .click();
     await fixture.whenStable();
     expect(deleteReservations).toHaveBeenCalledWith(['b1', 'b2']);
-    expect(reservationList).toHaveBeenCalledTimes(1);
+    expect(bookingList).toHaveBeenCalledTimes(1);
     expect(page['idSelectedBookings']()).toEqual(['b3']);
     expect(document.querySelector('.alert__popup')).not.toBeNull();
   });

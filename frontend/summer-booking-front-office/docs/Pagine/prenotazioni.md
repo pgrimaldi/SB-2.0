@@ -8,9 +8,9 @@ Rotta `/bookings/reservations`, prima pagina della sezione Prenotazioni (vedi "S
 - Titolo della pagina (`app-page-title`, come le altre pagine con tabella) e sotto `app-table`.
 - Nella riga della ricerca, da sinistra: la scelta del periodo, il bottone "Filtri", la ricerca e, in fondo a destra,
   "Esporta" e "Stampa" (`app-button` chiari con il bordo blu, alti quanto la ricerca, come nel Log di Gestione utenti).
-- Colonne: Cognome e nome, Dal, al, Stato (del pagamento), Postazione, Totale, Da incassare. Si ordinano solo Cognome e
-  nome, Dal e al, le sole che il backend sa ordinare. Cognome e nome e Stato hanno più spazio (18% ciascuna), perché
-  "In attesa di pagamento" stia intero a 1280px.
+- Colonne: Cognome e nome, Dal, al, Stato (del pagamento), Postazione, Totale, Da incassare. Oggi si ordinano Cognome e
+  nome, Dal e al; le altre quando il backend farà `booking-list`. Cognome e nome e Stato hanno più spazio (18%
+  ciascuna), perché "In attesa di pagamento" stia intero a 1280px.
 - Bottoni di ogni riga: il cestino (`standardRowActions`) e la freccia "Apri prenotazione", spenta finché non c'è la
   pagina della prenotazione. In arabo la freccia punta a sinistra.
 - Caselle delle righe: con più righe scelte compaiono "Cancella selezioni" ed elimina, senza duplica
@@ -28,6 +28,8 @@ Rotta `/bookings/reservations`, prima pagina della sezione Prenotazioni (vedi "S
 - Lettura con `bookings.list`: chi non ce l'ha non vede la voce nel pannello e la rotta lo porta alla prima pagina della
   sezione che può leggere (`bookingsPageGuard`).
 - Eliminazione con `bookings.delete`: senza, il cestino delle righe e quello delle righe scelte sono spenti.
+- Cognome e nome si ordina solo con `customers.read`: senza, il backend non manda i nomi e a quell'ordinamento risponde
+  403.
 
 ## Periodo
 
@@ -66,11 +68,12 @@ Rotta `/bookings/reservations`, prima pagina della sezione Prenotazioni (vedi "S
 
 In `ReservationsService` (`services/api/booking/reservations.service.ts`; lo stabilimento lo prende il backend dal token):
 
-- `POST /api/booking/reservations/reservation-list` (`reservationList`): corpo `PageRequest` come tutte le tabelle,
-  risposta `Page<ReservationItem>` (`entities/bookings/reservation-item.ts`). È la stessa API della pagina Database:
-  `paymentStatus`, `spotLabels`, `total` e `balanceDue` sono chiesti al backend
-  (`shared documentation/Modifiche per il backend/prenotazioni/Prenotazioni - Frontend requests.md`); finché non li manda
-  le loro colonne mostrano «—». I mock li hanno già.
+- `POST /api/booking/reservations/booking-list` (`bookingList`): corpo `PageRequest` come tutte le tabelle, risposta
+  `Page<ReservationItem>` (`entities/bookings/reservation-item.ts`). È l'API della sola pagina Prenotazioni, con il suo
+  oggetto di risposta (la pagina Database ha la sua `reservation-list`), chiesta al backend
+  (`shared documentation/Modifiche per il backend/prenotazioni/Prenotazioni - Frontend requests.md`, sezione 1): finché
+  non c'è, con il backend vero la tabella mostra l'errore di caricamento. Il mock è in
+  `services/mocks/booking/reservations.mock.ts`.
 - `POST /api/booking/reservations/bulk-delete` (`deleteReservations`): corpo `DeleteReservationsRequest`
   (`{ ids, refund: false, voidReceipts: false }`), risposta `BulkResult`.
 

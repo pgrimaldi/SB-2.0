@@ -818,7 +818,7 @@ Stato: 200 OK.
 
 ### POST `/api/booking/reservations/reservation-list`
 
-Database e Prenotazioni: elenco prenotazioni. `paymentStatus`, `spotLabels`, `total` e `balanceDue` li usa solo la pagina Prenotazioni e sono chiesti al backend (`Modifiche per il backend/prenotazioni/Prenotazioni - Frontend requests.md`, sezioni 1 e 2): finché non arrivano la pagina mostra «—». `total` e `balanceDue` sono `null` senza il permesso `bookings.amounts`.
+Database: elenco prenotazioni.
 
 #### Payload
 
@@ -901,14 +901,7 @@ Stato: 200 OK.
       "dateTo": "2026-07-12T00:00:00.000Z",
       "agreementName": "Hotel Esempio",
       "reservationStatus": "confirmed",
-      "isTrashed": false,
-      "paymentStatus": "partial",
-      "spotLabels": [
-        "A4",
-        "B4"
-      ],
-      "total": 200.0,
-      "balanceDue": 100.0
+      "isTrashed": false
     },
     {
       "idBooking": "7a8b9c0d-1e2f-4a3b-9c4d-5e6f7a8b9c01",
@@ -918,11 +911,7 @@ Stato: 200 OK.
       "dateTo": "2026-08-02T00:00:00.000Z",
       "agreementName": "Hotel Miramare",
       "reservationStatus": "pending",
-      "isTrashed": false,
-      "paymentStatus": "unpaid",
-      "spotLabels": [],
-      "total": 45.0,
-      "balanceDue": 45.0
+      "isTrashed": false
     }
   ]
 }
@@ -931,7 +920,7 @@ Stato: 200 OK.
 | Property | Tipo | Esempio |
 |---|---|---|
 | `total` | number (intero) | `2` |
-| `rows[]` | ExistingBookingItem[] / ReservationItem[] (array di oggetti) | `[{"idBooking": "3d1e5f7a-9b2c-4d6e-8f1a-2b3c4d5e6f70", "customerName": "Mario Rossi", "reservationKind": "spot", "dateFrom": "2026-07-05T00:00:00.000Z", "dateTo": "2026-07-12T00:00:00.000Z", "agreementName": "Hotel Esempio", "reservationStatus": "confirmed", "isTrashed": false, "paymentStatus": "partial", "spotLabels": ["A4", "B4"], "total": 200.0, "balanceDue": 100.0}, {"idBooking": "7a8b9c0d-1e2f-4a3b-9c4d-5e6f7a8b9c01", "customerName": "Anna Rossi", "reservationKind": "service", "dateFrom": "2026-08-02T00:00:00.000Z", "dateTo": "2026-08-02T00:00:00.000Z", "agreementName": "Hotel Miramare", "reservationStatus": "pending", "isTrashed": false, "paymentStatus": "unpaid", "spotLabels": [], "total": 45.0, "balanceDue": 45.0}]` |
+| `rows[]` | ExistingBookingItem[] (array di oggetti) | `[{"idBooking": "3d1e5f7a-9b2c-4d6e-8f1a-2b3c4d5e6f70", "customerName": "Mario Rossi", "reservationKind": "spot", "dateFrom": "2026-07-05T00:00:00.000Z", "dateTo": "2026-07-12T00:00:00.000Z", "agreementName": "Hotel Esempio", "reservationStatus": "confirmed", "isTrashed": false}, {"idBooking": "7a8b9c0d-1e2f-4a3b-9c4d-5e6f7a8b9c01", "customerName": "Anna Rossi", "reservationKind": "service", "dateFrom": "2026-08-02T00:00:00.000Z", "dateTo": "2026-08-02T00:00:00.000Z", "agreementName": "Hotel Miramare", "reservationStatus": "pending", "isTrashed": false}]` |
 | `rows[].idBooking` | string (UUID) | `3d1e5f7a-9b2c-4d6e-8f1a-2b3c4d5e6f70` |
 | `rows[].customerName` | string \| null | `Mario Rossi` |
 | `rows[].reservationKind` | string (enum ReservationKind) \| null | `spot` |
@@ -940,10 +929,6 @@ Stato: 200 OK.
 | `rows[].agreementName` | string \| null | `Hotel Esempio` |
 | `rows[].reservationStatus` | string (enum ReservationStatus) \| null | `confirmed` |
 | `rows[].isTrashed` | boolean | `false` |
-| `rows[].paymentStatus` | string (enum PaymentStatus: `paid`, `partial`, `unpaid`) | `partial` |
-| `rows[].spotLabels` | string[] (anche vuoto) | `["A4", "B4"]` |
-| `rows[].total` | number \| null | `200.0` |
-| `rows[].balanceDue` | number \| null | `100.0` |
 
 ### POST `/api/catalog/agreement-partners/agreement-partner-combobox`
 
@@ -2198,6 +2183,95 @@ Stato: 200 OK.
 | `reservations[].group.id` | string (UUID) | `9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5e00` |
 | `reservations[].group.name` | string | `Prenotazioni estate Giulia Ferri` |
 | `reservations[].group.reservationCount` | number (intero) | `3` |
+
+### POST `/api/booking/reservations/booking-list`
+
+Prenotazioni: elenco prenotazioni della tabella, con i soli campi della pagina. API chiesta al backend (`Modifiche per il backend/prenotazioni/Prenotazioni - Frontend requests.md`, sezione 1): finché non c'è la tabella mostra l'errore di caricamento. `total` e `balanceDue` sono `null` senza il permesso `bookings.amounts`. Senza `customers.read` `customerName` è `null` e ordinare per `customerName` dà 403 `auth.forbidden`: la colonna Cognome e nome si ordina solo con quel permesso.
+
+#### Payload
+
+```json
+{
+  "page": 1,
+  "pageSize": 10,
+  "search": "rossi",
+  "filters": [
+    {
+      "field": "datetimeFrom",
+      "value": [
+        "2026-07-01T00:00:00.000Z"
+      ]
+    },
+    {
+      "field": "datetimeTo",
+      "value": [
+        "2026-08-31T23:59:59.999Z"
+      ]
+    }
+  ],
+  "sortField": "dateFrom",
+  "sortDirection": "ascending"
+}
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `page` | number (intero, da 1) | `1` |
+| `pageSize` | number (intero) | `10` |
+| `search` | string | `rossi` |
+| `filters[]` | PageFilter[] (array di oggetti, solo `datetimeFrom` e `datetimeTo`) | `[{"field": "datetimeFrom", "value": ["2026-07-01T00:00:00.000Z"]}, {"field": "datetimeTo", "value": ["2026-08-31T23:59:59.999Z"]}]` |
+| `filters[].field` | string | `datetimeFrom` |
+| `filters[].value` | string[] (array di stringhe, una sola) | `["2026-07-01T00:00:00.000Z"]` |
+| `sortField` | string | `dateFrom` |
+| `sortDirection` | string (enum SortDirection) | `ascending` |
+
+#### Response
+
+Stato: 200 OK.
+
+```json
+{
+  "total": 2,
+  "rows": [
+    {
+      "idBooking": "3d1e5f7a-9b2c-4d6e-8f1a-2b3c4d5e6f70",
+      "customerName": "Mario Rossi",
+      "dateFrom": "2026-07-05T00:00:00.000Z",
+      "dateTo": "2026-07-12T00:00:00.000Z",
+      "paymentStatus": "partial",
+      "spotLabels": [
+        "A4",
+        "B4"
+      ],
+      "total": 200.0,
+      "balanceDue": 100.0
+    },
+    {
+      "idBooking": "8a2b4c6d-1e3f-4a5b-9c7d-0e1f2a3b4c5d",
+      "customerName": "Sara Neri",
+      "dateFrom": "2026-07-02T00:00:00.000Z",
+      "dateTo": "2026-07-02T00:00:00.000Z",
+      "paymentStatus": "unpaid",
+      "spotLabels": [],
+      "total": 45.0,
+      "balanceDue": 45.0
+    }
+  ]
+}
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `total` | number (intero) | `2` |
+| `rows[]` | ReservationItem[] (array di oggetti) | `[{"idBooking": "3d1e5f7a-9b2c-4d6e-8f1a-2b3c4d5e6f70", "customerName": "Mario Rossi", "dateFrom": "2026-07-05T00:00:00.000Z", "dateTo": "2026-07-12T00:00:00.000Z", "paymentStatus": "partial", "spotLabels": ["A4", "B4"], "total": 200.0, "balanceDue": 100.0}, {"idBooking": "8a2b4c6d-1e3f-4a5b-9c7d-0e1f2a3b4c5d", "customerName": "Sara Neri", "dateFrom": "2026-07-02T00:00:00.000Z", "dateTo": "2026-07-02T00:00:00.000Z", "paymentStatus": "unpaid", "spotLabels": [], "total": 45.0, "balanceDue": 45.0}]` |
+| `rows[].idBooking` | string (UUID) | `3d1e5f7a-9b2c-4d6e-8f1a-2b3c4d5e6f70` |
+| `rows[].customerName` | string \| null | `Mario Rossi` |
+| `rows[].dateFrom` | string (ISO 8601, UTC) \| null | `2026-07-05T00:00:00.000Z` |
+| `rows[].dateTo` | string (ISO 8601, UTC) \| null | `2026-07-12T00:00:00.000Z` |
+| `rows[].paymentStatus` | string (enum PaymentStatus: `paid`, `partial`, `unpaid`) | `partial` |
+| `rows[].spotLabels` | string[] (anche vuoto) | `["A4", "B4"]` |
+| `rows[].total` | number \| null | `200.0` |
+| `rows[].balanceDue` | number \| null | `100.0` |
 
 ### POST `/api/booking/reservations/bulk-delete`
 

@@ -3,6 +3,7 @@ import { environment } from '../../../environments/environment';
 import { HttpMethod } from '../../entities/enums/http-method';
 import { entriesListMock } from './audit/audit.mock';
 import { mapDayMock } from './booking/booking-map.mock';
+import { bookingListMock, deleteReservationsMock } from './booking/reservations.mock';
 import { loginMock, logoutMock, refreshMock } from './auth/auth.mock';
 import {
   automaticPriceListMock,
@@ -119,7 +120,6 @@ import {
 } from './catalog/price-lists.mock';
 import {
   affiliatedHotelComboboxMock,
-  deleteReservationsMock,
   deleteSelectedItemMock,
   emptyTrashMock,
   existingBookingListMock,
@@ -483,6 +483,13 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
     request.url === `${environment.apiBaseUrl}/booking/reservations/reservation-list`
   ) {
     return existingBookingListMock(request);
+  }
+
+  if (
+    request.method === HttpMethod.Post &&
+    request.url === `${environment.apiBaseUrl}/booking/reservations/booking-list`
+  ) {
+    return bookingListMock(request);
   }
 
   if (
