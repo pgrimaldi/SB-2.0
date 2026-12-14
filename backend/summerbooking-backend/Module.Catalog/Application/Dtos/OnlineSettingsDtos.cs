@@ -60,10 +60,11 @@ public static class OnlineBookingBlocks
 /// Pannello «Opzioni prenotazioni online»: le opzioni, i limiti di booking e la legenda, con la versione di tutto quello
 /// che il salvataggio scrive.
 /// </summary>
+/// <param name="Slug">Indirizzo dello stabilimento sul sito pubblico, per il codice iframe; solo in lettura, fuori dalla versione.</param>
 /// <param name="IsBlocked">Blocco del pagamento online.</param>
 /// <param name="OnlineBookingBlock">Chiusura anticipata della prenotazione online di postazioni (<see cref="OnlineBookingBlocks"/>).</param>
 public sealed record OnlineSettingsPageDto(
-	bool IsEnabled, bool IsSuspendedByPlatform, bool IsMapPick, bool IsLocationRestricted, IReadOnlyList<Guid> AllowedSpotIds,
+	bool IsEnabled, bool IsSuspendedByPlatform, string? Slug, bool IsMapPick, bool IsLocationRestricted, IReadOnlyList<Guid> AllowedSpotIds,
 	bool IsPeriodRestricted, IReadOnlyList<DateRangeDto> AllowedPeriods, string SurchargeType, decimal SurchargeValue, bool IsBlocked,
 	string OnlineBookingBlock, bool RequiresManualConfirmation, bool AllowsSameDayBooking, bool AllowsHalfDay, TimeOnly? MorningFrom,
 	TimeOnly? MorningTo, TimeOnly? AfternoonFrom, TimeOnly? AfternoonTo, TimeOnly? AfternoonConversionTime, bool AllowsSeasonal,

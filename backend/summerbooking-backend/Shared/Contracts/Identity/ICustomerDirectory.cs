@@ -22,8 +22,17 @@ public interface ICustomerDirectory
 	/// <summary>Clienti dello stabilimento con questi id; quelli eliminati o di altri stabilimenti mancano.</summary>
 	Task<IReadOnlyList<CustomerCard>> ListAsync(Guid propertyId, IReadOnlyCollection<Guid> ids, CancellationToken ct = default);
 
-	/// <summary>Id dei clienti il cui nome, email o telefono contiene il testo (al massimo <paramref name="max"/>).</summary>
-	Task<IReadOnlyList<Guid>> SearchAsync(Guid propertyId, string text, int max, CancellationToken ct = default);
+	/// <summary>
+	/// Id dei clienti il cui nome contiene il testo e, con <paramref name="contacts"/>, anche email o telefono: i più attivi
+	/// per primi, al massimo <paramref name="max"/>. Chi non può vedere i contatti non deve poter cercare su di essi.
+	/// </summary>
+	Task<IReadOnlyList<Guid>> SearchAsync(Guid propertyId, string text, int max, bool contacts, CancellationToken ct = default);
+
+	/// <summary>
+	/// Come <see cref="SearchAsync"/>, ma tutti i clienti che corrispondono, senza tetto e in nessun ordine: per le ricerche
+	/// che devono contare ogni prenotazione.
+	/// </summary>
+	Task<IReadOnlyList<Guid>> SearchAllAsync(Guid propertyId, string text, bool contacts, CancellationToken ct = default);
 
 	/// <summary>Un contatto con stessa email o telefono è in blacklist (blocca la prenotazione).</summary>
 	Task<bool> IsBlacklistedAsync(Guid propertyId, string? email, string? phone, CancellationToken ct = default);

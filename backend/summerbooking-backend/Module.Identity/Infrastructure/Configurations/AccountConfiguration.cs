@@ -6,6 +6,9 @@ namespace Module.Identity.Infrastructure.Configurations;
 
 public sealed class AccountConfiguration : IEntityTypeConfiguration<Account>
 {
+	/// <summary>Indice unico dell'email fra gli account non cancellati.</summary>
+	public const string EmailAliveIndex = "uq_identity_access_users_email_alive";
+
 	public void Configure(EntityTypeBuilder<Account> builder)
 	{
 		builder.ToTable("access_users", "identity", t => t.HasComment(
@@ -19,17 +22,12 @@ public sealed class AccountConfiguration : IEntityTypeConfiguration<Account>
 			.ValueGeneratedNever()
 			.HasComment("Identificativo pubblico stabile (UUIDv7), usato in URL/API e come riferimento cross-modulo.");
 
-		builder.Property(x => x.Username)
-			.HasColumnName("username")
-			.HasMaxLength(100)
-			.HasComment("Username alternativo per il login da cassa (solo staff); NULL per i consumer.");
-
 		builder.Property(x => x.Email)
 			.HasColumnName("email")
 			.HasColumnType("citext")
 			.HasMaxLength(255)
 			.IsRequired()
-			.HasComment("Email di contatto e identificatore primario di login.");
+			.HasComment("Email di contatto e unico identificatore di login; unica fra gli account non cancellati.");
 
 		builder.Property(x => x.PasswordHash)
 			.HasColumnName("password_hash")
@@ -71,6 +69,24 @@ public sealed class AccountConfiguration : IEntityTypeConfiguration<Account>
 			.IsRequired()
 			.HasDefaultValue(false)
 			.HasComment("Il cellulare è anche un contatto dello stabilimento (casella «Abilita» di Gestione utenti).");
+
+		builder.Property(x => x.IsTwoFactorEnabled)
+			.HasColumnName("is_two_factor_enabled")
+			.IsRequired()
+			.HasDefaultValue(false)
+			.HasComment("Verifica in due passaggi scelta dall'utente per il suo account; al login vale insieme a quella dello stabilimento (basta una delle due).");
+
+		builder.Property(x => x.MapDateBarShown)
+			.HasColumnName("map_date_bar_shown")
+			.IsRequired()
+			.HasDefaultValue(true)
+			.HasComment("Preferenza dell'utente: la Mappa mostra la barra delle date.");
+
+		builder.Property(x => x.MapFutureOccupationDateHidden)
+			.HasColumnName("map_future_occupation_date_hidden")
+			.IsRequired()
+			.HasDefaultValue(false)
+			.HasComment("Preferenza dell'utente: la Mappa nasconde, sotto una postazione libera, la data da cui sarà occupata.");
 
 		builder.Property(x => x.ProfilePictureOrigin)
 			.HasColumnName("profile_picture_origin")
@@ -179,6 +195,13 @@ public sealed class AccountConfiguration : IEntityTypeConfiguration<Account>
 		builder.HasIndex(x => x.PublicId)
 			.IsUnique()
 			.HasDatabaseName("uq_identity_access_users_public_id");
+
+		// Si entra solo con l'email: fra gli account vivi ne esiste uno per indirizzo. La colonna è citext, quindi l'unicità
+		// non distingue maiuscole e minuscole; gli account cancellati lasciano libero l'indirizzo.
+		builder.HasIndex(x => x.Email)
+			.IsUnique()
+			.HasFilter("deleted_at IS NULL")
+			.HasDatabaseName(EmailAliveIndex);
 
 		builder.HasIndex(x => x.PropertyId)
 			.HasFilter("deleted_at IS NULL")

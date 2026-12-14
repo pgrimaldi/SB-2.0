@@ -258,6 +258,17 @@ public sealed class PriceList : IAuditable, ISoftDeletable
 			row.ClearStays();
 	}
 
+	/// <summary>
+	/// Toglie, prezzi intermedi compresi, le righe per periodo di file o periodi eliminati: il pannello non le mostra, quindi
+	/// nessuno potrebbe toglierle, e bloccherebbero la duplicazione del listino.
+	/// </summary>
+	public void DropDeletedPeriodRows(Func<long, bool> isLiveSector, IReadOnlySet<short> deletedPeriods)
+	{
+		foreach (var removed in PeriodPrices.Where(p => p.SectorId is { } s && !isLiveSector(s)
+				|| p.TariffPeriodGroup is { } k && deletedPeriods.Contains(k)).ToList())
+			PeriodPrices.Remove(removed);
+	}
+
 	/// <summary>Toglie le righe per periodo senza prezzi e senza prezzi intermedi.</summary>
 	public void DropEmptyPeriodRows()
 	{

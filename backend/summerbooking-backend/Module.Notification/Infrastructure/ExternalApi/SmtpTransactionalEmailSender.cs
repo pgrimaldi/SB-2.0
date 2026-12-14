@@ -23,8 +23,9 @@ public sealed class SmtpOptions
 }
 
 /// <summary>
-/// Invio minimo delle email di servizio di Identity (reset password, codice 2FA, benvenuto), con testi
-/// fissi IT/EN. Sarà sostituito dal motore di template di Notification (PROMEMORIA-85-5).
+/// Invio minimo delle email di servizio, con testi fissi in italiano e inglese: l'italiano va solo a chi ha scelto
+/// l'italiano, ogni altra lingua riceve l'inglese, che capisce più gente. Sarà sostituito dal motore di template di
+/// Notification (PROMEMORIA-85-5).
 /// </summary>
 public sealed class SmtpTransactionalEmailSender : ITransactionalEmailSender
 {
@@ -71,6 +72,21 @@ public sealed class SmtpTransactionalEmailSender : ITransactionalEmailSender
 		_logger.LogInformation("Email {Kind} inviata a {To}", email.Kind, email.ToEmail);
 	}
 
+	public async Task<bool> TrySendAsync(TransactionalEmail email, CancellationToken ct = default)
+	{
+		try
+		{
+			await SendAsync(email, ct);
+			return true;
+		}
+		catch (Exception ex) when (ex is not OperationCanceledException)
+		{
+			// Mai il corpo nel log: solo tipo, destinatario e l'errore del server di posta.
+			_logger.LogError(ex, "Email {Kind} a {To} non inviata", email.Kind, email.ToEmail);
+			return false;
+		}
+	}
+
 	// Un nome può arrivare da chi si registra con l'email di un altro: un segnaposto non deve poter aggiungere righe o
 	// paragrafi al testo ufficiale. I link generati dal sistema sono più lunghi dei testi e hanno un tetto proprio.
 	private const int MaxPlaceholderLength = 120;
@@ -104,9 +120,11 @@ public sealed class SmtpTransactionalEmailSender : ITransactionalEmailSender
 
 	private static (string Subject, string Body) Render(TransactionalEmail email)
 	{
-		var en = email.Language == "en";
+		var en = email.Language != "it";
 		string V(string key) => email.Values.TryGetValue(key, out var value) ? Placeholder(key, value) : string.Empty;
 		string Pay(string label) => V("paymentUrl") is { Length: > 0 } url ? label + url : string.Empty;
+		// Saluto senza nome quando l'account non ne ha uno, invece di «Ciao ,».
+		string Hello(string word) => V("firstName") is { Length: > 0 } name ? $"{word} {name}," : $"{word},";
 
 		return email.Kind switch
 		{
@@ -143,6 +161,18 @@ public sealed class SmtpTransactionalEmailSender : ITransactionalEmailSender
 			TransactionalEmailKind.BookingPaymentRefunded => en
 				? ($"Payment refunded - {V("propertyName")}", $"Your payment for {V("bookingNumber")} at {V("propertyName")} arrived when the spot was no longer available: we refund {V("amount")} EUR in full.")
 				: ($"Pagamento rimborsato - {V("propertyName")}", $"Il tuo pagamento per {V("bookingNumber")} presso {V("propertyName")} è arrivato quando la postazione non era più libera: ti rimborsiamo {V("amount")} EUR per intero."),
+			TransactionalEmailKind.EmailChangeCode => en
+				? ("Confirm your new email address", $"{Hello("Hi")}\n\nto use this address for your Summer Booking account enter the code {V("code")}. It is valid for {V("minutes")} minutes.\n\nIf you did not ask for it, ignore this email: the address of the account does not change.")
+				: ("Conferma il nuovo indirizzo email", $"{Hello("Ciao")}\n\nper usare questo indirizzo nel tuo account Summer Booking inserisci il codice {V("code")}. Vale {V("minutes")} minuti.\n\nSe non l'hai chiesto tu, ignora questa email: l'indirizzo dell'account non cambia."),
+			TransactionalEmailKind.EmailChanged => en
+				? ("The email of your account has changed", $"{Hello("Hi")}\n\non {V("changedAt")} (Italian time) the email of your Summer Booking account was changed to {V("newEmailMasked")}. From now on the messages of the account go there and this address no longer works to sign in.\n\nIf it was not you, contact Summer Booking support right away.")
+				: ("L'email del tuo account è cambiata", $"{Hello("Ciao")}\n\nil {V("changedAt")} (ora italiana) l'email del tuo account Summer Booking è stata cambiata in {V("newEmailMasked")}. Da ora i messaggi dell'account arrivano lì e questo indirizzo non serve più per accedere.\n\nSe non sei stato tu, scrivi subito all'assistenza di Summer Booking."),
+			TransactionalEmailKind.TwoFactorDisabled => en
+				? ("Two-step verification turned off", $"{Hello("Hi")}\n\non {V("changedAt")} (Italian time) two-step verification was turned off for your Summer Booking account.\n\nIf it was not you, choose a new password with \"Forgot password?\" on the sign-in page and contact Summer Booking support.")
+				: ("Verifica in due passaggi spenta", $"{Hello("Ciao")}\n\nil {V("changedAt")} (ora italiana) è stata spenta la verifica in due passaggi del tuo account Summer Booking.\n\nSe non sei stato tu, scegli una nuova password con «Password dimenticata?» nella pagina di accesso e scrivi all'assistenza di Summer Booking."),
+			TransactionalEmailKind.PasswordChanged => en
+				? ("Your password has been changed", $"{Hello("Hi")}\n\non {V("changedAt")} (Italian time) the password of your Summer Booking account was changed and the other open sessions were closed.\n\nIf it was not you, choose a new password with \"Forgot password?\" on the sign-in page and contact Summer Booking support.")
+				: ("La password è stata cambiata", $"{Hello("Ciao")}\n\nil {V("changedAt")} (ora italiana) la password del tuo account Summer Booking è stata cambiata e le altre sessioni aperte sono state chiuse.\n\nSe non sei stato tu, scegli una nuova password con «Password dimenticata?» nella pagina di accesso e scrivi all'assistenza di Summer Booking."),
 			_ => throw new ArgumentOutOfRangeException(nameof(email), email.Kind, null),
 		};
 	}

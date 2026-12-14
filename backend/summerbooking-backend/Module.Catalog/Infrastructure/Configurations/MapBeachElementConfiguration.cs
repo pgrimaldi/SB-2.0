@@ -17,6 +17,8 @@ public sealed class MapBeachElementConfiguration : IEntityTypeConfiguration<MapB
 
 		builder.Property(x => x.PublicId).HasColumnName("public_id").ValueGeneratedNever().IsRequired()
 			.HasComment("Id pubblico (UUIDv7) usato dalle API.");
+		builder.Property(x => x.Code).HasColumnName("code").HasMaxLength(MapBeachElement.CodeMaxLength)
+			.HasComment("Codice fisso degli elementi di base (snake_case, es. shower), che i client usano per riconoscerli anche se il nome cambia; NULL per quelli aggiunti dal systemadmin, che non lo modifica.");
 		builder.Property(x => x.Name).HasColumnName("name").HasMaxLength(MapBeachElement.NameMaxLength).IsRequired()
 			.HasComment("Nome dell'elemento per il pannello di amministrazione; sulla mappa compare solo l'icona.");
 		builder.Property(x => x.MediaAssetId).HasColumnName("media_asset_id")
@@ -38,5 +40,6 @@ public sealed class MapBeachElementConfiguration : IEntityTypeConfiguration<MapB
 		builder.HasIndex(x => x.MediaAssetId).HasDatabaseName("ix_catalog_map_beach_elements_media_asset");
 		builder.HasIndex(x => x.PublicId).IsUnique().HasDatabaseName("uq_catalog_map_beach_elements_public_id");
 		builder.HasIndex(x => x.Name).IsUnique().HasFilter("deleted_at IS NULL").HasDatabaseName("uq_catalog_map_beach_elements_name");
+		builder.HasIndex(x => x.Code).IsUnique().HasFilter("deleted_at IS NULL").HasDatabaseName("uq_catalog_map_beach_elements_code");
 	}
 }

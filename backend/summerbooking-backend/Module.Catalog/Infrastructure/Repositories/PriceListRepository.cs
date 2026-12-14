@@ -19,7 +19,7 @@ public sealed class PriceListRepository : IPriceListRepository
 		if (filter.Kind is { } kind)
 			lists = lists.Where(p => p.Kind == kind);
 		if (filter.Search is { } search)
-			lists = lists.Where(p => EF.Functions.ILike(p.Name, LikePattern.Contains(search)));
+			lists = lists.Where(p => EF.Functions.ILike(p.Name, LikePattern.Contains(search), LikePattern.EscapeChar));
 		var total = await lists.CountAsync(ct);
 		var sorted = filter.Descending ? lists.OrderByDescending(p => p.Name) : lists.OrderBy(p => p.Name);
 		return (await sorted.ThenBy(p => p.Id).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct), total);
@@ -71,7 +71,7 @@ public sealed class PriceListRepository : IPriceListRepository
 	{
 		var rows = Named(propertyId, kind, language);
 		if (search is not null)
-			rows = rows.Where(r => EF.Functions.ILike(r.Name, LikePattern.Contains(search)));
+			rows = rows.Where(r => EF.Functions.ILike(r.Name, LikePattern.Contains(search), LikePattern.EscapeChar));
 		var total = await rows.CountAsync(ct);
 		var sorted = descending
 			? rows.OrderByDescending(r => EF.Functions.Collate(r.Name, NaturalSort.Collation))

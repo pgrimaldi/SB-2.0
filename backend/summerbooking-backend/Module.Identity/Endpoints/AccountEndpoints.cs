@@ -1,3 +1,4 @@
+using BuildingBlocks.Infrastructure.Http;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -13,21 +14,45 @@ internal static class AccountEndpoints
 	public static void Map(RouteGroupBuilder api)
 	{
 		// Qualunque utente autenticato: si opera solo sul proprio account.
-		var me = api.MapGroup("/me").WithTags("Identity - Me").RequireAuthorization();
+		// I 429 della password attuale e dei codici portano anche l'header Retry-After.
+		var me = api.MapGroup("/me").WithTags("Identity - Me").RequireAuthorization().AddEndpointFilter(AuthEndpoints.RetryAfterHeader);
 
-		me.MapGet("/", async (MeService service, CancellationToken ct) => Results.Ok(await service.GetAsync(ct)));
+		me.MapGet("/", async (MeService service, HttpContext http, CancellationToken ct) =>
+		{
+			var account = await service.GetAsync(ct);
+			VersionHeaders.SetETag(http.Response, account.Version);
+			return Results.Ok(account);
+		})
+			.Produces<MeDto>();
 
-		// PUT: il profilo si invia intero, un campo null viene svuotato.
-		me.MapPut("/", async (UpdateProfileRequest request, MeService service, CancellationToken ct)
-			=> Results.Ok(await service.UpdateProfileAsync(request, ct)));
+		// PUT: il popup Account si invia intero, con la versione letta in If-Match. Il controllo dell'header lo fa il servizio,
+		// dopo quelli dell'impersonazione e dei campi. 202 quando cambia l'email e manca il codice: niente salvato.
+		me.MapPut("/", async (UpdateMeRequest request, MeService service, HttpContext http, CancellationToken ct) =>
+		{
+			var result = await service.UpdateAsync(request, VersionHeaders.OptionalIfMatch(http.Request), RefreshCookie.Read(http), ct);
+			if (result.EmailCodeRequired is { } required)
+				return Results.Json(required, statusCode: StatusCodes.Status202Accepted);
+
+			var account = result.Me!;
+			if (result.Session is { } session)
+				RefreshCookie.Write(http, session);
+			VersionHeaders.SetETag(http.Response, account.Version);
+			return Results.Ok(account);
+		})
+			.Produces<MeDto>()
+			.Produces<EmailCodeRequiredResponse>(StatusCodes.Status202Accepted);
 
 		// POST: comando con effetti oltre al dato (chiude le altre sessioni e ne apre una nuova), non ripetibile.
 		me.MapPost("/password", async (ChangePasswordRequest request, MeService service, HttpContext http, CancellationToken ct)
 			=> AuthEndpoints.Session(http, await service.ChangePasswordAsync(request, RefreshCookie.Read(http), ct)));
 
 		// PATCH: si inviano solo le preferenze da cambiare, null = invariata.
-		me.MapPatch("/preferences", async (UpdatePreferencesRequest request, MeService service, CancellationToken ct)
-			=> Results.Ok(await service.UpdatePreferencesAsync(request, ct)));
+		me.MapPatch("/preferences", async (UpdatePreferencesRequest request, MeService service, HttpContext http, CancellationToken ct) =>
+		{
+			var account = await service.UpdatePreferencesAsync(request, ct);
+			VersionHeaders.SetETag(http.Response, account.Version);
+			return Results.Ok(account);
+		});
 
 		me.MapDelete("/", async ([FromBody] DeleteAccountRequest request, MeService service, HttpContext http, CancellationToken ct) =>
 		{

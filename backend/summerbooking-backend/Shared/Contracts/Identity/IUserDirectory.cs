@@ -3,7 +3,11 @@ using Shared.Localization;
 namespace Shared.Contracts.Identity;
 
 /// <summary>Dati di un account utili agli altri moduli: nome da mostrare e lingua dell'interfaccia.</summary>
-public sealed record UserSummary(Guid Id, string? DisplayName, AppLanguage Language);
+/// <param name="IsCustomer">
+/// Account di un cliente (registrato online), non dello staff: chi mostra il nome a terzi lo prende dalla scheda cliente,
+/// perché <paramref name="DisplayName"/> può essere l'email, che non tutti possono vedere.
+/// </param>
+public sealed record UserSummary(Guid Id, string? DisplayName, AppLanguage Language, bool IsCustomer);
 
 /// <summary>
 /// Postazioni che un utente può vedere e prenotare (affiliato). Ogni voce è l'id della postazione oppure, per le
@@ -16,6 +20,9 @@ public interface IUserDirectory
 {
 	/// <summary>Null se l'account non esiste o è stato cancellato.</summary>
 	Task<UserSummary?> FindAsync(Guid userId, CancellationToken ct = default);
+
+	/// <summary>Più account insieme, per id; quelli che non esistono o sono stati cancellati mancano.</summary>
+	Task<IReadOnlyDictionary<Guid, UserSummary>> FindManyAsync(IReadOnlyCollection<Guid> userIds, CancellationToken ct = default);
 
 	/// <summary>Conferma con la password dell'utente per le operazioni distruttive (cancellazione dati per gruppo).</summary>
 	Task<bool> VerifyPasswordAsync(Guid userId, string password, CancellationToken ct = default);

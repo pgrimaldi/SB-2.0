@@ -39,7 +39,7 @@ public sealed class SubscriptionRepository : ISubscriptionRepository
 
 	public Task<Subscription?> GetByPropertyAsync(Guid propertyId, CancellationToken ct = default)
 		=> _db.Subscriptions
-			.Include(s => s.LicensePlan)
+			.Include(s => s.LicensePlan).ThenInclude(p => p.Translations)
 			.Include(s => s.Periods)
 			.AsSplitQuery()
 			.FirstOrDefaultAsync(s => s.PropertyId == propertyId, ct);

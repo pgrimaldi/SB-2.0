@@ -17,14 +17,24 @@ public sealed class ChangePasswordRequestValidator : AbstractValidator<ChangePas
 	}
 }
 
-public sealed class UpdateProfileRequestValidator : AbstractValidator<UpdateProfileRequest>
+public sealed class UpdateMeRequestValidator : AbstractValidator<UpdateMeRequest>
 {
-	public UpdateProfileRequestValidator()
+	public UpdateMeRequestValidator()
 	{
+		RuleFor(x => x.Email).NotEmpty().OptionalEmail();
 		RuleFor(x => x.FirstName).PersonName();
 		RuleFor(x => x.LastName).PersonName();
 		RuleFor(x => x.PhoneCountryCode).PhonePrefix();
 		RuleFor(x => x.Phone).PhoneNumber();
+		// Un contatto senza numero non serve a nessuno.
+		RuleFor(x => x.PhoneIsContact)
+			.Must((request, isContact) => !isContact || !string.IsNullOrWhiteSpace(request.Phone))
+			.WithErrorCode(ValidationErrorCodes.Invalid);
+		RuleFor(x => x.NotificationSounds).NotNull();
+		RuleForEach(x => x.NotificationSounds)
+			.Must(s => Codes.TryParse<NotificationSoundScope>(s, out _)).WithErrorCode(ValidationErrorCodes.Invalid);
+		RuleFor(x => x.CurrentPassword).MaximumLength(1024);
+		RuleFor(x => x.EmailCode).Matches("^[0-9]{4,10}$").WithErrorCode(ValidationErrorCodes.Invalid).When(x => x.EmailCode is not null);
 	}
 }
 
@@ -43,7 +53,6 @@ public sealed class CreateStaffUserRequestValidator : AbstractValidator<CreateSt
 	public CreateStaffUserRequestValidator(ICommonPasswordList commonPasswords)
 	{
 		RuleFor(x => x.Email).NotEmpty().OptionalEmail();
-		RuleFor(x => x.Username).MaximumLength(100);
 		RuleFor(x => x.Password).NewPassword(commonPasswords);
 		RuleFor(x => x.FirstName).PersonName();
 		RuleFor(x => x.LastName).PersonName();
@@ -60,7 +69,6 @@ public sealed class UpdateStaffUserRequestValidator : AbstractValidator<UpdateSt
 	public UpdateStaffUserRequestValidator(ICommonPasswordList commonPasswords)
 	{
 		RuleFor(x => x.Email).OptionalEmail().Must(e => e is null || e.Trim().Length > 0).WithErrorCode(ValidationErrorCodes.Required);
-		RuleFor(x => x.Username).MaximumLength(100);
 		RuleFor(x => x.Password).NewPassword(commonPasswords).When(x => x.Password is not null);
 		RuleFor(x => x.FirstName).PersonName();
 		RuleFor(x => x.LastName).PersonName();
@@ -105,7 +113,6 @@ public sealed class CreateOwnerRequestValidator : AbstractValidator<CreateOwnerR
 	public CreateOwnerRequestValidator(ICommonPasswordList commonPasswords)
 	{
 		RuleFor(x => x.Email).NotEmpty().OptionalEmail();
-		RuleFor(x => x.Username).MaximumLength(100);
 		RuleFor(x => x.Password).NewPassword(commonPasswords);
 		RuleFor(x => x.FirstName).PersonName();
 		RuleFor(x => x.LastName).PersonName();

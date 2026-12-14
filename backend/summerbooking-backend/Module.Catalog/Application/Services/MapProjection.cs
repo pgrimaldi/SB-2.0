@@ -33,7 +33,7 @@ public sealed class MapProjection
 		var elements = used.Count == 0 ? [] : (await _map.ListBeachElementsAsync(false, ct)).Where(e => used.Contains(e.Id)).ToList();
 		var refs = await _media.FindRefsAsync(elements.Where(e => e.MediaAssetId is not null).Select(e => e.MediaAssetId!.Value).ToList(), ct);
 		return new MapDto(await SettingsAsync(layout, ct), await SpotsAsync(propertyId, spots, ct), sectors,
-			elements.Select(e => new MapBeachElementDto(e.PublicId, e.Name, e.MediaAssetId is { } id ? _urls.Resolve(refs.GetValueOrDefault(id)) : null)).ToList());
+			elements.Select(e => new MapBeachElementDto(e.PublicId, e.Code, e.Name, e.MediaAssetId is { } id ? _urls.Resolve(refs.GetValueOrDefault(id)) : null)).ToList());
 	}
 
 	public async Task<MapSettingsDto> SettingsAsync(MapLayout? layout, CancellationToken ct = default)
@@ -110,9 +110,26 @@ public sealed class MapProjection
 			.OrderBy(s => s.GridRow).ThenBy(s => s.GridColumn)
 			.Select(s => new MapSpotDto(
 				s.PublicId, s.GridRow ?? 0, s.GridColumn ?? 0, s.RowSpan, s.ColumnSpan, Codes.Of(s.SpotType), s.Label,
-				s.SectorId is { } sectorId ? sectors.GetValueOrDefault(sectorId) : null, s.AreaSeatCount, s.IsAgreementOnly,
+				s.SectorId is { } sectorId ? sectors.GetValueOrDefault(sectorId) : null, s.IsArea, s.AreaSeatCount, s.IsAgreementOnly,
 				s.RotationDegrees, s.OffsetX, s.OffsetY,
-				s.BeachElementId is { } elementId ? elements.GetValueOrDefault(elementId) : null))
+				s.BeachElementId is { } elementId ? elements.GetValueOrDefault(elementId) : null,
+				SpotVersion(s)))
 			.ToList();
 	}
+
+	/// <summary>
+	/// Versione di una postazione: hash dei soli dati che la modifica scrive. Il numero di riga di PostgreSQL non va bene,
+	/// perché cambia anche con rotazione, spostamento e scorrimento di righe e colonne, che il pannello non salva.
+	/// </summary>
+	public static string SpotVersion(MapSpot spot)
+		=> VersionTag.FromHash(new
+		{
+			Type = (int)spot.SpotType,
+			spot.Label,
+			spot.SectorId,
+			spot.IsArea,
+			spot.AreaSeatCount,
+			spot.IsAgreementOnly,
+			spot.BeachElementId,
+		});
 }

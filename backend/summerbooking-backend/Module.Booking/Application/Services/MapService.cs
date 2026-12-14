@@ -6,6 +6,7 @@ using Module.Booking.Domain;
 using Module.Booking.Domain.Entities;
 using Module.Booking.Domain.Enums;
 using Shared.Contracts.Audit;
+using Shared.Contracts.Catalog;
 using Shared.Contracts.Errors;
 using Shared.Contracts.Identity;
 using Shared.Utils;
@@ -13,9 +14,9 @@ using Shared.Utils;
 namespace Module.Booking.Application.Services;
 
 /// <summary>
-/// Occupazione delle postazioni per la mappa (un giorno) e il planner (un intervallo), disponibilità per la scelta delle
-/// postazioni e riserve senza cliente. Le postazioni e il loro disegno vengono da Catalog (<c>GET /api/catalog/map</c>):
-/// qui solo chi le occupa. L'affiliato vede solo le sue postazioni.
+/// Occupazione delle postazioni per la mappa (un giorno o un intervallo) con il dettaglio breve delle sue prenotazioni e
+/// per il planner, disponibilità per la scelta delle postazioni e riserve senza cliente. Le postazioni e il loro disegno
+/// vengono da Catalog (<c>GET /api/catalog/map</c>): qui solo chi le occupa. L'affiliato vede solo le sue postazioni.
 /// </summary>
 public sealed class MapService
 {
@@ -27,10 +28,12 @@ public sealed class MapService
 	private readonly BookingAudit _audit;
 	private readonly CreateHoldsValidator _holdsValidator;
 	private readonly IResaleRepository _resale;
+	private readonly ReservationService _reservationService;
+	private readonly IBookingCatalog _catalog;
 
 	public MapService(
 		IReservationRepository reservations, ISpotHoldRepository holds, SpotDirectory spots, ICustomerDirectory customers, BookingScope scope,
-		BookingAudit audit, CreateHoldsValidator holdsValidator, IResaleRepository resale)
+		BookingAudit audit, CreateHoldsValidator holdsValidator, IResaleRepository resale, ReservationService reservationService, IBookingCatalog catalog)
 	{
 		_resale = resale;
 		_reservations = reservations;
@@ -40,46 +43,135 @@ public sealed class MapService
 		_scope = scope;
 		_audit = audit;
 		_holdsValidator = holdsValidator;
+		_reservationService = reservationService;
+		_catalog = catalog;
 	}
 
-	/// <summary>Chi occupa ogni postazione nel giorno indicato (oggi se assente).</summary>
-	public async Task<MapDayDto> DayAsync(DateOnly? date, CancellationToken ct = default)
+	/// <summary>
+	/// Chi occupa le postazioni in un giorno (oggi se assente) o fino a <paramref name="to"/>: ogni riga e ogni riserva una
+	/// volta sola, con le sue date; le postazioni libere con il primo giorno in cui saranno occupate.
+	/// </summary>
+	public async Task<MapDayDto> DayAsync(DateOnly? date, DateOnly? to, CancellationToken ct = default)
 	{
-		var day = date ?? _scope.Today;
+		var (from, last) = MapRange(date, to);
 		var propertyId = _scope.PropertyId;
 		var visible = await _spots.VisibleIdsAsync(ct);
-		var lines = (await _reservations.ListLinesAsync(propertyId, day, day, ct)).Where(l => l.SpotId is { } s && visible.Contains(s)).ToList();
+		var lines = await OccupyingLinesAsync(propertyId, from, last, visible, ct);
 
-		// Righe liberate da un check-out anticipato: il giorno è di nuovo libero.
-		var released = (await _reservations.ListLineConsumptionsAsync(lines.Select(l => l.Id).ToList(), ct))
-			.Where(c => c.ConsumptionDate == day && c.State == ConsumptionState.Released && c.ResourceType != ResourceType.InventoryItem).Select(c => c.SourceId).ToHashSet();
-		lines = lines.Where(l => !released.Contains(l.Id)).ToList();
-
-		var entered = (await _reservations.ListEntrancesAsync(propertyId, day, ct)).Select(e => e.BookingLineId).ToHashSet();
+		var entered = (await _reservations.ListEntrancesAsync(propertyId, from, last, ct)).Select(e => e.BookingLineId).ToHashSet();
 		var names = await NamesAsync(lines.Select(l => l.Reservation.CustomerId), ct);
 		var amounts = _scope.CanSeeAmounts;
+		bool Shown(DateOnly day) => day >= from && day <= last;
 		var occupants = lines.Select(l => new MapOccupantDto(
-			l.SpotId!.Value, SpotKinds.CodeOf(l.BookingPeriod), "reservation", l.Reservation.PublicId, l.PublicId, null, l.Reservation.BookingNumber,
-			l.Reservation.CustomerId is { } c ? names.GetValueOrDefault(c) : null, ReservationService.PaymentStatusOf(l.Reservation),
-			amounts ? l.Reservation.BalanceDue : null, l.Reservation.HasSeasonalPass, l.StartDate == day, l.EndDate == day,
+			l.SpotId!.Value, SpotKinds.CodeOf(l.BookingPeriod), l.StartDate, l.EndDate, "reservation", l.Reservation.PublicId, l.PublicId, null,
+			l.Reservation.BookingNumber, l.Reservation.CustomerId is { } c ? names.GetValueOrDefault(c) : null, ReservationService.PaymentStatusOf(l.Reservation),
+			amounts ? l.Reservation.BalanceDue : null, l.Reservation.HasSeasonalPass, Codes.Of(l.Reservation.Channel), Shown(l.StartDate), Shown(l.EndDate),
 			l.Reservation.CheckedInAt is not null, l.Reservation.CheckedOutAt is not null, entered.Contains(l.Id), l.Quantity,
 			!string.IsNullOrEmpty(l.Reservation.Note))).ToList();
 
-		foreach (var hold in await _holds.ListActiveAsync(propertyId, day, day, null, ct))
+		foreach (var hold in await _holds.ListActiveAsync(propertyId, from, last, null, ct))
 			if (visible.Contains(hold.ResourceId))
-				occupants.Add(new MapOccupantDto(hold.ResourceId, SpotKinds.CodeOf(hold.BookingPeriod), "hold", null, null, hold.PublicId, null, null,
-					null, null, false, hold.StartDate == day, hold.EndDate == day, false, false, false, 1, false));
-		var ceded = (await _resale.ListOnDayAsync(propertyId, day, ct)).Where(o => visible.Contains(o.ResourceId) && o.SourceReservation.DeletedAt is null)
-			.Select(o => new MapReleasedDto(o.ResourceId, o.PublicId, SpotKinds.CodeOf(o.OfferedPeriod), o.Origin == ResaleOrigin.Absence ? ReleaseKinds.Absence : ReleaseKinds.Sharing,
-				Codes.Of(o.OfferState), o.SourceReservation.PublicId, o.SourceReservation.BookingNumber)).ToList();
-		return new MapDayDto(day, occupants, ceded);
+				occupants.Add(new MapOccupantDto(hold.ResourceId, SpotKinds.CodeOf(hold.BookingPeriod), hold.StartDate, hold.EndDate, "hold", null, null,
+					hold.PublicId, null, null, null, null, false, null, Shown(hold.StartDate), Shown(hold.EndDate), false, false, false, 1, false));
+		var ceded = (await _resale.ListInRangeAsync(propertyId, from, last, ct)).Where(o => visible.Contains(o.ResourceId) && o.SourceReservation.DeletedAt is null)
+			.OrderBy(o => o.OfferDate)
+			.Select(o => new MapReleasedDto(o.ResourceId, o.OfferDate, o.PublicId, SpotKinds.CodeOf(o.OfferedPeriod),
+				o.Origin == ResaleOrigin.Absence ? ReleaseKinds.Absence : ReleaseKinds.Sharing, Codes.Of(o.OfferState), o.SourceReservation.PublicId,
+				o.SourceReservation.BookingNumber)).ToList();
+		return new MapDayDto(from, last, occupants, ceded, await FreeSpotsAsync(propertyId, lines, visible, last, ct));
+	}
+
+	/// <summary>
+	/// Il dettaglio breve delle prenotazioni che la mappa degli stessi giorni nomina, una voce per prenotazione: si ricava
+	/// dal dettaglio completo, letto in blocco, così i valori sono gli stessi di <c>GET /reservations/{id}</c>.
+	/// </summary>
+	public async Task<IReadOnlyList<MapReservationDto>> ReservationsAsync(DateOnly? date, DateOnly? to, CancellationToken ct = default)
+	{
+		var (from, last) = MapRange(date, to);
+		var propertyId = _scope.PropertyId;
+		var lines = await OccupyingLinesAsync(propertyId, from, last, await _spots.VisibleIdsAsync(ct), ct);
+		var ids = lines.Select(l => l.Reservation.PublicId).Distinct().ToList();
+		if (ids.Count == 0)
+			return [];
+
+		var reservations = (await _reservations.GetManyAsync(propertyId, ids, false, ct))
+			.OrderBy(r => r.StayFrom).ThenBy(r => r.BookingNumber).ToList();
+		var details = await _reservationService.ToDtosAsync(reservations, ct);
+		var partnerIds = details.SelectMany(d => d.Lines).Where(l => l.AgreementPartnerId is not null).Select(l => l.AgreementPartnerId!.Value)
+			.Distinct().ToList();
+		// le convenzioni eliminate mancano: il nome è null, come nella tabella delle prenotazioni
+		IReadOnlyDictionary<Guid, string> partners = partnerIds.Count == 0
+			? new Dictionary<Guid, string>()
+			: await _catalog.ListAgreementPartnerNamesAsync(propertyId, partnerIds, ct);
+		return details.Select(d => ToMapDto(d, partners)).ToList();
+	}
+
+	private static MapReservationDto ToMapDto(ReservationDto d, IReadOnlyDictionary<Guid, string> partners)
+		=> new(
+			d.Id, d.Customer is { } customer ? new MapReservationCustomerDto(customer.Id, customer.FullName) : null, d.PaymentStatus,
+			d.Amounts is { } a ? new MapReservationAmountsDto(a.Total, a.Deposit, a.BalanceDue) : null,
+			d.Note, d.NoteUpdatedAt, d.NoteUpdatedByName, d.CustomerTags,
+			d.Lines.Select(l => new MapReservationLineDto(
+				l.Id, l.SpotId, l.SpotLabel, l.SectorName, l.From, l.To, l.PackageName, l.Amount, l.AgreementPartnerId,
+				l.AgreementPartnerId is { } partner ? partners.GetValueOrDefault(partner) : null,
+				l.Additionals.Select(x => new MapReservationAdditionalDto(x.Name, x.Quantity, x.Amount)).ToList())).ToList(),
+			d.Services.Select(s => new MapReservationServiceDto(s.Id, s.Kind, s.Name, s.Quantity, s.Date, s.SlotStart, s.SlotEnd, s.Amount)).ToList(),
+			d.Group);
+
+	/// <summary>Primo e ultimo giorno della mappa: un giorno solo (oggi se manca) o un intervallo, con lo stesso massimo del planner.</summary>
+	private (DateOnly From, DateOnly To) MapRange(DateOnly? date, DateOnly? to)
+	{
+		var from = date ?? _scope.Today;
+		var last = to ?? from;
+		EnsureRange(from, last);
+		return (from, last);
+	}
+
+	private static void EnsureRange(DateOnly from, DateOnly to)
+	{
+		if (to < from || to.DayNumber - from.DayNumber >= BookingRules.MaxPlannerDays)
+			throw DomainException.Unprocessable(ValidationErrorCodes.OutOfRange, new Dictionary<string, object?> { ["maxDays"] = BookingRules.MaxPlannerDays });
+	}
+
+	/// <summary>
+	/// Righe sulle postazioni visibili che occupano almeno un giorno dell'intervallo. I giorni liberati da un check-out
+	/// anticipato o ceduti sono di nuovo liberi: una riga liberata in tutti i suoi giorni dell'intervallo non c'è.
+	/// </summary>
+	private async Task<List<BookingLine>> OccupyingLinesAsync(Guid propertyId, DateOnly from, DateOnly to, IReadOnlySet<Guid> visible, CancellationToken ct)
+	{
+		var lines = (await _reservations.ListLinesAsync(propertyId, from, to, ct)).Where(l => l.SpotId is { } s && visible.Contains(s)).ToList();
+		var released = (await _reservations.ListReleasedLineDaysAsync(propertyId, lines.Select(l => l.Id).ToList(), from, to, ct))
+			.GroupBy(d => d.LineId).ToDictionary(g => g.Key, g => g.Select(d => d.Day).ToHashSet());
+		return lines.Where(l => !released.TryGetValue(l.Id, out var days) || HasDayLeft(l, from, to, days)).ToList();
+	}
+
+	private static bool HasDayLeft(BookingLine line, DateOnly from, DateOnly to, HashSet<DateOnly> released)
+	{
+		var end = line.EndDate < to ? line.EndDate : to;
+		for (var day = line.StartDate > from ? line.StartDate : from; day <= end; day = day.AddDays(1))
+			if (!released.Contains(day))
+				return true;
+		return false;
+	}
+
+	/// <summary>
+	/// Postazioni prenotabili senza righe nei giorni mostrati, con il primo giorno occupato da una prenotazione dopo l'ultimo:
+	/// la mappa lo scrive sotto la postazione libera. Le aree no: hanno posti, non un occupante.
+	/// </summary>
+	private async Task<IReadOnlyList<MapFreeSpotDto>> FreeSpotsAsync(
+		Guid propertyId, IReadOnlyList<BookingLine> lines, IReadOnlySet<Guid> visible, DateOnly last, CancellationToken ct)
+	{
+		var busy = lines.Select(l => l.SpotId!.Value).ToHashSet();
+		var free = (await _spots.AllAsync(ct)).Values.Where(s => s.IsBookable && !s.IsArea && visible.Contains(s.Id) && !busy.Contains(s.Id))
+			.Select(s => s.Id).ToList();
+		var next = await _reservations.NextReservedDaysAsync(propertyId, free, last, ct);
+		return free.Select(id => new MapFreeSpotDto(id, next.TryGetValue(id, out var day) ? day : (DateOnly?)null)).ToList();
 	}
 
 	/// <summary>Righe e riserve nell'intervallo, al massimo 62 giorni.</summary>
 	public async Task<PlannerDto> PlannerAsync(DateOnly from, DateOnly to, CancellationToken ct = default)
 	{
-		if (to < from || to.DayNumber - from.DayNumber >= BookingRules.MaxPlannerDays)
-			throw DomainException.Unprocessable(ValidationErrorCodes.OutOfRange, new Dictionary<string, object?> { ["maxDays"] = BookingRules.MaxPlannerDays });
+		EnsureRange(from, to);
 		var propertyId = _scope.PropertyId;
 		var visible = await _spots.VisibleIdsAsync(ct);
 		var lines = (await _reservations.ListLinesAsync(propertyId, from, to, ct)).Where(l => l.SpotId is { } s && visible.Contains(s)).ToList();
@@ -118,7 +210,7 @@ public sealed class MapService
 			var busy = occupied.GetValueOrDefault(spot.Id) ?? [];
 			if (spot.IsArea)
 			{
-				var full = busy.GroupBy(o => o.Day).Where(g => g.Sum(o => o.Quantity) >= (spot.AreaSeatCount ?? 0)).Select(g => g.Key).Order().ToList();
+				var full = busy.GroupBy(o => o.Day).Where(g => !SpotKinds.AreaHasRoom(spot, g.Sum(o => o.Quantity), 1)).Select(g => g.Key).Order().ToList();
 				result.Add(new SpotAvailabilityDto(spot.Id, full.Count == 0 ? AvailabilityStatuses.Free : AvailabilityStatuses.Occupied, full));
 				continue;
 			}
@@ -148,7 +240,7 @@ public sealed class MapService
 			? given.ToList()
 			: request.SpotIds!.Distinct().Select(id => new HoldSegmentInput(id, request.From, request.To)).ToList();
 
-		var holds = new List<(Shared.Contracts.Catalog.BookableSpot Spot, SpotHold Hold)>();
+		var holds = new List<(BookableSpot Spot, SpotHold Hold)>();
 		var conflicts = new List<object>();
 		foreach (var segment in segments)
 		{

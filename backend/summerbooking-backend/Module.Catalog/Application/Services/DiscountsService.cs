@@ -16,15 +16,14 @@ using Shared.Utils;
 namespace Module.Catalog.Application.Services;
 
 /// <summary>
-/// Impostazioni › Sconti e voucher. Uno sconto per prenotazione e il calcolo sono del motore di prezzo. Ogni scrittura
-/// tiene il lock sui codici dello stabilimento fino al commit: il controllo del codice già usato e il salvataggio non si
-/// intrecciano con un altro salvataggio.
+/// Impostazioni › Sconti e voucher. Uno sconto per prenotazione e il calcolo sono del motore di prezzo. Ogni scrittura che
+/// sceglie un codice (aggiunta, modifica, duplicazione) tiene in transazione il lock sulla riga dello stabilimento fino al
+/// commit: il controllo del codice già usato, la scelta dei codici delle copie e il salvataggio passano uno alla volta,
+/// quindi l'indice unico sui codici non scatta e il codice già usato risponde sempre con il codice.
 /// </summary>
 public sealed class DiscountsService
 {
 	private const string DayFormat = "yyyy-MM-dd";
-	private const int CopyAttempts = 3;
-	private const string CodeConstraint = "uq_catalog_pricing_discounts_property_code";
 
 	private readonly IDiscountRepository _repository;
 	private readonly ISectorRepository _sectors;
@@ -79,9 +78,14 @@ public sealed class DiscountsService
 		_validator.EnsureValid(request);
 		var propertyId = await _property.IdAsync(ct);
 		var discount = Discount.Create(propertyId, _user.UserId);
-		await ApplyAsync(discount, request, ct);
-		_repository.Add(discount);
-		await _unitOfWork.SaveChangesAsync(ct);
+		await using (var tx = await _unitOfWork.BeginTransactionAsync(ct))
+		{
+			await _repository.LockPropertyAsync(propertyId, ct);
+			await ApplyAsync(discount, request, ct);
+			_repository.Add(discount);
+			await _unitOfWork.SaveChangesAsync(ct);
+			await tx.CommitAsync(ct);
+		}
 		await RecordAsync(AuditActionCodes.Catalog.DiscountCreated, discount, ct);
 		_unitOfWork.ClearTracking();
 		return await GetAsync(discount.PublicId, ct);
@@ -94,6 +98,7 @@ public sealed class DiscountsService
 		Discount discount;
 		await using (var tx = await _unitOfWork.BeginTransactionAsync(ct))
 		{
+			await _repository.LockPropertyAsync(propertyId, ct);
 			await _repository.LockAsync(propertyId, id, ct);
 			discount = await LoadAsync(id, ct);
 			await ApplyAsync(discount, request, ct);
@@ -153,9 +158,14 @@ public sealed class DiscountsService
 		var propertyId = await _property.IdAsync(ct);
 		_voucherValidator.EnsureValid(request);
 		var discount = Discount.Create(propertyId, _user.UserId);
-		await ApplyAsync(discount, request, ct);
-		_repository.Add(discount);
-		await _unitOfWork.SaveChangesAsync(ct);
+		await using (var tx = await _unitOfWork.BeginTransactionAsync(ct))
+		{
+			await _repository.LockPropertyAsync(propertyId, ct);
+			await ApplyAsync(discount, request, ct);
+			_repository.Add(discount);
+			await _unitOfWork.SaveChangesAsync(ct);
+			await tx.CommitAsync(ct);
+		}
 		await RecordAsync(AuditActionCodes.Catalog.DiscountCreated, discount, ct);
 	}
 
@@ -172,6 +182,7 @@ public sealed class DiscountsService
 		Discount discount;
 		await using (var tx = await _unitOfWork.BeginTransactionAsync(ct))
 		{
+			await _repository.LockPropertyAsync(propertyId, ct);
 			await _repository.LockAsync(propertyId, id, ct);
 			discount = await LoadAsync(id, ct);
 			VersionTag.EnsureMatches(ToVoucherDto(discount, await _sectors.ListAsync(propertyId, ct)).Version, expectedVersion);
@@ -198,36 +209,32 @@ public sealed class DiscountsService
 	}
 
 	/// <summary>
-	/// Duplica tutti gli sconti o nessuno. Codice e nome delle copie li sceglie il backend fra quelli liberi; se nel
-	/// frattempo un altro salvataggio prende uno di quei codici, si ricalcolano e si riprova. La copia è spenta e mai usata.
+	/// Duplica tutti gli sconti o nessuno. Codice e nome delle copie li sceglie il backend fra quelli liberi, sotto il lock
+	/// dello stabilimento: nessun altro salvataggio prende un codice fra la scelta e il commit. La copia è spenta e mai usata.
 	/// </summary>
 	public async Task DuplicateAllAsync(VoucherIdsRequest request, CancellationToken ct = default)
 	{
 		var propertyId = await _property.IdAsync(ct);
 		_idsValidator.EnsureValid(request);
-		var sources = await LoadAllAsync(propertyId, request.IdVouchers!, ct);
-		for (var attempt = 1; ; attempt++)
+		List<Discount> copies;
+		await using (var tx = await _unitOfWork.BeginTransactionAsync(ct))
 		{
+			await _repository.LockPropertyAsync(propertyId, ct);
+			var sources = await LoadAllAsync(propertyId, request.IdVouchers!, ct);
 			var (codes, names) = await _repository.ListCodesAndNamesAsync(propertyId, ct);
 			var takenCodes = CopyNames.Taken(codes);
 			var takenNames = CopyNames.Taken(names);
-			var copies = sources.Select(s => s.CopyAs(
+			copies = sources.Select(s => s.CopyAs(
 				CopyNames.Next(s.Code, Discount.CodeMaxLength, takenCodes),
 				s.Name is null ? null : CopyNames.Next(s.Name, Discount.NameMaxLength, takenNames),
 				_user.UserId)).ToList();
 			foreach (var copy in copies)
 				_repository.Add(copy);
-			if (await _unitOfWork.TrySaveChangesAsync(CodeConstraint, ct))
-			{
-				foreach (var copy in copies)
-					await RecordAsync(AuditActionCodes.Catalog.DiscountCreated, copy, ct);
-				return;
-			}
-			foreach (var copy in copies)
-				_repository.Remove(copy);
-			if (attempt == CopyAttempts)
-				throw DomainException.Conflict(CatalogErrors.DiscountCodeTaken);
+			await _unitOfWork.SaveChangesAsync(ct);
+			await tx.CommitAsync(ct);
 		}
+		foreach (var copy in copies)
+			await RecordAsync(AuditActionCodes.Catalog.DiscountCreated, copy, ct);
 	}
 
 	private async Task ApplyAsync(Discount discount, SaveDiscountRequest r, CancellationToken ct)

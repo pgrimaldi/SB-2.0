@@ -87,7 +87,7 @@ public sealed class SavePackageRequestValidator : AbstractValidator<SavePackageR
 			PanelRules.Fail(ctx, "defaultLanguage", ValidationErrorCodes.Invalid);
 		var list = items ?? [];
 		if (list.Any(t => t is null || !SupportedLanguages.TryParse(t.Language, out _))
-			|| list.Select(t => t!.Language!.ToLowerInvariant()).Distinct().Count() != list.Count)
+			|| list.Select(t => SupportedLanguages.ParseOrDefault(t!.Language)).Distinct().Count() != list.Count)
 		{
 			PanelRules.Fail(ctx, "translations", ValidationErrorCodes.Invalid);
 			return;

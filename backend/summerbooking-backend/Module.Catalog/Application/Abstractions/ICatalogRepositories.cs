@@ -42,6 +42,9 @@ public interface IInventoryItemRepository
 
 	Task<IReadOnlyList<InventoryItem>> ListAllAsync(long propertyId, CancellationToken ct = default);
 
+	/// <summary>Tutti gli articoli dello stabilimento con <paramref name="search"/> nel nome (null = tutti), in ordine naturale di nome e poi id.</summary>
+	Task<IReadOnlyList<InventoryItem>> SearchAllAsync(long propertyId, string? search, CancellationToken ct = default);
+
 	Task<InventoryItem?> FindAsync(long propertyId, Guid publicId, CancellationToken ct = default);
 
 	/// <summary>Blocca la riga dell'articolo fino alla fine della transazione (SELECT … FOR UPDATE).</summary>

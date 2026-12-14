@@ -25,7 +25,7 @@ internal static class ContentRules
 		=> items is null || items.Count <= MaxTranslations
 			&& items.All(t => SupportedLanguages.TryParse(t.Language, out var l) && l != SupportedLanguages.Default
 				&& !string.IsNullOrWhiteSpace(t.Name) && t.Name.Length <= 255 && (t.Description?.Length ?? 0) <= 10_000)
-			&& items.Select(t => t.Language.ToLowerInvariant()).Distinct().Count() == items.Count;
+			&& items.Select(t => SupportedLanguages.ParseOrDefault(t.Language)).Distinct().Count() == items.Count;
 
 	public static bool Weekdays(IReadOnlyList<string>? days)
 		=> days is null || days.All(d => Codes.TryParse<Weekday>(d, out _));

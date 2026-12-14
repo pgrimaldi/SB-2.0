@@ -281,6 +281,19 @@ public static class Endpoints
 			.Produces<TablePage<ReservationRowDto>>()
 			.RequireAuthorization(Policy(Permissions.BookingsList));
 
+		group.MapPost("/booking-list", async (TableQuery query, BookingListService service, CancellationToken ct)
+			=> Results.Ok(await service.ListAsync(query, ct)))
+			.Produces<TablePage<BookingListRowDto>>()
+			.RequireAuthorization(Policy(Permissions.BookingsList));
+
+		group.MapPost("/export-booking-list", async (BookingListExportRequest request, BookingListService service, CancellationToken ct) =>
+			{
+				var file = await service.ExportAsync(request, ct);
+				return Results.File(file.Content, file.ContentType, file.FileName);
+			})
+			.Produces(StatusCodes.Status200OK, contentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+			.RequireAuthorization(Policy(Permissions.BookingsList));
+
 		group.MapGet("/{id:guid}", async (Guid id, HttpContext http, ReservationService service, CancellationToken ct) =>
 		{
 			var reservation = await service.GetAsync(id, ct);
@@ -383,8 +396,21 @@ public static class Endpoints
 	{
 		var group = api.MapGroup("").WithTags("Booking - Mappa e planner");
 
-		group.MapGet("/map", async (DateOnly? date, MapService service, CancellationToken ct) => Results.Ok(await service.DayAsync(date, ct)))
+		group.MapGet("/map", async (DateOnly? date, DateOnly? to, MapService service, CancellationToken ct)
+				=> Results.Ok(await service.DayAsync(date, to, ct)))
 			.Produces<MapDayDto>()
+			.WithDescription("Un giorno (date, oggi se manca) o l'intervallo date..to, al massimo 62 giorni (oltre, o con to prima di date, "
+				+ "422 validation.out_of_range con maxDays). Ogni riga o riserva compare una volta sola con le sue date from/to; isFirstDay "
+				+ "e isLastDay dicono se from o to cadono fra i giorni chiesti; enteredToday vale «ingresso in almeno uno dei giorni chiesti» "
+				+ "(con un giorno solo, in quel giorno). freeSpots: le postazioni senza prenotazioni nei giorni chiesti, con nextOccupiedDate, "
+				+ "il primo giorno occupato dopo l'ultimo giorno chiesto.")
+			.RequireAuthorization(Policy(Permissions.BookingsRead));
+
+		group.MapGet("/map/reservations", async (DateOnly? date, DateOnly? to, MapService service, CancellationToken ct)
+				=> Results.Ok(await service.ReservationsAsync(date, to, ct)))
+			.Produces<IReadOnlyList<MapReservationDto>>()
+			.WithDescription("Il dettaglio breve delle prenotazioni che GET /map con gli stessi date e to nomina in occupants, una voce per "
+				+ "prenotazione, con gli stessi valori di GET /reservations/{id}. Stesso intervallo massimo di GET /map.")
 			.RequireAuthorization(Policy(Permissions.BookingsRead));
 
 		group.MapGet("/planner", async (DateOnly from, DateOnly to, MapService service, CancellationToken ct)

@@ -20,7 +20,7 @@ public sealed class ServiceCatalogRepository : IServiceCatalogRepository
 		if (filter.Kind is { } kind)
 			items = items.Where(s => s.Kind == kind);
 		if (filter.Search is { } search)
-			items = items.Where(s => EF.Functions.ILike(s.Name, LikePattern.Contains(search)));
+			items = items.Where(s => EF.Functions.ILike(s.Name, LikePattern.Contains(search), LikePattern.EscapeChar));
 
 		var total = await items.CountAsync(ct);
 		var sorted = (filter.SortBy, filter.Descending) switch
@@ -109,7 +109,7 @@ public sealed class ServiceCatalogRepository : IServiceCatalogRepository
 			s.Price,
 		});
 		if (f.Search is { } search)
-			rows = rows.Where(r => EF.Functions.ILike(r.Name, LikePattern.Contains(search)));
+			rows = rows.Where(r => EF.Functions.ILike(r.Name, LikePattern.Contains(search), LikePattern.EscapeChar));
 		var total = await rows.CountAsync(ct);
 		var sorted = (f.SortField, f.Descending) switch
 		{
@@ -135,7 +135,7 @@ public sealed class ServiceCatalogRepository : IServiceCatalogRepository
 			a.Price,
 		});
 		if (f.Search is { } search)
-			rows = rows.Where(r => EF.Functions.ILike(r.Name, LikePattern.Contains(search)));
+			rows = rows.Where(r => EF.Functions.ILike(r.Name, LikePattern.Contains(search), LikePattern.EscapeChar));
 		var total = await rows.CountAsync(ct);
 		var sorted = (f.SortField, f.Descending) switch
 		{
@@ -158,7 +158,7 @@ public sealed class ServiceCatalogRepository : IServiceCatalogRepository
 			Name = t.Translations.Where(x => x.Language == f.Language).Select(x => x.Name).FirstOrDefault() ?? t.Name,
 		});
 		if (f.Search is { } search)
-			rows = rows.Where(r => EF.Functions.ILike(r.Name, LikePattern.Contains(search)));
+			rows = rows.Where(r => EF.Functions.ILike(r.Name, LikePattern.Contains(search), LikePattern.EscapeChar));
 		var total = await rows.CountAsync(ct);
 		var sorted = f.Descending
 			? rows.OrderByDescending(r => EF.Functions.Collate(r.Name, NaturalSort.Collation))

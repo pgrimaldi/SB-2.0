@@ -165,7 +165,7 @@ namespace Module.Identity.Infrastructure.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("citext")
                         .HasColumnName("email")
-                        .HasComment("Email di contatto e identificatore primario di login.");
+                        .HasComment("Email di contatto e unico identificatore di login; unica fra gli account non cancellati.");
 
                     b.Property<bool>("EmailIsContact")
                         .ValueGeneratedOnAdd()
@@ -212,6 +212,13 @@ namespace Module.Identity.Infrastructure.Migrations
                         .HasColumnName("is_resource_scope_restricted")
                         .HasComment("Se true, l'account opera solo sulle risorse elencate in access_user_resource_scopes.");
 
+                    b.Property<bool>("IsTwoFactorEnabled")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_two_factor_enabled")
+                        .HasComment("Verifica in due passaggi scelta dall'utente per il suo account; al login vale insieme a quella dello stabilimento (basta una delle due).");
+
                     b.Property<AppLanguage>("Language")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("identity.ui_language")
@@ -236,6 +243,20 @@ namespace Module.Identity.Infrastructure.Migrations
                         .HasColumnName("login_method")
                         .HasDefaultValueSql("'normal'")
                         .HasComment("Metodo di autenticazione usato l'ultima volta.");
+
+                    b.Property<bool>("MapDateBarShown")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("map_date_bar_shown")
+                        .HasComment("Preferenza dell'utente: la Mappa mostra la barra delle date.");
+
+                    b.Property<bool>("MapFutureOccupationDateHidden")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("map_future_occupation_date_hidden")
+                        .HasComment("Preferenza dell'utente: la Mappa nasconde, sotto una postazione libera, la data da cui sarà occupata.");
 
                     b.Property<bool>("NewsSectionEnabled")
                         .ValueGeneratedOnAdd()
@@ -323,12 +344,6 @@ namespace Module.Identity.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
 
-                    b.Property<string>("Username")
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)")
-                        .HasColumnName("username")
-                        .HasComment("Username alternativo per il login da cassa (solo staff); NULL per i consumer.");
-
                     b.HasKey("Id")
                         .HasName("pk_identity_access_users");
 
@@ -338,6 +353,11 @@ namespace Module.Identity.Infrastructure.Migrations
 
                     b.HasIndex("CreatedByUserId")
                         .HasDatabaseName("ix_access_users_created_by_user_id");
+
+                    b.HasIndex("Email")
+                        .IsUnique()
+                        .HasDatabaseName("uq_identity_access_users_email_alive")
+                        .HasFilter("deleted_at IS NULL");
 
                     b.HasIndex("FacebookId")
                         .HasDatabaseName("ix_identity_access_users_facebook_id")

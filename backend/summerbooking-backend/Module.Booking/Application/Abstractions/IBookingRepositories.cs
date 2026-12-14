@@ -36,6 +36,9 @@ public interface IProcessedCommandRepository
 /// <summary>Una modifica per la sincronizzazione dei dispositivi.</summary>
 public sealed record SyncChanges(IReadOnlyList<Reservation> Reservations, IReadOnlyList<SpotHold> Holds);
 
+/// <summary>Un giorno di una riga di prenotazione liberato (check-out anticipato, giorno ceduto): la postazione è libera.</summary>
+public sealed record ReleasedLineDay(long LineId, DateOnly Day);
+
 /// <summary>Quanto di un articolo di magazzino è già impegnato in un giorno.</summary>
 public sealed record ItemUsage(Guid ItemId, DateOnly Day, int Quantity);
 
@@ -57,12 +60,19 @@ public sealed record ReservationFilter(
 /// Filtro delle tabelle Database e Cestino. Il periodo sono giorni; tipologie, stati di pagamento e convenzioni sono
 /// alternative; i campi diversi valgono tutti insieme.
 /// </summary>
-/// <param name="SearchCustomerIds">Clienti trovati in Identity per email o telefono.</param>
-/// <param name="SortField">Uno di <c>ReservationTableFields</c>; null = ordine predefinito della tabella.</param>
+/// <param name="SearchCustomerIds">Clienti trovati in Identity per nome, email o telefono, secondo quello che l'utente vede.</param>
+/// <param name="SearchCustomerNames">La ricerca guarda anche il nome copiato nella prenotazione (solo chi vede i clienti).</param>
+/// <param name="SearchSpotIds">Postazioni della mappa il cui nome attuale contiene il testo.</param>
+/// <param name="SortField">
+/// Uno di <c>ReservationTableFields</c> o di <c>BookingListFields</c>; null = ordine predefinito della tabella.
+/// </param>
+/// <param name="WithLines">Carica anche le righe vive, per i nomi delle postazioni.</param>
 public sealed record ReservationTableFilter(
-	Guid PropertyId, bool Trashed, string? Search, IReadOnlyCollection<Guid> SearchCustomerIds, DateOnly? From, DateOnly? To,
+	Guid PropertyId, bool Trashed, string? Search, IReadOnlyCollection<Guid> SearchCustomerIds, bool SearchCustomerNames,
+	IReadOnlyCollection<Guid> SearchSpotIds, DateOnly? From, DateOnly? To,
 	IReadOnlyCollection<string> Typologies, bool? HasAgreement, IReadOnlyCollection<Guid> AgreementPartnerIds,
-	IReadOnlyCollection<string> PaymentStatuses, IReadOnlySet<Guid>? VisibleSpotIds, string? SortField, bool Descending, int Page, int PageSize);
+	IReadOnlyCollection<string> PaymentStatuses, IReadOnlySet<Guid>? VisibleSpotIds, string? SortField, bool Descending, int Page, int PageSize,
+	bool WithLines = false);
 
 /// <summary>Persistenza dell'aggregato Prenotazione e dei suoi consumi.</summary>
 public interface IReservationRepository
@@ -85,10 +95,21 @@ public interface IReservationRepository
 
 	Task<IReadOnlyList<ResourceConsumption>> ListLineConsumptionsAsync(IReadOnlyCollection<long> lineIds, CancellationToken ct = default);
 
+	/// <summary>Giorni liberati delle righe indicate sulle loro postazioni nell'intervallo (non gli articoli di magazzino).</summary>
+	Task<IReadOnlyList<ReleasedLineDay>> ListReleasedLineDaysAsync(
+		Guid propertyId, IReadOnlyCollection<long> lineIds, DateOnly from, DateOnly to, CancellationToken ct = default);
+
+	/// <summary>
+	/// Per ogni postazione indicata, il primo giorno dopo <paramref name="after"/> occupato da una prenotazione (giorni non
+	/// liberati, riserve escluse); le postazioni senza prenotazioni future mancano.
+	/// </summary>
+	Task<IReadOnlyDictionary<Guid, DateOnly>> NextReservedDaysAsync(Guid propertyId, IReadOnlyCollection<Guid> spotIds, DateOnly after, CancellationToken ct = default);
+
 	/// <summary>Prenotazioni vive dello stabilimento con la fine dal giorno indicato in poi (null = tutte), con le righe.</summary>
 	Task<IReadOnlyList<Reservation>> ListForPropertyAsync(Guid propertyId, DateOnly? endingFrom, CancellationToken ct = default);
 
-	Task<IReadOnlyList<BookingEntrance>> ListEntrancesAsync(Guid propertyId, DateOnly day, CancellationToken ct = default);
+	/// <summary>Ingressi segnalati nei giorni dell'intervallo.</summary>
+	Task<IReadOnlyList<BookingEntrance>> ListEntrancesAsync(Guid propertyId, DateOnly from, DateOnly to, CancellationToken ct = default);
 
 	Task<string> NextBookingNumberAsync(Guid propertyId, string prefix, CancellationToken ct = default);
 
@@ -185,6 +206,12 @@ public interface IReservationRepository
 
 	Task<(IReadOnlyList<Reservation> Items, int Total)> ListTableAsync(ReservationTableFilter filter, CancellationToken ct = default);
 
+	/// <summary>
+	/// Tutte le righe della tabella, senza pagine e nello stesso ordine; oltre <paramref name="max"/> righe non ne legge
+	/// nessuna e restituisce solo il totale.
+	/// </summary>
+	Task<(IReadOnlyList<Reservation> Items, int Total)> ListTableAllAsync(ReservationTableFilter filter, int max, CancellationToken ct = default);
+
 	/// <summary>Copia del nome del cliente in tutte le sue prenotazioni dello stabilimento, anche nel cestino.</summary>
 	Task RenameCustomerAsync(Guid propertyId, Guid customerId, string? fullName, CancellationToken ct = default);
 
@@ -272,8 +299,8 @@ public interface IResaleRepository
 	/// <summary>Giorni ceduti che la prenotazione ha ripreso.</summary>
 	Task<IReadOnlyList<ResaleOffer>> ListTakenByAsync(long reservationId, CancellationToken ct = default);
 
-	/// <summary>Giorni ceduti vivi in un giorno (per la mappa).</summary>
-	Task<IReadOnlyList<ResaleOffer>> ListOnDayAsync(Guid propertyId, DateOnly day, CancellationToken ct = default);
+	/// <summary>Giorni ceduti vivi nei giorni dell'intervallo, con la prenotazione del titolare (per la mappa).</summary>
+	Task<IReadOnlyList<ResaleOffer>> ListInRangeAsync(Guid propertyId, DateOnly from, DateOnly to, CancellationToken ct = default);
 
 	Task<IReadOnlyList<ResaleOffer>> GetOffersAsync(Guid propertyId, IReadOnlyCollection<Guid> publicIds, CancellationToken ct = default);
 

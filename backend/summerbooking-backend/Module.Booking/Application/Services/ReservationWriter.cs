@@ -575,12 +575,13 @@ public sealed class ReservationWriter
 			var sameSpot = occupied.Where(o => o.SpotId == line.SpotId && line.Covers(o.Day) && SpotKinds.Overlaps(o.Period, period)).ToList();
 			if (seg.Spot.IsArea)
 			{
-				var capacity = seg.Spot.AreaSeatCount ?? 0;
-				var full = sameSpot.GroupBy(o => o.Day).Where(g => g.Sum(o => o.Quantity) + line.Quantity > capacity).Select(g => g.Key).ToList();
-				if (line.Quantity > capacity || full.Count > 0)
+				// un'area senza massimo non arriva mai qui: il massimo negli argomenti c'è sempre
+				var full = sameSpot.GroupBy(o => o.Day).Where(g => !SpotKinds.AreaHasRoom(seg.Spot, g.Sum(o => o.Quantity), line.Quantity))
+					.Select(g => g.Key).ToList();
+				if (!SpotKinds.AreaHasRoom(seg.Spot, 0, line.Quantity) || full.Count > 0)
 					throw DomainException.Conflict(BookingErrors.AreaFull, new Dictionary<string, object?>
 					{
-						["spotId"] = seg.Spot.Id, ["label"] = seg.Spot.Label, ["capacity"] = capacity, ["days"] = full,
+						["spotId"] = seg.Spot.Id, ["label"] = seg.Spot.Label, ["capacity"] = seg.Spot.AreaSeatCount, ["days"] = full,
 					});
 				continue;
 			}

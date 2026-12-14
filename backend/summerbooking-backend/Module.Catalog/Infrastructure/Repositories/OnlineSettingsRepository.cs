@@ -26,6 +26,9 @@ public sealed class OnlineSettingsRepository : IOnlineSettingsRepository
 	public Task<bool> IsOnlineSalesSuspendedAsync(long propertyId, CancellationToken ct = default)
 		=> _db.Properties.AsNoTracking().Where(p => p.Id == propertyId).Select(p => p.IsOnlineSalesSuspended).FirstOrDefaultAsync(ct);
 
+	public Task<string?> FindSlugAsync(long propertyId, CancellationToken ct = default)
+		=> _db.Bathhouses.AsNoTracking().Where(b => b.PropertyId == propertyId).OrderBy(b => b.Id).Select(b => b.Slug).FirstOrDefaultAsync(ct);
+
 	public async Task<IReadOnlyDictionary<Guid, long>> FindSpotIdsAsync(long propertyId, IReadOnlyCollection<Guid> publicIds, CancellationToken ct = default)
 		=> publicIds.Count == 0
 			? new Dictionary<Guid, long>()

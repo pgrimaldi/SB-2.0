@@ -16,12 +16,19 @@ public static class BookingRules
 	public const int MaxPlannerDays = 62;
 	public const int NameMaxLength = 200;
 	public const int TrashRestoreDays = 30;
+	/// <summary>Postazioni o tratti di una riserva in una richiesta.</summary>
+	public const int MaxHoldItems = 300;
+	/// <summary>Righe massime del file della pagina Prenotazioni: oltre si chiede di restringere ricerca o periodo.</summary>
+	public const int ExportMaxRows = 20_000;
 	public static readonly IReadOnlySet<string> DayParts = Shared.Contracts.Catalog.DayParts.All;
 	public static readonly IReadOnlySet<string> AdjustmentTypes = new HashSet<string> { "percentage", "amount" };
 	public static readonly IReadOnlySet<string> PaymentModes = new HashSet<string> { "cash", "credit_card", "bank_transfer", "other" };
 	public static readonly IReadOnlySet<string> PaymentStatuses = Domain.PaymentStatuses.All;
 	public static readonly IReadOnlySet<int> PageSizes = new HashSet<int> { 10, 20, 25, 50, 100, 200, 300 };
 	public static readonly IReadOnlySet<string> SortFields = new HashSet<string> { "from", "bookingNumber", "total", "balanceDue", "createdAt", "deletedAt" };
+
+	/// <summary>Argomenti di <c>validation.max_items</c>: il frontend mostra il tetto.</summary>
+	public static Dictionary<string, object?> MaxItemsArgs(int max) => new() { ["max"] = max };
 }
 
 public sealed class SaveReservationValidator : AbstractValidator<SaveReservationRequest>
@@ -141,14 +148,16 @@ public sealed class MarkPaidValidator : AbstractValidator<MarkPaidRequest>
 public sealed class DeleteReservationsValidator : AbstractValidator<DeleteReservationsRequest>
 {
 	public DeleteReservationsValidator()
-		=> RuleFor(x => x.Ids).NotEmpty().Must(i => i.Count <= BulkIdsRequest.MaxIds).WithErrorCode(ValidationErrorCodes.Invalid);
+		=> RuleFor(x => x.Ids).NotEmpty().Must(i => i.Count <= BulkIdsRequest.MaxIds)
+				.WithErrorCode(ValidationErrorCodes.MaxItems).WithState(_ => BookingRules.MaxItemsArgs(BulkIdsRequest.MaxIds));
 }
 
 public sealed class CleanupMoveValidator : AbstractValidator<CleanupMoveRequest>
 {
 	public CleanupMoveValidator()
 	{
-		RuleFor(x => x.Ids).NotEmpty().Must(i => i.Count <= BulkIdsRequest.MaxIds).WithErrorCode(ValidationErrorCodes.Invalid);
+		RuleFor(x => x.Ids).NotEmpty().Must(i => i.Count <= BulkIdsRequest.MaxIds)
+				.WithErrorCode(ValidationErrorCodes.MaxItems).WithState(_ => BookingRules.MaxItemsArgs(BulkIdsRequest.MaxIds));
 		RuleFor(x => x.Password).NotEmpty().MaximumLength(256);
 	}
 }
@@ -156,7 +165,8 @@ public sealed class CleanupMoveValidator : AbstractValidator<CleanupMoveRequest>
 public sealed class BulkIdsValidator : AbstractValidator<BulkIdsRequest>
 {
 	public BulkIdsValidator()
-		=> RuleFor(x => x.Ids).NotEmpty().Must(i => i.Count <= BulkIdsRequest.MaxIds).WithErrorCode(ValidationErrorCodes.Invalid);
+		=> RuleFor(x => x.Ids).NotEmpty().Must(i => i.Count <= BulkIdsRequest.MaxIds)
+				.WithErrorCode(ValidationErrorCodes.MaxItems).WithState(_ => BookingRules.MaxItemsArgs(BulkIdsRequest.MaxIds));
 }
 
 public sealed class CreateHoldsValidator : AbstractValidator<CreateHoldsRequest>
@@ -165,8 +175,10 @@ public sealed class CreateHoldsValidator : AbstractValidator<CreateHoldsRequest>
 	{
 		RuleFor(x => x).Must(x => (x.SpotIds is { Count: > 0 }) != (x.Segments is { Count: > 0 }))
 			.WithErrorCode(ValidationErrorCodes.Required).OverridePropertyName("spotIds");
-		RuleFor(x => x.SpotIds).Must(s => s is null || s.Count <= 300).WithErrorCode(ValidationErrorCodes.Invalid);
-		RuleFor(x => x.Segments).Must(s => s is null || s.Count <= 300).WithErrorCode(ValidationErrorCodes.Invalid);
+		RuleFor(x => x.SpotIds).Must(s => s is null || s.Count <= BookingRules.MaxHoldItems)
+			.WithErrorCode(ValidationErrorCodes.MaxItems).WithState(_ => BookingRules.MaxItemsArgs(BookingRules.MaxHoldItems));
+		RuleFor(x => x.Segments).Must(s => s is null || s.Count <= BookingRules.MaxHoldItems)
+			.WithErrorCode(ValidationErrorCodes.MaxItems).WithState(_ => BookingRules.MaxItemsArgs(BookingRules.MaxHoldItems));
 		RuleFor(x => x).Must(x => x.To >= x.From && x.To.DayNumber - x.From.DayNumber < BookingRules.MaxDays)
 			.WithErrorCode(ValidationErrorCodes.EndBeforeStart).OverridePropertyName("to").When(x => x.SpotIds is { Count: > 0 });
 		RuleForEach(x => x.Segments).Must(s => s.To >= s.From && s.To.DayNumber - s.From.DayNumber < BookingRules.MaxDays)
@@ -180,7 +192,8 @@ public sealed class CreateGroupValidator : AbstractValidator<CreateGroupRequest>
 	public CreateGroupValidator()
 	{
 		RuleFor(x => x.Name).NotEmpty().MaximumLength(Domain.Entities.BookingGroup.NameMaxLength);
-		RuleFor(x => x.ReservationIds).NotEmpty().Must(i => i.Count <= BulkIdsRequest.MaxIds).WithErrorCode(ValidationErrorCodes.Invalid);
+		RuleFor(x => x.ReservationIds).NotEmpty().Must(i => i.Count <= BulkIdsRequest.MaxIds)
+				.WithErrorCode(ValidationErrorCodes.MaxItems).WithState(_ => BookingRules.MaxItemsArgs(BulkIdsRequest.MaxIds));
 	}
 }
 
@@ -192,7 +205,8 @@ public sealed class RenameGroupValidator : AbstractValidator<RenameGroupRequest>
 public sealed class GroupMembersValidator : AbstractValidator<GroupMembersRequest>
 {
 	public GroupMembersValidator()
-		=> RuleFor(x => x.ReservationIds).NotEmpty().Must(i => i.Count <= BulkIdsRequest.MaxIds).WithErrorCode(ValidationErrorCodes.Invalid);
+		=> RuleFor(x => x.ReservationIds).NotEmpty().Must(i => i.Count <= BulkIdsRequest.MaxIds)
+				.WithErrorCode(ValidationErrorCodes.MaxItems).WithState(_ => BookingRules.MaxItemsArgs(BulkIdsRequest.MaxIds));
 }
 
 public sealed class GroupPaymentValidator : AbstractValidator<GroupPaymentRequest>
@@ -201,7 +215,9 @@ public sealed class GroupPaymentValidator : AbstractValidator<GroupPaymentReques
 	{
 		RuleFor(x => x.Amount).GreaterThan(0m).LessThanOrEqualTo(1_000_000m).Must(a => decimal.Round(a, 2) == a).WithErrorCode(ValidationErrorCodes.Invalid);
 		RuleFor(x => x.Mode).Must(m => BookingRules.PaymentModes.Contains(m)).WithErrorCode(ValidationErrorCodes.Invalid);
-		RuleFor(x => x.ReservationIds).Must(i => i is null || (i.Count > 0 && i.Count <= BulkIdsRequest.MaxIds)).WithErrorCode(ValidationErrorCodes.Invalid);
+		RuleFor(x => x.ReservationIds).Must(i => i is null || i.Count > 0).WithErrorCode(ValidationErrorCodes.Invalid)
+			.Must(i => i is null || i.Count <= BulkIdsRequest.MaxIds)
+			.WithErrorCode(ValidationErrorCodes.MaxItems).WithState(_ => BookingRules.MaxItemsArgs(BulkIdsRequest.MaxIds));
 	}
 }
 
@@ -332,6 +348,40 @@ public sealed class ReservationTableQueryValidator : TableQueryValidator
 			.When(x => x.Filters is not null && x.Filters.All(f => f is not null && ReservationTableFields.Filters.Contains(f.Field) && f.Value is not null)
 				&& ReservationTableFilters.AreValid(x.Filters));
 	}
+}
+
+/// <summary>Tabella della pagina Prenotazioni: fra i filtri solo il periodo, ogni giorno una volta sola.</summary>
+public sealed class BookingListQueryValidator : TableQueryValidator
+{
+	public BookingListQueryValidator() : base(BookingListFields.Sortable, BookingListFields.Filters)
+	{
+		RuleFor(x => x.Filters).Must(ReservationTableFilters.AreValid).WithErrorCode(ValidationErrorCodes.Invalid)
+			.When(x => BookingListExportValidator.AreKnown(x.Filters));
+		RuleFor(x => x.Filters).Must(ReservationTableFilters.EndNotBeforeStart).WithErrorCode(ValidationErrorCodes.EndBeforeStart)
+			.When(x => BookingListExportValidator.AreKnown(x.Filters) && ReservationTableFilters.AreValid(x.Filters));
+	}
+}
+
+/// <summary>File della pagina Prenotazioni: gli stessi controlli della tabella, senza pagine, più il formato.</summary>
+public sealed class BookingListExportValidator : AbstractValidator<BookingListExportRequest>
+{
+	public BookingListExportValidator()
+	{
+		RuleFor(x => x.Search).MaximumLength(TableQuery.SearchMaxLength);
+		RuleFor(x => x.SortField).Must(f => string.IsNullOrEmpty(f) || BookingListFields.Sortable.Contains(f)).WithErrorCode(ValidationErrorCodes.Invalid);
+		RuleFor(x => x.SortDirection).NotNull().WithErrorCode(ValidationErrorCodes.Invalid)
+			.Must(d => TableSortDirections.All.Contains(d)).WithErrorCode(ValidationErrorCodes.Invalid);
+		RuleFor(x => x.Filters).Must(AreKnown).WithErrorCode(ValidationErrorCodes.Invalid);
+		RuleFor(x => x.Filters).Must(ReservationTableFilters.AreValid).WithErrorCode(ValidationErrorCodes.Invalid)
+			.When(x => AreKnown(x.Filters));
+		RuleFor(x => x.Filters).Must(ReservationTableFilters.EndNotBeforeStart).WithErrorCode(ValidationErrorCodes.EndBeforeStart)
+			.When(x => AreKnown(x.Filters) && ReservationTableFilters.AreValid(x.Filters));
+		RuleFor(x => x.Format).Must(f => f is null || BookingListExportFormats.All.Contains(f)).WithErrorCode(ValidationErrorCodes.Invalid);
+	}
+
+	/// <summary>Solo i filtri del periodo, ognuno con i suoi valori.</summary>
+	public static bool AreKnown(IReadOnlyList<TableFilter>? filters)
+		=> filters is null || filters.All(f => f is not null && BookingListFields.Filters.Contains(f.Field) && f.Value is not null);
 }
 
 /// <summary>Lettura dei filtri delle tabelle Database e Cestino, già validati.</summary>

@@ -420,6 +420,114 @@
   <data name="Action_catalog_table_service_duplicated" xml:space="preserve">
     <value>餐桌服务已复制</value>
   </data>
+  <data name="Action_booking_reservation_created" xml:space="preserve">
+    <value>预订已创建</value>
+  </data>
+  <data name="Action_booking_reservation_updated" xml:space="preserve">
+    <value>预订已修改</value>
+  </data>
+  <data name="Action_booking_reservation_moved" xml:space="preserve">
+    <value>预订位置已移动</value>
+  </data>
+  <data name="Action_booking_reservation_price_set" xml:space="preserve">
+    <value>预订价格已手动设置</value>
+  </data>
+  <data name="Action_booking_reservation_trashed" xml:space="preserve">
+    <value>预订已移入回收站</value>
+  </data>
+  <data name="Action_booking_reservation_restored" xml:space="preserve">
+    <value>预订已从回收站恢复</value>
+  </data>
+  <data name="Action_booking_reservation_purged" xml:space="preserve">
+    <value>预订已永久删除</value>
+  </data>
+  <data name="Action_booking_reservation_checked_in" xml:space="preserve">
+    <value>预订已签到</value>
+  </data>
+  <data name="Action_booking_reservation_checked_out" xml:space="preserve">
+    <value>预订已签退</value>
+  </data>
+  <data name="Action_booking_entrance_added" xml:space="preserve">
+    <value>已登记入场</value>
+  </data>
+  <data name="Action_booking_entrance_removed" xml:space="preserve">
+    <value>已取消入场登记</value>
+  </data>
+  <data name="Action_booking_spot_hold_created" xml:space="preserve">
+    <value>位置已锁定</value>
+  </data>
+  <data name="Action_booking_spot_hold_removed" xml:space="preserve">
+    <value>位置锁定已解除</value>
+  </data>
+  <data name="Action_booking_reservations_cleaned_up" xml:space="preserve">
+    <value>数据清理：预订已移入回收站</value>
+  </data>
+  <data name="Action_booking_reservation_renewed" xml:space="preserve">
+    <value>预订已续订</value>
+  </data>
+  <data name="Action_booking_reservation_split" xml:space="preserve">
+    <value>预订账单已拆分</value>
+  </data>
+  <data name="Action_booking_reservations_swapped" xml:space="preserve">
+    <value>预订之间已交换位置</value>
+  </data>
+  <data name="Action_booking_group_created" xml:space="preserve">
+    <value>预订组已创建</value>
+  </data>
+  <data name="Action_booking_group_renamed" xml:space="preserve">
+    <value>预订组已重命名</value>
+  </data>
+  <data name="Action_booking_group_members_changed" xml:space="preserve">
+    <value>预订组中的预订已更改</value>
+  </data>
+  <data name="Action_booking_group_deleted" xml:space="preserve">
+    <value>预订组已删除</value>
+  </data>
+  <data name="Action_booking_group_payment_recorded" xml:space="preserve">
+    <value>已为预订组登记收款</value>
+  </data>
+  <data name="Action_booking_reservation_cancelled_spot_removed" xml:space="preserve">
+    <value>预订已取消：位置已从地图删除</value>
+  </data>
+  <data name="Action_booking_reservation_relinked" xml:space="preserve">
+    <value>预订已重新关联到位置</value>
+  </data>
+  <data name="Action_booking_attachment_added" xml:space="preserve">
+    <value>已添加附件</value>
+  </data>
+  <data name="Action_booking_attachment_removed" xml:space="preserve">
+    <value>已删除附件</value>
+  </data>
+  <data name="Action_booking_online_confirmed" xml:space="preserve">
+    <value>在线预订已确认</value>
+  </data>
+  <data name="Action_booking_online_rejected" xml:space="preserve">
+    <value>在线预订已拒绝</value>
+  </data>
+  <data name="Action_booking_online_expired" xml:space="preserve">
+    <value>在线预订已过期</value>
+  </data>
+  <data name="Action_booking_online_payment_expired" xml:space="preserve">
+    <value>在线支付已过期</value>
+  </data>
+  <data name="Action_booking_customer_cancelled" xml:space="preserve">
+    <value>客户已取消预订</value>
+  </data>
+  <data name="Action_booking_days_released" xml:space="preserve">
+    <value>已让出天数</value>
+  </data>
+  <data name="Action_booking_days_withdrawn" xml:space="preserve">
+    <value>已撤回让出的天数</value>
+  </data>
+  <data name="Action_booking_sharing_settings_updated" xml:space="preserve">
+    <value>共享设置已修改</value>
+  </data>
+  <data name="Action_booking_sharing_credit_adjusted" xml:space="preserve">
+    <value>共享积分已调整</value>
+  </data>
+  <data name="Action_booking_reservations_exported" xml:space="preserve">
+    <value>预订已导出</value>
+  </data>
   <data name="Action_audit_entries_exported" xml:space="preserve">
     <value>活动日志已导出</value>
   </data>
@@ -440,5 +548,26 @@
   </data>
   <data name="Log_Column_OccurredAt" xml:space="preserve">
     <value>日期和时间</value>
+  </data>
+  <data name="Action_identity_email_code_requested" xml:space="preserve">
+    <value>新邮箱验证码已发送</value>
+  </data>
+  <data name="Action_identity_email_code_failed" xml:space="preserve">
+    <value>新邮箱验证码错误</value>
+  </data>
+  <data name="Action_identity_email_changed" xml:space="preserve">
+    <value>账户邮箱已更改</value>
+  </data>
+  <data name="Action_identity_two_factor_enabled" xml:space="preserve">
+    <value>两步验证已启用</value>
+  </data>
+  <data name="Action_identity_two_factor_disabled" xml:space="preserve">
+    <value>两步验证已停用</value>
+  </data>
+  <data name="Action_identity_current_password_failed" xml:space="preserve">
+    <value>当前密码错误</value>
+  </data>
+  <data name="Action_identity_current_password_locked" xml:space="preserve">
+    <value>密码确认因尝试次数过多已锁定</value>
   </data>
 </root>

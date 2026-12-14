@@ -22,8 +22,8 @@ public sealed class PublicCatalogRepository : IPublicCatalogRepository
 		if (filter.Text is { } text)
 		{
 			var pattern = LikePattern.Contains(text);
-			rows = rows.Where(s => EF.Functions.ILike(s.Name, pattern) || s.City != null && EF.Functions.ILike(s.City, pattern)
-				|| s.Province != null && EF.Functions.ILike(s.Province, pattern) || s.Region != null && EF.Functions.ILike(s.Region, pattern));
+			rows = rows.Where(s => EF.Functions.ILike(s.Name, pattern, LikePattern.EscapeChar) || s.City != null && EF.Functions.ILike(s.City, pattern, LikePattern.EscapeChar)
+				|| s.Province != null && EF.Functions.ILike(s.Province, pattern, LikePattern.EscapeChar) || s.Region != null && EF.Functions.ILike(s.Region, pattern, LikePattern.EscapeChar));
 		}
 		if (filter.RegionId is { } region)
 			rows = rows.Where(s => s.RegionId == region);
@@ -124,7 +124,7 @@ public sealed class PublicCatalogRepository : IPublicCatalogRepository
 		// molte città importate hanno il CAP davanti («55049 Viareggio»): si cerca nel testo e si raggruppa senza CAP
 		var pattern = LikePattern.Contains(text);
 		var rows = await _db.SearchBathhouses.AsNoTracking()
-			.Where(s => s.IsPublished && s.City != null && EF.Functions.ILike(s.City, pattern))
+			.Where(s => s.IsPublished && s.City != null && EF.Functions.ILike(s.City, pattern, LikePattern.EscapeChar))
 			.Select(s => new { s.City, s.Province, s.Region, s.Latitude, s.Longitude })
 			.ToListAsync(ct);
 		return rows
@@ -140,7 +140,7 @@ public sealed class PublicCatalogRepository : IPublicCatalogRepository
 	public async Task<IReadOnlyList<SearchBathhouse>> SuggestBathhousesAsync(string text, int limit, CancellationToken ct = default)
 	{
 		var pattern = LikePattern.Contains(text);
-		return await _db.SearchBathhouses.AsNoTracking().Where(s => s.IsPublished && EF.Functions.ILike(s.Name, pattern))
+		return await _db.SearchBathhouses.AsNoTracking().Where(s => s.IsPublished && EF.Functions.ILike(s.Name, pattern, LikePattern.EscapeChar))
 			.OrderByDescending(s => s.LikeCount).ThenBy(s => s.Name).Take(limit).ToListAsync(ct);
 	}
 

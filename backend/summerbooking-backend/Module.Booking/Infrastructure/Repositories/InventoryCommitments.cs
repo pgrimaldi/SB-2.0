@@ -34,4 +34,17 @@ public sealed class InventoryCommitments : IInventoryCommitments
 
 		return daily.Select(d => new InventoryCommitment(d.ItemId, bookings.GetValueOrDefault(d.ItemId), d.Max)).ToList();
 	}
+
+	public async Task<IReadOnlyDictionary<Guid, int>> ListDayQuantitiesAsync(
+		Guid propertyId, IReadOnlyCollection<Guid> itemIds, DateOnly day, CancellationToken ct = default)
+	{
+		if (itemIds.Count == 0)
+			return new Dictionary<Guid, int>();
+		return await _db.ResourceConsumptions.AsNoTracking()
+			.Where(c => c.PropertyId == propertyId && c.ResourceType == ResourceType.InventoryItem && c.ResourceId != null
+				&& itemIds.Contains(c.ResourceId.Value) && c.ConsumptionDate == day && c.State != ConsumptionState.Released)
+			.GroupBy(c => c.ResourceId!.Value)
+			.Select(g => new { ItemId = g.Key, Quantity = g.Sum(c => c.Quantity) })
+			.ToDictionaryAsync(x => x.ItemId, x => x.Quantity, ct);
+	}
 }

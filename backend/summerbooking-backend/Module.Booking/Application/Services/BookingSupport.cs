@@ -105,6 +105,11 @@ public sealed class BookingAudit
 			TargetType: AuditActionCodes.Booking.Targets.Reservation, TargetId: reservation.PublicId, Metadata: metadata,
 			BookingNumberSnapshot: reservation.BookingNumber, SpotLabelSnapshot: spotLabel), ct);
 
+	/// <summary>Voce dello stabilimento senza una prenotazione o una riserva precisa, per esempio un file esportato.</summary>
+	public Task RecordPropertyAsync(string action, Guid propertyId, IReadOnlyDictionary<string, object?> metadata, CancellationToken ct = default)
+		=> _audit.RecordAsync(new AuditEntry(
+			AuditCategory.Operator, AuditActionCodes.Booking.Module, action, PropertyId: propertyId, Metadata: metadata), ct);
+
 	public Task RecordAsync(string action, Guid propertyId, string targetType, Guid? targetId, IReadOnlyDictionary<string, object?>? metadata = null,
 		string? bookingNumber = null, string? spotLabel = null, CancellationToken ct = default)
 		=> _audit.RecordAsync(new AuditEntry(

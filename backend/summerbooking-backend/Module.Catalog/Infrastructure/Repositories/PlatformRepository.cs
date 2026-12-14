@@ -20,8 +20,8 @@ public sealed class PlatformRepository : IPlatformRepository
 		if (filter.Search is { } search)
 		{
 			var pattern = LikePattern.Contains(search);
-			properties = properties.Where(p => EF.Functions.ILike(p.Name, pattern) || p.City != null && EF.Functions.ILike(p.City, pattern)
-				|| p.ContactEmail != null && EF.Functions.ILike(p.ContactEmail, pattern));
+			properties = properties.Where(p => EF.Functions.ILike(p.Name, pattern, LikePattern.EscapeChar) || p.City != null && EF.Functions.ILike(p.City, pattern, LikePattern.EscapeChar)
+				|| p.ContactEmail != null && EF.Functions.ILike(p.ContactEmail, pattern, LikePattern.EscapeChar));
 		}
 		var total = await properties.CountAsync(ct);
 		var items = await properties.OrderByDescending(p => p.CreatedAt).ThenByDescending(p => p.Id).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);

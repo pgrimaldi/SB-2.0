@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Bookings</value>
+  </data>
+  <data name="Property" xml:space="preserve">
+    <value>Beach club: {0}</value>
+  </data>
+  <data name="PrintedAt" xml:space="preserve">
+    <value>Printed on {0}</value>
+  </data>
+  <data name="SheetName" xml:space="preserve">
+    <value>Bookings</value>
+  </data>
+  <data name="Column_Customer" xml:space="preserve">
+    <value>Full name</value>
+  </data>
+  <data name="Column_From" xml:space="preserve">
+    <value>From</value>
+  </data>
+  <data name="Column_To" xml:space="preserve">
+    <value>To</value>
+  </data>
+  <data name="Column_PaymentStatus" xml:space="preserve">
+    <value>Payment status</value>
+  </data>
+  <data name="Column_Spots" xml:space="preserve">
+    <value>Spots</value>
+  </data>
+  <data name="Column_Total" xml:space="preserve">
+    <value>Total</value>
+  </data>
+  <data name="Column_BalanceDue" xml:space="preserve">
+    <value>Balance due</value>
+  </data>
+  <data name="PaymentStatus_paid" xml:space="preserve">
+    <value>Paid</value>
+  </data>
+  <data name="PaymentStatus_partial" xml:space="preserve">
+    <value>Partially paid</value>
+  </data>
+  <data name="PaymentStatus_unpaid" xml:space="preserve">
+    <value>Unpaid</value>
+  </data>
+  <data name="Empty" xml:space="preserve">
+    <value>No bookings.</value>
+  </data>
+  <data name="Page" xml:space="preserve">
+    <value>Page</value>
+  </data>
+</root>

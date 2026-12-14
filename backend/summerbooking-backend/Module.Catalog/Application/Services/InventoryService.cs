@@ -29,6 +29,7 @@ public sealed class InventoryService
 	private readonly SaveInventoryItemRequestValidator _saveValidator;
 	private readonly BulkIdsRequestValidator _bulkValidator;
 	private readonly InventoryTableQueryValidator _tableValidator;
+	private readonly WarehouseTableQueryValidator _warehouseValidator;
 	private readonly AddWarehouseItemRequestValidator _addValidator;
 	private readonly DeleteWarehouseItemsRequestValidator _deleteValidator;
 	private readonly DuplicateWarehouseItemsRequestValidator _duplicateValidator;
@@ -42,7 +43,7 @@ public sealed class InventoryService
 	public InventoryService(
 		IInventoryItemRepository items, IUnitOfWork unitOfWork, CurrentProperty property, ICurrentUser user, CatalogAudit audit,
 		InventoryItemListQueryValidator listValidator, SaveInventoryItemRequestValidator saveValidator, BulkIdsRequestValidator bulkValidator,
-		InventoryTableQueryValidator tableValidator, AddWarehouseItemRequestValidator addValidator,
+		InventoryTableQueryValidator tableValidator, WarehouseTableQueryValidator warehouseValidator, AddWarehouseItemRequestValidator addValidator,
 		DeleteWarehouseItemsRequestValidator deleteValidator, DuplicateWarehouseItemsRequestValidator duplicateValidator,
 		IInventoryCommitments commitments, IDateTimeProvider clock)
 	{
@@ -55,6 +56,7 @@ public sealed class InventoryService
 		_saveValidator = saveValidator;
 		_bulkValidator = bulkValidator;
 		_tableValidator = tableValidator;
+		_warehouseValidator = warehouseValidator;
 		_addValidator = addValidator;
 		_deleteValidator = deleteValidator;
 		_duplicateValidator = duplicateValidator;
@@ -63,7 +65,16 @@ public sealed class InventoryService
 	}
 
 	public static IReadOnlyList<InventoryArticleDto> Articles()
-		=> Enum.GetValues<InventoryArticle>().Select(a => new InventoryArticleDto(Codes.Of(a), InventoryArticles.IsMapPlaceable(a))).ToList();
+		=> Enum.GetValues<InventoryArticle>()
+			.Select(a => new InventoryArticleDto(Codes.Of(a), InventoryArticles.IsMapPlaceable(a), IsMapArea(a)))
+			.ToList();
+
+	/// <summary>
+	/// Articolo che sulla mappa è un'area: lo decide il tipo di postazione con lo stesso codice, così l'elenco e la mappa
+	/// non possono divergere.
+	/// </summary>
+	private static bool IsMapArea(InventoryArticle article)
+		=> Codes.TryParse<SpotType>(Codes.Of(article), out var type) && MapSpot.IsAreaType(type);
 
 	public async Task<PagedResult<InventoryItemDto>> ListAsync(InventoryItemListQuery query, CancellationToken ct = default)
 	{
@@ -85,6 +96,41 @@ public sealed class InventoryService
 		var (items, total) = await _items.ListAsync(filter, query.Page, query.PageSize, ct);
 		return new TablePage<InventoryItemRowDto>(total,
 			items.Select(i => new InventoryItemRowDto(i.PublicId, i.Name, i.TotalQuantity, i.LowStockThreshold)).ToList());
+	}
+
+	/// <summary>
+	/// Tabella della pagina Magazzino: per ogni articolo i pezzi disponibili oggi, nell'ora dello stabilimento. I
+	/// disponibili vengono da Booking, quindi ordinamento e pagine si fanno qui su tutti gli articoli, che sono pochi.
+	/// </summary>
+	public async Task<TablePage<WarehouseRowDto>> WarehouseTableAsync(TableQuery query, CancellationToken ct = default)
+	{
+		var propertyId = await _property.IdAsync(ct);
+		_warehouseValidator.EnsureValid(query);
+		var items = await _items.SearchAllAsync(propertyId, query.SearchText, ct);
+		var committed = await _commitments.ListDayQuantitiesAsync(_property.PublicId, items.Select(i => i.PublicId).ToList(),
+			DateOnly.FromDateTime(ItalianTime.FromUtc(_clock.UtcNow)), ct);
+		// la posizione nell'elenco è l'ordine naturale del nome e poi l'id: vale per il nome e per le parità
+		var rows = items.Select((i, position) => (Position: position, Row: new WarehouseRowDto(
+			i.PublicId, i.Name, i.TotalQuantity, i.TotalQuantity - committed.GetValueOrDefault(i.PublicId), i.LowStockThreshold,
+			i.LowStockAlertEnabled))).ToList();
+		var sortField = string.IsNullOrEmpty(query.SortField) ? WarehouseSortFields.Name : query.SortField;
+		// senza soglia sempre in fondo, in tutte e due le direzioni
+		var sorted = (sortField, query.Descending) switch
+		{
+			(WarehouseSortFields.TotalQuantity, false) => rows.OrderBy(r => r.Row.TotalQuantity),
+			(WarehouseSortFields.TotalQuantity, true) => rows.OrderByDescending(r => r.Row.TotalQuantity),
+			(WarehouseSortFields.AvailableQuantity, false) => rows.OrderBy(r => r.Row.AvailableQuantity),
+			(WarehouseSortFields.AvailableQuantity, true) => rows.OrderByDescending(r => r.Row.AvailableQuantity),
+			(WarehouseSortFields.LowStockThreshold, false) => rows.OrderBy(r => r.Row.LowStockThreshold is null).ThenBy(r => r.Row.LowStockThreshold),
+			(WarehouseSortFields.LowStockThreshold, true) => rows.OrderBy(r => r.Row.LowStockThreshold is null).ThenByDescending(r => r.Row.LowStockThreshold),
+			(_, true) => rows.OrderByDescending(r => r.Position),
+			_ => rows.OrderBy(r => r.Position),
+		};
+		var skip = (long)(query.Page - 1) * query.PageSize;
+		IReadOnlyList<WarehouseRowDto> page = skip >= rows.Count
+			? []
+			: sorted.ThenBy(r => r.Position).Skip((int)skip).Take(query.PageSize).Select(r => r.Row).ToList();
+		return new TablePage<WarehouseRowDto>(rows.Count, page);
 	}
 
 	/// <summary>Tendina degli articoli, in ordine naturale di nome.</summary>

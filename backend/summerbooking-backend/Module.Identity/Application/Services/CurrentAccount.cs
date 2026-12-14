@@ -40,6 +40,18 @@ public sealed class CurrentAccount
 			?? throw DomainException.Unauthorized(IdentityErrors.SessionExpired);
 	}
 
+	/// <summary>
+	/// Come <see cref="GetAsync"/>, ma con la riga dell'account bloccata fino alla fine della transazione del chiamante: il
+	/// blocco viene prima della lettura, così i valori letti sono quelli che il salvataggio sovrascrive.
+	/// </summary>
+	public async Task<Account> GetLockedAsync(CancellationToken ct = default)
+	{
+		var id = _currentUser.UserId ?? throw DomainException.Unauthorized(CommonErrorCodes.Unauthenticated);
+		await _accounts.LockByPublicIdAsync(id, ct);
+		return await _accounts.GetByPublicIdAsync(id, ct)
+			?? throw DomainException.Unauthorized(IdentityErrors.SessionExpired);
+	}
+
 	/// <summary>Stabilimento dal claim del token, mai dal corpo della richiesta.</summary>
 	public Guid RequirePropertyId()
 		=> _currentUser.PropertyId ?? throw DomainException.Forbidden(IdentityErrors.PropertyRequired);

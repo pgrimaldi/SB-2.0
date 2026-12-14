@@ -26,7 +26,6 @@ public static class IdentityErrors
 	public const string NotAllowedWhileImpersonating = "auth.not_allowed_while_impersonating";
 
 	public const string EmailTaken = "account.email_taken";
-	public const string UsernameTaken = "account.username_taken";
 	public const string AccountNotFound = "account.not_found";
 	public const string RoleNotAssignable = "account.role_not_assignable";
 	public const string CannotModifySelf = "account.cannot_modify_self";

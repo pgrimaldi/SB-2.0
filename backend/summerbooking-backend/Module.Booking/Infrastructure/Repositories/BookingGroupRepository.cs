@@ -40,7 +40,7 @@ public sealed class BookingGroupRepository : IBookingGroupRepository
 				|| (g.CreatedByUserId == user && !g.Members.Any(m => m.DeletedAt == null)));
 		}
 		if (!string.IsNullOrWhiteSpace(search))
-			query = query.Where(g => EF.Functions.ILike(g.Name, LikePattern.Contains(search.Trim())));
+			query = query.Where(g => EF.Functions.ILike(g.Name, LikePattern.Contains(search.Trim()), LikePattern.EscapeChar));
 		var total = await query.CountAsync(ct);
 		query = (sortBy, descending) switch
 		{

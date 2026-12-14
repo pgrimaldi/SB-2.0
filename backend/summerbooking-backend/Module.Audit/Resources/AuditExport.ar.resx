@@ -420,6 +420,114 @@
   <data name="Action_catalog_table_service_duplicated" xml:space="preserve">
     <value>تم نسخ خدمة الطاولات</value>
   </data>
+  <data name="Action_booking_reservation_created" xml:space="preserve">
+    <value>تم إنشاء الحجز</value>
+  </data>
+  <data name="Action_booking_reservation_updated" xml:space="preserve">
+    <value>تم تعديل الحجز</value>
+  </data>
+  <data name="Action_booking_reservation_moved" xml:space="preserve">
+    <value>تم نقل مكان الحجز</value>
+  </data>
+  <data name="Action_booking_reservation_price_set" xml:space="preserve">
+    <value>تم تحديد سعر الحجز يدويًا</value>
+  </data>
+  <data name="Action_booking_reservation_trashed" xml:space="preserve">
+    <value>تم نقل الحجز إلى سلة المحذوفات</value>
+  </data>
+  <data name="Action_booking_reservation_restored" xml:space="preserve">
+    <value>تمت استعادة الحجز من سلة المحذوفات</value>
+  </data>
+  <data name="Action_booking_reservation_purged" xml:space="preserve">
+    <value>تم حذف الحجز نهائيًا</value>
+  </data>
+  <data name="Action_booking_reservation_checked_in" xml:space="preserve">
+    <value>تم تسجيل وصول الحجز</value>
+  </data>
+  <data name="Action_booking_reservation_checked_out" xml:space="preserve">
+    <value>تم تسجيل مغادرة الحجز</value>
+  </data>
+  <data name="Action_booking_entrance_added" xml:space="preserve">
+    <value>تم تسجيل الحضور</value>
+  </data>
+  <data name="Action_booking_entrance_removed" xml:space="preserve">
+    <value>تم إلغاء تسجيل الحضور</value>
+  </data>
+  <data name="Action_booking_spot_hold_created" xml:space="preserve">
+    <value>تم حجز المكان مؤقتًا</value>
+  </data>
+  <data name="Action_booking_spot_hold_removed" xml:space="preserve">
+    <value>تم إلغاء الحجز المؤقت للمكان</value>
+  </data>
+  <data name="Action_booking_reservations_cleaned_up" xml:space="preserve">
+    <value>تنظيف البيانات: تم نقل الحجوزات إلى سلة المحذوفات</value>
+  </data>
+  <data name="Action_booking_reservation_renewed" xml:space="preserve">
+    <value>تم تجديد الحجز</value>
+  </data>
+  <data name="Action_booking_reservation_split" xml:space="preserve">
+    <value>تم تقسيم فاتورة الحجز</value>
+  </data>
+  <data name="Action_booking_reservations_swapped" xml:space="preserve">
+    <value>تم تبادل الأماكن بين الحجوزات</value>
+  </data>
+  <data name="Action_booking_group_created" xml:space="preserve">
+    <value>تم إنشاء مجموعة حجوزات</value>
+  </data>
+  <data name="Action_booking_group_renamed" xml:space="preserve">
+    <value>تمت إعادة تسمية مجموعة الحجوزات</value>
+  </data>
+  <data name="Action_booking_group_members_changed" xml:space="preserve">
+    <value>تم تغيير حجوزات المجموعة</value>
+  </data>
+  <data name="Action_booking_group_deleted" xml:space="preserve">
+    <value>تم حذف مجموعة الحجوزات</value>
+  </data>
+  <data name="Action_booking_group_payment_recorded" xml:space="preserve">
+    <value>تم تسجيل دفعة للمجموعة</value>
+  </data>
+  <data name="Action_booking_reservation_cancelled_spot_removed" xml:space="preserve">
+    <value>تم إلغاء الحجز: أُزيل المكان من الخريطة</value>
+  </data>
+  <data name="Action_booking_reservation_relinked" xml:space="preserve">
+    <value>تمت إعادة ربط الحجز بمكان</value>
+  </data>
+  <data name="Action_booking_attachment_added" xml:space="preserve">
+    <value>تمت إضافة مرفق</value>
+  </data>
+  <data name="Action_booking_attachment_removed" xml:space="preserve">
+    <value>تم حذف مرفق</value>
+  </data>
+  <data name="Action_booking_online_confirmed" xml:space="preserve">
+    <value>تم تأكيد الحجز عبر الإنترنت</value>
+  </data>
+  <data name="Action_booking_online_rejected" xml:space="preserve">
+    <value>تم رفض الحجز عبر الإنترنت</value>
+  </data>
+  <data name="Action_booking_online_expired" xml:space="preserve">
+    <value>انتهت صلاحية الحجز عبر الإنترنت</value>
+  </data>
+  <data name="Action_booking_online_payment_expired" xml:space="preserve">
+    <value>انتهت مهلة الدفع عبر الإنترنت</value>
+  </data>
+  <data name="Action_booking_customer_cancelled" xml:space="preserve">
+    <value>ألغى العميل الحجز</value>
+  </data>
+  <data name="Action_booking_days_released" xml:space="preserve">
+    <value>تم التنازل عن أيام</value>
+  </data>
+  <data name="Action_booking_days_withdrawn" xml:space="preserve">
+    <value>تم سحب الأيام المتنازل عنها</value>
+  </data>
+  <data name="Action_booking_sharing_settings_updated" xml:space="preserve">
+    <value>تم تعديل إعدادات المشاركة</value>
+  </data>
+  <data name="Action_booking_sharing_credit_adjusted" xml:space="preserve">
+    <value>تم تصحيح أرصدة المشاركة</value>
+  </data>
+  <data name="Action_booking_reservations_exported" xml:space="preserve">
+    <value>تم تصدير الحجوزات</value>
+  </data>
   <data name="Action_audit_entries_exported" xml:space="preserve">
     <value>تم تصدير سجل النشاط</value>
   </data>
@@ -440,5 +548,26 @@
   </data>
   <data name="Log_Column_OccurredAt" xml:space="preserve">
     <value>التاريخ والوقت</value>
+  </data>
+  <data name="Action_identity_email_code_requested" xml:space="preserve">
+    <value>تم إرسال رمز البريد الإلكتروني الجديد</value>
+  </data>
+  <data name="Action_identity_email_code_failed" xml:space="preserve">
+    <value>رمز البريد الإلكتروني الجديد غير صحيح</value>
+  </data>
+  <data name="Action_identity_email_changed" xml:space="preserve">
+    <value>تم تغيير البريد الإلكتروني للحساب</value>
+  </data>
+  <data name="Action_identity_two_factor_enabled" xml:space="preserve">
+    <value>تم تفعيل التحقق بخطوتين</value>
+  </data>
+  <data name="Action_identity_two_factor_disabled" xml:space="preserve">
+    <value>تم إيقاف التحقق بخطوتين</value>
+  </data>
+  <data name="Action_identity_current_password_failed" xml:space="preserve">
+    <value>كلمة المرور الحالية غير صحيحة</value>
+  </data>
+  <data name="Action_identity_current_password_locked" xml:space="preserve">
+    <value>تم قفل التأكيد بكلمة المرور بسبب كثرة المحاولات</value>
   </data>
 </root>

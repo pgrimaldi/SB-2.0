@@ -120,7 +120,9 @@ public static class CatalogErrors
 	public const string MapIndexOutsideGrid = "map.index_outside_grid";
 	public const string MapGridFull = "map.grid_full";
 	public const string MapSelectionNotRectangular = "map.selection_not_rectangular";
-	public const string MapBeachElementNotEditable = "map.beach_element_not_editable";
+	public const string MapSpotBooked = "map.spot_booked";
+	public const string MapSpotSpansCells = "map.spot_spans_cells";
+	public const string MapAreaOverbooked = "map.area_overbooked";
 	public const string MapIconNotFound = "map.icon_not_found";
 	public const string MapIconNotAllowed = "map.icon_not_allowed";
 	public const string MapBeachElementNotFound = "map.beach_element_not_found";

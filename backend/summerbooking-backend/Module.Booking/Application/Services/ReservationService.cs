@@ -42,6 +42,8 @@ public sealed class ReservationService
 	private readonly IResaleRepository _resale;
 	private readonly ServiceWriter _serviceWriter;
 	private readonly ReservationTableQueryValidator _tableValidator;
+	private readonly ReservationSearch _search;
+	private readonly IUserDirectory _users;
 
 	public ReservationService(
 		IReservationRepository reservations, ReservationWriter writer, SpotDirectory spots, ReservationNumbers numbers, IBookingGroupRepository groups,
@@ -49,8 +51,11 @@ public sealed class ReservationService
 		IReservationPayments payments, BookingScope scope, BookingAudit audit, CreateReservationValidator createValidator,
 		SaveReservationValidator saveValidator, MoveReservationValidator moveValidator, RecordPaymentValidator paymentValidator,
 		MarkPaidValidator markPaidValidator, ReservationQueryValidator queryValidator, SwapReservationsValidator swapValidator, SharingLedger sharing,
-		IResaleRepository resale, ServiceWriter serviceWriter, ReservationTableQueryValidator tableValidator)
+		IResaleRepository resale, ServiceWriter serviceWriter, ReservationTableQueryValidator tableValidator, ReservationSearch search,
+		IUserDirectory users)
 	{
+		_users = users;
+		_search = search;
 		_tableValidator = tableValidator;
 		_reservations = reservations;
 		_writer = writer;
@@ -188,15 +193,15 @@ public sealed class ReservationService
 	public async Task<PagedResult<ReservationSummaryDto>> ListAsync(ReservationQuery query, bool trashed = false, CancellationToken ct = default)
 	{
 		_queryValidator.EnsureValid(query);
+		_search.EnsureSortable(query.SortBy);
 		var propertyId = _scope.PropertyId;
 		IReadOnlyList<Guid>? customerIds = null;
 		IReadOnlyList<Guid>? searchSpots = null;
 		if (!string.IsNullOrWhiteSpace(query.Search))
 		{
 			var term = query.Search.Trim();
-			customerIds = await _customers.SearchAsync(propertyId, term, 500, ct);
-			searchSpots = (await _spots.AllAsync(ct)).Values
-				.Where(s => s.Label is { } label && label.Contains(term, StringComparison.OrdinalIgnoreCase)).Select(s => s.Id).Take(200).ToList();
+			customerIds = await _search.CustomerIdsAsync(term, 500, ct);
+			searchSpots = await _search.SpotIdsAsync(term, 200, ct);
 		}
 		var filter = new ReservationFilter(
 			propertyId, query.From, query.To, ParseStatus(query.Status), query.PaymentStatus,
@@ -210,22 +215,22 @@ public sealed class ReservationService
 		return new PagedResult<ReservationSummaryDto>(total, query.Page, query.PageSize, items.Select(r => Summary(r, cards, amounts)).ToList());
 	}
 
-	/// <summary>Clienti massimi trovati per email o telefono nella ricerca delle tabelle Database e Cestino.</summary>
-	private const int TableCustomerSearchMax = 10_000;
-
 	/// <summary>
 	/// Tabelle Database (<paramref name="trashed"/> false) e Cestino: ricerca, filtri, ordine e pagine nel database, sui nomi
-	/// copiati nella prenotazione. Un affiliato con le postazioni limitate vede solo le prenotazioni con una sua postazione.
+	/// copiati nella prenotazione. La ricerca non ha tetti: trova tutte le prenotazioni dei clienti e delle postazioni che
+	/// corrispondono. Un affiliato con le postazioni limitate vede solo le prenotazioni con una sua postazione.
 	/// </summary>
 	public async Task<TablePage<ReservationRowDto>> TableAsync(TableQuery query, bool trashed, CancellationToken ct = default)
 	{
 		var propertyId = _scope.PropertyId;
 		_tableValidator.EnsureValid(query);
+		_search.EnsureSortable(query.SortField);
 		var search = query.SearchText;
-		var customerIds = search is null ? [] : await _customers.SearchAsync(propertyId, search, TableCustomerSearchMax, ct);
+		var customerIds = search is null ? [] : await _search.CustomerIdsAsync(search, null, ct);
+		var spotIds = search is null ? [] : await _search.SpotIdsAsync(search, null, ct);
 		var agreement = ReservationTableFilters.Values(query.Filters, ReservationTableFields.AgreementBooking);
 		var filter = new ReservationTableFilter(
-			propertyId, trashed, search, customerIds,
+			propertyId, trashed, search, customerIds, _search.ByCustomerName, spotIds,
 			ReservationTableFilters.Day(ReservationTableFilters.Value(query.Filters, ReservationTableFields.DatetimeFrom)),
 			ReservationTableFilters.Day(ReservationTableFilters.Value(query.Filters, ReservationTableFields.DatetimeTo)),
 			ReservationTableFilters.Values(query.Filters, ReservationTableFields.BookingTypology),
@@ -246,7 +251,8 @@ public sealed class ReservationService
 		=> new(
 			r.PublicId, r.BookingNumber, Codes.Of(r.Status), Codes.Of(r.Channel), r.HasSeasonalPass, r.StayFrom, r.StayTo, r.CustomerId,
 			r.CustomerId is { } c && cards.TryGetValue(c, out var card) ? card.FullName : null,
-			r.Lines.Where(l => l.DeletedAt is null).OrderBy(l => l.StartDate).Select(l => l.SpotLabelSnapshot ?? "").Distinct().ToList(),
+			r.Lines.Where(l => l.DeletedAt is null && !string.IsNullOrEmpty(l.SpotLabelSnapshot)).OrderBy(l => l.StartDate)
+				.Select(l => l.SpotLabelSnapshot!).Distinct().ToList(),
 			r.DisplayAgreementPartnerId,
 			PaymentStatusOf(r), amounts ? r.Total : null, amounts ? r.BalanceDue : null, r.CheckedInAt is not null, r.IsTrashed, r.DeletedAt,
 			r.CreatedAt);
@@ -409,7 +415,10 @@ public sealed class ReservationService
 		return await ToDtoAsync(reservation, [], ct);
 	}
 
-	/// <summary>«Segnala ingresso» su una postazione della prenotazione, per oggi.</summary>
+	/// <summary>
+	/// «Segnala ingresso» su una postazione della prenotazione, per oggi. Il registro ha una voce solo quando l'ingresso
+	/// nasce: ripetere la segnalazione nello stesso giorno non ne scrive altre.
+	/// </summary>
 	public async Task<ReservationDto> AddEntranceAsync(Guid id, EntranceRequest request, CancellationToken ct = default)
 	{
 		var reservation = await LoadActiveAsync(id, ct);
@@ -418,11 +427,12 @@ public sealed class ReservationService
 		var today = _scope.Today;
 		if (!line.Covers(today))
 			throw DomainException.Unprocessable(BookingErrors.DayNotInReservation);
-		var entrances = await _reservations.ListEntrancesAsync(reservation.PropertyId, today, ct);
+		var entrances = await _reservations.ListEntrancesAsync(reservation.PropertyId, today, today, ct);
 		if (!entrances.Any(e => e.BookingLineId == line.Id))
 		{
 			_reservations.AddEntrance(BookingEntrance.Create(line, today, _scope.UtcNow, _scope.UserId));
 			await _reservations.SaveChangesAsync(ct);
+			await _audit.RecordAsync(AuditActionCodes.Booking.EntranceAdded, reservation, null, line.SpotLabelSnapshot, ct);
 		}
 		return await ToDtoAsync(reservation, [], ct);
 	}
@@ -432,7 +442,8 @@ public sealed class ReservationService
 		var reservation = await LoadActiveAsync(id, ct);
 		var line = reservation.Lines.FirstOrDefault(l => l.PublicId == lineId && l.DeletedAt is null)
 			?? throw DomainException.NotFound(BookingErrors.LineNotFound);
-		var entrance = (await _reservations.ListEntrancesAsync(reservation.PropertyId, _scope.Today, ct)).FirstOrDefault(e => e.BookingLineId == line.Id);
+		var today = _scope.Today;
+		var entrance = (await _reservations.ListEntrancesAsync(reservation.PropertyId, today, today, ct)).FirstOrDefault(e => e.BookingLineId == line.Id);
 		if (entrance is not null)
 		{
 			_reservations.RemoveEntrance(entrance);
@@ -537,20 +548,14 @@ public sealed class ReservationService
 		=> r.Total <= 0 || r.Paid >= r.Total ? PaymentStatuses.Paid : r.Paid <= 0 ? PaymentStatuses.Unpaid : PaymentStatuses.Partial;
 
 	/// <summary>Servizi della prenotazione; le righe che non sono servizi di Catalog sono prezzi automatici.</summary>
-	private async Task<IReadOnlyList<ReservationServiceDto>> ServicesOfAsync(Reservation r, bool amounts, CancellationToken ct)
-	{
-		var lines = r.ServiceLines.Where(s => s.DeletedAt is null).ToList();
-		if (lines.Count == 0)
-			return [];
-		var catalog = await _serviceWriter.ServicesAsync(r.PropertyId, ct);
-		return lines.OrderBy(s => s.ServiceDate).ThenBy(s => s.Id).Select(s =>
+	private static IReadOnlyList<ReservationServiceDto> ServicesOf(Reservation r, IReadOnlyDictionary<Guid, BookableService> catalog, bool amounts)
+		=> r.ServiceLines.Where(s => s.DeletedAt is null).OrderBy(s => s.ServiceDate).ThenBy(s => s.Id).Select(s =>
 		{
 			var slot = s.TimeSlots.FirstOrDefault(t => t.DeletedAt is null);
 			var kind = s.SaleItemId is { } id && catalog.ContainsKey(id) ? Codes.Of(s.Kind) : QuoteLineKinds.AutomaticPrice;
 			return new ReservationServiceDto(s.PublicId, s.SaleItemId, kind, s.NameSnapshot, s.VariantLabel, (short)s.Quantity, s.ServiceDate,
 				slot?.SlotStart, slot?.SlotEnd, slot?.TimeSlotId, amounts ? s.LineTotal : null, s.BookingLine?.SpotId);
 		}).ToList();
-	}
 
 	public async Task<Dictionary<Guid, CustomerCard>> CardsAsync(IEnumerable<Guid?> ids, CancellationToken ct)
 	{
@@ -559,11 +564,64 @@ public sealed class ReservationService
 	}
 
 	public async Task<ReservationDto> ToDtoAsync(Reservation r, IReadOnlyList<string> warnings, CancellationToken ct)
+		=> Build(r, warnings, await DetailDataAsync([r], ct));
+
+	/// <summary>
+	/// Il dettaglio completo di più prenotazioni dello stesso stabilimento, identico a quello di una alla volta: clienti,
+	/// ingressi, giorni ceduti, gruppi, servizi e autori delle note si leggono una volta per tutte.
+	/// </summary>
+	public async Task<IReadOnlyList<ReservationDto>> ToDtosAsync(IReadOnlyList<Reservation> reservations, CancellationToken ct)
 	{
-		var card = r.CustomerId is { } c ? (await CardsAsync([c], ct)).GetValueOrDefault(c) : null;
-		var entered = r.IsTrashed ? [] : (await _reservations.ListEntrancesAsync(r.PropertyId, _scope.Today, ct)).Select(e => e.BookingLineId).ToHashSet();
+		var data = await DetailDataAsync(reservations, ct);
+		return reservations.Select(r => Build(r, [], data)).ToList();
+	}
+
+	/// <summary>Quello che il dettaglio legge fuori dalla prenotazione, per tutte quelle da mostrare.</summary>
+	private sealed record DetailData(
+		IReadOnlyDictionary<Guid, CustomerCard> Cards, IReadOnlySet<long> EnteredToday, ILookup<long, ResaleOffer> Offers,
+		IReadOnlyDictionary<long, GroupInfo> Groups, IReadOnlyDictionary<Guid, BookableService> Services,
+		IReadOnlyDictionary<Guid, UserSummary> Authors);
+
+	private async Task<DetailData> DetailDataAsync(IReadOnlyList<Reservation> reservations, CancellationToken ct)
+	{
+		var cards = await CardsAsync(reservations.Select(r => r.CustomerId), ct);
+		var today = _scope.Today;
+		var entered = new HashSet<long>();
+		foreach (var propertyId in reservations.Where(r => !r.IsTrashed).Select(r => r.PropertyId).Distinct())
+			entered.UnionWith((await _reservations.ListEntrancesAsync(propertyId, today, today, ct)).Select(e => e.BookingLineId));
+		var saved = reservations.Where(r => r.Id != 0).Select(r => r.Id).Distinct().ToList();
+		IReadOnlyList<ResaleOffer> offers = saved.Count == 0 ? [] : await _resale.ListBySourceAsync(saved, ct);
+		IReadOnlyDictionary<long, GroupInfo> groups = saved.Count == 0 ? new Dictionary<long, GroupInfo>() : await _groups.GroupsOfAsync(saved, ct);
+		var withServices = reservations.FirstOrDefault(r => r.ServiceLines.Any(s => s.DeletedAt is null));
+		IReadOnlyDictionary<Guid, BookableService> services = withServices is null
+			? new Dictionary<Guid, BookableService>()
+			: await _serviceWriter.ServicesAsync(withServices.PropertyId, ct);
+		var authorIds = reservations.Where(r => r.NoteUpdatedByUserId is not null).Select(r => r.NoteUpdatedByUserId!.Value).Distinct().ToList();
+		IReadOnlyDictionary<Guid, UserSummary> authors = authorIds.Count == 0
+			? new Dictionary<Guid, UserSummary>()
+			: await _users.FindManyAsync(authorIds, ct);
+		return new DetailData(cards, entered, offers.ToLookup(o => o.SourceReservationId), groups, services, authors);
+	}
+
+	/// <summary>
+	/// Nome di chi ha cambiato le note. Un cliente che le scrive online è il titolare della prenotazione: il suo nome viene
+	/// dalla scheda cliente, già filtrata per chi non vede i clienti, e mai dall'account, che può mostrare la sua email.
+	/// </summary>
+	private static string? NoteAuthorName(Reservation r, CustomerCard? card, IReadOnlyDictionary<Guid, UserSummary> authors)
+	{
+		if (r.NoteUpdatedByUserId is not { } id || !authors.TryGetValue(id, out var author))
+			return null;
+		if (author.IsCustomer)
+			return id == r.OperatorUserId ? card?.FullName : null;
+		return author.DisplayName;
+	}
+
+	private ReservationDto Build(Reservation r, IReadOnlyList<string> warnings, DetailData data)
+	{
+		var card = r.CustomerId is { } c ? data.Cards.GetValueOrDefault(c) : null;
+		IReadOnlySet<long> entered = r.IsTrashed ? new HashSet<long>() : data.EnteredToday;
 		var amounts = _scope.CanSeeAmounts;
-		var offers = r.Id == 0 ? [] : await _resale.ListBySourceAsync([r.Id], ct);
+		var offers = r.Id == 0 ? [] : data.Offers[r.Id].ToList();
 		var lines = r.Lines.Where(l => l.DeletedAt is null).OrderBy(l => l.StartDate).ThenBy(l => l.SpotLabelSnapshot).Select(l =>
 		{
 			var agreements = r.AgreementLines.Where(a => a.BookingLineId == l.Id || a.BookingLine == l).ToList();
@@ -582,7 +640,7 @@ public sealed class ReservationService
 					Codes.Of(o.OfferState), o.ExcludesFromPrice, null)).ToList());
 		}).ToList();
 		var code = r.Discounts.FirstOrDefault();
-		var group = r.Id == 0 ? null : (await _groups.GroupsOfAsync([r.Id], ct)).GetValueOrDefault(r.Id);
+		var group = r.Id == 0 ? null : data.Groups.GetValueOrDefault(r.Id);
 		return new ReservationDto(
 			r.PublicId, r.BookingNumber, r.ReservationCode, Codes.Of(r.Status), r.CancellationReason is { } reason ? Codes.Of(reason) : null,
 			Codes.Of(r.Channel), r.HasSeasonalPass, r.StayFrom, r.StayTo,
@@ -596,11 +654,12 @@ public sealed class ReservationService
 					r.PriceOverride, r.Total, r.Deposit, r.Paid, r.BalanceDue, Math.Max(0, -r.BalanceDue),
 					r.PrevalentPaymentMode is { } pm ? Codes.Of(pm) : null, r.PaidMarkEntryId is not null)
 				: null,
-			r.Note, r.NoteUpdatedAt, r.NoteUpdatedByUserId, r.CustomerTags, r.Guests.Select(g => g.FullNameSnapshot).ToList(), lines,
+			r.Note, r.NoteUpdatedAt, r.NoteUpdatedByUserId, NoteAuthorName(r, card, data.Authors), r.CustomerTags,
+			r.Guests.Select(g => g.FullNameSnapshot).ToList(), lines,
 			r.CheckedInAt, r.CheckedOutAt, r.IsTrashed, r.DeletedAt, r.CreatedAt, r.OperatorUserId, r.UpdatedAt, warnings,
 			group is null ? null : new ReservationGroupDto(group.PublicId, group.Name, group.ReservationCount),
 			r.RenewedFromReservationId is not null, r.SplitFromReservationId is not null, Codes.Of(r.Kind),
-			await ServicesOfAsync(r, amounts, ct),
+			ServicesOf(r, data.Services, amounts),
 			r.TableLines.Where(t => t.DeletedAt is null).OrderBy(t => t.ServiceDate).ThenBy(t => t.SlotStart).Select(t => new ReservationTableDto(
 				t.PublicId, t.TableServiceId, t.TableServiceNameSnapshot, t.ServiceDate, t.SlotStart, t.SlotEnd, t.Covers, t.TableSeats,
 				amounts ? t.DepositDue : null)).ToList(), r.Version);

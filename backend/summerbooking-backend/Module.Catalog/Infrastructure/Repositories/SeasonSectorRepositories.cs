@@ -95,7 +95,7 @@ public sealed class SectorRepository : ISectorRepository
 	{
 		var sectors = _db.MapSectors.AsNoTracking().Where(s => s.PropertyId == filter.PropertyId);
 		if (filter.Search is { } search)
-			sectors = sectors.Where(s => EF.Functions.ILike(s.Name, LikePattern.Contains(search)));
+			sectors = sectors.Where(s => EF.Functions.ILike(s.Name, LikePattern.Contains(search), LikePattern.EscapeChar));
 
 		var total = await sectors.CountAsync(ct);
 		var sorted = (filter.SortByName, filter.Descending) switch
@@ -129,7 +129,8 @@ public sealed class SectorRepository : ISectorRepository
 	/// <summary>
 	/// Usi del settore fra le righe non eliminate di padri non eliminati (il filtro globale vale su ogni DbSet). Un
 	/// articolo aggiuntivo conta solo per le righe che il suo pannello mostra: prezzi stagionali, per periodo e
-	/// intermedi, non i prezzi ridotti.
+	/// intermedi, non i settori abilitati e i prezzi ridotti, che l'utente non potrebbe togliere. I limiti di
+	/// soggiorno online contano solo se la loro riga di opzioni non è eliminata.
 	/// </summary>
 	public async Task<SectorUsage> CountUsagesAsync(long sectorId, CancellationToken ct = default)
 	{
@@ -138,11 +139,11 @@ public sealed class SectorRepository : ISectorRepository
 			|| _db.PriceListPeriodPrices.Any(p => p.PriceListId == l.Id
 				&& (p.SectorId == sectorId || _db.PriceListStayPrices.Any(s => s.PeriodPriceId == p.Id && s.SectorId == sectorId)))
 			|| (l.Kind == PriceListKind.Package && _db.PriceListReducedPrices.Any(r => r.PriceListId == l.Id && r.SectorId == sectorId))
-			|| _db.PriceListSectors.Any(x => x.PriceListId == l.Id && x.SectorId == sectorId), ct);
+			|| (l.Kind == PriceListKind.Package && _db.PriceListSectors.Any(x => x.PriceListId == l.Id && x.SectorId == sectorId)), ct);
 		return new SectorUsage(
 			await _db.MapSpots.CountAsync(s => s.SectorId == sectorId, ct),
 			priceLists + await _db.AgreementPriceListSectorPrices.CountAsync(p => p.SectorId == sectorId, ct),
-			await _db.OnlineStayLimits.CountAsync(l => l.SectorId == sectorId, ct),
+			await _db.OnlineStayLimits.CountAsync(l => l.SectorId == sectorId && _db.OnlineBookingSettings.Any(s => s.Id == l.SettingsId), ct),
 			await _db.Discounts.CountAsync(d => _db.DiscountSectors.Any(x => x.DiscountId == d.Id && x.SectorId == sectorId), ct),
 			await _db.ServiceSaleItems.CountAsync(s => s.IsSectorRestricted
 				&& _db.ServiceSaleItemSectors.Any(x => x.SaleItemId == s.Id && x.SectorId == sectorId), ct),

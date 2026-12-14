@@ -1,3 +1,4 @@
+using BuildingBlocks.Infrastructure.Persistence;
 using BuildingBlocks.Infrastructure.Storage;
 using FluentValidation;
 using Microsoft.Extensions.Configuration;
@@ -52,6 +53,7 @@ public static class Module
 		services.AddScoped<ILicensePlanRepository, LicensePlanRepository>();
 		services.AddScoped<IContractRepository, ContractRepository>();
 		services.AddScoped<IUnitOfWork, UnitOfWork>();
+		services.AddSingleton<IConstraintErrorMap>(Infrastructure.IdentityConstraintErrors.Map);
 
 		services.AddSingleton<IPasswordHasher, Argon2PasswordHasher>();
 		// Password diffuse: elenco ricaricabile e job mensile notturno che lo aggiorna.
@@ -88,6 +90,7 @@ public static class Module
 		services.AddScoped<SocialAuthService>();
 		services.AddScoped<RegistrationService>();
 		services.AddScoped<AccountRecoveryService>();
+		services.AddScoped<PasswordResetLinks>();
 		services.AddScoped<EmailVerificationService>();
 		services.AddScoped<MeService>();
 		services.AddScoped<BathhouseLikeService>();

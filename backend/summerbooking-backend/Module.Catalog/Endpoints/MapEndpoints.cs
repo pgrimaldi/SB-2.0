@@ -84,8 +84,14 @@ internal static class MapEndpoints
 			.Produces<IReadOnlyList<MapSpotDto>>(StatusCodes.Status201Created)
 			.RequireAuthorization(write);
 
-		spots.MapPut("/{id:guid}", async (Guid id, UpdateMapSpotRequest request, MapEditorService service, CancellationToken ct)
-			=> Results.Ok(await service.UpdateAsync(id, request, ct)))
+		// force=true conferma il massimo di un'area sotto i posti già prenotati, dopo l'avviso map.area_overbooked
+		spots.MapPut("/{id:guid}", async (
+			Guid id, UpdateMapSpotRequest request, bool? force, HttpContext http, MapEditorService service, CancellationToken ct) =>
+		{
+			var spot = await service.UpdateAsync(id, request, VersionHeaders.RequiredIfMatch(http.Request), force == true, ct);
+			VersionHeaders.SetETag(http.Response, spot.Version);
+			return Results.Ok(spot);
+		})
 			.Produces<MapSpotDto>()
 			.RequireAuthorization(write);
 

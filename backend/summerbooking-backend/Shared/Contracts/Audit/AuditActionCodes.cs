@@ -57,6 +57,15 @@ public static class AuditActionCodes
 		public const string ImpersonationSessionOpened = "identity.impersonation_session_opened";
 		public const string ExternalTokenIssued = "identity.external_token_issued";
 		public const string ExternalTokenDenied = "identity.external_token_denied";
+
+		// Popup Account: conferma con la password attuale e con il codice al nuovo indirizzo, 2FA personale.
+		public const string EmailCodeRequested = "identity.email_code_requested";
+		public const string EmailCodeFailed = "identity.email_code_failed";
+		public const string EmailChanged = "identity.email_changed";
+		public const string TwoFactorEnabled = "identity.two_factor_enabled";
+		public const string TwoFactorDisabled = "identity.two_factor_disabled";
+		public const string CurrentPasswordFailed = "identity.current_password_failed";
+		public const string CurrentPasswordLocked = "identity.current_password_locked";
 	}
 
 	public static class Catalog
@@ -189,6 +198,7 @@ public static class AuditActionCodes
 		public const string ReservationPurged = "booking.reservation_purged";
 		public const string ReservationCheckedIn = "booking.reservation_checked_in";
 		public const string ReservationCheckedOut = "booking.reservation_checked_out";
+		public const string EntranceAdded = "booking.entrance_added";
 		public const string EntranceRemoved = "booking.entrance_removed";
 		public const string SpotHoldCreated = "booking.spot_hold_created";
 		public const string SpotHoldRemoved = "booking.spot_hold_removed";
@@ -214,6 +224,7 @@ public static class AuditActionCodes
 		public const string DaysWithdrawn = "booking.days_withdrawn";
 		public const string SharingSettingsUpdated = "booking.sharing_settings_updated";
 		public const string SharingCreditAdjusted = "booking.sharing_credit_adjusted";
+		public const string ReservationsExported = "booking.reservations_exported";
 	}
 
 	public static class Payment
@@ -263,6 +274,13 @@ public static class AuditActionCodes
 		Security(Identity.SecuritySettingsChanged),
 		Security(Identity.ExternalTokenIssued),
 		Security(Identity.ExternalTokenDenied),
+		Security(Identity.EmailCodeRequested),
+		Security(Identity.EmailCodeFailed),
+		Security(Identity.EmailChanged),
+		Security(Identity.TwoFactorEnabled),
+		Security(Identity.TwoFactorDisabled),
+		Security(Identity.CurrentPasswordFailed),
+		Security(Identity.CurrentPasswordLocked),
 		Operator(Identity.CustomerCreated),
 		Operator(Identity.CustomerUpdated),
 		Operator(Identity.CustomerDeleted),
@@ -361,6 +379,7 @@ public static class AuditActionCodes
 		new(Booking.ReservationPurged, AuditCategory.Operator, Booking.Module),
 		new(Booking.ReservationCheckedIn, AuditCategory.Operator, Booking.Module),
 		new(Booking.ReservationCheckedOut, AuditCategory.Operator, Booking.Module),
+		new(Booking.EntranceAdded, AuditCategory.Operator, Booking.Module),
 		new(Booking.EntranceRemoved, AuditCategory.Operator, Booking.Module),
 		new(Booking.SpotHoldCreated, AuditCategory.Operator, Booking.Module),
 		new(Booking.SpotHoldRemoved, AuditCategory.Operator, Booking.Module),
@@ -386,6 +405,7 @@ public static class AuditActionCodes
 		new(Booking.DaysWithdrawn, AuditCategory.Operator, Booking.Module),
 		new(Booking.SharingSettingsUpdated, AuditCategory.Operator, Booking.Module),
 		new(Booking.SharingCreditAdjusted, AuditCategory.Operator, Booking.Module),
+		new(Booking.ReservationsExported, AuditCategory.Operator, Booking.Module),
 		new(Payment.PaymentRecorded, AuditCategory.Operator, Payment.Module),
 		new(Payment.PaymentVoided, AuditCategory.Operator, Payment.Module),
 		new(Payment.PaymentsRefunded, AuditCategory.Operator, Payment.Module),

@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using BuildingBlocks.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
@@ -79,9 +80,9 @@ public sealed class ReservationRepository : IReservationRepository
 			query = query.Where(r => r.AgreementLines.Any(a => a.AgreementPartnerId == partner && a.DeletedAt == null) || r.AgreementPartnerId == partner);
 		query = f.PaymentStatus switch
 		{
-			PaymentStatuses.Paid => query.Where(r => r.BalanceDue <= 0),
-			PaymentStatuses.Partial => query.Where(r => r.Paid > 0 && r.BalanceDue > 0),
-			PaymentStatuses.Unpaid => query.Where(r => r.Paid <= 0 && r.Total > 0),
+			PaymentStatuses.Paid => query.Where(r => r.Total <= 0 || r.Paid >= r.Total),
+			PaymentStatuses.Partial => query.Where(r => r.Total > 0 && r.Paid > 0 && r.Paid < r.Total),
+			PaymentStatuses.Unpaid => query.Where(r => r.Total > 0 && r.Paid <= 0),
 			_ => query,
 		};
 		if (f.VisibleSpotIds is { } visible)
@@ -94,7 +95,7 @@ public sealed class ReservationRepository : IReservationRepository
 		{
 			var pattern = LikePattern.Contains(number);
 			var bySpot = f.SearchSpotIds ?? [];
-			query = query.Where(r => EF.Functions.ILike(r.BookingNumber, pattern) || (r.CustomerId != null && customers.Contains(r.CustomerId.Value))
+			query = query.Where(r => EF.Functions.ILike(r.BookingNumber, pattern, LikePattern.EscapeChar) || (r.CustomerId != null && customers.Contains(r.CustomerId.Value))
 				|| r.Lines.Any(l => l.DeletedAt == null
 					&& ((l.ResourceId != null && bySpot.Contains(l.ResourceId.Value)) || (l.AreaResourceId != null && bySpot.Contains(l.AreaResourceId.Value)))));
 		}
@@ -149,6 +150,28 @@ public sealed class ReservationRepository : IReservationRepository
 				.Where(c => c.SourceKind == ConsumptionSource.ReservationLine && c.SourceId != null && lineIds.Contains(c.SourceId.Value))
 				.ToListAsync(ct);
 
+	public async Task<IReadOnlyList<ReleasedLineDay>> ListReleasedLineDaysAsync(
+		Guid propertyId, IReadOnlyCollection<long> lineIds, DateOnly from, DateOnly to, CancellationToken ct = default)
+		=> lineIds.Count == 0
+			? []
+			: await _db.ResourceConsumptions
+				.Where(c => c.PropertyId == propertyId && c.ConsumptionDate >= from && c.ConsumptionDate <= to
+					&& c.SourceKind == ConsumptionSource.ReservationLine && c.SourceId != null && lineIds.Contains(c.SourceId.Value)
+					&& c.State == ConsumptionState.Released && c.ResourceType != ResourceType.InventoryItem)
+				.Select(c => new ReleasedLineDay(c.SourceId!.Value, c.ConsumptionDate))
+				.ToListAsync(ct);
+
+	public async Task<IReadOnlyDictionary<Guid, DateOnly>> NextReservedDaysAsync(
+		Guid propertyId, IReadOnlyCollection<Guid> spotIds, DateOnly after, CancellationToken ct = default)
+		=> spotIds.Count == 0
+			? new Dictionary<Guid, DateOnly>()
+			: await _db.ResourceConsumptions
+				.Where(c => c.PropertyId == propertyId && c.ResourceId != null && spotIds.Contains(c.ResourceId.Value) && c.ConsumptionDate > after
+					&& c.SourceKind == ConsumptionSource.ReservationLine && c.State != ConsumptionState.Released && c.ResourceType != ResourceType.InventoryItem)
+				.GroupBy(c => c.ResourceId!.Value)
+				.Select(g => new { SpotId = g.Key, Day = g.Min(c => c.ConsumptionDate) })
+				.ToDictionaryAsync(x => x.SpotId, x => x.Day, ct);
+
 	public async Task<IReadOnlyList<Reservation>> ListForPropertyAsync(Guid propertyId, DateOnly? endingFrom, CancellationToken ct = default)
 		=> await _db.Reservations
 			.Include(r => r.Lines.Where(l => l.DeletedAt == null))
@@ -156,8 +179,8 @@ public sealed class ReservationRepository : IReservationRepository
 			.AsSplitQuery()
 			.ToListAsync(ct);
 
-	public async Task<IReadOnlyList<BookingEntrance>> ListEntrancesAsync(Guid propertyId, DateOnly day, CancellationToken ct = default)
-		=> await _db.BookingEntrances.Where(e => e.PropertyId == propertyId && e.EntryDate == day).ToListAsync(ct);
+	public async Task<IReadOnlyList<BookingEntrance>> ListEntrancesAsync(Guid propertyId, DateOnly from, DateOnly to, CancellationToken ct = default)
+		=> await _db.BookingEntrances.Where(e => e.PropertyId == propertyId && e.EntryDate >= from && e.EntryDate <= to).ToListAsync(ct);
 
 	public async Task<string> NextBookingNumberAsync(Guid propertyId, string prefix, CancellationToken ct = default)
 	{
@@ -415,6 +438,32 @@ public sealed class ReservationRepository : IReservationRepository
 
 	public async Task<(IReadOnlyList<Reservation> Items, int Total)> ListTableAsync(ReservationTableFilter f, CancellationToken ct = default)
 	{
+		var query = FilterTable(f);
+		var total = await query.CountAsync(ct);
+		var items = await TableRows(SortTable(query, f), f).Skip((f.Page - 1) * f.PageSize).Take(f.PageSize).ToListAsync(ct);
+		return (items, total);
+	}
+
+	public async Task<(IReadOnlyList<Reservation> Items, int Total)> ListTableAllAsync(ReservationTableFilter f, int max, CancellationToken ct = default)
+	{
+		var query = FilterTable(f);
+		var total = await query.CountAsync(ct);
+		if (total > max)
+			return (Array.Empty<Reservation>(), total);
+		return (await TableRows(SortTable(query, f), f).ToListAsync(ct), total);
+	}
+
+	/// <summary>Le righe vive servono solo a chi mostra le postazioni; a parità di valore, primo giorno e poi id.</summary>
+	private static IQueryable<Reservation> TableRows(IOrderedQueryable<Reservation> sorted, ReservationTableFilter f)
+	{
+		IQueryable<Reservation> rows = sorted.ThenBy(r => r.StayFrom).ThenBy(r => r.Id);
+		if (f.WithLines)
+			rows = rows.Include(r => r.Lines.Where(l => l.DeletedAt == null)).AsSplitQuery();
+		return rows.AsNoTracking();
+	}
+
+	private IQueryable<Reservation> FilterTable(ReservationTableFilter f)
+	{
 		IQueryable<Reservation> query = f.Trashed
 			? _db.Reservations.IgnoreQueryFilters().Where(r => r.DeletedAt != null && r.CancelledAt != null)
 			: _db.Reservations;
@@ -459,21 +508,49 @@ public sealed class ReservationRepository : IReservationRepository
 			var paid = f.PaymentStatuses.Contains(PaymentStatuses.Paid);
 			var partial = f.PaymentStatuses.Contains(PaymentStatuses.Partial);
 			var unpaid = f.PaymentStatuses.Contains(PaymentStatuses.Unpaid);
-			query = query.Where(r => (paid && r.BalanceDue <= 0) || (partial && r.Paid > 0 && r.BalanceDue > 0) || (unpaid && r.Paid <= 0 && r.Total > 0));
+			query = query.Where(r => (paid && (r.Total <= 0 || r.Paid >= r.Total))
+				|| (partial && r.Total > 0 && r.Paid > 0 && r.Paid < r.Total)
+				|| (unpaid && r.Total > 0 && r.Paid <= 0));
 		}
 		if (f.Search is { } search)
 		{
 			var pattern = LikePattern.Contains(search);
 			var customers = f.SearchCustomerIds;
-			query = query.Where(r => EF.Functions.ILike(r.BookingNumber, pattern)
-				|| (r.CustomerNameSnapshot != null && EF.Functions.ILike(r.CustomerNameSnapshot, pattern))
+			var names = f.SearchCustomerNames;
+			var spots = f.SearchSpotIds;
+			// La postazione si trova sia con il nome di oggi sulla mappa sia con quello copiato nella riga, che resta anche
+			// quando la postazione è stata rinominata o tolta.
+			query = query.Where(r => EF.Functions.ILike(r.BookingNumber, pattern, LikePattern.EscapeChar)
+				|| (names && r.CustomerNameSnapshot != null && EF.Functions.ILike(r.CustomerNameSnapshot, pattern, LikePattern.EscapeChar))
 				|| (r.CustomerId != null && customers.Contains(r.CustomerId.Value))
-				|| r.Lines.Any(l => l.DeletedAt == null && l.SpotLabelSnapshot != null && EF.Functions.ILike(l.SpotLabelSnapshot, pattern)));
+				|| r.Lines.Any(l => l.DeletedAt == null
+					&& ((l.SpotLabelSnapshot != null && EF.Functions.ILike(l.SpotLabelSnapshot, pattern, LikePattern.EscapeChar))
+						|| (l.ResourceId != null && spots.Contains(l.ResourceId.Value))
+						|| (l.AreaResourceId != null && spots.Contains(l.AreaResourceId.Value)))));
 		}
+		return query;
+	}
 
-		var total = await query.CountAsync(ct);
+	/// <summary>La prenotazione non ha righe vive con il nome di una postazione (per esempio solo servizi).</summary>
+	private static readonly Expression<Func<Reservation, bool>> WithoutSpotLabel =
+		r => !r.Lines.Any(l => l.DeletedAt == null && l.SpotLabelSnapshot != null && l.SpotLabelSnapshot != "");
+
+	/// <summary>Il nome della postazione della prima riga viva (per primo giorno), in ordine naturale.</summary>
+	private static readonly Expression<Func<Reservation, string>> FirstSpotLabel =
+		r => EF.Functions.Collate(
+			r.Lines.Where(l => l.DeletedAt == null && l.SpotLabelSnapshot != null && l.SpotLabelSnapshot != "")
+				.OrderBy(l => l.StartDate).ThenBy(l => l.Id).Select(l => l.SpotLabelSnapshot!).FirstOrDefault()!,
+			NaturalSort.Collation);
+
+	/// <summary>
+	/// Ordine delle tabelle nel database, su tutte le pagine. Lo stato del pagamento segue la stessa regola di
+	/// <c>PaymentStatusOf</c> (da pagare, in parte, pagata); le postazioni vanno per il nome della prima riga viva in ordine
+	/// naturale e quelle senza nome restano in fondo in tutte e due le direzioni, come i valori mancanti delle altre colonne.
+	/// </summary>
+	private static IOrderedQueryable<Reservation> SortTable(IQueryable<Reservation> query, ReservationTableFilter f)
+	{
 		var d = f.Descending;
-		IOrderedQueryable<Reservation> sorted = f.SortField switch
+		return f.SortField switch
 		{
 			ReservationTableFields.CustomerName => d
 				? query.OrderBy(r => r.CustomerNameSnapshot == null).ThenByDescending(r => EF.Functions.Collate(r.CustomerNameSnapshot!, NaturalSort.Collation))
@@ -489,13 +566,17 @@ public sealed class ReservationRepository : IReservationRepository
 			ReservationTableFields.DateFrom => d
 				? query.OrderBy(r => r.StayFrom == null).ThenByDescending(r => r.StayFrom)
 				: query.OrderBy(r => r.StayFrom == null).ThenBy(r => r.StayFrom),
+			BookingListFields.PaymentStatus => d
+				? query.OrderByDescending(r => r.Total <= 0 || r.Paid >= r.Total ? 2 : r.Paid <= 0 ? 0 : 1)
+				: query.OrderBy(r => r.Total <= 0 || r.Paid >= r.Total ? 2 : r.Paid <= 0 ? 0 : 1),
+			BookingListFields.SpotLabels => d
+				? query.OrderBy(WithoutSpotLabel).ThenByDescending(FirstSpotLabel)
+				: query.OrderBy(WithoutSpotLabel).ThenBy(FirstSpotLabel),
+			BookingListFields.Total => d ? query.OrderByDescending(r => r.Total) : query.OrderBy(r => r.Total),
+			BookingListFields.BalanceDue => d ? query.OrderByDescending(r => r.BalanceDue) : query.OrderBy(r => r.BalanceDue),
 			_ when f.Trashed => query.OrderByDescending(r => r.DeletedAt),
 			_ => query.OrderBy(r => r.StayFrom == null).ThenBy(r => r.StayFrom),
 		};
-		var items = await sorted.ThenBy(r => r.StayFrom).ThenBy(r => r.Id)
-			.Skip((f.Page - 1) * f.PageSize).Take(f.PageSize)
-			.ToListAsync(ct);
-		return (items, total);
 	}
 
 	/// <summary>La postazione presa nel frattempo da un'altra prenotazione (vincolo di esclusione) diventa un 409.</summary>

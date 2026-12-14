@@ -150,7 +150,7 @@ public sealed class SearchService
 		var result = new Dictionary<Guid, IReadOnlySet<DateOnly>>();
 		foreach (var group in occupied.GroupBy(o => o.SpotId))
 			result[group.Key] = areas.TryGetValue(group.Key, out var area)
-				? group.GroupBy(o => o.Day).Where(d => d.Sum(o => o.Quantity) >= (area.AreaSeatCount ?? 0)).Select(d => d.Key).ToHashSet()
+				? group.GroupBy(o => o.Day).Where(d => !SpotKinds.AreaHasRoom(area, d.Sum(o => o.Quantity), 1)).Select(d => d.Key).ToHashSet()
 				: group.Select(o => o.Day).ToHashSet();
 		return result;
 	}

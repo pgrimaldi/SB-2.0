@@ -76,4 +76,5 @@ public static class BookingErrors
 	public const string TableServiceNotFound = "booking.table_service_not_found";
 	public const string TableUnavailable = "booking.table_unavailable";
 	public const string ServiceLineSpotMissing = "booking.service_spot_not_in_reservation";
+	public const string ExportTooLarge = "booking.export_too_large";
 }

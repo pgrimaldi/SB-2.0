@@ -21,6 +21,14 @@ public enum TransactionalEmailKind
 	EmailVerification = 9,
 	/// <summary>A un account esistente è stato collegato l'accesso con Google, Apple o Facebook.</summary>
 	LoginMethodLinked = 10,
+	/// <summary>Codice mandato al nuovo indirizzo per confermare il cambio dell'email dell'account.</summary>
+	EmailChangeCode = 11,
+	/// <summary>Avviso al vecchio indirizzo: l'email dell'account è cambiata (il nuovo indirizzo arriva mascherato).</summary>
+	EmailChanged = 12,
+	/// <summary>Avviso: la verifica in due passaggi dell'account è stata spenta.</summary>
+	TwoFactorDisabled = 13,
+	/// <summary>Avviso: la password dell'account è stata cambiata e le altre sessioni sono state chiuse.</summary>
+	PasswordChanged = 14,
 }
 
 /// <summary>Nomi dei segnaposto dei modelli di email, condivisi fra chi invia e i modelli.</summary>
@@ -42,6 +50,10 @@ public static class EmailPlaceholders
 	public const string Amount = "amount";
 	public const string ExpiresAt = "expiresAt";
 	public const string PaymentUrl = "paymentUrl";
+	/// <summary>Nuovo indirizzo dell'account, già mascherato da chi invia.</summary>
+	public const string NewEmailMasked = "newEmailMasked";
+	/// <summary>Data e ora del cambio, già formattate da chi invia.</summary>
+	public const string ChangedAt = "changedAt";
 }
 
 /// <summary>
@@ -57,5 +69,16 @@ public sealed record TransactionalEmail(
 /// <summary>Invio di email di servizio, implementato da Module.Notification.</summary>
 public interface ITransactionalEmailSender
 {
+	/// <summary>
+	/// Invio di un messaggio senza il quale l'operazione non ha senso (un codice da digitare, un link da aprire): un errore
+	/// arriva a chi chiama.
+	/// </summary>
 	Task SendAsync(TransactionalEmail email, CancellationToken ct = default);
+
+	/// <summary>
+	/// Invio di un avviso che parte dopo un salvataggio già fatto: un errore finisce nel log, senza il corpo, e non cambia la
+	/// risposta già decisa.
+	/// </summary>
+	/// <returns>False se l'invio non è riuscito.</returns>
+	Task<bool> TrySendAsync(TransactionalEmail email, CancellationToken ct = default);
 }

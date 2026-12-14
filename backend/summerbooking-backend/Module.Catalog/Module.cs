@@ -63,6 +63,8 @@ public static class Module
 		services.AddSingleton<IMediaUrls, MediaUrls>();
 		var media = configuration.GetSection(PropertyFileStorage.Section).Get<ObjectStorageOptions>() ?? new ObjectStorageOptions();
 		services.AddSingleton<IPropertyFileStorage>(new PropertyFileStorage(new S3ObjectStorage(media)));
+		services.AddHostedService(sp => new MediaOriginsCheck(
+			sp.GetRequiredService<IServiceScopeFactory>(), sp.GetRequiredService<PublicFileUrlResolver>(), media.Origin));
 
 		// Application: validatori senza stato, servizi per richiesta.
 		foreach (var validator in typeof(Module).Assembly.GetTypes()

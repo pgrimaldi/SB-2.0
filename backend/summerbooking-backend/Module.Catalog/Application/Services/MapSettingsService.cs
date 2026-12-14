@@ -160,7 +160,7 @@ public sealed class MapSettingsService
 		var elements = await _map.ListBeachElementsAsync(true, ct);
 		var refs = await _media.FindRefsAsync(elements.Where(e => e.MediaAssetId is not null).Select(e => e.MediaAssetId!.Value).ToList(), ct);
 		return elements.Select(e => new MapBeachElementDto(
-				e.PublicId, e.Name, e.MediaAssetId is { } id ? _projection.Url(refs.GetValueOrDefault(id)) : null))
+				e.PublicId, e.Code, e.Name, e.MediaAssetId is { } id ? _projection.Url(refs.GetValueOrDefault(id)) : null))
 			.ToList();
 	}
 

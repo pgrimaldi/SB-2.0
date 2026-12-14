@@ -52,7 +52,7 @@ internal static class PanelRules
 			Fail(ctx, "defaultLanguage", ValidationErrorCodes.Invalid);
 		var list = items ?? [];
 		if (list.Any(t => t is null || !SupportedLanguages.TryParse(t.Language, out _))
-			|| list.Select(t => t!.Language!.ToLowerInvariant()).Distinct().Count() != list.Count)
+			|| list.Select(t => SupportedLanguages.ParseOrDefault(t!.Language)).Distinct().Count() != list.Count)
 		{
 			Fail(ctx, "translations", ValidationErrorCodes.Invalid);
 			return;
@@ -76,7 +76,7 @@ internal static class PanelRules
 				|| (t.ServiceName?.Trim().Length ?? 0) > NameMaxLength || (t.Description?.Length ?? 0) > DescriptionMaxLength)
 				invalidOthers = true;
 		}
-		if (main is not null && list.All(t => !string.Equals(t!.Language, SupportedLanguages.Code(main.Value), StringComparison.OrdinalIgnoreCase)))
+		if (main is not null && list.All(t => SupportedLanguages.ParseOrDefault(t!.Language) != main))
 			Fail(ctx, "translations", ValidationErrorCodes.Required);
 		else if (invalidOthers)
 			Fail(ctx, "translations", ValidationErrorCodes.Invalid);

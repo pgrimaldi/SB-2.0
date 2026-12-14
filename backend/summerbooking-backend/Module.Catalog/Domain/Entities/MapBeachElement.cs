@@ -9,9 +9,17 @@ namespace Module.Catalog.Domain.Entities;
 public sealed class MapBeachElement : IAuditable, ISoftDeletable
 {
 	public const int NameMaxLength = 80;
+	public const int CodeMaxLength = 40;
 
 	public long Id { get; private set; }
 	public Guid PublicId { get; private set; }
+
+	/// <summary>
+	/// Codice fisso degli elementi di base (es. <c>shower</c>), con cui i client riconoscono l'elemento anche quando il
+	/// nome cambia; lo scrive solo la migration che li semina, null per gli elementi aggiunti dal systemadmin.
+	/// </summary>
+	public string? Code { get; private set; }
+
 	public string Name { get; private set; } = null!;
 	public long? MediaAssetId { get; private set; }
 	public MediaAsset? MediaAsset { get; private set; }

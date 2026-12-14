@@ -20,6 +20,10 @@ public sealed class IdempotencyFilter : IEndpointFilter
 	public async ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
 	{
 		var http = context.HttpContext;
+		// Una lettura non cambia niente e la sua risposta dipende dai permessi di chi la chiede: ripeterla a un altro
+		// utente con la stessa chiave gli mostrerebbe dati che non può vedere.
+		if (HttpMethods.IsGet(http.Request.Method) || HttpMethods.IsHead(http.Request.Method))
+			return await next(context);
 		var key = http.Request.Headers[Header].ToString().Trim();
 		var user = http.RequestServices.GetRequiredService<ICurrentUser>();
 		if (key.Length == 0 || user.PropertyId is not { } propertyId)

@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Title" xml:space="preserve">
+    <value>الحجوزات</value>
+  </data>
+  <data name="Property" xml:space="preserve">
+    <value>المنشأة: {0}</value>
+  </data>
+  <data name="PrintedAt" xml:space="preserve">
+    <value>طُبع في {0}</value>
+  </data>
+  <data name="SheetName" xml:space="preserve">
+    <value>الحجوزات</value>
+  </data>
+  <data name="Column_Customer" xml:space="preserve">
+    <value>الاسم الكامل</value>
+  </data>
+  <data name="Column_From" xml:space="preserve">
+    <value>من</value>
+  </data>
+  <data name="Column_To" xml:space="preserve">
+    <value>إلى</value>
+  </data>
+  <data name="Column_PaymentStatus" xml:space="preserve">
+    <value>حالة الدفع</value>
+  </data>
+  <data name="Column_Spots" xml:space="preserve">
+    <value>الأماكن</value>
+  </data>
+  <data name="Column_Total" xml:space="preserve">
+    <value>الإجمالي</value>
+  </data>
+  <data name="Column_BalanceDue" xml:space="preserve">
+    <value>المبلغ المستحق</value>
+  </data>
+  <data name="PaymentStatus_paid" xml:space="preserve">
+    <value>مدفوعة</value>
+  </data>
+  <data name="PaymentStatus_partial" xml:space="preserve">
+    <value>مدفوعة جزئياً</value>
+  </data>
+  <data name="PaymentStatus_unpaid" xml:space="preserve">
+    <value>غير مدفوعة</value>
+  </data>
+  <data name="Empty" xml:space="preserve">
+    <value>لا توجد حجوزات.</value>
+  </data>
+  <data name="Page" xml:space="preserve">
+    <value>صفحة</value>
+  </data>
+</root>

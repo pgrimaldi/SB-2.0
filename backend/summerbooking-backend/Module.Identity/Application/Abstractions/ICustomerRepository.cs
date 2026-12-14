@@ -22,7 +22,13 @@ public interface ICustomerRepository
 	Task<Customer?> GetAsync(Guid propertyId, Guid publicId, CancellationToken ct = default);
 	Task<IReadOnlyList<Customer>> FindByContactAsync(Guid propertyId, string? email, string? phone, CancellationToken ct = default);
 	Task<IReadOnlyList<Customer>> ListByPublicIdsAsync(Guid propertyId, IReadOnlyCollection<Guid> publicIds, CancellationToken ct = default);
-	Task<IReadOnlyList<Guid>> SearchIdsAsync(Guid propertyId, string text, int max, CancellationToken ct = default);
+
+	/// <summary>
+	/// Id dei clienti il cui nome contiene il testo e, con <paramref name="contacts"/>, anche email o telefono. Con
+	/// <paramref name="max"/> i più attivi per primi fino al tetto; senza, tutti e in nessun ordine.
+	/// </summary>
+	Task<IReadOnlyList<Guid>> SearchIdsAsync(Guid propertyId, string text, int? max, bool contacts, CancellationToken ct = default);
+
 	Task<IReadOnlyList<Customer>> ListByUserAsync(long userId, CancellationToken ct = default);
 
 	/// <summary>Contatti di tutti gli stabilimenti con questa email.</summary>

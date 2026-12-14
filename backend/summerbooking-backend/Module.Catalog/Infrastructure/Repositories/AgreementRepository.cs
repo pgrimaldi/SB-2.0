@@ -17,7 +17,7 @@ public sealed class AgreementRepository : IAgreementRepository
 	{
 		var partners = _db.AgreementPartners.AsNoTracking().Where(p => p.PropertyId == filter.PropertyId);
 		if (filter.Search is { } search)
-			partners = partners.Where(p => EF.Functions.ILike(p.Name, LikePattern.Contains(search)) || p.City != null && EF.Functions.ILike(p.City, LikePattern.Contains(search)));
+			partners = partners.Where(p => EF.Functions.ILike(p.Name, LikePattern.Contains(search), LikePattern.EscapeChar) || p.City != null && EF.Functions.ILike(p.City, LikePattern.Contains(search), LikePattern.EscapeChar));
 		var total = await partners.CountAsync(ct);
 		var sorted = (filter.SortBy, filter.Descending) switch
 		{

@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Title" xml:space="preserve">
+    <value>预订</value>
+  </data>
+  <data name="Property" xml:space="preserve">
+    <value>浴场：{0}</value>
+  </data>
+  <data name="PrintedAt" xml:space="preserve">
+    <value>打印于 {0}</value>
+  </data>
+  <data name="SheetName" xml:space="preserve">
+    <value>预订</value>
+  </data>
+  <data name="Column_Customer" xml:space="preserve">
+    <value>姓名</value>
+  </data>
+  <data name="Column_From" xml:space="preserve">
+    <value>从</value>
+  </data>
+  <data name="Column_To" xml:space="preserve">
+    <value>至</value>
+  </data>
+  <data name="Column_PaymentStatus" xml:space="preserve">
+    <value>付款状态</value>
+  </data>
+  <data name="Column_Spots" xml:space="preserve">
+    <value>位置</value>
+  </data>
+  <data name="Column_Total" xml:space="preserve">
+    <value>总计</value>
+  </data>
+  <data name="Column_BalanceDue" xml:space="preserve">
+    <value>待收款</value>
+  </data>
+  <data name="PaymentStatus_paid" xml:space="preserve">
+    <value>已付款</value>
+  </data>
+  <data name="PaymentStatus_partial" xml:space="preserve">
+    <value>部分付款</value>
+  </data>
+  <data name="PaymentStatus_unpaid" xml:space="preserve">
+    <value>未付款</value>
+  </data>
+  <data name="Empty" xml:space="preserve">
+    <value>没有预订。</value>
+  </data>
+  <data name="Page" xml:space="preserve">
+    <value>页</value>
+  </data>
+</root>

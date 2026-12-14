@@ -28,6 +28,7 @@ public static class Module
 		// Infrastructure: repository sul DbContext (Scoped) e job notturno del cestino.
 		services.AddScoped<IReservationRepository, ReservationRepository>();
 		services.AddScoped<IInventoryCommitments, InventoryCommitments>();
+		services.AddScoped<IMapSpotBookings, MapSpotBookings>();
 		services.AddScoped<IReservationVisibility, ReservationVisibility>();
 		services.AddScoped<IServiceTimeSlotUsage, ServiceTimeSlotUsage>();
 		services.AddSingleton<IConstraintErrorMap>(Infrastructure.BookingConstraintErrors.Map);
@@ -85,6 +86,9 @@ public static class Module
 		services.AddScoped<IIntegrationEventHandler<CustomerRenamed>, CustomerRenamedHandler>();
 		services.AddScoped<IIntegrationEventHandler<AgreementPartnerRenamed>, AgreementPartnerRenamedHandler>();
 		services.AddScoped<OrphanReportService>();
+		services.AddScoped<ReservationSearch>();
+		services.AddScoped<BookingListService>();
+		services.AddSingleton<IBookingListExportWriter, Infrastructure.Infras.BookingListExportWriter>();
 
 		return services;
 	}

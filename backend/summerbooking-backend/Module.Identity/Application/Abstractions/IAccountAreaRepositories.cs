@@ -13,7 +13,7 @@ public interface IBathhouseLikeRepository
 
 public interface ISubscriptionRepository
 {
-	/// <summary>Abbonamento con piano e periodi.</summary>
+	/// <summary>Abbonamento con piano, traduzioni del piano e periodi.</summary>
 	Task<Subscription?> GetByPropertyAsync(Guid propertyId, CancellationToken ct = default);
 	void Add(Subscription subscription);
 }

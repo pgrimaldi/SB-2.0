@@ -17,7 +17,7 @@ public static class PlatformRules
 		=> items is null || items.Count <= ContentRules.MaxTranslations
 			&& items.All(t => SupportedLanguages.TryParse(t.Language, out var l) && l != SupportedLanguages.Default
 				&& !string.IsNullOrWhiteSpace(t.Name) && t.Name.Length <= maxLength)
-			&& items.Select(t => t.Language.ToLowerInvariant()).Distinct().Count() == items.Count;
+			&& items.Select(t => SupportedLanguages.ParseOrDefault(t.Language)).Distinct().Count() == items.Count;
 }
 
 public sealed class AdminPropertyQueryValidator : AbstractValidator<AdminPropertyQuery>

@@ -12,20 +12,21 @@ public interface IAccountRepository
 {
 	Task<Account?> GetByIdAsync(long id, CancellationToken ct = default);
 	Task<Account?> GetByPublicIdAsync(Guid publicId, CancellationToken ct = default);
+	Task<IReadOnlyList<Account>> ListByPublicIdsAsync(IReadOnlyCollection<Guid> publicIds, CancellationToken ct = default);
 
 	/// <summary>Ruolo, stabilimento e ultima revoca dell'account, senza caricarlo; null se non esiste o è cancellato.</summary>
 	Task<AccountAccessState?> GetAccessStateAsync(Guid publicId, CancellationToken ct = default);
 
-	/// <summary>
-	/// Account per email o username. Con più account vivi sullo stesso valore (dati storici, PROMEMORIA-85-2)
-	/// vince quello con l'ultimo accesso più recente.
-	/// </summary>
-	Task<Account?> FindForLoginAsync(string identifier, CancellationToken ct = default);
+	/// <summary>Account per email, senza distinguere maiuscole e minuscole: si entra solo con l'email.</summary>
+	Task<Account?> FindForLoginAsync(string email, CancellationToken ct = default);
 
+	/// <summary>
+	/// Account vivo con l'email. L'indice unico ne ammette uno solo; l'ordine per ultimo accesso decide soltanto se i
+	/// dati ne contengono più di uno.
+	/// </summary>
 	Task<Account?> FindByEmailAsync(string email, CancellationToken ct = default);
 	Task<Account?> FindByProviderAsync(LoginMethod provider, string subject, CancellationToken ct = default);
 	Task<bool> EmailExistsAsync(string email, long? excludeId = null, CancellationToken ct = default);
-	Task<bool> UsernameExistsAsync(string username, long? excludeId = null, CancellationToken ct = default);
 
 	Task<IReadOnlyList<Account>> ListByPropertyAsync(Guid propertyId, CancellationToken ct = default);
 
@@ -34,6 +35,12 @@ public interface IAccountRepository
 
 	/// <summary>Blocca la riga dell'account fino alla fine della transazione (SELECT … FOR UPDATE).</summary>
 	Task LockAsync(Guid propertyId, Guid publicId, CancellationToken ct = default);
+
+	/// <summary>
+	/// Blocca la riga dell'account fino alla fine della transazione, a prescindere dallo stabilimento: serve ai salvataggi
+	/// dell'utente sul proprio account, che può non averne uno.
+	/// </summary>
+	Task LockByPublicIdAsync(Guid publicId, CancellationToken ct = default);
 
 	/// <summary>
 	/// Serializza fino alla fine della transazione i salvataggi con la stessa email (lock consultivo, senza distinguere

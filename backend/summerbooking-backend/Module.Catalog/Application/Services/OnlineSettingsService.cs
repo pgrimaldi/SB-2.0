@@ -287,8 +287,9 @@ public sealed class OnlineSettingsService
 		var items = legend.OrderBy(i => i.SortOrder).ThenBy(i => i.Id)
 			.Select(i => new LegendPageItemDto(i.PublicId, i.Label, i.IconAssetId is { } a && icons.TryGetValue(a, out var g) ? g : null, urls.UrlOf(i.IconAssetId)))
 			.ToList();
+		var slug = await _repository.FindSlugAsync(propertyId, ct);
 		var page = new OnlineSettingsPageDto(
-			options.IsEnabled, options.IsSuspendedByPlatform, options.IsMapPick, options.IsLocationRestricted, options.AllowedSpotIds,
+			options.IsEnabled, options.IsSuspendedByPlatform, slug, options.IsMapPick, options.IsLocationRestricted, options.AllowedSpotIds,
 			options.IsPeriodRestricted, options.AllowedPeriods, options.SurchargeType, options.SurchargeValue, options.IsBlocked,
 			options.OnlineBookingBlock, options.RequiresManualConfirmation, options.AllowsSameDayBooking, options.AllowsHalfDay, options.MorningFrom,
 			options.MorningTo, options.AfternoonFrom, options.AfternoonTo, options.AfternoonConversionTime, options.AllowsSeasonal,
@@ -297,6 +298,7 @@ public sealed class OnlineSettingsService
 		var hashed = page with
 		{
 			IsSuspendedByPlatform = false,
+			Slug = null,
 			AllowedSpotIds = page.AllowedSpotIds.Order().ToList(),
 			PaymentMethods = page.PaymentMethods.Order(StringComparer.Ordinal).ToList(),
 			Legend = items.Select(i => i with { IconUrl = null }).ToList(),
@@ -428,8 +430,10 @@ public sealed class OnlineSettingsService
 
 	private async Task<IReadOnlyList<StayLimitDto>> ToDtoAsync(long propertyId, IEnumerable<OnlineStayLimit> limits, CancellationToken ct)
 	{
-		var sectors = (await _sectors.ListAsync(propertyId, ct)).ToDictionary(s => s.Id, s => s.PublicId);
-		return limits.OrderBy(l => l.StartsOn).ThenBy(l => l.SectorId)
+		// anche le file eliminate: il limite si legge con l'id vero della fila e il salvataggio risponde che quella fila non c'è più
+		var list = limits.ToList();
+		var sectors = (await _sectors.FindRefsAsync(list.Select(l => l.SectorId).Distinct().ToList(), ct)).ToDictionary(s => s.Id, s => s.PublicId);
+		return list.OrderBy(l => l.StartsOn).ThenBy(l => l.SectorId)
 			.Select(l => new StayLimitDto(l.PublicId, sectors.GetValueOrDefault(l.SectorId), l.StartsOn, l.EndsOn, l.MinDays, l.MaxDays))
 			.ToList();
 	}

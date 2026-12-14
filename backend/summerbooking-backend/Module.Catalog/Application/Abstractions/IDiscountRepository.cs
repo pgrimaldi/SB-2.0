@@ -18,6 +18,11 @@ public interface IDiscountRepository
 	/// <summary>Con periodi, file/settori e fasce orarie.</summary>
 	Task<IReadOnlyList<Discount>> FindManyAsync(long propertyId, IReadOnlyCollection<Guid> publicIds, CancellationToken ct = default);
 	Task<(IReadOnlyList<DiscountRow> Rows, int Total)> ListPageAsync(DiscountPageFilter filter, CancellationToken ct = default);
+	/// <summary>
+	/// Blocca la riga dello stabilimento fino alla fine della transazione: le scritture che scelgono un codice passano una
+	/// alla volta. Va preso prima del lock della riga dello sconto.
+	/// </summary>
+	Task LockPropertyAsync(long propertyId, CancellationToken ct = default);
 	/// <summary>Blocca la riga dello sconto fino alla fine della transazione.</summary>
 	Task LockAsync(long propertyId, Guid publicId, CancellationToken ct = default);
 	Task<(IReadOnlyList<string> Codes, IReadOnlyList<string> Names)> ListCodesAndNamesAsync(long propertyId, CancellationToken ct = default);

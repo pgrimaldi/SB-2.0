@@ -10,7 +10,7 @@ public sealed class LoginRequestValidator : AbstractValidator<LoginRequest>
 {
 	public LoginRequestValidator()
 	{
-		RuleFor(x => x.Username).NotEmpty().MaximumLength(255);
+		RuleFor(x => x.Email).NotEmpty().MaximumLength(255);
 		// Limite alto ma presente: evita di far calcolare l'hash di input enormi.
 		RuleFor(x => x.Password).NotEmpty().MaximumLength(1024);
 		RuleFor(x => x.App).ClientApp();

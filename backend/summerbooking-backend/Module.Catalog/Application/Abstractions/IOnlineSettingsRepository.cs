@@ -13,6 +13,9 @@ public interface IOnlineSettingsRepository
 
 	Task<bool> IsOnlineSalesSuspendedAsync(long propertyId, CancellationToken ct = default);
 
+	/// <summary>Slug della scheda pubblica dello stabilimento: la prima, come la legge la scheda, se per errore ce n'è più d'una.</summary>
+	Task<string?> FindSlugAsync(long propertyId, CancellationToken ct = default);
+
 	Task<IReadOnlyDictionary<Guid, long>> FindSpotIdsAsync(long propertyId, IReadOnlyCollection<Guid> publicIds, CancellationToken ct = default);
 	Task<IReadOnlyList<Guid>> FindSpotPublicIdsAsync(IReadOnlyCollection<long> ids, CancellationToken ct = default);
 

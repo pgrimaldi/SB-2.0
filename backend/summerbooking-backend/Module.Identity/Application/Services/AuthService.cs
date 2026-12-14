@@ -66,10 +66,10 @@ public sealed class AuthService
 		_logger = logger;
 	}
 
-	public static string LoginThrottleKey(string identifier) => "login:" + identifier.Trim().ToLowerInvariant();
+	public static string LoginThrottleKey(string email) => "login:" + email.Trim().ToLowerInvariant();
 
 	/// <summary>Chiave per utente e indirizzo: chi sbaglia da un IP rallenta solo sé stesso, non il titolare che entra da un altro.</summary>
-	private string LoginThrottleKeyForClient(string identifier) => LoginThrottleKey(identifier) + "|" + (_sessions.ClientIp?.ToString() ?? "unknown");
+	private string LoginThrottleKeyForClient(string email) => LoginThrottleKey(email) + "|" + (_sessions.ClientIp?.ToString() ?? "unknown");
 
 	private static string OtpChallengesKey(Guid userId) => "otp-challenges:" + userId.ToString("N");
 
@@ -78,8 +78,8 @@ public sealed class AuthService
 	public async Task<LoginResult> LoginAsync(LoginRequest request, CancellationToken ct = default)
 	{
 		_loginValidator.EnsureValid(request);
-		var userKey = LoginThrottleKey(request.Username);
-		var clientKey = LoginThrottleKeyForClient(request.Username);
+		var userKey = LoginThrottleKey(request.Email);
+		var clientKey = LoginThrottleKeyForClient(request.Email);
 
 		// Durante l'attesa la password non si verifica nemmeno: un tentativo rifiutato non dice nulla a chi prova.
 		var wait = await _throttle.GetRemainingBlockAsync([clientKey, userKey], ct);
@@ -89,7 +89,7 @@ public sealed class AuthService
 			throw TooManyAttempts(IdentityErrors.TooManyAttempts, wait);
 		}
 
-		var account = await _accounts.FindForLoginAsync(request.Username.Trim(), ct);
+		var account = await _accounts.FindForLoginAsync(request.Email.Trim(), ct);
 		var check = account?.PasswordHash is { } hash ? _hasher.Verify(hash, request.Password) : PasswordCheck.Failed;
 
 		if (account is null || check == PasswordCheck.Failed)
@@ -113,8 +113,8 @@ public sealed class AuthService
 	}
 
 	/// <summary>
-	/// Passo comune a password e social: applicazione ammessa, secondo fattore se il ruolo o lo stabilimento lo
-	/// richiede, altrimenti sessione. Salva le modifiche già fatte all'account.
+	/// Passo comune a password e social: applicazione ammessa, secondo fattore se il ruolo, l'account o lo stabilimento
+	/// lo richiede, altrimenti sessione. Salva le modifiche già fatte all'account.
 	/// </summary>
 	internal async Task<LoginResult> CompleteAuthenticationAsync(
 		Account account, LoginMethod method, bool remember, string app, CancellationToken ct)
@@ -264,7 +264,12 @@ public sealed class AuthService
 		// Il systemadmin entra in tutti gli stabilimenti: per lui il secondo fattore è sempre obbligatorio.
 		if (account.Role.Code == RoleCodes.SystemAdmin)
 			return true;
-		if (!account.Role.IsStaff || account.PropertyId is not { } propertyId)
+		if (!account.Role.IsStaff)
+			return false;
+		// Basta una delle due: quella scelta dall'utente per sé o quella che lo stabilimento impone a tutti i suoi utenti.
+		if (account.IsTwoFactorEnabled)
+			return true;
+		if (account.PropertyId is not { } propertyId)
 			return false;
 		return (await _security.GetAsync(propertyId, ct))?.IsTwoFactorEnabled == true;
 	}

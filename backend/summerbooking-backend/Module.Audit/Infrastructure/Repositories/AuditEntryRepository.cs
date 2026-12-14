@@ -74,15 +74,18 @@ public sealed class AuditEntryRepository : IAuditEntryRepository
 		{
 			var pattern = LikePattern.Contains(search);
 			entries = entries.Where(e =>
-				EF.Functions.ILike(e.ActorNameSnapshot ?? "", pattern)
-				|| EF.Functions.ILike(e.BookingNumberSnapshot ?? "", pattern)
-				|| EF.Functions.ILike(e.SpotLabelSnapshot ?? "", pattern));
+				EF.Functions.ILike(e.ActorNameSnapshot ?? "", pattern, LikePattern.EscapeChar)
+				|| EF.Functions.ILike(e.BookingNumberSnapshot ?? "", pattern, LikePattern.EscapeChar)
+				|| EF.Functions.ILike(e.SpotLabelSnapshot ?? "", pattern, LikePattern.EscapeChar));
 		}
 
 		return entries;
 	}
 
-	/// <summary>Senza colonna scelta, per data; con una colonna, a parità di valore le più recenti prima.</summary>
+	/// <summary>
+	/// Senza colonna scelta, per data; a parità di valore le più recenti prima, in tutte e due le direzioni: anche con la
+	/// data crescente le voci dello stesso istante vanno per id decrescente.
+	/// </summary>
 	private static IQueryable<AuditTrailEntry> Sort(IQueryable<AuditTrailEntry> entries, AuditEntryFilter filter)
 	{
 		var descending = filter.Descending;
@@ -99,9 +102,9 @@ public sealed class AuditEntryRepository : IAuditEntryRepository
 				sorted = descending ? entries.OrderByDescending(e => e.SpotLabelSnapshot) : entries.OrderBy(e => e.SpotLabelSnapshot);
 				break;
 			case AuditLogSortFields.OccurredAt when !descending:
-				return entries.OrderBy(e => e.OccurredAt).ThenBy(e => e.Id);
+				return entries.OrderBy(e => e.OccurredAt).ThenByDescending(e => e.Id);
 			case null when !descending:
-				return entries.OrderBy(e => e.OccurredAt).ThenBy(e => e.Id);
+				return entries.OrderBy(e => e.OccurredAt).ThenByDescending(e => e.Id);
 			default:
 				return entries.OrderByDescending(e => e.OccurredAt).ThenByDescending(e => e.Id);
 		}

@@ -105,8 +105,11 @@ public sealed class CustomerDirectory : ICustomerDirectory
 			.Select(c => new CustomerCard(c.PublicId, c.FullName, c.Email, c.PhoneCountryCode, c.Phone, c.IsBlacklisted))
 			.ToList();
 
-	public Task<IReadOnlyList<Guid>> SearchAsync(Guid propertyId, string text, int max, CancellationToken ct = default)
-		=> string.IsNullOrWhiteSpace(text) ? Task.FromResult<IReadOnlyList<Guid>>([]) : _customers.SearchIdsAsync(propertyId, text.Trim(), max, ct);
+	public Task<IReadOnlyList<Guid>> SearchAsync(Guid propertyId, string text, int max, bool contacts, CancellationToken ct = default)
+		=> string.IsNullOrWhiteSpace(text) ? Task.FromResult<IReadOnlyList<Guid>>([]) : _customers.SearchIdsAsync(propertyId, text.Trim(), max, contacts, ct);
+
+	public Task<IReadOnlyList<Guid>> SearchAllAsync(Guid propertyId, string text, bool contacts, CancellationToken ct = default)
+		=> string.IsNullOrWhiteSpace(text) ? Task.FromResult<IReadOnlyList<Guid>>([]) : _customers.SearchIdsAsync(propertyId, text.Trim(), null, contacts, ct);
 
 	public async Task<bool> IsBlacklistedAsync(Guid propertyId, string? email, string? phone, CancellationToken ct = default)
 		=> (await _customers.FindByContactAsync(propertyId, Clean(email), Clean(phone), ct)).Any(c => c.IsBlacklisted);

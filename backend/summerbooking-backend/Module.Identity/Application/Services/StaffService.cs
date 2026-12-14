@@ -29,6 +29,7 @@ public sealed class StaffService
 	private readonly IUnitOfWork _uow;
 	private readonly IPasswordHasher _hasher;
 	private readonly SessionFactory _sessions;
+	private readonly PasswordResetLinks _resetLinks;
 	private readonly IIntegrationEventPublisher _events;
 	private readonly IAuditTrail _audit;
 	private readonly IDateTimeProvider _clock;
@@ -40,7 +41,7 @@ public sealed class StaffService
 
 	public StaffService(
 		CurrentAccount current, IAccountRepository accounts, IRoleRepository roles, IUnitOfWork uow,
-		IPasswordHasher hasher, SessionFactory sessions, IIntegrationEventPublisher events, IAuditTrail audit,
+		IPasswordHasher hasher, SessionFactory sessions, PasswordResetLinks resetLinks, IIntegrationEventPublisher events, IAuditTrail audit,
 		IDateTimeProvider clock, CreateStaffUserRequestValidator createValidator, UpdateStaffUserRequestValidator updateValidator,
 		StaffTableQueryValidator tableValidator, CreatePanelUserRequestValidator panelCreateValidator,
 		UpdatePanelUserRequestValidator panelUpdateValidator)
@@ -54,6 +55,7 @@ public sealed class StaffService
 		_uow = uow;
 		_hasher = hasher;
 		_sessions = sessions;
+		_resetLinks = resetLinks;
 		_events = events;
 		_audit = audit;
 		_clock = clock;
@@ -81,7 +83,7 @@ public sealed class StaffService
 	/// <summary>Tendina degli utenti: gli account dello stabilimento con il nome con cui compaiono nel registro.</summary>
 	public async Task<IReadOnlyList<ComboboxItem>> ComboboxAsync(CancellationToken ct = default)
 		=> (await _accounts.ListByPropertyAsync(_current.RequirePropertyId(), ct))
-			.Select(a => new ComboboxItem(a.PublicId, a.FullName ?? a.Username ?? a.Email)).ToList();
+			.Select(a => new ComboboxItem(a.PublicId, a.FullName ?? a.Email)).ToList();
 
 	/// <summary>Popup «Aggiungi nuovo utente»: solo i suoi campi, il resto vuoto e la lingua di chi crea.</summary>
 	public async Task<PanelUserDto> CreateFromPanelAsync(CreatePanelUserRequest request, CancellationToken ct = default)
@@ -101,7 +103,7 @@ public sealed class StaffService
 			if (await _accounts.EmailExistsAsync(email, ct: ct))
 				throw DomainException.Conflict(IdentityErrors.EmailTaken);
 
-			account = Account.CreateStaff(email, null, _hasher.Hash(request.Password!), null, null,
+			account = Account.CreateStaff(email, _hasher.Hash(request.Password!), null, null,
 				phone is null ? null : Clean(request.PhoneCountryCode), phone, role.Id, propertyId, creator.Id, creator.Language, _clock.UtcNow);
 			account.SetContactChannels(request.EmailIsContact, request.PhoneIsContact);
 			_accounts.Add(account);
@@ -117,6 +119,8 @@ public sealed class StaffService
 	/// <summary>Popup «Modifica utente»: l'utente e la sua versione.</summary>
 	public async Task<SelectedUserDto> GetSelectedAsync(string? idUser, CancellationToken ct = default)
 	{
+		// Prima lo stabilimento del token, poi l'id: senza stabilimento la risposta non dipende dall'id mandato.
+		_current.RequirePropertyId();
 		var (account, _) = await GetManageableAsync(ParseUserId(idUser), ct);
 		return Selected(account);
 	}
@@ -152,7 +156,7 @@ public sealed class StaffService
 			var role = await GetAssignableRoleAsync(request.Role!, ct);
 			var roleChanged = role.Id != account.RoleId;
 
-			account.ChangeEmail(email);
+			await _resetLinks.ChangeEmailAsync(account, email, _clock.UtcNow, ct);
 			account.AssignRole(role.Id);
 			var phone = Clean(request.Phone);
 			account.UpdateProfile(account.FirstName, account.LastName, phone is null ? null : Clean(request.PhoneCountryCode), phone);
@@ -190,16 +194,13 @@ public sealed class StaffService
 		var creator = await _current.GetAsync(ct);
 		var role = await GetAssignableRoleAsync(request.Role, ct);
 		var email = request.Email.Trim();
-		var username = Clean(request.Username);
 
 		if (await _accounts.EmailExistsAsync(email, ct: ct))
 			throw DomainException.Conflict(IdentityErrors.EmailTaken);
-		if (username is not null && await _accounts.UsernameExistsAsync(username, ct: ct))
-			throw DomainException.Conflict(IdentityErrors.UsernameTaken);
 
 		SupportedLanguages.TryParse(request.Language, out var language);
 		var account = Account.CreateStaff(
-			email, username, _hasher.Hash(request.Password), Clean(request.FirstName), Clean(request.LastName),
+			email, _hasher.Hash(request.Password), Clean(request.FirstName), Clean(request.LastName),
 			Clean(request.PhoneCountryCode), Clean(request.Phone), role.Id, propertyId, creator.Id,
 			request.Language is null ? creator.Language : language, _clock.UtcNow);
 		account.SetResourceScopes(request.IsResourceScopeRestricted, request.ResourceScopes ?? []);
@@ -217,19 +218,12 @@ public sealed class StaffService
 		_updateValidator.EnsureValid(request);
 		var (account, propertyId) = await GetManageableAsync(userId, ct);
 
+		var emailChanged = false;
 		if (request.Email is { } email && !string.Equals(email.Trim(), account.Email, StringComparison.OrdinalIgnoreCase))
 		{
 			if (await _accounts.EmailExistsAsync(email.Trim(), account.Id, ct))
 				throw DomainException.Conflict(IdentityErrors.EmailTaken);
-			account.ChangeEmail(email);
-		}
-
-		if (request.Username is not null)
-		{
-			var username = Clean(request.Username);
-			if (username is not null && await _accounts.UsernameExistsAsync(username, account.Id, ct))
-				throw DomainException.Conflict(IdentityErrors.UsernameTaken);
-			account.ChangeUsername(username);
+			emailChanged = await _resetLinks.ChangeEmailAsync(account, email, _clock.UtcNow, ct);
 		}
 
 		if (request.Role is not null)
@@ -250,9 +244,9 @@ public sealed class StaffService
 			account.ChangePassword(_hasher.Hash(request.Password), _clock.UtcNow);
 			await _sessions.RevokeAllAsync(account, RefreshRevokeReason.PasswordChanged, ct);
 		}
-		else if (request.Role is not null)
+		else if (request.Role is not null || emailChanged)
 		{
-			// Il ruolo viaggia nel token: senza revoca il vecchio resterebbe valido fino al refresh.
+			// Ruolo ed email viaggiano nel token e nel login: chi era collegato deve rientrare.
 			await _sessions.RevokeAllAsync(account, RefreshRevokeReason.Manual, ct);
 		}
 

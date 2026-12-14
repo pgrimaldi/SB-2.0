@@ -33,7 +33,7 @@ public sealed class SavePriceListRequestValidator : AbstractValidator<SavePriceL
 		RuleFor(x => x.Name).NotEmpty().MaximumLength(PriceList.NameMaxLength);
 		RuleFor(x => x.Translations).Must(t => t is null || t.Count <= ContentRules.MaxTranslations
 				&& t.All(i => SupportedLanguages.TryParse(i.Language, out var l) && l != SupportedLanguages.Default && !string.IsNullOrWhiteSpace(i.Name) && i.Name.Length <= 255)
-				&& t.Select(i => i.Language.ToLowerInvariant()).Distinct().Count() == t.Count)
+				&& t.Select(i => SupportedLanguages.ParseOrDefault(i.Language)).Distinct().Count() == t.Count)
 			.WithErrorCode(ValidationErrorCodes.Invalid);
 		RuleFor(x => x.MaxPeople).InclusiveBetween((short)1, (short)100).When(x => x.MaxPeople is not null);
 		RuleFor(x => x.MaxAdditionalItems).InclusiveBetween((short)0, (short)100).When(x => x.MaxAdditionalItems is not null);

@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Prenotazioni</value>
+  </data>
+  <data name="Property" xml:space="preserve">
+    <value>Stabilimento: {0}</value>
+  </data>
+  <data name="PrintedAt" xml:space="preserve">
+    <value>Stampato il {0}</value>
+  </data>
+  <data name="SheetName" xml:space="preserve">
+    <value>Prenotazioni</value>
+  </data>
+  <data name="Column_Customer" xml:space="preserve">
+    <value>Cognome e nome</value>
+  </data>
+  <data name="Column_From" xml:space="preserve">
+    <value>Dal</value>
+  </data>
+  <data name="Column_To" xml:space="preserve">
+    <value>Al</value>
+  </data>
+  <data name="Column_PaymentStatus" xml:space="preserve">
+    <value>Stato del pagamento</value>
+  </data>
+  <data name="Column_Spots" xml:space="preserve">
+    <value>Postazioni</value>
+  </data>
+  <data name="Column_Total" xml:space="preserve">
+    <value>Totale</value>
+  </data>
+  <data name="Column_BalanceDue" xml:space="preserve">
+    <value>Da incassare</value>
+  </data>
+  <data name="PaymentStatus_paid" xml:space="preserve">
+    <value>Pagata</value>
+  </data>
+  <data name="PaymentStatus_partial" xml:space="preserve">
+    <value>Pagata in parte</value>
+  </data>
+  <data name="PaymentStatus_unpaid" xml:space="preserve">
+    <value>Da pagare</value>
+  </data>
+  <data name="Empty" xml:space="preserve">
+    <value>Nessuna prenotazione.</value>
+  </data>
+  <data name="Page" xml:space="preserve">
+    <value>Pagina</value>
+  </data>
+</root>

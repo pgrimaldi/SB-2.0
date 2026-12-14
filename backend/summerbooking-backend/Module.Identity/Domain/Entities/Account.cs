@@ -11,7 +11,6 @@ public sealed class Account : IAuditable, ISoftDeletable
 {
 	public long Id { get; private set; }
 	public Guid PublicId { get; private set; }
-	public string? Username { get; private set; }
 	public string Email { get; private set; } = null!;
 	public string? PasswordHash { get; private set; }
 	public DateTime? PasswordChangedAt { get; private set; }
@@ -45,7 +44,7 @@ public sealed class Account : IAuditable, ISoftDeletable
 	///   <item><b>persistere la prima risposta di Apple.</b> Vale anche per il nome, che Apple invia
 	///   con la stessa regola.</item>
 	/// </list>
-	/// Lo schema usa l'email come chiave di accesso (indice unico funzionale su <c>lower(email)</c>):
+	/// Lo schema usa l'email come chiave di accesso (unica fra gli account non cancellati, senza distinguere maiuscole):
 	/// il percorso Apple va progettato sapendo che quel campo puo' non arrivare, non scoprendolo alla
 	/// prima registrazione in produzione.
 	/// </para>
@@ -92,6 +91,13 @@ public sealed class Account : IAuditable, ISoftDeletable
 	public bool EmailIsContact { get; private set; }
 	/// <summary>Il cellulare è anche un contatto dello stabilimento (casella «Abilita» di Gestione utenti).</summary>
 	public bool PhoneIsContact { get; private set; }
+
+	/// <summary>Verifica in due passaggi scelta dall'utente per sé; quella dello stabilimento vale comunque per tutti.</summary>
+	public bool IsTwoFactorEnabled { get; private set; }
+	/// <summary>La Mappa mostra la barra delle date (preferenza dell'utente).</summary>
+	public bool MapDateBarShown { get; private set; }
+	/// <summary>La Mappa nasconde, sotto una postazione libera, la data da cui sarà occupata (preferenza dell'utente).</summary>
+	public bool MapFutureOccupationDateHidden { get; private set; }
 
 	/// <summary>Prefisso dato a un cellulare che arriva senza.</summary>
 	public const string DefaultPhoneCountryCode = "+39";
@@ -151,12 +157,11 @@ public sealed class Account : IAuditable, ISoftDeletable
 
 	/// <summary>Staff di stabilimento o titolare: password scelta da chi lo crea, cambiabile dall'interessato.</summary>
 	public static Account CreateStaff(
-		string email, string? username, string passwordHash, string? firstName, string? lastName,
+		string email, string passwordHash, string? firstName, string? lastName,
 		string? phoneCountryCode, string? phone, long roleId, Guid propertyId, long? createdByUserId,
 		AppLanguage language, DateTime now)
 	{
 		var account = NewAccount(email, roleId, language);
-		account.Username = username;
 		account.PasswordHash = passwordHash;
 		account.PasswordChangedAt = now;
 		account.FirstName = firstName;
@@ -182,6 +187,7 @@ public sealed class Account : IAuditable, ISoftDeletable
 			Language = language,
 			LoginMethod = LoginMethod.Normal,
 			NewsSectionEnabled = true,
+			MapDateBarShown = true,
 			EnabledNotificationSounds =
 			[
 				NotificationSoundScope.ManagementBooking, NotificationSoundScope.OnlineBooking,
@@ -265,25 +271,37 @@ public sealed class Account : IAuditable, ISoftDeletable
 		return (countryCode.StartsWith('+') ? countryCode : "+" + countryCode, phone);
 	}
 
-	/// <summary>Un indirizzo nuovo va verificato di nuovo.</summary>
-	public void ChangeEmail(string email)
+	/// <summary>
+	/// Un indirizzo nuovo va verificato di nuovo. True se l'indirizzo è un altro (non solo maiuscole e minuscole): chi
+	/// chiama annulla i link già mandati al vecchio indirizzo.
+	/// </summary>
+	public bool ChangeEmail(string email)
 	{
 		var value = email.Trim();
-		if (!string.Equals(Email, value, StringComparison.OrdinalIgnoreCase))
+		var changed = !string.Equals(Email, value, StringComparison.OrdinalIgnoreCase);
+		if (changed)
 			EmailVerifiedAt = null;
 		Email = value;
+		return changed;
 	}
 
 	/// <summary>Chi usa l'account ha ricevuto un messaggio all'indirizzo attuale (link di verifica, reset password, provider social).</summary>
 	public void MarkEmailVerified(DateTime now) => EmailVerifiedAt ??= now;
-
-	public void ChangeUsername(string? username) => Username = username;
 
 	public void SetLanguage(AppLanguage language) => Language = language;
 
 	public void SetNotificationSounds(IEnumerable<NotificationSoundScope> scopes) => EnabledNotificationSounds = scopes.Distinct().ToArray();
 
 	public void SetNewsSection(bool enabled) => NewsSectionEnabled = enabled;
+
+	public void SetMapPreferences(bool dateBarShown, bool futureOccupationDateHidden)
+	{
+		MapDateBarShown = dateBarShown;
+		MapFutureOccupationDateHidden = futureOccupationDateHidden;
+	}
+
+	/// <summary>Accende o spegne la verifica in due passaggi dell'account; le sessioni le chiude il servizio.</summary>
+	public void SetTwoFactor(bool enabled) => IsTwoFactorEnabled = enabled;
 
 	public void AssignRole(long roleId) => RoleId = roleId;
 
@@ -298,7 +316,6 @@ public sealed class Account : IAuditable, ISoftDeletable
 	{
 		Email = AnonymizedEmail(Id);
 		EmailVerifiedAt = null;
-		Username = null;
 		PasswordHash = null;
 		FirstName = null;
 		LastName = null;

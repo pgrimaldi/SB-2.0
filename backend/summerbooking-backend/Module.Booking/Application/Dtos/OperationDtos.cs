@@ -143,8 +143,10 @@ public sealed record CustomerCreditsDto(Guid CustomerId, int Units, decimal Amou
 /// <summary>Correzione del gestore: crediti usati (valori negativi) o aggiunti.</summary>
 public sealed record CreditAdjustmentRequest(Guid CustomerId, int Units, decimal Amount, string? Note);
 
-/// <summary>Un giorno ceduto visibile sulla mappa del giorno: la postazione è libera e si può riprendere.</summary>
-public sealed record MapReleasedDto(Guid SpotId, Guid OfferId, string DayPart, string Kind, string State, Guid ReservationId, string BookingNumber);
+/// <summary>Un giorno ceduto visibile sulla mappa: quel giorno la postazione è libera e si può riprendere.</summary>
+/// <param name="Date">Il giorno ceduto.</param>
+public sealed record MapReleasedDto(
+	Guid SpotId, DateOnly Date, Guid OfferId, string DayPart, string Kind, string State, Guid ReservationId, string BookingNumber);
 
 /// <summary>Risposta già data a un comando con la stessa chiave di idempotenza.</summary>
 public sealed record StoredCommandResponse(string Method, string Path, int StatusCode, string? Body);

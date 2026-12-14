@@ -2941,6 +2941,12 @@ namespace Module.Catalog.Infrastructure.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("Id"));
 
+                    b.Property<string>("Code")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("code")
+                        .HasComment("Codice fisso degli elementi di base (snake_case, es. shower), che i client usano per riconoscerli anche se il nome cambia; NULL per quelli aggiunti dal systemadmin, che non lo modifica.");
+
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("timestamp with time zone")
@@ -2993,6 +2999,11 @@ namespace Module.Catalog.Infrastructure.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_catalog_map_beach_elements");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("uq_catalog_map_beach_elements_code")
+                        .HasFilter("deleted_at IS NULL");
 
                     b.HasIndex("MediaAssetId")
                         .HasDatabaseName("ix_catalog_map_beach_elements_media_asset");

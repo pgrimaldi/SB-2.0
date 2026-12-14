@@ -23,7 +23,7 @@ public sealed class DiscountRepository : IDiscountRepository
 	{
 		var discounts = WithChildren().AsNoTracking().Where(d => d.PropertyId == filter.PropertyId);
 		if (filter.Search is { } search)
-			discounts = discounts.Where(d => EF.Functions.ILike(d.Code, LikePattern.Contains(search)) || d.Name != null && EF.Functions.ILike(d.Name, LikePattern.Contains(search)));
+			discounts = discounts.Where(d => EF.Functions.ILike(d.Code, LikePattern.Contains(search), LikePattern.EscapeChar) || d.Name != null && EF.Functions.ILike(d.Name, LikePattern.Contains(search), LikePattern.EscapeChar));
 		var total = await discounts.CountAsync(ct);
 		var sorted = (filter.SortBy, filter.Descending) switch
 		{
@@ -45,7 +45,7 @@ public sealed class DiscountRepository : IDiscountRepository
 	{
 		var discounts = _db.Discounts.AsNoTracking().Where(d => d.PropertyId == filter.PropertyId);
 		if (filter.Search is { } search)
-			discounts = discounts.Where(d => EF.Functions.ILike(d.Code, LikePattern.Contains(search)) || d.Name != null && EF.Functions.ILike(d.Name, LikePattern.Contains(search)));
+			discounts = discounts.Where(d => EF.Functions.ILike(d.Code, LikePattern.Contains(search), LikePattern.EscapeChar) || d.Name != null && EF.Functions.ILike(d.Name, LikePattern.Contains(search), LikePattern.EscapeChar));
 		var total = await discounts.CountAsync(ct);
 
 		var rows = discounts.Select(d => new
@@ -75,6 +75,9 @@ public sealed class DiscountRepository : IDiscountRepository
 			.Skip((filter.Page - 1) * filter.PageSize).Take(filter.PageSize).ToListAsync(ct);
 		return (page.Select(r => new DiscountRow(r.PublicId, r.Name, r.From, r.To, r.Type, r.Value)).ToList(), total);
 	}
+
+	public Task LockPropertyAsync(long propertyId, CancellationToken ct = default)
+		=> _db.Properties.IgnoreQueryFilters().Where(p => p.Id == propertyId).Select(p => p.Id).ForUpdate().ToListAsync(ct);
 
 	public Task LockAsync(long propertyId, Guid publicId, CancellationToken ct = default)
 		=> _db.Discounts.Where(x => x.PropertyId == propertyId && x.PublicId == publicId).Select(x => x.Id).ForUpdate().ToListAsync(ct);

@@ -45,6 +45,12 @@ public sealed class InventoryTableQueryValidator : TableQueryValidator
 	public InventoryTableQueryValidator() : base(InventorySortFields.All, []) { }
 }
 
+/// <summary>Tabella della pagina Magazzino: senza filtri.</summary>
+public sealed class WarehouseTableQueryValidator : TableQueryValidator
+{
+	public WarehouseTableQueryValidator() : base(WarehouseSortFields.All, []) { }
+}
+
 /// <summary>
 /// Regole che non dipendono dall'articolo salvato. Soglia oltre la nuova quantità e nuova quantità oltre l'intero a 32
 /// bit dipendono dalla quantità di prima: le controlla il servizio sulla riga bloccata (422).

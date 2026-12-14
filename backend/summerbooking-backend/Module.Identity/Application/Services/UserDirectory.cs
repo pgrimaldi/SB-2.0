@@ -1,5 +1,7 @@
 using Module.Identity.Application.Abstractions;
+using Module.Identity.Domain.Entities;
 using Shared.Contracts.Identity;
+using Shared.Security;
 
 namespace Module.Identity.Application.Services;
 
@@ -30,6 +32,12 @@ public sealed class UserDirectory : IUserDirectory
 	public async Task<UserSummary?> FindAsync(Guid userId, CancellationToken ct = default)
 	{
 		var account = await _accounts.GetByPublicIdAsync(userId, ct);
-		return account is null ? null : new UserSummary(account.PublicId, account.FullName ?? account.Username ?? account.Email, account.Language);
+		return account is null ? null : Summary(account);
 	}
+
+	public async Task<IReadOnlyDictionary<Guid, UserSummary>> FindManyAsync(IReadOnlyCollection<Guid> userIds, CancellationToken ct = default)
+		=> (await _accounts.ListByPublicIdsAsync(userIds.Distinct().ToList(), ct)).ToDictionary(a => a.PublicId, Summary);
+
+	private static UserSummary Summary(Account account)
+		=> new(account.PublicId, account.FullName ?? account.Email, account.Language, account.Role.Code == RoleCodes.Consumer);
 }

@@ -191,7 +191,7 @@ public sealed class InventoryItemRepository : IInventoryItemRepository
 	{
 		var items = _db.InventoryItems.AsNoTracking().Where(i => i.PropertyId == filter.PropertyId);
 		if (filter.Search is { } search)
-			items = items.Where(i => EF.Functions.ILike(i.Name, LikePattern.Contains(search)));
+			items = items.Where(i => EF.Functions.ILike(i.Name, LikePattern.Contains(search), LikePattern.EscapeChar));
 
 		var total = await items.CountAsync(ct);
 		// Senza soglia sempre in fondo, in tutte e due le direzioni; a parità, nome in ordine naturale crescente e id.
@@ -212,6 +212,14 @@ public sealed class InventoryItemRepository : IInventoryItemRepository
 	public async Task<IReadOnlyList<InventoryItem>> ListAllAsync(long propertyId, CancellationToken ct = default)
 		=> await _db.InventoryItems.AsNoTracking().Where(i => i.PropertyId == propertyId)
 			.OrderBy(i => EF.Functions.Collate(i.Name, NaturalSort.Collation)).ThenBy(i => i.Id).ToListAsync(ct);
+
+	public async Task<IReadOnlyList<InventoryItem>> SearchAllAsync(long propertyId, string? search, CancellationToken ct = default)
+	{
+		var items = _db.InventoryItems.AsNoTracking().Where(i => i.PropertyId == propertyId);
+		if (search is not null)
+			items = items.Where(i => EF.Functions.ILike(i.Name, LikePattern.Contains(search), LikePattern.EscapeChar));
+		return await items.OrderBy(i => EF.Functions.Collate(i.Name, NaturalSort.Collation)).ThenBy(i => i.Id).ToListAsync(ct);
+	}
 
 	public Task<InventoryItem?> FindAsync(long propertyId, Guid publicId, CancellationToken ct = default)
 		=> _db.InventoryItems.FirstOrDefaultAsync(i => i.PropertyId == propertyId && i.PublicId == publicId, ct);

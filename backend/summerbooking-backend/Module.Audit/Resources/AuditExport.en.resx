@@ -420,6 +420,114 @@
   <data name="Action_catalog_table_service_duplicated" xml:space="preserve">
     <value>Table service duplicated</value>
   </data>
+  <data name="Action_booking_reservation_created" xml:space="preserve">
+    <value>Reservation created</value>
+  </data>
+  <data name="Action_booking_reservation_updated" xml:space="preserve">
+    <value>Reservation updated</value>
+  </data>
+  <data name="Action_booking_reservation_moved" xml:space="preserve">
+    <value>Reservation spot moved</value>
+  </data>
+  <data name="Action_booking_reservation_price_set" xml:space="preserve">
+    <value>Reservation price set manually</value>
+  </data>
+  <data name="Action_booking_reservation_trashed" xml:space="preserve">
+    <value>Reservation moved to the trash</value>
+  </data>
+  <data name="Action_booking_reservation_restored" xml:space="preserve">
+    <value>Reservation restored from the trash</value>
+  </data>
+  <data name="Action_booking_reservation_purged" xml:space="preserve">
+    <value>Reservation permanently deleted</value>
+  </data>
+  <data name="Action_booking_reservation_checked_in" xml:space="preserve">
+    <value>Reservation checked in</value>
+  </data>
+  <data name="Action_booking_reservation_checked_out" xml:space="preserve">
+    <value>Reservation checked out</value>
+  </data>
+  <data name="Action_booking_entrance_added" xml:space="preserve">
+    <value>Entry recorded</value>
+  </data>
+  <data name="Action_booking_entrance_removed" xml:space="preserve">
+    <value>Entry removed</value>
+  </data>
+  <data name="Action_booking_spot_hold_created" xml:space="preserve">
+    <value>Spot held</value>
+  </data>
+  <data name="Action_booking_spot_hold_removed" xml:space="preserve">
+    <value>Spot hold removed</value>
+  </data>
+  <data name="Action_booking_reservations_cleaned_up" xml:space="preserve">
+    <value>Data cleanup: reservations moved to the trash</value>
+  </data>
+  <data name="Action_booking_reservation_renewed" xml:space="preserve">
+    <value>Reservation renewed</value>
+  </data>
+  <data name="Action_booking_reservation_split" xml:space="preserve">
+    <value>Reservation bill split</value>
+  </data>
+  <data name="Action_booking_reservations_swapped" xml:space="preserve">
+    <value>Spots swapped between reservations</value>
+  </data>
+  <data name="Action_booking_group_created" xml:space="preserve">
+    <value>Reservation group created</value>
+  </data>
+  <data name="Action_booking_group_renamed" xml:space="preserve">
+    <value>Reservation group renamed</value>
+  </data>
+  <data name="Action_booking_group_members_changed" xml:space="preserve">
+    <value>Reservations in the group changed</value>
+  </data>
+  <data name="Action_booking_group_deleted" xml:space="preserve">
+    <value>Reservation group deleted</value>
+  </data>
+  <data name="Action_booking_group_payment_recorded" xml:space="preserve">
+    <value>Payment recorded on the group</value>
+  </data>
+  <data name="Action_booking_reservation_cancelled_spot_removed" xml:space="preserve">
+    <value>Reservation cancelled: spot removed from the map</value>
+  </data>
+  <data name="Action_booking_reservation_relinked" xml:space="preserve">
+    <value>Reservation linked to a spot again</value>
+  </data>
+  <data name="Action_booking_attachment_added" xml:space="preserve">
+    <value>Attachment added</value>
+  </data>
+  <data name="Action_booking_attachment_removed" xml:space="preserve">
+    <value>Attachment removed</value>
+  </data>
+  <data name="Action_booking_online_confirmed" xml:space="preserve">
+    <value>Online reservation confirmed</value>
+  </data>
+  <data name="Action_booking_online_rejected" xml:space="preserve">
+    <value>Online reservation rejected</value>
+  </data>
+  <data name="Action_booking_online_expired" xml:space="preserve">
+    <value>Online reservation expired</value>
+  </data>
+  <data name="Action_booking_online_payment_expired" xml:space="preserve">
+    <value>Online payment expired</value>
+  </data>
+  <data name="Action_booking_customer_cancelled" xml:space="preserve">
+    <value>Reservation cancelled by the customer</value>
+  </data>
+  <data name="Action_booking_days_released" xml:space="preserve">
+    <value>Days released</value>
+  </data>
+  <data name="Action_booking_days_withdrawn" xml:space="preserve">
+    <value>Released days withdrawn</value>
+  </data>
+  <data name="Action_booking_sharing_settings_updated" xml:space="preserve">
+    <value>Sharing settings updated</value>
+  </data>
+  <data name="Action_booking_sharing_credit_adjusted" xml:space="preserve">
+    <value>Sharing credits adjusted</value>
+  </data>
+  <data name="Action_booking_reservations_exported" xml:space="preserve">
+    <value>Reservations exported</value>
+  </data>
   <data name="Action_audit_entries_exported" xml:space="preserve">
     <value>Activity log exported</value>
   </data>
@@ -440,5 +548,26 @@
   </data>
   <data name="Log_Column_OccurredAt" xml:space="preserve">
     <value>Date and time</value>
+  </data>
+  <data name="Action_identity_email_code_requested" xml:space="preserve">
+    <value>New email code sent</value>
+  </data>
+  <data name="Action_identity_email_code_failed" xml:space="preserve">
+    <value>Wrong new email code</value>
+  </data>
+  <data name="Action_identity_email_changed" xml:space="preserve">
+    <value>Account email changed</value>
+  </data>
+  <data name="Action_identity_two_factor_enabled" xml:space="preserve">
+    <value>Two-step verification enabled</value>
+  </data>
+  <data name="Action_identity_two_factor_disabled" xml:space="preserve">
+    <value>Two-step verification disabled</value>
+  </data>
+  <data name="Action_identity_current_password_failed" xml:space="preserve">
+    <value>Wrong current password</value>
+  </data>
+  <data name="Action_identity_current_password_locked" xml:space="preserve">
+    <value>Password confirmation locked after too many attempts</value>
   </data>
 </root>

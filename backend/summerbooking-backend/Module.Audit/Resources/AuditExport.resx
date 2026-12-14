@@ -420,6 +420,114 @@
   <data name="Action_catalog_table_service_duplicated" xml:space="preserve">
     <value>Servizio tavoli duplicato</value>
   </data>
+  <data name="Action_booking_reservation_created" xml:space="preserve">
+    <value>Prenotazione creata</value>
+  </data>
+  <data name="Action_booking_reservation_updated" xml:space="preserve">
+    <value>Prenotazione modificata</value>
+  </data>
+  <data name="Action_booking_reservation_moved" xml:space="preserve">
+    <value>Postazione della prenotazione spostata</value>
+  </data>
+  <data name="Action_booking_reservation_price_set" xml:space="preserve">
+    <value>Prezzo della prenotazione scritto a mano</value>
+  </data>
+  <data name="Action_booking_reservation_trashed" xml:space="preserve">
+    <value>Prenotazione spostata nel cestino</value>
+  </data>
+  <data name="Action_booking_reservation_restored" xml:space="preserve">
+    <value>Prenotazione ripristinata dal cestino</value>
+  </data>
+  <data name="Action_booking_reservation_purged" xml:space="preserve">
+    <value>Prenotazione eliminata definitivamente</value>
+  </data>
+  <data name="Action_booking_reservation_checked_in" xml:space="preserve">
+    <value>Check-in della prenotazione</value>
+  </data>
+  <data name="Action_booking_reservation_checked_out" xml:space="preserve">
+    <value>Check-out della prenotazione</value>
+  </data>
+  <data name="Action_booking_entrance_added" xml:space="preserve">
+    <value>Ingresso segnalato</value>
+  </data>
+  <data name="Action_booking_entrance_removed" xml:space="preserve">
+    <value>Ingresso tolto</value>
+  </data>
+  <data name="Action_booking_spot_hold_created" xml:space="preserve">
+    <value>Postazione riservata</value>
+  </data>
+  <data name="Action_booking_spot_hold_removed" xml:space="preserve">
+    <value>Riserva della postazione tolta</value>
+  </data>
+  <data name="Action_booking_reservations_cleaned_up" xml:space="preserve">
+    <value>Pulizia dati: prenotazioni spostate nel cestino</value>
+  </data>
+  <data name="Action_booking_reservation_renewed" xml:space="preserve">
+    <value>Prenotazione rinnovata</value>
+  </data>
+  <data name="Action_booking_reservation_split" xml:space="preserve">
+    <value>Conto della prenotazione diviso</value>
+  </data>
+  <data name="Action_booking_reservations_swapped" xml:space="preserve">
+    <value>Postazioni scambiate fra prenotazioni</value>
+  </data>
+  <data name="Action_booking_group_created" xml:space="preserve">
+    <value>Gruppo di prenotazioni creato</value>
+  </data>
+  <data name="Action_booking_group_renamed" xml:space="preserve">
+    <value>Gruppo di prenotazioni rinominato</value>
+  </data>
+  <data name="Action_booking_group_members_changed" xml:space="preserve">
+    <value>Prenotazioni del gruppo cambiate</value>
+  </data>
+  <data name="Action_booking_group_deleted" xml:space="preserve">
+    <value>Gruppo di prenotazioni eliminato</value>
+  </data>
+  <data name="Action_booking_group_payment_recorded" xml:space="preserve">
+    <value>Incasso registrato sul gruppo</value>
+  </data>
+  <data name="Action_booking_reservation_cancelled_spot_removed" xml:space="preserve">
+    <value>Prenotazione annullata: postazione tolta dalla mappa</value>
+  </data>
+  <data name="Action_booking_reservation_relinked" xml:space="preserve">
+    <value>Prenotazione ricollegata a una postazione</value>
+  </data>
+  <data name="Action_booking_attachment_added" xml:space="preserve">
+    <value>Allegato aggiunto</value>
+  </data>
+  <data name="Action_booking_attachment_removed" xml:space="preserve">
+    <value>Allegato eliminato</value>
+  </data>
+  <data name="Action_booking_online_confirmed" xml:space="preserve">
+    <value>Prenotazione online confermata</value>
+  </data>
+  <data name="Action_booking_online_rejected" xml:space="preserve">
+    <value>Prenotazione online rifiutata</value>
+  </data>
+  <data name="Action_booking_online_expired" xml:space="preserve">
+    <value>Prenotazione online scaduta</value>
+  </data>
+  <data name="Action_booking_online_payment_expired" xml:space="preserve">
+    <value>Pagamento online scaduto</value>
+  </data>
+  <data name="Action_booking_customer_cancelled" xml:space="preserve">
+    <value>Prenotazione annullata dal cliente</value>
+  </data>
+  <data name="Action_booking_days_released" xml:space="preserve">
+    <value>Giorni ceduti</value>
+  </data>
+  <data name="Action_booking_days_withdrawn" xml:space="preserve">
+    <value>Giorni ceduti ritirati</value>
+  </data>
+  <data name="Action_booking_sharing_settings_updated" xml:space="preserve">
+    <value>Impostazioni dello sharing modificate</value>
+  </data>
+  <data name="Action_booking_sharing_credit_adjusted" xml:space="preserve">
+    <value>Crediti sharing corretti</value>
+  </data>
+  <data name="Action_booking_reservations_exported" xml:space="preserve">
+    <value>Prenotazioni esportate</value>
+  </data>
   <data name="Action_audit_entries_exported" xml:space="preserve">
     <value>Registro attività esportato</value>
   </data>
@@ -440,5 +548,26 @@
   </data>
   <data name="Log_Column_OccurredAt" xml:space="preserve">
     <value>Data e ora</value>
+  </data>
+  <data name="Action_identity_email_code_requested" xml:space="preserve">
+    <value>Codice per la nuova email inviato</value>
+  </data>
+  <data name="Action_identity_email_code_failed" xml:space="preserve">
+    <value>Codice per la nuova email errato</value>
+  </data>
+  <data name="Action_identity_email_changed" xml:space="preserve">
+    <value>Email dell'account cambiata</value>
+  </data>
+  <data name="Action_identity_two_factor_enabled" xml:space="preserve">
+    <value>Verifica in due passaggi attivata</value>
+  </data>
+  <data name="Action_identity_two_factor_disabled" xml:space="preserve">
+    <value>Verifica in due passaggi disattivata</value>
+  </data>
+  <data name="Action_identity_current_password_failed" xml:space="preserve">
+    <value>Password attuale errata</value>
+  </data>
+  <data name="Action_identity_current_password_locked" xml:space="preserve">
+    <value>Conferma con la password bloccata per troppi tentativi</value>
   </data>
 </root>

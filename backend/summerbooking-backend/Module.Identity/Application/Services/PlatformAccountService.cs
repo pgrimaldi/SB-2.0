@@ -71,11 +71,8 @@ public sealed class PlatformAccountService
 			throw DomainException.Conflict(IdentityErrors.OwnerAlreadyExists);
 
 		var email = request.Email.Trim();
-		var username = string.IsNullOrWhiteSpace(request.Username) ? null : request.Username.Trim();
 		if (await _accounts.EmailExistsAsync(email, ct: ct))
 			throw DomainException.Conflict(IdentityErrors.EmailTaken);
-		if (username is not null && await _accounts.UsernameExistsAsync(username, ct: ct))
-			throw DomainException.Conflict(IdentityErrors.UsernameTaken);
 
 		var role = await _roles.GetByCodeAsync(RoleCodes.SuperAdmin, ct)
 			?? throw new InvalidOperationException("Ruolo superadmin mancante nel seed.");
@@ -83,7 +80,7 @@ public sealed class PlatformAccountService
 		SupportedLanguages.TryParse(request.Language, out var language);
 
 		var owner = Account.CreateStaff(
-			email, username, _hasher.Hash(request.Password), Clean(request.FirstName), Clean(request.LastName),
+			email, _hasher.Hash(request.Password), Clean(request.FirstName), Clean(request.LastName),
 			Clean(request.PhoneCountryCode), Clean(request.Phone), role.Id, propertyId, admin.Id, language, _clock.UtcNow);
 		_accounts.Add(owner);
 		await _uow.SaveChangesAsync(ct);

@@ -420,6 +420,114 @@
   <data name="Action_catalog_table_service_duplicated" xml:space="preserve">
     <value>Tischservice dupliziert</value>
   </data>
+  <data name="Action_booking_reservation_created" xml:space="preserve">
+    <value>Buchung erstellt</value>
+  </data>
+  <data name="Action_booking_reservation_updated" xml:space="preserve">
+    <value>Buchung geändert</value>
+  </data>
+  <data name="Action_booking_reservation_moved" xml:space="preserve">
+    <value>Platz der Buchung verschoben</value>
+  </data>
+  <data name="Action_booking_reservation_price_set" xml:space="preserve">
+    <value>Buchungspreis manuell festgelegt</value>
+  </data>
+  <data name="Action_booking_reservation_trashed" xml:space="preserve">
+    <value>Buchung in den Papierkorb verschoben</value>
+  </data>
+  <data name="Action_booking_reservation_restored" xml:space="preserve">
+    <value>Buchung aus dem Papierkorb wiederhergestellt</value>
+  </data>
+  <data name="Action_booking_reservation_purged" xml:space="preserve">
+    <value>Buchung endgültig gelöscht</value>
+  </data>
+  <data name="Action_booking_reservation_checked_in" xml:space="preserve">
+    <value>Buchung eingecheckt</value>
+  </data>
+  <data name="Action_booking_reservation_checked_out" xml:space="preserve">
+    <value>Buchung ausgecheckt</value>
+  </data>
+  <data name="Action_booking_entrance_added" xml:space="preserve">
+    <value>Eintritt erfasst</value>
+  </data>
+  <data name="Action_booking_entrance_removed" xml:space="preserve">
+    <value>Eintritt entfernt</value>
+  </data>
+  <data name="Action_booking_spot_hold_created" xml:space="preserve">
+    <value>Platz blockiert</value>
+  </data>
+  <data name="Action_booking_spot_hold_removed" xml:space="preserve">
+    <value>Platzblockierung aufgehoben</value>
+  </data>
+  <data name="Action_booking_reservations_cleaned_up" xml:space="preserve">
+    <value>Datenbereinigung: Buchungen in den Papierkorb verschoben</value>
+  </data>
+  <data name="Action_booking_reservation_renewed" xml:space="preserve">
+    <value>Buchung verlängert</value>
+  </data>
+  <data name="Action_booking_reservation_split" xml:space="preserve">
+    <value>Rechnung der Buchung geteilt</value>
+  </data>
+  <data name="Action_booking_reservations_swapped" xml:space="preserve">
+    <value>Plätze zwischen Buchungen getauscht</value>
+  </data>
+  <data name="Action_booking_group_created" xml:space="preserve">
+    <value>Buchungsgruppe erstellt</value>
+  </data>
+  <data name="Action_booking_group_renamed" xml:space="preserve">
+    <value>Buchungsgruppe umbenannt</value>
+  </data>
+  <data name="Action_booking_group_members_changed" xml:space="preserve">
+    <value>Buchungen der Gruppe geändert</value>
+  </data>
+  <data name="Action_booking_group_deleted" xml:space="preserve">
+    <value>Buchungsgruppe gelöscht</value>
+  </data>
+  <data name="Action_booking_group_payment_recorded" xml:space="preserve">
+    <value>Zahlung für die Gruppe erfasst</value>
+  </data>
+  <data name="Action_booking_reservation_cancelled_spot_removed" xml:space="preserve">
+    <value>Buchung storniert: Platz von der Karte entfernt</value>
+  </data>
+  <data name="Action_booking_reservation_relinked" xml:space="preserve">
+    <value>Buchung wieder mit einem Platz verknüpft</value>
+  </data>
+  <data name="Action_booking_attachment_added" xml:space="preserve">
+    <value>Anhang hinzugefügt</value>
+  </data>
+  <data name="Action_booking_attachment_removed" xml:space="preserve">
+    <value>Anhang entfernt</value>
+  </data>
+  <data name="Action_booking_online_confirmed" xml:space="preserve">
+    <value>Online-Buchung bestätigt</value>
+  </data>
+  <data name="Action_booking_online_rejected" xml:space="preserve">
+    <value>Online-Buchung abgelehnt</value>
+  </data>
+  <data name="Action_booking_online_expired" xml:space="preserve">
+    <value>Online-Buchung abgelaufen</value>
+  </data>
+  <data name="Action_booking_online_payment_expired" xml:space="preserve">
+    <value>Online-Zahlung abgelaufen</value>
+  </data>
+  <data name="Action_booking_customer_cancelled" xml:space="preserve">
+    <value>Buchung vom Kunden storniert</value>
+  </data>
+  <data name="Action_booking_days_released" xml:space="preserve">
+    <value>Tage freigegeben</value>
+  </data>
+  <data name="Action_booking_days_withdrawn" xml:space="preserve">
+    <value>Freigegebene Tage zurückgezogen</value>
+  </data>
+  <data name="Action_booking_sharing_settings_updated" xml:space="preserve">
+    <value>Sharing-Einstellungen geändert</value>
+  </data>
+  <data name="Action_booking_sharing_credit_adjusted" xml:space="preserve">
+    <value>Sharing-Guthaben korrigiert</value>
+  </data>
+  <data name="Action_booking_reservations_exported" xml:space="preserve">
+    <value>Buchungen exportiert</value>
+  </data>
   <data name="Action_audit_entries_exported" xml:space="preserve">
     <value>Aktivitätsprotokoll exportiert</value>
   </data>
@@ -440,5 +548,26 @@
   </data>
   <data name="Log_Column_OccurredAt" xml:space="preserve">
     <value>Datum und Uhrzeit</value>
+  </data>
+  <data name="Action_identity_email_code_requested" xml:space="preserve">
+    <value>Code für die neue E-Mail-Adresse gesendet</value>
+  </data>
+  <data name="Action_identity_email_code_failed" xml:space="preserve">
+    <value>Falscher Code für die neue E-Mail-Adresse</value>
+  </data>
+  <data name="Action_identity_email_changed" xml:space="preserve">
+    <value>E-Mail-Adresse des Kontos geändert</value>
+  </data>
+  <data name="Action_identity_two_factor_enabled" xml:space="preserve">
+    <value>Bestätigung in zwei Schritten aktiviert</value>
+  </data>
+  <data name="Action_identity_two_factor_disabled" xml:space="preserve">
+    <value>Bestätigung in zwei Schritten deaktiviert</value>
+  </data>
+  <data name="Action_identity_current_password_failed" xml:space="preserve">
+    <value>Falsches aktuelles Passwort</value>
+  </data>
+  <data name="Action_identity_current_password_locked" xml:space="preserve">
+    <value>Passwortbestätigung nach zu vielen Versuchen gesperrt</value>
   </data>
 </root>

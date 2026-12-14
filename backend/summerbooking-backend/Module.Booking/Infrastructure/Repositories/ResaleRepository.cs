@@ -36,8 +36,9 @@ public sealed class ResaleRepository : IResaleRepository
 		=> await _db.ResaleOffers.Include(o => o.SourceReservation)
 			.Where(o => o.TakenByReservationId == reservationId && o.OfferState == ResaleOfferState.Reassigned).ToListAsync(ct);
 
-	public async Task<IReadOnlyList<ResaleOffer>> ListOnDayAsync(Guid propertyId, DateOnly day, CancellationToken ct = default)
-		=> await Live().Include(o => o.SourceReservation).Where(o => o.PropertyId == propertyId && o.OfferDate == day).AsNoTracking().ToListAsync(ct);
+	public async Task<IReadOnlyList<ResaleOffer>> ListInRangeAsync(Guid propertyId, DateOnly from, DateOnly to, CancellationToken ct = default)
+		=> await Live().Include(o => o.SourceReservation)
+			.Where(o => o.PropertyId == propertyId && o.OfferDate >= from && o.OfferDate <= to).AsNoTracking().ToListAsync(ct);
 
 	public async Task<IReadOnlyList<ResaleOffer>> GetOffersAsync(Guid propertyId, IReadOnlyCollection<Guid> publicIds, CancellationToken ct = default)
 		=> await _db.ResaleOffers.Include(o => o.SourceReservation)

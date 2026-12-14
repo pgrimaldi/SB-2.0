@@ -55,7 +55,6 @@ public sealed record SetContractAcceptanceRequest(bool Accepted);
 
 public sealed record CreateOwnerRequest(
 	string Email,
-	string? Username,
 	string Password,
 	string? FirstName,
 	string? LastName,
@@ -64,7 +63,7 @@ public sealed record CreateOwnerRequest(
 	string? Language,
 	bool? OnlineReservationEnabled);
 
-/// <summary>Email e username non modificabili; campi null = invariati.</summary>
+/// <summary>Email non modificabile; campi null = invariati.</summary>
 public sealed record UpdateOwnerRequest(
 	string? Password,
 	string? FirstName,

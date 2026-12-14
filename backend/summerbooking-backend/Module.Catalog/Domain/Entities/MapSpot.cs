@@ -41,22 +41,19 @@ public sealed class MapSpot : IAuditable, ISoftDeletable
 
 	private MapSpot() { }
 
-	/// <summary>Postazione prenotabile (articolo o area di articoli) in una cella del reticolo.</summary>
+	/// <summary>
+	/// Postazione prenotabile (articolo o area di articoli) in una cella del reticolo. Un'area senza
+	/// <paramref name="areaSeatCount"/> non ha un numero massimo di posti.
+	/// </summary>
 	public static MapSpot CreateArticle(
 		long propertyId, short row, short column, SpotType type, string label, long? sectorId, short? areaSeatCount,
 		bool isAgreementOnly, Guid? createdBy)
 	{
 		if (type == SpotType.BeachElement)
 			throw new ArgumentException("Un articolo non può essere un elemento spiaggia.", nameof(type));
-		var isArea = IsAreaType(type);
-		if (isArea && areaSeatCount is null or < 1)
-			throw new ArgumentException("Un'area di articoli ha un numero massimo di posti.", nameof(areaSeatCount));
-
 		var spot = New(propertyId, row, column, type, createdBy);
-		spot.IsArea = isArea;
-		spot.AreaSeatCount = isArea ? areaSeatCount : null;
 		spot.IsBookable = true;
-		spot.Edit(label, sectorId, isAgreementOnly);
+		spot.SetArticle(type, label, sectorId, areaSeatCount, isAgreementOnly);
 		return spot;
 	}
 
@@ -86,11 +83,53 @@ public sealed class MapSpot : IAuditable, ISoftDeletable
 		IsAgreementOnly = isAgreementOnly;
 	}
 
-	public void SetAreaSeatCount(short seats)
+	/// <summary>
+	/// Articolo della postazione, anche diverso da quello di prima o al posto di un elemento spiaggia: area e posti
+	/// seguono il tipo, come alla creazione, e un'area senza <paramref name="areaSeatCount"/> resta senza massimo.
+	/// Casella, ampiezza, rotazione e spostamento non cambiano, quindi l'elemento deve coprire una casella sola.
+	/// </summary>
+	public void ChangeToArticle(SpotType type, string label, long? sectorId, short? areaSeatCount, bool isAgreementOnly)
 	{
-		if (!IsArea || seats < 1)
-			throw new ArgumentException("Numero di posti valido solo per un'area.", nameof(seats));
-		AreaSeatCount = seats;
+		if (type == SpotType.BeachElement)
+			throw new ArgumentException("Un articolo non può essere un elemento spiaggia.", nameof(type));
+		if (SpansCells)
+			throw new InvalidOperationException("Un articolo occupa una sola casella.");
+		if (IsBeachElement)
+		{
+			BeachElementId = null;
+			IsBookable = true;
+		}
+		SetArticle(type, label, sectorId, areaSeatCount, isAgreementOnly);
+	}
+
+	/// <summary>
+	/// La postazione diventa l'elemento spiaggia indicato, nella stessa casella e con la stessa ampiezza: senza numero,
+	/// settore, posti e convenzionate, e non più prenotabile.
+	/// </summary>
+	public void ChangeToBeachElement(long beachElementId)
+	{
+		SpotType = SpotType.BeachElement;
+		BeachElementId = beachElementId;
+		Label = null;
+		SectorId = null;
+		IsArea = false;
+		AreaSeatCount = null;
+		IsAgreementOnly = false;
+		IsBookable = false;
+	}
+
+	/// <summary>Elemento che copre più di una casella: solo un elemento spiaggia può farlo.</summary>
+	public bool SpansCells => RowSpan > 1 || ColumnSpan > 1;
+
+	private void SetArticle(SpotType type, string label, long? sectorId, short? areaSeatCount, bool isAgreementOnly)
+	{
+		var isArea = IsAreaType(type);
+		if (isArea && areaSeatCount < 1)
+			throw new ArgumentException("Il numero massimo di posti di un'area è almeno 1.", nameof(areaSeatCount));
+		SpotType = type;
+		IsArea = isArea;
+		AreaSeatCount = isArea ? areaSeatCount : null;
+		Edit(label, sectorId, isAgreementOnly);
 	}
 
 	/// <summary>Rotazione a passi di 45° e spostamento a quinti di casella, sempre dentro la casella.</summary>
@@ -124,8 +163,9 @@ public sealed class MapSpot : IAuditable, ISoftDeletable
 	public bool Covers(short row, short column)
 		=> GridRow <= row && row < GridRow + RowSpan && GridColumn <= column && column < GridColumn + ColumnSpan;
 
+	/// <summary>Tipi che sulla mappa sono aree, prenotate a posti; il Ticket conta gli ingressi allo stesso modo.</summary>
 	public static bool IsAreaType(SpotType type)
-		=> type is SpotType.UmbrellaArea or SpotType.CabinArea or SpotType.SunbedArea or SpotType.ParkingArea;
+		=> type is SpotType.UmbrellaArea or SpotType.CabinArea or SpotType.SunbedArea or SpotType.ParkingArea or SpotType.Ticket;
 
 	private static MapSpot New(long propertyId, short row, short column, SpotType type, Guid? createdBy) => new()
 	{

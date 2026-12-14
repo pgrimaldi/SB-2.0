@@ -1,8 +1,8 @@
 namespace Module.Identity.Application.Dtos;
 
-/// <param name="Username">Email oppure username (staff di cassa).</param>
+/// <param name="Email">Email dell'account: è l'unico identificativo di accesso.</param>
 /// <param name="App">Applicazione di provenienza: <c>hub</c>, <c>customer</c>, <c>admin</c>.</param>
-public sealed record LoginRequest(string Username, string Password, bool Remember, string App);
+public sealed record LoginRequest(string Email, string Password, bool Remember, string App);
 
 public sealed record VerifyOtpRequest(string MfaToken, string Code);
 

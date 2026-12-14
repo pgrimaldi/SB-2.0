@@ -179,7 +179,11 @@ public sealed class PriceListPanelsService
 		var copies = sources.Select(s => s.CopyAs(names.Next(s.DefaultLanguage, s.Name),
 			s.Translations.ToDictionary(t => t.Language, t => names.Next(t.Language, t.Name)), _user.UserId, live)).ToList();
 		foreach (var copy in copies)
+		{
+			if (copy.Kind == PriceListKind.Additional)
+				DropHiddenDeletedSectors(copy, context);
 			_repository.Add(copy);
+		}
 		await _unitOfWork.SaveChangesAsync(ct);
 		foreach (var copy in copies)
 			await RecordAsync(AuditActionCodes.Catalog.PriceListDuplicated, copy, ct);
@@ -201,10 +205,26 @@ public sealed class PriceListPanelsService
 			throw DomainException.Unprocessable(CatalogErrors.PriceListDuplicatePeriodNotFound, name);
 		if (p.Areas.Any(a => !areas.TryGetValue(a.SpotId, out var area) || area.IsDeleted))
 			throw DomainException.Unprocessable(CatalogErrors.PriceListDuplicateAreaNotFound, name);
-		if (p.EnabledSectors.Select(s => s.SectorId).Concat(p.SectorPrices.Select(s => s.SectorId))
+		// Di un articolo aggiuntivo file abilitate e prezzi ridotti non si vedono nel pannello: quelli di file eliminate non
+		// bloccano la copia, che li lascia fuori (DropHiddenDeletedSectors).
+		IEnumerable<long> hidden = p.Kind == PriceListKind.Additional
+			? []
+			: p.EnabledSectors.Select(s => s.SectorId).Concat(p.ReducedPrices.Select(x => x.SectorId));
+		if (hidden.Concat(p.SectorPrices.Select(s => s.SectorId))
 				.Concat(p.PeriodPrices.Where(x => x.SectorId is not null).Select(x => x.SectorId!.Value))
-				.Concat(p.ReducedPrices.Select(x => x.SectorId)).Any(id => !c.IsLive(id)))
+				.Any(id => !c.IsLive(id)))
 			throw DomainException.Unprocessable(CatalogErrors.PriceListDuplicateSectorNotFound, name);
+	}
+
+	/// <summary>
+	/// Toglie da un articolo aggiuntivo file abilitate e prezzi ridotti di file eliminate: il pannello non li mostra, quindi
+	/// l'utente non potrebbe toglierli da sé.
+	/// </summary>
+	private static void DropHiddenDeletedSectors(PriceList p, PanelContext c)
+	{
+		p.SetEnabledSectors(p.EnabledSectors.Select(s => s.SectorId).Where(c.IsLive).ToList());
+		p.SetReducedPrices(p.ReducedPrices.Where(x => c.IsLive(x.SectorId))
+			.ToDictionary(x => (x.ReducedSeasonId, x.SectorId), x => (x.Price, x.HalfDayPrice)));
 	}
 
 	// ---------- pacchetti ----------
@@ -244,6 +264,8 @@ public sealed class PriceListPanelsService
 			await _repository.LockAsync(propertyId, id, ct);
 			package = await LoadAsync(propertyId, id, PriceListKind.Package, ct);
 			var context = await ContextAsync(propertyId, ct);
+			// prima della versione, che cambia con la prima fila quando ci sono prezzi intermedi: così risponde il codice che dice cosa è cambiato
+			EnsureFirstSector(request, context, false);
 			VersionTag.EnsureMatches((await PackageDtoAsync(package, context, ct)).Version, expectedVersion);
 			await ApplyPackageAsync(package, request, context, false, ct);
 			await _unitOfWork.SaveChangesAsync(ct);
@@ -414,6 +436,8 @@ public sealed class PriceListPanelsService
 			await _repository.LockAsync(propertyId, id, ct);
 			item = await LoadAsync(propertyId, id, PriceListKind.Additional, ct);
 			var context = await ContextAsync(propertyId, ct);
+			// prima della versione, che cambia con la prima fila quando ci sono prezzi intermedi: così risponde il codice che dice cosa è cambiato
+			EnsureFirstSector(request, context, false);
 			VersionTag.EnsureMatches((await AdditionalDtoAsync(item, context, ct)).Version, expectedVersion);
 			await ApplyAdditionalAsync(item, request, context, false, ct);
 			await _unitOfWork.SaveChangesAsync(ct);
@@ -459,9 +483,7 @@ public sealed class PriceListPanelsService
 		if (!isNew && !sameArticle)
 			p.SetTranslations(new Dictionary<AppLanguage, string>());
 		p.ReplaceItems(items);
-		p.SetEnabledSectors(p.EnabledSectors.Select(s => s.SectorId).Where(c.IsLive).ToList());
-		p.SetReducedPrices(p.ReducedPrices.Where(x => c.IsLive(x.SectorId))
-			.ToDictionary(x => (x.ReducedSeasonId, x.SectorId), x => (x.Price, x.HalfDayPrice)));
+		DropHiddenDeletedSectors(p, c);
 		ApplyPricing(p, r, c);
 	}
 
@@ -586,6 +608,7 @@ public sealed class PriceListPanelsService
 				foreach (var sector in otherSectors)
 					p.PeriodRow(sector, period).SetStay(days, price);
 		}
+		p.DropDeletedPeriodRows(c.IsLive, c.Periods.Deleted);
 		p.DropEmptyPeriodRows();
 		if (r.IsIntermediatePricesIncluded == true && p.PeriodPrices.Any(x => x.StayPriceOverrides.Count > 0))
 			p.IncludeIntermediatePrices();

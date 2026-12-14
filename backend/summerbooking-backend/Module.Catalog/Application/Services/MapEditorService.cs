@@ -1,3 +1,4 @@
+using BuildingBlocks.Application.Concurrency;
 using BuildingBlocks.Application.Validation;
 using Module.Catalog.Application.Abstractions;
 using Module.Catalog.Application.Dtos;
@@ -6,10 +7,13 @@ using Module.Catalog.Domain;
 using Module.Catalog.Domain.Entities;
 using Module.Catalog.Domain.Enums;
 using Shared.Contracts.Audit;
+using Shared.Contracts.Booking;
 using Shared.Contracts.Catalog;
 using Shared.Contracts.Events;
 using Shared.Contracts.Errors;
 using Shared.Dtos;
+using Shared.Infrastructure;
+using Shared.Localization;
 using Shared.Security;
 using Shared.Utils;
 
@@ -33,14 +37,18 @@ public sealed class MapEditorService
 	private readonly PlaceMapSpotsRequestValidator _placeValidator;
 	private readonly BulkIdsRequestValidator _bulkValidator;
 	private readonly IIntegrationEventPublisher _events;
+	private readonly IMapSpotBookings _bookings;
+	private readonly IDateTimeProvider _clock;
 
 	public MapEditorService(
 		IMapRepository map, ISectorRepository sectors, IUnitOfWork unitOfWork, CurrentProperty property, ICurrentUser user,
 		CatalogAudit audit, MapProjection projection, FillMapCellsRequestValidator fillValidator,
 		UpdateMapSpotRequestValidator updateValidator, PlaceMapSpotsRequestValidator placeValidator, BulkIdsRequestValidator bulkValidator,
-		IIntegrationEventPublisher events)
+		IIntegrationEventPublisher events, IMapSpotBookings bookings, IDateTimeProvider clock)
 	{
 		_events = events;
+		_bookings = bookings;
+		_clock = clock;
 		_map = map;
 		_sectors = sectors;
 		_unitOfWork = unitOfWork;
@@ -56,6 +64,7 @@ public sealed class MapEditorService
 
 	public async Task<IReadOnlyList<MapSpotDto>> FillAsync(FillMapCellsRequest request, CancellationToken ct = default)
 	{
+		await _property.IdAsync(ct);
 		_fillValidator.EnsureValid(request);
 		Codes.TryParse<SpotType>(request.SpotType, out var spotType);
 		var (propertyId, layout, spots) = await LoadAsync(ct);
@@ -98,25 +107,82 @@ public sealed class MapEditorService
 		return await _projection.SpotsAsync(propertyId, created, ct);
 	}
 
-	public async Task<MapSpotDto> UpdateAsync(Guid id, UpdateMapSpotRequest request, CancellationToken ct = default)
+	/// <summary>
+	/// Modifica completa di una postazione, anche nel tipo: un altro articolo, un elemento spiaggia o di nuovo un
+	/// articolo, sempre con lo stesso id e nella stessa casella. Controllo della versione e scrittura stanno sotto il lock
+	/// dello stabilimento: di due modifiche con la stessa versione passa solo la prima.
+	/// </summary>
+	/// <remarks>
+	/// Il tipo non cambia se la postazione ha prenotazioni da oggi in poi: resterebbero su un articolo diverso da quello
+	/// prenotato. Per lo stesso motivo non si pubblica <see cref="MapSpotsChanged"/>, che porterebbe Booking ad
+	/// annullarle o scollegarle: Booking legge le postazioni dal vivo e non ha niente da sistemare.
+	/// </remarks>
+	/// <param name="expectedVersion"><see cref="MapSpotDto.Version"/> letta.</param>
+	/// <param name="force">Conferma dopo l'avviso <c>map.area_overbooked</c>: il massimo dell'area scende comunque.</param>
+	public async Task<MapSpotDto> UpdateAsync(Guid id, UpdateMapSpotRequest request, string expectedVersion, bool force, CancellationToken ct = default)
 	{
+		var propertyId = await _property.IdAsync(ct);
 		_updateValidator.EnsureValid(request);
-		var (propertyId, _, spots) = await LoadAsync(ct);
-		var spot = Find(spots, id);
-		if (spot.IsBeachElement)
-			throw DomainException.Unprocessable(CatalogErrors.MapBeachElementNotEditable);
+		Codes.TryParse<SpotType>(request.SpotType, out var spotType);
 
-		EnsureLabelsFree(spots, [request.Label.Trim()], spot.Id);
-		long? sectorId = request.SectorId is { } sectorPublicId ? (await SectorAsync(propertyId, sectorPublicId, ct)).Id : null;
-		spot.Edit(request.Label, sectorId, request.IsAgreementOnly);
-		if (spot.IsArea && request.AreaSeatCount is { } seats)
-			spot.SetAreaSeatCount(seats);
+		MapSpot spot;
+		SpotType previousType;
+		await using (var tx = await _unitOfWork.BeginTransactionAsync(ct))
+		{
+			await _map.LockPropertyAsync(propertyId, ct);
+			var spots = await _map.ListSpotsAsync(propertyId, ct);
+			spot = Find(spots, id);
+			VersionTag.EnsureMatches(MapProjection.SpotVersion(spot), expectedVersion);
+			previousType = spot.SpotType;
+			var today = Today();
+			if (spotType != spot.SpotType && !spot.IsBeachElement
+				&& await _bookings.HasFutureAsync(_property.PublicId, spot.PublicId, today, ct))
+				throw DomainException.Conflict(CatalogErrors.MapSpotBooked);
 
-		await _unitOfWork.SaveChangesAsync(ct);
-		await _audit.RecordAsync(AuditActionCodes.Catalog.MapSpotUpdated, AuditActionCodes.Catalog.Targets.MapSpot, spot.PublicId,
-			new Dictionary<string, object?> { ["label"] = spot.Label }, ct);
+			if (spotType == SpotType.BeachElement)
+				spot.ChangeToBeachElement((await ActiveBeachElementAsync(request.BeachElementId!.Value, ct)).Id);
+			else
+			{
+				if (spot.SpansCells)
+					throw DomainException.Unprocessable(CatalogErrors.MapSpotSpansCells);
+				var label = request.Label!.Trim();
+				EnsureLabelsFree(spots, [label], spot.Id);
+				long? sectorId = request.SectorId is { } sectorPublicId ? (await SectorAsync(propertyId, sectorPublicId, ct)).Id : null;
+				var seats = MapSpot.IsAreaType(spotType) ? request.AreaSeatCount : null;
+				if (!force && spotType == spot.SpotType)
+					await EnsureAreaNotOverbookedAsync(spot, seats, today, ct);
+				spot.ChangeToArticle(spotType, label, sectorId, seats, request.IsAgreementOnly);
+			}
+
+			await _unitOfWork.SaveChangesAsync(ct);
+			await tx.CommitAsync(ct);
+		}
+
+		var metadata = new Dictionary<string, object?> { ["label"] = spot.Label, ["spotType"] = Codes.Of(spot.SpotType) };
+		if (previousType != spot.SpotType)
+			metadata["previousSpotType"] = Codes.Of(previousType);
+		await _audit.RecordAsync(AuditActionCodes.Catalog.MapSpotUpdated, AuditActionCodes.Catalog.Targets.MapSpot, spot.PublicId, metadata, ct);
 		return (await _projection.SpotsAsync(propertyId, [spot], ct))[0];
 	}
+
+	/// <summary>
+	/// Avviso prima di abbassare il massimo di un'area (o di darglielo, se non ce l'aveva) sotto i posti già prenotati in
+	/// un giorno da oggi in poi: la mappa la mostrerebbe oltre il pieno e Booking rifiuterebbe ogni nuova prenotazione.
+	/// </summary>
+	private async Task EnsureAreaNotOverbookedAsync(MapSpot spot, short? seats, DateOnly today, CancellationToken ct)
+	{
+		if (seats is not { } max || (spot.IsArea && spot.AreaSeatCount is { } previous && max >= previous))
+			return;
+		if (await _bookings.PeakFutureAreaUsageAsync(_property.PublicId, spot.PublicId, today, ct) is { } peak && peak.Seats > max)
+			throw DomainException.Conflict(CatalogErrors.MapAreaOverbooked, new Dictionary<string, object?>
+			{
+				["day"] = peak.Day,
+				["seats"] = peak.Seats,
+			});
+	}
+
+	/// <summary>Oggi nell'ora dello stabilimento.</summary>
+	private DateOnly Today() => DateOnly.FromDateTime(ItalianTime.FromUtc(_clock.UtcNow));
 
 	/// <summary>Rotazione e spostamento nella casella: modifiche grafiche, salvate insieme e senza voce di registro.</summary>
 	public async Task<BulkResult> PlaceAsync(PlaceMapSpotsRequest request, CancellationToken ct = default)
@@ -266,9 +332,7 @@ public sealed class MapEditorService
 
 	private async Task<MapSpot> BeachElementAsync(long propertyId, FillMapCellsRequest request, CancellationToken ct)
 	{
-		var element = await _map.FindBeachElementAsync(request.BeachElementId!.Value, ct);
-		if (element is null || !element.IsActive)
-			throw DomainException.NotFound(CatalogErrors.MapBeachElementNotFound);
+		var element = await ActiveBeachElementAsync(request.BeachElementId!.Value, ct);
 
 		var top = request.Cells.Min(c => c.Row);
 		var left = request.Cells.Min(c => c.Column);
@@ -279,6 +343,11 @@ public sealed class MapEditorService
 
 		return MapSpot.CreateBeachElement(propertyId, top, left, element.Id, (short)rows, (short)columns, _user.UserId);
 	}
+
+	private async Task<MapBeachElement> ActiveBeachElementAsync(Guid id, CancellationToken ct)
+		=> await _map.FindBeachElementAsync(id, ct) is { IsActive: true } element
+			? element
+			: throw DomainException.NotFound(CatalogErrors.MapBeachElementNotFound);
 
 	/// <summary>Righe da 1 = lato mare; colonne da 1 = sinistra.</summary>
 	private static List<MapCellDto> Order(IReadOnlyList<MapCellDto> cells, MapNumberingDto numbering)

@@ -36,7 +36,9 @@ public sealed class FillMapCellsRequestValidator : AbstractValidator<FillMapCell
 		}).Otherwise(() =>
 		{
 			RuleFor(x => x.FirstLabel).NotEmpty().MaximumLength(MapSpot.LabelMaxLength);
-			RuleFor(x => x.AreaSeatCount).NotNull().GreaterThan((short)0).When(x => Codes.TryParse<SpotType>(x.SpotType, out var type) && MapSpot.IsAreaType(type));
+			// un'area senza massimo non ha limite di posti; per gli altri tipi il valore si ignora
+			RuleFor(x => x.AreaSeatCount).GreaterThan((short)0)
+				.When(x => x.AreaSeatCount is not null && Codes.TryParse<SpotType>(x.SpotType, out var type) && MapSpot.IsAreaType(type));
 		});
 	}
 }
@@ -45,8 +47,16 @@ public sealed class UpdateMapSpotRequestValidator : AbstractValidator<UpdateMapS
 {
 	public UpdateMapSpotRequestValidator()
 	{
-		RuleFor(x => x.Label).NotEmpty().MaximumLength(MapSpot.LabelMaxLength);
-		RuleFor(x => x.AreaSeatCount).GreaterThan((short)0).When(x => x.AreaSeatCount is not null);
+		RuleFor(x => x.SpotType).Must(c => Codes.TryParse<SpotType>(c, out _)).WithErrorCode(ValidationErrorCodes.Invalid);
+
+		When(x => x.SpotType == Codes.Of(SpotType.BeachElement), () =>
+		{
+			RuleFor(x => x.BeachElementId).NotNull();
+		}).Otherwise(() =>
+		{
+			RuleFor(x => x.Label).NotEmpty().MaximumLength(MapSpot.LabelMaxLength);
+			RuleFor(x => x.AreaSeatCount).GreaterThan((short)0).When(x => x.AreaSeatCount is not null);
+		});
 	}
 }
 

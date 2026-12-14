@@ -24,7 +24,10 @@ public sealed class DeleteTariffPeriodRangesRequestValidator : AbstractValidator
 {
 	public DeleteTariffPeriodRangesRequestValidator()
 	{
-		RuleFor(x => x.Ranges).NotEmpty().Must(r => r!.Count <= BulkIdsRequest.MaxIds).WithErrorCode(ValidationErrorCodes.Invalid);
+		// come le altre operazioni in blocco: oltre il limite un solo errore, con il massimo, e gli elementi non si controllano
+		RuleFor(x => x.Ranges).NotEmpty()
+			.Must(r => r!.Count <= BulkIdsRequest.MaxIds).WithErrorCode(ValidationErrorCodes.MaxItems)
+			.WithState(_ => new Dictionary<string, object?> { ["max"] = BulkIdsRequest.MaxIds });
 		RuleForEach(x => x.Ranges).Cascade(CascadeMode.Continue)
 			.NotNull()
 			.ChildRules(r =>

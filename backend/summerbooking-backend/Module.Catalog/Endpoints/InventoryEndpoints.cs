@@ -41,6 +41,10 @@ internal static class InventoryEndpoints
 			=> Results.Ok(await service.TableAsync(query, ct)))
 			.Produces<TablePage<InventoryItemRowDto>>();
 
+		read.MapPost("/warehouse-list", async (TableQuery query, InventoryService service, CancellationToken ct)
+			=> Results.Ok(await service.WarehouseTableAsync(query, ct)))
+			.Produces<TablePage<WarehouseRowDto>>();
+
 		// Tendina anche del Listino: basta CatalogRead, non serve InventoryRead.
 		api.MapPost("/inventory-items/article-combobox", async (InventoryService service, CancellationToken ct)
 			=> Results.Ok(await service.ComboboxAsync(ct)))

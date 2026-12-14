@@ -92,7 +92,7 @@ internal static class AuthEndpoints
 	/// Sui 429 di Identity i secondi da attendere viaggiano negli argomenti dell'errore; qui diventano anche l'header
 	/// Retry-After. Si imposta alla partenza della risposta perché il gestore degli errori svuota gli header già scritti.
 	/// </summary>
-	private static async ValueTask<object?> RetryAfterHeader(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
+	internal static async ValueTask<object?> RetryAfterHeader(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
 	{
 		try
 		{

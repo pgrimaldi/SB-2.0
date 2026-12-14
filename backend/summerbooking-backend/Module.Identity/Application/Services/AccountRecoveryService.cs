@@ -22,6 +22,7 @@ public sealed class AccountRecoveryService
 {
 	private readonly IAccountRepository _accounts;
 	private readonly IAuthChallengeRepository _challenges;
+	private readonly PasswordResetLinks _resetLinks;
 	private readonly IUnitOfWork _uow;
 	private readonly IPasswordHasher _hasher;
 	private readonly ISecureTokenGenerator _generator;
@@ -35,13 +36,14 @@ public sealed class AccountRecoveryService
 	private readonly ResetPasswordRequestValidator _resetValidator;
 
 	public AccountRecoveryService(
-		IAccountRepository accounts, IAuthChallengeRepository challenges, IUnitOfWork uow, IPasswordHasher hasher,
+		IAccountRepository accounts, IAuthChallengeRepository challenges, PasswordResetLinks resetLinks, IUnitOfWork uow, IPasswordHasher hasher,
 		ISecureTokenGenerator generator, IAttemptThrottle throttle, ITransactionalEmailSender email, IAuditTrail audit,
 		SessionFactory sessions, IOptions<IdentityAuthOptions> options, IDateTimeProvider clock,
 		ForgotPasswordRequestValidator forgotValidator, ResetPasswordRequestValidator resetValidator)
 	{
 		_accounts = accounts;
 		_challenges = challenges;
+		_resetLinks = resetLinks;
 		_uow = uow;
 		_hasher = hasher;
 		_generator = generator;
@@ -72,8 +74,7 @@ public sealed class AccountRecoveryService
 			return;
 
 		var now = _clock.UtcNow;
-		foreach (var open in await _challenges.ListOpenAsync(account.Id, AuthChallengePurpose.PasswordReset, ct))
-			open.Invalidate(AuthChallengeInvalidation.Superseded, now);
+		await _resetLinks.InvalidateOpenAsync(account, now, ct);
 
 		var token = _generator.NewOpaqueToken();
 		_challenges.Add(AuthChallenge.Create(
@@ -101,11 +102,13 @@ public sealed class AccountRecoveryService
 
 		var account = await _accounts.GetByIdAsync(challenge.UserId, ct)
 			?? throw DomainException.BadRequest(IdentityErrors.ResetTokenInvalid);
+		// Il cambio d'email annulla già i link aperti; questo controllo copre anche quelli sfuggiti all'annullamento.
+		if (!PasswordResetLinks.IsForCurrentEmail(challenge, account))
+			throw DomainException.BadRequest(IdentityErrors.ResetTokenInvalid);
 
 		account.ChangePassword(_hasher.Hash(request.NewPassword), now);
 		// Il link è arrivato all'indirizzo dell'account: vale anche come verifica dell'email.
-		if (string.Equals(challenge.DeliveryTarget, account.Email, StringComparison.OrdinalIgnoreCase))
-			account.MarkEmailVerified(now);
+		account.MarkEmailVerified(now);
 		challenge.Consume(now);
 		await _sessions.RevokeAllAsync(account, RefreshRevokeReason.PasswordChanged, ct);
 		await _uow.SaveChangesAsync(ct);

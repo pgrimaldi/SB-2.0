@@ -34,16 +34,15 @@ public sealed class CustomerRepository : ICustomerRepository
 			? []
 			: await _db.Customers.Where(c => c.PropertyId == propertyId && publicIds.Contains(c.PublicId)).ToListAsync(ct);
 
-	public async Task<IReadOnlyList<Guid>> SearchIdsAsync(Guid propertyId, string text, int max, CancellationToken ct = default)
+	public async Task<IReadOnlyList<Guid>> SearchIdsAsync(Guid propertyId, string text, int? max, bool contacts, CancellationToken ct = default)
 	{
 		var pattern = LikePattern.Contains(text);
-		return await _db.Customers
-			.Where(c => c.PropertyId == propertyId
-				&& (EF.Functions.ILike(c.FullName ?? "", pattern) || EF.Functions.ILike(c.Email ?? "", pattern) || EF.Functions.ILike(c.Phone ?? "", pattern)))
-			.OrderByDescending(c => c.LastActivityAt)
-			.Select(c => c.PublicId)
-			.Take(max)
-			.ToListAsync(ct);
+		var customers = _db.Customers.Where(c => c.PropertyId == propertyId
+			&& (EF.Functions.ILike(c.FullName ?? "", pattern, LikePattern.EscapeChar)
+				|| (contacts && (EF.Functions.ILike(c.Email ?? "", pattern, LikePattern.EscapeChar) || EF.Functions.ILike(c.Phone ?? "", pattern, LikePattern.EscapeChar)))));
+		if (max is { } limit)
+			customers = customers.OrderByDescending(c => c.LastActivityAt).Take(limit);
+		return await customers.Select(c => c.PublicId).ToListAsync(ct);
 	}
 
 	public async Task<IReadOnlyList<Customer>> FindByContactAsync(Guid propertyId, string? email, string? phone, CancellationToken ct = default)
@@ -83,10 +82,10 @@ public sealed class CustomerRepository : ICustomerRepository
 		{
 			var pattern = LikePattern.Contains(search);
 			customers = customers.Where(c =>
-				EF.Functions.ILike(c.FullName ?? "", pattern)
-				|| EF.Functions.ILike(c.Email ?? "", pattern)
-				|| EF.Functions.ILike(c.Phone ?? "", pattern)
-				|| EF.Functions.ILike(c.PhoneSecondary ?? "", pattern));
+				EF.Functions.ILike(c.FullName ?? "", pattern, LikePattern.EscapeChar)
+				|| EF.Functions.ILike(c.Email ?? "", pattern, LikePattern.EscapeChar)
+				|| EF.Functions.ILike(c.Phone ?? "", pattern, LikePattern.EscapeChar)
+				|| EF.Functions.ILike(c.PhoneSecondary ?? "", pattern, LikePattern.EscapeChar));
 		}
 
 		return customers;

@@ -22,29 +22,24 @@ public sealed class AccountRepository : IAccountRepository
 	public Task<Account?> GetByPublicIdAsync(Guid publicId, CancellationToken ct = default)
 		=> Accounts.FirstOrDefaultAsync(a => a.PublicId == publicId, ct);
 
+	public async Task<IReadOnlyList<Account>> ListByPublicIdsAsync(IReadOnlyCollection<Guid> publicIds, CancellationToken ct = default)
+		=> publicIds.Count == 0 ? [] : await Accounts.Where(a => publicIds.Contains(a.PublicId)).ToListAsync(ct);
+
 	public Task<AccountAccessState?> GetAccessStateAsync(Guid publicId, CancellationToken ct = default)
 		=> _db.Accounts.AsNoTracking()
 			.Where(a => a.PublicId == publicId)
 			.Select(a => new AccountAccessState(a.Role.Code, a.PropertyId, a.AccessTokensRevokedAt))
 			.FirstOrDefaultAsync(ct);
 
-	public Task<Account?> FindForLoginAsync(string identifier, CancellationToken ct = default)
-	{
-		// lower() su entrambi i lati: email è citext, ma il confronto con un parametro text sarebbe case-sensitive.
-		var value = identifier.Trim().ToLower();
-		return Accounts
-			.Where(a => a.Email.ToLower() == value || (a.Username != null && a.Username.ToLower() == value))
-			.OrderByDescending(a => a.LastLoginAt.HasValue)
-			.ThenByDescending(a => a.LastLoginAt)
-			.ThenByDescending(a => a.Id)
-			.FirstOrDefaultAsync(ct);
-	}
+	public Task<Account?> FindForLoginAsync(string email, CancellationToken ct = default) => FindByEmailAsync(email, ct);
 
 	public Task<Account?> FindByEmailAsync(string email, CancellationToken ct = default)
 	{
-		var value = email.Trim().ToLower();
+		// Confronto diretto con la colonna citext: il parametro prende il tipo della colonna, quindi il confronto non
+		// distingue maiuscole e minuscole e usa l'indice unico dell'email.
+		var value = email.Trim();
 		return Accounts
-			.Where(a => a.Email.ToLower() == value)
+			.Where(a => a.Email == value)
 			.OrderByDescending(a => a.LastLoginAt.HasValue)
 			.ThenByDescending(a => a.LastLoginAt)
 			.ThenByDescending(a => a.Id)
@@ -61,14 +56,9 @@ public sealed class AccountRepository : IAccountRepository
 
 	public Task<bool> EmailExistsAsync(string email, long? excludeId = null, CancellationToken ct = default)
 	{
-		var value = email.Trim().ToLower();
-		return _db.Accounts.AnyAsync(a => a.Email.ToLower() == value && a.Id != excludeId, ct);
-	}
-
-	public Task<bool> UsernameExistsAsync(string username, long? excludeId = null, CancellationToken ct = default)
-	{
-		var value = username.Trim().ToLower();
-		return _db.Accounts.AnyAsync(a => a.Username != null && a.Username.ToLower() == value && a.Id != excludeId, ct);
+		// Come FindByEmailAsync: parametro citext, confronto senza maiuscole sull'indice unico.
+		var value = email.Trim();
+		return _db.Accounts.AnyAsync(a => a.Email == value && a.Id != excludeId, ct);
 	}
 
 	public async Task<IReadOnlyList<Account>> ListByPropertyAsync(Guid propertyId, CancellationToken ct = default)
@@ -83,7 +73,8 @@ public sealed class AccountRepository : IAccountRepository
 		if (filter.Search is { } search)
 		{
 			var pattern = LikePattern.Contains(search);
-			accounts = accounts.Where(a => EF.Functions.ILike(a.Email, pattern) || (a.Phone != null && EF.Functions.ILike(a.Phone, pattern)));
+			accounts = accounts.Where(a => EF.Functions.ILike(a.Email, pattern, LikePattern.EscapeChar)
+				|| (a.Phone != null && EF.Functions.ILike(a.Phone, pattern, LikePattern.EscapeChar)));
 		}
 
 		var total = await accounts.CountAsync(ct);
@@ -104,8 +95,11 @@ public sealed class AccountRepository : IAccountRepository
 	public Task LockAsync(Guid propertyId, Guid publicId, CancellationToken ct = default)
 		=> _db.Accounts.Where(x => x.PropertyId == propertyId && x.PublicId == publicId).Select(x => x.Id).ForUpdate().ToListAsync(ct);
 
-	// SQL a mano: EF non ha i lock consultivi. Un indice unico sull'email al posto del lock non si può creare finché i
-	// dati hanno email ripetute fra più account.
+	public Task LockByPublicIdAsync(Guid publicId, CancellationToken ct = default)
+		=> _db.Accounts.Where(x => x.PublicId == publicId).Select(x => x.Id).ForUpdate().ToListAsync(ct);
+
+	// SQL a mano: EF non ha i lock consultivi. L'indice unico sull'email resta la rete di sicurezza; il lock fa sì che
+	// il secondo di due salvataggi paralleli trovi già il primo e riceva l'errore dal controllo applicativo.
 	public Task LockEmailAsync(string email, CancellationToken ct = default)
 		=> _db.Database.ExecuteSqlInterpolatedAsync(
 			$"SELECT pg_advisory_xact_lock(hashtextextended('identity.access_users.email:' || lower({email.Trim()}), 0))", ct);
