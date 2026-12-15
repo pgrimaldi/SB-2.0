@@ -8,4 +8,10 @@ export enum FilterField {
   AgreementBooking = 'agreementBooking',
   IdAffiliatedHotel = 'idAffiliatedHotel',
   PaymentStatus = 'paymentStatus',
+  SeasonalBooking = 'seasonalBooking',
+  IdGroup = 'idGroup',
+  Expiring = 'expiring',
+  Online = 'online',
+  VoucherBooking = 'voucherBooking',
+  ReservationKind = 'reservationKind',
 }

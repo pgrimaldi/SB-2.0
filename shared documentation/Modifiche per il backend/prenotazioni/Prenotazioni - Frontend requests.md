@@ -473,7 +473,7 @@ Quelli di oggi più quelli del voucher, nell'ordine comune (punto 2.12):
 
 - A ogni ingresso chiama `booking-list` con la prima pagina, 10 righe, nessuna ricerca, nessun ordinamento e il periodo
   scelto in `filters` (`datetimeFrom` / `datetimeTo`, `[]` per "Tutte le date"). La richiama a ogni cambio di pagina,
-  righe per pagina, ricerca, ordinamento o periodo.
+  righe per pagina, ricerca, ordinamento o periodo, e a ogni "Applica" del popup Filtri con scelte cambiate.
 - Mostra Cognome e nome, Dal, al, Stato (`paymentStatus` tradotto), Postazione (`spotLabels` separati da virgola),
   Totale e Da incassare (in euro). Un valore `null` o `[]` si vede come «—».
 - Il cestino guarda lo Stato delle prenotazioni scelte: se almeno una è `paid` o `partial` mostra il popup della
@@ -486,11 +486,11 @@ Quelli di oggi più quelli del voucher, nell'ordine comune (punto 2.12):
 - Il popup Filtri legge a ogni apertura gli hotel (`agreement-partner-combobox`) e i gruppi (`group-combobox`, sezione
   3): ogni tendina mostra le voci con `value` e tiene l'`id`. Se una lettura fallisce, sotto la tendina compare il
   messaggio del `code` e aprendola la si rilegge. Finché non c'è la sezione 3, sotto la tendina Gruppo compare l'errore.
-  Le scelte del popup non sono ancora mandate a `booking-list`: quando lo saranno, ogni tendina con almeno una scelta
-  manderà il suo filtro della sezione 1. "Prenotazioni stagionali", "In scadenza", "Prenotazioni con voucher" e
-  "Tipologia prenotazioni" (`seasonalBooking`, `expiring`, `voucherBooking`, `reservationKind`) con il solo valore
-  scelto; "Stato pagamento", "Prenotazioni con convenzioni", "Gruppo" e "Online" (`paymentStatus`,
-  `idAffiliatedHotel`, `idGroup`, `online`) con i valori scelti.
+  Con "Applica", ogni tendina con almeno una scelta manda in `filters`, insieme al periodo, il suo filtro della
+  sezione 1. "Prenotazioni stagionali", "In scadenza", "Prenotazioni con voucher" e "Tipologia prenotazioni"
+  (`seasonalBooking`, `expiring`, `voucherBooking`, `reservationKind`) con il solo valore scelto; "Stato pagamento",
+  "Prenotazioni con convenzioni", "Gruppo" e "Online" (`paymentStatus`, `idAffiliatedHotel`, `idGroup`, `online`) con
+  i valori scelti, senza doppioni.
 
 ## Verifica
 

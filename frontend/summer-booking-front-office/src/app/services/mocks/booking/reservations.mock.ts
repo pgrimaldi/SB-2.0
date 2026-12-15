@@ -2,7 +2,14 @@ import { HttpEvent, HttpRequest, HttpResponse } from '@angular/common/http';
 import { Observable, delay, of } from 'rxjs';
 import { TABLE_PAGE_SIZE_OPTIONS } from '../../../components/shared/ui/tables/table/table';
 import { ReservationItem } from '../../../entities/bookings/reservation-item';
+import {
+  AgreementBookingFilter,
+  BookingTypologyFilter,
+  PaymentStatusFilter,
+} from '../../../entities/database/existing-booking-filters';
+import { ExpiringFilter } from '../../../entities/enums/expiring-filter';
 import { FilterField } from '../../../entities/enums/filter-field';
+import { OnlineFilter } from '../../../entities/enums/online-filter';
 import { PaymentStatus } from '../../../entities/enums/payment-status';
 import { ReservationKind } from '../../../entities/enums/reservation-kind';
 import { ApiErrorCode } from '../../../entities/errors/api-error-codes';
@@ -16,13 +23,16 @@ import { isAuthorized, unauthorized } from '../auth/auth.mock';
 import {
   RESERVATIONS,
   ReservationRow,
+  UUID,
   bulkResult,
   filterValue,
   hiddenDataOf,
   trashedBookings,
+  typologyOf,
 } from '../database/database.mock';
 import { MockFieldError, problem } from '../errors/problem.mock';
 import { DEMO_PROPERTY } from '../properties/properties.mock';
+import { GROUPS } from './groups.mock';
 
 const PAYMENT_STATUS_FIELD = 'paymentStatus' satisfies keyof ReservationItem;
 const SPOT_LABELS_FIELD = 'spotLabels' satisfies keyof ReservationItem;
@@ -42,14 +52,33 @@ const PAYMENT_ORDER: readonly (PaymentStatus | null)[] = [
   PaymentStatus.Paid,
 ];
 const PERIOD_FIELDS: readonly string[] = [FilterField.DatetimeFrom, FilterField.DatetimeTo];
+/** The other filters of `booking-list`: allowed values (`null`: UUIDs) and whether only one is taken. */
+const CHOICE_FILTERS: Record<string, { values: readonly string[] | null; isSingle: boolean }> = {
+  [FilterField.PaymentStatus]: { values: Object.values(PaymentStatusFilter), isSingle: false },
+  [FilterField.SeasonalBooking]: { values: Object.values(AgreementBookingFilter), isSingle: true },
+  [FilterField.IdAffiliatedHotel]: { values: null, isSingle: false },
+  [FilterField.IdGroup]: { values: null, isSingle: false },
+  [FilterField.Expiring]: { values: Object.values(ExpiringFilter), isSingle: true },
+  [FilterField.Online]: { values: Object.values(OnlineFilter), isSingle: false },
+  [FilterField.VoucherBooking]: { values: Object.values(AgreementBookingFilter), isSingle: true },
+  [FilterField.ReservationKind]: { values: Object.values(ReservationKind), isSingle: true },
+};
+const EXPIRING_DAYS: Record<ExpiringFilter, number> = {
+  [ExpiringFilter.NextDay]: 1,
+  [ExpiringFilter.NextThreeDays]: 3,
+  [ExpiringFilter.NextSevenDays]: 7,
+  [ExpiringFilter.NextFifteenDays]: 15,
+};
+const PROPERTY_TIME_ZONE = 'Europe/Rome';
+const DAY_FORMAT = new Intl.DateTimeFormat('en-CA', { timeZone: PROPERTY_TIME_ZONE });
 const NATURAL_ORDER = new Intl.Collator('it', { numeric: true, sensitivity: 'base' });
 const DAY = 86_400_000;
 
 /**
  * `POST /api/booking/reservations/booking-list`: one page of the bookings of the property of the token
  * (never of other properties) that are not in the trash, with the columns of the Prenotazioni page and
- * the search, period and order the requests doc asks for. 400 for a wrong table request; 401 without a
- * valid access token.
+ * the search, period, filters and order the requests doc asks for. 400 for a wrong table request; 401
+ * without a valid access token.
  */
 export const bookingListMock = (request: HttpRequest<unknown>): Observable<HttpEvent<unknown>> => {
   if (!isAuthorized(request)) {
@@ -66,6 +95,7 @@ export const bookingListMock = (request: HttpRequest<unknown>): Observable<HttpE
   const search = typeof body.search === 'string' ? body.search.trim().toLowerCase() : '';
   const from = filterValue(body.filters, FilterField.DatetimeFrom);
   const to = filterValue(body.filters, FilterField.DatetimeTo);
+  const choices = (body.filters ?? []).filter(({ field }) => !PERIOD_FIELDS.includes(field));
   const found = RESERVATIONS.filter(
     (row) => row.propertyId === DEMO_PROPERTY.id && !trashedBookings.has(row.idBooking ?? ''),
   )
@@ -82,7 +112,10 @@ export const bookingListMock = (request: HttpRequest<unknown>): Observable<HttpE
           ].some((text) => text?.trim().toLowerCase().includes(search))) &&
         // A booking is in the period when some of its days are; one without dates is in none.
         (!from || (!!item.dateTo && item.dateTo >= from)) &&
-        (!to || (!!item.dateFrom && item.dateFrom <= to))
+        (!to || (!!item.dateFrom && item.dateFrom <= to)) &&
+        choices.every(({ field, value }) =>
+          value.some((chosen) => filterDataOf(row)[field]?.includes(chosen)),
+        )
       );
     })
     .map(({ item }) => item);
@@ -114,6 +147,42 @@ export const deleteReservationsMock = (
         trashedBookings.add(id),
       )
     : unauthorized(request);
+
+/**
+ * The values of each filter a booking matches: the payment, the hotel and the seasonal pass as in the
+ * Database mock, the rest invented from the row; "In scadenza" on the last day, from tomorrow in Italy.
+ */
+function filterDataOf(row: ReservationRow): Record<string, readonly string[]> {
+  const index = RESERVATIONS.indexOf(row);
+  const hidden = hiddenDataOf(row);
+  const groups = GROUPS.filter(({ propertyId }) => propertyId === row.propertyId);
+  const yesOrNo = (isYes: boolean) => [
+    isYes ? AgreementBookingFilter.Yes : AgreementBookingFilter.No,
+  ];
+  const tomorrow = Date.parse(DAY_FORMAT.format(new Date())) + DAY;
+  const lastDay = row.dateTo ? Date.parse(row.dateTo.slice(0, 10)) : null;
+  return {
+    [FilterField.PaymentStatus]: [hidden.paymentStatus],
+    [FilterField.SeasonalBooking]: yesOrNo(typologyOf(row) === BookingTypologyFilter.Seasonal),
+    [FilterField.IdAffiliatedHotel]: hidden.idAgreementPartner ? [hidden.idAgreementPartner] : [],
+    [FilterField.IdGroup]: index % 3 && groups.length ? [groups[index % groups.length].id] : [],
+    [FilterField.Expiring]: Object.values(ExpiringFilter).filter(
+      (expiring) =>
+        lastDay !== null &&
+        lastDay >= tomorrow &&
+        lastDay <= tomorrow + (EXPIRING_DAYS[expiring] - 1) * DAY,
+    ),
+    [FilterField.Online]: [
+      index % 5 === 0
+        ? OnlineFilter.Yes
+        : index % 5 === 3
+          ? OnlineFilter.PaymentLink
+          : OnlineFilter.No,
+    ],
+    [FilterField.VoucherBooking]: yesOrNo(index % 4 === 1),
+    [FilterField.ReservationKind]: row.reservationKind ? [row.reservationKind] : [],
+  };
+}
 
 /** The row of the table: spots, amounts and payment invented from the booking, what is paid follows the status. */
 function bookingOf(row: ReservationRow): ReservationItem {
@@ -183,6 +252,19 @@ function tableRequestErrors(body: Partial<PageRequest>): MockFieldError[] {
     filters.some((filter) => {
       const { field, value } = (filter ?? {}) as Partial<PageFilter>;
       const values: unknown[] = Array.isArray(value) ? value : [];
+      const rule = CHOICE_FILTERS[field ?? ''];
+      if (rule) {
+        return (
+          !values.length ||
+          (rule.isSingle && values.length > 1) ||
+          new Set(values).size !== values.length ||
+          values.some(
+            (item) =>
+              typeof item !== 'string' ||
+              !(rule.values ? rule.values.includes(item) : UUID.test(item)),
+          )
+        );
+      }
       return (
         !PERIOD_FIELDS.includes(field ?? '') ||
         values.length !== 1 ||

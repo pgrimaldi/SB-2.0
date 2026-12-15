@@ -1,10 +1,13 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { MATERIAL_ANIMATIONS, provideNativeDateAdapter } from '@angular/material/core';
 import { provideRouter } from '@angular/router';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
 import { AuthBehaviour } from '../../../behaviours/auth/auth.behaviour';
+import { ReservationFiltersPopup } from '../../../components/management/bookings/reservation-filters-popup/reservation-filters-popup';
+import { PaymentStatusFilter } from '../../../entities/database/existing-booking-filters';
 import { PaymentStatus } from '../../../entities/enums/payment-status';
 import { ApiErrorCode } from '../../../entities/errors/api-error-codes';
 import { BulkResult } from '../../../entities/shared/bulk-result';
@@ -17,13 +20,22 @@ describe('Reservations', () => {
       of({ total: 1, rows: [{ idBooking: 'b1', customerName: 'Cliente', paymentStatus }] }),
     );
     const deleteReservations = vi.fn(() => of(result));
+    const combobox = vi.fn(() => of([]));
     TestBed.configureTestingModule({
       providers: [
         provideTranslateService(),
         provideRouter([]),
         provideNativeDateAdapter(),
         { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
-        { provide: ReservationsService, useValue: { bookingList, deleteReservations } },
+        {
+          provide: ReservationsService,
+          useValue: {
+            bookingList,
+            deleteReservations,
+            agreementPartnerCombobox: combobox,
+            groupCombobox: combobox,
+          },
+        },
         { provide: AuthBehaviour, useValue: { user: signal({ propertyId: 'p1' }) } },
       ],
     });
@@ -34,6 +46,29 @@ describe('Reservations', () => {
   };
 
   afterEach(() => document.querySelector('.cdk-overlay-container')?.replaceChildren());
+
+  it('should read the table again with the applied filters only when they change', async () => {
+    const { fixture, page, bookingList } = await setup({ succeeded: [], failed: [] });
+    bookingList.mockClear();
+    const applyFilters = async (paymentStatuses: PaymentStatusFilter[]) => {
+      page['isFiltersOpen'].set(true);
+      await fixture.whenStable();
+      const popup = fixture.debugElement.query(By.directive(ReservationFiltersPopup))
+        .componentInstance as ReservationFiltersPopup;
+      popup['paymentStatusChoice'].set(paymentStatuses);
+      popup['apply']();
+      await fixture.whenStable();
+    };
+
+    await applyFilters([PaymentStatusFilter.Paid]);
+    expect(bookingList).toHaveBeenCalledTimes(1);
+    expect(bookingList).toHaveBeenCalledWith(
+      expect.objectContaining({ filters: [{ field: 'paymentStatus', value: ['paid'] }] }),
+    );
+
+    await applyFilters([PaymentStatusFilter.Paid]);
+    expect(bookingList).toHaveBeenCalledTimes(1);
+  });
 
   it('should move the bookings to the trash only once confirmed, then say which were gone and read the table again', async () => {
     const { fixture, page, bookingList, deleteReservations } = await setup({

@@ -47,8 +47,7 @@ Rotta `/bookings/reservations`, prima pagina della sezione Prenotazioni (vedi "S
   Prenotazioni con voucher e Tipologia prenotazioni.
 - Prenotazioni stagionali, In scadenza, Prenotazioni con voucher e Tipologia prenotazioni sono a scelta singola con la
   stessa tendina a spunte delle altre: spuntando una voce si toglie quella di prima, togliendo la spunta non resta
-  nessuna scelta (`singleTick` del popup) e la lista ha tutte le prenotazioni. A ogni apertura del popup ripartono
-  vuote, come le altre.
+  nessuna scelta (`singleTick` del popup) e la lista ha tutte le prenotazioni.
 - Stato pagamento ha le voci dell'enum `PaymentStatusFilter` (lo stesso della tendina di Database): In attesa di
   pagamento, Pagato totalmente, Pagato parzialmente, con i testi della colonna Stato
   (`management.bookings.reservations.payment_status`). Il filtro è chiesto al backend in `booking-list` (sezione 1 del
@@ -83,8 +82,11 @@ Rotta `/bookings/reservations`, prima pagina della sezione Prenotazioni (vedi "S
   = prenotazioni con postazioni (`spot`), Cassa = prenotazioni di soli servizi (`service`), con i testi
   `management.bookings.reservations.filters.booking_typology.options`. Il filtro è chiesto al backend in `booking-list`
   (sezione 1 del documento delle richieste): campo `reservationKind`, con il solo valore scelto.
-- La tabella non riceve ancora i filtri: "Annulla", "Applica", la X ed Esc chiudono soltanto il popup, e le scelte si
-  perdono.
+- "Applica" manda in `filters` di `booking-list`, insieme al periodo, un oggetto per ogni tendina con almeno una
+  scelta, con i valori in un array (`ReservationFilters` in `entities/bookings/reservation-filters.ts`). La tabella si
+  rilegge solo se le scelte sono cambiate rispetto ai filtri applicati; se sono le stesse, il popup si chiude e basta.
+- Riaprendo il popup si ritrovano i filtri applicati. "Annulla", la X ed Esc chiudono senza cambiare nulla; con scelte
+  cambiate e non applicate chiedono prima, come ogni form (`UnsavedChanges`).
 - "Esporta" e "Stampa" ci sono ma sono spenti: il backend non ha ancora le API, chieste nel documento delle richieste
   della pagina.
 
@@ -128,7 +130,8 @@ In `ReservationsService` (`services/api/booking/reservations.service.ts`; lo sta
   oggetto di risposta (la pagina Database ha la sua `reservation-list`), chiesta al backend
   (`shared documentation/Modifiche per il backend/prenotazioni/Prenotazioni - Frontend requests.md`, sezione 1): finché
   non c'è, con il backend vero la tabella mostra l'errore di caricamento. Il mock è in
-  `services/mocks/booking/reservations.mock.ts`.
+  `services/mocks/booking/reservations.mock.ts` e applica anche i filtri del popup, con valori inventati per gruppi,
+  online e voucher.
 - `POST /api/booking/reservations/bulk-delete` (`deleteReservations`): corpo `DeleteReservationsRequest`
   (`{ ids, refund, voidReceipts, voucherPercentage }`), risposta `BulkResult`. `voucherPercentage` è chiesto al backend
   (`Prenotazioni - Frontend requests.md`, sezione 4).

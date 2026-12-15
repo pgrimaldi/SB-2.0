@@ -2208,6 +2208,57 @@ Prenotazioni: elenco prenotazioni della tabella, con i soli campi della pagina. 
         "2026-08-31T23:59:59.999Z"
       ]
     }
+,
+    {
+      "field": "paymentStatus",
+      "value": [
+        "unpaid",
+        "partial"
+      ]
+    },
+    {
+      "field": "seasonalBooking",
+      "value": [
+        "no"
+      ]
+    },
+    {
+      "field": "idAffiliatedHotel",
+      "value": [
+        "5b1d2c3e-4f50-4a61-8b72-9c0d1e2f3a41"
+      ]
+    },
+    {
+      "field": "idGroup",
+      "value": [
+        "7c2e4a10-5b3d-4e6f-9a1b-2c3d4e5f6a72"
+      ]
+    },
+    {
+      "field": "expiring",
+      "value": [
+        "next_seven_days"
+      ]
+    },
+    {
+      "field": "online",
+      "value": [
+        "yes",
+        "payment_link"
+      ]
+    },
+    {
+      "field": "voucherBooking",
+      "value": [
+        "yes"
+      ]
+    },
+    {
+      "field": "reservationKind",
+      "value": [
+        "spot"
+      ]
+    }
   ],
   "sortField": "dateFrom",
   "sortDirection": "ascending"
@@ -2219,9 +2270,9 @@ Prenotazioni: elenco prenotazioni della tabella, con i soli campi della pagina. 
 | `page` | number (intero, da 1) | `1` |
 | `pageSize` | number (intero) | `10` |
 | `search` | string | `rossi` |
-| `filters[]` | PageFilter[] (array di oggetti, solo `datetimeFrom` e `datetimeTo`) | `[{"field": "datetimeFrom", "value": ["2026-07-01T00:00:00.000Z"]}, {"field": "datetimeTo", "value": ["2026-08-31T23:59:59.999Z"]}]` |
+| `filters[]` | PageFilter[] (array di oggetti; campi `datetimeFrom`, `datetimeTo`, `paymentStatus`, `seasonalBooking`, `idAffiliatedHotel`, `idGroup`, `expiring`, `online`, `voucherBooking`, `reservationKind`, ognuno al più una volta) | `[{"field": "datetimeFrom", "value": ["2026-07-01T00:00:00.000Z"]}, {"field": "datetimeTo", "value": ["2026-08-31T23:59:59.999Z"]}, {"field": "paymentStatus", "value": ["unpaid", "partial"]}, {"field": "seasonalBooking", "value": ["no"]}, {"field": "idAffiliatedHotel", "value": ["5b1d2c3e-4f50-4a61-8b72-9c0d1e2f3a41"]}, {"field": "idGroup", "value": ["7c2e4a10-5b3d-4e6f-9a1b-2c3d4e5f6a72"]}, {"field": "expiring", "value": ["next_seven_days"]}, {"field": "online", "value": ["yes", "payment_link"]}, {"field": "voucherBooking", "value": ["yes"]}, {"field": "reservationKind", "value": ["spot"]}]` |
 | `filters[].field` | string | `datetimeFrom` |
-| `filters[].value` | string[] (array di stringhe, una sola) | `["2026-07-01T00:00:00.000Z"]` |
+| `filters[].value` | string[] (array di stringhe, senza doppioni; una sola per `datetimeFrom`, `datetimeTo`, `seasonalBooking`, `expiring`, `voucherBooking`, `reservationKind`) | `["2026-07-01T00:00:00.000Z"]` |
 | `sortField` | string | `dateFrom` |
 | `sortDirection` | string (enum SortDirection) | `ascending` |
 

@@ -9,6 +9,7 @@
         [label]="'management.bookings.reservations.filters.payment_status.label' | translate"
         [placeholder]="'management.bookings.reservations.filters.choose' | translate"
         [options]="paymentStatusOptions()"
+        [(value)]="paymentStatusChoice"
       />
       <app-filled-multi-select
         [label]="'management.bookings.reservations.filters.seasonal_booking.label' | translate"
@@ -25,6 +26,7 @@
             : ('management.bookings.reservations.filters.choose' | translate)
         "
         [options]="agreementPartnerOptions()"
+        [(value)]="agreementPartnerChoice"
         [error]="agreementPartners.loadError()"
         (openRequest)="agreementPartners.retry()"
       />
@@ -34,6 +36,7 @@
           groups.loadError() ? '' : ('management.bookings.reservations.filters.choose' | translate)
         "
         [options]="groupOptions()"
+        [(value)]="groupChoice"
         [error]="groups.loadError()"
         (openRequest)="groups.retry()"
       />
@@ -72,7 +75,7 @@
         [appearance]="ButtonAppearance.Light"
         [size]="ButtonSize.Small"
         [isFullWidth]="true"
-        (clicked)="close()"
+        (clicked)="leave()"
       >
         {{ 'management.bookings.reservations.filters.cancel' | translate }}
       </app-button>

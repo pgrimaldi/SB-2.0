@@ -43,10 +43,12 @@ import { NO_VALUE } from '../../../components/shared/ui/texts/no-value';
 import { PageTitle } from '../../../components/shared/ui/titles/page-title/page-title';
 import { Permission } from '../../../entities/auth/permission';
 import { DeleteReservationsRequest } from '../../../entities/bookings/delete-reservations-request';
+import { ReservationFilters } from '../../../entities/bookings/reservation-filters';
 import { ReservationItem } from '../../../entities/bookings/reservation-item';
+import { FilterField } from '../../../entities/enums/filter-field';
 import { PaymentStatus } from '../../../entities/enums/payment-status';
 import { ApiProblem } from '../../../entities/errors/api-problem';
-import { MAX_BULK_ITEMS } from '../../../entities/pagination/page';
+import { MAX_BULK_ITEMS, PageFilter } from '../../../entities/pagination/page';
 import { BulkResult } from '../../../entities/shared/bulk-result';
 import { DateRange } from '../../../entities/shared/date-range';
 import { ReservationsService } from '../../../services/api/booking/reservations.service';
@@ -122,7 +124,11 @@ export class Reservations {
     this.auth.user()?.propertyId ? {} : null,
   );
   protected readonly dateRange = signal<DateRange | null>(null);
-  protected readonly filters = computed(() => dateRangeFilters(this.dateRange()));
+  protected readonly reservationFilters = signal(new ReservationFilters());
+  protected readonly filters = computed(() => [
+    ...dateRangeFilters(this.dateRange()),
+    ...pageFiltersOf(this.reservationFilters()),
+  ]);
   protected readonly idSelectedBookings = signal<readonly TableRowId[]>([]);
   protected readonly isFiltersOpen = signal(false);
   protected readonly maxItems = MAX_BULK_ITEMS;
@@ -318,6 +324,21 @@ export class Reservations {
       idSelected.filter((idSelectedBooking) => !idBookings.includes(String(idSelectedBooking))),
     );
   }
+}
+
+/** One filter per field with its chosen values; a field with no choice is left out. */
+function pageFiltersOf(filters: ReservationFilters): PageFilter[] {
+  const all: PageFilter[] = [
+    { field: FilterField.PaymentStatus, value: [...filters.paymentStatuses] },
+    { field: FilterField.SeasonalBooking, value: [...filters.seasonalBookings] },
+    { field: FilterField.IdAffiliatedHotel, value: [...filters.idAffiliatedHotels] },
+    { field: FilterField.IdGroup, value: [...filters.idGroups] },
+    { field: FilterField.Expiring, value: [...filters.expiringPeriods] },
+    { field: FilterField.Online, value: [...filters.onlineChannels] },
+    { field: FilterField.VoucherBooking, value: [...filters.voucherBookings] },
+    { field: FilterField.ReservationKind, value: [...filters.reservationKinds] },
+  ];
+  return all.filter(({ value }) => value.length);
 }
 
 function toRow(

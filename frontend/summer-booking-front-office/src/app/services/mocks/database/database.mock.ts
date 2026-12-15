@@ -268,7 +268,7 @@ const FILTER_VALUES: Partial<Record<FilterField, readonly string[]>> = {
   [FilterField.AgreementBooking]: Object.values(AgreementBookingFilter),
   [FilterField.PaymentStatus]: Object.values(PaymentStatusFilter),
 };
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DAY = 86_400_000;
 
 /**
@@ -541,7 +541,7 @@ export function hiddenDataOf(row: ReservationRow): {
 }
 
 /** As the requests doc proposes, on the days of the booking; here the long stays have the seasonal pass. */
-function typologyOf({ dateFrom, dateTo }: ReservationRow): BookingTypologyFilter | null {
+export function typologyOf({ dateFrom, dateTo }: ReservationRow): BookingTypologyFilter | null {
   if (!dateFrom || !dateTo) {
     return null;
   }
