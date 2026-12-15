@@ -1,0 +1,46 @@
+@use '../reservation-box' as box;
+
+:host {
+  display: block;
+}
+
+.reservation__customer {
+  @include box.box;
+
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.reservation__customer__options,
+.reservation__customer__links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+}
+
+.reservation__customer__edit {
+  @include box.small-icon-button;
+}
+
+// Three fields in a row, one per row on the phone.
+.reservation__customer__fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.reservation__customer__links {
+  --button-icon-size: 0.625rem;
+  --button-padding: 0;
+
+  gap: 0.75rem;
+  margin-inline-start: auto;
+}
+
+@media (width < 48rem) {
+  .reservation__customer__fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

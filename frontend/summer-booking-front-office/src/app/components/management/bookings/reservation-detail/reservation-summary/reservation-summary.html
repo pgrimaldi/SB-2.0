@@ -1,0 +1,158 @@
+<div class="reservation__summary">
+  <div class="reservation__summary__heading">
+    <app-section-title
+      [text]="'management.bookings.reservation_detail.summary.title' | translate"
+      [pathIcon]="summaryIcon"
+    />
+    @if (totalDays() !== null) {
+      <span class="reservation__summary__soft">
+        {{
+          'management.bookings.reservation_detail.summary.total_days'
+            | translate: { count: totalDays() }
+        }}
+      </span>
+    }
+  </div>
+
+  @for (line of lines(); track line.id) {
+    <section class="reservation__summary__card">
+      <span class="reservation__summary__label" dir="auto">
+        {{
+          'management.bookings.reservation_detail.summary.spot' | translate: { label: line.label }
+        }}
+      </span>
+      <div class="reservation__summary__dates">
+        <div class="reservation__summary__item">
+          <span class="reservation__summary__label">
+            {{ 'management.bookings.reservation_detail.summary.from' | translate }}
+          </span>
+          <span>{{ line.from }}</span>
+        </div>
+        <div class="reservation__summary__item">
+          <span class="reservation__summary__label">
+            {{ 'management.bookings.reservation_detail.summary.to' | translate }}
+          </span>
+          <span>{{ line.to }}</span>
+        </div>
+      </div>
+      @if (line.days !== null) {
+        <span class="reservation__summary__soft">
+          {{
+            'management.bookings.reservation_detail.summary.total_days'
+              | translate: { count: line.days }
+          }}
+        </span>
+      }
+      @if (line.agreement; as agreement) {
+        <div class="reservation__summary__item">
+          <span class="reservation__summary__label">
+            {{ 'management.bookings.reservation_detail.summary.agreement' | translate }}
+          </span>
+          <div class="reservation__summary__row">
+            <span class="reservation__summary__name" dir="auto">{{ agreement.name }}</span>
+            @if (agreement.amount; as amount) {
+              <span class="reservation__summary__amount">{{ amount }}</span>
+            }
+          </div>
+        </div>
+      }
+      <div class="reservation__summary__item">
+        <span class="reservation__summary__label">
+          {{ 'management.bookings.reservation_detail.summary.package' | translate }}
+        </span>
+        <div class="reservation__summary__row">
+          <span class="reservation__summary__name" dir="auto">{{ line.package.label }}</span>
+          <span class="reservation__summary__pill">{{ line.package.amount }}</span>
+        </div>
+        @for (additional of line.additionals; track $index) {
+          <div class="reservation__summary__row">
+            <span dir="auto">{{ additional.label }}</span>
+            <span class="reservation__summary__pill">{{ additional.amount }}</span>
+          </div>
+        }
+      </div>
+    </section>
+  }
+
+  @for (box of serviceBoxes(); track box.title) {
+    <section class="reservation__summary__card">
+      <span class="reservation__summary__label">
+        {{ 'management.bookings.reservation_detail.summary.' + box.title | translate }}
+      </span>
+      @for (row of box.rows; track $index) {
+        <div class="reservation__summary__row">
+          <div class="reservation__summary__item">
+            <span class="reservation__summary__name" dir="auto">{{ row.label }}</span>
+            <span>{{ row.date }}</span>
+          </div>
+          <span class="reservation__summary__pill">{{ row.amount }}</span>
+        </div>
+      }
+    </section>
+  }
+
+  <div class="reservation__summary__tags">
+    @for (tag of tags(); track tag.tag) {
+      <app-icon-button
+        class="reservation__summary__tag"
+        [class.reservation__summary__tag__on]="tag.isOn"
+        [pathIcon]="tag.icon"
+        [label]="'management.bookings.reservation_detail.summary.tags.' + tag.tag | translate"
+      />
+    }
+  </div>
+
+  <section class="reservation__summary__card">
+    <div class="reservation__summary__row">
+      <span class="reservation__summary__label">
+        {{ 'management.bookings.reservation_detail.summary.applied_price' | translate }}
+      </span>
+      <app-filled-number-field
+        class="reservation__summary__price"
+        [readonly]="true"
+        [isCurrency]="true"
+        [isDecimal]="true"
+        [value]="reservation().amounts?.priceOverride ?? null"
+      />
+    </div>
+    <div class="reservation__summary__row">
+      <span class="reservation__summary__label">
+        {{ 'management.bookings.reservation_detail.summary.paid' | translate }}
+      </span>
+      <app-toggle [checked]="reservation().amounts?.isMarkedPaid === true" [disabled]="true" />
+    </div>
+    <div class="reservation__summary__row">
+      <span class="reservation__summary__label">
+        {{ 'management.bookings.reservation_detail.summary.payment_mode' | translate }}
+      </span>
+      <app-filled-select
+        class="reservation__summary__mode"
+        [readonly]="true"
+        [placeholder]="'management.bookings.reservation_detail.summary.choose' | translate"
+        [options]="paymentModeOptions()"
+        [value]="reservation().amounts?.prevalentPaymentMode ?? null"
+      />
+    </div>
+  </section>
+
+  <section class="reservation__summary__card">
+    <div class="reservation__summary__row">
+      <span class="reservation__summary__label">
+        {{ 'management.bookings.reservation_detail.summary.total' | translate }}
+      </span>
+      <span class="reservation__summary__amount">{{ totals().total }}</span>
+    </div>
+    <div class="reservation__summary__row">
+      <span class="reservation__summary__label">
+        {{ 'management.bookings.reservation_detail.summary.deposit' | translate }}
+      </span>
+      <span class="reservation__summary__amount">{{ totals().deposit }}</span>
+    </div>
+    <div class="reservation__summary__row">
+      <span class="reservation__summary__label">
+        {{ 'management.bookings.reservation_detail.summary.balance_due' | translate }}
+      </span>
+      <span class="reservation__summary__amount">{{ totals().balanceDue }}</span>
+    </div>
+  </section>
+</div>

@@ -140,7 +140,8 @@
       "version_conflict": "Eine Buchung wurde inzwischen geändert: Versuche es noch einmal."
     },
     "payment": {
-      "property_required": "Dein Konto ist mit keinem Strandbad verbunden: Melde dich mit einem Konto des Strandbads an."
+      "property_required": "Dein Konto ist mit keinem Strandbad verbunden: Melde dich mit einem Konto des Strandbads an.",
+      "reservation_not_found": "Die Buchung existiert nicht mehr."
     },
     "notification": {
       "property_required": "Dein Konto ist mit keinem Strandbad verbunden: Melde dich mit einem Konto des Strandbads an.",
@@ -603,6 +604,141 @@
           "voucher_percentage": "Gib einen Prozentsatz des Buchungspreises ein",
           "cancel": "Zurück",
           "confirm": "Bestätigen"
+        }
+      },
+      "reservation_detail": {
+        "back": "Zurück",
+        "check_in": "Check-in",
+        "check_out": "Check-out",
+        "actions": "Was möchtest du tun?",
+        "new_booking": "Neue Buchung",
+        "customer": {
+          "title": "Kundendaten",
+          "edit": "Kunde bearbeiten",
+          "marketing": "Marketing",
+          "full_name": "Vor- und Nachname",
+          "phone": "Handy",
+          "email": "E-Mail",
+          "generic_user": "Allgemeiner Kunde",
+          "daily": "Tagesbuchung",
+          "seasonal": "Saison",
+          "add_guests": "Gäste hinzufügen",
+          "customer_card": "Kundenkarte →"
+        },
+        "spot": {
+          "title": "Platz {{label}}",
+          "delete": "Platz löschen",
+          "dates": "Daten",
+          "days": "Tage: {{count}}",
+          "seasonal_link": "Andere Plätze je Saisonzeitraum →",
+          "agreements": "Vereinbarungen",
+          "no_agreement": "Keine Vereinbarung",
+          "voucher": "Gutschein",
+          "package": "Paket",
+          "additionals": "Zusätzliche Artikel/Leistungen",
+          "some_days": "Nur für bestimmte Tage wählen",
+          "add_spot": "Platz hinzufügen",
+          "add_absences": "Geplante Abwesenheiten",
+          "repeat": "Buchung wiederholen",
+          "move": "Buchung verschieben",
+          "moves": "Erfolgte Verschiebungen",
+          "move_from": "Vom {{date}}",
+          "move_to": "bis {{date}}",
+          "move_spot": "Auf Platz: {{label}}",
+          "delete_move": "Verschiebung löschen",
+          "day_part": {
+            "full_day": "Ganzer Tag",
+            "morning": "Vormittag",
+            "afternoon": "Nachmittag"
+          }
+        },
+        "add": {
+          "title": "Hinzufügen",
+          "bar_services": "Barleistungen",
+          "services": "Leistungen",
+          "hourly_services": "Stundenleistungen"
+        },
+        "note": "Notizen",
+        "summary": {
+          "title": "Übersicht",
+          "total_days": "Tage gesamt: {{count}}",
+          "spot": "Platz: {{label}}",
+          "from": "Vom",
+          "to": "bis",
+          "agreement": "Vereinbarung",
+          "package": "Paket",
+          "bar_services": "Barleistungen",
+          "services": "Leistungen",
+          "hourly_services": "Stundenleistungen",
+          "applied_price": "Angewandter Preis",
+          "paid": "Bezahlt",
+          "payment_mode": "Zahlungsart",
+          "choose": "Auswählen",
+          "total": "Endsaldo",
+          "deposit": "Anzahlung",
+          "balance_due": "Noch zu zahlen",
+          "tags": {
+            "pets": "Haustiere",
+            "wheelchair": "Behinderung",
+            "baby": "Kinder",
+            "smoking": "Raucher",
+            "lock": "Schloss",
+            "question": "Fragezeichen",
+            "warning": "Ausrufezeichen",
+            "check": "Häkchen",
+            "cross": "Kreuz",
+            "arrow_up": "Pfeil nach oben",
+            "car": "Auto"
+          }
+        },
+        "payment_modes": {
+          "cash": "Bar",
+          "credit_card": "Kreditkarte",
+          "bank_transfer": "Überweisung",
+          "other": "Sonstiges"
+        },
+        "payments": {
+          "entries": "Bewegungen",
+          "amount": "Betrag",
+          "type": "Art",
+          "mode": "Zahlart",
+          "types": {
+            "deposit": "Anzahlung",
+            "payment": "Zahlung",
+            "expense": "Ausgabe",
+            "refund": "Erstattung",
+            "adjustment": "Korrektur"
+          },
+          "cancel_entry": "Bewegung stornieren",
+          "edit_entry": "Bewegung bearbeiten",
+          "no_entries": "Keine Bewegungen",
+          "add_extra": "Extra hinzufügen",
+          "add_deposit": "Anzahlung hinzufügen",
+          "receipts": "Ausgestellte Belege",
+          "date": "Datum",
+          "time": "Uhrzeit",
+          "cancelled": "Storniert",
+          "no_receipts": "Keine Belege",
+          "print_bill": "Rechnung drucken",
+          "print_receipt": "Beleg drucken"
+        },
+        "last_entrance": "Letzter Eintritt",
+        "entrance_at": "{{date}} um {{time}}",
+        "no_entrances": "Keine Eintritte",
+        "all_entrances": "Alle ansehen →",
+        "attach_file": "Datei anhängen",
+        "card": "Karte →",
+        "leave": "Ohne Speichern verlassen",
+        "save": "Speichern",
+        "save_and_leave": "Speichern und verlassen",
+        "updated": "Letzte Änderung: {{date}}, {{time}}",
+        "updated_by": "Letzte Änderung: {{date}}, {{time}}, {{user}}",
+        "entrances": {
+          "title": "Eintritte",
+          "day": "Tag",
+          "time": "Uhrzeit",
+          "spot": "Platz",
+          "close": "Schließen"
         }
       }
     },

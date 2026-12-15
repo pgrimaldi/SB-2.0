@@ -1,0 +1,64 @@
+<section class="reservation__customer">
+  <app-section-title
+    [text]="'management.bookings.reservation_detail.customer.title' | translate"
+    [pathIcon]="customerIcon"
+  >
+    <app-icon-button
+      appSectionTitleAside
+      class="reservation__customer__edit"
+      [pathIcon]="editIcon"
+      [disabled]="true"
+      [label]="'management.bookings.reservation_detail.customer.edit' | translate"
+    />
+    <app-checkbox [checked]="hasMarketingConsent()" [hasLabelBefore]="true" [disabled]="true">
+      {{ 'management.bookings.reservation_detail.customer.marketing' | translate }}
+    </app-checkbox>
+  </app-section-title>
+
+  <div class="reservation__customer__fields">
+    <app-filled-text-field
+      [label]="'management.bookings.reservation_detail.customer.full_name' | translate"
+      [readonly]="true"
+      [value]="customer()?.fullName ?? ''"
+    />
+    <app-filled-text-field
+      [label]="'management.bookings.reservation_detail.customer.phone' | translate"
+      [readonly]="true"
+      [value]="phone()"
+    />
+    <app-filled-text-field
+      [label]="'management.bookings.reservation_detail.customer.email' | translate"
+      [readonly]="true"
+      [value]="customer()?.email ?? ''"
+    />
+  </div>
+
+  <div class="reservation__customer__options">
+    <app-toggle [checked]="customer() === null" [disabled]="true">
+      {{ 'management.bookings.reservation_detail.customer.generic_user' | translate }}
+    </app-toggle>
+    <app-toggle [checked]="isDaily()" [disabled]="true">
+      {{ 'management.bookings.reservation_detail.customer.daily' | translate }}
+    </app-toggle>
+    <app-checkbox [checked]="isSeasonal()" [hasLabelBefore]="true" [disabled]="true">
+      {{ 'management.bookings.reservation_detail.customer.seasonal' | translate }}
+    </app-checkbox>
+    <div class="reservation__customer__links">
+      <app-button
+        [appearance]="ButtonAppearance.Secondary"
+        [size]="ButtonSize.Small"
+        [pathIcon]="addIcon"
+        [disabled]="true"
+      >
+        {{ 'management.bookings.reservation_detail.customer.add_guests' | translate }}
+      </app-button>
+      <app-button
+        [appearance]="ButtonAppearance.Secondary"
+        [size]="ButtonSize.Small"
+        [disabled]="true"
+      >
+        {{ 'management.bookings.reservation_detail.customer.customer_card' | translate }}
+      </app-button>
+    </div>
+  </div>
+</section>

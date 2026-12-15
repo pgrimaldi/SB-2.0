@@ -1,0 +1,270 @@
+# Dettaglio prenotazione - Frontend requests
+
+Le modifiche che il backend deve fare perché la pagina **Dettaglio prenotazione** del gestionale funzioni come la vuole
+il frontend. Il documento è pensato per chi le implementa (anche un agente): ogni sezione dice cosa cambiare, con
+risposta, regole ed esempi.
+
+La pagina mostra e modifica una prenotazione intera: cliente, postazioni con date, convenzioni, pacchetti e articoli
+aggiuntivi, servizi, note, riepilogo degli importi, movimenti, scontrini emessi, ingressi, allegati. Si apre con la
+freccia "Apri prenotazione" di ogni riga della tabella Prenotazioni (`/bookings/reservations`) e più avanti anche dalla
+Mappa. Legge la prenotazione con `GET /api/booking/reservations/{id}`, che esiste già e dà quasi tutto: questo documento
+chiede i **cinque dati che mancano**, tutti nella stessa risposta, così la pagina si apre con una chiamata sola.
+
+## Riepilogo
+
+| # | Metodo | Rotta | Cosa cambia |
+|---|---|---|---|
+| 1 | GET | `/api/booking/reservations/{id}` | Un campo in più, `receipts`: gli scontrini emessi per la prenotazione |
+| 2 | GET | `/api/booking/reservations/{id}` | Un campo in più, `entrances`: tutti gli ingressi segnati per la prenotazione |
+| 3 | GET | `/api/booking/reservations/{id}` | Un campo in più, `updatedByName`: il nome dell'utente che ha modificato la prenotazione per ultimo |
+| 4 | GET | `/api/booking/reservations/{id}` | Un campo in più in `customer`, `marketingConsent`: il consenso del cliente alle comunicazioni marketing |
+| 5 | GET | `/api/booking/reservations/{id}` | Un campo in più, `moves`: gli spostamenti fatti con "Sposta" |
+
+Regole comuni a tutte le sezioni:
+
+- I campi nuovi ci sono in **tutte** le risposte che danno un `ReservationDto` (anche creazione, salvataggio,
+  spostamento, check-in), con gli stessi valori: escono tutte da `ReservationService.ToDtoAsync`.
+- Tutto il resto **resta com'è**: rotta, metodo, permesso `bookings.read`, gli altri campi con gli stessi valori, header
+  `ETag`, risposte e codici di errore (404 `booking.reservation_not_found`, 403 `auth.forbidden`, 403
+  `booking.property_required`, 401 `auth.unauthenticated`).
+- Le liste nuove non sono mai `null`: senza elementi sono `[]`.
+- Gli istanti sono in UTC ISO 8601 con `Z`, come `updatedAt`; i giorni sono `yyyy-MM-dd`, come `from` e `to`.
+- Ogni dato è solo dello stabilimento del token, come il resto della prenotazione.
+
+## Scelte che l'agente chiede allo sviluppatore
+
+- Sezione 1: come Booking legge gli scontrini di Fiskaly e di FiscalPrint (per esempio un metodo di elenco in
+  `IReservationReceipts`, che Booking già usa per annullarli, e un contratto simile per FiscalPrint), e quali stati di
+  Fiskaly valgono come "scontrino emesso" (per esempio `Completed`, più quelli annullati o con l'annullo in corso). Il
+  risultato atteso è quello della sezione.
+- Sezione 4: come Booking legge il consenso dal modulo Notification, che oggi non ha un contratto verso gli altri
+  moduli, e come trova il contatto del cliente (per esempio per `CustomerPublicId`, e in mancanza per email).
+- Sezione 5: dove si salvano gli spostamenti (per esempio una tabella nuova di Booking) e se riempire quelli fatti
+  prima della modifica con il registro (`booking.reservation_moved`). Il frontend mostra quello che arriva.
+- I nomi delle classi nuove li sceglie lo sviluppatore. Nomi e tipi dei campi della risposta sono fissi.
+
+L'agente chiede allo sviluppatore anche ogni altra cosa interna al backend che questo documento non fissa.
+
+## Come è oggi
+
+- `GET /api/booking/reservations/{id}` (`Module.Booking/Endpoints/Endpoints.cs:284-291`, permesso `bookings.read`,
+  header `ETag` con la versione) risponde `ReservationDto`
+  (`Module.Booking/Application/Dtos/ReservationDtos.cs:142-148`), preparato da `ReservationService.GetAsync` e
+  `ToDtoAsync` (`Module.Booking/Application/Services/ReservationService.cs:180-186` e `:561-607`).
+- **Scontrini**: ci sono in due moduli, entrambi collegati alla prenotazione con `ReservationPublicId`:
+  - Fiskaly, scontrini elettronici: `Receipt` (`Module.Fiskaly/Domain/Entities/Receipt.cs`), con `DocumentKind` fiscale
+    o non fiscale (`:16`), `RecordState` (`:25`), `SignedAt` (`:28`), `TotalAmount` (`:31`), `ReservationPublicId`
+    (`:43`), `CancelledAt` (`:48`);
+  - FiscalPrint, scontrini stampati sul registratore RT: `FiscalPrintReceipt`
+    (`Module.FiscalPrint/Domain/Entities/FiscalPrintReceipt.cs`), con `ReservationPublicId` (`:15`), `RtFiscalAmount`
+    (`:19`), `PrintedAt` (`:22`).
+
+  Nessuno dei due moduli ha API: `Boot/Program.cs:167-172` registra solo quelle di Identity, Catalog, Audit, Booking e
+  Payment. Booking parla già con Fiskaly attraverso `IReservationReceipts`
+  (`Shared/Contracts/Fiskaly/IReservationReceipts.cs`), che oggi sa solo annullare gli scontrini
+  (`Module.Booking/Application/Services/TrashService.cs:104`).
+- **Ingressi**: ogni "Segnala ingresso" è una riga di `booking.entrances` (`BookingEntrance`,
+  `Module.Booking/Domain/Entities/BookingEntrance.cs`), una per postazione e giorno
+  (`uq_booking_entrances_line_date`, `BookingEntranceConfiguration.cs:60-62`), con il giorno (`EntryDate`) e l'istante
+  (`EnteredAt`). La risposta dice solo se il cliente è entrato **oggi** su una postazione (`enteredToday` di ogni riga,
+  `ReservationService.cs:564` e `:579`). Quando un salvataggio rifà una riga, la riga vecchia è cancellata in modo
+  logico (`SoftDeleteInterceptor`) e i suoi ingressi restano nel database.
+- **Ultima modifica**: `Reservation.UpdatedByUserId` (`Module.Booking/Domain/Entities/Reservation.cs:27`) è l'utente
+  dell'ultima modifica, scritto da `Touch` (`:248`). La risposta ha `updatedAt`, ma né l'id né il nome di quell'utente.
+  Il registro attività ha il nome, ma si legge solo con `audit.read` e non si filtra per prenotazione.
+- **Marketing**: il consenso è in `notification.marketing_contacts` (`MarketingContact`,
+  `Module.Notification/Domain/Entities/MarketingContact.cs`), un contatto per email e stabilimento, con
+  `CustomerPublicId` (`:18`) e `ConsentStatus` (`:19`, enum `MarketingConsentStatus`: `Unknown`, `Granted`,
+  `Withdrawn`). Il modulo non ha API e in `Shared/Contracts/Notification` c'è solo l'invio delle email.
+- **Spostamenti**: `ReservationService.MoveAsync` (`ReservationService.cs:142-178`) taglia la riga spostata nei pezzi
+  prima, spostato e dopo (`:155-167`); il salvataggio crea una riga nuova per ogni pezzo con postazione o date diverse
+  e toglie la riga vecchia (`Module.Booking/Application/Services/ReservationWriter.cs:119-134` e `:167-177`). Dopo, sono
+  righe come le altre: niente dice quale viene da uno spostamento. Resta solo la voce del registro
+  `booking.reservation_moved`, con postazione di partenza, postazione di arrivo e date
+  (`ReservationService.cs:173-176`).
+
+## 1. Campo `receipts`: gli scontrini emessi
+
+### Cosa ci serve
+
+- Il `ReservationDto` ha un campo in più, **`receipts`**: gli scontrini fiscali emessi per la prenotazione, sia quelli
+  elettronici di Fiskaly (`DocumentKind` fiscale) sia quelli stampati sul registratore RT (FiscalPrint). I documenti
+  non fiscali non ci sono.
+- Ci sono solo gli scontrini davvero emessi, anche se poi annullati: non quelli la cui emissione è fallita o è ancora
+  in corso.
+- Ordine: dal più recente (`issuedAt` decrescente).
+- Con questi dati la pagina mostra il riquadro "Riepilogo scontrini emessi", con data, ora e importo di ogni scontrino.
+
+| Campo | Tipo | Descrizione |
+|---|---|---|
+| `receipts` | ReservationReceipt[] | **Nuovo.** Gli scontrini emessi, dal più recente; `[]` senza scontrini |
+| `receipts[].id` | string (UUID) | Il `PublicId` dello scontrino |
+| `receipts[].issuedAt` | string (ISO 8601, UTC) | Quando è stato emesso: `SignedAt` per Fiskaly, `PrintedAt` per FiscalPrint |
+| `receipts[].amount` | number \| null | L'importo: `TotalAmount` per Fiskaly, `RtFiscalAmount` per FiscalPrint. `null` senza il permesso `bookings.amounts` (come gli altri importi) e quando il registratore non l'ha dato |
+| `receipts[].isCancelled` | boolean | `true` se lo scontrino è stato annullato (per Fiskaly `CancelledAt` valorizzato); sempre `false` per FiscalPrint, che non annulla |
+
+## 2. Campo `entrances`: gli ingressi
+
+### Cosa ci serve
+
+- Il `ReservationDto` ha un campo in più, **`entrances`**: tutti gli ingressi segnati per la prenotazione, uno per
+  riga di `booking.entrances`, anche quelli di postazioni poi tolte o rifatte da un salvataggio.
+- Ordine: dal più recente (`enteredAt` decrescente).
+- `enteredToday` di ogni riga resta com'è.
+- Con questi dati la pagina mostra "Ultimo ingresso" (il primo della lista, con giorno e ora) e, con "Vedi tutti",
+  l'elenco completo.
+
+| Campo | Tipo | Descrizione |
+|---|---|---|
+| `entrances` | ReservationEntrance[] | **Nuovo.** Gli ingressi, dal più recente; `[]` senza ingressi |
+| `entrances[].enteredAt` | string (ISO 8601, UTC) | Quando è stato segnato (`EnteredAt`) |
+| `entrances[].spotLabel` | string \| null | La postazione, come `spotLabel` delle righe (`SpotLabelSnapshot` della riga dell'ingresso) |
+| `entrances[].sectorName` | string \| null | Il settore, come `sectorName` delle righe (`SectorLabelSnapshot` della riga dell'ingresso) |
+
+## 3. Campo `updatedByName`: chi ha modificato per ultimo
+
+### Cosa ci serve
+
+- Il `ReservationDto` ha un campo in più, **`updatedByName`** (`string`, `null` ammesso), subito dopo `updatedAt`.
+- Il valore è il `DisplayName` che `IUserDirectory.FindAsync` dà per `Reservation.UpdatedByUserId`, letto al momento
+  della risposta: nome e cognome dell'account, altrimenti lo username, altrimenti l'email, come `actorName` del
+  registro. È lo stesso calcolo di `noteUpdatedByName`, chiesto nella sezione 2 di `Mappa - Frontend requests.md`.
+- È `null` quando `UpdatedByUserId` è `null` e quando l'account non esiste più (`FindAsync` dà `null`).
+- Con questi dati la pagina mostra sotto i bottoni "Ultima modifica: giorno, ore ora, nome".
+
+| Campo | Tipo | Descrizione |
+|---|---|---|
+| `updatedByName` | string \| null | **Nuovo.** Nome dell'utente che ha modificato la prenotazione per ultimo; `null` senza utente o se l'account non esiste più |
+
+## 4. Campo `customer.marketingConsent`: il consenso marketing
+
+### Cosa ci serve
+
+- `customer` (`ReservationCustomerDto`) ha un campo in più, **`marketingConsent`**: lo stato del consenso alle
+  comunicazioni marketing del contatto di `notification.marketing_contacts` dello stabilimento che corrisponde al
+  cliente, con i codici dell'enum `MarketingConsentStatus`: `unknown`, `granted`, `withdrawn`.
+- È `unknown` quando il cliente non ha un contatto marketing.
+- È `null` quando chi legge non vede i contatti del cliente (senza il permesso `customers.contacts`, come `email` e
+  `phone`, `BookingSupport.Visible`, `Module.Booking/Application/Services/BookingSupport.cs:59-70`).
+- Senza cliente (prenotazione con utente generico) `customer` resta `null`, come oggi.
+- Questa sezione chiede solo la lettura: la pagina mostra la casella "Marketing" spuntata solo con `granted`.
+
+| Campo | Tipo | Descrizione |
+|---|---|---|
+| `customer.marketingConsent` | string (enum MarketingConsentStatus) \| null | **Nuovo.** `unknown`, `granted` o `withdrawn`; `null` senza il permesso `customers.contacts` |
+
+## 5. Campo `moves`: gli spostamenti
+
+### Cosa ci serve
+
+- Il `ReservationDto` ha un campo in più, **`moves`**: gli spostamenti fatti con
+  `POST /api/booking/reservations/{id}/move`, uno per chiamata riuscita, con i dati del momento dello spostamento.
+- Lo spostamento resta nella lista anche se la prenotazione cambia dopo: è lo storico.
+- Ordine: dal più vecchio (`movedAt` crescente).
+- Con questi dati la pagina mostra "Spostamenti effettuati" nel riquadro della postazione di arrivo: "Dal … al …
+  Sulla postazione: …", con la postazione di partenza. Cosa fa il cestino accanto a ogni spostamento il frontend non
+  l'ha ancora deciso: questa sezione chiede solo la lettura.
+
+| Campo | Tipo | Descrizione |
+|---|---|---|
+| `moves` | ReservationMove[] | **Nuovo.** Gli spostamenti, dal più vecchio; `[]` senza spostamenti |
+| `moves[].id` | string (UUID) | Id dello spostamento |
+| `moves[].from` | string (yyyy-MM-dd) | Primo giorno spostato (`from` della richiesta, o il primo giorno della riga se mancava) |
+| `moves[].to` | string (yyyy-MM-dd) | Ultimo giorno spostato (`to` della richiesta, o l'ultimo giorno della riga se mancava) |
+| `moves[].fromSpotId` | string (UUID) | La postazione di partenza (`SpotId` della riga spostata) |
+| `moves[].fromSpotLabel` | string \| null | La postazione di partenza, come `spotLabel` delle righe |
+| `moves[].fromSectorName` | string \| null | Il settore di partenza, come `sectorName` delle righe |
+| `moves[].toSpotId` | string (UUID) | La postazione di arrivo (`toSpotId` della richiesta) |
+| `moves[].toSpotLabel` | string \| null | La postazione di arrivo, come `spotLabel` delle righe |
+| `moves[].toSectorName` | string \| null | Il settore di arrivo, come `sectorName` delle righe |
+| `moves[].movedAt` | string (ISO 8601, UTC) | Quando è stato fatto lo spostamento |
+
+## Esempio
+
+Estratto della risposta di `GET /api/booking/reservations/{id}` (i campi che non compaiono restano come oggi):
+
+```json
+{
+  "id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5a00",
+  "bookingNumber": "LDM-0042",
+  "customer": {
+    "id": "5d7e9f10-2a3b-4c5d-8e6f-7a8b9c0d1e2f",
+    "fullName": "Mario Rossi",
+    "email": "m.rossi@example.com",
+    "phoneCountryCode": "+39",
+    "phone": "3434567890",
+    "isBlacklisted": false,
+    "marketingConsent": "granted"
+  },
+  "updatedAt": "2026-06-04T13:30:00Z",
+  "updatedByName": "Luca Verdi",
+  "receipts": [
+    {
+      "id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+      "issuedAt": "2026-06-03T11:12:00Z",
+      "amount": 100,
+      "isCancelled": false
+    }
+  ],
+  "entrances": [
+    { "enteredAt": "2026-06-02T08:30:00Z", "spotLabel": "6", "sectorName": "Fila 1" },
+    { "enteredAt": "2026-06-01T07:45:00Z", "spotLabel": "6", "sectorName": "Fila 1" }
+  ],
+  "moves": [
+    {
+      "id": "7f8e9d0c-1b2a-4c3d-9e4f-5a6b7c8d9e0f",
+      "from": "2026-06-04",
+      "to": "2026-06-04",
+      "fromSpotId": "2b3c4d5e-6f70-4a81-9b2c-3d4e5f607182",
+      "fromSpotLabel": "12",
+      "fromSectorName": "Fila 2",
+      "toSpotId": "3c4d5e6f-7081-4b92-8c3d-4e5f60718293",
+      "toSpotLabel": "11",
+      "toSectorName": "Fila 2",
+      "movedAt": "2026-06-03T09:15:00Z"
+    }
+  ],
+  "version": 7
+}
+```
+
+## API esistenti usate così come sono
+
+- `GET /api/payment/reservations/{reservationId}/entries` (`Module.Payment/Endpoints/Endpoints.cs:27-30`, permesso
+  `bookings.amounts`): i movimenti del riquadro "Movimenti", con importo, tipo e metodo di pagamento.
+- `GET /api/booking/reservations/{id}/attachments` (`Module.Booking/Endpoints/Endpoints.cs:336-338`, permesso
+  `bookings.read`): i file di "Allega file".
+
+## Cosa fa il frontend
+
+- La pagina c'è, per ora in sola lettura (`/bookings/reservations/{id}`, aperta dalla tabella Prenotazioni). A ogni
+  apertura legge `GET /api/booking/reservations/{id}` e `GET /api/payment/reservations/{reservationId}/entries`.
+- Dei campi di questo documento usa: `receipts` per "Riepilogo scontrini emessi" (gli annullati barrati), `entrances`
+  per "Ultimo ingresso" e il popup "Vedi tutti", `updatedByName` per "Ultima modifica", `customer.marketingConsent` per
+  la casella Marketing (spuntata solo con `granted`) e `moves` per "Spostamenti effettuati". Finché non ci sono li
+  considera vuoti (`null` o `[]`); con i suoi mock ci sono già.
+- Date e ore si mostrano nel fuso orario del browser, come nelle altre pagine.
+
+## Verifica
+
+Con un token che ha `bookings.read`, `bookings.amounts`, `customers.read` e `customers.contacts`, nello stabilimento
+una prenotazione di Mario Rossi sulla postazione 12 della Fila 2 dal 4 al 5 giugno:
+
+1. Con due scontrini Fiskaly emessi (il secondo poi annullato) e uno stampato sul registratore RT, `receipts` ha tre
+   elementi dal più recente, con `isCancelled` `true` solo per quello annullato. Uno scontrino la cui emissione è
+   fallita non c'è; gli scontrini di un'altra prenotazione o di un altro stabilimento non ci sono mai.
+2. Con un token senza `bookings.amounts` gli stessi scontrini hanno `amount` `null`. Una prenotazione senza scontrini
+   ha `receipts` `[]`.
+3. Con gli ingressi segnati il 4 e il 5 giugno, `entrances` ha due elementi, prima quello del 5, con `spotLabel` `12`
+   e `sectorName` `Fila 2`. Dopo un salvataggio che cambia le date della postazione gli stessi due ingressi ci sono
+   ancora.
+4. Dopo una modifica fatta da un utente con nome "Luca" e cognome "Verdi", `updatedByName` è `Luca Verdi`; se
+   l'account non esiste più è `null`.
+5. Con un contatto marketing del cliente con consenso dato, `customer.marketingConsent` è `granted`; senza contatto è
+   `unknown`; con un token senza `customers.contacts` è `null`. Una prenotazione con utente generico ha `customer`
+   `null`.
+6. Dopo `POST /api/booking/reservations/{id}/move` con la postazione 11 come arrivo e il solo 4 giugno, `moves` ha un
+   elemento con `from` e `to` `2026-06-04`, partenza `12` e arrivo `11`. Dopo un altro salvataggio della prenotazione
+   lo spostamento c'è ancora.
+7. Tutti gli altri campi, l'header `ETag` e gli errori sono come prima, e le risposte di creazione, salvataggio e
+   spostamento hanno anche i campi nuovi.

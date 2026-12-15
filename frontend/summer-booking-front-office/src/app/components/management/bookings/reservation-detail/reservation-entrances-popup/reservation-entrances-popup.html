@@ -1,0 +1,31 @@
+<ng-template #content>
+  <div class="reservation__entrances__popup">
+    <h2 class="reservation__entrances__popup__title">
+      {{ 'management.bookings.reservation_detail.entrances.title' | translate }}
+    </h2>
+    <div class="reservation__entrances__popup__table">
+      <span class="reservation__entrances__popup__label">
+        {{ 'management.bookings.reservation_detail.entrances.day' | translate }}
+      </span>
+      <span class="reservation__entrances__popup__label">
+        {{ 'management.bookings.reservation_detail.entrances.time' | translate }}
+      </span>
+      <span class="reservation__entrances__popup__label">
+        {{ 'management.bookings.reservation_detail.entrances.spot' | translate }}
+      </span>
+      @for (entrance of entrancesShown(); track $index) {
+        <span>{{ entrance.day }}</span>
+        <span>{{ entrance.time }}</span>
+        <span dir="auto">{{ entrance.spot }}</span>
+      }
+    </div>
+    <app-button
+      class="reservation__entrances__popup__close"
+      [size]="ButtonSize.Small"
+      [isFullWidth]="true"
+      (clicked)="close()"
+    >
+      {{ 'management.bookings.reservation_detail.entrances.close' | translate }}
+    </app-button>
+  </div>
+</ng-template>

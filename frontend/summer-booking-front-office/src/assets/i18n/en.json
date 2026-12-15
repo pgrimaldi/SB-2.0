@@ -140,7 +140,8 @@
       "version_conflict": "A booking was changed in the meantime: try again."
     },
     "payment": {
-      "property_required": "Your account is not linked to a property: sign in with an account of the property."
+      "property_required": "Your account is not linked to a property: sign in with an account of the property.",
+      "reservation_not_found": "The booking no longer exists."
     },
     "notification": {
       "property_required": "Your account is not linked to a property: sign in with an account of the property.",
@@ -603,6 +604,141 @@
           "voucher_percentage": "Enter a percentage of the booking price",
           "cancel": "Back",
           "confirm": "Confirm"
+        }
+      },
+      "reservation_detail": {
+        "back": "Go back",
+        "check_in": "Check-in",
+        "check_out": "Check-out",
+        "actions": "What do you want to do?",
+        "new_booking": "New booking",
+        "customer": {
+          "title": "Customer information",
+          "edit": "Edit customer",
+          "marketing": "Marketing",
+          "full_name": "Full name",
+          "phone": "Mobile",
+          "email": "Email",
+          "generic_user": "Generic user",
+          "daily": "Daily",
+          "seasonal": "Seasonal",
+          "add_guests": "Add guests",
+          "customer_card": "Customer card →"
+        },
+        "spot": {
+          "title": "Spot {{label}}",
+          "delete": "Delete spot",
+          "dates": "Dates",
+          "days": "Days: {{count}}",
+          "seasonal_link": "Set different spots per seasonal period →",
+          "agreements": "Agreements",
+          "no_agreement": "No agreement",
+          "voucher": "Voucher",
+          "package": "Package",
+          "additionals": "Additional items/services",
+          "some_days": "Choose only for some days",
+          "add_spot": "Add spot",
+          "add_absences": "Add planned absences",
+          "repeat": "Repeat booking",
+          "move": "Move booking",
+          "moves": "Moves made",
+          "move_from": "From {{date}}",
+          "move_to": "to {{date}}",
+          "move_spot": "On spot: {{label}}",
+          "delete_move": "Delete move",
+          "day_part": {
+            "full_day": "Full day",
+            "morning": "Morning",
+            "afternoon": "Afternoon"
+          }
+        },
+        "add": {
+          "title": "Add",
+          "bar_services": "Bar services",
+          "services": "Services",
+          "hourly_services": "Hourly services"
+        },
+        "note": "Notes",
+        "summary": {
+          "title": "Summary",
+          "total_days": "Total days: {{count}}",
+          "spot": "Spot: {{label}}",
+          "from": "From",
+          "to": "to",
+          "agreement": "Agreement",
+          "package": "Package",
+          "bar_services": "Bar services",
+          "services": "Services",
+          "hourly_services": "Hourly services",
+          "applied_price": "Applied price",
+          "paid": "Paid",
+          "payment_mode": "Payment method",
+          "choose": "Select",
+          "total": "Final balance",
+          "deposit": "Deposit",
+          "balance_due": "Left to pay",
+          "tags": {
+            "pets": "Pets",
+            "wheelchair": "Disability",
+            "baby": "Children",
+            "smoking": "Smoker",
+            "lock": "Padlock",
+            "question": "Question mark",
+            "warning": "Exclamation mark",
+            "check": "Tick",
+            "cross": "Cross",
+            "arrow_up": "Up arrow",
+            "car": "Car"
+          }
+        },
+        "payment_modes": {
+          "cash": "Cash",
+          "credit_card": "Credit card",
+          "bank_transfer": "Bank transfer",
+          "other": "Other"
+        },
+        "payments": {
+          "entries": "Transactions",
+          "amount": "Amount",
+          "type": "Type",
+          "mode": "Method",
+          "types": {
+            "deposit": "Deposit",
+            "payment": "Payment",
+            "expense": "Expense",
+            "refund": "Refund",
+            "adjustment": "Adjustment"
+          },
+          "cancel_entry": "Cancel transaction",
+          "edit_entry": "Edit transaction",
+          "no_entries": "No transactions",
+          "add_extra": "Add extra",
+          "add_deposit": "Add deposit",
+          "receipts": "Receipts issued",
+          "date": "Date",
+          "time": "Time",
+          "cancelled": "Cancelled",
+          "no_receipts": "No receipts",
+          "print_bill": "Print bill",
+          "print_receipt": "Print receipt"
+        },
+        "last_entrance": "Last entrance",
+        "entrance_at": "{{date}} at {{time}}",
+        "no_entrances": "No entrances",
+        "all_entrances": "See all →",
+        "attach_file": "Attach file",
+        "card": "Card →",
+        "leave": "Leave without saving",
+        "save": "Save",
+        "save_and_leave": "Save and leave",
+        "updated": "Last change: {{date}}, {{time}}",
+        "updated_by": "Last change: {{date}}, {{time}}, {{user}}",
+        "entrances": {
+          "title": "Entrances",
+          "day": "Day",
+          "time": "Time",
+          "spot": "Spot",
+          "close": "Close"
         }
       }
     },

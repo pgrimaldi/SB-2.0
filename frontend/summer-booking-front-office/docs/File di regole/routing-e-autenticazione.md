@@ -150,3 +150,8 @@ pannello.
 - Ogni pagina sta in `views/bookings/<pagina>/` e ha in `BOOKINGS_PAGES` il suo `loadComponent` e il suo
   `readPermission`. È fatta Prenotazioni (`reservations`, `bookings.list`, `docs/Pagine/prenotazioni.md`); le altre
   sono vuote (nessun `loadComponent`) e senza permesso finché non arriva il loro mockup.
+- Una pagina può avere pagine figlie senza voce nel pannello (`subPages` della voce, come in `SETTINGS_PAGES`):
+  `app.routes.ts` le aggiunge accanto a lei con `unsavedChangesGuard`. Prenotazioni ha il dettaglio della prenotazione,
+  `reservations/:idReservation` (`RESERVATION_ID_PARAM`, `bookings.read`, `docs/Pagine/dettaglio-prenotazione.md`):
+  chi lo apre usa `reservationDetailUrl(id)` e mette la provenienza nello `state` della navigazione
+  (`RESERVATION_ORIGIN_STATE`, enum `ReservationDetailOrigin`), mai nell'indirizzo.

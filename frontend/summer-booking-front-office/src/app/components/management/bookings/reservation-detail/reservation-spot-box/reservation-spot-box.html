@@ -1,0 +1,169 @@
+<section class="reservation__spot">
+  <div class="reservation__spot__header">
+    <h3 class="reservation__spot__title" dir="auto">
+      {{ 'management.bookings.reservation_detail.spot.title' | translate: { label: label() } }}
+    </h3>
+    <app-icon-button
+      class="reservation__spot__icon__button"
+      [pathIcon]="deleteIcon"
+      [disabled]="true"
+      [label]="'management.bookings.reservation_detail.spot.delete' | translate"
+    />
+  </div>
+
+  <div class="reservation__spot__body">
+    <div class="reservation__spot__group">
+      <span class="reservation__spot__label">
+        {{ 'management.bookings.reservation_detail.spot.dates' | translate }}
+      </span>
+      <div class="reservation__spot__dates">
+        <app-filled-date-field [readonly]="true" [value]="line().from" [pathIcon]="calendarIcon" />
+        <app-filled-date-field [readonly]="true" [value]="line().to" [pathIcon]="calendarIcon" />
+        @if (days() !== null) {
+          <span class="reservation__spot__label">
+            {{ 'management.bookings.reservation_detail.spot.days' | translate: { count: days() } }}
+          </span>
+        }
+        <app-filled-select
+          class="reservation__spot__day__part"
+          [readonly]="true"
+          [options]="dayPartOptions()"
+          [value]="line().dayPart"
+        />
+      </div>
+      <app-button
+        class="reservation__spot__link"
+        [appearance]="ButtonAppearance.Secondary"
+        [size]="ButtonSize.Small"
+        [disabled]="true"
+      >
+        {{ 'management.bookings.reservation_detail.spot.seasonal_link' | translate }}
+      </app-button>
+    </div>
+
+    <div class="reservation__spot__group">
+      <app-section-title
+        [text]="'management.bookings.reservation_detail.spot.agreements' | translate"
+        [pathIcon]="agreementIcon"
+      />
+      <app-filled-select
+        [readonly]="true"
+        [options]="agreementChoices()"
+        [value]="line().agreementPartnerId ?? NO_AGREEMENT"
+        [error]="agreementError()"
+        (openRequest)="agreementOpenRequest.emit()"
+      />
+      <app-toggle [checked]="line().voucherPriceListId !== null" [disabled]="true">
+        {{ 'management.bookings.reservation_detail.spot.voucher' | translate }}
+      </app-toggle>
+    </div>
+
+    <div class="reservation__spot__group">
+      <app-section-title
+        [text]="'management.bookings.reservation_detail.spot.package' | translate"
+        [pathIcon]="packageIcon"
+      />
+      <app-filled-select
+        [readonly]="true"
+        [options]="packageOptions()"
+        [value]="line().priceListId"
+      />
+    </div>
+
+    @if (line().additionals.length) {
+      <div class="reservation__spot__group">
+        <span class="reservation__spot__label">
+          {{ 'management.bookings.reservation_detail.spot.additionals' | translate }}
+        </span>
+        @for (additional of line().additionals; track $index) {
+          <div class="reservation__spot__additional">
+            <span class="reservation__spot__additional__name" dir="auto">{{
+              additional.name
+            }}</span>
+            <app-filled-number-field
+              class="reservation__spot__quantity"
+              [readonly]="true"
+              [value]="additional.quantity"
+            />
+            <app-filled-text-field
+              [readonly]="true"
+              [value]="datesOf(additional)"
+              [placeholder]="'management.bookings.reservation_detail.spot.some_days' | translate"
+              [pathIcon]="calendarIcon"
+            />
+          </div>
+        }
+      </div>
+    }
+
+    <div class="reservation__spot__actions">
+      <app-button
+        [appearance]="ButtonAppearance.Secondary"
+        [size]="ButtonSize.Small"
+        [pathIcon]="addIcon"
+        [disabled]="true"
+      >
+        {{ 'management.bookings.reservation_detail.spot.add_spot' | translate }}
+      </app-button>
+      <app-button
+        [appearance]="ButtonAppearance.Secondary"
+        [size]="ButtonSize.Small"
+        [pathIcon]="addIcon"
+        [disabled]="true"
+      >
+        {{ 'management.bookings.reservation_detail.spot.add_absences' | translate }}
+      </app-button>
+      <app-button
+        [appearance]="ButtonAppearance.Secondary"
+        [size]="ButtonSize.Small"
+        [pathIcon]="repeatIcon"
+        [disabled]="true"
+      >
+        {{ 'management.bookings.reservation_detail.spot.repeat' | translate }}
+      </app-button>
+      <app-button
+        [appearance]="ButtonAppearance.Secondary"
+        [size]="ButtonSize.Small"
+        [pathIcon]="moveIcon"
+        [disabled]="true"
+      >
+        {{ 'management.bookings.reservation_detail.spot.move' | translate }}
+      </app-button>
+    </div>
+
+    @if (movesShown().length) {
+      <div class="reservation__spot__moves">
+        <span class="reservation__spot__label">
+          {{ 'management.bookings.reservation_detail.spot.moves' | translate }}
+        </span>
+        @for (move of movesShown(); track move.id) {
+          <div class="reservation__spot__move">
+            <span>
+              {{
+                'management.bookings.reservation_detail.spot.move_from'
+                  | translate: { date: move.from }
+              }}
+            </span>
+            <span>
+              {{
+                'management.bookings.reservation_detail.spot.move_to' | translate: { date: move.to }
+              }}
+            </span>
+            <span dir="auto">
+              {{
+                'management.bookings.reservation_detail.spot.move_spot'
+                  | translate: { label: move.spotLabel }
+              }}
+            </span>
+            <app-icon-button
+              class="reservation__spot__icon__button"
+              [pathIcon]="deleteIcon"
+              [disabled]="true"
+              [label]="'management.bookings.reservation_detail.spot.delete_move' | translate"
+            />
+          </div>
+        }
+      </div>
+    }
+  </div>
+</section>

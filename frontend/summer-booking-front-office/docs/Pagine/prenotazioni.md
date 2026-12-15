@@ -11,8 +11,9 @@ Rotta `/bookings/reservations`, prima pagina della sezione Prenotazioni (vedi "S
 - Colonne: Cognome e nome, Dal, al, Stato (del pagamento), Postazione, Totale, Da incassare. Oggi si ordinano Cognome e
   nome, Dal e al; le altre quando il backend farà `booking-list`. Cognome e nome e Stato hanno più spazio (18%
   ciascuna), perché "In attesa di pagamento" stia intero a 1280px.
-- Bottoni di ogni riga: il cestino (`standardRowActions`) e la freccia "Apri prenotazione", spenta finché non c'è la
-  pagina della prenotazione. In arabo la freccia punta a sinistra.
+- Bottoni di ogni riga: il cestino (`standardRowActions`) e la freccia "Apri prenotazione", che apre la pagina della
+  prenotazione (`docs/Pagine/dettaglio-prenotazione.md`) con la provenienza nello `state` della navigazione; spenta
+  senza `bookings.read`. In arabo la freccia punta a sinistra.
 - Caselle delle righe: con più righe scelte compaiono "Cancella selezioni" ed elimina, senza duplica
   (`[isDuplicateSelectedHidden]="true"`).
 - Il paginatore è solo sotto la tabella, come in tutte le pagine.

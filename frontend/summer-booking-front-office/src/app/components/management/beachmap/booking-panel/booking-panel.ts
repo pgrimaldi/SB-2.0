@@ -26,7 +26,7 @@ export const BOOKING_PANEL_MIN_WIDTH_REM = 24;
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Day, month and year, as `01/06/2026` in Italian. */
 const DAY: Intl.DateTimeFormatOptions = { ...DATE_FORMATS.display.dateInput, timeZone: 'UTC' };
-const TAG_ICONS: Readonly<Record<CustomerTag, string>> = {
+export const CUSTOMER_TAG_ICONS: Readonly<Record<CustomerTag, string>> = {
   [CustomerTag.Pets]: '/assets/images/beach_booking_dog.svg',
   [CustomerTag.Wheelchair]: '/assets/images/beach_booking_disabled.svg',
   [CustomerTag.Baby]: '/assets/images/beach_booking_baby.svg',
@@ -183,7 +183,7 @@ export class BookingPanel {
       group: reservation.group,
       tags: Object.values(CustomerTag).map((tag) => ({
         tag,
-        icon: [TAG_ICONS[tag]],
+        icon: [CUSTOMER_TAG_ICONS[tag]],
         isOn: reservation.customerTags.includes(tag),
       })),
     };

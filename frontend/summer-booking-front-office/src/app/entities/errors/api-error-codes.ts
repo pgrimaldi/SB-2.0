@@ -69,6 +69,7 @@ export enum ApiErrorCode {
   BookingSpotUnavailable = 'booking.spot_unavailable',
   BookingVersionConflict = 'booking.version_conflict',
   PaymentPropertyRequired = 'payment.property_required',
+  PaymentReservationNotFound = 'payment.reservation_not_found',
   NotificationPropertyRequired = 'notification.property_required',
   NotificationTestEmailFailed = 'notification.test_email_failed',
   NotificationTestEmailBlocked = 'notification.test_email_blocked',

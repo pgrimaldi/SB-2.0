@@ -783,8 +783,6 @@ Nessun payload.
 | `receiptsVoided` | number (intero, non letto) |
 | `receiptsVoidPending` | number (intero, non letto) |
 
-# Magazzino
-
 ### POST `/api/booking/groups/group-combobox`
 
 **Payload JSON**
@@ -812,6 +810,385 @@ Nessun payload.
 |---|---|
 | `[].id` | string (UUID) |
 | `[].value` | string |
+
+## Dettaglio prenotazione
+
+### GET `/api/booking/reservations/{id}`
+
+**Payload JSON**
+
+Nessun payload.
+
+**Response JSON**
+
+```json
+{
+  "id": "string (UUID)",
+  "bookingNumber": "string",
+  "reservationCode": "string",
+  "status": "string (enum ReservationStatus: pending, confirmed, cancelled)",
+  "cancellationReason": "string (enum CancellationReason) | null",
+  "channel": "string (enum BookingChannel: customer, manager)",
+  "isSeasonal": "boolean",
+  "from": "string (data, AAAA-MM-GG) | null",
+  "to": "string (data, AAAA-MM-GG) | null",
+  "customer": {
+    "id": "string (UUID)",
+    "fullName": "string | null",
+    "email": "string | null",
+    "phoneCountryCode": "string | null",
+    "phone": "string | null",
+    "isBlacklisted": "boolean",
+    "marketingConsent": "string (enum MarketingConsentStatus: unknown, granted, withdrawn) | null (nuovo, chiesto al backend)"
+  },
+  "paymentStatus": "string (enum PaymentStatus: paid, partial, unpaid)",
+  "amounts": {
+    "subtotal": "number (decimale)",
+    "codeDiscount": "number (decimale)",
+    "discountCode": "string | null",
+    "manualDiscount": {
+      "type": "string (enum AdjustmentType: percentage, amount)",
+      "value": "number (decimale)",
+      "label": "string | null"
+    },
+    "manualDiscountAmount": "number (decimale)",
+    "surcharge": {
+      "type": "string (enum AdjustmentType: percentage, amount)",
+      "value": "number (decimale)",
+      "label": "string | null"
+    },
+    "surchargeAmount": "number (decimale)",
+    "priceOverride": "number (decimale) | null",
+    "total": "number (decimale)",
+    "deposit": "number (decimale)",
+    "paid": "number (decimale)",
+    "balanceDue": "number (decimale)",
+    "creditAmount": "number (decimale)",
+    "prevalentPaymentMode": "string (enum PaymentMode: cash, credit_card, bank_transfer, other) | null",
+    "isMarkedPaid": "boolean"
+  },
+  "note": "string | null",
+  "noteUpdatedAt": "string (ISO 8601, UTC) | null",
+  "noteUpdatedBy": "string (UUID) | null",
+  "customerTags": "string[]",
+  "guests": "string[]",
+  "lines": [
+    {
+      "id": "string (UUID)",
+      "lineNumber": "string",
+      "spotId": "string (UUID) | null",
+      "spotLabel": "string | null",
+      "spotType": "string | null",
+      "sectorId": "string (UUID) | null",
+      "sectorName": "string | null",
+      "from": "string (data, AAAA-MM-GG)",
+      "to": "string (data, AAAA-MM-GG)",
+      "dayPart": "string (enum DayPart: full_day, morning, afternoon)",
+      "seats": "number (intero)",
+      "isArea": "boolean",
+      "priceListId": "string (UUID) | null",
+      "packageName": "string | null",
+      "manualPrice": "number (decimale) | null",
+      "amount": "number (decimale) | null",
+      "agreementPartnerId": "string (UUID) | null",
+      "agreementPriceListId": "string (UUID) | null",
+      "voucherPriceListId": "string (UUID) | null",
+      "additionals": [
+        {
+          "priceListId": "string (UUID) | null",
+          "name": "string",
+          "quantity": "number (intero)",
+          "dates": "string[] (date, AAAA-MM-GG; vuoto = tutto il soggiorno)",
+          "amount": "number (decimale) | null"
+        }
+      ],
+      "enteredToday": "boolean",
+      "releasedDays": [
+        {
+          "offerId": "string (UUID)",
+          "date": "string (data, AAAA-MM-GG)",
+          "dayPart": "string (enum DayPart: full_day, morning, afternoon)",
+          "kind": "string (enum ReleaseKind: sharing, absence)",
+          "state": "string (enum ResaleOfferState: available, reassigned, withdrawn)",
+          "excludesFromPrice": "boolean",
+          "takenByReservationId": "string (UUID) | null"
+        }
+      ]
+    }
+  ],
+  "checkedInAt": "string (ISO 8601, UTC) | null",
+  "checkedOutAt": "string (ISO 8601, UTC) | null",
+  "isTrashed": "boolean",
+  "trashedAt": "string (ISO 8601, UTC) | null",
+  "createdAt": "string (ISO 8601, UTC)",
+  "createdBy": "string (UUID) | null",
+  "updatedAt": "string (ISO 8601, UTC)",
+  "updatedByName": "string | null (nuovo, chiesto al backend)",
+  "warnings": "string[]",
+  "group": {
+    "id": "string (UUID)",
+    "name": "string",
+    "reservationCount": "number (intero)"
+  },
+  "isRenewal": "boolean",
+  "isSplitPart": "boolean",
+  "kind": "string (enum ReservationKind: spot, service)",
+  "services": [
+    {
+      "id": "string (UUID)",
+      "serviceId": "string (UUID) | null",
+      "kind": "string (enum ServiceKind: bar, normal, hourly, automatic_price)",
+      "name": "string",
+      "variant": "string | null",
+      "quantity": "number (intero)",
+      "date": "string (data, AAAA-MM-GG) | null",
+      "slotStart": "string (ora, HH:mm:ss) | null",
+      "slotEnd": "string (ora, HH:mm:ss) | null",
+      "timeSlotId": "string (UUID) | null",
+      "amount": "number (decimale) | null",
+      "spotId": "string (UUID) | null"
+    }
+  ],
+  "tables": [
+    {
+      "id": "string (UUID)",
+      "tableServiceId": "string (UUID)",
+      "name": "string",
+      "date": "string (data, AAAA-MM-GG)",
+      "slotStart": "string (ora, HH:mm:ss)",
+      "slotEnd": "string (ora, HH:mm:ss)",
+      "covers": "number (intero)",
+      "tableSeats": "number[] (interi)",
+      "depositDue": "number (decimale) | null"
+    }
+  ],
+  "receipts": [
+    {
+      "id": "string (UUID)",
+      "issuedAt": "string (ISO 8601, UTC)",
+      "amount": "number (decimale) | null",
+      "isCancelled": "boolean"
+    }
+  ],
+  "entrances": [
+    {
+      "enteredAt": "string (ISO 8601, UTC)",
+      "spotLabel": "string | null",
+      "sectorName": "string | null"
+    }
+  ],
+  "moves": [
+    {
+      "id": "string (UUID)",
+      "from": "string (data, AAAA-MM-GG)",
+      "to": "string (data, AAAA-MM-GG)",
+      "fromSpotId": "string (UUID)",
+      "fromSpotLabel": "string | null",
+      "fromSectorName": "string | null",
+      "toSpotId": "string (UUID)",
+      "toSpotLabel": "string | null",
+      "toSectorName": "string | null",
+      "movedAt": "string (ISO 8601, UTC)"
+    }
+  ],
+  "version": "number (intero)"
+}
+```
+
+**Payload tabella**
+
+Nessun payload.
+
+**Response tabella**
+
+| Campo | Tipo |
+|---|---|
+| `id` | string (UUID) |
+| `bookingNumber` | string |
+| `reservationCode` | string |
+| `status` | string (enum ReservationStatus: pending, confirmed, cancelled) |
+| `cancellationReason` | string (enum CancellationReason) \| null |
+| `channel` | string (enum BookingChannel: customer, manager) |
+| `isSeasonal` | boolean |
+| `from` | string (data, AAAA-MM-GG) \| null |
+| `to` | string (data, AAAA-MM-GG) \| null |
+| `customer` | ReservationCustomer (oggetto) \| null |
+| `customer.id` | string (UUID) |
+| `customer.fullName` | string \| null |
+| `customer.email` | string \| null |
+| `customer.phoneCountryCode` | string \| null |
+| `customer.phone` | string \| null |
+| `customer.isBlacklisted` | boolean |
+| `customer.marketingConsent` | string (enum MarketingConsentStatus: unknown, granted, withdrawn) \| null (nuovo, chiesto al backend) |
+| `paymentStatus` | string (enum PaymentStatus: paid, partial, unpaid) |
+| `amounts` | ReservationAmounts (oggetto) \| null |
+| `amounts.subtotal` | number (decimale) |
+| `amounts.codeDiscount` | number (decimale) |
+| `amounts.discountCode` | string \| null |
+| `amounts.manualDiscount` | AdjustmentInput (oggetto) \| null |
+| `amounts.manualDiscount.type` | string (enum AdjustmentType: percentage, amount) |
+| `amounts.manualDiscount.value` | number (decimale) |
+| `amounts.manualDiscount.label` | string \| null |
+| `amounts.manualDiscountAmount` | number (decimale) |
+| `amounts.surcharge` | AdjustmentInput (oggetto) \| null |
+| `amounts.surcharge.type` | string (enum AdjustmentType: percentage, amount) |
+| `amounts.surcharge.value` | number (decimale) |
+| `amounts.surcharge.label` | string \| null |
+| `amounts.surchargeAmount` | number (decimale) |
+| `amounts.priceOverride` | number (decimale) \| null |
+| `amounts.total` | number (decimale) |
+| `amounts.deposit` | number (decimale) |
+| `amounts.paid` | number (decimale) |
+| `amounts.balanceDue` | number (decimale) |
+| `amounts.creditAmount` | number (decimale) |
+| `amounts.prevalentPaymentMode` | string (enum PaymentMode: cash, credit_card, bank_transfer, other) \| null |
+| `amounts.isMarkedPaid` | boolean |
+| `note` | string \| null |
+| `noteUpdatedAt` | string (ISO 8601, UTC) \| null |
+| `noteUpdatedBy` | string (UUID) \| null |
+| `customerTags` | string[] |
+| `guests` | string[] |
+| `lines[]` | ReservationLine[] (array di oggetti) |
+| `lines[].id` | string (UUID) |
+| `lines[].lineNumber` | string |
+| `lines[].spotId` | string (UUID) \| null |
+| `lines[].spotLabel` | string \| null |
+| `lines[].spotType` | string \| null |
+| `lines[].sectorId` | string (UUID) \| null |
+| `lines[].sectorName` | string \| null |
+| `lines[].from` | string (data, AAAA-MM-GG) |
+| `lines[].to` | string (data, AAAA-MM-GG) |
+| `lines[].dayPart` | string (enum DayPart: full_day, morning, afternoon) |
+| `lines[].seats` | number (intero) |
+| `lines[].isArea` | boolean |
+| `lines[].priceListId` | string (UUID) \| null |
+| `lines[].packageName` | string \| null |
+| `lines[].manualPrice` | number (decimale) \| null |
+| `lines[].amount` | number (decimale) \| null |
+| `lines[].agreementPartnerId` | string (UUID) \| null |
+| `lines[].agreementPriceListId` | string (UUID) \| null |
+| `lines[].voucherPriceListId` | string (UUID) \| null |
+| `lines[].additionals[]` | ReservationAdditional[] (array di oggetti, anche vuoto) |
+| `lines[].additionals[].priceListId` | string (UUID) \| null |
+| `lines[].additionals[].name` | string |
+| `lines[].additionals[].quantity` | number (intero) |
+| `lines[].additionals[].dates` | string[] (date, AAAA-MM-GG; vuoto = tutto il soggiorno) |
+| `lines[].additionals[].amount` | number (decimale) \| null |
+| `lines[].enteredToday` | boolean |
+| `lines[].releasedDays[]` | ReleasedDay[] (array di oggetti, anche vuoto) |
+| `lines[].releasedDays[].offerId` | string (UUID) |
+| `lines[].releasedDays[].date` | string (data, AAAA-MM-GG) |
+| `lines[].releasedDays[].dayPart` | string (enum DayPart: full_day, morning, afternoon) |
+| `lines[].releasedDays[].kind` | string (enum ReleaseKind: sharing, absence) |
+| `lines[].releasedDays[].state` | string (enum ResaleOfferState: available, reassigned, withdrawn) |
+| `lines[].releasedDays[].excludesFromPrice` | boolean |
+| `lines[].releasedDays[].takenByReservationId` | string (UUID) \| null |
+| `checkedInAt` | string (ISO 8601, UTC) \| null |
+| `checkedOutAt` | string (ISO 8601, UTC) \| null |
+| `isTrashed` | boolean |
+| `trashedAt` | string (ISO 8601, UTC) \| null |
+| `createdAt` | string (ISO 8601, UTC) |
+| `createdBy` | string (UUID) \| null |
+| `updatedAt` | string (ISO 8601, UTC) |
+| `updatedByName` | string \| null (nuovo, chiesto al backend) |
+| `warnings` | string[] |
+| `group` | ReservationGroup (oggetto) \| null |
+| `group.id` | string (UUID) |
+| `group.name` | string |
+| `group.reservationCount` | number (intero) |
+| `isRenewal` | boolean |
+| `isSplitPart` | boolean |
+| `kind` | string (enum ReservationKind: spot, service) |
+| `services[]` | ReservationService[] (array di oggetti) |
+| `services[].id` | string (UUID) |
+| `services[].serviceId` | string (UUID) \| null |
+| `services[].kind` | string (enum ServiceKind: bar, normal, hourly, automatic_price) |
+| `services[].name` | string |
+| `services[].variant` | string \| null |
+| `services[].quantity` | number (intero) |
+| `services[].date` | string (data, AAAA-MM-GG) \| null |
+| `services[].slotStart` | string (ora, HH:mm:ss) \| null |
+| `services[].slotEnd` | string (ora, HH:mm:ss) \| null |
+| `services[].timeSlotId` | string (UUID) \| null |
+| `services[].amount` | number (decimale) \| null |
+| `services[].spotId` | string (UUID) \| null |
+| `tables[]` | ReservationTable[] (array di oggetti) |
+| `tables[].id` | string (UUID) |
+| `tables[].tableServiceId` | string (UUID) |
+| `tables[].name` | string |
+| `tables[].date` | string (data, AAAA-MM-GG) |
+| `tables[].slotStart` | string (ora, HH:mm:ss) |
+| `tables[].slotEnd` | string (ora, HH:mm:ss) |
+| `tables[].covers` | number (intero) |
+| `tables[].tableSeats` | number[] (interi) |
+| `tables[].depositDue` | number (decimale) \| null |
+| `receipts[]` | ReservationReceipt[] (array di oggetti, anche vuoto; nuovo, chiesto al backend) |
+| `receipts[].id` | string (UUID) |
+| `receipts[].issuedAt` | string (ISO 8601, UTC) |
+| `receipts[].amount` | number (decimale) \| null |
+| `receipts[].isCancelled` | boolean |
+| `entrances[]` | ReservationEntrance[] (array di oggetti, anche vuoto; nuovo, chiesto al backend) |
+| `entrances[].enteredAt` | string (ISO 8601, UTC) |
+| `entrances[].spotLabel` | string \| null |
+| `entrances[].sectorName` | string \| null |
+| `moves[]` | ReservationMove[] (array di oggetti, anche vuoto; nuovo, chiesto al backend) |
+| `moves[].id` | string (UUID) |
+| `moves[].from` | string (data, AAAA-MM-GG) |
+| `moves[].to` | string (data, AAAA-MM-GG) |
+| `moves[].fromSpotId` | string (UUID) |
+| `moves[].fromSpotLabel` | string \| null |
+| `moves[].fromSectorName` | string \| null |
+| `moves[].toSpotId` | string (UUID) |
+| `moves[].toSpotLabel` | string \| null |
+| `moves[].toSectorName` | string \| null |
+| `moves[].movedAt` | string (ISO 8601, UTC) |
+| `version` | number (intero) |
+
+### GET `/api/payment/reservations/{id}/entries`
+
+**Payload JSON**
+
+Nessun payload.
+
+**Response JSON**
+
+```json
+[
+  {
+    "id": "string (UUID)",
+    "reservationId": "string (UUID) | null",
+    "type": "string (enum LedgerEntryType: deposit, payment, expense, refund, adjustment)",
+    "mode": "string (enum PaymentMode: cash, credit_card, bank_transfer, other) | null",
+    "source": "string (enum LedgerSource: manual, online_gateway, payment_link, pos_ofsale, pos_teamsystem, wallet, agreement, reservation_split)",
+    "amount": "number (decimale, con segno)",
+    "occurredAt": "string (ISO 8601, UTC)",
+    "recordedByUserId": "string (UUID) | null",
+    "reversesEntryId": "string (UUID) | null",
+    "reversedByEntryId": "string (UUID) | null"
+  }
+]
+```
+
+**Payload tabella**
+
+Nessun payload.
+
+**Response tabella**
+
+| Campo | Tipo |
+|---|---|
+| `[].id` | string (UUID) |
+| `[].reservationId` | string (UUID) \| null |
+| `[].type` | string (enum LedgerEntryType: deposit, payment, expense, refund, adjustment) |
+| `[].mode` | string (enum PaymentMode: cash, credit_card, bank_transfer, other) \| null |
+| `[].source` | string (enum LedgerSource: manual, online_gateway, payment_link, pos_ofsale, pos_teamsystem, wallet, agreement, reservation_split) |
+| `[].amount` | number (decimale, con segno) |
+| `[].occurredAt` | string (ISO 8601, UTC) |
+| `[].recordedByUserId` | string (UUID) \| null |
+| `[].reversesEntryId` | string (UUID) \| null |
+| `[].reversedByEntryId` | string (UUID) \| null |
+
+# Magazzino
 
 ## POST `/api/catalog/inventory-items/warehouse-list`
 

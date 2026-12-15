@@ -1,0 +1,51 @@
+@use '@angular/material' as mat;
+
+// The popup renders in an overlay outside the component: these styles are global.
+.reservation__entrances__popup__panel {
+  @include mat.dialog-overrides(
+    (
+      container-color: var(--color__layout__surface),
+      container-shape: 0.25rem,
+      container-max-width: none,
+      container-elevation-shadow: 0 0.5rem 2rem var(--color__layout__shadow),
+    )
+  );
+}
+
+// The element in the page only holds the popup template: Material draws the popup above the page.
+app-reservation-entrances-popup {
+  display: contents;
+}
+
+.reservation__entrances__popup {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 0.5625rem 1.5rem 1.5rem;
+  color: var(--color__main__theme__two);
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+}
+
+.reservation__entrances__popup__title {
+  margin: 0;
+  margin-inline-end: 2rem;
+  color: var(--color__main__theme__one);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+}
+
+// No higher than the screen: the list scrolls.
+.reservation__entrances__popup__table {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.375rem 1rem;
+  max-height: 50vh;
+  overflow-y: auto;
+}
+
+.reservation__entrances__popup__label {
+  color: var(--color__main__theme__one);
+  font-weight: 600;
+}

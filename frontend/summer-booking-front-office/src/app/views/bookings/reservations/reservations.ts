@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { DateAdapter } from '@angular/material/core';
+import { Router } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Observable, map, switchMap, tap } from 'rxjs';
 import { AuthBehaviour } from '../../../behaviours/auth/auth.behaviour';
@@ -47,12 +48,14 @@ import { ReservationFilters } from '../../../entities/bookings/reservation-filte
 import { ReservationItem } from '../../../entities/bookings/reservation-item';
 import { FilterField } from '../../../entities/enums/filter-field';
 import { PaymentStatus } from '../../../entities/enums/payment-status';
+import { ReservationDetailOrigin } from '../../../entities/enums/reservation-detail-origin';
 import { ApiProblem } from '../../../entities/errors/api-problem';
 import { MAX_BULK_ITEMS, PageFilter } from '../../../entities/pagination/page';
 import { BulkResult } from '../../../entities/shared/bulk-result';
 import { DateRange } from '../../../entities/shared/date-range';
 import { ReservationsService } from '../../../services/api/booking/reservations.service';
 import { toApiProblem } from '../../../services/api/errors/to-api-problem';
+import { RESERVATION_ORIGIN_STATE, reservationDetailUrl } from '../bookings-pages';
 
 interface ReservationsTexts {
   table: {
@@ -116,6 +119,7 @@ export class Reservations {
   private readonly dateAdapter = inject<DateAdapter<Date>>(DateAdapter);
   private readonly translateService = inject(TranslateService);
   private readonly errorText = inject(ErrorTextBehaviour);
+  private readonly router = inject(Router);
 
   protected readonly ButtonAppearance = ButtonAppearance;
   protected readonly ButtonSize = ButtonSize;
@@ -237,14 +241,14 @@ export class Reservations {
     this.translateService.stream('management.bookings.reservations.open') as Observable<string>,
     { initialValue: '' },
   );
-  /** Opening a booking waits for its page: the arrow is there, off. */
+  private readonly isReadDenied = inject(PermissionBehaviour).isDenied(Permission.BookingsRead);
   protected readonly rowActions = computed<readonly TableRowAction<ReservationRow>[]>(() => [
     ...this.deleteAction(),
     {
       label: this.openLabel(),
       icon: OPEN_ICON,
-      action: () => undefined,
-      isDisabled: () => true,
+      action: ({ idBooking }) => idBooking && this.open(idBooking),
+      isDisabled: () => this.isReadDenied(),
     },
   ]);
 
@@ -317,6 +321,12 @@ export class Reservations {
   protected afterDeleteError(table: { reload(): void }): void {
     this.forget(this.idBookingsToDelete());
     table.reload();
+  }
+
+  private open(idBooking: string): void {
+    void this.router.navigate(reservationDetailUrl(idBooking), {
+      state: { [RESERVATION_ORIGIN_STATE]: ReservationDetailOrigin.Reservations },
+    });
   }
 
   private forget(idBookings: readonly string[]): void {

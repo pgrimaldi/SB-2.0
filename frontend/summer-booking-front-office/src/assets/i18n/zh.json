@@ -140,7 +140,8 @@
       "version_conflict": "期间有预订被修改，请重试。"
     },
     "payment": {
-      "property_required": "您的账户未关联任何浴场：请使用浴场的账户登录。"
+      "property_required": "您的账户未关联任何浴场：请使用浴场的账户登录。",
+      "reservation_not_found": "该预订已不存在。"
     },
     "notification": {
       "property_required": "您的账户未关联任何浴场：请使用浴场的账户登录。",
@@ -603,6 +604,141 @@
           "voucher_percentage": "输入预订价格的百分比",
           "cancel": "返回",
           "confirm": "确认"
+        }
+      },
+      "reservation_detail": {
+        "back": "返回",
+        "check_in": "入住",
+        "check_out": "退房",
+        "actions": "你想做什么？",
+        "new_booking": "新预订",
+        "customer": {
+          "title": "客户信息",
+          "edit": "编辑客户",
+          "marketing": "营销",
+          "full_name": "姓名",
+          "phone": "手机",
+          "email": "邮箱",
+          "generic_user": "通用用户",
+          "daily": "单日",
+          "seasonal": "季节",
+          "add_guests": "添加客人",
+          "customer_card": "客户档案 →"
+        },
+        "spot": {
+          "title": "位置 {{label}}",
+          "delete": "删除位置",
+          "dates": "日期",
+          "days": "天数：{{count}}",
+          "seasonal_link": "按季节时段设置不同位置 →",
+          "agreements": "协议",
+          "no_agreement": "无协议",
+          "voucher": "代金券",
+          "package": "套餐",
+          "additionals": "附加物品/服务",
+          "some_days": "仅选择部分日期",
+          "add_spot": "添加位置",
+          "add_absences": "添加计划缺席",
+          "repeat": "重复预订",
+          "move": "移动预订",
+          "moves": "已做的移动",
+          "move_from": "从 {{date}}",
+          "move_to": "至 {{date}}",
+          "move_spot": "在位置：{{label}}",
+          "delete_move": "删除移动",
+          "day_part": {
+            "full_day": "全天",
+            "morning": "上午",
+            "afternoon": "下午"
+          }
+        },
+        "add": {
+          "title": "添加",
+          "bar_services": "酒吧服务",
+          "services": "服务",
+          "hourly_services": "按时服务"
+        },
+        "note": "备注",
+        "summary": {
+          "title": "摘要",
+          "total_days": "总天数：{{count}}",
+          "spot": "位置：{{label}}",
+          "from": "从",
+          "to": "至",
+          "agreement": "协议",
+          "package": "套餐",
+          "bar_services": "酒吧服务",
+          "services": "服务",
+          "hourly_services": "按时服务",
+          "applied_price": "适用价格",
+          "paid": "已付",
+          "payment_mode": "付款方式",
+          "choose": "选择",
+          "total": "最终余额",
+          "deposit": "定金",
+          "balance_due": "待付",
+          "tags": {
+            "pets": "宠物",
+            "wheelchair": "残障",
+            "baby": "儿童",
+            "smoking": "吸烟者",
+            "lock": "锁",
+            "question": "问号",
+            "warning": "感叹号",
+            "check": "勾选",
+            "cross": "叉号",
+            "arrow_up": "向上箭头",
+            "car": "汽车"
+          }
+        },
+        "payment_modes": {
+          "cash": "现金",
+          "credit_card": "信用卡",
+          "bank_transfer": "银行转账",
+          "other": "其他"
+        },
+        "payments": {
+          "entries": "款项",
+          "amount": "金额",
+          "type": "类型",
+          "mode": "方式",
+          "types": {
+            "deposit": "定金",
+            "payment": "付款",
+            "expense": "支出",
+            "refund": "退款",
+            "adjustment": "调整"
+          },
+          "cancel_entry": "撤销款项",
+          "edit_entry": "编辑款项",
+          "no_entries": "无款项",
+          "add_extra": "添加额外",
+          "add_deposit": "添加定金",
+          "receipts": "已开收据",
+          "date": "日期",
+          "time": "时间",
+          "cancelled": "已作废",
+          "no_receipts": "无收据",
+          "print_bill": "打印账单",
+          "print_receipt": "打印收据"
+        },
+        "last_entrance": "最近入场",
+        "entrance_at": "{{date}} {{time}}",
+        "no_entrances": "无入场",
+        "all_entrances": "查看全部 →",
+        "attach_file": "附加文件",
+        "card": "会员卡 →",
+        "leave": "不保存退出",
+        "save": "保存",
+        "save_and_leave": "保存并退出",
+        "updated": "最后修改：{{date}}，{{time}}",
+        "updated_by": "最后修改：{{date}}，{{time}}，{{user}}",
+        "entrances": {
+          "title": "入场记录",
+          "day": "日期",
+          "time": "时间",
+          "spot": "位置",
+          "close": "关闭"
         }
       }
     },

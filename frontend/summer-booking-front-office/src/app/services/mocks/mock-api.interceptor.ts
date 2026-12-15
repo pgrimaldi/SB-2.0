@@ -5,6 +5,7 @@ import { entriesListMock } from './audit/audit.mock';
 import { mapDayMock } from './booking/booking-map.mock';
 import { groupComboboxMock } from './booking/groups.mock';
 import { bookingListMock, deleteReservationsMock } from './booking/reservations.mock';
+import { paymentEntriesMock, reservationMock } from './booking/reservation-detail.mock';
 import { loginMock, logoutMock, refreshMock } from './auth/auth.mock';
 import {
   automaticPriceListMock,
@@ -193,6 +194,8 @@ const TARIFF_PERIODS_URL =
 /** The sectors: the add, one sector by id, or the bulk delete and duplicate. */
 const SECTORS_URL = /^\/catalog\/sectors(?:\/(bulk-delete|bulk-duplicate)|\/([^/]+))?$/;
 const MAP_SPOT_URL = /^\/catalog\/map\/spots\/([^/]+)$/;
+const RESERVATION_URL = /^\/booking\/reservations\/([^/]+)$/;
+const PAYMENT_ENTRIES_URL = /^\/payment\/reservations\/([^/]+)\/entries$/;
 const INVENTORY_ITEM_URL = /^\/catalog\/inventory-items\/([^/]+)$/;
 const EDIT_WAREHOUSE_ITEM_URL = /^\/catalog\/inventory-items\/edit-warehouse-item\/([^/]+)$/;
 
@@ -599,6 +602,21 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
     request.url === `${environment.apiBaseUrl}/booking/map`
   ) {
     return mapDayMock(request);
+  }
+
+  const reservation =
+    request.method === HttpMethod.Get && request.url.startsWith(environment.apiBaseUrl)
+      ? RESERVATION_URL.exec(request.url.slice(environment.apiBaseUrl.length))
+      : null;
+  if (reservation) {
+    return reservationMock(request, decodeURIComponent(reservation[1]));
+  }
+  const paymentEntries =
+    request.method === HttpMethod.Get && request.url.startsWith(environment.apiBaseUrl)
+      ? PAYMENT_ENTRIES_URL.exec(request.url.slice(environment.apiBaseUrl.length))
+      : null;
+  if (paymentEntries) {
+    return paymentEntriesMock(request, decodeURIComponent(paymentEntries[1]));
   }
 
   if (

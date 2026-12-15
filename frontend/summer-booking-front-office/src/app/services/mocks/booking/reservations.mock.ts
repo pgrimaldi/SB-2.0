@@ -152,7 +152,7 @@ export const deleteReservationsMock = (
  * The values of each filter a booking matches: the payment, the hotel and the seasonal pass as in the
  * Database mock, the rest invented from the row; "In scadenza" on the last day, from tomorrow in Italy.
  */
-function filterDataOf(row: ReservationRow): Record<string, readonly string[]> {
+export function filterDataOf(row: ReservationRow): Record<string, readonly string[]> {
   const index = RESERVATIONS.indexOf(row);
   const hidden = hiddenDataOf(row);
   const groups = GROUPS.filter(({ propertyId }) => propertyId === row.propertyId);
@@ -185,7 +185,7 @@ function filterDataOf(row: ReservationRow): Record<string, readonly string[]> {
 }
 
 /** The row of the table: spots, amounts and payment invented from the booking, what is paid follows the status. */
-function bookingOf(row: ReservationRow): ReservationItem {
+export function bookingOf(row: ReservationRow): ReservationItem {
   const index = RESERVATIONS.indexOf(row);
   const paymentStatus = hiddenDataOf(row).paymentStatus as string as PaymentStatus;
   const days =

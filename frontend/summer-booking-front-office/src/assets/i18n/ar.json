@@ -140,7 +140,8 @@
       "version_conflict": "تم تعديل أحد الحجوزات في هذه الأثناء: حاول مرة أخرى."
     },
     "payment": {
-      "property_required": "حسابك غير مرتبط بأي منشأة: سجّل الدخول بحساب المنشأة."
+      "property_required": "حسابك غير مرتبط بأي منشأة: سجّل الدخول بحساب المنشأة.",
+      "reservation_not_found": "لم يعد الحجز موجودًا."
     },
     "notification": {
       "property_required": "حسابك غير مرتبط بأي منشأة: سجّل الدخول بحساب المنشأة.",
@@ -603,6 +604,141 @@
           "voucher_percentage": "أدخل نسبة مئوية من سعر الحجز",
           "cancel": "رجوع",
           "confirm": "تأكيد"
+        }
+      },
+      "reservation_detail": {
+        "back": "رجوع",
+        "check_in": "تسجيل الوصول",
+        "check_out": "تسجيل المغادرة",
+        "actions": "ماذا تريد أن تفعل؟",
+        "new_booking": "حجز جديد",
+        "customer": {
+          "title": "معلومات العميل",
+          "edit": "تعديل العميل",
+          "marketing": "التسويق",
+          "full_name": "الاسم الكامل",
+          "phone": "الجوال",
+          "email": "البريد الإلكتروني",
+          "generic_user": "مستخدم عام",
+          "daily": "يومي",
+          "seasonal": "موسمي",
+          "add_guests": "إضافة ضيوف",
+          "customer_card": "بطاقة العميل ←"
+        },
+        "spot": {
+          "title": "الموقع {{label}}",
+          "delete": "حذف الموقع",
+          "dates": "التواريخ",
+          "days": "الأيام: {{count}}",
+          "seasonal_link": "مواقع مختلفة لكل فترة موسمية ←",
+          "agreements": "الاتفاقيات",
+          "no_agreement": "بلا اتفاقية",
+          "voucher": "قسيمة",
+          "package": "الباقة",
+          "additionals": "مواد/خدمات إضافية",
+          "some_days": "اختر بعض الأيام فقط",
+          "add_spot": "إضافة موقع",
+          "add_absences": "إضافة غيابات مجدولة",
+          "repeat": "حجز متكرر",
+          "move": "نقل الحجز",
+          "moves": "عمليات النقل المنجزة",
+          "move_from": "من {{date}}",
+          "move_to": "إلى {{date}}",
+          "move_spot": "على الموقع: {{label}}",
+          "delete_move": "حذف النقل",
+          "day_part": {
+            "full_day": "يوم كامل",
+            "morning": "صباحًا",
+            "afternoon": "بعد الظهر"
+          }
+        },
+        "add": {
+          "title": "إضافة",
+          "bar_services": "خدمات البار",
+          "services": "الخدمات",
+          "hourly_services": "الخدمات بالساعة"
+        },
+        "note": "ملاحظات",
+        "summary": {
+          "title": "الملخص",
+          "total_days": "مجموع الأيام: {{count}}",
+          "spot": "الموقع: {{label}}",
+          "from": "من",
+          "to": "إلى",
+          "agreement": "الاتفاقية",
+          "package": "الباقة",
+          "bar_services": "خدمات البار",
+          "services": "الخدمات",
+          "hourly_services": "الخدمات بالساعة",
+          "applied_price": "السعر المطبق",
+          "paid": "مدفوع",
+          "payment_mode": "طريقة الدفع",
+          "choose": "اختر",
+          "total": "الرصيد النهائي",
+          "deposit": "العربون",
+          "balance_due": "المتبقي للدفع",
+          "tags": {
+            "pets": "حيوانات أليفة",
+            "wheelchair": "إعاقة",
+            "baby": "أطفال",
+            "smoking": "مدخن",
+            "lock": "قفل",
+            "question": "علامة استفهام",
+            "warning": "علامة تعجب",
+            "check": "علامة صح",
+            "cross": "علامة خطأ",
+            "arrow_up": "سهم لأعلى",
+            "car": "سيارة"
+          }
+        },
+        "payment_modes": {
+          "cash": "نقدًا",
+          "credit_card": "بطاقة ائتمان",
+          "bank_transfer": "تحويل بنكي",
+          "other": "أخرى"
+        },
+        "payments": {
+          "entries": "الحركات",
+          "amount": "المبلغ",
+          "type": "النوع",
+          "mode": "الطريقة",
+          "types": {
+            "deposit": "عربون",
+            "payment": "دفعة",
+            "expense": "مصروف",
+            "refund": "استرداد",
+            "adjustment": "تسوية"
+          },
+          "cancel_entry": "إلغاء الحركة",
+          "edit_entry": "تعديل الحركة",
+          "no_entries": "لا توجد حركات",
+          "add_extra": "إضافة إضافي",
+          "add_deposit": "إضافة عربون",
+          "receipts": "الإيصالات الصادرة",
+          "date": "التاريخ",
+          "time": "الوقت",
+          "cancelled": "ملغى",
+          "no_receipts": "لا توجد إيصالات",
+          "print_bill": "طباعة الفاتورة المبدئية",
+          "print_receipt": "طباعة الإيصال"
+        },
+        "last_entrance": "آخر دخول",
+        "entrance_at": "{{date}} الساعة {{time}}",
+        "no_entrances": "لا يوجد دخول",
+        "all_entrances": "عرض الكل ←",
+        "attach_file": "إرفاق ملف",
+        "card": "البطاقة ←",
+        "leave": "خروج دون حفظ",
+        "save": "حفظ",
+        "save_and_leave": "حفظ وخروج",
+        "updated": "آخر تعديل: {{date}}، الساعة {{time}}",
+        "updated_by": "آخر تعديل: {{date}}، الساعة {{time}}، {{user}}",
+        "entrances": {
+          "title": "الدخول",
+          "day": "اليوم",
+          "time": "الوقت",
+          "spot": "الموقع",
+          "close": "إغلاق"
         }
       }
     },

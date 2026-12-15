@@ -140,7 +140,8 @@
       "version_conflict": "Mientras tanto se ha modificado una reserva: inténtalo de nuevo."
     },
     "payment": {
-      "property_required": "Tu cuenta no está vinculada a ningún establecimiento: inicia sesión con una cuenta del establecimiento."
+      "property_required": "Tu cuenta no está vinculada a ningún establecimiento: inicia sesión con una cuenta del establecimiento.",
+      "reservation_not_found": "La reserva ya no existe."
     },
     "notification": {
       "property_required": "Tu cuenta no está vinculada a ningún establecimiento: inicia sesión con una cuenta del establecimiento.",
@@ -603,6 +604,141 @@
           "voucher_percentage": "Introduce un porcentaje del precio de la reserva",
           "cancel": "Volver",
           "confirm": "Confirmar"
+        }
+      },
+      "reservation_detail": {
+        "back": "Volver",
+        "check_in": "Check-in",
+        "check_out": "Check-out",
+        "actions": "¿Qué quieres hacer?",
+        "new_booking": "Nueva reserva",
+        "customer": {
+          "title": "Información del cliente",
+          "edit": "Editar cliente",
+          "marketing": "Marketing",
+          "full_name": "Nombre y apellidos",
+          "phone": "Móvil",
+          "email": "Email",
+          "generic_user": "Usuario genérico",
+          "daily": "Diario",
+          "seasonal": "Temporada",
+          "add_guests": "Añadir invitados",
+          "customer_card": "Ficha del cliente →"
+        },
+        "spot": {
+          "title": "Puesto {{label}}",
+          "delete": "Eliminar puesto",
+          "dates": "Fechas",
+          "days": "Días: {{count}}",
+          "seasonal_link": "Configurar puestos distintos por periodo de temporada →",
+          "agreements": "Convenios",
+          "no_agreement": "Ningún convenio",
+          "voucher": "Vale",
+          "package": "Paquete",
+          "additionals": "Artículos/servicios adicionales",
+          "some_days": "Elegir solo algunos días",
+          "add_spot": "Añadir puesto",
+          "add_absences": "Añadir ausencias programadas",
+          "repeat": "Reserva repetida",
+          "move": "Mover reserva",
+          "moves": "Cambios realizados",
+          "move_from": "Del {{date}}",
+          "move_to": "al {{date}}",
+          "move_spot": "En el puesto: {{label}}",
+          "delete_move": "Eliminar cambio",
+          "day_part": {
+            "full_day": "Día completo",
+            "morning": "Mañana",
+            "afternoon": "Tarde"
+          }
+        },
+        "add": {
+          "title": "Añadir",
+          "bar_services": "Servicios de bar",
+          "services": "Servicios",
+          "hourly_services": "Servicios por horas"
+        },
+        "note": "Notas",
+        "summary": {
+          "title": "Resumen",
+          "total_days": "Total días: {{count}}",
+          "spot": "Puesto: {{label}}",
+          "from": "Del",
+          "to": "al",
+          "agreement": "Convenio",
+          "package": "Paquete",
+          "bar_services": "Servicios de bar",
+          "services": "Servicios",
+          "hourly_services": "Servicios por horas",
+          "applied_price": "Precio aplicado",
+          "paid": "Pagado",
+          "payment_mode": "Método de pago",
+          "choose": "Seleccionar",
+          "total": "Saldo final",
+          "deposit": "Anticipo",
+          "balance_due": "Queda por pagar",
+          "tags": {
+            "pets": "Mascotas",
+            "wheelchair": "Discapacidad",
+            "baby": "Niños",
+            "smoking": "Fumador",
+            "lock": "Candado",
+            "question": "Signo de interrogación",
+            "warning": "Signo de exclamación",
+            "check": "Visto bueno",
+            "cross": "Cruz",
+            "arrow_up": "Flecha hacia arriba",
+            "car": "Coche"
+          }
+        },
+        "payment_modes": {
+          "cash": "Efectivo",
+          "credit_card": "Tarjeta de crédito",
+          "bank_transfer": "Transferencia",
+          "other": "Otro"
+        },
+        "payments": {
+          "entries": "Movimientos",
+          "amount": "Importe",
+          "type": "Tipo",
+          "mode": "Método",
+          "types": {
+            "deposit": "Anticipo",
+            "payment": "Pago",
+            "expense": "Gasto",
+            "refund": "Reembolso",
+            "adjustment": "Ajuste"
+          },
+          "cancel_entry": "Anular movimiento",
+          "edit_entry": "Editar movimiento",
+          "no_entries": "Ningún movimiento",
+          "add_extra": "Añadir extra",
+          "add_deposit": "Añadir anticipo",
+          "receipts": "Tiques emitidos",
+          "date": "Fecha",
+          "time": "Hora",
+          "cancelled": "Anulado",
+          "no_receipts": "Ningún tique",
+          "print_bill": "Imprimir cuenta",
+          "print_receipt": "Imprimir tique"
+        },
+        "last_entrance": "Última entrada",
+        "entrance_at": "{{date}} a las {{time}}",
+        "no_entrances": "Ninguna entrada",
+        "all_entrances": "Ver todas →",
+        "attach_file": "Adjuntar archivo",
+        "card": "Tarjeta →",
+        "leave": "Salir sin guardar",
+        "save": "Guardar",
+        "save_and_leave": "Guardar y salir",
+        "updated": "Última modificación: {{date}}, {{time}}",
+        "updated_by": "Última modificación: {{date}}, {{time}}, {{user}}",
+        "entrances": {
+          "title": "Entradas",
+          "day": "Día",
+          "time": "Hora",
+          "spot": "Puesto",
+          "close": "Cerrar"
         }
       }
     },
