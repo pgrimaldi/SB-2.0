@@ -107,6 +107,19 @@ const BACK_URLS: Readonly<Record<ReservationDetailOrigin, string>> = {
   [ReservationDetailOrigin.Reservations]: RESERVATIONS_URL,
   [ReservationDetailOrigin.Beachmap]: '/beachmap',
 };
+/** The texts of the buttons that leave the page, by the page they go back to. */
+const LEAVE_TEXTS: Readonly<
+  Record<ReservationDetailOrigin, Readonly<{ leave: string; saveAndLeave: string }>>
+> = {
+  [ReservationDetailOrigin.Reservations]: {
+    leave: 'management.bookings.reservation_detail.leave',
+    saveAndLeave: 'management.bookings.reservation_detail.save_and_leave',
+  },
+  [ReservationDetailOrigin.Beachmap]: {
+    leave: 'management.bookings.reservation_detail.back_to_map',
+    saveAndLeave: 'management.bookings.reservation_detail.save_and_back_to_map',
+  },
+};
 
 /** The errors of the customer come named as in the request (`customer.email`). */
 const CUSTOMER_FIELD = /^customer\./;
@@ -168,7 +181,9 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
   protected readonly servicesIcon = ['/assets/images/Beachmap_Services.svg'] as const;
   protected readonly attachIcon = ['/assets/images/UserManagement_ActionAttachment.svg'] as const;
 
-  protected readonly backUrl = BACK_URLS[originOf(inject(Location).getState())];
+  private readonly origin = originOf(inject(Location).getState());
+  protected readonly backUrl = BACK_URLS[this.origin];
+  protected readonly leaveTexts = LEAVE_TEXTS[this.origin];
   private readonly idReservation = toSignal(
     inject(ActivatedRoute).paramMap.pipe(map((params) => params.get(RESERVATION_ID_PARAM))),
     { initialValue: null },
@@ -499,6 +514,7 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
 function draftOf(reservation: Reservation): ReservationDetailDraft {
   const customer = reservation.customer;
   const amounts = reservation.amounts;
+  const spotDays = new Set(reservation.lines.flatMap(({ from, to }) => [from, to]));
   return {
     isCheckedIn: !!reservation.checkedInAt,
     isCheckedOut: !!reservation.checkedOutAt,
@@ -508,7 +524,7 @@ function draftOf(reservation: Reservation): ReservationDetailDraft {
     phoneCountryCode: customer?.phoneCountryCode ?? null,
     phone: customer?.phone ?? null,
     email: customer?.email ?? null,
-    isDaily: !!reservation.from && !reservation.isSeasonal && reservation.from === reservation.to,
+    isDaily: !reservation.isSeasonal && spotDays.size === 1 && !spotDays.has(null),
     seasonal: reservation.isSeasonal === true,
     dayPart: reservation.lines.at(0)?.dayPart ?? null,
     spots: reservation.lines.map((line): ReservationSpotDraft => ({

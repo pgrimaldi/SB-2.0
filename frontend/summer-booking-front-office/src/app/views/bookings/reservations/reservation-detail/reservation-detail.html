@@ -158,7 +158,7 @@
             [disabled]="isSaving()"
             (clicked)="leave()"
           >
-            {{ 'management.bookings.reservation_detail.leave' | translate }}
+            {{ leaveTexts.leave | translate }}
           </app-button>
           <app-button
             class="reservation__detail__outlined"
@@ -179,7 +179,7 @@
             [isLoading]="isSaving() && leavesAfterSave()"
             (clicked)="save(true)"
           >
-            {{ 'management.bookings.reservation_detail.save_and_leave' | translate }}
+            {{ leaveTexts.saveAndLeave | translate }}
           </app-button>
         </div>
         @if (saveErrorMessage(); as saveErrorMessage) {

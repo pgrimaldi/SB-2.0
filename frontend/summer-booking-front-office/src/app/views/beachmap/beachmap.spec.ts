@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MATERIAL_ANIMATIONS, provideNativeDateAdapter } from '@angular/material/core';
+import { Router } from '@angular/router';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { of, throwError } from 'rxjs';
 import { AuthBehaviour } from '../../behaviours/auth/auth.behaviour';
@@ -12,6 +13,8 @@ import { Me } from '../../entities/account/me';
 import { MapDay } from '../../entities/beachmap/map-day';
 import { MapOccupant } from '../../entities/beachmap/map-occupant';
 import { MapReleased } from '../../entities/beachmap/map-released';
+import { ReservationDetailOrigin } from '../../entities/enums/reservation-detail-origin';
+import { RESERVATION_ORIGIN_STATE, reservationDetailUrl } from '../bookings/bookings-pages';
 import { MapReservation } from '../../entities/beachmap/map-reservation';
 import { ReservationLine } from '../../entities/beachmap/reservation-line';
 import { BookingChannel } from '../../entities/enums/booking-channel';
@@ -824,6 +827,55 @@ describe('Beachmap', () => {
 
     expect(document.querySelectorAll('.action__menu__panel [mat-menu-item]')).toHaveLength(4);
     expect(document.querySelector('.booking__panel')).toBeNull();
+  });
+
+  it('should open the page of the booking from Apri prenotazione of the panel and of the menu of the spot, telling it the map opened it', async () => {
+    // jsdom has no matchMedia: a computer screen.
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({
+        matches: false,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+        addListener: () => undefined,
+        removeListener: () => undefined,
+      })),
+    );
+    const day: MapDay = {
+      ...new MapDay(),
+      occupants: [
+        {
+          ...new MapOccupant(),
+          spotId: 's1',
+          dayPart: DayPart.FullDay,
+          kind: MapOccupantKind.Reservation,
+          reservationId: 'r1',
+          lineId: 'l1',
+        },
+      ],
+      reservations: [
+        { ...new MapReservation(), id: 'r1', lines: [{ ...new ReservationLine(), id: 'l1' }] },
+      ],
+    };
+    const fixture = setUp(LAYOUT, day);
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    await fixture.whenStable();
+    const element: HTMLElement = fixture.nativeElement;
+
+    element.querySelector<HTMLButtonElement>('.configuration__grid__spot')!.click();
+    await fixture.whenStable();
+    [...document.querySelectorAll<HTMLButtonElement>('.booking__panel button')]
+      .find((button) => button.textContent?.includes('booking_panel.open_booking'))!
+      .click();
+    element.querySelector<HTMLElement>('app-action-menu button')!.click();
+    await fixture.whenStable();
+    document.querySelector<HTMLElement>('.action__menu__panel [mat-menu-item]')!.click();
+
+    const page = [
+      reservationDetailUrl('r1'),
+      { state: { [RESERVATION_ORIGIN_STATE]: ReservationDetailOrigin.Beachmap } },
+    ];
+    expect(navigate.mock.calls).toEqual([page, page]);
   });
 
   it('should open beside the narrowed map the booking of a booked spot, and close it with the X', async () => {

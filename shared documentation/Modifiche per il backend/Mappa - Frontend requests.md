@@ -495,9 +495,10 @@ Esempio: `GET /api/booking/map?date=2026-07-15&to=2026-07-16` (i campi della sez
 
 ### Cosa ci serve
 
-Il riquadro di una postazione prenotata ha a sinistra una barra che dice il tipo di prenotazione: azzurra se
-giornaliera (non stagionale e di un giorno solo), viola se stagionale (`isSeasonal`, che `occupants` ha già), e con la
-metà bassa arancione se la prenotazione è stata fatta online. Per l'online serve il canale della prenotazione.
+Il riquadro di una postazione prenotata ha a sinistra una barra che dice il tipo di prenotazione: azzurra se giornaliera
+(non stagionale e con tutte le postazioni nello stesso giorno; servizi e tavoli non contano), viola se stagionale
+(`isSeasonal`, che `occupants` ha già), e con la metà bassa arancione se la prenotazione è stata fatta online. Per
+l'online serve il canale della prenotazione.
 
 - Ogni elemento di `occupants` ha un campo in più, **`channel`** (`string`, `null` ammesso), dopo `isSeasonal`: per una
   prenotazione (`kind` `reservation`) il canale della prenotazione, `Reservation.Channel`

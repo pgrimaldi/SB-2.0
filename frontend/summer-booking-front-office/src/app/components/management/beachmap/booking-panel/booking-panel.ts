@@ -1,5 +1,13 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, input, model } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  model,
+  output,
+} from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import {
   DATE_FORMATS,
@@ -83,6 +91,8 @@ export class BookingPanel {
   /** The spot clicked, among the spots of the booking. */
   readonly idLine = input<string | null>(null);
   readonly spotIcon = input<string | null>(null);
+  /** "Apri prenotazione" was clicked: the id of the booking shown. */
+  readonly openReservation = output<string>();
 
   private readonly dateLanguage = inject(DateLanguageBehaviour);
 
@@ -190,6 +200,13 @@ export class BookingPanel {
   });
 
   /** As `1h` or `1h 30min`, in the language of the app. */
+  protected openBooking(): void {
+    const idReservation = this.reservation()?.id;
+    if (idReservation) {
+      this.openReservation.emit(idReservation);
+    }
+  }
+
   private durationOf(start: string, end: string, locale: string): string {
     const minutes = minutesBetween(start, end);
     const unit = (value: number, name: string) =>

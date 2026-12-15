@@ -119,8 +119,8 @@ describe('ReservationDetail', () => {
     return { harness, element, retry, saveButtons, reservation, paymentEntries, saveReservation };
   };
 
-  it('should read the booking with its payments and go back to the page that opened it', async () => {
-    const { element, reservation, paymentEntries } = await setup({
+  it('should read the booking with its payments and go back to the map that opened it, saying so on its buttons', async () => {
+    const { element, saveButtons, reservation, paymentEntries } = await setup({
       origin: ReservationDetailOrigin.Beachmap,
     });
 
@@ -130,6 +130,11 @@ describe('ReservationDetail', () => {
     expect(element.querySelector('.reservation__detail__back')?.getAttribute('href')).toBe(
       '/beachmap',
     );
+    expect([...saveButtons()].map((button) => button.textContent?.trim())).toEqual([
+      'management.bookings.reservation_detail.back_to_map',
+      'management.bookings.reservation_detail.save',
+      'management.bookings.reservation_detail.save_and_back_to_map',
+    ]);
   });
 
   it('should not read the payments without the amounts permission and go back to the list by default', async () => {
@@ -214,6 +219,23 @@ describe('ReservationDetail', () => {
       3,
     );
     expect(harness.routeDebugElement!.componentInstance.hasUnsavedChanges()).toBe(false);
+  });
+
+  it('should switch on Giornaliero when all the spots are on one day, also with a table on another', async () => {
+    const day = '2026-07-14T00:00:00.000Z';
+    const { element } = await setup({
+      answer: of({
+        ...BOOKING,
+        from: day,
+        to: '2026-07-15T00:00:00.000Z',
+        lines: BOOKING.lines.map((line) => ({ ...line, from: day, to: day })),
+      }),
+    });
+    const daily = [...element.querySelectorAll('app-toggle')].find((toggle) =>
+      toggle.textContent?.includes('customer.daily'),
+    );
+
+    expect(daily?.querySelector('[role="switch"]')?.getAttribute('aria-checked')).toBe('true');
   });
 
   it('should go back to the page that opened it after Salva ed esci', async () => {

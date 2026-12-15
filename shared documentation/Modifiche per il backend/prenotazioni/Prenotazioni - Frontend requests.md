@@ -18,7 +18,8 @@ della pagina Database (Impostazioni → Database) ha la sua `reservation-list`, 
 | 1 | POST | `/api/booking/reservations/booking-list` | Nuova: le righe della tabella Prenotazioni, con i soli campi della pagina e i filtri delle otto tendine del popup Filtri |
 | 2 | POST | `/api/booking/reservations/export-booking-list` | Nuova: il file di Esporta e di Stampa, con le righe della tabella |
 | 3 | POST | `/api/booking/groups/group-combobox` | Nuova: i gruppi dello stabilimento per la tendina Gruppo del popup Filtri |
-| 4 | POST | `/api/booking/reservations/bulk-delete` | Modifica: il voucher al posto del rimborso (`voucherPercentage`) e l'annullo dei link di pagamento ancora da pagare |
+| 4 | POST | `/api/booking/reservations/bulk-delete` | Modifica: `voidReceipts` al posto di `refund` per annullare le transazioni, il voucher (`isVoucher`, con una percentuale o uno sconto esistente) e l'annullo dei link di pagamento ancora da pagare |
+| 5 | POST | `/api/catalog/discounts/discount-combobox` | Nuova: gli sconti e i voucher della pagina Sconti e voucher per la tendina del voucher nel popup del cestino |
 
 ## Scelte che l'agente chiede allo sviluppatore
 
@@ -34,10 +35,11 @@ della pagina Database (Impostazioni → Database) ha la sua `reservation-list`, 
   un dato salvato sulla prenotazione quando il link nasce con lei, o una lettura dal modulo Payment) lo decide lo
   sviluppatore, anche se serve una colonna nuova nel database. Il risultato atteso è quello della sezione 1.
 
-- Per la sezione 4: com'è fatto il voucher (per esempio un codice sconto di `catalog.pricing_discounts` a importo fisso,
-  valido una volta sola), come arriva al cliente, quanto dura, quale permesso serve per crearlo e se anche
-  `DELETE /api/booking/reservations/{id}` deve avere il voucher li decide lo sviluppatore. Il frontend usa solo
-  `bulk-delete` e mostra il messaggio del `code` di ogni errore.
+- Per la sezione 4: com'è fatto il voucher creato con `voucherPercentageValue` (per esempio un codice sconto di
+  `catalog.pricing_discounts` a importo fisso, valido una volta sola), come arriva al cliente il voucher, creato o
+  scelto (per esempio per email), quanto dura, quale permesso serve, se `DELETE /api/booking/reservations/{id}`
+  (`Endpoints.cs:311-314`) deve avere il voucher e se tiene i suoi parametri `refund` e `voidReceipts` li decide lo
+  sviluppatore. Il frontend usa solo `bulk-delete` e mostra il messaggio del `code` di ogni errore.
 
 L'agente chiede allo sviluppatore anche ogni altra cosa interna al backend che questo documento non fissa.
 
@@ -87,6 +89,13 @@ L'agente chiede allo sviluppatore anche ogni altra cosa interna al backend che q
 - Nessuna API esporta o stampa la lista delle prenotazioni. Il registro ha `POST /api/audit/export-log`
   (`Module.Audit/Endpoints/PropertyAuditEndpoints.cs:34-39`, richiesta `AuditLogExportRequest`,
   `Module.Audit/Application/Dtos/AuditDtos.cs:112-113`, file `TabularFile`, `Shared/Dtos/TabularFile.cs:7`).
+- Nessuna API dà gli sconti e i voucher della pagina Sconti e voucher (`catalog.pricing_discounts`, entità `Discount`,
+  `Module.Catalog/Domain/Entities/Discount.cs:12`) nel formato delle tendine. Le API del gruppo `/api/catalog/discounts`
+  (`Module.Catalog/Endpoints/DiscountEndpoints.cs:19`, letture con il permesso `catalog.read`,
+  `DiscountEndpoints.cs:17`) sono quelle della pagina: `GET /api/catalog/discounts` (`DiscountEndpoints.cs:21-23`) è
+  paginata (`DiscountQuery`, 50 per pagina se non si chiede altro, `Module.Catalog/Application/Dtos/DiscountDtos.cs:3`)
+  con `DiscountDto`, e `POST /api/catalog/discounts/voucher-list` (`DiscountEndpoints.cs:53-55`) è la tabella della
+  pagina, paginata, con `VoucherRowDto`. Il frontend non le usa per la tendina.
 
 ## 1. POST `/api/booking/reservations/booking-list`
 
@@ -407,17 +416,29 @@ Nell'ordine comune (punto 2.12):
 ### Cosa ci serve
 
 - La rotta c'è (`Endpoints.cs:316-319`, permesso `bookings.delete`, `TrashService.DeleteAsync`,
-  `TrashService.cs:65-118`): mette le prenotazioni nel cestino annullandole, e con `refund` e `voidReceipts` rimborsa
-  gli incassi e annulla gli scontrini. Il frontend la usa per il cestino di una riga e per quello delle righe scelte.
+  `TrashService.cs:65-118`): mette le prenotazioni nel cestino annullandole. Il frontend la usa per il cestino di una
+  riga e per quello delle righe scelte. Oggi la richiesta (`DeleteReservationsRequest`, `ReservationDtos.cs:104`) ha
+  `refund`, che rimborsa gli incassi (`TrashService.cs:95-101`), e `voidReceipts`, che annulla gli scontrini
+  (`TrashService.cs:102-108`); `refund` vale solo insieme a `voidReceipts` (`TrashService.cs:72-73`).
+- **Un solo campo per annullare le transazioni.** `refund` esce dalla richiesta: `voidReceipts` `true` fa quello che
+  oggi fanno `refund` e `voidReceipts` `true` insieme, cioè rimborsa gli incassi e annulla gli scontrini; `false`
+  nessuna delle due cose. Il permesso resta quello di oggi, `payments.refund` (`TrashService.cs:70-71`).
 - Se fra le prenotazioni scelte ce n'è almeno una con un incasso, il frontend mostra il popup "Vuoi annullare le
-  prenotazioni?" con due caselle, una o l'altra: "Annulla le transazioni" manda `refund` e `voidReceipts` `true`;
-  "Genera voucher (%)" manda il campo nuovo `voucherPercentage`. Senza incassi lo stesso popup non ha caselle e manda
-  `refund` e `voidReceipts` `false` e `voucherPercentage` `null`. In entrambi i casi il testo dice che si annullano
-  anche le richieste di pagamento in attesa.
-- **Il voucher.** Con `voucherPercentage` il backend crea un voucher per ogni prenotazione scelta che ha un incasso
-  (`Paid` maggiore di 0): vale `voucherPercentage` per cento del prezzo della prenotazione (`Total`). Le prenotazioni
-  senza incassi vanno nel cestino senza voucher. Il voucher è al posto del rimborso: con `voucherPercentage` non si
-  rimborsa niente.
+  prenotazioni?" con due caselle, una o l'altra: "Annulla le transazioni" manda `voidReceipts` `true`; "Genera voucher"
+  manda `isVoucher` `true` e o la percentuale del campo "Valore voucher (%)" in `voucherPercentageValue` o lo
+  sconto scelto nella tendina "Voucher e sconti esistenti" (sezione 5) in `idVoucher`, mai tutti e due. Senza incassi lo
+  stesso popup non ha caselle e manda `voidReceipts` e `isVoucher` `false`, `voucherPercentageValue` e `idVoucher`
+  `null`. In entrambi i casi il testo dice che si annullano anche le richieste di pagamento in attesa.
+- **Il voucher.** Con `isVoucher` non si rimborsa niente e non si annullano scontrini: il voucher è al posto delle
+  transazioni annullate. Riguarda solo le prenotazioni scelte che hanno un incasso (`Paid` maggiore di 0); le altre
+  vanno nel cestino senza voucher.
+  - Con `voucherPercentageValue` il backend crea per ognuna un voucher che vale `voucherPercentageValue` per cento del
+    prezzo della prenotazione (`Total`).
+  - Con `idVoucher` il voucher è lo sconto o voucher scelto, l'`id` di `discount-combobox` (sezione 5). Il backend non
+    lo cambia mai: la sua riga di `catalog.pricing_discounts` (codice, valore, usi, date e il resto) e le sue finestre
+    di validità restano come sono. Uno sconto si cambia solo da Impostazioni → Sconti e voucher.
+  - Cosa fa poi il backend con il voucher, creato o scelto (per esempio mandarlo per email al cliente), lo decide lo
+    sviluppatore.
 - **I link di pagamento.** Mettendo una prenotazione nel cestino, i suoi link di pagamento ancora da pagare
   (`PaymentRequestLink` con `ReservationPublicId` uguale all'id della prenotazione e `Status` `Pending`,
   `Module.Payment/Domain/Entities/PaymentRequestLink.cs:14-15`, `Module.Payment/Domain/Enums/PaymentRequestStatus.cs:6`)
@@ -430,20 +451,22 @@ Nell'ordine comune (punto 2.12):
 ```json
 {
   "ids": ["5d3c2b1a-7e6f-4a1b-9c2d-3e4f5a6b7c81", "5d3c2b1a-7e6f-4a1b-9c2d-3e4f5a6b7c82"],
-  "refund": false,
   "voidReceipts": false,
-  "voucherPercentage": 15.5
+  "isVoucher": true,
+  "voucherPercentageValue": 15.5,
+  "idVoucher": null
 }
 ```
 
 | Campo | Tipo | Regola |
 |---|---|---|
 | `ids` | array di string (UUID) | Come oggi (`DeleteReservationsValidator`, `ReservationValidators.cs:141-145`) |
-| `refund` | boolean | Come oggi |
-| `voidReceipts` | boolean | Come oggi; `true` se `refund` è `true` |
-| `voucherPercentage` | number o `null` | Nuovo. `null`: nessun voucher. Altrimenti maggiore di 0, al massimo 100, con al massimo 2 decimali; solo con `refund` `false` |
+| `voidReceipts` | boolean | Cambia: `true` rimborsa gli incassi e annulla gli scontrini (oggi `refund` e `voidReceipts` insieme); solo con `isVoucher` `false` |
+| `isVoucher` | boolean | Nuovo. `true`: un voucher al posto delle transazioni annullate, con uno solo fra `voucherPercentageValue` e `idVoucher`; `false`: tutti e due `null` |
+| `voucherPercentageValue` | number o `null` | Nuovo. Con `isVoucher` `true` e `idVoucher` `null`: maggiore di 0, al massimo 100, con al massimo 2 decimali. Altrimenti `null` |
+| `idVoucher` | string (UUID) o `null` | Nuovo. Con `isVoucher` `true` e `voucherPercentageValue` `null`: l'`id` di uno sconto o voucher dello stabilimento non eliminato, come in `discount-combobox` (sezione 5). Altrimenti `null` |
 
-Il frontend manda sempre tutti e quattro i campi.
+Il frontend manda sempre questi cinque campi e mai `refund`.
 
 ### Risposta
 
@@ -451,15 +474,70 @@ Come oggi: 200 con `DeleteResultDto` (`ReservationDtos.cs:159-161`). Il frontend
 
 ### Errori
 
-Quelli di oggi più quelli del voucher, nell'ordine comune (punto 2.12):
+Quelli di oggi più quelli del voucher, nell'ordine comune (punto 2.12). `booking.refund_requires_void_receipts`
+(`TrashService.cs:72-73`) non serve più, perché `refund` non c'è.
 
 | Stato | Codice | Quando |
 |---|---|---|
-| 400 | `validation.failed` | `validation.invalid` su `voucherPercentage`: 0 o meno, più di 100, più di 2 decimali, oppure insieme a `refund` `true` |
+| 400 | `validation.failed` | `validation.invalid` su `isVoucher`: `true` senza `voucherPercentageValue` né `idVoucher`, o insieme a `voidReceipts` `true`; su `voucherPercentageValue`: 0 o meno, più di 100, più di 2 decimali, diverso da `null` con `isVoucher` `false` o insieme a `idVoucher`; su `idVoucher`: non è un UUID, o diverso da `null` con `isVoucher` `false` |
 | 401 | `auth.unauthenticated` | Senza token valido |
 | 403 | `auth.forbidden` | Senza `bookings.delete`, o senza il permesso che lo sviluppatore sceglie per il voucher |
-| 403 | `booking.refund_forbidden` | Come oggi: `refund` o `voidReceipts` senza `payments.refund` (`TrashService.cs:70-71`) |
-| 422 | `booking.refund_requires_void_receipts` | Come oggi: `refund` senza `voidReceipts` (`TrashService.cs:72-73`) |
+| 403 | `booking.refund_forbidden` | Come oggi: `voidReceipts` senza `payments.refund` (`TrashService.cs:70-71`) |
+| 404 | `pricing.discount_not_found` | `idVoucher` non è uno sconto dello stabilimento, o è eliminato (`CatalogErrors.DiscountNotFound`, `Module.Catalog/Domain/CatalogErrors.cs:63`, come in `DiscountsService.cs:307`); nessuna prenotazione va nel cestino |
+
+## 5. POST `/api/catalog/discounts/discount-combobox`
+
+### Cosa ci serve
+
+- Una rotta nuova nel gruppo `/api/catalog/discounts` (`DiscountEndpoints.cs:19`), con il permesso `catalog.read` come
+  le altre letture del gruppo (`DiscountEndpoints.cs:17`) e come
+  `POST /api/catalog/agreement-partners/agreement-partner-combobox`
+  (`Module.Catalog/Endpoints/AgreementEndpoints.cs:30-33`). Lo stabilimento è quello del token (`CurrentProperty`,
+  `Module.Catalog/Application/Services/CurrentProperty.cs:22` e `:34`, come in `DiscountsService.TableAsync`,
+  `Module.Catalog/Application/Services/DiscountsService.cs:133`): il frontend non lo manda mai.
+- È la tendina "Voucher e sconti esistenti" del popup del cestino (sezione 4), che si accende quando si spunta "Genera
+  voucher (%)": come le altre tendine del backend non ha corpo né paginazione e risponde con **tutti** gli sconti e i
+  voucher in `ComboboxItem` (`Shared/Dtos/TableQuery.cs:41`).
+- Le voci sono le righe della tabella della pagina Sconti e voucher (`voucher-list`, `DiscountsService.cs:131-140`):
+  quelle dello stabilimento (`DiscountRepository.ListPageAsync`,
+  `Module.Catalog/Infrastructure/Repositories/DiscountRepository.cs:46`), non eliminate (il filtro globale di
+  `ISoftDeletable`, `Discount.cs:12`, `BuildingBlocks.Infrastructure/Persistence/ModuleDbContextConventions.cs:20-32`),
+  anche quelle non attive o fuori dalle date di validità, come nella tabella.
+- In ordine come la tabella senza un ordinamento scelto: per nome crescente, con l'ordinamento naturale, e poi per id
+  (`DiscountRepository.cs:72-74`).
+- L'`id` scelto arriva a `bulk-delete` in `idVoucher` (sezione 4).
+
+### Richiesta
+
+`POST /api/catalog/discounts/discount-combobox` senza corpo e senza parametri.
+
+### Risposta
+
+200 con un array, senza un oggetto che lo contiene; `[]` se lo stabilimento non ha sconti né voucher.
+
+```json
+[
+  { "id": "5d8e2a10-4c3b-4a9f-8e2d-1b0c9a8f7e11", "value": "Estate 2026" },
+  { "id": "5d8e2a10-4c3b-4a9f-8e2d-1b0c9a8f7e12", "value": "PROMO10" },
+  { "id": "5d8e2a10-4c3b-4a9f-8e2d-1b0c9a8f7e13", "value": "Voucher fedeltà" }
+]
+```
+
+| Campo | Tipo | Regola |
+|---|---|---|
+| `id` | string (UUID) | `PublicId` dello sconto, lo stesso di `idVoucher` di `voucher-list` e di `GET /api/catalog/discounts/{id}` |
+| `value` | string | Il nome come nella tabella della pagina: `Name` se c'è, altrimenti `Code` (`DiscountRepository.cs:55`); al massimo 120 caratteri (`Discount.NameMaxLength`, `Discount.cs:45`) |
+
+### Errori
+
+Nell'ordine comune (punto 2.12):
+
+| Stato | Codice | Quando |
+|---|---|---|
+| 401 | `auth.unauthenticated` | Senza token valido |
+| 403 | `auth.forbidden` | Senza `catalog.read` |
+| 403 | `catalog.property_required` | Token senza stabilimento (`CurrentProperty.cs:22`) |
+| 404 | `catalog.property_not_found` | Lo stabilimento del token non c'è più (`CurrentProperty.cs:34`) |
 
 ## API esistenti usate così come sono
 
@@ -476,9 +554,9 @@ Quelli di oggi più quelli del voucher, nell'ordine comune (punto 2.12):
   righe per pagina, ricerca, ordinamento o periodo, e a ogni "Applica" del popup Filtri con scelte cambiate.
 - Mostra Cognome e nome, Dal, al, Stato (`paymentStatus` tradotto), Postazione (`spotLabels` separati da virgola),
   Totale e Da incassare (in euro). Un valore `null` o `[]` si vede come «—».
-- Il cestino guarda lo Stato delle prenotazioni scelte: se almeno una è `paid` o `partial` mostra il popup della
-  sezione 4, con "Annulla le transazioni" spenta per chi non ha `payments.refund`; se no lo stesso popup, senza
-  caselle, chiede solo la conferma e manda `refund` e `voidReceipts` `false` e `voucherPercentage` `null`. Dopo la
+- Il cestino guarda lo Stato delle prenotazioni scelte: se almeno una è `paid` o `partial` mostra il popup della sezione
+  4, con "Annulla le transazioni" spenta per chi non ha `payments.refund`; se no lo stesso popup, senza caselle, chiede
+  solo la conferma e manda `voidReceipts` e `isVoucher` `false`, `voucherPercentageValue` e `idVoucher` `null`. Dopo la
   risposta rilegge la tabella e mostra il primo motivo di `failed`.
 - Oggi rende ordinabili Dal, al e, per chi ha `customers.read`, Cognome e nome; Stato, Postazione e, per chi ha
   `bookings.amounts`, Totale e Da incassare quando `booking-list` c'è.
@@ -491,6 +569,13 @@ Quelli di oggi più quelli del voucher, nell'ordine comune (punto 2.12):
   (`seasonalBooking`, `expiring`, `voucherBooking`, `reservationKind`) con il solo valore scelto; "Stato pagamento",
   "Prenotazioni con convenzioni", "Gruppo" e "Online" (`paymentStatus`, `idAffiliatedHotel`, `idGroup`, `online`) con
   i valori scelti, senza doppioni.
+- Spuntando "Genera voucher" nel popup del cestino si accendono, sotto le caselle, il campo "Valore voucher (%)" e,
+  accanto, la tendina "Voucher e sconti esistenti", che legge `discount-combobox` (sezione 5): mostra le voci con
+  `value` e tiene l'`id`; la prima voce, "Nessun voucher", toglie la scelta. I due sono uno o l'altro: scrivere una
+  percentuale spegne e svuota la tendina, scegliere uno sconto spegne e svuota la percentuale; togliendo la spunta a
+  "Genera voucher" si svuotano tutti e due. "Conferma" resta spento finché uno dei due non è pieno e manda `isVoucher`
+  `true` con quello in `voucherPercentageValue` o in `idVoucher`, l'altro `null`. Se la lettura della tendina fallisce,
+  sotto compare il messaggio del `code` e aprendola la si rilegge.
 
 ## Verifica
 
@@ -532,10 +617,13 @@ Mario Rossi dal 5 al 12 luglio sulle postazioni A4 e B4, totale 200 e 100 già p
 14. Con una prenotazione con postazioni e una di soli servizi, `reservationKind` `["spot"]` dà solo la prima,
     `["service"]` solo la seconda e senza il filtro ci sono tutte e due; `["spot", "service"]` o `["bar"]` danno 400
     `validation.failed` con `validation.invalid` su `filters`.
-15. Con due prenotazioni, una di totale 200 con 100 pagati e una senza incassi, `bulk-delete` con `voucherPercentage`
-    `15.5` le mette tutte e due nel cestino, crea un voucher da 31 euro solo per la prima e non rimborsa niente.
-16. `voucherPercentage` `0`, `100.5`, `12.345` o `10` insieme a `refund` `true` dà 400 `validation.failed` con
-    `validation.invalid` su `voucherPercentage`, e nessuna prenotazione va nel cestino.
+15. Con due prenotazioni, una di totale 200 con 100 pagati e una senza incassi, `bulk-delete` con `isVoucher` `true` e
+    `voucherPercentageValue` `15.5` le mette tutte e due nel cestino, crea un voucher da 31 euro solo per la prima e non
+    rimborsa niente.
+16. `voucherPercentageValue` `0`, `100.5` o `12.345` con `isVoucher` `true`, o `10` con `isVoucher` `false`, dà 400
+    `validation.failed` con `validation.invalid` su `voucherPercentageValue`; `isVoucher` `true` insieme a
+    `voidReceipts` `true`, o senza `voucherPercentageValue` né `idVoucher`, dà 400 con `validation.invalid` su
+    `isVoucher`. In tutti i casi nessuna prenotazione va nel cestino.
 17. Una prenotazione con un link di pagamento `Pending` e uno `Paid`, messa nel cestino con `bulk-delete`, ha il primo
     `Canceled` e il secondo `Paid`; il link annullato non si può più pagare.
 18. Con tre prenotazioni, una senza incassi, una di totale 200 con 100 pagati e una pagata tutta, `paymentStatus`
@@ -552,3 +640,18 @@ Mario Rossi dal 5 al 12 luglio sulle postazioni A4 e B4, totale 200 e 100 già p
 22. Con una prenotazione nel gruppo "Famiglia Bianchi", una in "Hotel 5 Stelle" e una senza gruppo, `idGroup` con l'id
     di "Famiglia Bianchi" dà solo la prima, con tutti e due gli id le prime due; tolta la prima dal gruppo, non c'è
     più. `export-booking-list` con gli stessi filtri dà le stesse righe di `booking-list`.
+23. Con un token che ha anche `catalog.read` e nello stabilimento lo sconto "PROMO10" senza nome, lo sconto "Estate
+    2026" e il voucher "Voucher fedeltà", `discount-combobox` dà i tre `{ id, value }` in ordine di nome
+    (`Estate 2026`, `PROMO10`, `Voucher fedeltà`), con gli stessi id e nomi di `voucher-list`; uno non attivo c'è, uno
+    eliminato o di un altro stabilimento non c'è mai, e senza sconti né voucher la risposta è `[]`.
+24. Con un token senza `catalog.read` `discount-combobox` dà 403 `auth.forbidden`, senza token valido 401
+    `auth.unauthenticated`.
+25. Con due prenotazioni, una di totale 200 con 100 pagati e una senza incassi, `bulk-delete` con `isVoucher` `true` e
+    l'`id` di uno sconto di `discount-combobox` in `idVoucher` le mette tutte e due nel cestino e non rimborsa niente;
+    lo sconto, letto con `GET /api/catalog/discounts/{id}`, è identico a prima.
+26. `idVoucher` che non è un UUID, insieme a `voucherPercentageValue` `10` o con `isVoucher` `false`, dà 400
+    `validation.failed` con `validation.invalid` su `idVoucher`; un UUID sconosciuto, di uno sconto eliminato o di un
+    altro stabilimento dà 404 `pricing.discount_not_found`. In tutti e due i casi nessuna prenotazione va nel cestino.
+27. Con una prenotazione di totale 200 con 100 pagati, `bulk-delete` con `voidReceipts` `true` e `isVoucher` `false`
+    rimborsa i 100 e annulla gli scontrini, come oggi `refund` e `voidReceipts` `true` insieme; con un token senza
+    `payments.refund` dà 403 `booking.refund_forbidden`.

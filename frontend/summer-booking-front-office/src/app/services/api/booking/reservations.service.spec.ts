@@ -38,29 +38,33 @@ describe('ReservationsService', () => {
     reservations
       .deleteReservations({
         ids: ['b1', 'b2'],
-        refund: false,
         voidReceipts: false,
-        voucherPercentage: 10,
+        isVoucher: true,
+        voucherPercentageValue: 10,
+        idVoucher: null,
       })
       .subscribe();
 
     expect(bodyOf('/booking/reservations/booking-list')).toEqual(request);
     expect(bodyOf('/booking/reservations/bulk-delete')).toEqual({
       ids: ['b1', 'b2'],
-      refund: false,
       voidReceipts: false,
-      voucherPercentage: 10,
+      isVoucher: true,
+      voucherPercentageValue: 10,
+      idVoucher: null,
     });
     controller.verify();
   });
 
-  it('should read the affiliated hotels and the groups of the dropdowns without a body', () => {
+  it('should read the affiliated hotels, the groups and the discounts of the dropdowns without a body', () => {
     const { reservations, controller, bodyOf } = setup();
     reservations.agreementPartnerCombobox().subscribe();
     reservations.groupCombobox().subscribe();
+    reservations.discountCombobox().subscribe();
 
     expect(bodyOf('/catalog/agreement-partners/agreement-partner-combobox')).toBeNull();
     expect(bodyOf('/booking/groups/group-combobox')).toBeNull();
+    expect(bodyOf('/catalog/discounts/discount-combobox')).toBeNull();
     controller.verify();
   });
 

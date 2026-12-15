@@ -737,9 +737,10 @@ Nessun payload.
 ```json
 {
   "ids": "string[] (UUID, da 1 a 300)",
-  "refund": "boolean",
-  "voidReceipts": "boolean (uguale a refund)",
-  "voucherPercentage": "number o null (maggiore di 0, al massimo 100, 2 decimali; solo con refund false; chiesto al backend)"
+  "voidReceipts": "boolean (rimborso degli incassi e annullo degli scontrini; solo con isVoucher false)",
+  "isVoucher": "boolean (con true uno solo fra voucherPercentageValue e idVoucher; chiesto al backend)",
+  "voucherPercentageValue": "number o null (maggiore di 0, al massimo 100, 2 decimali; solo con isVoucher true e idVoucher null; chiesto al backend)",
+  "idVoucher": "string (UUID) o null (uno sconto di discount-combobox; solo con isVoucher true e voucherPercentageValue null; chiesto al backend)"
 }
 ```
 
@@ -766,9 +767,10 @@ Nessun payload.
 | Campo | Tipo |
 |---|---|
 | `ids` | string[] (UUID, da 1 a 300) |
-| `refund` | boolean |
-| `voidReceipts` | boolean (uguale a refund) |
-| `voucherPercentage` | number o null (maggiore di 0, al massimo 100, 2 decimali; solo con refund false; chiesto al backend) |
+| `voidReceipts` | boolean (rimborso degli incassi e annullo degli scontrini; solo con isVoucher false) |
+| `isVoucher` | boolean (con true uno solo fra voucherPercentageValue e idVoucher; chiesto al backend) |
+| `voucherPercentageValue` | number o null (maggiore di 0, al massimo 100, 2 decimali; solo con isVoucher true e idVoucher null; chiesto al backend) |
+| `idVoucher` | string (UUID) o null (uno sconto di discount-combobox; solo con isVoucher true e voucherPercentageValue null; chiesto al backend) |
 
 **Response tabella**
 
@@ -784,6 +786,34 @@ Nessun payload.
 | `receiptsVoidPending` | number (intero, non letto) |
 
 ### POST `/api/booking/groups/group-combobox`
+
+**Payload JSON**
+
+Nessun payload.
+
+**Response JSON**
+
+```json
+[
+  {
+    "id": "string (UUID)",
+    "value": "string"
+  }
+]
+```
+
+**Payload tabella**
+
+Nessun payload.
+
+**Response tabella**
+
+| Campo | Tipo |
+|---|---|
+| `[].id` | string (UUID) |
+| `[].value` | string |
+
+### POST `/api/catalog/discounts/discount-combobox`
 
 **Payload JSON**
 

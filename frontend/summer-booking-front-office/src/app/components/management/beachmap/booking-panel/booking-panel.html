@@ -46,6 +46,7 @@
           [appearance]="ButtonAppearance.Light"
           [size]="ButtonSize.Small"
           [isFullWidth]="true"
+          (clicked)="openBooking()"
         >
           {{ 'management.beachmap.booking_panel.open_booking' | translate }}
         </app-button>

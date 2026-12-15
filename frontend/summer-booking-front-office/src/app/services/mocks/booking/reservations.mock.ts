@@ -136,8 +136,9 @@ export const bookingListMock = (request: HttpRequest<unknown>): Observable<HttpE
 };
 
 /**
- * `POST /api/booking/reservations/bulk-delete` with `{ ids, refund, voidReceipts }`: moves the bookings
- * to the trash of the Database page, as the Prenotazioni page does it (no refunds, no voided receipts).
+ * `POST /api/booking/reservations/bulk-delete` with `{ ids, voidReceipts, isVoucher, voucherPercentageValue,
+ * idVoucher }`: moves the bookings to the trash of the Database page, as the Prenotazioni page does it (no
+ * refunds, no voided receipts, no vouchers).
  */
 export const deleteReservationsMock = (
   request: HttpRequest<unknown>,

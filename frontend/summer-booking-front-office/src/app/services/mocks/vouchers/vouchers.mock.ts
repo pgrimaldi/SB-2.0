@@ -1,5 +1,6 @@
 import { HttpEvent, HttpRequest, HttpResponse } from '@angular/common/http';
 import { Observable, delay, of } from 'rxjs';
+import { ComboboxItem } from '../../../entities/combobox/combobox-item';
 import { DiscountScope } from '../../../entities/enums/discount-scope';
 import { DiscountServiceCategory } from '../../../entities/enums/discount-service-category';
 import { DiscountType } from '../../../entities/enums/discount-type';
@@ -216,6 +217,23 @@ export const voucherListMock = (request: HttpRequest<unknown>): Observable<HttpE
     rows: found.slice((page - 1) * pageSize, page * pageSize),
   };
   return of(new HttpResponse({ status: 200, url: request.url, body: answer })).pipe(delay(150));
+};
+
+/**
+ * `POST /api/catalog/discounts/discount-combobox`: every discount and voucher of the property of the
+ * token, named as in the table, by name.
+ */
+export const discountComboboxMock = (
+  request: HttpRequest<unknown>,
+): Observable<HttpEvent<unknown>> => {
+  if (!isAuthorized(request)) {
+    return unauthorized(request);
+  }
+  const items: ComboboxItem[] = vouchersOfProperty()
+    .map(listItemOf)
+    .sort((first, second) => naturalOrder(first.voucherName, second.voucherName))
+    .map(({ idVoucher, voucherName }) => ({ id: idVoucher ?? '', value: voucherName ?? '' }));
+  return of(new HttpResponse({ status: 200, url: request.url, body: items })).pipe(delay(150));
 };
 
 /** The name, or else the code; from the first day of the periods to the last one, none without periods. */

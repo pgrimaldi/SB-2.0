@@ -619,8 +619,10 @@
             "unpaid_text": "Estás anulando las reservas seleccionadas. También se anularán sus solicitudes de pago pendientes. La acción es **irreversible**."
           },
           "refund": "Anular las transacciones",
-          "voucher": "Generar vale (%)",
-          "voucher_percentage": "Introduce un porcentaje del precio de la reserva",
+          "voucher": "Generar vale",
+          "voucher_percentage": "Valor del vale (%)",
+          "existing_vouchers": "Vales y descuentos existentes",
+          "no_voucher": "Ningún vale",
           "cancel": "Volver",
           "confirm": "Confirmar"
         }
@@ -749,8 +751,10 @@
         "attach_file": "Adjuntar archivo",
         "card": "Tarjeta →",
         "leave": "Salir sin guardar",
+        "back_to_map": "Volver al mapa",
         "save": "Guardar",
         "save_and_leave": "Guardar y salir",
+        "save_and_back_to_map": "Guardar y volver al mapa",
         "updated": "Última modificación: {{date}}, {{time}}",
         "updated_by": "Última modificación: {{date}}, {{time}}, {{user}}",
         "entrances": {

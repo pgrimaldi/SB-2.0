@@ -619,8 +619,10 @@
             "unpaid_text": "Vous annulez les réservations sélectionnées. Leurs demandes de paiement en attente seront également annulées. L'action est **irréversible**."
           },
           "refund": "Annuler les transactions",
-          "voucher": "Générer un bon (%)",
-          "voucher_percentage": "Saisissez un pourcentage du prix de la réservation",
+          "voucher": "Générer un bon",
+          "voucher_percentage": "Valeur du bon (%)",
+          "existing_vouchers": "Bons et remises existants",
+          "no_voucher": "Aucun bon",
           "cancel": "Retour",
           "confirm": "Confirmer"
         }
@@ -749,8 +751,10 @@
         "attach_file": "Joindre un fichier",
         "card": "Carte →",
         "leave": "Quitter sans enregistrer",
+        "back_to_map": "Retour à la carte",
         "save": "Enregistrer",
         "save_and_leave": "Enregistrer et quitter",
+        "save_and_back_to_map": "Enregistrer et revenir à la carte",
         "updated": "Dernière modification : {{date}}, {{time}}",
         "updated_by": "Dernière modification : {{date}}, {{time}}, {{user}}",
         "entrances": {

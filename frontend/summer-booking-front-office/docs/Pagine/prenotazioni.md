@@ -99,17 +99,28 @@ Rotta `/bookings/reservations`, prima pagina della sezione Prenotazioni (vedi "S
   e non si chiama l'API. Il testo dipende dallo Stato delle prenotazioni scelte, ricordato dalle pagine lette.
 - Se nessuna ha un incasso (tutte "In attesa di pagamento"): il testo dice che si annullano anche le richieste di
   pagamento in attesa e che l'azione è irreversibile, senza caselle. Vanno nel cestino della pagina Database con
-  `refund` e `voidReceipts` `false` e `voucherPercentage` `null`.
+  `voidReceipts` e `isVoucher` `false`, `voucherPercentageValue` e `idVoucher` `null`.
 - Se almeno una ha un incasso: il testo nomina il cliente (una riga) e dice che si possono annullare le transazioni o
-  generare un voucher, con due caselle, una o l'altra (spuntandone una l'altra si spegne):
-  - "Annulla le transazioni": `refund` e `voidReceipts` `true`, il backend rimborsa gli incassi e annulla gli scontrini.
-    È spenta senza `payments.refund`.
-  - "Genera voucher (%)": accende il campo della percentuale del prezzo, obbligatorio, maggiore di 0, al massimo 100,
-    fino a 2 decimali (le regole della percentuale di Sconti e voucher); va in `voucherPercentage`. Il voucher nasce
-    solo per le prenotazioni con un incasso.
-  - Conferma resta spento finché la percentuale non è valida; a ogni apertura le caselle ripartono vuote.
-  - `voucherPercentage` e l'annullo dei link di pagamento in attesa sono chiesti al backend (sezione 4 del documento
-    delle richieste): finché non ci sono, il backend ignora `voucherPercentage` e i link restano.
+  generare un voucher, con due caselle sulla stessa riga, una o l'altra (spuntandone una l'altra si spegne); sotto, su
+  un'altra riga, il campo "Valore voucher (%)" e la tendina "Voucher e sconti esistenti", più larga (due quinti e tre
+  quinti). Sotto i 48rem le quattro voci vanno una sotto l'altra:
+  - "Annulla le transazioni": `voidReceipts` `true`, il backend rimborsa gli incassi e annulla gli scontrini. È spenta
+    senza `payments.refund`.
+  - "Genera voucher": accende il campo "Valore voucher (%)" e la tendina "Voucher e sconti esistenti"
+    (`discountCombobox`, letta a ogni apertura del popup con un incasso; se la lettura fallisce sotto la tendina compare
+    l'errore e aprendola si rilegge). La prima voce, "Nessun voucher", toglie la scelta. I due sono uno o l'altro:
+    scrivere una percentuale spegne la tendina, scegliere uno sconto spegne la percentuale, e quello spento resta vuoto.
+    Togliendo la spunta a "Genera voucher" si svuotano tutti e due.
+  - La percentuale del prezzo, se non c'è uno sconto scelto, è obbligatoria, maggiore di 0, al massimo 100, fino a 2
+    decimali (le regole della percentuale di Sconti e voucher); va in `voucherPercentageValue`. Lo sconto scelto va in
+    `idVoucher`. In tutti e due i casi va anche `isVoucher` `true`. Il voucher nasce solo per le prenotazioni con un
+    incasso; il backend non cambia mai lo sconto scelto.
+  - Conferma resta spento finché non c'è una percentuale valida o uno sconto scelto; a ogni apertura le caselle
+    ripartono vuote.
+  - `voidReceipts` al posto di `refund`, `isVoucher`, `voucherPercentageValue`, `idVoucher`, la tendina
+    (`discount-combobox`) e l'annullo dei link di pagamento in attesa sono chiesti al backend (sezioni 4 e 5 del
+    documento delle richieste): finché non ci sono, "Annulla le transazioni" annulla solo gli scontrini, il backend
+    ignora il voucher, sotto la tendina compare l'errore e i link restano.
 - Spinner su tutta la pagina fino alla risposta, poi la tabella si ricarica e gli id dell'azione escono dalla selezione.
 - La risposta dice quali prenotazioni non sono andate nel cestino (`failed` di `BulkResult`, per esempio
   `booking.reservation_not_found` se un altro utente l'ha già eliminata): il primo motivo compare in "Operazione non
@@ -134,13 +145,18 @@ In `ReservationsService` (`services/api/booking/reservations.service.ts`; lo sta
   `services/mocks/booking/reservations.mock.ts` e applica anche i filtri del popup, con valori inventati per gruppi,
   online e voucher.
 - `POST /api/booking/reservations/bulk-delete` (`deleteReservations`): corpo `DeleteReservationsRequest`
-  (`{ ids, refund, voidReceipts, voucherPercentage }`), risposta `BulkResult`. `voucherPercentage` è chiesto al backend
-  (`Prenotazioni - Frontend requests.md`, sezione 4).
+  (`{ ids, voidReceipts, isVoucher, voucherPercentageValue, idVoucher }`), risposta `BulkResult`. `voidReceipts` che
+  rimborsa anche gli incassi e i tre campi del voucher sono chiesti al backend (`Prenotazioni - Frontend requests.md`,
+  sezione 4).
 - `POST /api/catalog/agreement-partners/agreement-partner-combobox` (`agreementPartnerCombobox`): senza corpo, risposta
   `ComboboxItem[]` con gli hotel convenzionati, per la tendina Prenotazioni con convenzioni dei Filtri (permesso
   `catalog.read`). È l'API del backend così com'è.
 - `POST /api/booking/groups/group-combobox` (`groupCombobox`): senza corpo, risposta `ComboboxItem[]` con i gruppi, per
   la tendina Gruppo dei Filtri (permesso `bookings.read`). Chiesta al backend
   (`Prenotazioni - Frontend requests.md`, sezione 3).
+- `POST /api/catalog/discounts/discount-combobox` (`discountCombobox`): senza corpo, risposta `ComboboxItem[]` con gli
+  sconti e i voucher di Sconti e voucher (nome, o il codice se non c'è), per la tendina "Voucher e sconti esistenti" del
+  cestino (permesso `catalog.read`). Chiesta al backend (`Prenotazioni - Frontend requests.md`, sezione 5). Il mock è in
+  `services/mocks/vouchers/vouchers.mock.ts`.
 
 Nei mock le eliminate finiscono nello stesso cestino della pagina Database, fino al ricaricamento della pagina.

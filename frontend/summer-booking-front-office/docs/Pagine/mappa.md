@@ -14,7 +14,9 @@ Rotta `/beachmap` · vista `views/beachmap/` (`Beachmap`, `app-beachmap`). È la
   (`[bookedSpotMenu]` e `[bookedSpotMenuIcons]` di `app-configuration-grid`): "Apri prenotazione" con il documento,
   "Aggiungi assenza programmata" con il "+", "Miniplanner" con il calendario e "Storico" con il documento
   (`BookedSpotMenuAction`, testi in `management.beachmap.booked_spot_menu`). Il menu resta sopra il pannello: il primo
-  Esc chiude il menu, il secondo il pannello. Per ora le voci chiudono soltanto il menu.
+  Esc chiude il menu, il secondo il pannello. "Apri prenotazione" apre la pagina della prenotazione
+  (`reservationDetailUrl`, `docs/Pagine/dettaglio-prenotazione.md`) con la provenienza `beachmap` nello `state`
+  (`RESERVATION_ORIGIN_STATE`); le altre voci per ora chiudono soltanto il menu.
 - Dove il pannello è un popup (telefoni e schermi in verticale, `SIDE_PANEL_POPUP` di `side-panel-config.ts`) il clic
   su una postazione prenotata apre solo il menu, mai due popup uno sopra l'altro: in cima c'è "Info brevi prenotazione"
   con la "i" (`GeneralIcon_Info.svg`), che apre il popup della prenotazione (`(bookedSpotActionChosen)` di
@@ -217,8 +219,9 @@ Rotta `/beachmap` · vista `views/beachmap/` (`Beachmap`, `app-beachmap`). È la
   `MapReservation` in `entities/beachmap/`, giorni a mezzanotte UTC e orari senza secondi come li dà
   `BookingMapService`), così potrà funzionare anche senza rete. `reservations` è chiesto nella sezione 3 di
   `Mappa - Frontend requests.md`: finché il backend non lo manda (elenco vuoto) il clic su una postazione prenotata apre
-  solo il menu e "Info brevi prenotazione" non apre niente; con i mock i dati sono inventati. Se la prenotazione non c'è
-  più nella lettura successiva del giorno, o quella lettura fallisce, il pannello si chiude.
+  solo il menu e "Info brevi prenotazione" non apre niente; con i mock i dati sono inventati, ma gli id delle
+  prenotazioni sono quelli dell'elenco Prenotazioni, così "Apri prenotazione" la apre (cliente e giorni restano diversi).
+  Se la prenotazione non c'è più nella lettura successiva del giorno, o quella lettura fallisce, il pannello si chiude.
 - Il pannello è solo da consultare: non modifica mai la prenotazione, che si apre completa (e si modifica) con "Apri
   prenotazione". Mostra i dati dell'ultima lettura della mappa.
 - In cima, della riga cliccata: icona della postazione (in grigio), settore - numero, i giorni ("Prenotazione - 3
@@ -239,8 +242,9 @@ Rotta `/beachmap` · vista `views/beachmap/` (`Beachmap`, `app-beachmap`). È la
   bambino, fumatore, lucchetto, punto interrogativo, punto esclamativo, spunta, croce, freccia in su, auto; icone
   dell'utente `beach_booking_dog`, `_disabled`, `_baby`, `_smoking`, `_lock`, `_question`, `_exclamation`, `_check`,
   `_cross`, `_arrow_up` e `_parking.svg`): ci sono sempre tutte, accese quelle di `customerTags` della prenotazione.
-- "Cosa vuoi fare?", "Apri prenotazione", "Scheda cliente", "Segnala ingresso", le matite di Dal, al e Saldo finale e
-  le icone per ora non fanno niente (vedi "Pagina Mappa" in `docs/TODO.md`).
+- "Apri prenotazione" apre la pagina della prenotazione come la voce del menu della postazione (`(openReservation)` di
+  `app-booking-panel`, con l'id della prenotazione). "Cosa vuoi fare?", "Scheda cliente", "Segnala ingresso", le matite
+  di Dal, al e Saldo finale e le icone per ora non fanno niente (vedi "Pagina Mappa" in `docs/TODO.md`).
 - Testi `management.beachmap.booking_panel.*`; icone dei riquadri `Beachmap_Customer`, `_Package`, `_Bar`,
   `_Services`, `_Hourly`, `_Agreement` e `_Group.svg`.
 

@@ -158,6 +158,7 @@ import { saveSharingSettingsMock, sharingSettingsMock } from './sharing/sharing.
 import {
   addVoucherItemMock,
   deleteVoucherItemsMock,
+  discountComboboxMock,
   duplicateVoucherItemsMock,
   selectedVoucherItemMock,
   updateVoucherItemMock,
@@ -642,6 +643,13 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
     request.url === `${environment.apiBaseUrl}/catalog/discounts/voucher-list`
   ) {
     return voucherListMock(request);
+  }
+
+  if (
+    request.method === HttpMethod.Post &&
+    request.url === `${environment.apiBaseUrl}/catalog/discounts/discount-combobox`
+  ) {
+    return discountComboboxMock(request);
   }
 
   if (

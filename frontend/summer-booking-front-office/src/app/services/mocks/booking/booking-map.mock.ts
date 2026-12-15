@@ -9,8 +9,12 @@ import { MapOccupantKind } from '../../../entities/enums/map-occupant-kind';
 import { PaymentStatus } from '../../../entities/enums/payment-status';
 import { ReleaseKind } from '../../../entities/enums/release-kind';
 import { ResaleOfferState } from '../../../entities/enums/resale-offer-state';
+import { ReservationKind } from '../../../entities/enums/reservation-kind';
+import { ReservationStatus } from '../../../entities/enums/reservation-status';
 import { isAuthorized, unauthorized } from '../auth/auth.mock';
 import { BOOKED_SPOT_IDS, mapSpotIds } from '../catalog/map.mock';
+import { RESERVATIONS } from '../database/database.mock';
+import { DEMO_PROPERTY } from '../properties/properties.mock';
 import { mapReservationsOf } from './map-reservations.mock';
 
 const CUSTOMERS = [
@@ -39,6 +43,13 @@ const STAYS: readonly [number, number][] = [
   [6, 1],
 ];
 const DAY_MS = 24 * 60 * 60 * 1000;
+/** Bookings of the list (Prenotazioni) that can be changed: "Apri prenotazione" opens them. */
+const ID_RESERVATIONS = RESERVATIONS.filter(
+  ({ propertyId, reservationKind, reservationStatus }) =>
+    propertyId === DEMO_PROPERTY.id &&
+    reservationKind === ReservationKind.Spot &&
+    reservationStatus !== ReservationStatus.Cancelled,
+).map(({ idBooking }) => idBooking);
 
 /** A day as the backend writes it (`2027-07-15`), some days away. */
 function dayAway(day: string, days: number): string {
@@ -47,7 +58,8 @@ function dayAway(day: string, days: number): string {
 
 /**
  * The bookings of the map mock on a day (`2027-07-15`), invented: one on each booked spot (B3, A3,
- * A4, A6, A8, C5, D10), some for half a day, with stays of different lengths around the day.
+ * A4, A6, A8, C5, D10), some for half a day, with stays of different lengths around the day. Their
+ * ids are those of the list, so the page of the booking opens; customer and days are the map's.
  */
 export function bookedOccupants(date: string): MapOccupant[] {
   return mapSpotIds()
@@ -62,7 +74,7 @@ export function bookedOccupants(date: string): MapOccupant[] {
         from: dayAway(date, -daysBefore),
         to: dayAway(date, daysAfter),
         kind: MapOccupantKind.Reservation,
-        reservationId: `9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5a${String(index).padStart(2, '0')}`,
+        reservationId: ID_RESERVATIONS[index % ID_RESERVATIONS.length],
         lineId: `9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5b${String(index).padStart(2, '0')}`,
         bookingNumber: `LDM-${String(42 + index).padStart(4, '0')}`,
         customerName: CUSTOMERS[index % CUSTOMERS.length],

@@ -2326,7 +2326,7 @@ Stato: 200 OK.
 
 ### POST `/api/booking/reservations/bulk-delete`
 
-Prenotazioni: sposta nel cestino le prenotazioni di una riga o delle righe scelte (`ReservationsService.deleteReservations`). Se almeno una ha un incasso, il popup di annullamento sceglie fra il rimborso ("Annulla le transazioni": `refund` e `voidReceipts` `true`, solo con `payments.refund`) e il voucher (`voucherPercentage`); senza incassi `refund` e `voidReceipts` sono `false` e `voucherPercentage` `null`. `voucherPercentage` e l'annullo dei link di pagamento in attesa sono chiesti al backend (`Modifiche per il backend/prenotazioni/Prenotazioni - Frontend requests.md`, sezione 4): finché non ci sono, il backend ignora `voucherPercentage`. Il frontend legge solo `succeeded` e `failed`.
+Prenotazioni: sposta nel cestino le prenotazioni di una riga o delle righe scelte (`ReservationsService.deleteReservations`). Se almeno una ha un incasso, il popup di annullamento sceglie fra "Annulla le transazioni" (`voidReceipts` `true`: rimborso degli incassi e annullo degli scontrini, solo con `payments.refund`) e il voucher (`isVoucher` `true`), con una percentuale (`voucherPercentageValue`) o uno sconto esistente della tendina "Voucher e sconti esistenti" (`idVoucher`), mai tutti e due; senza incassi `voidReceipts` e `isVoucher` sono `false`, `voucherPercentageValue` e `idVoucher` `null`. `voidReceipts` al posto di `refund`, i campi del voucher e l'annullo dei link di pagamento in attesa sono chiesti al backend (`Modifiche per il backend/prenotazioni/Prenotazioni - Frontend requests.md`, sezione 4): finché non ci sono, `voidReceipts` annulla solo gli scontrini e il backend ignora il voucher. Il frontend legge solo `succeeded` e `failed`.
 
 #### Payload
 
@@ -2336,18 +2336,20 @@ Prenotazioni: sposta nel cestino le prenotazioni di una riga o delle righe scelt
     "3d1e5f7a-9b2c-4d6e-8f1a-2b3c4d5e6f70",
     "7a8b9c0d-1e2f-4a3b-9c4d-5e6f7a8b9c01"
   ],
-  "refund": false,
   "voidReceipts": false,
-  "voucherPercentage": 15.5
+  "isVoucher": true,
+  "voucherPercentageValue": 15.5,
+  "idVoucher": null
 }
 ```
 
 | Property | Tipo | Esempio |
 |---|---|---|
 | `ids` | string[] (UUID, da 1 a 300) | `["3d1e5f7a-9b2c-4d6e-8f1a-2b3c4d5e6f70", "7a8b9c0d-1e2f-4a3b-9c4d-5e6f7a8b9c01"]` |
-| `refund` | boolean | `false` |
-| `voidReceipts` | boolean (uguale a `refund`) | `false` |
-| `voucherPercentage` | number o null (maggiore di 0, al massimo 100, 2 decimali; solo con `refund` `false`; chiesto al backend) | `15.5` |
+| `voidReceipts` | boolean (rimborso degli incassi e annullo degli scontrini; solo con `isVoucher` `false`) | `false` |
+| `isVoucher` | boolean (con `true` uno solo fra `voucherPercentageValue` e `idVoucher`; chiesto al backend) | `true` |
+| `voucherPercentageValue` | number o null (maggiore di 0, al massimo 100, 2 decimali; solo con `isVoucher` `true` e `idVoucher` `null`; chiesto al backend) | `15.5` |
+| `idVoucher` | string (UUID) o null (uno sconto di `discount-combobox`; solo con `isVoucher` `true` e `voucherPercentageValue` `null`; chiesto al backend) | `null` |
 
 #### Response
 
@@ -2415,6 +2417,36 @@ Stato: 200 OK.
 |---|---|---|
 | `id` | string (UUID) | `7c2e4a10-5b3d-4e6f-9a1b-2c3d4e5f6a73` |
 | `value` | string | `Famiglia Bianchi` |
+
+### POST `/api/catalog/discounts/discount-combobox`
+
+Prenotazioni: sconti e voucher di Impostazioni → Sconti e voucher per la tendina "Voucher e sconti esistenti" del popup del cestino (`ReservationsService.discountCombobox`), letta a ogni apertura del popup con un incasso; se la chiamata fallisce, sotto la tendina compare l'errore e aprendola si rilegge. L'`id` scelto va in `idVoucher` di `bulk-delete`. API chiesta al backend (`Modifiche per il backend/prenotazioni/Prenotazioni - Frontend requests.md`, sezione 5): finché non c'è, sotto la tendina compare l'errore. Permesso `catalog.read`; il nome, o il codice se non c'è, ordinati per nome.
+
+#### Payload
+
+Nessun corpo né parametri: lo stabilimento viene dal token.
+
+#### Response
+
+Stato: 200 OK.
+
+```json
+[
+  {
+    "id": "5d8e2a10-4c3b-4a9f-8e2d-1b0c9a8f7e11",
+    "value": "Estate 2026"
+  },
+  {
+    "id": "5d8e2a10-4c3b-4a9f-8e2d-1b0c9a8f7e12",
+    "value": "PROMO10"
+  }
+]
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `id` | string (UUID) | `5d8e2a10-4c3b-4a9f-8e2d-1b0c9a8f7e11` |
+| `value` | string | `Estate 2026` |
 
 ### GET `/api/booking/reservations/{id}`
 

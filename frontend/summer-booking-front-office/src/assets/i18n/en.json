@@ -619,8 +619,10 @@
             "unpaid_text": "You are cancelling the selected bookings. Their pending payment requests will be cancelled too. This action is **irreversible**."
           },
           "refund": "Cancel the transactions",
-          "voucher": "Generate voucher (%)",
-          "voucher_percentage": "Enter a percentage of the booking price",
+          "voucher": "Generate voucher",
+          "voucher_percentage": "Voucher value (%)",
+          "existing_vouchers": "Existing vouchers and discounts",
+          "no_voucher": "No voucher",
           "cancel": "Back",
           "confirm": "Confirm"
         }
@@ -749,8 +751,10 @@
         "attach_file": "Attach file",
         "card": "Card →",
         "leave": "Leave without saving",
+        "back_to_map": "Back to map",
         "save": "Save",
         "save_and_leave": "Save and leave",
+        "save_and_back_to_map": "Save and return to map",
         "updated": "Last change: {{date}}, {{time}}",
         "updated_by": "Last change: {{date}}, {{time}}, {{user}}",
         "entrances": {

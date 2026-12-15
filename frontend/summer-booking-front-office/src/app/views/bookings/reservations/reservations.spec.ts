@@ -34,6 +34,7 @@ describe('Reservations', () => {
             deleteReservations,
             agreementPartnerCombobox: combobox,
             groupCombobox: combobox,
+            discountCombobox: vi.fn(() => of([{ id: 'v1', value: 'Estate 2026' }])),
           },
         },
         { provide: AuthBehaviour, useValue: { user: signal({ propertyId: 'p1' }) } },
@@ -88,9 +89,10 @@ describe('Reservations', () => {
     await fixture.whenStable();
     expect(deleteReservations).toHaveBeenCalledWith({
       ids: ['b1', 'b2'],
-      refund: false,
       voidReceipts: false,
-      voucherPercentage: null,
+      isVoucher: false,
+      voucherPercentageValue: null,
+      idVoucher: null,
     });
     expect(bookingList).toHaveBeenCalledTimes(1);
     expect(page['idSelectedBookings']()).toEqual(['b3']);
@@ -128,9 +130,73 @@ describe('Reservations', () => {
 
     expect(deleteReservations).toHaveBeenCalledWith({
       ids: ['b1'],
-      refund: false,
       voidReceipts: false,
-      voucherPercentage: 15.5,
+      isVoucher: true,
+      voucherPercentageValue: 15.5,
+      idVoucher: null,
+    });
+  });
+
+  it('should cancel a paid booking with an existing voucher, the percentage and the voucher never both, both emptied unticking the voucher', async () => {
+    const { fixture, page, deleteReservations } = await setup(
+      { succeeded: ['b1'], failed: [] },
+      PaymentStatus.Paid,
+    );
+    page['askDelete'](['b1'], 'Cliente');
+    await fixture.whenStable();
+    const voucher = document.querySelectorAll<HTMLInputElement>(
+      '.reservation__cancel__popup input[type="checkbox"]',
+    )[1];
+    const percentage = document.querySelector<HTMLInputElement>(
+      '.reservation__cancel__popup app-filled-number-field input',
+    )!;
+    const select = document.querySelector<HTMLElement>('.reservation__cancel__popup mat-select')!;
+    const confirm = [
+      ...document.querySelectorAll<HTMLButtonElement>(
+        '.reservation__cancel__popup__buttons button',
+      ),
+    ].at(-1)!;
+    const typePercentage = async (value: string) => {
+      percentage.value = value;
+      percentage.dispatchEvent(new Event('input'));
+      await fixture.whenStable();
+    };
+    const chooseVoucher = async (index: number) => {
+      select.querySelector<HTMLElement>('.mat-mdc-select-trigger')!.click();
+      await fixture.whenStable();
+      document.querySelectorAll<HTMLElement>('mat-option')[index].click();
+      await fixture.whenStable();
+    };
+    const tickVoucherAgain = async () => {
+      voucher.click();
+      await fixture.whenStable();
+      voucher.click();
+      await fixture.whenStable();
+    };
+
+    voucher.click();
+    await fixture.whenStable();
+    await typePercentage('10');
+    expect(select.getAttribute('aria-disabled')).toBe('true');
+    await tickVoucherAgain();
+    expect([percentage.value, select.getAttribute('aria-disabled')]).toEqual(['', 'false']);
+    await chooseVoucher(1);
+    expect([percentage.disabled, confirm.disabled]).toEqual([true, false]);
+    await chooseVoucher(0);
+    expect([percentage.disabled, confirm.disabled]).toEqual([false, true]);
+    await chooseVoucher(1);
+    await tickVoucherAgain();
+    expect([percentage.disabled, confirm.disabled]).toEqual([false, true]);
+    await chooseVoucher(1);
+    confirm.click();
+    await fixture.whenStable();
+
+    expect(deleteReservations).toHaveBeenCalledWith({
+      ids: ['b1'],
+      voidReceipts: false,
+      isVoucher: true,
+      voucherPercentageValue: null,
+      idVoucher: 'v1',
     });
   });
 });

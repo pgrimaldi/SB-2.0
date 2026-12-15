@@ -2,8 +2,8 @@
 
 Rotta `/bookings/reservations/:idReservation`, pagina figlia di Prenotazioni nella sezione Prenotazioni (con il pannello
 a sinistra), vista `views/bookings/reservations/reservation-detail/` (`ReservationDetail`), riquadri in
-`components/management/bookings/reservation-detail/`. La apre la freccia "Apri prenotazione" della tabella Prenotazioni;
-più avanti la aprirà anche la Mappa.
+`components/management/bookings/reservation-detail/`. La aprono la freccia "Apri prenotazione" della tabella
+Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e menu della postazione).
 
 ## Provenienza
 
@@ -13,6 +13,9 @@ più avanti la aprirà anche la Mappa.
   `reservations`.
 - La freccia in alto a sinistra torna alla pagina di provenienza: `/bookings/reservations` o `/beachmap`. In arabo punta
   a destra.
+- Dalla Mappa i bottoni in fondo sono "Torna alla mappa" al posto di "Esci senza salvare" e "Salva e torna alla mappa"
+  al posto di "Salva ed esci" (`LEAVE_TEXTS`, testi `management.bookings.reservation_detail.back_to_map` e
+  `save_and_back_to_map`); fanno le stesse cose.
 
 ## Struttura
 
@@ -26,8 +29,8 @@ più avanti la aprirà anche la Mappa.
 - Colonna di sinistra:
   - Informazioni cliente (`app-reservation-customer-box`): matita, Marketing (spuntata solo con `marketingConsent`
     `granted`), Nome e cognome, Cellulare (prefisso e numero), Email; Utente generico (acceso senza `customer`),
-    Giornaliero (non stagionale e primo giorno uguale all'ultimo, la regola del backend), Stagionale (`isSeasonal`, uno
-    per prenotazione); "Aggiungi ospiti" e "Scheda cliente".
+    Giornaliero (non stagionale e con tutte le postazioni, `lines`, nello stesso giorno; servizi e tavoli non contano,
+    come sulla Mappa), Stagionale (`isSeasonal`, uno per prenotazione); "Aggiungi ospiti" e "Scheda cliente".
   - Un riquadro per postazione (`app-reservation-spot-box`): "Postazione …" con il cestino; date, giorni, parte del
     giorno e "Configura postazioni diverse per periodo stagionale"; Convenzioni (gli hotel di
     `agreement-partner-combobox`) e Voucher; Pacchetto (per ora la tendina ha solo il pacchetto letto); gli articoli

@@ -71,15 +71,17 @@ export class ReservationsService {
 
   readonly deleteReservations = ({
     ids,
-    refund,
     voidReceipts,
-    voucherPercentage,
+    isVoucher,
+    voucherPercentageValue,
+    idVoucher,
   }: DeleteReservationsRequest): Observable<BulkResult> =>
     this.httpClient.post<BulkResult>(`${this.endpoint}/bulk-delete`, {
       ids,
-      refund,
       voidReceipts,
-      voucherPercentage,
+      isVoucher,
+      voucherPercentageValue,
+      idVoucher,
     } satisfies DeleteReservationsRequest);
 
   readonly groupCombobox = (): Observable<ComboboxItem[]> =>
@@ -91,6 +93,12 @@ export class ReservationsService {
   readonly agreementPartnerCombobox = (): Observable<ComboboxItem[]> =>
     this.httpClient.post<ComboboxItem[]>(
       `${environment.apiBaseUrl}/catalog/agreement-partners/agreement-partner-combobox`,
+      null,
+    );
+
+  readonly discountCombobox = (): Observable<ComboboxItem[]> =>
+    this.httpClient.post<ComboboxItem[]>(
+      `${environment.apiBaseUrl}/catalog/discounts/discount-combobox`,
       null,
     );
 }

@@ -619,8 +619,10 @@
             "unpaid_text": "Stai annullando le prenotazioni selezionate. Verranno annullate anche le rispettive richieste di pagamento in attesa. L'azione è **irreversibile**."
           },
           "refund": "Annulla le transazioni",
-          "voucher": "Genera voucher (%)",
-          "voucher_percentage": "Inserisci valore in percentuale rispetto al prezzo della prenotazione",
+          "voucher": "Genera voucher",
+          "voucher_percentage": "Valore voucher (%)",
+          "existing_vouchers": "Voucher e sconti esistenti",
+          "no_voucher": "Nessun voucher",
           "cancel": "Annulla",
           "confirm": "Conferma"
         }
@@ -749,8 +751,10 @@
         "attach_file": "Allega file",
         "card": "Tessera →",
         "leave": "Esci senza salvare",
+        "back_to_map": "Torna alla mappa",
         "save": "Salva",
         "save_and_leave": "Salva ed esci",
+        "save_and_back_to_map": "Salva e torna alla mappa",
         "updated": "Ultima modifica: {{date}}, ore {{time}}",
         "updated_by": "Ultima modifica: {{date}}, ore {{time}}, {{user}}",
         "entrances": {
