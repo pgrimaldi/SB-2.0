@@ -15,7 +15,7 @@ della pagina Database (Impostazioni → Database) ha la sua `reservation-list`, 
 
 | # | Metodo | Rotta | Cosa cambia |
 |---|---|---|---|
-| 1 | POST | `/api/booking/reservations/booking-list` | Nuova: le righe della tabella Prenotazioni, con i soli campi della pagina e i filtri "In scadenza", "Online" e "Tipologia prenotazioni" |
+| 1 | POST | `/api/booking/reservations/booking-list` | Nuova: le righe della tabella Prenotazioni, con i soli campi della pagina e i filtri delle otto tendine del popup Filtri |
 | 2 | POST | `/api/booking/reservations/export-booking-list` | Nuova: il file di Esporta e di Stampa, con le righe della tabella |
 | 3 | POST | `/api/booking/groups/group-combobox` | Nuova: i gruppi dello stabilimento per la tendina Gruppo del popup Filtri |
 | 4 | POST | `/api/booking/reservations/bulk-delete` | Modifica: il voucher al posto del rimborso (`voucherPercentage`) e l'annullo dei link di pagamento ancora da pagare |
@@ -65,6 +65,20 @@ L'agente chiede allo sviluppatore anche ogni altra cosa interna al backend che q
 - Nella copia del database DEV i link di pagamento (`payment.request_links`, 1.390 righe) non puntano a nessuna
   prenotazione presente: nessun `reservation_public_id` coincide con un `booking.reservations.public_id`. L'agente lo
   segnala allo sviluppatore: con questi dati il filtro `online` `payment_link` non troverebbe niente.
+- I dati degli altri filtri ci sono già:
+  - stato del pagamento e hotel convenzionati sono filtri di `reservation-list`, `paymentStatus` e `idAffiliatedHotel`
+    (`ReservationDtos.cs:19-20`, validati in `Module.Booking/Application/Validators/ReservationValidators.cs:351-352`,
+    applicati in `ReservationRepository.cs:451-463`);
+  - la prenotazione stagionale è `Reservation.HasSeasonalPass` (`Reservation.cs:31`, colonna
+    `booking.reservations.has_seasonal_pass`), già filtro `Seasonal` di `GET /api/booking/reservations`
+    (`ReservationRepository.cs:76-77`);
+  - i gruppi di una prenotazione stanno in `booking.group_members` (`BookingGroupMember`,
+    `Module.Booking/Domain/Entities/BookingGroupMember.cs:6-12`: una prenotazione è in al più un gruppo);
+  - i codici della pagina Sconti e voucher applicati a una prenotazione stanno in `booking.discounts`
+    (`BookingDiscount`, `Module.Booking/Domain/Entities/BookingDiscount.cs:36-43`), con `Origin` `CodeEntered` se il
+    codice è stato digitato e `AutoApplied` se lo sconto è entrato da solo
+    (`Module.Booking/Domain/Enums/DiscountOrigin.cs:6-10`,
+    `Module.Booking/Application/Services/ReservationWriter.cs:247-249`).
 - Nessuna API dà i gruppi nel formato delle tendine. `GET /api/booking/groups` (`Endpoints.cs:76-79`, permesso
   `bookings.read`) è l'elenco della pagina dei gruppi: paginato (al massimo 300 per pagina, `BookingRules.PageSizes`,
   `Module.Booking/Application/Validators/ReservationValidators.cs:23`), con `GroupSummaryDto`
@@ -98,7 +112,12 @@ L'agente chiede allo sviluppatore anche ogni altra cosa interna al backend che q
     { "field": "datetimeTo", "value": ["2026-08-31T23:59:59.999Z"] },
     { "field": "expiring", "value": ["next_seven_days"] },
     { "field": "online", "value": ["no", "payment_link"] },
-    { "field": "reservationKind", "value": ["spot"] }
+    { "field": "reservationKind", "value": ["spot"] },
+    { "field": "paymentStatus", "value": ["unpaid", "partial"] },
+    { "field": "seasonalBooking", "value": ["no"] },
+    { "field": "idAffiliatedHotel", "value": ["5e1f2a3b-4c5d-4e6f-8a9b-0c1d2e3f4a51"] },
+    { "field": "idGroup", "value": ["7c2e4a10-5b3d-4e6f-9a1b-2c3d4e5f6a72"] },
+    { "field": "voucherBooking", "value": ["yes"] }
   ],
   "sortField": "dateFrom",
   "sortDirection": "ascending"
@@ -110,7 +129,7 @@ L'agente chiede allo sviluppatore anche ogni altra cosa interna al backend che q
 | `page` | int | Da 1 in su |
 | `pageSize` | int | 10, 20, 50 o 100 (`TableQuery.PageSizes`) |
 | `search` | string | Al massimo 100 caratteri. Trova come `reservation-list`: numero della prenotazione, nome del cliente, email o telefono del cliente, nome di una postazione (`ReservationService.cs:225`, `ReservationRepository.cs:464-471`) |
-| `filters` | array | Solo `datetimeFrom`, `datetimeTo`, `expiring`, `online` e `reservationKind`, ognuno al massimo una volta; un solo valore, tranne `online` che ne ha da uno a tre. `datetimeFrom` e `datetimeTo`: il giorno nei primi 10 caratteri (`ReservationTableFilters.Day`); come in `reservation-list`, una prenotazione è nel periodo se almeno un suo giorno ci cade, una senza date non è in nessun periodo (`ReservationRepository.cs:426-429`). `expiring`: `next_day`, `next_three_days`, `next_seven_days` o `next_fifteen_days`; `online`: `yes`, `no` e/o `payment_link`; `reservationKind`: `spot` o `service` (regole qui sotto). I filtri valgono tutti insieme, e insieme alla ricerca |
+| `filters` | array | Solo `datetimeFrom`, `datetimeTo`, `expiring`, `online`, `reservationKind`, `paymentStatus`, `seasonalBooking`, `idAffiliatedHotel`, `idGroup` e `voucherBooking`, ognuno al massimo una volta e senza valori ripetuti. Un solo valore per `datetimeFrom`, `datetimeTo`, `expiring`, `reservationKind`, `seasonalBooking` e `voucherBooking`; da uno a tre per `online` e `paymentStatus`; uno o più per `idAffiliatedHotel` e `idGroup`. `datetimeFrom` e `datetimeTo`: il giorno nei primi 10 caratteri (`ReservationTableFilters.Day`); come in `reservation-list`, una prenotazione è nel periodo se almeno un suo giorno ci cade, una senza date non è in nessun periodo (`ReservationRepository.cs:426-429`). `expiring`: `next_day`, `next_three_days`, `next_seven_days` o `next_fifteen_days`; `online`: `yes`, `no` e/o `payment_link`; `reservationKind`: `spot` o `service`; `paymentStatus`: `unpaid`, `partial` e/o `paid`; `seasonalBooking` e `voucherBooking`: `yes` o `no`; `idAffiliatedHotel` e `idGroup`: UUID (regole qui sotto). I filtri valgono tutti insieme, e insieme alla ricerca |
 | `sortField` | string | Vuoto (ordine predefinito: primo giorno crescente, come `reservation-list`), `customerName`, `dateFrom`, `dateTo`, `paymentStatus`, `spotLabels`, `total` o `balanceDue` |
 | `sortDirection` | string | `ascending` o `descending` |
 
@@ -174,6 +193,53 @@ prenotazione che il backend ha già, `Reservation.Kind` (`Module.Booking/Domain/
 I valori sono quelli che il frontend ha nell'enum `ReservationKind`. Più di un valore o un valore diverso da questi
 due danno 400 `validation.invalid` su `filters`.
 
+Il filtro `paymentStatus` è la tendina "Stato pagamento" del popup Filtri, a più scelte. Ogni prenotazione ha uno solo
+dei tre stati, con la stessa regola del campo `paymentStatus` della risposta (`PaymentStatusOf`,
+`ReservationService.cs:536-537`) e del filtro `paymentStatus` di `reservation-list`
+(`ReservationRepository.cs:457-463`). Con più valori la lista ha le prenotazioni di ognuno; senza il filtro, o con
+tutti e tre i valori, ha tutte le prenotazioni.
+
+| Valore | Voce della tendina | Prenotazioni |
+|---|---|---|
+| `unpaid` | In attesa di pagamento | Niente pagato e totale maggiore di 0 |
+| `partial` | Pagato parzialmente | Qualcosa pagato e ancora qualcosa da incassare |
+| `paid` | Pagato totalmente | Niente da incassare, comprese quelle con totale 0 |
+
+I valori sono quelli che il frontend ha nell'enum `PaymentStatusFilter`, gli stessi di `reservation-list`
+(`PaymentStatuses`, `Module.Booking/Domain/BookingCodes.cs:53-60`). Un valore diverso da questi tre o ripetuto dà 400
+`validation.invalid` su `filters`.
+
+Il filtro `seasonalBooking` è la tendina "Prenotazioni stagionali" del popup Filtri, a scelta singola: `yes` tiene le
+prenotazioni stagionali (`Reservation.HasSeasonalPass` `true`, `Reservation.cs:31`), `no` le altre, comprese quelle di
+soli servizi, che non sono mai stagionali (commento della colonna `has_seasonal_pass`,
+`Module.Booking/Infrastructure/Configurations/ReservationConfiguration.cs:92-96`). È la stessa condizione del filtro
+`Seasonal` di `GET /api/booking/reservations` (`ReservationRepository.cs:76-77`). Senza il filtro la lista ha tutte le
+prenotazioni.
+
+Il filtro `voucherBooking` è la tendina "Prenotazioni con voucher" del popup Filtri, a scelta singola. Il voucher è un
+codice della pagina Sconti e voucher (`catalog.pricing_discounts`) **digitato** nella prenotazione: `yes` tiene le
+prenotazioni con almeno uno sconto applicato non eliminato in `booking.discounts` con `Origin` `CodeEntered`, `no` le
+altre. Non contano gli sconti entrati da soli (`Origin` `AutoApplied`), lo sconto manuale della prenotazione
+(`ManualDiscountType`, che non sta in `booking.discounts`) e i prezzi voucher delle convenzioni con gli hotel
+(`booking.agreement_lines` con `list_type` `voucher`). Senza il filtro la lista ha tutte le prenotazioni.
+
+Per `seasonalBooking` e `voucherBooking` i valori sono quelli che il frontend ha nell'enum `AgreementBookingFilter`, gli
+stessi di `agreementBooking` di `reservation-list` (`ReservationTableFields.Yes` / `No`, `ReservationDtos.cs:24-25`).
+Più di un valore o un valore diverso da `yes` e `no` danno 400 `validation.invalid` su `filters`.
+
+Il filtro `idAffiliatedHotel` è la tendina "Prenotazioni con convenzioni" del popup Filtri, a più scelte: i valori sono
+gli `id` di `POST /api/catalog/agreement-partners/agreement-partner-combobox`. Tiene le prenotazioni con la convenzione
+di uno degli hotel scelti, nella testata o in una riga di convenzione non eliminata, esattamente come il filtro
+`idAffiliatedHotel` di `reservation-list` (stesso nome, `ReservationDtos.cs:19`; `ReservationRepository.cs:451-456`). Un
+valore che non è un UUID o è ripetuto dà 400 `validation.invalid` su `filters`; un UUID che non è un hotel dello
+stabilimento non dà errore e non tiene nessuna prenotazione, come in `reservation-list`.
+
+Il filtro `idGroup` è la tendina "Gruppo" del popup Filtri, a più scelte: i valori sono gli `id` di `group-combobox`
+(sezione 3), cioè il `PublicId` dei gruppi. Tiene le prenotazioni che sono in uno dei gruppi scelti, con un legame non
+eliminato in `booking.group_members`. Un valore che non è un UUID o è ripetuto dà 400 `validation.invalid` su
+`filters`; un UUID che non è un gruppo dello stabilimento non dà errore e non tiene nessuna prenotazione, come
+`idAffiliatedHotel`.
+
 ### Risposta
 
 200:
@@ -228,7 +294,7 @@ Nell'ordine comune (`Informazioni per il frontend/Impostazioni - Risposte del ba
 | 401 | `auth.unauthenticated` | Senza token valido |
 | 403 | `auth.forbidden` | Senza `bookings.list` |
 | 403 | `booking.property_required` | Token senza stabilimento (`BookingSupport.cs:31`) |
-| 400 | `validation.failed` | Richiesta non valida, con l'errore sul campo: `validation.invalid` su `page`, `pageSize`, `sortField`, `sortDirection` o `filters` (campo non ammesso, ripetuto, senza un valore, con un giorno non valido, `expiring` o `reservationKind` con più di un valore o con un valore non ammesso, `online` con un valore non ammesso o ripetuto); `validation.max_length` su `search`; `validation.end_before_start` su `filters` con `datetimeTo` prima di `datetimeFrom` |
+| 400 | `validation.failed` | Richiesta non valida, con l'errore sul campo: `validation.invalid` su `page`, `pageSize`, `sortField`, `sortDirection` o `filters` (campo non ammesso, ripetuto, senza un valore, con un giorno non valido, con un valore ripetuto o non ammesso, `expiring`, `reservationKind`, `seasonalBooking` o `voucherBooking` con più di un valore, `idAffiliatedHotel` o `idGroup` con un valore che non è un UUID); `validation.max_length` su `search`; `validation.end_before_start` su `filters` con `datetimeTo` prima di `datetimeFrom` |
 | 403 | `auth.forbidden` | `sortField` `total` o `balanceDue` senza `bookings.amounts`, o `customerName` senza `customers.read` |
 
 ## 2. POST `/api/booking/reservations/export-booking-list`
@@ -323,7 +389,7 @@ nome del file.
 
 | Campo | Tipo | Regola |
 |---|---|---|
-| `id` | string (UUID) | `PublicId` del gruppo, lo stesso di `GET /api/booking/groups` |
+| `id` | string (UUID) | `PublicId` del gruppo, lo stesso di `GET /api/booking/groups`; il frontend lo manda nel filtro `idGroup` di `booking-list` (sezione 1) |
 | `value` | string | `Name` del gruppo, come è salvato (al massimo 120 caratteri, `BookingGroup.NameMaxLength`) |
 
 ### Errori
@@ -400,7 +466,8 @@ Quelli di oggi più quelli del voucher, nell'ordine comune (punto 2.12):
 - `POST /api/catalog/agreement-partners/agreement-partner-combobox` (`AgreementEndpoints.cs:30-33`, permesso
   `catalog.read`, `AgreementsService.ComboboxPartnersAsync`,
   `Module.Catalog/Application/Services/AgreementsService.cs:109-110`): gli hotel convenzionati della tendina
-  "Prenotazioni con convenzioni" del popup Filtri.
+  "Prenotazioni con convenzioni" del popup Filtri. I loro `id` vanno nel filtro `idAffiliatedHotel` di `booking-list`
+  (sezione 1).
 
 ## Cosa fa il frontend
 
@@ -419,9 +486,11 @@ Quelli di oggi più quelli del voucher, nell'ordine comune (punto 2.12):
 - Il popup Filtri legge a ogni apertura gli hotel (`agreement-partner-combobox`) e i gruppi (`group-combobox`, sezione
   3): ogni tendina mostra le voci con `value` e tiene l'`id`. Se una lettura fallisce, sotto la tendina compare il
   messaggio del `code` e aprendola la si rilegge. Finché non c'è la sezione 3, sotto la tendina Gruppo compare l'errore.
-  Le scelte del popup non sono ancora mandate a `booking-list`: quando lo saranno, "In scadenza" manderà `expiring` e
-  "Tipologia prenotazioni" `reservationKind`, ognuno con il solo valore scelto, e "Online" `online` con i valori
-  scelti.
+  Le scelte del popup non sono ancora mandate a `booking-list`: quando lo saranno, ogni tendina con almeno una scelta
+  manderà il suo filtro della sezione 1. "Prenotazioni stagionali", "In scadenza", "Prenotazioni con voucher" e
+  "Tipologia prenotazioni" (`seasonalBooking`, `expiring`, `voucherBooking`, `reservationKind`) con il solo valore
+  scelto; "Stato pagamento", "Prenotazioni con convenzioni", "Gruppo" e "Online" (`paymentStatus`,
+  `idAffiliatedHotel`, `idGroup`, `online`) con i valori scelti.
 
 ## Verifica
 
@@ -469,3 +538,17 @@ Mario Rossi dal 5 al 12 luglio sulle postazioni A4 e B4, totale 200 e 100 già p
     `validation.invalid` su `voucherPercentage`, e nessuna prenotazione va nel cestino.
 17. Una prenotazione con un link di pagamento `Pending` e uno `Paid`, messa nel cestino con `bulk-delete`, ha il primo
     `Canceled` e il secondo `Paid`; il link annullato non si può più pagare.
+18. Con tre prenotazioni, una senza incassi, una di totale 200 con 100 pagati e una pagata tutta, `paymentStatus`
+    `["unpaid"]` dà solo la prima, `["unpaid", "partial"]` le prime due e `["unpaid", "partial", "paid"]` tutte e
+    tre, come senza il filtro; `["paid", "paid"]` o `["late"]` danno 400 `validation.failed` con `validation.invalid`
+    su `filters`.
+19. Con una prenotazione stagionale e una giornaliera, `seasonalBooking` `["yes"]` dà solo la prima e `["no"]` solo la
+    seconda; `["yes", "no"]` dà 400 `validation.failed` con `validation.invalid` su `filters`.
+20. Con una prenotazione con un codice di Sconti e voucher digitato, una con uno sconto entrato da solo e una con il
+    prezzo voucher di un hotel convenzionato, `voucherBooking` `["yes"]` dà solo la prima e `["no"]` le altre due.
+21. Con due prenotazioni convenzionate con due hotel diversi e una senza convenzione, `idAffiliatedHotel` con l'id del
+    primo hotel dà solo la sua prenotazione, con tutti e due gli id le prime due; un id che non è un UUID dà 400
+    `validation.failed` con `validation.invalid` su `filters`, un UUID sconosciuto nessuna riga.
+22. Con una prenotazione nel gruppo "Famiglia Bianchi", una in "Hotel 5 Stelle" e una senza gruppo, `idGroup` con l'id
+    di "Famiglia Bianchi" dà solo la prima, con tutti e due gli id le prime due; tolta la prima dal gruppo, non c'è
+    più. `export-booking-list` con gli stessi filtri dà le stesse righe di `booking-list`.

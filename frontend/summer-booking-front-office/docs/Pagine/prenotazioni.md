@@ -51,17 +51,22 @@ Rotta `/bookings/reservations`, prima pagina della sezione Prenotazioni (vedi "S
   vuote, come le altre.
 - Stato pagamento ha le voci dell'enum `PaymentStatusFilter` (lo stesso della tendina di Database): In attesa di
   pagamento, Pagato totalmente, Pagato parzialmente, con i testi della colonna Stato
-  (`management.bookings.reservations.payment_status`).
+  (`management.bookings.reservations.payment_status`). Il filtro è chiesto al backend in `booking-list` (sezione 1 del
+  documento delle richieste): campo `paymentStatus`, uno o più valori (`unpaid`, `partial`, `paid`), con la regola
+  della colonna Stato.
 - Prenotazioni stagionali ha Sì e No: l'enum `AgreementBookingFilter` (lo stesso di "Prenotazioni con convenzioni" di
-  Database), con i testi `management.bookings.reservations.filters.yes_no`.
+  Database), con i testi `management.bookings.reservations.filters.yes_no`. Il filtro è chiesto al backend in
+  `booking-list`: campo `seasonalBooking`, un solo valore; Sì = prenotazioni stagionali, No = le altre.
 - Prenotazioni con convenzioni ha gli hotel convenzionati dello stabilimento:
   `POST /api/catalog/agreement-partners/agreement-partner-combobox` (`ReservationsService.agreementPartnerCombobox`),
   letta con `DropdownList` a ogni apertura del popup. Se la lettura fallisce, sotto la tendina compare l'errore e
-  aprendola si rilegge.
+  aprendola si rilegge. Il filtro è chiesto al backend in `booking-list`: campo `idAffiliatedHotel`, con gli `id` degli
+  hotel scelti, come nella tabella di Database.
 - Gruppo ha i gruppi dello stabilimento: `POST /api/booking/groups/group-combobox`
   (`ReservationsService.groupCombobox`), letta allo stesso modo. È chiesta al backend (sezione 3 del documento delle
   richieste della pagina): finché non c'è, con il backend vero sotto la tendina compare l'errore. Il mock è in
-  `services/mocks/booking/groups.mock.ts`.
+  `services/mocks/booking/groups.mock.ts`. Il filtro è chiesto al backend in `booking-list`: campo `idGroup`, con gli
+  `id` dei gruppi scelti.
 - In scadenza ha Prossimo giorno, Prossimi 3 giorni, Prossimi 7 giorni e Prossimi 15 giorni: l'enum `ExpiringFilter`
   (`entities/enums/expiring-filter.ts`), con i testi `management.bookings.reservations.filters.expiring.options`.
   Il filtro è chiesto al backend in `booking-list` (sezione 1 del documento delle richieste): campo `expiring`, un solo
@@ -71,7 +76,9 @@ Rotta `/bookings/reservations`, prima pagina della sezione Prenotazioni (vedi "S
   1 del documento delle richieste): campo `online`, uno o più valori; Sì = prenotate dal cliente online, No = fatte dal
   gestionale senza link di pagamento, Link di pagamento = fatte dal gestionale con un link nato con la prenotazione.
 - Prenotazioni con voucher ha Sì e No, come Prenotazioni stagionali (`AgreementBookingFilter`, testi
-  `management.bookings.reservations.filters.yes_no`).
+  `management.bookings.reservations.filters.yes_no`). Il voucher è un codice della pagina Sconti e voucher digitato
+  nella prenotazione (non gli sconti automatici né i prezzi voucher degli hotel). Il filtro è chiesto al backend in
+  `booking-list`: campo `voucherBooking`, un solo valore.
 - Tipologia prenotazioni ha Spiaggia e Cassa: l'enum `ReservationKind` (`entities/enums/reservation-kind.ts`), Spiaggia
   = prenotazioni con postazioni (`spot`), Cassa = prenotazioni di soli servizi (`service`), con i testi
   `management.bookings.reservations.filters.booking_typology.options`. Il filtro è chiesto al backend in `booking-list`
