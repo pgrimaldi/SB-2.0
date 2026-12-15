@@ -137,7 +137,18 @@
       "reservation_not_in_trash": "一个或多个预订已不在回收站中。",
       "restore_window_expired": "一个或多个预订无法再恢复：它们在回收站中已超过 30 天。",
       "spot_unavailable": "一个或多个位置在预订日期内已不再空闲。",
-      "version_conflict": "期间有预订被修改，请重试。"
+      "version_conflict": "期间有预订被修改，请重试。",
+      "reservation_cancelled": "该预订已取消，无法修改。",
+      "customer_not_found": "该客户已不存在。",
+      "customer_blacklisted": "该客户在黑名单中。",
+      "customer_name_required": "请输入客户姓名。",
+      "spot_not_found": "预订中的一个位置已不在地图上。",
+      "spot_not_bookable": "位置 {{label}} 无法预订。",
+      "spot_not_allowed": "你无法预订其中一个位置。",
+      "pricing_forbidden": "你无权修改价格。",
+      "service_capacity_exceeded": "部分服务或物品超出可用数量。",
+      "area_full": "区域 {{label}} 的位置不足。",
+      "discount_exhausted": "该折扣码已无可用次数。"
     },
     "payment": {
       "property_required": "您的账户未关联任何浴场：请使用浴场的账户登录。",
@@ -217,7 +228,15 @@
       "duplicate_vat_rate_not_allowed": "无法复制 {{priceListName}}：其增值税率不在允许的税率之内（{{rates}}）。请修改后重试。",
       "duplicate_period_not_found": "无法复制 {{priceListName}}：其中有已删除时段的价格。请打开并编辑、保存后重试。",
       "duplicate_area_not_found": "无法复制 {{priceListName}}：其中包含已删除的地图区域。请打开并从启用的区域中移除，保存后重试。",
-      "duplicate_sector_not_found": "无法复制 {{priceListName}}：其中包含已删除的区域/排的数据。请打开并编辑、保存后重试。"
+      "duplicate_sector_not_found": "无法复制 {{priceListName}}：其中包含已删除的区域/排的数据。请打开并编辑、保存后重试。",
+      "package_online_only": "套餐 {{priceListName}} 仅在线销售。",
+      "not_a_package": "所选价目表不是套餐。",
+      "package_not_for_sector": "该套餐不适用于该位置所在的区域。",
+      "voucher_not_found": "该代金券已不存在。",
+      "not_an_additional": "某个附加物品已不在附加物品中。",
+      "additional_not_linked": "某个附加物品未关联到该套餐。",
+      "too_many_additionals": "附加物品过多：最多 {{max}} 个。",
+      "discount_not_valid": "该折扣码不适用于此预订。"
     },
     "inventory": {
       "item_not_found": "物品已不存在：可能已被删除。",
@@ -618,6 +637,7 @@
           "marketing": "营销",
           "full_name": "姓名",
           "phone": "手机",
+          "phone_prefix": "区号",
           "email": "邮箱",
           "generic_user": "通用用户",
           "daily": "单日",
@@ -738,6 +758,11 @@
           "day": "日期",
           "time": "时间",
           "spot": "位置",
+          "close": "关闭"
+        },
+        "saved": {
+          "title": "预订已保存",
+          "text": "预订的修改已保存。",
           "close": "关闭"
         }
       }

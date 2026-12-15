@@ -1,9 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { FieldTree, FormField } from '@angular/forms/signals';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Observable } from 'rxjs';
 import { DateLanguageBehaviour } from '../../../../../behaviours/i18n/date-language.behaviour';
+import { ValidationTextBehaviour } from '../../../../../behaviours/validation/validation-text.behaviour';
 import { Reservation } from '../../../../../entities/bookings/reservation';
+import { ReservationDetailDraft } from '../../../../../entities/bookings/reservation-detail-draft';
 import { ReservationDetailService } from '../../../../../entities/bookings/reservation-detail-service';
 import { CustomerTag } from '../../../../../entities/enums/customer-tag';
 import { PaymentMode } from '../../../../../entities/enums/payment-mode';
@@ -35,21 +38,34 @@ const SERVICE_BOXES: readonly { title: string; kinds: readonly ReservationServic
   { title: 'hourly_services', kinds: [ReservationServiceKind.Hourly] },
 ];
 
-/** What the booking costs: each spot, the services, the information icons, the price and the totals. */
+/**
+ * What the booking costs: each spot, the services, the information icons, the price and the totals;
+ * icons, price applied, Pagato and payment method in the form of the page.
+ */
 @Component({
   selector: 'app-reservation-summary',
-  imports: [FilledNumberField, FilledSelect, IconButton, SectionTitle, Toggle, TranslatePipe],
+  imports: [
+    FilledNumberField,
+    FilledSelect,
+    FormField,
+    IconButton,
+    SectionTitle,
+    Toggle,
+    TranslatePipe,
+  ],
   templateUrl: './reservation-summary.html',
   styleUrl: './reservation-summary.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ReservationSummary {
   readonly reservation = input.required<Reservation>();
+  readonly form = input.required<FieldTree<ReservationDetailDraft>>();
   /** The agreement partners of the property, for the names of the agreements of the spots. */
   readonly agreementOptions = input<readonly SelectOption[]>([]);
 
   private readonly dateLanguage = inject(DateLanguageBehaviour);
   private readonly translateService = inject(TranslateService);
+  protected readonly validationText = inject(ValidationTextBehaviour);
 
   protected readonly summaryIcon = ['/assets/images/Beachmap_Note.svg'] as const;
   private readonly formats = computed(() => reservationFormatsOf(this.dateLanguage.locale()));
@@ -108,7 +124,7 @@ export class ReservationSummary {
     Object.values(CustomerTag).map((tag) => ({
       tag,
       icon: [CUSTOMER_TAG_ICONS[tag]],
-      isOn: this.reservation().customerTags.includes(tag),
+      isOn: this.form().customerTags().value().includes(tag),
     })),
   );
   protected readonly paymentModeOptions = computed<readonly SelectOption<PaymentMode>[]>(() =>
@@ -127,4 +143,15 @@ export class ReservationSummary {
       balanceDue: amountOf(amounts?.balanceDue),
     };
   });
+
+  protected toggleTag(tag: CustomerTag): void {
+    const tags = this.form().customerTags();
+    if (tags.disabled()) {
+      return;
+    }
+    tags.value.update((chosen) =>
+      chosen.includes(tag) ? chosen.filter((item) => item !== tag) : [...chosen, tag],
+    );
+    tags.markAsDirty();
+  }
 }

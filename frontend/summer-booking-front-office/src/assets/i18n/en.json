@@ -137,7 +137,18 @@
       "reservation_not_in_trash": "One or more bookings are no longer in the trash.",
       "restore_window_expired": "One or more bookings can no longer be restored: they have been in the trash for more than 30 days.",
       "spot_unavailable": "One or more spots are no longer free on the days of the booking.",
-      "version_conflict": "A booking was changed in the meantime: try again."
+      "version_conflict": "A booking was changed in the meantime: try again.",
+      "reservation_cancelled": "The booking is cancelled and cannot be changed.",
+      "customer_not_found": "The customer no longer exists.",
+      "customer_blacklisted": "The customer is on the blacklist.",
+      "customer_name_required": "Enter the customer's name.",
+      "spot_not_found": "A spot of the booking is no longer on the map.",
+      "spot_not_bookable": "Spot {{label}} cannot be booked.",
+      "spot_not_allowed": "You cannot book one of the spots.",
+      "pricing_forbidden": "You are not allowed to change prices.",
+      "service_capacity_exceeded": "Some services or items exceed what is available.",
+      "area_full": "Area {{label}} does not have enough places.",
+      "discount_exhausted": "The discount code has no uses left."
     },
     "payment": {
       "property_required": "Your account is not linked to a property: sign in with an account of the property.",
@@ -217,7 +228,15 @@
       "duplicate_vat_rate_not_allowed": "{{priceListName}} cannot be duplicated: its VAT is not one of the allowed rates ({{rates}}). Change it and try again.",
       "duplicate_period_not_found": "{{priceListName}} cannot be duplicated: it has prices for a deleted period. Open it, edit it and save it, then try again.",
       "duplicate_area_not_found": "{{priceListName}} cannot be duplicated: it has a deleted map area. Open it, take it away from the enabled areas and save it, then try again.",
-      "duplicate_sector_not_found": "{{priceListName}} cannot be duplicated: it has data for a deleted row or sector. Open it, edit it and save it, then try again."
+      "duplicate_sector_not_found": "{{priceListName}} cannot be duplicated: it has data for a deleted row or sector. Open it, edit it and save it, then try again.",
+      "package_online_only": "Package {{priceListName}} is sold online only.",
+      "not_a_package": "The chosen price list is not a package.",
+      "package_not_for_sector": "The package does not apply to the spot's sector.",
+      "voucher_not_found": "The voucher no longer exists.",
+      "not_an_additional": "An additional item is no longer among the additional items.",
+      "additional_not_linked": "An additional item is not linked to the package.",
+      "too_many_additionals": "Too many additional items: at most {{max}}.",
+      "discount_not_valid": "The discount code is not valid for this booking."
     },
     "inventory": {
       "item_not_found": "The item is no longer there: it may already have been deleted.",
@@ -618,6 +637,7 @@
           "marketing": "Marketing",
           "full_name": "Full name",
           "phone": "Mobile",
+          "phone_prefix": "Prefix",
           "email": "Email",
           "generic_user": "Generic user",
           "daily": "Daily",
@@ -738,6 +758,11 @@
           "day": "Day",
           "time": "Time",
           "spot": "Spot",
+          "close": "Close"
+        },
+        "saved": {
+          "title": "Booking saved",
+          "text": "The changes to the booking have been saved.",
           "close": "Close"
         }
       }

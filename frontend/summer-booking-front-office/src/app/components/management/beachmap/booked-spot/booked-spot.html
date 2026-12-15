@@ -3,10 +3,12 @@
   @if (booking().isShared) {
     <span class="booked__spot__dot booked__spot__shared"></span>
   } @else {
-    <span
-      class="booked__spot__dot booked__spot__kind"
-      [class.booked__spot__seasonal]="booking().isSeasonal"
-    ></span>
+    @if (booking().isDaily || booking().isSeasonal) {
+      <span
+        class="booked__spot__dot booked__spot__kind"
+        [class.booked__spot__seasonal]="booking().isSeasonal"
+      ></span>
+    }
     @if (booking().isOnline) {
       <span class="booked__spot__dot booked__spot__online"></span>
     }

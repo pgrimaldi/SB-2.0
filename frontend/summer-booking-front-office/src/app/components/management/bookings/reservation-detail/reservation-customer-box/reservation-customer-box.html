@@ -10,7 +10,7 @@
       [disabled]="true"
       [label]="'management.bookings.reservation_detail.customer.edit' | translate"
     />
-    <app-checkbox [checked]="hasMarketingConsent()" [hasLabelBefore]="true" [disabled]="true">
+    <app-checkbox [formField]="form().hasMarketingConsent" [hasLabelBefore]="true">
       {{ 'management.bookings.reservation_detail.customer.marketing' | translate }}
     </app-checkbox>
   </app-section-title>
@@ -18,29 +18,43 @@
   <div class="reservation__customer__fields">
     <app-filled-text-field
       [label]="'management.bookings.reservation_detail.customer.full_name' | translate"
-      [readonly]="true"
-      [value]="customer()?.fullName ?? ''"
+      autocomplete="off"
+      [formField]="form().fullName"
+      [error]="validationText.text(form().fullName)"
     />
-    <app-filled-text-field
-      [label]="'management.bookings.reservation_detail.customer.phone' | translate"
-      [readonly]="true"
-      [value]="phone()"
-    />
+    <div class="reservation__customer__phone">
+      <app-filled-icon-select
+        class="reservation__customer__prefix"
+        [label]="'management.bookings.reservation_detail.customer.phone_prefix' | translate"
+        [options]="prefixOptions()"
+        [value]="phoneCountry()"
+        [disabled]="form().phoneCountryCode().disabled()"
+        (valueChange)="$event && setPhoneCountry($event)"
+      />
+      <app-filled-text-field
+        [label]="'management.bookings.reservation_detail.customer.phone' | translate"
+        [isPhoneField]="true"
+        autocomplete="off"
+        [formField]="form().phone"
+        [error]="validationText.text(form().phone)"
+      />
+    </div>
     <app-filled-text-field
       [label]="'management.bookings.reservation_detail.customer.email' | translate"
-      [readonly]="true"
-      [value]="customer()?.email ?? ''"
+      autocomplete="off"
+      [formField]="form().email"
+      [error]="validationText.text(form().email)"
     />
   </div>
 
   <div class="reservation__customer__options">
-    <app-toggle [checked]="customer() === null" [disabled]="true">
+    <app-toggle [formField]="form().isGeneric">
       {{ 'management.bookings.reservation_detail.customer.generic_user' | translate }}
     </app-toggle>
-    <app-toggle [checked]="isDaily()" [disabled]="true">
+    <app-toggle [formField]="form().isDaily">
       {{ 'management.bookings.reservation_detail.customer.daily' | translate }}
     </app-toggle>
-    <app-checkbox [checked]="isSeasonal()" [hasLabelBefore]="true" [disabled]="true">
+    <app-checkbox [formField]="form().seasonal" [hasLabelBefore]="true">
       {{ 'management.bookings.reservation_detail.customer.seasonal' | translate }}
     </app-checkbox>
     <div class="reservation__customer__links">

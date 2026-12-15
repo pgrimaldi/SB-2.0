@@ -9,18 +9,10 @@
       <img [src]="backIcon" width="10" height="16" alt="" />
     </a>
     <div class="reservation__detail__checks">
-      <app-checkbox
-        [checked]="!!reservation()?.checkedInAt"
-        [hasLabelBefore]="true"
-        [disabled]="true"
-      >
+      <app-checkbox [formField]="detailForm.isCheckedIn" [hasLabelBefore]="true">
         {{ 'management.bookings.reservation_detail.check_in' | translate }}
       </app-checkbox>
-      <app-checkbox
-        [checked]="!!reservation()?.checkedOutAt"
-        [hasLabelBefore]="true"
-        [disabled]="true"
-      >
+      <app-checkbox [formField]="detailForm.isCheckedOut" [hasLabelBefore]="true">
         {{ 'management.bookings.reservation_detail.check_out' | translate }}
       </app-checkbox>
       <app-button
@@ -57,14 +49,12 @@
   @if (reservation(); as reservation) {
     <div class="reservation__detail__columns">
       <div class="reservation__detail__main">
-        <app-reservation-customer-box
-          [customer]="reservation.customer"
-          [isDaily]="isDaily()"
-          [isSeasonal]="reservation.isSeasonal === true"
-        />
+        <app-reservation-customer-box [form]="detailForm" />
         @for (line of reservation.lines; track line.id) {
           <app-reservation-spot-box
             [line]="line"
+            [spot]="detailForm.spots[$index]"
+            [dayPart]="detailForm.dayPart"
             [moves]="movesByLine().get(line.id ?? '') ?? []"
             [agreementOptions]="agreementOptions()"
             [agreementError]="agreementPartners.loadError()"
@@ -108,15 +98,16 @@
         </section>
         <app-filled-textarea
           [label]="'management.bookings.reservation_detail.note' | translate"
-          [readonly]="true"
           [rows]="5"
-          [value]="reservation.note ?? ''"
+          [formField]="detailForm.note"
+          [error]="noteError()"
         />
       </div>
 
       <aside class="reservation__detail__side">
         <app-reservation-summary
           [reservation]="reservation"
+          [form]="detailForm"
           [agreementOptions]="agreementOptions()"
         />
         <app-reservation-payments [entries]="entries()" [receipts]="reservation.receipts" />
@@ -164,7 +155,8 @@
             [appearance]="ButtonAppearance.Light"
             [size]="ButtonSize.Small"
             [isFullWidth]="true"
-            [disabled]="true"
+            [disabled]="isSaving()"
+            (clicked)="leave()"
           >
             {{ 'management.bookings.reservation_detail.leave' | translate }}
           </app-button>
@@ -173,7 +165,9 @@
             [appearance]="ButtonAppearance.Light"
             [size]="ButtonSize.Small"
             [isFullWidth]="true"
-            [disabled]="true"
+            [disabled]="!canSave()"
+            [isLoading]="isSaving() && !leavesAfterSave()"
+            (clicked)="save(false)"
           >
             {{ 'management.bookings.reservation_detail.save' | translate }}
           </app-button>
@@ -181,11 +175,16 @@
             class="reservation__detail__save__leave"
             [size]="ButtonSize.Small"
             [isFullWidth]="true"
-            [disabled]="true"
+            [disabled]="!canSave()"
+            [isLoading]="isSaving() && leavesAfterSave()"
+            (clicked)="save(true)"
           >
             {{ 'management.bookings.reservation_detail.save_and_leave' | translate }}
           </app-button>
         </div>
+        @if (saveErrorMessage(); as saveErrorMessage) {
+          <p class="reservation__detail__error">{{ saveErrorMessage }}</p>
+        }
         @if (updated(); as updated) {
           <p class="reservation__detail__updated">
             {{
@@ -206,4 +205,12 @@
     />
   }
 </main>
+<app-message-popup
+  [pathIcon]="closeIcon"
+  [title]="'management.bookings.reservation_detail.saved.title' | translate"
+  [text]="'management.bookings.reservation_detail.saved.text' | translate"
+  [texts]="'management.bookings.reservation_detail.saved' | translate"
+  [(open)]="saved"
+/>
+<app-version-conflict-popup [pathIcon]="closeIcon" [(open)]="isConflictShown" />
 <app-page-spinner [isLoading]="isLoading()" />

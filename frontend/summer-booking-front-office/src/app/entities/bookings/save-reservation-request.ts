@@ -1,0 +1,28 @@
+import { DayPart } from '../enums/day-part';
+import { ReservationAdjustment } from './reservation-adjustment';
+import { ReservationCustomerInput } from './reservation-customer-input';
+import { ReservationSpotInput } from './reservation-spot-input';
+
+export const CUSTOMER_NAME_MAX_LENGTH = 200;
+export const NOTE_MAX_LENGTH = 4000;
+export const MAX_RESERVATION_PRICE = 1_000_000;
+export const MIN_ADDITIONAL_QUANTITY = 1;
+export const MAX_ADDITIONAL_QUANTITY = 100;
+
+export class SaveReservationRequest {
+  customer: ReservationCustomerInput | null = null;
+  from: string | null = null;
+  to: string | null = null;
+  dayPart: DayPart | null = null;
+  seasonal = false;
+  spots: ReservationSpotInput[] = [];
+  discountCode: string | null = null;
+  manualDiscount: ReservationAdjustment | null = null;
+  surcharge: ReservationAdjustment | null = null;
+  priceOverride: number | null = null;
+  note: string | null = null;
+  customerTags: string[] = [];
+  guests: string[] = [];
+  confirmBlacklisted = false;
+  confirmCapacity = false;
+}

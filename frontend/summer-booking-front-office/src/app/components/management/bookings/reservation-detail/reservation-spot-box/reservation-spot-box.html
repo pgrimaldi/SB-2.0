@@ -17,8 +17,17 @@
         {{ 'management.bookings.reservation_detail.spot.dates' | translate }}
       </span>
       <div class="reservation__spot__dates">
-        <app-filled-date-field [readonly]="true" [value]="line().from" [pathIcon]="calendarIcon" />
-        <app-filled-date-field [readonly]="true" [value]="line().to" [pathIcon]="calendarIcon" />
+        <app-filled-date-field
+          [formField]="spot().from"
+          [pathIcon]="calendarIcon"
+          [error]="validationText.text(spot().from)"
+        />
+        <app-filled-date-field
+          [formField]="spot().to"
+          [minDate]="spot().from().value()"
+          [pathIcon]="calendarIcon"
+          [error]="validationText.text(spot().to)"
+        />
         @if (days() !== null) {
           <span class="reservation__spot__label">
             {{ 'management.bookings.reservation_detail.spot.days' | translate: { count: days() } }}
@@ -26,9 +35,8 @@
         }
         <app-filled-select
           class="reservation__spot__day__part"
-          [readonly]="true"
+          [formField]="dayPart()"
           [options]="dayPartOptions()"
-          [value]="line().dayPart"
         />
       </div>
       <app-button
@@ -47,13 +55,12 @@
         [pathIcon]="agreementIcon"
       />
       <app-filled-select
-        [readonly]="true"
+        [formField]="spot().agreementPartnerId"
         [options]="agreementChoices()"
-        [value]="line().agreementPartnerId ?? NO_AGREEMENT"
         [error]="agreementError()"
         (openRequest)="agreementOpenRequest.emit()"
       />
-      <app-toggle [checked]="line().voucherPriceListId !== null" [disabled]="true">
+      <app-toggle [formField]="spot().hasVoucher">
         {{ 'management.bookings.reservation_detail.spot.voucher' | translate }}
       </app-toggle>
     </div>
@@ -63,11 +70,7 @@
         [text]="'management.bookings.reservation_detail.spot.package' | translate"
         [pathIcon]="packageIcon"
       />
-      <app-filled-select
-        [readonly]="true"
-        [options]="packageOptions()"
-        [value]="line().priceListId"
-      />
+      <app-filled-select [formField]="spot().priceListId" [options]="packageOptions()" />
     </div>
 
     @if (line().additionals.length) {
@@ -82,8 +85,8 @@
             }}</span>
             <app-filled-number-field
               class="reservation__spot__quantity"
-              [readonly]="true"
-              [value]="additional.quantity"
+              [formField]="spot().additionalQuantities[$index]"
+              [error]="validationText.text(spot().additionalQuantities[$index])"
             />
             <app-filled-text-field
               [readonly]="true"

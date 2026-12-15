@@ -137,7 +137,18 @@
       "reservation_not_in_trash": "Una o más reservas ya no están en la papelera.",
       "restore_window_expired": "Una o más reservas ya no se pueden restaurar: llevan más de 30 días en la papelera.",
       "spot_unavailable": "Uno o más puestos ya no están libres en los días de la reserva.",
-      "version_conflict": "Mientras tanto se ha modificado una reserva: inténtalo de nuevo."
+      "version_conflict": "Mientras tanto se ha modificado una reserva: inténtalo de nuevo.",
+      "reservation_cancelled": "La reserva está cancelada y no se puede modificar.",
+      "customer_not_found": "El cliente ya no existe.",
+      "customer_blacklisted": "El cliente está en la lista negra.",
+      "customer_name_required": "Escribe el nombre del cliente.",
+      "spot_not_found": "Un puesto de la reserva ya no está en el mapa.",
+      "spot_not_bookable": "El puesto {{label}} no se puede reservar.",
+      "spot_not_allowed": "No puedes reservar uno de los puestos.",
+      "pricing_forbidden": "No tienes permiso para cambiar los precios.",
+      "service_capacity_exceeded": "Algunos servicios o artículos superan la disponibilidad.",
+      "area_full": "El área {{label}} no tiene suficientes plazas.",
+      "discount_exhausted": "El código de descuento ya no tiene usos disponibles."
     },
     "payment": {
       "property_required": "Tu cuenta no está vinculada a ningún establecimiento: inicia sesión con una cuenta del establecimiento.",
@@ -217,7 +228,15 @@
       "duplicate_vat_rate_not_allowed": "{{priceListName}} no se puede duplicar: su IVA no está entre los tipos admitidos ({{rates}}). Cámbialo e inténtalo de nuevo.",
       "duplicate_period_not_found": "{{priceListName}} no se puede duplicar: tiene precios para un periodo eliminado. Ábrelo, modifícalo y guárdalo, e inténtalo de nuevo.",
       "duplicate_area_not_found": "{{priceListName}} no se puede duplicar: tiene un área del mapa eliminada. Ábrelo, quítala de las áreas habilitadas y guárdalo, e inténtalo de nuevo.",
-      "duplicate_sector_not_found": "{{priceListName}} no se puede duplicar: tiene datos de una fila o un sector eliminado. Ábrelo, modifícalo y guárdalo, e inténtalo de nuevo."
+      "duplicate_sector_not_found": "{{priceListName}} no se puede duplicar: tiene datos de una fila o un sector eliminado. Ábrelo, modifícalo y guárdalo, e inténtalo de nuevo.",
+      "package_online_only": "El paquete {{priceListName}} solo se vende en línea.",
+      "not_a_package": "La tarifa elegida no es un paquete.",
+      "package_not_for_sector": "El paquete no vale para el sector del puesto.",
+      "voucher_not_found": "El bono ya no existe.",
+      "not_an_additional": "Un artículo adicional ya no está entre los adicionales.",
+      "additional_not_linked": "Un artículo adicional no está vinculado al paquete.",
+      "too_many_additionals": "Demasiados artículos adicionales: como máximo {{max}}.",
+      "discount_not_valid": "El código de descuento no es válido para esta reserva."
     },
     "inventory": {
       "item_not_found": "El artículo ya no existe: puede que ya se haya eliminado.",
@@ -618,6 +637,7 @@
           "marketing": "Marketing",
           "full_name": "Nombre y apellidos",
           "phone": "Móvil",
+          "phone_prefix": "Prefijo",
           "email": "Email",
           "generic_user": "Usuario genérico",
           "daily": "Diario",
@@ -738,6 +758,11 @@
           "day": "Día",
           "time": "Hora",
           "spot": "Puesto",
+          "close": "Cerrar"
+        },
+        "saved": {
+          "title": "Reserva guardada",
+          "text": "Los cambios de la reserva se han guardado.",
           "close": "Cerrar"
         }
       }

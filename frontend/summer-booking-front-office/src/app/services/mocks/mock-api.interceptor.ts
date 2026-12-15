@@ -5,7 +5,11 @@ import { entriesListMock } from './audit/audit.mock';
 import { mapDayMock } from './booking/booking-map.mock';
 import { groupComboboxMock } from './booking/groups.mock';
 import { bookingListMock, deleteReservationsMock } from './booking/reservations.mock';
-import { paymentEntriesMock, reservationMock } from './booking/reservation-detail.mock';
+import {
+  paymentEntriesMock,
+  reservationMock,
+  saveReservationMock,
+} from './booking/reservation-detail.mock';
 import { loginMock, logoutMock, refreshMock } from './auth/auth.mock';
 import {
   automaticPriceListMock,
@@ -610,6 +614,13 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
       : null;
   if (reservation) {
     return reservationMock(request, decodeURIComponent(reservation[1]));
+  }
+  const savedReservation =
+    request.method === HttpMethod.Put && request.url.startsWith(environment.apiBaseUrl)
+      ? RESERVATION_URL.exec(request.url.slice(environment.apiBaseUrl.length))
+      : null;
+  if (savedReservation) {
+    return saveReservationMock(request, decodeURIComponent(savedReservation[1]));
   }
   const paymentEntries =
     request.method === HttpMethod.Get && request.url.startsWith(environment.apiBaseUrl)

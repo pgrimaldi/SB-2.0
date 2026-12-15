@@ -137,7 +137,18 @@
       "reservation_not_in_trash": "Una o più prenotazioni non sono più nel cestino.",
       "restore_window_expired": "Una o più prenotazioni non si possono più ripristinare: sono nel cestino da più di 30 giorni.",
       "spot_unavailable": "Una o più postazioni non sono più libere nei giorni della prenotazione.",
-      "version_conflict": "Nel frattempo una prenotazione è stata modificata: riprova."
+      "version_conflict": "Nel frattempo una prenotazione è stata modificata: riprova.",
+      "reservation_cancelled": "La prenotazione è annullata e non si può modificare.",
+      "customer_not_found": "Il cliente non esiste più.",
+      "customer_blacklisted": "Il cliente è nella blacklist.",
+      "customer_name_required": "Scrivi il nome del cliente.",
+      "spot_not_found": "Una postazione della prenotazione non è più sulla mappa.",
+      "spot_not_bookable": "La postazione {{label}} non si può prenotare.",
+      "spot_not_allowed": "Non puoi prenotare una delle postazioni.",
+      "pricing_forbidden": "Non hai il permesso di cambiare i prezzi.",
+      "service_capacity_exceeded": "Alcuni servizi o articoli superano la disponibilità.",
+      "area_full": "L'area {{label}} non ha abbastanza posti.",
+      "discount_exhausted": "Il codice sconto non ha più utilizzi disponibili."
     },
     "payment": {
       "property_required": "Il tuo account non è collegato a uno stabilimento: accedi con un account dello stabilimento.",
@@ -217,7 +228,15 @@
       "duplicate_vat_rate_not_allowed": "{{priceListName}} non si può duplicare: la sua IVA non è tra le aliquote ammesse ({{rates}}). Modificala e riprova.",
       "duplicate_period_not_found": "{{priceListName}} non si può duplicare: ha dei prezzi per un periodo eliminato. Aprilo, modificalo e salvalo, poi riprova.",
       "duplicate_area_not_found": "{{priceListName}} non si può duplicare: ha un'area della mappa eliminata. Aprilo, toglila dalle aree abilitate e salvalo, poi riprova.",
-      "duplicate_sector_not_found": "{{priceListName}} non si può duplicare: ha dei dati di una fila o un settore eliminato. Aprilo, modificalo e salvalo, poi riprova."
+      "duplicate_sector_not_found": "{{priceListName}} non si può duplicare: ha dei dati di una fila o un settore eliminato. Aprilo, modificalo e salvalo, poi riprova.",
+      "package_online_only": "Il pacchetto {{priceListName}} si vende solo online.",
+      "not_a_package": "Il listino scelto non è un pacchetto.",
+      "package_not_for_sector": "Il pacchetto non vale per il settore della postazione.",
+      "voucher_not_found": "Il voucher non esiste più.",
+      "not_an_additional": "Un articolo aggiuntivo non è più tra gli aggiuntivi.",
+      "additional_not_linked": "Un articolo aggiuntivo non è collegato al pacchetto.",
+      "too_many_additionals": "Troppi articoli aggiuntivi: al massimo {{max}}.",
+      "discount_not_valid": "Il codice sconto non vale per questa prenotazione."
     },
     "inventory": {
       "item_not_found": "L'articolo non c'è più: forse è già stato eliminato.",
@@ -618,6 +637,7 @@
           "marketing": "Marketing",
           "full_name": "Nome e cognome",
           "phone": "Cellulare",
+          "phone_prefix": "Prefisso",
           "email": "Email",
           "generic_user": "Utente generico",
           "daily": "Giornaliero",
@@ -738,6 +758,11 @@
           "day": "Giorno",
           "time": "Ora",
           "spot": "Postazione",
+          "close": "Chiudi"
+        },
+        "saved": {
+          "title": "Prenotazione salvata",
+          "text": "Le modifiche alla prenotazione sono state salvate.",
           "close": "Chiudi"
         }
       }

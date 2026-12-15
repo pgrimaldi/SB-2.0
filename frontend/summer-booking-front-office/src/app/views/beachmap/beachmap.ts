@@ -173,7 +173,9 @@ export class Beachmap implements OnDestroy {
   /**
    * The bookings of the part of the day chosen in the header: the full day shows them all, with
    * the morning one where a spot has two halves; holds leave the spot free. A booking is shared
-   * when its part of the day shown is offered on Sharing and not resold yet.
+   * when its part of the day shown is offered on Sharing and not resold yet. A booking is daily
+   * when all its spots (`reservations`) are on one same day; without them, when its spot starts and
+   * ends that day.
    */
   protected readonly bookings = computed(() => {
     const shown = DAY_PARTS[this.filters.period()];
@@ -200,6 +202,12 @@ export class Beachmap implements OnDestroy {
       (this.day()?.reservations ?? []).flatMap(({ lines }) =>
         lines.filter(({ agreementPartnerId }) => agreementPartnerId !== null).map(({ id }) => id),
       ),
+    );
+    const oneDayBookings = new Map(
+      (this.day()?.reservations ?? []).map(({ id, lines }) => {
+        const days = new Set(lines.flatMap(({ from, to }) => [from, to]));
+        return [id, days.size === 1 && !days.has(null)];
+      }),
     );
     return [...bySpot].map(
       ([
@@ -237,6 +245,7 @@ export class Beachmap implements OnDestroy {
           isLastDay &&
           (paymentStatus === PaymentStatus.Unpaid || paymentStatus === PaymentStatus.Partial),
         paymentStatus,
+        isDaily: !isSeasonal && (oneDayBookings.get(reservationId) ?? (isFirstDay && isLastDay)),
         isSeasonal,
         isOnline: channel === BookingChannel.Customer,
         agreementBadge: lineId !== null && agreementLines.has(lineId) ? agreementBadge : null,

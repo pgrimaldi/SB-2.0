@@ -1,11 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { FieldTree, FormField } from '@angular/forms/signals';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Observable } from 'rxjs';
 import { DateLanguageBehaviour } from '../../../../../behaviours/i18n/date-language.behaviour';
+import { ValidationTextBehaviour } from '../../../../../behaviours/validation/validation-text.behaviour';
 import { ReservationDetailAdditional } from '../../../../../entities/bookings/reservation-detail-additional';
 import { ReservationDetailLine } from '../../../../../entities/bookings/reservation-detail-line';
 import { ReservationMove } from '../../../../../entities/bookings/reservation-move';
+import { ReservationSpotDraft } from '../../../../../entities/bookings/reservation-spot-draft';
 import { DayPart } from '../../../../../entities/enums/day-part';
 import { Button, ButtonAppearance, ButtonSize } from '../../../../shared/ui/buttons/button/button';
 import { IconButton } from '../../../../shared/ui/buttons/icon-button/icon-button';
@@ -19,9 +22,12 @@ import { Toggle } from '../../../../shared/ui/toggles/toggle/toggle';
 import { daysOf, reservationFormatsOf } from '../reservation-formats';
 
 /** The empty choice of the agreements: the spot has none. */
-const NO_AGREEMENT = '';
+export const NO_AGREEMENT = '';
 
-/** One spot of the booking for a stretch of days, with the moves that brought days onto it. */
+/**
+ * One spot of the booking for a stretch of days in the form of the page, with the moves that brought
+ * days onto it; the part of the day is one for the whole booking, as the backend keeps it.
+ */
 @Component({
   selector: 'app-reservation-spot-box',
   imports: [
@@ -30,6 +36,7 @@ const NO_AGREEMENT = '';
     FilledNumberField,
     FilledSelect,
     FilledTextField,
+    FormField,
     IconButton,
     SectionTitle,
     Toggle,
@@ -41,6 +48,8 @@ const NO_AGREEMENT = '';
 })
 export class ReservationSpotBox {
   readonly line = input.required<ReservationDetailLine>();
+  readonly spot = input.required<FieldTree<ReservationSpotDraft>>();
+  readonly dayPart = input.required<FieldTree<DayPart | null>>();
   readonly moves = input<readonly ReservationMove[]>([]);
   /** The agreement partners of the property, with the text of a failed read for under the field. */
   readonly agreementOptions = input<readonly SelectOption[]>([]);
@@ -49,10 +58,10 @@ export class ReservationSpotBox {
 
   private readonly dateLanguage = inject(DateLanguageBehaviour);
   private readonly translateService = inject(TranslateService);
+  protected readonly validationText = inject(ValidationTextBehaviour);
 
   protected readonly ButtonAppearance = ButtonAppearance;
   protected readonly ButtonSize = ButtonSize;
-  protected readonly NO_AGREEMENT = NO_AGREEMENT;
   protected readonly deleteIcon = ['/assets/images/GeneralIcon_Delete.svg'] as const;
   protected readonly calendarIcon = ['/assets/images/GeneralIcon_Calendar.svg'] as const;
   protected readonly agreementIcon = ['/assets/images/Beachmap_Agreement.svg'] as const;
@@ -77,7 +86,9 @@ export class ReservationSpotBox {
   protected readonly label = computed(() =>
     [this.line().spotLabel, this.line().sectorName].filter(Boolean).join(' - '),
   );
-  protected readonly days = computed(() => daysOf(this.line().from, this.line().to));
+  protected readonly days = computed(() =>
+    daysOf(this.spot().from().value(), this.spot().to().value()),
+  );
   protected readonly dayPartOptions = computed<readonly SelectOption<DayPart>[]>(() =>
     Object.values(DayPart).map((dayPart) => ({
       value: dayPart,

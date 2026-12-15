@@ -158,7 +158,11 @@ campi bloccati durante le chiamate API, campi data e coppie Dal / Al.
     rilettura; se la rilettura fallisce compare solo il suo errore;
   - un popup senza una lettura sua (Settori e file, periodi e intervalli di Stagioni e periodi) si chiude e la lista si
     ricarica;
-  - una pagina sempre modificabile (Sharing) rilegge i dati.
+  - una pagina sempre modificabile (Sharing, Dettaglio prenotazione) rilegge i dati.
+
+  Le prenotazioni (`PUT /api/booking/reservations/{id}`) hanno il codice del backend `booking.version_conflict`: 412
+  con un `If-Match` non più attuale, 409 se il conflitto avviene durante il salvataggio. La nuova versione arriva nel
+  corpo, senza `ETag`. Il Dettaglio prenotazione li tratta come `resource.version_conflict`.
 
   Senza `If-Match` il backend risponde 428 `resource.precondition_required`: non capita, perché Salva resta spento finché
   la lettura non è riuscita; se capita, il form lo mostra come gli altri errori del salvataggio (testo

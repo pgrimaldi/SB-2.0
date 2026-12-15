@@ -16,8 +16,11 @@ più avanti la aprirà anche la Mappa.
 
 ## Struttura
 
-- Per ora la pagina solo legge: campi grigi (readonly), bottoni, caselle, interruttori e tendine spenti. Modifica,
-  salvataggio e azioni arriveranno una alla volta. L'header del gestionale resta com'è.
+- La pagina si apre sempre in modifica, da qualunque pagina si arrivi: campi, caselle, interruttori, tendine e icone del
+  cliente sono attivi, tranne i giorni degli articoli aggiuntivi (non c'è ancora un calendario a più giorni). I bottoni
+  che aprono popup o chiamano API che la pagina non ha ancora (matita, cestini, "Cosa vuoi fare?", "Nuova prenotazione",
+  Aggiungi …, Allega file, Tessera, Aggiungi extra e acconto, Stampa, i link) restano spenti. L'header del gestionale
+  resta com'è.
 - In alto: la freccia, Check-in e Check-out (spuntate con `checkedInAt` e `checkedOutAt`), "Cosa vuoi fare?" e "Nuova
   prenotazione".
 - Colonna di sinistra:
@@ -27,7 +30,8 @@ più avanti la aprirà anche la Mappa.
     per prenotazione); "Aggiungi ospiti" e "Scheda cliente".
   - Un riquadro per postazione (`app-reservation-spot-box`): "Postazione …" con il cestino; date, giorni, parte del
     giorno e "Configura postazioni diverse per periodo stagionale"; Convenzioni (gli hotel di
-    `agreement-partner-combobox`) e Voucher; Pacchetto; gli articoli aggiuntivi della postazione con quantità e giorni;
+    `agreement-partner-combobox`) e Voucher; Pacchetto (per ora la tendina ha solo il pacchetto letto); gli articoli
+    aggiuntivi della postazione con quantità e giorni;
     Aggiungi postazione, Aggiungi assenze programmate, Prenotazione ripetuta e Sposta prenotazione; "Spostamenti
     effettuati" (i `moves` che arrivano su quella postazione nei suoi giorni) con il cestino.
   - Aggiungi (Servizi bar, Servizi, Servizi orari) e Note.
@@ -57,10 +61,37 @@ più avanti la aprirà anche la Mappa.
 - La tendina Convenzioni legge `agreement-partner-combobox` (`DropdownList`: errore sotto il campo, si rilegge
   aprendola).
 
+## Modifica e salvataggio
+
+- Il form è `detailForm` (Signal Forms) su `ReservationDetailDraft` (`entities/bookings/reservation-detail-draft.ts`),
+  costruito dalla lettura (`draftOf`). Le modifiche sono i valori diversi da quelli letti: uscendo dalla pagina con
+  modifiche (anche con Esci senza salvare) compare la domanda delle modifiche non salvate.
+- Controlli, con l'errore sotto il campo e Salva spento finché non passano: Nome e cognome obbligatorio per un contatto
+  nuovo e al massimo 200 caratteri; Cellulare e Email come negli altri form; Dal e Al obbligatori (Al non prima di Dal);
+  quantità degli articoli aggiuntivi da 1 a 100; Prezzo applicato da 0 a 1.000.000; Note al massimo 4000 caratteri.
+- Utente generico spegne i campi del cliente. La parte del giorno è una per tutta la prenotazione: la tendina è la
+  stessa in ogni riquadro Postazione. Cambiare la struttura di Convenzioni toglie il listino della convenzione e il
+  voucher letti.
+- Salva e Salva ed esci chiamano `PUT /api/booking/reservations/{id}` con tutta la prenotazione letta, le modifiche
+  dell'utente e il resto com'era (`requestOf`): il bottone premuto mostra lo spinner e i campi sono bloccati. Salva
+  resta sulla pagina con il popup "Prenotazione salvata"; Salva ed esci torna alla pagina di provenienza.
+- Il cliente: se nome, email e cellulare sono quelli letti va il suo `customerId`; se cambiano va senza id e il backend
+  cerca il contatto per email o cellulare o ne crea uno nuovo (quello letto non cambia); con Utente generico la
+  prenotazione resta senza cliente.
+- Check-in, Check-out, Pagato, Metodo di pagamento, Marketing e Giornaliero si possono cambiare ma non si salvano: la
+  PUT non ha questi campi, e dopo il salvataggio tornano ai valori letti. Servizi e tavoli non si mandano (per il
+  backend restano com'erano).
+- Errori: quelli dei campi di primo livello (nome, email, cellulare, prefisso, prezzo applicato, nota, anche
+  `booking.customer_name_required`) vanno sotto il campo; gli altri in un messaggio sotto i bottoni. Con
+  `booking.version_conflict` (412, o 409) la pagina rilegge la prenotazione e mostra `app-version-conflict-popup`.
+
 ## Permessi
 
 - La rotta vuole `bookings.read` (`bookingsPageGuard`); senza, la freccia della tabella Prenotazioni è spenta.
 - `bookings.amounts` per importi e movimenti; nomi e contatti del cliente arrivano null senza i loro permessi.
+- Salva, Salva ed esci e tutti i campi sono spenti senza `bookings.write`, senza `bookings.amounts` (il backend
+  toglierebbe i prezzi scritti a mano, che senza quel permesso non si leggono) e per le prenotazioni nel cestino o
+  cancellate. Prezzo applicato è spento senza `bookings.pricing`.
 
 ## API
 
@@ -71,7 +102,12 @@ In `ReservationsService` (`services/api/booking/reservations.service.ts`):
   `receipts`, `entrances`, `updatedByName`, `customer.marketingConsent` e `moves` sono chiesti al backend (`shared
   documentation/Modifiche per il backend/prenotazioni/Dettaglio prenotazione - Frontend requests.md`): finché non ci
   sono, la pagina li mostra vuoti.
+- `PUT /api/booking/reservations/{id}` (`saveReservation`): corpo `SaveReservationRequest`
+  (`entities/bookings/save-reservation-request.ts`), con i giorni come `AAAA-MM-GG` e l'header `If-Match` con la
+  `version` letta; risposta `Reservation`, con la nuova `version` nel corpo (nessun `ETag`).
 - `GET /api/payment/reservations/{id}/entries` (`paymentEntries`): risposta `LedgerEntry[]`
   (`entities/payment/ledger-entry.ts`).
 - I mock sono in `services/mocks/booking/reservation-detail.mock.ts`, costruiti dalle righe della tabella Prenotazioni
-  con valori inventati.
+  con valori inventati. La PUT dei mock tiene in memoria la prenotazione salvata e risponde come il backend: 412 con un
+  `If-Match` diverso, 409 per una prenotazione cancellata, 400 con i campi non validi, 422 per un contatto nuovo senza
+  nome.

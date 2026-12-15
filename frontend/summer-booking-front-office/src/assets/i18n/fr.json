@@ -137,7 +137,18 @@
       "reservation_not_in_trash": "Une ou plusieurs réservations ne sont plus dans la corbeille.",
       "restore_window_expired": "Une ou plusieurs réservations ne peuvent plus être rétablies : elles sont dans la corbeille depuis plus de 30 jours.",
       "spot_unavailable": "Un ou plusieurs emplacements ne sont plus libres aux jours de la réservation.",
-      "version_conflict": "Une réservation a été modifiée entre-temps : réessayez."
+      "version_conflict": "Une réservation a été modifiée entre-temps : réessayez.",
+      "reservation_cancelled": "La réservation est annulée et ne peut pas être modifiée.",
+      "customer_not_found": "Le client n'existe plus.",
+      "customer_blacklisted": "Le client figure sur la liste noire.",
+      "customer_name_required": "Saisissez le nom du client.",
+      "spot_not_found": "Un emplacement de la réservation n'est plus sur le plan.",
+      "spot_not_bookable": "L'emplacement {{label}} ne peut pas être réservé.",
+      "spot_not_allowed": "Vous ne pouvez pas réserver l'un des emplacements.",
+      "pricing_forbidden": "Vous n'êtes pas autorisé à modifier les prix.",
+      "service_capacity_exceeded": "Certains services ou articles dépassent la disponibilité.",
+      "area_full": "La zone {{label}} n'a pas assez de places.",
+      "discount_exhausted": "Le code de réduction n'a plus d'utilisations disponibles."
     },
     "payment": {
       "property_required": "Votre compte n'est lié à aucun établissement : connectez-vous avec un compte de l'établissement.",
@@ -217,7 +228,15 @@
       "duplicate_vat_rate_not_allowed": "{{priceListName}} ne peut pas être dupliqué : sa TVA ne fait pas partie des taux autorisés ({{rates}}). Modifiez-la et réessayez.",
       "duplicate_period_not_found": "{{priceListName}} ne peut pas être dupliqué : il a des prix pour une période supprimée. Ouvrez-le, modifiez-le et enregistrez-le, puis réessayez.",
       "duplicate_area_not_found": "{{priceListName}} ne peut pas être dupliqué : il a une zone de la carte supprimée. Ouvrez-le, retirez-la des zones activées et enregistrez-le, puis réessayez.",
-      "duplicate_sector_not_found": "{{priceListName}} ne peut pas être dupliqué : il a des données d'une rangée ou d'un secteur supprimé. Ouvrez-le, modifiez-le et enregistrez-le, puis réessayez."
+      "duplicate_sector_not_found": "{{priceListName}} ne peut pas être dupliqué : il a des données d'une rangée ou d'un secteur supprimé. Ouvrez-le, modifiez-le et enregistrez-le, puis réessayez.",
+      "package_online_only": "Le forfait {{priceListName}} est vendu uniquement en ligne.",
+      "not_a_package": "La liste de prix choisie n'est pas un forfait.",
+      "package_not_for_sector": "Le forfait ne s'applique pas au secteur de l'emplacement.",
+      "voucher_not_found": "Le bon n'existe plus.",
+      "not_an_additional": "Un article supplémentaire ne fait plus partie des suppléments.",
+      "additional_not_linked": "Un article supplémentaire n'est pas lié au forfait.",
+      "too_many_additionals": "Trop d'articles supplémentaires : {{max}} au maximum.",
+      "discount_not_valid": "Le code de réduction n'est pas valable pour cette réservation."
     },
     "inventory": {
       "item_not_found": "L'article n'existe plus : il a peut-être déjà été supprimé.",
@@ -618,6 +637,7 @@
           "marketing": "Marketing",
           "full_name": "Nom et prénom",
           "phone": "Portable",
+          "phone_prefix": "Indicatif",
           "email": "E-mail",
           "generic_user": "Client générique",
           "daily": "Journalier",
@@ -738,6 +758,11 @@
           "day": "Jour",
           "time": "Heure",
           "spot": "Emplacement",
+          "close": "Fermer"
+        },
+        "saved": {
+          "title": "Réservation enregistrée",
+          "text": "Les modifications de la réservation ont été enregistrées.",
           "close": "Fermer"
         }
       }

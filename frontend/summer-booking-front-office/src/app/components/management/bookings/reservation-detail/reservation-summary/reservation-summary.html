@@ -97,7 +97,9 @@
         class="reservation__summary__tag"
         [class.reservation__summary__tag__on]="tag.isOn"
         [pathIcon]="tag.icon"
+        [disabled]="form().customerTags().disabled()"
         [label]="'management.bookings.reservation_detail.summary.tags.' + tag.tag | translate"
+        (click)="toggleTag(tag.tag)"
       />
     }
   </div>
@@ -109,17 +111,17 @@
       </span>
       <app-filled-number-field
         class="reservation__summary__price"
-        [readonly]="true"
         [isCurrency]="true"
         [isDecimal]="true"
-        [value]="reservation().amounts?.priceOverride ?? null"
+        [formField]="form().priceOverride"
+        [error]="validationText.text(form().priceOverride)"
       />
     </div>
     <div class="reservation__summary__row">
       <span class="reservation__summary__label">
         {{ 'management.bookings.reservation_detail.summary.paid' | translate }}
       </span>
-      <app-toggle [checked]="reservation().amounts?.isMarkedPaid === true" [disabled]="true" />
+      <app-toggle [formField]="form().isMarkedPaid" />
     </div>
     <div class="reservation__summary__row">
       <span class="reservation__summary__label">
@@ -127,10 +129,9 @@
       </span>
       <app-filled-select
         class="reservation__summary__mode"
-        [readonly]="true"
         [placeholder]="'management.bookings.reservation_detail.summary.choose' | translate"
         [options]="paymentModeOptions()"
-        [value]="reservation().amounts?.prevalentPaymentMode ?? null"
+        [formField]="form().paymentMode"
       />
     </div>
   </section>

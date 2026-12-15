@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { environment } from '../../../../environments/environment';
 import { Reservation } from '../../../entities/bookings/reservation';
+import { SaveReservationRequest } from '../../../entities/bookings/save-reservation-request';
 import { LedgerEntry } from '../../../entities/payment/ledger-entry';
 import { HttpMethod } from '../../../entities/enums/http-method';
 import { PageRequest } from '../../../entities/pagination/page';
@@ -133,6 +134,69 @@ describe('ReservationsService', () => {
 
     expect(entries).toMatchObject([{ id: 'e1', amount: 10 }]);
     expect(entries?.[0]).not.toHaveProperty('internalNote');
+    controller.verify();
+  });
+
+  it('should save the whole booking with its version and its days as the backend keeps them', () => {
+    const { reservations, controller } = setup();
+    const request: SaveReservationRequest = {
+      ...new SaveReservationRequest(),
+      from: '2026-07-14T00:00:00.000Z',
+      to: '2026-07-29T00:00:00.000Z',
+      spots: [
+        {
+          spotId: 's1',
+          from: '2026-07-14T00:00:00.000Z',
+          to: '2026-07-29T00:00:00.000Z',
+          priceListId: 'p1',
+          agreementPartnerId: null,
+          agreementPriceListId: null,
+          voucherPriceListId: null,
+          manualPrice: null,
+          seats: null,
+          additionals: [{ priceListId: 'a1', quantity: 2, dates: ['2026-07-15T00:00:00.000Z'] }],
+        },
+      ],
+      note: 'Prima fila',
+    };
+    let saved: Reservation | undefined;
+    reservations.saveReservation('r/1', request, 3).subscribe((answer) => (saved = answer));
+
+    const put = controller.expectOne({
+      method: HttpMethod.Put,
+      url: `${environment.apiBaseUrl}/booking/reservations/r%2F1`,
+    });
+    expect(put.request.headers.get('If-Match')).toBe('"3"');
+    expect(put.request.body).toEqual({
+      ...request,
+      from: '2026-07-14',
+      to: '2026-07-29',
+      spots: [
+        {
+          ...request.spots[0],
+          from: '2026-07-14',
+          to: '2026-07-29',
+          additionals: [{ priceListId: 'a1', quantity: 2, dates: ['2026-07-15'] }],
+        },
+      ],
+    });
+    put.flush({
+      id: 'r/1',
+      from: '2026-07-14',
+      to: '2026-07-29',
+      customer: null,
+      amounts: null,
+      group: null,
+      customerTags: [],
+      guests: [],
+      warnings: [],
+      tables: [],
+      lines: [],
+      services: [],
+      version: 4,
+    });
+
+    expect(saved).toMatchObject({ from: '2026-07-14T00:00:00.000Z', version: 4 });
     controller.verify();
   });
 });

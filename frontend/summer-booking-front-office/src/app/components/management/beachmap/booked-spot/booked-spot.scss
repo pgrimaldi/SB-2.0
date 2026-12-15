@@ -17,8 +17,8 @@
   object-fit: contain;
 }
 
-// The dots on the icon: the kind at the bottom left, online in the middle, at the top right the red of a
-// booking still without check-in or, on a spot given up to Sharing, the yellow.
+// The dots on the icon: the kind at the bottom left (one day only or seasonal), online in the middle,
+// at the top right the red of a booking still without check-in or, on a spot given up to Sharing, the yellow.
 .booked__spot__dot {
   position: absolute;
   width: 0.625rem;

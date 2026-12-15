@@ -137,7 +137,18 @@
       "reservation_not_in_trash": "Eine oder mehrere Buchungen sind nicht mehr im Papierkorb.",
       "restore_window_expired": "Eine oder mehrere Buchungen können nicht mehr wiederhergestellt werden: Sie sind seit mehr als 30 Tagen im Papierkorb.",
       "spot_unavailable": "Ein oder mehrere Plätze sind an den Tagen der Buchung nicht mehr frei.",
-      "version_conflict": "Eine Buchung wurde inzwischen geändert: Versuche es noch einmal."
+      "version_conflict": "Eine Buchung wurde inzwischen geändert: Versuche es noch einmal.",
+      "reservation_cancelled": "Die Buchung ist storniert und kann nicht geändert werden.",
+      "customer_not_found": "Der Kunde existiert nicht mehr.",
+      "customer_blacklisted": "Der Kunde steht auf der schwarzen Liste.",
+      "customer_name_required": "Gib den Namen des Kunden ein.",
+      "spot_not_found": "Ein Platz der Buchung ist nicht mehr auf der Karte.",
+      "spot_not_bookable": "Der Platz {{label}} kann nicht gebucht werden.",
+      "spot_not_allowed": "Du kannst einen der Plätze nicht buchen.",
+      "pricing_forbidden": "Du darfst die Preise nicht ändern.",
+      "service_capacity_exceeded": "Einige Leistungen oder Artikel übersteigen die Verfügbarkeit.",
+      "area_full": "Der Bereich {{label}} hat nicht genug Plätze.",
+      "discount_exhausted": "Der Rabattcode hat keine Nutzungen mehr."
     },
     "payment": {
       "property_required": "Dein Konto ist mit keinem Strandbad verbunden: Melde dich mit einem Konto des Strandbads an.",
@@ -217,7 +228,15 @@
       "duplicate_vat_rate_not_allowed": "{{priceListName}} kann nicht dupliziert werden: Die MwSt. ist keiner der zulässigen Sätze ({{rates}}). Ändere sie und versuche es erneut.",
       "duplicate_period_not_found": "{{priceListName}} kann nicht dupliziert werden: Es gibt Preise für einen gelöschten Zeitraum. Öffne, bearbeite und speichere den Eintrag und versuche es erneut.",
       "duplicate_area_not_found": "{{priceListName}} kann nicht dupliziert werden: Es gibt einen gelöschten Bereich der Karte. Öffne den Eintrag, entferne den Bereich aus den freigegebenen und speichere, dann versuche es erneut.",
-      "duplicate_sector_not_found": "{{priceListName}} kann nicht dupliziert werden: Es gibt Daten zu einer gelöschten Reihe oder einem gelöschten Sektor. Öffne, bearbeite und speichere den Eintrag und versuche es erneut."
+      "duplicate_sector_not_found": "{{priceListName}} kann nicht dupliziert werden: Es gibt Daten zu einer gelöschten Reihe oder einem gelöschten Sektor. Öffne, bearbeite und speichere den Eintrag und versuche es erneut.",
+      "package_online_only": "Das Paket {{priceListName}} wird nur online verkauft.",
+      "not_a_package": "Die gewählte Preisliste ist kein Paket.",
+      "package_not_for_sector": "Das Paket gilt nicht für den Sektor des Platzes.",
+      "voucher_not_found": "Der Gutschein existiert nicht mehr.",
+      "not_an_additional": "Ein Zusatzartikel gehört nicht mehr zu den Zusatzartikeln.",
+      "additional_not_linked": "Ein Zusatzartikel ist nicht mit dem Paket verknüpft.",
+      "too_many_additionals": "Zu viele Zusatzartikel: höchstens {{max}}.",
+      "discount_not_valid": "Der Rabattcode gilt nicht für diese Buchung."
     },
     "inventory": {
       "item_not_found": "Der Artikel ist nicht mehr vorhanden: Er wurde vielleicht schon gelöscht.",
@@ -618,6 +637,7 @@
           "marketing": "Marketing",
           "full_name": "Vor- und Nachname",
           "phone": "Handy",
+          "phone_prefix": "Vorwahl",
           "email": "E-Mail",
           "generic_user": "Allgemeiner Kunde",
           "daily": "Tagesbuchung",
@@ -738,6 +758,11 @@
           "day": "Tag",
           "time": "Uhrzeit",
           "spot": "Platz",
+          "close": "Schließen"
+        },
+        "saved": {
+          "title": "Buchung gespeichert",
+          "text": "Die Änderungen an der Buchung wurden gespeichert.",
           "close": "Schließen"
         }
       }

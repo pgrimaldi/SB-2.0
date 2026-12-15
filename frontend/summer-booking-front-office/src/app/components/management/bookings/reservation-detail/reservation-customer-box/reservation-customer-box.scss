@@ -31,6 +31,25 @@
   gap: 1rem;
 }
 
+.reservation__customer__phone {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  min-width: 0;
+
+  app-filled-text-field {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+// The prefix with its flag, beside the number: narrower gap than the rest of the row.
+.reservation__customer__prefix {
+  flex: none;
+  width: 7rem;
+  margin-inline-end: -0.5rem;
+}
+
 .reservation__customer__links {
   --button-icon-size: 0.625rem;
   --button-padding: 0;

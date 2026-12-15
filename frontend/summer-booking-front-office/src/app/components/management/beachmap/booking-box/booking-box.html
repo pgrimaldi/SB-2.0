@@ -3,6 +3,7 @@
   [class.booking__box__paid]="booking().paymentStatus === PaymentStatus.Paid"
   [class.booking__box__partial]="booking().paymentStatus === PaymentStatus.Partial"
   [class.booking__box__unpaid]="booking().paymentStatus === PaymentStatus.Unpaid"
+  [class.booking__box__daily]="booking().isDaily"
   [class.booking__box__seasonal]="booking().isSeasonal"
   [class.booking__box__online]="booking().isOnline"
 >

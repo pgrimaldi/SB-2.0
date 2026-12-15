@@ -21,8 +21,10 @@ import { ComboboxItem } from '../../../entities/combobox/combobox-item';
 import { Page, PageRequest } from '../../../entities/pagination/page';
 import { LedgerEntry } from '../../../entities/payment/ledger-entry';
 import { BulkResult } from '../../../entities/shared/bulk-result';
+import { SaveReservationRequest } from '../../../entities/bookings/save-reservation-request';
 import { onlyFieldsOf } from '../only-fields-of';
-import { timeOf, utcMidnightOf } from './booking-days';
+import { ifMatch } from '../versions/version-headers';
+import { dayOf, timeOf, utcMidnightOf } from './booking-days';
 
 @Injectable({ providedIn: 'root' })
 export class ReservationsService {
@@ -40,6 +42,23 @@ export class ReservationsService {
   readonly reservation = (idReservation: string): Observable<Reservation> =>
     this.httpClient
       .get<Reservation>(`${this.endpoint}/${encodeURIComponent(idReservation)}`)
+      .pipe(map(reservationOf));
+
+  /**
+   * Saves the whole booking with the version it was read with (`If-Match`); its days go as the
+   * backend's `2027-07-15`. The answer is the booking as saved, with its new version.
+   */
+  readonly saveReservation = (
+    idReservation: string,
+    request: SaveReservationRequest,
+    version: number | null,
+  ): Observable<Reservation> =>
+    this.httpClient
+      .put<Reservation>(
+        `${this.endpoint}/${encodeURIComponent(idReservation)}`,
+        sentReservationOf(request),
+        { headers: ifMatch(version === null ? null : String(version)) },
+      )
       .pipe(map(reservationOf));
 
   /** The payments, deposits and refunds of a booking, for users who can see the amounts. */
@@ -74,6 +93,24 @@ export class ReservationsService {
       `${environment.apiBaseUrl}/catalog/agreement-partners/agreement-partner-combobox`,
       null,
     );
+}
+
+function sentReservationOf(request: SaveReservationRequest): SaveReservationRequest {
+  const sentDay = (date: string | null) => date && dayOf(date);
+  return {
+    ...request,
+    from: sentDay(request.from),
+    to: sentDay(request.to),
+    spots: request.spots.map((spot) => ({
+      ...spot,
+      from: sentDay(spot.from),
+      to: sentDay(spot.to),
+      additionals: spot.additionals.map((additional) => ({
+        ...additional,
+        dates: additional.dates.map(dayOf),
+      })),
+    })),
+  };
 }
 
 function reservationOf(answer: Reservation): Reservation {
