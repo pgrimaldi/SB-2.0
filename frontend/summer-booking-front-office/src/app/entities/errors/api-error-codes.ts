@@ -78,6 +78,7 @@ export enum ApiErrorCode {
   BookingServiceCapacityExceeded = 'booking.service_capacity_exceeded',
   BookingAreaFull = 'booking.area_full',
   BookingDiscountExhausted = 'booking.discount_exhausted',
+  BookingExportTooLarge = 'booking.export_too_large',
   PaymentPropertyRequired = 'payment.property_required',
   PaymentReservationNotFound = 'payment.reservation_not_found',
   NotificationPropertyRequired = 'notification.property_required',

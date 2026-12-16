@@ -201,6 +201,10 @@ Regole per le chiamate al backend: servizi e mock, ambienti, contratti, date e h
   (`Access-Control-Expose-Headers: Content-Disposition`): va scritto nelle richieste al backend della pagina.
 - Il salvataggio passa da un link temporaneo con `download` e un indirizzo `blob:` revocato subito dopo, senza cambiare
   la CSP.
+- Un file da mostrare invece che salvare (es. il PDF di "Stampa") va in una nuova scheda: `FileDownloadBehaviour.openTab`
+  la apre vuota al clic, prima della chiamata, perché i browser aprono schede solo al clic; quando il file arriva
+  `show` ce lo porta (`blob:` revocato dopo un minuto). Se la chiamata fallisce la scheda si chiude; se il browser non
+  l'ha aperta il file si salva con `save`.
 
 ## Combobox
 

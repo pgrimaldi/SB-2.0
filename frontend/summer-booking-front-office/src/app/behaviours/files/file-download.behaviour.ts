@@ -3,6 +3,9 @@ import { HttpResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 
 const MAX_FILE_NAME_LENGTH = 150;
+/** Milliseconds the file shown in a tab stays readable, for its viewer to load it. */
+const SHOWN_FILE_LIFETIME = 60_000;
+const NEW_TAB = '_blank';
 /** Path separators and characters that no file system accepts in a name. */
 const UNSAFE_CHARACTERS = /[\\/:*?"<>|\u0000-\u001f\u007f]/g;
 
@@ -25,6 +28,26 @@ export class FileDownloadBehaviour {
     link.click();
     // Some browsers read the file only after the click has returned.
     setTimeout(() => URL.revokeObjectURL(url));
+  }
+
+  /** Browsers open a tab only at the click: it is opened then, empty, and the file goes there when it arrives. */
+  openTab(): Window | null {
+    const tab = this.document.defaultView?.open('', NEW_TAB) ?? null;
+    if (tab) {
+      tab.opener = null;
+    }
+    return tab;
+  }
+
+  /** Shows the file (e.g. a PDF) in the tab of `openTab`, where the browser can print it. */
+  show(response: HttpResponse<Blob>, tab: Window): void {
+    if (!response.body) {
+      tab.close();
+      return;
+    }
+    const url = URL.createObjectURL(response.body);
+    tab.location.href = url;
+    setTimeout(() => URL.revokeObjectURL(url), SHOWN_FILE_LIFETIME);
   }
 }
 

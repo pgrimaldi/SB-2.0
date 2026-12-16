@@ -2210,7 +2210,7 @@ Stato: 200 OK.
 
 ### POST `/api/booking/reservations/booking-list`
 
-Prenotazioni: elenco prenotazioni della tabella, con i soli campi della pagina. API chiesta al backend (`Modifiche per il backend/prenotazioni/Prenotazioni - Frontend requests.md`, sezione 1): finché non c'è la tabella mostra l'errore di caricamento. `total` e `balanceDue` sono `null` senza il permesso `bookings.amounts`. Senza `customers.read` `customerName` è `null` e ordinare per `customerName` dà 403 `auth.forbidden`: la colonna Cognome e nome si ordina solo con quel permesso.
+Prenotazioni: elenco prenotazioni della tabella, con i soli campi della pagina. I filtri del popup, oltre al periodo, sono chiesti al backend (`Modifiche per il backend/prenotazioni/Prenotazioni - Frontend requests.md`, sezione 1). `total` e `balanceDue` sono `null` senza il permesso `bookings.amounts`. Senza `customers.read` `customerName` è `null` e ordinare per `customerName` dà 403 `auth.forbidden`: la colonna Cognome e nome si ordina solo con quel permesso.
 
 #### Payload
 
@@ -2347,6 +2347,63 @@ Stato: 200 OK.
 | `rows[].spotLabels` | string[] (anche vuoto) | `["A4", "B4"]` |
 | `rows[].total` | number \| null | `200.0` |
 | `rows[].balanceDue` | number \| null | `100.0` |
+
+### POST `/api/booking/reservations/export-booking-list`
+
+Prenotazioni: "Esporta" e "Stampa" (`ReservationsService.exportBookingList`), con la ricerca, i filtri e l'ordinamento che la tabella sta mostrando, senza pagina. "Esporta" chiede `xlsx` e salva il file; "Stampa" chiede `pdf` e lo mostra in una nuova scheda, aperta vuota al clic, dove il browser lo stampa. Il PDF ha in testa lo stabilimento e la data di stampa. I filtri del popup, oltre al periodo, sono chiesti al backend come per `booking-list` (sezione 1). Oltre 20.000 prenotazioni: 422 `booking.export_too_large` con `args.max`.
+
+#### Payload
+
+```json
+{
+  "search": "rossi",
+  "filters": [
+    {
+      "field": "datetimeFrom",
+      "value": [
+        "2026-07-01T00:00:00.000Z"
+      ]
+    },
+    {
+      "field": "datetimeTo",
+      "value": [
+        "2026-08-31T23:59:59.999Z"
+      ]
+    },
+    {
+      "field": "paymentStatus",
+      "value": [
+        "unpaid",
+        "partial"
+      ]
+    }
+  ],
+  "sortField": "dateFrom",
+  "sortDirection": "ascending",
+  "format": "pdf"
+}
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `search` | string | `rossi` |
+| `filters[]` | PageFilter[] (array di oggetti; gli stessi campi di `booking-list`) | `[{"field": "datetimeFrom", "value": ["2026-07-01T00:00:00.000Z"]}, {"field": "datetimeTo", "value": ["2026-08-31T23:59:59.999Z"]}, {"field": "paymentStatus", "value": ["unpaid", "partial"]}]` |
+| `filters[].field` | string | `datetimeFrom` |
+| `filters[].value` | string[] (array di stringhe, almeno una) | `["2026-07-01T00:00:00.000Z"]` |
+| `sortField` | string | `dateFrom` |
+| `sortDirection` | string (enum SortDirection) | `ascending` |
+| `format` | string (enum BookingListExportFormat: `xlsx`, `pdf`) | `pdf` |
+
+#### Response
+
+Stato: 200 OK.
+
+Il corpo è il file (binario), non JSON.
+
+| Header | Esempio |
+|---|---|
+| `Content-Type` | `application/pdf` |
+| `Content-Disposition` | `attachment; filename="prenotazioni-2026-07-15.pdf"` |
 
 ### POST `/api/booking/reservations/bulk-delete`
 
@@ -7693,7 +7750,7 @@ Nessun corpo.
 
 ### GET `/api/catalog/online-settings`
 
-Prenotazioni online: opzioni.
+Prenotazioni online: opzioni. La pagina ne legge anche solo lo `slug`, l'indirizzo dello stabilimento sul sito pubblico, per il codice iframe (`OnlineSettingsService.propertySlug`).
 
 #### Payload
 
@@ -7706,6 +7763,7 @@ Stato: 200 OK.
 ```json
 {
   "isSuspendedByPlatform": false,
+  "slug": "lido-demo",
   "isEnabled": true,
   "isMapPick": true,
   "isLocationRestricted": true,
@@ -7769,6 +7827,7 @@ Stato: 200 OK.
 |---|---|---|
 | `isEnabled` | boolean | `true` |
 | `isSuspendedByPlatform` | boolean | `false` |
+| `slug` | string \| null (sola lettura) | `lido-demo` |
 | `isMapPick` | boolean | `true` |
 | `isLocationRestricted` | boolean | `true` |
 | `allowedSpotIds` | string[] (UUID) | `["7d1e2f30-4a5b-4c6d-8e9f-0a1b2c3d4e01"]` |
@@ -7928,6 +7987,7 @@ Stato: 200 OK (le opzioni salvate).
 ```json
 {
   "isSuspendedByPlatform": false,
+  "slug": "lido-demo",
   "isEnabled": true,
   "isMapPick": true,
   "isLocationRestricted": true,
@@ -7991,6 +8051,7 @@ Stato: 200 OK (le opzioni salvate).
 |---|---|---|
 | `isEnabled` | boolean | `true` |
 | `isSuspendedByPlatform` | boolean | `false` |
+| `slug` | string \| null (sola lettura) | `lido-demo` |
 | `isMapPick` | boolean | `true` |
 | `isLocationRestricted` | boolean | `true` |
 | `allowedSpotIds` | string[] (UUID) | `["7d1e2f30-4a5b-4c6d-8e9f-0a1b2c3d4e01"]` |
@@ -8066,28 +8127,6 @@ Stato: 200 OK.
 | `name` | string | `Umbrella1` |
 | `url` | string (URL) \| null | `/assets/images/MapConfiguration_Umbrella1.svg` |
 | `isDefault` | boolean | `true` |
-
-### GET `/api/catalog/property-info`
-
-Scheda pubblica dello stabilimento: indirizzo sul sito.
-
-#### Payload
-
-Nessun corpo né parametri: lo stabilimento viene dal token.
-
-#### Response
-
-Stato: 200 OK.
-
-```json
-{
-  "slug": "lido-demo"
-}
-```
-
-| Property | Tipo | Esempio |
-|---|---|---|
-| `slug` | string \| null | `lido-demo` |
 
 ### GET `/api/catalog/online-settings/services`
 

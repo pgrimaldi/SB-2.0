@@ -147,7 +147,8 @@
       "pricing_forbidden": "Vous n'êtes pas autorisé à modifier les prix.",
       "service_capacity_exceeded": "Certains services ou articles dépassent la disponibilité.",
       "area_full": "La zone {{label}} n'a pas assez de places.",
-      "discount_exhausted": "Le code de réduction n'a plus d'utilisations disponibles."
+      "discount_exhausted": "Le code de réduction n'a plus d'utilisations disponibles.",
+      "export_too_large": "On peut exporter ou imprimer au maximum {max, number, integer} réservations à la fois : réduisez la période, la recherche ou les filtres et réessayez."
     },
     "payment": {
       "property_required": "Votre compte n'est lié à aucun établissement : connectez-vous avec un compte de l'établissement.",

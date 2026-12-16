@@ -752,6 +752,45 @@ Nessun payload.
 | `rows[].total` | number \| null |
 | `rows[].balanceDue` | number \| null |
 
+### POST `/api/booking/reservations/export-booking-list`
+
+**Payload JSON**
+
+```json
+{
+  "search": "string",
+  "filters": [
+    {
+      "field": "string",
+      "value": "string[] (array di stringhe, almeno una)"
+    }
+  ],
+  "sortField": "string",
+  "sortDirection": "string (enum SortDirection)",
+  "format": "string (enum BookingListExportFormat: xlsx, pdf)"
+}
+```
+
+**Response JSON**
+
+File (binario), non JSON.
+
+**Payload tabella**
+
+| Campo | Tipo |
+|---|---|
+| `search` | string |
+| `filters[]` | PageFilter[] (array di oggetti) |
+| `filters[].field` | string |
+| `filters[].value` | string[] (array di stringhe, almeno una) |
+| `sortField` | string |
+| `sortDirection` | string (enum SortDirection) |
+| `format` | string (enum BookingListExportFormat: xlsx, pdf) |
+
+**Response tabella**
+
+File (binario), non JSON.
+
 ### POST `/api/booking/reservations/bulk-delete`
 
 **Payload JSON**
@@ -9337,6 +9376,7 @@ Nessun payload.
 {
   "isEnabled": "boolean",
   "isSuspendedByPlatform": "boolean",
+  "slug": "string | null",
   "isMapPick": "boolean",
   "isLocationRestricted": "boolean",
   "allowedSpotIds": "string[] (UUID)",
@@ -9400,6 +9440,7 @@ Nessun payload.
 |---|---|
 | `isEnabled` | boolean |
 | `isSuspendedByPlatform` | boolean |
+| `slug` | string \| null |
 | `isMapPick` | boolean |
 | `isLocationRestricted` | boolean |
 | `allowedSpotIds` | string[] (UUID) |
@@ -9507,6 +9548,7 @@ Nessun payload.
 {
   "isEnabled": "boolean",
   "isSuspendedByPlatform": "boolean",
+  "slug": "string | null",
   "isMapPick": "boolean",
   "isLocationRestricted": "boolean",
   "allowedSpotIds": "string[] (UUID)",
@@ -9612,6 +9654,7 @@ Nessun payload.
 |---|---|
 | `isEnabled` | boolean |
 | `isSuspendedByPlatform` | boolean |
+| `slug` | string \| null |
 | `isMapPick` | boolean |
 | `isLocationRestricted` | boolean |
 | `allowedSpotIds` | string[] (UUID) |
@@ -9811,30 +9854,6 @@ Nessun payload.
 | `[].name` | string |
 | `[].url` | string (URL) \| null |
 | `[].isDefault` | boolean |
-
-### GET `/api/catalog/property-info`
-
-**Payload JSON**
-
-Nessun payload.
-
-**Response JSON**
-
-```json
-{
-  "slug": "string | null"
-}
-```
-
-**Payload tabella**
-
-Nessun payload.
-
-**Response tabella**
-
-| Campo | Tipo |
-|---|---|
-| `slug` | string \| null |
 
 ## Fiscalizzazione
 

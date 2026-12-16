@@ -1,11 +1,13 @@
+import { HttpErrorResponse, HttpResponse } from '@angular/common/http';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { MATERIAL_ANIMATIONS, provideNativeDateAdapter } from '@angular/material/core';
 import { provideRouter } from '@angular/router';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { AuthBehaviour } from '../../../behaviours/auth/auth.behaviour';
+import { FileDownloadBehaviour } from '../../../behaviours/files/file-download.behaviour';
 import { ReservationFiltersPopup } from '../../../components/management/bookings/reservation-filters-popup/reservation-filters-popup';
 import { PaymentStatusFilter } from '../../../entities/database/existing-booking-filters';
 import { PaymentStatus } from '../../../entities/enums/payment-status';
@@ -20,6 +22,7 @@ describe('Reservations', () => {
       of({ total: 1, rows: [{ idBooking: 'b1', customerName: 'Cliente', paymentStatus }] }),
     );
     const deleteReservations = vi.fn(() => of(result));
+    const exportBookingList = vi.fn(() => of(new HttpResponse({ body: new Blob(['file']) })));
     const combobox = vi.fn(() => of([]));
     TestBed.configureTestingModule({
       providers: [
@@ -32,6 +35,7 @@ describe('Reservations', () => {
           useValue: {
             bookingList,
             deleteReservations,
+            exportBookingList,
             agreementPartnerCombobox: combobox,
             groupCombobox: combobox,
             discountCombobox: vi.fn(() => of([{ id: 'v1', value: 'Estate 2026' }])),
@@ -43,7 +47,13 @@ describe('Reservations', () => {
     TestBed.inject(TranslateService).use('it');
     const fixture = TestBed.createComponent(Reservations);
     await fixture.whenStable();
-    return { fixture, page: fixture.componentInstance, bookingList, deleteReservations };
+    return {
+      fixture,
+      page: fixture.componentInstance,
+      bookingList,
+      deleteReservations,
+      exportBookingList,
+    };
   };
 
   afterEach(() => document.querySelector('.cdk-overlay-container')?.replaceChildren());
@@ -69,6 +79,41 @@ describe('Reservations', () => {
 
     await applyFilters([PaymentStatusFilter.Paid]);
     expect(bookingList).toHaveBeenCalledTimes(1);
+  });
+
+  it('should save "Esporta" and show "Stampa" in a tab opened at the click, with what the table shows, closing the tab on an error', async () => {
+    const { fixture, exportBookingList } = await setup({ succeeded: [], failed: [] });
+    const save = vi.spyOn(FileDownloadBehaviour.prototype, 'save').mockImplementation(() => {});
+    const show = vi.spyOn(FileDownloadBehaviour.prototype, 'show').mockImplementation(() => {});
+    const tab = { close: vi.fn() } as unknown as Window;
+    vi.spyOn(FileDownloadBehaviour.prototype, 'openTab').mockReturnValue(tab);
+    const press = async (button: string) => {
+      document.querySelector<HTMLButtonElement>(`.reservations__${button} button`)!.click();
+      await fixture.whenStable();
+    };
+    const tableRequest = { search: '', filters: [], sortField: '', sortDirection: 'ascending' };
+
+    await press('export');
+    expect(exportBookingList).toHaveBeenLastCalledWith({ ...tableRequest, format: 'xlsx' });
+    expect(save).toHaveBeenCalledWith(expect.any(HttpResponse), 'prenotazioni.xlsx');
+
+    await press('print');
+    expect(exportBookingList).toHaveBeenLastCalledWith({ ...tableRequest, format: 'pdf' });
+    expect(show).toHaveBeenCalledWith(expect.any(HttpResponse), tab);
+
+    exportBookingList.mockReturnValueOnce(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 422,
+            error: { status: 422, code: ApiErrorCode.BookingExportTooLarge, args: { max: 20000 } },
+          }),
+      ),
+    );
+    await press('print');
+    expect(tab.close).toHaveBeenCalled();
+    expect(show).toHaveBeenCalledTimes(1);
+    expect(document.querySelector('.alert__popup')).not.toBeNull();
   });
 
   it('should move the bookings to the trash only once confirmed, then say which were gone and read the table again', async () => {

@@ -1,7 +1,8 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, map } from 'rxjs';
+import { Observable, catchError, map } from 'rxjs';
 import { environment } from '../../../../environments/environment';
+import { BookingListExportRequest } from '../../../entities/bookings/booking-list-export-request';
 import { DeleteReservationsRequest } from '../../../entities/bookings/delete-reservations-request';
 import { ReleasedDay } from '../../../entities/bookings/released-day';
 import { Reservation } from '../../../entities/bookings/reservation';
@@ -22,6 +23,7 @@ import { Page, PageRequest } from '../../../entities/pagination/page';
 import { LedgerEntry } from '../../../entities/payment/ledger-entry';
 import { BulkResult } from '../../../entities/shared/bulk-result';
 import { SaveReservationRequest } from '../../../entities/bookings/save-reservation-request';
+import { readBlobError } from '../errors/read-blob-error';
 import { onlyFieldsOf } from '../only-fields-of';
 import { ifMatch } from '../versions/version-headers';
 import { dayOf, timeOf, utcMidnightOf } from './booking-days';
@@ -33,6 +35,17 @@ export class ReservationsService {
 
   readonly bookingList = (request: PageRequest): Observable<Page<ReservationItem>> =>
     this.httpClient.post<Page<ReservationItem>>(`${this.endpoint}/booking-list`, request);
+
+  /** The list with the search, filters and sorting of the table, as a file: its name is in `Content-Disposition`. */
+  readonly exportBookingList = (
+    request: BookingListExportRequest,
+  ): Observable<HttpResponse<Blob>> =>
+    this.httpClient
+      .post(`${this.endpoint}/export-booking-list`, request, {
+        observe: 'response',
+        responseType: 'blob',
+      })
+      .pipe(catchError(readBlobError));
 
   /**
    * One booking with everything its page shows: its days at UTC midnight, its times as `14:00`. The

@@ -119,7 +119,7 @@ describe('Configuration', () => {
           spot(4, MapIconSpotType.CustomArticle4),
           spot(5, 'sunbed'),
           { ...spot(6, BEACH_ELEMENT_SPOT_TYPE), beachElementId: 'b1' },
-          { ...spot(7, MapIconSpotType.UmbrellaArea), areaSeatCount: 10 },
+          { ...spot(7, MapIconSpotType.UmbrellaArea), isArea: true, areaSeatCount: 10 },
         ],
         beachElements: [
           { id: 'b1', code: MapBeachElementCode.Shower, name: 'Doccia', iconUrl: null },

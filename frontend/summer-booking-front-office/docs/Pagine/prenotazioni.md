@@ -88,8 +88,17 @@ Rotta `/bookings/reservations`, prima pagina della sezione Prenotazioni (vedi "S
   rilegge solo se le scelte sono cambiate rispetto ai filtri applicati; se sono le stesse, il popup si chiude e basta.
 - Riaprendo il popup si ritrovano i filtri applicati. "Annulla", la X ed Esc chiudono senza cambiare nulla; con scelte
   cambiate e non applicate chiedono prima, come ogni form (`UnsavedChanges`).
-- "Esporta" e "Stampa" ci sono ma sono spenti: il backend non ha ancora le API, chieste nel documento delle richieste
-  della pagina.
+- "Esporta" e "Stampa" chiamano `export-booking-list` con quello che la tabella sta mostrando (`search`, `filters`,
+  `sortField`, `sortDirection` da `currentRequest()` della tabella, senza pagina) e il formato: `xlsx` per "Esporta",
+  `pdf` per "Stampa" (`BookingListExportFormat`). Un file alla volta: il bottone premuto mostra lo spinner e l'altro è
+  spento.
+- "Esporta" salva il file Excel con `FileDownloadBehaviour.save` (nome da `Content-Disposition`, di riserva
+  `prenotazioni.xlsx`).
+- "Stampa" apre al clic una scheda vuota (`FileDownloadBehaviour.openTab`) e, quando arriva il PDF, lo mostra lì
+  (`show`), dove il browser lo stampa; se la chiamata fallisce la scheda si chiude. Se il browser non apre la scheda,
+  il PDF si salva come il file Excel (di riserva `prenotazioni.pdf`).
+- Un errore mostra in "Operazione non riuscita" il messaggio del suo codice (`ErrorTextBehaviour`), es. 422
+  `booking.export_too_large` con il massimo (`args.max`, 20.000 prenotazioni).
 
 ## Eliminazione
 
@@ -139,11 +148,16 @@ In `ReservationsService` (`services/api/booking/reservations.service.ts`; lo sta
 
 - `POST /api/booking/reservations/booking-list` (`bookingList`): corpo `PageRequest` come tutte le tabelle, risposta
   `Page<ReservationItem>` (`entities/bookings/reservation-item.ts`). È l'API della sola pagina Prenotazioni, con il suo
-  oggetto di risposta (la pagina Database ha la sua `reservation-list`), chiesta al backend
-  (`shared documentation/Modifiche per il backend/prenotazioni/Prenotazioni - Frontend requests.md`, sezione 1): finché
-  non c'è, con il backend vero la tabella mostra l'errore di caricamento. Il mock è in
+  oggetto di risposta (la pagina Database ha la sua `reservation-list`). I filtri del popup, oltre al periodo, sono
+  chiesti al backend (`shared documentation/Modifiche per il backend/prenotazioni/Prenotazioni - Frontend requests.md`,
+  sezione 1): finché non ci sono, con il backend vero un filtro del popup fa comparire l'errore di caricamento della
+  tabella. Il mock è in
   `services/mocks/booking/reservations.mock.ts` e applica anche i filtri del popup, con valori inventati per gruppi,
   online e voucher.
+- `POST /api/booking/reservations/export-booking-list` (`exportBookingList`): corpo `BookingListExportRequest`
+  (`entities/bookings/booking-list-export-request.ts`: i campi di `PageRequest` senza pagina, più `format`), risposta
+  il file (`HttpResponse<Blob>`, come le altre API che restituiscono un file). Il mock dà un file vuoto del formato
+  chiesto, con il nome che dà il backend.
 - `POST /api/booking/reservations/bulk-delete` (`deleteReservations`): corpo `DeleteReservationsRequest`
   (`{ ids, voidReceipts, isVoucher, voucherPercentageValue, idVoucher }`), risposta `BulkResult`. `voidReceipts` che
   rimborsa anche gli incassi e i tre campi del voucher sono chiesti al backend (`Prenotazioni - Frontend requests.md`,

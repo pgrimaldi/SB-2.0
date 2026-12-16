@@ -135,7 +135,6 @@ export class ConfigurationGrid {
       cells: Array.from({ length: rows * columns }, (_, cell) => cell),
     };
   });
-  /** Until the backend sends `isArea`, a spot is an area when it has a maximum of seats. */
   protected readonly spotCells = computed(() => {
     const { rows, columns, icons } = this.settings();
     const bookings = new Map(this.bookings().map((booking) => [booking.spotId, booking]));
@@ -162,7 +161,6 @@ export class ConfigurationGrid {
       spotType,
       label,
       isArea,
-      areaSeatCount,
       beachElementId,
     } of this.spots()) {
       if (row === null || column === null || !rows || !columns) {
@@ -171,7 +169,7 @@ export class ConfigurationGrid {
       const element = this.beachElements().find(
         (beachElement) => beachElement.id === beachElementId,
       );
-      const isSpotArea = !element && (isArea ?? areaSeatCount !== null);
+      const isSpotArea = !element && isArea === true;
       const booking = (!element && !isSpotArea && id !== null && bookings.get(id)) || null;
       const isUmbrellaSlot =
         showsUmbrellaSlots && spotType !== null && UMBRELLAS.includes(spotType);

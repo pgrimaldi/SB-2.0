@@ -129,7 +129,8 @@ Lo stabilimento lo prende il backend dal token.
 - `GET /api/catalog/online-settings/services` (`onlineServicesOptions`): le opzioni dei servizi con `version`.
 - `PUT /api/catalog/online-settings/services` (`updateOnlineServicesOptions(options, version)`): come sopra.
 - `GET /api/catalog/map/icon-catalog` (`MapService.iconCatalog`): le icone della legenda.
-- `GET /api/catalog/property-info` (`CatalogService.propertySlug`): solo lo `slug`.
+- `GET /api/catalog/online-settings` (`OnlineSettingsService.propertySlug`): all'apertura della pagina, solo lo `slug`
+  per il codice iframe.
 - `GET /api/payment/get-stripe-information` (`PaymentService.stripeInformation`): l'id del conto Stripe collegato, la
   sola stringa, o `null`.
 - `POST /api/catalog/sectors/sector-combobox` (`SectorService.sectorCombobox`): la tendina Fila/settore.

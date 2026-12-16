@@ -11,7 +11,7 @@ import { PermissionBehaviour } from '../../../behaviours/auth/permission.behavio
 import { OnlineBookingOptionsPanel } from '../../../components/management/settings/online-booking-configuration/online-booking-options-panel/online-booking-options-panel';
 import { OnlineBookingServicesOptionsPopup } from '../../../components/management/settings/online-booking-configuration/online-booking-services-options-popup/online-booking-services-options-popup';
 import { ApiErrorCode } from '../../../entities/errors/api-error-codes';
-import { CatalogService } from '../../../services/api/catalog/catalog.service';
+import { OnlineSettingsService } from '../../../services/api/catalog/online-settings.service';
 import { PaymentService } from '../../../services/api/payment/payment.service';
 import { OnlineBookingConfiguration } from './online-booking-configuration';
 
@@ -29,7 +29,7 @@ describe('OnlineBookingConfiguration', () => {
         provideTranslateService(),
         { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
         { provide: AuthBehaviour, useValue: { user: signal({ propertyId: 'p1' }) } },
-        { provide: CatalogService, useValue: { propertySlug } },
+        { provide: OnlineSettingsService, useValue: { propertySlug } },
         { provide: PaymentService, useValue: { stripeInformation } },
         { provide: PermissionBehaviour, useValue: { isDenied: () => signal(isReadOnly) } },
         { provide: Clipboard, useValue: { copy } },

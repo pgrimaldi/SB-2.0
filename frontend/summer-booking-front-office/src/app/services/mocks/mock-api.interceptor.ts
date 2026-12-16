@@ -4,7 +4,11 @@ import { HttpMethod } from '../../entities/enums/http-method';
 import { entriesListMock } from './audit/audit.mock';
 import { mapDayMock, mapReservationsMock } from './booking/booking-map.mock';
 import { groupComboboxMock } from './booking/groups.mock';
-import { bookingListMock, deleteReservationsMock } from './booking/reservations.mock';
+import {
+  bookingListMock,
+  deleteReservationsMock,
+  exportBookingListMock,
+} from './booking/reservations.mock';
 import {
   paymentEntriesMock,
   reservationMock,
@@ -76,7 +80,6 @@ import {
   saveBathhouseConfigurationServicesMock,
   standardServiceListMock,
   tableServiceListMock,
-  propertyInfoMock,
   vatOptionsMock,
 } from './catalog/catalog.mock';
 import {
@@ -412,13 +415,6 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
 
   if (
     request.method === HttpMethod.Get &&
-    request.url === `${environment.apiBaseUrl}/catalog/property-info`
-  ) {
-    return propertyInfoMock(request);
-  }
-
-  if (
-    request.method === HttpMethod.Get &&
     request.url === `${environment.apiBaseUrl}/catalog/online-settings/services`
   ) {
     return onlineServicesOptionsMock(request);
@@ -499,6 +495,13 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
     request.url === `${environment.apiBaseUrl}/booking/reservations/booking-list`
   ) {
     return bookingListMock(request);
+  }
+
+  if (
+    request.method === HttpMethod.Post &&
+    request.url === `${environment.apiBaseUrl}/booking/reservations/export-booking-list`
+  ) {
+    return exportBookingListMock(request);
   }
 
   if (

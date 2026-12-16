@@ -92,8 +92,8 @@ function spot(id: string, row: number, column: number, spotType: string, label: 
 }
 
 /**
- * The catalogue of the beach elements, with invented ids: the ten elements of the backend, with the
- * `code` asked to it (Configurazione Mappa - Frontend requests.md, section 4) and no picture.
+ * The catalogue of the beach elements, with invented ids: the ten elements of the backend, with their
+ * `code` and no picture.
  */
 const BEACH_ELEMENTS: readonly MapBeachElement[] = (
   [

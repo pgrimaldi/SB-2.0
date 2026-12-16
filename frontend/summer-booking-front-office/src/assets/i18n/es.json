@@ -147,7 +147,8 @@
       "pricing_forbidden": "No tienes permiso para cambiar los precios.",
       "service_capacity_exceeded": "Algunos servicios o artículos superan la disponibilidad.",
       "area_full": "El área {{label}} no tiene suficientes plazas.",
-      "discount_exhausted": "El código de descuento ya no tiene usos disponibles."
+      "discount_exhausted": "El código de descuento ya no tiene usos disponibles.",
+      "export_too_large": "Se pueden exportar o imprimir como máximo {max, number, integer} reservas a la vez: reduce el periodo, la búsqueda o los filtros y vuelve a intentarlo."
     },
     "payment": {
       "property_required": "Tu cuenta no está vinculada a ningún establecimiento: inicia sesión con una cuenta del establecimiento.",

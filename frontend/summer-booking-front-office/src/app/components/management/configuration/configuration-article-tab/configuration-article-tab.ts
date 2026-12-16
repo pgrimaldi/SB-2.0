@@ -44,7 +44,6 @@ interface OrderTexts {
 
 /** In the order of the backend. */
 function codesOf(articles: readonly WarehouseArticle[], isArea: boolean): string[] {
-  // Without `isArea` in the answer (asked to the backend) every article is a single one.
   return articles.flatMap((article) =>
     article.mapPlaceable && !!article.isArea === isArea && article.code ? [article.code] : [],
   );

@@ -257,8 +257,7 @@ export const INVENTORY_ARTICLES: readonly WarehouseArticle[] = [
 
 /**
  * `GET /api/catalog/inventory-articles`: the fixed list of the articles, with those that go on the
- * map and those that are areas there (`isArea`, asked to the backend). 401 without a valid access
- * token.
+ * map and those that are areas there (`isArea`). 401 without a valid access token.
  */
 export const inventoryArticlesMock = (
   request: HttpRequest<unknown>,

@@ -42,7 +42,9 @@
       class="reservations__export"
       [appearance]="ButtonAppearance.Light"
       [size]="ButtonSize.Small"
-      [disabled]="true"
+      [isLoading]="exportingFormat() === BookingListExportFormat.Xlsx"
+      [disabled]="exportingFormat() === BookingListExportFormat.Pdf"
+      (clicked)="exportFile(table, BookingListExportFormat.Xlsx)"
     >
       {{ 'management.bookings.reservations.export' | translate }}
     </app-button>
@@ -51,7 +53,9 @@
       class="reservations__print"
       [appearance]="ButtonAppearance.Light"
       [size]="ButtonSize.Small"
-      [disabled]="true"
+      [isLoading]="exportingFormat() === BookingListExportFormat.Pdf"
+      [disabled]="exportingFormat() === BookingListExportFormat.Xlsx"
+      (clicked)="exportFile(table, BookingListExportFormat.Pdf)"
     >
       {{ 'management.bookings.reservations.print' | translate }}
     </app-button>
@@ -88,6 +92,13 @@
   [texts]="'alert' | translate"
   [pathIcon]="alertIcons"
   [(open)]="isFailureShown"
+/>
+<app-alert-popup
+  [title]="'alert.error_title' | translate"
+  [text]="downloadErrorMessage() ?? ''"
+  [texts]="'alert' | translate"
+  [pathIcon]="alertIcons"
+  [(open)]="isDownloadErrorShown"
 />
 
 <app-read-error-popup [pathIcon]="closeIcon" [(problem)]="loadProblem" (retry)="table.reload()" />

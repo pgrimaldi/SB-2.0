@@ -198,9 +198,9 @@ l'utente autenticato.
 - I tre salvataggi mandano la versione letta nell'header `If-Match` e rispondono 204 senza corpo, con la nuova
   versione nell'header `ETag`; 409 `resource.version_conflict` se nel frattempo i dati sono cambiati. I caricamenti
   mandano il file in `multipart/form-data`, campo `file`; le API di foto e PDF rispondono 200 con la scheda.
-- In locale rispondono i mock di `services/mocks/catalog/catalog.mock.ts`. I link `https://` dei file negli ambienti
-  diversi da quello di sviluppo e le voci «Cibo vegano» e «Cibo senza glutine» separate nella tab Servizi sono chiesti
-  in `shared documentation/Modifiche per il backend/impostazioni/Informazioni stabilimento - Frontend requests.md`.
+- In locale rispondono i mock di `services/mocks/catalog/catalog.mock.ts`. I link `https://` dei file con origine
+  `external` sono chiesti in `shared documentation/Modifiche per il backend/impostazioni/Informazioni stabilimento -
+  Frontend requests.md`.
 
 ## Comportamenti
 

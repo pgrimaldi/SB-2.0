@@ -1,12 +1,14 @@
-import { HttpEvent, HttpRequest, HttpResponse } from '@angular/common/http';
+import { HttpEvent, HttpHeaders, HttpRequest, HttpResponse } from '@angular/common/http';
 import { Observable, delay, of } from 'rxjs';
 import { TABLE_PAGE_SIZE_OPTIONS } from '../../../components/shared/ui/tables/table/table';
+import { BookingListExportRequest } from '../../../entities/bookings/booking-list-export-request';
 import { ReservationItem } from '../../../entities/bookings/reservation-item';
 import {
   AgreementBookingFilter,
   BookingTypologyFilter,
   PaymentStatusFilter,
 } from '../../../entities/database/existing-booking-filters';
+import { BookingListExportFormat } from '../../../entities/enums/booking-list-export-format';
 import { ExpiringFilter } from '../../../entities/enums/expiring-filter';
 import { FilterField } from '../../../entities/enums/filter-field';
 import { OnlineFilter } from '../../../entities/enums/online-filter';
@@ -73,6 +75,18 @@ const PROPERTY_TIME_ZONE = 'Europe/Rome';
 const DAY_FORMAT = new Intl.DateTimeFormat('en-CA', { timeZone: PROPERTY_TIME_ZONE });
 const NATURAL_ORDER = new Intl.Collator('it', { numeric: true, sensitivity: 'base' });
 const DAY = 86_400_000;
+const EXPORT_FILE_NAME = 'prenotazioni';
+/** A PDF with one empty page: enough for the browser to show it. */
+const EMPTY_PDF =
+  '%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n' +
+  '3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF';
+const EXPORT_FILES: Record<string, { type: string; content: string }> = {
+  [BookingListExportFormat.Xlsx]: {
+    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    content: '',
+  },
+  [BookingListExportFormat.Pdf]: { type: 'application/pdf', content: EMPTY_PDF },
+};
 
 /**
  * `POST /api/booking/reservations/booking-list`: one page of the bookings of the property of the token
@@ -133,6 +147,31 @@ export const bookingListMock = (request: HttpRequest<unknown>): Observable<HttpE
     rows: found.slice((page - 1) * pageSize, page * pageSize),
   };
   return of(new HttpResponse({ status: 200, url: request.url, body: answer })).pipe(delay(150));
+};
+
+/**
+ * `POST /api/booking/reservations/export-booking-list`: an invented empty file of the chosen format, with the
+ * name the backend gives it. 400 for a format the backend does not make; 401 without a valid access token.
+ */
+export const exportBookingListMock = (
+  request: HttpRequest<unknown>,
+): Observable<HttpEvent<unknown>> => {
+  if (!isAuthorized(request)) {
+    return unauthorized(request);
+  }
+  const { format } = (request.body ?? {}) as Partial<BookingListExportRequest>;
+  const file = EXPORT_FILES[format ?? ''];
+  if (!file) {
+    return problem(request, 400, ApiErrorCode.ValidationFailed, {
+      errors: [{ field: 'format', code: ApiErrorCode.ValidationInvalid }],
+    });
+  }
+  const headers = new HttpHeaders({
+    'Content-Type': file.type,
+    'Content-Disposition': `attachment; filename="${EXPORT_FILE_NAME}-${DAY_FORMAT.format(new Date())}.${format}"`,
+  });
+  const body = new Blob([file.content], { type: file.type });
+  return of(new HttpResponse({ status: 200, url: request.url, headers, body })).pipe(delay(600));
 };
 
 /**

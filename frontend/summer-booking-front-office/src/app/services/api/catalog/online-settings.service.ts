@@ -17,6 +17,10 @@ export class OnlineSettingsService {
   private readonly httpClient = inject(HttpClient);
   private readonly endpoint = `${environment.apiBaseUrl}/catalog/online-settings`;
 
+  /** The address of the property on the public site, for the iframe code; null while it has none. */
+  readonly propertySlug = (): Observable<string | null> =>
+    this.httpClient.get<{ slug: string | null }>(this.endpoint).pipe(map(({ slug }) => slug));
+
   readonly onlineBookingOptions = (): Observable<OnlineBookingOptions> =>
     this.httpClient.get<OnlineBookingOptions>(this.endpoint).pipe(map(optionsOf));
 

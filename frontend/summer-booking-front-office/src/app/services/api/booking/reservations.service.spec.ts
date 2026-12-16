@@ -2,9 +2,11 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { environment } from '../../../../environments/environment';
+import { BookingListExportRequest } from '../../../entities/bookings/booking-list-export-request';
 import { Reservation } from '../../../entities/bookings/reservation';
 import { SaveReservationRequest } from '../../../entities/bookings/save-reservation-request';
 import { LedgerEntry } from '../../../entities/payment/ledger-entry';
+import { BookingListExportFormat } from '../../../entities/enums/booking-list-export-format';
 import { HttpMethod } from '../../../entities/enums/http-method';
 import { PageRequest } from '../../../entities/pagination/page';
 import { ReservationsService } from './reservations.service';
@@ -53,6 +55,26 @@ describe('ReservationsService', () => {
       voucherPercentageValue: 10,
       idVoucher: null,
     });
+    controller.verify();
+  });
+
+  it('should send the search, filters, sorting and format of the table to export-booking-list, asking for a file', () => {
+    const { reservations, controller } = setup();
+    const request: BookingListExportRequest = {
+      search: 'rossi',
+      filters: [{ field: 'datetimeFrom', value: ['2026-07-01T00:00:00.000Z'] }],
+      sortField: 'dateFrom',
+      sortDirection: 'descending',
+      format: BookingListExportFormat.Pdf,
+    };
+    reservations.exportBookingList(request).subscribe();
+
+    const call = controller.expectOne(
+      `${environment.apiBaseUrl}/booking/reservations/export-booking-list`,
+    ).request;
+    expect(call.method).toBe(HttpMethod.Post);
+    expect(call.responseType).toBe('blob');
+    expect(call.body).toEqual(request);
     controller.verify();
   });
 

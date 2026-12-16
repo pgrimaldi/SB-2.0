@@ -1,8 +1,8 @@
 # Prenotazioni online - Frontend requests
 
 Quello che il backend deve ancora fare perché la pagina **Prenotazioni online** del gestionale funzioni come la vuole il
-frontend: due casi limite dei limiti di booking, il collegamento del conto Stripe, che arriva con il modulo Payment, e
-lo `slug` dello stabilimento nella lettura delle opzioni. Il documento è pensato per chi lo implementa (anche un agente).
+frontend: il collegamento del conto Stripe, che arriva con il modulo Payment. Il documento è pensato per chi lo
+implementa (anche un agente).
 
 La pagina è `/settings/online-booking-configuration`: il collegamento a Stripe, i comandi per le opzioni della
 prenotazione online e il codice iframe.
@@ -11,9 +11,7 @@ prenotazione online e il codice iframe.
 
 | # | Metodo | Rotta | Cosa fa |
 |---|---|---|---|
-| 3 | GET + PUT | `/api/catalog/online-settings` | I limiti di una riga di opzioni eliminata non contano più; il limite di una fila eliminata si legge con l'id della fila |
 | 4 | POST | `/api/payment/connect-stripe` | API nuova: collega il conto Stripe con il `code` e lo `state` del ritorno da Stripe |
-| 5 | GET + PUT | `/api/catalog/online-settings` | Lo `slug` dello stabilimento nella lettura delle opzioni, per il codice iframe |
 
 ## Regole comuni
 
@@ -21,30 +19,6 @@ prenotazione online e il codice iframe.
 - **JSON** in camelCase, con i nomi esatti di questo documento.
 - **Errori** nel formato Problem Details del backend (`Boot/Web/ProblemDetailsWriter.cs`), con `code`, `traceId` ed
   `errors[]` quando ci sono.
-
-## 3. GET + PUT `/api/catalog/online-settings`: limiti di booking
-
-Due casi che non nascono dal gestionale, ma da importazioni o da salvataggi nello stesso momento.
-
-### Riga delle opzioni eliminata
-
-Con la riga di `property_online_booking_settings` eliminata (`deleted_at`), la `PUT` ne crea una nuova
-(`OnlineSettingsService.cs:136`, in `Module.Catalog/Application/Services/`) e lascia vivi i limiti della riga eliminata.
-`CountUsagesAsync` li conta ancora (`OnlineStayLimits`, filtrati solo per fila,
-`Module.Catalog/Infrastructure/Repositories/SeasonSectorRepositories.cs:145`): la fila non si elimina, per regole che
-nessuno vede più.
-
-**Cosa ci serve**: salvando, i limiti della riga eliminata non contano più (come per periodi e postazioni). Se
-eliminarli o filtrarli per riga non eliminata lo decide lo sviluppatore.
-
-### Limite di una fila eliminata
-
-Un limite di una fila eliminata si legge con l'id vuoto (`00000000-0000-0000-0000-000000000000`): `ToDtoAsync`
-cerca la fila solo fra quelle non eliminate (`OnlineSettingsService.cs:429-434`). Salvarlo risponde comunque 404
-`catalog.sector_not_found` (`:119-121`).
-
-**Cosa ci serve**: il limite si legge con l'id di quella fila, così il 404 del salvataggio riguarda una fila vera e
-l'utente sceglie un'altra fila o toglie la regola.
 
 ## 4. POST `/api/payment/connect-stripe`
 
@@ -111,63 +85,20 @@ dettagli nella risposta.
 
 La pagina di ritorno del frontend arriverà insieme a questa API, quando sarà registrato in Stripe l'indirizzo di ritorno.
 
-## 5. GET + PUT `/api/catalog/online-settings`: `slug` dello stabilimento
-
-Il codice iframe della pagina si compone con lo `slug` dello stabilimento, il suo indirizzo sul sito pubblico. Oggi il
-frontend lo legge con `GET /api/catalog/property-info` (`Module.Catalog/Endpoints/PropertyInfoEndpoints.cs:20`), che
-restituisce tutta la scheda dello stabilimento (`PropertyInfoDto`) per un campo solo ed è una delle rotte vecchie che
-il backend vuole togliere (domanda 6 della parte 3 di `Informazioni per il frontend/Impostazioni - Risposte del backend.md`).
-
-**Cosa ci serve**: `OnlineSettingsPageDto` (`Module.Catalog/Application/Dtos/OnlineSettingsDtos.cs:65`), che la pagina
-legge già con `GET /api/catalog/online-settings` (`OnlineSettingsService.GetPageAsync`,
-`Module.Catalog/Application/Services/OnlineSettingsService.cs:95`), ha in più il campo **`slug`** (stringa o `null`): lo
-stesso valore di `PropertyInfoDto.Slug`, `null` se lo stabilimento non ce l'ha.
-
-```json
-{
-  "isEnabled": true,
-  "slug": "lido-azzurro",
-  "version": "4182"
-}
-```
-
-(Gli altri campi restano come sono; l'esempio mostra solo il campo nuovo.)
-
-- È solo in lettura: da questa pagina lo `slug` non si modifica.
-- Anche la risposta della `PUT` (la stessa `OnlineSettingsPageDto`) lo ha.
-- Il corpo della `PUT` non lo ha: il frontend manda solo i campi che si salvano. Se un client lo mandasse, il backend lo
-  ignora, come oggi i campi in più del corpo (nel backend non c'è `UnmappedMemberHandling`).
-- Nessun errore nuovo.
-
-Quando il backend lo avrà fatto, il frontend smette di chiamare `GET /api/catalog/property-info`.
-
 ## Verifica
 
-Sezione 3:
+Con un conto di prova di Stripe:
 
-1. Riga delle opzioni eliminata con un limite sulla fila 2: dopo una `PUT` senza limiti, la fila 2 si elimina (204).
-2. Limite di una fila eliminata: la `GET` lo restituisce con l'id di quella fila; la `PUT` che lo rimanda risponde 404
-   `catalog.sector_not_found`.
-
-Sezione 4, con un conto di prova di Stripe:
-
-3. Con un `code` valido: 200 con `acct_…`, e `get-stripe-information` risponde con lo stesso id; nel registro c'è una voce.
+1. Con un `code` valido: 200 con `acct_…`, e `get-stripe-information` risponde con lo stesso id; nel registro c'è una voce.
    Senza `code`: 400. Utente senza permesso: 403 `auth.forbidden`; sessione impersonata: 403
    `auth.not_allowed_while_impersonating`. Con Stripe irraggiungibile: 503 e niente cambia.
-4. Un `code` già usato: 422 `payment.stripe_code_invalid` (prima va controllato su Stripe se riusarlo revoca il collegamento:
+2. Un `code` già usato: 422 `payment.stripe_code_invalid` (prima va controllato su Stripe se riusarlo revoca il collegamento:
    in quel caso la prova si fa con un `code` scaduto).
-5. Il conto già collegato a uno stabilimento di un altro proprietario: 409 `payment.stripe_account_taken`, nessuna riga cambia e l'altro
+3. Il conto già collegato a uno stabilimento di un altro proprietario: 409 `payment.stripe_account_taken`, nessuna riga cambia e l'altro
    stabilimento resta collegato. Lo stesso conto su una riga revocata di un altro stabilimento: 200.
-6. Riga revocata dello stesso stabilimento: si riattiva. Riga eliminata: ne nasce una nuova. Un conto diverso: i profili dei
+4. Riga revocata dello stesso stabilimento: si riattiva. Riga eliminata: ne nasce una nuova. Un conto diverso: i profili dei
    clienti del vecchio conto non si usano più.
-7. Due chiamate insieme, per lo stesso stabilimento e per due: nessun 500 e una sola riga per stabilimento. Nei log non
+5. Due chiamate insieme, per lo stesso stabilimento e per due: nessun 500 e una sola riga per stabilimento. Nei log non
    compaiono `code`, token o chiavi.
-8. Senza `state`, con uno `state` scaduto, già usato o emesso per un altro utente o stabilimento: 422
+6. Senza `state`, con uno `state` scaduto, già usato o emesso per un altro utente o stabilimento: 422
    `payment.stripe_state_invalid` e niente cambia.
-
-Sezione 5:
-
-9. `GET /api/catalog/online-settings` di uno stabilimento con lo slug: `slug` uguale a quello di
-   `GET /api/catalog/property-info`; di uno stabilimento senza: `slug` `null`.
-10. `PUT /api/catalog/online-settings` con le opzioni lette: 200 e la risposta ha lo `slug` salvato; con uno `slug` in più
-    nel corpo, lo slug salvato non cambia.

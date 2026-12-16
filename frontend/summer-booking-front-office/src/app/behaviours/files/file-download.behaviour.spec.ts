@@ -48,4 +48,24 @@ describe('FileDownloadBehaviour', () => {
     expect(names).toEqual(['guida.pdf', 'riserva']);
     expect(revokeObjectURL).toHaveBeenCalledWith('blob:guide');
   });
+
+  it('should open an empty tab without a way back to the app, then show the file in it for a while', () => {
+    vi.useFakeTimers();
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:list');
+    const revokeObjectURL = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+    const tab = { opener: window, location: { href: '' }, close: vi.fn() };
+    const open = vi.spyOn(window, 'open').mockReturnValue(tab as unknown as Window);
+    const behaviour = TestBed.inject(FileDownloadBehaviour);
+
+    const opened = behaviour.openTab();
+    expect(open).toHaveBeenCalledWith('', '_blank');
+    expect(tab.opener).toBeNull();
+
+    behaviour.show(new HttpResponse({ body: new Blob(['%PDF']) }), opened!);
+    expect(tab.location.href).toBe('blob:list');
+    vi.advanceTimersByTime(1000);
+    expect(revokeObjectURL).not.toHaveBeenCalled();
+    vi.runAllTimers();
+    expect(revokeObjectURL).toHaveBeenCalledWith('blob:list');
+  });
 });

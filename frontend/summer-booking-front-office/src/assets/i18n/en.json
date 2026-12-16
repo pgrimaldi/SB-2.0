@@ -147,7 +147,8 @@
       "pricing_forbidden": "You are not allowed to change prices.",
       "service_capacity_exceeded": "Some services or items exceed what is available.",
       "area_full": "Area {{label}} does not have enough places.",
-      "discount_exhausted": "The discount code has no uses left."
+      "discount_exhausted": "The discount code has no uses left.",
+      "export_too_large": "At most {max, number, integer} bookings can be exported or printed at a time: narrow the period, the search or the filters and try again."
     },
     "payment": {
       "property_required": "Your account is not linked to a property: sign in with an account of the property.",

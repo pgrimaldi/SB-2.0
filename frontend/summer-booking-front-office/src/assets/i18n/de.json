@@ -147,7 +147,8 @@
       "pricing_forbidden": "Du darfst die Preise nicht ändern.",
       "service_capacity_exceeded": "Einige Leistungen oder Artikel übersteigen die Verfügbarkeit.",
       "area_full": "Der Bereich {{label}} hat nicht genug Plätze.",
-      "discount_exhausted": "Der Rabattcode hat keine Nutzungen mehr."
+      "discount_exhausted": "Der Rabattcode hat keine Nutzungen mehr.",
+      "export_too_large": "Höchstens {max, number, integer} Buchungen können auf einmal exportiert oder gedruckt werden: Schränke den Zeitraum, die Suche oder die Filter ein und versuche es erneut."
     },
     "payment": {
       "property_required": "Dein Konto ist mit keinem Strandbad verbunden: Melde dich mit einem Konto des Strandbads an.",

@@ -147,7 +147,8 @@
       "pricing_forbidden": "你无权修改价格。",
       "service_capacity_exceeded": "部分服务或物品超出可用数量。",
       "area_full": "区域 {{label}} 的位置不足。",
-      "discount_exhausted": "该折扣码已无可用次数。"
+      "discount_exhausted": "该折扣码已无可用次数。",
+      "export_too_large": "一次最多只能导出或打印 {max, number, integer} 条预订：请缩小时间范围、搜索或筛选条件后重试。"
     },
     "payment": {
       "property_required": "您的账户未关联任何浴场：请使用浴场的账户登录。",

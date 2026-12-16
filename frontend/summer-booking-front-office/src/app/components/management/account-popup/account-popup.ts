@@ -364,7 +364,7 @@ export class AccountPopup extends BasePopup implements UnsavedChanges, OnDestroy
       onlineBookingSound: sounds.has(NotificationSoundScope.OnlineBooking),
       managementServiceBookingSound: sounds.has(NotificationSoundScope.ManagementServiceBooking),
       onlineServiceBookingSound: sounds.has(NotificationSoundScope.OnlineServiceBooking),
-      // Missing (backend not updated yet): shown, as the Mappa does.
+      // Missing: shown, as the Mappa does.
       dateBarShown: me.dateBarShown !== false,
       futureOccupationDateHidden: me.futureOccupationDateHidden,
       accountTwoFactorEnabled: me.accountTwoFactorEnabled,

@@ -3,10 +3,11 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { DateAdapter } from '@angular/material/core';
 import { Router } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { Observable, map, switchMap, tap } from 'rxjs';
+import { Observable, firstValueFrom, map, switchMap, tap } from 'rxjs';
 import { AuthBehaviour } from '../../../behaviours/auth/auth.behaviour';
 import { PermissionBehaviour } from '../../../behaviours/auth/permission.behaviour';
 import { ErrorTextBehaviour } from '../../../behaviours/errors/error-text.behaviour';
+import { FileDownloadBehaviour } from '../../../behaviours/files/file-download.behaviour';
 import {
   dateRangeFilters,
   nextMonthsPeriod,
@@ -38,6 +39,7 @@ import {
   TableColumn,
   TableLoad,
   TableRowAction,
+  TablePageRequest,
   TableRowId,
 } from '../../../components/shared/ui/tables/table/table';
 import { NO_VALUE } from '../../../components/shared/ui/texts/no-value';
@@ -46,6 +48,7 @@ import { Permission } from '../../../entities/auth/permission';
 import { DeleteReservationsRequest } from '../../../entities/bookings/delete-reservations-request';
 import { ReservationFilters } from '../../../entities/bookings/reservation-filters';
 import { ReservationItem } from '../../../entities/bookings/reservation-item';
+import { BookingListExportFormat } from '../../../entities/enums/booking-list-export-format';
 import { FilterField } from '../../../entities/enums/filter-field';
 import { PaymentStatus } from '../../../entities/enums/payment-status';
 import { ReservationDetailOrigin } from '../../../entities/enums/reservation-detail-origin';
@@ -91,6 +94,8 @@ interface ReservationRow {
 }
 
 const CURRENCY = 'EUR';
+/** The name of the file when the server gives none, followed by its format. */
+const EXPORT_FALLBACK_NAME = 'prenotazioni';
 const OPEN_ICON = '/assets/images/GeneralIcon_ArrowRight.svg';
 const SPOT_SEPARATOR = ', ';
 
@@ -120,8 +125,10 @@ export class Reservations {
   private readonly translateService = inject(TranslateService);
   private readonly errorText = inject(ErrorTextBehaviour);
   private readonly router = inject(Router);
+  private readonly fileDownload = inject(FileDownloadBehaviour);
 
   protected readonly ButtonAppearance = ButtonAppearance;
+  protected readonly BookingListExportFormat = BookingListExportFormat;
   protected readonly ButtonSize = ButtonSize;
   protected readonly loadProblem = signal<ApiProblem | null>(null);
   protected readonly params = computed<object | null>(() =>
@@ -147,6 +154,11 @@ export class Reservations {
   /** The first reason why some bookings stayed where they were. */
   private readonly failure = signal<ApiProblem | null>(null);
   protected readonly failureMessage = this.errorText.message(this.failure);
+  /** The file being made: one at a time. */
+  protected readonly exportingFormat = signal<BookingListExportFormat | null>(null);
+  private readonly downloadError = signal<ApiProblem | null>(null);
+  protected readonly downloadErrorMessage = this.errorText.message(this.downloadError);
+  protected readonly isDownloadErrorShown = signal(false);
   protected readonly closeIcon = ['/assets/images/GeneralIcon_Close.svg'] as const;
   /** [X, warning]. */
   protected readonly alertIcons = [
@@ -321,6 +333,42 @@ export class Reservations {
   protected afterDeleteError(table: { reload(): void }): void {
     this.forget(this.idBookingsToDelete());
     table.reload();
+  }
+
+  protected exportFile(
+    table: { currentRequest(): TablePageRequest | null },
+    format: BookingListExportFormat,
+  ): void {
+    void this.download(table.currentRequest(), format);
+  }
+
+  /** "Esporta" saves the file, "Stampa" shows it in a new tab; both with what the table is showing. */
+  private async download(
+    request: TablePageRequest | null,
+    format: BookingListExportFormat,
+  ): Promise<void> {
+    if (!request || this.exportingFormat()) {
+      return;
+    }
+    const { search, filters, sortField, sortDirection } = request;
+    const tab = format === BookingListExportFormat.Pdf ? this.fileDownload.openTab() : null;
+    this.exportingFormat.set(format);
+    try {
+      const file = await firstValueFrom(
+        this.reservations.exportBookingList({ search, filters, sortField, sortDirection, format }),
+      );
+      if (tab) {
+        this.fileDownload.show(file, tab);
+      } else {
+        this.fileDownload.save(file, `${EXPORT_FALLBACK_NAME}.${format}`);
+      }
+    } catch (error: unknown) {
+      tab?.close();
+      this.downloadError.set(toApiProblem(error));
+      this.isDownloadErrorShown.set(true);
+    } finally {
+      this.exportingFormat.set(null);
+    }
   }
 
   private open(idBooking: string): void {

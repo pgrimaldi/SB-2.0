@@ -27,7 +27,7 @@ import { DATA_RELOAD } from '../../../components/shared/ui/data/data-reload';
 import { MessagePopup } from '../../../components/shared/ui/dialogs/message-popup/message-popup';
 import { SectionTitle } from '../../../components/shared/ui/titles/section-title/section-title';
 import { ApiProblem } from '../../../entities/errors/api-problem';
-import { CatalogService } from '../../../services/api/catalog/catalog.service';
+import { OnlineSettingsService } from '../../../services/api/catalog/online-settings.service';
 import { toApiProblem } from '../../../services/api/errors/to-api-problem';
 import { PaymentService } from '../../../services/api/payment/payment.service';
 
@@ -52,10 +52,10 @@ const PUBLIC_PROPERTY_URL = 'https://summerbooking.it/property-details';
 export class OnlineBookingConfiguration {
   protected readonly isReadOnly = inject(PermissionBehaviour).isDenied(Permission.CatalogSettings);
   private readonly auth = inject(AuthBehaviour);
-  private readonly catalog = inject(CatalogService);
   private readonly clipboard = inject(Clipboard);
   private readonly dataReload = inject(DATA_RELOAD, { optional: true });
   private readonly errorText = inject(ErrorTextBehaviour);
+  private readonly onlineSettings = inject(OnlineSettingsService);
   private readonly payment = inject(PaymentService);
   private readonly window = inject(DOCUMENT).defaultView;
 
@@ -117,7 +117,7 @@ export class OnlineBookingConfiguration {
       const subscription = untracked(() => {
         this.slugError.set(null);
         this.isSlugRead.set(false);
-        return this.catalog.propertySlug().subscribe({
+        return this.onlineSettings.propertySlug().subscribe({
           next: (slug) => {
             this.slug.set(slug);
             this.isSlugRead.set(true);

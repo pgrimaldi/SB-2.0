@@ -75,16 +75,12 @@ circolare "Configurazione" dell'header, a sinistra dell'ingranaggio.
   personalizzati (`custom_articleN` → `customArticles` con `variant` N, una di
   `MapMixedSpotIcon`); i codici sono l'enum `MapIconSpotType` (`entities/enums/`), con i valori del backend. Gli altri
   articoli non hanno un'icona nel backend e, come un nome che il frontend non conosce o che manca, mostrano per ora
-  `MapConfiguration_MixedSpot1.svg`. Il nome delle icone il backend non lo manda ancora (chiesto in Configura mappa -
-  Frontend requests.md, sezione 3): fino ad allora con il backend vero ogni postazione che non è un ombrellone ha
-  MixedSpot1.
+  `MapConfiguration_MixedSpot1.svg`. Il backend non manda il nome delle icone: con il backend vero ogni postazione che
+  non è un ombrellone ha MixedSpot1.
 - Un'area (e il Ticket) riempie la sua casella con quattro icone piccole del suo articolo, in due righe da due, nello
   spazio di un'icona, con il numero/nome sotto (`configuration__grid__spot__area`). La mappa riconosce un'area da
-  `isArea` della postazione, chiesto al backend (sezione 7 delle richieste); finché non c'è, da `areaSeatCount`, che il
-  backend di oggi tiene solo per le aree (`Module.Catalog/Domain/Entities/MapSpot.cs:51-57` e `89-93`): fino ad allora
-  un'area senza "Max" compare come un articolo normale. Le icone di area
-  lettini, area cabine, area parcheggi e Ticket non ci sono ancora: finché mancano sono quattro MixedSpot1. Il Ticket
-  diventa un'area quando il backend fa la sezione 2 delle richieste: prima ha un'icona sola.
+  `isArea` della postazione. Le icone di area lettini, area cabine, area parcheggi e Ticket non ci sono ancora: finché
+  mancano sono quattro MixedSpot1.
 - Il clic su una casella vuota o su un'icona sceglie la sua casella (`selectedCells`, gli indici fila per fila dall'alto a
   sinistra): resta grigia e si apre il pannello laterale, per una postazione con i suoi dati (`selectedSpot`, la
   postazione con la casella in alto a sinistra uguale a quella scelta, solo se la casella scelta è una). Quando il
@@ -214,8 +210,7 @@ circolare "Configurazione" dell'header, a sinistra dell'ingranaggio.
   scelta e alla chiusura. Un'area (e il Ticket) si comporta come gli altri articoli: si sceglie anche con più caselle
   e se ne crea una per casella, tutte con lo stesso "Max", con i numeri/nomi che seguono quello scritto come per gli
   articoli e l'ordine dei bottoni. Servono il numero/nome e la fila; "Max" è facoltativo e, se scritto, maggiore di
-  0: vuoto vuol dire nessun limite di posti nelle prenotazioni (chiesto al backend nella sezione 7 delle richieste;
-  oggi il backend lo vuole sempre). Si modifica e si libera come ogni postazione.
+  0: vuoto vuol dire nessun limite di posti nelle prenotazioni. Si modifica e si libera come ogni postazione.
 - Il nome è `management.configuration.panel.articles.<code>` (es. `sunbed_xl`, `custom_article1`); un codice senza
   traduzione, nuovo nel backend, si mostra così com'è.
 - Durante la lettura nella tab c'è lo spinner. Se fallisce, al posto delle caselle compaiono il messaggio del `code` e
@@ -246,9 +241,6 @@ circolare "Configurazione" dell'header, a sinistra dell'ingranaggio.
   testo, la nota "Gli articoli riservati alle strutture convenzionate non saranno prenotabili online su
   www.summerbooking.it". La casella non ha uno stato di sola lettura: in sola lettura è spenta (`disabled`).
 - In locale risponde il mock `inventoryArticlesMock` (`services/mocks/warehouse/warehouse.mock.ts`).
-- Il campo `isArea`, e il Ticket come area con il suo massimo, sono chiesti al backend in
-  `shared documentation/Modifiche per il backend/Configurazione Mappa - Frontend requests.md`: finché non ci sono, con
-  il backend vero un articolo senza `isArea` conta come singolo e nessuno va nel blocco delle aree.
 
 ## Tab "Seleziona elemento spiaggia"
 
@@ -263,9 +255,7 @@ circolare "Configurazione" dell'header, a sinistra dell'ingranaggio.
   `components/management/configuration/beach-element-icon.ts`, codici nell'enum `MapBeachElementCode`): sette svg
   `assets/images/Configuration_<Nome>.svg` (Walkway1, Walkway2, Walkway3, Lawn, Shower, Lifeguard, Plant), disegnati
   in vettoriale. Gli elementi senza icona del frontend usano `iconUrl` del backend (solo se
-  https o del nostro dominio); un elemento senza nessuna immagine non si mostra (oggi Bar, Ingresso e Torretta). Con
-  il backend di oggi, senza `code` (sezione 4 delle richieste) e senza icone caricate dal systemadmin, nessun elemento
-  ha un'immagine e la tab è vuota.
+  https o del nostro dominio); un elemento senza nessuna immagine non si mostra (oggi Bar, Ingresso e Torretta).
 - Se ne sceglie uno alla volta, solo dopo Modifica: il riquadro scelto ha il bordo e il nome blu, un secondo clic lo
   toglie. Prima di Modifica i riquadri sono spenti e grigi (bordo e nome grigi, sfondo grigio chiaro, immagine in
   bianco e nero), come gli altri campi bloccati. Sceglierlo mette `spotType` `beach_element` (`BEACH_ELEMENT_SPOT_TYPE`)
@@ -290,6 +280,5 @@ circolare "Configurazione" dell'header, a sinistra dell'ingranaggio.
   perché un articolo occupa una casella sola; il backend lo rifiuta comunque con `map.spot_spans_cells`, mostrato sotto
   le tab. Sulla mappa ha la stessa immagine (dall'elemento in `beachElements` di `GET /api/catalog/map`, per `beachElementId`; senza immagine
   `MapConfiguration_MixedSpot1.svg`), intera anche se non è quadrata (`object-fit: contain`), e nessun nome sotto.
-- Il campo `code` è chiesto al backend in `shared documentation/Modifiche per il backend/Configurazione Mappa - Frontend
-requests.md` (sezione 4). In locale risponde il mock `beachElementsMock` (`services/mocks/catalog/map.mock.ts`), con i
-  dieci elementi del backend e i loro `code`.
+- In locale risponde il mock `beachElementsMock` (`services/mocks/catalog/map.mock.ts`), con i dieci elementi del backend
+  e i loro `code`.

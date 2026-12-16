@@ -22,6 +22,24 @@ describe('OnlineSettingsService', () => {
     };
   };
 
+  it('should take only the address of the public site from the online settings', () => {
+    const { onlineSettings, controller } = setup();
+    let slug: string | null | undefined;
+
+    onlineSettings.propertySlug().subscribe((answer) => (slug = answer));
+
+    controller
+      .expectOne(
+        ({ method, url, params }) =>
+          method === HttpMethod.Get &&
+          url === `${environment.apiBaseUrl}/catalog/online-settings` &&
+          params.keys().length === 0,
+      )
+      .flush({ ...new OnlineBookingOptions(), slug: 'lido-demo' });
+    expect(slug).toBe('lido-demo');
+    controller.verify();
+  });
+
   it('should read the online booking options with the days at midnight UTC and the times without seconds', () => {
     const { onlineSettings, controller } = setup();
     let options: OnlineBookingOptions | undefined;

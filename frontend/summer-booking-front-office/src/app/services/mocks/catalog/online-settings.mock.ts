@@ -33,6 +33,8 @@ import { savedWithVersion, versionConflict, versionOf } from '../versions/versio
 import { mapCatalogIcon, mapSpotIds } from './map.mock';
 import { SECTORS } from './sectors-data.mock';
 
+const PROPERTY_SLUG = 'lido-demo';
+
 /** As the backend keeps them: days without the time, times with the seconds. */
 let bookingOptions: OnlineBookingOptionsUpdateRequest = {
   ...new OnlineBookingOptionsUpdateRequest(),
@@ -77,8 +79,8 @@ let bookingOptions: OnlineBookingOptionsUpdateRequest = {
 };
 
 /**
- * `GET /api/catalog/online-settings`: the options of the online bookings, with the limits, the legend
- * and their version. 401 without a valid access token.
+ * `GET /api/catalog/online-settings`: the options of the online bookings, with the limits, the legend,
+ * their version and the address of the property on the public site. 401 without a valid access token.
  */
 export const onlineBookingOptionsMock = (
   request: HttpRequest<unknown>,
@@ -134,10 +136,11 @@ export const updateOnlineBookingOptionsMock = (
   return savedWithVersion(request, bookingOptions, bookingAnswer());
 };
 
-function bookingAnswer(): OnlineBookingOptions {
+function bookingAnswer(): OnlineBookingOptions & { slug: string | null } {
   return {
     ...structuredClone(bookingOptions),
     isSuspendedByPlatform: false,
+    slug: PROPERTY_SLUG,
     version: versionOf(bookingOptions),
   };
 }

@@ -48,10 +48,8 @@ pagina del gestionale. Testi
   `NotificationSoundScope`), gli interruttori da `dateBarShown`, `futureOccupationDateHidden`, `accountTwoFactorEnabled`
   e `newsSectionEnabled`. Licenza e Mesi rimanenti sono `licensePlanLabel` e `monthsToExpiry`
   di `subscription`, vuoti senza abbonamento.
-- I campi nuovi (`emailIsContact` e `phoneIsContact`, impostazioni della mappa, 2FA dell'account, nome del piano,
-  `version`) sono chiesti al backend in `shared documentation/Modifiche per il backend/Account - Frontend requests.md`:
-  finché mancano, le caselle e gli interruttori restano spenti e la Licenza è vuota, tranne "Visualizza barra delle
-  date", acceso come la barra della Mappa (`dateBarShown` mancante vale acceso). I mock li hanno già.
+- Un campo che manca nella risposta lascia spenta la sua casella o il suo interruttore e vuota la Licenza, tranne
+  "Visualizza barra delle date", acceso come la barra della Mappa (`dateBarShown` mancante vale acceso).
 - Finché la lettura non è riuscita i campi sono spenti. Se è fallita, all'apertura il popup si chiude e compare
   `app-read-error-popup` con "Riprova" (senza per 403 e 404), che rilegge `GET /api/identity/me` e riapre il popup.
 - "Salva" è acceso quando la lettura è riuscita e i campi sono validi. Senza modifiche (l'email conta senza maiuscole,
@@ -68,7 +66,7 @@ pagina del gestionale. Testi
   password attuale (al massimo `CURRENT_PASSWORD_MAX_LENGTH`, 1024 caratteri) e la manda come `currentPassword`. Con
   ogni risposta il popup della password si chiude e la password non resta in memoria. Una password sbagliata
   (`auth.current_password_incorrect`, "Credenziali non valide") o un account senza password
-  (`auth.reauthentication_required`) o troppi tentativi sbagliati (`auth.too_many_attempts`, chiesto al backend)
+  (`auth.reauthentication_required`) o troppi tentativi sbagliati (`auth.too_many_attempts`)
   compaiono in `app-alert-popup` ("Operazione non riuscita"); il popup Account resta aperto con le modifiche. Senza
   questi cambi `currentPassword` è `null`.
 - Con una nuova email o la 2FA cambiata il backend chiude tutte le sessioni dell'account, anche l'access token di
@@ -109,8 +107,6 @@ pagina del gestionale. Testi
     quello che è stato scritto.
   - La X, Esc, il clic fuori e "Annulla", con qualcosa scritto, chiedono prima di perderlo; chiuso il popup le password
     non restano in memoria.
-  - Il limite ai tentativi e l'avviso email dopo il cambio sono chiesti al backend nella sezione 7 di `shared
-    documentation/Modifiche per il backend/Account - Frontend requests.md`.
 - Validazioni, con gli errori sotto i campi: Email obbligatoria (`requiredText`), con il formato di un indirizzo (`emailAddress`) e al massimo `MAX_EMAIL_LENGTH`;
   Cellulare facoltativo, solo cifre e spazi, al massimo `PHONE_MAX_LENGTH` (`phoneNumberWithoutPrefix`).
 - La X e "Torna alla mappa", con modifiche non salvate, chiedono prima di perderle (`UnsavedChangesBehaviour`). "Torna alla mappa"
