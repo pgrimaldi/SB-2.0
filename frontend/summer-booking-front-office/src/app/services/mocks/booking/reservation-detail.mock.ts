@@ -1,0 +1,587 @@
+import { HttpEvent, HttpRequest, HttpResponse } from '@angular/common/http';
+import { Observable, delay, of } from 'rxjs';
+import { isEmailAddress } from '../../../components/shared/forms/validators';
+import { Reservation } from '../../../entities/bookings/reservation';
+import { ReservationDetailCustomer } from '../../../entities/bookings/reservation-detail-customer';
+import { ReservationDetailLine } from '../../../entities/bookings/reservation-detail-line';
+import { ReservationDetailService } from '../../../entities/bookings/reservation-detail-service';
+import {
+  CUSTOMER_NAME_MAX_LENGTH,
+  MAX_RESERVATION_PRICE,
+  NOTE_MAX_LENGTH,
+  SaveReservationRequest,
+} from '../../../entities/bookings/save-reservation-request';
+import {
+  AgreementBookingFilter,
+  BookingTypologyFilter,
+} from '../../../entities/database/existing-booking-filters';
+import { BookingChannel } from '../../../entities/enums/booking-channel';
+import { CustomerTag } from '../../../entities/enums/customer-tag';
+import { DayPart } from '../../../entities/enums/day-part';
+import { FilterField } from '../../../entities/enums/filter-field';
+import { LedgerEntryType } from '../../../entities/enums/ledger-entry-type';
+import { LedgerSource } from '../../../entities/enums/ledger-source';
+import { MarketingConsent } from '../../../entities/enums/marketing-consent';
+import { OnlineFilter } from '../../../entities/enums/online-filter';
+import { PaymentMode } from '../../../entities/enums/payment-mode';
+import { PaymentStatus } from '../../../entities/enums/payment-status';
+import { ReservationKind } from '../../../entities/enums/reservation-kind';
+import { ReservationServiceKind } from '../../../entities/enums/reservation-service-kind';
+import { ReservationStatus } from '../../../entities/enums/reservation-status';
+import { ApiErrorCode } from '../../../entities/errors/api-error-codes';
+import { LedgerEntry } from '../../../entities/payment/ledger-entry';
+import { ifMatchOf } from '../../api/versions/version-headers';
+import { isAuthorized, unauthorized } from '../auth/auth.mock';
+import {
+  AFFILIATED_HOTELS,
+  RESERVATIONS,
+  ReservationRow,
+  UUID,
+  hiddenDataOf,
+  trashedBookings,
+  typologyOf,
+} from '../database/database.mock';
+import { MockFieldError, problem } from '../errors/problem.mock';
+import { DEMO_PROPERTY } from '../properties/properties.mock';
+import { GROUPS } from './groups.mock';
+import { bookingOf, filterDataOf } from './reservations.mock';
+
+const DAY = 86_400_000;
+const HOUR = 3_600_000;
+const PACKAGE_NAME = 'Ombrellone e 2 lettini';
+const EXTRA_NAME = 'Sdraio';
+/** The invented discount of the agreement: the backend has no such amount yet. */
+const AGREEMENT_DISCOUNT = -5;
+const MAX_ENTRANCES = 3;
+const STAFF_NAME = 'Giulia Ferri';
+const CONSENTS = [MarketingConsent.Granted, MarketingConsent.Unknown, MarketingConsent.Withdrawn];
+/** The backend's `PhoneNumber` and `PhonePrefix` rules. */
+const PHONE_DIGITS = /^[0-9 ]*$/;
+const PHONE_PREFIX = /^\+?[0-9]{1,6}$/;
+
+function idOf(prefix: string, index: number, item = 0): string {
+  return `5e1a7c30-2b4d-4c6e-8f9a-${prefix}${String(index).padStart(8, '0')}${String(item).padStart(2, '0')}`;
+}
+
+function dayOf(time: number): string {
+  return new Date(time).toISOString().slice(0, 10);
+}
+
+function instantOf(time: number): string {
+  return new Date(time).toISOString();
+}
+
+function round(amount: number): number {
+  return Math.round(amount * 100) / 100;
+}
+
+function rowOf(idReservation: string): ReservationRow | null {
+  return (
+    RESERVATIONS.find(
+      (row) => row.idBooking === idReservation && row.propertyId === DEMO_PROPERTY.id,
+    ) ?? null
+  );
+}
+
+/**
+ * The agreement partner of the property with the name of the booking's agreement; the first of the
+ * property when that name is of another property or of none.
+ */
+function agreementPartnerOf(row: ReservationRow): string | null {
+  const partners = AFFILIATED_HOTELS.filter(({ propertyId }) => propertyId === row.propertyId);
+  return row.agreementName
+    ? ((partners.find(({ value }) => value === row.agreementName) ?? partners.at(0))?.id ?? null)
+    : null;
+}
+
+/** A coffee and a croissant, two hot showers or a pedal boat, on the first day. */
+function servicesOf(index: number, firstDay: number): ReservationDetailService[] {
+  const service = (
+    item: number,
+    kind: ReservationServiceKind,
+    name: string,
+    quantity: number,
+    amount: number,
+  ): ReservationDetailService => ({
+    ...new ReservationDetailService(),
+    id: idOf('5e', index, item),
+    serviceId: idOf('5f', item),
+    kind,
+    name,
+    quantity,
+    date: dayOf(firstDay),
+    amount,
+  });
+  return [
+    [
+      service(0, ReservationServiceKind.Bar, 'Caffè', 1, 1.1),
+      service(1, ReservationServiceKind.Bar, 'Cornetto', 1, 1.8),
+    ],
+    [service(0, ReservationServiceKind.Normal, 'Doccia calda', 2, 2)],
+    [
+      {
+        ...service(0, ReservationServiceKind.Hourly, 'Pedalò', 1, 15),
+        slotStart: '14:00:00',
+        slotEnd: '15:00:00',
+      },
+    ],
+  ][index % 3];
+}
+
+/**
+ * The spots of the list (`bookingOf`), the first for the first half of the stay and the second for
+ * the rest; the package costs 25 € a day, the first spot has the deckchair added and gives the
+ * services back, so that the total is the one of the list.
+ */
+function linesOf(
+  row: ReservationRow,
+  index: number,
+  servicesAmount: number,
+  extraAmount: number,
+): ReservationDetailLine[] {
+  const spotLabels = bookingOf(row).spotLabels ?? [];
+  if (!row.dateFrom || !row.dateTo || !spotLabels.length) {
+    return [];
+  }
+  const first = Date.parse(row.dateFrom);
+  const last = Date.parse(row.dateTo);
+  const middle = first + Math.floor((last - first) / DAY / 2) * DAY;
+  const idAgreementPartner = agreementPartnerOf(row);
+  const hasVoucher = filterDataOf(row)[FilterField.VoucherBooking].includes(
+    AgreementBookingFilter.Yes,
+  );
+  return spotLabels.map((spotLabel, line): ReservationDetailLine => {
+    const from = line === 0 ? first : middle + DAY;
+    const to = line === 0 && spotLabels.length > 1 ? middle : last;
+    const days = Math.round((to - from) / DAY) + 1;
+    return {
+      ...new ReservationDetailLine(),
+      id: idOf('1a', index, line),
+      lineNumber: String(line + 1),
+      spotId: idOf('2b', index, line),
+      spotLabel,
+      spotType: 'umbrella',
+      sectorId: idOf('3c', line),
+      sectorName: `Fila ${line + 1}`,
+      from: dayOf(from),
+      to: dayOf(to),
+      dayPart: index % 5 === 2 ? DayPart.Morning : DayPart.FullDay,
+      seats: 2,
+      isArea: false,
+      priceListId: idOf('4d', 0),
+      packageName: PACKAGE_NAME,
+      amount: round(days * 25 - (line === 0 ? servicesAmount : 0)),
+      agreementPartnerId: idAgreementPartner,
+      agreementPriceListId: idAgreementPartner ? idOf('4d', 1) : null,
+      agreementDiscount: idAgreementPartner ? AGREEMENT_DISCOUNT : null,
+      voucherPriceListId: hasVoucher ? idOf('4d', 2) : null,
+      additionals:
+        line === 0 && extraAmount
+          ? [
+              {
+                priceListId: idOf('4d', 3),
+                name: EXTRA_NAME,
+                quantity: 1,
+                dates: [],
+                amount: extraAmount,
+              },
+            ]
+          : [],
+      enteredToday: false,
+      releasedDays: [],
+    };
+  });
+}
+
+/**
+ * The booking of `idReservation` as `GET /api/booking/reservations/{id}` would give it, invented from
+ * its row of the list (`bookingOf`): same spots, payment and total; customer, services, receipts,
+ * entrances, moves and the other fields made up around it.
+ */
+function reservationOf(row: ReservationRow): Reservation {
+  const index = RESERVATIONS.indexOf(row);
+  const item = bookingOf(row);
+  const hidden = hiddenDataOf(row);
+  const filterData = filterDataOf(row);
+  const number = String(index + 1).padStart(2, '0');
+  const firstDay = row.dateFrom ? Date.parse(row.dateFrom) : Date.parse('2026-06-01');
+  const lastDay = row.dateTo ? Date.parse(row.dateTo) : firstDay;
+  const isTrashed = !!row.idBooking && trashedBookings.has(row.idBooking);
+  const total = item.total ?? 0;
+  const paid = round(total - (item.balanceDue ?? 0));
+  const paymentStatus = item.paymentStatus;
+  const isSpot = row.reservationKind === ReservationKind.Spot;
+  const services = isSpot
+    ? servicesOf(index, firstDay)
+    : [
+        {
+          ...new ReservationDetailService(),
+          id: idOf('5e', index),
+          serviceId: idOf('5f', 9),
+          kind: ReservationServiceKind.Normal,
+          name: 'Ingresso piscina',
+          quantity: 1,
+          date: dayOf(firstDay),
+          amount: total,
+        },
+      ];
+  const servicesAmount = round(services.reduce((sum, service) => sum + (service.amount ?? 0), 0));
+  const lines = isSpot ? linesOf(row, index, servicesAmount, (index % 3) * 10) : [];
+  const group = GROUPS.find(({ id }) => filterData[FilterField.IdGroup].includes(id));
+  const entranceDays = isSpot
+    ? Math.min(MAX_ENTRANCES, Math.round((lastDay - firstDay) / DAY) + 1)
+    : 0;
+  const lastLine = lines.at(-1);
+  const firstLine = lines.at(0);
+  return {
+    ...new Reservation(),
+    id: row.idBooking,
+    bookingNumber: hidden.bookingNumber,
+    reservationCode: `SB${number}${index * 7 + 11}`,
+    status: row.reservationStatus,
+    channel: filterData[FilterField.Online].includes(OnlineFilter.No)
+      ? BookingChannel.Manager
+      : BookingChannel.Customer,
+    isSeasonal: typologyOf(row) === BookingTypologyFilter.Seasonal,
+    from: row.dateFrom && dayOf(firstDay),
+    to: row.dateTo && dayOf(lastDay),
+    customer: row.customerName
+      ? {
+          id: idOf('6f', index),
+          fullName: row.customerName,
+          email: `cliente${number}@example.com`,
+          phoneCountryCode: '+39',
+          phone: `34011122${number}`,
+          isBlacklisted: false,
+          marketingConsent: CONSENTS[index % CONSENTS.length],
+        }
+      : null,
+    paymentStatus,
+    amounts: {
+      subtotal: total,
+      codeDiscount: 0,
+      discountCode: null,
+      manualDiscount: null,
+      manualDiscountAmount: 0,
+      surcharge: null,
+      surchargeAmount: 0,
+      priceOverride: null,
+      total,
+      deposit: paymentStatus === PaymentStatus.Partial ? paid : 0,
+      paid,
+      balanceDue: item.balanceDue,
+      creditAmount: 0,
+      prevalentPaymentMode:
+        paymentStatus === PaymentStatus.Paid
+          ? PaymentMode.CreditCard
+          : paymentStatus === PaymentStatus.Partial
+            ? PaymentMode.Cash
+            : null,
+      isMarkedPaid: paymentStatus === PaymentStatus.Paid,
+    },
+    note: index % 2 ? null : 'Preferisce la prima fila.',
+    noteUpdatedAt: index % 2 ? null : instantOf(firstDay - 2 * DAY + 9 * HOUR),
+    noteUpdatedBy: index % 2 ? null : idOf('7a', 0),
+    customerTags: [[CustomerTag.Pets, CustomerTag.ArrowUp], [CustomerTag.Baby], []][index % 3],
+    guests: [],
+    lines,
+    checkedInAt: isSpot ? instantOf(firstDay + 8.5 * HOUR) : null,
+    checkedOutAt: isSpot && index % 2 ? instantOf(lastDay + 17 * HOUR) : null,
+    isTrashed,
+    trashedAt: isTrashed ? instantOf(lastDay + 3 * DAY + 9 * HOUR) : null,
+    createdAt: instantOf(firstDay - 20 * DAY + 10 * HOUR),
+    createdBy: idOf('7a', 0),
+    updatedAt: instantOf(firstDay - 2 * DAY + 13.5 * HOUR),
+    updatedByName: index % 4 === 3 ? null : STAFF_NAME,
+    warnings: [],
+    group: group
+      ? {
+          id: group.id,
+          name: group.value,
+          reservationCount: 2 + (index % 3),
+        }
+      : null,
+    isRenewal: false,
+    isSplitPart: false,
+    kind: row.reservationKind,
+    services,
+    tables: [],
+    receipts: paid
+      ? [
+          {
+            id: idOf('8b', index, 1),
+            issuedAt: instantOf(firstDay + 11 * HOUR + 12 * 60_000),
+            amount: paid,
+            isCancelled: false,
+          },
+          ...(index % 4 === 0
+            ? [
+                {
+                  id: idOf('8b', index, 0),
+                  issuedAt: instantOf(firstDay - DAY + 16 * HOUR),
+                  amount: paid,
+                  isCancelled: true,
+                },
+              ]
+            : []),
+        ]
+      : [],
+    entrances: Array.from({ length: entranceDays }, (_, day) => {
+      const date = firstDay + (entranceDays - 1 - day) * DAY;
+      const line = lines.find(({ to }) => !!to && Date.parse(to) >= date) ?? firstLine;
+      return {
+        enteredAt: instantOf(date + 8 * HOUR + (day % 2) * 75 * 60_000),
+        spotLabel: line?.spotLabel ?? null,
+        sectorName: line?.sectorName ?? null,
+      };
+    }),
+    moves:
+      lines.length > 1 && firstLine && lastLine
+        ? [
+            {
+              id: idOf('9c', index),
+              from: lastLine.from,
+              to: lastLine.from,
+              fromSpotId: firstLine.spotId,
+              fromSpotLabel: firstLine.spotLabel,
+              fromSectorName: firstLine.sectorName,
+              toSpotId: lastLine.spotId,
+              toSpotLabel: lastLine.spotLabel,
+              toSectorName: lastLine.sectorName,
+              movedAt: instantOf(firstDay - DAY + 15 * HOUR),
+            },
+          ]
+        : [],
+    version: index + 1,
+  };
+}
+
+/** The payments of `reservationOf`: the whole total by card when paid, half of it in cash as a deposit. */
+function entriesOf(row: ReservationRow): LedgerEntry[] {
+  const reservation = reservationOf(row);
+  const paid = reservation.amounts?.paid ?? 0;
+  if (!paid) {
+    return [];
+  }
+  const isDeposit = reservation.paymentStatus === PaymentStatus.Partial;
+  return [
+    {
+      id: idOf('aa', RESERVATIONS.indexOf(row)),
+      reservationId: reservation.id,
+      type: isDeposit ? LedgerEntryType.Deposit : LedgerEntryType.Payment,
+      mode: isDeposit ? PaymentMode.Cash : PaymentMode.CreditCard,
+      source: LedgerSource.Manual,
+      amount: paid,
+      occurredAt: reservation.createdAt,
+      recordedByUserId: idOf('7a', 0),
+      reversesEntryId: null,
+      reversedByEntryId: null,
+    },
+  ];
+}
+
+/**
+ * `GET /api/booking/reservations/{id}`: a booking of the property of the token, also in the trash, as
+ * the backend. 404 `booking.reservation_not_found` for any other id; 401 without a valid access token.
+ */
+export const reservationMock = (
+  request: HttpRequest<unknown>,
+  idReservation: string,
+): Observable<HttpEvent<unknown>> => {
+  if (!isAuthorized(request)) {
+    return unauthorized(request);
+  }
+  const row = UUID.test(idReservation) ? rowOf(idReservation) : null;
+  if (!row) {
+    return problem(request, 404, ApiErrorCode.BookingReservationNotFound);
+  }
+  return of(
+    new HttpResponse({ status: 200, url: request.url, body: currentReservationOf(row) }),
+  ).pipe(delay(300));
+};
+
+/** The bookings saved by `saveReservationMock`, in place of the ones made up from the list. */
+const savedReservations = new Map<string, Reservation>();
+
+function currentReservationOf(row: ReservationRow): Reservation {
+  return savedReservations.get(row.idBooking ?? '') ?? reservationOf(row);
+}
+
+/** The checks of the backend's `SaveReservationValidator` that the page can break. */
+function saveErrorsOf(body: SaveReservationRequest): MockFieldError[] {
+  const errors: MockFieldError[] = [];
+  const customer = body.customer;
+  if (body.from && body.to && body.to < body.from) {
+    errors.push({ field: 'to', code: ApiErrorCode.ValidationEndBeforeStart });
+  }
+  if ((customer?.fullName?.length ?? 0) > CUSTOMER_NAME_MAX_LENGTH) {
+    errors.push({
+      field: 'customer.fullName',
+      code: ApiErrorCode.ValidationMaxLength,
+      args: { max: CUSTOMER_NAME_MAX_LENGTH },
+    });
+  }
+  if (customer?.email != null && !isEmailAddress(customer.email)) {
+    errors.push({ field: 'customer.email', code: ApiErrorCode.ValidationEmail });
+  }
+  if (customer?.phone != null && !PHONE_DIGITS.test(customer.phone)) {
+    errors.push({ field: 'customer.phone', code: ApiErrorCode.ValidationPhone });
+  }
+  if (customer?.phoneCountryCode != null && !PHONE_PREFIX.test(customer.phoneCountryCode)) {
+    errors.push({ field: 'customer.phoneCountryCode', code: ApiErrorCode.ValidationPhonePrefix });
+  }
+  body.spots.forEach((spot, index) => {
+    if ((spot.priceListId === null) === (spot.agreementPriceListId === null)) {
+      errors.push({ field: `spots[${index}].priceListId`, code: ApiErrorCode.ValidationRequired });
+    }
+    if (
+      (spot.from === null) !== (spot.to === null) ||
+      (spot.from && spot.to && spot.to < spot.from)
+    ) {
+      errors.push({ field: `spots[${index}].to`, code: ApiErrorCode.ValidationEndBeforeStart });
+    }
+  });
+  if (
+    body.priceOverride !== null &&
+    (body.priceOverride < 0 || body.priceOverride > MAX_RESERVATION_PRICE)
+  ) {
+    errors.push({ field: 'priceOverride', code: ApiErrorCode.ValidationOutOfRange });
+  }
+  if ((body.note?.length ?? 0) > NOTE_MAX_LENGTH) {
+    errors.push({
+      field: 'note',
+      code: ApiErrorCode.ValidationMaxLength,
+      args: { max: NOTE_MAX_LENGTH },
+    });
+  }
+  return errors;
+}
+
+/**
+ * `current` with what the request changes: customer (the same by its id, otherwise a new contact),
+ * days, part of the day, agreement, voucher and additionals of each spot in the order of the lines,
+ * seasonal, price applied, note and icons; a new version, edited now.
+ */
+function savedOf(current: Reservation, body: SaveReservationRequest): Reservation {
+  const customer = body.customer;
+  const now = new Date().toISOString();
+  const amounts = current.amounts;
+  const total = body.priceOverride ?? amounts?.subtotal ?? null;
+  return {
+    ...current,
+    isSeasonal: body.seasonal,
+    from: body.from,
+    to: body.to,
+    customer:
+      !customer || customer.isGeneric
+        ? null
+        : customer.customerId && customer.customerId === current.customer?.id
+          ? current.customer
+          : {
+              ...new ReservationDetailCustomer(),
+              id: idOf('6f', RESERVATIONS.length + savedReservations.size),
+              fullName: customer.fullName,
+              email: customer.email,
+              phoneCountryCode: customer.phoneCountryCode,
+              phone: customer.phone,
+              isBlacklisted: false,
+              marketingConsent: MarketingConsent.Unknown,
+            },
+    amounts: amounts && {
+      ...amounts,
+      priceOverride: body.priceOverride,
+      total,
+      balanceDue: total === null ? amounts.balanceDue : round(total - (amounts.paid ?? 0)),
+    },
+    note: body.note,
+    noteUpdatedAt: body.note === current.note ? current.noteUpdatedAt : now,
+    customerTags: [...body.customerTags],
+    lines: current.lines.map((line, index) => {
+      const spot = body.spots[index];
+      return spot
+        ? {
+            ...line,
+            from: spot.from,
+            to: spot.to,
+            dayPart: body.dayPart ?? DayPart.FullDay,
+            priceListId: spot.priceListId ?? line.priceListId,
+            agreementPartnerId: spot.agreementPartnerId,
+            agreementPriceListId: spot.agreementPriceListId,
+            agreementDiscount: spot.agreementPartnerId ? AGREEMENT_DISCOUNT : null,
+            voucherPriceListId: spot.voucherPriceListId,
+            additionals: line.additionals.map((additional) => ({
+              ...additional,
+              quantity:
+                spot.additionals.find(({ priceListId }) => priceListId === additional.priceListId)
+                  ?.quantity ?? additional.quantity,
+            })),
+          }
+        : line;
+    }),
+    updatedAt: now,
+    updatedByName: STAFF_NAME,
+    version: (current.version ?? 0) + 1,
+  };
+}
+
+/**
+ * `PUT /api/booking/reservations/{id}`: saves a booking of `reservationMock` until the page is
+ * reloaded, as the backend: 404 `booking.reservation_not_found` for any other id or one in the trash,
+ * 409 `booking.reservation_cancelled` for a cancelled one, 412 `booking.version_conflict` when
+ * `If-Match` is not its version, 400 `validation.failed` with the errors of the fields, 422
+ * `booking.customer_name_required` for a new contact without a name; 401 without a valid access token.
+ */
+export const saveReservationMock = (
+  request: HttpRequest<unknown>,
+  idReservation: string,
+): Observable<HttpEvent<unknown>> => {
+  if (!isAuthorized(request)) {
+    return unauthorized(request);
+  }
+  const row = UUID.test(idReservation) ? rowOf(idReservation) : null;
+  if (!row || trashedBookings.has(idReservation)) {
+    return problem(request, 404, ApiErrorCode.BookingReservationNotFound);
+  }
+  const current = currentReservationOf(row);
+  if (current.status === ReservationStatus.Cancelled) {
+    return problem(request, 409, ApiErrorCode.BookingReservationCancelled);
+  }
+  const expected = ifMatchOf(request.headers);
+  if (expected !== null && expected !== String(current.version)) {
+    return problem(request, 412, ApiErrorCode.BookingVersionConflict, {
+      args: { version: current.version ?? 0 },
+    });
+  }
+  const body = request.body as SaveReservationRequest;
+  const errors = saveErrorsOf(body);
+  if (errors.length) {
+    return problem(request, 400, ApiErrorCode.ValidationFailed, { errors });
+  }
+  const customer = body.customer;
+  if (customer && !customer.isGeneric && !customer.customerId && !customer.fullName?.trim()) {
+    return problem(request, 422, ApiErrorCode.BookingCustomerNameRequired);
+  }
+  const saved = savedOf(current, body);
+  savedReservations.set(idReservation, saved);
+  return of(new HttpResponse({ status: 200, url: request.url, body: saved })).pipe(delay(600));
+};
+
+/**
+ * `GET /api/payment/reservations/{id}/entries`: the payments of a booking of `reservationMock`, oldest
+ * first. 404 `payment.reservation_not_found` for any other id; 401 without a valid access token.
+ */
+export const paymentEntriesMock = (
+  request: HttpRequest<unknown>,
+  idReservation: string,
+): Observable<HttpEvent<unknown>> => {
+  if (!isAuthorized(request)) {
+    return unauthorized(request);
+  }
+  const row = UUID.test(idReservation) ? rowOf(idReservation) : null;
+  if (!row) {
+    return problem(request, 404, ApiErrorCode.PaymentReservationNotFound);
+  }
+  return of(new HttpResponse({ status: 200, url: request.url, body: entriesOf(row) })).pipe(
+    delay(200),
+  );
+};

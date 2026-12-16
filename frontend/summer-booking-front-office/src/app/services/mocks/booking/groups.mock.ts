@@ -4,7 +4,7 @@ import { ComboboxItem } from '../../../entities/combobox/combobox-item';
 import { isAuthorized, unauthorized } from '../auth/auth.mock';
 import { DEMO_PROPERTY } from '../properties/properties.mock';
 
-const GROUPS: { propertyId: number; id: string; value: string }[] = [
+export const GROUPS: { propertyId: number; id: string; value: string }[] = [
   { propertyId: 1, id: '7c2e4a10-5b3d-4e6f-9a1b-2c3d4e5f6a71', value: 'Gruppo Mario Rossi' },
   { propertyId: 1, id: '7c2e4a10-5b3d-4e6f-9a1b-2c3d4e5f6a72', value: 'Hotel 5 Stelle' },
   { propertyId: 1, id: '7c2e4a10-5b3d-4e6f-9a1b-2c3d4e5f6a73', value: 'Famiglia Bianchi' },

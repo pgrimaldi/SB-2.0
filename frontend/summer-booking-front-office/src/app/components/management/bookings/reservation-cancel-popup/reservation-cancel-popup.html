@@ -23,19 +23,30 @@
 
     @if (hasPayment()) {
       <div class="reservation__cancel__popup__choices">
-        <app-checkbox [formField]="choiceForm.isRefund">
-          {{ key + '.refund' | translate }}
-        </app-checkbox>
-        <app-checkbox [formField]="choiceForm.isVoucher">
-          {{ key + '.voucher' | translate }}
-        </app-checkbox>
-        <app-filled-number-field
-          [label]="key + '.voucher_percentage' | translate"
-          [isDecimal]="true"
-          [maxDecimals]="2"
-          [formField]="choiceForm.voucherPercentage"
-          [error]="voucherPercentageError()"
-        />
+        <div class="reservation__cancel__popup__boxes">
+          <app-checkbox [formField]="choiceForm.isRefund">
+            {{ key + '.refund' | translate }}
+          </app-checkbox>
+          <app-checkbox [formField]="choiceForm.isVoucher">
+            {{ key + '.voucher' | translate }}
+          </app-checkbox>
+        </div>
+        <div class="reservation__cancel__popup__voucher">
+          <app-filled-number-field
+            [label]="key + '.voucher_percentage' | translate"
+            [isDecimal]="true"
+            [maxDecimals]="2"
+            [formField]="choiceForm.voucherPercentage"
+            [error]="voucherPercentageError()"
+          />
+          <app-filled-select
+            [label]="key + '.existing_vouchers' | translate"
+            [options]="voucherOptions()"
+            [formField]="choiceForm.idVoucher"
+            [error]="vouchers.loadError()"
+            (openRequest)="vouchers.retry()"
+          />
+        </div>
       </div>
     }
 

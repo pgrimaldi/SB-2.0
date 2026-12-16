@@ -11,8 +11,9 @@ Rotta `/bookings/reservations`, prima pagina della sezione Prenotazioni (vedi "S
 - Colonne: Cognome e nome, Dal, al, Stato (del pagamento), Postazione, Totale, Da incassare. Oggi si ordinano Cognome e
   nome, Dal e al; le altre quando il backend farà `booking-list`. Cognome e nome e Stato hanno più spazio (18%
   ciascuna), perché "In attesa di pagamento" stia intero a 1280px.
-- Bottoni di ogni riga: il cestino (`standardRowActions`) e la freccia "Apri prenotazione", spenta finché non c'è la
-  pagina della prenotazione. In arabo la freccia punta a sinistra.
+- Bottoni di ogni riga: il cestino (`standardRowActions`) e la freccia "Apri prenotazione", che apre la pagina della
+  prenotazione (`docs/Pagine/dettaglio-prenotazione.md`) con la provenienza nello `state` della navigazione; spenta
+  senza `bookings.read`. In arabo la freccia punta a sinistra.
 - Caselle delle righe: con più righe scelte compaiono "Cancella selezioni" ed elimina, senza duplica
   (`[isDuplicateSelectedHidden]="true"`).
 - Il paginatore è solo sotto la tabella, come in tutte le pagine.
@@ -47,21 +48,25 @@ Rotta `/bookings/reservations`, prima pagina della sezione Prenotazioni (vedi "S
   Prenotazioni con voucher e Tipologia prenotazioni.
 - Prenotazioni stagionali, In scadenza, Prenotazioni con voucher e Tipologia prenotazioni sono a scelta singola con la
   stessa tendina a spunte delle altre: spuntando una voce si toglie quella di prima, togliendo la spunta non resta
-  nessuna scelta (`singleTick` del popup) e la lista ha tutte le prenotazioni. A ogni apertura del popup ripartono
-  vuote, come le altre.
+  nessuna scelta (`singleTick` del popup) e la lista ha tutte le prenotazioni.
 - Stato pagamento ha le voci dell'enum `PaymentStatusFilter` (lo stesso della tendina di Database): In attesa di
   pagamento, Pagato totalmente, Pagato parzialmente, con i testi della colonna Stato
-  (`management.bookings.reservations.payment_status`).
+  (`management.bookings.reservations.payment_status`). Il filtro è chiesto al backend in `booking-list` (sezione 1 del
+  documento delle richieste): campo `paymentStatus`, uno o più valori (`unpaid`, `partial`, `paid`), con la regola
+  della colonna Stato.
 - Prenotazioni stagionali ha Sì e No: l'enum `AgreementBookingFilter` (lo stesso di "Prenotazioni con convenzioni" di
-  Database), con i testi `management.bookings.reservations.filters.yes_no`.
+  Database), con i testi `management.bookings.reservations.filters.yes_no`. Il filtro è chiesto al backend in
+  `booking-list`: campo `seasonalBooking`, un solo valore; Sì = prenotazioni stagionali, No = le altre.
 - Prenotazioni con convenzioni ha gli hotel convenzionati dello stabilimento:
   `POST /api/catalog/agreement-partners/agreement-partner-combobox` (`ReservationsService.agreementPartnerCombobox`),
   letta con `DropdownList` a ogni apertura del popup. Se la lettura fallisce, sotto la tendina compare l'errore e
-  aprendola si rilegge.
+  aprendola si rilegge. Il filtro è chiesto al backend in `booking-list`: campo `idAffiliatedHotel`, con gli `id` degli
+  hotel scelti, come nella tabella di Database.
 - Gruppo ha i gruppi dello stabilimento: `POST /api/booking/groups/group-combobox`
   (`ReservationsService.groupCombobox`), letta allo stesso modo. È chiesta al backend (sezione 3 del documento delle
   richieste della pagina): finché non c'è, con il backend vero sotto la tendina compare l'errore. Il mock è in
-  `services/mocks/booking/groups.mock.ts`.
+  `services/mocks/booking/groups.mock.ts`. Il filtro è chiesto al backend in `booking-list`: campo `idGroup`, con gli
+  `id` dei gruppi scelti.
 - In scadenza ha Prossimo giorno, Prossimi 3 giorni, Prossimi 7 giorni e Prossimi 15 giorni: l'enum `ExpiringFilter`
   (`entities/enums/expiring-filter.ts`), con i testi `management.bookings.reservations.filters.expiring.options`.
   Il filtro è chiesto al backend in `booking-list` (sezione 1 del documento delle richieste): campo `expiring`, un solo
@@ -71,13 +76,18 @@ Rotta `/bookings/reservations`, prima pagina della sezione Prenotazioni (vedi "S
   1 del documento delle richieste): campo `online`, uno o più valori; Sì = prenotate dal cliente online, No = fatte dal
   gestionale senza link di pagamento, Link di pagamento = fatte dal gestionale con un link nato con la prenotazione.
 - Prenotazioni con voucher ha Sì e No, come Prenotazioni stagionali (`AgreementBookingFilter`, testi
-  `management.bookings.reservations.filters.yes_no`).
+  `management.bookings.reservations.filters.yes_no`). Il voucher è un codice della pagina Sconti e voucher digitato
+  nella prenotazione (non gli sconti automatici né i prezzi voucher degli hotel). Il filtro è chiesto al backend in
+  `booking-list`: campo `voucherBooking`, un solo valore.
 - Tipologia prenotazioni ha Spiaggia e Cassa: l'enum `ReservationKind` (`entities/enums/reservation-kind.ts`), Spiaggia
   = prenotazioni con postazioni (`spot`), Cassa = prenotazioni di soli servizi (`service`), con i testi
   `management.bookings.reservations.filters.booking_typology.options`. Il filtro è chiesto al backend in `booking-list`
   (sezione 1 del documento delle richieste): campo `reservationKind`, con il solo valore scelto.
-- La tabella non riceve ancora i filtri: "Annulla", "Applica", la X ed Esc chiudono soltanto il popup, e le scelte si
-  perdono.
+- "Applica" manda in `filters` di `booking-list`, insieme al periodo, un oggetto per ogni tendina con almeno una
+  scelta, con i valori in un array (`ReservationFilters` in `entities/bookings/reservation-filters.ts`). La tabella si
+  rilegge solo se le scelte sono cambiate rispetto ai filtri applicati; se sono le stesse, il popup si chiude e basta.
+- Riaprendo il popup si ritrovano i filtri applicati. "Annulla", la X ed Esc chiudono senza cambiare nulla; con scelte
+  cambiate e non applicate chiedono prima, come ogni form (`UnsavedChanges`).
 - "Esporta" e "Stampa" ci sono ma sono spenti: il backend non ha ancora le API, chieste nel documento delle richieste
   della pagina.
 
@@ -89,17 +99,28 @@ Rotta `/bookings/reservations`, prima pagina della sezione Prenotazioni (vedi "S
   e non si chiama l'API. Il testo dipende dallo Stato delle prenotazioni scelte, ricordato dalle pagine lette.
 - Se nessuna ha un incasso (tutte "In attesa di pagamento"): il testo dice che si annullano anche le richieste di
   pagamento in attesa e che l'azione è irreversibile, senza caselle. Vanno nel cestino della pagina Database con
-  `refund` e `voidReceipts` `false` e `voucherPercentage` `null`.
+  `voidReceipts` e `isVoucher` `false`, `voucherPercentageValue` e `idVoucher` `null`.
 - Se almeno una ha un incasso: il testo nomina il cliente (una riga) e dice che si possono annullare le transazioni o
-  generare un voucher, con due caselle, una o l'altra (spuntandone una l'altra si spegne):
-  - "Annulla le transazioni": `refund` e `voidReceipts` `true`, il backend rimborsa gli incassi e annulla gli scontrini.
-    È spenta senza `payments.refund`.
-  - "Genera voucher (%)": accende il campo della percentuale del prezzo, obbligatorio, maggiore di 0, al massimo 100,
-    fino a 2 decimali (le regole della percentuale di Sconti e voucher); va in `voucherPercentage`. Il voucher nasce
-    solo per le prenotazioni con un incasso.
-  - Conferma resta spento finché la percentuale non è valida; a ogni apertura le caselle ripartono vuote.
-  - `voucherPercentage` e l'annullo dei link di pagamento in attesa sono chiesti al backend (sezione 4 del documento
-    delle richieste): finché non ci sono, il backend ignora `voucherPercentage` e i link restano.
+  generare un voucher, con due caselle sulla stessa riga, una o l'altra (spuntandone una l'altra si spegne); sotto, su
+  un'altra riga, il campo "Valore voucher (%)" e la tendina "Voucher e sconti esistenti", più larga (due quinti e tre
+  quinti). Sotto i 48rem le quattro voci vanno una sotto l'altra:
+  - "Annulla le transazioni": `voidReceipts` `true`, il backend rimborsa gli incassi e annulla gli scontrini. È spenta
+    senza `payments.refund`.
+  - "Genera voucher": accende il campo "Valore voucher (%)" e la tendina "Voucher e sconti esistenti"
+    (`discountCombobox`, letta a ogni apertura del popup con un incasso; se la lettura fallisce sotto la tendina compare
+    l'errore e aprendola si rilegge). La prima voce, "Nessun voucher", toglie la scelta. I due sono uno o l'altro:
+    scrivere una percentuale spegne la tendina, scegliere uno sconto spegne la percentuale, e quello spento resta vuoto.
+    Togliendo la spunta a "Genera voucher" si svuotano tutti e due.
+  - La percentuale del prezzo, se non c'è uno sconto scelto, è obbligatoria, maggiore di 0, al massimo 100, fino a 2
+    decimali (le regole della percentuale di Sconti e voucher); va in `voucherPercentageValue`. Lo sconto scelto va in
+    `idVoucher`. In tutti e due i casi va anche `isVoucher` `true`. Il voucher nasce solo per le prenotazioni con un
+    incasso; il backend non cambia mai lo sconto scelto.
+  - Conferma resta spento finché non c'è una percentuale valida o uno sconto scelto; a ogni apertura le caselle
+    ripartono vuote.
+  - `voidReceipts` al posto di `refund`, `isVoucher`, `voucherPercentageValue`, `idVoucher`, la tendina
+    (`discount-combobox`) e l'annullo dei link di pagamento in attesa sono chiesti al backend (sezioni 4 e 5 del
+    documento delle richieste): finché non ci sono, "Annulla le transazioni" annulla solo gli scontrini, il backend
+    ignora il voucher, sotto la tendina compare l'errore e i link restano.
 - Spinner su tutta la pagina fino alla risposta, poi la tabella si ricarica e gli id dell'azione escono dalla selezione.
 - La risposta dice quali prenotazioni non sono andate nel cestino (`failed` di `BulkResult`, per esempio
   `booking.reservation_not_found` se un altro utente l'ha già eliminata): il primo motivo compare in "Operazione non
@@ -121,15 +142,21 @@ In `ReservationsService` (`services/api/booking/reservations.service.ts`; lo sta
   oggetto di risposta (la pagina Database ha la sua `reservation-list`), chiesta al backend
   (`shared documentation/Modifiche per il backend/prenotazioni/Prenotazioni - Frontend requests.md`, sezione 1): finché
   non c'è, con il backend vero la tabella mostra l'errore di caricamento. Il mock è in
-  `services/mocks/booking/reservations.mock.ts`.
+  `services/mocks/booking/reservations.mock.ts` e applica anche i filtri del popup, con valori inventati per gruppi,
+  online e voucher.
 - `POST /api/booking/reservations/bulk-delete` (`deleteReservations`): corpo `DeleteReservationsRequest`
-  (`{ ids, refund, voidReceipts, voucherPercentage }`), risposta `BulkResult`. `voucherPercentage` è chiesto al backend
-  (`Prenotazioni - Frontend requests.md`, sezione 4).
+  (`{ ids, voidReceipts, isVoucher, voucherPercentageValue, idVoucher }`), risposta `BulkResult`. `voidReceipts` che
+  rimborsa anche gli incassi e i tre campi del voucher sono chiesti al backend (`Prenotazioni - Frontend requests.md`,
+  sezione 4).
 - `POST /api/catalog/agreement-partners/agreement-partner-combobox` (`agreementPartnerCombobox`): senza corpo, risposta
   `ComboboxItem[]` con gli hotel convenzionati, per la tendina Prenotazioni con convenzioni dei Filtri (permesso
   `catalog.read`). È l'API del backend così com'è.
 - `POST /api/booking/groups/group-combobox` (`groupCombobox`): senza corpo, risposta `ComboboxItem[]` con i gruppi, per
   la tendina Gruppo dei Filtri (permesso `bookings.read`). Chiesta al backend
   (`Prenotazioni - Frontend requests.md`, sezione 3).
+- `POST /api/catalog/discounts/discount-combobox` (`discountCombobox`): senza corpo, risposta `ComboboxItem[]` con gli
+  sconti e i voucher di Sconti e voucher (nome, o il codice se non c'è), per la tendina "Voucher e sconti esistenti" del
+  cestino (permesso `catalog.read`). Chiesta al backend (`Prenotazioni - Frontend requests.md`, sezione 5). Il mock è in
+  `services/mocks/vouchers/vouchers.mock.ts`.
 
 Nei mock le eliminate finiscono nello stesso cestino della pagina Database, fino al ricaricamento della pagina.

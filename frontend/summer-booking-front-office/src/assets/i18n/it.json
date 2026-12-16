@@ -137,10 +137,22 @@
       "reservation_not_in_trash": "Una o più prenotazioni non sono più nel cestino.",
       "restore_window_expired": "Una o più prenotazioni non si possono più ripristinare: sono nel cestino da più di 30 giorni.",
       "spot_unavailable": "Una o più postazioni non sono più libere nei giorni della prenotazione.",
-      "version_conflict": "Nel frattempo una prenotazione è stata modificata: riprova."
+      "version_conflict": "Nel frattempo una prenotazione è stata modificata: riprova.",
+      "reservation_cancelled": "La prenotazione è annullata e non si può modificare.",
+      "customer_not_found": "Il cliente non esiste più.",
+      "customer_blacklisted": "Il cliente è nella blacklist.",
+      "customer_name_required": "Scrivi il nome del cliente.",
+      "spot_not_found": "Una postazione della prenotazione non è più sulla mappa.",
+      "spot_not_bookable": "La postazione {{label}} non si può prenotare.",
+      "spot_not_allowed": "Non puoi prenotare una delle postazioni.",
+      "pricing_forbidden": "Non hai il permesso di cambiare i prezzi.",
+      "service_capacity_exceeded": "Alcuni servizi o articoli superano la disponibilità.",
+      "area_full": "L'area {{label}} non ha abbastanza posti.",
+      "discount_exhausted": "Il codice sconto non ha più utilizzi disponibili."
     },
     "payment": {
-      "property_required": "Il tuo account non è collegato a uno stabilimento: accedi con un account dello stabilimento."
+      "property_required": "Il tuo account non è collegato a uno stabilimento: accedi con un account dello stabilimento.",
+      "reservation_not_found": "La prenotazione non c'è più."
     },
     "notification": {
       "property_required": "Il tuo account non è collegato a uno stabilimento: accedi con un account dello stabilimento.",
@@ -216,7 +228,15 @@
       "duplicate_vat_rate_not_allowed": "{{priceListName}} non si può duplicare: la sua IVA non è tra le aliquote ammesse ({{rates}}). Modificala e riprova.",
       "duplicate_period_not_found": "{{priceListName}} non si può duplicare: ha dei prezzi per un periodo eliminato. Aprilo, modificalo e salvalo, poi riprova.",
       "duplicate_area_not_found": "{{priceListName}} non si può duplicare: ha un'area della mappa eliminata. Aprilo, toglila dalle aree abilitate e salvalo, poi riprova.",
-      "duplicate_sector_not_found": "{{priceListName}} non si può duplicare: ha dei dati di una fila o un settore eliminato. Aprilo, modificalo e salvalo, poi riprova."
+      "duplicate_sector_not_found": "{{priceListName}} non si può duplicare: ha dei dati di una fila o un settore eliminato. Aprilo, modificalo e salvalo, poi riprova.",
+      "package_online_only": "Il pacchetto {{priceListName}} si vende solo online.",
+      "not_a_package": "Il listino scelto non è un pacchetto.",
+      "package_not_for_sector": "Il pacchetto non vale per il settore della postazione.",
+      "voucher_not_found": "Il voucher non esiste più.",
+      "not_an_additional": "Un articolo aggiuntivo non è più tra gli aggiuntivi.",
+      "additional_not_linked": "Un articolo aggiuntivo non è collegato al pacchetto.",
+      "too_many_additionals": "Troppi articoli aggiuntivi: al massimo {{max}}.",
+      "discount_not_valid": "Il codice sconto non vale per questa prenotazione."
     },
     "inventory": {
       "item_not_found": "L'articolo non c'è più: forse è già stato eliminato.",
@@ -599,10 +619,155 @@
             "unpaid_text": "Stai annullando le prenotazioni selezionate. Verranno annullate anche le rispettive richieste di pagamento in attesa. L'azione è **irreversibile**."
           },
           "refund": "Annulla le transazioni",
-          "voucher": "Genera voucher (%)",
-          "voucher_percentage": "Inserisci valore in percentuale rispetto al prezzo della prenotazione",
+          "voucher": "Genera voucher",
+          "voucher_percentage": "Valore voucher (%)",
+          "existing_vouchers": "Voucher e sconti esistenti",
+          "no_voucher": "Nessun voucher",
           "cancel": "Annulla",
           "confirm": "Conferma"
+        }
+      },
+      "reservation_detail": {
+        "back": "Torna indietro",
+        "check_in": "Check-in",
+        "check_out": "Check-out",
+        "actions": "Cosa vuoi fare?",
+        "new_booking": "Nuova prenotazione",
+        "customer": {
+          "title": "Informazioni cliente",
+          "edit": "Modifica cliente",
+          "marketing": "Marketing",
+          "full_name": "Nome e cognome",
+          "phone": "Cellulare",
+          "phone_prefix": "Prefisso",
+          "email": "Email",
+          "generic_user": "Utente generico",
+          "daily": "Giornaliero",
+          "seasonal": "Stagionale",
+          "add_guests": "Aggiungi ospiti",
+          "customer_card": "Scheda cliente →"
+        },
+        "spot": {
+          "title": "Postazione {{label}}",
+          "delete": "Elimina postazione",
+          "dates": "Date",
+          "days": "Giorni: {{count}}",
+          "seasonal_link": "Configura postazioni diverse per periodo stagionale →",
+          "agreements": "Convenzioni",
+          "no_agreement": "Nessuna convenzione",
+          "voucher": "Voucher",
+          "package": "Pacchetto",
+          "additionals": "Articoli/servizi aggiuntivi",
+          "some_days": "Seleziona solo per determinati giorni",
+          "add_spot": "Aggiungi postazione",
+          "add_absences": "Aggiungi assenze programmate",
+          "repeat": "Prenotazione ripetuta",
+          "move": "Sposta prenotazione",
+          "moves": "Spostamenti effettuati",
+          "move_from": "Dal {{date}}",
+          "move_to": "al {{date}}",
+          "move_spot": "Sulla postazione: {{label}}",
+          "delete_move": "Elimina spostamento",
+          "day_part": {
+            "full_day": "Giornata intera",
+            "morning": "Mattina",
+            "afternoon": "Pomeriggio"
+          }
+        },
+        "add": {
+          "title": "Aggiungi",
+          "bar_services": "Servizi bar",
+          "services": "Servizi",
+          "hourly_services": "Servizi orari"
+        },
+        "note": "Note",
+        "summary": {
+          "title": "Riepilogo",
+          "total_days": "Totale giorni: {{count}}",
+          "spot": "Postazione: {{label}}",
+          "from": "Dal",
+          "to": "al",
+          "agreement": "Convenzione",
+          "package": "Pacchetto",
+          "bar_services": "Servizi bar",
+          "services": "Servizi",
+          "hourly_services": "Servizi orari",
+          "applied_price": "Prezzo applicato",
+          "paid": "Pagato",
+          "payment_mode": "Metodo di pagamento",
+          "choose": "Seleziona",
+          "total": "Saldo finale",
+          "deposit": "Acconto",
+          "balance_due": "Resta da pagare",
+          "tags": {
+            "pets": "Animali",
+            "wheelchair": "Disabilità",
+            "baby": "Bambini",
+            "smoking": "Fumatore",
+            "lock": "Lucchetto",
+            "question": "Punto interrogativo",
+            "warning": "Punto esclamativo",
+            "check": "Spunta",
+            "cross": "Croce",
+            "arrow_up": "Freccia in su",
+            "car": "Auto"
+          }
+        },
+        "payment_modes": {
+          "cash": "Contanti",
+          "credit_card": "Carta di credito",
+          "bank_transfer": "Bonifico",
+          "other": "Altro"
+        },
+        "payments": {
+          "entries": "Movimenti",
+          "amount": "Importo",
+          "type": "Tipo",
+          "mode": "Metodo",
+          "types": {
+            "deposit": "Acconto",
+            "payment": "Pagamento",
+            "expense": "Spesa",
+            "refund": "Rimborso",
+            "adjustment": "Rettifica"
+          },
+          "cancel_entry": "Annulla movimento",
+          "edit_entry": "Modifica movimento",
+          "no_entries": "Nessun movimento",
+          "add_extra": "Aggiungi extra",
+          "add_deposit": "Aggiungi acconto",
+          "receipts": "Riepilogo scontrini emessi",
+          "date": "Data",
+          "time": "Ora",
+          "cancelled": "Annullato",
+          "no_receipts": "Nessuno scontrino",
+          "print_bill": "Stampa preconto",
+          "print_receipt": "Stampa scontrino"
+        },
+        "last_entrance": "Ultimo ingresso",
+        "entrance_at": "{{date}} alle {{time}}",
+        "no_entrances": "Nessun ingresso",
+        "all_entrances": "Vedi tutti →",
+        "attach_file": "Allega file",
+        "card": "Tessera →",
+        "leave": "Esci senza salvare",
+        "back_to_map": "Torna alla mappa",
+        "save": "Salva",
+        "save_and_leave": "Salva ed esci",
+        "save_and_back_to_map": "Salva e torna alla mappa",
+        "updated": "Ultima modifica: {{date}}, ore {{time}}",
+        "updated_by": "Ultima modifica: {{date}}, ore {{time}}, {{user}}",
+        "entrances": {
+          "title": "Ingressi",
+          "day": "Giorno",
+          "time": "Ora",
+          "spot": "Postazione",
+          "close": "Chiudi"
+        },
+        "saved": {
+          "title": "Prenotazione salvata",
+          "text": "Le modifiche alla prenotazione sono state salvate.",
+          "close": "Chiudi"
         }
       }
     },

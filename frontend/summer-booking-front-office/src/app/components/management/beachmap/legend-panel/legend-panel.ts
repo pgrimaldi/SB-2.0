@@ -164,6 +164,7 @@ export class LegendPanel {
       agreementBadge: null,
       isCheckedIn: true,
       paymentStatus: null,
+      isDaily: false,
       isSeasonal: false,
       isOnline: false,
     };
@@ -187,7 +188,10 @@ export class LegendPanel {
       {
         title: texts?.kind?.title ?? '',
         rows: [
-          row(texts?.kind?.daily, {}),
+          row(texts?.kind?.daily, {
+            isDaily: true,
+            endDate: format.format(Date.UTC(year, 6, 11)),
+          }),
           row(texts?.kind?.seasonal, {
             isSeasonal: true,
             startDate: format.format(Date.UTC(year, 5, 1)),

@@ -2208,6 +2208,57 @@ Prenotazioni: elenco prenotazioni della tabella, con i soli campi della pagina. 
         "2026-08-31T23:59:59.999Z"
       ]
     }
+,
+    {
+      "field": "paymentStatus",
+      "value": [
+        "unpaid",
+        "partial"
+      ]
+    },
+    {
+      "field": "seasonalBooking",
+      "value": [
+        "no"
+      ]
+    },
+    {
+      "field": "idAffiliatedHotel",
+      "value": [
+        "5b1d2c3e-4f50-4a61-8b72-9c0d1e2f3a41"
+      ]
+    },
+    {
+      "field": "idGroup",
+      "value": [
+        "7c2e4a10-5b3d-4e6f-9a1b-2c3d4e5f6a72"
+      ]
+    },
+    {
+      "field": "expiring",
+      "value": [
+        "next_seven_days"
+      ]
+    },
+    {
+      "field": "online",
+      "value": [
+        "yes",
+        "payment_link"
+      ]
+    },
+    {
+      "field": "voucherBooking",
+      "value": [
+        "yes"
+      ]
+    },
+    {
+      "field": "reservationKind",
+      "value": [
+        "spot"
+      ]
+    }
   ],
   "sortField": "dateFrom",
   "sortDirection": "ascending"
@@ -2219,9 +2270,9 @@ Prenotazioni: elenco prenotazioni della tabella, con i soli campi della pagina. 
 | `page` | number (intero, da 1) | `1` |
 | `pageSize` | number (intero) | `10` |
 | `search` | string | `rossi` |
-| `filters[]` | PageFilter[] (array di oggetti, solo `datetimeFrom` e `datetimeTo`) | `[{"field": "datetimeFrom", "value": ["2026-07-01T00:00:00.000Z"]}, {"field": "datetimeTo", "value": ["2026-08-31T23:59:59.999Z"]}]` |
+| `filters[]` | PageFilter[] (array di oggetti; campi `datetimeFrom`, `datetimeTo`, `paymentStatus`, `seasonalBooking`, `idAffiliatedHotel`, `idGroup`, `expiring`, `online`, `voucherBooking`, `reservationKind`, ognuno al più una volta) | `[{"field": "datetimeFrom", "value": ["2026-07-01T00:00:00.000Z"]}, {"field": "datetimeTo", "value": ["2026-08-31T23:59:59.999Z"]}, {"field": "paymentStatus", "value": ["unpaid", "partial"]}, {"field": "seasonalBooking", "value": ["no"]}, {"field": "idAffiliatedHotel", "value": ["5b1d2c3e-4f50-4a61-8b72-9c0d1e2f3a41"]}, {"field": "idGroup", "value": ["7c2e4a10-5b3d-4e6f-9a1b-2c3d4e5f6a72"]}, {"field": "expiring", "value": ["next_seven_days"]}, {"field": "online", "value": ["yes", "payment_link"]}, {"field": "voucherBooking", "value": ["yes"]}, {"field": "reservationKind", "value": ["spot"]}]` |
 | `filters[].field` | string | `datetimeFrom` |
-| `filters[].value` | string[] (array di stringhe, una sola) | `["2026-07-01T00:00:00.000Z"]` |
+| `filters[].value` | string[] (array di stringhe, senza doppioni; una sola per `datetimeFrom`, `datetimeTo`, `seasonalBooking`, `expiring`, `voucherBooking`, `reservationKind`) | `["2026-07-01T00:00:00.000Z"]` |
 | `sortField` | string | `dateFrom` |
 | `sortDirection` | string (enum SortDirection) | `ascending` |
 
@@ -2275,7 +2326,7 @@ Stato: 200 OK.
 
 ### POST `/api/booking/reservations/bulk-delete`
 
-Prenotazioni: sposta nel cestino le prenotazioni di una riga o delle righe scelte (`ReservationsService.deleteReservations`). Se almeno una ha un incasso, il popup di annullamento sceglie fra il rimborso ("Annulla le transazioni": `refund` e `voidReceipts` `true`, solo con `payments.refund`) e il voucher (`voucherPercentage`); senza incassi `refund` e `voidReceipts` sono `false` e `voucherPercentage` `null`. `voucherPercentage` e l'annullo dei link di pagamento in attesa sono chiesti al backend (`Modifiche per il backend/prenotazioni/Prenotazioni - Frontend requests.md`, sezione 4): finché non ci sono, il backend ignora `voucherPercentage`. Il frontend legge solo `succeeded` e `failed`.
+Prenotazioni: sposta nel cestino le prenotazioni di una riga o delle righe scelte (`ReservationsService.deleteReservations`). Se almeno una ha un incasso, il popup di annullamento sceglie fra "Annulla le transazioni" (`voidReceipts` `true`: rimborso degli incassi e annullo degli scontrini, solo con `payments.refund`) e il voucher (`isVoucher` `true`), con una percentuale (`voucherPercentageValue`) o uno sconto esistente della tendina "Voucher e sconti esistenti" (`idVoucher`), mai tutti e due; senza incassi `voidReceipts` e `isVoucher` sono `false`, `voucherPercentageValue` e `idVoucher` `null`. `voidReceipts` al posto di `refund`, i campi del voucher e l'annullo dei link di pagamento in attesa sono chiesti al backend (`Modifiche per il backend/prenotazioni/Prenotazioni - Frontend requests.md`, sezione 4): finché non ci sono, `voidReceipts` annulla solo gli scontrini e il backend ignora il voucher. Il frontend legge solo `succeeded` e `failed`.
 
 #### Payload
 
@@ -2285,18 +2336,20 @@ Prenotazioni: sposta nel cestino le prenotazioni di una riga o delle righe scelt
     "3d1e5f7a-9b2c-4d6e-8f1a-2b3c4d5e6f70",
     "7a8b9c0d-1e2f-4a3b-9c4d-5e6f7a8b9c01"
   ],
-  "refund": false,
   "voidReceipts": false,
-  "voucherPercentage": 15.5
+  "isVoucher": true,
+  "voucherPercentageValue": 15.5,
+  "idVoucher": null
 }
 ```
 
 | Property | Tipo | Esempio |
 |---|---|---|
 | `ids` | string[] (UUID, da 1 a 300) | `["3d1e5f7a-9b2c-4d6e-8f1a-2b3c4d5e6f70", "7a8b9c0d-1e2f-4a3b-9c4d-5e6f7a8b9c01"]` |
-| `refund` | boolean | `false` |
-| `voidReceipts` | boolean (uguale a `refund`) | `false` |
-| `voucherPercentage` | number o null (maggiore di 0, al massimo 100, 2 decimali; solo con `refund` `false`; chiesto al backend) | `15.5` |
+| `voidReceipts` | boolean (rimborso degli incassi e annullo degli scontrini; solo con `isVoucher` `false`) | `false` |
+| `isVoucher` | boolean (con `true` uno solo fra `voucherPercentageValue` e `idVoucher`; chiesto al backend) | `true` |
+| `voucherPercentageValue` | number o null (maggiore di 0, al massimo 100, 2 decimali; solo con `isVoucher` `true` e `idVoucher` `null`; chiesto al backend) | `15.5` |
+| `idVoucher` | string (UUID) o null (uno sconto di `discount-combobox`; solo con `isVoucher` `true` e `voucherPercentageValue` `null`; chiesto al backend) | `null` |
 
 #### Response
 
@@ -2364,6 +2417,551 @@ Stato: 200 OK.
 |---|---|---|
 | `id` | string (UUID) | `7c2e4a10-5b3d-4e6f-9a1b-2c3d4e5f6a73` |
 | `value` | string | `Famiglia Bianchi` |
+
+### POST `/api/catalog/discounts/discount-combobox`
+
+Prenotazioni: sconti e voucher di Impostazioni → Sconti e voucher per la tendina "Voucher e sconti esistenti" del popup del cestino (`ReservationsService.discountCombobox`), letta a ogni apertura del popup con un incasso; se la chiamata fallisce, sotto la tendina compare l'errore e aprendola si rilegge. L'`id` scelto va in `idVoucher` di `bulk-delete`. API chiesta al backend (`Modifiche per il backend/prenotazioni/Prenotazioni - Frontend requests.md`, sezione 5): finché non c'è, sotto la tendina compare l'errore. Permesso `catalog.read`; il nome, o il codice se non c'è, ordinati per nome.
+
+#### Payload
+
+Nessun corpo né parametri: lo stabilimento viene dal token.
+
+#### Response
+
+Stato: 200 OK.
+
+```json
+[
+  {
+    "id": "5d8e2a10-4c3b-4a9f-8e2d-1b0c9a8f7e11",
+    "value": "Estate 2026"
+  },
+  {
+    "id": "5d8e2a10-4c3b-4a9f-8e2d-1b0c9a8f7e12",
+    "value": "PROMO10"
+  }
+]
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `id` | string (UUID) | `5d8e2a10-4c3b-4a9f-8e2d-1b0c9a8f7e11` |
+| `value` | string | `Estate 2026` |
+
+### GET `/api/booking/reservations/{id}`
+
+Dettaglio prenotazione: la prenotazione aperta dalla freccia della tabella Prenotazioni (`ReservationsService.reservation`), letta all'apertura della pagina e di nuovo con Riprova. Permesso `bookings.read`; header `ETag` con la versione, che c'è anche nel corpo (`version`). Senza il permesso `bookings.amounts` `amounts` è null; senza i permessi dei contatti i dati del cliente sono null ma l'oggetto `customer` resta; `customer` null è un utente generico. `receipts`, `entrances`, `updatedByName`, `customer.marketingConsent` e `moves` sono chiesti al backend (`Modifiche per il backend/prenotazioni/Dettaglio prenotazione - Frontend requests.md`): finché non ci sono la pagina li mostra vuoti; con i mock ci sono.
+
+#### Payload
+
+Nessun corpo: l'id della prenotazione va nell'indirizzo e lo stabilimento viene dal token (header Authorization: Bearer <accessToken>, come ogni chiamata).
+
+```text
+/api/booking/reservations/5e1a7c30-2b4d-4c6e-8f9a-000000000001
+```
+
+#### Response
+
+Stato: 200 OK.
+
+```json
+{
+  "id": "5e1a7c30-2b4d-4c6e-8f9a-000000000001",
+  "bookingNumber": "LDM-0042",
+  "reservationCode": "K7P2QX",
+  "status": "confirmed",
+  "cancellationReason": "customer",
+  "channel": "manager",
+  "isSeasonal": false,
+  "from": "2027-07-14",
+  "to": "2027-08-14",
+  "customer": {
+    "id": "5e1a7c30-2b4d-4c6e-8f9a-000000000101",
+    "fullName": "Paolo Viola",
+    "email": "cliente06@example.com",
+    "phoneCountryCode": "+39",
+    "phone": "3401112206",
+    "isBlacklisted": false,
+    "marketingConsent": "granted"
+  },
+  "paymentStatus": "partial",
+  "amounts": {
+    "subtotal": 820.0,
+    "codeDiscount": 10.0,
+    "discountCode": "ESTATE10",
+    "manualDiscount": {
+      "type": "percentage",
+      "value": 5.0,
+      "label": "Cliente abituale"
+    },
+    "manualDiscountAmount": 40.5,
+    "surcharge": {
+      "type": "amount",
+      "value": 10.0,
+      "label": "Pulizia cabina"
+    },
+    "surchargeAmount": 10.0,
+    "priceOverride": 780.0,
+    "total": 780.0,
+    "deposit": 390.0,
+    "paid": 390.0,
+    "balanceDue": 390.0,
+    "creditAmount": 15.0,
+    "prevalentPaymentMode": "cash",
+    "isMarkedPaid": false
+  },
+  "note": "Preferisce la prima fila.",
+  "noteUpdatedAt": "2027-07-12T13:30:00Z",
+  "noteUpdatedBy": "5e1a7c30-2b4d-4c6e-8f9a-000000000901",
+  "customerTags": [
+    "pets",
+    "arrow_up"
+  ],
+  "guests": [
+    "Marta Viola"
+  ],
+  "lines": [
+    {
+      "id": "5e1a7c30-2b4d-4c6e-8f9a-000000000201",
+      "lineNumber": "1",
+      "spotId": "5e1a7c30-2b4d-4c6e-8f9a-000000000202",
+      "spotLabel": "A6",
+      "spotType": "umbrella",
+      "sectorId": "5e1a7c30-2b4d-4c6e-8f9a-000000000203",
+      "sectorName": "Fila 1",
+      "from": "2027-07-14",
+      "to": "2027-07-29",
+      "dayPart": "full_day",
+      "seats": 1,
+      "isArea": false,
+      "priceListId": "5e1a7c30-2b4d-4c6e-8f9a-000000000204",
+      "packageName": "Ombrellone e 2 lettini",
+      "manualPrice": 380.0,
+      "amount": 385.0,
+      "agreementPartnerId": "5b1d2c3e-4f50-4a61-8b72-9c0d1e2f3a41",
+      "agreementPriceListId": "5e1a7c30-2b4d-4c6e-8f9a-000000000205",
+      "voucherPriceListId": "5e1a7c30-2b4d-4c6e-8f9a-000000000206",
+      "additionals": [
+        {
+          "priceListId": "5e1a7c30-2b4d-4c6e-8f9a-000000000301",
+          "name": "Sdraio",
+          "quantity": 1,
+          "dates": [
+            "2027-07-15"
+          ],
+          "amount": 20.0
+        }
+      ],
+      "enteredToday": true,
+      "releasedDays": [
+        {
+          "offerId": "5e1a7c30-2b4d-4c6e-8f9a-000000000401",
+          "date": "2027-07-20",
+          "dayPart": "full_day",
+          "kind": "sharing",
+          "state": "reassigned",
+          "excludesFromPrice": true,
+          "takenByReservationId": "5e1a7c30-2b4d-4c6e-8f9a-000000000402"
+        }
+      ]
+    }
+  ],
+  "checkedInAt": "2027-07-14T08:05:00Z",
+  "checkedOutAt": "2027-08-14T18:10:00Z",
+  "isTrashed": false,
+  "trashedAt": "2027-08-20T09:00:00Z",
+  "createdAt": "2027-06-20T10:00:00Z",
+  "createdBy": "5e1a7c30-2b4d-4c6e-8f9a-000000000901",
+  "updatedAt": "2027-07-12T13:30:00Z",
+  "updatedByName": "Giulia Ferri",
+  "warnings": [
+    "inventory_low"
+  ],
+  "group": {
+    "id": "5e1a7c30-2b4d-4c6e-8f9a-000000000902",
+    "name": "Famiglia Viola",
+    "reservationCount": 2
+  },
+  "isRenewal": false,
+  "isSplitPart": false,
+  "kind": "spot",
+  "services": [
+    {
+      "id": "5e1a7c30-2b4d-4c6e-8f9a-000000000501",
+      "serviceId": "5e1a7c30-2b4d-4c6e-8f9a-000000000502",
+      "kind": "hourly",
+      "name": "Pedalò",
+      "variant": "Due posti",
+      "quantity": 1,
+      "date": "2027-07-14",
+      "slotStart": "14:00:00",
+      "slotEnd": "15:00:00",
+      "timeSlotId": "5e1a7c30-2b4d-4c6e-8f9a-000000000503",
+      "amount": 15.0,
+      "spotId": "5e1a7c30-2b4d-4c6e-8f9a-000000000202"
+    }
+  ],
+  "tables": [
+    {
+      "id": "5e1a7c30-2b4d-4c6e-8f9a-000000000601",
+      "tableServiceId": "5e1a7c30-2b4d-4c6e-8f9a-000000000602",
+      "name": "Pranzo in terrazza",
+      "date": "2027-07-15",
+      "slotStart": "13:00:00",
+      "slotEnd": "14:30:00",
+      "covers": 4,
+      "tableSeats": [
+        4
+      ],
+      "depositDue": 20.0
+    }
+  ],
+  "receipts": [
+    {
+      "id": "5e1a7c30-2b4d-4c6e-8f9a-000000000701",
+      "issuedAt": "2027-07-14T11:12:00Z",
+      "amount": 390.0,
+      "isCancelled": false
+    }
+  ],
+  "entrances": [
+    {
+      "enteredAt": "2027-07-16T08:00:00Z",
+      "spotLabel": "A6",
+      "sectorName": "Fila 1"
+    }
+  ],
+  "moves": [
+    {
+      "id": "5e1a7c30-2b4d-4c6e-8f9a-000000000801",
+      "from": "2027-07-30",
+      "to": "2027-07-30",
+      "fromSpotId": "5e1a7c30-2b4d-4c6e-8f9a-000000000202",
+      "fromSpotLabel": "A6",
+      "fromSectorName": "Fila 1",
+      "toSpotId": "5e1a7c30-2b4d-4c6e-8f9a-000000000207",
+      "toSpotLabel": "B6",
+      "toSectorName": "Fila 2",
+      "movedAt": "2027-07-13T17:40:00Z"
+    }
+  ],
+  "version": 7
+}
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `id` | string (UUID) | `5e1a7c30-2b4d-4c6e-8f9a-000000000001` |
+| `bookingNumber` | string | `LDM-0042` |
+| `reservationCode` | string | `K7P2QX` |
+| `status` | string (enum ReservationStatus: pending, confirmed, cancelled) | `confirmed` |
+| `cancellationReason` | string (enum CancellationReason) \| null | `customer` |
+| `channel` | string (enum BookingChannel: customer, manager) | `manager` |
+| `isSeasonal` | boolean | `false` |
+| `from` | string (data, AAAA-MM-GG) \| null | `2027-07-14` |
+| `to` | string (data, AAAA-MM-GG) \| null | `2027-08-14` |
+| `customer` | ReservationCustomer (oggetto) \| null | `{"id": "5e1a7c30-2b4d-4c6e-8f9a-000000000101", "fullName": "Paolo Viola", "email": "cliente06@example.com", "phoneCountryCode": "+39", "phone": "3401112206", "isBlacklisted": false, "marketingConsent": "granted"}` |
+| `customer.id` | string (UUID) | `5e1a7c30-2b4d-4c6e-8f9a-000000000101` |
+| `customer.fullName` | string \| null | `Paolo Viola` |
+| `customer.email` | string \| null | `cliente06@example.com` |
+| `customer.phoneCountryCode` | string \| null | `+39` |
+| `customer.phone` | string \| null | `3401112206` |
+| `customer.isBlacklisted` | boolean | `false` |
+| `customer.marketingConsent` | string (enum MarketingConsentStatus: unknown, granted, withdrawn) \| null (nuovo, chiesto al backend) | `granted` |
+| `paymentStatus` | string (enum PaymentStatus: paid, partial, unpaid) | `partial` |
+| `amounts` | ReservationAmounts (oggetto) \| null | `{"subtotal": 820.0, "codeDiscount": 10.0, "discountCode": "ESTATE10", "manualDiscount": {"type": "percentage", "value": 5.0, "label": "Cliente abituale"}, "manualDiscountAmount": 40.5, "surcharge": {"type": "amount", "value": 10.0, "label": "Pulizia cabina"}, "surchargeAmount": 10.0, "priceOverride": 780.0, "total": 780.0, "deposit": 390.0, "paid": 390.0, "balanceDue": 390.0, "creditAmount": 15.0, "prevalentPaymentMode": "cash", "isMarkedPaid": false}` |
+| `amounts.subtotal` | number (decimale) | `820.0` |
+| `amounts.codeDiscount` | number (decimale) | `10.0` |
+| `amounts.discountCode` | string \| null | `ESTATE10` |
+| `amounts.manualDiscount` | AdjustmentInput (oggetto) \| null | `{"type": "percentage", "value": 5.0, "label": "Cliente abituale"}` |
+| `amounts.manualDiscount.type` | string (enum AdjustmentType: percentage, amount) | `percentage` |
+| `amounts.manualDiscount.value` | number (decimale) | `5.0` |
+| `amounts.manualDiscount.label` | string \| null | `Cliente abituale` |
+| `amounts.manualDiscountAmount` | number (decimale) | `40.5` |
+| `amounts.surcharge` | AdjustmentInput (oggetto) \| null | `{"type": "amount", "value": 10.0, "label": "Pulizia cabina"}` |
+| `amounts.surcharge.type` | string (enum AdjustmentType: percentage, amount) | `amount` |
+| `amounts.surcharge.value` | number (decimale) | `10.0` |
+| `amounts.surcharge.label` | string \| null | `Pulizia cabina` |
+| `amounts.surchargeAmount` | number (decimale) | `10.0` |
+| `amounts.priceOverride` | number (decimale) \| null | `780.0` |
+| `amounts.total` | number (decimale) | `780.0` |
+| `amounts.deposit` | number (decimale) | `390.0` |
+| `amounts.paid` | number (decimale) | `390.0` |
+| `amounts.balanceDue` | number (decimale) | `390.0` |
+| `amounts.creditAmount` | number (decimale) | `15.0` |
+| `amounts.prevalentPaymentMode` | string (enum PaymentMode: cash, credit_card, bank_transfer, other) \| null | `cash` |
+| `amounts.isMarkedPaid` | boolean | `false` |
+| `note` | string \| null | `Preferisce la prima fila.` |
+| `noteUpdatedAt` | string (ISO 8601, UTC) \| null | `2027-07-12T13:30:00Z` |
+| `noteUpdatedBy` | string (UUID) \| null | `5e1a7c30-2b4d-4c6e-8f9a-000000000901` |
+| `customerTags` | string[] | `["pets", "arrow_up"]` |
+| `guests` | string[] | `["Marta Viola"]` |
+| `lines[]` | ReservationLine[] (array di oggetti) | `[{"id": "5e1a7c30-2b4d-4c6e-8f9a-000000000201", "lineNumber": "1", "spotId": "5e1a7c30-2b4d-4c6e-8f9a-000000000202", "spotLabel": "A6", "spotType": "umbrella", "sectorId": "5e1a7c30-2b4d-4c6e-8f9a-000000000203", "sectorName": "Fila 1", "from": "2027-07-14", "to": "2027-07-29", "dayPart": "full_day", "seats": 1, "isArea": false, "priceListId": "5e1a7c30-2b4d-4c6e-8f9a-000000000204", "packageName": "Ombrellone e 2 lettini", "manualPrice": 380.0, "amount": 385.0, "agreementPartnerId": "5b1d2c3e-4f50-4a61-8b72-9c0d1e2f3a41", "agreementPriceListId": "5e1a7c30-2b4d-4c6e-8f9a-000000000205", "voucherPriceListId": "5e1a7c30-2b4d-4c6e-8f9a-000000000206", "additionals": [{"priceListId": "5e1a7c30-2b4d-4c6e-8f9a-000000000301", "name": "Sdraio", "quantity": 1, "dates": ["2027-07-15"], "amount": 20.0}], "enteredToday": true, "releasedDays": [{"offerId": "5e1a7c30-2b4d-4c6e-8f9a-000000000401", "date": "2027-07-20", "dayPart": "full_day", "kind": "sharing", "state": "reassigned", "excludesFromPrice": true, "takenByReservationId": "5e1a7c30-2b4d-4c6e-8f9a-000000000402"}]}]` |
+| `lines[].id` | string (UUID) | `5e1a7c30-2b4d-4c6e-8f9a-000000000201` |
+| `lines[].lineNumber` | string | `1` |
+| `lines[].spotId` | string (UUID) \| null | `5e1a7c30-2b4d-4c6e-8f9a-000000000202` |
+| `lines[].spotLabel` | string \| null | `A6` |
+| `lines[].spotType` | string \| null | `umbrella` |
+| `lines[].sectorId` | string (UUID) \| null | `5e1a7c30-2b4d-4c6e-8f9a-000000000203` |
+| `lines[].sectorName` | string \| null | `Fila 1` |
+| `lines[].from` | string (data, AAAA-MM-GG) | `2027-07-14` |
+| `lines[].to` | string (data, AAAA-MM-GG) | `2027-07-29` |
+| `lines[].dayPart` | string (enum DayPart: full_day, morning, afternoon) | `full_day` |
+| `lines[].seats` | number (intero) | `1` |
+| `lines[].isArea` | boolean | `false` |
+| `lines[].priceListId` | string (UUID) \| null | `5e1a7c30-2b4d-4c6e-8f9a-000000000204` |
+| `lines[].packageName` | string \| null | `Ombrellone e 2 lettini` |
+| `lines[].manualPrice` | number (decimale) \| null | `380.0` |
+| `lines[].amount` | number (decimale) \| null | `385.0` |
+| `lines[].agreementPartnerId` | string (UUID) \| null | `5b1d2c3e-4f50-4a61-8b72-9c0d1e2f3a41` |
+| `lines[].agreementPriceListId` | string (UUID) \| null | `5e1a7c30-2b4d-4c6e-8f9a-000000000205` |
+| `lines[].voucherPriceListId` | string (UUID) \| null | `5e1a7c30-2b4d-4c6e-8f9a-000000000206` |
+| `lines[].additionals[]` | ReservationAdditional[] (array di oggetti, anche vuoto) | `[{"priceListId": "5e1a7c30-2b4d-4c6e-8f9a-000000000301", "name": "Sdraio", "quantity": 1, "dates": ["2027-07-15"], "amount": 20.0}]` |
+| `lines[].additionals[].priceListId` | string (UUID) \| null | `5e1a7c30-2b4d-4c6e-8f9a-000000000301` |
+| `lines[].additionals[].name` | string | `Sdraio` |
+| `lines[].additionals[].quantity` | number (intero) | `1` |
+| `lines[].additionals[].dates` | string[] (date, AAAA-MM-GG; vuoto = tutto il soggiorno) | `["2027-07-15"]` |
+| `lines[].additionals[].amount` | number (decimale) \| null | `20.0` |
+| `lines[].enteredToday` | boolean | `true` |
+| `lines[].releasedDays[]` | ReleasedDay[] (array di oggetti, anche vuoto) | `[{"offerId": "5e1a7c30-2b4d-4c6e-8f9a-000000000401", "date": "2027-07-20", "dayPart": "full_day", "kind": "sharing", "state": "reassigned", "excludesFromPrice": true, "takenByReservationId": "5e1a7c30-2b4d-4c6e-8f9a-000000000402"}]` |
+| `lines[].releasedDays[].offerId` | string (UUID) | `5e1a7c30-2b4d-4c6e-8f9a-000000000401` |
+| `lines[].releasedDays[].date` | string (data, AAAA-MM-GG) | `2027-07-20` |
+| `lines[].releasedDays[].dayPart` | string (enum DayPart: full_day, morning, afternoon) | `full_day` |
+| `lines[].releasedDays[].kind` | string (enum ReleaseKind: sharing, absence) | `sharing` |
+| `lines[].releasedDays[].state` | string (enum ResaleOfferState: available, reassigned, withdrawn) | `reassigned` |
+| `lines[].releasedDays[].excludesFromPrice` | boolean | `true` |
+| `lines[].releasedDays[].takenByReservationId` | string (UUID) \| null | `5e1a7c30-2b4d-4c6e-8f9a-000000000402` |
+| `checkedInAt` | string (ISO 8601, UTC) \| null | `2027-07-14T08:05:00Z` |
+| `checkedOutAt` | string (ISO 8601, UTC) \| null | `2027-08-14T18:10:00Z` |
+| `isTrashed` | boolean | `false` |
+| `trashedAt` | string (ISO 8601, UTC) \| null | `2027-08-20T09:00:00Z` |
+| `createdAt` | string (ISO 8601, UTC) | `2027-06-20T10:00:00Z` |
+| `createdBy` | string (UUID) \| null | `5e1a7c30-2b4d-4c6e-8f9a-000000000901` |
+| `updatedAt` | string (ISO 8601, UTC) | `2027-07-12T13:30:00Z` |
+| `updatedByName` | string \| null (nuovo, chiesto al backend) | `Giulia Ferri` |
+| `warnings` | string[] | `["inventory_low"]` |
+| `group` | ReservationGroup (oggetto) \| null | `{"id": "5e1a7c30-2b4d-4c6e-8f9a-000000000902", "name": "Famiglia Viola", "reservationCount": 2}` |
+| `group.id` | string (UUID) | `5e1a7c30-2b4d-4c6e-8f9a-000000000902` |
+| `group.name` | string | `Famiglia Viola` |
+| `group.reservationCount` | number (intero) | `2` |
+| `isRenewal` | boolean | `false` |
+| `isSplitPart` | boolean | `false` |
+| `kind` | string (enum ReservationKind: spot, service) | `spot` |
+| `services[]` | ReservationService[] (array di oggetti) | `[{"id": "5e1a7c30-2b4d-4c6e-8f9a-000000000501", "serviceId": "5e1a7c30-2b4d-4c6e-8f9a-000000000502", "kind": "hourly", "name": "Pedalò", "variant": "Due posti", "quantity": 1, "date": "2027-07-14", "slotStart": "14:00:00", "slotEnd": "15:00:00", "timeSlotId": "5e1a7c30-2b4d-4c6e-8f9a-000000000503", "amount": 15.0, "spotId": "5e1a7c30-2b4d-4c6e-8f9a-000000000202"}]` |
+| `services[].id` | string (UUID) | `5e1a7c30-2b4d-4c6e-8f9a-000000000501` |
+| `services[].serviceId` | string (UUID) \| null | `5e1a7c30-2b4d-4c6e-8f9a-000000000502` |
+| `services[].kind` | string (enum ServiceKind: bar, normal, hourly, automatic_price) | `hourly` |
+| `services[].name` | string | `Pedalò` |
+| `services[].variant` | string \| null | `Due posti` |
+| `services[].quantity` | number (intero) | `1` |
+| `services[].date` | string (data, AAAA-MM-GG) \| null | `2027-07-14` |
+| `services[].slotStart` | string (ora, HH:mm:ss) \| null | `14:00:00` |
+| `services[].slotEnd` | string (ora, HH:mm:ss) \| null | `15:00:00` |
+| `services[].timeSlotId` | string (UUID) \| null | `5e1a7c30-2b4d-4c6e-8f9a-000000000503` |
+| `services[].amount` | number (decimale) \| null | `15.0` |
+| `services[].spotId` | string (UUID) \| null | `5e1a7c30-2b4d-4c6e-8f9a-000000000202` |
+| `tables[]` | ReservationTable[] (array di oggetti) | `[{"id": "5e1a7c30-2b4d-4c6e-8f9a-000000000601", "tableServiceId": "5e1a7c30-2b4d-4c6e-8f9a-000000000602", "name": "Pranzo in terrazza", "date": "2027-07-15", "slotStart": "13:00:00", "slotEnd": "14:30:00", "covers": 4, "tableSeats": [4], "depositDue": 20.0}]` |
+| `tables[].id` | string (UUID) | `5e1a7c30-2b4d-4c6e-8f9a-000000000601` |
+| `tables[].tableServiceId` | string (UUID) | `5e1a7c30-2b4d-4c6e-8f9a-000000000602` |
+| `tables[].name` | string | `Pranzo in terrazza` |
+| `tables[].date` | string (data, AAAA-MM-GG) | `2027-07-15` |
+| `tables[].slotStart` | string (ora, HH:mm:ss) | `13:00:00` |
+| `tables[].slotEnd` | string (ora, HH:mm:ss) | `14:30:00` |
+| `tables[].covers` | number (intero) | `4` |
+| `tables[].tableSeats` | number[] (interi) | `[4]` |
+| `tables[].depositDue` | number (decimale) \| null | `20.0` |
+| `receipts[]` | ReservationReceipt[] (array di oggetti, anche vuoto; nuovo, chiesto al backend) | `[{"id": "5e1a7c30-2b4d-4c6e-8f9a-000000000701", "issuedAt": "2027-07-14T11:12:00Z", "amount": 390.0, "isCancelled": false}]` |
+| `receipts[].id` | string (UUID) | `5e1a7c30-2b4d-4c6e-8f9a-000000000701` |
+| `receipts[].issuedAt` | string (ISO 8601, UTC) | `2027-07-14T11:12:00Z` |
+| `receipts[].amount` | number (decimale) \| null | `390.0` |
+| `receipts[].isCancelled` | boolean | `false` |
+| `entrances[]` | ReservationEntrance[] (array di oggetti, anche vuoto; nuovo, chiesto al backend) | `[{"enteredAt": "2027-07-16T08:00:00Z", "spotLabel": "A6", "sectorName": "Fila 1"}]` |
+| `entrances[].enteredAt` | string (ISO 8601, UTC) | `2027-07-16T08:00:00Z` |
+| `entrances[].spotLabel` | string \| null | `A6` |
+| `entrances[].sectorName` | string \| null | `Fila 1` |
+| `moves[]` | ReservationMove[] (array di oggetti, anche vuoto; nuovo, chiesto al backend) | `[{"id": "5e1a7c30-2b4d-4c6e-8f9a-000000000801", "from": "2027-07-30", "to": "2027-07-30", "fromSpotId": "5e1a7c30-2b4d-4c6e-8f9a-000000000202", "fromSpotLabel": "A6", "fromSectorName": "Fila 1", "toSpotId": "5e1a7c30-2b4d-4c6e-8f9a-000000000207", "toSpotLabel": "B6", "toSectorName": "Fila 2", "movedAt": "2027-07-13T17:40:00Z"}]` |
+| `moves[].id` | string (UUID) | `5e1a7c30-2b4d-4c6e-8f9a-000000000801` |
+| `moves[].from` | string (data, AAAA-MM-GG) | `2027-07-30` |
+| `moves[].to` | string (data, AAAA-MM-GG) | `2027-07-30` |
+| `moves[].fromSpotId` | string (UUID) | `5e1a7c30-2b4d-4c6e-8f9a-000000000202` |
+| `moves[].fromSpotLabel` | string \| null | `A6` |
+| `moves[].fromSectorName` | string \| null | `Fila 1` |
+| `moves[].toSpotId` | string (UUID) | `5e1a7c30-2b4d-4c6e-8f9a-000000000207` |
+| `moves[].toSpotLabel` | string \| null | `B6` |
+| `moves[].toSectorName` | string \| null | `Fila 2` |
+| `moves[].movedAt` | string (ISO 8601, UTC) | `2027-07-13T17:40:00Z` |
+| `version` | number (intero) | `7` |
+
+### PUT `/api/booking/reservations/{id}`
+
+Dettaglio prenotazione: Salva e Salva ed esci (`ReservationsService.saveReservation`). Permesso `bookings.write`. Il
+corpo è sempre tutta la prenotazione letta, con le modifiche dell'utente e il resto com'era; `services` e `tables` non
+ci sono (per il backend assenti vuol dire invariati). Header `If-Match` con la `version` letta: se la prenotazione è
+cambiata dopo la lettura il backend risponde 412 `booking.version_conflict`. Il backend non manda l'header `ETag`: la
+nuova versione è nel corpo.
+
+#### Payload
+
+L'id della prenotazione va nell'indirizzo, la versione nell'header `If-Match` (es. `"7"`).
+
+```text
+/api/booking/reservations/5e1a7c30-2b4d-4c6e-8f9a-000000000001
+```
+
+```json
+{
+  "customer": {
+    "customerId": "5e1a7c30-2b4d-4c6e-8f9a-000000000101",
+    "fullName": "Paolo Viola",
+    "email": "cliente06@example.com",
+    "phoneCountryCode": "+39",
+    "phone": "3401112206",
+    "isGeneric": false
+  },
+  "from": "2027-07-14",
+  "to": "2027-08-14",
+  "dayPart": "full_day",
+  "seasonal": false,
+  "spots": [
+    {
+      "spotId": "5e1a7c30-2b4d-4c6e-8f9a-000000000202",
+      "from": "2027-07-14",
+      "to": "2027-07-29",
+      "priceListId": "5e1a7c30-2b4d-4c6e-8f9a-000000000204",
+      "agreementPartnerId": "5b1d2c3e-4f50-4a61-8b72-9c0d1e2f3a41",
+      "agreementPriceListId": "5e1a7c30-2b4d-4c6e-8f9a-000000000205",
+      "voucherPriceListId": "5e1a7c30-2b4d-4c6e-8f9a-000000000206",
+      "manualPrice": 380.0,
+      "seats": 1,
+      "additionals": [
+        {
+          "priceListId": "5e1a7c30-2b4d-4c6e-8f9a-000000000301",
+          "quantity": 2,
+          "dates": [
+            "2027-07-15"
+          ]
+        }
+      ]
+    }
+  ],
+  "discountCode": "ESTATE10",
+  "manualDiscount": {
+    "type": "percentage",
+    "value": 5.0,
+    "label": "Cliente abituale"
+  },
+  "surcharge": {
+    "type": "amount",
+    "value": 10.0,
+    "label": "Pulizia cabina"
+  },
+  "priceOverride": 780.0,
+  "note": "Preferisce la prima fila. Ombrellone vicino alla doccia.",
+  "customerTags": [
+    "pets",
+    "arrow_up"
+  ],
+  "guests": [
+    "Marta Viola"
+  ],
+  "confirmBlacklisted": false,
+  "confirmCapacity": false
+}
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `customer` | CustomerInput (oggetto) \| null | `{"customerId": "5e1a7c30-2b4d-4c6e-8f9a-000000000101", "fullName": "Paolo Viola", "email": "cliente06@example.com", "phoneCountryCode": "+39", "phone": "3401112206", "isGeneric": false}` |
+| `customer.customerId` | string (UUID) \| null | `5e1a7c30-2b4d-4c6e-8f9a-000000000101` |
+| `customer.fullName` | string \| null (al massimo 200 caratteri) | `Paolo Viola` |
+| `customer.email` | string \| null (email, al massimo 255 caratteri) | `cliente06@example.com` |
+| `customer.phoneCountryCode` | string \| null (+ facoltativo e da 1 a 6 cifre) | `+39` |
+| `customer.phone` | string \| null (solo cifre e spazi, al massimo 32 caratteri) | `3401112206` |
+| `customer.isGeneric` | boolean | `false` |
+| `from` | string (data, AAAA-MM-GG) | `2027-07-14` |
+| `to` | string (data, AAAA-MM-GG) | `2027-08-14` |
+| `dayPart` | string (enum DayPart: full_day, morning, afternoon) | `full_day` |
+| `seasonal` | boolean | `false` |
+| `spots[]` | ReservationSpotInput[] (array di oggetti, al massimo 50) | `[{"spotId": "5e1a7c30-2b4d-4c6e-8f9a-000000000202", "from": "2027-07-14", "to": "2027-07-29", "priceListId": "5e1a7c30-2b4d-4c6e-8f9a-000000000204", "agreementPartnerId": "5b1d2c3e-4f50-4a61-8b72-9c0d1e2f3a41", "agreementPriceListId": "5e1a7c30-2b4d-4c6e-8f9a-000000000205", "voucherPriceListId": "5e1a7c30-2b4d-4c6e-8f9a-000000000206", "manualPrice": 380.0, "seats": 1, "additionals": [{"priceListId": "5e1a7c30-2b4d-4c6e-8f9a-000000000301", "quantity": 2, "dates": ["2027-07-15"]}]}]` |
+| `spots[].spotId` | string (UUID) | `5e1a7c30-2b4d-4c6e-8f9a-000000000202` |
+| `spots[].from` | string (data, AAAA-MM-GG) | `2027-07-14` |
+| `spots[].to` | string (data, AAAA-MM-GG) | `2027-07-29` |
+| `spots[].priceListId` | string (UUID) \| null (null con agreementPriceListId) | `5e1a7c30-2b4d-4c6e-8f9a-000000000204` |
+| `spots[].agreementPartnerId` | string (UUID) \| null | `5b1d2c3e-4f50-4a61-8b72-9c0d1e2f3a41` |
+| `spots[].agreementPriceListId` | string (UUID) \| null (null con priceListId) | `5e1a7c30-2b4d-4c6e-8f9a-000000000205` |
+| `spots[].voucherPriceListId` | string (UUID) \| null | `5e1a7c30-2b4d-4c6e-8f9a-000000000206` |
+| `spots[].manualPrice` | number (decimale) \| null | `380.0` |
+| `spots[].seats` | number (intero, 1-500) \| null | `1` |
+| `spots[].additionals[]` | AdditionalInput[] (array di oggetti, anche vuoto) | `[{"priceListId": "5e1a7c30-2b4d-4c6e-8f9a-000000000301", "quantity": 2, "dates": ["2027-07-15"]}]` |
+| `spots[].additionals[].priceListId` | string (UUID) | `5e1a7c30-2b4d-4c6e-8f9a-000000000301` |
+| `spots[].additionals[].quantity` | number (intero, 1-100) | `2` |
+| `spots[].additionals[].dates` | string[] (date, AAAA-MM-GG; vuoto = tutto il soggiorno) | `["2027-07-15"]` |
+| `discountCode` | string \| null | `ESTATE10` |
+| `manualDiscount` | AdjustmentInput (oggetto) \| null | `{"type": "percentage", "value": 5.0, "label": "Cliente abituale"}` |
+| `manualDiscount.type` | string (enum AdjustmentType: percentage, amount) | `percentage` |
+| `manualDiscount.value` | number (decimale) | `5.0` |
+| `manualDiscount.label` | string \| null | `Cliente abituale` |
+| `surcharge` | AdjustmentInput (oggetto) \| null | `{"type": "amount", "value": 10.0, "label": "Pulizia cabina"}` |
+| `surcharge.type` | string (enum AdjustmentType: percentage, amount) | `amount` |
+| `surcharge.value` | number (decimale) | `10.0` |
+| `surcharge.label` | string \| null | `Pulizia cabina` |
+| `priceOverride` | number (decimale, 0-1.000.000) \| null | `780.0` |
+| `note` | string \| null (al massimo 4000 caratteri) | `Preferisce la prima fila. Ombrellone vicino alla doccia.` |
+| `customerTags` | string[] (al massimo 20) | `["pets", "arrow_up"]` |
+| `guests` | string[] (al massimo 50) | `["Marta Viola"]` |
+| `confirmBlacklisted` | boolean | `false` |
+| `confirmCapacity` | boolean | `false` |
+
+#### Response
+
+Stato: 200 OK: lo stesso corpo di GET `/api/booking/reservations/{id}`, con i dati salvati e la nuova `version` (es.
+`8`).
+
+### GET `/api/payment/reservations/{id}/entries`
+
+Dettaglio prenotazione: i movimenti della prenotazione (pagamenti, acconti, spese, rimborsi, rettifiche) per il riquadro "Movimenti" (`ReservationsService.paymentEntries`), letti insieme alla prenotazione. Permesso `bookings.amounts`: chi non l'ha non la chiama e il riquadro resta vuoto. `amount` è con segno (negativo per rimborsi e storni).
+
+#### Payload
+
+Nessun corpo: l'id della prenotazione va nell'indirizzo e lo stabilimento viene dal token (header Authorization: Bearer <accessToken>, come ogni chiamata).
+
+```text
+/api/payment/reservations/5e1a7c30-2b4d-4c6e-8f9a-000000000001/entries
+```
+
+#### Response
+
+Stato: 200 OK.
+
+```json
+[
+  {
+    "id": "5e1a7c30-2b4d-4c6e-8f9a-000000001001",
+    "reservationId": "5e1a7c30-2b4d-4c6e-8f9a-000000000001",
+    "type": "deposit",
+    "mode": "cash",
+    "source": "manual",
+    "amount": 390.0,
+    "occurredAt": "2027-07-14T11:10:00Z",
+    "recordedByUserId": "5e1a7c30-2b4d-4c6e-8f9a-000000000901",
+    "reversesEntryId": "5e1a7c30-2b4d-4c6e-8f9a-000000001002",
+    "reversedByEntryId": "5e1a7c30-2b4d-4c6e-8f9a-000000001003"
+  }
+]
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `id` | string (UUID) | `5e1a7c30-2b4d-4c6e-8f9a-000000001001` |
+| `reservationId` | string (UUID) \| null | `5e1a7c30-2b4d-4c6e-8f9a-000000000001` |
+| `type` | string (enum LedgerEntryType: deposit, payment, expense, refund, adjustment) | `deposit` |
+| `mode` | string (enum PaymentMode: cash, credit_card, bank_transfer, other) \| null | `cash` |
+| `source` | string (enum LedgerSource: manual, online_gateway, payment_link, pos_ofsale, pos_teamsystem, wallet, agreement, reservation_split) | `manual` |
+| `amount` | number (decimale, con segno) | `390.0` |
+| `occurredAt` | string (ISO 8601, UTC) | `2027-07-14T11:10:00Z` |
+| `recordedByUserId` | string (UUID) \| null | `5e1a7c30-2b4d-4c6e-8f9a-000000000901` |
+| `reversesEntryId` | string (UUID) \| null | `5e1a7c30-2b4d-4c6e-8f9a-000000001002` |
+| `reversedByEntryId` | string (UUID) \| null | `5e1a7c30-2b4d-4c6e-8f9a-000000001003` |
 
 ## /catalog
 

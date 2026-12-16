@@ -9,7 +9,10 @@ describe('Bookings', () => {
 
     expect(bookings?.children?.[0]).toMatchObject({ path: '', redirectTo: 'reservations' });
     expect(bookings?.children?.slice(1).map(({ path }) => path)).toEqual(
-      BOOKINGS_PAGES.map(({ path }) => path),
+      BOOKINGS_PAGES.flatMap(({ path, subPages = [] }) => [
+        path,
+        ...subPages.map((subPage) => subPage.path),
+      ]),
     );
   });
 });

@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MATERIAL_ANIMATIONS, provideNativeDateAdapter } from '@angular/material/core';
+import { Router } from '@angular/router';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { of, throwError } from 'rxjs';
 import { AuthBehaviour } from '../../behaviours/auth/auth.behaviour';
@@ -12,6 +13,8 @@ import { Me } from '../../entities/account/me';
 import { MapDay } from '../../entities/beachmap/map-day';
 import { MapOccupant } from '../../entities/beachmap/map-occupant';
 import { MapReleased } from '../../entities/beachmap/map-released';
+import { ReservationDetailOrigin } from '../../entities/enums/reservation-detail-origin';
+import { RESERVATION_ORIGIN_STATE, reservationDetailUrl } from '../bookings/bookings-pages';
 import { MapReservation } from '../../entities/beachmap/map-reservation';
 import { ReservationLine } from '../../entities/beachmap/reservation-line';
 import { BookingChannel } from '../../entities/enums/booking-channel';
@@ -467,7 +470,7 @@ describe('Beachmap', () => {
     expect(document.querySelector('.booking__panel')).not.toBeNull();
   });
 
-  it('should show on the spots booked in the part of the day chosen in the header their number, the letter of a half day, customer and dates, seasonal or daily, online or not, with a note or not, with an agreement or not and checked in or not, with the first day framed when it arrives that day and the last day when it leaves, red and blinking if not all paid, and the free icon on the others', async () => {
+  it('should show on the spots booked in the part of the day chosen in the header their number, the letter of a half day, customer and dates, seasonal, of one day only (all its spots, or its spot without them) or neither, online or not, with a note or not, with an agreement or not and checked in or not, with the first day framed when it arrives that day and the last day when it leaves, red and blinking if not all paid, and the free icon on the others', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2027, 6, 15, 10, 0));
     const settings = new MapLayout().settings;
@@ -546,15 +549,43 @@ describe('Beachmap', () => {
           paymentStatus: PaymentStatus.Partial,
         },
         booked('A4', DayPart.Morning, MapOccupantKind.Hold, null, null, null),
-        booked('A5', DayPart.FullDay, MapOccupantKind.Reservation, null, null, null),
+        {
+          ...booked('A5', DayPart.FullDay, MapOccupantKind.Reservation, null, null, null),
+          reservationId: 'r5',
+          isFirstDay: true,
+          isLastDay: true,
+        },
         booked('A6', DayPart.Afternoon, MapOccupantKind.Reservation, 'Sara Conti', null, null),
-        booked('A6', DayPart.Morning, MapOccupantKind.Reservation, 'Luca Neri', null, null),
+        {
+          ...booked('A6', DayPart.Morning, MapOccupantKind.Reservation, 'Luca Neri', null, null),
+          reservationId: 'r6',
+        },
       ],
       reservations: [
         {
           ...new MapReservation(),
           id: 'r2',
           lines: [{ ...new ReservationLine(), id: 'l2', agreementPartnerId: 'p1' }],
+        },
+        {
+          ...new MapReservation(),
+          id: 'r5',
+          lines: ['2027-07-14T00:00:00.000Z', '2027-07-15T00:00:00.000Z'].map((day) => ({
+            ...new ReservationLine(),
+            from: day,
+            to: day,
+          })),
+        },
+        {
+          ...new MapReservation(),
+          id: 'r6',
+          lines: [
+            {
+              ...new ReservationLine(),
+              from: '2027-07-15T00:00:00.000Z',
+              to: '2027-07-15T00:00:00.000Z',
+            },
+          ],
         },
       ],
     };
@@ -599,6 +630,7 @@ describe('Beachmap', () => {
     });
     expect(
       [...element.querySelectorAll('.booking__box')].map((booking) => [
+        booking.classList.contains('booking__box__daily'),
         booking.classList.contains('booking__box__seasonal'),
         booking.classList.contains('booking__box__online'),
         booking.querySelector('.booking__box__note') !== null,
@@ -609,11 +641,11 @@ describe('Beachmap', () => {
         booking.querySelector('.booking__box__departure__unpaid') !== null,
       ]),
     ).toEqual([
-      [true, true, true, null, false, null, '31/07', false],
-      [false, true, false, 'Hotel', true, '15/07', null, false],
-      [true, false, false, null, true, null, '15/07', true],
-      [false, false, false, null, true, null, null, false],
-      [false, false, false, null, true, null, null, false],
+      [false, true, true, true, null, false, null, '31/07', false],
+      [false, false, true, false, 'Hotel', true, '15/07', null, false],
+      [false, true, false, false, null, true, null, '15/07', true],
+      [false, false, false, false, null, true, null, null, false],
+      [true, false, false, false, null, true, null, null, false],
     ]);
     expect(await shown(BookingDayType.Morning)).toEqual({
       bookings: [
@@ -635,7 +667,7 @@ describe('Beachmap', () => {
     });
   });
 
-  it('should show, once the eye hides the bookings, the booked spots as their occupied icon (the free one without it) with the dot of the kind, the orange one if online, the red dot without check-in, the letter of a half day (the afternoon apart) and the number red while not paid in full, a spot given up to Sharing for the part of the day shown as its free icon with only the yellow dot, and the boxes again at the next click', async () => {
+  it('should show, once the eye hides the bookings, the booked spots as their occupied icon (the free one without it) with the dot of the kind (one day only or seasonal), the orange one if online, the red dot without check-in, the letter of a half day (the afternoon apart) and the number red while not paid in full, a spot given up to Sharing for the part of the day shown as its free icon with only the yellow dot, and the boxes again at the next click', async () => {
     const settings = new MapLayout().settings;
     const icon = (name: string | null) => ({ ...new MapIcon(), name });
     const layout: MapLayout = {
@@ -693,7 +725,12 @@ describe('Beachmap', () => {
           channel: BookingChannel.Customer,
           isCheckedIn: true,
         },
-        { ...booked('A2', PaymentStatus.Unpaid), dayPart: DayPart.Morning },
+        {
+          ...booked('A2', PaymentStatus.Unpaid),
+          dayPart: DayPart.Morning,
+          isFirstDay: true,
+          isLastDay: true,
+        },
         { ...booked('L1', PaymentStatus.Partial), channel: BookingChannel.Customer },
         { ...booked('L2', null), isSeasonal: true, dayPart: DayPart.Afternoon },
         booked('A4', PaymentStatus.Unpaid),
@@ -743,7 +780,7 @@ describe('Beachmap', () => {
       bookedSpots: [
         [path('MixedSpot32'), true, true, false, null, false, 'A1', false, false],
         [path('MixedSpot32'), false, false, true, 'M', false, 'A2', true, false],
-        [path('MixedSpot13'), false, true, true, null, false, 'L1', true, false],
+        [path('MixedSpot13'), null, true, true, null, false, 'L1', true, false],
         [path('MixedSpot8'), true, false, true, 'P', true, 'L2', false, false],
         [path('Umbrella3'), null, false, false, null, false, 'A4', false, true],
       ],
@@ -790,6 +827,55 @@ describe('Beachmap', () => {
 
     expect(document.querySelectorAll('.action__menu__panel [mat-menu-item]')).toHaveLength(4);
     expect(document.querySelector('.booking__panel')).toBeNull();
+  });
+
+  it('should open the page of the booking from Apri prenotazione of the panel and of the menu of the spot, telling it the map opened it', async () => {
+    // jsdom has no matchMedia: a computer screen.
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({
+        matches: false,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+        addListener: () => undefined,
+        removeListener: () => undefined,
+      })),
+    );
+    const day: MapDay = {
+      ...new MapDay(),
+      occupants: [
+        {
+          ...new MapOccupant(),
+          spotId: 's1',
+          dayPart: DayPart.FullDay,
+          kind: MapOccupantKind.Reservation,
+          reservationId: 'r1',
+          lineId: 'l1',
+        },
+      ],
+      reservations: [
+        { ...new MapReservation(), id: 'r1', lines: [{ ...new ReservationLine(), id: 'l1' }] },
+      ],
+    };
+    const fixture = setUp(LAYOUT, day);
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    await fixture.whenStable();
+    const element: HTMLElement = fixture.nativeElement;
+
+    element.querySelector<HTMLButtonElement>('.configuration__grid__spot')!.click();
+    await fixture.whenStable();
+    [...document.querySelectorAll<HTMLButtonElement>('.booking__panel button')]
+      .find((button) => button.textContent?.includes('booking_panel.open_booking'))!
+      .click();
+    element.querySelector<HTMLElement>('app-action-menu button')!.click();
+    await fixture.whenStable();
+    document.querySelector<HTMLElement>('.action__menu__panel [mat-menu-item]')!.click();
+
+    const page = [
+      reservationDetailUrl('r1'),
+      { state: { [RESERVATION_ORIGIN_STATE]: ReservationDetailOrigin.Beachmap } },
+    ];
+    expect(navigate.mock.calls).toEqual([page, page]);
   });
 
   it('should open beside the narrowed map the booking of a booked spot, and close it with the X', async () => {

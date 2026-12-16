@@ -97,6 +97,7 @@ Leggi i file della riga che corrisponde alla richiesta (anche più righe se la r
 | Impostazioni magazzino | `docs/Pagine/impostazioni-magazzino.md` |
 | Account (popup dell'header) | `docs/Pagine/account.md` |
 | Prenotazioni (sezione Prenotazioni) | `docs/Pagine/prenotazioni.md` |
+| Dettaglio prenotazione (figlia di Prenotazioni) | `docs/Pagine/dettaglio-prenotazione.md` |
 
 Magazzino non ha ancora una descrizione: si parte dal codice in `src/app/views/`.
 

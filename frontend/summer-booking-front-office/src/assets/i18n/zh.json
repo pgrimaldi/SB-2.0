@@ -137,10 +137,22 @@
       "reservation_not_in_trash": "一个或多个预订已不在回收站中。",
       "restore_window_expired": "一个或多个预订无法再恢复：它们在回收站中已超过 30 天。",
       "spot_unavailable": "一个或多个位置在预订日期内已不再空闲。",
-      "version_conflict": "期间有预订被修改，请重试。"
+      "version_conflict": "期间有预订被修改，请重试。",
+      "reservation_cancelled": "该预订已取消，无法修改。",
+      "customer_not_found": "该客户已不存在。",
+      "customer_blacklisted": "该客户在黑名单中。",
+      "customer_name_required": "请输入客户姓名。",
+      "spot_not_found": "预订中的一个位置已不在地图上。",
+      "spot_not_bookable": "位置 {{label}} 无法预订。",
+      "spot_not_allowed": "你无法预订其中一个位置。",
+      "pricing_forbidden": "你无权修改价格。",
+      "service_capacity_exceeded": "部分服务或物品超出可用数量。",
+      "area_full": "区域 {{label}} 的位置不足。",
+      "discount_exhausted": "该折扣码已无可用次数。"
     },
     "payment": {
-      "property_required": "您的账户未关联任何浴场：请使用浴场的账户登录。"
+      "property_required": "您的账户未关联任何浴场：请使用浴场的账户登录。",
+      "reservation_not_found": "该预订已不存在。"
     },
     "notification": {
       "property_required": "您的账户未关联任何浴场：请使用浴场的账户登录。",
@@ -216,7 +228,15 @@
       "duplicate_vat_rate_not_allowed": "无法复制 {{priceListName}}：其增值税率不在允许的税率之内（{{rates}}）。请修改后重试。",
       "duplicate_period_not_found": "无法复制 {{priceListName}}：其中有已删除时段的价格。请打开并编辑、保存后重试。",
       "duplicate_area_not_found": "无法复制 {{priceListName}}：其中包含已删除的地图区域。请打开并从启用的区域中移除，保存后重试。",
-      "duplicate_sector_not_found": "无法复制 {{priceListName}}：其中包含已删除的区域/排的数据。请打开并编辑、保存后重试。"
+      "duplicate_sector_not_found": "无法复制 {{priceListName}}：其中包含已删除的区域/排的数据。请打开并编辑、保存后重试。",
+      "package_online_only": "套餐 {{priceListName}} 仅在线销售。",
+      "not_a_package": "所选价目表不是套餐。",
+      "package_not_for_sector": "该套餐不适用于该位置所在的区域。",
+      "voucher_not_found": "该代金券已不存在。",
+      "not_an_additional": "某个附加物品已不在附加物品中。",
+      "additional_not_linked": "某个附加物品未关联到该套餐。",
+      "too_many_additionals": "附加物品过多：最多 {{max}} 个。",
+      "discount_not_valid": "该折扣码不适用于此预订。"
     },
     "inventory": {
       "item_not_found": "物品已不存在：可能已被删除。",
@@ -599,10 +619,155 @@
             "unpaid_text": "你正在取消所选预订。它们待处理的付款请求也将被取消。此操作**不可撤销**。"
           },
           "refund": "取消交易",
-          "voucher": "生成代金券 (%)",
-          "voucher_percentage": "输入预订价格的百分比",
+          "voucher": "生成代金券",
+          "voucher_percentage": "代金券比例 (%)",
+          "existing_vouchers": "现有代金券和折扣",
+          "no_voucher": "无代金券",
           "cancel": "返回",
           "confirm": "确认"
+        }
+      },
+      "reservation_detail": {
+        "back": "返回",
+        "check_in": "入住",
+        "check_out": "退房",
+        "actions": "你想做什么？",
+        "new_booking": "新预订",
+        "customer": {
+          "title": "客户信息",
+          "edit": "编辑客户",
+          "marketing": "营销",
+          "full_name": "姓名",
+          "phone": "手机",
+          "phone_prefix": "区号",
+          "email": "邮箱",
+          "generic_user": "通用用户",
+          "daily": "单日",
+          "seasonal": "季节",
+          "add_guests": "添加客人",
+          "customer_card": "客户档案 →"
+        },
+        "spot": {
+          "title": "位置 {{label}}",
+          "delete": "删除位置",
+          "dates": "日期",
+          "days": "天数：{{count}}",
+          "seasonal_link": "按季节时段设置不同位置 →",
+          "agreements": "协议",
+          "no_agreement": "无协议",
+          "voucher": "代金券",
+          "package": "套餐",
+          "additionals": "附加物品/服务",
+          "some_days": "仅选择部分日期",
+          "add_spot": "添加位置",
+          "add_absences": "添加计划缺席",
+          "repeat": "重复预订",
+          "move": "移动预订",
+          "moves": "已做的移动",
+          "move_from": "从 {{date}}",
+          "move_to": "至 {{date}}",
+          "move_spot": "在位置：{{label}}",
+          "delete_move": "删除移动",
+          "day_part": {
+            "full_day": "全天",
+            "morning": "上午",
+            "afternoon": "下午"
+          }
+        },
+        "add": {
+          "title": "添加",
+          "bar_services": "酒吧服务",
+          "services": "服务",
+          "hourly_services": "按时服务"
+        },
+        "note": "备注",
+        "summary": {
+          "title": "摘要",
+          "total_days": "总天数：{{count}}",
+          "spot": "位置：{{label}}",
+          "from": "从",
+          "to": "至",
+          "agreement": "协议",
+          "package": "套餐",
+          "bar_services": "酒吧服务",
+          "services": "服务",
+          "hourly_services": "按时服务",
+          "applied_price": "适用价格",
+          "paid": "已付",
+          "payment_mode": "付款方式",
+          "choose": "选择",
+          "total": "最终余额",
+          "deposit": "定金",
+          "balance_due": "待付",
+          "tags": {
+            "pets": "宠物",
+            "wheelchair": "残障",
+            "baby": "儿童",
+            "smoking": "吸烟者",
+            "lock": "锁",
+            "question": "问号",
+            "warning": "感叹号",
+            "check": "勾选",
+            "cross": "叉号",
+            "arrow_up": "向上箭头",
+            "car": "汽车"
+          }
+        },
+        "payment_modes": {
+          "cash": "现金",
+          "credit_card": "信用卡",
+          "bank_transfer": "银行转账",
+          "other": "其他"
+        },
+        "payments": {
+          "entries": "款项",
+          "amount": "金额",
+          "type": "类型",
+          "mode": "方式",
+          "types": {
+            "deposit": "定金",
+            "payment": "付款",
+            "expense": "支出",
+            "refund": "退款",
+            "adjustment": "调整"
+          },
+          "cancel_entry": "撤销款项",
+          "edit_entry": "编辑款项",
+          "no_entries": "无款项",
+          "add_extra": "添加额外",
+          "add_deposit": "添加定金",
+          "receipts": "已开收据",
+          "date": "日期",
+          "time": "时间",
+          "cancelled": "已作废",
+          "no_receipts": "无收据",
+          "print_bill": "打印账单",
+          "print_receipt": "打印收据"
+        },
+        "last_entrance": "最近入场",
+        "entrance_at": "{{date}} {{time}}",
+        "no_entrances": "无入场",
+        "all_entrances": "查看全部 →",
+        "attach_file": "附加文件",
+        "card": "会员卡 →",
+        "leave": "不保存退出",
+        "back_to_map": "返回地图",
+        "save": "保存",
+        "save_and_leave": "保存并退出",
+        "save_and_back_to_map": "保存并返回地图",
+        "updated": "最后修改：{{date}}，{{time}}",
+        "updated_by": "最后修改：{{date}}，{{time}}，{{user}}",
+        "entrances": {
+          "title": "入场记录",
+          "day": "日期",
+          "time": "时间",
+          "spot": "位置",
+          "close": "关闭"
+        },
+        "saved": {
+          "title": "预订已保存",
+          "text": "预订的修改已保存。",
+          "close": "关闭"
         }
       }
     },

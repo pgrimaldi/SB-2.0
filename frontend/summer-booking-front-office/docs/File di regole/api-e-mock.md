@@ -73,6 +73,12 @@ Regole per le chiamate al backend: servizi e mock, ambienti, contratti, date e h
 - Le rotte delle API nuove stanno sempre sotto la radice che il backend ha già per quei dati (es.
   `/api/catalog/services`, `/api/catalog/table-services`, `/api/catalog/sectors`), anche quelle di elenco, eliminazione
   e duplicazione.
+- **Niente dati inutili o copiati**: una richiesta manda solo i campi che servono al backend, e ogni informazione una
+  volta sola. Due campi che avrebbero sempre lo stesso valore diventano uno (es. il cestino delle Prenotazioni manda
+  solo `voidReceipts` per "Annulla le transazioni", non anche `refund` uguale); un campo che il backend non usa non si
+  manda. Vale per tutte le API: quelle nuove si chiedono già così nel documento delle richieste, e se un'API esistente
+  vuole un campo doppio o inutile si chiede di toglierlo nello stesso documento. Non cambia la regola dei salvataggi:
+  un'API di salvataggio riceve sempre tutto il modello letto (vedi "Documenti delle richieste al backend").
 
 ## Documenti delle richieste al backend
 

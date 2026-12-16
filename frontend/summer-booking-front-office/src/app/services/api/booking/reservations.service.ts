@@ -1,12 +1,30 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { DeleteReservationsRequest } from '../../../entities/bookings/delete-reservations-request';
+import { ReleasedDay } from '../../../entities/bookings/released-day';
+import { Reservation } from '../../../entities/bookings/reservation';
+import { ReservationAdjustment } from '../../../entities/bookings/reservation-adjustment';
+import { ReservationDetailAdditional } from '../../../entities/bookings/reservation-detail-additional';
+import { ReservationDetailAmounts } from '../../../entities/bookings/reservation-detail-amounts';
+import { ReservationDetailCustomer } from '../../../entities/bookings/reservation-detail-customer';
+import { ReservationDetailLine } from '../../../entities/bookings/reservation-detail-line';
+import { ReservationDetailService } from '../../../entities/bookings/reservation-detail-service';
+import { ReservationEntrance } from '../../../entities/bookings/reservation-entrance';
+import { ReservationMove } from '../../../entities/bookings/reservation-move';
+import { ReservationReceipt } from '../../../entities/bookings/reservation-receipt';
+import { ReservationTable } from '../../../entities/bookings/reservation-table';
+import { ReservationGroup } from '../../../entities/beachmap/reservation-group';
 import { ReservationItem } from '../../../entities/bookings/reservation-item';
 import { ComboboxItem } from '../../../entities/combobox/combobox-item';
 import { Page, PageRequest } from '../../../entities/pagination/page';
+import { LedgerEntry } from '../../../entities/payment/ledger-entry';
 import { BulkResult } from '../../../entities/shared/bulk-result';
+import { SaveReservationRequest } from '../../../entities/bookings/save-reservation-request';
+import { onlyFieldsOf } from '../only-fields-of';
+import { ifMatch } from '../versions/version-headers';
+import { dayOf, timeOf, utcMidnightOf } from './booking-days';
 
 @Injectable({ providedIn: 'root' })
 export class ReservationsService {
@@ -16,17 +34,54 @@ export class ReservationsService {
   readonly bookingList = (request: PageRequest): Observable<Page<ReservationItem>> =>
     this.httpClient.post<Page<ReservationItem>>(`${this.endpoint}/booking-list`, request);
 
+  /**
+   * One booking with everything its page shows: its days at UTC midnight, its times as `14:00`. The
+   * fields the backend does not send yet (receipts, entrances, moves, name of the last editor,
+   * marketing consent) are empty.
+   */
+  readonly reservation = (idReservation: string): Observable<Reservation> =>
+    this.httpClient
+      .get<Reservation>(`${this.endpoint}/${encodeURIComponent(idReservation)}`)
+      .pipe(map(reservationOf));
+
+  /**
+   * Saves the whole booking with the version it was read with (`If-Match`); its days go as the
+   * backend's `2027-07-15`. The answer is the booking as saved, with its new version.
+   */
+  readonly saveReservation = (
+    idReservation: string,
+    request: SaveReservationRequest,
+    version: number | null,
+  ): Observable<Reservation> =>
+    this.httpClient
+      .put<Reservation>(
+        `${this.endpoint}/${encodeURIComponent(idReservation)}`,
+        sentReservationOf(request),
+        { headers: ifMatch(version === null ? null : String(version)) },
+      )
+      .pipe(map(reservationOf));
+
+  /** The payments, deposits and refunds of a booking, for users who can see the amounts. */
+  readonly paymentEntries = (idReservation: string): Observable<LedgerEntry[]> =>
+    this.httpClient
+      .get<LedgerEntry[]>(
+        `${environment.apiBaseUrl}/payment/reservations/${encodeURIComponent(idReservation)}/entries`,
+      )
+      .pipe(map((entries) => entries.map((entry) => onlyFieldsOf(LedgerEntry, entry))));
+
   readonly deleteReservations = ({
     ids,
-    refund,
     voidReceipts,
-    voucherPercentage,
+    isVoucher,
+    voucherPercentageValue,
+    idVoucher,
   }: DeleteReservationsRequest): Observable<BulkResult> =>
     this.httpClient.post<BulkResult>(`${this.endpoint}/bulk-delete`, {
       ids,
-      refund,
       voidReceipts,
-      voucherPercentage,
+      isVoucher,
+      voucherPercentageValue,
+      idVoucher,
     } satisfies DeleteReservationsRequest);
 
   readonly groupCombobox = (): Observable<ComboboxItem[]> =>
@@ -40,4 +95,88 @@ export class ReservationsService {
       `${environment.apiBaseUrl}/catalog/agreement-partners/agreement-partner-combobox`,
       null,
     );
+
+  readonly discountCombobox = (): Observable<ComboboxItem[]> =>
+    this.httpClient.post<ComboboxItem[]>(
+      `${environment.apiBaseUrl}/catalog/discounts/discount-combobox`,
+      null,
+    );
+}
+
+function sentReservationOf(request: SaveReservationRequest): SaveReservationRequest {
+  const sentDay = (date: string | null) => date && dayOf(date);
+  return {
+    ...request,
+    from: sentDay(request.from),
+    to: sentDay(request.to),
+    spots: request.spots.map((spot) => ({
+      ...spot,
+      from: sentDay(spot.from),
+      to: sentDay(spot.to),
+      additionals: spot.additionals.map((additional) => ({
+        ...additional,
+        dates: additional.dates.map(dayOf),
+      })),
+    })),
+  };
+}
+
+function reservationOf(answer: Reservation): Reservation {
+  const amounts = answer.amounts;
+  return {
+    ...onlyFieldsOf(Reservation, answer),
+    from: utcMidnightOf(answer.from),
+    to: utcMidnightOf(answer.to),
+    customer: answer.customer && {
+      ...onlyFieldsOf(ReservationDetailCustomer, answer.customer),
+      marketingConsent: answer.customer.marketingConsent ?? null,
+    },
+    amounts: amounts && {
+      ...onlyFieldsOf(ReservationDetailAmounts, amounts),
+      manualDiscount:
+        amounts.manualDiscount && onlyFieldsOf(ReservationAdjustment, amounts.manualDiscount),
+      surcharge: amounts.surcharge && onlyFieldsOf(ReservationAdjustment, amounts.surcharge),
+    },
+    customerTags: [...answer.customerTags],
+    guests: [...answer.guests],
+    lines: answer.lines.map((line) => ({
+      ...onlyFieldsOf(ReservationDetailLine, line),
+      from: utcMidnightOf(line.from),
+      to: utcMidnightOf(line.to),
+      agreementDiscount: line.agreementDiscount ?? null,
+      additionals: line.additionals.map((additional) => ({
+        ...onlyFieldsOf(ReservationDetailAdditional, additional),
+        dates: additional.dates.map((date) => utcMidnightOf(date) ?? date),
+      })),
+      releasedDays: line.releasedDays.map((day) => ({
+        ...onlyFieldsOf(ReleasedDay, day),
+        date: utcMidnightOf(day.date),
+      })),
+    })),
+    updatedByName: answer.updatedByName ?? null,
+    warnings: [...answer.warnings],
+    group: answer.group && onlyFieldsOf(ReservationGroup, answer.group),
+    services: answer.services.map((service) => ({
+      ...onlyFieldsOf(ReservationDetailService, service),
+      date: utcMidnightOf(service.date),
+      slotStart: timeOf(service.slotStart),
+      slotEnd: timeOf(service.slotEnd),
+    })),
+    tables: answer.tables.map((table) => ({
+      ...onlyFieldsOf(ReservationTable, table),
+      date: utcMidnightOf(table.date),
+      slotStart: timeOf(table.slotStart),
+      slotEnd: timeOf(table.slotEnd),
+      tableSeats: [...table.tableSeats],
+    })),
+    receipts: (answer.receipts ?? []).map((receipt) => onlyFieldsOf(ReservationReceipt, receipt)),
+    entrances: (answer.entrances ?? []).map((entrance) =>
+      onlyFieldsOf(ReservationEntrance, entrance),
+    ),
+    moves: (answer.moves ?? []).map((move) => ({
+      ...onlyFieldsOf(ReservationMove, move),
+      from: utcMidnightOf(move.from),
+      to: utcMidnightOf(move.to),
+    })),
+  };
 }

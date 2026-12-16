@@ -1,5 +1,13 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, input, model } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  model,
+  output,
+} from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import {
   DATE_FORMATS,
@@ -26,7 +34,7 @@ export const BOOKING_PANEL_MIN_WIDTH_REM = 24;
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Day, month and year, as `01/06/2026` in Italian. */
 const DAY: Intl.DateTimeFormatOptions = { ...DATE_FORMATS.display.dateInput, timeZone: 'UTC' };
-const TAG_ICONS: Readonly<Record<CustomerTag, string>> = {
+export const CUSTOMER_TAG_ICONS: Readonly<Record<CustomerTag, string>> = {
   [CustomerTag.Pets]: '/assets/images/beach_booking_dog.svg',
   [CustomerTag.Wheelchair]: '/assets/images/beach_booking_disabled.svg',
   [CustomerTag.Baby]: '/assets/images/beach_booking_baby.svg',
@@ -83,6 +91,8 @@ export class BookingPanel {
   /** The spot clicked, among the spots of the booking. */
   readonly idLine = input<string | null>(null);
   readonly spotIcon = input<string | null>(null);
+  /** "Apri prenotazione" was clicked: the id of the booking shown. */
+  readonly openReservation = output<string>();
 
   private readonly dateLanguage = inject(DateLanguageBehaviour);
 
@@ -183,13 +193,20 @@ export class BookingPanel {
       group: reservation.group,
       tags: Object.values(CustomerTag).map((tag) => ({
         tag,
-        icon: [TAG_ICONS[tag]],
+        icon: [CUSTOMER_TAG_ICONS[tag]],
         isOn: reservation.customerTags.includes(tag),
       })),
     };
   });
 
   /** As `1h` or `1h 30min`, in the language of the app. */
+  protected openBooking(): void {
+    const idReservation = this.reservation()?.id;
+    if (idReservation) {
+      this.openReservation.emit(idReservation);
+    }
+  }
+
   private durationOf(start: string, end: string, locale: string): string {
     const minutes = minutesBetween(start, end);
     const unit = (value: number, name: string) =>

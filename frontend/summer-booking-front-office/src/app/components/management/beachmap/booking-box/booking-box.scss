@@ -5,7 +5,7 @@
 
 // The number of the spot, then customer and dates; left and right as on the map in every language.
 .booking__box {
-  --booking-kind: var(--color__booking__daily);
+  --booking-kind: transparent;
   --booking-channel: var(--booking-kind);
 
   position: relative;
@@ -47,8 +47,8 @@
   border-top-color: var(--color__layout__error);
 }
 
-// The bar on the left, over the thin border and under the payment bar: daily light blue or seasonal
-// purple; an online booking has its lower half orange.
+// The bar on the left, over the thin border and under the payment bar: light blue for one day only,
+// seasonal purple, none for the other bookings; an online booking has its lower half orange.
 .booking__box::before {
   position: absolute;
   top: 0;
@@ -58,6 +58,10 @@
   border-bottom-left-radius: 0.1875rem;
   background: linear-gradient(var(--booking-kind) 50%, var(--booking-channel) 50%);
   content: '';
+}
+
+.booking__box__daily {
+  --booking-kind: var(--color__booking__daily);
 }
 
 .booking__box__seasonal {

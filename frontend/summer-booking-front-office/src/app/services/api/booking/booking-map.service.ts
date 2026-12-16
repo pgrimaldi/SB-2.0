@@ -13,6 +13,7 @@ import { ReservationGroup } from '../../../entities/beachmap/reservation-group';
 import { ReservationLine } from '../../../entities/beachmap/reservation-line';
 import { ReservationService } from '../../../entities/beachmap/reservation-service';
 import { onlyFieldsOf } from '../only-fields-of';
+import { dayOf, timeOf, utcMidnightOf } from './booking-days';
 
 @Injectable({ providedIn: 'root' })
 export class BookingMapService {
@@ -65,18 +66,4 @@ function mapReservationOf(answer: MapReservation): MapReservation {
     })),
     group: answer.group && onlyFieldsOf(ReservationGroup, answer.group),
   };
-}
-
-/** The backend's days (`2027-07-15`) as the app keeps them, at UTC midnight. */
-function utcMidnightOf(date: string | null | undefined): string | null {
-  return date ? `${dayOf(date)}T00:00:00.000Z` : null;
-}
-
-function dayOf(date: string): string {
-  return date.slice(0, 10);
-}
-
-/** The backend's times (`14:00:00`) without the seconds. */
-function timeOf(time: string | null): string | null {
-  return time ? time.slice(0, 5) : null;
 }

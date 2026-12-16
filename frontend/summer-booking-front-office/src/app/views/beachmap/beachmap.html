@@ -115,6 +115,7 @@
   [idLine]="chosenBooking()?.idLine ?? null"
   [spotIcon]="chosenBooking()?.icon ?? null"
   [(open)]="isPanelOpen"
+  (openReservation)="openReservation($event)"
 />
 
 <app-legend-panel [hidesBookings]="areBookingsHidden()" [(open)]="isLegendOpen" />

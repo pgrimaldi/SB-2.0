@@ -1,0 +1,109 @@
+<section class="reservation__payments__card">
+  <span class="reservation__payments__title">
+    {{ 'management.bookings.reservation_detail.payments.entries' | translate }}
+  </span>
+  @if (entriesShown().length) {
+    <div class="reservation__payments__table reservation__payments__entries">
+      <span></span>
+      <span class="reservation__payments__label">
+        {{ 'management.bookings.reservation_detail.payments.amount' | translate }}
+      </span>
+      <span class="reservation__payments__label">
+        {{ 'management.bookings.reservation_detail.payments.type' | translate }}
+      </span>
+      <span class="reservation__payments__label">
+        {{ 'management.bookings.reservation_detail.payments.mode' | translate }}
+      </span>
+      @for (entry of entriesShown(); track entry.id) {
+        <span class="reservation__payments__buttons">
+          <app-icon-button
+            class="reservation__payments__icon__button"
+            [pathIcon]="cancelIcon"
+            [disabled]="true"
+            [label]="'management.bookings.reservation_detail.payments.cancel_entry' | translate"
+          />
+          <app-icon-button
+            class="reservation__payments__icon__button"
+            [pathIcon]="editIcon"
+            [disabled]="true"
+            [label]="'management.bookings.reservation_detail.payments.edit_entry' | translate"
+          />
+        </span>
+        <span class="reservation__payments__value">{{ entry.amount }}</span>
+        <span>
+          @if (entry.type; as type) {
+            {{ 'management.bookings.reservation_detail.payments.types.' + type | translate }}
+          }
+        </span>
+        <span>
+          @if (entry.mode; as mode) {
+            {{ 'management.bookings.reservation_detail.payment_modes.' + mode | translate }}
+          }
+        </span>
+      }
+    </div>
+  } @else {
+    <span class="reservation__payments__empty">
+      {{ 'management.bookings.reservation_detail.payments.no_entries' | translate }}
+    </span>
+  }
+</section>
+
+<div class="reservation__payments__actions">
+  <app-button [appearance]="ButtonAppearance.Light" [size]="ButtonSize.Small" [disabled]="true">
+    {{ 'management.bookings.reservation_detail.payments.add_extra' | translate }}
+  </app-button>
+  <app-button [appearance]="ButtonAppearance.Light" [size]="ButtonSize.Small" [disabled]="true">
+    {{ 'management.bookings.reservation_detail.payments.add_deposit' | translate }}
+  </app-button>
+</div>
+
+<section class="reservation__payments__card">
+  <span class="reservation__payments__title">
+    {{ 'management.bookings.reservation_detail.payments.receipts' | translate }}
+  </span>
+  @if (receiptsShown().length) {
+    <div class="reservation__payments__table reservation__payments__receipts">
+      <span class="reservation__payments__label">
+        {{ 'management.bookings.reservation_detail.payments.date' | translate }}
+      </span>
+      <span class="reservation__payments__label">
+        {{ 'management.bookings.reservation_detail.payments.time' | translate }}
+      </span>
+      <span class="reservation__payments__label">
+        {{ 'management.bookings.reservation_detail.payments.amount' | translate }}
+      </span>
+      @for (receipt of receiptsShown(); track receipt.id) {
+        <span [class.reservation__payments__cancelled]="receipt.isCancelled">{{
+          receipt.date
+        }}</span>
+        <span [class.reservation__payments__cancelled]="receipt.isCancelled">{{
+          receipt.time
+        }}</span>
+        <span class="reservation__payments__value">
+          <span [class.reservation__payments__cancelled]="receipt.isCancelled">{{
+            receipt.amount
+          }}</span>
+          @if (receipt.isCancelled) {
+            <span class="reservation__payments__note">
+              {{ 'management.bookings.reservation_detail.payments.cancelled' | translate }}
+            </span>
+          }
+        </span>
+      }
+    </div>
+  } @else {
+    <span class="reservation__payments__empty">
+      {{ 'management.bookings.reservation_detail.payments.no_receipts' | translate }}
+    </span>
+  }
+</section>
+
+<div class="reservation__payments__actions">
+  <app-button [appearance]="ButtonAppearance.Light" [size]="ButtonSize.Small" [disabled]="true">
+    {{ 'management.bookings.reservation_detail.payments.print_bill' | translate }}
+  </app-button>
+  <app-button [appearance]="ButtonAppearance.Light" [size]="ButtonSize.Small" [disabled]="true">
+    {{ 'management.bookings.reservation_detail.payments.print_receipt' | translate }}
+  </app-button>
+</div>

@@ -137,10 +137,22 @@
       "reservation_not_in_trash": "حجز واحد أو أكثر لم يعد في سلة المهملات.",
       "restore_window_expired": "لا يمكن استعادة حجز واحد أو أكثر: مضى عليه أكثر من 30 يومًا في سلة المهملات.",
       "spot_unavailable": "موقع واحد أو أكثر لم يعد متاحًا في أيام الحجز.",
-      "version_conflict": "تم تعديل أحد الحجوزات في هذه الأثناء: حاول مرة أخرى."
+      "version_conflict": "تم تعديل أحد الحجوزات في هذه الأثناء: حاول مرة أخرى.",
+      "reservation_cancelled": "الحجز ملغى ولا يمكن تعديله.",
+      "customer_not_found": "العميل لم يعد موجودًا.",
+      "customer_blacklisted": "العميل مدرج في القائمة السوداء.",
+      "customer_name_required": "اكتب اسم العميل.",
+      "spot_not_found": "أحد مواقع الحجز لم يعد على الخريطة.",
+      "spot_not_bookable": "لا يمكن حجز الموقع {{label}}.",
+      "spot_not_allowed": "لا يمكنك حجز أحد المواقع.",
+      "pricing_forbidden": "ليس لديك إذن بتغيير الأسعار.",
+      "service_capacity_exceeded": "بعض الخدمات أو المواد تتجاوز الكمية المتاحة.",
+      "area_full": "المنطقة {{label}} لا تحتوي على أماكن كافية.",
+      "discount_exhausted": "لم يعد لرمز الخصم أي استخدامات متاحة."
     },
     "payment": {
-      "property_required": "حسابك غير مرتبط بأي منشأة: سجّل الدخول بحساب المنشأة."
+      "property_required": "حسابك غير مرتبط بأي منشأة: سجّل الدخول بحساب المنشأة.",
+      "reservation_not_found": "لم يعد الحجز موجودًا."
     },
     "notification": {
       "property_required": "حسابك غير مرتبط بأي منشأة: سجّل الدخول بحساب المنشأة.",
@@ -216,7 +228,15 @@
       "duplicate_vat_rate_not_allowed": "لا يمكن نسخ {{priceListName}}: ضريبته ليست ضمن النسب المسموح بها ({{rates}}). عدّلها وحاول مرة أخرى.",
       "duplicate_period_not_found": "لا يمكن نسخ {{priceListName}}: لديه أسعار لفترة محذوفة. افتحه وعدّله واحفظه ثم حاول مرة أخرى.",
       "duplicate_area_not_found": "لا يمكن نسخ {{priceListName}}: لديه منطقة محذوفة من الخريطة. افتحه وأزلها من المناطق المفعّلة واحفظه ثم حاول مرة أخرى.",
-      "duplicate_sector_not_found": "لا يمكن نسخ {{priceListName}}: لديه بيانات لصف أو قطاع محذوف. افتحه وعدّله واحفظه ثم حاول مرة أخرى."
+      "duplicate_sector_not_found": "لا يمكن نسخ {{priceListName}}: لديه بيانات لصف أو قطاع محذوف. افتحه وعدّله واحفظه ثم حاول مرة أخرى.",
+      "package_online_only": "الباقة {{priceListName}} تُباع عبر الإنترنت فقط.",
+      "not_a_package": "قائمة الأسعار المختارة ليست باقة.",
+      "package_not_for_sector": "الباقة لا تنطبق على قطاع الموقع.",
+      "voucher_not_found": "القسيمة لم تعد موجودة.",
+      "not_an_additional": "أحد العناصر الإضافية لم يعد ضمن الإضافات.",
+      "additional_not_linked": "أحد العناصر الإضافية غير مرتبط بالباقة.",
+      "too_many_additionals": "عدد العناصر الإضافية كبير جدًا: {{max}} كحد أقصى.",
+      "discount_not_valid": "رمز الخصم غير صالح لهذا الحجز."
     },
     "inventory": {
       "item_not_found": "الصنف لم يعد موجودًا: ربما تم حذفه بالفعل.",
@@ -599,10 +619,155 @@
             "unpaid_text": "أنت تلغي الحجوزات المحددة. ستُلغى أيضًا طلبات الدفع المعلّقة الخاصة بها. هذا الإجراء **لا رجعة فيه**."
           },
           "refund": "إلغاء المعاملات",
-          "voucher": "إنشاء قسيمة (%)",
-          "voucher_percentage": "أدخل نسبة مئوية من سعر الحجز",
+          "voucher": "إنشاء قسيمة",
+          "voucher_percentage": "قيمة القسيمة (%)",
+          "existing_vouchers": "القسائم والخصومات الحالية",
+          "no_voucher": "بلا قسيمة",
           "cancel": "رجوع",
           "confirm": "تأكيد"
+        }
+      },
+      "reservation_detail": {
+        "back": "رجوع",
+        "check_in": "تسجيل الوصول",
+        "check_out": "تسجيل المغادرة",
+        "actions": "ماذا تريد أن تفعل؟",
+        "new_booking": "حجز جديد",
+        "customer": {
+          "title": "معلومات العميل",
+          "edit": "تعديل العميل",
+          "marketing": "التسويق",
+          "full_name": "الاسم الكامل",
+          "phone": "الجوال",
+          "phone_prefix": "رمز الدولة",
+          "email": "البريد الإلكتروني",
+          "generic_user": "مستخدم عام",
+          "daily": "يومي",
+          "seasonal": "موسمي",
+          "add_guests": "إضافة ضيوف",
+          "customer_card": "بطاقة العميل ←"
+        },
+        "spot": {
+          "title": "الموقع {{label}}",
+          "delete": "حذف الموقع",
+          "dates": "التواريخ",
+          "days": "الأيام: {{count}}",
+          "seasonal_link": "مواقع مختلفة لكل فترة موسمية ←",
+          "agreements": "الاتفاقيات",
+          "no_agreement": "بلا اتفاقية",
+          "voucher": "قسيمة",
+          "package": "الباقة",
+          "additionals": "مواد/خدمات إضافية",
+          "some_days": "اختر بعض الأيام فقط",
+          "add_spot": "إضافة موقع",
+          "add_absences": "إضافة غيابات مجدولة",
+          "repeat": "حجز متكرر",
+          "move": "نقل الحجز",
+          "moves": "عمليات النقل المنجزة",
+          "move_from": "من {{date}}",
+          "move_to": "إلى {{date}}",
+          "move_spot": "على الموقع: {{label}}",
+          "delete_move": "حذف النقل",
+          "day_part": {
+            "full_day": "يوم كامل",
+            "morning": "صباحًا",
+            "afternoon": "بعد الظهر"
+          }
+        },
+        "add": {
+          "title": "إضافة",
+          "bar_services": "خدمات البار",
+          "services": "الخدمات",
+          "hourly_services": "الخدمات بالساعة"
+        },
+        "note": "ملاحظات",
+        "summary": {
+          "title": "الملخص",
+          "total_days": "مجموع الأيام: {{count}}",
+          "spot": "الموقع: {{label}}",
+          "from": "من",
+          "to": "إلى",
+          "agreement": "الاتفاقية",
+          "package": "الباقة",
+          "bar_services": "خدمات البار",
+          "services": "الخدمات",
+          "hourly_services": "الخدمات بالساعة",
+          "applied_price": "السعر المطبق",
+          "paid": "مدفوع",
+          "payment_mode": "طريقة الدفع",
+          "choose": "اختر",
+          "total": "الرصيد النهائي",
+          "deposit": "العربون",
+          "balance_due": "المتبقي للدفع",
+          "tags": {
+            "pets": "حيوانات أليفة",
+            "wheelchair": "إعاقة",
+            "baby": "أطفال",
+            "smoking": "مدخن",
+            "lock": "قفل",
+            "question": "علامة استفهام",
+            "warning": "علامة تعجب",
+            "check": "علامة صح",
+            "cross": "علامة خطأ",
+            "arrow_up": "سهم لأعلى",
+            "car": "سيارة"
+          }
+        },
+        "payment_modes": {
+          "cash": "نقدًا",
+          "credit_card": "بطاقة ائتمان",
+          "bank_transfer": "تحويل بنكي",
+          "other": "أخرى"
+        },
+        "payments": {
+          "entries": "الحركات",
+          "amount": "المبلغ",
+          "type": "النوع",
+          "mode": "الطريقة",
+          "types": {
+            "deposit": "عربون",
+            "payment": "دفعة",
+            "expense": "مصروف",
+            "refund": "استرداد",
+            "adjustment": "تسوية"
+          },
+          "cancel_entry": "إلغاء الحركة",
+          "edit_entry": "تعديل الحركة",
+          "no_entries": "لا توجد حركات",
+          "add_extra": "إضافة إضافي",
+          "add_deposit": "إضافة عربون",
+          "receipts": "الإيصالات الصادرة",
+          "date": "التاريخ",
+          "time": "الوقت",
+          "cancelled": "ملغى",
+          "no_receipts": "لا توجد إيصالات",
+          "print_bill": "طباعة الفاتورة المبدئية",
+          "print_receipt": "طباعة الإيصال"
+        },
+        "last_entrance": "آخر دخول",
+        "entrance_at": "{{date}} الساعة {{time}}",
+        "no_entrances": "لا يوجد دخول",
+        "all_entrances": "عرض الكل ←",
+        "attach_file": "إرفاق ملف",
+        "card": "البطاقة ←",
+        "leave": "خروج دون حفظ",
+        "back_to_map": "العودة إلى الخريطة",
+        "save": "حفظ",
+        "save_and_leave": "حفظ وخروج",
+        "save_and_back_to_map": "حفظ والعودة إلى الخريطة",
+        "updated": "آخر تعديل: {{date}}، الساعة {{time}}",
+        "updated_by": "آخر تعديل: {{date}}، الساعة {{time}}، {{user}}",
+        "entrances": {
+          "title": "الدخول",
+          "day": "اليوم",
+          "time": "الوقت",
+          "spot": "الموقع",
+          "close": "إغلاق"
+        },
+        "saved": {
+          "title": "تم حفظ الحجز",
+          "text": "تم حفظ تعديلات الحجز.",
+          "close": "إغلاق"
         }
       }
     },

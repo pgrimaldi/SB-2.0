@@ -1,0 +1,23 @@
+// A box of the page of a booking: white, with a thin border and a light shadow.
+@mixin box {
+  padding: 1rem 1.25rem;
+  border: 0.0625rem solid var(--color__layout__border);
+  border-radius: 0.25rem;
+  background: var(--color__layout__surface);
+  box-shadow: 0 0.0625rem 0.25rem var(--color__layout__shadow__light);
+}
+
+// The blue bold label of a group of values (e.g. "Pacchetto", "Dal").
+@mixin label {
+  color: var(--color__main__theme__one);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+}
+
+// A small icon button without a background (edit, delete).
+@mixin small-icon-button {
+  --icon-button-background: transparent;
+  --icon-button-size: 1.75rem;
+  --icon-button-icon-size: 1rem;
+}

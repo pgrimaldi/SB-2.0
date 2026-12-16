@@ -34,7 +34,11 @@ export interface BookingBoxContent {
   isCheckedIn: boolean;
   /** The bar on top of the box: green paid, yellow paid in part, red to pay. */
   paymentStatus: PaymentStatus | null;
-  /** The bar on the left: light blue daily, purple seasonal; online its lower half orange. */
+  /**
+   * The bar on the left: light blue for a booking of one day only, purple seasonal, none for the
+   * others; online its lower half orange.
+   */
+  isDaily: boolean;
   isSeasonal: boolean;
   isOnline: boolean;
 }

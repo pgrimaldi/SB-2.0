@@ -1,0 +1,216 @@
+<main class="reservation__detail">
+  <div class="reservation__detail__toolbar">
+    <a
+      class="reservation__detail__back"
+      [routerLink]="backUrl"
+      [attr.aria-label]="'management.bookings.reservation_detail.back' | translate"
+      [attr.title]="'management.bookings.reservation_detail.back' | translate"
+    >
+      <img [src]="backIcon" width="10" height="16" alt="" />
+    </a>
+    <div class="reservation__detail__checks">
+      <app-checkbox [formField]="detailForm.isCheckedIn" [hasLabelBefore]="true">
+        {{ 'management.bookings.reservation_detail.check_in' | translate }}
+      </app-checkbox>
+      <app-checkbox [formField]="detailForm.isCheckedOut" [hasLabelBefore]="true">
+        {{ 'management.bookings.reservation_detail.check_out' | translate }}
+      </app-checkbox>
+      <app-button
+        class="reservation__detail__outlined"
+        [appearance]="ButtonAppearance.Light"
+        [size]="ButtonSize.Small"
+        [disabled]="true"
+      >
+        {{ 'management.bookings.reservation_detail.actions' | translate }}
+      </app-button>
+    </div>
+    <app-button
+      class="reservation__detail__outlined"
+      [appearance]="ButtonAppearance.Light"
+      [size]="ButtonSize.Small"
+      [pathIcon]="addIcon"
+      [disabled]="true"
+    >
+      {{ 'management.bookings.reservation_detail.new_booking' | translate }}
+    </app-button>
+  </div>
+
+  @if (errorMessage(); as errorMessage) {
+    <div class="reservation__detail__failure">
+      <p class="reservation__detail__error">{{ errorMessage }}</p>
+      @if (!isRetryUseless()) {
+        <app-button [size]="ButtonSize.Small" (clicked)="reload()">
+          {{ 'table.load_error.retry' | translate }}
+        </app-button>
+      }
+    </div>
+  }
+
+  @if (reservation(); as reservation) {
+    <div class="reservation__detail__columns">
+      <div class="reservation__detail__main">
+        <app-reservation-customer-box [form]="detailForm" />
+        @for (line of reservation.lines; track line.id) {
+          <app-reservation-spot-box
+            [line]="line"
+            [spot]="detailForm.spots[$index]"
+            [dayPart]="detailForm.dayPart"
+            [moves]="movesByLine().get(line.id ?? '') ?? []"
+            [agreementOptions]="agreementOptions()"
+            [agreementError]="agreementPartners.loadError()"
+            (agreementOpenRequest)="agreementPartners.retry()"
+          />
+        }
+        <section class="reservation__detail__box reservation__detail__add">
+          <app-section-title
+            [text]="'management.bookings.reservation_detail.add.title' | translate"
+            [pathIcon]="servicesIcon"
+          />
+          <div class="reservation__detail__add__buttons">
+            <app-button
+              class="reservation__detail__outlined"
+              [appearance]="ButtonAppearance.Light"
+              [size]="ButtonSize.Small"
+              [isFullWidth]="true"
+              [disabled]="true"
+            >
+              {{ 'management.bookings.reservation_detail.add.bar_services' | translate }}
+            </app-button>
+            <app-button
+              class="reservation__detail__outlined"
+              [appearance]="ButtonAppearance.Light"
+              [size]="ButtonSize.Small"
+              [isFullWidth]="true"
+              [disabled]="true"
+            >
+              {{ 'management.bookings.reservation_detail.add.services' | translate }}
+            </app-button>
+            <app-button
+              class="reservation__detail__outlined"
+              [appearance]="ButtonAppearance.Light"
+              [size]="ButtonSize.Small"
+              [isFullWidth]="true"
+              [disabled]="true"
+            >
+              {{ 'management.bookings.reservation_detail.add.hourly_services' | translate }}
+            </app-button>
+          </div>
+        </section>
+        <app-filled-textarea
+          [label]="'management.bookings.reservation_detail.note' | translate"
+          [rows]="5"
+          [formField]="detailForm.note"
+          [error]="noteError()"
+        />
+      </div>
+
+      <aside class="reservation__detail__side">
+        <app-reservation-summary
+          [reservation]="reservation"
+          [form]="detailForm"
+          [agreementOptions]="agreementOptions()"
+        />
+        <app-reservation-payments [entries]="entries()" [receipts]="reservation.receipts" />
+        <section class="reservation__detail__box reservation__detail__entrance">
+          <span class="reservation__detail__label">
+            {{ 'management.bookings.reservation_detail.last_entrance' | translate }}
+          </span>
+          <span>
+            @if (lastEntrance(); as lastEntrance) {
+              {{ 'management.bookings.reservation_detail.entrance_at' | translate: lastEntrance }}
+            } @else {
+              {{ 'management.bookings.reservation_detail.no_entrances' | translate }}
+            }
+          </span>
+          <app-button
+            class="reservation__detail__link"
+            [appearance]="ButtonAppearance.Secondary"
+            [size]="ButtonSize.Small"
+            [disabled]="!reservation.entrances.length"
+            (clicked)="isEntrancesOpen.set(true)"
+          >
+            {{ 'management.bookings.reservation_detail.all_entrances' | translate }}
+          </app-button>
+        </section>
+        <div class="reservation__detail__links">
+          <app-button
+            [appearance]="ButtonAppearance.Secondary"
+            [size]="ButtonSize.Small"
+            [pathIcon]="attachIcon"
+            [disabled]="true"
+          >
+            {{ 'management.bookings.reservation_detail.attach_file' | translate }}
+          </app-button>
+          <app-button
+            [appearance]="ButtonAppearance.Secondary"
+            [size]="ButtonSize.Small"
+            [disabled]="true"
+          >
+            {{ 'management.bookings.reservation_detail.card' | translate }}
+          </app-button>
+        </div>
+        <div class="reservation__detail__save">
+          <app-button
+            class="reservation__detail__outlined"
+            [appearance]="ButtonAppearance.Light"
+            [size]="ButtonSize.Small"
+            [isFullWidth]="true"
+            [disabled]="isSaving()"
+            (clicked)="leave()"
+          >
+            {{ leaveTexts.leave | translate }}
+          </app-button>
+          <app-button
+            class="reservation__detail__outlined"
+            [appearance]="ButtonAppearance.Light"
+            [size]="ButtonSize.Small"
+            [isFullWidth]="true"
+            [disabled]="!canSave()"
+            [isLoading]="isSaving() && !leavesAfterSave()"
+            (clicked)="save(false)"
+          >
+            {{ 'management.bookings.reservation_detail.save' | translate }}
+          </app-button>
+          <app-button
+            class="reservation__detail__save__leave"
+            [size]="ButtonSize.Small"
+            [isFullWidth]="true"
+            [disabled]="!canSave()"
+            [isLoading]="isSaving() && leavesAfterSave()"
+            (clicked)="save(true)"
+          >
+            {{ leaveTexts.saveAndLeave | translate }}
+          </app-button>
+        </div>
+        @if (saveErrorMessage(); as saveErrorMessage) {
+          <p class="reservation__detail__error">{{ saveErrorMessage }}</p>
+        }
+        @if (updated(); as updated) {
+          <p class="reservation__detail__updated">
+            {{
+              (updated.user
+                ? 'management.bookings.reservation_detail.updated_by'
+                : 'management.bookings.reservation_detail.updated'
+              ) | translate: updated
+            }}
+          </p>
+        }
+      </aside>
+    </div>
+
+    <app-reservation-entrances-popup
+      [pathIcon]="closeIcon"
+      [entrances]="reservation.entrances"
+      [(open)]="isEntrancesOpen"
+    />
+  }
+</main>
+<app-message-popup
+  [pathIcon]="closeIcon"
+  [title]="'management.bookings.reservation_detail.saved.title' | translate"
+  [text]="'management.bookings.reservation_detail.saved.text' | translate"
+  [texts]="'management.bookings.reservation_detail.saved' | translate"
+  [(open)]="saved"
+/>
+<app-version-conflict-popup [pathIcon]="closeIcon" [(open)]="isConflictShown" />
+<app-page-spinner [isLoading]="isLoading()" />

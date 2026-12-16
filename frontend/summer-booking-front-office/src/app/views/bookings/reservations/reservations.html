@@ -58,7 +58,12 @@
   </app-table>
 </main>
 
-<app-reservation-filters-popup [pathIcon]="closeIcon" [(open)]="isFiltersOpen" />
+<app-reservation-filters-popup
+  [filters]="reservationFilters()"
+  [pathIcon]="closeIcon"
+  [(open)]="isFiltersOpen"
+  (applied)="reservationFilters.set($event)"
+/>
 
 <app-reservation-cancel-popup
   [idBookings]="idBookingsToDelete()"

@@ -14,7 +14,9 @@ Rotta `/beachmap` · vista `views/beachmap/` (`Beachmap`, `app-beachmap`). È la
   (`[bookedSpotMenu]` e `[bookedSpotMenuIcons]` di `app-configuration-grid`): "Apri prenotazione" con il documento,
   "Aggiungi assenza programmata" con il "+", "Miniplanner" con il calendario e "Storico" con il documento
   (`BookedSpotMenuAction`, testi in `management.beachmap.booked_spot_menu`). Il menu resta sopra il pannello: il primo
-  Esc chiude il menu, il secondo il pannello. Per ora le voci chiudono soltanto il menu.
+  Esc chiude il menu, il secondo il pannello. "Apri prenotazione" apre la pagina della prenotazione
+  (`reservationDetailUrl`, `docs/Pagine/dettaglio-prenotazione.md`) con la provenienza `beachmap` nello `state`
+  (`RESERVATION_ORIGIN_STATE`); le altre voci per ora chiudono soltanto il menu.
 - Dove il pannello è un popup (telefoni e schermi in verticale, `SIDE_PANEL_POPUP` di `side-panel-config.ts`) il clic
   su una postazione prenotata apre solo il menu, mai due popup uno sopra l'altro: in cima c'è "Info brevi prenotazione"
   con la "i" (`GeneralIcon_Info.svg`), che apre il popup della prenotazione (`(bookedSpotActionChosen)` di
@@ -94,17 +96,21 @@ Rotta `/beachmap` · vista `views/beachmap/` (`Beachmap`, `app-beachmap`). È la
   bordo grigio sottile. Il margine interno in alto si riduce di quanto cresce la barra, così i testi restano al loro
   posto.
 - La barra a sinistra del riquadro (0.1875rem, sopra il bordo sottile e sotto la barra del pagamento) dice il tipo di
-  prenotazione: azzurra (`--color__booking__daily` del tema) se giornaliera, cioè non stagionale, viola
-  (`--color__booking__seasonal`) se stagionale (`isSeasonal` di `GET /api/booking/map`); se la prenotazione è online
-  (`channel` `customer`, enum `BookingChannel`) la metà bassa è arancione (`--color__booking__online`). `SpotBooking.isSeasonal` e `isOnline`, classi `booking__box__seasonal` e
-  `__online`. Una prenotazione stagionale ha anche le date su fondo blu (`--color__main__theme__one`, testo bianco,
-  angoli di 0.125rem), larghe quanto il testo, senza spazi intorno al trattino come nel mockup (`01/06-30/09`): così
-  le date di una stagione intera stanno nella riga in tutte le lingue (il tedesco `01.06.-30.09.` è il più largo); il
-  blu prende 1px del margine a sinistra, accanto alla barra, e tutto il margine a destra. Le cornici di arrivo e
-  partenza sono bianche; la partenza non pagata ha il fondo bianco, perché il rosso si legga. Le due date sono isolate
-  per il bidi (`unicode-bidi: isolate`): senza spazi il trattino le unirebbe in un numero e in arabo uscirebbero in
-  ordine sbagliato. `channel` il backend non lo manda ancora: è chiesto nella sezione 5 di `Mappa - Frontend requests.md` e
-  fino ad allora non c'è arancione (nei mock alcune prenotazioni sono online).
+  prenotazione: azzurra (`--color__booking__daily` del tema) se giornaliera, cioè non stagionale e di un giorno solo
+  (tutte le postazioni della prenotazione, le `lines` della sua voce di `reservations`, nello stesso giorno; senza la
+  voce, `isFirstDay` e `isLastDay` insieme; i servizi e i tavoli non contano), viola (`--color__booking__seasonal`) se
+  stagionale (`isSeasonal` di `GET /api/booking/map`), nessun colore per le altre (non stagionali di più giorni); se la
+  prenotazione è online (`channel` `customer`, enum `BookingChannel`) la metà bassa è arancione
+  (`--color__booking__online`), anche senza il colore del tipo. `SpotBooking.isDaily`, `isSeasonal` e `isOnline`, classi
+  `booking__box__daily`, `__seasonal` e `__online`. Una prenotazione stagionale ha anche le date su fondo blu
+  (`--color__main__theme__one`, testo bianco, angoli di 0.125rem), larghe quanto il testo, senza spazi intorno al
+  trattino come nel mockup (`01/06-30/09`): così le date di una stagione intera stanno nella riga in tutte le lingue (il
+  tedesco `01.06.-30.09.` è il più largo); il blu prende 1px del margine a sinistra, accanto alla barra, e tutto il
+  margine a destra. Le cornici di arrivo e partenza sono bianche; la partenza non pagata ha il fondo bianco, perché il
+  rosso si legga. Le due date sono isolate per il bidi (`unicode-bidi: isolate`): senza spazi il trattino le unirebbe in
+  un numero e in arabo uscirebbero in ordine sbagliato. `channel` il backend non lo manda ancora: è chiesto nella
+  sezione 5 di `Mappa - Frontend requests.md` e fino ad allora non c'è arancione (nei mock alcune prenotazioni sono
+  online).
 - `from` e `to` il backend non li manda ancora: sono chiesti nel documento `Mappa - Frontend requests.md` di
   `shared documentation/Modifiche per il backend/`. Fino ad allora la riga delle date resta vuota.
 - Con Mattina o Pomeriggio una prenotazione solo dell'altra mezza giornata non cambia la postazione; le riserve
@@ -158,7 +164,7 @@ Rotta `/beachmap` · vista `views/beachmap/` (`Beachmap`, `app-beachmap`). È la
   del riquadro, `app-booked-spot` (`components/management/beachmap/booked-spot/`): l'icona "occupata" scelta in
   Configura mappa per l'ombrellone o per il suo articolo (`occupied` di `settings.icons`; senza, quella libera), di
   3rem come le altre, con i segni della prenotazione (`BookedSpotContent`): in basso a sinistra un pallino di
-  0.625rem con il tipo, azzurro o viola come la barra a sinistra del riquadro; al centro un pallino arancione se è
+  0.625rem con il tipo, azzurro o viola come la barra a sinistra del riquadro (nessun pallino senza colore); al centro un pallino arancione se è
   online; in alto a destra il pallino rosso del check-in non fatto; la lettera della mezza giornata (la stessa del
   riquadro, bianca in grassetto di 0.75rem con un contorno scuro, `--color__booking__letter__shadow`) in alto a
   sinistra per la mattina e in basso a destra per il pomeriggio (`isAfternoon`). Sotto, il numero su una pillola
@@ -213,8 +219,9 @@ Rotta `/beachmap` · vista `views/beachmap/` (`Beachmap`, `app-beachmap`). È la
   `MapReservation` in `entities/beachmap/`, giorni a mezzanotte UTC e orari senza secondi come li dà
   `BookingMapService`), così potrà funzionare anche senza rete. `reservations` è chiesto nella sezione 3 di
   `Mappa - Frontend requests.md`: finché il backend non lo manda (elenco vuoto) il clic su una postazione prenotata apre
-  solo il menu e "Info brevi prenotazione" non apre niente; con i mock i dati sono inventati. Se la prenotazione non c'è
-  più nella lettura successiva del giorno, o quella lettura fallisce, il pannello si chiude.
+  solo il menu e "Info brevi prenotazione" non apre niente; con i mock i dati sono inventati, ma gli id delle
+  prenotazioni sono quelli dell'elenco Prenotazioni, così "Apri prenotazione" la apre (cliente e giorni restano diversi).
+  Se la prenotazione non c'è più nella lettura successiva del giorno, o quella lettura fallisce, il pannello si chiude.
 - Il pannello è solo da consultare: non modifica mai la prenotazione, che si apre completa (e si modifica) con "Apri
   prenotazione". Mostra i dati dell'ultima lettura della mappa.
 - In cima, della riga cliccata: icona della postazione (in grigio), settore - numero, i giorni ("Prenotazione - 3
@@ -235,8 +242,9 @@ Rotta `/beachmap` · vista `views/beachmap/` (`Beachmap`, `app-beachmap`). È la
   bambino, fumatore, lucchetto, punto interrogativo, punto esclamativo, spunta, croce, freccia in su, auto; icone
   dell'utente `beach_booking_dog`, `_disabled`, `_baby`, `_smoking`, `_lock`, `_question`, `_exclamation`, `_check`,
   `_cross`, `_arrow_up` e `_parking.svg`): ci sono sempre tutte, accese quelle di `customerTags` della prenotazione.
-- "Cosa vuoi fare?", "Apri prenotazione", "Scheda cliente", "Segnala ingresso", le matite di Dal, al e Saldo finale e
-  le icone per ora non fanno niente (vedi "Pagina Mappa" in `docs/TODO.md`).
+- "Apri prenotazione" apre la pagina della prenotazione come la voce del menu della postazione (`(openReservation)` di
+  `app-booking-panel`, con l'id della prenotazione). "Cosa vuoi fare?", "Scheda cliente", "Segnala ingresso", le matite
+  di Dal, al e Saldo finale e le icone per ora non fanno niente (vedi "Pagina Mappa" in `docs/TODO.md`).
 - Testi `management.beachmap.booking_panel.*`; icone dei riquadri `Beachmap_Customer`, `_Package`, `_Bar`,
   `_Services`, `_Hourly`, `_Agreement` e `_Group.svg`.
 
@@ -252,9 +260,10 @@ Rotta `/beachmap` · vista `views/beachmap/` (`Beachmap`, `app-beachmap`). È la
   saldare) e "Tipologia di prenotazione" (giornaliere, stagionali, online, mattutine, pomeridiane, con
   convenzioni, senza check-in, in arrivo, in uscita, in uscita e non pagate del tutto, con note).
 - Ogni voce ha a sinistra un riquadro di esempio, lo stesso `app-booking-box` della mappa, con il segno di quella voce
-  (gli altri riquadri sono giornalieri, con il check-in fatto e senza barra del pagamento): numero 123, un cliente di
-  esempio tradotto e le date 11/07 - 13/07 nel formato della lingua, scelte con cifre strette perché stiano nella riga
-  del riquadro; la stagionale ha le date di una stagione, 01/06-30/09. A destra il testo, con le parole chiave in grassetto (`**…**` nei testi, `boldParts`).
+  (gli altri riquadri sono di più giorni e non stagionali, quindi senza colore del tipo, con il check-in fatto e senza
+  barra del pagamento): numero 123, un cliente di esempio tradotto e le date 11/07 - 13/07 nel formato della lingua,
+  scelte con cifre strette perché stiano nella riga del riquadro; la giornaliera ha un giorno solo, 11/07 - 11/07, e la
+  stagionale le date di una stagione, 01/06-30/09. A destra il testo, con le parole chiave in grassetto (`**…**` nei testi, `boldParts`).
 - Nei testi la lettera delle mezze giornate e la scritta della convenzione sono quelle dei riquadri (`{{letter}}` da
   `management.beachmap.day_part`, `{{badge}}` da `management.beachmap.agreement`).
 - Il riquadro ha sempre `direction: ltr`, come la griglia: in arabo la legenda lo mostra come la mappa (barra a

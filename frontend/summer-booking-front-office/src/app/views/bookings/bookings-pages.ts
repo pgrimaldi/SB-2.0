@@ -10,16 +10,39 @@ export interface BookingsPage {
   readPermission?: Permission;
   /** Set once the page is built; without it the route shows nothing. */
   loadComponent?: Route['loadComponent'];
+  /** Pages opened from this one, under the same item of the panel. */
+  subPages?: readonly Route[];
+}
+
+const RESERVATIONS_PATH = 'reservations';
+export const RESERVATIONS_URL = `/bookings/${RESERVATIONS_PATH}`;
+export const RESERVATION_ID_PARAM = 'idReservation';
+/** Key of the navigation state that tells the page of a booking who opened it (`ReservationDetailOrigin`). */
+export const RESERVATION_ORIGIN_STATE = 'reservationOrigin';
+
+/** The page of a booking, under the list of the bookings. */
+export function reservationDetailUrl(idReservation: string): string[] {
+  return [RESERVATIONS_URL, idReservation];
 }
 
 /** In menu order. The single source of both the routes (app.routes.ts) and the side panel. */
 export const BOOKINGS_PAGES: readonly BookingsPage[] = [
   {
-    path: 'reservations',
+    path: RESERVATIONS_PATH,
     label: 'management.bookings.menu.reservations',
     readPermission: Permission.BookingsList,
     loadComponent: () =>
       import('./reservations/reservations').then((component) => component.Reservations),
+    subPages: [
+      {
+        path: `${RESERVATIONS_PATH}/:${RESERVATION_ID_PARAM}`,
+        canActivate: [bookingsPageGuard(Permission.BookingsRead)],
+        loadComponent: () =>
+          import('./reservations/reservation-detail/reservation-detail').then(
+            (component) => component.ReservationDetail,
+          ),
+      },
+    ],
   },
   { path: 'transactions', label: 'management.bookings.menu.transactions' },
   { path: 'payment-requests', label: 'management.bookings.menu.payment_requests' },

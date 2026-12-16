@@ -61,13 +61,16 @@ export const routes: Routes = [
           import('./views/bookings/bookings').then((component) => component.Bookings),
         children: [
           { path: '', pathMatch: 'full', redirectTo: BOOKINGS_PAGES[0].path },
-          ...BOOKINGS_PAGES.map(({ path, readPermission, loadComponent }) => ({
-            path,
-            canActivate: readPermission ? [bookingsPageGuard(readPermission)] : [],
-            ...(loadComponent
-              ? { loadComponent, canDeactivate: [unsavedChangesGuard] }
-              : { children: [] }),
-          })),
+          ...BOOKINGS_PAGES.flatMap(({ path, readPermission, loadComponent, subPages = [] }) => [
+            {
+              path,
+              canActivate: readPermission ? [bookingsPageGuard(readPermission)] : [],
+              ...(loadComponent
+                ? { loadComponent, canDeactivate: [unsavedChangesGuard] }
+                : { children: [] }),
+            },
+            ...subPages.map((subPage) => ({ ...subPage, canDeactivate: [unsavedChangesGuard] })),
+          ]),
         ],
       },
       {
