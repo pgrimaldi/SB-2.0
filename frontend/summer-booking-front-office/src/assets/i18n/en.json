@@ -125,8 +125,7 @@
       "not_found": "The user no longer exists: it may already have been deleted.",
       "cannot_modify_self": "You cannot delete or change your own account here.",
       "role_not_assignable": "This account cannot be managed from the panel.",
-      "property_required": "Your account is not linked to a property: sign in with an account of the property.",
-      "username_taken": "An account with this username already exists."
+      "property_required": "Your account is not linked to a property: sign in with an account of the property."
     },
     "booking": {
       "property_required": "Your account is not linked to a property: sign in with an account of the property.",
@@ -183,11 +182,11 @@
       "cell_outside_grid": "The cell is outside the grid: the rows or the items per row may have changed.",
       "cell_occupied": "The cell is already taken: the map has been updated.",
       "label_taken": "The number/name {{label}} is already used by another spot.",
-      "beach_element_not_editable": "This beach element cannot be changed.",
       "beach_element_not_found": "The beach element is no longer available: choose another one.",
       "selection_not_rectangular": "The chosen cells must form a rectangle.",
       "spot_spans_cells": "This element covers more than one cell and an item takes only one: free it before choosing an item.",
-      "spot_booked": "The spot has bookings from today on: its item cannot be changed or replaced by a beach element."
+      "spot_booked": "The spot has bookings from today on: its item cannot be changed or replaced by a beach element.",
+      "area_overbooked": "On {day, date, medium} this area already has {seats, plural, one {# seat booked} other {# seats booked}}, more than the new maximum."
     },
     "catalog": {
       "sector_in_use": "The sector/row {{sectorName}} is in use and cannot be deleted: spots on the map {{mapSpots}}, price lists {{priceLists}}, stay limits {{stayLimits}}, discounts {{discounts}}, services {{services}}, automatic prices {{automaticPrices}}.",
@@ -293,7 +292,7 @@
     },
     "login": {
       "title": "Sign in",
-      "username": "Email or username",
+      "email": "Email",
       "password": "Password",
       "remember": "Remember me",
       "forgot": "Forgot password?",
@@ -332,7 +331,6 @@
     },
     "account": {
       "title": "Account",
-      "username": "Username",
       "email": "Email",
       "email_info": "Changing the email will require your password and a code we will send to the new address, as a security check.",
       "phone": "Mobile",
@@ -494,6 +492,7 @@
         "services": "Services",
         "hourly_services": "Hourly services",
         "agreements": "Agreements",
+        "deleted_agreement": "Deleted agreement",
         "note": "Notes",
         "note_updated": "Last edited: {{date}}, {{time}}",
         "note_updated_by": "Last edited: {{date}}, {{time}}, {{user}}",
@@ -1606,7 +1605,14 @@
               "customer_updated": "Customer details changed",
               "customer_deleted": "Customer deleted",
               "customers_exported": "Customers exported",
-              "contract_acceptance_changed": "Contract acceptance changed"
+              "contract_acceptance_changed": "Contract acceptance changed",
+              "email_code_requested": "Code for the new email requested",
+              "email_code_failed": "Wrong code for the new email",
+              "email_changed": "Email changed",
+              "two_factor_enabled": "Two-factor authentication turned on",
+              "two_factor_disabled": "Two-factor authentication turned off",
+              "current_password_failed": "Wrong current password",
+              "current_password_locked": "Changes locked after too many wrong passwords"
             },
             "catalog": {
               "inventory_item_created": "Warehouse item added",
@@ -2661,6 +2667,12 @@
           "text": "Do you really want to free the cell? The spot {{label}} will be removed from the map.",
           "cancel": "Cancel",
           "confirm": "Free"
+        },
+        "overbooked": {
+          "title": "Area already booked",
+          "text": "On {day, date, medium} this area already has {seats, plural, one {# seat booked} other {# seats booked}}, more than the new maximum. The bookings stay as they are. Do you want to save anyway?",
+          "cancel": "Cancel",
+          "confirm": "Save"
         }
       }
     }
@@ -2863,6 +2875,9 @@
         "max_days": "The maximum number of days cannot be less than the minimum.",
         "overlap": "This row/sector already has a rule on these dates."
       }
+    },
+    "configuration": {
+      "selection_not_rectangular": "The chosen cells must form a rectangle."
     },
     "account": {
       "contact_method_required": "Enable at least one contact method.",

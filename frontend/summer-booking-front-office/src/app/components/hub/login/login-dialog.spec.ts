@@ -165,7 +165,7 @@ describe('LoginDialog', () => {
               code: ApiErrorCode.ValidationFailed,
               title: ApiErrorCode.ValidationFailed,
               errors: [
-                { field: 'username', code: ApiErrorCode.ValidationMaxLength, args: { max: 255 } },
+                { field: 'email', code: ApiErrorCode.ValidationMaxLength, args: { max: 255 } },
               ],
             },
           }),

@@ -6,7 +6,7 @@
 
 ```json
 {
-  "username": "string",
+  "email": "string",
   "password": "string",
   "remember": "boolean",
   "app": "string"
@@ -42,7 +42,7 @@
 
 | Campo | Tipo |
 |---|---|
-| `username` | string |
+| `email` | string |
 | `password` | string |
 | `remember` | boolean |
 | `app` | string |
@@ -133,7 +133,6 @@ Nessun payload.
 ```json
 {
   "email": "string",
-  "username": "string | null",
   "firstName": "string | null",
   "lastName": "string | null",
   "phoneCountryCode": "string | null",
@@ -165,7 +164,6 @@ Nessun payload.
 | Campo | Tipo |
 |---|---|
 | `email` | string |
-| `username` | string \| null |
 | `firstName` | string \| null |
 | `lastName` | string \| null |
 | `phoneCountryCode` | string \| null |
@@ -197,7 +195,6 @@ stesso corpo con il codice in `emailCode` salva tutto.
 
 ```json
 {
-  "username": "string | null",
   "email": "string",
   "firstName": "string | null",
   "lastName": "string | null",
@@ -217,7 +214,8 @@ stesso corpo con il codice in `emailCode` salva tutto.
 
 **Response JSON**
 
-200: lo stesso corpo di GET `/api/identity/me`, con i dati salvati e la nuova `version` (anche nell'header `ETag`).
+200: lo stesso corpo di GET `/api/identity/me`, con i dati salvati e la nuova `version` (anche nell'header `ETag`); dopo
+una nuova email (con il codice) o la 2FA accesa o spenta, in più `session`.
 
 202 (nuova email, `emailCode` `null`):
 
@@ -232,7 +230,6 @@ stesso corpo con il codice in `emailCode` salva tutto.
 
 | Campo | Tipo |
 |---|---|
-| `username` | string \| null |
 | `email` | string |
 | `firstName` | string \| null |
 | `lastName` | string \| null |
@@ -250,7 +247,7 @@ stesso corpo con il codice in `emailCode` salva tutto.
 
 **Response tabella**
 
-200: come GET `/api/identity/me`. 202:
+200: come GET `/api/identity/me`, più `session` (`AuthSession` \| null, solo dopo una nuova email o la 2FA cambiata). 202:
 
 | Campo | Tipo |
 |---|---|
@@ -513,63 +510,6 @@ Nessun payload.
       "reservationId": "string (UUID)",
       "bookingNumber": "string"
     }
-  ],
-  "reservations": [
-    {
-      "id": "string (UUID)",
-      "customer": {
-        "id": "string (UUID)",
-        "fullName": "string | null"
-      },
-      "paymentStatus": "string (enum PaymentStatus)",
-      "amounts": {
-        "total": "number (decimale)",
-        "deposit": "number (decimale)",
-        "balanceDue": "number (decimale)"
-      },
-      "note": "string | null",
-      "noteUpdatedAt": "string (data e ora UTC, ISO 8601) | null",
-      "noteUpdatedByName": "string | null",
-      "customerTags": "string[] (anche vuoto)",
-      "lines": [
-        {
-          "id": "string (UUID)",
-          "spotId": "string (UUID) | null",
-          "spotLabel": "string | null",
-          "sectorName": "string | null",
-          "from": "string (data, AAAA-MM-GG)",
-          "to": "string (data, AAAA-MM-GG)",
-          "packageName": "string | null",
-          "amount": "number (decimale) | null",
-          "agreementPartnerId": "string (UUID) | null",
-          "agreementPartnerName": "string | null",
-          "additionals": [
-            {
-              "name": "string",
-              "quantity": "number (intero)",
-              "amount": "number (decimale) | null"
-            }
-          ]
-        }
-      ],
-      "services": [
-        {
-          "id": "string (UUID)",
-          "kind": "string (enum ReservationServiceKind)",
-          "name": "string",
-          "quantity": "number (intero)",
-          "date": "string (data, AAAA-MM-GG) | null",
-          "slotStart": "string (HH:mm:ss) | null",
-          "slotEnd": "string (HH:mm:ss) | null",
-          "amount": "number (decimale) | null"
-        }
-      ],
-      "group": {
-        "id": "string (UUID)",
-        "name": "string",
-        "reservationCount": "number (intero)"
-      }
-    }
   ]
 }
 ```
@@ -615,48 +555,130 @@ Nessun payload.
 | `released[].state` | string (enum ResaleOfferState) |
 | `released[].reservationId` | string (UUID) |
 | `released[].bookingNumber` | string |
-| `reservations[]` | MapReservation[] (array di oggetti, anche vuoto) |
-| `reservations[].id` | string (UUID) |
-| `reservations[].customer` | ReservationCustomer (oggetto) \| null |
-| `reservations[].customer.id` | string (UUID) |
-| `reservations[].customer.fullName` | string \| null |
-| `reservations[].paymentStatus` | string (enum PaymentStatus) |
-| `reservations[].amounts` | ReservationAmounts (oggetto) \| null |
-| `reservations[].amounts.total` | number (decimale) |
-| `reservations[].amounts.deposit` | number (decimale) |
-| `reservations[].amounts.balanceDue` | number (decimale) |
-| `reservations[].note` | string \| null |
-| `reservations[].noteUpdatedAt` | string (data e ora UTC, ISO 8601) \| null |
-| `reservations[].noteUpdatedByName` | string \| null |
-| `reservations[].customerTags` | string[] (anche vuoto) |
-| `reservations[].lines[]` | ReservationLine[] (array di oggetti) |
-| `reservations[].lines[].id` | string (UUID) |
-| `reservations[].lines[].spotId` | string (UUID) \| null |
-| `reservations[].lines[].spotLabel` | string \| null |
-| `reservations[].lines[].sectorName` | string \| null |
-| `reservations[].lines[].from` | string (data, AAAA-MM-GG) |
-| `reservations[].lines[].to` | string (data, AAAA-MM-GG) |
-| `reservations[].lines[].packageName` | string \| null |
-| `reservations[].lines[].amount` | number (decimale) \| null |
-| `reservations[].lines[].agreementPartnerId` | string (UUID) \| null |
-| `reservations[].lines[].agreementPartnerName` | string \| null |
-| `reservations[].lines[].additionals[]` | ReservationAdditional[] (array di oggetti, anche vuoto) |
-| `reservations[].lines[].additionals[].name` | string |
-| `reservations[].lines[].additionals[].quantity` | number (intero) |
-| `reservations[].lines[].additionals[].amount` | number (decimale) \| null |
-| `reservations[].services[]` | ReservationService[] (array di oggetti, anche vuoto) |
-| `reservations[].services[].id` | string (UUID) |
-| `reservations[].services[].kind` | string (enum ReservationServiceKind) |
-| `reservations[].services[].name` | string |
-| `reservations[].services[].quantity` | number (intero) |
-| `reservations[].services[].date` | string (data, AAAA-MM-GG) \| null |
-| `reservations[].services[].slotStart` | string (HH:mm:ss) \| null |
-| `reservations[].services[].slotEnd` | string (HH:mm:ss) \| null |
-| `reservations[].services[].amount` | number (decimale) \| null |
-| `reservations[].group` | ReservationGroup (oggetto) \| null |
-| `reservations[].group.id` | string (UUID) |
-| `reservations[].group.name` | string |
-| `reservations[].group.reservationCount` | number (intero) |
+
+## GET `/api/booking/map/reservations?date={date}`
+
+**Payload JSON** (query string)
+
+```json
+{
+  "date": "string (data, AAAA-MM-GG)"
+}
+```
+
+**Response JSON**
+
+```json
+[
+  {
+    "id": "string (UUID)",
+    "customer": {
+      "id": "string (UUID)",
+      "fullName": "string | null"
+    },
+    "paymentStatus": "string (enum PaymentStatus)",
+    "amounts": {
+      "total": "number (decimale)",
+      "deposit": "number (decimale)",
+      "balanceDue": "number (decimale)"
+    },
+    "note": "string | null",
+    "noteUpdatedAt": "string (data e ora UTC, ISO 8601) | null",
+    "noteUpdatedByName": "string | null",
+    "customerTags": "string[] (anche vuoto)",
+    "lines": [
+      {
+        "id": "string (UUID)",
+        "spotId": "string (UUID) | null",
+        "spotLabel": "string | null",
+        "sectorName": "string | null",
+        "from": "string (data, AAAA-MM-GG)",
+        "to": "string (data, AAAA-MM-GG)",
+        "packageName": "string | null",
+        "amount": "number (decimale) | null",
+        "agreementPartnerId": "string (UUID) | null",
+        "agreementPartnerName": "string | null",
+        "additionals": [
+          {
+            "name": "string",
+            "quantity": "number (intero)",
+            "amount": "number (decimale) | null"
+          }
+        ]
+      }
+    ],
+    "services": [
+      {
+        "id": "string (UUID)",
+        "kind": "string (enum ReservationServiceKind)",
+        "name": "string",
+        "quantity": "number (intero)",
+        "date": "string (data, AAAA-MM-GG) | null",
+        "slotStart": "string (HH:mm:ss) | null",
+        "slotEnd": "string (HH:mm:ss) | null",
+        "amount": "number (decimale) | null"
+      }
+    ],
+    "group": {
+      "id": "string (UUID)",
+      "name": "string",
+      "reservationCount": "number (intero)"
+    }
+  }
+]
+```
+
+**Payload tabella** (query string)
+
+| Campo | Tipo |
+|---|---|
+| `date` | string (data, AAAA-MM-GG) |
+
+**Response tabella**
+
+| Campo | Tipo |
+|---|---|
+| `[].id` | string (UUID) |
+| `[].customer` | ReservationCustomer (oggetto) \| null |
+| `[].customer.id` | string (UUID) |
+| `[].customer.fullName` | string \| null |
+| `[].paymentStatus` | string (enum PaymentStatus) |
+| `[].amounts` | ReservationAmounts (oggetto) \| null |
+| `[].amounts.total` | number (decimale) |
+| `[].amounts.deposit` | number (decimale) |
+| `[].amounts.balanceDue` | number (decimale) |
+| `[].note` | string \| null |
+| `[].noteUpdatedAt` | string (data e ora UTC, ISO 8601) \| null |
+| `[].noteUpdatedByName` | string \| null |
+| `[].customerTags` | string[] (anche vuoto) |
+| `[].lines[]` | ReservationLine[] (array di oggetti) |
+| `[].lines[].id` | string (UUID) |
+| `[].lines[].spotId` | string (UUID) \| null |
+| `[].lines[].spotLabel` | string \| null |
+| `[].lines[].sectorName` | string \| null |
+| `[].lines[].from` | string (data, AAAA-MM-GG) |
+| `[].lines[].to` | string (data, AAAA-MM-GG) |
+| `[].lines[].packageName` | string \| null |
+| `[].lines[].amount` | number (decimale) \| null |
+| `[].lines[].agreementPartnerId` | string (UUID) \| null |
+| `[].lines[].agreementPartnerName` | string \| null |
+| `[].lines[].additionals[]` | ReservationAdditional[] (array di oggetti, anche vuoto) |
+| `[].lines[].additionals[].name` | string |
+| `[].lines[].additionals[].quantity` | number (intero) |
+| `[].lines[].additionals[].amount` | number (decimale) \| null |
+| `[].services[]` | ReservationService[] (array di oggetti, anche vuoto) |
+| `[].services[].id` | string (UUID) |
+| `[].services[].kind` | string (enum ReservationServiceKind) |
+| `[].services[].name` | string |
+| `[].services[].quantity` | number (intero) |
+| `[].services[].date` | string (data, AAAA-MM-GG) \| null |
+| `[].services[].slotStart` | string (HH:mm:ss) \| null |
+| `[].services[].slotEnd` | string (HH:mm:ss) \| null |
+| `[].services[].amount` | number (decimale) \| null |
+| `[].group` | ReservationGroup (oggetto) \| null |
+| `[].group.id` | string (UUID) |
+| `[].group.name` | string |
+| `[].group.reservationCount` | number (intero) |
 
 # Prenotazioni
 
@@ -1675,8 +1697,8 @@ Nessun payload.
       "name": "string",
       "totalQuantity": "number (intero)",
       "availableQuantity": "number (intero)",
-      "thresholdQuantity": "number (intero) | null",
-      "isThresholdWarningActive": "boolean"
+      "lowStockThreshold": "number (intero) | null",
+      "lowStockAlertEnabled": "boolean"
     }
   ]
 }
@@ -1705,8 +1727,8 @@ Nessun payload.
 | `rows[].name` | string |
 | `rows[].totalQuantity` | number (intero) |
 | `rows[].availableQuantity` | number (intero) |
-| `rows[].thresholdQuantity` | number (intero) \| null |
-| `rows[].isThresholdWarningActive` | boolean |
+| `rows[].lowStockThreshold` | number (intero) \| null |
+| `rows[].lowStockAlertEnabled` | boolean |
 
 # Configurazione
 
@@ -2053,6 +2075,9 @@ Nessun payload.
 | `[].version` | string |
 
 ## PUT `/api/catalog/map/spots/{id}`
+
+Query facoltativa `force=true`: solo dopo che l'utente ha confermato di abbassare il massimo di un'area sotto i posti
+già prenotati (409 `map.area_overbooked`).
 
 **Payload JSON**
 

@@ -233,8 +233,20 @@ export class AuthBehaviour implements OnDestroy {
    * when the session changed hands meanwhile.
    */
   renew(call: () => Observable<AuthSession>): Observable<boolean> {
+    return this.renewWith(call, (session) => session).pipe(map((answer) => answer !== null));
+  }
+
+  /**
+   * As `renew`, for a call whose answer brings the new session only sometimes (`sessionOf`, null
+   * when it does not): answers the answer, or null, changing nothing here, when the session changed
+   * hands meanwhile.
+   */
+  renewWith<T>(
+    call: () => Observable<T>,
+    sessionOf: (answer: T) => AuthSession | null,
+  ): Observable<T | null> {
     const generation = this.generation;
-    const send = (): Observable<AuthSession | null> =>
+    const send = (): Observable<T | null> =>
       this.oneAtATime(() => {
         if (generation !== this.generation) {
           return of(null);
@@ -252,11 +264,14 @@ export class AuthBehaviour implements OnDestroy {
           : throwError(() => error),
       ),
       map((answer) => {
-        if (!answer || generation !== this.generation) {
-          return false;
+        if (answer === null || generation !== this.generation) {
+          return null;
         }
-        this.session.set({ accessToken: answer.accessToken, user: answer.user });
-        return true;
+        const session = sessionOf(answer);
+        if (session) {
+          this.session.set({ accessToken: session.accessToken, user: session.user });
+        }
+        return answer;
       }),
     );
   }

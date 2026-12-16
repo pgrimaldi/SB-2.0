@@ -4,12 +4,6 @@
 
     <div class="account__popup__fields">
       <app-filled-text-field
-        [label]="'management.account.username' | translate"
-        autocomplete="off"
-        [formField]="accountForm.username"
-        [error]="usernameError()"
-      />
-      <app-filled-text-field
         [label]="'management.account.email' | translate"
         [isMandatory]="true"
         [isCodeField]="true"

@@ -11,7 +11,6 @@ export class SubscriptionSummary {
 /** `GET /api/identity/me`: the signed-in user, read when the session opens and kept in memory. */
 export class Me {
   email: string | null = null;
-  username: string | null = null;
   firstName: string | null = null;
   lastName: string | null = null;
   /** Without `+`. */

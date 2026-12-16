@@ -197,6 +197,11 @@ function withVersion(placed: MapSpot): MapSpot {
 /** Spots with bookings from today on (invented: B3, A3, A4, A6, A8, C5, D10): their article cannot change. */
 export const BOOKED_SPOT_IDS: readonly string[] = [2, 4, 5, 7, 9, 12, 14].map(placedSpotId);
 
+/** Invented: every area has this many seats booked, in `AREA_BOOKED_IN_DAYS` days from today. */
+const AREA_BOOKED_SEATS = 3;
+const AREA_BOOKED_IN_DAYS = 10;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 /** The settings as the backend keeps them: the versions are worked out for every answer. */
 let settings: Omit<MapSettings, 'backgroundVersion' | 'configurationVersion'> = {
   rows: 6,
@@ -655,10 +660,10 @@ export const fillMapCellsMock = (request: HttpRequest<unknown>): Observable<Http
 };
 
 /**
- * `POST /api/catalog/map/spots` with a beach element, as asked to the backend (Configurazione Mappa -
- * Frontend requests.md, section 5): one spot with the element in each chosen cell. 400
- * validation.failed on `cells` and `beachElementId`, 422 map.cell_outside_grid, 409 map.cell_occupied,
- * 404 map.beach_element_not_found. 201 with the spots created.
+ * `POST /api/catalog/map/spots` with a beach element, as the backend's `BeachElementAsync`: one spot
+ * that covers all the chosen cells, which must form a rectangle. 400 validation.failed on `cells` and
+ * `beachElementId`, 422 map.cell_outside_grid, 409 map.cell_occupied, 404
+ * map.beach_element_not_found, 422 map.selection_not_rectangular. 201 with the spot created.
  */
 function fillWithBeachElementMock(
   request: HttpRequest<unknown>,
@@ -694,15 +699,24 @@ function fillWithBeachElementMock(
   if (!element) {
     return problem(request, 404, ApiErrorCode.MapBeachElementNotFound);
   }
-  const created = chosen.map((cell): MapSpot => ({
-    ...spot(crypto.randomUUID(), cell.row, cell.column, BEACH_ELEMENT_SPOT_TYPE, ''),
+  const top = Math.min(...chosen.map(({ row }) => row));
+  const left = Math.min(...chosen.map(({ column }) => column));
+  const rowSpan = Math.max(...chosen.map(({ row }) => row)) - top + 1;
+  const columnSpan = Math.max(...chosen.map(({ column }) => column)) - left + 1;
+  if (rowSpan * columnSpan !== chosen.length) {
+    return problem(request, 422, ApiErrorCode.MapSelectionNotRectangular);
+  }
+  const created: MapSpot = {
+    ...spot(crypto.randomUUID(), top, left, BEACH_ELEMENT_SPOT_TYPE, ''),
+    rowSpan,
+    columnSpan,
     label: null,
     beachElementId: element.id,
-  }));
-  placedSpots = [...placedSpots, ...created];
-  return of(
-    new HttpResponse({ status: 201, url: request.url, body: created.map(withVersion) }),
-  ).pipe(delay(300));
+  };
+  placedSpots = [...placedSpots, created];
+  return of(new HttpResponse({ status: 201, url: request.url, body: [withVersion(created)] })).pipe(
+    delay(300),
+  );
 }
 
 /**
@@ -717,15 +731,14 @@ export const beachElementsMock = (request: HttpRequest<unknown>): Observable<Htt
     : unauthorized(request);
 
 /**
- * `PUT /api/catalog/map/spots/{id}` as asked to the backend (Configurazione Mappa - Frontend
- * requests.md, section 3): the spot keeps its id and cells and takes the article or the beach element
- * of the body, with the version of the spot in `If-Match` (section 6: 409 resource.version_conflict
- * after 404 map.spot_not_found, `ETag` on success). An article: 400 validation.failed on `spotType`,
- * `label` and `areaSeatCount`, 422
- * map.spot_spans_cells on an element that covers more cells, 409 map.label_taken with `{ label }`
- * (other spots, without telling capitals from small letters), 404 catalog.sector_not_found. A beach
- * element: `changeToBeachElementMock`. 404 map.spot_not_found, 401 without a valid access token. 200
- * with the spot.
+ * `PUT /api/catalog/map/spots/{id}`: the spot keeps its id and cells and takes the article or the
+ * beach element of the body, with the version of the spot in `If-Match` (409
+ * resource.version_conflict after 404 map.spot_not_found, `ETag` on success). An article: 400
+ * validation.failed on `spotType`, `label` and `areaSeatCount`, 422 map.spot_spans_cells on an element
+ * that covers more cells, 409 map.label_taken with `{ label }` (other spots, without telling capitals
+ * from small letters), 404 catalog.sector_not_found, 409 map.area_overbooked with `{ day, seats }`
+ * when the maximum of an area goes below `AREA_BOOKED_SEATS`, unless `force=true`. A beach element:
+ * `changeToBeachElementMock`. 401 without a valid access token. 200 with the spot.
  */
 export const updateMapSpotMock = (
   request: HttpRequest<unknown>,
@@ -795,6 +808,21 @@ export const updateMapSpotMock = (
     )
   ) {
     return problem(request, 404, ApiErrorCode.CatalogSectorNotFound);
+  }
+  if (
+    request.params.get('force') !== 'true' &&
+    article?.code === spot.spotType &&
+    spot.isArea &&
+    seats !== null &&
+    (spot.areaSeatCount === null || seats < spot.areaSeatCount) &&
+    seats < AREA_BOOKED_SEATS
+  ) {
+    return problem(request, 409, ApiErrorCode.MapAreaOverbooked, {
+      args: {
+        day: new Date(Date.now() + AREA_BOOKED_IN_DAYS * DAY_MS).toISOString().slice(0, 10),
+        seats: AREA_BOOKED_SEATS,
+      },
+    });
   }
   return changedSpot(request, {
     ...spot,

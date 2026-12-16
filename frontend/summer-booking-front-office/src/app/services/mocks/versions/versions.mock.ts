@@ -13,12 +13,19 @@ export function versionOf(data: unknown): string {
   return hash.toString(16).padStart(8, '0');
 }
 
-/** 409 `resource.version_conflict` when the `If-Match` of the save is not the version of `current`. */
+/**
+ * 428 `resource.precondition_required` without `If-Match`, 409 `resource.version_conflict` when it is
+ * not the version of `current`.
+ */
 export function versionConflict(
   request: HttpRequest<unknown>,
   current: unknown,
 ): Observable<never> | null {
-  return ifMatchOf(request.headers) === versionOf(current)
+  const version = ifMatchOf(request.headers);
+  if (version === null) {
+    return problem(request, 428, ApiErrorCode.ResourcePreconditionRequired);
+  }
+  return version === versionOf(current)
     ? null
     : problem(request, 409, ApiErrorCode.ResourceVersionConflict);
 }

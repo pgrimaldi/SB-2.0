@@ -15,7 +15,7 @@ import { MapOccupantKind } from '../../../entities/enums/map-occupant-kind';
 import { BookingMapService } from './booking-map.service';
 
 describe('BookingMapService', () => {
-  it('should ask for the day alone and give back its days at UTC midnight, the times of its bookings without seconds, only the known fields and no bookings while the backend does not give them', () => {
+  it('should read the map and its bookings of the day alone at the same time and give back its days at UTC midnight, the times of its bookings without seconds and only the known fields', () => {
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting()],
     });
@@ -29,8 +29,14 @@ describe('BookingMapService', () => {
       ({ method, url }) =>
         method === HttpMethod.Get && url === `${environment.apiBaseUrl}/booking/map`,
     );
-    expect(get.request.params.keys()).toEqual(['date']);
-    expect(get.request.params.get('date')).toBe('2027-07-15');
+    const getReservations = controller.expectOne(
+      ({ method, url }) =>
+        method === HttpMethod.Get && url === `${environment.apiBaseUrl}/booking/map/reservations`,
+    );
+    for (const { request } of [get, getReservations]) {
+      expect(request.params.keys()).toEqual(['date']);
+      expect(request.params.get('date')).toBe('2027-07-15');
+    }
     const occupant = {
       ...new MapOccupant(),
       spotId: 's1',
@@ -49,40 +55,43 @@ describe('BookingMapService', () => {
       date: '2027-07-15',
       occupants: [{ ...occupant, from: '2027-07-01', to: '2027-07-31', unknown: true }],
       released: [{ ...new MapReleased(), spotId: 's2', unknown: true }],
-      reservations: [
-        {
-          ...new MapReservation(),
-          id: 'r1',
-          customer: { id: 'c1', fullName: 'Mario Rossi', phone: '3331234567' },
-          amounts: { total: 76.1, deposit: 0, balanceDue: 76.1, subtotal: 76.1 },
-          customerTags: ['pets'],
-          lines: [
-            {
-              ...line,
-              from: '2027-07-15',
-              to: '2027-07-17',
-              isArea: false,
-              additionals: [{ ...additional, priceListId: 'p1' }],
-            },
-          ],
-          services: [
-            {
-              ...service,
-              date: '2027-07-16',
-              slotStart: '14:00:00',
-              slotEnd: '15:30:00',
-              spotId: 's1',
-            },
-          ],
-          group: { id: 'g1', name: 'Estate', reservationCount: 3, unknown: true },
-          version: 3,
-        },
-      ],
     });
+    getReservations.flush([
+      {
+        ...new MapReservation(),
+        id: 'r1',
+        customer: { id: 'c1', fullName: 'Mario Rossi', phone: '3331234567' },
+        amounts: { total: 76.1, deposit: 0, balanceDue: 76.1, subtotal: 76.1 },
+        customerTags: ['pets'],
+        lines: [
+          {
+            ...line,
+            from: '2027-07-15',
+            to: '2027-07-17',
+            isArea: false,
+            additionals: [{ ...additional, priceListId: 'p1' }],
+          },
+        ],
+        services: [
+          {
+            ...service,
+            date: '2027-07-16',
+            slotStart: '14:00:00',
+            slotEnd: '15:30:00',
+            spotId: 's1',
+          },
+        ],
+        group: { id: 'g1', name: 'Estate', reservationCount: 3, unknown: true },
+        version: 3,
+      },
+    ]);
     bookingMap.day('2027-07-16T00:00:00.000Z').subscribe((answer) => days.push(answer));
     controller
-      .expectOne(({ params }) => params.get('date') === '2027-07-16')
+      .expectOne(({ url }) => url === `${environment.apiBaseUrl}/booking/map`)
       .flush({ date: '2027-07-16', occupants: [], released: [] });
+    controller
+      .expectOne(({ url }) => url === `${environment.apiBaseUrl}/booking/map/reservations`)
+      .flush([]);
     controller.verify();
 
     expect(days).toEqual([

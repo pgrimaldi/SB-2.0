@@ -93,10 +93,9 @@ export function bookedOccupants(date: string): MapOccupant[] {
 }
 
 /**
- * `GET /api/booking/map?date=`: every day the bookings of `bookedOccupants`, with their panel data
- * (`mapReservationsOf`), the sixth given up to Sharing for the whole day and not resold yet, and a
- * hold in the morning on the first other spot (E14), while they are on the map. Without `date` the
- * day of today. 401 without a valid access token.
+ * `GET /api/booking/map?date=`: every day the bookings of `bookedOccupants`, the sixth given up to
+ * Sharing for the whole day and not resold yet, and a hold in the morning on the first other spot
+ * (E14), while they are on the map. Without `date` the day of today. 401 without a valid access token.
  */
 export const mapDayMock = (request: HttpRequest<unknown>): Observable<HttpEvent<unknown>> => {
   if (!isAuthorized(request)) {
@@ -106,7 +105,7 @@ export const mapDayMock = (request: HttpRequest<unknown>): Observable<HttpEvent<
   const date = request.params.get('date') ?? new Date().toISOString().slice(0, 10);
   const booked = bookedOccupants(date);
   const shared = booked.at(5);
-  const body: MapDay = {
+  const body: Omit<MapDay, 'reservations'> = {
     date,
     occupants: [
       ...booked,
@@ -141,7 +140,21 @@ export const mapDayMock = (request: HttpRequest<unknown>): Observable<HttpEvent<
           },
         ]
       : [],
-    reservations: mapReservationsOf(booked),
   };
+  return of(new HttpResponse({ status: 200, url: request.url, body })).pipe(delay(150));
+};
+
+/**
+ * `GET /api/booking/map/reservations?date=`: the panel data of the bookings of `bookedOccupants` on
+ * the day (`mapReservationsOf`). Without `date` the day of today. 401 without a valid access token.
+ */
+export const mapReservationsMock = (
+  request: HttpRequest<unknown>,
+): Observable<HttpEvent<unknown>> => {
+  if (!isAuthorized(request)) {
+    return unauthorized(request);
+  }
+  const date = request.params.get('date') ?? new Date().toISOString().slice(0, 10);
+  const body = mapReservationsOf(bookedOccupants(date));
   return of(new HttpResponse({ status: 200, url: request.url, body })).pipe(delay(150));
 };

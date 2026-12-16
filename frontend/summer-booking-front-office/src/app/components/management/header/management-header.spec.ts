@@ -167,7 +167,6 @@ describe('ManagementHeader', () => {
     controller.expectOne(`${environment.apiBaseUrl}/identity/me`).flush({
       ...new Me(),
       email: 'ada@e.it',
-      username: 'ada.prova',
       notificationSounds: [NotificationSoundScope.OnlineBooking],
     });
     const popup = () => document.querySelector('.account__popup');
@@ -187,7 +186,7 @@ describe('ManagementHeader', () => {
         toggle.getAttribute('aria-checked'),
       ),
     ]).toEqual([
-      'ada.prova',
+      'ada@e.it',
       ['false', 'true', 'false', 'false', 'true', 'false', 'false', 'false'],
     ]);
     controller.verify();

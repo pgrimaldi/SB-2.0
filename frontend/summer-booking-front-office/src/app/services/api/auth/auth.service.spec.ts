@@ -14,7 +14,7 @@ describe('AuthService', () => {
     const auth = TestBed.inject(AuthService);
     const controller = TestBed.inject(HttpTestingController);
     const request = Object.assign(new LoginRequest(), {
-      username: 'giulia.ferri@example.com',
+      email: 'giulia.ferri@example.com',
       password: 'Prova-Accesso-1',
       remember: true,
       unexpectedFlag: 'extra-field',
@@ -25,7 +25,7 @@ describe('AuthService', () => {
     const call = controller.expectOne(`${environment.apiBaseUrl}/identity/auth/login`).request;
     expect(call.method).toBe(HttpMethod.Post);
     expect(call.body).toEqual({
-      username: 'giulia.ferri@example.com',
+      email: 'giulia.ferri@example.com',
       password: 'Prova-Accesso-1',
       remember: true,
       app: environment.authApp,

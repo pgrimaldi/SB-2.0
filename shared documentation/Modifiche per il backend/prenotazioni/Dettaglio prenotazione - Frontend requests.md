@@ -128,7 +128,8 @@ L'agente chiede allo sviluppatore anche ogni altra cosa interna al backend che q
 - Il `ReservationDto` ha un campo in più, **`updatedByName`** (`string`, `null` ammesso), subito dopo `updatedAt`.
 - Il valore è il `DisplayName` che `IUserDirectory.FindAsync` dà per `Reservation.UpdatedByUserId`, letto al momento
   della risposta: nome e cognome dell'account, altrimenti lo username, altrimenti l'email, come `actorName` del
-  registro. È lo stesso calcolo di `noteUpdatedByName`, chiesto nella sezione 2 di `Mappa - Frontend requests.md`.
+  registro. È lo stesso calcolo che il backend fa già per `noteUpdatedByName` di una nota scritta dallo staff
+  (`Module.Booking/Application/Dtos/ReservationDtos.cs:189-192`).
 - È `null` quando `UpdatedByUserId` è `null` e quando l'account non esiste più (`FindAsync` dà `null`).
 - Con questi dati la pagina mostra sotto i bottoni "Ultima modifica: giorno, ore ora, nome".
 

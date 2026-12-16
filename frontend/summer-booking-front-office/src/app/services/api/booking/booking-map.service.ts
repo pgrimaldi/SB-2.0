@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, map } from 'rxjs';
+import { Observable, forkJoin, map } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { MapDay } from '../../../entities/beachmap/map-day';
 import { MapOccupant } from '../../../entities/beachmap/map-occupant';
@@ -22,15 +22,22 @@ export class BookingMapService {
 
   /**
    * The spots taken and given up on a day, given at UTC midnight (the backend wants the day alone),
-   * with the bookings that take them: their days at UTC midnight, their times as `14:00`.
+   * and at the same time the bookings that take them: their days at UTC midnight, their times as
+   * `14:00`.
    */
-  readonly day = (date: string): Observable<MapDay> =>
-    this.httpClient
-      .get<MapDay>(this.endpoint, { params: { date: dayOf(date) } })
-      .pipe(map(mapDayOf));
+  readonly day = (date: string): Observable<MapDay> => {
+    const options = { params: { date: dayOf(date) } };
+    return forkJoin([
+      this.httpClient.get<Omit<MapDay, 'reservations'>>(this.endpoint, options),
+      this.httpClient.get<MapReservation[]>(`${this.endpoint}/reservations`, options),
+    ]).pipe(map(([answer, reservations]) => mapDayOf(answer, reservations)));
+  };
 }
 
-function mapDayOf(answer: MapDay): MapDay {
+function mapDayOf(
+  answer: Omit<MapDay, 'reservations'>,
+  reservations: readonly MapReservation[],
+): MapDay {
   return {
     date: utcMidnightOf(answer.date),
     occupants: answer.occupants.map((occupant) => ({
@@ -39,8 +46,7 @@ function mapDayOf(answer: MapDay): MapDay {
       to: utcMidnightOf(occupant.to),
     })),
     released: answer.released.map((released) => onlyFieldsOf(MapReleased, released)),
-    // Until the backend gives them, no booking has its panel.
-    reservations: (answer.reservations ?? []).map(mapReservationOf),
+    reservations: reservations.map(mapReservationOf),
   };
 }
 

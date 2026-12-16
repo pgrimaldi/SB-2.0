@@ -78,15 +78,20 @@ export class MapService {
       onlyFieldsOf(FillMapCellsRequest, request),
     );
 
+  /**
+   * `force` saves the maximum of an area below the seats booked from today on, after 409
+   * `map.area_overbooked`.
+   */
   readonly updateSpot = (
     idSpot: string,
     request: UpdateMapSpotRequest,
     version: string | null,
+    force = false,
   ): Observable<MapSpot> =>
     this.httpClient.put<MapSpot>(
       `${this.endpoint}/spots/${encodeURIComponent(idSpot)}`,
       onlyFieldsOf(UpdateMapSpotRequest, request),
-      { headers: ifMatch(version) },
+      { headers: ifMatch(version), params: force ? { force } : {} },
     );
 
   /** Answers 204 with no body. */

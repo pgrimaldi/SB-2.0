@@ -92,12 +92,12 @@ export class LoginDialog implements OnDestroy {
   protected readonly credentialsForm = form(
     this.credentials,
     (path) => {
-      requiredText(path.username);
+      requiredText(path.email);
       requiredText(path.password);
     },
     { name: 'login' },
   );
-  protected readonly usernameError = this.validationText.message(this.credentialsForm.username);
+  protected readonly emailError = this.validationText.message(this.credentialsForm.email);
   protected readonly passwordError = this.validationText.message(this.credentialsForm.password);
   protected readonly pending = signal(false);
   /** Until the server accepts a new attempt: Accedi stays off and the error counts the seconds down. */
@@ -153,7 +153,7 @@ export class LoginDialog implements OnDestroy {
       const isSignedIn = await firstValueFrom(
         this.authBehaviour.login({
           ...credentials,
-          username: credentials.username?.trim() ?? null,
+          email: credentials.email?.trim() ?? null,
         }),
       );
       this.pending.set(false);

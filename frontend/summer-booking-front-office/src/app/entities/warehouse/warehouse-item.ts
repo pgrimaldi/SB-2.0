@@ -3,6 +3,6 @@ export class WarehouseItem {
   name: string | null = null;
   totalQuantity: number | null = null;
   availableQuantity: number | null = null;
-  thresholdQuantity: number | null = null;
-  isThresholdWarningActive = false;
+  lowStockThreshold: number | null = null;
+  lowStockAlertEnabled = false;
 }

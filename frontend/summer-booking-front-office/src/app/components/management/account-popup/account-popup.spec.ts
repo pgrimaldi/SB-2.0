@@ -14,6 +14,7 @@ import { UpdateMeRequest } from '../../../entities/account/update-me-request';
 import { HttpMethod } from '../../../entities/enums/http-method';
 import { NotificationSoundScope } from '../../../entities/enums/notification-sound-scope';
 import { ApiErrorCode } from '../../../entities/errors/api-error-codes';
+import { RENEWS_SESSION } from '../../../services/api/auth.interceptor';
 import { AccountPopup, EMAIL_CODE_FIELD } from './account-popup';
 
 @Component({
@@ -30,7 +31,6 @@ describe('AccountPopup', () => {
   const READ: Me = {
     ...new Me(),
     email: 'ada@e.it',
-    username: 'ada.prova',
     firstName: 'Ada',
     lastName: 'Prova',
     phoneCountryCode: '44',
@@ -69,7 +69,7 @@ describe('AccountPopup', () => {
     fixture.componentInstance.open.set(true);
     await fixture.whenStable();
     const popup = () => document.querySelector<HTMLElement>('.account__popup');
-    /** Username, Email, Cellulare. */
+    /** Email, Cellulare. */
     const field = (index: number) =>
       popup()!.querySelectorAll<HTMLInputElement>('app-filled-text-field input')[index];
     const type = async (input: HTMLInputElement, text: string) => {
@@ -92,7 +92,7 @@ describe('AccountPopup', () => {
   const emailCodeAsked = async () => {
     const opening = await opened();
     const { fixture, controller, field, type, save, settle } = opening;
-    await type(field(1), 'ada.nuova@e.it');
+    await type(field(0), 'ada.nuova@e.it');
     await save();
     await type(
       document.querySelector<HTMLInputElement>('.account__password__popup__password input')!,
@@ -175,7 +175,7 @@ describe('AccountPopup', () => {
     const fixture = TestBed.createComponent(AccountPopupHost);
     await fixture.whenStable();
     controller.expectOne(ME).flush(null, { status: 500, statusText: 'Server Error' });
-    const username = () =>
+    const email = () =>
       document.querySelector<HTMLInputElement>('.account__popup app-filled-text-field input')
         ?.value;
 
@@ -184,18 +184,17 @@ describe('AccountPopup', () => {
     const actions = [
       ...document.querySelectorAll<HTMLButtonElement>('.table__error__popup__actions button'),
     ];
-    expect([username(), actions.length]).toEqual([undefined, 2]);
+    expect([email(), actions.length]).toEqual([undefined, 2]);
 
     actions[1].click(); // Riprova
     await fixture.whenStable();
-    controller.expectOne(ME).flush({ ...new Me(), email: 'ada@e.it', username: 'ada.prova' });
+    controller.expectOne(ME).flush({ ...new Me(), email: 'ada@e.it' });
     await fixture.whenStable();
-    expect(username()).toBe('ada.prova');
+    expect(email()).toBe('ada@e.it');
   });
 
   it('should save the whole account read, with the changes and the version, keep the answer, confirm it and with Ok read the map again', async () => {
-    const { fixture, controller, popup, field, type, save, settle } = await opened();
-    await type(field(0), ' ada.nuova ');
+    const { fixture, controller, popup, save, settle } = await opened();
     document.querySelectorAll<HTMLButtonElement>('button[role="switch"]')[0].click();
     await fixture.whenStable();
 
@@ -205,7 +204,6 @@ describe('AccountPopup', () => {
     );
     expect(sent.request.headers.get('If-Match')).toBe('"v1"');
     expect(sent.request.body).toEqual({
-      username: 'ada.nuova',
       email: 'ada@e.it',
       firstName: 'Ada',
       lastName: 'Prova',
@@ -225,7 +223,14 @@ describe('AccountPopup', () => {
       emailCode: null,
     } satisfies UpdateMeRequest);
 
-    const saved: Me = { ...READ, username: 'ada.nuova', version: 'v2' };
+    const saved: Me = {
+      ...READ,
+      notificationSounds: [
+        NotificationSoundScope.ManagementBooking,
+        NotificationSoundScope.OnlineBooking,
+      ],
+      version: 'v2',
+    };
     sent.flush(saved);
     await settle();
     expect(popup()).toBeNull();
@@ -243,7 +248,7 @@ describe('AccountPopup', () => {
 
   it('should ask the current password for a new email, and for a wrong one show the error in an alert, the account still open', async () => {
     const { fixture, controller, popup, field, type, save, settle } = await opened();
-    await type(field(1), 'ada.nuova@e.it');
+    await type(field(0), 'ada.nuova@e.it');
 
     await save();
     controller.expectNone(ME);
@@ -324,10 +329,21 @@ describe('AccountPopup', () => {
       popup()!.querySelector('.account__popup__error'),
     ]).toEqual([true, null]);
 
+    // Every session closed: this browser goes on at once with the new one of the answer.
     const saved: Me = { ...READ, email: 'ada.nuova@e.it', version: 'v2' };
-    (await confirm(' 246810 ')).flush(saved);
+    const last = await confirm(' 246810 ');
+    expect(last.request.context.get(RENEWS_SESSION)).toBe(true);
+    last.flush({
+      ...saved,
+      session: {
+        accessToken: 'renewed',
+        expiresIn: 900,
+        user: { id: 'user-1', email: 'ada.nuova@e.it', role: 'manager', propertyId: 'property-1' },
+      },
+    });
     await settle();
     expect([codeField(), popup(), TestBed.inject(MeBehaviour).me()]).toEqual([null, null, saved]);
+    expect(TestBed.inject(AuthBehaviour).token()).toBe('renewed');
     expect(document.querySelector('.message__popup__text')?.textContent?.trim()).toBe(
       'management.account.saved.text',
     );
@@ -357,14 +373,14 @@ describe('AccountPopup', () => {
 
     document.querySelectorAll<HTMLButtonElement>('.confirm__popup__actions button')[0].click();
     await settle();
-    expect([codeField(), popup() !== null, field(1).value]).toEqual([null, true, 'ada.nuova@e.it']);
+    expect([codeField(), popup() !== null, field(0).value]).toEqual([null, true, 'ada.nuova@e.it']);
     expect(TestBed.inject(MeBehaviour).me()?.email).toBe('ada@e.it');
     controller.verify();
   });
 
   it('should treat an email written with other capitals as the same: no password, and alone no call at all', async () => {
     const { fixture, controller, popup, field, type, save } = await opened();
-    await type(field(1), ' ADA@E.it ');
+    await type(field(0), ' ADA@E.it ');
 
     await save();
     controller.expectNone(ME);
@@ -375,37 +391,33 @@ describe('AccountPopup', () => {
 
     fixture.componentInstance.open.set(true);
     await fixture.whenStable();
-    await type(field(1), 'ADA@E.it');
-    await type(field(0), 'ada.nuova');
+    await type(field(0), 'ADA@E.it');
+    document.querySelectorAll<HTMLButtonElement>('button[role="switch"]')[0].click();
+    await fixture.whenStable();
     await save();
     const sent = controller.expectOne(
       (request) => request.method === HttpMethod.Put && request.url === ME,
     );
     expect(sent.request.body).toEqual(
-      expect.objectContaining({ username: 'ada.nuova', currentPassword: null }),
+      expect.objectContaining({
+        notificationSounds: [
+          NotificationSoundScope.ManagementBooking,
+          NotificationSoundScope.OnlineBooking,
+        ],
+        currentPassword: null,
+      }),
     );
   });
 
-  it('should show an email or a username already taken under its field', async () => {
+  it('should show an email already taken under its field', async () => {
     const { fixture, controller, popup, field, type, save, settle } = await opened();
     const fieldError = (index: number) =>
       popup()!
         .querySelectorAll('app-filled-text-field')
         [index].querySelector('.filled__text__field__error')
         ?.textContent?.trim();
-    const taken = (code: ApiErrorCode) =>
-      controller
-        .expectOne((request) => request.method === HttpMethod.Put && request.url === ME)
-        .flush({ status: 409, code }, { status: 409, statusText: 'Conflict' });
 
-    await type(field(0), 'giulia.ferri');
-    await save();
-    taken(ApiErrorCode.AccountUsernameTaken);
-    await settle();
-    expect([fieldError(0), fieldError(1)]).toEqual(['error.unknown', undefined]);
-
-    await type(field(0), 'ada.prova');
-    await type(field(1), 'giulia@e.it');
+    await type(field(0), 'giulia@e.it');
     await save();
     await type(
       document.querySelector<HTMLInputElement>('.account__password__popup__password input')!,
@@ -413,11 +425,16 @@ describe('AccountPopup', () => {
     );
     document.querySelectorAll<HTMLButtonElement>('.confirm__popup__actions button')[1].click();
     await fixture.whenStable();
-    taken(ApiErrorCode.AccountEmailTaken);
+    controller
+      .expectOne((request) => request.method === HttpMethod.Put && request.url === ME)
+      .flush(
+        { status: 409, code: ApiErrorCode.AccountEmailTaken },
+        { status: 409, statusText: 'Conflict' },
+      );
     await settle();
     expect([fieldError(0), fieldError(1), popup() !== null]).toEqual([
-      undefined,
       'error.unknown',
+      undefined,
       true,
     ]);
   });
@@ -453,8 +470,9 @@ describe('AccountPopup', () => {
   });
 
   it('should show an error of the backend on a switch under it', async () => {
-    const { controller, popup, field, type, save, settle } = await opened();
-    await type(field(0), 'ada.nuova');
+    const { fixture, controller, popup, save, settle } = await opened();
+    document.querySelectorAll<HTMLButtonElement>('button[role="switch"]')[0].click();
+    await fixture.whenStable();
 
     await save();
     controller
@@ -481,8 +499,11 @@ describe('AccountPopup', () => {
   });
 
   it('should keep the edits when the user is read again, and save over what it shows', async () => {
-    const { fixture, controller, field, type, save } = await opened();
-    await type(field(0), 'ada.nuova');
+    const { fixture, controller, save } = await opened();
+    const firstSwitch = () =>
+      document.querySelectorAll<HTMLButtonElement>('button[role="switch"]')[0];
+    firstSwitch().click();
+    await fixture.whenStable();
 
     TestBed.inject(MeBehaviour).reload();
     await fixture.whenStable();
@@ -490,7 +511,7 @@ describe('AccountPopup', () => {
       .expectOne((request) => request.method === HttpMethod.Get && request.url === ME)
       .flush({ ...READ, firstName: 'Altra', version: 'v2' });
     await fixture.whenStable();
-    expect(field(0).value).toBe('ada.nuova');
+    expect(firstSwitch().getAttribute('aria-checked')).toBe('true');
 
     await save();
     const sent = controller.expectOne(
@@ -498,22 +519,39 @@ describe('AccountPopup', () => {
     );
     expect([
       sent.request.headers.get('If-Match'),
-      sent.request.body.username,
+      sent.request.body.notificationSounds,
       sent.request.body.firstName,
-    ]).toEqual(['"v1"', 'ada.nuova', 'Ada']);
+    ]).toEqual([
+      '"v1"',
+      [NotificationSoundScope.ManagementBooking, NotificationSoundScope.OnlineBooking],
+      'Ada',
+    ]);
   });
 
   it('should ask the current password also for a new mobile number', async () => {
     const { controller, field, type, save } = await opened();
-    await type(field(2), '333 999 0000');
+    await type(field(1), '333 999 0000');
 
     await save();
     controller.expectNone(ME);
     expect(document.querySelector('.account__password__popup__password')).not.toBeNull();
   });
 
-  it('should ask the current password also turning the two-factor authentication on', async () => {
-    const { fixture, controller } = await opened({ ...READ, accountTwoFactorEnabled: false });
+  it('should never let the two-factor authentication be turned on', async () => {
+    const { fixture } = await opened({ ...READ, accountTwoFactorEnabled: false });
+    const twoFactor = () =>
+      document.querySelectorAll<HTMLButtonElement>('button[role="switch"]')[6];
+    twoFactor().click();
+    await fixture.whenStable();
+
+    expect([twoFactor().disabled, twoFactor().getAttribute('aria-checked')]).toEqual([
+      true,
+      'false',
+    ]);
+  });
+
+  it('should ask the current password also turning the two-factor authentication off', async () => {
+    const { fixture, controller } = await opened();
     document.querySelectorAll<HTMLButtonElement>('button[role="switch"]')[6].click();
     await fixture.whenStable();
 
@@ -544,11 +582,11 @@ describe('AccountPopup', () => {
     expect(saveButton().disabled).toBe(false);
 
     // With its "Abilita" on, the mobile number is required, and the error goes under it.
-    await type(field(2), ' ');
+    await type(field(1), ' ');
     expect([
       saveButton().disabled,
       popup()!
-        .querySelectorAll('app-filled-text-field')[2]
+        .querySelectorAll('app-filled-text-field')[1]
         .querySelector('.filled__text__field__error')
         ?.textContent?.trim(),
       popup()!.querySelector('.account__popup__contacts__error'),
@@ -556,8 +594,9 @@ describe('AccountPopup', () => {
   });
 
   it('should warn of a save over newer data, close and read the user again', async () => {
-    const { fixture, controller, popup, field, type, save, settle } = await opened();
-    await type(field(0), 'ada.nuova');
+    const { fixture, controller, popup, field, save, settle } = await opened();
+    document.querySelectorAll<HTMLButtonElement>('button[role="switch"]')[0].click();
+    await fixture.whenStable();
 
     await save();
     controller
@@ -579,7 +618,7 @@ describe('AccountPopup', () => {
     expect(field(0).value).toBe('');
     reading.flush({ ...READ, version: 'v2' });
     await fixture.whenStable();
-    expect(field(0).value).toBe('ada.prova');
+    expect(field(0).value).toBe('ada@e.it');
   });
 
   it('should change the password as typed, go on with the new session and say so, the account still open', async () => {

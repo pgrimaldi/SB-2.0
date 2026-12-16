@@ -7,6 +7,6 @@ export class MapDay {
   date: string | null = null;
   occupants: MapOccupant[] = [];
   released: MapReleased[] = [];
-  /** One for each booking of `occupants`, with the data of its panel. */
+  /** One for each booking of `occupants`, with the data of its panel: `GET /api/booking/map/reservations`. */
   reservations: MapReservation[] = [];
 }

@@ -458,9 +458,16 @@ export function bulkResult(
   act: (id: string) => void,
 ): Observable<HttpEvent<unknown>> {
   const { ids } = (request.body ?? {}) as { ids?: unknown };
-  if (!Array.isArray(ids) || !ids.length || ids.length > MAX_BOOKING_IDS) {
+  if (!Array.isArray(ids) || !ids.length) {
     return problem(request, 400, ApiErrorCode.ValidationFailed, {
-      errors: [{ field: 'ids', code: ApiErrorCode.ValidationInvalid }],
+      errors: [{ field: 'ids', code: ApiErrorCode.ValidationRequired }],
+    });
+  }
+  if (ids.length > MAX_BOOKING_IDS) {
+    return problem(request, 400, ApiErrorCode.ValidationFailed, {
+      errors: [
+        { field: 'ids', code: ApiErrorCode.ValidationMaxItems, args: { max: MAX_BOOKING_IDS } },
+      ],
     });
   }
   const body: BulkResult = { succeeded: [], failed: [] };

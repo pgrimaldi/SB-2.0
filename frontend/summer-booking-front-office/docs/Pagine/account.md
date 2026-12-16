@@ -11,9 +11,8 @@ pagina del gestionale. Testi
 ## Struttura
 
 - Titolo "Account" centrato e la X (prima icona di `pathIcon`, disegnata da `BasePopup`).
-- Campi, ognuno su tutta la riga: Nome utente, Email (obbligatoria, da sinistra a destra anche in arabo:
-  `isCodeField`) e Cellulare (facoltativo). Accanto alle etichette
-  Email e Cellulare una (i) apre `app-info-popup`: cambiarli chiederà la password come controllo di sicurezza, e per
+- Campi, ognuno su tutta la riga: Email (obbligatoria, da sinistra a destra anche in arabo: `isCodeField`) e
+  Cellulare (facoltativo). Accanto alle etichette Email e Cellulare una (i) apre `app-info-popup`: cambiarli chiederà la password come controllo di sicurezza, e per
   l'email anche un codice mandato al nuovo indirizzo (`management.account.email_info`, `management.account.phone_info`).
 - Sezione "Metodi di contatto" (`management.account.contact_methods`): due righe `app-form-row`, Cellulare ed Email, con
   la casella "Abilita" a destra. Almeno una delle due deve essere accesa: altrimenti sotto le righe compare
@@ -30,6 +29,9 @@ pagina del gestionale. Testi
   - Altre impostazioni: "Autenticazione a due fattori", con la (i) che apre `app-info-popup`: attivarla o disattivarla
     chiederà la password come controllo di sicurezza (`management.account.other.two_factor_info`); "Abilita sezione
     news".
+  - "Autenticazione a due fattori" si spegne ma non si accende: letta spenta, l'interruttore è spento (`disabled`) e
+    non si clicca. Accesa, chiuderebbe fuori l'utente finché il login non chiede il codice del secondo passaggio
+    (`POST /api/identity/auth/login/verify-otp`); quando il login lo farà, l'interruttore si riaccende.
 - Bottoni "Reimposta password", "Torna alla mappa" e "Salva": tutti su una riga quando ci stanno, altrimenti tutti uno
   sotto l'altro (`appRowOrStack`, in ogni lingua e a ogni larghezza).
 
@@ -40,8 +42,8 @@ pagina del gestionale. Testi
   versione) i campi sono vuoti e spenti.
 - A ogni apertura il form si riempie una volta sola da `Me`, senza gli errori del backend rimasti sotto i campi: se
   `MeBehaviour` rilegge mentre è aperto, le modifiche restano e "Salva" rimanda quello che si vede, con la sua
-  `version` (dati più nuovi danno il conflitto, mai una sovrascrittura). Nome utente, Email e Cellulare da `username`,
-  `email` e `phone`, la casella
+  `version` (dati più nuovi danno il conflitto, mai una sovrascrittura). Email e Cellulare da `email` e `phone`, la
+  casella
   "Abilita" di Metodi di contatto da `phoneIsContact` ed `emailIsContact`, i quattro avvisi sonori da `notificationSounds` (acceso se c'è il suo codice,
   `NotificationSoundScope`), gli interruttori da `dateBarShown`, `futureOccupationDateHidden`, `accountTwoFactorEnabled`
   e `newsSectionEnabled`. Licenza e Mesi rimanenti sono `licensePlanLabel` e `monthsToExpiry`
@@ -54,8 +56,8 @@ pagina del gestionale. Testi
   `app-read-error-popup` con "Riprova" (senza per 403 e 404), che rilegge `GET /api/identity/me` e riapre il popup.
 - "Salva" è acceso quando la lettura è riuscita e i campi sono validi. Senza modifiche (l'email conta senza maiuscole,
   come per il backend) chiude il popup senza chiamate. Altrimenti manda con `PUT /api/identity/me` tutto quello che
-  è stato letto con le modifiche (nome, cognome e prefisso come letti; testi senza spazi ai lati, Nome utente e
-  Cellulare vuoti come `null`; il prefisso solo con un numero, quello italiano se non ce n'era uno; i quattro avvisi
+  è stato letto con le modifiche (nome, cognome e prefisso come letti; testi senza spazi ai lati, Cellulare vuoto
+  come `null`; il prefisso solo con un numero, quello italiano se non ce n'era uno; i quattro avvisi
   sonori come `notificationSounds`) e la `version` letta in `If-Match`. Durante la chiamata il bottone gira, i campi
   sono in sola lettura e la X, "Reimposta password" e "Torna alla mappa" sono spenti. Se va bene il popup si chiude, `MeBehaviour` tiene la risposta al posto della
   lettura e compare `app-message-popup` con "I dati utente sono stati salvati con successo." e "Ok"
@@ -69,6 +71,10 @@ pagina del gestionale. Testi
   (`auth.reauthentication_required`) o troppi tentativi sbagliati (`auth.too_many_attempts`, chiesto al backend)
   compaiono in `app-alert-popup` ("Operazione non riuscita"); il popup Account resta aperto con le modifiche. Senza
   questi cambi `currentPassword` è `null`.
+- Con una nuova email o la 2FA cambiata il backend chiude tutte le sessioni dell'account, anche l'access token di
+  questa scheda: `PUT /api/identity/me` passa da `AuthBehaviour.renewWith`, come il cambio della password (vedi "Una
+  chiamata del cookie alla volta" in `docs/File di regole/sicurezza.md`), e la scheda usa subito il nuovo access token
+  di `session` della risposta (`SavedMe`). `MeBehaviour` tiene la risposta senza `session`.
 - Se cambia l'email il backend non salva niente e risponde 202 (`EmailCodeRequired`): ha mandato un codice al nuovo
   indirizzo. Si apre `app-account-email-code-popup` (`components/management/account-email-code-popup/`, testi
   `management.account.email_code_popup.*`): "Ti abbiamo mandato un codice a <email>. Vale N minuti." (N da
@@ -80,8 +86,7 @@ pagina del gestionale. Testi
   sul codice compaiono sotto il campo; ogni altra risposta chiude il popup del codice e fa come "Salva". La password
   resta in memoria (`AccountPopup`) solo mentre il popup del codice è aperto; chiudendolo non si salva
   niente e il popup Account resta aperto con le modifiche.
-- Errori di "Salva": `account.email_taken` sotto Email, `account.username_taken` sotto Nome utente, gli errori dei campi
-  (`errors[]`) sotto il loro campo, caselle e interruttori compresi, gli altri in rosso sopra i bottoni (es.
+- Errori di "Salva": `account.email_taken` sotto Email, gli errori dei campi (`errors[]`) sotto il loro campo, caselle e interruttori compresi, gli altri in rosso sopra i bottoni (es.
   `validation.person_name_invalid` su `firstName` o `lastName`, che il popup rimanda come letti senza mostrarli). 409 `resource.version_conflict`: il popup si
   chiude, compare l'avviso di conflitto (`app-version-conflict-popup`) e `MeBehaviour` rilegge `GET /api/identity/me`.
 - "Reimposta password" (spento durante il salvataggio) apre `app-account-reset-password-popup`
@@ -106,8 +111,7 @@ pagina del gestionale. Testi
     non restano in memoria.
   - Il limite ai tentativi e l'avviso email dopo il cambio sono chiesti al backend nella sezione 7 di `shared
     documentation/Modifiche per il backend/Account - Frontend requests.md`.
-- Validazioni, con gli errori sotto i campi: Nome utente al massimo `USERNAME_MAX_LENGTH` (100) caratteri; Email
-  obbligatoria (`requiredText`), con il formato di un indirizzo (`emailAddress`) e al massimo `MAX_EMAIL_LENGTH`;
+- Validazioni, con gli errori sotto i campi: Email obbligatoria (`requiredText`), con il formato di un indirizzo (`emailAddress`) e al massimo `MAX_EMAIL_LENGTH`;
   Cellulare facoltativo, solo cifre e spazi, al massimo `PHONE_MAX_LENGTH` (`phoneNumberWithoutPrefix`).
 - La X e "Torna alla mappa", con modifiche non salvate, chiedono prima di perderle (`UnsavedChangesBehaviour`). "Torna alla mappa"
   chiude il popup e apre `/beachmap`.

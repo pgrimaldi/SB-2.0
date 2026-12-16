@@ -14,7 +14,7 @@ Accesso.
 
 ```json
 {
-  "username": "mario.rossi@example.com",
+  "email": "mario.rossi@example.com",
   "password": "password-digitata",
   "remember": true,
   "app": "hub"
@@ -23,7 +23,7 @@ Accesso.
 
 | Property | Tipo | Esempio |
 |---|---|---|
-| `username` | string | `mario.rossi@example.com` |
+| `email` | string | `mario.rossi@example.com` |
 | `password` | string | `password-digitata` |
 | `remember` | boolean | `true` |
 | `app` | string | `hub` |
@@ -145,7 +145,6 @@ Stato: 200 OK.
 {
   "id": "0f3c2a1b-7d6e-4f5a-9b8c-1d2e3f4a5b6c",
   "email": "sara.conti@example.com",
-  "username": "sara.conti",
   "firstName": "Sara",
   "lastName": "Conti",
   "phoneCountryCode": "39",
@@ -206,7 +205,6 @@ Stato: 200 OK.
 | Property | Tipo | Esempio |
 |---|---|---|
 | `email` | string | `sara.conti@example.com` |
-| `username` | string \| null | `sara.conti` |
 | `firstName` | string \| null | `Sara` |
 | `lastName` | string \| null | `Conti` |
 | `phoneCountryCode` | string \| null | `39` |
@@ -238,7 +236,6 @@ poi lo stesso corpo con il codice in `emailCode` salva tutto.
 
 ```json
 {
-  "username": "sara.conti",
   "email": "sara.conti@example.com",
   "firstName": "Sara",
   "lastName": "Conti",
@@ -261,7 +258,6 @@ poi lo stesso corpo con il codice in `emailCode` salva tutto.
 
 | Property | Tipo | Esempio |
 |---|---|---|
-| `username` | string \| null | `sara.conti` |
 | `email` | string | `sara.conti@example.com` |
 | `firstName` | string \| null | `Sara` |
 | `lastName` | string \| null | `Conti` |
@@ -280,7 +276,10 @@ poi lo stesso corpo con il codice in `emailCode` salva tutto.
 #### Response
 
 Stato: 200 OK: lo stesso corpo di GET `/api/identity/me`, con i dati salvati e la nuova `version` (anche nell'header
-`ETag`).
+`ETag`). Dopo una nuova email (con il codice) o la 2FA accesa o spenta il backend chiude tutte le
+sessioni dell'account, anche l'access token di questo browser: la risposta ha in più `session` (`AuthSession`:
+`accessToken`, `expiresIn` e `user`, come il login) e un nuovo cookie del refresh, e il frontend usa subito il nuovo
+`accessToken` (`AuthBehaviour.renewWith`). Senza questi cambi `session` non c'è.
 
 Stato: 202 Accepted, con una nuova email ed `emailCode` `null`: niente salvato, il codice è stato mandato al nuovo
 indirizzo.
@@ -788,16 +787,16 @@ Stato: 200 OK.
       "name": "Lettino",
       "totalQuantity": 120,
       "availableQuantity": 84,
-      "thresholdQuantity": 10,
-      "isThresholdWarningActive": true
+      "lowStockThreshold": 10,
+      "lowStockAlertEnabled": true
     },
     {
       "idArticle": "2f7d9b3e-1a4c-4e6f-8b2d-5c6a7e8f9a0b",
       "name": "Lettino XL",
       "totalQuantity": 16,
       "availableQuantity": 16,
-      "thresholdQuantity": 4,
-      "isThresholdWarningActive": false
+      "lowStockThreshold": 4,
+      "lowStockAlertEnabled": false
     }
   ]
 }
@@ -806,13 +805,13 @@ Stato: 200 OK.
 | Property | Tipo | Esempio |
 |---|---|---|
 | `total` | number (intero) | `2` |
-| `rows[]` | WarehouseItem[] (array di oggetti) | `[{"idArticle": "8c2e4a1b-6f3d-4b7e-a9c5-1d2e3f4a5b6c", "name": "Lettino", "totalQuantity": 120, "availableQuantity": 84, "thresholdQuantity": 10, "isThresholdWarningActive": true}, {"idArticle": "2f7d9b3e-1a4c-4e6f-8b2d-5c6a7e8f9a0b", "name": "Lettino XL", "totalQuantity": 16, "availableQuantity": 16, "thresholdQuantity": 4, "isThresholdWarningActive": false}]` |
+| `rows[]` | WarehouseItem[] (array di oggetti) | `[{"idArticle": "8c2e4a1b-6f3d-4b7e-a9c5-1d2e3f4a5b6c", "name": "Lettino", "totalQuantity": 120, "availableQuantity": 84, "lowStockThreshold": 10, "lowStockAlertEnabled": true}, {"idArticle": "2f7d9b3e-1a4c-4e6f-8b2d-5c6a7e8f9a0b", "name": "Lettino XL", "totalQuantity": 16, "availableQuantity": 16, "lowStockThreshold": 4, "lowStockAlertEnabled": false}]` |
 | `rows[].idArticle` | string (UUID) | `8c2e4a1b-6f3d-4b7e-a9c5-1d2e3f4a5b6c` |
 | `rows[].name` | string | `Lettino` |
 | `rows[].totalQuantity` | number (intero) | `120` |
 | `rows[].availableQuantity` | number (intero) | `84` |
-| `rows[].thresholdQuantity` | number (intero) \| null | `10` |
-| `rows[].isThresholdWarningActive` | boolean | `true` |
+| `rows[].lowStockThreshold` | number (intero) \| null | `10` |
+| `rows[].lowStockAlertEnabled` | boolean | `true` |
 
 ## /database
 
@@ -1972,7 +1971,7 @@ Stato: 200 OK.
 
 ### GET `/api/booking/map?date={date}`
 
-Mappa: prenotazioni del giorno, con i dati del pannello di ognuna (`reservations`).
+Mappa: postazioni occupate e lasciate del giorno. `BookingMapService.day` la legge in parallelo con `GET /api/booking/map/reservations`.
 
 #### Payload
 
@@ -2041,77 +2040,7 @@ Stato: 200 OK.
       "hasNote": false
     }
   ],
-  "released": [],
-  "reservations": [
-    {
-      "id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5a00",
-      "customer": {
-        "id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f6c00",
-        "fullName": "Giulia Ferri"
-      },
-      "paymentStatus": "partial",
-      "amounts": {
-        "total": 636.1,
-        "deposit": 591.1,
-        "balanceDue": 45.0
-      },
-      "note": "Cliente abituale: preferisce la prima fila.",
-      "noteUpdatedAt": "2027-07-14T14:30:00Z",
-      "noteUpdatedByName": "Luca Verdi",
-      "customerTags": [
-        "pets",
-        "arrow_up"
-      ],
-      "lines": [
-        {
-          "id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5b00",
-          "spotId": "7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e02",
-          "spotLabel": "91",
-          "sectorName": "Fila 4",
-          "from": "2027-07-01",
-          "to": "2027-07-31",
-          "packageName": "Ombrellone e 2 lettini",
-          "amount": 465.0,
-          "agreementPartnerId": "5b1d2c3e-4f50-4a61-8b72-9c0d1e2f3a41",
-          "agreementPartnerName": "Hotel Miramare",
-          "additionals": [
-            {
-              "name": "sdraio",
-              "quantity": 1,
-              "amount": 155.0
-            }
-          ]
-        }
-      ],
-      "services": [
-        {
-          "id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5d00",
-          "kind": "bar",
-          "name": "caffè",
-          "quantity": 1,
-          "date": "2027-07-01",
-          "slotStart": null,
-          "slotEnd": null,
-          "amount": 1.1
-        },
-        {
-          "id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5d01",
-          "kind": "hourly",
-          "name": "Pedalò",
-          "quantity": 1,
-          "date": "2027-07-31",
-          "slotStart": "14:00:00",
-          "slotEnd": "15:00:00",
-          "amount": 15.0
-        }
-      ],
-      "group": {
-        "id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5e00",
-        "name": "Prenotazioni estate Giulia Ferri",
-        "reservationCount": 3
-      }
-    }
-  ]
+  "released": []
 }
 ```
 
@@ -2141,48 +2070,143 @@ Stato: 200 OK.
 | `occupants[].seats` | number | `1` |
 | `occupants[].hasNote` | boolean | `false` |
 | `released[]` | MapReleased[] (array di oggetti) | `[]` |
-| `reservations[]` | MapReservation[] (array di oggetti, anche vuoto) | `[{"id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5a00", "customer": {"id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f6c00", "fullName": "Giulia Ferri"}, "paymentStatus": "partial", "amounts": {"total": 636.1, "deposit": 591.1, "balanceDue": 45.0}, "note": "Cliente abituale: preferisce la prima fila.", "noteUpdatedAt": "2027-07-14T14:30:00Z", "noteUpdatedByName": "Luca Verdi", "customerTags": ["pets", "arrow_up"], "lines": [{"id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5b00", "spotId": "7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e02", "spotLabel": "91", "sectorName": "Fila 4", "from": "2027-07-01", "to": "2027-07-31", "packageName": "Ombrellone e 2 lettini", "amount": 465.0, "agreementPartnerId": "5b1d2c3e-4f50-4a61-8b72-9c0d1e2f3a41", "agreementPartnerName": "Hotel Miramare", "additionals": [{"name": "sdraio", "quantity": 1, "amount": 155.0}]}], "services": [{"id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5d00", "kind": "bar", "name": "caffè", "quantity": 1, "date": "2027-07-01", "slotStart": null, "slotEnd": null, "amount": 1.1}, {"id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5d01", "kind": "hourly", "name": "Pedalò", "quantity": 1, "date": "2027-07-31", "slotStart": "14:00:00", "slotEnd": "15:00:00", "amount": 15.0}], "group": {"id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5e00", "name": "Prenotazioni estate Giulia Ferri", "reservationCount": 3}}]` |
-| `reservations[].id` | string (UUID) | `9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5a00` |
-| `reservations[].customer` | ReservationCustomer (oggetto) \| null | `{"id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f6c00", "fullName": "Giulia Ferri"}` |
-| `reservations[].customer.id` | string (UUID) | `9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f6c00` |
-| `reservations[].customer.fullName` | string \| null | `Giulia Ferri` |
-| `reservations[].paymentStatus` | string (enum PaymentStatus) | `partial` |
-| `reservations[].amounts` | ReservationAmounts (oggetto) \| null | `{"total": 636.1, "deposit": 591.1, "balanceDue": 45.0}` |
-| `reservations[].amounts.total` | number (decimale) | `636.1` |
-| `reservations[].amounts.deposit` | number (decimale) | `591.1` |
-| `reservations[].amounts.balanceDue` | number (decimale) | `45.0` |
-| `reservations[].note` | string \| null | `Cliente abituale: preferisce la prima fila.` |
-| `reservations[].noteUpdatedAt` | string (data e ora UTC, ISO 8601) \| null | `2027-07-14T14:30:00Z` |
-| `reservations[].noteUpdatedByName` | string \| null | `Luca Verdi` |
-| `reservations[].customerTags` | string[] (anche vuoto) | `["pets", "arrow_up"]` |
-| `reservations[].lines[]` | ReservationLine[] (array di oggetti) | `[{"id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5b00", "spotId": "7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e02", "spotLabel": "91", "sectorName": "Fila 4", "from": "2027-07-01", "to": "2027-07-31", "packageName": "Ombrellone e 2 lettini", "amount": 465.0, "agreementPartnerId": "5b1d2c3e-4f50-4a61-8b72-9c0d1e2f3a41", "agreementPartnerName": "Hotel Miramare", "additionals": [{"name": "sdraio", "quantity": 1, "amount": 155.0}]}]` |
-| `reservations[].lines[].id` | string (UUID) | `9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5b00` |
-| `reservations[].lines[].spotId` | string (UUID) \| null | `7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e02` |
-| `reservations[].lines[].spotLabel` | string \| null | `91` |
-| `reservations[].lines[].sectorName` | string \| null | `Fila 4` |
-| `reservations[].lines[].from` | string (data, AAAA-MM-GG) | `2027-07-01` |
-| `reservations[].lines[].to` | string (data, AAAA-MM-GG) | `2027-07-31` |
-| `reservations[].lines[].packageName` | string \| null | `Ombrellone e 2 lettini` |
-| `reservations[].lines[].amount` | number (decimale) \| null | `465.0` |
-| `reservations[].lines[].agreementPartnerId` | string (UUID) \| null | `5b1d2c3e-4f50-4a61-8b72-9c0d1e2f3a41` |
-| `reservations[].lines[].agreementPartnerName` | string \| null | `Hotel Miramare` |
-| `reservations[].lines[].additionals[]` | ReservationAdditional[] (array di oggetti, anche vuoto) | `[{"name": "sdraio", "quantity": 1, "amount": 155.0}]` |
-| `reservations[].lines[].additionals[].name` | string | `sdraio` |
-| `reservations[].lines[].additionals[].quantity` | number (intero) | `1` |
-| `reservations[].lines[].additionals[].amount` | number (decimale) \| null | `155.0` |
-| `reservations[].services[]` | ReservationService[] (array di oggetti, anche vuoto) | `[{"id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5d00", "kind": "bar", "name": "caffè", "quantity": 1, "date": "2027-07-01", "slotStart": null, "slotEnd": null, "amount": 1.1}, {"id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5d01", "kind": "hourly", "name": "Pedalò", "quantity": 1, "date": "2027-07-31", "slotStart": "14:00:00", "slotEnd": "15:00:00", "amount": 15.0}]` |
-| `reservations[].services[].id` | string (UUID) | `9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5d00` |
-| `reservations[].services[].kind` | string (enum ReservationServiceKind) | `bar` |
-| `reservations[].services[].name` | string | `caffè` |
-| `reservations[].services[].quantity` | number (intero) | `1` |
-| `reservations[].services[].date` | string (data, AAAA-MM-GG) \| null | `2027-07-01` |
-| `reservations[].services[].slotStart` | string (HH:mm:ss) \| null | `null` |
-| `reservations[].services[].slotEnd` | string (HH:mm:ss) \| null | `null` |
-| `reservations[].services[].amount` | number (decimale) \| null | `1.1` |
-| `reservations[].group` | ReservationGroup (oggetto) \| null | `{"id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5e00", "name": "Prenotazioni estate Giulia Ferri", "reservationCount": 3}` |
-| `reservations[].group.id` | string (UUID) | `9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5e00` |
-| `reservations[].group.name` | string | `Prenotazioni estate Giulia Ferri` |
-| `reservations[].group.reservationCount` | number (intero) | `3` |
+
+### GET `/api/booking/map/reservations?date={date}`
+
+Mappa: i dati del pannello di ogni prenotazione del giorno, letti da `BookingMapService.day` in parallelo con `GET /api/booking/map`. Stesso permesso, `bookings.read`.
+
+#### Payload
+
+Nessun corpo: è una GET, il giorno va nella query string.
+
+```text
+/api/booking/map/reservations?date=2027-07-15
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `date` | string (data, AAAA-MM-GG) | `2027-07-15` |
+
+#### Response
+
+Stato: 200 OK.
+
+```json
+[
+  {
+    "id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5a00",
+    "customer": {
+      "id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f6c00",
+      "fullName": "Giulia Ferri"
+    },
+    "paymentStatus": "partial",
+    "amounts": {
+      "total": 636.1,
+      "deposit": 591.1,
+      "balanceDue": 45.0
+    },
+    "note": "Cliente abituale: preferisce la prima fila.",
+    "noteUpdatedAt": "2027-07-14T14:30:00Z",
+    "noteUpdatedByName": "Luca Verdi",
+    "customerTags": [
+      "pets",
+      "arrow_up"
+    ],
+    "lines": [
+      {
+        "id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5b00",
+        "spotId": "7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e02",
+        "spotLabel": "91",
+        "sectorName": "Fila 4",
+        "from": "2027-07-01",
+        "to": "2027-07-31",
+        "packageName": "Ombrellone e 2 lettini",
+        "amount": 465.0,
+        "agreementPartnerId": "5b1d2c3e-4f50-4a61-8b72-9c0d1e2f3a41",
+        "agreementPartnerName": "Hotel Miramare",
+        "additionals": [
+          {
+            "name": "sdraio",
+            "quantity": 1,
+            "amount": 155.0
+          }
+        ]
+      }
+    ],
+    "services": [
+      {
+        "id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5d00",
+        "kind": "bar",
+        "name": "caffè",
+        "quantity": 1,
+        "date": "2027-07-01",
+        "slotStart": null,
+        "slotEnd": null,
+        "amount": 1.1
+      },
+      {
+        "id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5d01",
+        "kind": "hourly",
+        "name": "Pedalò",
+        "quantity": 1,
+        "date": "2027-07-31",
+        "slotStart": "14:00:00",
+        "slotEnd": "15:00:00",
+        "amount": 15.0
+      }
+    ],
+    "group": {
+      "id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5e00",
+      "name": "Prenotazioni estate Giulia Ferri",
+      "reservationCount": 3
+    }
+  }
+]
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `id` | string (UUID) | `9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5a00` |
+| `customer` | ReservationCustomer (oggetto) \| null | `{"id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f6c00", "fullName": "Giulia Ferri"}` |
+| `customer.id` | string (UUID) | `9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f6c00` |
+| `customer.fullName` | string \| null | `Giulia Ferri` |
+| `paymentStatus` | string (enum PaymentStatus) | `partial` |
+| `amounts` | ReservationAmounts (oggetto) \| null | `{"total": 636.1, "deposit": 591.1, "balanceDue": 45.0}` |
+| `amounts.total` | number (decimale) | `636.1` |
+| `amounts.deposit` | number (decimale) | `591.1` |
+| `amounts.balanceDue` | number (decimale) | `45.0` |
+| `note` | string \| null | `Cliente abituale: preferisce la prima fila.` |
+| `noteUpdatedAt` | string (data e ora UTC, ISO 8601) \| null | `2027-07-14T14:30:00Z` |
+| `noteUpdatedByName` | string \| null | `Luca Verdi` |
+| `customerTags` | string[] (anche vuoto) | `["pets", "arrow_up"]` |
+| `lines[]` | ReservationLine[] (array di oggetti) | `[{"id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5b00", "spotId": "7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e02", "spotLabel": "91", "sectorName": "Fila 4", "from": "2027-07-01", "to": "2027-07-31", "packageName": "Ombrellone e 2 lettini", "amount": 465.0, "agreementPartnerId": "5b1d2c3e-4f50-4a61-8b72-9c0d1e2f3a41", "agreementPartnerName": "Hotel Miramare", "additionals": [{"name": "sdraio", "quantity": 1, "amount": 155.0}]}]` |
+| `lines[].id` | string (UUID) | `9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5b00` |
+| `lines[].spotId` | string (UUID) \| null | `7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e02` |
+| `lines[].spotLabel` | string \| null | `91` |
+| `lines[].sectorName` | string \| null | `Fila 4` |
+| `lines[].from` | string (data, AAAA-MM-GG) | `2027-07-01` |
+| `lines[].to` | string (data, AAAA-MM-GG) | `2027-07-31` |
+| `lines[].packageName` | string \| null | `Ombrellone e 2 lettini` |
+| `lines[].amount` | number (decimale) \| null | `465.0` |
+| `lines[].agreementPartnerId` | string (UUID) \| null | `5b1d2c3e-4f50-4a61-8b72-9c0d1e2f3a41` |
+| `lines[].agreementPartnerName` | string \| null | `Hotel Miramare` |
+| `lines[].additionals[]` | ReservationAdditional[] (array di oggetti, anche vuoto) | `[{"name": "sdraio", "quantity": 1, "amount": 155.0}]` |
+| `lines[].additionals[].name` | string | `sdraio` |
+| `lines[].additionals[].quantity` | number (intero) | `1` |
+| `lines[].additionals[].amount` | number (decimale) \| null | `155.0` |
+| `services[]` | ReservationService[] (array di oggetti, anche vuoto) | `[{"id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5d00", "kind": "bar", "name": "caffè", "quantity": 1, "date": "2027-07-01", "slotStart": null, "slotEnd": null, "amount": 1.1}, {"id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5d01", "kind": "hourly", "name": "Pedalò", "quantity": 1, "date": "2027-07-31", "slotStart": "14:00:00", "slotEnd": "15:00:00", "amount": 15.0}]` |
+| `services[].id` | string (UUID) | `9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5d00` |
+| `services[].kind` | string (enum ReservationServiceKind) | `bar` |
+| `services[].name` | string | `caffè` |
+| `services[].quantity` | number (intero) | `1` |
+| `services[].date` | string (data, AAAA-MM-GG) \| null | `2027-07-01` |
+| `services[].slotStart` | string (HH:mm:ss) \| null | `null` |
+| `services[].slotEnd` | string (HH:mm:ss) \| null | `null` |
+| `services[].amount` | number (decimale) \| null | `1.1` |
+| `group` | ReservationGroup (oggetto) \| null | `{"id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5e00", "name": "Prenotazioni estate Giulia Ferri", "reservationCount": 3}` |
+| `group.id` | string (UUID) | `9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5e00` |
+| `group.name` | string | `Prenotazioni estate Giulia Ferri` |
+| `group.reservationCount` | number (intero) | `3` |
 
 ### POST `/api/booking/reservations/booking-list`
 
@@ -9057,6 +9081,9 @@ Stato: 201 Created (le postazioni create).
 Configurazione: modifica di una postazione.
 
 #### Payload
+
+Query facoltativa `force=true`: solo dopo che l'utente ha confermato di abbassare il massimo di un'area sotto i posti
+già prenotati (409 `map.area_overbooked`).
 
 ```json
 {

@@ -157,20 +157,19 @@ circolare "Configurazione" dell'header, a sinistra dell'ingranaggio.
   caselle il backend numera dal numero/nome scritto: un numero continua (5 → 5, 6, 7), un testo senza numero finale
   prende 1, 2, 3 (A → A1, A2, A3), un testo con un numero finale lo continua (A1 → A1, A2, A3, come fa il
   backend), fila per fila nell'ordine dei bottoni (`numbering`, sempre mandato; con una casella sola il
-  numero/nome resta com'è). Un elemento spiaggia su più caselle va in ognuna, come gli articoli (sezione 5 delle
-  richieste al backend): finché non c'è, il backend crea un solo elemento che le copre e vuole che formino un
-  rettangolo (`map.selection_not_rectangular`, sotto le tab).
+  numero/nome resta com'è). Un elemento spiaggia su più caselle è uno solo, grande quanto il rettangolo che
+  formano (es. un bar su 2×2 caselle è un solo bar grande): le caselle devono formare un rettangolo (vedi la tab
+  "Seleziona elemento spiaggia").
 - Su una casella con una postazione Salva chiama `MapService.updateSpot` (`PUT /api/catalog/map/spots/{id}`) con tutto
   il modello `UpdateMapSpotRequest` (`spotType`, `label`, `sectorId`, `areaSeatCount`, `isAgreementOnly`,
   `beachElementId`), anche i campi non cambiati, e nell'header `If-Match` la `version` della postazione letta con la
   mappa; senza modifiche chiude il pannello senza chiamate. Con 409 `resource.version_conflict` (un altro utente l'ha
   cambiata nel frattempo) il pannello si chiude, la pagina rilegge la mappa e compare `app-version-conflict-popup`.
-  `version` e `If-Match` sono chiesti al backend nella sezione 6 delle richieste. `spotType` e
-  `beachElementId`, per cambiare articolo (es. da ombrellone a tenda) o mettere un elemento spiaggia al suo posto, sono
-  chiesti al backend in `shared documentation/Modifiche per il backend/Configurazione Mappa - Frontend requests.md`
-  (sezione 3): finché non ci sono, con il backend vero il cambio di articolo o di elemento non si applica: un
-  elemento spiaggia al posto di un articolo risponde 400 su `label` (il validatore di oggi lo vuole e gira per primo),
-  un elemento già sulla mappa 422 `map.beach_element_not_editable`. Con un elemento scelto, o con Libero, gli errori di
+  `spotType` e `beachElementId` cambiano l'articolo (es. da ombrellone a tenda) o mettono un elemento spiaggia al
+  suo posto. Con 409 `map.area_overbooked` (il Max di un'area sotto i posti già prenotati in un giorno da oggi in poi,
+  con `args.day` e `args.seats`) il pannello resta aperto e chiede conferma (`app-confirm-popup`, "Area già
+  prenotata"): "Salva" rimanda la stessa richiesta con `force=true` nella query (`MapService.updateSpot`) e le
+  prenotazioni restano come sono, "Annulla" torna al pannello con le modifiche. Con un elemento scelto, o con Libero, gli errori di
   numero/nome, fila e Max vanno sotto le tab (`CHOICE_ONLY_HIDDEN_FIELDS`), perché quei campi sono vuoti o in sola
   lettura.
 - Su una casella con una postazione il primo articolo dell'elenco è "Libero": sceglierlo toglie l'articolo, e
@@ -190,12 +189,12 @@ circolare "Configurazione" dell'header, a sinistra dell'ingranaggio.
   `map.cell_outside_grid` (la mappa era cambiata nel frattempo): il pannello si chiude, la pagina rilegge la mappa e
   `app-alert-popup` mostra il messaggio.
 - 409 `map.spot_booked` (la postazione ha prenotazioni da oggi in poi e il suo articolo cambia o diventa un elemento
-  spiaggia; chiesto al backend nella sezione 3 delle richieste): `app-alert-popup` mostra il messaggio e il pannello
+  spiaggia): `app-alert-popup` mostra il messaggio e il pannello
   resta aperto con le scelte.
 - In locale rispondono i mock `fillMapCellsMock`, `updateMapSpotMock` e `deleteMapSpotMock`
-  (`services/mocks/catalog/map.mock.ts`), con i controlli del backend e quelli chiesti (la modifica anche con
-  `spotType`, `beachElementId` e la versione); le postazioni
-  create, cambiate o tolte restano nel mock fino al ricaricamento.
+  (`services/mocks/catalog/map.mock.ts`), con i controlli del backend (`updateMapSpotMock` inventa 3 posti prenotati
+  in ogni area, per l'avviso `map.area_overbooked`); le postazioni create, cambiate o tolte restano nel mock fino al
+  ricaricamento.
 - Annulla, la X ed Esc (e, solo nel popup degli schermi piccoli, il clic fuori), con qualcosa di scelto o scritto,
   chiedono prima se perderlo (popup delle modifiche non salvate). X ed Esc chiudono il pannello, che si riapre sulla
   prima tab e da guardare. Anche uscire dalla pagina (menu, header, link) chiede prima (`unsavedChangesGuard` sulla
@@ -273,12 +272,15 @@ circolare "Configurazione" dell'header, a sinistra dell'ingranaggio.
   e `beachElementId` nel form, toglie l'articolo, il Max e Libero e svuota numero/nome e fila; scegliere un articolo o
   Libero toglie l'elemento. Togliere l'elemento, o Libero, rimette quello che avevano svuotato (articolo con il suo
   Max, numero/nome e fila com'erano prima); un articolo scelto al loro posto resta, con il Max vuoto. Con un elemento numero/nome, fila e convenzionate non sono obbligatori: restano in sola
-  lettura e non si controllano, e Salva si accende appena c'è l'elemento.
+  lettura e non si controllano, e Salva si accende appena c'è l'elemento, se le caselle scelte formano un
+  rettangolo.
 - Sulle caselle vuote scelte Salva manda `POST /api/catalog/map/spots` con tutto il form (`spotType` `beach_element`,
-  `beachElementId`, tutte le caselle in `cells`): ogni casella ha il suo elemento, che poi si cambia o si libera da
-  solo. Un elemento per casella è chiesto al backend in `shared documentation/Modifiche per il backend/Configurazione
-Mappa - Frontend requests.md` (sezione 5); il mock `fillMapCellsMock` fa già così. `map.beach_element_not_found` toglie la scelta, rilegge gli elementi e mostra
-  il messaggio sotto le tab.
+  `beachElementId`, tutte le caselle in `cells`): il backend crea un solo elemento che le copre tutte (`rowSpan` e
+  `columnSpan`), che poi si cambia o si libera tutto insieme. Le caselle devono formare un rettangolo: il pannello lo
+  controlla prima di chiamare il backend (`isRectangle`; altrimenti Salva è spento e sotto le tab compare
+  `invalidate.configuration.selection_not_rectangular`, anche aggiungendo o togliendo caselle dopo la scelta), e il
+  backend risponde comunque 422 `map.selection_not_rectangular`, mostrato sotto le tab.
+  `map.beach_element_not_found` toglie la scelta, rilegge gli elementi e mostra il messaggio sotto le tab.
 - Su una casella occupata scegliere un elemento vuol dire che al posto dell'articolo ci sarà quell'elemento (es. una
   passerella): Salva manda `PUT /api/catalog/map/spots/{id}` con tutto il modello, `spotType` `beach_element` e
   `beachElementId` (numero/nome e fila vuoti, convenzionate com'era: il backend li ignora). Un elemento già sulla

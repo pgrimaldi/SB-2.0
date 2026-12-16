@@ -125,8 +125,7 @@
       "not_found": "L'utente non esiste più: forse è già stato eliminato.",
       "cannot_modify_self": "Non puoi eliminare o modificare il tuo account da qui.",
       "role_not_assignable": "Questo account non si può gestire dal pannello.",
-      "property_required": "Il tuo account non è collegato a uno stabilimento: accedi con un account dello stabilimento.",
-      "username_taken": "Esiste già un account con questo nome utente."
+      "property_required": "Il tuo account non è collegato a uno stabilimento: accedi con un account dello stabilimento."
     },
     "booking": {
       "property_required": "Il tuo account non è collegato a uno stabilimento: accedi con un account dello stabilimento.",
@@ -183,11 +182,11 @@
       "cell_outside_grid": "La casella è fuori dal reticolo: forse le file o gli articoli per fila sono cambiati.",
       "cell_occupied": "La casella è già occupata: la mappa è stata aggiornata.",
       "label_taken": "Il numero/nome {{label}} è già usato da un'altra postazione.",
-      "beach_element_not_editable": "Questo elemento spiaggia non si può modificare.",
       "beach_element_not_found": "L'elemento spiaggia non c'è più: scegline un altro.",
       "selection_not_rectangular": "Le caselle scelte devono formare un rettangolo.",
       "spot_spans_cells": "Questo elemento copre più caselle e un articolo ne occupa una sola: liberalo prima di scegliere un articolo.",
-      "spot_booked": "La postazione ha prenotazioni da oggi in poi: non si può cambiare il suo articolo né mettere un elemento spiaggia al suo posto."
+      "spot_booked": "La postazione ha prenotazioni da oggi in poi: non si può cambiare il suo articolo né mettere un elemento spiaggia al suo posto.",
+      "area_overbooked": "Il {day, date, medium} quest'area ha già {seats, plural, one {# posto prenotato} other {# posti prenotati}}, più del nuovo massimo."
     },
     "catalog": {
       "sector_in_use": "Il settore/fila {{sectorName}} è in uso e non si può eliminare: postazioni sulla mappa {{mapSpots}}, listini {{priceLists}}, limiti di soggiorno {{stayLimits}}, sconti {{discounts}}, servizi {{services}}, prezzi automatici {{automaticPrices}}.",
@@ -293,7 +292,7 @@
     },
     "login": {
       "title": "Accedi",
-      "username": "Email o nome utente",
+      "email": "Email",
       "password": "Password",
       "remember": "Ricorda le mie credenziali",
       "forgot": "Password dimenticata?",
@@ -332,7 +331,6 @@
     },
     "account": {
       "title": "Account",
-      "username": "Nome utente",
       "email": "Email",
       "email_info": "Cambiare l'email richiederà la password e un codice che ti manderemo al nuovo indirizzo, come controllo di sicurezza.",
       "phone": "Cellulare",
@@ -494,6 +492,7 @@
         "services": "Servizi",
         "hourly_services": "Servizi orari",
         "agreements": "Convenzioni",
+        "deleted_agreement": "Convenzione eliminata",
         "note": "Note",
         "note_updated": "Ultima modifica: {{date}}, ore {{time}}",
         "note_updated_by": "Ultima modifica: {{date}}, ore {{time}}, {{user}}",
@@ -1606,7 +1605,14 @@
               "customer_updated": "Dati cliente modificati",
               "customer_deleted": "Cliente eliminato",
               "customers_exported": "Clienti esportati",
-              "contract_acceptance_changed": "Accettazione del contratto modificata"
+              "contract_acceptance_changed": "Accettazione del contratto modificata",
+              "email_code_requested": "Codice per la nuova email richiesto",
+              "email_code_failed": "Codice per la nuova email errato",
+              "email_changed": "Email modificata",
+              "two_factor_enabled": "Autenticazione a due fattori attivata",
+              "two_factor_disabled": "Autenticazione a due fattori disattivata",
+              "current_password_failed": "Password attuale errata",
+              "current_password_locked": "Modifiche bloccate per troppe password errate"
             },
             "catalog": {
               "inventory_item_created": "Articolo magazzino aggiunto",
@@ -2661,6 +2667,12 @@
           "text": "Vuoi davvero liberare la casella? La postazione {{label}} verrà eliminata dalla mappa.",
           "cancel": "Annulla",
           "confirm": "Libera"
+        },
+        "overbooked": {
+          "title": "Area già prenotata",
+          "text": "Il {day, date, medium} quest'area ha già {seats, plural, one {# posto prenotato} other {# posti prenotati}}, più del nuovo massimo. Le prenotazioni restano come sono. Vuoi salvare lo stesso?",
+          "cancel": "Annulla",
+          "confirm": "Salva"
         }
       }
     }
@@ -2863,6 +2875,9 @@
         "max_days": "Il massimo di giorni non può essere minore del minimo.",
         "overlap": "Questa fila/settore ha già una regola in queste date."
       }
+    },
+    "configuration": {
+      "selection_not_rectangular": "Le caselle scelte devono formare un rettangolo."
     },
     "account": {
       "contact_method_required": "Abilita almeno un metodo di contatto.",

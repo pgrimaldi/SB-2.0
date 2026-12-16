@@ -39,7 +39,7 @@ header di sicurezza e CSP.
 - Cambio della password ("Reimposta password" del popup Account): password attuale, nuova e nuova ripetuta, mandate e
   confrontate così come sono scritte; chi non ricorda la password attuale esce e usa "Password dimenticata?" del login.
   Dettagli in `docs/Pagine/account.md`.
-- Login: `POST /api/identity/auth/login` con `LoginRequest` (`username`, `password`, `remember`) più `app`, fisso a
+- Login: `POST /api/identity/auth/login` con `LoginRequest` (`email`, `password`, `remember`) più `app`, fisso a
   `"hub"` in `environment.authApp` (in futuro verrà da un file di configurazione).
 - Risposta: `AuthSession` = `{ accessToken, expiresIn, user: { id, email, role, propertyId } }`. Le pagine leggono
   `user.propertyId` solo per sapere che l'utente è pronto: lo stabilimento non si manda mai alle API, il backend lo
@@ -106,10 +106,12 @@ header di sicurezza e CSP.
 - Un rinnovo che ha aspettato un login o un logout non chiede nulla al server se nel frattempo la sessione ha cambiato
   mano.
 - Il cambio della password (`POST /api/identity/me/password`, che chiude tutte le sessioni e ne apre una nuova per
-  questo browser) passa da `AuthBehaviour.renew`: aspetta il suo turno, parte solo per la sessione che l'ha chiesto e
-  se il cookie è ancora suo (altrimenti `leaveHere()`), e la scheda tiene il nuovo access token come dopo un rinnovo.
-  La richiesta porta `RENEWS_SESSION` (`HttpContext`, `services/api/auth.interceptor.ts`): l'interceptor non la rinnova
-  al 401, perché il rinnovo aspetterebbe lo stesso turno; lo fa `renew` fuori dal turno, ripetendo la chiamata una volta.
+  questo browser) passa da `AuthBehaviour.renew`, e il salvataggio dell'Account con una nuova email o la 2FA cambiata
+  (`PUT /api/identity/me`, che fa lo stesso e porta la nuova sessione in `session`) da `AuthBehaviour.renewWith`: ognuno
+  aspetta il suo turno, parte solo per la sessione che l'ha chiesto e se il cookie è ancora suo (altrimenti
+  `leaveHere()`), e la scheda tiene il nuovo access token come dopo un rinnovo. La richiesta porta `RENEWS_SESSION`
+  (`HttpContext`, `services/api/auth.interceptor.ts`): l'interceptor non la rinnova al 401, perché il rinnovo
+  aspetterebbe lo stesso turno; lo fa `renew` fuori dal turno, ripetendo la chiamata una volta.
 
 ### Mai un'identità non scelta
 

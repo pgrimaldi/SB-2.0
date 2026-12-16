@@ -11,9 +11,9 @@
       <app-text-field
         [attr.inert]="pending() ? '' : null"
         autocomplete="username"
-        [label]="'hub.login.username' | translate"
-        [formField]="credentialsForm.username"
-        [error]="usernameError()"
+        [label]="'hub.login.email' | translate"
+        [formField]="credentialsForm.email"
+        [error]="emailError()"
       />
       <app-password-field
         [attr.inert]="pending() ? '' : null"

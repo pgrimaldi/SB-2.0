@@ -53,6 +53,7 @@ export class ConfigurationBeachElementTab {
     this.form()
       .beachElementId()
       .value.set(isChosen ? id : null);
+    this.form().beachElementId().markAsDirty();
     this.form().areaSeatCount().value.set(null);
     if (isChosen) {
       this.form().firstLabel().value.set(null);

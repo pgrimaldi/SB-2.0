@@ -2,7 +2,6 @@ import { HttpEvent, HttpRequest, HttpResponse } from '@angular/common/http';
 import { Observable, delay, from, of, switchMap } from 'rxjs';
 import { isEmailAddress } from '../../../components/shared/forms/validators';
 import { TABLE_PAGE_SIZE_OPTIONS } from '../../../components/shared/ui/tables/table/table';
-import { USERNAME_MAX_LENGTH } from '../../../entities/account/account-settings';
 import {
   CURRENT_PASSWORD_MAX_LENGTH,
   ChangePasswordRequest,
@@ -30,6 +29,7 @@ import {
   MOCK_SIGNED_IN_USER,
   isAuthorized,
   isMockPassword,
+  renewedSession,
   renewedSessionMock,
   unauthorized,
 } from '../auth/auth.mock';
@@ -214,7 +214,6 @@ export const deleteUserMock = (request: HttpRequest<unknown>): Observable<HttpEv
  */
 /** What `PUT /api/identity/me` saves of the signed-in user: the version covers it. */
 const ME: MeData = {
-  username: 'ada.prova',
   email: MOCK_SIGNED_IN_USER.email,
   firstName: 'Ada',
   lastName: 'Prova',
@@ -231,8 +230,6 @@ const ME: MeData = {
   accountTwoFactorEnabled: false,
   newsSectionEnabled: true,
 };
-/** Usernames of other accounts. */
-const OTHER_USERNAMES = ['giulia.ferri', 'marco.bianchi'];
 
 export const meMock = (request: HttpRequest<unknown>): Observable<HttpEvent<unknown>> => {
   if (!isAuthorized(request)) {
@@ -244,7 +241,8 @@ export const meMock = (request: HttpRequest<unknown>): Observable<HttpEvent<unkn
 /**
  * The current password only for a new email or mobile number, or the two-factor authentication
  * turned on or off. A new email without its code saves nothing and answers 202: the code is
- * `MOCK_EMAIL_CODE`.
+ * `MOCK_EMAIL_CODE`. A new email or the two-factor authentication turned on or off closes every
+ * session: the answer has the new one of this browser (`session`).
  */
 export const updateMeMock = (request: HttpRequest<unknown>): Observable<HttpEvent<unknown>> => {
   if (!isAuthorized(request)) {
@@ -262,12 +260,9 @@ export const updateMeMock = (request: HttpRequest<unknown>): Observable<HttpEven
   const email = (body.email ?? '').trim();
   // As `StaffService.UpdateAsync`: only the case changed is no new email, the saved one stays.
   const isEmailChanged = !sameTextIgnoringCase(email, ME.email);
-  const username = body.username?.trim() || null;
   const phone = body.phone?.trim() || null;
-  const isPasswordNeeded =
-    isEmailChanged ||
-    phone !== ME.phone ||
-    ME.accountTwoFactorEnabled !== (body.accountTwoFactorEnabled === true);
+  const isTwoFactorChanged = ME.accountTwoFactorEnabled !== (body.accountTwoFactorEnabled === true);
+  const isPasswordNeeded = isEmailChanged || phone !== ME.phone || isTwoFactorChanged;
   return from(isPasswordNeeded ? isMockPassword(body.currentPassword) : Promise.resolve(true)).pipe(
     switchMap((isConfirmed) => {
       if (!isConfirmed) {
@@ -279,9 +274,6 @@ export const updateMeMock = (request: HttpRequest<unknown>): Observable<HttpEven
         )
       ) {
         return problem(request, 409, ApiErrorCode.AccountEmailTaken);
-      }
-      if (username && OTHER_USERNAMES.some((other) => sameTextIgnoringCase(other, username))) {
-        return problem(request, 409, ApiErrorCode.AccountUsernameTaken);
       }
       if (isEmailChanged) {
         const emailCode = body.emailCode?.trim() || null;
@@ -305,7 +297,6 @@ export const updateMeMock = (request: HttpRequest<unknown>): Observable<HttpEven
         emailCodeSent = null;
       }
       Object.assign(ME, {
-        username,
         email: isEmailChanged ? email : ME.email,
         firstName: body.firstName?.trim() || null,
         lastName: body.lastName?.trim() || null,
@@ -321,7 +312,13 @@ export const updateMeMock = (request: HttpRequest<unknown>): Observable<HttpEven
         accountTwoFactorEnabled: body.accountTwoFactorEnabled === true,
         newsSectionEnabled: body.newsSectionEnabled === true,
       });
-      return savedWithVersion(request, ME, meBody());
+      return savedWithVersion(
+        request,
+        ME,
+        isEmailChanged || isTwoFactorChanged
+          ? { ...meBody(), session: renewedSession() }
+          : meBody(),
+      );
     }),
   );
 };
@@ -420,13 +417,6 @@ function meErrors(body: Partial<UpdateMeRequest>): MockFieldError<keyof UpdateMe
     });
   } else if (!isEmailAddress(email)) {
     errors.push({ field: 'email', code: ApiErrorCode.ValidationEmail });
-  }
-  if ((body.username ?? '').trim().length > USERNAME_MAX_LENGTH) {
-    errors.push({
-      field: 'username',
-      code: ApiErrorCode.ValidationMaxLength,
-      args: { max: USERNAME_MAX_LENGTH, min: 0 },
-    });
   }
   if ((body.phone ?? '').trim().length > PHONE_MAX_LENGTH) {
     errors.push({

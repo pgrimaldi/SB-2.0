@@ -125,8 +125,7 @@
       "not_found": "该用户已不存在：可能已被删除。",
       "cannot_modify_self": "您不能在此删除或修改自己的账户。",
       "role_not_assignable": "无法在面板中管理此账户。",
-      "property_required": "您的账户未关联任何浴场：请使用浴场的账户登录。",
-      "username_taken": "已存在使用此用户名的账户。"
+      "property_required": "您的账户未关联任何浴场：请使用浴场的账户登录。"
     },
     "booking": {
       "property_required": "您的账户未关联任何浴场：请使用浴场的账户登录。",
@@ -183,11 +182,11 @@
       "cell_outside_grid": "该格子不在网格内：排数或每排物品数可能已更改。",
       "cell_occupied": "该格子已被占用：地图已更新。",
       "label_taken": "编号/名称 {{label}} 已被另一个位置使用。",
-      "beach_element_not_editable": "该海滩元素无法修改。",
       "beach_element_not_found": "该海滩元素已不可用：请选择其他元素。",
       "selection_not_rectangular": "所选格子必须组成一个矩形。",
       "spot_spans_cells": "该元素覆盖多个格子，而一个物品只占一个格子：请先释放它，再选择物品。",
-      "spot_booked": "该位置从今天起有预订：无法更改其物品，也无法替换为海滩元素。"
+      "spot_booked": "该位置从今天起有预订：无法更改其物品，也无法替换为海滩元素。",
+      "area_overbooked": "{day, date, medium}该区域已预订 {seats, plural, other {# 个位置}}，超过新的上限。"
     },
     "catalog": {
       "sector_in_use": "区域/排 {{sectorName}} 正在使用，无法删除：地图上的位置 {{mapSpots}}，价目表 {{priceLists}}，停留限制 {{stayLimits}}，折扣 {{discounts}}，服务 {{services}}，自动价格 {{automaticPrices}}。",
@@ -293,7 +292,7 @@
     },
     "login": {
       "title": "登录",
-      "username": "电子邮件或用户名",
+      "email": "电子邮件",
       "password": "密码",
       "remember": "记住我的登录信息",
       "forgot": "忘记密码？",
@@ -332,7 +331,6 @@
     },
     "account": {
       "title": "账户",
-      "username": "用户名",
       "email": "电子邮箱",
       "email_info": "更改电子邮件时，需要输入您的密码以及我们发送到新地址的验证码，以进行安全验证。",
       "phone": "手机",
@@ -494,6 +492,7 @@
         "services": "服务",
         "hourly_services": "按小时服务",
         "agreements": "协议",
+        "deleted_agreement": "已删除的协议",
         "note": "备注",
         "note_updated": "最后修改：{{date}} {{time}}",
         "note_updated_by": "最后修改：{{date}} {{time}}，{{user}}",
@@ -1606,7 +1605,14 @@
               "customer_updated": "已修改客户资料",
               "customer_deleted": "已删除客户",
               "customers_exported": "已导出客户",
-              "contract_acceptance_changed": "已修改合同接受状态"
+              "contract_acceptance_changed": "已修改合同接受状态",
+              "email_code_requested": "已请求新邮箱的验证码",
+              "email_code_failed": "新邮箱的验证码错误",
+              "email_changed": "已修改邮箱",
+              "two_factor_enabled": "已开启双重身份验证",
+              "two_factor_disabled": "已关闭双重身份验证",
+              "current_password_failed": "当前密码错误",
+              "current_password_locked": "密码错误次数过多，修改已锁定"
             },
             "catalog": {
               "inventory_item_created": "已添加仓库物品",
@@ -2661,6 +2667,12 @@
           "text": "确定要清空该格子吗？位置 {{label}} 将从地图中删除。",
           "cancel": "取消",
           "confirm": "清空"
+        },
+        "overbooked": {
+          "title": "区域已有预订",
+          "text": "{day, date, medium}该区域已预订 {seats, plural, other {# 个位置}}，超过新的上限。预订保持不变。仍要保存吗？",
+          "cancel": "取消",
+          "confirm": "保存"
         }
       }
     }
@@ -2863,6 +2875,9 @@
         "max_days": "最多天数不能小于最少天数。",
         "overlap": "该排/区域在这些日期已有规则。"
       }
+    },
+    "configuration": {
+      "selection_not_rectangular": "所选格子必须组成一个矩形。"
     },
     "account": {
       "contact_method_required": "请至少启用一种联系方式。",

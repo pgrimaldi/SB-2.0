@@ -75,8 +75,8 @@ describe('WarehouseService', () => {
           name: 'Lettino',
           totalQuantity: 20,
           availableQuantity: -3,
-          thresholdQuantity: null,
-          isThresholdWarningActive: false,
+          lowStockThreshold: null,
+          lowStockAlertEnabled: false,
         },
       ],
     };

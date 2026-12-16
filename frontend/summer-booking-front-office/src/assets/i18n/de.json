@@ -125,8 +125,7 @@
       "not_found": "Der Benutzer existiert nicht mehr: Er wurde vielleicht schon gelöscht.",
       "cannot_modify_self": "Du kannst dein eigenes Konto hier nicht löschen oder ändern.",
       "role_not_assignable": "Dieses Konto kann nicht über das Panel verwaltet werden.",
-      "property_required": "Dein Konto ist mit keinem Strandbad verbunden: Melde dich mit einem Konto des Strandbads an.",
-      "username_taken": "Es gibt bereits ein Konto mit diesem Benutzernamen."
+      "property_required": "Dein Konto ist mit keinem Strandbad verbunden: Melde dich mit einem Konto des Strandbads an."
     },
     "booking": {
       "property_required": "Dein Konto ist mit keinem Strandbad verbunden: Melde dich mit einem Konto des Strandbads an.",
@@ -183,11 +182,11 @@
       "cell_outside_grid": "Das Feld liegt außerhalb des Rasters: Reihen oder Artikel pro Reihe haben sich vielleicht geändert.",
       "cell_occupied": "Das Feld ist bereits belegt: Die Karte wurde aktualisiert.",
       "label_taken": "Die Nummer/der Name {{label}} wird bereits von einem anderen Platz verwendet.",
-      "beach_element_not_editable": "Dieses Strandelement kann nicht geändert werden.",
       "beach_element_not_found": "Das Strandelement ist nicht mehr verfügbar: Wähle ein anderes.",
       "selection_not_rectangular": "Die gewählten Felder müssen ein Rechteck bilden.",
       "spot_spans_cells": "Dieses Element deckt mehrere Felder ab und ein Artikel belegt nur eines: Gib es frei, bevor du einen Artikel wählst.",
-      "spot_booked": "Der Platz hat Buchungen ab heute: Sein Artikel kann nicht geändert oder durch ein Strandelement ersetzt werden."
+      "spot_booked": "Der Platz hat Buchungen ab heute: Sein Artikel kann nicht geändert oder durch ein Strandelement ersetzt werden.",
+      "area_overbooked": "Am {day, date, medium} hat dieser Bereich bereits {seats, plural, one {# gebuchten Platz} other {# gebuchte Plätze}}, mehr als das neue Maximum."
     },
     "catalog": {
       "sector_in_use": "Der Sektor/die Reihe {{sectorName}} wird verwendet und kann nicht gelöscht werden: Plätze auf der Karte {{mapSpots}}, Preislisten {{priceLists}}, Aufenthaltsgrenzen {{stayLimits}}, Rabatte {{discounts}}, Leistungen {{services}}, automatische Preise {{automaticPrices}}.",
@@ -293,7 +292,7 @@
     },
     "login": {
       "title": "Anmelden",
-      "username": "E-Mail oder Benutzername",
+      "email": "E-Mail",
       "password": "Passwort",
       "remember": "Angemeldet bleiben",
       "forgot": "Passwort vergessen?",
@@ -332,7 +331,6 @@
     },
     "account": {
       "title": "Konto",
-      "username": "Benutzername",
       "email": "E-Mail",
       "email_info": "Um die E-Mail zu ändern, musst du zur Sicherheit dein Passwort und einen Code eingeben, den wir an die neue Adresse senden.",
       "phone": "Handy",
@@ -494,6 +492,7 @@
         "services": "Services",
         "hourly_services": "Stunden-Services",
         "agreements": "Vereinbarungen",
+        "deleted_agreement": "Gelöschte Vereinbarung",
         "note": "Notizen",
         "note_updated": "Zuletzt geändert: {{date}}, {{time}} Uhr",
         "note_updated_by": "Zuletzt geändert: {{date}}, {{time}} Uhr, {{user}}",
@@ -1606,7 +1605,14 @@
               "customer_updated": "Kundendaten geändert",
               "customer_deleted": "Kunde gelöscht",
               "customers_exported": "Kunden exportiert",
-              "contract_acceptance_changed": "Vertragsannahme geändert"
+              "contract_acceptance_changed": "Vertragsannahme geändert",
+              "email_code_requested": "Code für die neue E-Mail angefordert",
+              "email_code_failed": "Falscher Code für die neue E-Mail",
+              "email_changed": "E-Mail geändert",
+              "two_factor_enabled": "Zwei-Faktor-Authentifizierung aktiviert",
+              "two_factor_disabled": "Zwei-Faktor-Authentifizierung deaktiviert",
+              "current_password_failed": "Falsches aktuelles Passwort",
+              "current_password_locked": "Änderungen nach zu vielen falschen Passwörtern gesperrt"
             },
             "catalog": {
               "inventory_item_created": "Lagerartikel hinzugefügt",
@@ -2661,6 +2667,12 @@
           "text": "Möchtest du das Feld wirklich freigeben? Der Platz {{label}} wird von der Karte entfernt.",
           "cancel": "Abbrechen",
           "confirm": "Freigeben"
+        },
+        "overbooked": {
+          "title": "Bereich bereits gebucht",
+          "text": "Am {day, date, medium} hat dieser Bereich bereits {seats, plural, one {# gebuchten Platz} other {# gebuchte Plätze}}, mehr als das neue Maximum. Die Buchungen bleiben unverändert. Möchten Sie trotzdem speichern?",
+          "cancel": "Abbrechen",
+          "confirm": "Speichern"
         }
       }
     }
@@ -2863,6 +2875,9 @@
         "max_days": "Das Maximum an Tagen darf nicht kleiner als das Minimum sein.",
         "overlap": "Diese Reihe/dieser Sektor hat an diesen Daten bereits eine Regel."
       }
+    },
+    "configuration": {
+      "selection_not_rectangular": "Die gewählten Felder müssen ein Rechteck bilden."
     },
     "account": {
       "contact_method_required": "Aktiviere mindestens eine Kontaktmöglichkeit.",

@@ -23,6 +23,7 @@ import { MatDialogConfig } from '@angular/material/dialog';
 import { NavigationEnd, Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Subscription, filter, firstValueFrom } from 'rxjs';
+import { AuthBehaviour } from '../../../behaviours/auth/auth.behaviour';
 import { MeBehaviour } from '../../../behaviours/auth/me.behaviour';
 import {
   UnsavedChanges,
@@ -37,10 +38,12 @@ import {
   clearApiFieldErrors,
 } from '../../../behaviours/validation/api-field-errors';
 import { ValidationTextBehaviour } from '../../../behaviours/validation/validation-text.behaviour';
-import { AccountSettings, USERNAME_MAX_LENGTH } from '../../../entities/account/account-settings';
+import { AccountSettings } from '../../../entities/account/account-settings';
 import { EmailCodeRequired } from '../../../entities/account/email-code-required';
 import { Me } from '../../../entities/account/me';
+import { SavedMe } from '../../../entities/account/saved-me';
 import { UpdateMeRequest } from '../../../entities/account/update-me-request';
+import { AuthSession } from '../../../entities/auth/credentials';
 import { NotificationSoundScope } from '../../../entities/enums/notification-sound-scope';
 import { ApiErrorCode } from '../../../entities/errors/api-error-codes';
 import { ApiProblem } from '../../../entities/errors/api-problem';
@@ -48,6 +51,7 @@ import { PHONE_MAX_LENGTH } from '../../../entities/settings/user-management/cre
 import { MAX_EMAIL_LENGTH } from '../../../entities/shared/email-address';
 import { IdentityService } from '../../../services/api/identity/identity.service';
 import { toApiProblem } from '../../../services/api/errors/to-api-problem';
+import { onlyFieldsOf } from '../../../services/api/only-fields-of';
 import {
   comparableJson,
   sameText,
@@ -95,6 +99,11 @@ const EMAIL_CODE_ERROR_CODES: readonly string[] = [
 export const EMAIL_CODE_FIELD = 'emailCode' satisfies keyof UpdateMeRequest;
 const EMAIL_CODE_REQUIRED_FIELD = 'emailCodeRequired' satisfies keyof EmailCodeRequired;
 
+/** The new session of this browser, after a save that closed every session of the account. */
+function sessionOf(answer: SavedMe | EmailCodeRequired): AuthSession | null {
+  return EMAIL_CODE_REQUIRED_FIELD in answer ? null : (answer.session ?? null);
+}
+
 enum AccountErrorKind {
   ContactMethodRequired = 'account.contact_method_required',
   ContactPhoneRequired = 'account.contact_phone_required',
@@ -140,6 +149,7 @@ export class AccountPopup extends BasePopup implements UnsavedChanges, OnDestroy
   private readonly unsaved = inject(UnsavedChangesBehaviour);
   private readonly validationText = inject(ValidationTextBehaviour);
   private readonly router = inject(Router);
+  private readonly auth = inject(AuthBehaviour);
   private readonly meBehaviour = inject(MeBehaviour);
   private readonly identity = inject(IdentityService);
   private readonly phonePrefix = inject(PhonePrefixBehaviour);
@@ -189,7 +199,6 @@ export class AccountPopup extends BasePopup implements UnsavedChanges, OnDestroy
   protected readonly account = signal(new AccountSettings());
   private opened = new AccountSettings();
   protected readonly accountForm = form(this.account, (path) => {
-    metadata(path.username, MAX_LENGTH, () => USERNAME_MAX_LENGTH);
     requiredText(path.email);
     emailAddress(path.email);
     metadata(path.email, MAX_LENGTH, () => MAX_EMAIL_LENGTH);
@@ -204,9 +213,10 @@ export class AccountPopup extends BasePopup implements UnsavedChanges, OnDestroy
         ? undefined
         : { kind: AccountErrorKind.ContactMethodRequired },
     );
+    // Until the sign-in asks the code of the second step, turned on it would keep the user out.
+    disabled(path.accountTwoFactorEnabled, () => this.shown()?.accountTwoFactorEnabled !== true);
     disabled(path, () => !this.isRead() || this.isLoading());
   });
-  protected readonly usernameError = this.validationText.message(this.accountForm.username);
   protected readonly emailError = this.validationText.message(this.accountForm.email);
   protected readonly phoneError = this.validationText.message(this.accountForm.phone);
   protected readonly contactMethodsError = this.validationText.message(
@@ -346,7 +356,6 @@ export class AccountPopup extends BasePopup implements UnsavedChanges, OnDestroy
     this.shown.set(me);
     const sounds = new Set(me.notificationSounds);
     this.opened = {
-      username: me.username,
       email: me.email,
       emailIsContact: me.emailIsContact,
       phone: me.phone,
@@ -383,10 +392,14 @@ export class AccountPopup extends BasePopup implements UnsavedChanges, OnDestroy
    * authentication turned on or off, needs the current password.
    */
   private needsPassword(me: Me): boolean {
+    return this.renewsSession(me) || !sameText(this.account().phone, me.phone);
+  }
+
+  /** A new email or the two-factor authentication turned on or off closes every session. */
+  private renewsSession(me: Me): boolean {
     const account = this.account();
     return (
       !sameTextIgnoringCase(account.email, me.email) ||
-      !sameText(account.phone, me.phone) ||
       me.accountTwoFactorEnabled !== account.accountTwoFactorEnabled
     );
   }
@@ -409,9 +422,18 @@ export class AccountPopup extends BasePopup implements UnsavedChanges, OnDestroy
       this.isLoading.set(true);
       this.error.set(null);
       try {
+        const request = this.sent(me, currentPassword, emailCode);
         const answer = await firstValueFrom(
-          this.identity.updateMe(this.sent(me, currentPassword, emailCode), me.version),
+          this.renewsSession(me)
+            ? this.auth.renewWith(
+                () => this.identity.updateMe(request, me.version, true),
+                sessionOf,
+              )
+            : this.identity.updateMe(request, me.version),
         );
+        if (answer === null) {
+          return undefined;
+        }
         if (EMAIL_CODE_REQUIRED_FIELD in answer) {
           // A popup of the code closed while a new one was asked stays closed.
           if (!isEmailCodeStep || this.isEmailCodeAsked()) {
@@ -424,7 +446,7 @@ export class AccountPopup extends BasePopup implements UnsavedChanges, OnDestroy
         this.isLoading.set(false);
         this.isEmailCodeAsked.set(false);
         this.close();
-        this.meBehaviour.saved(answer);
+        this.meBehaviour.saved(onlyFieldsOf(Me, answer));
         this.isSavedShown.set(true);
         return undefined;
       } catch (error: unknown) {
@@ -465,7 +487,6 @@ export class AccountPopup extends BasePopup implements UnsavedChanges, OnDestroy
       [NotificationSoundScope.OnlineServiceBooking, account.onlineServiceBookingSound],
     ];
     return {
-      username: trimmedText(account.username),
       email: trimmedText(account.email),
       firstName: me.firstName,
       lastName: me.lastName,
@@ -487,9 +508,6 @@ export class AccountPopup extends BasePopup implements UnsavedChanges, OnDestroy
   private errorsOf(problem: ApiProblem): TreeValidationResult {
     if (problem.code === ApiErrorCode.AccountEmailTaken) {
       return apiFieldError(this.accountForm.email, problem.code, problem.args);
-    }
-    if (problem.code === ApiErrorCode.AccountUsernameTaken) {
-      return apiFieldError(this.accountForm.username, problem.code, problem.args);
     }
     return apiFieldErrorsOrGeneral(problem, this.accountForm, (general) => this.error.set(general));
   }

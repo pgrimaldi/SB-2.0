@@ -132,6 +132,9 @@ export class BookingPanel {
       from: dayOf(reservationLine.from),
       to: dayOf(reservationLine.to),
       agreement: reservationLine.agreementPartnerName ?? '-',
+      isAgreementDeleted:
+        reservationLine.agreementPartnerId !== null &&
+        reservationLine.agreementPartnerName === null,
       spotLabel: reservationLine.spotLabel ?? '',
       package: [
         {

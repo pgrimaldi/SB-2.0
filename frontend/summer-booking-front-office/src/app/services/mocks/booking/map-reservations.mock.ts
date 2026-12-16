@@ -68,10 +68,11 @@ function servicesOf(index: number, from: string, to: string): ReservationService
 }
 
 /**
- * The `reservations` of `GET /api/booking/map`: the bookings of the map mock (`bookedOccupants`),
+ * The answer of `GET /api/booking/map/reservations`: the bookings of the map mock (`bookedOccupants`),
  * invented around them: the package of the spot, a deckchair more on every other booking, the
- * services of `servicesOf`, an agreement on the third; group, note and information icons on the
- * first two. The first one has the same spot again the week after, with an agreement.
+ * services of `servicesOf`, an agreement on the third and a deleted one, without its name, on the
+ * fourth; group, note and information icons on the first two. The first one has the same spot
+ * again the week after, with an agreement.
  */
 export function mapReservationsOf(occupants: readonly MapOccupant[]): MapReservation[] {
   return occupants.flatMap((occupant, index): MapReservation[] => {
@@ -92,7 +93,7 @@ export function mapReservationsOf(occupants: readonly MapOccupant[]): MapReserva
       to: occupant.to,
       packageName,
       amount: dailyPrice * days,
-      agreementPartnerId: index === 2 ? agreement.id : null,
+      agreementPartnerId: index === 2 ? agreement.id : index === 3 ? idOf('4d', index) : null,
       agreementPartnerName: index === 2 ? agreement.value : null,
       additionals: index % 2 === 0 ? [{ name: 'sdraio', quantity: 1, amount: 5 * days }] : [],
     };

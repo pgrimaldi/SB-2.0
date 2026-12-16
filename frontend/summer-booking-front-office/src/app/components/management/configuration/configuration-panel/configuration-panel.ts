@@ -24,6 +24,7 @@ import {
   readonly,
   required,
   submit,
+  validate,
 } from '@angular/forms/signals';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Observable, Subscription } from 'rxjs';
@@ -39,6 +40,7 @@ import {
   apiFieldErrorsOrGeneral,
   clearApiFieldErrors,
 } from '../../../../behaviours/validation/api-field-errors';
+import { ValidationTextBehaviour } from '../../../../behaviours/validation/validation-text.behaviour';
 import { Permission } from '../../../../entities/auth/permission';
 import { BEACH_ELEMENT_SPOT_TYPE } from '../../../../entities/configuration/beach-element-spot-type';
 import { FillMapCellsRequest } from '../../../../entities/configuration/fill-map-cells-request';
@@ -51,7 +53,7 @@ import {
   MAX_MAP_SPOT_LABEL_LENGTH,
 } from '../../../../entities/configuration/map-spot-limits';
 import { ApiErrorCode } from '../../../../entities/errors/api-error-codes';
-import { ApiProblem } from '../../../../entities/errors/api-problem';
+import { ApiProblem, ApiProblemArgs } from '../../../../entities/errors/api-problem';
 import { WarehouseArticle } from '../../../../entities/warehouse/warehouse-article';
 import { MapService } from '../../../../services/api/catalog/map.service';
 import { SectorService } from '../../../../services/api/catalog/sector.service';
@@ -75,6 +77,10 @@ import { beachElementNameOf } from '../beach-element-icon';
 enum PanelTab {
   Article,
   BeachElement,
+}
+
+enum ConfigurationErrorKind {
+  SelectionNotRectangular = 'configuration.selection_not_rectangular',
 }
 
 /** Never narrower than 30rem: its two tabs must fit. */
@@ -144,6 +150,7 @@ export class ConfigurationPanel implements UnsavedChanges, OnDestroy {
   private readonly warehouse = inject(WarehouseService);
   private readonly sectorService = inject(SectorService);
   private readonly errorText = inject(ErrorTextBehaviour);
+  private readonly validationText = inject(ValidationTextBehaviour);
   private readonly unsaved = inject(UnsavedChangesBehaviour);
   private readonly isReadOnly = inject(PermissionBehaviour).isDenied(Permission.CatalogSettings);
 
@@ -164,6 +171,8 @@ export class ConfigurationPanel implements UnsavedChanges, OnDestroy {
   protected readonly alertMessage = this.errorText.message(this.alertError);
   protected readonly isAlertShown = signal(false);
   protected readonly isConflictShown = signal(false);
+  protected readonly isOverbookedAsked = signal(false);
+  protected readonly overbookedArgs = signal<ApiProblemArgs>({});
   protected readonly alertIcons = [
     '/assets/images/GeneralIcon_Close.svg',
     '/assets/images/GeneralIcon_Warning.svg',
@@ -253,7 +262,15 @@ export class ConfigurationPanel implements UnsavedChanges, OnDestroy {
     applyWhen(
       path,
       () => this.isBeachElementChosen(),
-      (element) => required(element.beachElementId),
+      (element) => {
+        required(element.beachElementId);
+        // As the backend: on more cells the element is one, as large as their rectangle.
+        validate(element.beachElementId, () =>
+          isRectangle(this.cells())
+            ? undefined
+            : { kind: ConfigurationErrorKind.SelectionNotRectangular },
+        );
+      },
     );
     applyWhen(
       path,
@@ -269,6 +286,7 @@ export class ConfigurationPanel implements UnsavedChanges, OnDestroy {
       },
     );
   });
+  protected readonly selectionError = this.validationText.message(this.draftForm.beachElementId);
   protected readonly isSaveDisabled = computed(
     () => this.cells().length === 0 || this.draftForm().invalid(),
   );
@@ -325,7 +343,7 @@ export class ConfigurationPanel implements UnsavedChanges, OnDestroy {
     }
   }
 
-  protected save(): void {
+  protected save(force = false): void {
     const cells = this.cells();
     const idSpot = this.spot()?.id ?? null;
     if (this.isSaving() || cells.length === 0) {
@@ -361,6 +379,7 @@ export class ConfigurationPanel implements UnsavedChanges, OnDestroy {
                   beachElementId,
                 },
                 this.spot()?.version ?? null,
+                force,
               ),
         );
         this.isSaving.set(false);
@@ -368,11 +387,16 @@ export class ConfigurationPanel implements UnsavedChanges, OnDestroy {
         this.saved.emit();
         return undefined;
       } catch (error: unknown) {
-        return this.saveErrors(toApiProblem(error));
+        return this.saveErrors(toApiProblem(error), force);
       } finally {
         this.isSaving.set(false);
       }
     });
+  }
+
+  protected saveAnyway(): void {
+    this.isOverbookedAsked.set(false);
+    this.save(true);
   }
 
   protected closeDeletion(isOpen: boolean): void {
@@ -452,7 +476,7 @@ export class ConfigurationPanel implements UnsavedChanges, OnDestroy {
     });
   }
 
-  private saveErrors(problem: ApiProblem): TreeValidationResult {
+  private saveErrors(problem: ApiProblem, force: boolean): TreeValidationResult {
     if (
       problem.code === ApiErrorCode.MapSpotNotFound ||
       problem.code === ApiErrorCode.MapCellOccupied ||
@@ -463,6 +487,11 @@ export class ConfigurationPanel implements UnsavedChanges, OnDestroy {
     }
     if (problem.code === ApiErrorCode.MapSpotBooked) {
       this.showAlert(problem);
+      return undefined;
+    }
+    if (!force && problem.code === ApiErrorCode.MapAreaOverbooked) {
+      this.overbookedArgs.set(problem.args ?? {});
+      this.isOverbookedAsked.set(true);
       return undefined;
     }
     if (problem.code === ApiErrorCode.ResourceVersionConflict) {
@@ -579,4 +608,13 @@ export class ConfigurationPanel implements UnsavedChanges, OnDestroy {
     this.saving?.unsubscribe();
     this.sectors.destroy();
   }
+}
+
+/** The cells fill the rectangle from the first row and column to the last ones. */
+function isRectangle(cells: readonly MapCell[]): boolean {
+  const rows = cells.map(({ row }) => row ?? 0);
+  const columns = cells.map(({ column }) => column ?? 0);
+  const height = Math.max(...rows) - Math.min(...rows) + 1;
+  const width = Math.max(...columns) - Math.min(...columns) + 1;
+  return cells.length === 0 || height * width === cells.length;
 }

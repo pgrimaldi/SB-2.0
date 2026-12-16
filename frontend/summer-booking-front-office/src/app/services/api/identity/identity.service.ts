@@ -5,6 +5,7 @@ import { environment } from '../../../../environments/environment';
 import { ChangePasswordRequest } from '../../../entities/account/change-password-request';
 import { EmailCodeRequired } from '../../../entities/account/email-code-required';
 import { Me } from '../../../entities/account/me';
+import { SavedMe } from '../../../entities/account/saved-me';
 import { ComboboxItem } from '../../../entities/combobox/combobox-item';
 import { UpdateMeRequest } from '../../../entities/account/update-me-request';
 import { Page, PageRequest } from '../../../entities/pagination/page';
@@ -28,16 +29,21 @@ export class IdentityService {
 
   /**
    * The whole account but the password; answers the user as saved, with its new version. A new email
-   * without its code saves nothing and answers 202 `EmailCodeRequired`: a code was sent to it.
+   * without its code saves nothing and answers 202 `EmailCodeRequired`: a code was sent to it. A save
+   * that closes every session (`renewsSession`) goes only through `AuthBehaviour.renewWith`.
    */
   readonly updateMe = (
     request: UpdateMeRequest,
     version: string | null,
-  ): Observable<Me | EmailCodeRequired> =>
-    this.httpClient.put<Me | EmailCodeRequired>(
+    renewsSession = false,
+  ): Observable<SavedMe | EmailCodeRequired> =>
+    this.httpClient.put<SavedMe | EmailCodeRequired>(
       `${this.endpoint}/me`,
       onlyFieldsOf(UpdateMeRequest, request),
-      { headers: ifMatch(version) },
+      {
+        headers: ifMatch(version),
+        context: new HttpContext().set(RENEWS_SESSION, renewsSession),
+      },
     );
 
   /**

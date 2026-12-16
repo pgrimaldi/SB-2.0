@@ -56,7 +56,7 @@
     }
   </app-tab-group>
 
-  @if (errorMessage(); as errorMessage) {
+  @if (selectionError() ?? errorMessage(); as errorMessage) {
     <p class="configuration__panel__error__text">{{ errorMessage }}</p>
   }
 
@@ -114,3 +114,11 @@
   [(open)]="isAlertShown"
 />
 <app-version-conflict-popup [pathIcon]="pathIcon()" [(open)]="isConflictShown" />
+<app-confirm-popup
+  [pathIcon]="pathIcon()"
+  [title]="'management.configuration.panel.overbooked.title' | translate"
+  [text]="'management.configuration.panel.overbooked.text' | translate: overbookedArgs()"
+  [texts]="'management.configuration.panel.overbooked' | translate"
+  [(open)]="isOverbookedAsked"
+  (confirmed)="saveAnyway()"
+/>

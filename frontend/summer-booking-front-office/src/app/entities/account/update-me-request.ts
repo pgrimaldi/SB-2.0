@@ -9,7 +9,6 @@ export const EMAIL_CODE_PATTERN = new RegExp(
 
 /** `PUT /api/identity/me`: the whole account as read, with the changes of the user, but the password. */
 export class UpdateMeRequest {
-  username: string | null = null;
   email: string | null = null;
   firstName: string | null = null;
   lastName: string | null = null;

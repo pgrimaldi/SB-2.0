@@ -76,7 +76,7 @@ describe('AuthBehaviour', () => {
   it('should start the session when the server accepts the credentials', async () => {
     const auth = load();
     server.login.mockReturnValue(of(session('first')));
-    const credentials = { username: 'user@example.com', password: 'secret', remember: true };
+    const credentials = { email: 'user@example.com', password: 'secret', remember: true };
 
     expect(await firstValueFrom(auth.login(credentials))).toBe(true);
 
@@ -90,7 +90,7 @@ describe('AuthBehaviour', () => {
     server.login.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 401 })));
 
     const failure = await firstValueFrom(
-      auth.login({ username: 'user@example.com', password: 'wrong', remember: false }),
+      auth.login({ email: 'user@example.com', password: 'wrong', remember: false }),
     ).catch((error: HttpErrorResponse) => error);
 
     expect((failure as HttpErrorResponse).status).toBe(401);
@@ -104,7 +104,7 @@ describe('AuthBehaviour', () => {
     );
 
     const isSignedIn = await firstValueFrom(
-      auth.login({ username: 'user@example.com', password: 'secret', remember: true }),
+      auth.login({ email: 'user@example.com', password: 'secret', remember: true }),
     );
 
     expect(isSignedIn).toBe(false);
@@ -270,7 +270,7 @@ describe('AuthBehaviour', () => {
     await settle();
 
     const signedIn = firstValueFrom(
-      auth.login({ username: 'bea@example.com', password: 'secret', remember: false }),
+      auth.login({ email: 'bea@example.com', password: 'secret', remember: false }),
     );
     await settle();
     expect(server.login).not.toHaveBeenCalled();
@@ -316,7 +316,7 @@ describe('AuthBehaviour', () => {
       (error: unknown) => (error as Error).name,
     );
     const signedIn = firstValueFrom(
-      auth.login({ username: 'bea@example.com', password: 'secret', remember: false }),
+      auth.login({ email: 'bea@example.com', password: 'secret', remember: false }),
     );
 
     await vi.advanceTimersByTimeAsync(COOKIE_CALL_TIMEOUT);
@@ -402,7 +402,7 @@ describe('AuthBehaviour', () => {
     const loggedOut = auth.logout();
     await vi.advanceTimersByTimeAsync(LOGOUT_RETRY_DELAY / 2);
     const signedIn = firstValueFrom(
-      auth.login({ username: 'bea@example.com', password: 'secret', remember: true }),
+      auth.login({ email: 'bea@example.com', password: 'secret', remember: true }),
     );
     await vi.advanceTimersByTimeAsync(LOGOUT_RETRY_DELAY);
 
@@ -529,7 +529,7 @@ describe('AuthBehaviour', () => {
     const login = new Subject<AuthSession>();
     server.login.mockReturnValue(login);
     const signedIn = firstValueFrom(
-      firstTab.login({ username: 'bea@example.com', password: 'secret', remember: false }),
+      firstTab.login({ email: 'bea@example.com', password: 'secret', remember: false }),
     );
     await settle();
 
@@ -593,7 +593,7 @@ describe('AuthBehaviour', () => {
     const auth = load();
     server.login.mockReturnValue(of(session('first')));
     await firstValueFrom(
-      auth.login({ username: 'user@example.com', password: 'secret', remember: false }),
+      auth.login({ email: 'user@example.com', password: 'secret', remember: false }),
     );
     server.refresh.mockReturnValue(of(session('refreshed')));
     const call = vi

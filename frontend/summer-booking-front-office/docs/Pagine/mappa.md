@@ -36,9 +36,11 @@ Rotta `/beachmap` · vista `views/beachmap/` (`Beachmap`, `app-beachmap`). È la
 - Le misure sono quelle della mappa di riferimento ridotte di un quarto (`[isBookingMap]`): caselle di 3.75rem ×
   4.25rem senza le linee del reticolo, icone di 3rem e nomi di 0.75rem sotto l'icona.
 - Sfondo, mare e scorrimento come Configurazione: lo sfondo resta fermo, il reticolo scorre sotto il mare.
-- Insieme alla mappa legge le prenotazioni del giorno mostrato (vedi "Barra dei giorni") con `GET /api/booking/map?date=AAAA-MM-GG` (`BookingMapService.day`, entità in `entities/beachmap/`): chi
-  occupa ogni postazione (prenotazioni e riserve) e i giorni ceduti (assenze e sharing). La mappa compare quando sono
-  arrivate tutte e due le risposte.
+- Insieme alla mappa legge le prenotazioni del giorno mostrato (vedi "Barra dei giorni") con due chiamate in parallelo
+  (`BookingMapService.day`, entità in `entities/beachmap/`): `GET /api/booking/map?date=AAAA-MM-GG`, chi occupa ogni
+  postazione (prenotazioni e riserve) e i giorni ceduti (assenze e sharing), e
+  `GET /api/booking/map/reservations?date=AAAA-MM-GG`, i dati del pannello di ogni prenotazione (`reservations` di
+  `MapDay`). La mappa compare quando sono arrivate tutte le risposte; se una fallisce la lettura del giorno fallisce.
 - L'ombrellone qui è libero o occupato, mai lo slot di Configurazione. Una postazione senza prenotazioni mostra
   l'icona "libera" scelta in Configura mappa, come in Configurazione per gli altri articoli.
 - La parte del giorno mostrata la sceglie la tendina dell'header a sinistra della ricerca, che c'è solo in questa
@@ -49,8 +51,8 @@ Rotta `/beachmap` · vista `views/beachmap/` (`Beachmap`, `app-beachmap`). È la
   `management-header.scss`) con le misure dell'header, alto 2rem come la tendina, e fa la stessa cosa, sul giorno
   mostrato (`day` di `ManagementFiltersBehaviour`).
 - Prima ancora, subito dopo il logo, le date dal-al (`app-datepicker`): tutte e due sono il giorno mostrato (`day`),
-  così le frecce e il calendario di una spostano anche l'altra e la pagina legge sempre un giorno solo. L'intervallo
-  vero è chiesto al backend nella sezione 4 di `Mappa - Frontend requests.md`.
+  così le frecce e il calendario di una spostano anche l'altra e la pagina legge sempre un giorno solo. Il backend
+  accetta anche un intervallo (`to`, fino a 62 giorni), ma la pagina per ora manda solo il giorno.
 - Quando il giorno cambia, dalle date, da "Non oggi" o dalla barra, la barra mostra il suo mese e il pannello della
   prenotazione si chiude.
 - Con Mattina o Pomeriggio contano le prenotazioni (`kind` `reservation`) di giornata intera e quelle di quella mezza
@@ -72,12 +74,11 @@ Rotta `/beachmap` · vista `views/beachmap/` (`Beachmap`, `app-beachmap`). È la
   vuota) ha sulla riga del numero, in fondo a sinistra, l'icona della nota (`Beachmap_Note.svg`, larga 0.625rem,
   disegnata dal mockup, alzata di 0.125rem verso il bordo in alto); senza nota l'icona non c'è. `SpotBooking.hasNote`.
 - Una postazione la cui riga di prenotazione ha una convenzione (`agreementPartnerId` della riga `lineId` in
-  `reservations` di `GET /api/booking/map`) ha in basso a sinistra del riquadro un'etichetta blu
+  `GET /api/booking/map/reservations`) ha in basso a sinistra del riquadro un'etichetta blu
   (`--color__main__theme__one`, testo bianco in grassetto di 0.375rem, margine interno di 0.125rem ai lati): "Hotel" in
   italiano, inglese, spagnolo e tedesco, "Hôtel" in francese, 酒店 in cinese e فندق in arabo
-  (`management.beachmap.agreement`). La pagina la passa già
-  tradotta (`SpotBooking.agreementBadge`, `null` senza convenzione). Finché il backend non manda `reservations`
-  l'etichetta non c'è.
+  (`management.beachmap.agreement`). La pagina la passa già tradotta (`SpotBooking.agreementBadge`, `null` senza
+  convenzione).
 - Una prenotazione senza check-in (`isCheckedIn` falso in `GET /api/booking/map`, cioè senza la data del check-in) ha
   in basso a destra del riquadro un pallino rosso di 0.375rem (`--color__layout__error`, lo stesso rosso di "da
   pagare"); con il check-in fatto il pallino non c'è. `SpotBooking.isCheckedIn`.
@@ -108,11 +109,7 @@ Rotta `/beachmap` · vista `views/beachmap/` (`Beachmap`, `app-beachmap`). È la
   tedesco `01.06.-30.09.` è il più largo); il blu prende 1px del margine a sinistra, accanto alla barra, e tutto il
   margine a destra. Le cornici di arrivo e partenza sono bianche; la partenza non pagata ha il fondo bianco, perché il
   rosso si legga. Le due date sono isolate per il bidi (`unicode-bidi: isolate`): senza spazi il trattino le unirebbe in
-  un numero e in arabo uscirebbero in ordine sbagliato. `channel` il backend non lo manda ancora: è chiesto nella
-  sezione 5 di `Mappa - Frontend requests.md` e fino ad allora non c'è arancione (nei mock alcune prenotazioni sono
-  online).
-- `from` e `to` il backend non li manda ancora: sono chiesti nel documento `Mappa - Frontend requests.md` di
-  `shared documentation/Modifiche per il backend/`. Fino ad allora la riga delle date resta vuota.
+  un numero e in arabo uscirebbero in ordine sbagliato. Nei mock alcune prenotazioni sono online.
 - Con Mattina o Pomeriggio una prenotazione solo dell'altra mezza giornata non cambia la postazione; le riserve
   (`hold`), i giorni ceduti e le aree non la cambiano mai (vedi "Pagina Mappa" in `docs/TODO.md`).
 - Quando `ManagementFiltersBehaviour.mapReload` cambia (Ok del messaggio dopo il salvataggio del popup Account,
@@ -192,9 +189,9 @@ Rotta `/beachmap` · vista `views/beachmap/` (`Beachmap`, `app-beachmap`). È la
   dalla pagina (`day` di `ManagementFiltersBehaviour`, come la parte del giorno). All'ingresso la barra mostra il mese
   di quel giorno. Le frecce vanno da gennaio a dicembre dell'anno corrente e cambiano solo il mese mostrato, non il
   giorno scelto.
-- Un clic su un giorno lo sceglie: il pannello della prenotazione si chiude e la pagina rilegge `GET /api/booking/map`
-  di quel giorno (la disposizione di `GET /api/catalog/map` no). Fino alla risposta c'è lo spinner sulla mappa e i
-  giorni sono spenti. Un clic sul giorno già scelto non fa niente.
+- Un clic su un giorno lo sceglie: il pannello della prenotazione si chiude e la pagina rilegge le prenotazioni di quel
+  giorno (`GET /api/booking/map` e `GET /api/booking/map/reservations`) (la disposizione di `GET /api/catalog/map` no).
+  Fino alla risposta c'è lo spinner sulla mappa e i giorni sono spenti. Un clic sul giorno già scelto non fa niente.
 - Il bottone di oggi: finché il giorno mostrato è oggi è bianco con "Oggi" e non si clicca; con un altro giorno è blu
   con "Non oggi" e un clic riporta a oggi, nel suo mese, come un clic sul giorno (anche lui spento durante la lettura).
   È largo quanto il più lungo dei due testi.
@@ -215,29 +212,29 @@ Rotta `/beachmap` · vista `views/beachmap/` (`Beachmap`, `app-beachmap`). È la
   (`breakpoints.$side-panel-popup`) la mappa non si restringe e il pannello si apre da "Info brevi prenotazione" del
   menu. Un clic su un'altra postazione prenotata lo mostra su quella (e apre lì il menu); si chiude con la X, con Esc,
   con un clic su una postazione libera o aprendo la legenda.
-- Non fa chiamate: mostra i dati della lettura del giorno, `reservations` di `GET /api/booking/map` (entità
-  `MapReservation` in `entities/beachmap/`, giorni a mezzanotte UTC e orari senza secondi come li dà
-  `BookingMapService`), così potrà funzionare anche senza rete. `reservations` è chiesto nella sezione 3 di
-  `Mappa - Frontend requests.md`: finché il backend non lo manda (elenco vuoto) il clic su una postazione prenotata apre
-  solo il menu e "Info brevi prenotazione" non apre niente; con i mock i dati sono inventati, ma gli id delle
-  prenotazioni sono quelli dell'elenco Prenotazioni, così "Apri prenotazione" la apre (cliente e giorni restano diversi).
-  Se la prenotazione non c'è più nella lettura successiva del giorno, o quella lettura fallisce, il pannello si chiude.
+- Non fa chiamate: mostra i dati della lettura del giorno, `GET /api/booking/map/reservations` (entità `MapReservation`
+  in `entities/beachmap/`, giorni a mezzanotte UTC e orari senza secondi come li dà `BookingMapService`), così potrà
+  funzionare anche senza rete. Con i mock i dati sono inventati, ma gli id delle prenotazioni sono quelli dell'elenco
+  Prenotazioni, così "Apri prenotazione" la apre (cliente e giorni restano diversi). Se la prenotazione non c'è più
+  nella lettura successiva del giorno, o quella lettura fallisce, il pannello si chiude.
 - Il pannello è solo da consultare: non modifica mai la prenotazione, che si apre completa (e si modifica) con "Apri
   prenotazione". Mostra i dati dell'ultima lettura della mappa.
 - In cima, della riga cliccata: icona della postazione (in grigio), settore - numero, i giorni ("Prenotazione - 3
   giorni") e lo stato del pagamento (Pagato in verde, Pagato in parte in arancio, Da pagare in rosso).
-- Poi, in ordine: "Cosa vuoi fare?" (bordo blu), "Apri prenotazione →", il cliente (`customer.fullName`, «—» se
-  manca) con "Scheda cliente →", "Segnala
-  ingresso" (bordo blu); un riquadro per ogni riga della prenotazione (`lines`), con Dal / al e il calendario, le
-  Convenzioni in un campo in sola lettura, "Postazione: 91" e il Pacchetto con gli articoli aggiunti ("+ 1 sdraio");
-  un riquadro per ogni tipo di servizio che ha righe (Servizi bar; Servizi, anche quelli a prezzo automatico; Servizi
-  orari con durata e fascia, come "1h - 14:00 / 15:00"), con il giorno sotto ogni servizio; le note (in sola lettura)
-  con sotto, a fine riga, "Ultima modifica: 02/06/2026, ore 15:30, Luca Verdi" (`noteUpdatedAt`, nel fuso del browser,
-  e `noteUpdatedByName`, chiesto nel documento `Mappa - Frontend requests.md`: finché manca solo data e ora); fra due
-  linee Saldo finale (`total`), Acconto (`deposit`) e Resta da pagare (`balanceDue`); il Gruppo con il nome e sotto il
-  numero di prenotazioni; dopo una linea le icone informative. Importi in euro e date scritti con `Intl` nella lingua
-  scelta.
-- Il nome della convenzione è `agreementPartnerName` della riga; senza convenzione c'è "-".
+- Poi, in ordine: "Cosa vuoi fare?" (bordo blu), "Apri prenotazione →", il cliente (`customer.fullName`, «—» se manca)
+  con "Scheda cliente →", "Segnala ingresso" (bordo blu); un riquadro per ogni riga della prenotazione (`lines`), con
+  Dal / al e il calendario, le Convenzioni in un campo in sola lettura, "Postazione: 91" e il Pacchetto con gli articoli
+  aggiunti ("+ 1 sdraio"); un riquadro per ogni tipo di servizio che ha righe (Servizi bar; Servizi, anche quelli a
+  prezzo automatico; Servizi orari con durata e fascia, come "1h - 14:00 / 15:00"), con il giorno sotto ogni servizio;
+  le note (in sola lettura) con sotto, a fine riga, "Ultima modifica: 02/06/2026, ore 15:30, Luca Verdi"
+  (`noteUpdatedAt`, nel fuso del browser, e `noteUpdatedByName`); fra due linee Saldo finale (`total`), Acconto
+  (`deposit`) e Resta da pagare (`balanceDue`); il Gruppo con il nome e sotto il numero di prenotazioni; dopo una linea
+  le icone informative. Importi in euro e date scritti con `Intl` nella lingua scelta.
+- Il nome della convenzione è `agreementPartnerName` della riga; senza convenzione c'è "-". Per una convenzione
+  eliminata (`agreementPartnerId` senza `agreementPartnerName`: il backend oggi non ne manda il nome, chiesto nella
+  sezione 1 di `Mappa - Frontend requests.md`) c'è "Convenzione eliminata"
+  (`management.beachmap.booking_panel.deleted_agreement`, `isAgreementDeleted`); il riquadro ha comunque l'etichetta
+  "Hotel". Nei mock la quarta prenotazione ha una convenzione eliminata.
 - Le icone informative sono l'enum `CustomerTag` (`entities/enums/`), dal nome del disegno (animali, carrozzina,
   bambino, fumatore, lucchetto, punto interrogativo, punto esclamativo, spunta, croce, freccia in su, auto; icone
   dell'utente `beach_booking_dog`, `_disabled`, `_baby`, `_smoking`, `_lock`, `_question`, `_exclamation`, `_check`,
@@ -279,6 +276,6 @@ Rotta `/beachmap` · vista `views/beachmap/` (`Beachmap`, `app-beachmap`). È la
 ## Permessi
 
 - La voce del menu e la rotta non chiedono permessi. `GET /api/catalog/map` vuole `catalog.read` e
-  `GET /api/booking/map` vuole `bookings.read`: chi non li ha vede il messaggio di `auth.forbidden`, senza Riprova. Il
-  saldo da pagare (`balanceDue`) e gli importi del pannello (`amounts` e `amount` di righe, articoli e servizi)
-  arrivano solo a chi ha anche `bookings.amounts`.
+  `GET /api/booking/map` e `GET /api/booking/map/reservations` vogliono `bookings.read`: chi non li ha vede il messaggio
+  di   `auth.forbidden`, senza Riprova. Il saldo da pagare (`balanceDue`) e gli importi del pannello (`amounts` e
+  `amount` di righe, articoli e servizi) arrivano solo a chi ha anche `bookings.amounts`.

@@ -125,8 +125,7 @@
       "not_found": "El usuario ya no existe: puede que ya se haya eliminado.",
       "cannot_modify_self": "No puedes eliminar ni modificar tu propia cuenta desde aquí.",
       "role_not_assignable": "Esta cuenta no se puede gestionar desde el panel.",
-      "property_required": "Tu cuenta no está vinculada a ningún establecimiento: inicia sesión con una cuenta del establecimiento.",
-      "username_taken": "Ya existe una cuenta con este nombre de usuario."
+      "property_required": "Tu cuenta no está vinculada a ningún establecimiento: inicia sesión con una cuenta del establecimiento."
     },
     "booking": {
       "property_required": "Tu cuenta no está vinculada a ningún establecimiento: inicia sesión con una cuenta del establecimiento.",
@@ -183,11 +182,11 @@
       "cell_outside_grid": "La casilla está fuera de la cuadrícula: quizá han cambiado las filas o los artículos por fila.",
       "cell_occupied": "La casilla ya está ocupada: el mapa se ha actualizado.",
       "label_taken": "El número/nombre {{label}} ya lo usa otro puesto.",
-      "beach_element_not_editable": "Este elemento de playa no se puede modificar.",
       "beach_element_not_found": "El elemento de playa ya no está disponible: elige otro.",
       "selection_not_rectangular": "Las casillas elegidas deben formar un rectángulo.",
       "spot_spans_cells": "Este elemento cubre varias casillas y un artículo ocupa solo una: libéralo antes de elegir un artículo.",
-      "spot_booked": "El puesto tiene reservas desde hoy en adelante: no se puede cambiar su artículo ni sustituirlo por un elemento de playa."
+      "spot_booked": "El puesto tiene reservas desde hoy en adelante: no se puede cambiar su artículo ni sustituirlo por un elemento de playa.",
+      "area_overbooked": "El {day, date, medium} esta zona ya tiene {seats, plural, one {# plaza reservada} other {# plazas reservadas}}, más que el nuevo máximo."
     },
     "catalog": {
       "sector_in_use": "El sector/fila {{sectorName}} está en uso y no se puede eliminar: puestos en el mapa {{mapSpots}}, tarifas {{priceLists}}, límites de estancia {{stayLimits}}, descuentos {{discounts}}, servicios {{services}}, precios automáticos {{automaticPrices}}.",
@@ -293,7 +292,7 @@
     },
     "login": {
       "title": "Iniciar sesión",
-      "username": "Correo o usuario",
+      "email": "Correo electrónico",
       "password": "Contraseña",
       "remember": "Recordar mis credenciales",
       "forgot": "¿Has olvidado la contraseña?",
@@ -332,7 +331,6 @@
     },
     "account": {
       "title": "Cuenta",
-      "username": "Nombre de usuario",
       "email": "Correo electrónico",
       "email_info": "Para cambiar el correo electrónico tendrás que introducir tu contraseña y un código que te enviaremos a la nueva dirección, como control de seguridad.",
       "phone": "Móvil",
@@ -494,6 +492,7 @@
         "services": "Servicios",
         "hourly_services": "Servicios por horas",
         "agreements": "Convenios",
+        "deleted_agreement": "Convenio eliminado",
         "note": "Notas",
         "note_updated": "Última modificación: {{date}}, a las {{time}}",
         "note_updated_by": "Última modificación: {{date}}, a las {{time}}, {{user}}",
@@ -1606,7 +1605,14 @@
               "customer_updated": "Datos del cliente modificados",
               "customer_deleted": "Cliente eliminado",
               "customers_exported": "Clientes exportados",
-              "contract_acceptance_changed": "Aceptación del contrato modificada"
+              "contract_acceptance_changed": "Aceptación del contrato modificada",
+              "email_code_requested": "Código para el nuevo correo solicitado",
+              "email_code_failed": "Código para el nuevo correo incorrecto",
+              "email_changed": "Correo modificado",
+              "two_factor_enabled": "Autenticación en dos pasos activada",
+              "two_factor_disabled": "Autenticación en dos pasos desactivada",
+              "current_password_failed": "Contraseña actual incorrecta",
+              "current_password_locked": "Cambios bloqueados por demasiadas contraseñas incorrectas"
             },
             "catalog": {
               "inventory_item_created": "Artículo de almacén añadido",
@@ -2661,6 +2667,12 @@
           "text": "¿Seguro que quieres liberar la casilla? El puesto {{label}} se eliminará del mapa.",
           "cancel": "Cancelar",
           "confirm": "Liberar"
+        },
+        "overbooked": {
+          "title": "Zona ya reservada",
+          "text": "El {day, date, medium} esta zona ya tiene {seats, plural, one {# plaza reservada} other {# plazas reservadas}}, más que el nuevo máximo. Las reservas no cambian. ¿Quieres guardar de todos modos?",
+          "cancel": "Cancelar",
+          "confirm": "Guardar"
         }
       }
     }
@@ -2863,6 +2875,9 @@
         "max_days": "El máximo de días no puede ser menor que el mínimo.",
         "overlap": "Esta fila/sector ya tiene una regla en estas fechas."
       }
+    },
+    "configuration": {
+      "selection_not_rectangular": "Las casillas elegidas deben formar un rectángulo."
     },
     "account": {
       "contact_method_required": "Activa al menos un método de contacto.",

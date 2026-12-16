@@ -894,8 +894,9 @@ export const updatePackageMock = (
   if (!row) {
     return problem(request, 404, ApiErrorCode.PricingPriceListNotFound);
   }
+  // As the backend: the first sector before the version, which changes with it.
   const conflict =
-    versionConflict(request, packageData(row)) ?? firstSectorChanged(request, body, false);
+    firstSectorChanged(request, body, false) ?? versionConflict(request, packageData(row));
   if (conflict) {
     return conflict;
   }
@@ -1384,8 +1385,9 @@ export const updateAdditionalItemMock = (
   if (!row) {
     return problem(request, 404, ApiErrorCode.PricingPriceListNotFound);
   }
+  // As the backend: the first sector before the version, which changes with it.
   const conflict =
-    versionConflict(request, additionalItemData(row)) ?? firstSectorChanged(request, body, false);
+    firstSectorChanged(request, body, false) ?? versionConflict(request, additionalItemData(row));
   if (conflict) {
     return conflict;
   }

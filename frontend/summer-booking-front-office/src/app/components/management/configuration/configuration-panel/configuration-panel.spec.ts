@@ -71,8 +71,12 @@ describe('ConfigurationPanel', () => {
     const sectorCombobox = vi.fn(() => sectorAnswers.shift() ?? of(SECTORS));
     const fillCells = vi.fn((_request: FillMapCellsRequest) => saveAnswers.shift()!);
     const updateSpot = vi.fn(
-      (_idSpot: string, _request: UpdateMapSpotRequest, _version: string | null) =>
-        changeAnswers.shift()!,
+      (
+        _idSpot: string,
+        _request: UpdateMapSpotRequest,
+        _version: string | null,
+        _force?: boolean,
+      ) => changeAnswers.shift()!,
     );
     const deleteSpot = vi.fn((_idSpot: string) => deleteAnswers.shift()!);
     const beachElements = vi.fn(() => of(BEACH_ELEMENTS));
@@ -400,12 +404,13 @@ describe('ConfigurationPanel', () => {
         beachElementId: null,
       },
       'v1',
+      false,
     );
     expect(saved).toHaveBeenCalledTimes(1);
     expect(fixture.componentInstance.open()).toBe(false);
   });
 
-  it('should put a beach element in the chosen cells, chosen among the tiles with a picture', async () => {
+  it('should put a beach element in the chosen cells, which must form a rectangle, chosen among the tiles with a picture', async () => {
     const { fixture, open, buttons, click, fillCells, beachElements } = await setup(
       [of(ARTICLES)],
       [of(SECTORS)],
@@ -433,13 +438,24 @@ describe('ConfigurationPanel', () => {
     expect(buttons()[1].disabled).toBe(true);
 
     await click(tiles()[0]);
+    expect([
+      buttons()[1].disabled,
+      document.querySelector('.configuration__panel__error__text')?.textContent?.trim(),
+    ]).toEqual([true, 'Le caselle scelte devono formare un rettangolo.']);
+
+    fixture.componentRef.setInput('cells', [
+      { row: 1, column: 4 },
+      { row: 2, column: 4 },
+    ]);
+    await fixture.whenStable();
+    expect(document.querySelector('.configuration__panel__error__text')).toBeNull();
     await click(buttons()[1]);
 
     expect(fillCells).toHaveBeenCalledExactlyOnceWith({
       ...new FillMapCellsRequest(),
       cells: [
         { row: 1, column: 4 },
-        { row: 3, column: 2 },
+        { row: 2, column: 4 },
       ],
       spotType: BEACH_ELEMENT_SPOT_TYPE,
       beachElementId: 'b1',
@@ -488,6 +504,7 @@ describe('ConfigurationPanel', () => {
         beachElementId: 'b1',
       },
       'v1',
+      false,
     );
     expect(fixture.componentInstance.open()).toBe(false);
 
@@ -509,6 +526,7 @@ describe('ConfigurationPanel', () => {
         beachElementId: 'b2',
       },
       'v1',
+      false,
     );
   });
 
@@ -771,6 +789,58 @@ describe('ConfigurationPanel', () => {
     expect(saved).not.toHaveBeenCalled();
     expect(document.body.textContent).toContain('La postazione ha prenotazioni da oggi in poi');
     await open(false);
+  });
+
+  it('should ask before taking the maximum of an area below the seats booked, and then save it anyway', async () => {
+    const { fixture, open, buttons, click, updateSpot } = await setup(
+      [of(ARTICLES)],
+      [of(SECTORS)],
+      false,
+      [],
+      [
+        refusal(409, ApiErrorCode.MapAreaOverbooked, { day: '2027-07-15', seats: 6 }),
+        of(new MapSpot()),
+      ],
+    );
+    fixture.componentRef.setInput('cells', [{ row: 2, column: 3 }]);
+    fixture.componentRef.setInput('spot', {
+      ...SPOT,
+      spotType: 'sunbed_area',
+      isArea: true,
+      areaSeatCount: 10,
+    });
+    const saved = vi.fn();
+    fixture.componentInstance.saved.subscribe(saved);
+    const confirm = () =>
+      [...document.querySelectorAll<HTMLButtonElement>('.confirm__popup__actions button')].at(-1);
+
+    await open(true);
+    await click(buttons()[0]);
+    const max = document.querySelector<HTMLInputElement>(
+      '.configuration__article__tab__area app-filled-number-field input:not([disabled])',
+    )!;
+    max.value = '4';
+    max.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    await click(buttons()[1]);
+
+    expect(updateSpot).toHaveBeenLastCalledWith(
+      's1',
+      expect.objectContaining({ areaSeatCount: 4 }),
+      'v1',
+      false,
+    );
+    expect(document.body.textContent).toContain('Area già prenotata');
+    expect([fixture.componentInstance.open(), saved.mock.calls.length]).toEqual([true, 0]);
+
+    await click(confirm()!);
+    expect(updateSpot).toHaveBeenLastCalledWith(
+      's1',
+      expect.objectContaining({ areaSeatCount: 4 }),
+      'v1',
+      true,
+    );
+    expect([fixture.componentInstance.open(), saved.mock.calls.length]).toEqual([false, 1]);
   });
 
   it('should show a number or name already used under its field, the other errors under the form', async () => {

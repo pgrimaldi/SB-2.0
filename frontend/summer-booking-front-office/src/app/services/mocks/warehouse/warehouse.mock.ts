@@ -721,8 +721,8 @@ export const warehouseMock = (request: HttpRequest<unknown>): Observable<HttpEve
       name: item.name,
       totalQuantity: item.totalQuantity,
       availableQuantity: item.totalQuantity - consumedQuantity,
-      thresholdQuantity: item.lowStockThreshold,
-      isThresholdWarningActive: item.lowStockAlertEnabled,
+      lowStockThreshold: item.lowStockThreshold,
+      lowStockAlertEnabled: item.lowStockAlertEnabled,
     };
   });
 
@@ -744,7 +744,7 @@ export const warehouseMock = (request: HttpRequest<unknown>): Observable<HttpEve
   return of(new HttpResponse({ status: 200, url: request.url, body: answer })).pipe(delay(150));
 };
 
-const SORT_FIELDS = ['name', 'totalQuantity', 'availableQuantity', 'thresholdQuantity'] as const;
+const SORT_FIELDS = ['name', 'totalQuantity', 'availableQuantity', 'lowStockThreshold'] as const;
 
 /**
  * `POST /api/catalog/inventory-items/inventory-items-list`: one page of the active articles of the property of the

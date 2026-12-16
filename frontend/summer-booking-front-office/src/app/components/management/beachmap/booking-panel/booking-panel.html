@@ -93,7 +93,14 @@
               [text]="'management.beachmap.booking_panel.agreements' | translate"
               [pathIcon]="agreementIcon"
             />
-            <app-filled-text-field [readonly]="true" [value]="line.agreement" />
+            <app-filled-text-field
+              [readonly]="true"
+              [value]="
+                line.isAgreementDeleted
+                  ? ('management.beachmap.booking_panel.deleted_agreement' | translate)
+                  : line.agreement
+              "
+            />
           </div>
 
           <p class="booking__panel__line__spot" dir="auto">

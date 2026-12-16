@@ -426,15 +426,21 @@ function savePeriodErrors(
 }
 
 /**
- * As `DeleteTariffPeriodRangesRequestValidator`: `ranges` with 1 to 300 elements (only that error
- * beyond 300), every element not null with its `key`, `startsOn` and `endsOn`.
+ * As `DeleteTariffPeriodRangesRequestValidator`: `ranges` with 1 to 300 elements (beyond 300 only
+ * `validation.max_items`, with `max`), every element not null with its `key`, `startsOn` and `endsOn`.
  */
 function deleteRangesErrors(ranges: unknown[]): MockFieldError[] {
   if (!ranges.length) {
     return [{ field: 'ranges', code: ApiErrorCode.ValidationRequired }];
   }
   if (ranges.length > MAX_BULK_DELETE_RANGES) {
-    return [{ field: 'ranges', code: ApiErrorCode.ValidationInvalid }];
+    return [
+      {
+        field: 'ranges',
+        code: ApiErrorCode.ValidationMaxItems,
+        args: { max: MAX_BULK_DELETE_RANGES },
+      },
+    ];
   }
   return ranges.flatMap((value, index): MockFieldError[] => {
     if (value === null || typeof value !== 'object') {

@@ -17,27 +17,27 @@ import { sameTextIgnoringCase } from '../../../components/shared/forms/text-comp
 // never appears in the repository nor in the published JavaScript.
 const MOCK_ACCOUNT = {
   id: '0f3c2a1b-7d6e-4f5a-9b8c-1d2e3f4a5b6c',
-  username: 'summertest465@gmail.com',
+  email: 'summertest465@gmail.com',
   propertyId: DEMO_PROPERTY.publicId,
   role: UserRole.Admin,
   passwordSha256: '42862e8e5e2e0915ad980297cc224059dcc424323ea325a9754839c79bca93f5',
 };
 
 /** With any password: two-step verification, as the backend answers it (no real account behind it). */
-const TWO_FACTOR_USERNAME = 'duepassaggi@example.com';
+const TWO_FACTOR_EMAIL = 'duepassaggi@example.com';
 /** As the backend's second-step ticket. */
 const MFA_TOKEN_SECONDS = 300;
 /** With any password: 429 as after too many wrong passwords. */
-const LOCKED_USERNAME = 'bloccato@example.com';
+const LOCKED_EMAIL = 'bloccato@example.com';
 /** With any password: 429 as after too many wrong or asked codes of the second step. */
-const CODES_LOCKED_USERNAME = 'codicibloccati@example.com';
+const CODES_LOCKED_EMAIL = 'codicibloccati@example.com';
 /** The wait of both, in seconds (the backend's grows with each failure). */
 const LOCKED_SECONDS = 40;
 
 /** The test account as a user of its property, e.g. a row of the users mock. */
 export const MOCK_SIGNED_IN_USER = {
   id: MOCK_ACCOUNT.id,
-  email: MOCK_ACCOUNT.username,
+  email: MOCK_ACCOUNT.email,
   role: MOCK_ACCOUNT.role,
 } as const;
 
@@ -65,26 +65,26 @@ const accessTokens = new Map<string, number>();
 
 /**
  * `POST /api/identity/auth/login`: session and refresh cookie for the test account; with
- * `TWO_FACTOR_USERNAME` `twoFactorRequired`, without a session nor a cookie; 429 with the seconds to
- * wait for `LOCKED_USERNAME` and `CODES_LOCKED_USERNAME`; 401 otherwise.
+ * `TWO_FACTOR_EMAIL` `twoFactorRequired`, without a session nor a cookie; 429 with the seconds to
+ * wait for `LOCKED_EMAIL` and `CODES_LOCKED_EMAIL`; 401 otherwise.
  */
 export const loginMock = (request: HttpRequest<unknown>): Observable<HttpEvent<unknown>> => {
-  const { username, password, remember = false } = (request.body ?? {}) as Partial<LoginRequest>;
+  const { email, password, remember = false } = (request.body ?? {}) as Partial<LoginRequest>;
 
   return from(sha256(password ?? '')).pipe(
     delay(400),
     switchMap((passwordSha256) => {
-      if (sameTextIgnoringCase(username, LOCKED_USERNAME)) {
+      if (sameTextIgnoringCase(email, LOCKED_EMAIL)) {
         return problem(request, 429, ApiErrorCode.AuthTooManyAttempts, {
           args: { [RETRY_AFTER_SECONDS_ARG]: LOCKED_SECONDS },
         });
       }
-      if (sameTextIgnoringCase(username, CODES_LOCKED_USERNAME)) {
+      if (sameTextIgnoringCase(email, CODES_LOCKED_EMAIL)) {
         return problem(request, 429, ApiErrorCode.AuthOtpLocked, {
           args: { [RETRY_AFTER_SECONDS_ARG]: LOCKED_SECONDS },
         });
       }
-      if (sameTextIgnoringCase(username, TWO_FACTOR_USERNAME)) {
+      if (sameTextIgnoringCase(email, TWO_FACTOR_EMAIL)) {
         const answer: TwoFactorRequired = {
           twoFactorRequired: true,
           mfaToken: randomToken(),
@@ -95,7 +95,7 @@ export const loginMock = (request: HttpRequest<unknown>): Observable<HttpEvent<u
         );
       }
       const valid =
-        sameTextIgnoringCase(username, MOCK_ACCOUNT.username) &&
+        sameTextIgnoringCase(email, MOCK_ACCOUNT.email) &&
         passwordSha256 === MOCK_ACCOUNT.passwordSha256;
       if (!valid) {
         return unauthorized(request, ApiErrorCode.AuthInvalidCredentials);
@@ -128,14 +128,19 @@ export const logoutMock = (request: HttpRequest<unknown>): Observable<HttpEvent<
 };
 
 /**
- * After a change of the password: every session of the test account closes (its access tokens stop
- * working) and this browser gets a new one, with the same "remember me", as the backend.
+ * After a change of the password, of the email or of the two-factor authentication: every session of
+ * the test account closes (its access tokens stop working) and this browser gets a new one, with the
+ * same "remember me", as the backend.
  */
-export function renewedSessionMock(request: HttpRequest<unknown>): Observable<HttpEvent<unknown>> {
+export function renewedSession(): AuthSession {
   const remember = readCookie()?.remember ?? false;
   accessTokens.clear();
   writeCookie(remember);
-  return ok(request, newSession());
+  return newSession();
+}
+
+export function renewedSessionMock(request: HttpRequest<unknown>): Observable<HttpEvent<unknown>> {
+  return ok(request, renewedSession());
 }
 
 export function isAuthorized(request: HttpRequest<unknown>): boolean {
@@ -157,7 +162,7 @@ function newSession(): AuthSession {
   accessTokens.set(accessToken, Date.now() + ACCESS_TOKEN_SECONDS * 1000);
   const user: AuthUser = {
     id: MOCK_ACCOUNT.id,
-    email: MOCK_ACCOUNT.username,
+    email: MOCK_ACCOUNT.email,
     role: MOCK_ACCOUNT.role,
     propertyId: MOCK_ACCOUNT.propertyId,
   };
