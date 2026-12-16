@@ -57,9 +57,9 @@ immagini stanno nell'app: al backend manda il nome e dal backend vuole indietro 
 | Elenco | Nomi |
 |---|---|
 | Sfondi | `BackgroundBeach`, `BackgroundBoardwalk` |
-| Ombrelloni | `Umbrella1`, `Umbrella2`, … `Umbrella13` |
-| Postazioni miste | `MixedSpot1`, `MixedSpot2`, … `MixedSpot36` |
-| Ombrellone occupato (solo queste postazioni miste) | `MixedSpot3`, `MixedSpot4`, `MixedSpot9`, `MixedSpot13`, `MixedSpot16`, `MixedSpot18`, `MixedSpot19`, `MixedSpot32`, `MixedSpot36` |
+| Ombrelloni | `Umbrella1`, `Umbrella2`, … `Umbrella14` |
+| Postazioni miste | `MixedSpot1`, `MixedSpot2`, … `MixedSpot49` |
+| Ombrellone occupato (solo queste postazioni miste) | `MixedSpot3`, `MixedSpot4`, `MixedSpot9`, `MixedSpot13`, `MixedSpot16`, `MixedSpot18`, `MixedSpot19`, `MixedSpot32`, `MixedSpot36`, `MixedSpot37` |
 
 - I nomi si confrontano così come sono scritti (maiuscole comprese), senza spazi ai lati. Un nome fuori da questi elenchi
   è un errore di validazione.
@@ -187,8 +187,8 @@ cambiate: le icone di tutti gli 8 articoli, comprese quelle vuote (`null`).
 | `rowQuantity` | number (intero) | "Numero di file". Obbligatorio (`validation.required`), da 1 a 50 (`validation.out_of_range`, `args.from` 1, `args.to` 50). Come `PUT /map/settings` (`MapValidators.cs:14`). |
 | `maxRowItemQuantity` | number (intero) | "Numero massimo articoli per fila". Obbligatorio, da 1 a 80 (`args.from` 1, `args.to` 80). Come `PUT /map/settings` (`MapValidators.cs:15`). |
 | `tiltDegrees` | number (intero) | "Inclinazione mappa". Obbligatorio, da -45 a 45 (`args.from` -45, `args.to` 45), come `MapLayout.MaxTiltDegrees`. |
-| `umbrellaIcons` | oggetto | Riga Ombrellone, obbligatoria. `freeIcon`: un ombrellone (`Umbrella1` … `Umbrella13`) o `null`; `occupiedIcon`: una delle 9 postazioni miste dell'ombrellone occupato o `null`. |
-| `customArticleIcons` | array di oggetti | Righe "Articolo personalizzato 1" … "8": **esattamente 8** voci, una per `variant` da 1 a 8 (`MapLayoutSpecialIcon.MaxVariant`), ognuna una volta sola. `freeIcon` e `occupiedIcon`: una postazione mista (`MixedSpot1` … `MixedSpot36`) o `null`. |
+| `umbrellaIcons` | oggetto | Riga Ombrellone, obbligatoria. `freeIcon`: un ombrellone (`Umbrella1` … `Umbrella14`) o `null`; `occupiedIcon`: una delle 10 postazioni miste dell'ombrellone occupato o `null`. |
+| `customArticleIcons` | array di oggetti | Righe "Articolo personalizzato 1" … "8": **esattamente 8** voci, una per `variant` da 1 a 8 (`MapLayoutSpecialIcon.MaxVariant`), ognuna una volta sola. `freeIcon` e `occupiedIcon`: una postazione mista (`MixedSpot1` … `MixedSpot49`) o `null`. |
 
 `null` vuol dire "nessuna icona scelta": il frontend mostra il bottone vuoto.
 
@@ -430,7 +430,7 @@ Con uno stabilimento di prova e un token con `catalog.settings`:
    `catalog.map_icons_updated`.
 5. Lo stesso corpo con `rowQuantity` 0, `maxRowItemQuantity` 81 e `tiltDegrees` 46: 400 con tre errori
    `validation.out_of_range`, ognuno con i suoi `args.from` e `args.to`; nulla cambia.
-6. `umbrellaIcons.occupiedIcon` `MixedSpot1` (non fra le 9) o `freeIcon` `MixedSpot3`: 400 con `validation.invalid` su
+6. `umbrellaIcons.occupiedIcon` `MixedSpot1` (non fra le 10) o `freeIcon` `MixedSpot3`: 400 con `validation.invalid` su
    `umbrellaIcons`. `customArticleIcons` con 7 voci, con due `variant` 2 o con `variant` 9: 400 con `validation.invalid`
    su `customArticleIcons`.
 7. Con una postazione in fila 5, colonna 14, `rowQuantity` 4: 409 `map.spots_outside_grid` con `args.rows` 5 e

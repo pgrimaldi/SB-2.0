@@ -12,4 +12,5 @@ export enum MapUmbrellaIcon {
   Umbrella11 = 'Umbrella11',
   Umbrella12 = 'Umbrella12',
   Umbrella13 = 'Umbrella13',
+  Umbrella14 = 'Umbrella14',
 }

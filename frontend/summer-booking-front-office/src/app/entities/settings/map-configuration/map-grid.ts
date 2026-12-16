@@ -34,6 +34,7 @@ export const OCCUPIED_UMBRELLA_ICONS: readonly MapMixedSpotIcon[] = [
   MapMixedSpotIcon.MixedSpot19,
   MapMixedSpotIcon.MixedSpot32,
   MapMixedSpotIcon.MixedSpot36,
+  MapMixedSpotIcon.MixedSpot37,
 ];
 
 export const DEFAULT_MAP_GRID: Readonly<MapGrid> = {

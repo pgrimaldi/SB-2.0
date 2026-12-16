@@ -116,11 +116,11 @@ Rotta `/settings/map-configuration` · vista `views/settings/map-configuration/`
 
 - In Modifica i bottoni aprono il popup condiviso `app-icon-picker-popup`: titolo "Seleziona icona", sotto es.
   "Ombrellone · Libero", griglia di caselle quadrate, l'icona scelta segnata; un clic sceglie e chiude.
-- Ombrellone Libero: gli ombrelloni (`MapUmbrellaIcon`, `MapConfiguration_Umbrella1…13.svg`).
+- Ombrellone Libero: gli ombrelloni (`MapUmbrellaIcon`, `MapConfiguration_Umbrella1…14.svg`).
 - Ombrellone Occupato: solo le postazioni miste rosse (`OCCUPIED_UMBRELLA_ICONS` di
-  `entities/settings/map-configuration/map-grid.ts`: 3, 4, 9, 13, 16, 18, 19, 32, 36), perché gli ombrelloni sono tutti
-  verdi.
-- Articoli personalizzati: le postazioni miste (`MapMixedSpotIcon`, `MapConfiguration_MixedSpot1…36.svg`).
+  `entities/settings/map-configuration/map-grid.ts`: 3, 4, 9, 13, 16, 18, 19, 32, 36 e l'ombrellone bianco 37), perché
+  gli ombrelloni sono tutti verdi.
+- Articoli personalizzati: le postazioni miste (`MapMixedSpotIcon`, `MapConfiguration_MixedSpot1…49.svg`).
 - Gli enum stanno in `entities/enums/`. Il valore va in `MapGrid`: `umbrellaIcons` e `customArticleIcons`, ognuno
   `MapElementIcons` con `freeIcon` / `occupiedIcon`; per l'Ombrellone `occupiedIcon` è un `MapMixedSpotIcon`.
 - L'icona scelta compare nel bottone prima di "Seleziona icona". Una scelta diversa da quella salvata conta come
@@ -180,8 +180,11 @@ Rotta `/settings/map-configuration` · vista `views/settings/map-configuration/`
 
 ## Icone
 
-- Ombrelloni: `MapConfiguration_Umbrella1.svg` … `MapConfiguration_Umbrella13.svg` ("Icona ombrellone 1…13"),
-  vettoriali: cerchio a gradini, ottagono a spicchi, cornice a puntini, +, carrozzina, "+1"/"+2".
-- Postazioni miste: `MapConfiguration_MixedSpot1.svg` … `MapConfiguration_MixedSpot36.svg` ("Postazione mista
-  1…36"): ombrellone di paglia, lettini, sedie, ombrelloni a stella, kayak, gazebo, cabine, ombrelloni a spicchi,
-  gazebo e ombrellone di paglia nella cornice marrone, altre stelle colorate.
+- Ombrelloni: `MapConfiguration_Umbrella1.svg` … `MapConfiguration_Umbrella14.svg` ("Icona ombrellone 1…14"),
+  vettoriali: cerchio a gradini, ottagono a spicchi, cornice a puntini, +, carrozzina, "+1"/"+2", stella verde (14).
+- Postazioni miste: `MapConfiguration_MixedSpot1.svg` … `MapConfiguration_MixedSpot49.svg` ("Postazione mista
+  1…49"): ombrellone di paglia, lettini, sedie, ombrelloni a stella, kayak, gazebo, cabine, ombrelloni a spicchi,
+  gazebo e ombrellone di paglia nella cornice marrone, altre stelle colorate. Dal 37 al 49 le postazioni del mockup
+  della mappa, senza pallini né lettere: ombrellone occupato bianco (37), poi le coppie libera verde / occupata rossa
+  di vaso piccolo (38-39), vaso grande (40-41), quadrato (42-43), cabina (44-45), cabina con doccia (46-47) e
+  parcheggio (48 con la P, 49 con l'auto).
