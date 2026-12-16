@@ -1,4 +1,6 @@
+import { MapFreeSpotIcon } from '../../enums/map-free-spot-icon';
 import { MapMixedSpotIcon } from '../../enums/map-mixed-spot-icon';
+import { MapOccupiedSpotIcon } from '../../enums/map-occupied-spot-icon';
 import { MapUmbrellaIcon } from '../../enums/map-umbrella-icon';
 
 export class MapElementIcons<FreeIcon, OccupiedIcon = FreeIcon> {
@@ -6,7 +8,10 @@ export class MapElementIcons<FreeIcon, OccupiedIcon = FreeIcon> {
   occupiedIcon: OccupiedIcon | null = null;
 }
 
-export class MapArticleIcons extends MapElementIcons<MapMixedSpotIcon> {
+export type MapArticleFreeIcon = MapMixedSpotIcon | MapFreeSpotIcon;
+export type MapArticleOccupiedIcon = MapMixedSpotIcon | MapOccupiedSpotIcon;
+
+export class MapArticleIcons extends MapElementIcons<MapArticleFreeIcon, MapArticleOccupiedIcon> {
   variant: number | null = null;
 }
 
@@ -24,17 +29,16 @@ export const MIN_MAP_TILT_DEGREES = -45;
 export const MAX_MAP_TILT_DEGREES = 45;
 export const MAP_CUSTOM_ARTICLE_QUANTITY = 8;
 
-export const OCCUPIED_UMBRELLA_ICONS: readonly MapMixedSpotIcon[] = [
-  MapMixedSpotIcon.MixedSpot3,
-  MapMixedSpotIcon.MixedSpot4,
-  MapMixedSpotIcon.MixedSpot9,
-  MapMixedSpotIcon.MixedSpot13,
-  MapMixedSpotIcon.MixedSpot16,
-  MapMixedSpotIcon.MixedSpot18,
-  MapMixedSpotIcon.MixedSpot19,
-  MapMixedSpotIcon.MixedSpot32,
-  MapMixedSpotIcon.MixedSpot36,
-  MapMixedSpotIcon.MixedSpot37,
+export const OCCUPIED_UMBRELLA_ICONS: readonly MapMixedSpotIcon[] = [MapMixedSpotIcon.MixedSpot1];
+
+export const ARTICLE_FREE_ICONS: readonly MapArticleFreeIcon[] = [
+  ...Object.values(MapMixedSpotIcon),
+  ...Object.values(MapFreeSpotIcon),
+];
+
+export const ARTICLE_OCCUPIED_ICONS: readonly MapArticleOccupiedIcon[] = [
+  ...Object.values(MapMixedSpotIcon),
+  ...Object.values(MapOccupiedSpotIcon),
 ];
 
 export const DEFAULT_MAP_GRID: Readonly<MapGrid> = {

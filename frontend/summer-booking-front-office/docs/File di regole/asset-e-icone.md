@@ -29,6 +29,9 @@ Regole per asset, font, immagini, bandiere e icone del gestionale con i loro nom
   come immagini (`<img src>`, mai `<object>`, `<embed>` o `[innerHTML]`), dove il browser non esegue script. Un SVG
   è un rischio solo se lo carica qualcun altro e viene aperto direttamente: per questo il backend accetta negli upload
   solo PNG, JPEG e WebP, e i file da caricare lì (es. le icone degli elementi spiaggia) si convertono in PNG.
+- Le immagini che arrivano già pronte restano nel loro formato e non si ridisegnano in SVG: le postazioni libere e
+  occupate di Configura mappa in PNG, senza i metadati del file; lo sfondo con la sabbia vera in WebP, che pesa un
+  sesto del PNG.
 
 ## Bandiere dei paesi
 

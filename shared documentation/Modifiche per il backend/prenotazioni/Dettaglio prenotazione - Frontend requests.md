@@ -6,9 +6,10 @@ risposta, regole ed esempi.
 
 La pagina mostra e modifica una prenotazione intera: cliente, postazioni con date, convenzioni, pacchetti e articoli
 aggiuntivi, servizi, note, riepilogo degli importi, movimenti, scontrini emessi, ingressi, allegati. Si apre con la
-freccia "Apri prenotazione" di ogni riga della tabella Prenotazioni (`/bookings/reservations`) e più avanti anche dalla
-Mappa. Legge la prenotazione con `GET /api/booking/reservations/{id}`, che esiste già e dà quasi tutto: questo documento
-chiede i **cinque dati che mancano**, tutti nella stessa risposta, così la pagina si apre con una chiamata sola.
+freccia "Apri prenotazione" di ogni riga della tabella Prenotazioni (`/bookings/reservations`) e dalla Mappa. Legge la
+prenotazione con `GET /api/booking/reservations/{id}`, che esiste già e dà quasi tutto: questo documento chiede i
+**cinque dati che mancano**, tutti nella stessa risposta, così la pagina si apre con una chiamata sola. Chiede anche il
+**pacchetto delle righe importate** dal vecchio gestionale (sezione 6): senza, quelle prenotazioni non si salvano.
 
 ## Riepilogo
 
@@ -19,11 +20,13 @@ chiede i **cinque dati che mancano**, tutti nella stessa risposta, così la pagi
 | 3 | GET | `/api/booking/reservations/{id}` | Un campo in più, `updatedByName`: il nome dell'utente che ha modificato la prenotazione per ultimo |
 | 4 | GET | `/api/booking/reservations/{id}` | Un campo in più in `customer`, `marketingConsent`: il consenso del cliente alle comunicazioni marketing |
 | 5 | GET | `/api/booking/reservations/{id}` | Un campo in più, `moves`: gli spostamenti fatti con "Sposta" |
+| 6 | Dati | `booking.lines.price_list_id` | Il pacchetto delle righe importate dal vecchio gestionale, oggi vuoto: così `lines[].priceListId` non è `null` e la prenotazione si salva |
 
-Regole comuni a tutte le sezioni:
+Regole comuni alle sezioni da 1 a 5, che aggiungono campi alla risposta:
 
 - I campi nuovi ci sono in **tutte** le risposte che danno un `ReservationDto` (anche creazione, salvataggio,
-  spostamento, check-in), con gli stessi valori: escono tutte da `ReservationService.ToDtoAsync`.
+  spostamento, check-in), con gli stessi valori: escono tutte da `ReservationService.Build`, che usano sia
+  `ToDtoAsync` sia `ToDtosAsync`.
 - Tutto il resto **resta com'è**: rotta, metodo, permesso `bookings.read`, gli altri campi con gli stessi valori, header
   `ETag`, risposte e codici di errore (404 `booking.reservation_not_found`, 403 `auth.forbidden`, 403
   `booking.property_required`, 401 `auth.unauthenticated`).
@@ -41,16 +44,21 @@ Regole comuni a tutte le sezioni:
   moduli, e come trova il contatto del cliente (per esempio per `CustomerPublicId`, e in mancanza per email).
 - Sezione 5: dove si salvano gli spostamenti (per esempio una tabella nuova di Booking) e se riempire quelli fatti
   prima della modifica con il registro (`booking.reservation_moved`). Il frontend mostra quello che arriva.
+- Sezione 6: come collegare le righe al pacchetto (per esempio con il nome del pacchetto fra i pacchetti dello
+  stabilimento, `catalog.pricing_price_lists` con `kind` `package`), se con una migration o con uno script da eseguire
+  una volta, e cosa fare con le righe che non si collegano (nome che non c'è più o di più pacchetti). Il risultato
+  atteso è quello della sezione.
 - I nomi delle classi nuove li sceglie lo sviluppatore. Nomi e tipi dei campi della risposta sono fissi.
 
 L'agente chiede allo sviluppatore anche ogni altra cosa interna al backend che questo documento non fissa.
 
 ## Come è oggi
 
-- `GET /api/booking/reservations/{id}` (`Module.Booking/Endpoints/Endpoints.cs:284-291`, permesso `bookings.read`,
+- `GET /api/booking/reservations/{id}` (`Module.Booking/Endpoints/Endpoints.cs:297-304`, permesso `bookings.read`,
   header `ETag` con la versione) risponde `ReservationDto`
-  (`Module.Booking/Application/Dtos/ReservationDtos.cs:142-148`), preparato da `ReservationService.GetAsync` e
-  `ToDtoAsync` (`Module.Booking/Application/Services/ReservationService.cs:180-186` e `:561-607`).
+  (`Module.Booking/Application/Dtos/ReservationDtos.cs:193-199`), preparato da `ReservationService.GetAsync` e
+  `ToDtoAsync` (`Module.Booking/Application/Services/ReservationService.cs:185-191` e `:566-567`), che legge i dati
+  esterni con `DetailDataAsync` (`:585-604`) e compone la risposta con `Build` (`:619-666`).
 - **Scontrini**: ci sono in due moduli, entrambi collegati alla prenotazione con `ReservationPublicId`:
   - Fiskaly, scontrini elettronici: `Receipt` (`Module.Fiskaly/Domain/Entities/Receipt.cs`), con `DocumentKind` fiscale
     o non fiscale (`:16`), `RecordState` (`:25`), `SignedAt` (`:28`), `TotalAmount` (`:31`), `ReservationPublicId`
@@ -67,7 +75,7 @@ L'agente chiede allo sviluppatore anche ogni altra cosa interna al backend che q
   `Module.Booking/Domain/Entities/BookingEntrance.cs`), una per postazione e giorno
   (`uq_booking_entrances_line_date`, `BookingEntranceConfiguration.cs:60-62`), con il giorno (`EntryDate`) e l'istante
   (`EnteredAt`). La risposta dice solo se il cliente è entrato **oggi** su una postazione (`enteredToday` di ogni riga,
-  `ReservationService.cs:564` e `:579`). Quando un salvataggio rifà una riga, la riga vecchia è cancellata in modo
+  `ReservationService.cs:591` e `:637`). Quando un salvataggio rifà una riga, la riga vecchia è cancellata in modo
   logico (`SoftDeleteInterceptor`) e i suoi ingressi restano nel database.
 - **Ultima modifica**: `Reservation.UpdatedByUserId` (`Module.Booking/Domain/Entities/Reservation.cs:27`) è l'utente
   dell'ultima modifica, scritto da `Touch` (`:248`). La risposta ha `updatedAt`, ma né l'id né il nome di quell'utente.
@@ -76,12 +84,30 @@ L'agente chiede allo sviluppatore anche ogni altra cosa interna al backend che q
   `Module.Notification/Domain/Entities/MarketingContact.cs`), un contatto per email e stabilimento, con
   `CustomerPublicId` (`:18`) e `ConsentStatus` (`:19`, enum `MarketingConsentStatus`: `Unknown`, `Granted`,
   `Withdrawn`). Il modulo non ha API e in `Shared/Contracts/Notification` c'è solo l'invio delle email.
-- **Spostamenti**: `ReservationService.MoveAsync` (`ReservationService.cs:142-178`) taglia la riga spostata nei pezzi
-  prima, spostato e dopo (`:155-167`); il salvataggio crea una riga nuova per ogni pezzo con postazione o date diverse
+- **Spostamenti**: `ReservationService.MoveAsync` (`ReservationService.cs:148-183`) taglia la riga spostata nei pezzi
+  prima, spostato e dopo (`:159-172`); il salvataggio crea una riga nuova per ogni pezzo con postazione o date diverse
   e toglie la riga vecchia (`Module.Booking/Application/Services/ReservationWriter.cs:119-134` e `:167-177`). Dopo, sono
   righe come le altre: niente dice quale viene da uno spostamento. Resta solo la voce del registro
   `booking.reservation_moved`, con postazione di partenza, postazione di arrivo e date
-  (`ReservationService.cs:173-176`).
+  (`ReservationService.cs:178-181`).
+- **Pacchetto delle righe**: la riga ha `PriceListId` e `PackageNameSnapshot`
+  (`Module.Booking/Domain/Entities/BookingLine.cs:25-26`), che la risposta dà come `lines[].priceListId` e
+  `lines[].packageName` (`ReservationService.cs:630`). Le righe create o salvate dal gestionale nuovo prendono
+  `PriceListId` dalla richiesta (`ReservationWriter.cs:190-191` e `:199`).
+  - Le righe importate dal vecchio gestionale hanno `price_list_id` vuoto: lo dice per tutte le 310.802 righe storiche
+    la scheda della tabella (`shared documentation/backend/analisi-post/db/booking/booking_lines.md:184` e
+    `shared documentation/backend/analisi-pre/db-no-copied/_colonne-vuote.md:731`). Nel database locale nessuna delle
+    283.112 righe attive ha `price_list_id` e 282.947 hanno il nome del pacchetto; anche su DEV la lettura dà
+    `priceListId` `null` con `packageName` valorizzato.
+  - Il salvataggio, `PUT /api/booking/reservations/{id}` (`Module.Booking/Endpoints/Endpoints.cs:314-317`), vuole per
+    ogni postazione `priceListId` oppure `agreementPriceListId`
+    (`Module.Booking/Application/Validators/ReservationValidators.cs:72-73`), e così il preventivo di Catalog
+    (`Module.Catalog/Application/Services/QuoteService.cs:195-197`). Rimandando una prenotazione importata come è
+    stata letta, senza convenzione, la risposta è 400 con `validation.required` su `priceListId`.
+  - Anche "Sposta" (`MoveAsync`) rifà le postazioni con il loro `PriceListId`
+    (`Module.Booking/Application/Services/ReservationRequests.cs:24-25`) e non passa dalla validazione: per una riga
+    importata senza convenzione il preventivo non riceve né pacchetto né listino della convenzione e legge
+    `AgreementPriceListId!.Value` vuoto (`QuoteService.cs:197`). Dal codice ne viene un errore del server.
 
 ## 1. Campo `receipts`: gli scontrini emessi
 
@@ -129,7 +155,7 @@ L'agente chiede allo sviluppatore anche ogni altra cosa interna al backend che q
 - Il valore è il `DisplayName` che `IUserDirectory.FindAsync` dà per `Reservation.UpdatedByUserId`, letto al momento
   della risposta: nome e cognome dell'account, altrimenti lo username, altrimenti l'email, come `actorName` del
   registro. È lo stesso calcolo che il backend fa già per `noteUpdatedByName` di una nota scritta dallo staff
-  (`Module.Booking/Application/Dtos/ReservationDtos.cs:189-192`).
+  (`NoteAuthorName`, `Module.Booking/Application/Services/ReservationService.cs:610-617`).
 - È `null` quando `UpdatedByUserId` è `null` e quando l'account non esiste più (`FindAsync` dà `null`).
 - Con questi dati la pagina mostra sotto i bottoni "Ultima modifica: giorno, ore ora, nome".
 
@@ -180,6 +206,23 @@ L'agente chiede allo sviluppatore anche ogni altra cosa interna al backend che q
 | `moves[].toSectorName` | string \| null | Il settore di arrivo, come `sectorName` delle righe |
 | `moves[].movedAt` | string (ISO 8601, UTC) | Quando è stato fatto lo spostamento |
 
+## 6. Il pacchetto delle righe importate
+
+### Cosa ci serve
+
+- Ogni riga attiva di `booking.lines` con `package_name_snapshot` ha in `price_list_id` il `public_id` del pacchetto
+  dello stabilimento a cui si riferisce. Così `GET /api/booking/reservations/{id}` dà `lines[].priceListId` e la
+  prenotazione letta si salva con `PUT /api/booking/reservations/{id}`.
+- Cambia solo `price_list_id`: importi (`line_price` e totali), `package_name_snapshot` e tutto il resto della riga
+  restano come sono.
+- Le righe create o salvate dal gestionale nuovo hanno già il pacchetto: per loro non cambia niente. Le API restano
+  come sono.
+- Una prova fatta sul database locale, solo in lettura: confrontando il nome del pacchetto (senza spazi ai lati e senza
+  differenze fra maiuscole e minuscole) con i pacchetti non cancellati dello stesso stabilimento, 256.368 righe trovano
+  un solo pacchetto, 18.691 nessuno e 7.888 più di uno. Il modo di collegarle resta una scelta dello sviluppatore.
+- Con questi dati la pagina mostra il pacchetto nella tendina "Pacchetto" di ogni postazione e Salva funziona anche
+  sulle prenotazioni importate.
+
 ## Esempio
 
 Estratto della risposta di `GET /api/booking/reservations/{id}` (i campi che non compaiono restano come oggi):
@@ -197,6 +240,13 @@ Estratto della risposta di `GET /api/booking/reservations/{id}` (i campi che non
     "isBlacklisted": false,
     "marketingConsent": "granted"
   },
+  "lines": [
+    {
+      "spotLabel": "12",
+      "priceListId": "4d5e6f70-8192-4a3b-9c4d-5e6f70819203",
+      "packageName": "Ombrellone e 2 lettini"
+    }
+  ],
   "updatedAt": "2026-06-04T13:30:00Z",
   "updatedByName": "Luca Verdi",
   "receipts": [
@@ -233,13 +283,16 @@ Estratto della risposta di `GET /api/booking/reservations/{id}` (i campi che non
 
 - `GET /api/payment/reservations/{reservationId}/entries` (`Module.Payment/Endpoints/Endpoints.cs:27-30`, permesso
   `bookings.amounts`): i movimenti del riquadro "Movimenti", con importo, tipo e metodo di pagamento.
-- `GET /api/booking/reservations/{id}/attachments` (`Module.Booking/Endpoints/Endpoints.cs:336-338`, permesso
+- `GET /api/booking/reservations/{id}/attachments` (`Module.Booking/Endpoints/Endpoints.cs:349-351`, permesso
   `bookings.read`): i file di "Allega file".
 
 ## Cosa fa il frontend
 
-- La pagina c'è, per ora in sola lettura (`/bookings/reservations/{id}`, aperta dalla tabella Prenotazioni). A ogni
-  apertura legge `GET /api/booking/reservations/{id}` e `GET /api/payment/reservations/{reservationId}/entries`.
+- La pagina c'è (`/bookings/reservations/{id}`, aperta dalla tabella Prenotazioni e dalla Mappa). A ogni apertura
+  legge `GET /api/booking/reservations/{id}` e `GET /api/payment/reservations/{reservationId}/entries`; Salva chiama
+  `PUT /api/booking/reservations/{id}` con tutta la prenotazione letta e le modifiche dell'utente.
+- La tendina "Pacchetto" mostra il pacchetto letto (`lines[].priceListId`, con il nome `packageName`). Con
+  `priceListId` `null` è vuota e Salva rimanda `null`: l'errore del backend compare nel messaggio sotto i bottoni.
 - Dei campi di questo documento usa: `receipts` per "Riepilogo scontrini emessi" (gli annullati barrati), `entrances`
   per "Ultimo ingresso" e il popup "Vedi tutti", `updatedByName` per "Ultima modifica", `customer.marketingConsent` per
   la casella Marketing (spuntata solo con `granted`) e `moves` per "Spostamenti effettuati". Finché non ci sono li
@@ -269,3 +322,9 @@ una prenotazione di Mario Rossi sulla postazione 12 della Fila 2 dal 4 al 5 giug
    lo spostamento c'è ancora.
 7. Tutti gli altri campi, l'header `ETag` e gli errori sono come prima, e le risposte di creazione, salvataggio e
    spostamento hanno anche i campi nuovi.
+8. Una prenotazione importata dal vecchio gestionale con il pacchetto "Ombrellone e 2 lettini", che nello stabilimento
+   c'è una volta sola, ha `lines[].priceListId` uguale al `public_id` di quel pacchetto; `packageName`, `amount` e i
+   totali sono come prima.
+9. `PUT /api/booking/reservations/{id}` con quella prenotazione come è stata letta (e `If-Match`) non risponde più 400
+   con `validation.required` su `priceListId`, e `POST /api/booking/reservations/{id}/move` su una sua postazione
+   risponde come per le altre prenotazioni.

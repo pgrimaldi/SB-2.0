@@ -57,9 +57,11 @@ immagini stanno nell'app: al backend manda il nome e dal backend vuole indietro 
 | Elenco | Nomi |
 |---|---|
 | Sfondi | `BackgroundBeach`, `BackgroundBoardwalk` |
-| Ombrelloni | `Umbrella1`, `Umbrella2`, … `Umbrella14` |
-| Postazioni miste | `MixedSpot1`, `MixedSpot2`, … `MixedSpot49` |
-| Ombrellone occupato (solo queste postazioni miste) | `MixedSpot3`, `MixedSpot4`, `MixedSpot9`, `MixedSpot13`, `MixedSpot16`, `MixedSpot18`, `MixedSpot19`, `MixedSpot32`, `MixedSpot36`, `MixedSpot37` |
+| Ombrelloni | `Umbrella1`, `Umbrella2` |
+| Postazioni miste | `MixedSpot1`, `MixedSpot2`, … `MixedSpot19` |
+| Postazioni libere (solo nella colonna Libero degli articoli personalizzati) | `FreeSpot1`, `FreeSpot2`, … `FreeSpot14` |
+| Postazioni occupate (solo nella colonna Occupato degli articoli personalizzati) | `OccupiedSpot1`, `OccupiedSpot2`, … `OccupiedSpot50` |
+| Ombrellone occupato (solo questa postazione mista) | `MixedSpot1` |
 
 - I nomi si confrontano così come sono scritti (maiuscole comprese), senza spazi ai lati. Un nome fuori da questi elenchi
   è un errore di validazione.
@@ -77,9 +79,16 @@ immagini stanno nell'app: al backend manda il nome e dal backend vuole indietro 
   un'icona valida con 422 `map.icon_not_allowed`, che dalle API 1 e 2 non esce mai (il frontend non conosce quel codice).
 - **Sito pubblico e snapshot**: la stessa `MapSettingsDto` va in `GET /api/catalog/public/bathhouses/{slug}/map`
   (`PublicBathhouseService.MapAsync`, `MapProjection.MapAsync`) e nello snapshot `beach_map` (`ConfigSnapshotBuilder`).
-  Ogni sfondo e ogni icona scelti con un nome hanno in `url` un'immagine vera, quella del catalogo. Le immagini del
-  frontend sono in `frontend/summer-booking-front-office/src/assets/images/MapConfiguration_<Nome>` (`.png` gli sfondi,
-  `.svg` le icone): come averle nel catalogo lo decide lo sviluppatore backend.
+  Ogni sfondo e ogni icona scelti con un nome hanno in `url` un'immagine vera, quella del catalogo.
+- **Le immagini sono già pronte e vanno solo caricate** nel catalogo: sono nella cartella
+  `shared documentation/Modifiche per il backend/Icone mappa/`, una per ogni nome degli elenchi qui sopra, con il nome
+  come nome del file (87 file). Come metterle nel catalogo lo decide lo sviluppatore backend.
+  - Sfondi: `BackgroundBeach.png` (1914×936) e `BackgroundBoardwalk.webp` (1914×1077).
+  - `Umbrella1.png` … `Umbrella2.png` e `MixedSpot1.png` … `MixedSpot19.png`: 512×512, sfondo trasparente.
+  - `FreeSpot1.png` … `FreeSpot14.png` e `OccupiedSpot1.png` … `OccupiedSpot50.png`: nella misura dei mockup (da 48
+    a 97 pixel di lato), sfondo trasparente.
+  - Sono tutte PNG o WebP e nessuna supera i 5 MB, quindi passano i controlli degli upload
+    (`Module.Catalog/Application/Services/UploadRules.cs:9-11`).
 
 ## 1. PUT /api/catalog/map/update-background
 
@@ -168,9 +177,9 @@ cambiate: le icone di tutti gli 8 articoli, comprese quelle vuote (`null`).
   "rowQuantity": 6,
   "maxRowItemQuantity": 16,
   "tiltDegrees": 8,
-  "umbrellaIcons": { "freeIcon": "Umbrella3", "occupiedIcon": "MixedSpot4" },
+  "umbrellaIcons": { "freeIcon": "Umbrella1", "occupiedIcon": "MixedSpot1" },
   "customArticleIcons": [
-    { "variant": 1, "freeIcon": "MixedSpot1", "occupiedIcon": "MixedSpot13" },
+    { "variant": 1, "freeIcon": "MixedSpot2", "occupiedIcon": "MixedSpot3" },
     { "variant": 2, "freeIcon": "MixedSpot8", "occupiedIcon": null },
     { "variant": 3, "freeIcon": null, "occupiedIcon": null },
     { "variant": 4, "freeIcon": null, "occupiedIcon": null },
@@ -187,8 +196,8 @@ cambiate: le icone di tutti gli 8 articoli, comprese quelle vuote (`null`).
 | `rowQuantity` | number (intero) | "Numero di file". Obbligatorio (`validation.required`), da 1 a 50 (`validation.out_of_range`, `args.from` 1, `args.to` 50). Come `PUT /map/settings` (`MapValidators.cs:14`). |
 | `maxRowItemQuantity` | number (intero) | "Numero massimo articoli per fila". Obbligatorio, da 1 a 80 (`args.from` 1, `args.to` 80). Come `PUT /map/settings` (`MapValidators.cs:15`). |
 | `tiltDegrees` | number (intero) | "Inclinazione mappa". Obbligatorio, da -45 a 45 (`args.from` -45, `args.to` 45), come `MapLayout.MaxTiltDegrees`. |
-| `umbrellaIcons` | oggetto | Riga Ombrellone, obbligatoria. `freeIcon`: un ombrellone (`Umbrella1` … `Umbrella14`) o `null`; `occupiedIcon`: una delle 10 postazioni miste dell'ombrellone occupato o `null`. |
-| `customArticleIcons` | array di oggetti | Righe "Articolo personalizzato 1" … "8": **esattamente 8** voci, una per `variant` da 1 a 8 (`MapLayoutSpecialIcon.MaxVariant`), ognuna una volta sola. `freeIcon` e `occupiedIcon`: una postazione mista (`MixedSpot1` … `MixedSpot49`) o `null`. |
+| `umbrellaIcons` | oggetto | Riga Ombrellone, obbligatoria. `freeIcon`: un ombrellone (`Umbrella1` o `Umbrella2`) o `null`; `occupiedIcon`: la postazione mista dell'ombrellone occupato (`MixedSpot1`) o `null`. |
+| `customArticleIcons` | array di oggetti | Righe "Articolo personalizzato 1" … "8": **esattamente 8** voci, una per `variant` da 1 a 8 (`MapLayoutSpecialIcon.MaxVariant`), ognuna una volta sola. `freeIcon`: una postazione mista (`MixedSpot1` … `MixedSpot19`) o una postazione libera (`FreeSpot1` … `FreeSpot14`) o `null`; `occupiedIcon`: una postazione mista o una postazione occupata (`OccupiedSpot1` … `OccupiedSpot50`) o `null`. |
 
 `null` vuol dire "nessuna icona scelta": il frontend mostra il bottone vuoto.
 
@@ -317,15 +326,15 @@ scelte. Serve un campo **`name`** nello sfondo e in ogni icona:
   "background": { "iconId": null, "name": "BackgroundBeach", "url": "https://cdn.summerbooking.it/backgrounds/BackgroundBeach.png", "isCustom": false },
   "icons": {
     "umbrella": {
-      "free": { "iconId": null, "name": "Umbrella3", "url": "https://cdn.summerbooking.it/icons/Umbrella3.svg", "isDefault": false },
-      "occupied": { "iconId": null, "name": "MixedSpot4", "url": "https://cdn.summerbooking.it/icons/MixedSpot4.svg", "isDefault": false }
+      "free": { "iconId": null, "name": "Umbrella1", "url": "https://cdn.summerbooking.it/icons/Umbrella1.svg", "isDefault": false },
+      "occupied": { "iconId": null, "name": "MixedSpot1", "url": "https://cdn.summerbooking.it/icons/MixedSpot1.svg", "isDefault": false }
     },
     "customArticles": [
       {
         "variant": 1,
         "icons": {
-          "free": { "iconId": null, "name": "MixedSpot1", "url": "https://cdn.summerbooking.it/icons/MixedSpot1.svg", "isDefault": false },
-          "occupied": { "iconId": null, "name": "MixedSpot13", "url": "https://cdn.summerbooking.it/icons/MixedSpot13.svg", "isDefault": false }
+          "free": { "iconId": null, "name": "MixedSpot2", "url": "https://cdn.summerbooking.it/icons/MixedSpot2.svg", "isDefault": false },
+          "occupied": { "iconId": null, "name": "MixedSpot3", "url": "https://cdn.summerbooking.it/icons/MixedSpot3.svg", "isDefault": false }
         }
       },
       {
@@ -430,9 +439,10 @@ Con uno stabilimento di prova e un token con `catalog.settings`:
    `catalog.map_icons_updated`.
 5. Lo stesso corpo con `rowQuantity` 0, `maxRowItemQuantity` 81 e `tiltDegrees` 46: 400 con tre errori
    `validation.out_of_range`, ognuno con i suoi `args.from` e `args.to`; nulla cambia.
-6. `umbrellaIcons.occupiedIcon` `MixedSpot1` (non fra le 10) o `freeIcon` `MixedSpot3`: 400 con `validation.invalid` su
-   `umbrellaIcons`. `customArticleIcons` con 7 voci, con due `variant` 2 o con `variant` 9: 400 con `validation.invalid`
-   su `customArticleIcons`.
+6. `umbrellaIcons.occupiedIcon` `MixedSpot2` (non è l'ombrellone occupato) o `freeIcon` `MixedSpot1`: 400 con
+   `validation.invalid` su `umbrellaIcons`. `customArticleIcons` con 7 voci, con due `variant` 2 o con `variant` 9:
+   400 con `validation.invalid` su `customArticleIcons`; lo stesso con `freeIcon` `OccupiedSpot1` o con `occupiedIcon`
+   `FreeSpot1` in una voce.
 7. Con una postazione in fila 5, colonna 14, `rowQuantity` 4: 409 `map.spots_outside_grid` con `args.rows` 5 e
    `args.columns` 14 (o più, se ci sono postazioni più lontane); nulla cambia, icone comprese.
 8. Senza `catalog.settings` 403 `auth.forbidden` per tutte e due le API; senza token 401; token senza stabilimento 403
@@ -444,8 +454,8 @@ API 3, con un token con `catalog.read` e `catalog.settings`:
 2. Dopo `update-background` con `BackgroundBoardwalk`: `background.name` `"BackgroundBoardwalk"`, `isCustom` false.
 3. Dopo `POST /api/catalog/map/background` con un'immagine: la sua risposta e la `GET` hanno `background.name` `null`,
    `url` valorizzato e `isCustom` true. Dopo `DELETE /api/catalog/map/background`: `background` `null`.
-4. Dopo `update-configuration` con l'esempio della sezione 2: `icons.umbrella.free.name` `"Umbrella3"`,
-   `icons.umbrella.occupied.name` `"MixedSpot4"`; nella voce con `variant` 1 `"MixedSpot1"` e `"MixedSpot13"`, nella
+4. Dopo `update-configuration` con l'esempio della sezione 2: `icons.umbrella.free.name` `"Umbrella1"`,
+   `icons.umbrella.occupied.name` `"MixedSpot1"`; nella voce con `variant` 1 `"MixedSpot2"` e `"MixedSpot3"`, nella
    voce 2 `"MixedSpot8"` e `null`, nelle voci 3-8 `null` e `null`; sempre 8 voci.
 5. Un'icona non scelta ha `name` `null` e `isDefault` vero, anche se `iconId` e `url` indicano l'icona predefinita.
    Un'icona scelta con `PUT /api/catalog/map/icons/umbrella` (id del catalogo) e senza nome del frontend ha `name`

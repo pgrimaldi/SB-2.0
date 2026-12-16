@@ -36,12 +36,16 @@ import { ApiProblem } from '../../../../../entities/errors/api-problem';
 import { MapMixedSpotIcon } from '../../../../../entities/enums/map-mixed-spot-icon';
 import { MapUmbrellaIcon } from '../../../../../entities/enums/map-umbrella-icon';
 import {
+  ARTICLE_FREE_ICONS,
+  ARTICLE_OCCUPIED_ICONS,
   DEFAULT_MAP_GRID,
   MAX_MAP_ROW_ITEM_QUANTITY,
   MAX_MAP_ROW_QUANTITY,
   MAX_MAP_TILT_DEGREES,
   MIN_MAP_TILT_DEGREES,
+  MapArticleFreeIcon,
   MapArticleIcons,
+  MapArticleOccupiedIcon,
   MapElementIcons,
   MapGrid,
   OCCUPIED_UMBRELLA_ICONS,
@@ -62,6 +66,7 @@ import {
 import { FilledNumberField } from '../../../../shared/ui/inputs/filled-number-field/filled-number-field';
 import { SectionTitle } from '../../../../shared/ui/titles/section-title/section-title';
 import { VersionConflictPopup } from '../../../version-conflict-popup/version-conflict-popup';
+import { mapIconUrl } from '../../../configuration/map-icon';
 
 const CUSTOM_ARTICLE_NUMBERS = [1, 2, 3, 4, 5, 6, 7, 8] as const;
 
@@ -79,16 +84,17 @@ const UNNAMED_ICON = 'UnnamedIcon';
 /** The icons a button can show: `article` null is the umbrella. */
 function choicesOf(article: number | null, isOccupied: boolean): readonly string[] {
   if (article !== null) {
-    return Object.values(MapMixedSpotIcon);
+    return isOccupied ? ARTICLE_OCCUPIED_ICONS : ARTICLE_FREE_ICONS;
   }
   return isOccupied ? OCCUPIED_UMBRELLA_ICONS : Object.values(MapUmbrellaIcon);
 }
 
 function iconsOf<K extends string>(icons: readonly K[]): IconPickerPopupIcon<K>[] {
-  return icons.map((value) => ({
-    value,
-    url: `/assets/images/MapConfiguration_${value}.svg`,
-  }));
+  return icons.map((value) => ({ value, url: mapIconUrl(value) }));
+}
+
+function isOneOf<K extends string>(icon: string, icons: readonly K[]): icon is K {
+  return (icons as readonly string[]).includes(icon);
 }
 
 @Component({
@@ -124,7 +130,8 @@ export class MapGridPanel implements UnsavedChanges, OnDestroy {
   /** `isOccupied` of the two columns, Libero and Occupato. */
   protected readonly iconColumns = [false, true] as const;
   protected readonly umbrellaIcons = iconsOf(Object.values(MapUmbrellaIcon));
-  private readonly mixedSpotIcons = iconsOf(Object.values(MapMixedSpotIcon));
+  private readonly articleFreeIcons = iconsOf(ARTICLE_FREE_ICONS);
+  private readonly articleOccupiedIcons = iconsOf(ARTICLE_OCCUPIED_ICONS);
   private readonly occupiedUmbrellaIcons = iconsOf(OCCUPIED_UMBRELLA_ICONS);
   protected readonly closeIcon = ['/assets/images/GeneralIcon_Close.svg'] as const;
   protected readonly emptyIcon = [RED_CLOSE_ICON] as const;
@@ -188,9 +195,13 @@ export class MapGridPanel implements UnsavedChanges, OnDestroy {
   protected readonly isPickingMixedSpot = computed(
     () => this.picking() !== null && !this.isPickingUmbrella(),
   );
-  protected readonly mixedSpotChoices = computed(() =>
-    this.picking()?.article ? this.mixedSpotIcons : this.occupiedUmbrellaIcons,
-  );
+  protected readonly mixedSpotChoices = computed(() => {
+    const picking = this.picking();
+    if (!picking?.article) {
+      return this.occupiedUmbrellaIcons;
+    }
+    return picking.isOccupied ? this.articleOccupiedIcons : this.articleFreeIcons;
+  });
   protected readonly pickedUmbrellaIcon = computed(() =>
     this.isPickingUmbrella() ? this.grid().umbrellaIcons.freeIcon : null,
   );
@@ -229,9 +240,7 @@ export class MapGridPanel implements UnsavedChanges, OnDestroy {
     if (icon === null) {
       return null;
     }
-    return choicesOf(article, isOccupied).includes(icon)
-      ? `/assets/images/MapConfiguration_${icon}.svg`
-      : RED_CLOSE_ICON;
+    return choicesOf(article, isOccupied).includes(icon) ? mapIconUrl(icon) : RED_CLOSE_ICON;
   }
 
   /** A name the backend sent that is not among the icons of the button. */
@@ -257,18 +266,23 @@ export class MapGridPanel implements UnsavedChanges, OnDestroy {
     field().value.set(null);
   }
 
-  protected chooseMixedSpotIcon(icon: MapMixedSpotIcon): void {
+  protected chooseMixedSpotIcon(icon: string): void {
     const picking = this.picking();
     if (!picking) {
       return;
     }
     const icons = picking.article ? this.gridForm.customArticleIcons[picking.article - 1] : null;
-    const field = !icons
-      ? this.gridForm.umbrellaIcons.occupiedIcon
-      : picking.isOccupied
-        ? icons.occupiedIcon
-        : icons.freeIcon;
-    field().value.set(icon);
+    if (!icons) {
+      if (isOneOf(icon, OCCUPIED_UMBRELLA_ICONS)) {
+        this.gridForm.umbrellaIcons.occupiedIcon().value.set(icon);
+      }
+    } else if (picking.isOccupied) {
+      if (isOneOf(icon, ARTICLE_OCCUPIED_ICONS)) {
+        icons.occupiedIcon().value.set(icon);
+      }
+    } else if (isOneOf(icon, ARTICLE_FREE_ICONS)) {
+      icons.freeIcon().value.set(icon);
+    }
   }
 
   protected async requestCancel(): Promise<void> {
@@ -351,8 +365,8 @@ export class MapGridPanel implements UnsavedChanges, OnDestroy {
         const pair = icons.customArticles.find((article) => article.variant === variant)?.icons;
         return {
           variant,
-          freeIcon: nameOf(pair?.free) as MapMixedSpotIcon | null,
-          occupiedIcon: nameOf(pair?.occupied) as MapMixedSpotIcon | null,
+          freeIcon: nameOf(pair?.free) as MapArticleFreeIcon | null,
+          occupiedIcon: nameOf(pair?.occupied) as MapArticleOccupiedIcon | null,
         };
       }),
     };

@@ -482,7 +482,7 @@ describe('Beachmap', () => {
         columns: 6,
         icons: {
           ...settings.icons,
-          umbrella: { free: { ...new MapIcon(), name: 'Umbrella3' }, occupied: new MapIcon() },
+          umbrella: { free: { ...new MapIcon(), name: 'Umbrella1' }, occupied: new MapIcon() },
         },
       },
       spots: ['A1', 'A2', 'A3', 'A4', 'A5', 'A6'].map((label, index) => ({
@@ -616,7 +616,7 @@ describe('Beachmap', () => {
         ),
       };
     };
-    const free = '/assets/images/MapConfiguration_Umbrella3.svg';
+    const free = '/assets/images/MapConfiguration_Umbrella1.svg';
 
     expect(await shown(BookingDayType.FullDay)).toEqual({
       bookings: [
@@ -677,10 +677,10 @@ describe('Beachmap', () => {
         rows: 1,
         columns: 6,
         icons: {
-          umbrella: { free: icon('Umbrella3'), occupied: icon('MixedSpot32') },
+          umbrella: { free: icon('Umbrella1'), occupied: icon('MixedSpot1') },
           customArticles: [
-            { variant: 1, icons: { free: icon('MixedSpot1'), occupied: icon('MixedSpot13') } },
-            { variant: 2, icons: { free: icon('MixedSpot8'), occupied: icon(null) } },
+            { variant: 1, icons: { free: icon('MixedSpot2'), occupied: icon('OccupiedSpot44') } },
+            { variant: 2, icons: { free: icon('FreeSpot13'), occupied: icon(null) } },
           ],
         },
       },
@@ -770,7 +770,7 @@ describe('Beachmap', () => {
     });
     const path = (name: string) => `/assets/images/MapConfiguration_${name}.svg`;
 
-    expect(shown()).toEqual({ boxes: 5, bookedSpots: [], freeIcons: [path('Umbrella3')] });
+    expect(shown()).toEqual({ boxes: 5, bookedSpots: [], freeIcons: [path('Umbrella1')] });
 
     eye.click();
     await fixture.whenStable();
@@ -778,19 +778,39 @@ describe('Beachmap', () => {
     expect(shown()).toEqual({
       boxes: 0,
       bookedSpots: [
-        [path('MixedSpot32'), true, true, false, null, false, 'A1', false, false],
-        [path('MixedSpot32'), false, false, true, 'M', false, 'A2', true, false],
-        [path('MixedSpot13'), null, true, false, null, false, 'L1', true, false],
-        [path('MixedSpot8'), true, false, false, 'P', true, 'L2', false, false],
-        [path('Umbrella3'), null, false, false, null, false, 'A4', false, true],
+        [path('MixedSpot1'), true, true, false, null, false, 'A1', false, false],
+        [path('MixedSpot1'), false, false, true, 'M', false, 'A2', true, false],
+        [
+          '/assets/images/MapConfiguration_OccupiedSpot44.png',
+          null,
+          true,
+          false,
+          null,
+          false,
+          'L1',
+          true,
+          false,
+        ],
+        [
+          '/assets/images/MapConfiguration_FreeSpot13.png',
+          true,
+          false,
+          false,
+          'P',
+          true,
+          'L2',
+          false,
+          false,
+        ],
+        [path('Umbrella1'), null, false, false, null, false, 'A4', false, true],
       ],
-      freeIcons: [path('Umbrella3')],
+      freeIcons: [path('Umbrella1')],
     });
 
     eye.click();
     await fixture.whenStable();
 
-    expect(shown()).toEqual({ boxes: 5, bookedSpots: [], freeIcons: [path('Umbrella3')] });
+    expect(shown()).toEqual({ boxes: 5, bookedSpots: [], freeIcons: [path('Umbrella1')] });
   });
 
   it('should open only the menu of a booked spot whose booking the read of the day does not give', async () => {

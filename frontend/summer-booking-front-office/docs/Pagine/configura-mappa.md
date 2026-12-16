@@ -58,9 +58,11 @@ Rotta `/settings/map-configuration` · vista `views/settings/map-configuration/`
 - Titolo con l'icona `MapConfiguration_Palette.svg`.
 - "Sfondo mappa": 4 caselle, una sola scelta (bordo blu e spunta `MapConfiguration_Chosen.svg`), una riga anche sul
   telefono.
-  - Le prime due mostrano in piccolo `MapConfiguration_BackgroundBeach.png` e
-    `MapConfiguration_BackgroundBoardwalk.png`; le altre due sono vuote, in attesa delle immagini, e non si possono
-    scegliere.
+  - Le prime due mostrano in piccolo `MapConfiguration_BackgroundBeach.png` (sabbia rosa disegnata) e
+    `MapConfiguration_BackgroundBoardwalk.webp` (sabbia vera; il nome è quello del contratto con il backend); le altre
+    due sono vuote, in attesa delle immagini, e non si possono scegliere.
+  - Il percorso di ogni sfondo lo dà `mapBackgroundUrl` (`components/management/configuration/map-background.ts`):
+    WebP per `BackgroundBoardwalk`, PNG per l'altro.
   - Al passaggio del mouse (non sul tocco) aprono sotto la casella un'anteprima grande come una finestrella
     (40rem, cornice bianca con bordo scuro sottile, overlay CDK `cdkConnectedOverlay` che resta dentro lo schermo),
     anche in sola lettura.
@@ -116,13 +118,17 @@ Rotta `/settings/map-configuration` · vista `views/settings/map-configuration/`
 
 - In Modifica i bottoni aprono il popup condiviso `app-icon-picker-popup`: titolo "Seleziona icona", sotto es.
   "Ombrellone · Libero", griglia di caselle quadrate, l'icona scelta segnata; un clic sceglie e chiude.
-- Ombrellone Libero: gli ombrelloni (`MapUmbrellaIcon`, `MapConfiguration_Umbrella1…14.svg`).
-- Ombrellone Occupato: solo le postazioni miste rosse (`OCCUPIED_UMBRELLA_ICONS` di
-  `entities/settings/map-configuration/map-grid.ts`: 3, 4, 9, 13, 16, 18, 19, 32, 36 e l'ombrellone bianco 37), perché
-  gli ombrelloni sono tutti verdi.
-- Articoli personalizzati: le postazioni miste (`MapMixedSpotIcon`, `MapConfiguration_MixedSpot1…49.svg`).
+- Ombrellone Libero: gli ombrelloni (`MapUmbrellaIcon`, `MapConfiguration_Umbrella1…2.svg`).
+- Ombrellone Occupato: solo l'ombrellone bianco occupato (`OCCUPIED_UMBRELLA_ICONS` di
+  `entities/settings/map-configuration/map-grid.ts`: `MixedSpot1`), perché gli ombrelloni sono verdi.
+- Articoli personalizzati: le postazioni miste (`MapMixedSpotIcon`, `MapConfiguration_MixedSpot1…19.svg`) e, dopo di
+  loro, nella colonna Libero le postazioni libere (`MapFreeSpotIcon`, `MapConfiguration_FreeSpot1…14.png`; elenco
+  `ARTICLE_FREE_ICONS` di `map-grid.ts`), nella colonna Occupato le postazioni occupate (`MapOccupiedSpotIcon`,
+  `MapConfiguration_OccupiedSpot1…50.png`; elenco `ARTICLE_OCCUPIED_ICONS`).
 - Gli enum stanno in `entities/enums/`. Il valore va in `MapGrid`: `umbrellaIcons` e `customArticleIcons`, ognuno
-  `MapElementIcons` con `freeIcon` / `occupiedIcon`; per l'Ombrellone `occupiedIcon` è un `MapMixedSpotIcon`.
+  `MapElementIcons` con `freeIcon` / `occupiedIcon`; per l'Ombrellone `occupiedIcon` è un `MapMixedSpotIcon`, per gli
+  articoli `freeIcon` è un `MapArticleFreeIcon` (postazione mista o libera) e `occupiedIcon` un
+  `MapArticleOccupiedIcon` (postazione mista o occupata).
 - L'icona scelta compare nel bottone prima di "Seleziona icona". Una scelta diversa da quella salvata conta come
   modifica (Annulla chiede, Annulla la toglie, Salva la tiene); riscegliere l'icona salvata no.
 
@@ -180,11 +186,18 @@ Rotta `/settings/map-configuration` · vista `views/settings/map-configuration/`
 
 ## Icone
 
-- Ombrelloni: `MapConfiguration_Umbrella1.svg` … `MapConfiguration_Umbrella14.svg` ("Icona ombrellone 1…14"),
-  vettoriali: cerchio a gradini, ottagono a spicchi, cornice a puntini, +, carrozzina, "+1"/"+2", stella verde (14).
-- Postazioni miste: `MapConfiguration_MixedSpot1.svg` … `MapConfiguration_MixedSpot49.svg` ("Postazione mista
-  1…49"): ombrellone di paglia, lettini, sedie, ombrelloni a stella, kayak, gazebo, cabine, ombrelloni a spicchi,
-  gazebo e ombrellone di paglia nella cornice marrone, altre stelle colorate. Dal 37 al 49 le postazioni del mockup
-  della mappa, senza pallini né lettere: ombrellone occupato bianco (37), poi le coppie libera verde / occupata rossa
-  di vaso piccolo (38-39), vaso grande (40-41), quadrato (42-43), cabina (44-45), cabina con doccia (46-47) e
-  parcheggio (48 con la P, 49 con l'auto).
+- Ombrelloni: `MapConfiguration_Umbrella1.svg` (stella verde con il centro scuro) e `MapConfiguration_Umbrella2.svg`
+  (stella verde scuro con il +), vettoriali.
+- Postazioni miste: `MapConfiguration_MixedSpot1.svg` … `MapConfiguration_MixedSpot19.svg`, le postazioni del mockup
+  della mappa, senza pallini né lettere: ombrellone occupato bianco (1), poi le coppie libera verde / occupata rossa
+  di vaso piccolo (2-3), vaso grande (4-5), quadrato (6-7), cabina (8-9), cabina con doccia (10-11), parcheggio (12
+  con la P, 13 con l'auto), lettino (14-15), sedia (16-17) e cassone con la fascia in alto (18-19).
+- Postazioni libere: `MapConfiguration_FreeSpot1.png` … `MapConfiguration_FreeSpot14.png`, immagini PNG dei mockup
+  (senza i metadati del file): ombrelloni a girandola (1-6), tende (7-9), sedia da regista (10), cassetta di
+  sicurezza (11), gommone (12), canoa verde (13) e gialla (14).
+- Postazioni occupate: `MapConfiguration_OccupiedSpot1.png` … `MapConfiguration_OccupiedSpot50.png`, immagini PNG
+  dei mockup (senza i metadati del file): ombrelloni di vari colori, di paglia e a righe (1-43), tende (44-46),
+  pannelli del tetto in legno (47), cassetta di sicurezza (48), gommone (49) e canoa (50).
+- Il percorso di ogni icona della mappa lo dà `mapIconUrl` (`components/management/configuration/map-icon.ts`):
+  PNG per le postazioni libere e occupate, SVG per le altre.
+- Il quadrato verde (`MixedSpot6`) è anche l'icona di ripiego della mappa (vedi `configurazione.md`).

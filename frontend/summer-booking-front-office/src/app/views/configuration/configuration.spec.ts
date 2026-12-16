@@ -86,7 +86,7 @@ describe('Configuration', () => {
     return { fixture, element, layout, selected, click, ring, close };
   };
 
-  it('should show the umbrella slot for umbrellas, also in areas, the icon chosen in Configura mappa for the custom articles, the one of a beach element by its code, MixedSpot1 for the others', async () => {
+  it('should show the umbrella slot for umbrellas, also in areas, the icon chosen in Configura mappa for the custom articles, the one of a beach element by its code, MixedSpot6 for the others', async () => {
     const icon = (name: string): MapIcon => ({ ...new MapIcon(), name });
     const spot = (column: number, spotType: string) => ({
       ...new MapSpot(),
@@ -99,7 +99,7 @@ describe('Configuration', () => {
         settings: {
           ...LAYOUT.settings,
           icons: {
-            umbrella: { free: icon(MapUmbrellaIcon.Umbrella3), occupied: new MapIcon() },
+            umbrella: { free: icon(MapUmbrellaIcon.Umbrella1), occupied: new MapIcon() },
             customArticles: [
               {
                 variant: 2,
@@ -107,7 +107,7 @@ describe('Configuration', () => {
               },
               {
                 variant: 3,
-                icons: { free: icon(MapUmbrellaIcon.Umbrella5), occupied: new MapIcon() },
+                icons: { free: icon(MapUmbrellaIcon.Umbrella1), occupied: new MapIcon() },
               },
             ],
           },
@@ -134,9 +134,9 @@ describe('Configuration', () => {
     ).toEqual([
       '/assets/images/MapConfiguration_UmbrellaSlot.svg',
       `/assets/images/MapConfiguration_${MapMixedSpotIcon.MixedSpot8}.svg`,
-      `/assets/images/MapConfiguration_${MapMixedSpotIcon.MixedSpot1}.svg`,
-      `/assets/images/MapConfiguration_${MapMixedSpotIcon.MixedSpot1}.svg`,
-      `/assets/images/MapConfiguration_${MapMixedSpotIcon.MixedSpot1}.svg`,
+      `/assets/images/MapConfiguration_${MapMixedSpotIcon.MixedSpot6}.svg`,
+      `/assets/images/MapConfiguration_${MapMixedSpotIcon.MixedSpot6}.svg`,
+      `/assets/images/MapConfiguration_${MapMixedSpotIcon.MixedSpot6}.svg`,
       '/assets/images/Configuration_Shower.svg',
     ]);
     expect(

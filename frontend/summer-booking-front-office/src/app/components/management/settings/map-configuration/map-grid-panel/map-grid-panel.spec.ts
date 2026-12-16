@@ -4,7 +4,9 @@ import { MATERIAL_ANIMATIONS } from '@angular/material/core';
 import { provideTranslateService } from '@ngx-translate/core';
 import { of, throwError } from 'rxjs';
 import { UnsavedChangesBehaviour } from '../../../../../behaviours/forms/unsaved-changes.behaviour';
+import { MapFreeSpotIcon } from '../../../../../entities/enums/map-free-spot-icon';
 import { MapMixedSpotIcon } from '../../../../../entities/enums/map-mixed-spot-icon';
+import { MapOccupiedSpotIcon } from '../../../../../entities/enums/map-occupied-spot-icon';
 import { MapUmbrellaIcon } from '../../../../../entities/enums/map-umbrella-icon';
 import { ApiErrorCode } from '../../../../../entities/errors/api-error-codes';
 import { MapSettings } from '../../../../../entities/settings/map-configuration/map-settings';
@@ -17,10 +19,10 @@ describe('MapGridPanel', () => {
     read.rows = 6;
     read.columns = 16;
     read.tiltDegrees = 8;
-    read.icons.umbrella.free.name = MapUmbrellaIcon.Umbrella3;
-    read.icons.umbrella.free.url = 'https://example.test/icone/Umbrella3.svg';
-    read.icons.umbrella.occupied.name = MapMixedSpotIcon.MixedSpot4;
-    read.icons.umbrella.occupied.url = 'https://example.test/icone/MixedSpot4.svg';
+    read.icons.umbrella.free.name = MapUmbrellaIcon.Umbrella1;
+    read.icons.umbrella.free.url = 'https://example.test/icone/Umbrella1.svg';
+    read.icons.umbrella.occupied.name = MapMixedSpotIcon.MixedSpot1;
+    read.icons.umbrella.occupied.url = 'https://example.test/icone/MixedSpot1.svg';
     read.configurationVersion = 'c1';
     return read;
   };
@@ -164,5 +166,48 @@ describe('MapGridPanel', () => {
     await settle();
     expect(updateConfiguration).not.toHaveBeenCalled();
     expect(button('edit')).toBeDefined();
+  });
+
+  it('should offer the free spots only in Libero and the occupied ones only in Occupato of a custom article and save the ones chosen there', async () => {
+    const { element, button, settle, updateConfiguration } = await setup();
+    const pick = async (slot: number) => {
+      element
+        .querySelectorAll<HTMLButtonElement>('.map__grid__panel__icon__button app-button button')
+        [slot].click();
+      await settle();
+      return [...document.querySelectorAll<HTMLImageElement>('.icon__picker__popup__icon img')];
+    };
+    updateConfiguration.mockReturnValue(of('c2'));
+    button('edit')!.click();
+    await settle();
+
+    const sources = (icons: HTMLImageElement[]) => icons.map((icon) => icon.getAttribute('src')!);
+    const free = await pick(2);
+    expect(sources(free).filter((src) => src.includes('OccupiedSpot'))).toEqual([]);
+    expect(free.at(-1)!.getAttribute('src')).toBe('/assets/images/MapConfiguration_FreeSpot14.png');
+    free.at(-1)!.click();
+    await settle();
+    const occupied = await pick(3);
+    expect(sources(occupied).filter((src) => src.includes('FreeSpot'))).toEqual([]);
+    expect(occupied.at(-1)!.getAttribute('src')).toBe(
+      '/assets/images/MapConfiguration_OccupiedSpot50.png',
+    );
+    occupied.at(-1)!.click();
+    await settle();
+    button('save')!.click();
+    await settle();
+
+    expect(updateConfiguration).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        customArticleIcons: expect.arrayContaining([
+          expect.objectContaining({
+            variant: 1,
+            freeIcon: MapFreeSpotIcon.FreeSpot14,
+            occupiedIcon: MapOccupiedSpotIcon.OccupiedSpot50,
+          }),
+        ]),
+      }),
+      'c1',
+    );
   });
 });

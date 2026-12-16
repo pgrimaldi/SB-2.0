@@ -17,16 +17,22 @@ import { ActionMenu } from '../../../shared/ui/menus/action-menu/action-menu';
 import { BookedSpot, BookedSpotContent } from '../../beachmap/booked-spot/booked-spot';
 import { BookingBox } from '../../beachmap/booking-box/booking-box';
 import { DropdownMenuItem } from '../../../shared/ui/menus/dropdown-menu/dropdown-menu';
-import { OCCUPIED_UMBRELLA_ICONS } from '../../../../entities/settings/map-configuration/map-grid';
+import {
+  ARTICLE_FREE_ICONS,
+  ARTICLE_OCCUPIED_ICONS,
+  OCCUPIED_UMBRELLA_ICONS,
+} from '../../../../entities/settings/map-configuration/map-grid';
 import {
   MapIcons,
   MapSettings,
 } from '../../../../entities/settings/map-configuration/map-settings';
 import { beachElementIconOf, isBeachElementSurface } from '../beach-element-icon';
+import { mapIconUrl } from '../map-icon';
 
 const UMBRELLA_ICONS: readonly string[] = Object.values(MapUmbrellaIcon);
-const MIXED_SPOT_ICONS: readonly string[] = Object.values(MapMixedSpotIcon);
+const FREE_ARTICLES: readonly string[] = ARTICLE_FREE_ICONS;
 const OCCUPIED_UMBRELLAS: readonly string[] = OCCUPIED_UMBRELLA_ICONS;
+const OCCUPIED_ARTICLES: readonly string[] = ARTICLE_OCCUPIED_ICONS;
 const UMBRELLAS: readonly string[] = [MapIconSpotType.Umbrella, MapIconSpotType.UmbrellaArea];
 const CUSTOM_ARTICLE_VARIANTS = new Map<string, number>([
   [MapIconSpotType.CustomArticle1, 1],
@@ -54,7 +60,7 @@ export interface ChosenSpotBooking extends SpotBooking {
 }
 
 /**
- * Articles without an icon in Configura mappa, and unknown names, get MixedSpot1; an occupied spot
+ * Articles without an icon in Configura mappa, and unknown names, get MixedSpot6; an occupied spot
  * without an occupied icon keeps the free one.
  */
 function iconOf(spotType: string | null, icons: MapIcons, isOccupied = false): string {
@@ -66,12 +72,12 @@ function iconOf(spotType: string | null, icons: MapIcons, isOccupied = false): s
   const occupied = isOccupied ? pair?.occupied.name : null;
   const free = pair?.free.name;
   const icon =
-    occupied && (isUmbrella ? OCCUPIED_UMBRELLAS : MIXED_SPOT_ICONS).includes(occupied)
+    occupied && (isUmbrella ? OCCUPIED_UMBRELLAS : OCCUPIED_ARTICLES).includes(occupied)
       ? occupied
-      : free && (isUmbrella ? UMBRELLA_ICONS : MIXED_SPOT_ICONS).includes(free)
+      : free && (isUmbrella ? UMBRELLA_ICONS : FREE_ARTICLES).includes(free)
         ? free
-        : MapMixedSpotIcon.MixedSpot1;
-  return `/assets/images/MapConfiguration_${icon}.svg`;
+        : MapMixedSpotIcon.MixedSpot6;
+  return mapIconUrl(icon);
 }
 
 @Component({

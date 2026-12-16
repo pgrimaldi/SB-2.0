@@ -1,0 +1,16 @@
+export enum MapFreeSpotIcon {
+  FreeSpot1 = 'FreeSpot1',
+  FreeSpot2 = 'FreeSpot2',
+  FreeSpot3 = 'FreeSpot3',
+  FreeSpot4 = 'FreeSpot4',
+  FreeSpot5 = 'FreeSpot5',
+  FreeSpot6 = 'FreeSpot6',
+  FreeSpot7 = 'FreeSpot7',
+  FreeSpot8 = 'FreeSpot8',
+  FreeSpot9 = 'FreeSpot9',
+  FreeSpot10 = 'FreeSpot10',
+  FreeSpot11 = 'FreeSpot11',
+  FreeSpot12 = 'FreeSpot12',
+  FreeSpot13 = 'FreeSpot13',
+  FreeSpot14 = 'FreeSpot14',
+}

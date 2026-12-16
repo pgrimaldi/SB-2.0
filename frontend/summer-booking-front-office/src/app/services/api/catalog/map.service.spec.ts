@@ -201,8 +201,8 @@ describe('MapService', () => {
       maxRowItemQuantity: 16,
       tiltDegrees: 8,
       umbrellaIcons: {
-        freeIcon: MapUmbrellaIcon.Umbrella3,
-        occupiedIcon: MapMixedSpotIcon.MixedSpot4,
+        freeIcon: MapUmbrellaIcon.Umbrella1,
+        occupiedIcon: MapMixedSpotIcon.MixedSpot1,
       },
     };
 

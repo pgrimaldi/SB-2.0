@@ -15,6 +15,8 @@ import { MapSpot } from '../../../entities/configuration/map-spot';
 import { UpdateMapSpotRequest } from '../../../entities/configuration/update-map-spot-request';
 import { MapCatalogIcon } from '../../../entities/settings/map-configuration/map-catalog-icon';
 import {
+  ARTICLE_FREE_ICONS,
+  ARTICLE_OCCUPIED_ICONS,
   MAP_CUSTOM_ARTICLE_QUANTITY,
   MAX_MAP_ROW_ITEM_QUANTITY,
   MAX_MAP_ROW_QUANTITY,
@@ -30,6 +32,8 @@ import {
   MapSettings,
 } from '../../../entities/settings/map-configuration/map-settings';
 import { isAuthorized, unauthorized } from '../auth/auth.mock';
+import { mapBackgroundUrl } from '../../../components/management/configuration/map-background';
+import { mapIconUrl } from '../../../components/management/configuration/map-icon';
 import { DEMO_PROPERTY } from '../properties/properties.mock';
 import { INVENTORY_ARTICLES } from '../warehouse/warehouse.mock';
 import { SECTORS } from './sectors-data.mock';
@@ -53,13 +57,13 @@ function icon(name: string | null): MapIcon {
   return {
     iconId: null,
     name: chosen,
-    url: chosen && imageOf(chosen),
+    url: chosen && mapIconUrl(chosen),
     isDefault: chosen === null,
   };
 }
 
 function background(name: string): MapBackground {
-  return { iconId: null, name, url: imageOf(name, 'png'), isCustom: false };
+  return { iconId: null, name, url: mapBackgroundUrl(name), isCustom: false };
 }
 
 function article(
@@ -211,11 +215,11 @@ let settings: Omit<MapSettings, 'backgroundVersion' | 'configurationVersion'> = 
   background: background(MapBackgroundImage.BackgroundBeach),
   icons: {
     umbrella: {
-      free: icon(MapUmbrellaIcon.Umbrella3),
-      occupied: icon(MapMixedSpotIcon.MixedSpot32),
+      free: icon(MapUmbrellaIcon.Umbrella1),
+      occupied: icon(MapMixedSpotIcon.MixedSpot1),
     },
     customArticles: [
-      article(1, MapMixedSpotIcon.MixedSpot1, MapMixedSpotIcon.MixedSpot13),
+      article(1, MapMixedSpotIcon.MixedSpot2, MapMixedSpotIcon.MixedSpot3),
       article(2, MapMixedSpotIcon.MixedSpot8),
       ...Array.from({ length: MAP_CUSTOM_ARTICLE_QUANTITY - 2 }, (_, index) => article(index + 3)),
     ],
@@ -464,8 +468,8 @@ export const updateMapConfigurationMock = (
         !Number.isInteger(article.variant) ||
         (article.variant as number) < 1 ||
         (article.variant as number) > MAP_CUSTOM_ARTICLE_QUANTITY ||
-        !isOneOf(article.freeIcon, Object.values(MapMixedSpotIcon)) ||
-        !isOneOf(article.occupiedIcon, Object.values(MapMixedSpotIcon)),
+        !isOneOf(article.freeIcon, ARTICLE_FREE_ICONS) ||
+        !isOneOf(article.occupiedIcon, ARTICLE_OCCUPIED_ICONS),
     )
   ) {
     errors.push({ field: 'customArticleIcons', code: ApiErrorCode.ValidationInvalid });

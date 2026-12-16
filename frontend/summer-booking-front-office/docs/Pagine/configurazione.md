@@ -75,12 +75,12 @@ circolare "Configurazione" dell'header, a sinistra dell'ingranaggio.
   personalizzati (`custom_articleN` → `customArticles` con `variant` N, una di
   `MapMixedSpotIcon`); i codici sono l'enum `MapIconSpotType` (`entities/enums/`), con i valori del backend. Gli altri
   articoli non hanno un'icona nel backend e, come un nome che il frontend non conosce o che manca, mostrano per ora
-  `MapConfiguration_MixedSpot1.svg`. Il backend non manda il nome delle icone: con il backend vero ogni postazione che
-  non è un ombrellone ha MixedSpot1.
+  `MapConfiguration_MixedSpot6.svg`. Il backend non manda il nome delle icone: con il backend vero ogni postazione che
+  non è un ombrellone ha MixedSpot6.
 - Un'area (e il Ticket) riempie la sua casella con quattro icone piccole del suo articolo, in due righe da due, nello
   spazio di un'icona, con il numero/nome sotto (`configuration__grid__spot__area`). La mappa riconosce un'area da
   `isArea` della postazione. Le icone di area lettini, area cabine, area parcheggi e Ticket non ci sono ancora: finché
-  mancano sono quattro MixedSpot1.
+  mancano sono quattro MixedSpot6.
 - Il clic su una casella vuota o su un'icona sceglie la sua casella (`selectedCells`, gli indici fila per fila dall'alto a
   sinistra): resta grigia e si apre il pannello laterale, per una postazione con i suoi dati (`selectedSpot`, la
   postazione con la casella in alto a sinistra uguale a quella scelta, solo se la casella scelta è una). Quando il
@@ -279,6 +279,6 @@ circolare "Configurazione" dell'header, a sinistra dell'ingranaggio.
   elemento che copre più caselle gli articoli della prima tab sono spenti e resta solo Libero (`canChooseArticle`),
   perché un articolo occupa una casella sola; il backend lo rifiuta comunque con `map.spot_spans_cells`, mostrato sotto
   le tab. Sulla mappa ha la stessa immagine (dall'elemento in `beachElements` di `GET /api/catalog/map`, per `beachElementId`; senza immagine
-  `MapConfiguration_MixedSpot1.svg`), intera anche se non è quadrata (`object-fit: contain`), e nessun nome sotto.
+  `MapConfiguration_MixedSpot6.svg`), intera anche se non è quadrata (`object-fit: contain`), e nessun nome sotto.
 - In locale risponde il mock `beachElementsMock` (`services/mocks/catalog/map.mock.ts`), con i dieci elementi del backend
   e i loro `code`.

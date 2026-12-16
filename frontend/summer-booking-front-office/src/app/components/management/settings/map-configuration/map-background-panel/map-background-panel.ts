@@ -24,6 +24,7 @@ import {
   UnsavedChangesBehaviour,
 } from '../../../../../behaviours/forms/unsaved-changes.behaviour';
 import { MapBackgroundImage } from '../../../../../entities/enums/map-background-image';
+import { mapBackgroundUrl } from '../../../configuration/map-background';
 import { ApiErrorCode } from '../../../../../entities/errors/api-error-codes';
 import { ApiProblem } from '../../../../../entities/errors/api-problem';
 import { MapSettings } from '../../../../../entities/settings/map-configuration/map-settings';
@@ -93,9 +94,7 @@ export class MapBackgroundPanel implements UnsavedChanges, OnDestroy {
 
   protected readonly ButtonAppearance = ButtonAppearance;
   protected readonly ButtonSize = ButtonSize;
-  protected readonly slots = BACKGROUND_SLOTS.map(
-    (name) => name && `/assets/images/MapConfiguration_${name}.png`,
-  );
+  protected readonly slots = BACKGROUND_SLOTS.map((name) => name && mapBackgroundUrl(name));
   protected readonly previewPositions = PREVIEW_POSITIONS;
   protected readonly titleIcon = ['/assets/images/MapConfiguration_Palette.svg'] as const;
   protected readonly chosenIcon = '/assets/images/MapConfiguration_Chosen.svg';
