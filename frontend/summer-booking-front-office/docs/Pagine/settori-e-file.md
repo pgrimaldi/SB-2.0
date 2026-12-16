@@ -18,8 +18,8 @@ Rotta `/settings/rows-and-sectors` · vista `views/settings/rows-and-sectors/` (
 
 - Ricerca, selezione per le azioni multiple, bottone "Aggiungi settore/fila", colonna Nome ordinabile in ordine
   naturale (Fila 2 prima di Fila 10, come il backend; il mock fa lo stesso), azioni di riga elimina, duplica e modifica.
-- Si carica con `SectorService.sectorList` (`POST /api/catalog/sectors/sectors-list`, richiesta e risposta standard delle
-  tabelle, righe `SectorItem` { idSector, sectorName, version }: `version` è la versione del settore, che il popup
+- Si carica con `SectorService.sectorList` (`POST /api/catalog/sectors/sectors-list`, richiesta e risposta standard
+  delle tabelle, righe `SectorItem` { idSector, sectorName, version }: `version` è la versione del settore, che il popup
   Modifica rimanda con il Salva).
 - In locale rispondono i mock (`services/mocks/catalog/sectors.mock.ts`), per tutte le API della pagina.
 - Errore di caricamento in `app-read-error-popup`: il messaggio del `code`, con Riprova tranne per 404 e 403.
@@ -35,8 +35,8 @@ Rotta `/settings/rows-and-sectors` · vista `views/settings/rows-and-sectors/` (
     (`error.catalog.sector_in_use` con nome e utilizzi, anche i servizi e i prezzi automatici limitati a quel settore:
     `sectorName` arriva dal backend anche con un id solo), va nel popup "Operazione non riuscita".
   - Dopo `catalog.sector_not_found` (settore eliminato nel frattempo) la pagina ricarica la tabella e toglie dalla
-    selezione gli id dell'azione (`reloadIfGone`): dopo "Elimina selezione" la selezione si svuota, perché con il tutto o
-    niente non è stato eliminato nulla e non si sa quale id manca.
+    selezione gli id dell'azione (`reloadIfGone`): dopo "Elimina selezione" la selezione si svuota, perché con il tutto
+    o niente non è stato eliminato nulla e non si sa quale id manca.
 - Duplica (di riga e sui selezionati): `app-duplicate-items-popup` (testi
   `management.settings.rows_and_sectors.duplicate.*`), poi `SectorService.duplicateSectors`
   (`POST /api/catalog/sectors/bulk-duplicate` con `{ idSectors }`, tutto o niente, 204; i nomi delle copie li

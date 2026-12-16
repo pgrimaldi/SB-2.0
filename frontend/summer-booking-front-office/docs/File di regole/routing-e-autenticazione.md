@@ -126,8 +126,8 @@ pannello.
 - Il pannello non è allineato riga per riga con il menu del gestionale.
 - Tra il menu del gestionale e il pannello c'è l'ombra dell'header proiettata a destra
   (`0.375rem 0 1.25rem rgb(18 45 87 / 18%)`), che il menu getta su ciò che ha accanto, pagina o pannello.
-- Dove il menu è la barra in basso (schermi touch in verticale o sotto i 1280px, finestre strette) l'ombra non c'è e il pannello finisce sopra la barra (sottrae
-  `--layout-bottom-bar-height`).
+- Dove il menu è la barra in basso (schermi touch in verticale o sotto i 1280px, finestre strette) l'ombra non c'è e il
+  pannello finisce sopra la barra (sottrae `--layout-bottom-bar-height`).
 - La voce della pagina aperta e, dove c'è un mouse, quella sotto il puntatore hanno lo sfondo grigio del tema
   (`--color__tertiary__theme`).
 - Sotto i 64rem (tablet e telefono) il pannello è una striscia sopra la pagina che scorre in orizzontale; ogni testo è

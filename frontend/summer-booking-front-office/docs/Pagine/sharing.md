@@ -22,9 +22,9 @@ Rotta `/settings/sharing`, vista `views/settings/sharing/` (`Sharing`).
 
 ## Comportamenti
 
-- Tutto è sempre modificabile (nessun bottone Modifica). I campi sono bloccati (`disabled`, perché interruttore e casella
-  non hanno la sola lettura) solo durante ogni lettura (anche al cambio lingua e dopo un conflitto di versione), finché
-  non è arrivata, e durante il salvataggio.
+- Tutto è sempre modificabile (nessun bottone Modifica). I campi sono bloccati (`disabled`, perché interruttore e
+  casella non hanno la sola lettura) solo durante ogni lettura (anche al cambio lingua e dopo un conflitto di versione),
+  finché non è arrivata, e durante il salvataggio.
 - Il campo dei giorni segue l'interruttore "Durata minima": spento con l'interruttore spento (regola `disabled` sul
   campo), acceso con l'interruttore acceso.
 - Il form è `SharingDraft`: le impostazioni del backend con in più l'interruttore della durata minima
@@ -33,15 +33,15 @@ Rotta `/settings/sharing`, vista `views/settings/sharing/` (`Sharing`).
   essere superiore a 0" sotto il campo): la durata minima i giorni, i crediti manuali il loro numero e il valore, il
   voucher e la tessera il loro valore. Finché non lo sono Salva resta spento. Il messaggio compare appena si accende
   l'opzione (un effetto segna i valori come toccati quando l'opzione è toccata e accesa: Signal Forms ignora
-  `markAsTouched()` su un campo spento) e subito dopo la lettura, se i dati letti sono già sbagliati. Con l'opzione spenta
-  vanno bene anche vuoti.
+  `markAsTouched()` su un campo spento) e subito dopo la lettura, se i dati letti sono già sbagliati. Con l'opzione
+  spenta vanno bene anche vuoti.
 - Limiti del backend: giorni da 1 a 366 (`MAX_SHARING_BOOKING_DAYS`), crediti fino a 1000 (`MAX_SHARING_CREDIT_UNITS`),
   importi fino a 100.000 € con 2 decimali (`MAX_SHARING_CREDIT_AMOUNT`), in `sharing-save-information-request.ts`.
 - Le tre assegnazioni dei crediti sono indipendenti: si possono accendere insieme.
-- Salva manda sempre tutti i valori della pagina (anche quelli non cambiati), con lo spinner sul bottone, come li tiene il
-  backend (`savedOf`): senza giorni con la durata minima spenta, 0 per un numero vuoto. Anche le modifiche non salvate si
-  confrontano così; dopo il salvataggio la pagina mostra i valori mandati (il campo dei giorni si svuota, i numeri vuoti
-  diventano 0). Finché non si salva, i giorni tornano riaccendendo l'interruttore.
+- Salva manda sempre tutti i valori della pagina (anche quelli non cambiati), con lo spinner sul bottone, come li tiene
+  il backend (`savedOf`): senza giorni con la durata minima spenta, 0 per un numero vuoto. Anche le modifiche non
+  salvate si confrontano così; dopo il salvataggio la pagina mostra i valori mandati (il campo dei giorni si svuota, i
+  numeri vuoti diventano 0). Finché non si salva, i giorni tornano riaccendendo l'interruttore.
 - Se il salvataggio riesce, i valori restano, il form non ha più modifiche e compare `app-message-popup` "Impostazioni
   salvate" / "Salvataggio avvenuto correttamente." con Chiudi (testi `management.settings.sharing.saved`).
 - Un errore su un campo va sotto il campo (`submit()` + `apiFieldErrorsOrGeneral`); ogni altro errore, come quello della
@@ -51,9 +51,9 @@ Rotta `/settings/sharing`, vista `views/settings/sharing/` (`Sharing`).
   salvataggio riuscito non sostituisce i valori salvati (`savesDone`).
 - Controllo di versione: la lettura porta `version`, che Salva rimanda nell'header `If-Match`; dopo un salvataggio
   riuscito la pagina tiene la versione nuova dell'`ETag` per il salvataggio successivo. Con 409
-  `resource.version_conflict` (un altro utente ha cambiato le impostazioni dopo la lettura) il form torna ai valori letti e
-  la pagina rilegge le impostazioni; a rilettura riuscita compare `app-version-conflict-popup` e l'utente rifà le modifiche.
-  Se la rilettura fallisce compare solo il suo errore, con Riprova.
+  `resource.version_conflict` (un altro utente ha cambiato le impostazioni dopo la lettura) il form torna ai valori
+  letti e la pagina rilegge le impostazioni; a rilettura riuscita compare `app-version-conflict-popup` e l'utente rifà
+  le modifiche. Se la rilettura fallisce compare solo il suo errore, con Riprova.
 - Uscendo con modifiche non salvate la pagina chiede conferma (`UnsavedChangesBehaviour`).
 
 ## API

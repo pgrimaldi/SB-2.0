@@ -1592,6 +1592,8 @@
               "logout": "تم تسجيل الخروج",
               "password_reset_requested": "تم طلب إعادة تعيين كلمة المرور",
               "password_reset_completed": "تمت إعادة تعيين كلمة المرور",
+              "email_verified": "تم التحقق من البريد الإلكتروني",
+              "login_method_linked": "تم ربط طريقة تسجيل الدخول",
               "password_changed": "تم تعديل كلمة المرور",
               "account_registered": "تم تسجيل حساب",
               "account_deleted": "تم حذف حساب",
@@ -1731,6 +1733,7 @@
               "days_withdrawn": "تم استرجاع أيام",
               "sharing_settings_updated": "تم تعديل إعدادات Sharing",
               "sharing_credit_adjusted": "تم تعديل رصيد Sharing",
+              "reservations_exported": "تم تصدير الحجوزات",
               "entrance_added": "تم الإبلاغ عن الدخول"
             },
             "payment": {
@@ -2243,6 +2246,7 @@
             "add_tables": "إضافة طاولات",
             "seats_hint": "حدد العدد الإجمالي للمقاعد المتاحة.",
             "meal_duration": "متوسط مدة الوجبة",
+            "meal_duration_info": "إذا لم تختر مدة، تبقى الطاولة مشغولة لمدة ساعة و30 دقيقة.",
             "meal_durations": {
               "none": "بدون مدة",
               "thirty_minutes": "30 دقيقة",

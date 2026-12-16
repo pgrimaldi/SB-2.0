@@ -22,17 +22,18 @@ prenotazione online e il codice iframe.
 
 ## 4. POST `/api/payment/connect-stripe`
 
-Il gestore preme "Configura il tuo account Stripe" e va su Stripe Connect (OAuth, `scope=read_write`); Stripe lo rimanda al
-gestionale con `code` e `state`. Il frontend manda tutti e due a questa API.
+Il gestore preme "Configura il tuo account Stripe" e va su Stripe Connect (OAuth, `scope=read_write`); Stripe lo rimanda
+al gestionale con `code` e `state`. Il frontend manda tutti e due a questa API.
 
 - **Dove**: nel gruppo `/api/payment` di `Module.Payment/Endpoints/Endpoints.cs`.
-- **Prerequisiti**: oggi nel codice non c'è nessun pacchetto né configurazione Stripe (`PendingIntegrations.cs`); i disegni sono
-  in 17-secrets.md (`Stripe__SecretKey`) e 35-integrazioni-esterne.md (`IPaymentGateway`). La chiave deve essere della stessa
-  piattaforma e della stessa modalità (prova o produzione) del `client_id` del frontend. Pacchetto e configurazione li
-  decide lo sviluppatore.
+- **Prerequisiti**: oggi nel codice non c'è nessun pacchetto né configurazione Stripe
+  (`Module.Payment/Application/Services/PendingIntegrations.cs`); i disegni sono in `17-secrets.md`
+  (`Stripe__SecretKey`) e `35-integrazioni-esterne.md` (`IPaymentGateway`) di
+  `shared documentation/backend/progettazione/`. La chiave deve essere della stessa piattaforma e della stessa modalità
+  (prova o produzione) del `client_id` del frontend. Pacchetto e configurazione li decide lo sviluppatore.
 - **Permesso**: `catalog.settings`, salvo un permesso dedicato se lo decide il committente (parte 4 di
-  `Informazioni per il frontend/Impostazioni - Risposte del backend.md`). Una sessione impersonata dal systemadmin riceve 403
-  `auth.not_allowed_while_impersonating`, come le operazioni vietate durante l'impersonazione in Identity
+  `Informazioni per il frontend/Impostazioni - Risposte del backend.md`). Una sessione impersonata dal systemadmin
+  riceve 403 `auth.not_allowed_while_impersonating`, come le operazioni vietate durante l'impersonazione in Identity
   (`CurrentAccount.ForbidWhenImpersonated` in `Module.Identity/Application/Services/CurrentAccount.cs:29-33`, codice in
   `Module.Identity/Domain/IdentityErrors.cs:26`; come usarlo da Payment lo decide lo sviluppatore): non collega il conto
   che riceve i soldi.
@@ -42,31 +43,34 @@ gestionale con `code` e `state`. Il frontend manda tutti e due a questa API.
   `{ "state": "…" }`, firmato, legato a utente e stabilimento, valido una volta sola e per 10 minuti. Il frontend lo
   chiederà prima di andare su Stripe Connect e lo metterà nell'URL (oggi lo genera da sé: cambia insieme alla pagina di
   ritorno da Stripe).
-- **Cosa fa**: controlla che lo stabilimento esista (come farlo da Payment lo decide lo sviluppatore), scambia il `code` con Stripe (token OAuth di Connect) con la chiave segreta
-  della piattaforma, che sta solo nel backend, e salva il conto in `payment.gateway_connected_accounts` per lo stabilimento del
-  token: `StripeAccountId`, `ConnectedAt`, `RevokedAt` `null`, `ChargesEnabled`, `PayoutsEnabled` e `OnboardingState`, che si
-  ricava dallo stato del conto letto da Stripe (la regola, e cosa fare se quella lettura fallisce, le decide lo sviluppatore).
+- **Cosa fa**: controlla che lo stabilimento esista (come farlo da Payment lo decide lo sviluppatore), scambia il `code`
+  con Stripe (token OAuth di Connect) con la chiave segreta della piattaforma, che sta solo nel backend, e salva il
+  conto in `payment.gateway_connected_accounts` per lo stabilimento del token: `StripeAccountId`, `ConnectedAt`,
+  `RevokedAt` `null`, `ChargesEnabled`, `PayoutsEnabled` e `OnboardingState`, che si ricava dallo stato del conto letto
+  da Stripe (la regola, e cosa fare se quella lettura fallisce, le decide lo sviluppatore).
   - Nessuna riga, o riga eliminata: si crea.
   - Lo stesso conto di prima, anche revocato: si aggiorna la riga.
-  - Un **conto diverso**: i profili dei clienti (`payment.customer_gateway_profiles`) sono legati alla riga e i loro `cus_…`
-    vivono sul conto vecchio. Non devono restare validi per il conto nuovo: come trattarli, se tenere la riga vecchia come
-    revocata e quali eventi pubblicare lo decide lo sviluppatore.
-- **I token di Stripe non si salvano** (come dice `analisi-post/db/payment/payment_gateway_connected_accounts.md`): si lavora con
-  la chiave della piattaforma e l'id del conto.
-- **Nessun nuovo tentativo automatico** dello scambio: il `code` vale una volta sola. Il gestore standard della resilienza
-  (35-integrazioni-esterne.md, `AddStandardResilienceHandler`) qui va senza ritentativi. Mai `deauthorize` dopo un 409:
-  staccherebbe il conto dell'altro stabilimento.
-- **"Niente cambia" vale per il database**: se l'errore arriva dopo lo scambio, su Stripe il collegamento c'è già. Dopo una
-  risposta persa il frontend rilegge `get-stripe-information` prima di mostrare l'errore.
+  - Un **conto diverso**: i profili dei clienti (`payment.customer_gateway_profiles`) sono legati alla riga e i loro
+    `cus_…` vivono sul conto vecchio. Non devono restare validi per il conto nuovo: come trattarli, se tenere la riga
+    vecchia come revocata e quali eventi pubblicare lo decide lo sviluppatore.
+- **I token di Stripe non si salvano** (come dice
+  `shared documentation/backend/analisi-post/db/payment/payment_gateway_connected_accounts.md`): si lavora con la chiave
+  della piattaforma e l'id del conto.
+- **Nessun nuovo tentativo automatico** dello scambio: il `code` vale una volta sola. Il gestore standard della
+  resilienza (`35-integrazioni-esterne.md`, `AddStandardResilienceHandler`) qui va senza ritentativi. Mai `deauthorize`
+  dopo un 409: staccherebbe il conto dell'altro stabilimento.
+- **"Niente cambia" vale per il database**: se l'errore arriva dopo lo scambio, su Stripe il collegamento c'è già. Dopo
+  una risposta persa il frontend rilegge `get-stripe-information` prima di mostrare l'errore.
 - **Risposta**: 200 con il solo id del conto, come `get-stripe-information`.
-- **Registro**: una voce `payment.stripe_account_connected` (categoria `Operator`), con l'id del conto precedente e di quello nuovo
-  fra i metadati. Il frontend la aggiungerà alle azioni del Log.
+- **Registro**: una voce `payment.stripe_account_connected` (categoria `Operator`), con l'id del conto precedente e di
+  quello nuovo fra i metadati. Il frontend la aggiungerà alle azioni del Log.
 - **Sicurezza**: `code`, token e chiavi non compaiono mai in risposte, log o registro.
-- **Chiamate insieme**: due chiamate per lo stesso stabilimento, o due stabilimenti con lo stesso conto, non danno mai un 500
-  (`uq_payment_gateway_connected_accounts_property` e `..._stripe_account`): con due conti diversi vince uno solo.
-- **Conto revocato altrove**: `uq_payment_gateway_connected_accounts_stripe_account` guarda solo `deleted_at`, quindi una riga
-  revocata di un altro stabilimento occupa ancora il conto. Non deve bloccare il collegamento: come liberarlo (indice o
-  eliminazione logica) lo sceglie lo sviluppatore.
+- **Chiamate insieme**: due chiamate per lo stesso stabilimento, o due stabilimenti con lo stesso conto, non danno mai
+  un 500 (`uq_payment_gateway_connected_accounts_property` e `..._stripe_account`): con due conti diversi vince uno
+  solo.
+- **Conto revocato altrove**: `uq_payment_gateway_connected_accounts_stripe_account` guarda solo `deleted_at`, quindi
+  una riga revocata di un altro stabilimento occupa ancora il conto. Non deve bloccare il collegamento: come liberarlo
+  (indice o eliminazione logica) lo sceglie lo sviluppatore.
 
 | Status | `code` | Quando |
 |---|---|---|
@@ -80,24 +84,25 @@ gestionale con `code` e `state`. Il frontend manda tutti e due a questa API.
 | 409 | `payment.stripe_account_taken` | Il conto è già collegato, e non revocato, a uno stabilimento di un altro proprietario (lo stesso conto su più stabilimenti dello stesso proprietario è ammesso): niente cambia |
 | 503 | `payment.stripe_unavailable` | Stripe non risponde, risponde 429 o 5xx, o scade il tempo: niente cambia |
 
-Un altro errore di Stripe (per esempio la chiave della piattaforma sbagliata) è un 500 come gli altri errori non gestiti, senza
-dettagli nella risposta.
+Un altro errore di Stripe (per esempio la chiave della piattaforma sbagliata) è un 500 come gli altri errori non
+gestiti, senza dettagli nella risposta.
 
-La pagina di ritorno del frontend arriverà insieme a questa API, quando sarà registrato in Stripe l'indirizzo di ritorno.
+La pagina di ritorno del frontend arriverà insieme a questa API, quando sarà registrato in Stripe l'indirizzo di
+ritorno.
 
 ## Verifica
 
 Con un conto di prova di Stripe:
 
-1. Con un `code` valido: 200 con `acct_…`, e `get-stripe-information` risponde con lo stesso id; nel registro c'è una voce.
-   Senza `code`: 400. Utente senza permesso: 403 `auth.forbidden`; sessione impersonata: 403
+1. Con un `code` valido: 200 con `acct_…`, e `get-stripe-information` risponde con lo stesso id; nel registro c'è una
+   voce. Senza `code`: 400. Utente senza permesso: 403 `auth.forbidden`; sessione impersonata: 403
    `auth.not_allowed_while_impersonating`. Con Stripe irraggiungibile: 503 e niente cambia.
-2. Un `code` già usato: 422 `payment.stripe_code_invalid` (prima va controllato su Stripe se riusarlo revoca il collegamento:
-   in quel caso la prova si fa con un `code` scaduto).
-3. Il conto già collegato a uno stabilimento di un altro proprietario: 409 `payment.stripe_account_taken`, nessuna riga cambia e l'altro
-   stabilimento resta collegato. Lo stesso conto su una riga revocata di un altro stabilimento: 200.
-4. Riga revocata dello stesso stabilimento: si riattiva. Riga eliminata: ne nasce una nuova. Un conto diverso: i profili dei
-   clienti del vecchio conto non si usano più.
+2. Un `code` già usato: 422 `payment.stripe_code_invalid` (prima va controllato su Stripe se riusarlo revoca il
+   collegamento: in quel caso la prova si fa con un `code` scaduto).
+3. Il conto già collegato a uno stabilimento di un altro proprietario: 409 `payment.stripe_account_taken`, nessuna riga
+   cambia e l'altro stabilimento resta collegato. Lo stesso conto su una riga revocata di un altro stabilimento: 200.
+4. Riga revocata dello stesso stabilimento: si riattiva. Riga eliminata: ne nasce una nuova. Un conto diverso: i profili
+   dei clienti del vecchio conto non si usano più.
 5. Due chiamate insieme, per lo stesso stabilimento e per due: nessun 500 e una sola riga per stabilimento. Nei log non
    compaiono `code`, token o chiavi.
 6. Senza `state`, con uno `state` scaduto, già usato o emesso per un altro utente o stabilimento: 422

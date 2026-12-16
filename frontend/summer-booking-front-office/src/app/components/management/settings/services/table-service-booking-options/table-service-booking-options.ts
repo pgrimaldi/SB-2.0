@@ -97,6 +97,7 @@ export class TableServiceBookingOptions {
     '/assets/images/GeneralIcon_Close.svg',
     '/assets/images/GeneralIcon_InfoTitle.svg',
   ] as const;
+  protected readonly showingMealDurationInfo = signal(false);
   protected readonly showingDepositInfo = signal(false);
   protected readonly closeIcon = ['/assets/images/GeneralIcon_Close.svg'] as const;
   protected readonly isAskingPaymentChange = signal(false);

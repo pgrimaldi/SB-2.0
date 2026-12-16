@@ -25,11 +25,18 @@ gli account non eliminati.
 - **Da fare**: il campo «Nome utente» sparisce dal popup Account, dalla maschera di accesso («Email») e dove altro lo
   mostrate. Le parti di `Account - Frontend requests.md` su «Email e nome utente» non servono più.
 
+**Frontend**: fatto: l'accesso manda `email` (`LoginRequest`), il popup Account e Gestione utenti non hanno il
+nome utente e il frontend non usa `account.username_taken`; `Account - Frontend requests.md` non ha richieste
+aperte.
+
 ### 1.2 Email già usata: 409 anche dove prima non usciva
 
 Ogni salvataggio che scrive l'email di un account (Gestione utenti, registrazione, systemadmin) risponde 409
 `account.email_taken` se l'email è già di un altro account non eliminato, anche quando due salvataggi arrivano nello
 stesso istante. È il codice che già gestite sotto il campo Email.
+
+**Frontend**: fatto: il 409 `account.email_taken` va sotto il campo Email in Gestione utenti (aggiunta e modifica)
+e nel popup Account. Registrazione e systemadmin il frontend non li ha.
 
 ---
 
@@ -50,6 +57,9 @@ Quindi anche `sortField` accetta `lowStockThreshold` (non `thresholdQuantity`). 
 Da sapere: le **riserve senza cliente** e le **righe dei servizi** non impegnano articoli di magazzino; una prenotazione
 online scaduta smette di contare quando passa il job delle scadenze (pochi minuti), non al secondo esatto.
 
+**Frontend**: fatto: la pagina Magazzino legge `warehouse-list` con `lowStockThreshold` e `lowStockAlertEnabled`
+(`WarehouseItem`) e ordina per nome, quantità totale e quantità disponibile.
+
 ### 2.2 Prenotazioni: `booking-list` ed `export-booking-list`
 
 Fatte come chieste, con queste scelte:
@@ -67,6 +77,11 @@ Fatte come chieste, con queste scelte:
 - **`reservation-list` e `trash-list`**: `sortField` `customerName` senza `customers.read` risponde ora 403
   `auth.forbidden`, come `booking-list`.
 
+**Frontend**: fatto: la pagina Prenotazioni usa `booking-list` ed `export-booking-list` («Esporta» `xlsx`,
+«Stampa» `pdf`), mostra `booking.export_too_large` con `args.max` nelle 7 lingue e ordina tutte le colonne: Cognome e
+nome solo con `customers.read`, Totale e Da incassare solo con `bookings.amounts`. In Database e nel Cestino la
+colonna Cliente si ordina solo con `customers.read`.
+
 ---
 
 ## 3. Account
@@ -80,6 +95,11 @@ Fatte come chieste, con queste scelte:
   `update-user`.
 - Il nuovo `PUT /api/identity/me` e il resto del documento Account sono fatti: vedi
   `Account, Configurazione Mappa e Mappa - Risposte del backend.md`.
+
+**Frontend**: fatto: «Reimposta password» del popup Account mostra il 422 `auth.reauthentication_required` come
+messaggio del popup e il popup Account salva con `PUT /api/identity/me`; la vecchia
+`PUT /api/identity/property-users/{id}` il frontend non la usa. «Password dimenticata» nel gestionale non c'è
+ancora: `auth.reset_token_invalid` si gestirà con lei.
 
 ---
 
@@ -101,6 +121,17 @@ Fatte come chieste, con queste scelte:
 | Prenotazioni online | Limiti di una riga di opzioni eliminata non contano; limite di una fila eliminata letto con l'id vero; **`slug`** in `GET`/`PUT /api/catalog/online-settings` | Potete smettere di chiamare `GET /api/catalog/property-info`. `connect-stripe` arriva con il modulo Payment |
 | Configura mappa | Ancora rimandata | |
 
+**Frontend**, Database: niente da fare: Database e Prenotazioni con più di 300 prenotazioni scelte avvisano e non
+chiamano l'API; gruppi, riserve e pagamenti di gruppo il frontend non li ha ancora.
+
+**Frontend**, Gestione utenti, codici del registro: fatto: i testi di `booking.entrance_added`, `cash.*` e
+`order.*` ci sono nelle 7 lingue; il filtro Azione del Log ha tutti i 151 codici operatore e sicurezza di
+`AuditActionCodes`.
+
+**Frontend**, Prenotazioni online: fatto: il codice dell'iframe prende `slug` da
+`GET /api/catalog/online-settings` e `GET /api/catalog/property-info` non si chiama più; `connect-stripe` si
+collegherà con il modulo Payment.
+
 ### 4.1 «Cibo vegano» e «Cibo senza glutine»
 
 Il committente ha approvato la separazione:
@@ -114,3 +145,8 @@ Il committente ha approvato la separazione:
 - **Domanda per voi**: il committente vuole avvisare i titolari con un suggerimento nell'**area novità**. Nel backend
   l'area novità oggi non ha contenuti, c'è solo l'interruttore `newsSectionEnabled`. Avete già un posto nel gestionale
   dove mostrare testi del genere, o va progettata?
+
+**Frontend**: niente da fare per le due voci: Informazioni stabilimento mostra i nomi tradotti che manda il backend
+e i mock hanno già «Cibo vegano» e «Cibo senza glutine».
+
+**Frontend**, domanda sull'area novità: la risposta arriva dopo il confronto con il committente.

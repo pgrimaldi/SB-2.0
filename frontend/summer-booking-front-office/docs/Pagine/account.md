@@ -11,9 +11,10 @@ pagina del gestionale. Testi
 ## Struttura
 
 - Titolo "Account" centrato e la X (prima icona di `pathIcon`, disegnata da `BasePopup`).
-- Campi, ognuno su tutta la riga: Email (obbligatoria, da sinistra a destra anche in arabo: `isCodeField`) e
-  Cellulare (facoltativo). Accanto alle etichette Email e Cellulare una (i) apre `app-info-popup`: cambiarli chiederà la password come controllo di sicurezza, e per
-  l'email anche un codice mandato al nuovo indirizzo (`management.account.email_info`, `management.account.phone_info`).
+- Campi, ognuno su tutta la riga: Email (obbligatoria, da sinistra a destra anche in arabo: `isCodeField`) e Cellulare
+  (facoltativo). Accanto alle etichette Email e Cellulare una (i) apre `app-info-popup`: cambiarli chiederà la password
+  come controllo di sicurezza, e per l'email anche un codice mandato al nuovo indirizzo
+  (`management.account.email_info`, `management.account.phone_info`).
 - Sezione "Metodi di contatto" (`management.account.contact_methods`): due righe `app-form-row`, Cellulare ed Email, con
   la casella "Abilita" a destra. Almeno una delle due deve essere accesa: altrimenti sotto le righe compare
   `invalidate.account.contact_method_required`. Con la casella del Cellulare accesa il numero è obbligatorio: vuoto,
@@ -41,25 +42,25 @@ pagina del gestionale. Testi
   con i popup che ha aperto. Chiuso non tiene niente: riaperto prima che la lettura arrivi (es. dopo un conflitto di
   versione) i campi sono vuoti e spenti.
 - A ogni apertura il form si riempie una volta sola da `Me`, senza gli errori del backend rimasti sotto i campi: se
-  `MeBehaviour` rilegge mentre è aperto, le modifiche restano e "Salva" rimanda quello che si vede, con la sua
-  `version` (dati più nuovi danno il conflitto, mai una sovrascrittura). Email e Cellulare da `email` e `phone`, la
-  casella
-  "Abilita" di Metodi di contatto da `phoneIsContact` ed `emailIsContact`, i quattro avvisi sonori da `notificationSounds` (acceso se c'è il suo codice,
-  `NotificationSoundScope`), gli interruttori da `dateBarShown`, `futureOccupationDateHidden`, `accountTwoFactorEnabled`
-  e `newsSectionEnabled`. Licenza e Mesi rimanenti sono `licensePlanLabel` e `monthsToExpiry`
-  di `subscription`, vuoti senza abbonamento.
+  `MeBehaviour` rilegge mentre è aperto, le modifiche restano e "Salva" rimanda quello che si vede, con la sua `version`
+  (dati più nuovi danno il conflitto, mai una sovrascrittura). Email e Cellulare da `email` e `phone`, la casella
+  "Abilita" di Metodi di contatto da `phoneIsContact` ed `emailIsContact`, i quattro avvisi sonori da
+  `notificationSounds` (acceso se c'è il suo codice, `NotificationSoundScope`), gli interruttori da `dateBarShown`,
+  `futureOccupationDateHidden`, `accountTwoFactorEnabled` e `newsSectionEnabled`. Licenza e Mesi rimanenti sono
+  `licensePlanLabel` e `monthsToExpiry` di `subscription`, vuoti senza abbonamento.
 - Un campo che manca nella risposta lascia spenta la sua casella o il suo interruttore e vuota la Licenza, tranne
   "Visualizza barra delle date", acceso come la barra della Mappa (`dateBarShown` mancante vale acceso).
 - Finché la lettura non è riuscita i campi sono spenti. Se è fallita, all'apertura il popup si chiude e compare
   `app-read-error-popup` con "Riprova" (senza per 403 e 404), che rilegge `GET /api/identity/me` e riapre il popup.
 - "Salva" è acceso quando la lettura è riuscita e i campi sono validi. Senza modifiche (l'email conta senza maiuscole,
-  come per il backend) chiude il popup senza chiamate. Altrimenti manda con `PUT /api/identity/me` tutto quello che
-  è stato letto con le modifiche (nome, cognome e prefisso come letti; testi senza spazi ai lati, Cellulare vuoto
-  come `null`; il prefisso solo con un numero, quello italiano se non ce n'era uno; i quattro avvisi
-  sonori come `notificationSounds`) e la `version` letta in `If-Match`. Durante la chiamata il bottone gira, i campi
-  sono in sola lettura e la X, "Reimposta password" e "Torna alla mappa" sono spenti. Se va bene il popup si chiude, `MeBehaviour` tiene la risposta al posto della
-  lettura e compare `app-message-popup` con "I dati utente sono stati salvati con successo." e "Ok"
-  (`management.account.saved`): Ok (o la X) lo chiude e la Mappa si rilegge (`ManagementFiltersBehaviour.mapReload`).
+  come per il backend) chiude il popup senza chiamate. Altrimenti manda con `PUT /api/identity/me` tutto quello che è
+  stato letto con le modifiche (nome, cognome e prefisso come letti; testi senza spazi ai lati, Cellulare vuoto come
+  `null`; il prefisso solo con un numero, quello italiano se non ce n'era uno; i quattro avvisi sonori come
+  `notificationSounds`) e la `version` letta in `If-Match`. Durante la chiamata il bottone gira, i campi sono in sola
+  lettura e la X, "Reimposta password" e "Torna alla mappa" sono spenti. Se va bene il popup si chiude, `MeBehaviour`
+  tiene la risposta al posto della lettura e compare `app-message-popup` con "I dati utente sono stati salvati con
+  successo." e "Ok" (`management.account.saved`): Ok (o la X) lo chiude e la Mappa si rilegge
+  (`ManagementFiltersBehaviour.mapReload`).
 - Se cambia l'email (senza spazi ai lati e senza distinguere maiuscole, come il backend) o il cellulare (senza spazi ai
   lati) o si accende o si spegne "Autenticazione a due fattori", prima di salvare si apre `app-account-password-popup`
   (`components/management/account-password-popup/`, testi `management.account.password_popup.*`), che chiede la
@@ -84,9 +85,10 @@ pagina del gestionale. Testi
   sul codice compaiono sotto il campo; ogni altra risposta chiude il popup del codice e fa come "Salva". La password
   resta in memoria (`AccountPopup`) solo mentre il popup del codice è aperto; chiudendolo non si salva
   niente e il popup Account resta aperto con le modifiche.
-- Errori di "Salva": `account.email_taken` sotto Email, gli errori dei campi (`errors[]`) sotto il loro campo, caselle e interruttori compresi, gli altri in rosso sopra i bottoni (es.
-  `validation.person_name_invalid` su `firstName` o `lastName`, che il popup rimanda come letti senza mostrarli). 409 `resource.version_conflict`: il popup si
-  chiude, compare l'avviso di conflitto (`app-version-conflict-popup`) e `MeBehaviour` rilegge `GET /api/identity/me`.
+- Errori di "Salva": `account.email_taken` sotto Email, gli errori dei campi (`errors[]`) sotto il loro campo, caselle e
+  interruttori compresi, gli altri in rosso sopra i bottoni (es. `validation.person_name_invalid` su `firstName` o
+  `lastName`, che il popup rimanda come letti senza mostrarli). 409 `resource.version_conflict`: il popup si chiude,
+  compare l'avviso di conflitto (`app-version-conflict-popup`) e `MeBehaviour` rilegge `GET /api/identity/me`.
 - "Reimposta password" (spento durante il salvataggio) apre `app-account-reset-password-popup`
   (`components/management/account-reset-password-popup/`, testi `management.account.reset_password_popup.*`, form
   `PasswordChange`): titolo "Reimposta password", Password attuale, Nuova password (con la (i) delle regole) e Ripeti
@@ -103,11 +105,12 @@ pagina del gestionale. Testi
     altri dispositivi bisognerà accedere di nuovo." e "Ok"; il popup Account resta aperto, con le sue modifiche.
   - Password attuale sbagliata (`auth.current_password_incorrect`, "Credenziali non valide") e troppi tentativi
     (`auth.too_many_attempts`) sotto Password attuale; gli errori dei campi (`errors[]`) sotto il loro campo; gli altri
-    (es. 403 `auth.forbidden` in una sessione di impersonificazione) in rosso sopra i bottoni. Il popup resta aperto con
-    quello che è stato scritto.
+    (es. 403 `auth.not_allowed_while_impersonating` in una sessione di impersonificazione) in rosso sopra i bottoni. Il
+    popup resta aperto con quello che è stato scritto.
   - La X, Esc, il clic fuori e "Annulla", con qualcosa scritto, chiedono prima di perderlo; chiuso il popup le password
     non restano in memoria.
-- Validazioni, con gli errori sotto i campi: Email obbligatoria (`requiredText`), con il formato di un indirizzo (`emailAddress`) e al massimo `MAX_EMAIL_LENGTH`;
-  Cellulare facoltativo, solo cifre e spazi, al massimo `PHONE_MAX_LENGTH` (`phoneNumberWithoutPrefix`).
-- La X e "Torna alla mappa", con modifiche non salvate, chiedono prima di perderle (`UnsavedChangesBehaviour`). "Torna alla mappa"
-  chiude il popup e apre `/beachmap`.
+- Validazioni, con gli errori sotto i campi: Email obbligatoria (`requiredText`), con il formato di un indirizzo
+  (`emailAddress`) e al massimo `MAX_EMAIL_LENGTH`; Cellulare facoltativo, solo cifre e spazi, al massimo
+  `PHONE_MAX_LENGTH` (`phoneNumberWithoutPrefix`).
+- La X e "Torna alla mappa", con modifiche non salvate, chiedono prima di perderle (`UnsavedChangesBehaviour`). "Torna
+  alla mappa" chiude il popup e apre `/beachmap`.

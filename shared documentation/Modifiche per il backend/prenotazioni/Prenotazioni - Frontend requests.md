@@ -30,7 +30,7 @@ della pagina Database (Impostazioni → Database) ha la sua `reservation-list`, 
 - Per la sezione 4: com'è fatto il voucher creato con `voucherPercentageValue` (per esempio un codice sconto di
   `catalog.pricing_discounts` a importo fisso, valido una volta sola), come arriva al cliente il voucher, creato o
   scelto (per esempio per email), quanto dura, quale permesso serve, se `DELETE /api/booking/reservations/{id}`
-  (`Endpoints.cs:311-314`) deve avere il voucher e se tiene i suoi parametri `refund` e `voidReceipts` li decide lo
+  (`Endpoints.cs:324-327`) deve avere il voucher e se tiene i suoi parametri `refund` e `voidReceipts` li decide lo
   sviluppatore. Il frontend usa solo `bulk-delete` e mostra il messaggio del `code` di ogni errore.
 
 L'agente chiede allo sviluppatore anche ogni altra cosa interna al backend che questo documento non fissa.
@@ -53,11 +53,11 @@ L'agente chiede allo sviluppatore anche ogni altra cosa interna al backend che q
   segnala allo sviluppatore: con questi dati il filtro `online` `payment_link` non troverebbe niente.
 - I dati degli altri filtri ci sono già:
   - stato del pagamento e hotel convenzionati sono filtri di `reservation-list`, `paymentStatus` e `idAffiliatedHotel`
-    (`ReservationDtos.cs:19-20`, validati in `Module.Booking/Application/Validators/ReservationValidators.cs:351-352`,
-    applicati in `ReservationRepository.cs:451-463`);
+    (`ReservationDtos.cs:19-20`, validati in `Module.Booking/Application/Validators/ReservationValidators.cs:401-402`,
+    applicati in `Module.Booking/Infrastructure/Repositories/ReservationRepository.cs:500-514`);
   - la prenotazione stagionale è `Reservation.HasSeasonalPass` (`Reservation.cs:31`, colonna
     `booking.reservations.has_seasonal_pass`), già filtro `Seasonal` di `GET /api/booking/reservations`
-    (`ReservationRepository.cs:76-77`);
+    (`ReservationRepository.cs:77-78`);
   - i gruppi di una prenotazione stanno in `booking.group_members` (`BookingGroupMember`,
     `Module.Booking/Domain/Entities/BookingGroupMember.cs:6-12`: una prenotazione è in al più un gruppo);
   - i codici della pagina Sconti e voucher applicati a una prenotazione stanno in `booking.discounts`
@@ -67,7 +67,7 @@ L'agente chiede allo sviluppatore anche ogni altra cosa interna al backend che q
     `Module.Booking/Application/Services/ReservationWriter.cs:247-249`).
 - Nessuna API dà i gruppi nel formato delle tendine. `GET /api/booking/groups` (`Endpoints.cs:76-79`, permesso
   `bookings.read`) è l'elenco della pagina dei gruppi: paginato (al massimo 300 per pagina, `BookingRules.PageSizes`,
-  `Module.Booking/Application/Validators/ReservationValidators.cs:23`), con `GroupSummaryDto`
+  `Module.Booking/Application/Validators/ReservationValidators.cs:27`), con `GroupSummaryDto`
   (`Module.Booking/Application/Dtos/OperationDtos.cs:25`) e ordinato per data di creazione se non si chiede altro
   (`Module.Booking/Application/Services/GroupService.cs:61`). Il frontend non la usa per la tendina.
 - Nessuna API dà gli sconti e i voucher della pagina Sconti e voucher (`catalog.pricing_discounts`, entità `Discount`,
@@ -112,7 +112,7 @@ L'agente chiede allo sviluppatore anche ogni altra cosa interna al backend che q
 
 | Campo | Tipo | Regola |
 |---|---|---|
-| `filters` | array | Solo `datetimeFrom`, `datetimeTo`, `expiring`, `online`, `reservationKind`, `paymentStatus`, `seasonalBooking`, `idAffiliatedHotel`, `idGroup` e `voucherBooking`, ognuno al massimo una volta e senza valori ripetuti. Un solo valore per `datetimeFrom`, `datetimeTo`, `expiring`, `reservationKind`, `seasonalBooking` e `voucherBooking`; da uno a tre per `online` e `paymentStatus`; uno o più per `idAffiliatedHotel` e `idGroup`. `datetimeFrom` e `datetimeTo`: il giorno nei primi 10 caratteri (`ReservationTableFilters.Day`); come in `reservation-list`, una prenotazione è nel periodo se almeno un suo giorno ci cade, una senza date non è in nessun periodo (`ReservationRepository.cs:426-429`). `expiring`: `next_day`, `next_three_days`, `next_seven_days` o `next_fifteen_days`; `online`: `yes`, `no` e/o `payment_link`; `reservationKind`: `spot` o `service`; `paymentStatus`: `unpaid`, `partial` e/o `paid`; `seasonalBooking` e `voucherBooking`: `yes` o `no`; `idAffiliatedHotel` e `idGroup`: UUID (regole qui sotto). I filtri valgono tutti insieme, e insieme alla ricerca |
+| `filters` | array | Solo `datetimeFrom`, `datetimeTo`, `expiring`, `online`, `reservationKind`, `paymentStatus`, `seasonalBooking`, `idAffiliatedHotel`, `idGroup` e `voucherBooking`, ognuno al massimo una volta e senza valori ripetuti. Un solo valore per `datetimeFrom`, `datetimeTo`, `expiring`, `reservationKind`, `seasonalBooking` e `voucherBooking`; da uno a tre per `online` e `paymentStatus`; uno o più per `idAffiliatedHotel` e `idGroup`. `datetimeFrom` e `datetimeTo`: il giorno nei primi 10 caratteri (`ReservationTableFilters.Day`); come in `reservation-list`, una prenotazione è nel periodo se almeno un suo giorno ci cade, una senza date non è in nessun periodo (`ReservationRepository.cs:475-478`). `expiring`: `next_day`, `next_three_days`, `next_seven_days` o `next_fifteen_days`; `online`: `yes`, `no` e/o `payment_link`; `reservationKind`: `spot` o `service`; `paymentStatus`: `unpaid`, `partial` e/o `paid`; `seasonalBooking` e `voucherBooking`: `yes` o `no`; `idAffiliatedHotel` e `idGroup`: UUID (regole qui sotto). I filtri valgono tutti insieme, e insieme alla ricerca |
 
 Il filtro `expiring` è la tendina "In scadenza" del popup Filtri, a scelta singola: tiene le prenotazioni il cui
 **ultimo giorno** (`Reservation.StayTo`, `Module.Booking/Domain/Entities/Reservation.cs:40`, il `dateTo` della
@@ -138,7 +138,7 @@ con tutti e tre i valori, ha tutte le prenotazioni.
 |---|---|
 | `yes` | Prenotate dal cliente online: `Channel` `Customer` |
 | `no` | Fatte dal gestionale (`Channel` `Manager`) senza un link di pagamento nato con la prenotazione |
-| `payment_link` | Fatte dal gestionale e mandate al cliente con un link di pagamento nato con la prenotazione (`Origin` `BookingCreation`), qualunque sia lo stato del link: da pagare, pagato, scaduto o revocato |
+| `payment_link` | Fatte dal gestionale e mandate al cliente con un link di pagamento nato con la prenotazione (`Origin` `BookingCreation`), qualunque sia lo stato del link (`PaymentRequestStatus`: da pagare, pagato, annullato, scaduto o fallito) |
 
 Un link mandato dopo, dal dettaglio della prenotazione (`Origin` `BookingDetail`), non cambia la voce: la prenotazione
 resta in `no`. I valori sono fissi: nel frontend sono l'enum `OnlineFilter`. Un valore diverso da questi tre o
@@ -148,7 +148,7 @@ Il filtro `reservationKind` è la tendina "Tipologia prenotazioni" del popup Fil
 la lista ha le prenotazioni di tutti e due i tipi, con il filtro solo quelle del tipo scelto. Usa il tipo della
 prenotazione che il backend ha già, `Reservation.Kind` (`Module.Booking/Domain/Entities/Reservation.cs:21`, enum
 `ReservationKind`, `Module.Booking/Domain/Enums/ReservationKind.cs:6`), lo stesso che `reservation-list` ordina in
-`reservationKind` (`ReservationRepository.cs:484`):
+`reservationKind` (`ReservationRepository.cs:561`):
 
 | Valore | Voce della tendina | Prenotazioni |
 |---|---|---|
@@ -160,8 +160,8 @@ due danno 400 `validation.invalid` su `filters`.
 
 Il filtro `paymentStatus` è la tendina "Stato pagamento" del popup Filtri, a più scelte. Ogni prenotazione ha uno solo
 dei tre stati, con la stessa regola del campo `paymentStatus` della risposta (`PaymentStatusOf`,
-`ReservationService.cs:536-537`) e del filtro `paymentStatus` di `reservation-list`
-(`ReservationRepository.cs:457-463`). Con più valori la lista ha le prenotazioni di ognuno; senza il filtro, o con
+`ReservationService.cs:547-548`) e del filtro `paymentStatus` di `reservation-list`
+(`ReservationRepository.cs:506-514`). Con più valori la lista ha le prenotazioni di ognuno; senza il filtro, o con
 tutti e tre i valori, ha tutte le prenotazioni.
 
 | Valore | Voce della tendina | Prenotazioni |
@@ -178,7 +178,7 @@ Il filtro `seasonalBooking` è la tendina "Prenotazioni stagionali" del popup Fi
 prenotazioni stagionali (`Reservation.HasSeasonalPass` `true`, `Reservation.cs:31`), `no` le altre, comprese quelle di
 soli servizi, che non sono mai stagionali (commento della colonna `has_seasonal_pass`,
 `Module.Booking/Infrastructure/Configurations/ReservationConfiguration.cs:92-96`). È la stessa condizione del filtro
-`Seasonal` di `GET /api/booking/reservations` (`ReservationRepository.cs:76-77`). Senza il filtro la lista ha tutte le
+`Seasonal` di `GET /api/booking/reservations` (`ReservationRepository.cs:77-78`). Senza il filtro la lista ha tutte le
 prenotazioni.
 
 Il filtro `voucherBooking` è la tendina "Prenotazioni con voucher" del popup Filtri, a scelta singola. Il voucher è un
@@ -195,7 +195,7 @@ Più di un valore o un valore diverso da `yes` e `no` danno 400 `validation.inva
 Il filtro `idAffiliatedHotel` è la tendina "Prenotazioni con convenzioni" del popup Filtri, a più scelte: i valori sono
 gli `id` di `POST /api/catalog/agreement-partners/agreement-partner-combobox`. Tiene le prenotazioni con la convenzione
 di uno degli hotel scelti, nella testata o in una riga di convenzione non eliminata, esattamente come il filtro
-`idAffiliatedHotel` di `reservation-list` (stesso nome, `ReservationDtos.cs:19`; `ReservationRepository.cs:451-456`). Un
+`idAffiliatedHotel` di `reservation-list` (stesso nome, `ReservationDtos.cs:19`; `ReservationRepository.cs:500-505`). Un
 valore che non è un UUID o è ripetuto dà 400 `validation.invalid` su `filters`; un UUID che non è un hotel dello
 stabilimento non dà errore e non tiene nessuna prenotazione, come in `reservation-list`.
 
@@ -266,9 +266,9 @@ Nell'ordine comune (punto 2.12):
 
 ### Cosa ci serve
 
-- La rotta c'è (`Endpoints.cs:316-319`, permesso `bookings.delete`, `TrashService.DeleteAsync`,
+- La rotta c'è (`Endpoints.cs:329-332`, permesso `bookings.delete`, `TrashService.DeleteAsync`,
   `TrashService.cs:65-118`): mette le prenotazioni nel cestino annullandole. Il frontend la usa per il cestino di una
-  riga e per quello delle righe scelte. Oggi la richiesta (`DeleteReservationsRequest`, `ReservationDtos.cs:104`) ha
+  riga e per quello delle righe scelte. Oggi la richiesta (`DeleteReservationsRequest`, `ReservationDtos.cs:151`) ha
   `refund`, che rimborsa gli incassi (`TrashService.cs:95-101`), e `voidReceipts`, che annulla gli scontrini
   (`TrashService.cs:102-108`); `refund` vale solo insieme a `voidReceipts` (`TrashService.cs:72-73`).
 - **Un solo campo per annullare le transazioni.** `refund` esce dalla richiesta: `voidReceipts` `true` fa quello che
@@ -311,7 +311,7 @@ Nell'ordine comune (punto 2.12):
 
 | Campo | Tipo | Regola |
 |---|---|---|
-| `ids` | array di string (UUID) | Come oggi (`DeleteReservationsValidator`, `ReservationValidators.cs:141-145`) |
+| `ids` | array di string (UUID) | Come oggi (`DeleteReservationsValidator`, `ReservationValidators.cs:148-153`) |
 | `voidReceipts` | boolean | Cambia: `true` rimborsa gli incassi e annulla gli scontrini (oggi `refund` e `voidReceipts` insieme); solo con `isVoucher` `false` |
 | `isVoucher` | boolean | Nuovo. `true`: un voucher al posto delle transazioni annullate, con uno solo fra `voucherPercentageValue` e `idVoucher`; `false`: tutti e due `null` |
 | `voucherPercentageValue` | number o `null` | Nuovo. Con `isVoucher` `true` e `idVoucher` `null`: maggiore di 0, al massimo 100, con al massimo 2 decimali. Altrimenti `null` |
@@ -321,7 +321,7 @@ Il frontend manda sempre questi cinque campi e mai `refund`.
 
 ### Risposta
 
-Come oggi: 200 con `DeleteResultDto` (`ReservationDtos.cs:159-161`). Il frontend legge `succeeded` e `failed`.
+Come oggi: 200 con `DeleteResultDto` (`ReservationDtos.cs:210-212`). Il frontend legge `succeeded` e `failed`.
 
 ### Errori
 
@@ -334,7 +334,7 @@ Quelli di oggi più quelli del voucher, nell'ordine comune (punto 2.12). `bookin
 | 401 | `auth.unauthenticated` | Senza token valido |
 | 403 | `auth.forbidden` | Senza `bookings.delete`, o senza il permesso che lo sviluppatore sceglie per il voucher |
 | 403 | `booking.refund_forbidden` | Come oggi: `voidReceipts` senza `payments.refund` (`TrashService.cs:70-71`) |
-| 404 | `pricing.discount_not_found` | `idVoucher` non è uno sconto dello stabilimento, o è eliminato (`CatalogErrors.DiscountNotFound`, `Module.Catalog/Domain/CatalogErrors.cs:63`, come in `DiscountsService.cs:307`); nessuna prenotazione va nel cestino |
+| 404 | `pricing.discount_not_found` | `idVoucher` non è uno sconto dello stabilimento, o è eliminato (`CatalogErrors.DiscountNotFound`, `Module.Catalog/Domain/CatalogErrors.cs:63`, come in `DiscountsService.cs:313-314`); nessuna prenotazione va nel cestino |
 
 ## 5. POST `/api/catalog/discounts/discount-combobox`
 
@@ -344,12 +344,12 @@ Quelli di oggi più quelli del voucher, nell'ordine comune (punto 2.12). `bookin
   le altre letture del gruppo (`DiscountEndpoints.cs:17`) e come
   `POST /api/catalog/agreement-partners/agreement-partner-combobox`
   (`Module.Catalog/Endpoints/AgreementEndpoints.cs:30-33`). Lo stabilimento è quello del token (`CurrentProperty`,
-  `Module.Catalog/Application/Services/CurrentProperty.cs:22` e `:34`, come in `DiscountsService.TableAsync`,
-  `Module.Catalog/Application/Services/DiscountsService.cs:133`): il frontend non lo manda mai.
+  `Module.Catalog/Application/Services/CurrentProperty.cs:23` e `:34`, come in `DiscountsService.TableAsync`,
+  `Module.Catalog/Application/Services/DiscountsService.cs:138`): il frontend non lo manda mai.
 - È la tendina "Voucher e sconti esistenti" del popup del cestino (sezione 4), che si accende quando si spunta "Genera
-  voucher (%)": come le altre tendine del backend non ha corpo né paginazione e risponde con **tutti** gli sconti e i
+  voucher": come le altre tendine del backend non ha corpo né paginazione e risponde con **tutti** gli sconti e i
   voucher in `ComboboxItem` (`Shared/Dtos/TableQuery.cs:41`).
-- Le voci sono le righe della tabella della pagina Sconti e voucher (`voucher-list`, `DiscountsService.cs:131-140`):
+- Le voci sono le righe della tabella della pagina Sconti e voucher (`voucher-list`, `DiscountsService.cs:136-145`):
   quelle dello stabilimento (`DiscountRepository.ListPageAsync`,
   `Module.Catalog/Infrastructure/Repositories/DiscountRepository.cs:46`), non eliminate (il filtro globale di
   `ISoftDeletable`, `Discount.cs:12`, `BuildingBlocks.Infrastructure/Persistence/ModuleDbContextConventions.cs:20-32`),
@@ -387,7 +387,7 @@ Nell'ordine comune (punto 2.12):
 |---|---|---|
 | 401 | `auth.unauthenticated` | Senza token valido |
 | 403 | `auth.forbidden` | Senza `catalog.read` |
-| 403 | `catalog.property_required` | Token senza stabilimento (`CurrentProperty.cs:22`) |
+| 403 | `catalog.property_required` | Token senza stabilimento (`CurrentProperty.cs:23`) |
 | 404 | `catalog.property_not_found` | Lo stabilimento del token non c'è più (`CurrentProperty.cs:34`) |
 
 ## API esistenti usate così come sono

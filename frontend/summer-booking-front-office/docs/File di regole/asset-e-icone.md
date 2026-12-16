@@ -19,7 +19,7 @@ Regole per asset, font, immagini, bandiere e icone del gestionale con i loro nom
 ## Immagini
 
 - Le immagini dell'hub stanno direttamente in `src/assets/images/hub/`, senza sottocartelle.
-- Le immagini generali (es. le bandiere delle lingue `flag-<codice>.svg`) stanno direttamente in `src/assets/images/`.
+- Le immagini generali (es. le bandiere delle lingue `flag-<paese>.svg`) stanno direttamente in `src/assets/images/`.
 - Le varianti desktop e mobile, quando fornite, restano file separati.
 - Le immagini hanno `width` e `height` quando possibile; `alt` descrittivo per le immagini significative, `alt=""` per
   quelle solo decorative.
@@ -30,8 +30,11 @@ Regole per asset, font, immagini, bandiere e icone del gestionale con i loro nom
   è un rischio solo se lo carica qualcun altro e viene aperto direttamente: per questo il backend accetta negli upload
   solo PNG, JPEG e WebP, e i file da caricare lì (es. le icone degli elementi spiaggia) si convertono in PNG.
 - Le immagini che arrivano già pronte restano nel loro formato e non si ridisegnano in SVG: le postazioni libere e
-  occupate di Configura mappa in PNG, senza i metadati del file; lo sfondo con la sabbia vera in WebP, che pesa un
-  sesto del PNG.
+  occupate di Configura mappa in PNG, senza i metadati del file; lo sfondo con la sabbia vera in WebP, che pesa molto
+  meno del PNG.
+- Gli sfondi della mappa si portano a 1256 × 614 pixel, con il mare nelle prime 20 righe: l'altezza del mare nelle
+  pagine Mappa e Configurazione si calcola su queste misure (`views/configuration/configuration.scss`,
+  `views/beachmap/beachmap.scss`). Un'immagine più alta in proporzione si taglia in basso, mai si schiaccia.
 
 ## Bandiere dei paesi
 

@@ -18,10 +18,10 @@ Rotta `/settings/vouchers`, vista `views/settings/vouchers/` (`Vouchers`).
 ## Tabella
 
 - Righe `VoucherItem` (`entities/settings/vouchers/`; `DiscountType` in `entities/enums/`).
-- Colonne Sconto (il nome, o il codice se manca), Valido dal e Valido fino al (date UTC mostrate come giorno, vuote senza
-  periodi), Tipo di sconto tradotto (gli stessi nomi del popup), Valore con % o € (`Intl.NumberFormat`; un importo intero
-  senza decimali, gli altri con due). Senza un ordinamento scelto, per nome. I titoli delle due date sono lunghi quanto
-  basta perché sul telefono la data si legga intera, in tutte le lingue.
+- Colonne Sconto (il nome, o il codice se manca), Valido dal e Valido fino al (date UTC mostrate come giorno, vuote
+  senza periodi), Tipo di sconto tradotto (gli stessi nomi del popup), Valore con % o € (`Intl.NumberFormat`; un importo
+  intero senza decimali, gli altri con due). Senza un ordinamento scelto, per nome. I titoli delle due date sono lunghi
+  quanto basta perché sul telefono la data si legga intera, in tutte le lingue.
 
 ## Elimina e duplica
 
@@ -50,19 +50,20 @@ Rotta `/settings/vouchers`, vista `views/settings/vouchers/` (`Vouchers`).
   - interruttore "Abilita sconto/voucher".
 - Form `VoucherAddItemRequest` con i Signal Forms: nome (al massimo 120 caratteri) e codice (60) obbligatori; per ogni
   periodo Dal, al e almeno un giorno; due periodi senza giorni in comune, come il backend (contano solo le date; due che
-  si toccano, 31 agosto e 1° settembre, vanno bene): altrimenti sotto l'"al" di ognuno "Questo periodo ha giorni in comune
-  con un altro periodo di validità." (`invalidate.vouchers.periods.overlap`, regola `noPeriodOverlap` di `voucher-form-rules.ts`, usata dai due pannelli); in ogni fascia oraria i due orari obbligatori e "alle" dopo "dalle" (`timeRange`,
-  errore sotto i due orari); valore obbligatorio, più di 0 con 2 decimali (fino a 100 la percentuale, fino a 100.000
-  l'importo); utilizzi da 1 a 2.147.483.647, vuoto = illimitati (partono da 1).
+  si toccano, 31 agosto e 1° settembre, vanno bene): altrimenti sotto l'"al" di ognuno "Questo periodo ha giorni in
+  comune con un altro periodo di validità." (`invalidate.vouchers.periods.overlap`, regola `noPeriodOverlap` di
+  `voucher-form-rules.ts`, usata dai due pannelli); in ogni fascia oraria i due orari obbligatori e "alle" dopo "dalle"
+  (`timeRange`, errore sotto i due orari); valore obbligatorio, più di 0 con 2 decimali (fino a 100 la percentuale, fino
+  a 100.000 l'importo); utilizzi da 1 a 2.147.483.647, vuoto = illimitati (partono da 1).
 - **Salva resta acceso anche con il form non valido**, un'eccezione alla regola dei form: premendolo si vedono tutti gli
-  errori e il popup scorre fino al primo (`showFirstError`, `components/shared/forms/first-error.ts`), anche quando l'errore
-  arriva dal backend sotto un campo. L'errore dei giorni della settimana compare appena si tolgono tutti.
+  errori e il popup scorre fino al primo (`showFirstError`, `components/shared/forms/first-error.ts`), anche quando
+  l'errore arriva dal backend sotto un campo. L'errore dei giorni della settimana compare appena si tolgono tutti.
 - **Codice da digitare o sconto automatico** (`isCodeRequired`): il popup non lo mostra. Uno sconto nuovo ha sempre un
   codice da digitare; in modifica il valore letto torna uguale. Con il codice i periodi sono facoltativi (senza, vale
   in ogni data); per uno sconto automatico ne serve almeno uno.
 - **Applica sconto/voucher a** (`app-voucher-scope`, `components/management/settings/vouchers/voucher-scope/`, nei due
-  popup): Tutto, Solo alcune scelte, Tutto tranne alcune scelte (`DiscountScope`: `all`, `custom`, `without_custom`). Con
-  le ultime due compaiono le tendine a scelta multipla Categorie (`DiscountServiceCategory`, con i nomi delle tab di
+  popup): Tutto, Solo alcune scelte, Tutto tranne alcune scelte (`DiscountScope`: `all`, `custom`, `without_custom`).
+  Con le ultime due compaiono le tendine a scelta multipla Categorie (`DiscountServiceCategory`, con i nomi delle tab di
   Servizi e Listino) e Settori e file (`POST /api/catalog/sectors/sector-combobox`, letta la prima volta che compare in
   ogni apertura), con almeno una scelta fra le due. Con Tutto si salvano vuote (`withScope`), anche se prima erano
   scelte. Con 404 `catalog.sector_not_found` il messaggio compare sopra i bottoni e i settori si rileggono: quelli
@@ -73,8 +74,8 @@ Rotta `/settings/vouchers`, vista `views/settings/vouchers/` (`Vouchers`).
   sopra i bottoni (`hiddenVoucherFields`, `voucher-scope/hidden-voucher-fields.ts`).
 - Salva chiama l'aggiunta con lo spinner sul bottone, poi chiude il popup e ricarica la tabella. Il 409
   `pricing.discount_code_taken` compare sotto il codice. Il 422 `pricing.discount_periods_overlap`, se arriva nonostante
-  il controllo, compare sotto l'elenco dei periodi con le date dei due periodi (`args`) e sparisce alla prima modifica dei
-  periodi: messo sotto un periodo resterebbe finché non cambia quel periodo, anche se si toglie l'altro.
+  il controllo, compare sotto l'elenco dei periodi con le date dei due periodi (`args`) e sparisce alla prima modifica
+  dei periodi: messo sotto un periodo resterebbe finché non cambia quel periodo, anche se si toglie l'altro.
 - Con dati scritti chiede prima di chiudere (`UnsavedChangesBehaviour`).
 - Dal mockup vengono stile e posizioni, non le misure: bottoni, titoli, etichette e campi hanno quelle standard dei
   wrapper.
@@ -85,8 +86,8 @@ Rotta `/settings/vouchers`, vista `views/settings/vouchers/` (`Vouchers`).
   gli passa l'`idVoucher` della riga.
 - Il titolo è "Modifica sconto/voucher".
 - All'apertura (effect su `open`, perché il componente nasce con la pagina e `ngOnInit` scatta una volta sola) legge lo
-  sconto e riempie il form campo per campo, senza valori di ripiego. Durante il caricamento i campi sono spenti (grigi) e
-  Salva è spento; se fallisce il popup si chiude e compare `app-read-error-popup` (il messaggio del `code`, Chiudi e
+  sconto e riempie il form campo per campo, senza valori di ripiego. Durante il caricamento i campi sono spenti (grigi)
+  e Salva è spento; se fallisce il popup si chiude e compare `app-read-error-popup` (il messaggio del `code`, Chiudi e
   Riprova, che riapre il popup e rilegge; per un 404 o un 403 solo Chiudi).
 - Le modifiche non salvate si confrontano con i dati caricati, senza guardare l'ordine di categorie e settori
   (`comparableVoucher`, `voucher-scope/comparable-voucher.ts`, nei due popup).
@@ -110,7 +111,8 @@ Rotta `/settings/vouchers`, vista `views/settings/vouchers/` (`Vouchers`).
 
 In `VoucherService` (lo stabilimento lo prende il backend dal token):
 
-- `POST /api/catalog/discounts/voucher-list` (`voucherList`): corpo standard `PageRequest`, risposta `Page<VoucherItem>`.
+- `POST /api/catalog/discounts/voucher-list` (`voucherList`): corpo standard `PageRequest`, risposta
+  `Page<VoucherItem>`.
 - `POST /api/catalog/discounts/delete-voucher-item` (`deleteVoucherItems`): corpo `{ idVouchers }`, risposta 204.
 - `POST /api/catalog/discounts/duplicate-voucher-item` (`duplicateVoucherItems`): corpo `{ idVouchers }`, risposta 204.
 - `POST /api/catalog/discounts/add-voucher-item` (`addVoucherItem`): corpo = form, risposta 204.

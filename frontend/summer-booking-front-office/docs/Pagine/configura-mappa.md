@@ -18,7 +18,7 @@ Rotta `/settings/map-configuration` · vista `views/settings/map-configuration/`
 
 ## Permessi
 
-- Lettura con `catalog.read`. Senza `catalog.settings` sono spenti Modifica dei due pannelli e Ripristina. Vedi
+- Lettura con `catalog.read`. Senza `catalog.settings` sono spenti Modifica dei due pannelli e "Reimposta mappa". Vedi
   "Permessi" in `routing-e-autenticazione.md`.
 
 ## Caricamento
@@ -75,8 +75,8 @@ Rotta `/settings/map-configuration` · vista `views/settings/map-configuration/`
     bloccata.
   - Se riesce la sezione torna da sola in sola lettura come dopo Salva; se fallisce resta in Modifica con
     l'anteprima di prima e il messaggio del codice d'errore sotto il riquadro (`map.invalid_image`).
-  - Un file oltre 5 MB (`MAX_IMAGE_UPLOAD_MEGABYTES`, lo stesso limite di tutte le immagini) non parte: sotto il riquadro "Il file supera i 5 MB"
-    (`invalidate.max_file_size`).
+  - Un file oltre 5 MB (`MAX_IMAGE_UPLOAD_MEGABYTES`, lo stesso limite di tutte le immagini) non parte: sotto il
+    riquadro "Il file supera i 5 MB" (`invalidate.max_file_size`).
   - Un file vuoto o di un tipo non ammesso (trascinato, o scelto con "Tutti i file" della finestra del sistema) non
     parte (`isUploadable`): sotto il riquadro il messaggio di `map.invalid_image`, come lo darebbe il backend.
     `app-file-drop-zone` non scarta nessun file: il controllo lo fa la pagina.
@@ -141,8 +141,9 @@ Rotta `/settings/map-configuration` · vista `views/settings/map-configuration/`
 - Salva chiama `MapService.updateConfiguration` (`PUT /api/catalog/map/update-configuration`, 204) con tutto
   `MapGrid` in una sola chiamata, icone comprese (`customArticleIcons` sono 8 `MapArticleIcons` con il loro
   `variant`, che lega ogni icona alla sua riga anche nella GET).
-- Passa da `submit()`: errori del backend sotto i campi, gli altri sopra i bottoni. Con i valori uguali a quelli
-  salvati (`comparableJson`, anche dopo averli cambiati e rimessi) chiude la Modifica senza chiamate. Spinner sul bottone e campi bloccati durante la chiamata.
+- Passa da `submit()`: errori del backend sotto i campi, gli altri sopra i bottoni. Con i valori uguali a quelli salvati
+  (`comparableJson`, anche dopo averli cambiati e rimessi) chiude la Modifica senza chiamate. Spinner sul bottone e
+  campi bloccati durante la chiamata.
 - Con file o articoli per fila sotto le postazioni già sulla mappa: 409 `map.spots_outside_grid`, sopra i bottoni con le
   misure minime (`args.rows`, `args.columns`). Nei mock ci sono postazioni fino alla fila 5 e alla colonna 14 (dopo
   "Reimposta mappa" nessuna).

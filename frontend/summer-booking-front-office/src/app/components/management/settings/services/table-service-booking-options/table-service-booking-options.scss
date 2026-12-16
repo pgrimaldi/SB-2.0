@@ -22,6 +22,12 @@ $gap: 0.5rem;
   box-shadow: 0 0 0.25rem var(--color__layout__shadow__light);
 }
 
+.table__service__booking__options__meal {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
 .table__service__booking__options__value {
   flex: var(--form-row-fill) 1 calc(2 * $field-width + 3rem);
   min-width: 0;

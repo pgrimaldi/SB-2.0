@@ -8,9 +8,9 @@ Rotta `/bookings/reservations`, prima pagina della sezione Prenotazioni (vedi "S
 - Titolo della pagina (`app-page-title`, come le altre pagine con tabella) e sotto `app-table`.
 - Nella riga della ricerca, da sinistra: la scelta del periodo, il bottone "Filtri", la ricerca e, in fondo a destra,
   "Esporta" e "Stampa" (`app-button` chiari con il bordo blu, alti quanto la ricerca, come nel Log di Gestione utenti).
-- Colonne: Cognome e nome, Dal, al, Stato (del pagamento), Postazione, Totale, Da incassare. Oggi si ordinano Cognome e
-  nome, Dal e al; le altre quando il backend farà `booking-list`. Cognome e nome e Stato hanno più spazio (18%
-  ciascuna), perché "In attesa di pagamento" stia intero a 1280px.
+- Colonne: Cognome e nome, Dal, al, Stato (del pagamento), Postazione, Totale, Da incassare. Si ordinano tutte;
+  Totale e Da incassare solo con `bookings.amounts`. Cognome e nome e Stato hanno più spazio (18% ciascuna),
+  perché "In attesa di pagamento" stia intero a 1280px.
 - Bottoni di ogni riga: il cestino (`standardRowActions`) e la freccia "Apri prenotazione", che apre la pagina della
   prenotazione (`docs/Pagine/dettaglio-prenotazione.md`) con la provenienza nello `state` della navigazione; spenta
   senza `bookings.read`. In arabo la freccia punta a sinistra.
@@ -29,8 +29,8 @@ Rotta `/bookings/reservations`, prima pagina della sezione Prenotazioni (vedi "S
 - Lettura con `bookings.list`: chi non ce l'ha non vede la voce nel pannello e la rotta lo porta alla prima pagina della
   sezione che può leggere (`bookingsPageGuard`).
 - Eliminazione con `bookings.delete`: senza, il cestino delle righe e quello delle righe scelte sono spenti.
-- Cognome e nome si ordina solo con `customers.read`: senza, il backend non manda i nomi e a quell'ordinamento risponde
-  403.
+- Cognome e nome si ordina solo con `customers.read`, Totale e Da incassare solo con `bookings.amounts`: senza, il
+  backend non manda quei dati e a quell'ordinamento risponde 403.
 
 ## Periodo
 
@@ -42,10 +42,10 @@ Rotta `/bookings/reservations`, prima pagina della sezione Prenotazioni (vedi "S
 
 ## Filtri, Esporta e Stampa
 
-- "Filtri" apre `app-reservation-filters-popup` (`components/management/bookings/`), con la grafica del popup Filtri
-  di Database: titolo, otto tendine a più scelte su due colonne (una sul telefono) e "Annulla" / "Applica". Le tendine
-  sono Stato pagamento, Prenotazioni stagionali, Prenotazioni con convenzioni, Gruppo, In scadenza, Online,
-  Prenotazioni con voucher e Tipologia prenotazioni.
+- "Filtri" apre `app-reservation-filters-popup` (`components/management/bookings/reservation-filters-popup/`), con
+  la grafica del popup Filtri di Database: titolo, otto tendine a spunte su due colonne (una sul telefono) e
+  "Annulla" / "Applica". Le tendine sono Stato pagamento, Prenotazioni stagionali, Prenotazioni con convenzioni,
+  Gruppo, In scadenza, Online, Prenotazioni con voucher e Tipologia prenotazioni.
 - Prenotazioni stagionali, In scadenza, Prenotazioni con voucher e Tipologia prenotazioni sono a scelta singola con la
   stessa tendina a spunte delle altre: spuntando una voce si toglie quella di prima, togliendo la spunta non resta
   nessuna scelta (`singleTick` del popup) e la lista ha tutte le prenotazioni.
@@ -134,8 +134,8 @@ Rotta `/bookings/reservations`, prima pagina della sezione Prenotazioni (vedi "S
 - La risposta dice quali prenotazioni non sono andate nel cestino (`failed` di `BulkResult`, per esempio
   `booking.reservation_not_found` se un altro utente l'ha già eliminata): il primo motivo compare in "Operazione non
   riuscita" (`app-alert-popup`).
-- Se la chiamata fallisce il popup mostra l'errore; la pagina ricarica la tabella e toglie gli id dalla selezione, perché
-  alcune prenotazioni potrebbero essere già nel cestino.
+- Se la chiamata fallisce il popup mostra l'errore; la pagina ricarica la tabella e toglie gli id dalla selezione,
+  perché alcune prenotazioni potrebbero essere già nel cestino.
 
 ## Telefono
 
@@ -144,16 +144,16 @@ Rotta `/bookings/reservations`, prima pagina della sezione Prenotazioni (vedi "S
 
 ## API
 
-In `ReservationsService` (`services/api/booking/reservations.service.ts`; lo stabilimento lo prende il backend dal token):
+In `ReservationsService` (`services/api/booking/reservations.service.ts`; lo stabilimento lo prende il
+backend dal token):
 
 - `POST /api/booking/reservations/booking-list` (`bookingList`): corpo `PageRequest` come tutte le tabelle, risposta
   `Page<ReservationItem>` (`entities/bookings/reservation-item.ts`). È l'API della sola pagina Prenotazioni, con il suo
   oggetto di risposta (la pagina Database ha la sua `reservation-list`). I filtri del popup, oltre al periodo, sono
   chiesti al backend (`shared documentation/Modifiche per il backend/prenotazioni/Prenotazioni - Frontend requests.md`,
   sezione 1): finché non ci sono, con il backend vero un filtro del popup fa comparire l'errore di caricamento della
-  tabella. Il mock è in
-  `services/mocks/booking/reservations.mock.ts` e applica anche i filtri del popup, con valori inventati per gruppi,
-  online e voucher.
+  tabella. Il mock è in `services/mocks/booking/reservations.mock.ts` e applica anche i filtri del popup, con
+  valori inventati per gruppi, online e voucher.
 - `POST /api/booking/reservations/export-booking-list` (`exportBookingList`): corpo `BookingListExportRequest`
   (`entities/bookings/booking-list-export-request.ts`: i campi di `PageRequest` senza pagina, più `format`), risposta
   il file (`HttpResponse<Blob>`, come le altre API che restituiscono un file). Il mock dà un file vuoto del formato

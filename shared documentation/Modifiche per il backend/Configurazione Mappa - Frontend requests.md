@@ -45,17 +45,17 @@ cosa fare, con API, regole ed errori attesi.
 | `walkway_3.png` | `walkway_3` | Passerella 3 | 351×512 |
 | `lawn.png` | `lawn` | Prato | 512×512 |
 | `shower.png` | `shower` | Doccia | 512×512 |
-| `lifeguard.png` | `lifeguard` | Bagnino | 512×512 |
+| `lifeguard.png` | `lifeguard` | Guarda spiaggia | 512×512 |
 | `plant.png` | `plant` | Pianta | 502×512 |
 | `bar.png` | `bar` | Bar | 512×486 |
 | `entrance.png` | `entrance` | Ingresso | 512×512 |
 | `tower.png` | `tower` | Torretta | 512×512 |
 
-- Passerelle, prato, doccia, bagnino e pianta sono le icone del frontend
+- Passerelle, prato, doccia, guarda spiaggia e pianta sono le icone del frontend
   (`frontend/summer-booking-front-office/src/assets/images/Configuration_*.svg`) in PNG, con le stesse proporzioni.
-  Passerelle e prato riempiono tutta l'immagine, perché sulla mappa coprono la loro casella; doccia, bagnino e pianta
-  hanno lo sfondo trasparente. Bar, Ingresso e Torretta invece il frontend non li ha: sono icone grigie a linee, con
-  lo sfondo trasparente. Il bar è una tazzina disegnata per questa richiesta; Ingresso e Torretta vengono da due set
+  Passerelle e prato riempiono tutta l'immagine, perché sulla mappa coprono la loro casella; doccia, guarda spiaggia e
+  pianta hanno lo sfondo trasparente. Bar, Ingresso e Torretta invece il frontend non li ha: sono icone grigie a linee,
+  con lo sfondo trasparente. Il bar è una tazzina disegnata per questa richiesta; Ingresso e Torretta vengono da due set
   di icone open source con licenza MIT, che chiede di conservare autore e licenza:
   - `entrance.png`: icona `door-enter` di Tabler Icons (https://github.com/tabler/tabler-icons), MIT,
     Copyright (c) 2020-2026 Paweł Kuna;

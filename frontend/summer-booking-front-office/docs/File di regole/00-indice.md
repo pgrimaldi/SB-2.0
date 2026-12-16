@@ -11,10 +11,11 @@ descrizioni delle pagine in `docs/Pagine/`.
 - Il commit e il push li fa l'utente: mai crearli senza una richiesta esplicita.
 - Si lavora solo sul frontend Angular 22 in `frontend/summer-booking-front-office/`. Del backend interessa solo il
   collegamento (rotte, campi, risposte, codici di errore), non come lavora dentro.
-- Ogni elemento grafico passa da un wrapper in `components/shared/ui/`; prima Angular Material, poi un componente custom.
+- Ogni elemento grafico passa da un wrapper in `components/shared/ui/`; prima Angular Material, poi un componente
+  custom.
 - Una modifica si allinea ovunque nello stesso passo: entità, servizi, mock, test (solo API e casi d'uso), le 7 lingue,
-  i documenti (contratti delle API, catalogo dei wrapper, questi file di regole, `docs/TODO.md`, i documenti di richieste
-  al backend).
+  i documenti (contratti delle API, catalogo dei wrapper, questi file di regole, `docs/TODO.md`, i documenti di
+  richieste al backend).
 - Form: Signal Forms, errori sotto i campi, Salva spento finché il form non è valido, spinner e campi bloccati durante
   ogni chiamata, avviso prima di perdere le modifiche. Mai salvare sopra dati che non sono stati letti: Modifica e
   Salva restano spenti finché la lettura dal server non è riuscita, e un popup o pannello di modifica la cui lettura
@@ -99,13 +100,14 @@ Leggi i file della riga che corrisponde alla richiesta (anche più righe se la r
 | Prenotazioni (sezione Prenotazioni) | `docs/Pagine/prenotazioni.md` |
 | Dettaglio prenotazione (figlia di Prenotazioni) | `docs/Pagine/dettaglio-prenotazione.md` |
 
-Magazzino non ha ancora una descrizione: si parte dal codice in `src/app/views/`.
+Magazzino non ha ancora una descrizione: si parte dal codice in `src/app/views/warehouse/`.
 
 ## Altri documenti
 
 - `docs/API_CONTRACTS.md` e `shared documentation/API_CONTRACTS.docx`: tutte le API con richieste, risposte ed errori.
-- `shared documentation/Modifiche per il backend/<area>/<Pagina> - Frontend requests.md`: cosa il backend deve fare,
-  una pagina per documento.
+- `shared documentation/Modifiche per il backend/<Pagina> - Frontend requests.md` (le pagine delle Impostazioni in
+  `impostazioni/`, quelle della sezione Prenotazioni in `prenotazioni/`): cosa il backend deve fare, una pagina per
+  documento.
 - `docs/WRAPPER_COMPONENTS.docx`: tutti i wrapper con i loro parametri.
 - `docs/TODO.md`, `docs/SECURITY_TODO.md`, `docs/SEO_OPTIMIZATION_TODO.md`, `docs/POSSIBLE_FUTURE_REFACTORING.md`:
   punti aperti.

@@ -300,8 +300,15 @@ export class Database {
       },
     },
   );
+  private readonly isCustomersReadDenied = inject(PermissionBehaviour).isDenied(
+    Permission.CustomersRead,
+  );
   protected readonly columns = computed<readonly TableColumn<ExistingBookingRow>[]>(() => [
-    { field: 'customerName', header: this.headers().customer, sortable: true },
+    {
+      field: 'customerName',
+      header: this.headers().customer,
+      sortable: !this.isCustomersReadDenied(),
+    },
     { field: 'reservationKind', header: this.headers().reservation_kind, sortable: true },
     { field: 'dateFrom', header: this.headers().date_from, sortable: true },
     { field: 'dateTo', header: this.headers().date_to, sortable: true },

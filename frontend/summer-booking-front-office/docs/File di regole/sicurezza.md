@@ -23,8 +23,8 @@ esterni, dipendenze, header di sicurezza e CSP.
   `--define GOOGLE_MAPS_API_KEY_DEV=…` tramite `npm run build:codebuild` (`scripts/build-codebuild.mjs`, che fallisce
   se la chiave manca o è malformata).
 - Il codice la legge da `environments/google-maps-api-key.ts`. Senza chiave (`npm start`, `build:dev-env`,
-  `build:dev-mockup-env`, `build:prod` lanciati da soli) `GoogleMapsBehaviour` non contatta Google e la tab Media mostra il messaggio di mappa
-  non disponibile.
+  `build:dev-mockup-env`, `build:prod` lanciati da soli) `GoogleMapsBehaviour` non contatta Google e la tab Media mostra
+  il messaggio di mappa non disponibile.
 - La chiave resta visibile nel browser: la proteggono le restrizioni in Google Cloud (solo i nostri domini, solo Maps
   JavaScript API), le quote e gli avvisi di budget.
 - Procedura: `docs/README_DEPLOY.md`, sezione "Chiave Google Maps tramite Secrets Manager".
@@ -65,8 +65,8 @@ esterni, dipendenze, header di sicurezza e CSP.
   - `sb.signed-in` dice all'avvio se provare a rinnovare la sessione; sta in `sessionStorage` (segno della scheda) o,
     con "Ricordami", in `localStorage` (segno condiviso);
   - `sb.session-name` è il nome della sessione (vedi "Sessione su più schede");
-  - `sb.stripe-connect-state`, in `sessionStorage`, è il valore casuale mandato a Stripe Connect, da ritrovare al ritorno; si
-    toglie quando la sessione finisce nella scheda.
+  - `sb.stripe-connect-state`, in `sessionStorage`, è il valore casuale mandato a Stripe Connect, da ritrovare al
+    ritorno; si toglie quando la sessione finisce nella scheda.
 - L'access token si allega alle chiamate solo tramite l'interceptor (`services/api/auth.interceptor.ts`) e solo verso
   l'API dell'applicazione, mai verso domini terzi.
 - Login, rinnovo e logout (`POST /api/identity/auth/login`, `/refresh`, `/logout`) usano solo il cookie del refresh
@@ -108,7 +108,8 @@ esterni, dipendenze, header di sicurezza e CSP.
 ### Una chiamata del cookie alla volta
 
 - Login, rinnovo, logout e cambio della password riscrivono il cookie del refresh, che il browser applica da solo e
-  JavaScript non può leggere né annullare: per questo passano da un lucchetto, `AUTH_LOCK` (`behaviours/auth/auth-lock.ts`).
+  JavaScript non può leggere né annullare: per questo passano da un lucchetto, `AUTH_LOCK`
+  (`behaviours/auth/auth-lock.ts`).
 - Il lucchetto è la Web Locks API del browser (nome `sb-auth-cookie`), condivisa da tutte le schede del sito e liberata
   dal browser se una scheda si chiude; dove manca (test) è una coda della sola scheda.
 - Ogni chiamata ha al massimo 15 secondi (`COOKIE_CALL_TIMEOUT`), poi fallisce e la successiva può partire.
@@ -163,7 +164,8 @@ esterni, dipendenze, header di sicurezza e CSP.
 ## Permessi
 
 - L'utente collegato (`GET /api/identity/me`, permessi compresi) resta solo in memoria. I permessi servono solo a
-  menu, indirizzi e bottoni: non sono una protezione, che resta del backend (403). Vedi "Permessi" in `routing-e-autenticazione.md`.
+  menu, indirizzi e bottoni: non sono una protezione, che resta del backend (403). Vedi "Permessi" in
+  `routing-e-autenticazione.md`.
 
 ## Logout
 

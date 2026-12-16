@@ -1592,6 +1592,8 @@
               "logout": "Cierre de sesión realizado",
               "password_reset_requested": "Restablecimiento de contraseña solicitado",
               "password_reset_completed": "Contraseña restablecida",
+              "email_verified": "Correo verificado",
+              "login_method_linked": "Método de acceso vinculado",
               "password_changed": "Contraseña modificada",
               "account_registered": "Cuenta registrada",
               "account_deleted": "Cuenta eliminada",
@@ -1731,6 +1733,7 @@
               "days_withdrawn": "Días recuperados",
               "sharing_settings_updated": "Ajustes de Sharing modificados",
               "sharing_credit_adjusted": "Crédito de Sharing modificado",
+              "reservations_exported": "Reservas exportadas",
               "entrance_added": "Entrada registrada"
             },
             "payment": {
@@ -2243,6 +2246,7 @@
             "add_tables": "Añadir mesas",
             "seats_hint": "Indica el número total de plazas disponibles.",
             "meal_duration": "Duración media de la comida",
+            "meal_duration_info": "Si no eliges una duración, la mesa queda ocupada 1 hora y 30 minutos.",
             "meal_durations": {
               "none": "Ninguna duración",
               "thirty_minutes": "30 minutos",

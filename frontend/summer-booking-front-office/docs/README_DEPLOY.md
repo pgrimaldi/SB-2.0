@@ -10,7 +10,8 @@ Credenziali, chiavi AWS e secret non devono mai essere salvati nel repository o 
 push su GitHub (branch dell'ambiente)
   → CodePipeline: stage Source (CodeConnections)
   → CodePipeline: stage Build (azione AWS CodeBuild)
-      → CodeBuild esegue buildspec.yml: npm ci, verifiche (lint, tipi dei test, test unitari),
+      → CodeBuild esegue buildspec.yml: npm ci, verifiche (lint, chiavi di traduzione, tipi dei test,
+        test unitari),
         build dell'ambiente (dev o production),
         caricamento su S3 con intestazioni di cache, invalidazione CloudFront
   → bucket S3 privato ← CloudFront (Origin Access Control) ← browser
@@ -76,13 +77,13 @@ Lasciare **CORS disabilitato**: questa distribuzione serve il frontend statico e
 
 #### Content Security Policy
 
-La build non mette più script né stili inline in `index.html` (`optimization.styles.inlineCritical: false` in `angular.json`). La policy consente gli script del nostro dominio e dei soli due host necessari al caricamento di Google Maps, senza `'unsafe-inline'` o `'unsafe-eval'` negli script. Valore completo dell'header `Content-Security-Policy`, su una riga (aggiornato il 24/11/2026 con `blob:` in `img-src`):
+La build non mette script né stili inline in `index.html` (`optimization.styles.inlineCritical: false` in `angular.json`). La policy consente gli script del nostro dominio e dei soli due host necessari al caricamento di Google Maps, senza `'unsafe-inline'` o `'unsafe-eval'` negli script. Valore completo dell'header `Content-Security-Policy`, su una riga:
 
 ```text
 default-src 'self'; script-src 'self' https://maps.googleapis.com https://maps.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://maps.googleapis.com https://mapsresources-pa.googleapis.com https://maps.gstatic.com https://fonts.googleapis.com https://fonts.gstatic.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
 ```
 
-I domini di Google servono alla mappa della tab Media di Informazioni stabilimento (Maps JavaScript API, dal 21/10/2026). La configurazione è basata sulla [guida CSP di Google Maps](https://developers.google.com/maps/documentation/javascript/content-security-policy) e sull'[elenco dei domini Maps](https://developers.google.com/maps/domains), limitando gli script a `maps.googleapis.com` e `maps.gstatic.com` e le connessioni ai cinque host espliciti sopra. I caratteri jolly restano solo nelle origini delle immagini; `blob:` è consentito ai worker e alle immagini, non agli script. Questa allowlist non equivale a una CSP strict con nonce: eventuali nuovi domini o richieste di `eval` vanno valutati prima di aggiungere eccezioni.
+I domini di Google servono alla mappa della tab Media di Informazioni stabilimento (Maps JavaScript API). La configurazione è basata sulla [guida CSP di Google Maps](https://developers.google.com/maps/documentation/javascript/content-security-policy) e sull'[elenco dei domini Maps](https://developers.google.com/maps/domains), limitando gli script a `maps.googleapis.com` e `maps.gstatic.com` e le connessioni ai cinque host espliciti sopra. I caratteri jolly restano solo nelle origini delle immagini; `blob:` è consentito ai worker e alle immagini, non agli script. Questa allowlist non equivale a una CSP strict con nonce: eventuali nuovi domini o richieste di `eval` vanno valutati prima di aggiungere eccezioni.
 
 `fonts.googleapis.com` deve essere in `style-src` e `connect-src`, `fonts.gstatic.com` in `font-src` e `connect-src`: il service worker Angular inoltra le richieste tramite `fetch()`, che è controllato da `connect-src` anche quando la risorsa richiesta è un foglio CSS o un font. Autorizzare solo stili e font non basta quando interviene il worker; lo stesso vale per le immagini (vedi "Foto e file"). Riferimento: [MDN, direttiva connect-src](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/connect-src).
 
@@ -263,7 +264,7 @@ Non aggiungere uno stage Deploy: il caricamento su S3 lo fa già la build.
 
 ### Chiave Google Maps tramite Secrets Manager
 
-Dal 22/10/2026 la chiave non è più scritta nei file `environment`: CodeBuild la legge da Secrets Manager e la passa al compilatore Angular attraverso `--define`, senza generare file sorgenti con il valore. Non viene stampata dallo script di build. **Rimane visibile nel bundle e nelle richieste del browser**: Secrets Manager evita di versionarla, non la rende segreta sul client. In Google Cloud sono obbligatorie entrambe le restrizioni: siti web autorizzati e sola **Maps JavaScript API**; usare chiavi separate per ambiente, quote e avvisi di budget.
+La chiave non è scritta nei file `environment`: CodeBuild la legge da Secrets Manager e la passa al compilatore Angular attraverso `--define`, senza generare file sorgenti con il valore. Non viene stampata dallo script di build. **Rimane visibile nel bundle e nelle richieste del browser**: Secrets Manager evita di versionarla, non la rende segreta sul client. In Google Cloud sono obbligatorie entrambe le restrizioni: siti web autorizzati e sola **Maps JavaScript API**; usare chiavi separate per ambiente, quote e avvisi di budget.
 
 1. Nella regione del progetto CodeBuild creare un segreto di tipo **Other type of secret**, con proprietà JSON `GOOGLE_MAPS_API_KEY_DEV` e valore della nuova chiave; cifratura predefinita `aws/secretsmanager`. Nome DEV: `summerbooking/dev/frontend/google-maps`.
 2. Nel progetto CodeBuild aggiungere una variabile: nome **`GOOGLE_MAPS_API_KEY_DEV`**, tipo **Secrets Manager**, valore **`summerbooking/dev/frontend/google-maps:GOOGLE_MAPS_API_KEY_DEV`**. Per un altro ambiente cambiare il nome del segreto. Non usare tipo Testo normale e non incollare il valore nel buildspec.
@@ -360,14 +361,14 @@ aws iam put-role-policy --role-name NOME_RUOLO --policy-name NOME_POLICY --polic
 
 1. **install**: installa la versione di Node indicata in `.nvmrc` ed esegue `npm ci`.
 2. **pre_build**: verifica che `BUILD_CONFIGURATION` sia `dev`, `dev-mockup` o `production` e che `S3_BUCKET`, `CLOUDFRONT_DISTRIBUTION_ID` e `GOOGLE_MAPS_API_KEY_DEV` siano impostate.
-3. **build**: prima `npm run verify` (lint, controllo dei tipi dei test con `tsc -p tsconfig.spec.json --noEmit`, test unitari con `ng test --no-watch`): se una verifica fallisce la build non parte e nel passo successivo non si pubblica nulla, il sito online resta quello precedente (dal 07/10/2026, Q03 dell'audit esterno; prima si pubblicava anche con test rotti). Poi `npm run build:codebuild` controlla la chiave e avvia Angular con la configurazione scelta e il valore Maps definito in build, controllando anche i tipi dell'app e dei template. Le tre configurazioni sono ottimizzate; `dev` e `dev-mockup` usano `environment.dev.ts`, `production` usa `environment.prod.ts`. `dev-mockup` include le API mock (es. login di test); `dev` e `production` sostituiscono `src/app/services/mocks/mock-interceptors.ts` con `mock-interceptors.none.ts` (`fileReplacements` in `angular.json`): il codice dei mock, account di test compreso, non entra nei loro bundle.
+3. **build**: prima `npm run verify` (lint, controllo delle chiavi di traduzione, controllo dei tipi dei test con `tsc -p tsconfig.spec.json --noEmit`, test unitari con `ng test --no-watch`): se una verifica fallisce la build non parte e nel passo successivo non si pubblica nulla, il sito online resta quello precedente. Poi `npm run build:codebuild` controlla la chiave e avvia Angular con la configurazione scelta e il valore Maps definito in build, controllando anche i tipi dell'app e dei template. Le tre configurazioni sono ottimizzate; `dev` e `dev-mockup` usano `environment.dev.ts`, `production` usa `environment.prod.ts`. `dev-mockup` include le API mock (es. login di test); `dev` e `production` sostituiscono `src/app/services/mocks/mock-interceptors.ts` con `mock-interceptors.none.ts` (`fileReplacements` in `angular.json`): il codice dei mock, account di test compreso, non entra nei loro bundle.
 4. **post_build**: se la build è fallita si ferma senza toccare il bucket e il sito online resta quello precedente. Altrimenti carica i file con intestazioni `Cache-Control` diverse, che CloudFront inoltra al browser:
    - bundle con hash nel nome (`main-*.js`, `chunk-*.js`, `polyfills-*.js`, `styles-*.css`): `public, max-age=31536000, immutable`;
    - immagini e font in `assets/`: `public, max-age=86400`, perché mantengono lo stesso nome quando vengono sostituiti;
    - `index.html`, traduzioni in `assets/i18n/`, service worker, manifest e favicon: `no-cache`, caricati per ultimi in modo che la nuova `index.html` vada online solo quando i file che richiama sono già nel bucket;
    - un `aws s3 sync --delete` rimuove i file delle build precedenti, tranne i bundle con hash: una scheda ancora aperta sulla versione vecchia li chiede quando apre una pagina che non aveva ancora caricato;
    - un bundle che la nuova build non usa più riceve un file vuoto `retired/<nome del bundle>`: la sua data (`LastModified`) è il momento in cui il bundle è stato sostituito. La data del bundle stesso non basta, perché dice solo quando è stato caricato, magari giorni prima;
-   - 24 ore dopo la sostituzione, al primo deploy successivo, il bundle viene cancellato insieme al suo `retired/…`; se una build torna a usare un bundle (es. un ritorno alla versione precedente), il suo `retired/…` viene tolto. I file in `retired/` sono vuoti e non contengono nulla dell'app; il `sync --delete` li esclude (dal 07/10/2026, R01 dell'audit esterno, durata scelta dall'utente; la prima versione contava le 24 ore dal caricamento ed è stata corretta su segnalazione del revisore);
+   - 24 ore dopo la sostituzione, al primo deploy successivo, il bundle viene cancellato insieme al suo `retired/…`; se una build torna a usare un bundle (es. un ritorno alla versione precedente), il suo `retired/…` viene tolto. I file in `retired/` sono vuoti e non contengono nulla dell'app; il `sync --delete` li esclude;
    - infine invalida la cache di CloudFront (`/*`).
 
 Il caricamento usa `aws s3 cp --recursive`, che riscrive sempre i metadati. `aws s3 sync` salterebbe i file invariati e lascerebbe le vecchie intestazioni.
@@ -394,14 +395,14 @@ Risultati attesi:
 - `main-*.js`: `Cache-Control: public, max-age=31536000, immutable`;
 - immagini in `assets/images/`: `Cache-Control: public, max-age=86400`;
 - una pagina dell'area riservata (es. `/settings`): `200` con l'HTML dell'app (`index.html`), anche ricaricandola;
-- un indirizzo pubblico inesistente (es. `/it/login`): `403`.
+- un indirizzo pubblico inesistente (es. `/it/login`): `403`;
 - la richiesta HTTP: `301` con `Location: https://DOMINIO/`;
 - sulle risposte HTTPS:
   - `Strict-Transport-Security: max-age=31536000`;
   - `X-Content-Type-Options: nosniff`;
   - `X-Frame-Options: DENY`;
   - `Referrer-Policy: strict-origin-when-cross-origin`;
-- `Content-Security-Policy` con il valore della sezione "Content Security Policy" (su DEV dal 07/10/2026, estesa a Maps e ai font Google il 22/10/2026), verificata anche su `/ngsw-worker.js`; `X-XSS-Protection` assente.
+- `Content-Security-Policy` con il valore della sezione "Content Security Policy", verificata anche su `/ngsw-worker.js`; `X-XSS-Protection` assente.
 
 Aprire la tab Media di Informazioni stabilimento con il service worker attivo (nessun bypass): verificare mappa, immagini, font e assenza di violazioni CSP. Ripetere in una sessione nuova per distinguere gli header correnti dalle vecchie risposte conservate nel browser.
 
@@ -430,17 +431,20 @@ Per un dominio personalizzato il certificato ACM usato da CloudFront deve stare 
 
 Il workflow GitHub Actions `.github/workflows/sync-readme-deploy-nuclino.yml`, chiamato **Sync docs to Nuclino**, legge le associazioni da `.github/nuclino-docs.json`. La fonte ufficiale resta ciascun file sul branch `dev`: le modifiche fatte direttamente negli item vengono sovrascritte alla sincronizzazione successiva, mentre i titoli degli item non cambiano.
 
-L'elenco ha due liste abbinate **per posizione**: il primo file aggiorna il primo ID, il secondo file il secondo ID e così via. I percorsi partono dalla root del repository, non dalla cartella `.github`. La configurazione iniziale è:
+L'elenco ha due liste abbinate **per posizione**: il primo file aggiorna il primo ID, il secondo file il secondo ID e così via. I percorsi partono dalla root del repository, non dalla cartella `.github`. Le due liste di oggi (la lista `mirrors` è descritta più sotto):
 
 ```json
 {
-  "_comment": "Mantenere le liste con lo stesso numero gli elementi. Il riferimento tra file e item su nuclino è posizionale!! (quindi il primo file corrisponde al primo id, il secondo al secondo...)",
-  "files": ["frontend/summer-booking-front-office/docs/README_DEPLOY.md"],
-  "idsNuclino": ["aec3346f-8065-47f6-a699-a1f591067b43"]
+  "files": [
+    "frontend/summer-booking-front-office/docs/README_DEPLOY.md",
+    "frontend/summer-booking-front-office/docs/API_CONTRACTS.md"
+  ],
+  "idsNuclino": [
+    "aec3346f-8065-47f6-a699-a1f591067b43",
+    "96244f97-18fa-4602-85fc-41b40b5372f2"
+  ]
 }
 ```
-
-Il campo `_comment` è un avviso per chi modifica l'elenco: JSON non ammette commenti e il workflow ignora questo campo.
 
 Per aggiungere un documento, creare il suo item su Nuclino, aggiungere il percorso del Markdown in fondo a `files` e il relativo ID in fondo a `idsNuclino`, poi fare commit e push su `dev`. Non servono un altro secret o modifiche al workflow. Rimuovere un'associazione interrompe gli aggiornamenti di quell'item ma non lo cancella da Nuclino. Se si riordinano gli elenchi, spostare sempre insieme file e ID: un ID valido abbinato al file sbagliato non è riconoscibile automaticamente.
 
@@ -450,7 +454,7 @@ Configurazione e primo test:
 2. Pubblicare il workflow sul branch `dev` con commit e push: il primo caricamento del workflow avvia anche la prima sincronizzazione.
 3. Aprire **Actions → Sync docs to Nuclino**, verificare che l'esecuzione sia riuscita e controllare il contenuto degli item Nuclino.
 
-I push su `dev` avviano la sincronizzazione se cambia un file `.md`, l'elenco JSON o il workflow. Si aggiornano tutti e soltanto i documenti elencati e quelli delle cartelle rispecchiate (vedi sotto); un Markdown fuori da entrambi non viene pubblicato. Le esecuzioni non si sovrappongono e leggono la versione più recente di `dev`.
+I push su `dev` avviano la sincronizzazione se cambia un file `.md`, l'elenco JSON, il workflow o lo script `.github/scripts/nuclino-mirror.js`. Si aggiornano tutti e soltanto i documenti elencati e quelli delle cartelle rispecchiate (vedi sotto); un Markdown fuori da entrambi non viene pubblicato. Le esecuzioni non si sovrappongono e leggono la versione più recente di `dev`.
 
 Prima di inviare qualsiasi documento si controllano tutte le associazioni: liste di lunghezze diverse, ID non validi, duplicati, file mancanti, vuoti, non Markdown o esterni al repository bloccano l'intera sincronizzazione. Anche un secret mancante blocca l'invio. Gli aggiornamenti API sono sequenziali: se una chiamata fallisce, il workflow si ferma, ma gli item già aggiornati restano aggiornati; il successivo push che attiva il workflow risincronizza l'elenco. La chiave e il contenuto delle risposte non vengono stampati nei log.
 

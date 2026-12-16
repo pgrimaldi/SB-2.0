@@ -2,8 +2,13 @@
   <app-section-title [text]="'management.settings.services.form.bookings.title' | translate" />
 
   <app-form-row>
-    <span appFormRowLabel>
+    <span appFormRowLabel class="table__service__booking__options__meal">
       {{ 'management.settings.services.form.tables.meal_duration' | translate }}
+      <app-icon-button
+        class="table__service__booking__options__info"
+        [pathIcon]="infoIcon"
+        (click)="showingMealDurationInfo.set(true)"
+      />
     </span>
     <app-filled-select
       class="table__service__booking__options__value"
@@ -79,6 +84,13 @@
     </div>
   }
 </section>
+
+<app-info-popup
+  [title]="'management.settings.services.form.tables.meal_duration' | translate"
+  [text]="'management.settings.services.form.tables.meal_duration_info' | translate"
+  [pathIcon]="infoPopupIcons"
+  [(open)]="showingMealDurationInfo"
+/>
 
 <app-info-popup
   [title]="'management.settings.services.form.tables.deposit_mode' | translate"

@@ -1592,6 +1592,8 @@
               "logout": "Déconnexion effectuée",
               "password_reset_requested": "Réinitialisation du mot de passe demandée",
               "password_reset_completed": "Mot de passe réinitialisé",
+              "email_verified": "E-mail vérifié",
+              "login_method_linked": "Méthode de connexion associée",
               "password_changed": "Mot de passe modifié",
               "account_registered": "Compte créé",
               "account_deleted": "Compte supprimé",
@@ -1731,6 +1733,7 @@
               "days_withdrawn": "Jours repris",
               "sharing_settings_updated": "Paramètres Sharing modifiés",
               "sharing_credit_adjusted": "Crédit Sharing modifié",
+              "reservations_exported": "Réservations exportées",
               "entrance_added": "Entrée signalée"
             },
             "payment": {
@@ -2243,6 +2246,7 @@
             "add_tables": "Ajouter des tables",
             "seats_hint": "Indiquez le nombre total de places disponibles.",
             "meal_duration": "Durée moyenne du repas",
+            "meal_duration_info": "Si vous ne choisissez pas de durée, la table reste occupée 1 h 30.",
             "meal_durations": {
               "none": "Aucune durée",
               "thirty_minutes": "30 minutes",

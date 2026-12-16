@@ -49,7 +49,8 @@ Rotta `/settings/services` · vista `views/settings/services/` (`Services`, `app
   (`CatalogService.hourlyServiceList`, `Page<HourlyServiceItem>`).
 - Prezzi Automatici: titolo "Prezzi automatici" con l'euro (`Services_AutomaticPricesTitle.png`), bottone
   "Aggiungi prezzo automatico", colonne Servizio, Prezzo; righe da
-  `POST /api/catalog/automatic-prices/automatic-price-list` (`CatalogService.automaticPriceList`, `Page<AutomaticPriceItem>`).
+  `POST /api/catalog/automatic-prices/automatic-price-list` (`CatalogService.automaticPriceList`,
+  `Page<AutomaticPriceItem>`).
 - Prenotazione tavoli: titolo "Prenotazione servizio tavoli" con il tavolo (`Services_TableBookingTitle.png`),
   bottone "Aggiungi servizio tavoli", sola colonna Nome servizio; righe da
   `POST /api/catalog/table-services/table-service-list`
@@ -71,12 +72,12 @@ Rotta `/settings/services` · vista `views/settings/services/` (`Services`, `app
   Servizi Orari, `service.automatic_price_not_found` per Prezzi Automatici, `service.table_service_not_found` per
   Prenotazione tavoli. Su Elimina, su Duplica e su Modifica (lettura del pannello e Salva) gli id escono dalla
   selezione e la tabella si ricarica (`reloadIfGone`, uscita `failed` dei popup e del pannello di modifica).
-- Un elemento che non si può duplicare (IVA non più ammessa, prezzi per un periodo eliminato, icona non più nel catalogo, una
-  fila o un settore eliminato): 422 `service.duplicate_vat_rate_not_allowed`,
-  `service.duplicate_period_not_found`, `service.duplicate_icon_not_found` o `service.duplicate_sector_not_found`, con il
-  nome (`serviceName`) nel popup "Operazione non riuscita"; non si duplica niente. Nei mock non si duplicano "Cassetta di
-  Sicurezza", che ha un'IVA di una volta (20%), e "Schiacciata", limitata anche a un settore eliminato (toltolo dai suoi settori
-  si può duplicare).
+- Un elemento che non si può duplicare (IVA non più ammessa, prezzi per un periodo eliminato, icona non più nel
+  catalogo, una fila o un settore eliminato): 422 `service.duplicate_vat_rate_not_allowed`,
+  `service.duplicate_period_not_found`, `service.duplicate_icon_not_found` o `service.duplicate_sector_not_found`, con
+  il nome (`serviceName`) nel popup "Operazione non riuscita"; non si duplica niente. Nei mock non si duplicano
+  "Cassetta di Sicurezza", che ha un'IVA di una volta (20%), e "Schiacciata", limitata anche a un settore eliminato
+  (toltolo dai suoi settori si può duplicare).
 - API (tutte `POST /api/catalog/…`):
   - Servizi bar: `services/delete-bar-service-item`, `services/duplicate-bar-service-item` (`idBarServices`);
   - Servizi: `services/delete-standard-service-item`, `services/duplicate-standard-service-item` (`idStandardServices`);
@@ -92,8 +93,8 @@ Rotta `/settings/services` · vista `views/settings/services/` (`Services`, `app
 - Le tab dei pannelli restano componenti separati per tipo di servizio (potranno cambiare) e usano questi
   sottocomponenti:
   - `app-services-translations`: Nome e Descrizione nella lingua principale del servizio, obbligatori, e le altre
-    lingue nei riquadri "Altre lingue", sull'elenco `translations` del form; nello stesso file `SERVICE_LANGUAGES`. Se la
-    lingua principale non è quella dell'utente le etichette dicono quale è ("Nome Inglese", "Descrizione Inglese");
+    lingue nei riquadri "Altre lingue", sull'elenco `translations` del form; nello stesso file `SERVICE_LANGUAGES`. Se
+    la lingua principale non è quella dell'utente le etichette dicono quale è ("Nome Inglese", "Descrizione Inglese");
   - `app-services-highlighted`: "Metti in evidenza" con la sua (i), sul campo `isHighlighted`;
   - `app-services-images`: sezione Immagine servizio; riceve l'array delle icone (`ServicesImagesIcon`, valore e
     immagine), l'icona scelta, l'anteprima dell'immagine caricata e `isReadonly`; emette `iconChosen` e
@@ -102,16 +103,16 @@ Rotta `/settings/services` · vista `views/settings/services/` (`Services`, `app
     riquadro compare "Il file supera i 5 MB"; un file vuoto non passa (`isUploadable`) e compare il messaggio di
     `catalog.invalid_image`, come lo darebbe il backend; l'input `error` mostra lì sotto un errore dell'icona;
   - `app-services-popup-alternatives`: sezione Varianti, sull'elenco `variants` del form; nome e sovrapprezzo
-    (`price`) di ogni variante sono obbligatori (asterisco); il nome ha al massimo 100 caratteri, quanti ne prende Booking
-    (Catalog ne salverebbe 120), e non può ripetere quello di una variante prima, senza contare maiuscole e spazi ai lati
-    (`services.variant.name_taken`): il preventivo trova la variante per nome;
+    (`price`) di ogni variante sono obbligatori (asterisco); il nome ha al massimo 100 caratteri, quanti ne prende
+    Booking (Catalog ne salverebbe 120), e non può ripetere quello di una variante prima, senza contare maiuscole e
+    spazi ai lati (`services.variant.name_taken`): il preventivo trova la variante per nome;
   - `app-services-price-vat`: Prezzo e IVA (%) affiancati, sui campi `price` e `vatRate`; con `isPriceMandatory`
     l'asterisco sul prezzo; l'IVA vuota mostra "Esente", tranne nei servizi orari (`isEmptyVatExempt` falso), dove vuol
     dire quella delle disponibilità;
   - `app-services-period-prices`: "Abilita variazioni di prezzo per periodo" con la sua (i) e un pannello per
     periodo; riceve `isPeriodPricingEnabled`, `periodPrices` e i periodi della stagione;
-  - `app-services-limits`: sezione Limiti, sul campo `idSectors`; un settore scelto che non c'è più resta nell'elenco come
-    "Settore/fila non più disponibile", così l'utente può toglierlo;
+  - `app-services-limits`: sezione Limiti, sul campo `idSectors`; un settore scelto che non c'è più resta nell'elenco
+    come "Settore/fila non più disponibile", così l'utente può toglierlo;
   - `app-services-booking-option`: tutta la sezione Opzioni di prenotazione (titolo, bottone, riquadri, (i)),
     sull'elenco `bookingOptions` del form;
   - `app-services-availability-options` / `app-services-availability-option`: Opzioni disponibilità dei servizi
@@ -124,11 +125,11 @@ Rotta `/settings/services` · vista `views/settings/services/` (`Services`, `app
   `app-services-translations`, `hiddenErrors` di `app-services-period-prices` (con `periodContents` per le disponibilità
   dei servizi orari).
 - Con 404 `catalog.sector_not_found` i settori si rileggono (`sectorsVersion` delle tab dei prezzi); con 422
-  `pricing.period_not_found` si rileggono i periodi (`fetchPeriods` nell'aggiunta, `refreshPeriods` nella modifica), tenendo
-  quello che è scritto: i prezzi salvati dei periodi spariti passano fra quelli nascosti.
+  `pricing.period_not_found` si rileggono i periodi (`fetchPeriods` nell'aggiunta, `refreshPeriods` nella modifica),
+  tenendo quello che è scritto: i prezzi salvati dei periodi spariti passano fra quelli nascosti.
 - L'ordine dei settori scelti non è una modifica da perdere (`comparable` dei pannelli di modifica).
-- Minimo e massimo di articoli per prenotazione: se il minimo supera il massimo l'errore è su tutti e due e si vede sotto
-  quello cambiato.
+- Minimo e massimo di articoli per prenotazione: se il minimo supera il massimo l'errore è su tutti e due e si vede
+  sotto quello cambiato.
 - Regole comuni delle varianti e delle opzioni di prenotazione, uguali a quelle del backend: `service-form-rules.ts`
   (`serviceVariantRules`, `serviceBookingOptionRules`). I limiti sono costanti delle entità
   (`MAX_SERVICE_NAME_LENGTH`, `MAX_SERVICE_DESCRIPTION_LENGTH`, `MAX_SERVICE_PRICE`,
@@ -143,8 +144,8 @@ Rotta `/settings/services` · vista `views/settings/services/` (`Services`, `app
   lingue" (`app-expansion-panel`, chiuso) con una riga per ognuna delle altre sei lingue.
 - A sinistra "Nome Inglese" o "Descrizione Inglese" (testi `translated_name` e `translated_description` con
   `{{language}}`, il nome della lingua in quella dell'utente da `Intl.DisplayNames`); a destra il campo, lungo
-  quanto la riga: su una riga per i nomi, su più righe per le descrizioni (`app-filled-textarea`), che così tengono gli a
-  capo. Un testo di soli spazi si manda `null` (`translationFields` di `CatalogService`).
+  quanto la riga: su una riga per i nomi, su più righe per le descrizioni (`app-filled-textarea`), che così tengono gli
+  a capo. Un testo di soli spazi si manda `null` (`translationFields` di `CatalogService`).
 - Etichette tutte larghe 10.5rem (la più lunga, del tedesco), così i campi sono allineati.
 - Ordine: italiano, inglese, francese, tedesco, spagnolo, arabo, cinese (`SERVICE_LANGUAGES`). Le traduzioni sono
   l'array `translations` con `language`, `serviceName`, `description`.
@@ -156,8 +157,8 @@ Rotta `/settings/services` · vista `views/settings/services/` (`Services`, `app
 - Senza periodi un testo rimanda a Stagioni e periodi.
 - La (i) dice che con l'opzione abilitata valgono i prezzi dei periodi, altrimenti il prezzo base (parti in
   grassetto fra `**` nella traduzione).
-- Nei servizi orari la (i) ha un testo suo (`infoKey`, `availability.period_info`): le disponibilità di ogni periodo, o quelle
-  di tutta la stagione.
+- Nei servizi orari la (i) ha un testo suo (`infoKey`, `availability.period_info`): le disponibilità di ogni periodo, o
+  quelle di tutta la stagione.
 - Su telefono (sotto 48rem, `PHONE_QUERY` col `matchMedia`) le date hanno il mese abbreviato (`month: 'short'`) e
   le due date di un intervallo stanno sulla stessa riga, allineate, ognuna in un riquadro con bordo nero leggero
   su tutti i lati.
@@ -197,8 +198,9 @@ Rotta `/settings/services` · vista `views/settings/services/` (`Services`, `app
   traduzione principale. Servizi Bar e Servizi hanno anche altri campi obbligatori (sotto).
 - Ogni coppia Dalle / alle ha `timeRange`: un "alle" che non viene dopo il "dalle" (anche la stessa ora) dà l'errore
   sotto i due orari e Salva resta spento.
-- Salva manda tutto il form all'API di creazione (risposta 204, in Servizi Bar, Servizi, Servizi Orari e Prezzi Automatici l'id del nuovo elemento): spinner
-  sul bottone e pannello bloccato; se riesce il pannello si chiude e la tabella si ricarica (`(created)`).
+- Salva manda tutto il form all'API di creazione (risposta 204, in Servizi Bar, Servizi, Servizi Orari e Prezzi
+  Automatici l'id del nuovo elemento): spinner sul bottone e pannello bloccato; se riesce il pannello si chiude e la
+  tabella si ricarica (`(created)`).
 - Se fallisce il pannello resta aperto con i dati: errori dei campi di primo livello sotto il campo, gli altri in
   fondo alla tab, sopra i bottoni.
 - Chiudere con dati scritti chiede conferma (modifiche non salvate); anche un riquadro di opzioni aggiunto conta
@@ -213,22 +215,24 @@ Rotta `/settings/services` · vista `views/settings/services/` (`Services`, `app
   lettura all'apertura il pannello si chiude e compare `app-read-error-popup` (il messaggio del `code`, Chiudi e
   Riprova, che riapre il pannello; per un 404 o un 403 solo Chiudi). Se fallisce una tab letta dopo con un 404 (elemento
   eliminato) succede lo stesso: il pannello si chiude e compare `app-read-error-popup` con solo Chiudi, mentre la pagina
-  ricarica la tabella. Con gli altri errori, al posto dei campi della tab compaiono il messaggio e Riprova (`retryTab()`;
-  per un 403 solo il messaggio, `isTabRetryUseless`), e il pannello resta aperto; anche tornando sulla tab si rilegge. Il
-  messaggio sparisce quando comincia la rilettura (`loadTab`).
+  ricarica la tabella. Con gli altri errori, al posto dei campi della tab compaiono il messaggio e Riprova
+  (`retryTab()`; per un 403 solo il messaggio, `isTabRetryUseless`), e il pannello resta aperto; anche tornando sulla
+  tab si rilegge. Il messaggio sparisce quando comincia la rilettura (`loadTab`).
 - I dati letti sono il confronto per le modifiche non salvate (`pristine`, aggiornato tab per tab).
 - Controllo di versione, una versione per tab: ogni GET di tab porta `version`, che il pannello tiene per quella tab
   (`versions`) e che il Salva della tab rimanda nell'header `If-Match`; salvare una tab non cambia la versione delle
   altre. Il Salva risponde con la nuova versione nell'`ETag`, che il pannello non usa perché si chiude.
 - Con 409 `resource.version_conflict` (un altro utente ha cambiato i dati della tab dopo la lettura) compare
   `app-version-conflict-popup`, la tab torna in sola lettura e si rilegge con la sua GET come all'apertura
-  (`reloadTab`): l'utente rifà le modifiche. Il messaggio sopra i bottoni non compare. L'avviso arriva dopo la rilettura; se
-  questa fallisce non compare e valgono le regole delle letture qui sopra. La tabella si ricarica (`reloadIfChanged`).
-- Chiudendo il pannello durante una lettura, la lettura si ferma (`stopLoadings`): un errore arrivato tardi non apre popup.
-- **Modifica** rende modificabile la tab aperta, segna subito i campi letti già sbagliati (es. un prezzo automatico rimasto
-  senza servizi, il nome che manca nella lingua principale) e mostra **Annulla** (rimette i valori letti, toglie gli
-  errori del backend con `clearApiFieldErrors`, perché `reset()` di Angular non li toglie dai campi non cambiati, e torna in
-  sola lettura) e **Salva**, che manda la sola tab aperta alla sua API con l'id (risposta 204).
+  (`reloadTab`): l'utente rifà le modifiche. Il messaggio sopra i bottoni non compare. L'avviso arriva dopo la
+  rilettura; se questa fallisce non compare e valgono le regole delle letture qui sopra. La tabella si ricarica
+  (`reloadIfChanged`).
+- Chiudendo il pannello durante una lettura, la lettura si ferma (`stopLoadings`): un errore arrivato tardi non apre
+  popup.
+- **Modifica** rende modificabile la tab aperta, segna subito i campi letti già sbagliati (es. un prezzo automatico
+  rimasto senza servizi, il nome che manca nella lingua principale) e mostra **Annulla** (rimette i valori letti, toglie
+  gli errori del backend con `clearApiFieldErrors`, perché `reset()` di Angular non li toglie dai campi non cambiati, e
+  torna in sola lettura) e **Salva**, che manda la sola tab aperta alla sua API con l'id (risposta 204).
 - Spinner su Salva e pannello bloccato; se riesce il pannello si chiude e la tabella si ricarica (`(updated)`); se
   fallisce resta aperto in modifica, errori dei campi di primo livello sotto il campo, gli altri sopra i bottoni.
 - Ogni interruttore ha il suo `[error]`. I campi senza un posto per l'errore (`service-field-errors.ts`: la casella del
@@ -250,20 +254,22 @@ Rotta `/settings/services` · vista `views/settings/services/` (`Services`, `app
   periodo, settori, acquisto online, opzioni di prenotazione.
 - Salva: `POST /api/catalog/services/create-bar-service` (`CatalogService.createBarService`), che risponde con l'id del
   servizio creato; poi, se c'è, l'immagine (sotto).
-- Lingua principale (`defaultLanguage`): nell'aggiunta quella dell'utente, nella modifica quella letta, che il pannello non
-  cambia; non è un campo del pannello, quindi un suo errore del backend va sopra i bottoni (`HIDDEN_SERVICE_FIELDS`).
-- Obbligatori: Nome e Descrizione nella lingua principale (il backend vuole solo il nome), il nome nelle altre lingue che hanno una
-  descrizione (`otherTranslationRules`: l'errore "Scrivi anche il nome in questa lingua" è sotto la descrizione, perché il
-  nome può stare in un riquadro chiuso), Prezzo, e nome e sovrapprezzo di ogni variante. I limiti dell'IVA (tra 0 e 100), delle
-  varianti (50) e delle opzioni di prenotazione (20) non sono nel form: si vede l'errore del backend.
-  Limiti: nome 255 caratteri, descrizione 10.000, nome della variante 120, ogni prezzo fino a 100.000 (anche quelli per
-  periodo), numeri delle opzioni di prenotazione da 1 a 32.767 con il massimo di articoli non minore del minimo.
+- Lingua principale (`defaultLanguage`): nell'aggiunta quella dell'utente, nella modifica quella letta, che il pannello
+  non cambia; non è un campo del pannello, quindi un suo errore del backend va sopra i bottoni
+  (`HIDDEN_SERVICE_FIELDS`).
+- Obbligatori: Nome e Descrizione nella lingua principale (il backend vuole solo il nome), il nome nelle altre lingue
+  che hanno una descrizione (`otherTranslationRules`: l'errore "Scrivi anche il nome in questa lingua" è sotto la
+  descrizione, perché il nome può stare in un riquadro chiuso), Prezzo, e nome e sovrapprezzo di ogni variante. I limiti
+  dell'IVA (tra 0 e 100), delle varianti (50) e delle opzioni di prenotazione (20) non sono nel form: si vede l'errore
+  del backend. Limiti: nome 255 caratteri, descrizione 10.000, nome della variante 100, ogni prezzo fino a 100.000
+  (anche quelli per periodo), numeri delle opzioni di prenotazione da 1 a 32.767 con il massimo di articoli non minore
+  del minimo.
 - Un errore dell'API su un campo apre la tab di quel campo (`showTabOf`), dove si vede.
 
 #### Immagine
 
-- Il messaggio di un file rifiutato (troppo grande, vuoto) sparisce scegliendo un'icona o un'altra immagine, con Annulla e
-  chiudendo il pannello.
+- Il messaggio di un file rifiutato (troppo grande, vuoto) sparisce scegliendo un'icona o un'altra immagine, con Annulla
+  e chiudendo il pannello.
 - L'immagine scelta dal computer parte con Salva, dopo i dati: `POST /api/catalog/services/{id}/image`
   (`CatalogService.uploadServiceImage`, multipart, campo `file`), nell'aggiunta con l'id della risposta, nella modifica
   dopo il Salva di Info Generali. Il Salva manda l'icona com'era: la toglie il caricamento, così se fallisce resta.
@@ -271,10 +277,11 @@ Rotta `/settings/services` · vista `views/settings/services/` (`Services`, `app
   `app-service-image-error-popup` ("Immagine non caricata", con il messaggio del `code` e Chiudi).
 - In modifica il riquadro mostra l'immagine che il servizio ha già (`imageUrl` di
   `get-bar-service-general-info`), finché non si sceglie un'icona o un'altra immagine; Annulla la rimette.
-- La X sull'immagine (`isImageRemovable` e `imageRemoveRequest` di `app-services-images`): un'immagine non ancora salvata
-  si toglie senza chiedere (in Modifica torna l'icona di prima, nell'aggiunta nessuna); quella salvata, in Modifica, si elimina subito dopo la conferma
-  (`app-confirm-popup`, `DELETE /api/catalog/services/{id}/image`, `CatalogService.deleteServiceImage`), con lo spinner a
-  pagina intera e l'errore sotto l'immagine. In sola lettura la X è spenta.
+- La X sull'immagine (`isImageRemovable` e `imageRemoveRequest` di `app-services-images`): un'immagine non ancora
+  salvata si toglie senza chiedere (in Modifica torna l'icona di prima, nell'aggiunta nessuna); quella salvata, in
+  Modifica, si elimina subito dopo la conferma (`app-confirm-popup`, `DELETE /api/catalog/services/{id}/image`,
+  `CatalogService.deleteServiceImage`), con lo spinner a pagina intera e l'errore sotto l'immagine. In sola lettura la X
+  è spenta.
 
 #### Tab Info Generali (`ServiceGeneralInfoTab`)
 
@@ -295,10 +302,14 @@ Rotta `/settings/services` · vista `views/settings/services/` (`Services`, `app
 - Fatta con `app-services-price-vat`, `app-services-popup-alternatives`, `app-services-period-prices` e
   `app-services-limits`, in quest'ordine, poi l'interruttore "Abilita acquisto online" (`isOnlinePurchaseEnabled`).
 - Prezzo (obbligatorio) e IVA (%) affiancati, con "€" scritto accanto ai campi in euro, come nelle altre pagine. L'IVA
-  vuota vuol dire esente; un'aliquota non ammessa la rifiuta il backend (`catalog.vat_rate_not_allowed`). Negli "Aggiungi" (pacchetti, articoli aggiuntivi, servizi bar, servizi, servizi orari e prezzi automatici) l'IVA parte dalla prima aliquota del Paese dello stabilimento (`GET /api/catalog/lookups/vat-options`, letta una volta per stabilimento da `VatRateBehaviour`, insieme alle altre letture dell'apertura): in Italia 22. Il campo vuoto mostra "Esente" (`management.settings.vat_exempt`).
+  vuota vuol dire esente; un'aliquota non ammessa la rifiuta il backend (`catalog.vat_rate_not_allowed`). Negli
+  "Aggiungi" (pacchetti, articoli aggiuntivi, servizi bar, servizi, servizi orari e prezzi automatici) l'IVA parte dalla
+  prima aliquota del Paese dello stabilimento (`GET /api/catalog/lookups/vat-options`, letta una volta per stabilimento
+  da `VatRateBehaviour`, insieme alle altre letture dell'apertura): in Italia 22. Il campo vuoto mostra "Esente"
+  (`management.settings.vat_exempt`).
 - Varianti: "Aggiungi nuova variante", righe Nome variante + Sovrapprezzo (tutti e due obbligatori) + cestino. Il
-  sovrapprezzo (`price`) si somma al prezzo del servizio, o a quello del periodo: 0 per una variante che costa uguale. Su
-  telefono il nome sta su una riga, sovrapprezzo e cestino su quella sotto.
+  sovrapprezzo (`price`) si somma al prezzo del servizio, o a quello del periodo: 0 per una variante che costa uguale.
+  Su telefono il nome sta su una riga, sovrapprezzo e cestino su quella sotto.
 - Su telefono i riquadri della tab hanno 0.75rem di margine ai lati, così l'interruttore dei prezzi per periodo e
   la sua (i) stanno su una riga a 412px.
 
@@ -313,12 +324,13 @@ Rotta `/settings/services` · vista `views/settings/services/` (`Services`, `app
   - Numero massimo di prenotazioni all'ora e al giorno;
   - Intervallo di tempo (enum `BookingTimeInterval`: 15, 30, 45 minuti, 1 e 2 ore; nel form i minuti,
     `intervalMinutes`, con `BOOKING_TIME_INTERVAL_MINUTES`), con la (i) accanto all'etichetta: quanto tempo deve passare
-    tra un'ordinazione e l'altra dello stesso servizio. Minuti diversi da questi già salvati non si vedono nella tendina e
-    restano finché non si sceglie un valore. La prima voce, "Nessun intervallo", lo toglie (`null`, e si vede anche per un `null` letto);
+    tra un'ordinazione e l'altra dello stesso servizio. Minuti diversi da questi già salvati non si vedono nella tendina
+    e restano finché non si sceglie un valore. La prima voce, "Nessun intervallo", lo toglie (`null`, e si vede anche
+    per un `null` letto);
   - Numero minimo e massimo di articoli per prenotazione.
-- Ogni opzione ha anche `weekdays` (enum `Weekday`) e `maxPerSlot`, che il form non mostra: tornano al backend come letti
-  (`[]` e `null` per le opzioni nuove), così un Salva non li cancella. In Servizi Bar e Servizi il backend li vuole sempre
-  vuoti (`[]` e `null`), quindi lì sono vuoti anche in lettura.
+- Ogni opzione ha anche `weekdays` (enum `Weekday`) e `maxPerSlot`, che il form non mostra: tornano al backend come
+  letti (`[]` e `null` per le opzioni nuove), così un Salva non li cancella. In Servizi Bar e Servizi il backend li
+  vuole sempre vuoti (`[]` e `null`), quindi lì sono vuoti anche in lettura.
 - I campi delle coppie sono larghi uguali (8.5rem) e le parole Dal / al / Dalle / alle hanno una larghezza comune,
   così stanno in due colonne allineate; un campo da solo (numeri e Intervallo di tempo) occupa lo spazio di una
   coppia. Su telefono i campi riempiono la riga.
@@ -338,8 +350,8 @@ Rotta `/settings/services` · vista `views/settings/services/` (`Services`, `app
 - Salvataggi (`POST /api/catalog/services/…`): `update-bar-service-general` (`BarServiceUpdateGeneralRequest`),
   `update-bar-service-prices` (`BarServiceUpdatePricesRequest`), `update-bar-service-booking`
   (`BarServiceUpdateBookingRequest`, l'elenco intero delle opzioni).
-- Un'icona salvata fuori dalle 22 non si vede nella griglia: il suo nome resta in `otherIcon` e torna con il Salva di Info
-  Generali, finché non si sceglie un'icona o un'immagine.
+- Un'icona salvata fuori dalle 22 non si vede nella griglia: il suo nome resta in `otherIcon` e torna con il Salva di
+  Info Generali, finché non si sceglie un'icona o un'immagine.
 - In sola lettura: campi `readonly` dei Signal Forms (interruttori e tendina dei settori `disabled`) e, con l'input
   `isReadonly` delle tre tab, spenti icone, caricamento immagine, aggiungi/togli varianti e opzioni.
 
@@ -391,34 +403,35 @@ Rotta `/settings/services` · vista `views/settings/services/` (`Services`, `app
 - Info Generali (`app-hourly-service-general-info-tab`): come quella del servizio generale (nomi e descrizioni
   nelle lingue, Immagine servizio con le icone `StandardServiceIcon`, Metti in evidenza).
 - Prezzi (`app-hourly-service-prices-tab`), in quest'ordine:
-  - Prezzo (obbligatorio, 0-100.000) e IVA (`app-services-price-vat`); l'IVA ha l'asterisco (`isVatMandatory`) finché non
-    ce l'hanno tutte le disponibilità che si mandano, in vigore e delle opzioni di prenotazione, almeno una, come nel
-    backend. In Modifica contano anche quelle dei periodi nascosti; finché Prenotazioni non è stata letta, se quelle di
-    Prezzi hanno tutte la loro IVA decide il backend. Quando manca solo a un'opzione di prenotazione, il suo campo IVA lo
-    dice subito (`services.availability.vat_missing`);
+  - Prezzo (obbligatorio, 0-100.000) e IVA (`app-services-price-vat`); l'IVA ha l'asterisco (`isVatMandatory`) finché
+    non ce l'hanno tutte le disponibilità che si mandano, in vigore e delle opzioni di prenotazione, almeno una, come
+    nel backend. In Modifica contano anche quelle dei periodi nascosti; finché Prenotazioni non è stata letta, se quelle
+    di Prezzi hanno tutte la loro IVA decide il backend. Quando manca solo a un'opzione di prenotazione, il suo campo
+    IVA lo dice subito (`services.availability.vat_missing`);
   - "Abilita variazioni di prezzo per periodo" con `app-services-period-prices` senza `periodPrices`: acceso, ogni
     periodo ha sotto le date le sue Opzioni disponibilità (`periodAvailabilities`); spento, ce n'è un blocco solo che
     vale per tutta la stagione (`availabilityOptions`);
   - Limiti e "Abilita acquisto online".
-- Si mandano solo le disponibilità in vigore, l'altro elenco è `[]` (`withAvailabilitiesInForce`): il backend ne tiene un
-  tipo solo.
+- Si mandano solo le disponibilità in vigore, l'altro elenco è `[]` (`withAvailabilitiesInForce`): il backend ne tiene
+  un tipo solo.
 - Una disponibilità lasciata vuota (tutti i giorni e nient'altro) non si manda, non conta per l'IVA e non è una modifica
-  da perdere (`withoutEmptyAvailabilities`): un periodo senza disponibilità non è nell'elenco, un'opzione di prenotazione
-  ha `availabilityOptions` `[]`. Fa eccezione quella che era già salvata così, che torna come letta finché non la si toglie
-  (`isSaved` di `ServiceAvailabilityOptionDraft`, che non si manda). Il form è `HourlyServiceDraft`, le richieste restano
-  quelle del contratto.
+  da perdere (`withoutEmptyAvailabilities`): un periodo senza disponibilità non è nell'elenco, un'opzione di
+  prenotazione ha `availabilityOptions` `[]`. Fa eccezione quella che era già salvata così, che torna come letta finché
+  non la si toglie (`isSaved` di `ServiceAvailabilityOptionDraft`, che non si manda). Il form è `HourlyServiceDraft`, le
+  richieste restano quelle del contratto.
 - Prenotazioni (`app-hourly-service-bookings-tab`): sezione "Opzioni di prenotazione" come negli altri servizi
   (titolo, bottone blu "Aggiungi opzioni di prenotazione", un riquadro per opzione con la X, nessuno all'apertura).
   - Ogni riquadro ha la riga Periodo Dal/al (`app-filled-date-field`, "al" con `minDate` = "Dal", allineati con
     Dalle/alle) e sotto lo stesso elenco `app-services-availability-options` dei periodi: una o più disponibilità (per
-    esempio feriali e weekend), con "Aggiungi" e la X, al massimo 20 (`MAX_SERVICE_AVAILABILITY_QUANTITY`, poi "Aggiungi"
-    si spegne, anche nei prezzi). Tutte le disponibilità lette tornano nel salvataggio.
+    esempio feriali e weekend), con "Aggiungi" e la X, al massimo 20 (`MAX_SERVICE_AVAILABILITY_QUANTITY`, poi
+    "Aggiungi" si spegne, anche nei prezzi). Tutte le disponibilità lette tornano nel salvataggio.
   - Entità `HourlyServiceBookingOption` (nel form `HourlyServiceBookingOptionDraft`), elenco `bookingOptions`:
     `ServiceBookingOption` più `availabilityOptions`. Il form mostra solo date e disponibilità; gli altri campi tornano
     come sono stati letti.
   - Sul telefono la sezione e i riquadri hanno meno margini ai lati.
-- Salva: `POST /api/catalog/services/create-hourly-service` (`CatalogService.createHourlyService`), ripulito a ogni livello
-  con `onlyFieldsOf` (anche periodi, opzioni e fasce); risponde con l'id del servizio creato, poi parte l'immagine.
+- Salva: `POST /api/catalog/services/create-hourly-service` (`CatalogService.createHourlyService`), ripulito a ogni
+  livello con `onlyFieldsOf` (anche periodi, opzioni e fasce); risponde con l'id del servizio creato, poi parte
+  l'immagine.
 - Nome nelle lingue con una descrizione, limiti dei testi, errori dell'icona e immagine come in Servizi Bar.
 
 ### Opzioni disponibilità (`app-services-availability-options`)
@@ -437,8 +450,8 @@ Rotta `/settings/services` · vista `views/settings/services/` (`Services`, `app
   nelle fasce accese (0-100.000), minuti della personalizzata 1-1.440 e obbligatori se è accesa o ha un prezzo, massimo
   prenotazioni 1-32.767. Accendendo una fascia, o scrivendo il prezzo della personalizzata, il campo che manca si segna
   subito.
-- Durate del backend non integrate (4, 5 e 6 ore): non si mostrano, non si controllano e tornano come sono state lette, in
-  fondo a `timeSlotPrices`.
+- Durate del backend non integrate (4, 5 e 6 ore): non si mostrano, non si controllano e tornano come sono state lette,
+  in fondo a `timeSlotPrices`.
 - Quando il riquadro è più stretto di 20rem (telefoni) il prezzo va sotto la sua fascia e i giorni due per riga; la
   tab riduce i margini dei periodi con `--expansion-panel-content-padding`.
 
@@ -453,14 +466,15 @@ Rotta `/settings/services` · vista `views/settings/services/` (`Services`, `app
   (tutte con `version`), `HourlyServiceUpdate*Request`.
 - Il form si blocca con `disabled(path, …)` (caselle e interruttori non hanno `readonly`); le tab Prezzi e
   Prenotazioni ricevono `isReadonly` per spegnere "Aggiungi" e le X.
-- Le opzioni lette si completano con tutte le otto fasce (`availabilityOf`); senza giorni valgono tutti, e dove non ce ne
-  sono se ne mostra una vuota, come nell'aggiunta (anche in un'opzione di prenotazione senza disponibilità, `availabilityOptions` `[]`).
+- Le opzioni lette si completano con tutte le otto fasce (`availabilityOf`); senza giorni valgono tutti, e dove non ce
+  ne sono se ne mostra una vuota, come nell'aggiunta (anche in un'opzione di prenotazione senza disponibilità,
+  `availabilityOptions` `[]`).
 - Un servizio letto senza IVA (esente) può restare senza: resta esente anche se le disponibilità hanno la loro aliquota.
-- Ogni fascia letta torna con il suo id (`idTimeSlot`, `idCustomTimeSlot`), anche spenta, così le sue prenotazioni restano
-  con lei. Se una fascia tolta (disponibilità tolta, minuti della personalizzata cancellati) ha prenotazioni da oggi in poi,
-  il backend risponde 409 `service.time_slot_in_use`: il pannello resta in modifica con i dati scritti e `app-alert-popup`
-  dice la durata, gli orari della disponibilità letta e le prenotazioni; se la disponibilità non si trova, il testo
-  dell'errore senza gli orari. Il messaggio sopra i bottoni non compare.
+- Ogni fascia letta torna con il suo id (`idTimeSlot`, `idCustomTimeSlot`), anche spenta, così le sue prenotazioni
+  restano con lei. Se una fascia tolta (disponibilità tolta, minuti della personalizzata cancellati) ha prenotazioni da
+  oggi in poi, il backend risponde 409 `service.time_slot_in_use`: il pannello resta in modifica con i dati scritti e
+  `app-alert-popup` dice la durata, gli orari della disponibilità letta e le prenotazioni; se la disponibilità non si
+  trova, il testo dell'errore senza gli orari. Il messaggio sopra i bottoni non compare.
 
 ## Prezzi Automatici
 
@@ -480,14 +494,14 @@ Rotta `/settings/services` · vista `views/settings/services/` (`Services`, `app
     riquadro con la X per periodo, nessuno all'apertura, con Periodo Dal/al, Giorni della settimana (sette caselle
     Lun-Dom su una riga, numeri ISO da `DAYS_OF_WEEK`, testi brevi dei servizi orari) e Fasce orarie Dalle/alle
     con il cestino e "Aggiungi fascia oraria" come nei voucher; di ogni fascia servono le due ore, come nel backend
-    (`automaticPriceRules`). Un periodo nuovo ha tutti i giorni scelti e almeno uno è obbligatorio; un periodo letto senza
-    giorni vale tutti i giorni e li mostra tutti scelti;
+    (`automaticPriceRules`). Un periodo nuovo ha tutti i giorni scelti e almeno uno è obbligatorio; un periodo letto
+    senza giorni vale tutti i giorni e li mostra tutti scelti;
   - "Validità sui servizi" (`app-automatic-price-service-validity`): l'interruttore "Tutti i servizi" e, se è spento, un
     `app-expansion-panel` per Servizi bar, Servizi e Servizi orari con "Seleziona tutti" e una casella per servizio, tre
     per riga: ne serve almeno uno, come nel backend (l'errore è quello di `idBarServices`). L'interruttore non è un
-    campo: acceso sceglie tutti i servizi, che si mandano tutti nei tre elenchi; spento apre i pannelli con i servizi ancora
-    scelti. All'apertura è acceso se il prezzo ha già tutti i servizi: uno creato dopo non entra da solo e lo mostra
-    spento. Chi sceglie i servizi uno per uno tiene i pannelli aperti anche con tutti scelti; poi la casella
+    campo: acceso sceglie tutti i servizi, che si mandano tutti nei tre elenchi; spento apre i pannelli con i servizi
+    ancora scelti. All'apertura è acceso se il prezzo ha già tutti i servizi: uno creato dopo non entra da solo e lo
+    mostra spento. Chi sceglie i servizi uno per uno tiene i pannelli aperti anche con tutti scelti; poi la casella
     "Abilita prezzo automatico per ogni singolo servizio" con la (i): attiva, il prezzo si applica e si inserisce
     per ogni singolo servizio aggiunto alla prenotazione; spenta, una sola volta per singolo ordine;
   - Limiti (`app-services-limits`).
@@ -495,8 +509,8 @@ Rotta `/settings/services` · vista `views/settings/services/` (`Services`, `app
   (`AutomaticPriceServices`, tre elenchi di `ComboboxItem`): durante la lettura le tab sono bloccate e Salva è
   spento; se fallisce compare l'errore e i pannelli restano vuoti.
 - Con 404 `service.not_found` (un servizio scelto è stato eliminato) i servizi si rileggono, quelli che non ci sono più
-  escono dalla scelta (`withExistingServices`) e il messaggio resta sopra i bottoni. Se il servizio era già salvato nel prezzo
-  arriva prima il conflitto di versione, e la tab si rilegge.
+  escono dalla scelta (`withExistingServices`) e il messaggio resta sopra i bottoni. Se il servizio era già salvato nel
+  prezzo arriva prima il conflitto di versione, e la tab si rilegge.
 - L'ordine dei servizi non è una modifica da perdere (`comparableAutomaticPrice`).
 - Entità `AutomaticPriceValidityPeriod`, `AutomaticPriceTimeSlot`.
 - Salva: `POST /api/catalog/automatic-prices/create-automatic-price` (`CatalogService.createAutomaticPrice`), ripulito a
@@ -542,8 +556,8 @@ Rotta `/settings/services` · vista `views/settings/services/` (`Services`, `app
   spunta sono spenti gli orari comuni (regole `disabled` nel form del pannello).
 - La casella e gli orari comuni non si mandano (`TableServiceAvailabilityDraft`): in lettura la casella è accesa quando
   tutti i giorni scelti, almeno due, hanno gli stessi orari (`availabilityDraftOf`).
-- Spuntandola senza orari comuni valgono quelli del primo giorno scelto che li ha; se non ce ne sono, quelli dei giorni non
-  si toccano.
+- Spuntandola senza orari comuni valgono quelli del primo giorno scelto che li ha; se non ce ne sono, quelli dei giorni
+  non si toccano.
 - Date obbligatorie, almeno un giorno scelto, le due ore per ogni giorno scelto. Le altre fasce dello stesso giorno
   (`otherTimeSlots`) si vedono sotto il giorno in sola lettura ("Altre fasce: 19:00–22:00") e tornano come lette.
 
@@ -561,17 +575,18 @@ Rotta `/settings/services` · vista `views/settings/services/` (`Services`, `app
 
 #### Opzioni di prenotazione (`app-table-service-booking-options`)
 
-- "Durata media del pasto", facoltativa: `app-filled-select` sull'enum `TableServiceMealDuration`, da 30 minuti a 3 ore. Si
-  mandano i minuti (`averageMealMinutes`); altri minuti già salvati restano finché non se ne sceglie una. La prima voce,
-  "Nessuna durata", la toglie (`null`, e si vede anche per un `null` letto).
-- "Numero massimo di prenotazioni per fascia oraria", 1-32.767. I posti minimi e massimi per prenotazione non si mostrano
-  e tornano come letti.
+- "Durata media del pasto", facoltativa: `app-filled-select` sull'enum `TableServiceMealDuration`, da 30 minuti a 3 ore.
+  Si mandano i minuti (`averageMealMinutes`); altri minuti già salvati restano finché non se ne sceglie una. La prima
+  voce, "Nessuna durata", la toglie (`null`, e si vede anche per un `null` letto). La (i) accanto al nome apre
+  `app-info-popup`: senza durata il backend tiene il tavolo occupato 1 ora e 30 (`meal_duration_info`).
+- "Numero massimo di prenotazioni per fascia oraria", 1-32.767. I posti minimi e massimi per prenotazione non si
+  mostrano e tornano come letti.
 - "Consenti prenotazione": `app-radio-group` sull'enum `TableServiceBookingPayment` (`none`, `deposit`).
 - Solo con "Con caparra confirmatoria", sotto una riga: "Gestione caparra" con la sua (i) e la tendina sull'enum
   `TableServiceDepositMode` (`total`, `per_person`, Totale di default) e "Importo caparra" in € (`depositAmount`).
   - La (i): Totale, una sola volta per il totale delle persone/posti; A persona, per ogni persona/posto.
-  - L'importo è obbligatorio, maggiore di 0 e fino a 100.000 € (`MAX_SERVICE_PRICE`), con 2 decimali. Un tavolo non ha un
-    prezzo su cui calcolare una percentuale, e Booking applica solo l'importo (Totale una volta, A persona per ogni
+  - L'importo è obbligatorio, maggiore di 0 e fino a 100.000 € (`MAX_SERVICE_PRICE`), con 2 decimali. Un tavolo non ha
+    un prezzo su cui calcolare una percentuale, e Booking applica solo l'importo (Totale una volta, A persona per ogni
     coperto). Una percentuale già salvata (`depositPercentage`) si legge con l'errore "La caparra ora si indica in euro"
     (`services.tables.deposit_in_euro`) e Salva resta spento finché non si scrive l'importo, che la toglie.
 - Passando a "Senza alcun pagamento" con dati scritti nella caparra (importo, o "A persona") chiede conferma con
@@ -582,8 +597,8 @@ Rotta `/settings/services` · vista `views/settings/services/` (`Services`, `app
 
 #### Entità
 
-- `TableServiceAddItemRequest`: `translations`, `isHighlighted`, `availabilities`, `availabilityMode`,
-  `tableGroups`, `totalSeatQuantity`, `averageMealMinutes`, `maxBookingPerTimeSlotQuantity`,
+- `TableServiceAddItemRequest`: `defaultLanguage`, `translations`, `isHighlighted`, `availabilities`,
+  `availabilityMode`, `tableGroups`, `totalSeatQuantity`, `averageMealMinutes`, `maxBookingPerTimeSlotQuantity`,
   `minSeatPerBookingQuantity`, `maxSeatPerBookingQuantity`, `bookingPayment`, `depositMode`, `depositPercentage`,
   `depositAmount`, `isOnlineBookingEnabled`.
 - `TableServiceAvailability`: `dateFrom`, `dateTo`, `days`; nel form `TableServiceAvailabilityDraft`, con in più

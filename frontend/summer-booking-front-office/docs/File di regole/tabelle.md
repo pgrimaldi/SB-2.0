@@ -14,7 +14,8 @@ azioni di riga, errore di caricamento, misure e campi di ricerca.
 ## app-table si carica da sola
 
 - La vista passa ad `app-table` solo `columns`, `params` (`{}`, oppure `null` finché l'utente non è collegato: la
-  tabella aspetta), eventualmente `filters` e `load`: l'API del proprio service, passata così com'è (`[load]="warehouse.list"`).
+  tabella aspetta), eventualmente `filters` e `load`: l'API del proprio service, passata così com'è
+  (`[load]="warehouse.list"`).
 - Il metodo del service passato a `load` è una proprietà a freccia, così mantiene `this` (vedi il commento in
   `WarehouseService.list`).
 - Caricamento, pagina corrente, righe per pagina, ricerca, ordinamento, ritorno a pagina 1 ed errori li gestisce solo
@@ -40,7 +41,7 @@ azioni di riga, errore di caricamento, misure e campi di ricerca.
   `ascending` / `descending`.
 - `filters`: array di `{ field, value }` composto dalla pagina, `[]` se non ce ne sono. Un oggetto per campo, con
   `value` sempre array di stringhe anche per un solo valore (es. `{ field: FilterField.BookingTypology, value:
-['daily', 'seven_days'] }`).
+  ['daily', 'seven_days'] }`).
 - I nomi dei campi dei filtri stanno solo nell'enum `FilterField` (`entities/enums/filter-field.ts`), con i nomi del
   backend: pagine, behaviour, mock e test usano il membro, mai la stringa. Un filtro nuovo aggiunge prima il suo membro.
 - I valori dello stesso campo sono alternative; un campo senza scelte non si manda.
@@ -86,9 +87,9 @@ azioni di riga, errore di caricamento, misure e campi di ricerca.
 - Elimina e duplica chiedono conferma con `app-delete-items-popup` / `app-duplicate-items-popup`
   (`components/management/`): la pagina passa `translationKey` (il gruppo di testi), `action` (la funzione che chiama
   la sua API) e `pathIcon`. Appena confermato, il popup si chiude e parte lo spinner. Con più di `MAX_BULK_ITEMS`
-  elementi (300, il tetto del backend, in `entities/pagination/page.ts`) il popup non chiede conferma e non chiama l'API:
-  mostra l'avviso `invalidate.max_items`. Se l'API risponde con un errore di campo (es. 400 `validation.max_items`), il
-  popup d'errore mostra il testo di quel campo.
+  elementi (300, il tetto del backend, in `entities/pagination/page.ts`) il popup non chiede conferma e non chiama
+  l'API: mostra l'avviso `invalidate.max_items`. Se l'API risponde con un errore di campo (es. 400
+  `validation.max_items`), il popup d'errore mostra il testo di quel campo.
 - Se il backend ha un errore che l'utente può superare confermando (es. 409 `inventory.item_booked`), la pagina passa
   quel codice in `forceCode` di `app-delete-items-popup`: con quell'errore il popup non mostra l'avviso e non emette
   `failed`, ma chiede una seconda conferma (testi `forced.title`, `forced.cancel`, `forced.confirm`, `forced.one`,
@@ -120,8 +121,8 @@ azioni di riga, errore di caricamento, misure e campi di ricerca.
   messaggio del `code` (per esempio "Non hai i permessi per questa operazione."), Chiudi e Riprova.
 - Riprova chiama `reload()` della tabella (`<app-table #table …>` e `(retry)="table.reload()"`), che rifà la stessa
   richiesta mantenendo pagina, ricerca e ordinamento. Non c'è per un 404 e per un 403: rileggere non cambierebbe niente.
-- Sotto c'è `app-table-error-popup` (`components/shared/ui/dialogs/table-error-popup/`), il popup generico: titolo e testi
-  arrivano già tradotti e i bottoni si nascondono con `isCloseButtonHidden` / `isRetryButtonHidden`.
+- Sotto c'è `app-table-error-popup` (`components/shared/ui/dialogs/table-error-popup/`), il popup generico: titolo e
+  testi arrivano già tradotti e i bottoni si nascondono con `isCloseButtonHidden` / `isRetryButtonHidden`.
 
 ## Misure e schermo
 

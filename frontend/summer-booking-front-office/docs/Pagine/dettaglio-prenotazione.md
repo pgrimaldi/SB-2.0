@@ -34,9 +34,9 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
   - Un riquadro per postazione (`app-reservation-spot-box`): "Postazione …" con il cestino; date, giorni, parte del
     giorno e "Configura postazioni diverse per periodo stagionale"; Convenzioni (gli hotel di
     `agreement-partner-combobox`) e Voucher; Pacchetto (per ora la tendina ha solo il pacchetto letto); gli articoli
-    aggiuntivi della postazione con quantità e giorni;
-    Aggiungi postazione, Aggiungi assenze programmate, Prenotazione ripetuta e Sposta prenotazione; "Spostamenti
-    effettuati" (i `moves` che arrivano su quella postazione nei suoi giorni) con il cestino.
+    aggiuntivi della postazione con quantità e giorni; Aggiungi postazione, Aggiungi assenze programmate,
+    Prenotazione ripetuta e Sposta prenotazione; "Spostamenti effettuati" (i `moves` che arrivano su quella
+    postazione nei suoi giorni) con il cestino.
   - Aggiungi (Servizi bar, Servizi, Servizi orari) e Note.
 - Colonna di destra (18rem):
   - Riepilogo (`app-reservation-summary`): Totale giorni; una scheda per postazione (Dal, al, giorni, Convenzione,

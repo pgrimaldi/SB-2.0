@@ -1592,6 +1592,8 @@
               "logout": "已退出登录",
               "password_reset_requested": "已请求重置密码",
               "password_reset_completed": "已重置密码",
+              "email_verified": "已验证邮箱",
+              "login_method_linked": "已关联登录方式",
               "password_changed": "已修改密码",
               "account_registered": "已注册账户",
               "account_deleted": "已删除账户",
@@ -1731,6 +1733,7 @@
               "days_withdrawn": "已收回天数",
               "sharing_settings_updated": "已修改 Sharing 设置",
               "sharing_credit_adjusted": "已修改 Sharing 积分",
+              "reservations_exported": "已导出预订",
               "entrance_added": "已登记入场"
             },
             "payment": {
@@ -2243,6 +2246,7 @@
             "add_tables": "添加餐桌",
             "seats_hint": "设置可用座位总数。",
             "meal_duration": "平均用餐时长",
+            "meal_duration_info": "如果不选择时长，餐桌将被占用1小时30分钟。",
             "meal_durations": {
               "none": "无时长",
               "thirty_minutes": "30分钟",

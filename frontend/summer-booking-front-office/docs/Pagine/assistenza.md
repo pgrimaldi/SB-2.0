@@ -23,8 +23,8 @@ Rotta `/settings/contact-support`, vista `views/settings/contact-support/` (`Con
 
 ## Form "Contattaci"
 
-- Il form è `ContactSupportRequest`, creato con `new ContactSupportRequest()` all'apertura della pagina e dopo ogni invio
-  riuscito.
+- Il form è `ContactSupportRequest`, creato con `new ContactSupportRequest()` all'apertura della pagina e dopo ogni
+  invio riuscito.
 - Nome, Cognome, Email e Messaggio sono obbligatori (`requiredText`, che conta come vuoto anche un testo di soli spazi;
   messaggio generico "Campo obbligatorio", `invalidate.required`); il Cellulare è facoltativo.
 - I limiti sono quelli del backend: Nome e Cognome 100 caratteri, Email `MAX_EMAIL_LENGTH` (255) e con il formato di
@@ -42,7 +42,7 @@ Rotta `/settings/contact-support`, vista `views/settings/contact-support/` (`Con
 In `NotificationService` (lo stabilimento lo prende il backend dal token), chieste al backend in
 `Assistenza e guide - Frontend requests.md`:
 
-- `GET /api/notification/support/info` (`supportInfo`): risposta `SupportInfo` con `phoneNumber`, `mailAddress` e `supportHour`
-  (una riga per periodo, già nella lingua dell'utente).
-- `POST /api/notification/support/contact` (`contactSupport`): corpo `ContactSupportRequest` con `firstName`, `lastName`,
-  `email`, `mobilePhone` (`null` se vuoto) e `message`, testi senza spazi ai lati.
+- `GET /api/notification/support/info` (`supportInfo`): risposta `SupportInfo` con `phoneNumber`, `mailAddress` e
+  `supportHour` (una riga per periodo, già nella lingua dell'utente).
+- `POST /api/notification/support/contact` (`contactSupport`): corpo `ContactSupportRequest` con `firstName`,
+  `lastName`, `email`, `mobilePhone` (`null` se vuoto) e `message`, testi senza spazi ai lati.

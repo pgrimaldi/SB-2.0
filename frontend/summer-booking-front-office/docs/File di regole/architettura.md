@@ -82,8 +82,8 @@ classi e commenti.
   comportamento di Material, motivi di sicurezza, dettagli del contratto con il backend, l'ordine delle icone di un
   wrapper. Esempio: il commento di `services/api/time-zone.interceptor.ts`, che spiega perché l'header va solo alle
   nostre API e a cosa serve con le date in UTC.
-- Niente commenti sulle entità e sui loro campi, nemmeno sulle regole dei valori (date UTC, codici snake_case degli enum, `page`
-  da 1): stanno nel contratto delle API.
+- Niente commenti sulle entità e sui loro campi, nemmeno sulle regole dei valori (date UTC, codici snake_case degli
+  enum, `page` da 1): stanno nel contratto delle API.
 - Niente commenti che dicono cosa è un tipo o un modello o dove si usa (es. `/** Answer of POST /api/identity/auth/login
   … */`, `/** The form of the edit popup */`): si trova con l'IDE.
 - Niente commenti che descrivono cosa fa un componente, un behaviour o un popup, che spiegano le opzioni dei dialog di
@@ -141,7 +141,7 @@ classi e commenti.
 - **Niente oggetti con un solo valore**: una request o una response fatta di un solo valore semplice (un id, una
   stringa, un numero) non ha un'entità. Il service riceve o restituisce il valore stesso e costruisce da sé il corpo
   o la query string (es. `deleteVoucherItems(idVouchers)` manda `{ idVouchers }`).
-- La pagina tiene quel valore in una sua variabile con il nome del valore (es. `GET api/payment/get-stripe-information`
+- La pagina tiene quel valore in una sua variabile con il nome del valore (es. `GET /api/payment/get-stripe-information`
   restituisce la stringa e la pagina la tiene in `stripeAccountId`).
 - Le tabelle usano tutte `PageRequest`, senza un'interfaccia propria per ogni API: vedi `tabelle.md`.
 - Le entità di servizio (forme di dati usate da behaviours e service) stanno in `entities`: quelle generali in
@@ -260,6 +260,6 @@ Ogni classe (componente, direttiva, behaviour, service) ha i membri in quest'ord
 - Il `kind` di una validazione nostra è una costante `…_KIND`: quelle comuni in `validators.ts` (`MAX_LENGTH_KIND`,
   `MIN_ITEMS_KIND`, `OVERLAP_KIND`…), quelle di una pagina nel suo file di regole (`price-limits.ts`,
   `service-form-rules.ts`, `voucher-form-rules.ts`, `seasons/season-constants.ts`); l'interfaccia dell'errore usa
-  `typeof` della costante. `scripts/check-translation-keys.mjs` controlla che `invalidate.<valore>` esista anche per le costanti
-  (tranne `API_ERROR_KIND`, il cui testo è `error.<code>`).
+  `typeof` della costante. `scripts/check-translation-keys.mjs` controlla che `invalidate.<valore>` esista anche per le
+  costanti (tranne `API_ERROR_KIND`, il cui testo è `error.<code>`).
 - Prima di usare una stringa come opzione si chiede all'utente, spiegando perché l'alternativa non va.

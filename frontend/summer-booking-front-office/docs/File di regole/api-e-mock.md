@@ -44,10 +44,11 @@ Regole per le chiamate al backend: servizi e mock, ambienti, contratti, date e h
   - `AUTH_API_CONTRACTS.docx`: contratto breve di accesso, rinnovo e uscita (per ogni API nome, indirizzo, payload,
     risposta con i cookie, errori);
   - `API - Full list.md`: le API raggruppate per pagina, con rotta, payload e risposta in JSON e in tabella con i tipi;
-  - `Modifiche per il backend/<area>/<Pagina> - Frontend requests.md`: le richieste al backend di una pagina, cioè
-    cosa deve creare o cambiare perché la pagina funzioni (payload, risposta, regole, errori attesi). Le pagine delle
-    Impostazioni stanno in `impostazioni/`; quello della pagina Configurazione è `Configurazione Mappa - Frontend
-    requests.md`, direttamente in `Modifiche per il backend/`.
+  - `Modifiche per il backend/<Pagina> - Frontend requests.md`: le richieste al backend di una pagina, cioè cosa deve
+    creare o cambiare perché la pagina funzioni (payload, risposta, regole, errori attesi). Le pagine delle
+    Impostazioni stanno in `impostazioni/`, quelle della sezione Prenotazioni in `prenotazioni/`; Account, Magazzino,
+    Mappa e Configurazione (`Configurazione Mappa - Frontend requests.md`) stanno direttamente in `Modifiche per il
+    backend/`.
 - `docs/API_CONTRACTS.md` (versionato): tutte le API usate dal frontend, divise per sezione, con rotta, payload e
   risposta in JSON e in tabella.
 - Per ogni API: payload e risposta con la tabella (nome, tipo, descrizione) e l'esempio JSON; un corpo vuoto si
@@ -104,9 +105,11 @@ Regole per le chiamate al backend: servizi e mock, ambienti, contratti, date e h
   letti" in `form-e-validazioni.md`.
 - I documenti del collega backend (`shared documentation/backend/`, `shared documentation/Informazioni per il
   frontend/` e tutto quello che sta in `backend/`) non si modificano mai: si leggono soltanto. Unica eccezione, decisa
-  dall'utente: in `Informazioni per il frontend/Impostazioni - Risposte del backend.md` si aggiunge, sotto ogni richiesta
-  del backend al frontend, solo lo stato del frontend (fatto, da fare, risposta), senza cambiare il suo testo. Nostri
-  sono i documenti del frontend, quelli delle API che generiamo e i documenti delle richieste.
+  dall'utente: in tre documenti di `Informazioni per il frontend/` (`Impostazioni - Risposte del backend.md`,
+  `Account, Configurazione Mappa e Mappa - Risposte del backend.md` e `Richieste del 2026-12-14 - Risposte del
+  backend.md`) si aggiunge, sotto ogni richiesta o domanda del backend al frontend, solo lo stato del frontend (fatto,
+  da fare, risposta), senza cambiare il suo testo. Nostri sono i documenti del frontend, quelli delle API che
+  generiamo e i documenti delle richieste.
 
 ## Date, orari e header
 
@@ -141,32 +144,34 @@ Regole per le chiamate al backend: servizi e mock, ambienti, contratti, date e h
 - Il backend risponde con Problem Details (RFC 9457) e un `code` stabile (es. `auth.invalid_credentials`), che è
   **direttamente la chiave di traduzione** sotto `error.` (`error.auth.invalid_credentials`,
   `error.validation.end_before_start`), senza conversioni.
-- La traduzione passa sempre da `ErrorTextBehaviour` (`behaviours/errors/`): `message(segnale)` dà il messaggio dell'errore
-  contenuto in un segnale (`protected readonly errorMessage = this.errorText.message(this.error);`) ed è il modo normale nei
-  componenti, `text(problem)` l'Observable del messaggio, `key(problem)` la chiave da passare ad `appI18nText` (con `[params]="problem.args"`), `instant(code, args)` il testo
-  per un `computed`. I codici non ancora tradotti mostrano `error.unknown`.
+- La traduzione passa sempre da `ErrorTextBehaviour` (`behaviours/errors/`): `message(segnale)` dà il messaggio
+  dell'errore contenuto in un segnale (`protected readonly errorMessage = this.errorText.message(this.error);`) ed è il
+  modo normale nei componenti, `text(problem)` l'Observable del messaggio, `key(problem)` la chiave da passare ad
+  `appI18nText` (con `[params]="problem.args"`), `instant(code, args)` il testo per un `computed`. I codici non ancora
+  tradotti mostrano `error.unknown`.
 - `args` riempie i segnaposto: `{{name}}` nei testi semplici; `{date, date, long}`, `{amount, number, currency}`,
   `{count, plural, …}` per date, importi e plurali (vedi `traduzioni-e-lingue.md`).
-- `toApiProblem` tiene solo `args` semplici (testi e numeri; un testo oltre 200 caratteri si taglia con "…"). Un elenco di testi o di numeri (es. i
-  nomi dei listini di `pricing.period_in_use`, le aliquote di `catalog.vat_rate_not_allowed`) diventa un testo solo,
-  separato da virgole: i primi 20, poi "…", tagliato con "…" oltre i 200 caratteri.
+- `toApiProblem` tiene solo `args` semplici (testi e numeri; un testo oltre 200 caratteri si taglia con "…"). Un elenco
+  di testi o di numeri (es. i nomi dei listini di `pricing.period_in_use`, le aliquote di
+  `catalog.vat_rate_not_allowed`) diventa un testo solo, separato da virgole: i primi 20, poi "…", tagliato con "…"
+  oltre i 200 caratteri.
 - **Il frontend riflette gli errori del backend**: per ogni API si leggono nel codice del backend tutti gli errori che
   può dare (validatori, `DomainException`, permessi) e ognuno va in `ApiErrorCode`, nelle 7 lingue, nei mock, nei
   contratti e collegato al punto giusto dello schermo (sotto il campo, sopra i bottoni, nell'avviso). Se il backend ha
   già un codice per una situazione si usa quello, mai uno diverso chiesto da noi. Un codice che arriva senza `errors[]`
   ma riguarda un campo va sotto quel campo con `apiFieldError` (es. `service-field-errors.ts` di Servizi).
-- **Quello che il backend vuole obbligatorio o limita è obbligatorio e limitato anche nel form** (asterisco, errore sotto
-  il campo, Salva spento): stessi obblighi, stessi valori minimi e massimi, stesse lunghezze. Un limite che l'utente
-  decide di non mettere nel form (es. 50 varianti in Servizi Bar) si scrive nel documento della pagina, e il suo errore
-  del backend si vede lo stesso.
+- **Quello che il backend vuole obbligatorio o limita è obbligatorio e limitato anche nel form** (asterisco, errore
+  sotto il campo, Salva spento): stessi obblighi, stessi valori minimi e massimi, stesse lunghezze. Un limite che
+  l'utente decide di non mettere nel form (es. 50 varianti in Servizi Bar) si scrive nel documento della pagina, e il
+  suo errore del backend si vede lo stesso.
 - I codici del backend sono nell'enum `ApiErrorCode` di `entities/errors/api-error-codes.ts`, un membro per codice
   (es. `ValidationOutOfRange = 'validation.out_of_range'`), lo stesso catalogo di `API_CONTRACTS.docx`; ognuno ha la sua
   traduzione in `error.`. Componenti, mock e test usano sempre il membro (`ApiErrorCode.ValidationOutOfRange`), mai la
   stringa: se un codice cambia, si cambia solo nell'enum. `API_ERROR_CODES` è l'elenco ricavato dall'enum.
 - Anche i mock rispondono in Problem Details (`problem()` in `services/mocks/errors/problem.mock.ts`) come
-  `ProblemDetailsWriter` del backend: `title` uguale al `code`, `type` `https://errors.summerbooking/<code con / al posto
-  dei punti>`, `args` solo quando ci sono, `errors[]` per i campi con il loro `args` (anche `{}`) e `traceId`, e solo
-  con i codici del catalogo (`ApiErrorCode`).
+  `ProblemDetailsWriter` del backend: `title` uguale al `code`, `type` `https://errors.summerbooking/<code con / al
+  posto dei punti>`, `args` solo quando ci sono, `errors[]` per i campi con il loro `args` (anche `{}`) e `traceId`, e
+  solo con i codici del catalogo (`ApiErrorCode`).
 - Ogni errore di una chiamata diventa un `ApiProblem` con `toApiProblem` (`services/api/errors/`); i campi inviati
   dal server si tengono solo se ben formati.
 - Gli errori che non arrivano dal backend ricevono un codice del frontend (`FRONTEND_ERROR_CODES`):
@@ -201,10 +206,10 @@ Regole per le chiamate al backend: servizi e mock, ambienti, contratti, date e h
   (`Access-Control-Expose-Headers: Content-Disposition`): va scritto nelle richieste al backend della pagina.
 - Il salvataggio passa da un link temporaneo con `download` e un indirizzo `blob:` revocato subito dopo, senza cambiare
   la CSP.
-- Un file da mostrare invece che salvare (es. il PDF di "Stampa") va in una nuova scheda: `FileDownloadBehaviour.openTab`
-  la apre vuota al clic, prima della chiamata, perché i browser aprono schede solo al clic; quando il file arriva
-  `show` ce lo porta (`blob:` revocato dopo un minuto). Se la chiamata fallisce la scheda si chiude; se il browser non
-  l'ha aperta il file si salva con `save`.
+- Un file da mostrare invece che salvare (es. il PDF di "Stampa") va in una nuova scheda:
+  `FileDownloadBehaviour.openTab` la apre vuota al clic, prima della chiamata, perché i browser aprono schede solo al
+  clic; quando il file arriva `show` ce lo porta (`blob:` revocato dopo un minuto). Se la chiamata fallisce la scheda si
+  chiude; se il browser non l'ha aperta il file si salva con `save`.
 
 ## Combobox
 
@@ -212,18 +217,18 @@ Regole per le chiamate al backend: servizi e mock, ambienti, contratti, date e h
 - Fanno eccezione gli elenchi che il backend ha già (`GET /api/catalog/lookups/...`), usati così come sono con la loro
   entità: es. le nazioni, `GET /api/catalog/lookups/countries` → `Country` (`code`, `name`); la pagina fa le opzioni
   della tendina dai loro campi.
-- Una sola tendina degli utenti per tutta l'app: `POST /api/identity/property-users/user-combobox`. Quali utenti restituire lo
-  decide il backend.
+- Una sola tendina degli utenti per tutta l'app: `POST /api/identity/property-users/user-combobox`. Quali utenti
+  restituire lo decide il backend.
 - La risposta è un array di `ComboboxItem` (`entities/combobox/combobox-item.ts`, `{ id, value }`: `id` è quello che
   si salva, `value` il testo mostrato), che il componente trasforma in `SelectOption`.
 - Il componente richiede l'elenco a ogni apertura del suo popup, pannello o tab; una risposta lenta di un'apertura
-  precedente non sostituisce quella nuova. Gli elenchi `lookups` del backend (es. le nazioni) si leggono invece una volta
-  per pagina e restano nella cache della pagina (es. `BathhouseConfigurationCacheBehaviour.countries()`).
-- Ogni tendina che legge la sua lista da un'API usa la classe unica `DropdownList` (`behaviours/forms/dropdown-list.ts`),
-  creata con la funzione che chiama l'API, `ErrorTextBehaviour` e, se serve, una funzione da eseguire dopo ogni
-  risposta (es. scegliere la prima voce): `items()` le voci, `isRead()` se sono di una risposta, `loadError()` il testo dell'errore, `load()` la lettura,
-  `retry()` la rilettura dopo un errore, `clear()` al reset, `destroy()` in `ngOnDestroy`. Mai segnali e subscription
-  scritti a mano per una tendina.
+  precedente non sostituisce quella nuova. Gli elenchi `lookups` del backend (es. le nazioni) si leggono invece una
+  volta per pagina e restano nella cache della pagina (es. `BathhouseConfigurationCacheBehaviour.countries()`).
+- Ogni tendina che legge la sua lista da un'API usa la classe unica `DropdownList`
+  (`behaviours/forms/dropdown-list.ts`), creata con la funzione che chiama l'API, `ErrorTextBehaviour` e, se serve, una
+  funzione da eseguire dopo ogni risposta (es. scegliere la prima voce): `items()` le voci, `isRead()` se sono di una
+  risposta, `loadError()` il testo dell'errore, `load()` la lettura, `retry()` la rilettura dopo un errore, `clear()` al
+  reset, `destroy()` in `ngOnDestroy`. Mai segnali e subscription scritti a mano per una tendina.
 - Se la lettura fallisce, sotto il campo compare il messaggio dell'errore (`[error]="<lista>.loadError() ?? ..."`,
   testo di `ErrorTextBehaviour.instant` dal `code`) e la tendina non mostra la sua dicitura (`placeholder` vuoto). Mai
   una lista vuota in silenzio.

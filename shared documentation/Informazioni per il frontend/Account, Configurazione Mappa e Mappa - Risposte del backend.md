@@ -13,6 +13,10 @@ Due regole valgono per tutte e tre le pagine:
   resta per la versione superata.
 - **Il giorno di «oggi» è quello dello stabilimento**, non quello dell'header `X-Time-Zone`.
 
+**Frontend**: fatto: i salvataggi di queste pagine (`PUT /api/identity/me` e `PUT /api/catalog/map/spots/{id}`) mandano
+sempre `If-Match`, e il 428 mostra il suo messaggio come gli altri errori, non come conflitto. Per il giorno di «oggi»
+niente da fare: la Mappa manda sempre il giorno mostrato in `date`.
+
 ---
 
 ## 1. Account
@@ -34,6 +38,9 @@ Tutti i campi di prima, più:
   mandato senza `+` (con il `+` è accettato lo stesso).
 - `version` cambia solo per i campi che il popup salva: non per lingua, ruolo, password o accessi. È diversa dalla
   versione di `get-selected-user` di Gestione utenti.
+
+**Frontend**: fatto: il popup Account legge i campi nuovi (`Me`, `entities/account/me.ts`) e nel `PUT` rimanda il
+prefisso senza `+` e la `version` letta in `If-Match`.
 
 ### `PUT /api/identity/me`
 
@@ -61,6 +68,12 @@ Come nel vostro documento, tranne:
 - `phoneIsContact` vero senza `phone`: 400 con `validation.invalid` su `phoneIsContact`.
 - Per gli account cliente le caselle «Abilita», i suoni, la mappa, le novità e la 2FA si ignorano.
 
+**Frontend**: fatti il corpo senza `username` (`UpdateMeRequest`), il nuovo access token di `session` usato subito
+(`AuthBehaviour.renewWith`), gli errori di password, tentativi e codice dell'email, e il cellulare obbligatorio quando
+la sua casella «Abilita» è accesa (`invalidate.account.contact_phone_required`). Da fare, insieme
+all'impersonificazione, che il frontend non ha ancora: «Salva» spento in impersonificazione. Oggi il 403
+`auth.not_allowed_while_impersonating` compare tradotto sopra i bottoni.
+
 ### Email nuove
 
 Il codice al nuovo indirizzo, l'avviso al vecchio indirizzo, l'avviso della 2FA spenta e l'avviso del cambio password.
@@ -75,6 +88,10 @@ deve passare da `POST /api/identity/auth/login/verify-otp`, con il codice, ogni 
 `auth.otp_locked`). **Mostrate l'interruttore solo dopo aver gestito quel passaggio nel login**: altrimenti chi lo
 accende resta fuori dal gestionale.
 
+**Frontend**: fatto così: l'interruttore «Autenticazione a due fattori» c'è, ma si può solo spegnere: letto spento è
+disabilitato (`account-popup.ts`). Si potrà accendere quando il login gestirà
+`POST /api/identity/auth/login/verify-otp`, che il frontend non chiama ancora.
+
 ### `POST /api/identity/me/password` e `DELETE /api/identity/me`
 
 - Stesso contatore dei tentativi del `PUT` (429 `auth.too_many_attempts`).
@@ -84,11 +101,18 @@ accende resta fuori dal gestionale.
   maiuscole, minuscole e numeri. Se il popup li impone, una password creata da Gestione utenti o dal reset può essere
   rifiutata dal popup anche se è valida. Vi consigliamo di togliere quel controllo.
 
+**Frontend**: fatto: la nuova password chiede solo da 8 a 128 caratteri, come Gestione utenti (`PASSWORD_MIN_LENGTH` e
+`PASSWORD_MAX_LENGTH`); una password troppo comune la rifiuta il backend, con `validation.password_too_common` sotto
+Nuova password.
+
 ### Registro
 
 Voci nuove, categoria Security: `identity.email_code_requested`, `identity.email_code_failed`, `identity.email_changed`,
 `identity.two_factor_enabled`, `identity.two_factor_disabled`, `identity.current_password_failed`,
 `identity.current_password_locked`. Mai password né codici. Le restituisce `GET /api/audit/action-codes`.
+
+**Frontend**: fatto: le sette voci hanno il loro testo nelle 7 lingue, nella schermata Log di Gestione utenti
+(`management.settings.user_management.logs.actions.identity.*`).
 
 ---
 
@@ -110,6 +134,11 @@ Voci nuove, categoria Security: `identity.email_code_requested`, `identity.email
   - Ordine degli errori: 428, poi stabilimento (403/404), poi 400, poi 404 della postazione, poi 409 della versione,
     poi gli altri.
 
+**Frontend**: fatti le aree, Ticket compreso, riconosciute da `isArea` di articoli e postazioni; «Max» facoltativo
+(vuoto manda `null`); `PUT /api/catalog/map/spots/{id}` con tutto il modello e la `version` della postazione in
+`If-Match`; il 409 `map.spot_booked` in `app-alert-popup`. Da fare i posti del Ticket nella nuova prenotazione dal
+gestionale, che non c'è ancora; il dettaglio della prenotazione rimanda già `seats` per ogni riga con `isArea` vero.
+
 ### Diverso dal documento
 
 - **Max di un'area sotto i posti già prenotati**: avviso con forzatura, come per il magazzino. La `PUT` risponde 409
@@ -126,6 +155,16 @@ Voci nuove, categoria Security: `identity.email_code_requested`, `identity.email
 - **Icone degli elementi spiaggia: domanda per voi.** Le icone servono anche al sito pubblico e all'app, che non hanno
   le vostre: le vogliamo caricare anche nel backend, così `iconUrl` è pieno per tutti. Ci mandate i file, compresi
   Bar, Ingresso e Torretta? E questo riapre le API 1-3 di `impostazioni/Configura mappa`, che avevamo rinviato?
+
+**Frontend**: fatti l'avviso «Area già prenotata» per il 409 `map.area_overbooked`, che con la conferma rimanda la
+stessa richiesta con `force=true`; un solo elemento spiaggia sul rettangolo delle caselle scelte (il pannello controlla
+che sia un rettangolo prima di chiamare); le icone del frontend scelte dal `code` (`beachElementIconOf`). Alla domanda
+sulle icone: sì, i 10 PNG, compresi Bar, Ingresso e Torretta, sono in
+`shared documentation/Modifiche per il backend/Icone elementi spiaggia/` (sezione 1 di
+`Configurazione Mappa - Frontend requests.md`). E sì, le API 1-3 di
+`impostazioni/Configura mappa - Frontend requests.md`, con il controllo di versione della sezione 4, si possono fare
+ora: nomi e immagini di sfondi e icone sono definitivi, in `shared documentation/Modifiche per il backend/Icone mappa/`
+(87 file).
 
 ---
 
@@ -145,6 +184,10 @@ Voci nuove, categoria Security: `identity.email_code_requested`, `identity.email
   senza righe di prenotazione; una postazione con solo una riserva conta come libera), con il primo giorno **dopo
   `to`** in cui una prenotazione la occupa, oppure `null`. È il dato per «Nascondi data in cui una postazione libera
   sarà occupata in futuro». Non tiene conto di mattina e pomeriggio.
+
+**Frontend**: fatto: la pagina usa `from`, `to` e `channel` di `occupants` (date del riquadro e prenotazioni online) e
+manda solo `date`, un giorno. `freeSpots` non lo usa ancora: «Nascondi data in cui una postazione libera sarà occupata
+in futuro» si salva nel popup Account, ma la Mappa non lo applica.
 
 ### `GET /api/booking/map/reservations?date=&to=` (nuova)
 
@@ -171,6 +214,17 @@ Sono gli stessi valori del dettaglio completo `GET /api/booking/reservations/{id
   accetta che bagnino e affiliato le vedano, a condizione che il gestionale cancelli i dati salvati sul dispositivo
   all'uscita e comunque dopo pochi giorni. Confermateci che lo fate.
 
+**Frontend**: fatto: il dettaglio breve si legge in parallelo con la mappa (`BookingMapService.day`); gli eventi in
+tempo reale il frontend non li ha ancora. Il nome storico della convenzione eliminata ci serve: è chiesto nella sezione
+1 di `Mappa - Frontend requests.md`. Finché manca, il pannello mostra «Convenzione eliminata».
+
+**Frontend**: confermato per quello che il gestionale fa oggi: non salva sul dispositivo nessun dato delle prenotazioni.
+Le risposte dell'API non entrano nella cache HTTP del browser (`noStoreInterceptor`, con `withFetch()`), il service
+worker conserva solo codice, immagini, font e traduzioni (`ngsw-config.json`, senza `dataGroups`), e `localStorage` e
+`sessionStorage` tengono solo la lingua, i segni della sessione e lo `state` di Stripe: le note restano nella memoria
+della pagina finché è aperta. La Mappa senza rete è solo pianificata (oggi e domani, cancellati all'uscita). L'header
+`Cache-Control: no-store` nelle risposte dell'API è chiesto nella sezione 2 di `Mappa - Frontend requests.md`.
+
 ### `noteUpdatedByName`
 
 In `ReservationDto` (e quindi nel dettaglio breve), dopo `noteUpdatedBy`:
@@ -179,7 +233,13 @@ In `ReservationDto` (e quindi nel dettaglio breve), dopo `noteUpdatedBy`:
   permesso come il resto;
 - in ogni altro caso `null`, e **mai l'email del cliente**.
 
+**Frontend**: fatto: sotto le note il pannello della prenotazione mostra «Ultima modifica» con `noteUpdatedAt` e
+`noteUpdatedByName`.
+
 ### Da allineare
 
 - Il «pallino rosso» di primo giorno senza check-in: la specifica dice `isFirstDay && !isCheckedIn`, il gestionale usa
   solo `!isCheckedIn`.
+
+**Frontend**: fatto: il pallino rosso c'è solo con `isFirstDay` vero e `isCheckedIn` falso (`awaitsCheckIn` in
+`views/beachmap/beachmap.ts`), nei riquadri e con le prenotazioni nascoste.

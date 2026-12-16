@@ -20,10 +20,21 @@ ombrellone e articoli personalizzati), ognuno con Modifica, Annulla e Salva, e i
 Caricamento ed eliminazione dello sfondo personalizzato e "Reimposta mappa" usano le API che ci sono già, così come sono
 (sotto, "API esistenti usate così come sono"), salvo il campo `name` della sezione 3 nelle loro risposte.
 
-Per ora le sezioni 1, 2 e 3 sono rimandate finché la configurazione della mappa non è definita (2.15 di
-`Informazioni per il frontend/Impostazioni - Risposte del backend.md`), e con loro la sezione 4, che riguarda le API 1 e
-2. Come salvare sfondi e icone lo sviluppatore backend l'ha già deciso: vedi "Come si salvano" in "Sfondi e icone sono
-nomi del frontend" (Regole comuni).
+**Le sezioni 1, 2, 3 e 4 si possono fare ora**: la configurazione della mappa, condizione del 2.15 di
+`Informazioni per il frontend/Impostazioni - Risposte del backend.md`, è definita. I nomi di sfondi e icone sono quelli
+definitivi (tabella in "Sfondi e icone sono nomi del frontend") e le immagini sono pronte nella cartella
+`shared documentation/Modifiche per il backend/Icone mappa/`. Come salvare sfondi e icone lo sviluppatore backend l'ha
+già deciso: vedi "Come si salvano" nella stessa sezione.
+
+Il frontend chiama già queste API. Finché mancano, la pagina funziona solo in parte:
+
+- Salva di "Imposta sfondo" (uno sfondo del frontend) e di "Imposta reticolo" (file, articoli per fila, inclinazione e
+  icone) chiamano rotte che non esistono (`Module.Catalog/Endpoints/MapEndpoints.cs` ha solo `PUT /settings` e le
+  `PUT` delle icone), quindi danno errore;
+- senza `name` in `GET /api/catalog/map/settings` la pagina non mostra lo sfondo e le icone scelti; senza `name` in
+  `settings` di `GET /api/catalog/map` le pagine Mappa e Configurazione non mostrano lo sfondo scelto fra quelli del
+  frontend, e hanno l'icona di riserva (il quadrato verde, `MixedSpot6`) su ombrelloni e articoli nella Mappa e sugli
+  articoli in Configurazione.
 
 ## Regole comuni
 
@@ -35,8 +46,8 @@ nomi del frontend" (Regole comuni).
   `PUT /api/catalog/map/icons/custom-articles/{variant}` restano come sono. Il frontend non le usa: le sostituiscono,
   per lui, le API 1 e 2.
 - **Permesso dell'API 3**: `CatalogRead`, come oggi.
-- **Permesso**: `CatalogSettings`, come `PUT /api/catalog/map/settings`. Senza permesso 403 `auth.forbidden`; senza
-  token valido 401 `auth.unauthenticated`.
+- **Permesso delle API 1 e 2**: `CatalogSettings`, come `PUT /api/catalog/map/settings`. Senza permesso 403
+  `auth.forbidden`; senza token valido 401 `auth.unauthenticated`.
 - **Stabilimento**: lo prende dal token (`CurrentProperty.IdAsync`), come le altre API del Catalog: nessuna richiesta lo
   contiene. Token senza stabilimento: 403 `catalog.property_required`; stabilimento che non esiste: 404
   `catalog.property_not_found`. Se lo stabilimento non ha ancora una mappa, la crea come fa oggi
@@ -63,8 +74,8 @@ immagini stanno nell'app: al backend manda il nome e dal backend vuole indietro 
 | Postazioni occupate (solo nella colonna Occupato degli articoli personalizzati) | `OccupiedSpot1`, `OccupiedSpot2`, … `OccupiedSpot50` |
 | Ombrellone occupato (solo questa postazione mista) | `MixedSpot1` |
 
-- I nomi si confrontano così come sono scritti (maiuscole comprese), senza spazi ai lati. Un nome fuori da questi elenchi
-  è un errore di validazione.
+- I nomi si confrontano così come sono scritti (maiuscole comprese), senza spazi ai lati. Un nome fuori da questi
+  elenchi è un errore di validazione.
 - Il backend salva il nome ricevuto (sezioni 1 e 2) senza spazi ai lati e, quando la pagina rilegge le impostazioni
   (sezione 3), restituisce esattamente il nome salvato.
 - **Come si salvano**, come ha deciso lo sviluppatore backend (2.15 di
@@ -76,15 +87,16 @@ immagini stanno nell'app: al backend manda il nome e dal backend vuole indietro 
   come aggiungerlo e come legarlo alle mappe lo decide lo sviluppatore backend.
 - **Lo stato non conta**: un'icona del catalogo ne ha uno solo (`MapIcon.Type`), mentre lo stesso nome può stare in
   Libero e in Occupato. Il controllo di oggi sullo stato (`MapSettingsService.IconAsync`) qui non va usato: rifiuterebbe
-  un'icona valida con 422 `map.icon_not_allowed`, che dalle API 1 e 2 non esce mai (il frontend non conosce quel codice).
+  un'icona valida con 422 `map.icon_not_allowed`, che dalle API 1 e 2 non esce mai (il frontend non conosce quel
+  codice).
 - **Sito pubblico e snapshot**: la stessa `MapSettingsDto` va in `GET /api/catalog/public/bathhouses/{slug}/map`
   (`PublicBathhouseService.MapAsync`, `MapProjection.MapAsync`) e nello snapshot `beach_map` (`ConfigSnapshotBuilder`).
   Ogni sfondo e ogni icona scelti con un nome hanno in `url` un'immagine vera, quella del catalogo.
 - **Le immagini sono già pronte e vanno solo caricate** nel catalogo: sono nella cartella
   `shared documentation/Modifiche per il backend/Icone mappa/`, una per ogni nome degli elenchi qui sopra, con il nome
   come nome del file (87 file). Come metterle nel catalogo lo decide lo sviluppatore backend.
-  - Sfondi: `BackgroundBeach.png` (1914×936) e `BackgroundBoardwalk.webp` (1914×1077).
-  - `Umbrella1.png` … `Umbrella2.png` e `MixedSpot1.png` … `MixedSpot19.png`: 512×512, sfondo trasparente.
+  - Sfondi: `BackgroundBeach.png` e `BackgroundBoardwalk.webp`, 1256×614 tutti e due.
+  - `Umbrella1.png`, `Umbrella2.png` e `MixedSpot1.png` … `MixedSpot19.png`: 512×512, sfondo trasparente.
   - `FreeSpot1.png` … `FreeSpot14.png` e `OccupiedSpot1.png` … `OccupiedSpot50.png`: nella misura dei mockup (da 48
     a 97 pixel di lato), sfondo trasparente.
   - Sono tutte PNG o WebP e nessuna supera i 5 MB, quindi passano i controlli degli upload
@@ -223,8 +235,8 @@ In una sola transazione, tutto o niente:
 
 1. Stabilimento dal token: 403 `catalog.property_required` / 404 `catalog.property_not_found`.
 2. Validazione: se non va, 400 e nient'altro.
-3. Controllo di versione (sezione 4): senza `If-Match` 428 `resource.precondition_required`; se non è più la `configurationVersion` della mappa,
-   409 `resource.version_conflict` e nient'altro.
+3. Controllo di versione (sezione 4): senza `If-Match` 428 `resource.precondition_required`; se non è più la
+   `configurationVersion` della mappa, 409 `resource.version_conflict` e nient'altro.
 4. Come oggi `SaveSettingsAsync`: se una postazione già sulla mappa resterebbe fuori dal nuovo reticolo, 409
    `map.spots_outside_grid` con `args.rows` e `args.columns`, le misure minime che servono. Ridurre il reticolo non
    elimina postazioni.
@@ -308,14 +320,15 @@ scelte. Serve un campo **`name`** nello sfondo e in ogni icona:
 - Il resto della risposta non cambia: `iconId`, `url`, `isDefault`, `isCustom`, `rows`, `columns`, `tiltDegrees`,
   `backgroundColor`, `resetDeletesBookings`, e `customArticles` sempre con 8 voci, una per `variant` da 1 a 8. Degli
   sfondi e delle icone scelti con un nome `url` è l'immagine per sito e snapshot ("Sfondi e icone sono nomi del
-  frontend"): il gestionale non la usa. Dello sfondo caricato il frontend usa `url` per l'anteprima, come oggi, e solo se
-  è un link https o dell'app (`Informazioni stabilimento - Frontend requests.md`, sezione 9). In più ci sono
+  frontend"): il gestionale non la usa. Dello sfondo caricato il frontend usa `url` per l'anteprima, come oggi, e solo
+  se è un link https o dell'app (`Informazioni stabilimento - Frontend requests.md`, sezione 9). In più ci sono
   `backgroundVersion` e `configurationVersion` della sezione 4 (nell'esempio sotto, in fondo).
 - Vale per ogni risposta che contiene `MapSettingsDto`: `GET` e `PUT /api/catalog/map/settings`, `POST` e
   `DELETE /api/catalog/map/background`, `PUT /api/catalog/map/icons/umbrella` e
   `PUT /api/catalog/map/icons/custom-articles/{variant}`, e `settings` di `GET /api/catalog/map`,
   `POST /api/catalog/map/reset` e delle API di file e colonne (`/api/catalog/map/rows` e `/api/catalog/map/columns`:
-  aggiunta, eliminazione e svuotamento). Questa pagina usa `GET /settings`, `POST` e `DELETE /background` e `POST /reset`.
+  aggiunta, eliminazione e svuotamento). Questa pagina usa `GET /settings`, `POST` e `DELETE /background` e
+  `POST /reset`.
 
 ```json
 {
@@ -326,21 +339,21 @@ scelte. Serve un campo **`name`** nello sfondo e in ogni icona:
   "background": { "iconId": null, "name": "BackgroundBeach", "url": "https://cdn.summerbooking.it/backgrounds/BackgroundBeach.png", "isCustom": false },
   "icons": {
     "umbrella": {
-      "free": { "iconId": null, "name": "Umbrella1", "url": "https://cdn.summerbooking.it/icons/Umbrella1.svg", "isDefault": false },
-      "occupied": { "iconId": null, "name": "MixedSpot1", "url": "https://cdn.summerbooking.it/icons/MixedSpot1.svg", "isDefault": false }
+      "free": { "iconId": null, "name": "Umbrella1", "url": "https://cdn.summerbooking.it/icons/Umbrella1.png", "isDefault": false },
+      "occupied": { "iconId": null, "name": "MixedSpot1", "url": "https://cdn.summerbooking.it/icons/MixedSpot1.png", "isDefault": false }
     },
     "customArticles": [
       {
         "variant": 1,
         "icons": {
-          "free": { "iconId": null, "name": "MixedSpot2", "url": "https://cdn.summerbooking.it/icons/MixedSpot2.svg", "isDefault": false },
-          "occupied": { "iconId": null, "name": "MixedSpot3", "url": "https://cdn.summerbooking.it/icons/MixedSpot3.svg", "isDefault": false }
+          "free": { "iconId": null, "name": "MixedSpot2", "url": "https://cdn.summerbooking.it/icons/MixedSpot2.png", "isDefault": false },
+          "occupied": { "iconId": null, "name": "MixedSpot3", "url": "https://cdn.summerbooking.it/icons/MixedSpot3.png", "isDefault": false }
         }
       },
       {
         "variant": 2,
         "icons": {
-          "free": { "iconId": null, "name": "MixedSpot8", "url": "https://cdn.summerbooking.it/icons/MixedSpot8.svg", "isDefault": false },
+          "free": { "iconId": null, "name": "MixedSpot8", "url": "https://cdn.summerbooking.it/icons/MixedSpot8.png", "isDefault": false },
           "occupied": { "iconId": "0b7d0f7e-6f3a-4c1e-9d2b-5a8e4c3f2a10", "name": null, "url": "https://cdn.summerbooking.it/icons/ombrellone-occupato.svg", "isDefault": true }
         }
       }
@@ -372,11 +385,11 @@ gestore:
    - riga 60, nessuna icona scelta (icona predefinita del backend): `Name` = `null`;
    - righe 73-75, sfondo: `Name` = il nome salvato, `null` con `IsCustomTemplate`.
    Tutte le API dell'elenco sopra passano da qui, quindi non serve altro.
-4. **Mappe salvate prima di questa modifica**, o con `PUT /api/catalog/map/settings` e le API `PUT /api/catalog/map/icons/...`,
-   che lavorano con gli id del catalogo: `name` è il codice della loro voce del catalogo, se è uno dei nomi degli
-   elenchi, altrimenti `null` con `isDefault` falso (vedi sopra). Uno sfondo del catalogo senza nome non
-   sceglie nessuna casella; un'icona senza nome compare come "Icona non esistente" e l'utente ne sceglie un'altra o la
-   svuota prima di salvare.
+4. **Mappe salvate prima di questa modifica**, o con `PUT /api/catalog/map/settings` e le API
+   `PUT /api/catalog/map/icons/...`, che lavorano con gli id del catalogo: `name` è il codice della loro voce del
+   catalogo, se è uno dei nomi degli elenchi, altrimenti `null` con `isDefault` falso (vedi sopra). Uno sfondo del
+   catalogo senza nome non sceglie nessuna casella; un'icona senza nome compare come "Icona non esistente" e l'utente ne
+   sceglie un'altra o la svuota prima di salvare.
 
 ## 4. Controllo di versione sui salvataggi
 
@@ -393,8 +406,9 @@ Le due versioni ci sono già, mai `null`, in ogni `MapSettingsDto` (le risposte 
 - Il 409 `resource.version_conflict` si controlla dopo validazione e stabilimento e prima di
   `map.spots_outside_grid`.
 - **Controllo e salvataggio sono una cosa sola**: di due salvataggi della stessa API nello stesso momento con lo stesso
-  `If-Match` uno risponde 204 e l'altro 409 `resource.version_conflict`; mai i dati di tutti e due mescolati, mai un 500.
-  Vale anche per il primo in assoluto dello stabilimento, e per i due riquadri salvati insieme: riescono tutti e due.
+  `If-Match` uno risponde 204 e l'altro 409 `resource.version_conflict`; mai i dati di tutti e due mescolati, mai
+  un 500. Vale anche per il primo in assoluto dello stabilimento, e per i due riquadri salvati insieme: riescono
+  tutti e due.
 
 ### API coinvolte
 
@@ -462,8 +476,8 @@ API 3, con un token con `catalog.read` e `catalog.settings`:
    `null` e `isDefault` falso.
 6. `POST /api/catalog/map/reset`: in `settings` gli stessi nomi di prima (il reset non tocca sfondo e icone).
 7. Ogni `name` restituito è uno dei nomi degli elenchi, identico a quello salvato.
-8. Dopo `update-background` e `update-configuration` con l'esempio: `GET /api/catalog/public/bathhouses/{slug}/map` ha lo
-   sfondo e le icone con un `url` che si apre. Una mappa con icone scelte prima con gli id del catalogo, salvata con
+8. Dopo `update-background` e `update-configuration` con l'esempio: `GET /api/catalog/public/bathhouses/{slug}/map` ha
+   lo sfondo e le icone con un `url` che si apre. Una mappa con icone scelte prima con gli id del catalogo, salvata con
    `update-configuration`: la rilettura non ha nessuna icona con `name` `null` e `isDefault` falso.
 
 API 4, con un token con `catalog.read` e `catalog.settings`:
@@ -482,7 +496,7 @@ API 4, con un token con `catalog.read` e `catalog.settings`:
    `configurationVersion` di prima; `update-background` con la `backgroundVersion` della risposta: 204; con quella di
    prima del caricamento: 409.
 6. `update-background` o `update-configuration` senza `If-Match`: 428 `resource.precondition_required`.
-7. Mappa mai configurata, e mappa con la riga eliminata: `update-configuration` e poi `update-background` con le versioni
-   lette: 204 tutti e due.
+7. Mappa mai configurata, e mappa con la riga eliminata: `update-configuration` e poi `update-background` con le
+   versioni lette: 204 tutti e due.
 8. Due `update-configuration` nello stesso momento con lo stesso `If-Match` e valori diversi, anche su una mappa mai
    configurata: uno 204 e uno 409, mai 500.

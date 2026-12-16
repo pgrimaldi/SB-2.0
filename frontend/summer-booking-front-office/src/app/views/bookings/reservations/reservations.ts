@@ -224,6 +224,9 @@ export class Reservations {
   private readonly isCustomersReadDenied = inject(PermissionBehaviour).isDenied(
     Permission.CustomersRead,
   );
+  private readonly isAmountsDenied = inject(PermissionBehaviour).isDenied(
+    Permission.BookingsAmounts,
+  );
   protected readonly columns = computed<readonly TableColumn<ReservationRow>[]>(() => [
     {
       field: 'customerName',
@@ -233,10 +236,10 @@ export class Reservations {
     },
     { field: 'dateFrom', header: this.headers().date_from, sortable: true },
     { field: 'dateTo', header: this.headers().date_to, sortable: true },
-    { field: 'paymentStatus', header: this.headers().payment_status, width: 18 },
-    { field: 'spotLabels', header: this.headers().spots },
-    { field: 'total', header: this.headers().total },
-    { field: 'balanceDue', header: this.headers().balance_due },
+    { field: 'paymentStatus', header: this.headers().payment_status, width: 18, sortable: true },
+    { field: 'spotLabels', header: this.headers().spots, sortable: true },
+    { field: 'total', header: this.headers().total, sortable: !this.isAmountsDenied() },
+    { field: 'balanceDue', header: this.headers().balance_due, sortable: !this.isAmountsDenied() },
   ]);
   protected readonly isDeleteDenied = inject(PermissionBehaviour).isDenied(
     Permission.BookingsDelete,

@@ -329,7 +329,7 @@ periodo", con i periodi della stagione corrente (parte 3).
   - i limiti 1-50 per le righe e 1-80 per le colonne;
   - la mappa eliminata trattata come mai salvata.
 
-**Frontend**: fatti `weekdays` e `maxPerSlot` rimandati come letti, il controllo di versione sulle API di mappa esistenti e i limiti 1-50 e 1-80, gli id delle fasce di Servizi orari e il 409 `service.time_slot_in_use` (avviso con durata, orari della disponibilità e prenotazioni). Per `averageMealMinutes` vedi 4.1.
+**Frontend**: fatti `weekdays` e `maxPerSlot` rimandati come letti, gli id delle fasce di Servizi orari e il 409 `service.time_slot_in_use` (avviso con durata, orari della disponibilità e prenotazioni). In Configura mappa il frontend legge `backgroundVersion` e `configurationVersion` e li rimanda in `If-Match` nei due salvataggi, con i limiti 1-50 e 1-80. Configura mappa §1-3: la configurazione della mappa è definita, i nomi di sfondi e icone sono quelli definitivi e le immagini sono in `Modifiche per il backend/Icone mappa/`; le sezioni 1-4 di `Configura mappa - Frontend requests.md` si possono fare. Per `averageMealMinutes` vedi 4.1.
 
 ---
 
@@ -347,12 +347,12 @@ periodo", con i periodi della stagione corrente (parte 3).
 
 **Risposte del frontend**:
 
-1. Non è il check-in: è «Segnala ingresso» del pannello della prenotazione (`POST /api/booking/reservations/{id}/entrances`), che l'operatore con il permesso `bookings.checkin` fa su una postazione, per il giorno. Oggi il registro ha solo `booking.entrance_removed`: al posto di `booking.arrival_reported` chiediamo `booking.entrance_added` quando l'ingresso si aggiunge (Gestione utenti §9).
+1. Non è il check-in: è «Segnala ingresso» del pannello della prenotazione (`POST /api/booking/reservations/{id}/entrances`), che l'operatore con il permesso `bookings.checkin` fa su una postazione, per il giorno. Al posto di `booking.arrival_reported` il registro ha `booking.entrance_added`, scritto quando l'ingresso si aggiunge: il frontend ne ha il testo, ma l'azione non è ancora nel filtro Azione del Log (`AUDIT_ACTIONS`).
 2. Sì: il frontend usa già i codici snake_case, in lettura e in scrittura.
 3. Sì: la tendina c'è nel popup dei periodi della stagione successiva.
 4. Per il backend basta il nome: la descrizione resta facoltativa. Nel pannello dei servizi il frontend la chiede comunque nella lingua principale (2.4).
 5. Per ora basta lo stesso Excel: "Stampa" è spento e il file si scarica con "Esporta". Se servirà un PDF, lo chiederemo nel documento delle richieste di Gestione utenti.
-6. Le pagine delle Impostazioni non chiamano più le rotte vecchie che hanno un'API nuova: `GET /`, `POST /` e `PATCH /{userId}` di `/api/identity/property-users`; `GET /`, `POST /`, `PUT /{id}`, `DELETE /{id}` e `bulk-delete` di `/api/catalog/inventory-items`; `PUT /` e `PUT /amenities` di `/api/catalog/property-info`; lista, lettura, creazione, modifica, eliminazione e duplicazione REST di `/services`, `/automatic-prices`, `/table-services`, `/price-lists` e `/discounts`; `GET /` e `DELETE /{id}` di `/sectors`. Se servono al sito pubblico o all'app lo sa il backend. Il frontend chiama ancora, e vanno tenute perché non hanno un'API nuova: `DELETE /api/identity/property-users/{userId}` (Gestione utenti), `GET /api/catalog/inventory-items/{id}` (Impostazioni magazzino), `POST /api/catalog/sectors` e `PUT /sectors/{id}` (Settori e file), `POST` e `DELETE /services/{id}/image`, `POST /automatic-prices/{id}/image` (Servizi). `GET /api/catalog/property-info` serve solo per lo `slug` di Prenotazioni online: chiediamo lo `slug` in `GET /api/catalog/online-settings` (Prenotazioni online §5); fino ad allora va tenuta.
+6. Le pagine delle Impostazioni non chiamano più le rotte vecchie che hanno un'API nuova: `GET /`, `POST /` e `PATCH /{userId}` di `/api/identity/property-users`; `GET /`, `POST /`, `PUT /{id}`, `DELETE /{id}` e `bulk-delete` di `/api/catalog/inventory-items`; `PUT /` e `PUT /amenities` di `/api/catalog/property-info`; lista, lettura, creazione, modifica, eliminazione e duplicazione REST di `/services`, `/automatic-prices`, `/table-services`, `/price-lists` e `/discounts`; `GET /` e `DELETE /{id}` di `/sectors`. Se servono al sito pubblico o all'app lo sa il backend. Il frontend chiama ancora, e vanno tenute perché non hanno un'API nuova: `DELETE /api/identity/property-users/{userId}` (Gestione utenti), `GET /api/catalog/inventory-items/{id}` (Impostazioni magazzino), `POST /api/catalog/sectors` e `PUT /sectors/{id}` (Settori e file), `POST` e `DELETE /services/{id}/image`, `POST` e `DELETE /automatic-prices/{id}/image` (Servizi). `GET /api/catalog/property-info` il gestionale non la chiama più: lo `slug` di Prenotazioni online arriva da `GET /api/catalog/online-settings`.
 
 ---
 
@@ -370,7 +370,8 @@ I codici degli enum sotto sono scritti nella forma della 2.8, che attende la vos
 accettato. `averageMealMinutes` può essere `null`. Senza durata il tavolo resta occupato **1 ora e 30**: lo calcola il
 backend, l'API restituisce `null` com'è salvato. Nel pannello conviene dirlo vicino al campo («se vuoto: 1 ora e 30»).
 
-**Frontend**: il campo è già facoltativo (la voce "Nessuna durata" manda `null`); la nota "se vuoto: 1 ora e 30" vicino al campo non c'è ancora.
+**Frontend**: fatto: il campo è facoltativo (la voce "Nessuna durata" manda `null`) e la (i) accanto al campo dice
+che senza durata il tavolo resta occupato 1 ora e 30.
 
 ### 4.2 Database: `bookingTypology`
 
@@ -455,3 +456,5 @@ cambia rispetto a oggi. Il gestionale avvisa e lascia forzare.
 6. **Configura mappa §1-3** quando la configurazione è definita; **Stripe** con il modulo Payment.
 
 Le API nuove che usano gli enum partono dopo la risposta alla domanda 2 della parte 3.
+
+**Frontend**: la domanda 2 ha la sua risposta (parte 3); la configurazione della mappa è definita, quindi Configura mappa §1-3 si può fare (vedi 2.15).

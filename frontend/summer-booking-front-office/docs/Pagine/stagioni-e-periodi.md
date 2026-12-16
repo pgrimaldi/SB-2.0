@@ -102,8 +102,9 @@ Rotta `/settings/seasons` · vista `views/settings/seasons/` (`Seasons`, `app-se
 - `SeasonPeriodItem` ha i nomi del backend: `key` (numero, da 0, unico per le due stagioni: il backend ha un solo
   contatore), `name`, `ranges` (`SeasonPeriodInterval`: `startsOn`, `endsOn`), `continuesPeriodKey` (solo Prossima
   Stagione: la `key` del periodo corrente che il periodo continua, perché il rinnovo di una prenotazione li abbina per
-  `key`; altrimenti `null`) e `version`, la versione del periodo (nome e intervalli: vedi "Controllo di versione"). Il backend manda i giorni senza ora (`2026-05-01`), che `SeasonService` converte a
-  mezzanotte UTC per la pagina e riconverte quando li manda. Gli intervalli non hanno un id.
+  `key`; altrimenti `null`) e `version`, la versione del periodo (nome e intervalli: vedi "Controllo di versione"). Il
+  backend manda i giorni senza ora (`2026-05-01`), che `SeasonService` converte a mezzanotte UTC per la pagina e
+  riconverte quando li manda. Gli intervalli non hanno un id.
 
 ### Righe degli intervalli
 
@@ -186,9 +187,8 @@ Rotta `/settings/seasons` · vista `views/settings/seasons/` (`Seasons`, `app-se
     `GET /api/catalog/tariff-periods` all'apertura del popup (`DropdownList`: se la lettura fallisce l'errore va sotto
     la tendina e si riprova aprendola). La scelta va in `continuesPeriodKey`.
   - Salva manda `SeasonPeriodAddRequest` (`name`, `ranges` come giorni, `continuesPeriodKey`) all'API del backend
-    `POST /api/catalog/tariff-periods` (o `/api/catalog/next-season/tariff-periods`), API del backend (la `key` non si riusa
-    mai): risponde 201
-    con il periodo creato (con la sua `key`), che la tab non usa: ricarica i periodi.
+    `POST /api/catalog/tariff-periods` (o `/api/catalog/next-season/tariff-periods`; la `key` non si riusa mai):
+    risponde 201 con il periodo creato (con la sua `key`), che la tab non usa: ricarica i periodi.
   - Errori del backend: `name`, `pricing.period_name_taken` e `validation.max_length` sotto il nome; `ranges`,
     `ranges[i]` e `pricing.period_outside_season` sotto il calendario; `pricing.period_key_taken` (il periodo scelto
     lo continua già un altro, salvato intanto) e `pricing.period_not_found` con un periodo scelto (eliminato intanto)
@@ -258,9 +258,9 @@ Rotta `/settings/seasons` · vista `views/settings/seasons/` (`Seasons`, `app-se
   - Imposta periodo: `noOverlaps` sulla lista dei suoi intervalli;
   - Aggiungi intervallo e Modifica Intervallo: `noOverlap` sul form con gli altri intervalli del periodo
     (`otherIntervals`, da `[period]`; la modifica esclude il proprio).
-- Validatori in `components/shared/forms/validators.ts`. Il messaggio `invalidate.overlap` ("Le date si sovrappongono a un
-  altro intervallo del periodo") sta sotto il calendario in Imposta periodo e sopra i bottoni negli altri due popup; Salva
-  resta spento.
+- Validatori in `components/shared/forms/validators.ts`. Il messaggio `invalidate.overlap` ("Le date si sovrappongono a
+  un altro intervallo del periodo") sta sotto il calendario in Imposta periodo e sopra i bottoni negli altri due popup;
+  Salva resta spento.
 - Di solito il messaggio non compare, perché i giorni presi dallo stesso periodo sono grigi (`disabledPeriods`):
   - in Imposta periodo `app-period-calendar` riceve gli intervalli già scelti nel popup e, dopo il primo clic, mette in
     grigio anche i giorni dal prossimo intervallo preso in poi;

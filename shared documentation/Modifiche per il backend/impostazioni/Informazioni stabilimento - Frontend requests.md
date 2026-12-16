@@ -4,8 +4,8 @@ Quello che il backend deve ancora fare perché la pagina **Informazioni stabilim
 vuole il frontend: i link `https://` dei file con origine `external`. Il documento è pensato per chi lo implementa
 (anche un agente).
 
-La pagina è `/settings/bathhouse-configuration`, con tre tab: Informazioni Generali, Servizi (con le icone dei servizi) e
-Media (immagini e PDF di listino e menù).
+La pagina è `/settings/bathhouse-configuration`, con tre tab: Informazioni Generali, Servizi (con le icone dei servizi)
+e Media (immagini e PDF di listino e menù).
 
 ## 9. Link di foto, PDF e icone
 

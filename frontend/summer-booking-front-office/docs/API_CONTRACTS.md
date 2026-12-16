@@ -2,7 +2,7 @@
 
 Elenco di tutte le API usate dal frontend, divise per sezione: rotta, payload e risposta, in JSON e in tabella con un esempio per ogni property. I dati degli esempi sono inventati. Errori, header e regole comuni sono in `API_CONTRACTS.docx`.
 
-Ogni chiamata, tranne `identity/auth/login`, `identity/auth/refresh` e `identity/auth/logout`, porta l'header `Authorization: Bearer <accessToken>`.
+Ogni chiamata, tranne `/api/identity/auth/login`, `/api/identity/auth/refresh` e `/api/identity/auth/logout`, porta l'header `Authorization: Bearer <accessToken>`.
 
 ## /auth
 
@@ -2535,7 +2535,7 @@ Dettaglio prenotazione: la prenotazione aperta dalla freccia della tabella Preno
 
 #### Payload
 
-Nessun corpo: l'id della prenotazione va nell'indirizzo e lo stabilimento viene dal token (header Authorization: Bearer <accessToken>, come ogni chiamata).
+Nessun corpo: l'id della prenotazione va nell'indirizzo e lo stabilimento viene dal token (header `Authorization: Bearer <accessToken>`, come ogni chiamata).
 
 ```text
 /api/booking/reservations/5e1a7c30-2b4d-4c6e-8f9a-000000000001
@@ -3004,7 +3004,7 @@ Dettaglio prenotazione: i movimenti della prenotazione (pagamenti, acconti, spes
 
 #### Payload
 
-Nessun corpo: l'id della prenotazione va nell'indirizzo e lo stabilimento viene dal token (header Authorization: Bearer <accessToken>, come ogni chiamata).
+Nessun corpo: l'id della prenotazione va nell'indirizzo e lo stabilimento viene dal token (header `Authorization: Bearer <accessToken>`, come ogni chiamata).
 
 ```text
 /api/payment/reservations/5e1a7c30-2b4d-4c6e-8f9a-000000000001/entries
@@ -3708,7 +3708,7 @@ Impostazioni magazzino: articolo da modificare.
 
 #### Payload
 
-Nessun corpo: l'id dell'articolo va nell'indirizzo e lo stabilimento viene dal token (header Authorization: Bearer <accessToken>, come ogni chiamata).
+Nessun corpo: l'id dell'articolo va nell'indirizzo e lo stabilimento viene dal token (header `Authorization: Bearer <accessToken>`, come ogni chiamata).
 
 #### Response
 
@@ -11019,7 +11019,7 @@ Nessun corpo né parametri: lo stabilimento viene dal token.
 
 Stato: 200 OK.
 
-Il corpo è solo l'id del conto Stripe collegato, come stringa JSON (tra virgolette, Content-Type application/json): acct_…. null se lo stabilimento non ha ancora collegato Stripe.
+Il corpo è solo l'id del conto Stripe collegato, come stringa JSON (tra virgolette, Content-Type application/json): `acct_…`; `null` se lo stabilimento non ha ancora collegato Stripe.
 
 ```json
 "acct_1QmDemo4Fz8Lw2Xc"

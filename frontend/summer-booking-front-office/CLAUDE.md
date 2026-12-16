@@ -11,10 +11,11 @@ indica quali altri file di regole leggere in base alla richiesta. Le descrizioni
 - Commit, push e operazioni git che cambiano la storia li fa l'utente.
 - Quando una decisione nuova vale anche per il futuro, scrivila nel file di regole del suo tema (`docs/File di regole/`)
   oltre che nella memoria: i file sono versionati e li leggono anche il collega e gli altri agenti.
-- Credenziali: non chiedere, ricevere o scrivere chiavi AWS, la chiave di Google Maps o password reali. Nei test si usano
-  solo i valori di prova del progetto (mock).
+- Credenziali: non chiedere, ricevere o scrivere chiavi AWS, la chiave di Google Maps o password reali. Nei test si
+  usano solo i valori di prova del progetto (mock).
 - Il sito di riferimento `devhub.summerbooking.it` si usa solo in lettura; l'accesso lo fa l'utente.
-- Il server dell'utente su `localhost:4200` non si avvia, non si ferma e non si cita: per le verifiche c'è la porta 4300.
+- Il server dell'utente su `localhost:4200` non si avvia, non si ferma e non si cita: per le verifiche c'è la
+  porta 4300.
 - Dal campione del database del backend si prende solo la struttura; i valori dei mock sono sempre inventati.
 
 ## Comandi
@@ -25,13 +26,14 @@ Dalla cartella `frontend/summer-booking-front-office/`:
 - Lint: `npm run lint`
 - Test: `npx ng test --watch=false`
 - Build: `npx ng build --configuration development`
-- Tutto insieme prima della consegna: `npm run verify`
+- Lint, chiavi di traduzione, tipi dei test e test insieme (la build no): `npm run verify`
 - Prettier solo sui file modificati: `npx prettier --write --end-of-line auto <file>` (mai su tutta `src/app`)
 - Server con i mock: `npm start`; con il backend locale: `npm run start:backend`
 
 ## Verifica nel browser
 
-- Avvia la configurazione `front-office-check` di `.claude/launch.json` (porta 4300) e aspetta che risponda.
+- Avvia la configurazione `front-office-check` di `.claude/launch.json`, alla radice del repository (porta 4300), e
+  aspetta che risponda.
 - Sessione finta con i mock: in `localStorage` metti `sb.mock.sb_rt` (oggetto con `refreshToken`, `remember: true` e
   `expiresAt`), `sb.signed-in` = `'true'` e `sb.language`, poi apri la pagina due volte.
 - Controlla a 1280×720 e a 412px di larghezza; per lingua e RTL anche in arabo.
