@@ -386,7 +386,7 @@
         "current_password": "Current password",
         "new_password": "New password",
         "repeated_password": "Repeat new password",
-        "password_rules": "At least 8 characters\nAt least 1 uppercase letter\nAt least 1 lowercase letter\nAt least 1 number",
+        "password_rules": "At least 8 characters\nNot a commonly used password",
         "cancel": "Cancel",
         "save": "Save",
         "changed": {
@@ -456,7 +456,7 @@
           "morning": "**Morning** bookings show the letter “{{letter}}” at the top right",
           "afternoon": "**Afternoon** bookings show the letter “{{letter}}” at the top right",
           "agreement": "Bookings with **agreements** show the label “{{badge}}” at the bottom left",
-          "check_in": "If **check-in has not been done**, bookings show a red dot at the bottom right",
+          "check_in": "If **check-in has not been done on the first day**, bookings show a red dot at the bottom right",
           "arrival": "**Arriving** bookings show the check-in date highlighted",
           "departure": "**Departing** bookings show the check-out date highlighted",
           "unpaid_departure": "**Departing and not yet paid** bookings show the check-out date highlighted in red and blinking",
@@ -468,7 +468,7 @@
           "shared": "Umbrella free through Sharing",
           "seasonal": "Seasonal umbrella",
           "online": "Umbrella booked online",
-          "check_in": "Check-in not done",
+          "check_in": "First day without check-in",
           "morning": "Morning-only booking",
           "afternoon": "Afternoon-only booking"
         }
@@ -1772,7 +1772,7 @@
           "account_type": "Account type",
           "choose": "Select",
           "enable": "Enable",
-          "password_rules": "At least 8 characters\nAt least 1 uppercase letter\nAt least 1 lowercase letter\nAt least 1 number",
+          "password_rules": "At least 8 characters\nNot a commonly used password",
           "save": "Save",
           "edit_title": "Edit user",
           "password_saved": "Password set: type to change it"
@@ -2803,9 +2803,6 @@
     "min_items": "At least {{count}} {{field}} must be defined",
     "max_items": "You can select at most {{max}} items at a time. Remove the extra ones from the selection.",
     "min_length": "At least {{min}} characters",
-    "missing_digit": "At least 1 number",
-    "missing_uppercase": "At least 1 uppercase letter",
-    "missing_lowercase": "At least 1 lowercase letter",
     "overlap": "These dates overlap another date range of the period",
     "max_file_size": "The file is larger than {{max}} MB",
     "unknown_icon": "Icon does not exist",

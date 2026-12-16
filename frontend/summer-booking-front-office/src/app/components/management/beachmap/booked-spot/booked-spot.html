@@ -12,7 +12,7 @@
     @if (booking().isOnline) {
       <span class="booked__spot__dot booked__spot__online"></span>
     }
-    @if (!booking().isCheckedIn) {
+    @if (booking().awaitsCheckIn) {
       <span class="booked__spot__dot booked__spot__check__in"></span>
     }
     @if (booking().dayPartLetter) {

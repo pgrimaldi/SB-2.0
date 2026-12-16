@@ -33,24 +33,6 @@ export interface MinLengthError extends ValidationError {
   readonly min: number;
 }
 
-export const MISSING_DIGIT_KIND = 'missing_digit';
-
-export interface MissingDigitError extends ValidationError {
-  readonly kind: typeof MISSING_DIGIT_KIND;
-}
-
-export const MISSING_UPPERCASE_KIND = 'missing_uppercase';
-
-export interface MissingUppercaseError extends ValidationError {
-  readonly kind: typeof MISSING_UPPERCASE_KIND;
-}
-
-export const MISSING_LOWERCASE_KIND = 'missing_lowercase';
-
-export interface MissingLowercaseError extends ValidationError {
-  readonly kind: typeof MISSING_LOWERCASE_KIND;
-}
-
 export const OVERLAP_KIND = 'overlap';
 
 export interface OverlapError extends ValidationError {
@@ -343,8 +325,8 @@ export function minItems<TItem, TPathKind extends PathKind = PathKind.Root>(
 }
 
 /**
- * A password with at least `minLength` characters, an uppercase letter, a lowercase letter and a
- * digit, in this order of errors. An empty field is left to `requiredText`.
+ * A password with at least `minLength` characters, as the backend asks: only it knows the common
+ * passwords it refuses. An empty field is left to `requiredText`.
  */
 export function passwordRules<TPathKind extends PathKind = PathKind.Root>(
   path: SchemaPath<string | null, SchemaPathRules.Supported, TPathKind>,
@@ -356,13 +338,4 @@ export function passwordRules<TPathKind extends PathKind = PathKind.Root>(
       ? undefined
       : { kind: MIN_LENGTH_KIND, min: minLength };
   });
-  validate(path, ({ value }): MissingUppercaseError | undefined =>
-    !value() || /\p{Lu}/u.test(value() ?? '') ? undefined : { kind: MISSING_UPPERCASE_KIND },
-  );
-  validate(path, ({ value }): MissingLowercaseError | undefined =>
-    !value() || /\p{Ll}/u.test(value() ?? '') ? undefined : { kind: MISSING_LOWERCASE_KIND },
-  );
-  validate(path, ({ value }): MissingDigitError | undefined =>
-    !value() || /\p{Nd}/u.test(value() ?? '') ? undefined : { kind: MISSING_DIGIT_KIND },
-  );
 }

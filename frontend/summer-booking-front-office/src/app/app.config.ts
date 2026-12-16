@@ -1,4 +1,4 @@
-import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
 import {
   ApplicationConfig,
   inject,
@@ -20,6 +20,7 @@ import { MessageFormatCompiler } from './components/shared/i18n/message-format';
 import { Language } from './entities/shared/language';
 import { authInterceptor } from './services/api/auth.interceptor';
 import { languageInterceptor } from './services/api/language.interceptor';
+import { noStoreInterceptor } from './services/api/no-store.interceptor';
 import { timeZoneInterceptor } from './services/api/time-zone.interceptor';
 import { MOCK_INTERCEPTORS } from './services/mocks/mock-interceptors';
 
@@ -31,8 +32,11 @@ export const appConfig: ApplicationConfig = {
     provideRouter(routes, withRouterConfig({ canceledNavigationResolution: 'computed' })),
     // The server may answer with translated data (Accept-Language): a new language loads it again.
     { provide: DATA_RELOAD, useFactory: () => inject(LanguageBehaviour).current },
+    // With fetch the answers of our API can stay out of the browser cache (`noStoreInterceptor`).
     provideHttpClient(
+      withFetch(),
       withInterceptors([
+        noStoreInterceptor,
         timeZoneInterceptor,
         languageInterceptor,
         authInterceptor,

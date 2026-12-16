@@ -30,8 +30,8 @@ export interface BookingBoxContent {
   isUnpaidDeparture: boolean;
   /** At the bottom on the left, for a booking made with an agreement: Hotel in Italian. */
   agreementBadge: string | null;
-  /** Without check-in, a red dot at the bottom on the right. */
-  isCheckedIn: boolean;
+  /** Its first day without check-in: a red dot at the bottom on the right. */
+  awaitsCheckIn: boolean;
   /** The bar on top of the box: green paid, yellow paid in part, red to pay. */
   paymentStatus: PaymentStatus | null;
   /**

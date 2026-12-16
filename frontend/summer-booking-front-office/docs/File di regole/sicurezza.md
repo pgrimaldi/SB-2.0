@@ -1,7 +1,7 @@
 # Sicurezza
 
-Regole di sicurezza del frontend: OWASP, secret e chiavi, password, token e sessione, XSS, link esterni, dipendenze,
-header di sicurezza e CSP.
+Regole di sicurezza del frontend: OWASP, secret e chiavi, password, token e sessione, cache del browser, XSS, link
+esterni, dipendenze, header di sicurezza e CSP.
 
 ## Principi
 
@@ -72,6 +72,15 @@ header di sicurezza e CSP.
 - Login, rinnovo e logout (`POST /api/identity/auth/login`, `/refresh`, `/logout`) usano solo il cookie del refresh
   token.
 - Su una risposta 401 il token si rinnova una volta e la chiamata si ripete una sola volta.
+
+## Cache del browser
+
+- Le risposte della nostra API non entrano mai nella cache HTTP del browser, perché possono contenere dati delicati (per
+  esempio le note delle prenotazioni): `HttpClient` usa `fetch` (`withFetch()` in `app.config.ts`) e
+  `services/api/no-store.interceptor.ts` mette `cache: 'no-store'` su ogni chiamata verso l'API. Con XMLHttpRequest
+  `cache` non avrebbe effetto.
+- Gli altri file (codice, immagini, font, traduzioni) restano nella cache del browser e del service worker.
+- Ogni chiamata all'API passa da `HttpClient`, mai da `fetch` diretto o da altri client, che salterebbero l'interceptor.
 
 ## Sessione su più schede
 

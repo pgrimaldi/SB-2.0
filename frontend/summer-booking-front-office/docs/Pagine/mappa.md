@@ -79,9 +79,10 @@ Rotta `/beachmap` · vista `views/beachmap/` (`Beachmap`, `app-beachmap`). È la
   italiano, inglese, spagnolo e tedesco, "Hôtel" in francese, 酒店 in cinese e فندق in arabo
   (`management.beachmap.agreement`). La pagina la passa già tradotta (`SpotBooking.agreementBadge`, `null` senza
   convenzione).
-- Una prenotazione senza check-in (`isCheckedIn` falso in `GET /api/booking/map`, cioè senza la data del check-in) ha
-  in basso a destra del riquadro un pallino rosso di 0.375rem (`--color__layout__error`, lo stesso rosso di "da
-  pagare"); con il check-in fatto il pallino non c'è. `SpotBooking.isCheckedIn`.
+- Una prenotazione nel suo primo giorno senza check-in (`isFirstDay` vero e `isCheckedIn` falso in
+  `GET /api/booking/map`, cioè senza la data del check-in) ha in basso a destra del riquadro un pallino rosso di
+  0.375rem (`--color__layout__error`, lo stesso rosso di "da pagare"); con il check-in fatto, o negli altri giorni, il
+  pallino non c'è. `SpotBooking.awaitsCheckIn`.
 - Una prenotazione in arrivo, cioè con il primo giorno della postazione nel giorno mostrato (`isFirstDay` di
   `GET /api/booking/map`), ha la data di inizio in una cornice sottile; una in partenza, con l'ultimo giorno nel
   giorno mostrato (`isLastDay`), ha la data di fine nella stessa cornice; una prenotazione di un giorno solo le ha
@@ -162,8 +163,8 @@ Rotta `/beachmap` · vista `views/beachmap/` (`Beachmap`, `app-beachmap`). È la
   Configura mappa per l'ombrellone o per il suo articolo (`occupied` di `settings.icons`; senza, quella libera), di
   3rem come le altre, con i segni della prenotazione (`BookedSpotContent`): in basso a sinistra un pallino di
   0.625rem con il tipo, azzurro o viola come la barra a sinistra del riquadro (nessun pallino senza colore); al centro un pallino arancione se è
-  online; in alto a destra il pallino rosso del check-in non fatto; la lettera della mezza giornata (la stessa del
-  riquadro, bianca in grassetto di 0.75rem con un contorno scuro, `--color__booking__letter__shadow`) in alto a
+  online; in alto a destra il pallino rosso del primo giorno senza check-in; la lettera della mezza giornata (la
+  stessa del riquadro, bianca in grassetto di 0.75rem con un contorno scuro, `--color__booking__letter__shadow`) in alto a
   sinistra per la mattina e in basso a destra per il pomeriggio (`isAfternoon`). Sotto, il numero su una pillola
   bianca che sale di 0.25rem sull'icona, rosso se la prenotazione non è pagata del tutto (`unpaid` o `partial`).
   Clic, menu e pannello restano come con i riquadri.
@@ -255,9 +256,9 @@ Rotta `/beachmap` · vista `views/beachmap/` (`Beachmap`, `app-beachmap`). È la
 - In cima, fisso, "Legenda" (`management.beachmap.tools.legend`); sotto, con lo scorrimento interno al pannello, due
   sezioni (`app-section-title`): "Stato di pagamento delle prenotazioni" (pagate, non ancora pagate, da
   saldare) e "Tipologia di prenotazione" (giornaliere, stagionali, online, mattutine, pomeridiane, con
-  convenzioni, senza check-in, in arrivo, in uscita, in uscita e non pagate del tutto, con note).
+  convenzioni, primo giorno senza check-in, in arrivo, in uscita, in uscita e non pagate del tutto, con note).
 - Ogni voce ha a sinistra un riquadro di esempio, lo stesso `app-booking-box` della mappa, con il segno di quella voce
-  (gli altri riquadri sono di più giorni e non stagionali, quindi senza colore del tipo, con il check-in fatto e senza
+  (gli altri riquadri sono di più giorni e non stagionali, quindi senza colore del tipo, senza pallino del check-in e senza
   barra del pagamento): numero 123, un cliente di esempio tradotto e le date 11/07 - 13/07 nel formato della lingua,
   scelte con cifre strette perché stiano nella riga del riquadro; la giornaliera ha un giorno solo, 11/07 - 11/07, e la
   stagionale le date di una stagione, 01/06-30/09. A destra il testo, con le parole chiave in grassetto (`**…**` nei testi, `boldParts`).
@@ -267,7 +268,7 @@ Rotta `/beachmap` · vista `views/beachmap/` (`Beachmap`, `app-beachmap`). È la
   sinistra, lettera in alto a destra).
 - Con le prenotazioni nascoste dall'occhio (`hidesBookings`) le voci sono i segni delle postazioni, con le stesse due
   sezioni: "Stato di pagamento delle prenotazioni" con il numero rosso (non pagata o da saldare) e "Tipologia di
-  prenotazione" con i pallini di giornaliero, libero con lo Sharing, stagionale, online e check-in non fatto, poi le
+  prenotazione" con i pallini di giornaliero, libero con lo Sharing, stagionale, online e primo giorno senza check-in, poi le
   lettere di solo mattina e solo pomeriggio. A sinistra il segno in una colonna di 1.75rem, disegnato come sulla
   mappa: il pallino di 0.625rem, il numero 123 rosso o la lettera; a destra il testo (`management.beachmap.legend.hidden_bookings`). Se la legenda è
   aperta cambia subito con l'occhio.

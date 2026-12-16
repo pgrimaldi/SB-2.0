@@ -386,7 +386,7 @@
         "current_password": "Aktuelles Passwort",
         "new_password": "Neues Passwort",
         "repeated_password": "Neues Passwort wiederholen",
-        "password_rules": "Mindestens 8 Zeichen\nMindestens 1 Großbuchstabe\nMindestens 1 Kleinbuchstabe\nMindestens 1 Zahl",
+        "password_rules": "Mindestens 8 Zeichen\nKein zu häufig verwendetes Passwort",
         "cancel": "Abbrechen",
         "save": "Speichern",
         "changed": {
@@ -456,7 +456,7 @@
           "morning": "**Vormittagsbuchungen** zeigen oben rechts den Buchstaben „{{letter}}“",
           "afternoon": "**Nachmittagsbuchungen** zeigen oben rechts den Buchstaben „{{letter}}“",
           "agreement": "Buchungen mit **Vereinbarungen** zeigen unten links die Aufschrift „{{badge}}“",
-          "check_in": "Wenn **der Check-in noch nicht erfolgt ist**, zeigen die Buchungen unten rechts einen roten Punkt",
+          "check_in": "Wenn **der Check-in am ersten Tag nicht erfolgt ist**, zeigen die Buchungen unten rechts einen roten Punkt",
           "arrival": "**Anreisende** Buchungen zeigen das Check-in-Datum hervorgehoben",
           "departure": "**Abreisende** Buchungen zeigen das Check-out-Datum hervorgehoben",
           "unpaid_departure": "**Abreisende und noch nicht bezahlte** Buchungen zeigen das Check-out-Datum rot hervorgehoben und blinkend",
@@ -468,7 +468,7 @@
           "shared": "Schirm frei durch Sharing",
           "seasonal": "Saisonschirm",
           "online": "Online gebuchter Schirm",
-          "check_in": "Check-in nicht erfolgt",
+          "check_in": "Erster Tag ohne Check-in",
           "morning": "Buchung nur vormittags",
           "afternoon": "Buchung nur nachmittags"
         }
@@ -1772,7 +1772,7 @@
           "account_type": "Kontotyp",
           "choose": "Auswählen",
           "enable": "Aktivieren",
-          "password_rules": "Mindestens 8 Zeichen\nMindestens 1 Großbuchstabe\nMindestens 1 Kleinbuchstabe\nMindestens 1 Zahl",
+          "password_rules": "Mindestens 8 Zeichen\nKein zu häufig verwendetes Passwort",
           "save": "Speichern",
           "edit_title": "Benutzer bearbeiten",
           "password_saved": "Passwort festgelegt: zum Ändern eingeben"
@@ -2803,9 +2803,6 @@
     "min_items": "Mindestens {{count}} {{field}} erforderlich",
     "max_items": "Sie können höchstens {{max}} Einträge auf einmal auswählen. Entfernen Sie die überzähligen aus der Auswahl.",
     "min_length": "Mindestens {{min}} Zeichen",
-    "missing_digit": "Mindestens 1 Zahl",
-    "missing_uppercase": "Mindestens 1 Großbuchstabe",
-    "missing_lowercase": "Mindestens 1 Kleinbuchstabe",
     "overlap": "Diese Daten überschneiden sich mit einem anderen Datumsbereich des Zeitraums",
     "max_file_size": "Die Datei ist größer als {{max}} MB",
     "unknown_icon": "Symbol existiert nicht",

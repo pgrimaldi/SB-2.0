@@ -49,22 +49,17 @@ describe('requiredText', () => {
 });
 
 describe('passwordRules', () => {
-  it('should ask for the length, a digit, an uppercase and a lowercase letter, leaving an empty field to requiredText', () => {
-    const model = signal<{ password: string | null }>({ password: 'Sabbia2026' });
+  it('should ask only for the length, as the backend, leaving an empty field to requiredText', () => {
+    const model = signal<{ password: string | null }>({ password: 'sabbiadoro' });
     const passwordForm = TestBed.runInInjectionContext(() =>
       form(model, (path) => passwordRules(path.password, 8)),
     );
 
     expect(passwordForm.password().valid()).toBe(true);
-    for (const [password, kind] of [
-      ['Sab2026', 'min_length'],
-      ['Sabbiadoro', 'missing_digit'],
-      ['sabbia2026', 'missing_uppercase'],
-      ['SABBIA2026', 'missing_lowercase'],
-    ]) {
-      model.set({ password });
-      expect(passwordForm.password().errors()).toEqual([expect.objectContaining({ kind })]);
-    }
+    model.set({ password: 'Sab2026' });
+    expect(passwordForm.password().errors()).toEqual([
+      expect.objectContaining({ kind: 'min_length', min: 8 }),
+    ]);
     model.set({ password: null });
     expect(passwordForm.password().valid()).toBe(true);
   });

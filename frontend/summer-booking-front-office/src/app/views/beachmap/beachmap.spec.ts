@@ -643,9 +643,9 @@ describe('Beachmap', () => {
     ).toEqual([
       [false, true, true, true, null, false, null, '31/07', false],
       [false, false, true, false, 'Hotel', true, '15/07', null, false],
-      [false, true, false, false, null, true, null, '15/07', true],
+      [false, true, false, false, null, false, null, '15/07', true],
       [false, false, false, false, null, true, null, null, false],
-      [true, false, false, false, null, true, null, null, false],
+      [true, false, false, false, null, false, null, null, false],
     ]);
     expect(await shown(BookingDayType.Morning)).toEqual({
       bookings: [
@@ -780,8 +780,8 @@ describe('Beachmap', () => {
       bookedSpots: [
         [path('MixedSpot32'), true, true, false, null, false, 'A1', false, false],
         [path('MixedSpot32'), false, false, true, 'M', false, 'A2', true, false],
-        [path('MixedSpot13'), null, true, true, null, false, 'L1', true, false],
-        [path('MixedSpot8'), true, false, true, 'P', true, 'L2', false, false],
+        [path('MixedSpot13'), null, true, false, null, false, 'L1', true, false],
+        [path('MixedSpot8'), true, false, false, 'P', true, 'L2', false, false],
         [path('Umbrella3'), null, false, false, null, false, 'A4', false, true],
       ],
       freeIcons: [path('Umbrella3')],

@@ -61,12 +61,12 @@ Rotta `/settings/user-management`, vista `views/settings/user-management/` (`Use
     pannello, quindi senza Titolare e Website admin.
 - Accanto all'etichetta Password, la (i) (`app-icon-button` con `GeneralIcon_Info.svg` e `@include info.info-button`,
   nello spazio `appFilledTextFieldLabelAction`) apre `app-info-popup` con il titolo "Password" e le regole, una per riga:
-  "Almeno 8 caratteri", "Almeno 1 Maiuscola", "Almeno 1 Minuscola", "Almeno 1 numero"
+  "Almeno 8 caratteri", "Non una password troppo comune"
   (`management.settings.user_management.form.password_rules`).
 - Le regole le controlla il form con `passwordRules(path.password, PASSWORD_MIN_LENGTH)` (costante 8 in
   `entities/settings/user-management/create-user-request.ts`, usata da entrambi i popup), con l'errore sotto il campo.
-  Il backend chiede da 8 a 128 caratteri e una password non comune; maiuscola, minuscola e numero li controlla solo il
-  frontend.
+  Il backend chiede da 8 a 128 caratteri e una password non comune: la lunghezza la controlla anche il form, le
+  password comuni solo il backend (`validation.password_too_common`, mostrato sotto il campo).
 - "Salva" in basso a destra è spento finché il form non è valido (email o password mancanti, email non valida,
   password senza le regole, cellulare con caratteri diversi da cifre e spazi o più lungo di 32 caratteri, tipo di
   account non scelto) e durante la chiamata. Chiama la creazione con lo spinner sul bottone e i campi bloccati.

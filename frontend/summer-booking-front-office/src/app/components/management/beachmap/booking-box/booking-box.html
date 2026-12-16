@@ -33,7 +33,7 @@
   @if (booking().agreementBadge) {
     <span class="booking__box__agreement">{{ booking().agreementBadge }}</span>
   }
-  @if (!booking().isCheckedIn) {
+  @if (booking().awaitsCheckIn) {
     <span class="booking__box__check__in"></span>
   }
 </span>

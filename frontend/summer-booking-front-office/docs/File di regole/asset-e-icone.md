@@ -25,6 +25,10 @@ Regole per asset, font, immagini, bandiere e icone del gestionale con i loro nom
   quelle solo decorative.
 - La hero above-the-fold non è in lazy loading; le immagini successive lo usano quando serve.
 - Niente immagini troppo pesanti e niente layout shift, senza sacrificare la qualità più del necessario.
+- Le icone e le immagini disegnate dell'app restano SVG: sono file nostri, pubblicati con l'app, e si mostrano solo
+  come immagini (`<img src>`, mai `<object>`, `<embed>` o `[innerHTML]`), dove il browser non esegue script. Un SVG
+  è un rischio solo se lo carica qualcun altro e viene aperto direttamente: per questo il backend accetta negli upload
+  solo PNG, JPEG e WebP, e i file da caricare lì (es. le icone degli elementi spiaggia) si convertono in PNG.
 
 ## Bandiere dei paesi
 

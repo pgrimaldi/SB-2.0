@@ -386,7 +386,7 @@
         "current_password": "当前密码",
         "new_password": "新密码",
         "repeated_password": "再次输入新密码",
-        "password_rules": "至少 8 个字符\n至少 1 个大写字母\n至少 1 个小写字母\n至少 1 个数字",
+        "password_rules": "至少 8 个字符\n不能是过于常见的密码",
         "cancel": "取消",
         "save": "保存",
         "changed": {
@@ -456,7 +456,7 @@
           "morning": "**上午**预订在右上角显示“{{letter}}”",
           "afternoon": "**下午**预订在右上角显示“{{letter}}”",
           "agreement": "**协议**预订在左下角显示“{{badge}}”字样",
-          "check_in": "如果**尚未办理入住**，预订会在右下角显示一个红点",
+          "check_in": "如果**首日尚未办理入住**，预订会在右下角显示一个红点",
           "arrival": "**到达**的预订突出显示入住日期",
           "departure": "**离开**的预订突出显示退房日期",
           "unpaid_departure": "**离开且尚未付清**的预订以红色闪烁突出显示退房日期",
@@ -468,7 +468,7 @@
           "shared": "通过 Sharing 空出的遮阳伞",
           "seasonal": "季节性遮阳伞",
           "online": "在线预订的遮阳伞",
-          "check_in": "尚未办理入住",
+          "check_in": "首日未办理入住",
           "morning": "仅上午的预订",
           "afternoon": "仅下午的预订"
         }
@@ -1772,7 +1772,7 @@
           "account_type": "账户类型",
           "choose": "请选择",
           "enable": "启用",
-          "password_rules": "至少 8 个字符\n至少 1 个大写字母\n至少 1 个小写字母\n至少 1 个数字",
+          "password_rules": "至少 8 个字符\n不能是过于常见的密码",
           "save": "保存",
           "edit_title": "编辑用户",
           "password_saved": "已设置密码：输入以更改"
@@ -2803,9 +2803,6 @@
     "min_items": "必须至少定义 {{count}} 个{{field}}",
     "max_items": "每次最多可选择 {{max}} 项。请从选择中移除多余的项。",
     "min_length": "至少 {{min}} 个字符",
-    "missing_digit": "至少 1 个数字",
-    "missing_uppercase": "至少 1 个大写字母",
-    "missing_lowercase": "至少 1 个小写字母",
     "overlap": "这些日期与该时段的另一个日期区间重叠",
     "max_file_size": "文件超过 {{max}} MB",
     "unknown_icon": "图标不存在",

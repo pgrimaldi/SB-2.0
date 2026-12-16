@@ -253,7 +253,7 @@ export class Beachmap implements OnDestroy {
         isSeasonal,
         isOnline: channel === BookingChannel.Customer,
         agreementBadge: lineId !== null && agreementLines.has(lineId) ? agreementBadge : null,
-        isCheckedIn,
+        awaitsCheckIn: isFirstDay && !isCheckedIn,
         isAfternoon: dayPart === DayPart.Afternoon,
         isShared: shared.some(
           (released) =>

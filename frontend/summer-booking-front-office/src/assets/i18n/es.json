@@ -386,7 +386,7 @@
         "current_password": "Contraseña actual",
         "new_password": "Nueva contraseña",
         "repeated_password": "Repite la nueva contraseña",
-        "password_rules": "Al menos 8 caracteres\nAl menos 1 mayúscula\nAl menos 1 minúscula\nAl menos 1 número",
+        "password_rules": "Al menos 8 caracteres\nNo una contraseña demasiado común",
         "cancel": "Cancelar",
         "save": "Guardar",
         "changed": {
@@ -456,7 +456,7 @@
           "morning": "Las reservas **de mañana** muestran la letra «{{letter}}» arriba a la derecha",
           "afternoon": "Las reservas **de tarde** muestran la letra «{{letter}}» arriba a la derecha",
           "agreement": "Las reservas con **convenios** muestran la etiqueta «{{badge}}» abajo a la izquierda",
-          "check_in": "Si **no se ha hecho el check-in**, las reservas muestran un punto rojo abajo a la derecha",
+          "check_in": "Si **no se ha hecho el check-in el primer día**, las reservas muestran un punto rojo abajo a la derecha",
           "arrival": "Las reservas **de llegada** muestran resaltada la fecha de check-in",
           "departure": "Las reservas **de salida** muestran resaltada la fecha de check-out",
           "unpaid_departure": "Las reservas **de salida y aún no pagadas** muestran la fecha de check-out resaltada en rojo e intermitente",
@@ -468,7 +468,7 @@
           "shared": "Sombrilla libre con el Sharing",
           "seasonal": "Sombrilla de temporada",
           "online": "Sombrilla reservada online",
-          "check_in": "Check-in no realizado",
+          "check_in": "Primer día sin check-in",
           "morning": "Reserva solo por la mañana",
           "afternoon": "Reserva solo por la tarde"
         }
@@ -1772,7 +1772,7 @@
           "account_type": "Tipo de cuenta",
           "choose": "Seleccionar",
           "enable": "Habilitar",
-          "password_rules": "Al menos 8 caracteres\nAl menos 1 mayúscula\nAl menos 1 minúscula\nAl menos 1 número",
+          "password_rules": "Al menos 8 caracteres\nNo una contraseña demasiado común",
           "save": "Guardar",
           "edit_title": "Editar usuario",
           "password_saved": "Contraseña establecida: escribe para cambiarla"
@@ -2803,9 +2803,6 @@
     "min_items": "Debe definirse al menos {{count}} {{field}}",
     "max_items": "Puedes seleccionar como máximo {{max}} elementos a la vez. Quita de la selección los que sobran.",
     "min_length": "Al menos {{min}} caracteres",
-    "missing_digit": "Al menos 1 número",
-    "missing_uppercase": "Al menos 1 mayúscula",
-    "missing_lowercase": "Al menos 1 minúscula",
     "overlap": "Estas fechas se solapan con otro intervalo del periodo",
     "max_file_size": "El archivo supera los {{max}} MB",
     "unknown_icon": "Icono inexistente",

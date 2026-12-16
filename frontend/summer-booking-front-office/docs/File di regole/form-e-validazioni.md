@@ -17,9 +17,9 @@ campi bloccati durante le chiamate API, campi data e coppie Dal / Al.
   fatto solo di spazi. Dà lo stesso errore `required` ("Campo obbligatorio").
 - `greaterThan(path, limite)`: il valore deve superare il limite (`invalidate.greater_than`); anche un campo vuoto è
   un errore, così "superiore a 0" vale anche come obbligatorio.
-- `passwordRules(path, lunghezza)`: almeno quella lunghezza, una maiuscola, una minuscola e un numero, in quest'ordine
-  (`invalidate.min_length`, `invalidate.missing_uppercase`, `invalidate.missing_lowercase`,
-  `invalidate.missing_digit`). Il campo vuoto lo lascia a `requiredText`.
+- `passwordRules(path, lunghezza)`: almeno quella lunghezza (`invalidate.min_length`), come chiede il backend; le
+  password troppo comuni le rifiuta solo il backend (`validation.password_too_common`). Il campo vuoto lo lascia a
+  `requiredText`.
 - `minItems(path, numero)`: una lista con meno elementi è un errore (`invalidate.min_items`, "Deve essere definito
   almeno {{count}} {{field}}"), mostrato sotto la sua sezione.
 - `phoneNumber(path, lunghezza)`: un numero con qualcosa che non è una cifra o uno spazio (il prefisso ha il suo

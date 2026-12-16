@@ -92,8 +92,8 @@ pagina del gestionale. Testi
   `PasswordChange`): titolo "Reimposta password", Password attuale, Nuova password (con la (i) delle regole) e Ripeti
   nuova password, ognuna con l'occhio per mostrarla, poi "Annulla" e "Salva".
   - Validazioni sotto i campi: tutti obbligatori; Password attuale al massimo `CURRENT_PASSWORD_MAX_LENGTH` (1024)
-    caratteri; Nuova password da `PASSWORD_MIN_LENGTH` (8) a `PASSWORD_MAX_LENGTH` (128) caratteri, con almeno una
-    maiuscola, una minuscola e un numero (`passwordRules`, come Gestione utenti); Ripeti nuova password uguale alla
+    caratteri; Nuova password da `PASSWORD_MIN_LENGTH` (8) a `PASSWORD_MAX_LENGTH` (128) caratteri (`passwordRules`,
+    come Gestione utenti; le password troppo comuni le rifiuta il backend); Ripeti nuova password uguale alla
     nuova, confrontata così com'è scritta (`invalidate.account.password_mismatch`).
   - "Salva" è acceso con i campi validi e chiama `POST /api/identity/me/password` (`ChangePasswordRequest`) con le due
     password così come sono scritte, tramite `AuthBehaviour.renew`: il backend chiude tutte le sessioni dell'account e
