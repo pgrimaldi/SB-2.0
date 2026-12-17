@@ -40,6 +40,7 @@ describe('ReservationsService', () => {
     reservations
       .deleteReservations({
         ids: ['b1', 'b2'],
+        refund: false,
         voidReceipts: false,
         isVoucher: true,
         voucherPercentageValue: 10,
@@ -50,6 +51,7 @@ describe('ReservationsService', () => {
     expect(bodyOf('/booking/reservations/booking-list')).toEqual(request);
     expect(bodyOf('/booking/reservations/bulk-delete')).toEqual({
       ids: ['b1', 'b2'],
+      refund: false,
       voidReceipts: false,
       isVoucher: true,
       voucherPercentageValue: 10,

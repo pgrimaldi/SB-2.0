@@ -606,6 +606,7 @@
         },
         "export": "Exportar",
         "print": "Imprimir",
+        "go_to_trash": "Ir a la papelera",
         "open": "Abrir reserva",
         "cancel": {
           "one": {
@@ -619,7 +620,9 @@
             "unpaid_text": "Estás anulando las reservas seleccionadas. También se anularán sus solicitudes de pago pendientes. La acción es **irreversible**."
           },
           "refund": "Anular las transacciones",
+          "refund_info": "Al seleccionar esta opción, se reembolsarán, cuando sea posible, todos los pagos ya realizados.",
           "voucher": "Generar vale",
+          "voucher_info": "Si no se selecciona ningún elemento de la lista Vales y descuentos existentes, se emitirá un vale de un solo uso válido para todo (servicios o puestos).",
           "voucher_percentage": "Valor del vale (%)",
           "existing_vouchers": "Vales y descuentos existentes",
           "no_voucher": "Ningún vale",

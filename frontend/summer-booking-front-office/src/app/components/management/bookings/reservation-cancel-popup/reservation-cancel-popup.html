@@ -24,12 +24,26 @@
     @if (hasPayment()) {
       <div class="reservation__cancel__popup__choices">
         <div class="reservation__cancel__popup__boxes">
-          <app-checkbox [formField]="choiceForm.isRefund">
-            {{ key + '.refund' | translate }}
-          </app-checkbox>
-          <app-checkbox [formField]="choiceForm.isVoucher">
-            {{ key + '.voucher' | translate }}
-          </app-checkbox>
+          <div class="reservation__cancel__popup__box">
+            <app-checkbox [formField]="choiceForm.isRefund">
+              {{ key + '.refund' | translate }}
+            </app-checkbox>
+            <app-icon-button
+              class="reservation__cancel__popup__info"
+              [pathIcon]="infoIcon"
+              (click)="isRefundInfoShown.set(true)"
+            />
+          </div>
+          <div class="reservation__cancel__popup__box">
+            <app-checkbox [formField]="choiceForm.isVoucher">
+              {{ key + '.voucher' | translate }}
+            </app-checkbox>
+            <app-icon-button
+              class="reservation__cancel__popup__info"
+              [pathIcon]="infoIcon"
+              (click)="isVoucherInfoShown.set(true)"
+            />
+          </div>
         </div>
         <div class="reservation__cancel__popup__voucher">
           <app-filled-number-field
@@ -71,6 +85,18 @@
   </div>
 </ng-template>
 <app-page-spinner [isLoading]="isLoading()" />
+<app-info-popup
+  [title]="key + '.refund' | translate"
+  [text]="key + '.refund_info' | translate"
+  [pathIcon]="infoPopupIcons"
+  [(open)]="isRefundInfoShown"
+/>
+<app-info-popup
+  [title]="key + '.voucher' | translate"
+  [text]="key + '.voucher_info' | translate"
+  [pathIcon]="infoPopupIcons"
+  [(open)]="isVoucherInfoShown"
+/>
 <app-alert-popup
   [title]="'alert.error_title' | translate"
   [text]="errorMessage() ?? ''"

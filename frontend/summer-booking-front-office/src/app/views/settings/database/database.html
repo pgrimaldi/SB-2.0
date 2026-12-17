@@ -2,7 +2,7 @@
   <div class="database__title">
     <div class="database__title__start">
       @if (isTrash) {
-        <a class="database__back" routerLink="/settings/database">
+        <a class="database__back" [routerLink]="backUrl">
           <img [src]="backIcon" width="10" height="16" alt="" />
         </a>
         <app-page-title

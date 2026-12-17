@@ -52,6 +52,7 @@ import { BookingListExportFormat } from '../../../entities/enums/booking-list-ex
 import { FilterField } from '../../../entities/enums/filter-field';
 import { PaymentStatus } from '../../../entities/enums/payment-status';
 import { ReservationDetailOrigin } from '../../../entities/enums/reservation-detail-origin';
+import { TrashOrigin } from '../../../entities/enums/trash-origin';
 import { ApiProblem } from '../../../entities/errors/api-problem';
 import { MAX_BULK_ITEMS, PageFilter } from '../../../entities/pagination/page';
 import { BulkResult } from '../../../entities/shared/bulk-result';
@@ -59,6 +60,7 @@ import { DateRange } from '../../../entities/shared/date-range';
 import { ReservationsService } from '../../../services/api/booking/reservations.service';
 import { toApiProblem } from '../../../services/api/errors/to-api-problem';
 import { RESERVATION_ORIGIN_STATE, reservationDetailUrl } from '../bookings-pages';
+import { DATABASE_TRASH_URL, TRASH_ORIGIN_STATE } from '../../settings/settings-pages';
 
 interface ReservationsTexts {
   table: {
@@ -160,6 +162,7 @@ export class Reservations {
   protected readonly downloadErrorMessage = this.errorText.message(this.downloadError);
   protected readonly isDownloadErrorShown = signal(false);
   protected readonly closeIcon = ['/assets/images/GeneralIcon_Close.svg'] as const;
+  protected readonly trashIcon = '/assets/images/GeneralIcon_DeleteWhite.svg';
   /** [X, warning]. */
   protected readonly alertIcons = [
     '/assets/images/GeneralIcon_Close.svg',
@@ -307,6 +310,13 @@ export class Reservations {
       ),
       map(() => undefined),
     );
+
+  /** The trash of the Database page, which goes back here with its arrow. */
+  protected openTrash(): void {
+    void this.router.navigateByUrl(DATABASE_TRASH_URL, {
+      state: { [TRASH_ORIGIN_STATE]: TrashOrigin.Reservations },
+    });
+  }
 
   protected showLoadError(error: unknown): void {
     this.loadProblem.set(toApiProblem(error));

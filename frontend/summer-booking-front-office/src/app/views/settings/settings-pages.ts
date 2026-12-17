@@ -16,6 +16,11 @@ export interface SettingsPage {
   loadChildren?: Route['loadChildren'];
 }
 
+export const DATABASE_URL = '/settings/database';
+export const DATABASE_TRASH_URL = `${DATABASE_URL}/trash`;
+/** Key of the navigation state that tells the trash who opened it (`TrashOrigin`). */
+export const TRASH_ORIGIN_STATE = 'trashOrigin';
+
 /** In menu order. The single source of both the routes (app.routes.ts) and the side panel. */
 export const SETTINGS_PAGES: readonly SettingsPage[] = [
   {

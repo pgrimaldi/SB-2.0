@@ -3,7 +3,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { MATERIAL_ANIMATIONS, provideNativeDateAdapter } from '@angular/material/core';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { of, throwError } from 'rxjs';
 import { AuthBehaviour } from '../../../behaviours/auth/auth.behaviour';
@@ -11,9 +11,11 @@ import { FileDownloadBehaviour } from '../../../behaviours/files/file-download.b
 import { ReservationFiltersPopup } from '../../../components/management/bookings/reservation-filters-popup/reservation-filters-popup';
 import { PaymentStatusFilter } from '../../../entities/database/existing-booking-filters';
 import { PaymentStatus } from '../../../entities/enums/payment-status';
+import { TrashOrigin } from '../../../entities/enums/trash-origin';
 import { ApiErrorCode } from '../../../entities/errors/api-error-codes';
 import { BulkResult } from '../../../entities/shared/bulk-result';
 import { ReservationsService } from '../../../services/api/booking/reservations.service';
+import { DATABASE_TRASH_URL, TRASH_ORIGIN_STATE } from '../../settings/settings-pages';
 import { Reservations } from './reservations';
 
 describe('Reservations', () => {
@@ -116,6 +118,17 @@ describe('Reservations', () => {
     expect(document.querySelector('.alert__popup')).not.toBeNull();
   });
 
+  it('should open the trash of the Database page from "Vai al cestino", telling it Prenotazioni opened it', async () => {
+    const { fixture } = await setup({ succeeded: [], failed: [] });
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+
+    fixture.nativeElement.querySelector('.reservations__trash button').click();
+
+    expect(navigate).toHaveBeenCalledWith(DATABASE_TRASH_URL, {
+      state: { [TRASH_ORIGIN_STATE]: TrashOrigin.Reservations },
+    });
+  });
+
   it('should move the bookings to the trash only once confirmed, then say which were gone and read the table again', async () => {
     const { fixture, page, bookingList, deleteReservations } = await setup({
       succeeded: ['b1'],
@@ -134,6 +147,7 @@ describe('Reservations', () => {
     await fixture.whenStable();
     expect(deleteReservations).toHaveBeenCalledWith({
       ids: ['b1', 'b2'],
+      refund: false,
       voidReceipts: false,
       isVoucher: false,
       voucherPercentageValue: null,
@@ -142,6 +156,32 @@ describe('Reservations', () => {
     expect(bookingList).toHaveBeenCalledTimes(1);
     expect(page['idSelectedBookings']()).toEqual(['b3']);
     expect(document.querySelector('.alert__popup')).not.toBeNull();
+  });
+
+  it('should cancel a paid booking refunding the payments and voiding the receipts with "Annulla le transazioni"', async () => {
+    const { fixture, page, deleteReservations } = await setup(
+      { succeeded: ['b1'], failed: [] },
+      PaymentStatus.Paid,
+    );
+    page['askDelete'](['b1'], 'Cliente');
+    await fixture.whenStable();
+    document
+      .querySelector<HTMLInputElement>('.reservation__cancel__popup input[type="checkbox"]')!
+      .click();
+    await fixture.whenStable();
+    [...document.querySelectorAll<HTMLButtonElement>('.reservation__cancel__popup__buttons button')]
+      .at(-1)!
+      .click();
+    await fixture.whenStable();
+
+    expect(deleteReservations).toHaveBeenCalledWith({
+      ids: ['b1'],
+      refund: true,
+      voidReceipts: true,
+      isVoucher: false,
+      voucherPercentageValue: null,
+      idVoucher: null,
+    });
   });
 
   it('should cancel a paid booking with a voucher in place of the refund', async () => {
@@ -175,6 +215,7 @@ describe('Reservations', () => {
 
     expect(deleteReservations).toHaveBeenCalledWith({
       ids: ['b1'],
+      refund: false,
       voidReceipts: false,
       isVoucher: true,
       voucherPercentageValue: 15.5,
@@ -238,6 +279,7 @@ describe('Reservations', () => {
 
     expect(deleteReservations).toHaveBeenCalledWith({
       ids: ['b1'],
+      refund: false,
       voidReceipts: false,
       isVoucher: true,
       voucherPercentageValue: null,

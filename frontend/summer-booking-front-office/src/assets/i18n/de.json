@@ -606,6 +606,7 @@
         },
         "export": "Exportieren",
         "print": "Drucken",
+        "go_to_trash": "Zum Papierkorb",
         "open": "Buchung öffnen",
         "cancel": {
           "one": {
@@ -619,7 +620,9 @@
             "unpaid_text": "Du stornierst die ausgewählten Buchungen. Ihre offenen Zahlungsanforderungen werden ebenfalls storniert. Die Aktion ist **unwiderruflich**."
           },
           "refund": "Transaktionen stornieren",
+          "refund_info": "Mit dieser Option werden alle bereits geleisteten Zahlungen, soweit möglich, erstattet.",
           "voucher": "Gutschein erstellen",
+          "voucher_info": "Wenn kein Eintrag aus der Liste Vorhandene Gutscheine und Rabatte ausgewählt ist, wird ein einmalig nutzbarer Gutschein ausgestellt, der für alles gilt (Leistungen oder Plätze).",
           "voucher_percentage": "Gutscheinwert (%)",
           "existing_vouchers": "Vorhandene Gutscheine und Rabatte",
           "no_voucher": "Kein Gutschein",

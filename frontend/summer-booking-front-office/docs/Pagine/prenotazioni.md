@@ -6,8 +6,14 @@ Rotta `/bookings/reservations`, prima pagina della sezione Prenotazioni (vedi "S
 ## Struttura
 
 - Titolo della pagina (`app-page-title`, come le altre pagine con tabella) e sotto `app-table`.
-- Nella riga della ricerca, da sinistra: la scelta del periodo, il bottone "Filtri", la ricerca e, in fondo a destra,
-  "Esporta" e "Stampa" (`app-button` chiari con il bordo blu, alti quanto la ricerca, come nel Log di Gestione utenti).
+- Nella riga della ricerca, da sinistra: la scelta del periodo (11rem, 13,5rem da 1920px), il bottone "Filtri", la
+  ricerca (16rem, 20rem da 1920px: più corte che nelle altre tabelle, perché la riga tenga anche il bottone del
+  cestino), subito dopo "Vai al cestino" e, in fondo a destra, "Esporta" e "Stampa" (`app-button` chiari con il
+  bordo blu, alti quanto la ricerca, come nel Log di Gestione utenti).
+- "Vai al cestino" (`management.bookings.reservations.go_to_trash`) è un `app-button` blu alto quanto gli altri, con
+  il cestino bianco (`GeneralIcon_DeleteWhite.svg`) dopo il testo: apre il Cestino della pagina Database
+  (`/settings/database/trash`) dicendogli che arriva da qui (`TRASH_ORIGIN_STATE`, `TrashOrigin.Reservations`), così la
+  sua freccia riporta a Prenotazioni. Sempre visibile, spento senza `bookings.delete`, il permesso del Cestino.
 - Colonne: Cognome e nome, Dal, al, Stato (del pagamento), Postazione, Totale, Da incassare. Si ordinano tutte;
   Totale e Da incassare solo con `bookings.amounts`. Cognome e nome e Stato hanno più spazio (18% ciascuna),
   perché "In attesa di pagamento" stia intero a 1280px.
@@ -108,28 +114,31 @@ Rotta `/bookings/reservations`, prima pagina della sezione Prenotazioni (vedi "S
   e non si chiama l'API. Il testo dipende dallo Stato delle prenotazioni scelte, ricordato dalle pagine lette.
 - Se nessuna ha un incasso (tutte "In attesa di pagamento"): il testo dice che si annullano anche le richieste di
   pagamento in attesa e che l'azione è irreversibile, senza caselle. Vanno nel cestino della pagina Database con
-  `voidReceipts` e `isVoucher` `false`, `voucherPercentageValue` e `idVoucher` `null`.
+  `refund`, `voidReceipts` e `isVoucher` `false`, `voucherPercentageValue` e `idVoucher` `null`.
 - Se almeno una ha un incasso: il testo nomina il cliente (una riga) e dice che si possono annullare le transazioni o
   generare un voucher, con due caselle sulla stessa riga, una o l'altra (spuntandone una l'altra si spegne); sotto, su
   un'altra riga, il campo "Valore voucher (%)" e la tendina "Voucher e sconti esistenti", più larga (due quinti e tre
   quinti). Sotto i 48rem le quattro voci vanno una sotto l'altra:
-  - "Annulla le transazioni": `voidReceipts` `true`, il backend rimborsa gli incassi e annulla gli scontrini. È spenta
-    senza `payments.refund`.
+  - "Annulla le transazioni": `refund` e `voidReceipts` `true`, il backend rimborsa gli incassi e annulla gli scontrini.
+    Gli incassi online non li rimborsa da sé: li conta da rimborsare a mano (`refundPendingOnline`), perché il rimborso
+    sulla carta non è ancora automatico. È spenta senza `payments.refund`. La (i) accanto apre `app-info-popup`: si
+    rimborsano, dove possibile, tutti i pagamenti già fatti (`management.bookings.reservations.cancel.refund_info`).
   - "Genera voucher": accende il campo "Valore voucher (%)" e la tendina "Voucher e sconti esistenti"
     (`discountCombobox`, letta a ogni apertura del popup con un incasso; se la lettura fallisce sotto la tendina compare
     l'errore e aprendola si rilegge). La prima voce, "Nessun voucher", toglie la scelta. I due sono uno o l'altro:
     scrivere una percentuale spegne la tendina, scegliere uno sconto spegne la percentuale, e quello spento resta vuoto.
-    Togliendo la spunta a "Genera voucher" si svuotano tutti e due.
+    Togliendo la spunta a "Genera voucher" si svuotano tutti e due. La (i) accanto apre `app-info-popup`: senza uno
+    sconto scelto nella tendina si emette un voucher monouso valido per tutto, servizi o postazioni
+    (`management.bookings.reservations.cancel.voucher_info`).
   - La percentuale del prezzo, se non c'è uno sconto scelto, è obbligatoria, maggiore di 0, al massimo 100, fino a 2
     decimali (le regole della percentuale di Sconti e voucher); va in `voucherPercentageValue`. Lo sconto scelto va in
     `idVoucher`. In tutti e due i casi va anche `isVoucher` `true`. Il voucher nasce solo per le prenotazioni con un
     incasso; il backend non cambia mai lo sconto scelto.
   - Conferma resta spento finché non c'è una percentuale valida o uno sconto scelto; a ogni apertura le caselle
     ripartono vuote.
-  - `voidReceipts` al posto di `refund`, `isVoucher`, `voucherPercentageValue`, `idVoucher`, la tendina
-    (`discount-combobox`) e l'annullo dei link di pagamento in attesa sono chiesti al backend (sezioni 4 e 5 del
-    documento delle richieste): finché non ci sono, "Annulla le transazioni" annulla solo gli scontrini, il backend
-    ignora il voucher, sotto la tendina compare l'errore e i link restano.
+  - `isVoucher`, `voucherPercentageValue`, `idVoucher`, la tendina (`discount-combobox`) e l'annullo dei link di
+    pagamento in attesa sono chiesti al backend (sezioni 4 e 5 del documento delle richieste): finché non ci sono, il
+    backend ignora il voucher, sotto la tendina compare l'errore e i link restano.
 - Spinner su tutta la pagina fino alla risposta, poi la tabella si ricarica e gli id dell'azione escono dalla selezione.
 - La risposta dice quali prenotazioni non sono andate nel cestino (`failed` di `BulkResult`, per esempio
   `booking.reservation_not_found` se un altro utente l'ha già eliminata): il primo motivo compare in "Operazione non
@@ -140,7 +149,8 @@ Rotta `/bookings/reservations`, prima pagina della sezione Prenotazioni (vedi "S
 ## Telefono
 
 - Sotto 48rem la pagina ha solo 1rem sopra il titolo; sotto il titolo tre righe intere: periodo (si allarga) con Filtri,
-  la ricerca, "Esporta" e "Stampa" a metà ciascuno.
+  la ricerca (si allarga) con "Vai al cestino" (margini interni di 1rem, perché ci stia in ogni lingua), "Esporta" e
+  "Stampa" a metà ciascuno.
 
 ## API
 
@@ -159,9 +169,8 @@ backend dal token):
   il file (`HttpResponse<Blob>`, come le altre API che restituiscono un file). Il mock dà un file vuoto del formato
   chiesto, con il nome che dà il backend.
 - `POST /api/booking/reservations/bulk-delete` (`deleteReservations`): corpo `DeleteReservationsRequest`
-  (`{ ids, voidReceipts, isVoucher, voucherPercentageValue, idVoucher }`), risposta `BulkResult`. `voidReceipts` che
-  rimborsa anche gli incassi e i tre campi del voucher sono chiesti al backend (`Prenotazioni - Frontend requests.md`,
-  sezione 4).
+  (`{ ids, refund, voidReceipts, isVoucher, voucherPercentageValue, idVoucher }`), risposta `BulkResult`. I tre campi
+  del voucher sono chiesti al backend (`Prenotazioni - Frontend requests.md`, sezione 4).
 - `POST /api/catalog/agreement-partners/agreement-partner-combobox` (`agreementPartnerCombobox`): senza corpo, risposta
   `ComboboxItem[]` con gli hotel convenzionati, per la tendina Prenotazioni con convenzioni dei Filtri (permesso
   `catalog.read`). È l'API del backend così com'è.

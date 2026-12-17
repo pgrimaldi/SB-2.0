@@ -84,6 +84,7 @@ export class ReservationsService {
 
   readonly deleteReservations = ({
     ids,
+    refund,
     voidReceipts,
     isVoucher,
     voucherPercentageValue,
@@ -91,6 +92,7 @@ export class ReservationsService {
   }: DeleteReservationsRequest): Observable<BulkResult> =>
     this.httpClient.post<BulkResult>(`${this.endpoint}/bulk-delete`, {
       ids,
+      refund,
       voidReceipts,
       isVoucher,
       voucherPercentageValue,

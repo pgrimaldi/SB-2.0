@@ -39,6 +39,16 @@
     </button>
     <app-button
       appTableHeadingAction
+      class="reservations__trash"
+      [size]="ButtonSize.Small"
+      [disabled]="isDeleteDenied()"
+      (clicked)="openTrash()"
+    >
+      {{ 'management.bookings.reservations.go_to_trash' | translate }}
+      <img [src]="trashIcon" width="14" height="14" alt="" />
+    </app-button>
+    <app-button
+      appTableHeadingAction
       class="reservations__export"
       [appearance]="ButtonAppearance.Light"
       [size]="ButtonSize.Small"

@@ -1,3 +1,4 @@
+import { Location } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { PermissionBehaviour } from '../../../behaviours/auth/permission.behaviour';
 import { Permission } from '../../../entities/auth/permission';
@@ -61,6 +62,9 @@ import {
 } from '../../../entities/database/existing-booking-filters';
 import { ExistingBookingItem } from '../../../entities/database/existing-booking-item';
 import { MAX_BOOKING_IDS } from '../../../entities/database/move-to-trash-request';
+import { TrashOrigin } from '../../../entities/enums/trash-origin';
+import { RESERVATIONS_URL } from '../../bookings/bookings-pages';
+import { DATABASE_TRASH_URL, DATABASE_URL, TRASH_ORIGIN_STATE } from '../settings-pages';
 import { FilterField } from '../../../entities/enums/filter-field';
 import { ReservationKind } from '../../../entities/enums/reservation-kind';
 import { ReservationStatus } from '../../../entities/enums/reservation-status';
@@ -96,6 +100,12 @@ interface DatabaseTexts {
 interface BookingFilterChip extends FilterChip {
   /** What the filters become without this chip. */
   emptied: Partial<ExistingBookingFilters>;
+}
+
+/** Who opened the trash, from the state of the navigation; this page by default. */
+function trashOriginOf(state: unknown): TrashOrigin {
+  const origin = (state as Record<string, unknown> | null)?.[TRASH_ORIGIN_STATE];
+  return Object.values(TrashOrigin).find((value) => value === origin) ?? TrashOrigin.Database;
 }
 
 /** The row as the table shows it: dates and enums already written in the current language. */
@@ -148,6 +158,11 @@ export class Database {
   protected readonly loadProblem = signal<ApiProblem | null>(null);
   /** The same page shows the trash too, on its own route (settings/database/trash). */
   protected readonly isTrash = inject(ActivatedRoute).snapshot.data['isTrash'] === true;
+  /** The trash goes back where it was opened from: Prenotazioni, or this page (also on a reload, which keeps the state). */
+  protected readonly backUrl =
+    trashOriginOf(inject(Location).getState()) === TrashOrigin.Reservations
+      ? RESERVATIONS_URL
+      : DATABASE_URL;
   protected readonly trashIcon = ['/assets/images/GeneralIcon_DeleteWhite.svg'] as const;
   protected readonly restoreIcon = ['/assets/images/Database_Restore.svg'] as const;
   protected readonly backIcon = '/assets/images/GeneralIcon_Previous.svg';
@@ -365,7 +380,9 @@ export class Database {
   }
 
   protected openTrash(): void {
-    void this.router.navigateByUrl('/settings/database/trash');
+    void this.router.navigateByUrl(DATABASE_TRASH_URL, {
+      state: { [TRASH_ORIGIN_STATE]: TrashOrigin.Database },
+    });
   }
 
   protected clearFilters(): void {

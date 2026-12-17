@@ -606,6 +606,7 @@
         },
         "export": "Exporter",
         "print": "Imprimer",
+        "go_to_trash": "Aller à la corbeille",
         "open": "Ouvrir la réservation",
         "cancel": {
           "one": {
@@ -619,7 +620,9 @@
             "unpaid_text": "Vous annulez les réservations sélectionnées. Leurs demandes de paiement en attente seront également annulées. L'action est **irréversible**."
           },
           "refund": "Annuler les transactions",
+          "refund_info": "En sélectionnant cette option, tous les paiements déjà effectués seront remboursés, dans la mesure du possible.",
           "voucher": "Générer un bon",
+          "voucher_info": "Si aucun élément n'est sélectionné dans la liste Bons et remises existants, un bon à usage unique valable pour tout (services ou emplacements) sera émis.",
           "voucher_percentage": "Valeur du bon (%)",
           "existing_vouchers": "Bons et remises existants",
           "no_voucher": "Aucun bon",

@@ -28,8 +28,10 @@ import { toApiProblem } from '../../../../services/api/errors/to-api-problem';
 import { greaterThan } from '../../../shared/forms/validators';
 import { Button, ButtonAppearance, ButtonSize } from '../../../shared/ui/buttons/button/button';
 import { Checkbox } from '../../../shared/ui/checkboxes/checkbox/checkbox';
+import { IconButton } from '../../../shared/ui/buttons/icon-button/icon-button';
 import { AlertPopup } from '../../../shared/ui/dialogs/alert-popup/alert-popup';
 import { BasePopup } from '../../../shared/ui/dialogs/base-popup/base-popup';
+import { InfoPopup } from '../../../shared/ui/dialogs/info-popup/info-popup';
 import { FilledNumberField } from '../../../shared/ui/inputs/filled-number-field/filled-number-field';
 import { FilledSelect } from '../../../shared/ui/selects/filled-select/filled-select';
 import { SelectOption } from '../../../shared/ui/selects/select/select';
@@ -63,6 +65,8 @@ const EMPTY_CHOICE: CancelChoice = {
     FilledNumberField,
     FilledSelect,
     FormField,
+    IconButton,
+    InfoPopup,
     PageSpinner,
     TranslatePipe,
   ],
@@ -89,6 +93,14 @@ export class ReservationCancelPopup extends BasePopup {
 
   protected readonly ButtonAppearance = ButtonAppearance;
   protected readonly ButtonSize = ButtonSize;
+  protected readonly infoIcon = ['/assets/images/GeneralIcon_Info.svg'] as const;
+  /** [X, before the title]. */
+  protected readonly infoPopupIcons = [
+    '/assets/images/GeneralIcon_Close.svg',
+    '/assets/images/GeneralIcon_InfoTitle.svg',
+  ] as const;
+  protected readonly isRefundInfoShown = signal(false);
+  protected readonly isVoucherInfoShown = signal(false);
   private readonly choice = signal<CancelChoice>(EMPTY_CHOICE);
   /**
    * The refund or the voucher, never both; the voucher is a percentage or an existing voucher, never
@@ -177,6 +189,7 @@ export class ReservationCancelPopup extends BasePopup {
     const { isRefund, isVoucher, voucherPercentage, idVoucher } = this.choice();
     const request: DeleteReservationsRequest = {
       ids,
+      refund: isRefund,
       voidReceipts: isRefund,
       isVoucher,
       voucherPercentageValue: isVoucher ? voucherPercentage : null,

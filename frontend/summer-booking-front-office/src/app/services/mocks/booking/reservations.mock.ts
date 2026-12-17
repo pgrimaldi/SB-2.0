@@ -2,6 +2,7 @@ import { HttpEvent, HttpHeaders, HttpRequest, HttpResponse } from '@angular/comm
 import { Observable, delay, of } from 'rxjs';
 import { TABLE_PAGE_SIZE_OPTIONS } from '../../../components/shared/ui/tables/table/table';
 import { BookingListExportRequest } from '../../../entities/bookings/booking-list-export-request';
+import { DeleteReservationsRequest } from '../../../entities/bookings/delete-reservations-request';
 import { ReservationItem } from '../../../entities/bookings/reservation-item';
 import {
   AgreementBookingFilter,
@@ -175,18 +176,25 @@ export const exportBookingListMock = (
 };
 
 /**
- * `POST /api/booking/reservations/bulk-delete` with `{ ids, voidReceipts, isVoucher, voucherPercentageValue,
- * idVoucher }`: moves the bookings to the trash of the Database page, as the Prenotazioni page does it (no
- * refunds, no voided receipts, no vouchers).
+ * `POST /api/booking/reservations/bulk-delete` with `{ ids, refund, voidReceipts, isVoucher,
+ * voucherPercentageValue, idVoucher }`: moves the bookings to the trash of the Database page, as the
+ * Prenotazioni page does it (no money moved, no receipts, no vouchers). 422
+ * booking.refund_requires_void_receipts for `refund` without `voidReceipts`, as the backend.
  */
 export const deleteReservationsMock = (
   request: HttpRequest<unknown>,
-): Observable<HttpEvent<unknown>> =>
-  isAuthorized(request)
-    ? bulkResult(request, false, ApiErrorCode.BookingReservationNotFound, (id) =>
-        trashedBookings.add(id),
-      )
-    : unauthorized(request);
+): Observable<HttpEvent<unknown>> => {
+  if (!isAuthorized(request)) {
+    return unauthorized(request);
+  }
+  const { refund, voidReceipts } = (request.body ?? {}) as Partial<DeleteReservationsRequest>;
+  if (refund === true && voidReceipts !== true) {
+    return problem(request, 422, ApiErrorCode.BookingRefundRequiresVoidReceipts);
+  }
+  return bulkResult(request, false, ApiErrorCode.BookingReservationNotFound, (id) =>
+    trashedBookings.add(id),
+  );
+};
 
 /**
  * The values of each filter a booking matches: the payment, the hotel and the seasonal pass as in the

@@ -606,6 +606,7 @@
         },
         "export": "Export",
         "print": "Print",
+        "go_to_trash": "Go to trash",
         "open": "Open booking",
         "cancel": {
           "one": {
@@ -619,7 +620,9 @@
             "unpaid_text": "You are cancelling the selected bookings. Their pending payment requests will be cancelled too. This action is **irreversible**."
           },
           "refund": "Cancel the transactions",
+          "refund_info": "If you select this option, all payments already made will be refunded where possible.",
           "voucher": "Generate voucher",
+          "voucher_info": "If no item is selected from the Existing vouchers and discounts list, a single-use voucher valid for everything (services or spots) will be issued.",
           "voucher_percentage": "Voucher value (%)",
           "existing_vouchers": "Existing vouchers and discounts",
           "no_voucher": "No voucher",

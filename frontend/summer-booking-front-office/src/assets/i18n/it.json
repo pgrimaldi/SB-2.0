@@ -606,6 +606,7 @@
         },
         "export": "Esporta",
         "print": "Stampa",
+        "go_to_trash": "Vai al cestino",
         "open": "Apri prenotazione",
         "cancel": {
           "one": {
@@ -619,7 +620,9 @@
             "unpaid_text": "Stai annullando le prenotazioni selezionate. Verranno annullate anche le rispettive richieste di pagamento in attesa. L'azione è **irreversibile**."
           },
           "refund": "Annulla le transazioni",
+          "refund_info": "Selezionando questa opzione verranno rimborsati, dove possibile, tutti i pagamenti già effettuati.",
           "voucher": "Genera voucher",
+          "voucher_info": "Se non è selezionato un elemento dalla lista di Voucher e sconti esistenti, verrà emesso un voucher monouso valido per tutto (servizi o postazioni).",
           "voucher_percentage": "Valore voucher (%)",
           "existing_vouchers": "Voucher e sconti esistenti",
           "no_voucher": "Nessun voucher",

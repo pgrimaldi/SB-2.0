@@ -155,3 +155,6 @@ pannello.
   `reservations/:idReservation` (`RESERVATION_ID_PARAM`, `bookings.read`, `docs/Pagine/dettaglio-prenotazione.md`):
   chi lo apre usa `reservationDetailUrl(id)` e mette la provenienza nello `state` della navigazione
   (`RESERVATION_ORIGIN_STATE`, enum `ReservationDetailOrigin`), mai nell'indirizzo.
+- Allo stesso modo una pagina aperta da più punti dell'app torna da chi l'ha aperta: il Cestino della pagina Database
+  (`DATABASE_TRASH_URL`) riceve `TRASH_ORIGIN_STATE` (enum `TrashOrigin`) da Database e da "Vai al cestino" di
+  Prenotazioni; senza stato vale la pagina a cui appartiene.

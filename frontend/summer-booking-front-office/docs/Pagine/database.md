@@ -108,7 +108,9 @@ Rotta `/settings/database`, vista `views/settings/database/` (`Database`). Il Ce
   `isTrash`). Nel menu resta attiva la voce Database.
 - Carica la tabella dall'API della lista del cestino (stesso corpo e stessa risposta della lista della pagina Database).
 - Cambiano solo:
-  - la riga del titolo: freccia che torna alla pagina Database, titolo "Cestino" in azzurro, "Dopo 30 giorni nel cestino
+  - la riga del titolo: freccia che torna dove il Cestino è stato aperto (Prenotazioni se lo apre "Vai al cestino" di
+    quella pagina, altrimenti la pagina Database; `TRASH_ORIGIN_STATE` nello stato della navigazione, che il browser
+    tiene anche ricaricando), titolo "Cestino" in azzurro, "Dopo 30 giorni nel cestino
     le prenotazioni si eliminano da sole." (lo fa il backend ogni notte; sul telefono è sotto il titolo), bottone rosso
     "Svuota cestino";
   - i bottoni a destra della ricerca: "Annulla selezione", poi "Ripristina" ed "Elimina definitivamente" (azzurri con

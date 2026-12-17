@@ -2420,7 +2420,7 @@ Il corpo è il file (binario), non JSON.
 
 ### POST `/api/booking/reservations/bulk-delete`
 
-Prenotazioni: sposta nel cestino le prenotazioni di una riga o delle righe scelte (`ReservationsService.deleteReservations`). Se almeno una ha un incasso, il popup di annullamento sceglie fra "Annulla le transazioni" (`voidReceipts` `true`: rimborso degli incassi e annullo degli scontrini, solo con `payments.refund`) e il voucher (`isVoucher` `true`), con una percentuale (`voucherPercentageValue`) o uno sconto esistente della tendina "Voucher e sconti esistenti" (`idVoucher`), mai tutti e due; senza incassi `voidReceipts` e `isVoucher` sono `false`, `voucherPercentageValue` e `idVoucher` `null`. `voidReceipts` al posto di `refund`, i campi del voucher e l'annullo dei link di pagamento in attesa sono chiesti al backend (`Modifiche per il backend/prenotazioni/Prenotazioni - Frontend requests.md`, sezione 4): finché non ci sono, `voidReceipts` annulla solo gli scontrini e il backend ignora il voucher. Il frontend legge solo `succeeded` e `failed`.
+Prenotazioni: sposta nel cestino le prenotazioni di una riga o delle righe scelte (`ReservationsService.deleteReservations`). Se almeno una ha un incasso, il popup di annullamento sceglie fra "Annulla le transazioni" (`refund` e `voidReceipts` `true`: rimborso degli incassi e annullo degli scontrini, solo con `payments.refund`) e il voucher (`isVoucher` `true`), con una percentuale (`voucherPercentageValue`) o uno sconto esistente della tendina "Voucher e sconti esistenti" (`idVoucher`), mai tutti e due; senza incassi `refund`, `voidReceipts` e `isVoucher` sono `false`, `voucherPercentageValue` e `idVoucher` `null`. `voidReceipts` al posto di `refund`, i campi del voucher e l'annullo dei link di pagamento in attesa sono chiesti al backend (`Modifiche per il backend/prenotazioni/Prenotazioni - Frontend requests.md`, sezione 4): finché non ci sono, `voidReceipts` annulla solo gli scontrini e il backend ignora il voucher. Il frontend legge solo `succeeded` e `failed`.
 
 #### Payload
 
@@ -2430,6 +2430,7 @@ Prenotazioni: sposta nel cestino le prenotazioni di una riga o delle righe scelt
     "3d1e5f7a-9b2c-4d6e-8f1a-2b3c4d5e6f70",
     "7a8b9c0d-1e2f-4a3b-9c4d-5e6f7a8b9c01"
   ],
+  "refund": false,
   "voidReceipts": false,
   "isVoucher": true,
   "voucherPercentageValue": 15.5,
@@ -2440,7 +2441,8 @@ Prenotazioni: sposta nel cestino le prenotazioni di una riga o delle righe scelt
 | Property | Tipo | Esempio |
 |---|---|---|
 | `ids` | string[] (UUID, da 1 a 300) | `["3d1e5f7a-9b2c-4d6e-8f1a-2b3c4d5e6f70", "7a8b9c0d-1e2f-4a3b-9c4d-5e6f7a8b9c01"]` |
-| `voidReceipts` | boolean (rimborso degli incassi e annullo degli scontrini; solo con `isVoucher` `false`) | `false` |
+| `refund` | boolean (rimborso degli incassi; sempre uguale a `voidReceipts`; solo con `isVoucher` `false`) | `false` |
+| `voidReceipts` | boolean (annullo degli scontrini; sempre uguale a `refund`; solo con `isVoucher` `false`) | `false` |
 | `isVoucher` | boolean (con `true` uno solo fra `voucherPercentageValue` e `idVoucher`; chiesto al backend) | `true` |
 | `voucherPercentageValue` | number o null (maggiore di 0, al massimo 100, 2 decimali; solo con `isVoucher` `true` e `idVoucher` `null`; chiesto al backend) | `15.5` |
 | `idVoucher` | string (UUID) o null (uno sconto di `discount-combobox`; solo con `isVoucher` `true` e `voucherPercentageValue` `null`; chiesto al backend) | `null` |

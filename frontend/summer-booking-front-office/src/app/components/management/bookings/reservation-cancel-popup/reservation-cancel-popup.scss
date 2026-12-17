@@ -1,4 +1,5 @@
 @use '../../../shared/ui/dialogs/popup' as popup;
+@use '../../../../styles/info-button' as info;
 
 @include popup.popup(reservation__cancel__popup, app-reservation-cancel-popup);
 
@@ -40,6 +41,17 @@
 
 .reservation__cancel__popup__voucher {
   grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+}
+
+// A box with its (i) beside the text.
+.reservation__cancel__popup__box {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.reservation__cancel__popup__info {
+  @include info.info-button;
 }
 
 @media (width < 48rem) {

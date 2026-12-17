@@ -1,3 +1,4 @@
+import { Location } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
@@ -7,13 +8,16 @@ import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { of, throwError } from 'rxjs';
 import { AuthBehaviour } from '../../../behaviours/auth/auth.behaviour';
 import { MAX_BOOKING_IDS } from '../../../entities/database/move-to-trash-request';
+import { TrashOrigin } from '../../../entities/enums/trash-origin';
 import { ApiErrorCode } from '../../../entities/errors/api-error-codes';
 import { BulkResult } from '../../../entities/shared/bulk-result';
 import { DatabaseService } from '../../../services/api/database/database.service';
+import { RESERVATIONS_URL } from '../../bookings/bookings-pages';
+import { DATABASE_URL, TRASH_ORIGIN_STATE } from '../settings-pages';
 import { Database } from './database';
 
 describe('Database', () => {
-  const setup = async (result: BulkResult) => {
+  const setup = async (result: BulkResult, origin?: TrashOrigin) => {
     const trashItemList = vi.fn(() => of({ total: 1, rows: [] }));
     const restoreBookingItem = vi.fn(() => of(result));
     const deleteSelectedItem = vi.fn(() => of(result));
@@ -32,6 +36,9 @@ describe('Database', () => {
         { provide: AuthBehaviour, useValue: { user: signal({ propertyId: 'p1' }) } },
       ],
     });
+    vi.spyOn(TestBed.inject(Location), 'getState').mockReturnValue(
+      origin && { [TRASH_ORIGIN_STATE]: origin },
+    );
     const translate = TestBed.inject(TranslateService);
     const options = { options: {} };
     translate.setTranslation('it', {
@@ -77,6 +84,17 @@ describe('Database', () => {
   };
 
   afterEach(() => document.querySelector('.cdk-overlay-container')?.replaceChildren());
+
+  it('should go back with its arrow to Prenotazioni when it opened the trash, to the Database page otherwise', async () => {
+    const back = (element: HTMLElement) =>
+      element.querySelector('.database__back')!.getAttribute('href');
+    const { fixture } = await setup({ succeeded: [], failed: [] }, TrashOrigin.Reservations);
+    expect(back(fixture.nativeElement)).toBe(RESERVATIONS_URL);
+
+    TestBed.resetTestingModule();
+    const other = await setup({ succeeded: [], failed: [] });
+    expect(back(other.fixture.nativeElement)).toBe(DATABASE_URL);
+  });
 
   it('should restore the chosen bookings and read the trash again', async () => {
     const { fixture, select, restore, trashItemList, restoreBookingItem } = await setup({
