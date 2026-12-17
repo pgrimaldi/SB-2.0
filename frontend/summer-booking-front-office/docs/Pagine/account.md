@@ -26,7 +26,7 @@ pagina del gestionale. Testi
     gestionale, nuove prenotazioni di servizi online;
   - Impostazioni mappa: "Visualizza barra delle date", con la (i) che apre `app-info-popup`, che mostra o nasconde la
     barra dei giorni della Mappa (`docs/Pagine/mappa.md`), e "Nascondi data in cui una postazione libera sarà occupata
-    in futuro", che la Mappa non usa ancora;
+    in futuro", che sulla Mappa toglie il giorno scritto sotto le postazioni libere;
   - Altre impostazioni: "Autenticazione a due fattori", con la (i) che apre `app-info-popup`: attivarla o disattivarla
     chiederà la password come controllo di sicurezza (`management.account.other.two_factor_info`); "Abilita sezione
     news".

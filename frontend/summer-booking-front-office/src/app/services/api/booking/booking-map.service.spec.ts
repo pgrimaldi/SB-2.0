@@ -15,7 +15,7 @@ import { MapOccupantKind } from '../../../entities/enums/map-occupant-kind';
 import { BookingMapService } from './booking-map.service';
 
 describe('BookingMapService', () => {
-  it('should read the map and its bookings of the day alone at the same time and give back its days at UTC midnight, the times of its bookings without seconds and only the known fields', () => {
+  it('should read the map and its bookings of the day alone at the same time and give back its days at UTC midnight (the next booked day of the free spots too), the times of its bookings without seconds and only the known fields', () => {
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting()],
     });
@@ -55,6 +55,10 @@ describe('BookingMapService', () => {
       date: '2027-07-15',
       occupants: [{ ...occupant, from: '2027-07-01', to: '2027-07-31', unknown: true }],
       released: [{ ...new MapReleased(), spotId: 's2', unknown: true }],
+      freeSpots: [
+        { spotId: 's3', nextOccupiedDate: '2027-08-02', unknown: true },
+        { spotId: 's4', nextOccupiedDate: null },
+      ],
     });
     getReservations.flush([
       {
@@ -88,7 +92,7 @@ describe('BookingMapService', () => {
     bookingMap.day('2027-07-16T00:00:00.000Z').subscribe((answer) => days.push(answer));
     controller
       .expectOne(({ url }) => url === `${environment.apiBaseUrl}/booking/map`)
-      .flush({ date: '2027-07-16', occupants: [], released: [] });
+      .flush({ date: '2027-07-16', occupants: [], released: [], freeSpots: [] });
     controller
       .expectOne(({ url }) => url === `${environment.apiBaseUrl}/booking/map/reservations`)
       .flush([]);
@@ -101,6 +105,10 @@ describe('BookingMapService', () => {
           { ...occupant, from: '2027-07-01T00:00:00.000Z', to: '2027-07-31T00:00:00.000Z' },
         ],
         released: [{ ...new MapReleased(), spotId: 's2' }],
+        freeSpots: [
+          { spotId: 's3', nextOccupiedDate: '2027-08-02T00:00:00.000Z' },
+          { spotId: 's4', nextOccupiedDate: null },
+        ],
         reservations: [
           {
             ...new MapReservation(),

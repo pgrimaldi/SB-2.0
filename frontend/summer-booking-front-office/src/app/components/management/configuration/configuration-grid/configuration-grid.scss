@@ -109,6 +109,31 @@ $line: 1px solid var(--color__black);
   white-space: nowrap;
 }
 
+// Mappa: a free spot that a booking takes later has its name and that day in a white box, over the foot
+// of its icon: it takes the room of the name alone, so the icon stays in line with the others of the row
+// and the box ends where the icon of the row below begins.
+.configuration__grid__spot__days {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 0.375rem;
+  margin: -0.375rem 0 -0.25rem;
+  border-radius: 0.1875rem;
+  background: var(--color__layout__surface);
+  box-shadow: 0 0.0625rem 0.125rem var(--color__layout__shadow__light);
+}
+
+.configuration__grid__spot__days .configuration__grid__spot__label {
+  line-height: 0.875rem;
+}
+
+.configuration__grid__spot__day {
+  color: var(--color__layout__text__soft);
+  font-size: 0.625rem;
+  line-height: 0.75rem;
+  white-space: nowrap;
+}
+
 // Mappa: the spacing and icons of the reference image, a quarter smaller, without the lines of the grid.
 .configuration__grid__large {
   --map-cell-width: 3.75rem;

@@ -38,11 +38,19 @@ Rotta `/beachmap` · vista `views/beachmap/` (`Beachmap`, `app-beachmap`). È la
 - Sfondo, mare e scorrimento come Configurazione: lo sfondo resta fermo, il reticolo scorre sotto il mare.
 - Insieme alla mappa legge le prenotazioni del giorno mostrato (vedi "Barra dei giorni") con due chiamate in parallelo
   (`BookingMapService.day`, entità in `entities/beachmap/`): `GET /api/booking/map?date=AAAA-MM-GG`, chi occupa ogni
-  postazione (prenotazioni e riserve) e i giorni ceduti (assenze e sharing), e
+  postazione (prenotazioni e riserve), i giorni ceduti (assenze e sharing) e le postazioni libere (`freeSpots`), e
   `GET /api/booking/map/reservations?date=AAAA-MM-GG`, i dati del pannello di ogni prenotazione (`reservations` di
   `MapDay`). La mappa compare quando sono arrivate tutte le risposte; se una fallisce la lettura del giorno fallisce.
 - L'ombrellone qui è libero o occupato, mai lo slot di Configurazione. Una postazione senza prenotazioni mostra
   l'icona "libera" scelta in Configura mappa, come in Configurazione per gli altri articoli.
+- Sotto una postazione libera che una prenotazione occuperà più avanti, il nome e quel giorno (`nextOccupiedDate` di
+  `freeSpots`) stanno in un riquadro bianco (`[freeSpotDays]` di `app-configuration-grid`, classe
+  `configuration__grid__spot__days`): giorno e mese come nei riquadri delle prenotazioni (`02/07`), con l'anno solo se
+  non è quello del giorno mostrato (`10/06/27`). Vale per ogni tipo di postazione e anche con le prenotazioni
+  nascoste; le aree non l'hanno. Il riquadro copre il piede dell'icona e prende il posto del solo nome, così le icone
+  della fila restano allineate e il riquadro finisce dove comincia l'icona della fila sotto. Senza giorno resta il solo
+  nome. Con "Nascondi data in cui una postazione libera sarà occupata in futuro" acceso nel popup Account
+  (`futureOccupationDateHidden` di `/me`) i giorni non si vedono; il cambio vale subito dopo il salvataggio del popup.
 - La parte del giorno mostrata la sceglie la tendina dell'header a sinistra della ricerca, che c'è solo in questa
   pagina (`app-select` di `app-management-header`, `period` di `ManagementFiltersBehaviour`): Giornata intera
   all'inizio, Mattina o Pomeriggio. La scelta resta finché si resta nel gestionale, anche uscendo dalla pagina.

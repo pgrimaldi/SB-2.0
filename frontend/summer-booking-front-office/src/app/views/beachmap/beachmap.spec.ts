@@ -273,6 +273,48 @@ describe('Beachmap', () => {
     );
   });
 
+  it('should write under each free spot, in a box with its name, the next day a booking takes it, with the year only when it is not the year of the day shown, and nothing once the account hides those days', async () => {
+    const me = signal<Me | null | undefined>(undefined);
+    const layout: MapLayout = {
+      ...LAYOUT,
+      spots: [
+        ...LAYOUT.spots,
+        { ...new MapSpot(), id: 's3', row: 1, column: 3, spotType: 'umbrella', label: 'A2' },
+        { ...new MapSpot(), id: 's4', row: 2, column: 2, spotType: 'umbrella', label: 'A3' },
+      ],
+    };
+    const fixture = setUp(
+      layout,
+      {
+        ...DAY,
+        date: '2026-12-17T00:00:00.000Z',
+        freeSpots: [
+          { spotId: 's1', nextOccupiedDate: '2026-12-20T00:00:00.000Z' },
+          { spotId: 's3', nextOccupiedDate: '2026-12-28T00:00:00.000Z' },
+          { spotId: 's4', nextOccupiedDate: '2027-06-10T00:00:00.000Z' },
+        ],
+      },
+      undefined,
+      me,
+    );
+    await fixture.whenStable();
+    const element: HTMLElement = fixture.nativeElement;
+    const boxes = () =>
+      [...element.querySelectorAll('.configuration__grid__spot__days')].map((box) =>
+        [...box.children].map((text) => text.textContent?.trim()).join(' '),
+      );
+    expect(boxes()).toEqual(['A1 20/12', 'A2 28/12', 'A3 10/06/27']);
+
+    me.set({ ...new Me(), futureOccupationDateHidden: true });
+    await fixture.whenStable();
+    expect(boxes()).toEqual([]);
+    expect(element.querySelectorAll('.configuration__grid__spot__label').length).toBe(3);
+
+    me.set({ ...new Me(), futureOccupationDateHidden: false });
+    await fixture.whenStable();
+    expect(boxes()).toEqual(['A1 20/12', 'A2 28/12', 'A3 10/06/27']);
+  });
+
   it('should read the map again, configuration and day, when the management asks it', async () => {
     const fixture = setUp(LAYOUT, DAY);
     await fixture.whenStable();

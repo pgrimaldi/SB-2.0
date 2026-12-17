@@ -89,8 +89,6 @@ I domini di Google servono alla mappa della tab Media di Informazioni stabilimen
 
 **Foto e file**. `blob:` in `img-src` serve alle anteprime delle immagini scelte e non ancora caricate (immagine dei servizi, sfondo della mappa): sono indirizzi creati dalla pagina, validi solo lì. Le foto, le icone e gli altri file del backend hanno gli indirizzi di `Storage:PublicBaseUrls` (backend): se sono su un altro dominio, quel dominio va in `img-src` **e** in `connect-src`, perché il service worker scarica le immagini con `fetch`. I PDF si aprono in una nuova scheda e i file scaricati passano da `/api`: non richiedono direttive. Il frontend accetta solo link `https` o del nostro dominio.
 
-Stato: CSP attiva su DEV dal 07/10/2026, estesa a Maps il 22/10/2026 nella policy `summerbooking-dev-frontoffice-security-headers`. L'utente ha confermato il funzionamento dopo gli adeguamenti; richieste `HEAD` del 22/10/2026 hanno verificato il valore finale sia sulla pagina `/it/home` sia su `/ngsw-worker.js` del dominio CloudFront DEV. Su DEV resta da aggiungere `blob:` in `img-src`: senza, le anteprime non si vedono. Su PROD resta da configurare e verificare.
-
 Si attiva in due fasi, prima su DEV e poi su PROD:
 
 1. **Report-Only (solo segnalazioni)**. CloudFront non ha questa variante tra i *Security headers*: nella stessa policy aprire **Custom headers → Add header**, nome `Content-Security-Policy-Report-Only`, valore la policy qui sopra, **Origin override** attivo. Questo header segnala le violazioni (`[Report Only] Refused to …`) senza bloccare, ma **non allenta una CSP attiva**: se esiste già una `Content-Security-Policy` più restrittiva, questa continua a bloccare le risorse. L'assenza di nuove segnalazioni non dimostra quindi che un'integrazione già bloccata funzioni; la prova completa delle eccezioni va fatta su DEV prima del passaggio a PROD, senza disabilitare indiscriminatamente la protezione.
@@ -203,7 +201,7 @@ Route servite:
 
 Un indirizzo pubblico sbagliato (es. `/it/pagina-sbagliata`) e un file mancante restano errori veri di S3. Le route dell'area riservata non devono iniziare con il codice di una lingua (`/it`, `/en`, `/fr`, `/es`, `/de`, `/zh`, `/ar`) né avere un punto nell'ultimo pezzo dell'indirizzo.
 
-Una nuova pagina pubblica va aggiunta a `PUBLIC_ROUTES` sia qui sia nella funzione pubblicata; una nuova lingua va aggiunta a `LANGUAGES` e a `PUBLIC_ROUTES` (francese, spagnolo e tedesco aggiunti il 08/10/2026, cinese semplificato e arabo il 09/10/2026: la funzione pubblicata va aggiornata con questo codice); una nuova pagina dell'area riservata non richiede modifiche. Il refresh si verifica sull'ambiente DEV dopo aver pubblicato la funzione (in locale `ng serve` serve sempre `index.html`). La modifica della funzione non richiede invalidazione della cache.
+Una nuova pagina pubblica va aggiunta a `PUBLIC_ROUTES` sia qui sia nella funzione pubblicata; una nuova lingua va aggiunta a `LANGUAGES` e a `PUBLIC_ROUTES`; una nuova pagina dell'area riservata non richiede modifiche. Il refresh si verifica sull'ambiente DEV dopo aver pubblicato la funzione. La modifica della funzione non richiede invalidazione della cache.
 
 ## 4. Connessione a GitHub
 
@@ -480,7 +478,7 @@ I link relativi vengono riscritti: verso un documento rispecchiato diventano lin
 
 Per non riscrivere centinaia di item a ogni push, lo script aggiorna solo i documenti cambiati dall'ultima esecuzione riuscita del workflow, più quelli appena creati. Riscrive tutto quando cambia qualcosa in `.github/`, quando non c'è un'esecuzione riuscita precedente o quando si avvia a mano **Actions → Sync docs to Nuclino → Run workflow** con l'opzione *full*. L'API concede 150 richieste al minuto: la prima sincronizzazione della cartella backend (circa 380 creazioni e 350 aggiornamenti) dura qualche minuto. Se un documento non viene accettato, gli altri proseguono e il workflow termina con l'elenco degli errori.
 
-Per attivare uno specchio: creare la collection su Nuclino, copiarne l'ID dall'URL in `collectionId` e fare push su `dev`. Con `collectionId` vuoto lo specchio viene saltato con un avviso. In locale lo script si prova senza chiave con `NUCLINO_DRY_RUN=1 node .github/scripts/nuclino-mirror.js` (serve un `collectionId` qualsiasi purché valido): stampa cosa creerebbe, senza chiamare Nuclino.
+Per attivare uno specchio: creare la collection su Nuclino, copiarne l'ID dall'URL in `collectionId` e fare push su `dev`. Con `collectionId` vuoto lo specchio viene saltato con un avviso.
 
 Riferimenti: [aggiornamento di un item Nuclino](https://help.nuclino.com/fa38d15f-items-and-collections), [autenticazione e diritti della chiave](https://help.nuclino.com/8090bb76-authentication), [repository secrets GitHub](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets).
 

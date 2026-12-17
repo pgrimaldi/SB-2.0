@@ -1,6 +1,7 @@
 import { HttpEvent, HttpRequest, HttpResponse } from '@angular/common/http';
 import { Observable, delay, of } from 'rxjs';
 import { MapDay } from '../../../entities/beachmap/map-day';
+import { MapFreeSpot } from '../../../entities/beachmap/map-free-spot';
 import { MapOccupant } from '../../../entities/beachmap/map-occupant';
 import { MapReleased } from '../../../entities/beachmap/map-released';
 import { BookingChannel } from '../../../entities/enums/booking-channel';
@@ -12,7 +13,7 @@ import { ResaleOfferState } from '../../../entities/enums/resale-offer-state';
 import { ReservationKind } from '../../../entities/enums/reservation-kind';
 import { ReservationStatus } from '../../../entities/enums/reservation-status';
 import { isAuthorized, unauthorized } from '../auth/auth.mock';
-import { BOOKED_SPOT_IDS, mapSpotIds } from '../catalog/map.mock';
+import { BOOKED_SPOT_IDS, mapSpotIds, mapSpotOf } from '../catalog/map.mock';
 import { RESERVATIONS } from '../database/database.mock';
 import { DEMO_PROPERTY } from '../properties/properties.mock';
 import { mapReservationsOf } from './map-reservations.mock';
@@ -93,9 +94,26 @@ export function bookedOccupants(date: string): MapOccupant[] {
 }
 
 /**
+ * The other spots of the map, areas left out, free on the day (`2027-07-15`) as the backend says,
+ * a hold too: one in three taken again a few days later, one in three by a booking of July of the
+ * next year, the others by none.
+ */
+function freeSpotsOf(date: string): MapFreeSpot[] {
+  const nextYear = Number(date.slice(0, 4)) + 1;
+  return mapSpotIds()
+    .filter((id) => !BOOKED_SPOT_IDS.includes(id) && mapSpotOf(id)?.isArea !== true)
+    .map((spotId, index) => ({
+      spotId,
+      nextOccupiedDate:
+        index % 3 === 0 ? dayAway(date, 2 + index) : index % 3 === 1 ? `${nextYear}-07-02` : null,
+    }));
+}
+
+/**
  * `GET /api/booking/map?date=`: every day the bookings of `bookedOccupants`, the sixth given up to
- * Sharing for the whole day and not resold yet, and a hold in the morning on the first other spot
- * (E14), while they are on the map. Without `date` the day of today. 401 without a valid access token.
+ * Sharing for the whole day and not resold yet, a hold in the morning on the first other spot (E14),
+ * while they are on the map, and the free spots of `freeSpotsOf`. Without `date` the day of today.
+ * 401 without a valid access token.
  */
 export const mapDayMock = (request: HttpRequest<unknown>): Observable<HttpEvent<unknown>> => {
   if (!isAuthorized(request)) {
@@ -140,6 +158,7 @@ export const mapDayMock = (request: HttpRequest<unknown>): Observable<HttpEvent<
           },
         ]
       : [],
+    freeSpots: freeSpotsOf(date),
   };
   return of(new HttpResponse({ status: 200, url: request.url, body })).pipe(delay(150));
 };

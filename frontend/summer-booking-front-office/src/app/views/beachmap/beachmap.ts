@@ -80,6 +80,8 @@ const DAY_PARTS: Readonly<Record<BookingDayType, DayPart>> = {
   [BookingDayType.Morning]: DayPart.Morning,
   [BookingDayType.Afternoon]: DayPart.Afternoon,
 };
+/** The day under a free spot when it is not in the year of the day shown: `10/06/27` in Italian. */
+const OTHER_YEAR_DAY: Intl.DateTimeFormatOptions = { ...BOOKING_BOX_DAY, year: '2-digit' };
 /** Each Zoom avanti draws the map a quarter bigger than its size, up to four times. */
 const MAP_ZOOM_STEP = 0.25;
 const MAX_MAP_ZOOM_STEPS = 4;
@@ -262,6 +264,30 @@ export class Beachmap implements OnDestroy {
             (released.dayPart === DayPart.FullDay ||
               released.dayPart === (dayPart === DayPart.FullDay ? shown : dayPart)),
         ),
+      }),
+    );
+  });
+  /**
+   * Under each free spot the first later day a booking takes it, unless the account hides it
+   * ("Nascondi data in cui una postazione libera sarà occupata in futuro"): its year only when it
+   * is not the year of the day shown.
+   */
+  protected readonly freeSpotDays = computed(() => {
+    const day = this.day();
+    if (!day?.date || this.me()?.futureOccupationDateHidden === true) {
+      return new Map<string, string>();
+    }
+    const year = new Date(day.date).getUTCFullYear();
+    const locale = this.dateLanguage.locale();
+    const sameYear = new Intl.DateTimeFormat(locale, BOOKING_BOX_DAY);
+    const otherYear = new Intl.DateTimeFormat(locale, OTHER_YEAR_DAY);
+    return new Map(
+      day.freeSpots.flatMap(({ spotId, nextOccupiedDate }): [string, string][] => {
+        if (spotId === null || nextOccupiedDate === null) {
+          return [];
+        }
+        const next = new Date(nextOccupiedDate);
+        return [[spotId, (next.getUTCFullYear() === year ? sameYear : otherYear).format(next)]];
       }),
     );
   });

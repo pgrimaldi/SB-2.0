@@ -1971,7 +1971,7 @@ Stato: 200 OK.
 
 ### GET `/api/booking/map?date={date}`
 
-Mappa: postazioni occupate e lasciate del giorno. `BookingMapService.day` la legge in parallelo con `GET /api/booking/map/reservations`.
+Mappa: postazioni occupate, lasciate e libere del giorno. `BookingMapService.day` la legge in parallelo con `GET /api/booking/map/reservations`.
 
 #### Payload
 
@@ -2040,7 +2040,17 @@ Stato: 200 OK.
       "hasNote": false
     }
   ],
-  "released": []
+  "released": [],
+  "freeSpots": [
+    {
+      "spotId": "7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e03",
+      "nextOccupiedDate": "2027-07-20"
+    },
+    {
+      "spotId": "7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e01",
+      "nextOccupiedDate": null
+    }
+  ]
 }
 ```
 
@@ -2070,6 +2080,9 @@ Stato: 200 OK.
 | `occupants[].seats` | number | `1` |
 | `occupants[].hasNote` | boolean | `false` |
 | `released[]` | MapReleased[] (array di oggetti) | `[]` |
+| `freeSpots[]` | MapFreeSpot[] (array di oggetti) | `[{"spotId": "7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e03", "nextOccupiedDate": "2027-07-20"}, {"spotId": "7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e01", "nextOccupiedDate": null}]` |
+| `freeSpots[].spotId` | string (UUID) | `7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e03` |
+| `freeSpots[].nextOccupiedDate` | string (data, AAAA-MM-GG) \| null | `2027-07-20` |
 
 ### GET `/api/booking/map/reservations?date={date}`
 

@@ -90,7 +90,8 @@ accende resta fuori dal gestionale.
 
 **Frontend**: fatto così: l'interruttore «Autenticazione a due fattori» c'è, ma si può solo spegnere: letto spento è
 disabilitato (`account-popup.ts`). Si potrà accendere quando il login gestirà
-`POST /api/identity/auth/login/verify-otp`, che il frontend non chiama ancora.
+`POST /api/identity/auth/login/verify-otp`, che il frontend non chiama ancora. Resta visibile e spento per scelta,
+così si vede che è da riprendere; nessuno lo può accendere finché il login non gestisce il codice.
 
 ### `POST /api/identity/me/password` e `DELETE /api/identity/me`
 
@@ -186,8 +187,8 @@ ora: nomi e immagini di sfondi e icone sono definitivi, in `shared documentation
   sarà occupata in futuro». Non tiene conto di mattina e pomeriggio.
 
 **Frontend**: fatto: la pagina usa `from`, `to` e `channel` di `occupants` (date del riquadro e prenotazioni online) e
-manda solo `date`, un giorno. `freeSpots` non lo usa ancora: «Nascondi data in cui una postazione libera sarà occupata
-in futuro» si salva nel popup Account, ma la Mappa non lo applica.
+manda solo `date`, un giorno. Fatto anche `freeSpots`: la Mappa scrive `nextOccupiedDate` sotto ogni postazione libera,
+e «Nascondi data in cui una postazione libera sarà occupata in futuro» del popup Account lo toglie.
 
 ### `GET /api/booking/map/reservations?date=&to=` (nuova)
 

@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, forkJoin, map } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { MapDay } from '../../../entities/beachmap/map-day';
+import { MapFreeSpot } from '../../../entities/beachmap/map-free-spot';
 import { MapOccupant } from '../../../entities/beachmap/map-occupant';
 import { MapReleased } from '../../../entities/beachmap/map-released';
 import { MapReservation } from '../../../entities/beachmap/map-reservation';
@@ -21,9 +22,9 @@ export class BookingMapService {
   private readonly endpoint = `${environment.apiBaseUrl}/booking/map`;
 
   /**
-   * The spots taken and given up on a day, given at UTC midnight (the backend wants the day alone),
-   * and at the same time the bookings that take them: their days at UTC midnight, their times as
-   * `14:00`.
+   * The spots taken, given up and free on a day, given at UTC midnight (the backend wants the day
+   * alone), and at the same time the bookings that take them: their days at UTC midnight, their
+   * times as `14:00`.
    */
   readonly day = (date: string): Observable<MapDay> => {
     const options = { params: { date: dayOf(date) } };
@@ -46,6 +47,10 @@ function mapDayOf(
       to: utcMidnightOf(occupant.to),
     })),
     released: answer.released.map((released) => onlyFieldsOf(MapReleased, released)),
+    freeSpots: answer.freeSpots.map((freeSpot) => ({
+      ...onlyFieldsOf(MapFreeSpot, freeSpot),
+      nextOccupiedDate: utcMidnightOf(freeSpot.nextOccupiedDate),
+    })),
     reservations: reservations.map(mapReservationOf),
   };
 }

@@ -96,7 +96,12 @@
       alt=""
     />
   }
-  @if (spot.label) {
+  @if (spot.freeDay) {
+    <span class="configuration__grid__spot__days">
+      <span class="configuration__grid__spot__label">{{ spot.label }}</span>
+      <span class="configuration__grid__spot__day">{{ spot.freeDay }}</span>
+    </span>
+  } @else if (spot.label) {
     <span class="configuration__grid__spot__label">{{ spot.label }}</span>
   }
 </ng-template>

@@ -95,6 +95,8 @@ export class ConfigurationGrid {
   readonly bookings = input<readonly SpotBooking[]>([]);
   /** Booked spots show, in place of the box, their occupied icon with the dots of the booking. */
   readonly hidesBookings = input(false);
+  /** Free spots show under the icon, in a box with their name, the day written here for their id. */
+  readonly freeSpotDays = input<ReadonlyMap<string, string>>(new Map());
   /**
    * The look of Mappa: bigger cells and icons, without the lines of the grid. Spots show the hand
    * under the mouse even when `disabled`; beach elements and empty cells do not.
@@ -144,6 +146,7 @@ export class ConfigurationGrid {
   protected readonly spotCells = computed(() => {
     const { rows, columns, icons } = this.settings();
     const bookings = new Map(this.bookings().map((booking) => [booking.spotId, booking]));
+    const freeSpotDays = this.freeSpotDays();
     const showsUmbrellaSlots = this.showsUmbrellaSlots();
     const corners = new Map<
       number,
@@ -151,6 +154,7 @@ export class ConfigurationGrid {
         icon: string;
         occupiedIcon: string;
         label: string | null;
+        freeDay: string | null;
         isArea: boolean;
         isElement: boolean;
         isSurface: boolean;
@@ -186,6 +190,8 @@ export class ConfigurationGrid {
         icon,
         occupiedIcon: booking && !booking.isShared ? iconOf(spotType, icons, true) : icon,
         label,
+        freeDay:
+          element || isSpotArea || booking || id === null ? null : (freeSpotDays.get(id) ?? null),
         isArea: isSpotArea,
         isElement: beachElementId !== null,
         isSurface: element !== undefined && isBeachElementSurface(element),
