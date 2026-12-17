@@ -68,6 +68,8 @@ export enum ApiErrorCode {
   BookingSpotUnavailable = 'booking.spot_unavailable',
   BookingVersionConflict = 'booking.version_conflict',
   BookingReservationCancelled = 'booking.reservation_cancelled',
+  BookingLineNotFound = 'booking.line_not_found',
+  BookingDayNotInReservation = 'booking.day_not_in_reservation',
   BookingCustomerNotFound = 'booking.customer_not_found',
   BookingCustomerBlacklisted = 'booking.customer_blacklisted',
   BookingCustomerNameRequired = 'booking.customer_name_required',

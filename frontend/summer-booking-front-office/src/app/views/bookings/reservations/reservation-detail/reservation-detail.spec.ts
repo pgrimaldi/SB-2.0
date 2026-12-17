@@ -5,7 +5,7 @@ import { MATERIAL_ANIMATIONS, provideNativeDateAdapter } from '@angular/material
 import { provideLocationMocks } from '@angular/common/testing';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { provideTranslateService } from '@ngx-translate/core';
+import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { Observable, of, throwError } from 'rxjs';
 import { AuthBehaviour } from '../../../../behaviours/auth/auth.behaviour';
 import { PermissionBehaviour } from '../../../../behaviours/auth/permission.behaviour';
@@ -62,8 +62,43 @@ const BOOKING: Reservation = {
 @Component({ template: '' })
 class ReservationsPage {}
 
+/** The items of "Cosa vuoi fare?" after Check-In and Check-Out, always on. */
+const OTHER_ACTIONS_ON = Array<boolean>(12).fill(false);
+
 const refusal = (status: number, code: string) =>
   throwError(() => new HttpErrorResponse({ status, error: { status, code } }));
+
+/** The texts of "Segnala ingresso" and "Ingresso segnalato" in the menu. */
+async function showMenuTexts(harness: RouterTestingHarness): Promise<void> {
+  const translate = TestBed.inject(TranslateService);
+  translate.setTranslation('it', {
+    management: {
+      bookings: {
+        reservation_detail: {
+          actions_menu: {
+            report_entrance: 'Segnala ingresso',
+            entrance_done: 'Ingresso segnalato',
+          },
+        },
+      },
+    },
+  });
+  translate.use('it');
+  await harness.fixture.whenStable();
+}
+
+/** Text and state of the third item of "Cosa vuoi fare?", the menu closed again. */
+async function entranceItemOf(
+  harness: RouterTestingHarness,
+): Promise<[string | undefined, boolean]> {
+  document.querySelector<HTMLButtonElement>('app-button-menu button')!.click();
+  await harness.fixture.whenStable();
+  const item = document.querySelectorAll<HTMLButtonElement>('.button__menu__panel button')[2];
+  const state: [string | undefined, boolean] = [item.textContent?.trim(), item.disabled];
+  document.querySelector<HTMLElement>('.cdk-overlay-backdrop')!.click();
+  await harness.fixture.whenStable();
+  return state;
+}
 
 describe('ReservationDetail', () => {
   const setup = async ({
@@ -71,15 +106,30 @@ describe('ReservationDetail', () => {
     denied = [],
     answer = of({ ...new Reservation(), id: ID_RESERVATION }),
     saveAnswer = of(BOOKING),
+    checkInAnswer = of({ ...BOOKING, checkedInAt: '2026-07-14T08:00:00.000Z', version: 4 }),
+    checkOutAnswer = of(BOOKING),
+    entranceAnswer = of({
+      ...BOOKING,
+      lines: BOOKING.lines.map((line) => ({ ...line, enteredToday: true })),
+    }),
   }: {
     origin?: ReservationDetailOrigin;
     denied?: Permission[];
     answer?: Observable<Reservation>;
     saveAnswer?: Observable<Reservation>;
+    checkInAnswer?: Observable<Reservation>;
+    checkOutAnswer?: Observable<Reservation>;
+    entranceAnswer?: Observable<Reservation>;
   } = {}) => {
+    // Today among the days of BOOKING.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 6, 15, 10, 0));
     const reservation = vi.fn(() => answer);
     const paymentEntries = vi.fn(() => of([]));
     const saveReservation = vi.fn(() => saveAnswer);
+    const checkIn = vi.fn(() => checkInAnswer);
+    const checkOut = vi.fn(() => checkOutAnswer);
+    const reportEntrance = vi.fn(() => entranceAnswer);
     TestBed.configureTestingModule({
       providers: [
         provideTranslateService(),
@@ -96,6 +146,9 @@ describe('ReservationDetail', () => {
             reservation,
             paymentEntries,
             saveReservation,
+            checkIn,
+            checkOut,
+            reportEntrance,
             agreementPartnerCombobox: () => of([]),
           },
         },
@@ -116,7 +169,34 @@ describe('ReservationDetail', () => {
       element.querySelector<HTMLButtonElement>('.reservation__detail__failure button');
     const saveButtons = () =>
       element.querySelectorAll<HTMLButtonElement>('.reservation__detail__save button');
-    return { harness, element, retry, saveButtons, reservation, paymentEntries, saveReservation };
+    const chooseAction = async (index: number | null) => {
+      element.querySelector<HTMLButtonElement>('app-button-menu button')!.click();
+      await harness.fixture.whenStable();
+      const items = [
+        ...document.querySelectorAll<HTMLButtonElement>('.button__menu__panel button'),
+      ];
+      const disabled = items.map((item) => item.disabled);
+      if (index === null) {
+        document.querySelector<HTMLElement>('.cdk-overlay-backdrop')!.click();
+      } else {
+        items[index].click();
+      }
+      await harness.fixture.whenStable();
+      return disabled;
+    };
+    return {
+      harness,
+      element,
+      retry,
+      saveButtons,
+      chooseAction,
+      reservation,
+      paymentEntries,
+      saveReservation,
+      checkIn,
+      checkOut,
+      reportEntrance,
+    };
   };
 
   it('should read the booking with its payments and go back to the map that opened it, saying so on its buttons', async () => {
@@ -245,6 +325,131 @@ describe('ReservationDetail', () => {
 
     expect(saveReservation).toHaveBeenCalledOnce();
     expect(TestBed.inject(Router).url).toBe(RESERVATIONS_URL);
+  });
+
+  it('should show check-in and check-out as read only, check the booking in from "Cosa vuoi fare?", keeping the changes not saved yet and saving then with the new version, and offer only what is not done yet', async () => {
+    const { harness, element, chooseAction, saveButtons, checkIn, saveReservation } = await setup({
+      answer: of(BOOKING),
+    });
+    const note = element.querySelector<HTMLTextAreaElement>('textarea')!;
+    note.value = 'Ombrellone vicino al mare';
+    note.dispatchEvent(new Event('input'));
+    await harness.fixture.whenStable();
+
+    const checks = [
+      ...element.querySelectorAll<HTMLInputElement>('.reservation__detail__checks input'),
+    ];
+    checks.forEach((check) => check.click());
+    await harness.fixture.whenStable();
+    expect(checks.map((check) => check.checked)).toEqual([false, false]);
+    expect(await chooseAction(0)).toEqual([false, false, ...OTHER_ACTIONS_ON]);
+    expect(checkIn).toHaveBeenCalledWith(ID_RESERVATION);
+    expect(note.value).toBe('Ombrellone vicino al mare');
+    expect(
+      element.querySelector<HTMLInputElement>('.reservation__detail__checks input')!.checked,
+    ).toBe(true);
+    expect(await chooseAction(null)).toEqual([true, false, ...OTHER_ACTIONS_ON]);
+
+    saveButtons()[1].click();
+    await harness.fixture.whenStable();
+    expect(saveReservation).toHaveBeenCalledWith(
+      ID_RESERVATION,
+      expect.objectContaining({ note: 'Ombrellone vicino al mare' }),
+      4,
+    );
+  });
+
+  it('should say why the check-in failed and read again a booking that is gone', async () => {
+    const { harness, chooseAction, reservation } = await setup({
+      answer: of(BOOKING),
+      checkInAnswer: refusal(404, ApiErrorCode.BookingReservationNotFound),
+    });
+
+    await chooseAction(0);
+    await harness.fixture.whenStable();
+
+    expect(document.querySelector('.alert__popup')).not.toBeNull();
+    expect(reservation).toHaveBeenCalledTimes(2);
+  });
+
+  it('should ask before the check-out, keep its error in the question, close it once done and leave the check-out on', async () => {
+    const { harness, element, chooseAction, checkOut } = await setup({
+      answer: of(BOOKING),
+      checkOutAnswer: refusal(500, ApiErrorCode.ServerUnexpected),
+    });
+    const confirm = () =>
+      [...document.querySelectorAll<HTMLButtonElement>('.confirm__popup__actions button')].pop()!;
+
+    await chooseAction(1);
+    expect(checkOut).not.toHaveBeenCalled();
+    expect(document.querySelector('.confirm__popup')).not.toBeNull();
+
+    confirm().click();
+    await harness.fixture.whenStable();
+    expect(checkOut).toHaveBeenCalledWith(ID_RESERVATION);
+    expect(document.querySelector('.confirm__popup__error')).not.toBeNull();
+
+    checkOut.mockReturnValue(
+      of({
+        ...BOOKING,
+        checkedInAt: '2026-07-14T08:00:00.000Z',
+        checkedOutAt: '2026-07-16T18:00:00.000Z',
+        version: 4,
+      }),
+    );
+    confirm().click();
+    await harness.fixture.whenStable();
+    expect(document.querySelector('.confirm__popup')).toBeNull();
+    expect(
+      [...element.querySelectorAll<HTMLInputElement>('.reservation__detail__checks input')].map(
+        (check) => check.checked,
+      ),
+    ).toEqual([true, true]);
+    expect(await chooseAction(null)).toEqual([true, false, ...OTHER_ACTIONS_ON]);
+  });
+
+  it('should ask on which spot to report the entrance of today, all of them first, and then say it is done', async () => {
+    const { harness, chooseAction, reportEntrance } = await setup({ answer: of(BOOKING) });
+    await showMenuTexts(harness);
+
+    expect(await entranceItemOf(harness)).toEqual(['Segnala ingresso', false]);
+
+    await chooseAction(2);
+    expect(reportEntrance).not.toHaveBeenCalled();
+    [...document.querySelectorAll<HTMLButtonElement>('.confirm__popup__actions button')]
+      .pop()!
+      .click();
+    await harness.fixture.whenStable();
+
+    expect(reportEntrance).toHaveBeenCalledWith(ID_RESERVATION, 'l1');
+    expect(document.querySelector('.confirm__popup')).toBeNull();
+    expect(await entranceItemOf(harness)).toEqual(['Ingresso segnalato', true]);
+  });
+
+  it('should keep Segnala ingresso off when today is not one of the days of its spots', async () => {
+    const { harness } = await setup({
+      answer: of({
+        ...BOOKING,
+        lines: BOOKING.lines.map((line) => ({
+          ...line,
+          from: '2026-08-01T00:00:00.000Z',
+          to: '2026-08-10T00:00:00.000Z',
+        })),
+      }),
+    });
+    await showMenuTexts(harness);
+
+    expect(await entranceItemOf(harness)).toEqual(['Segnala ingresso', true]);
+  });
+
+  it('should keep check-in and check-out off without their permission', async () => {
+    const { chooseAction, checkIn } = await setup({
+      answer: of(BOOKING),
+      denied: [Permission.BookingsCheckIn],
+    });
+
+    expect(await chooseAction(0)).toEqual([true, true, true, ...OTHER_ACTIONS_ON.slice(1)]);
+    expect(checkIn).not.toHaveBeenCalled();
   });
 
   it('should read the booking again when someone else changed it in the meantime', async () => {

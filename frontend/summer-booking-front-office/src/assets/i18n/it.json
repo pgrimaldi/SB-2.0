@@ -138,6 +138,8 @@
       "spot_unavailable": "Una o più postazioni non sono più libere nei giorni della prenotazione.",
       "version_conflict": "Nel frattempo una prenotazione è stata modificata: riprova.",
       "reservation_cancelled": "La prenotazione è annullata e non si può modificare.",
+      "line_not_found": "La postazione non fa più parte della prenotazione.",
+      "day_not_in_reservation": "Il giorno non è fra i giorni della prenotazione.",
       "customer_not_found": "Il cliente non esiste più.",
       "customer_blacklisted": "Il cliente è nella blacklist.",
       "customer_name_required": "Scrivi il nome del cliente.",
@@ -635,6 +637,36 @@
         "check_in": "Check-in",
         "check_out": "Check-out",
         "actions": "Cosa vuoi fare?",
+        "check_out_popup": {
+          "title": "Check-Out",
+          "text": "La postazione verrà liberata immediatamente e il soggiorno verrà terminato. Questa azione è irreversibile.",
+          "cancel": "Annulla",
+          "confirm": "Conferma"
+        },
+        "entrance_popup": {
+          "title": "Segnala ingresso",
+          "spot": "In quale postazione segnalare l'ingresso?",
+          "all": "Tutte",
+          "cancel": "Annulla",
+          "confirm": "Conferma"
+        },
+        "actions_menu": {
+          "check_in": "Check-In",
+          "check_out": "Check-Out",
+          "report_entrance": "Segnala ingresso",
+          "show_code": "Vedi codice prenotazione",
+          "send_summary": "Invia riepilogo prenotazione",
+          "send_payment": "Invia pagamento",
+          "split_bill": "Dividi conto",
+          "apply_discount_code": "Applica codice sconto",
+          "apply_discount": "Applica sconto",
+          "add_surcharge": "Aggiungi incremento",
+          "print": "Stampa",
+          "history": "Storico",
+          "renew": "Rinnova prenotazione",
+          "cancel": "Cancella prenotazione",
+          "entrance_done": "Ingresso segnalato"
+        },
         "new_booking": "Nuova prenotazione",
         "customer": {
           "title": "Informazioni cliente",

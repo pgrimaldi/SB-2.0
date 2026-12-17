@@ -1,0 +1,18 @@
+@use '../menu-panel' as menu;
+
+app-button-menu {
+  display: inline-block;
+}
+
+.button__menu {
+  position: relative;
+}
+
+// As big as the button and never in the way of its clicks: the menu takes its place from here.
+.button__menu__origin {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+@include menu.menu-panel(button__menu);

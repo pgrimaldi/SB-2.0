@@ -115,10 +115,20 @@
   [reservation]="chosenReservation()"
   [idLine]="chosenBooking()?.idLine ?? null"
   [spotIcon]="chosenBooking()?.icon ?? null"
+  [canReportEntrance]="canReportEntrance()"
+  [isReportingEntrance]="isReportingEntrance()"
   [(open)]="isPanelOpen"
   (openReservation)="openReservation($event)"
+  (reportEntrance)="reportEntrance()"
 />
 
 <app-legend-panel [hidesBookings]="areBookingsHidden()" [(open)]="isLegendOpen" />
 
 <app-read-error-popup [pathIcon]="closeIcon" [(problem)]="readError" (retry)="readAgain()" />
+<app-alert-popup
+  [title]="'alert.error_title' | translate"
+  [text]="entranceErrorMessage() ?? ''"
+  [texts]="'alert' | translate"
+  [pathIcon]="closeIcon"
+  [(open)]="isEntranceErrorShown"
+/>

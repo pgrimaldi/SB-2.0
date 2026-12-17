@@ -67,7 +67,8 @@ function minutesBetween(start: string, end: string): number {
 /**
  * The booking of a spot clicked on Mappa, as the read of the map gave it (no call of its own): spot,
  * days, payment, customer, a box for each spot of the booking (dates, agreement, package), services,
- * note, amounts, group and information icons. The map stays usable beside it.
+ * note, amounts, group and information icons. The map stays usable beside it. "Segnala ingresso"
+ * only says it was clicked: the map reports the entrance.
  */
 @Component({
   selector: 'app-booking-panel',
@@ -91,8 +92,14 @@ export class BookingPanel {
   /** The spot clicked, among the spots of the booking. */
   readonly idLine = input<string | null>(null);
   readonly spotIcon = input<string | null>(null);
+  /** "Segnala ingresso" can be clicked, for the spot clicked. */
+  readonly canReportEntrance = input(false);
+  /** The entrance is being reported: the spinner in "Segnala ingresso". */
+  readonly isReportingEntrance = input(false);
   /** "Apri prenotazione" was clicked: the id of the booking shown. */
   readonly openReservation = output<string>();
+  /** "Segnala ingresso" was clicked. */
+  readonly reportEntrance = output();
 
   private readonly dateLanguage = inject(DateLanguageBehaviour);
 

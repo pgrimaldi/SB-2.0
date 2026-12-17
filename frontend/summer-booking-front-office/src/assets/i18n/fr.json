@@ -138,6 +138,8 @@
       "spot_unavailable": "Un ou plusieurs emplacements ne sont plus libres aux jours de la réservation.",
       "version_conflict": "Une réservation a été modifiée entre-temps : réessayez.",
       "reservation_cancelled": "La réservation est annulée et ne peut pas être modifiée.",
+      "line_not_found": "L'emplacement ne fait plus partie de la réservation.",
+      "day_not_in_reservation": "Ce jour ne fait pas partie des jours de la réservation.",
       "customer_not_found": "Le client n'existe plus.",
       "customer_blacklisted": "Le client figure sur la liste noire.",
       "customer_name_required": "Saisissez le nom du client.",
@@ -635,6 +637,36 @@
         "check_in": "Check-in",
         "check_out": "Check-out",
         "actions": "Que voulez-vous faire ?",
+        "check_out_popup": {
+          "title": "Check-out",
+          "text": "L'emplacement sera libéré immédiatement et le séjour sera terminé. Cette action est irréversible.",
+          "cancel": "Annuler",
+          "confirm": "Confirmer"
+        },
+        "entrance_popup": {
+          "title": "Signaler l'entrée",
+          "spot": "Sur quel emplacement signaler l'entrée ?",
+          "all": "Tous",
+          "cancel": "Annuler",
+          "confirm": "Confirmer"
+        },
+        "actions_menu": {
+          "check_in": "Check-in",
+          "check_out": "Check-out",
+          "report_entrance": "Signaler l'entrée",
+          "show_code": "Voir le code de réservation",
+          "send_summary": "Envoyer le récapitulatif",
+          "send_payment": "Envoyer le paiement",
+          "split_bill": "Partager l'addition",
+          "apply_discount_code": "Appliquer un code promo",
+          "apply_discount": "Appliquer une remise",
+          "add_surcharge": "Ajouter un supplément",
+          "print": "Imprimer",
+          "history": "Historique",
+          "renew": "Renouveler la réservation",
+          "cancel": "Annuler la réservation",
+          "entrance_done": "Entrée signalée"
+        },
         "new_booking": "Nouvelle réservation",
         "customer": {
           "title": "Informations client",

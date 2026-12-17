@@ -3013,6 +3013,77 @@ L'id della prenotazione va nell'indirizzo, la versione nell'header `If-Match` (e
 Stato: 200 OK: lo stesso corpo di GET `/api/booking/reservations/{id}`, con i dati salvati e la nuova `version` (es.
 `8`).
 
+### POST `/api/booking/reservations/{id}/check-in`
+
+Dettaglio prenotazione: voce "Check-In" di "Cosa vuoi fare?" (`ReservationsService.checkIn`). Permesso
+`bookings.checkin`. Segna l'ingresso della prenotazione; se c'era già lo lascia com'è. La voce è spenta quando il
+check-in è già fatto.
+
+#### Payload
+
+Nessun corpo: l'id della prenotazione va nell'indirizzo.
+
+```text
+/api/booking/reservations/0b6f1c2e-3a4d-4e5f-8a9b-1c2d3e4f5a05/check-in
+```
+
+#### Response
+
+Stato: 200 OK: lo stesso corpo di GET `/api/booking/reservations/{id}`, con `checkedInAt` e la nuova `version`. Errori:
+404 `booking.reservation_not_found` (non c'è o è nel cestino), 409 `booking.reservation_cancelled` (cancellata): la
+pagina mostra il messaggio e rilegge la prenotazione; 403 `auth.forbidden` senza `bookings.checkin`.
+
+### POST `/api/booking/reservations/{id}/check-out`
+
+Dettaglio prenotazione: voce "Check-Out" di "Cosa vuoi fare?" (`ReservationsService.checkOut`). Permesso
+`bookings.checkin`. Segna l'uscita, anche prima dell'ultimo giorno: le postazioni si liberano da oggi, senza rimborso;
+se il check-in mancava lo segna insieme. La voce resta attiva anche dopo il check-out: il backend aggiorna l'ora e i
+giorni da oggi sono già liberi. Nell'app il check-out non si annulla: prima della chiamata la pagina chiede conferma
+(`app-confirm-popup`, Conferma rossa).
+
+#### Payload
+
+Nessun corpo: l'id della prenotazione va nell'indirizzo.
+
+```text
+/api/booking/reservations/0b6f1c2e-3a4d-4e5f-8a9b-1c2d3e4f5a05/check-out
+```
+
+#### Response
+
+Stato: 200 OK: lo stesso corpo di GET `/api/booking/reservations/{id}`, con `checkedOutAt` e la nuova `version`. Errori:
+404 `booking.reservation_not_found` (non c'è o è nel cestino), 409 `booking.reservation_cancelled` (cancellata): il
+messaggio resta nel popup di conferma e la pagina rilegge la prenotazione; 403 `auth.forbidden` senza
+`bookings.checkin`.
+
+### POST `/api/booking/reservations/{id}/entrances`
+
+Mappa: "Segnala ingresso" del pannello della prenotazione, per la postazione cliccata. Dettaglio prenotazione: voce
+"Segnala ingresso" di "Cosa vuoi fare?", per la postazione scelta nella domanda o per tutte quelle possibili oggi, una
+chiamata per postazione (`ReservationsService.reportEntrance`). Permesso `bookings.checkin`. Segna che il cliente è
+entrato oggi sulla postazione; ripetuta nello stesso giorno il backend non scrive altro. Sulla Mappa il bottone è
+attivo quando oggi è fra i giorni della riga e l'ingresso di oggi non è già segnato, e dopo la risposta resta spento;
+nel dettaglio la voce è spenta senza postazioni valide oggi e diventa "Ingresso segnalato", spenta, quando tutte
+quelle valide hanno già l'ingresso di oggi.
+
+#### Payload
+
+L'id della prenotazione va nell'indirizzo; il corpo ha solo l'id della riga (`lineId`, l'`idLine` della postazione
+cliccata). Il giorno è sempre oggi e non si manda.
+
+```json
+{
+  "lineId": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5b00"
+}
+```
+
+#### Response
+
+Stato: 200 OK: lo stesso corpo di GET `/api/booking/reservations/{id}`, con `enteredToday` della riga a `true`; la
+`version` non cambia. Errori (in `app-alert-popup`): 404 `booking.reservation_not_found`, 404 `booking.line_not_found`
+e 409 `booking.reservation_cancelled`, dopo i quali la Mappa rilegge il giorno; 422 `booking.day_not_in_reservation`
+(oggi non è fra i giorni della riga); 403 `auth.forbidden` senza `bookings.checkin`.
+
 ### GET `/api/payment/reservations/{id}/entries`
 
 Dettaglio prenotazione: i movimenti della prenotazione (pagamenti, acconti, spese, rimborsi, rettifiche) per il riquadro "Movimenti" (`ReservationsService.paymentEntries`), letti insieme alla prenotazione. Permesso `bookings.amounts`: chi non l'ha non la chiama e il riquadro resta vuoto. `amount` è con segno (negativo per rimborsi e storni).

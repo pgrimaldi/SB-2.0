@@ -20,12 +20,22 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
 ## Struttura
 
 - La pagina si apre sempre in modifica, da qualunque pagina si arrivi: campi, caselle, interruttori, tendine e icone del
-  cliente sono attivi, tranne i giorni degli articoli aggiuntivi (non c'è ancora un calendario a più giorni). I bottoni
-  che aprono popup o chiamano API che la pagina non ha ancora (matita, cestini, "Cosa vuoi fare?", "Nuova prenotazione",
-  Aggiungi …, Allega file, Tessera, Aggiungi extra e acconto, Stampa, i link) restano spenti. L'header del gestionale
-  resta com'è.
-- In alto: la freccia, Check-in e Check-out (spuntate con `checkedInAt` e `checkedOutAt`), "Cosa vuoi fare?" e "Nuova
-  prenotazione".
+  cliente sono attivi, tranne Check-in e Check-out (sempre in sola lettura) e i giorni degli articoli aggiuntivi (non
+  c'è ancora un calendario a più giorni). I bottoni che aprono popup o chiamano API che la pagina non ha ancora
+  (matita, cestini, "Nuova prenotazione", Aggiungi …, Allega file, Tessera, Aggiungi extra e acconto, Stampa, i link)
+  restano spenti. L'header del gestionale resta com'è.
+- In alto: la freccia, Check-in e Check-out, "Cosa vuoi fare?" (wrapper `app-button-menu`, un menu a tendina) e
+  "Nuova prenotazione". Le due caselle (`app-readonly-checkbox`) sono sempre in sola lettura, ma con l'aspetto di
+  quelle attive (bianche, spunta blu): il clic non le cambia. Mostrano `checkedInAt` e `checkedOutAt` del backend,
+  non sono nel form e cambiano solo con Check-In e Check-Out di "Cosa vuoi fare?".
+- Le voci di "Cosa vuoi fare?", in ordine (enum `ReservationDetailAction`, testi `actions_menu`): Check-In,
+  Check-Out, Segnala ingresso, Vedi codice prenotazione, Invia riepilogo prenotazione, Invia pagamento, Dividi conto,
+  Applica codice sconto, Applica sconto, Aggiungi incremento, Stampa, Storico, Rinnova prenotazione, Cancella
+  prenotazione. Ognuna ha la sua icona azzurra (`GeneralIcon_Calendar`, `ReservationDetail_Clipboard`,
+  `ReservationDetail_Payment`, `Beachmap_Print`, `ReservationDetail_Renew`, `ReservationDetail_Cancel`). Tutte le
+  voci sono attive, tranne Check-In quando il check-in è già fatto e Segnala ingresso nei casi sotto. Per ora chiamano
+  un'API solo Check-In, Check-Out e Segnala ingresso: le altre chiudono soltanto il menu, finché non vengono
+  collegate, una alla volta.
 - Colonna di sinistra:
   - Informazioni cliente (`app-reservation-customer-box`): matita, Marketing (spuntata solo con `marketingConsent`
     `granted`), Nome e cognome, Cellulare (prefisso e numero), Email; Utente generico (acceso senza `customer`),
@@ -81,12 +91,50 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
 - Il cliente: se nome, email e cellulare sono quelli letti va il suo `customerId`; se cambiano va senza id e il backend
   cerca il contatto per email o cellulare o ne crea uno nuovo (quello letto non cambia); con Utente generico la
   prenotazione resta senza cliente.
-- Check-in, Check-out, Pagato, Metodo di pagamento, Marketing e Giornaliero si possono cambiare ma non si salvano: la
-  PUT non ha questi campi, e dopo il salvataggio tornano ai valori letti. Servizi e tavoli non si mandano (per il
-  backend restano com'erano).
+- Pagato, Metodo di pagamento, Marketing e Giornaliero si possono cambiare ma non si salvano: la PUT non ha questi
+  campi, e dopo il salvataggio tornano ai valori letti. Servizi e tavoli non si mandano (per il backend restano
+  com'erano).
 - Errori: quelli dei campi di primo livello (nome, email, cellulare, prefisso, prezzo applicato, nota, anche
   `booking.customer_name_required`) vanno sotto il campo; gli altri in un messaggio sotto i bottoni. Con
   `booking.version_conflict` (412, o 409) la pagina rilegge la prenotazione e mostra `app-version-conflict-popup`.
+
+## Check-In e Check-Out
+
+- Le due voci di "Cosa vuoi fare?" chiamano ognuna la sua API, separata da Salva. Check-In è spenta quando il
+  check-in è già fatto; Check-Out resta attiva anche dopo il check-out (il backend aggiorna l'ora e i giorni da oggi
+  sono già liberi). Tutte e due sono spente senza `bookings.checkin` e per
+  le prenotazioni nel cestino o cancellate. Il check-out vale anche prima dell'ultimo giorno: il backend libera le
+  postazioni da oggi, senza rimborso, e segna anche il check-in se mancava.
+- Il check-out nell'app non si annulla, quindi prima chiede conferma (`app-confirm-popup` con Conferma rossa, testi
+  `check_out_popup`). Durante la chiamata Conferma mostra lo spinner; un errore resta nel popup, che si chiude solo
+  quando il check-out è fatto.
+- Durante la chiamata "Cosa vuoi fare?" mostra lo spinner e campi e Salva sono spenti. La risposta è la prenotazione
+  con la nuova `version`: le caselle Check-in e Check-out mostrano i suoi valori e le modifiche non ancora salvate
+  restano, così Salva le manda poi con la nuova versione.
+- Errori del check-in in `app-alert-popup`, quelli del check-out nel suo popup di conferma; con
+  `booking.reservation_not_found` (404) o `booking.reservation_cancelled` (409) la pagina rilegge anche la
+  prenotazione.
+
+## Segnala ingresso
+
+- Segna che il cliente è entrato oggi su una postazione: `POST /api/booking/reservations/{id}/entrances` con
+  `{ lineId }`, una chiamata per postazione (`ReservationsService.reportEntrance`). Vale solo per oggi.
+- Una postazione è valida quando oggi è fra i suoi giorni (`from` e `to` della riga, lo stesso controllo del backend).
+  Tre casi:
+  - nessuna postazione valida oggi (prenotazione futura o finita): "Segnala ingresso", spenta;
+  - postazioni valide con l'ingresso di oggi ancora da segnare: "Segnala ingresso", attiva, e nella domanda solo
+    quelle (le postazioni con `enteredToday` già vero non compaiono);
+  - tutte le postazioni valide hanno già l'ingresso di oggi: "Ingresso segnalato" (`actions_menu.entrance_done`),
+    spenta.
+- Lo calcola il frontend dalla lettura della prenotazione e dalla risposta di ogni segnalazione, senza altre
+  chiamate. "Oggi" è la data del computer dell'utente, il backend usa l'ora italiana (vedi `docs/TODO.md`).
+- La voce apre sempre la domanda (`app-confirm-popup` con dentro `app-filled-select`, testi `entrance_popup`): "In
+  quale postazione segnalare l'ingresso?", con "Tutte" già scelta e poi "Postazione A1 - Fila 1" per ognuna delle
+  postazioni possibili. Conferma segnala l'ingresso sulla postazione scelta, o su tutte una dopo l'altra; durante le
+  chiamate ha lo spinner e la tendina è spenta, poi la domanda si chiude e la prenotazione mostrata è quella della
+  risposta (le modifiche non ancora salvate restano). Un errore resta nella domanda; con un 404 o un 409 la pagina
+  rilegge anche la prenotazione.
+- Spenta, come Check-In e Check-Out, senza `bookings.checkin` e per le prenotazioni nel cestino o cancellate.
 
 ## Permessi
 
@@ -95,6 +143,7 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
 - Salva, Salva ed esci e tutti i campi sono spenti senza `bookings.write`, senza `bookings.amounts` (il backend
   toglierebbe i prezzi scritti a mano, che senza quel permesso non si leggono) e per le prenotazioni nel cestino o
   cancellate. Prezzo applicato è spento senza `bookings.pricing`.
+- Check-In, Check-Out e Segnala ingresso di "Cosa vuoi fare?" sono spente senza `bookings.checkin`.
 
 ## API
 
@@ -108,9 +157,12 @@ In `ReservationsService` (`services/api/booking/reservations.service.ts`):
 - `PUT /api/booking/reservations/{id}` (`saveReservation`): corpo `SaveReservationRequest`
   (`entities/bookings/save-reservation-request.ts`), con i giorni come `AAAA-MM-GG` e l'header `If-Match` con la
   `version` letta; risposta `Reservation`, con la nuova `version` nel corpo (nessun `ETag`).
+- `POST /api/booking/reservations/{id}/check-in` (`checkIn`) e `POST /api/booking/reservations/{id}/check-out`
+  (`checkOut`): senza corpo; risposta `Reservation` con la nuova `version`.
 - `GET /api/payment/reservations/{id}/entries` (`paymentEntries`): risposta `LedgerEntry[]`
   (`entities/payment/ledger-entry.ts`).
 - I mock sono in `services/mocks/booking/reservation-detail.mock.ts`, costruiti dalle righe della tabella Prenotazioni
   con valori inventati. La PUT dei mock tiene in memoria la prenotazione salvata e risponde come il backend: 412 con un
   `If-Match` diverso, 409 per una prenotazione cancellata, 400 con i campi non validi, 422 per un contatto nuovo senza
-  nome.
+  nome. Check-in e check-out dei mock aggiornano la stessa prenotazione in memoria, con 404 per una prenotazione che non
+  c'è o è nel cestino e 409 per una cancellata.

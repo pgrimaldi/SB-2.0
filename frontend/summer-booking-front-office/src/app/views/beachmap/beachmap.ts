@@ -18,10 +18,13 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { DateAdapter } from '@angular/material/core';
 import { Router } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { Observable } from 'rxjs';
+import { HttpStatusCode } from '@angular/common/http';
+import { Observable, Subscription } from 'rxjs';
 import { AuthBehaviour } from '../../behaviours/auth/auth.behaviour';
 import { MeBehaviour } from '../../behaviours/auth/me.behaviour';
+import { PermissionBehaviour } from '../../behaviours/auth/permission.behaviour';
 import { utcDayStart } from '../../behaviours/dates/date-periods';
+import { ErrorTextBehaviour } from '../../behaviours/errors/error-text.behaviour';
 import { DateLanguageBehaviour } from '../../behaviours/i18n/date-language.behaviour';
 import { ManagementFiltersBehaviour } from '../../behaviours/management/management-filters.behaviour';
 import {
@@ -50,9 +53,11 @@ import {
 } from '../../components/shared/ui/buttons/icon-button/icon-button';
 import { DATA_RELOAD } from '../../components/shared/ui/data/data-reload';
 import { DayBar } from '../../components/shared/ui/datepickers/day-bar/day-bar';
+import { AlertPopup } from '../../components/shared/ui/dialogs/alert-popup/alert-popup';
 import { SIDE_PANEL_POPUP } from '../../components/shared/ui/dialogs/side-panel-config';
 import { DropdownMenuItem } from '../../components/shared/ui/menus/dropdown-menu/dropdown-menu';
 import { Spinner } from '../../components/shared/ui/spinners/spinner/spinner';
+import { Permission } from '../../entities/auth/permission';
 import { MapDay } from '../../entities/beachmap/map-day';
 import { MapOccupant } from '../../entities/beachmap/map-occupant';
 import { BookingChannel } from '../../entities/enums/booking-channel';
@@ -70,6 +75,7 @@ import { MapSpot } from '../../entities/configuration/map-spot';
 import { ApiProblem } from '../../entities/errors/api-problem';
 import { MapSettings } from '../../entities/settings/map-configuration/map-settings';
 import { BookingMapService } from '../../services/api/booking/booking-map.service';
+import { ReservationsService } from '../../services/api/booking/reservations.service';
 import { RESERVATION_ORIGIN_STATE, reservationDetailUrl } from '../bookings/bookings-pages';
 import { MapService } from '../../services/api/catalog/map.service';
 import { toApiProblem } from '../../services/api/errors/to-api-problem';
@@ -110,6 +116,7 @@ type BookedSpotMenuTexts = Readonly<Record<BookedSpotMenuAction, string>>;
 @Component({
   selector: 'app-beachmap',
   imports: [
+    AlertPopup,
     BookingPanel,
     ConfigurationGrid,
     DayBar,
@@ -128,6 +135,8 @@ export class Beachmap implements OnDestroy {
   private readonly me = inject(MeBehaviour).me;
   private readonly mapService = inject(MapService);
   private readonly bookingMapService = inject(BookingMapService);
+  private readonly reservations = inject(ReservationsService);
+  private readonly errorText = inject(ErrorTextBehaviour);
   private readonly dataReload = inject(DATA_RELOAD, { optional: true });
   private readonly dateLanguage = inject(DateLanguageBehaviour);
   private readonly translateService = inject(TranslateService);
@@ -350,6 +359,37 @@ export class Beachmap implements OnDestroy {
   protected readonly canZoomIn = computed(() => this.zoomSteps() < MAX_MAP_ZOOM_STEPS);
   protected readonly canZoomOut = computed(() => this.zoomSteps() > 0);
   protected readonly isPanelOpen = signal(false);
+  private readonly isEntranceDenied = inject(PermissionBehaviour).isDenied(
+    Permission.BookingsCheckIn,
+  );
+  /** Spots (lines) whose entrance of today was reported from the panel. */
+  private readonly enteredLines = signal<ReadonlySet<string>>(new Set());
+  protected readonly isReportingEntrance = signal(false);
+  private reportingEntrance?: Subscription;
+  private readonly entranceError = signal<ApiProblem | null>(null);
+  protected readonly entranceErrorMessage = this.errorText.message(this.entranceError);
+  protected readonly isEntranceErrorShown = signal(false);
+  /**
+   * "Segnala ingresso" of the panel, with `bookings.checkin`: for the spot clicked when today is one of
+   * its days and its entrance of today is not reported yet (known from the read of today, or reported
+   * here).
+   */
+  protected readonly canReportEntrance = computed(() => {
+    const idLine = this.chosenBooking()?.idLine ?? null;
+    const line = this.chosenReservation()?.lines.find(({ id }) => id === idLine);
+    if (idLine === null || !line?.from || !line.to || this.isEntranceDenied()) {
+      return false;
+    }
+    const today = this.dateAdapter.today();
+    const todayStart = utcDayStart(today);
+    const isEnteredToday =
+      this.enteredLines().has(idLine) ||
+      (this.dateAdapter.sameDate(this.shownDay(), today) &&
+        !!this.day()?.occupants.some(
+          (occupant) => occupant.lineId === idLine && occupant.enteredToday,
+        ));
+    return line.from <= todayStart && todayStart <= line.to && !isEnteredToday;
+  });
   /** The legend of the boxes, where the booking panel opens: one of the two at a time. */
   protected readonly isLegendOpen = signal(false);
   protected readonly panelWidth = `max(${BOOKING_PANEL_WIDTH_PERCENT}vw, ${BOOKING_PANEL_MIN_WIDTH_REM}rem)`;
@@ -472,6 +512,38 @@ export class Beachmap implements OnDestroy {
     }
   }
 
+  /**
+   * "Segnala ingresso" on the spot clicked, for today. A spot gone from the booking, or a booking gone
+   * or cancelled meanwhile, reads the day again.
+   */
+  protected reportEntrance(): void {
+    const idReservation = this.chosenBooking()?.idReservation ?? null;
+    const idLine = this.chosenBooking()?.idLine ?? null;
+    if (idReservation === null || idLine === null || this.isReportingEntrance()) {
+      return;
+    }
+    this.isReportingEntrance.set(true);
+    this.reportingEntrance?.unsubscribe();
+    this.reportingEntrance = this.reservations.reportEntrance(idReservation, idLine).subscribe({
+      next: () => {
+        this.enteredLines.update((lines) => new Set(lines).add(idLine));
+        this.isReportingEntrance.set(false);
+      },
+      error: (error: unknown) => {
+        const problem = toApiProblem(error);
+        this.isReportingEntrance.set(false);
+        this.entranceError.set(problem);
+        this.isEntranceErrorShown.set(true);
+        if (
+          problem.status === HttpStatusCode.NotFound ||
+          problem.status === HttpStatusCode.Conflict
+        ) {
+          this.dayAttempt.update((attempt) => attempt + 1);
+        }
+      },
+    });
+  }
+
   protected openLegend(): void {
     this.isPanelOpen.set(false);
     this.isLegendOpen.set(true);
@@ -534,6 +606,7 @@ export class Beachmap implements OnDestroy {
   };
 
   ngOnDestroy(): void {
+    this.reportingEntrance?.unsubscribe();
     this.panelPopupQuery?.removeEventListener('change', this.panelPopupChanged);
   }
 }

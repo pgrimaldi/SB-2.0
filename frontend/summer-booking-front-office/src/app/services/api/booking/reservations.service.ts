@@ -74,6 +74,32 @@ export class ReservationsService {
       )
       .pipe(map(reservationOf));
 
+  /** Check-in of the booking: the answer is the booking with its new version. */
+  readonly checkIn = (idReservation: string): Observable<Reservation> =>
+    this.httpClient
+      .post<Reservation>(`${this.endpoint}/${encodeURIComponent(idReservation)}/check-in`, null)
+      .pipe(map(reservationOf));
+
+  /**
+   * Check-out, also before the last day: its spots are free from today (the check-in too, when it
+   * was missing). The answer is the booking with its new version.
+   */
+  readonly checkOut = (idReservation: string): Observable<Reservation> =>
+    this.httpClient
+      .post<Reservation>(`${this.endpoint}/${encodeURIComponent(idReservation)}/check-out`, null)
+      .pipe(map(reservationOf));
+
+  /**
+   * "Segnala ingresso": the customer came in today on a spot of the booking (`idLine`, a line of the
+   * booking). Once a day: repeated, the backend writes nothing more.
+   */
+  readonly reportEntrance = (idReservation: string, idLine: string): Observable<Reservation> =>
+    this.httpClient
+      .post<Reservation>(`${this.endpoint}/${encodeURIComponent(idReservation)}/entrances`, {
+        lineId: idLine,
+      })
+      .pipe(map(reservationOf));
+
   /** The payments, deposits and refunds of a booking, for users who can see the amounts. */
   readonly paymentEntries = (idReservation: string): Observable<LedgerEntry[]> =>
     this.httpClient

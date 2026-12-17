@@ -138,6 +138,8 @@
       "spot_unavailable": "موقع واحد أو أكثر لم يعد متاحًا في أيام الحجز.",
       "version_conflict": "تم تعديل أحد الحجوزات في هذه الأثناء: حاول مرة أخرى.",
       "reservation_cancelled": "الحجز ملغى ولا يمكن تعديله.",
+      "line_not_found": "لم يعد المكان جزءًا من الحجز.",
+      "day_not_in_reservation": "هذا اليوم ليس من أيام الحجز.",
       "customer_not_found": "العميل لم يعد موجودًا.",
       "customer_blacklisted": "العميل مدرج في القائمة السوداء.",
       "customer_name_required": "اكتب اسم العميل.",
@@ -635,6 +637,36 @@
         "check_in": "تسجيل الوصول",
         "check_out": "تسجيل المغادرة",
         "actions": "ماذا تريد أن تفعل؟",
+        "check_out_popup": {
+          "title": "تسجيل المغادرة",
+          "text": "سيتم تحرير المكان فورًا وإنهاء الإقامة. لا يمكن التراجع عن هذا الإجراء.",
+          "cancel": "إلغاء",
+          "confirm": "تأكيد"
+        },
+        "entrance_popup": {
+          "title": "الإبلاغ عن الدخول",
+          "spot": "في أي مكان يتم الإبلاغ عن الدخول؟",
+          "all": "الكل",
+          "cancel": "إلغاء",
+          "confirm": "تأكيد"
+        },
+        "actions_menu": {
+          "check_in": "تسجيل الوصول",
+          "check_out": "تسجيل المغادرة",
+          "report_entrance": "الإبلاغ عن الدخول",
+          "show_code": "عرض رمز الحجز",
+          "send_summary": "إرسال ملخص الحجز",
+          "send_payment": "إرسال الدفع",
+          "split_bill": "تقسيم الفاتورة",
+          "apply_discount_code": "تطبيق رمز الخصم",
+          "apply_discount": "تطبيق خصم",
+          "add_surcharge": "إضافة زيادة",
+          "print": "طباعة",
+          "history": "السجل",
+          "renew": "تجديد الحجز",
+          "cancel": "إلغاء الحجز",
+          "entrance_done": "تم الإبلاغ عن الدخول"
+        },
         "new_booking": "حجز جديد",
         "customer": {
           "title": "معلومات العميل",

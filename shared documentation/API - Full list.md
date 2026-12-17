@@ -1659,6 +1659,66 @@ Nessun payload.
 | `moves[].movedAt` | string (ISO 8601, UTC) |
 | `version` | number (intero) |
 
+### POST `/api/booking/reservations/{id}/check-in`
+
+**Payload JSON**
+
+Nessun corpo: l'id della prenotazione va nell'indirizzo.
+
+**Response JSON**
+
+Lo stesso corpo di GET `/api/booking/reservations/{id}`.
+
+**Payload tabella**
+
+Nessun corpo: l'id della prenotazione va nell'indirizzo.
+
+**Response tabella**
+
+Lo stesso corpo di GET `/api/booking/reservations/{id}`.
+
+### POST `/api/booking/reservations/{id}/check-out`
+
+**Payload JSON**
+
+Nessun corpo: l'id della prenotazione va nell'indirizzo.
+
+**Response JSON**
+
+Lo stesso corpo di GET `/api/booking/reservations/{id}`.
+
+**Payload tabella**
+
+Nessun corpo: l'id della prenotazione va nell'indirizzo.
+
+**Response tabella**
+
+Lo stesso corpo di GET `/api/booking/reservations/{id}`.
+
+### POST `/api/booking/reservations/{id}/entrances`
+
+**Payload JSON**
+
+```json
+{
+  "lineId": "string (UUID)"
+}
+```
+
+**Response JSON**
+
+Lo stesso corpo di GET `/api/booking/reservations/{id}`.
+
+**Payload tabella**
+
+| Campo | Tipo |
+|---|---|
+| `lineId` | string (UUID) |
+
+**Response tabella**
+
+Lo stesso corpo di GET `/api/booking/reservations/{id}`.
+
 ### GET `/api/payment/reservations/{id}/entries`
 
 **Payload JSON**

@@ -138,6 +138,8 @@
       "spot_unavailable": "Uno o más puestos ya no están libres en los días de la reserva.",
       "version_conflict": "Mientras tanto se ha modificado una reserva: inténtalo de nuevo.",
       "reservation_cancelled": "La reserva está cancelada y no se puede modificar.",
+      "line_not_found": "El puesto ya no forma parte de la reserva.",
+      "day_not_in_reservation": "El día no está entre los días de la reserva.",
       "customer_not_found": "El cliente ya no existe.",
       "customer_blacklisted": "El cliente está en la lista negra.",
       "customer_name_required": "Escribe el nombre del cliente.",
@@ -635,6 +637,36 @@
         "check_in": "Check-in",
         "check_out": "Check-out",
         "actions": "¿Qué quieres hacer?",
+        "check_out_popup": {
+          "title": "Check-out",
+          "text": "El puesto se liberará de inmediato y la estancia finalizará. Esta acción es irreversible.",
+          "cancel": "Cancelar",
+          "confirm": "Confirmar"
+        },
+        "entrance_popup": {
+          "title": "Registrar entrada",
+          "spot": "¿En qué puesto registrar la entrada?",
+          "all": "Todos",
+          "cancel": "Cancelar",
+          "confirm": "Confirmar"
+        },
+        "actions_menu": {
+          "check_in": "Check-in",
+          "check_out": "Check-out",
+          "report_entrance": "Registrar entrada",
+          "show_code": "Ver código de reserva",
+          "send_summary": "Enviar resumen de reserva",
+          "send_payment": "Enviar pago",
+          "split_bill": "Dividir cuenta",
+          "apply_discount_code": "Aplicar código de descuento",
+          "apply_discount": "Aplicar descuento",
+          "add_surcharge": "Añadir recargo",
+          "print": "Imprimir",
+          "history": "Historial",
+          "renew": "Renovar reserva",
+          "cancel": "Cancelar reserva",
+          "entrance_done": "Entrada registrada"
+        },
         "new_booking": "Nueva reserva",
         "customer": {
           "title": "Información del cliente",

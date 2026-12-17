@@ -9,20 +9,24 @@
       <img [src]="backIcon" width="10" height="16" alt="" />
     </a>
     <div class="reservation__detail__checks">
-      <app-checkbox [formField]="detailForm.isCheckedIn" [hasLabelBefore]="true">
+      <app-readonly-checkbox [checked]="!!reservation()?.checkedInAt" [hasLabelBefore]="true">
         {{ 'management.bookings.reservation_detail.check_in' | translate }}
-      </app-checkbox>
-      <app-checkbox [formField]="detailForm.isCheckedOut" [hasLabelBefore]="true">
+      </app-readonly-checkbox>
+      <app-readonly-checkbox [checked]="!!reservation()?.checkedOutAt" [hasLabelBefore]="true">
         {{ 'management.bookings.reservation_detail.check_out' | translate }}
-      </app-checkbox>
-      <app-button
+      </app-readonly-checkbox>
+      <app-button-menu
         class="reservation__detail__outlined"
         [appearance]="ButtonAppearance.Light"
         [size]="ButtonSize.Small"
-        [disabled]="true"
+        [items]="actionItems()"
+        [pathIcon]="actionIcons"
+        [disabled]="!reservation() || isLoading() || isSaving()"
+        [isLoading]="isActing()"
+        (chosen)="act($event)"
       >
         {{ 'management.bookings.reservation_detail.actions' | translate }}
-      </app-button>
+      </app-button-menu>
     </div>
     <app-button
       class="reservation__detail__outlined"
@@ -213,4 +217,39 @@
   [(open)]="saved"
 />
 <app-version-conflict-popup [pathIcon]="closeIcon" [(open)]="isConflictShown" />
+<app-confirm-popup
+  [title]="'management.bookings.reservation_detail.check_out_popup.title' | translate"
+  [text]="'management.bookings.reservation_detail.check_out_popup.text' | translate"
+  [texts]="'management.bookings.reservation_detail.check_out_popup' | translate"
+  [danger]="true"
+  [pathIcon]="closeIcon"
+  [isLoading]="isActing()"
+  [error]="checkOutErrorMessage()"
+  [(open)]="isCheckOutAsked"
+  (confirmed)="checkOut()"
+/>
+<app-confirm-popup
+  [title]="'management.bookings.reservation_detail.entrance_popup.title' | translate"
+  [texts]="'management.bookings.reservation_detail.entrance_popup' | translate"
+  [pathIcon]="closeIcon"
+  [isLoading]="isActing()"
+  [error]="entranceErrorMessage()"
+  [(open)]="isEntranceAsked"
+  (confirmed)="reportEntrance()"
+>
+  <app-filled-select
+    class="reservation__detail__entrance__spot"
+    [label]="'management.bookings.reservation_detail.entrance_popup.spot' | translate"
+    [options]="entranceOptions()"
+    [disabled]="isActing()"
+    [(value)]="idEntranceChoice"
+  />
+</app-confirm-popup>
+<app-alert-popup
+  [title]="'alert.error_title' | translate"
+  [text]="actionErrorMessage() ?? ''"
+  [texts]="'alert' | translate"
+  [pathIcon]="closeIcon"
+  [(open)]="isActionErrorShown"
+/>
 <app-page-spinner [isLoading]="isLoading()" />

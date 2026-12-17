@@ -138,6 +138,8 @@
       "spot_unavailable": "One or more spots are no longer free on the days of the booking.",
       "version_conflict": "A booking was changed in the meantime: try again.",
       "reservation_cancelled": "The booking is cancelled and cannot be changed.",
+      "line_not_found": "The spot is no longer part of the booking.",
+      "day_not_in_reservation": "The day is not one of the days of the booking.",
       "customer_not_found": "The customer no longer exists.",
       "customer_blacklisted": "The customer is on the blacklist.",
       "customer_name_required": "Enter the customer's name.",
@@ -635,6 +637,36 @@
         "check_in": "Check-in",
         "check_out": "Check-out",
         "actions": "What do you want to do?",
+        "check_out_popup": {
+          "title": "Check-Out",
+          "text": "The spot will be freed immediately and the stay will be ended. This action cannot be undone.",
+          "cancel": "Cancel",
+          "confirm": "Confirm"
+        },
+        "entrance_popup": {
+          "title": "Mark entry",
+          "spot": "On which spot should the entry be marked?",
+          "all": "All",
+          "cancel": "Cancel",
+          "confirm": "Confirm"
+        },
+        "actions_menu": {
+          "check_in": "Check-In",
+          "check_out": "Check-Out",
+          "report_entrance": "Mark entry",
+          "show_code": "View booking code",
+          "send_summary": "Send booking summary",
+          "send_payment": "Send payment",
+          "split_bill": "Split bill",
+          "apply_discount_code": "Apply discount code",
+          "apply_discount": "Apply discount",
+          "add_surcharge": "Add surcharge",
+          "print": "Print",
+          "history": "History",
+          "renew": "Renew booking",
+          "cancel": "Cancel booking",
+          "entrance_done": "Entry marked"
+        },
         "new_booking": "New booking",
         "customer": {
           "title": "Customer information",

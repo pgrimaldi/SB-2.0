@@ -1,5 +1,18 @@
 @use '@angular/material' as mat;
 
+// The label of the checkboxes with a text, used inside `:host`.
+@mixin label {
+  @include mat.checkbox-overrides(
+    (
+      label-text-color: var(--color__main__theme__one),
+      label-text-size: 0.875rem,
+      label-text-line-height: 1.3125rem,
+      label-text-tracking: normal,
+      label-text-weight: 400,
+    )
+  );
+}
+
 // Used inside `:host`. Material draws the box at a fixed 18px: $box sizes it in rem, so it grows with
 // the page on large screens.
 @mixin checkbox($box) {

@@ -138,6 +138,8 @@
       "spot_unavailable": "Ein oder mehrere Plätze sind an den Tagen der Buchung nicht mehr frei.",
       "version_conflict": "Eine Buchung wurde inzwischen geändert: Versuche es noch einmal.",
       "reservation_cancelled": "Die Buchung ist storniert und kann nicht geändert werden.",
+      "line_not_found": "Der Platz gehört nicht mehr zur Buchung.",
+      "day_not_in_reservation": "Der Tag gehört nicht zu den Tagen der Buchung.",
       "customer_not_found": "Der Kunde existiert nicht mehr.",
       "customer_blacklisted": "Der Kunde steht auf der schwarzen Liste.",
       "customer_name_required": "Gib den Namen des Kunden ein.",
@@ -635,6 +637,36 @@
         "check_in": "Check-in",
         "check_out": "Check-out",
         "actions": "Was möchtest du tun?",
+        "check_out_popup": {
+          "title": "Check-out",
+          "text": "Der Platz wird sofort freigegeben und der Aufenthalt beendet. Diese Aktion kann nicht rückgängig gemacht werden.",
+          "cancel": "Abbrechen",
+          "confirm": "Bestätigen"
+        },
+        "entrance_popup": {
+          "title": "Eintritt melden",
+          "spot": "Für welchen Platz soll der Eintritt gemeldet werden?",
+          "all": "Alle",
+          "cancel": "Abbrechen",
+          "confirm": "Bestätigen"
+        },
+        "actions_menu": {
+          "check_in": "Check-in",
+          "check_out": "Check-out",
+          "report_entrance": "Eintritt melden",
+          "show_code": "Buchungscode anzeigen",
+          "send_summary": "Buchungsübersicht senden",
+          "send_payment": "Zahlung senden",
+          "split_bill": "Rechnung teilen",
+          "apply_discount_code": "Rabattcode anwenden",
+          "apply_discount": "Rabatt anwenden",
+          "add_surcharge": "Aufschlag hinzufügen",
+          "print": "Drucken",
+          "history": "Verlauf",
+          "renew": "Buchung erneuern",
+          "cancel": "Buchung stornieren",
+          "entrance_done": "Eintritt gemeldet"
+        },
         "new_booking": "Neue Buchung",
         "customer": {
           "title": "Kundendaten",

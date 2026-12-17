@@ -138,6 +138,8 @@
       "spot_unavailable": "一个或多个位置在预订日期内已不再空闲。",
       "version_conflict": "期间有预订被修改，请重试。",
       "reservation_cancelled": "该预订已取消，无法修改。",
+      "line_not_found": "该位置已不属于此预订。",
+      "day_not_in_reservation": "该日期不在预订的日期范围内。",
       "customer_not_found": "该客户已不存在。",
       "customer_blacklisted": "该客户在黑名单中。",
       "customer_name_required": "请输入客户姓名。",
@@ -635,6 +637,36 @@
         "check_in": "入住",
         "check_out": "退房",
         "actions": "你想做什么？",
+        "check_out_popup": {
+          "title": "退房登记",
+          "text": "该位置将立即释放，住期将随之结束。此操作无法撤销。",
+          "cancel": "取消",
+          "confirm": "确认"
+        },
+        "entrance_popup": {
+          "title": "登记入场",
+          "spot": "在哪个位置登记入场？",
+          "all": "全部",
+          "cancel": "取消",
+          "confirm": "确认"
+        },
+        "actions_menu": {
+          "check_in": "入住登记",
+          "check_out": "退房登记",
+          "report_entrance": "登记入场",
+          "show_code": "查看预订代码",
+          "send_summary": "发送预订摘要",
+          "send_payment": "发送付款",
+          "split_bill": "分摊账单",
+          "apply_discount_code": "使用折扣代码",
+          "apply_discount": "应用折扣",
+          "add_surcharge": "添加附加费",
+          "print": "打印",
+          "history": "历史记录",
+          "renew": "续订预订",
+          "cancel": "取消预订",
+          "entrance_done": "已登记入场"
+        },
         "new_booking": "新预订",
         "customer": {
           "title": "客户信息",

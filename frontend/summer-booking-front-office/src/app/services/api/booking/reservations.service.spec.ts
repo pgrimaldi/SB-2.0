@@ -148,6 +148,47 @@ describe('ReservationsService', () => {
     controller.verify();
   });
 
+  it('should check a booking in and out with its own APIs, without a body, giving back the booking with its days at UTC midnight', () => {
+    const { reservations, controller } = setup();
+    const answers: Reservation[] = [];
+    reservations.checkIn('r1').subscribe((answer) => answers.push(answer));
+    reservations.checkOut('r1').subscribe((answer) => answers.push(answer));
+
+    for (const action of ['check-in', 'check-out']) {
+      const call = controller.expectOne({
+        method: HttpMethod.Post,
+        url: `${environment.apiBaseUrl}/booking/reservations/r1/${action}`,
+      });
+      expect(call.request.body).toBeNull();
+      call.flush({
+        ...new Reservation(),
+        id: 'r1',
+        from: '2027-07-15',
+        to: '2027-07-17',
+        version: 4,
+      });
+    }
+    controller.verify();
+
+    expect(answers.map(({ from, to, version }) => [from, to, version])).toEqual([
+      ['2027-07-15T00:00:00.000Z', '2027-07-17T00:00:00.000Z', 4],
+      ['2027-07-15T00:00:00.000Z', '2027-07-17T00:00:00.000Z', 4],
+    ]);
+  });
+
+  it('should report the entrance of today on a spot of a booking with only the id of its line', () => {
+    const { reservations, controller } = setup();
+    reservations.reportEntrance('r1', 'l1').subscribe();
+
+    const call = controller.expectOne({
+      method: HttpMethod.Post,
+      url: `${environment.apiBaseUrl}/booking/reservations/r1/entrances`,
+    });
+    expect(call.request.body).toEqual({ lineId: 'l1' });
+    call.flush({ ...new Reservation(), id: 'r1' });
+    controller.verify();
+  });
+
   it('should read the payments of a booking with only their fields', () => {
     const { reservations, controller } = setup();
     let entries: LedgerEntry[] | undefined;
