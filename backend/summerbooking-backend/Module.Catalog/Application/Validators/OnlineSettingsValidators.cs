@@ -58,6 +58,10 @@ public sealed class SaveOnlineSettingsPageRequestValidator : OnlineSettingsField
 	public SaveOnlineSettingsPageRequestValidator()
 	{
 		RuleFor(x => x.OnlineBookingBlock).Must(c => c is not null && OnlineBookingBlocks.Hours.ContainsKey(c)).WithErrorCode(ValidationErrorCodes.Invalid);
+		RuleFor(x => x.DepositPercent!.Value)
+			.InclusiveBetween(OnlineBookingSettings.MinDepositPercent, OnlineBookingSettings.MaxDepositPercent)
+			.OverridePropertyName(nameof(SaveOnlineSettingsPageRequest.DepositPercent))
+			.When(x => x.DepositPercent is not null);
 
 		RuleFor(x => x.StayLimits).NotNull().Must(l => l!.All(i => i is not null)).WithErrorCode(ValidationErrorCodes.Invalid);
 		RuleFor(x => x.StayLimits).Custom((items, context) => AddRepeatedIds(items?.Select(i => i?.Id), "StayLimits", context)).When(x => x.StayLimits is not null);

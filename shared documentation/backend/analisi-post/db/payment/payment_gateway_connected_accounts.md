@@ -20,6 +20,12 @@ Stripe). La presenza di una riga attiva è la pre-condizione della prenotazione 
 alla cessazione del contratto la riga si soft-elimina e il collegamento Connect si revoca
 ([`docs/80-retention.md` §3.2](../../../progettazione/80-retention.md)).
 
+**Conto condiviso fra stabilimenti (2026-12-15).** Il conto è uno Stripe Standard collegato con OAuth
+(stato in [`payment_stripe_connect_states`](payment_stripe_connect_states.md)). Lo stesso conto Stripe può
+servire più stabilimenti **dello stesso titolare** (`owner_user_id`): resta una riga per stabilimento, ma
+`stripe_account_id` non è più unico. Un nuovo collegamento riusa la riga dello stabilimento (riparte da
+`pending`, `revoked_at` torna `NULL`).
+
 Correzioni rispetto al legacy:
 
 - **Nome con refuso** (`stripe_configrations`) + `camelCase` → `snake_case`.
@@ -38,7 +44,7 @@ Correzioni rispetto al legacy:
 |---|---|---|---|
 | `pk_payment_gateway_connected_accounts` | `id` | PK | — |
 | `uq_..._property` | `(property_id) WHERE deleted_at IS NULL` | UNIQUE parziale | 1 account attivo per stabilimento (mancava) |
-| `uq_..._stripe_account` | `(stripe_account_id) WHERE deleted_at IS NULL` | UNIQUE parziale | un connected account non può servire due property |
+| `ix_..._stripe_account` | `(stripe_account_id) WHERE deleted_at IS NULL AND revoked_at IS NULL` | btree parziale | stabilimenti serviti da un conto (webhook `account.updated`, conto condiviso); non più UNIQUE |
 | `ix_..._onboarding` | `(onboarding_state) WHERE deleted_at IS NULL` | btree parziale | cruscotto "account incompleti / da riconciliare" |
 
 ## Campi
@@ -66,7 +72,8 @@ Correzioni rispetto al legacy:
 - **Tipo**: `varchar(32)` (formato `acct_` + 16 alfanumerici; margine).
 - **Default**: nessuno.
 - **Nullabile**: No.
-- **Relazioni**: usato come `Stripe-Account` in tutte le operazioni per conto del venditore; congelato in
+- **Relazioni**: **non unico**: lo stesso conto può stare su più righe, solo fra stabilimenti dello stesso
+  `owner_user_id`. Usato come `Stripe-Account` in tutte le operazioni per conto del venditore; congelato in
   `payment_transaction_charges.stripe_account_id_snapshot` per audit. Colonna **propria** di questa
   entità → nessun suffisso `_snapshot` qui.
 
@@ -108,6 +115,23 @@ Correzioni rispetto al legacy:
 - **Relazioni**: valorizzato insieme all'evento `ConnectedAccountRevoked` verso C2.
 - **Stato dopo la migrazione (2026-10-01)**: **interamente NULL** sulle 44 righe storiche, con un **segnaposto dichiarato** nella mapping spec. Il motivo si legge nella riga «Legacy» qui sopra: se indica una fonte, il dato **esiste** nel legacy e la conversione non è stata fatta (tipicamente un parsing rinviato); se indica «—», non c'è nulla da migrare e la colonna va popolata dal nuovo backend. Censita fra le colonne vuote di `analisi-pre/db-no-copied/_colonne-vuote.md` (Parte 1); la voce M13 che ha prodotto questa nota e' nella Parte C di `analisi-pre/db-no-copied/_mancanti-da-sistemare.md`.
 
+### owner_user_id
+- **Legacy**: nessuno
+- **Descrizione**: titolare dello stabilimento al momento del collegamento. Lo stesso conto Stripe si
+  condivide solo fra stabilimenti dello stesso titolare.
+- **Tipo**: `uuid` (utente di identity, nessuna FK).
+- **Default**: `NULL`.
+- **Nullabile**: Sì (righe migrate).
+- **Relazioni**: —.
+
+### connected_by_user_id
+- **Legacy**: nessuno
+- **Descrizione**: utente che ha collegato il conto.
+- **Tipo**: `uuid` (utente di identity, nessuna FK).
+- **Default**: `NULL`.
+- **Nullabile**: Sì (righe migrate).
+- **Relazioni**: —.
+
 ### created_at / updated_at / deleted_at
 - **Legacy**: `stripe_configrations.createdAt` / `updatedAt` / —
 - **Descrizione**: creazione / modifica / soft-delete (alla cessazione dello stabilimento).
@@ -125,120 +149,24 @@ Nessun JSON. Il legacy non ne aveva; i pochi campi sono scalari tipizzati.
 - ~50 righe totali: tabella minuscola, letta all'inizio di ogni flusso di pagamento online. Candidata a
   **cache applicativa** (per `property_id`, invalidata dal webhook `account.updated`).
 - `UNIQUE(property_id)` parziale rende la `findOne` per property un lookup su indice, non uno scan.
-- Nessun indice oltre a PK + i due `UNIQUE` parziali + `onboarding_state`.
+- Nessun indice oltre a PK + `UNIQUE(property_id)` parziale + `stripe_account_id` + `onboarding_state`.
 
 ## Implementazione .NET
 
 `ConnectedAccount` è l'**aggregate root** dell'area `Gateway` in `Module.Payment`, schema `payment`: 1
-riga per stabilimento, solleva gli eventi di dominio `ConnectedAccountActivated` / `ConnectedAccountRevoked`
+riga per stabilimento (il conto Stripe può ripetersi), solleva gli eventi di dominio `ConnectedAccountActivated` / `ConnectedAccountRevoked`
 consumati (via outbox) da C2. Interagisce con Stripe tramite `Stripe.net` dietro `IPaymentGateway`, mai
 direttamente dal dominio.
 
-### Enum propri
-
-```csharp
-// Module.Payment.Domain.Enums.ConnectOnboardingState
-public enum ConnectOnboardingState
-{
-	Pending = 0,
-	Restricted = 1,
-	Active = 2,
-	Rejected = 3,
-	Disabled = 4
-}
-```
-
-```csharp
-// Module.Payment.Infrastructure.PaymentDbContext.OnModelCreating
-modelBuilder.HasPostgresEnum<ConnectOnboardingState>("payment", "connect_onboarding_state");
-```
-
-```csharp
-// Module.Payment.Infrastructure DI (Npgsql data source)
-dataSourceBuilder.MapEnum<ConnectOnboardingState>("payment.connect_onboarding_state");
-```
-
-### `ConnectedAccountConfiguration`
-
-```csharp
-namespace Module.Payment.Infrastructure.Configurations;
-
-public sealed class ConnectedAccountConfiguration : IEntityTypeConfiguration<ConnectedAccount>
-{
-	public void Configure(EntityTypeBuilder<ConnectedAccount> builder)
-	{
-		builder.ToTable("gateway_connected_accounts", "payment", t => t.HasComment(
-			"Account Stripe Connect (connected account) del venditore, uno per stabilimento."));
-
-		builder.HasKey(x => x.Id).HasName("pk_payment_gateway_connected_accounts");
-		builder.Property(x => x.Id).UseIdentityAlwaysColumn();
-
-		builder.Property(x => x.PropertyId)
-			.HasColumnName("property_id")
-			.HasComment("public_id di catalog.properties, copiato — nessuna FK cross-schema; stabilimento proprietario dell'account.");
-
-		builder.Property(x => x.StripeAccountId)
-			.HasColumnName("stripe_account_id")
-			.HasMaxLength(32)
-			.IsRequired()
-			.HasComment("Id del connected account Stripe (acct_…), identificativo esterno opaco.");
-
-		builder.Property(x => x.OnboardingState)
-			.HasColumnName("onboarding_state")
-			.HasColumnType("payment.connect_onboarding_state")
-			.HasDefaultValue(ConnectOnboardingState.Pending)
-			.IsRequired()
-			.HasComment("Stato di completamento dell'onboarding Connect lato Stripe, aggiornato dal webhook account.updated.");
-
-		builder.Property(x => x.ChargesEnabled)
-			.HasColumnName("charges_enabled")
-			.HasDefaultValue(false)
-			.IsRequired()
-			.HasComment("Copia del flag Stripe account.charges_enabled.");
-
-		builder.Property(x => x.PayoutsEnabled)
-			.HasColumnName("payouts_enabled")
-			.HasDefaultValue(false)
-			.IsRequired()
-			.HasComment("Copia del flag Stripe account.payouts_enabled.");
-
-		builder.Property(x => x.ConnectedAt)
-			.HasColumnName("connected_at")
-			.HasDefaultValueSql("now()")
-			.IsRequired()
-			.HasComment("Data di collegamento dell'account.");
-
-		builder.Property(x => x.RevokedAt)
-			.HasColumnName("revoked_at")
-			.HasComment("Data di revoca del collegamento Connect (cessazione contratto o ricollegamento); distinta da deleted_at.");
-
-		builder.Property(x => x.CreatedAt).HasColumnName("created_at").HasDefaultValueSql("now()").IsRequired()
-			.HasComment("Creazione della riga.");
-		builder.Property(x => x.UpdatedAt).HasColumnName("updated_at").HasDefaultValueSql("now()").IsRequired()
-			.HasComment("Ultima modifica della riga.");
-		builder.Property(x => x.DeletedAt).HasColumnName("deleted_at")
-			.HasComment("Soft-delete alla cessazione dello stabilimento.");
-
-		builder.HasIndex(x => x.PropertyId)
-			.IsUnique()
-			.HasFilter("deleted_at IS NULL")
-			.HasDatabaseName("uq_payment_gateway_connected_accounts_property");
-
-		builder.HasIndex(x => x.StripeAccountId)
-			.IsUnique()
-			.HasFilter("deleted_at IS NULL")
-			.HasDatabaseName("uq_payment_gateway_connected_accounts_stripe_account");
-
-		builder.HasIndex(x => x.OnboardingState)
-			.HasFilter("deleted_at IS NULL")
-			.HasDatabaseName("ix_payment_gateway_connected_accounts_onboarding");
-	}
-}
-```
+- Entità: `Module.Payment/Domain/Entities/ConnectedAccount.cs` (collegamento, nuovo collegamento, stato letto
+  da Stripe, scollegamento).
+- Mapping: `Module.Payment/Infrastructure/Configurations/ConnectedAccountConfiguration.cs`.
+- Enum: `Domain/Enums/ConnectOnboardingState.cs` (tipo PostgreSQL `payment.connect_onboarding_state`).
+- API in [`progettazione/92-api-payment.md`](../../../progettazione/92-api-payment.md).
 
 ### Relazioni
 
-`property_id` è un `uuid` copiato da `catalog.properties` (C2): solo `.HasComment`, nessuna FK
+`property_id`, `owner_user_id`, `connected_by_user_id` sono `uuid` copiati da C2/identity: solo `.HasComment`, nessuna FK
 cross-schema. Referenziata da FK interne allo schema `payment`: `payment_customer_gateway_profiles.connected_account_id`
 e `payment_transaction_charges.connected_account_id` (definite sulle rispettive Configuration con
 `HasOne(...).WithMany(...)`).

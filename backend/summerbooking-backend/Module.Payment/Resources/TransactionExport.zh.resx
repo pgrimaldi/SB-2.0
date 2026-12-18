@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+    <data name="Title" xml:space="preserve">
+    <value>交易</value>
+  </data>
+  <data name="SheetName" xml:space="preserve">
+    <value>交易</value>
+  </data>
+  <data name="PrintedAt" xml:space="preserve">
+    <value>打印于 {0}</value>
+  </data>
+  <data name="Empty" xml:space="preserve">
+    <value>没有交易</value>
+  </data>
+  <data name="Page" xml:space="preserve">
+    <value>页</value>
+  </data>
+  <data name="Column_Date" xml:space="preserve">
+    <value>日期</value>
+  </data>
+  <data name="Column_BookingNumber" xml:space="preserve">
+    <value>预订</value>
+  </data>
+  <data name="Column_Customer" xml:space="preserve">
+    <value>客户</value>
+  </data>
+  <data name="Column_Spots" xml:space="preserve">
+    <value>位置</value>
+  </data>
+  <data name="Column_Type" xml:space="preserve">
+    <value>类型</value>
+  </data>
+  <data name="Column_Mode" xml:space="preserve">
+    <value>支付方式</value>
+  </data>
+  <data name="Column_Amount" xml:space="preserve">
+    <value>金额</value>
+  </data>
+  <data name="Column_Note" xml:space="preserve">
+    <value>备注</value>
+  </data>
+  <data name="Column_Operator" xml:space="preserve">
+    <value>记录人</value>
+  </data>
+  <data name="Type_deposit" xml:space="preserve">
+    <value>定金</value>
+  </data>
+  <data name="Type_payment" xml:space="preserve">
+    <value>付款</value>
+  </data>
+  <data name="Type_refund" xml:space="preserve">
+    <value>退款</value>
+  </data>
+  <data name="Type_top_up" xml:space="preserve">
+    <value>储值卡充值</value>
+  </data>
+  <data name="Mode_cash" xml:space="preserve">
+    <value>现金</value>
+  </data>
+  <data name="Mode_credit_card" xml:space="preserve">
+    <value>银行卡（POS）</value>
+  </data>
+  <data name="Mode_bank_transfer" xml:space="preserve">
+    <value>银行转账</value>
+  </data>
+  <data name="Mode_other" xml:space="preserve">
+    <value>其他</value>
+  </data>
+  <data name="Mode_prepaid_card" xml:space="preserve">
+    <value>储值卡</value>
+  </data>
+  <data name="Mode_online_card" xml:space="preserve">
+    <value>银行卡（在线）</value>
+  </data>
+  <data name="Mode_paypal" xml:space="preserve">
+    <value>PayPal</value>
+  </data>
+  <data name="Mode_klarna" xml:space="preserve">
+    <value>Klarna</value>
+  </data>
+  <data name="Mode_satispay" xml:space="preserve">
+    <value>Satispay</value>
+  </data>
+  <data name="Mode_none" xml:space="preserve">
+    <value>无支付方式</value>
+  </data>
+  <data name="Total_In" xml:space="preserve">
+    <value>收入合计</value>
+  </data>
+  <data name="Total_Out" xml:space="preserve">
+    <value>支出合计</value>
+  </data>
+  <data name="Total_Net" xml:space="preserve">
+    <value>净额</value>
+  </data>
+  <data name="Total_Mode" xml:space="preserve">
+    <value>{0} 合计</value>
+  </data>
+</root>

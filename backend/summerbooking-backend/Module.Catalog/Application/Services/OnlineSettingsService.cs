@@ -107,6 +107,7 @@ public sealed class OnlineSettingsService
 		var propertyId = await _property.IdAsync(ct);
 		_pageValidator.EnsureValid(r);
 		bool limitsChanged, legendChanged;
+		short settingsDepositPercent;
 		await using (var tx = await _unitOfWork.BeginTransactionAsync(ct))
 		{
 			await _repository.LockPropertyAsync(propertyId, ct);
@@ -144,10 +145,13 @@ public sealed class OnlineSettingsService
 				r.AfternoonConversionTime, r.AllowsSeasonal, r.AllowsSharing, r.MaxSpotsPerBooking, r.MaxBookingsPerDay, r.BookingHorizonDays, scope,
 				PaymentMethods(r.PaymentMethods), _html.Sanitize(Clean(r.UsefulInfo)), _html.Sanitize(Clean(r.GoodToKnow))));
 			settings.SetOnlineBookingBlock(OnlineBookingBlocks.Hours[r.OnlineBookingBlock!]);
+			if (r.DepositPercent is { } deposit)
+				settings.SetDepositPercent(deposit);
 			settings.ReplaceLocations(spots.Values.ToList());
 			settings.ClearPeriods();
 			settings.AddPeriods((r.AllowedPeriods ?? []).OrderBy(p => p.StartsOn).Select(p => (p.StartsOn, p.EndsOn)));
 
+			settingsDepositPercent = settings.DepositPercent;
 			limitsChanged = ApplyStayLimits(settings, limits, savedLimits, sectors);
 			legendChanged = ApplyLegend(propertyId, r.Legend!.Select(i => i!).ToList(), legend, icons);
 			await _unitOfWork.SaveChangesAsync(ct);
@@ -159,6 +163,7 @@ public sealed class OnlineSettingsService
 			["isEnabled"] = r.IsEnabled,
 			["isBlocked"] = r.IsBlocked,
 			["paymentMethods"] = r.PaymentMethods,
+			["depositPercent"] = settingsDepositPercent,
 		}, ct);
 		if (limitsChanged)
 			await RecordAsync(AuditActionCodes.Catalog.StayLimitsUpdated, new Dictionary<string, object?> { ["limits"] = r.StayLimits!.Count }, ct);
@@ -294,7 +299,7 @@ public sealed class OnlineSettingsService
 			options.OnlineBookingBlock, options.RequiresManualConfirmation, options.AllowsSameDayBooking, options.AllowsHalfDay, options.MorningFrom,
 			options.MorningTo, options.AfternoonFrom, options.AfternoonTo, options.AfternoonConversionTime, options.AllowsSeasonal,
 			options.AllowsSharing, options.MaxSpotsPerBooking, options.MaxBookingsPerDay, options.BookingHorizonDays, options.Scope,
-			options.PaymentMethods, options.UsefulInfo, options.GoodToKnow, limits, items, "");
+			options.PaymentMethods, options.UsefulInfo, options.GoodToKnow, options.DepositPercent, limits, items, "");
 		var hashed = page with
 		{
 			IsSuspendedByPlatform = false,
@@ -414,7 +419,7 @@ public sealed class OnlineSettingsService
 			s?.AfternoonFrom, s?.AfternoonTo, s?.AfternoonConversionTime, s?.AllowsSeasonal ?? false, s?.AllowsSharing ?? false,
 			s?.MaxSpotsPerBooking, s?.MaxBookingsPerDay, s?.BookingHorizonDays, Codes.Of(s?.AllowOnlineBookingScope ?? OnlineBookingScope.All),
 			(s?.EnabledPaymentMethods ?? []).Select(m => Codes.Of(m)).ToList(), s?.UsefulInfo, s?.GoodToKnow,
-			OnlineBookingBlocks.Code(s?.OnlineBookingBlockHours));
+			OnlineBookingBlocks.Code(s?.OnlineBookingBlockHours), s?.DepositPercent ?? OnlineBookingSettings.DefaultDepositPercent);
 	}
 
 	private static ServiceOnlineSettingsPageDto ToPageDto(ServiceBookingSettings? s)

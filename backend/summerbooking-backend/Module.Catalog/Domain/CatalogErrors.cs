@@ -24,6 +24,8 @@ public static class CatalogErrors
 	public const string ServiceIconNotFound = "service.icon_not_found";
 	public const string AutomaticPriceNotFound = "service.automatic_price_not_found";
 	public const string TableServiceNotFound = "service.table_service_not_found";
+	/// <summary>Caparra dei tavoli in percentuale: ammesso solo l'importo fisso (a persona o totale).</summary>
+	public const string TableDepositPercentageNotAllowed = "validation.table_deposit_percentage_not_allowed";
 	public const string ServiceTimeSlotInUse = "service.time_slot_in_use";
 	public const string DuplicateVatRateNotAllowed = "service.duplicate_vat_rate_not_allowed";
 	public const string DuplicatePeriodNotFound = "service.duplicate_period_not_found";

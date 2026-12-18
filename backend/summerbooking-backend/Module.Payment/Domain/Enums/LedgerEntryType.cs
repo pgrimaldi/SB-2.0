@@ -7,5 +7,7 @@ public enum LedgerEntryType
 	Payment = 1,
 	Expense = 2,
 	Refund = 3,
-	Adjustment = 4
+	Adjustment = 4,
+	/// <summary>Ricarica di una tessera prepagata: entra in cassa, non appartiene a una prenotazione.</summary>
+	TopUp = 5
 }

@@ -60,7 +60,8 @@ public sealed class PublicBathhouseService
 		if (row.IsOnlineBookable && await _online.FindAsync(row.PropertyId, ct) is { } o)
 			rules = new PublicOnlineRulesDto(
 				o.AllowsHalfDay, o.MorningFrom, o.MorningTo, o.AfternoonFrom, o.AfternoonTo, o.AllowsSeasonal, o.AllowsSameDayBooking, o.BookingHorizonDays,
-				o.RequiresManualConfirmation, o.IsOnlinePaymentBlocked, o.EnabledPaymentMethods.Select(m => Codes.Of(m)).ToList(), o.GoodToKnow, o.UsefulInfo);
+				o.RequiresManualConfirmation, o.IsOnlinePaymentBlocked, o.EnabledPaymentMethods.Select(m => Codes.Of(m)).ToList(), o.GoodToKnow, o.UsefulInfo,
+				o.DepositPercent);
 		return new PublicBathhouseDto(
 			row.BathhousePublicId, await _infoService.DescribeAsync(bathhouse, ct), card.Region, card.Badges, row.LikeCount, row.MinPrice,
 			row.IsOnlineBookable, row.IsContactOnly, rules);

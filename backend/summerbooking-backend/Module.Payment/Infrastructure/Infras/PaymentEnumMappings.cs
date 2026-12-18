@@ -17,7 +17,6 @@ internal static class PaymentEnumMappings
 		builder.MapEnum<SalesChannel>("payment.sales_channel");
 		builder.MapEnum<ChargeStatus>("payment.charge_status");
 		builder.MapEnum<ConnectOnboardingState>("payment.connect_onboarding_state");
-		builder.MapEnum<CommissionExemption>("payment.commission_exemption");
 		builder.MapEnum<LedgerEntryType>("payment.ledger_entry_type");
 		builder.MapEnum<LedgerDirection>("payment.ledger_direction");
 		builder.MapEnum<PaymentMode>("payment.payment_mode");
@@ -35,6 +34,12 @@ internal static class PaymentEnumMappings
 		builder.MapEnum<WalletMovementSource>("payment.wallet_movement_source");
 		builder.MapEnum<WebhookProvider>("payment.webhook_provider");
 		builder.MapEnum<WebhookProcessingStatus>("payment.webhook_processing_status");
+		builder.MapEnum<DueReminderKind>("payment.due_reminder_kind");
+		builder.MapEnum<DueReminderStatus>("payment.due_reminder_status");
+		builder.MapEnum<OnlineMethod>("payment.online_method");
+		builder.MapEnum<ChargeRouting>("payment.charge_routing");
+		builder.MapEnum<PaymentRequestPurpose>("payment.payment_request_purpose");
+		builder.MapEnum<CommissionChannel>("payment.commission_channel");
 	}
 
 	public static NpgsqlDbContextOptionsBuilder Apply(NpgsqlDbContextOptionsBuilder options)
@@ -45,7 +50,6 @@ internal static class PaymentEnumMappings
 		options.MapEnum<SalesChannel>("sales_channel", schema);
 		options.MapEnum<ChargeStatus>("charge_status", schema);
 		options.MapEnum<ConnectOnboardingState>("connect_onboarding_state", schema);
-		options.MapEnum<CommissionExemption>("commission_exemption", schema);
 		options.MapEnum<LedgerEntryType>("ledger_entry_type", schema);
 		options.MapEnum<LedgerDirection>("ledger_direction", schema);
 		options.MapEnum<PaymentMode>("payment_mode", schema);
@@ -63,6 +67,12 @@ internal static class PaymentEnumMappings
 		options.MapEnum<WalletMovementSource>("wallet_movement_source", schema);
 		options.MapEnum<WebhookProvider>("webhook_provider", schema);
 		options.MapEnum<WebhookProcessingStatus>("webhook_processing_status", schema);
+		options.MapEnum<DueReminderKind>("due_reminder_kind", schema);
+		options.MapEnum<DueReminderStatus>("due_reminder_status", schema);
+		options.MapEnum<OnlineMethod>("online_method", schema);
+		options.MapEnum<ChargeRouting>("charge_routing", schema);
+		options.MapEnum<PaymentRequestPurpose>("payment_request_purpose", schema);
+		options.MapEnum<CommissionChannel>("commission_channel", schema);
 		return options;
 	}
 }

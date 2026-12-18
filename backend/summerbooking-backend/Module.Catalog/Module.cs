@@ -1,4 +1,4 @@
-﻿using BuildingBlocks.Application.Text;
+using BuildingBlocks.Application.Text;
 using BuildingBlocks.Infrastructure.Persistence;
 using BuildingBlocks.Infrastructure.Text;
 using BuildingBlocks.Infrastructure.Storage;
@@ -104,9 +104,11 @@ public static class Module
 		services.AddScoped<QuoteService>();
 		services.AddScoped<BookingCatalog>();
 		services.AddScoped<IBookingCatalog>(sp => sp.GetRequiredService<BookingCatalog>());
+		services.AddScoped<IPropertyDirectory>(sp => sp.GetRequiredService<BookingCatalog>());
 		services.AddScoped<IQuoteCalculator>(sp => sp.GetRequiredService<BookingCatalog>());
 		services.AddScoped<IBookingServices>(sp => sp.GetRequiredService<BookingCatalog>());
 		services.AddScoped<IDiscountRedemption>(sp => sp.GetRequiredService<BookingCatalog>());
+		services.AddScoped<ICancellationVouchers, CancellationVouchers>();
 		services.AddScoped<ConfigSnapshotBuilder>();
 		services.AddSingleton<ConfigSnapshotService>();
 		services.AddScoped<SnapshotReadService>();

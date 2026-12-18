@@ -38,6 +38,21 @@ public sealed class LedgerEntry : IAuditable, ISoftDeletable
 	/// Chiave dei movimenti che non devono nascere due volte dalla stessa operazione (rimborsi): unica nello stabilimento.
 	/// </summary>
 	public string? IdempotencyKey { get; private set; }
+
+	/// <summary>Nota libera del gestore.</summary>
+	public string? Note { get; private set; }
+
+	/// <summary>Numero della prenotazione al momento del movimento, per «Transazioni» senza leggere Booking.</summary>
+	public string? BookingNumberSnapshot { get; private set; }
+
+	/// <summary>Postazioni della prenotazione al momento del movimento, separate da virgola.</summary>
+	public string? SpotLabelsSnapshot { get; private set; }
+
+	/// <summary>
+	/// Movimento modificato: questa riga prende il posto di quella indicata, che è stata stornata. Una modifica successiva
+	/// riparte da questa riga.
+	/// </summary>
+	public long? ReplacesEntryId { get; private set; }
 	public DateTime CreatedAt { get; private set; }
 	public DateTime UpdatedAt { get; private set; }
 	public DateTime? DeletedAt { get; private set; }
@@ -47,12 +62,12 @@ public sealed class LedgerEntry : IAuditable, ISoftDeletable
 	private LedgerEntry() { }
 
 	/// <summary>
-	/// Incasso o acconto registrato a mano dal gestionale. Importo IVA compresa; la ripartizione dell'IVA per aliquota
-	/// e le righe per articolo sono da fare (oggi tutto l'importo è imponibile con aliquota 0).
+	/// Incasso o acconto registrato a mano dal gestionale, anche senza metodo. Importo IVA compresa; la ripartizione dell'IVA
+	/// per aliquota e le righe per articolo sono da fare (oggi tutto l'importo è imponibile con aliquota 0).
 	/// </summary>
 	public static LedgerEntry ManualIncome(
-		Guid propertyId, Guid reservationId, decimal amount, PaymentMode mode, bool isDeposit, Guid? customerId, Guid? recordedBy,
-		DateTime occurredAt, DateOnly? stayFrom, DateOnly? stayTo)
+		Guid propertyId, Guid reservationId, decimal amount, PaymentMode? mode, bool isDeposit, Guid? customerId, Guid? recordedBy,
+		DateTime occurredAt, DateOnly? stayFrom, DateOnly? stayTo, EntryLabels labels, string? note)
 	{
 		if (amount <= 0)
 			throw new ArgumentOutOfRangeException(nameof(amount));
@@ -72,13 +87,109 @@ public sealed class LedgerEntry : IAuditable, ISoftDeletable
 			OccurredAt = occurredAt,
 			StayFrom = stayFrom,
 			StayTo = stayTo,
+			Note = note,
+			BookingNumberSnapshot = labels.BookingNumber,
+			SpotLabelsSnapshot = labels.SpotLabels,
+			CustomerNameSnapshot = labels.CustomerName,
+		};
+	}
+
+	/// <summary>
+	/// Incasso online (carta, PayPal, Klarna, Satispay, link o tessera usata dal sito): la parte dello stabilimento, senza la
+	/// commissione. Un pagamento online scrive al massimo un incasso (chiave sul pagamento).
+	/// </summary>
+	public static LedgerEntry OnlineIncome(
+		Guid propertyId, Guid reservationId, decimal amount, PaymentMode mode, LedgerSource source, bool isDeposit, long? sourceRefId, string idempotencyKey,
+		Guid? customerId, DateTime occurredAt, DateOnly? stayFrom, DateOnly? stayTo, EntryLabels labels)
+	{
+		if (amount <= 0)
+			throw new ArgumentOutOfRangeException(nameof(amount));
+		return new LedgerEntry
+		{
+			PublicId = Guid.CreateVersion7(),
+			PropertyId = propertyId,
+			ReservationPublicId = reservationId,
+			EntryType = isDeposit ? LedgerEntryType.Deposit : LedgerEntryType.Payment,
+			Direction = LedgerDirection.In,
+			PaymentMode = mode,
+			Source = source,
+			SourceRefId = sourceRefId,
+			NetAmount = decimal.Round(amount, 2, MidpointRounding.AwayFromZero),
+			Currency = "EUR",
+			CustomerPublicId = customerId,
+			OccurredAt = occurredAt,
+			StayFrom = stayFrom,
+			StayTo = stayTo,
+			IdempotencyKey = idempotencyKey,
+			BookingNumberSnapshot = labels.BookingNumber,
+			SpotLabelsSnapshot = labels.SpotLabels,
+			CustomerNameSnapshot = labels.CustomerName,
+		};
+	}
+
+	/// <summary>Ricarica di una tessera prepagata: un incasso con il suo metodo, fuori dalle prenotazioni.</summary>
+	public static LedgerEntry TopUp(
+		Guid propertyId, decimal amount, PaymentMode? mode, Guid customerId, string? customerName, Guid? recordedBy, DateTime occurredAt,
+		string? note)
+	{
+		if (amount <= 0)
+			throw new ArgumentOutOfRangeException(nameof(amount));
+		return new LedgerEntry
+		{
+			PublicId = Guid.CreateVersion7(),
+			PropertyId = propertyId,
+			EntryType = LedgerEntryType.TopUp,
+			Direction = LedgerDirection.In,
+			PaymentMode = mode,
+			Source = LedgerSource.Wallet,
+			NetAmount = decimal.Round(amount, 2, MidpointRounding.AwayFromZero),
+			Currency = "EUR",
+			CustomerPublicId = customerId,
+			CustomerNameSnapshot = customerName,
+			RecordedByUserId = recordedBy,
+			OccurredAt = occurredAt,
+			Note = note,
+		};
+	}
+
+	/// <summary>
+	/// Nuova versione di un movimento modificato dal gestore: stessa prenotazione, tipo, verso e origine, con importo,
+	/// metodo, data e nota nuovi. Il movimento di prima va stornato nella stessa operazione.
+	/// </summary>
+	public static LedgerEntry ReplacementOf(
+		LedgerEntry original, decimal amount, PaymentMode? mode, DateTime occurredAt, string? note, Guid? recordedBy)
+	{
+		if (amount <= 0)
+			throw new ArgumentOutOfRangeException(nameof(amount));
+		return new LedgerEntry
+		{
+			PublicId = Guid.CreateVersion7(),
+			PropertyId = original.PropertyId,
+			ReservationPublicId = original.ReservationPublicId,
+			EntryType = original.EntryType,
+			Direction = original.Direction,
+			PaymentMode = mode,
+			Source = original.Source,
+			SourceRefId = original.SourceRefId,
+			NetAmount = decimal.Round(amount, 2, MidpointRounding.AwayFromZero),
+			Currency = original.Currency,
+			CustomerPublicId = original.CustomerPublicId,
+			CustomerNameSnapshot = original.CustomerNameSnapshot,
+			RecordedByUserId = recordedBy,
+			OccurredAt = occurredAt,
+			StayFrom = original.StayFrom,
+			StayTo = original.StayTo,
+			Note = note,
+			BookingNumberSnapshot = original.BookingNumberSnapshot,
+			SpotLabelsSnapshot = original.SpotLabelsSnapshot,
+			ReplacesEntryId = original.Id,
 		};
 	}
 
 	/// <summary>Uscita di rimborso con lo stesso metodo dell'incasso: l'incasso originale resta.</summary>
 	public static LedgerEntry RefundOf(
 		Guid propertyId, Guid reservationId, decimal amount, PaymentMode? mode, LedgerSource source, Guid? customerId, Guid? recordedBy, DateTime occurredAt,
-		string? idempotencyKey = null)
+		string? idempotencyKey = null, EntryLabels? labels = null, long? sourceRefId = null)
 	{
 		if (amount <= 0)
 			throw new ArgumentOutOfRangeException(nameof(amount));
@@ -91,12 +202,16 @@ public sealed class LedgerEntry : IAuditable, ISoftDeletable
 			Direction = LedgerDirection.Out,
 			PaymentMode = mode,
 			Source = source,
+			SourceRefId = sourceRefId,
 			NetAmount = decimal.Round(amount, 2, MidpointRounding.AwayFromZero),
 			Currency = "EUR",
 			CustomerPublicId = customerId,
 			RecordedByUserId = recordedBy,
 			OccurredAt = occurredAt,
 			IdempotencyKey = idempotencyKey,
+			BookingNumberSnapshot = labels?.BookingNumber,
+			SpotLabelsSnapshot = labels?.SpotLabels,
+			CustomerNameSnapshot = labels?.CustomerName,
 		};
 	}
 
@@ -124,6 +239,10 @@ public sealed class LedgerEntry : IAuditable, ISoftDeletable
 			StayFrom = original.StayFrom,
 			StayTo = original.StayTo,
 			ReversedEntryId = original.Id,
+			Note = original.Note,
+			BookingNumberSnapshot = original.BookingNumberSnapshot,
+			SpotLabelsSnapshot = original.SpotLabelsSnapshot,
+			CustomerNameSnapshot = original.CustomerNameSnapshot,
 		};
 
 	public bool IsReversal => ReversedEntryId is not null;
@@ -134,7 +253,7 @@ public sealed class LedgerEntry : IAuditable, ISoftDeletable
 	/// </summary>
 	public static LedgerEntry SplitTransfer(
 		Guid propertyId, Guid reservationId, decimal amount, PaymentMode? mode, bool isDeposit, LedgerDirection direction, Guid? customerId,
-		Guid? recordedBy, DateTime occurredAt)
+		Guid? recordedBy, DateTime occurredAt, EntryLabels? labels = null)
 	{
 		if (amount <= 0)
 			throw new ArgumentOutOfRangeException(nameof(amount));
@@ -143,6 +262,9 @@ public sealed class LedgerEntry : IAuditable, ISoftDeletable
 			PublicId = Guid.CreateVersion7(),
 			PropertyId = propertyId,
 			ReservationPublicId = reservationId,
+			BookingNumberSnapshot = labels?.BookingNumber,
+			SpotLabelsSnapshot = labels?.SpotLabels,
+			CustomerNameSnapshot = labels?.CustomerName,
 			EntryType = isDeposit ? LedgerEntryType.Deposit : LedgerEntryType.Payment,
 			Direction = direction,
 			PaymentMode = mode,
@@ -157,4 +279,10 @@ public sealed class LedgerEntry : IAuditable, ISoftDeletable
 
 	/// <summary>Importo con il segno del verso: positivo se entra, negativo se esce.</summary>
 	public decimal SignedAmount => Direction == LedgerDirection.In ? NetAmount + VatAmount : -(NetAmount + VatAmount);
+}
+
+/// <summary>Numero, postazioni e cliente della prenotazione copiati sul movimento.</summary>
+public sealed record EntryLabels(string? BookingNumber, string? SpotLabels, string? CustomerName)
+{
+	public static readonly EntryLabels None = new(null, null, null);
 }

@@ -30,6 +30,7 @@ public static class Module
 		services.AddScoped<IInventoryCommitments, InventoryCommitments>();
 		services.AddScoped<IMapSpotBookings, MapSpotBookings>();
 		services.AddScoped<IReservationVisibility, ReservationVisibility>();
+		services.AddScoped<IReservationSummaries, ReservationSummaries>();
 		services.AddScoped<IServiceTimeSlotUsage, ServiceTimeSlotUsage>();
 		services.AddSingleton<IConstraintErrorMap>(Infrastructure.BookingConstraintErrors.Map);
 		services.AddScoped<IdempotencyService>();
@@ -40,6 +41,8 @@ public static class Module
 		services.AddScoped<IProcessedCommandRepository, ProcessedCommandRepository>();
 		services.AddScoped<IAttachmentRepository, AttachmentRepository>();
 		services.AddScoped<AttachmentService>();
+		services.AddScoped<IExtraRepository, ExtraRepository>();
+		services.AddScoped<ExtraService>();
 		var attachments = configuration.GetSection(AttachmentStorage.Section).Get<ObjectStorageOptions>() ?? new ObjectStorageOptions();
 		services.AddSingleton<IAttachmentStorage>(new AttachmentStorage(new S3ObjectStorage(attachments)));
 		services.AddScoped<SyncService>();

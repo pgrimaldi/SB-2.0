@@ -1,7 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Module.Payment.Domain.Entities;
-using Module.Payment.Domain.Enums;
 
 namespace Module.Payment.Infrastructure.Configurations;
 
@@ -11,7 +10,7 @@ public sealed class GatewayCommissionSettingConfiguration : IEntityTypeConfigura
 	public void Configure(EntityTypeBuilder<GatewayCommissionSetting> builder)
 	{
 		builder.ToTable("gateway_commission_settings", "payment", t => t.HasComment(
-			"Tasso di commissione trattenuto dalla piattaforma sugli incassi online, per stabilimento e canale."));
+			"Commissione di Summer Booking sui pagamenti online, per stabilimento e canale: percentuale più fisso, oppure esente."));
 
 		builder.HasKey(x => x.Id).HasName("pk_payment_gateway_commission_settings");
 		builder.Property(x => x.Id).UseIdentityAlwaysColumn();
@@ -21,33 +20,13 @@ public sealed class GatewayCommissionSettingConfiguration : IEntityTypeConfigura
 			.IsRequired()
 			.HasComment("public_id di catalog.properties, copiato — nessuna FK cross-schema; stabilimento a cui si applica la commissione.");
 
-		builder.Property(x => x.OnlineRate)
-			.HasColumnName("online_rate")
-			.HasColumnType("numeric(5,2)")
-			.HasDefaultValue(6.00m)
-			.IsRequired()
-			.HasComment("Percentuale trattenuta sulle prenotazioni concluse sul sito pubblico (fuori iframe).");
+		Channel(builder.ComplexProperty(x => x.BeachSite), "beach_site", "prenotazioni delle postazioni dal sito Summer Booking e dall'app");
+		Channel(builder.ComplexProperty(x => x.BeachIframe), "beach_iframe", "prenotazioni delle postazioni dall'iframe sul sito dello stabilimento");
+		Channel(builder.ComplexProperty(x => x.ServicesSite), "services_site", "servizi prenotati dal sito Summer Booking e dall'app");
+		Channel(builder.ComplexProperty(x => x.ServicesIframe), "services_iframe", "servizi prenotati dall'iframe");
+		Channel(builder.ComplexProperty(x => x.PaymentLink), "payment_link", "link di pagamento e tavoli");
 
-		builder.Property(x => x.IframeRate)
-			.HasColumnName("iframe_rate")
-			.HasColumnType("numeric(5,2)")
-			.HasDefaultValue(6.00m)
-			.IsRequired()
-			.HasComment("Percentuale trattenuta sulle prenotazioni concluse nel widget iframe su sito terzo.");
-
-		builder.Property(x => x.FixedFeeAmount)
-			.HasColumnName("fixed_fee_amount")
-			.HasColumnType("numeric(12,2)")
-			.HasDefaultValue(0.50m)
-			.IsRequired()
-			.HasComment("Fee fissa in euro aggiunta alla commissione percentuale su ogni transazione online.");
-
-		builder.Property(x => x.Exemption)
-			.HasColumnName("exemption")
-			.HasColumnType("payment.commission_exemption")
-			.HasDefaultValueSql("'none'")
-			.IsRequired()
-			.HasComment("Motivo di esenzione dalla commissione, esclusivo per stabilimento.");
+		builder.Property(x => x.Version).IsRowVersion();
 
 		builder.Property(x => x.CreatedAt).HasColumnName("created_at").HasDefaultValueSql("now()").IsRequired()
 			.HasComment("Creazione della riga.");
@@ -58,6 +37,29 @@ public sealed class GatewayCommissionSettingConfiguration : IEntityTypeConfigura
 
 		builder.HasIndex(x => x.PropertyId)
 			.IsUnique()
+			.HasFilter("deleted_at IS NULL")
 			.HasDatabaseName("uq_payment_gateway_commission_settings_property");
+	}
+
+	private static void Channel(ComplexPropertyBuilder<ChannelCommission> channel, string prefix, string what)
+	{
+		channel.IsRequired();
+		channel.Property(x => x.Rate)
+			.HasColumnName($"{prefix}_rate")
+			.HasColumnType("numeric(5,2)")
+			.HasDefaultValue(GatewayCommissionSetting.DefaultRate)
+			.IsRequired()
+			.HasComment($"Percentuale trattenuta su {what}.");
+		channel.Property(x => x.FixedFee)
+			.HasColumnName($"{prefix}_fixed_fee")
+			.HasColumnType("numeric(12,2)")
+			.HasDefaultValue(GatewayCommissionSetting.DefaultFixedFee)
+			.IsRequired()
+			.HasComment($"Fisso in euro aggiunto alla percentuale su {what}.");
+		channel.Property(x => x.Exempt)
+			.HasColumnName($"{prefix}_exempt")
+			.HasDefaultValue(false)
+			.IsRequired()
+			.HasComment($"Nessuna commissione su {what}: il cliente paga il prezzo e lo stabilimento i costi di Stripe.");
 	}
 }

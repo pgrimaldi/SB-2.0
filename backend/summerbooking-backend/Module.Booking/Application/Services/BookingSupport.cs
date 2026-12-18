@@ -49,6 +49,9 @@ public sealed class BookingScope
 
 	public bool CanRefund => _user.HasPermission(Permissions.PaymentsRefund);
 
+	/// <summary>Eliminare movimenti di cassa (anche insieme alla prenotazione).</summary>
+	public bool CanVoidPayments => _user.HasPermission(Permissions.PaymentsVoid);
+
 	/// <summary>Nome del cliente: non lo vede chi non ha accesso ai clienti (bagnino avanzato, affiliato).</summary>
 	public bool CanSeeCustomerNames => _user.HasPermission(Permissions.CustomersRead);
 
@@ -125,7 +128,7 @@ public static class PaymentLabels
 	{
 		var spots = reservation.Lines.Where(l => l.DeletedAt is null && l.SpotLabelSnapshot is not null)
 			.Select(l => l.SpotLabelSnapshot!).Distinct().ToList();
-		return new ReservationAuditLabels(reservation.BookingNumber, spots.Count == 0 ? null : string.Join(", ", spots));
+		return new ReservationAuditLabels(reservation.BookingNumber, spots.Count == 0 ? null : string.Join(", ", spots), reservation.CustomerNameSnapshot);
 	}
 }
 

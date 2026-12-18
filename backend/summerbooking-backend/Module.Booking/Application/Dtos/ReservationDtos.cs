@@ -41,7 +41,39 @@ public static class BookingListFields
 	/// <summary>Colonne che rivelano gli importi: ordinabili solo da chi li vede.</summary>
 	public static readonly string[] Amounts = [Total, BalanceDue];
 
-	public static readonly string[] Filters = [ReservationTableFields.DatetimeFrom, ReservationTableFields.DatetimeTo];
+	public const string Expiring = "expiring";
+	public const string Online = "online";
+	public const string ReservationKind = ReservationTableFields.ReservationKind;
+
+	public static readonly string[] Filters = [ReservationTableFields.DatetimeFrom, ReservationTableFields.DatetimeTo, Expiring, Online, ReservationKind];
+}
+
+/// <summary>«In scadenza»: l'ultimo giorno cade fra domani e oggi più questi giorni.</summary>
+public static class ExpiringFilters
+{
+	public static readonly IReadOnlyDictionary<string, int> Days = new Dictionary<string, int>
+	{
+		["next_day"] = 1, ["next_three_days"] = 3, ["next_seven_days"] = 7, ["next_fifteen_days"] = 15,
+	};
+}
+
+/// <summary>«Online»: dal sito, dal gestionale, dal gestionale con un link di pagamento nato con la prenotazione.</summary>
+public static class OnlineFilters
+{
+	public const string Yes = "yes";
+	public const string No = "no";
+	public const string PaymentLink = "payment_link";
+
+	public static readonly string[] All = [Yes, No, PaymentLink];
+}
+
+/// <summary>«Tipologia prenotazioni»: con postazioni (spiaggia) o di soli servizi (cassa).</summary>
+public static class ReservationKindFilters
+{
+	public const string Spot = "spot";
+	public const string Service = "service";
+
+	public static readonly string[] All = [Spot, Service];
 }
 
 /// <summary>Formati del file della pagina Prenotazioni: <c>pdf</c> è quello di «Stampa».</summary>
@@ -121,9 +153,14 @@ public sealed record MoveReservationRequest(Guid LineId, Guid ToSpotId, DateOnly
 
 /// <param name="Mode">cash, credit_card, bank_transfer, other.</param>
 /// <param name="ConfirmOverBalance">Il gestore conferma un incasso oltre il residuo.</param>
-public sealed record RecordPaymentRequest(decimal Amount, string Mode, bool IsDeposit, bool ConfirmOverBalance);
+/// <summary>Incasso dal gestionale.</summary>
+/// <param name="Mode">Metodo (cash, credit_card, bank_transfer, other); null = nessun metodo.</param>
+/// <param name="Date">Giorno dell'incasso scelto dal gestore; null = oggi.</param>
+/// <param name="Note">Nota libera del movimento.</param>
+public sealed record RecordPaymentRequest(decimal Amount, string? Mode, bool IsDeposit, bool ConfirmOverBalance, DateOnly? Date = null, string? Note = null);
 
-public sealed record MarkPaidRequest(string Mode);
+/// <param name="Mode">Metodo dell'incasso del residuo; null = nessun metodo.</param>
+public sealed record MarkPaidRequest(string? Mode);
 
 /// <summary>Riga delle tabelle Database e Cestino.</summary>
 /// <param name="DateFrom">Primo giorno, a mezzanotte UTC; null senza date.</param>
@@ -148,7 +185,28 @@ public sealed record BookingListExportRequest(
 	string? Search, IReadOnlyList<Shared.Dtos.TableFilter>? Filters, string? SortField, string? SortDirection, string? Format = null);
 
 /// <summary>Eliminazione (nel cestino): una scelta sola per tutte. Con il rimborso l'annullo degli scontrini è obbligatorio.</summary>
-public sealed record DeleteReservationsRequest(IReadOnlyList<Guid> Ids, bool Refund, bool VoidReceipts);
+/// <param name="DeletePayments">
+/// Senza rimborso: eliminare anche gli incassi (spariscono da «Transazioni» e restano nel registro, nessun denaro si muove,
+/// nemmeno per i pagamenti online). Con il rimborso non vale: incassi e rimborsi restano.
+/// </param>
+/// <param name="VoucherPercentage">
+/// Al posto del rimborso: alle prenotazioni con un incasso un voucher di questa percentuale del prezzo, mandato per email al
+/// cliente. Null = nessun voucher.
+/// </param>
+/// <param name="VoucherEmails">Indirizzo del voucher per le prenotazioni il cui cliente non ha l'email (o per mandarlo altrove).</param>
+/// <param name="RefundMode">
+/// Con il rimborso: come il gestore restituisce la parte incassata senza metodo noto («incassi precedenti» del vecchio
+/// gestionale): cash, credit_card, bank_transfer, other. Senza, quella parte resta da restituire a mano.
+/// </param>
+public sealed record DeleteReservationsRequest(
+	IReadOnlyList<Guid> Ids, bool Refund, bool VoidReceipts, bool DeletePayments = false, decimal? VoucherPercentage = null,
+	IReadOnlyList<VoucherEmailInput>? VoucherEmails = null, string? RefundMode = null);
+
+public sealed record VoucherEmailInput(Guid ReservationId, string Email);
+
+/// <summary>Voucher dato al posto del rimborso: il codice è anche nell'email al cliente.</summary>
+/// <param name="EmailSent">False se l'invio non è riuscito: il gestore comunica il codice al cliente.</param>
+public sealed record DeletedReservationVoucherDto(Guid ReservationId, string BookingNumber, string Code, decimal Amount, DateOnly ValidUntil, string Email, bool EmailSent);
 
 public sealed record CleanupMoveRequest(IReadOnlyList<Guid> Ids, string Password);
 
@@ -178,14 +236,17 @@ public sealed record ReservationAdditionalDto(Guid? PriceListId, string Name, sh
 public sealed record ReservationCustomerDto(Guid Id, string? FullName, string? Email, string? PhoneCountryCode, string? Phone, bool IsBlacklisted);
 
 /// <summary>Importi: assenti per chi non vede i prezzi (bagnino).</summary>
+/// <param name="Total">Dovuto: prezzo (o <paramref name="PriceOverride"/>) più <paramref name="ExtrasTotal"/>.</param>
+/// <param name="ExtrasTotal">Somma degli extra, già compresa in <paramref name="Total"/>.</param>
 public sealed record ReservationAmountsDto(
 	decimal Subtotal, decimal CodeDiscount, string? DiscountCode, AdjustmentInput? ManualDiscount, decimal ManualDiscountAmount,
 	AdjustmentInput? Surcharge, decimal SurchargeAmount, decimal? PriceOverride, decimal Total, decimal Deposit, decimal Paid, decimal BalanceDue,
-	decimal CreditAmount, string? PrevalentPaymentMode, bool IsMarkedPaid);
+	decimal CreditAmount, string? PrevalentPaymentMode, bool IsMarkedPaid, decimal ExtrasTotal);
 
 /// <param name="Status">pending, confirmed, cancelled.</param>
 /// <param name="PaymentStatus">paid, partial, unpaid.</param>
 /// <param name="Channel">customer (online) o manager (gestionale).</param>
+/// <param name="Extras">Extra della prenotazione; vuoto per chi non vede gli importi.</param>
 /// <param name="NoteUpdatedByName">
 /// Chi ha cambiato le note per ultimo: nome dell'operatore (o la sua email, se non ha un nome); per un cliente che le ha
 /// scritte online il nome della scheda cliente, solo a chi vede i clienti. Null senza autore o se l'account non c'è più.
@@ -196,7 +257,8 @@ public sealed record ReservationDto(
 	DateTime? NoteUpdatedAt, Guid? NoteUpdatedBy, string? NoteUpdatedByName, IReadOnlyList<string> CustomerTags, IReadOnlyList<string> Guests,
 	IReadOnlyList<ReservationLineDto> Lines, DateTime? CheckedInAt, DateTime? CheckedOutAt, bool IsTrashed, DateTime? TrashedAt,
 	DateTime CreatedAt, Guid? CreatedBy, DateTime UpdatedAt, IReadOnlyList<string> Warnings, ReservationGroupDto? Group, bool IsRenewal,
-	bool IsSplitPart, string Kind, IReadOnlyList<ReservationServiceDto> Services, IReadOnlyList<ReservationTableDto> Tables, uint Version);
+	bool IsSplitPart, string Kind, IReadOnlyList<ReservationServiceDto> Services, IReadOnlyList<ReservationTableDto> Tables, uint Version,
+	IReadOnlyList<ReservationExtraDto> Extras);
 
 /// <summary>Una prenotazione negli elenchi (pagina Prenotazioni, Database, Cestino).</summary>
 public sealed record ReservationSummaryDto(
@@ -207,9 +269,11 @@ public sealed record ReservationSummaryDto(
 /// <summary>Esito di un'eliminazione: incassi rimborsati in cassa e quelli online da rimborsare a mano.</summary>
 /// <param name="ReceiptsVoided">Scontrini annullati.</param>
 /// <param name="ReceiptsVoidPending">Prenotazioni i cui scontrini restano da annullare (servizio non attivo o non raggiungibile).</param>
+/// <param name="Vouchers">Voucher dati al posto del rimborso.</param>
+/// <param name="RefundPendingManual">«Incassi precedenti» senza <c>refundMode</c>: da restituire e registrare a mano.</param>
 public sealed record DeleteResultDto(
 	IReadOnlyList<Guid> Succeeded, IReadOnlyList<Shared.Dtos.BulkFailure> Failed, decimal Refunded, decimal RefundPendingOnline,
-	int ReceiptsVoided = 0, int ReceiptsVoidPending = 0);
+	int ReceiptsVoided, int ReceiptsVoidPending, IReadOnlyList<DeletedReservationVoucherDto> Vouchers, decimal RefundPendingManual = 0);
 
 /// <summary>
 /// Una riga di prenotazione o una riserva che occupa una postazione in almeno un giorno della mappa (un giorno o un

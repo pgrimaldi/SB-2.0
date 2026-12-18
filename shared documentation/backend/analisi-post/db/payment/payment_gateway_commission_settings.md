@@ -41,7 +41,7 @@ Correzioni rispetto al legacy:
 | Indice | Colonne | Tipo | Motivo |
 |---|---|---|---|
 | `pk_payment_gateway_commission_settings` | `id` | PK | — |
-| `uq_..._property` | `(property_id)` | UNIQUE | 1 riga per stabilimento |
+| `uq_..._property` | `(property_id) WHERE deleted_at IS NULL` | UNIQUE parziale | 1 riga per stabilimento |
 
 ## Campi
 
@@ -61,45 +61,27 @@ Correzioni rispetto al legacy:
 - **Nullabile**: No.
 - **Relazioni**: **`public_id` (uuid) copiato** da C2 [`catalog_properties`](../catalog/catalog_properties.md); `UNIQUE`. Tipo soggetto a [D-01](../_domande-committente.md).
 
-### online_rate
-- **Legacy**: `properties.commissionAmount.onlineCommission` (default `6`)
-- **Descrizione**: percentuale trattenuta sulle prenotazioni concluse sul sito pubblico di prenotazione
-  (`front-customer-pre`), quando **non** in iframe.
-- **Tipo**: `numeric(5,2)` (percentuale 0–100).
-- **Default**: `6.00`.
-- **Nullabile**: No.
-- **Relazioni**: usata come base di `application_fee_amount` in `payment_transaction_charges` quando
-  `sales_channel = redirect_checkout`.
+### beach_site_* / beach_iframe_* / services_site_* / services_iframe_* / payment_link_*
+- **Legacy**: `properties.commissionAmount` (`onlineCommission`, `iframeCommission`) + la costante `+ 0.5` della formula
+  frontend; le liste di esenti del bundle **non** si portano (decisione del committente: nessuno esente dal 2027).
+- **Descrizione**: commissione di Summer Booking per **canale** (2026-12-14, sostituisce `online_rate`, `iframe_rate`,
+  `fixed_fee_amount`, `exemption`):
+  - `beach_site`: postazioni dal sito e dall'app;
+  - `beach_iframe`: postazioni dall'iframe sul sito dello stabilimento;
+  - `services_site`, `services_iframe`: servizi;
+  - `payment_link`: link di pagamento e tavoli.
 
-### iframe_rate
-- **Legacy**: `properties.commissionAmount.iframeCommission` (default `6`; in alcune righe `0`)
-- **Descrizione**: percentuale trattenuta quando la prenotazione avviene dentro il widget iframe
-  imbottito su un sito terzo (`isIframe === "iframe"`).
-- **Tipo**: `numeric(5,2)`.
-- **Default**: `6.00`.
+  Per ognuno:
+  - `<canale>_rate`: percentuale;
+  - `<canale>_fixed_fee`: fisso in euro;
+  - `<canale>_exempt`: Summer Booking non prende niente, il cliente paga il prezzo e lo stabilimento i costi di Stripe.
+- **Tipo**: `numeric(5,2)` / `numeric(12,2)` / `boolean`.
+- **Default**: `6.00` / `0.50` / `false`.
 - **Nullabile**: No.
-- **Relazioni**: usata quando `payment_transaction_charges.sales_channel = iframe`.
-
-### fixed_fee_amount
-- **Legacy**: costante `+ 0.5` nella formula `calculateBookingTotal` (frontend)
-- **Descrizione**: fee fissa in € aggiunta alla commissione percentuale su ogni transazione online.
-- **Tipo**: `numeric(12,2)`.
-- **Default**: `0.50`.
-- **Nullabile**: No.
-- **Relazioni**: `application_fee = gross * rate/100 + fixed_fee_amount` (per acconto: `gross/2`).
-
-### exemption
-- **Legacy**: liste hardcoded `COMMISSION_FREE_PROPERTY_IDS` (5 id) / `CONNECTED_AND_PLATFORM_ACCOUNT_PROPERTIES` (1 id)
-- **Descrizione**: motivo di esenzione dalla commissione. **Esclusivo** (una property ha al più un
-  motivo).
-- **Tipo**: `enum payment.commission_exemption` — valori: `none` (commissione applicata), `iframe_only`
-  (nessuna commissione sulle prenotazioni via iframe — ex `COMMISSION_FREE_PROPERTY_IDS`), `always`
-  (nessuna commissione su nessun canale — ex `CONNECTED_AND_PLATFORM_ACCOUNT_PROPERTIES`, che incassa su
-  connected **e** platform account).
-- **Default**: `none`.
-- **Nullabile**: No.
-- **Relazioni**: se `iframe_only` e `sales_channel = iframe` → `application_fee = 0`; se `always` →
-  sempre `0`.
+- **Relazioni**: in .NET un *complex type* `ChannelCommission(Rate, FixedFee, Exempt)` per canale; versione per il
+  controllo delle modifiche dal `xmin` della riga.
+- **Migrazione dei dati esistenti**: sito, app e link dalla percentuale `online_rate`, i due iframe da `iframe_rate`, il
+  fisso da `fixed_fee_amount`; nessuno esente. Utility 01 allineata.
 
 ### created_at / updated_at / deleted_at
 - **Legacy**: `properties.createdAt` / `updatedAt` / —
@@ -123,107 +105,9 @@ Il JSON legacy `commissionAmount` (2 chiavi) → 2 colonne `numeric`. Nessun JSO
 
 ## Implementazione .NET
 
-`GatewayCommissionSetting` è un'**entità semplice** (config, 1 riga per stabilimento) dell'area `Gateway`
-in `Module.Payment`, schema `payment`: nessun evento di dominio, `sealed class`, non eredita
-`AggregateRoot`. Letta da `ICommissionCalculator` (unico punto di calcolo, usato sia da `POST
-/payments/quote` sia dalla creazione del PaymentIntent) — sostituisce il calcolo lato client legacy.
-
-### Enum propri
-
-```csharp
-// Module.Payment.Domain.Enums.CommissionExemption
-public enum CommissionExemption
-{
-	None = 0,
-	IframeOnly = 1,
-	Always = 2
-}
-```
-
-```csharp
-// Module.Payment.Infrastructure.PaymentDbContext.OnModelCreating
-modelBuilder.HasPostgresEnum<CommissionExemption>("payment", "commission_exemption");
-```
-
-```csharp
-// Module.Payment.Infrastructure DI (Npgsql data source)
-dataSourceBuilder.MapEnum<CommissionExemption>("payment.commission_exemption");
-```
-
-### `GatewayCommissionSettingConfiguration`
-
-```csharp
-namespace Module.Payment.Infrastructure.Configurations;
-
-public sealed class GatewayCommissionSettingConfiguration : IEntityTypeConfiguration<GatewayCommissionSetting>
-{
-	public void Configure(EntityTypeBuilder<GatewayCommissionSetting> builder)
-	{
-		builder.ToTable("gateway_commission_settings", "payment", t => t.HasComment(
-			"Tasso di commissione trattenuto dalla piattaforma sugli incassi online, per stabilimento e canale."));
-
-		builder.HasKey(x => x.Id).HasName("pk_payment_gateway_commission_settings");
-		builder.Property(x => x.Id).UseIdentityAlwaysColumn();
-
-		builder.Property(x => x.PropertyId)
-			.HasColumnName("property_id")
-			.HasComment("public_id di catalog.properties, copiato — nessuna FK cross-schema; stabilimento a cui si applica la commissione.");
-
-		builder.Property(x => x.OnlineRate)
-			.HasColumnName("online_rate")
-			.HasColumnType("numeric(5,2)")
-			.HasDefaultValue(6.00m)
-			.IsRequired()
-			.HasComment("Percentuale trattenuta sulle prenotazioni concluse sul sito pubblico (fuori iframe).");
-
-		builder.Property(x => x.IframeRate)
-			.HasColumnName("iframe_rate")
-			.HasColumnType("numeric(5,2)")
-			.HasDefaultValue(6.00m)
-			.IsRequired()
-			.HasComment("Percentuale trattenuta sulle prenotazioni concluse nel widget iframe su sito terzo.");
-
-		builder.Property(x => x.FixedFeeAmount)
-			.HasColumnName("fixed_fee_amount")
-			.HasColumnType("numeric(12,2)")
-			.HasDefaultValue(0.50m)
-			.IsRequired()
-			.HasComment("Fee fissa in euro aggiunta alla commissione percentuale su ogni transazione online.");
-
-		builder.Property(x => x.Exemption)
-			.HasColumnName("exemption")
-			.HasColumnType("payment.commission_exemption")
-			.HasDefaultValue(CommissionExemption.None)
-			.IsRequired()
-			.HasComment("Motivo di esenzione dalla commissione, esclusivo per stabilimento.");
-
-		builder.Property(x => x.CreatedAt).HasColumnName("created_at").HasDefaultValueSql("now()").IsRequired()
-			.HasComment("Creazione della riga.");
-		builder.Property(x => x.UpdatedAt).HasColumnName("updated_at").HasDefaultValueSql("now()").IsRequired()
-			.HasComment("Ultima modifica della riga.");
-		builder.Property(x => x.DeletedAt).HasColumnName("deleted_at")
-			.HasComment("Soft-delete alla cessazione dello stabilimento.");
-
-		builder.HasIndex(x => x.PropertyId)
-			.IsUnique()
-			.HasDatabaseName("uq_payment_gateway_commission_settings_property");
-	}
-}
-```
-
-### Relazioni
-
-`property_id` è un `uuid` copiato da `catalog.properties` (C2), campo cross-dominio C2 → C3: solo
-`.HasComment`, nessuna FK. Nessuna FK interna in ingresso/uscita: letta per valore da `Charge`
-(`payment_transaction_charges`) al calcolo di `application_fee_amount`, non referenziata a schema.
-
-`ISoftDeletable` + `IAuditable`: implementati (soft-delete alla cessazione dello stabilimento).
-
-### Note di migrazione
-
-- Per ogni property con `commissionAmount` → parse tollerante: JSON valido `{onlineCommission,
-  iframeCommission}` → le 2 rate; stringa numerica libera (`"2"`, `"4"`) → `online_rate = iframe_rate =
-  valore`; JSON malformato o assente → default `6.00`/`6.00`.
-- `exemption` derivata dalle due liste hardcoded del bundle `front-customer-pre`
-  (`COMMISSION_FREE_PROPERTY_IDS` → `IframeOnly`; `CONNECTED_AND_PLATFORM_ACCOUNT_PROPERTIES` → `Always`).
-- `fixed_fee_amount = 0.50` per tutte le righe (era una costante cablata nel frontend, non persistita).
+Entità `Module.Payment/Domain/Entities/GatewayCommissionSetting.cs` (cinque `ChannelCommission` e il calcolo
+`ChannelCommission.On(importo)`, arrotondato al centesimo), mapping in
+`Infrastructure/Configurations/GatewayCommissionSettingConfiguration.cs` (colonne `<canale>_rate`, `_fixed_fee`,
+`_exempt`). Il vecchio enum `payment.commission_exemption` è stato eliminato; il tipo .NET `CommissionExemption` resta
+solo perché lo citano le migration già applicate. API del systemadmin in
+[`progettazione/92-api-payment.md`](../../../progettazione/92-api-payment.md).

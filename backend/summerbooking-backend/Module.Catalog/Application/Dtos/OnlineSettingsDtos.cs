@@ -8,13 +8,14 @@ namespace Module.Catalog.Application.Dtos;
 /// <param name="PaymentMethods">pay_now, pay_at_property, pay_at_property_no_card, deposit_half, pay_at_property_prepaid.</param>
 /// <param name="AllowedSpotIds">Postazioni prenotabili online, se <paramref name="IsLocationRestricted"/>.</param>
 /// <param name="AllowedPeriods">Periodi prenotabili online, se <paramref name="IsPeriodRestricted"/>.</param>
+/// <param name="DepositPercent">Percentuale dell'acconto online (deposit_half), per postazioni, servizi e tavoli.</param>
 public sealed record OnlineSettingsDto(
 	bool IsEnabled, bool IsSuspendedByPlatform, bool IsMapPick, bool IsLocationRestricted, IReadOnlyList<Guid> AllowedSpotIds,
 	bool IsPeriodRestricted, IReadOnlyList<DateRangeDto> AllowedPeriods, string SurchargeType, decimal SurchargeValue, bool IsBlocked,
 	bool RequiresManualConfirmation, bool AllowsSameDayBooking, bool AllowsHalfDay, TimeOnly? MorningFrom, TimeOnly? MorningTo,
 	TimeOnly? AfternoonFrom, TimeOnly? AfternoonTo, TimeOnly? AfternoonConversionTime, bool AllowsSeasonal, bool AllowsSharing,
 	short? MaxSpotsPerBooking, short? MaxBookingsPerDay, short? BookingHorizonDays, string Scope, IReadOnlyList<string> PaymentMethods,
-	string? UsefulInfo, string? GoodToKnow, string OnlineBookingBlock);
+	string? UsefulInfo, string? GoodToKnow, string OnlineBookingBlock, short DepositPercent);
 
 /// <summary>Campi delle opzioni online comuni ai due salvataggi (quello del pannello e quello solo delle opzioni).</summary>
 public interface IOnlineSettingsFields
@@ -63,26 +64,29 @@ public static class OnlineBookingBlocks
 /// <param name="Slug">Indirizzo dello stabilimento sul sito pubblico, per il codice iframe; solo in lettura, fuori dalla versione.</param>
 /// <param name="IsBlocked">Blocco del pagamento online.</param>
 /// <param name="OnlineBookingBlock">Chiusura anticipata della prenotazione online di postazioni (<see cref="OnlineBookingBlocks"/>).</param>
+/// <param name="DepositPercent">Percentuale dell'acconto online (deposit_half), da 10 a 90; 50 se mai salvata.</param>
 public sealed record OnlineSettingsPageDto(
 	bool IsEnabled, bool IsSuspendedByPlatform, string? Slug, bool IsMapPick, bool IsLocationRestricted, IReadOnlyList<Guid> AllowedSpotIds,
 	bool IsPeriodRestricted, IReadOnlyList<DateRangeDto> AllowedPeriods, string SurchargeType, decimal SurchargeValue, bool IsBlocked,
 	string OnlineBookingBlock, bool RequiresManualConfirmation, bool AllowsSameDayBooking, bool AllowsHalfDay, TimeOnly? MorningFrom,
 	TimeOnly? MorningTo, TimeOnly? AfternoonFrom, TimeOnly? AfternoonTo, TimeOnly? AfternoonConversionTime, bool AllowsSeasonal,
 	bool AllowsSharing, short? MaxSpotsPerBooking, short? MaxBookingsPerDay, short? BookingHorizonDays, string Scope,
-	IReadOnlyList<string> PaymentMethods, string? UsefulInfo, string? GoodToKnow, IReadOnlyList<StayLimitDto> StayLimits,
+	IReadOnlyList<string> PaymentMethods, string? UsefulInfo, string? GoodToKnow, short DepositPercent, IReadOnlyList<StayLimitDto> StayLimits,
 	IReadOnlyList<LegendPageItemDto> Legend, string Version);
 
 /// <summary>Voce della legenda come la gestisce il pannello: con il suo id.</summary>
 public sealed record LegendPageItemDto(Guid Id, string Label, Guid? IconId, string? IconUrl);
 
 /// <summary>Salvataggio del pannello: tutte le opzioni e tutte le righe di limiti e legenda.</summary>
+/// <param name="DepositPercent">Percentuale dell'acconto online, da 10 a 90; null = resta quella salvata (50 se mai salvata).</param>
 public sealed record SaveOnlineSettingsPageRequest(
 	bool IsEnabled, bool IsMapPick, bool IsLocationRestricted, IReadOnlyList<Guid>? AllowedSpotIds, bool IsPeriodRestricted,
 	IReadOnlyList<DateRangeDto>? AllowedPeriods, string SurchargeType, decimal SurchargeValue, bool IsBlocked, string? OnlineBookingBlock,
 	bool RequiresManualConfirmation, bool AllowsSameDayBooking, bool AllowsHalfDay, TimeOnly? MorningFrom, TimeOnly? MorningTo,
 	TimeOnly? AfternoonFrom, TimeOnly? AfternoonTo, TimeOnly? AfternoonConversionTime, bool AllowsSeasonal, bool AllowsSharing,
 	short? MaxSpotsPerBooking, short? MaxBookingsPerDay, short? BookingHorizonDays, string Scope, IReadOnlyList<string> PaymentMethods,
-	string? UsefulInfo, string? GoodToKnow, IReadOnlyList<SaveStayLimitItem?>? StayLimits, IReadOnlyList<SaveLegendPageItem?>? Legend)
+	string? UsefulInfo, string? GoodToKnow, IReadOnlyList<SaveStayLimitItem?>? StayLimits, IReadOnlyList<SaveLegendPageItem?>? Legend,
+	short? DepositPercent = null)
 	: IOnlineSettingsFields;
 
 /// <param name="Id">null = limite nuovo.</param>

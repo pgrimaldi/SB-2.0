@@ -29,6 +29,8 @@ public sealed class Discount : IAuditable, ISoftDeletable
 	public int? MaxUses { get; private set; }
 	public int UsedCount { get; private set; }
 	public bool IsActive { get; private set; }
+	/// <summary>Voucher dato al posto del rimborso: la prenotazione eliminata da cui nasce.</summary>
+	public Guid? IssuedForReservationId { get; private set; }
 	public Guid? CreatedByUserId { get; private set; }
 	public DateTime CreatedAt { get; private set; }
 	public DateTime UpdatedAt { get; private set; }
@@ -52,6 +54,33 @@ public sealed class Discount : IAuditable, ISoftDeletable
 		PropertyId = propertyId,
 		CreatedByUserId = createdBy,
 	};
+
+	/// <summary>
+	/// Voucher dato al cliente al posto del rimborso quando il gestore elimina una prenotazione pagata: importo fisso, un
+	/// solo utilizzo, con il codice, dal gestionale e online, per le prenotazioni con i giorni fra <paramref name="validFrom"/>
+	/// e <paramref name="validUntil"/>.
+	/// </summary>
+	public static Discount IssueForCancellation(
+		long propertyId, Guid reservationId, string code, string name, decimal amount, DateOnly validFrom, DateOnly validUntil, Guid? createdBy)
+	{
+		if (amount <= 0)
+			throw new ArgumentException("Importo del voucher non valido.", nameof(amount));
+		if (validUntil < validFrom)
+			throw new ArgumentException("Validità del voucher non valida.", nameof(validUntil));
+		var voucher = Create(propertyId, createdBy);
+		voucher.Code = code;
+		voucher.Name = name.Length > NameMaxLength ? name[..NameMaxLength] : name;
+		voucher.RequiresCode = true;
+		voucher.Type = DiscountType.Fixed;
+		voucher.Value = amount;
+		voucher.Scope = DiscountScope.All;
+		voucher.ApplicableChannel = DiscountApplicableChannel.ManagerAndOnline;
+		voucher.MaxUses = 1;
+		voucher.IsActive = true;
+		voucher.IssuedForReservationId = reservationId;
+		voucher.ValidityWindows.Add(DiscountDateRange.Create(new DiscountWindow(validFrom, validUntil, [], [])));
+		return voucher;
+	}
 
 	public void Update(DiscountData d)
 	{

@@ -21,7 +21,7 @@ public static class Endpoints
 	public static IEndpointRouteBuilder MapBookingEndpoints(this IEndpointRouteBuilder app)
 	{
 		var api = app.MapGroup("/api/booking").WithGroupName(GroupName);
-		api.AddEndpointFilter<IdempotencyFilter>();
+		api.AddEndpointFilter<IdempotencyFilter<IdempotencyService>>();
 		MapReservations(api);
 		MapOperations(api);
 		MapGroups(api);
@@ -78,6 +78,10 @@ public static class Endpoints
 			.Produces<PagedResult<GroupSummaryDto>>()
 			.RequireAuthorization(Policy(Permissions.BookingsRead));
 
+		group.MapPost("/group-combobox", async (GroupService service, CancellationToken ct) => Results.Ok(await service.ComboboxAsync(ct)))
+			.Produces<IReadOnlyList<ComboboxItem>>()
+			.RequireAuthorization(Policy(Permissions.BookingsRead));
+
 		group.MapGet("/{id:guid}", async (Guid id, GroupService service, CancellationToken ct) => Results.Ok(await service.GetAsync(id, ct)))
 			.Produces<GroupDto>()
 			.RequireAuthorization(Policy(Permissions.BookingsRead));
@@ -114,6 +118,11 @@ public static class Endpoints
 			=> Results.Ok(await service.PayAsync(id, request, ct)))
 			.Produces<GroupPaymentResultDto>()
 			.RequireAuthorization(Policy(Permissions.PaymentsRecord));
+
+		group.MapPost("/{id:guid}/payment-links", async (Guid id, CreateGroupPaymentLinkRequest request, GroupService service, CancellationToken ct)
+			=> Results.Ok(await service.CreatePaymentLinkAsync(id, request, ct)))
+			.Produces<GroupPaymentLinkResultDto>()
+			.RequireAuthorization(Policy(Permissions.PaymentsLinks));
 	}
 
 	private static void MapSharing(RouteGroupBuilder api)
@@ -179,6 +188,11 @@ public static class Endpoints
 		site.MapGet("/availability", async (string slug, DateOnly from, DateOnly to, string? dayPart, OnlineBookingService service, CancellationToken ct)
 			=> Results.Ok(await service.AvailabilityAsync(slug, from, to, dayPart, ct)))
 			.Produces<OnlineAvailabilityDto>()
+			.AllowAnonymous();
+
+		site.MapGet("/tables", async (string slug, DateOnly date, OnlineBookingService service, CancellationToken ct)
+			=> Results.Ok(await service.TablesAsync(slug, date, ct)))
+			.Produces<OnlineTablesDto>()
 			.AllowAnonymous();
 
 		site.MapPost("/reservations", async (string slug, OnlineReservationRequest request, OnlineBookingService service, CancellationToken ct) =>
@@ -321,8 +335,12 @@ public static class Endpoints
 			.Produces<ReservationDto>()
 			.RequireAuthorization(Policy(Permissions.BookingsMove));
 
-		group.MapDelete("/{id:guid}", async (Guid id, bool? refund, bool? voidReceipts, TrashService service, CancellationToken ct)
-			=> Results.Ok(await service.DeleteAsync(new DeleteReservationsRequest([id], refund ?? false, voidReceipts ?? false), ct)))
+		group.MapDelete("/{id:guid}", async (
+				Guid id, bool? refund, bool? voidReceipts, bool? deletePayments, decimal? voucherPercentage, string? voucherEmail, string? refundMode,
+				TrashService service, CancellationToken ct)
+			=> Results.Ok(await service.DeleteAsync(new DeleteReservationsRequest(
+				[id], refund ?? false, voidReceipts ?? false, deletePayments ?? false, voucherPercentage,
+				string.IsNullOrWhiteSpace(voucherEmail) ? null : [new VoucherEmailInput(id, voucherEmail)], refundMode), ct)))
 			.Produces<DeleteResultDto>()
 			.RequireAuthorization(Policy(Permissions.BookingsDelete));
 
@@ -345,6 +363,26 @@ public static class Endpoints
 			=> Results.Ok(await service.UnmarkPaidAsync(id, ct)))
 			.Produces<ReservationDto>()
 			.RequireAuthorization(Policy(Permissions.PaymentsRecord));
+
+		group.MapGet("/{id:guid}/extras", async (Guid id, ExtraService service, CancellationToken ct) => Results.Ok(await service.ListAsync(id, ct)))
+			.Produces<IReadOnlyList<ReservationExtraDto>>()
+			.RequireAuthorization(Policy(Permissions.BookingsRead), Policy(Permissions.BookingsAmounts));
+
+		// con «paid» serve anche il permesso di incassare: lo controlla il servizio
+		group.MapPost("/{id:guid}/extras", async (Guid id, CreateExtraRequest request, ExtraService service, CancellationToken ct)
+			=> Results.Ok(await service.CreateAsync(id, request, ct)))
+			.Produces<ReservationDto>()
+			.RequireAuthorization(Policy(Permissions.BookingsWrite), Policy(Permissions.BookingsAmounts));
+
+		group.MapPut("/{id:guid}/extras/{extraId:guid}", async (Guid id, Guid extraId, UpdateExtraRequest request, ExtraService service, CancellationToken ct)
+			=> Results.Ok(await service.UpdateAsync(id, extraId, request, ct)))
+			.Produces<ReservationDto>()
+			.RequireAuthorization(Policy(Permissions.BookingsWrite), Policy(Permissions.BookingsAmounts));
+
+		group.MapDelete("/{id:guid}/extras/{extraId:guid}", async (Guid id, Guid extraId, ExtraService service, CancellationToken ct)
+			=> Results.Ok(await service.DeleteAsync(id, extraId, ct)))
+			.Produces<ReservationDto>()
+			.RequireAuthorization(Policy(Permissions.BookingsWrite), Policy(Permissions.BookingsAmounts));
 
 		group.MapGet("/{id:guid}/attachments", async (Guid id, AttachmentService service, CancellationToken ct) => Results.Ok(await service.ListAsync(id, ct)))
 			.Produces<IReadOnlyList<AttachmentDto>>()

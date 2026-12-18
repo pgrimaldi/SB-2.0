@@ -117,6 +117,10 @@ public sealed class DiscountConfiguration : IEntityTypeConfiguration<Discount>
 			.IsRequired()
 			.HasComment("Voucher attivo/riscattabile.");
 
+		builder.Property(x => x.IssuedForReservationId)
+			.HasColumnName("issued_for_reservation_public_id")
+			.HasComment("Voucher dato al posto del rimborso: public_id della prenotazione eliminata (booking.reservations), copiato — nessuna FK cross-schema. NULL = codice creato dal gestore.");
+
 		builder.Property(x => x.CreatedByUserId)
 			.HasColumnName("created_by_user_id")
 			.HasComment("public_id di identity_access_users, copiato — nessuna FK cross-schema.");
@@ -145,6 +149,10 @@ public sealed class DiscountConfiguration : IEntityTypeConfiguration<Discount>
 			.IsUnique()
 			.HasFilter("deleted_at IS NULL")
 			.HasDatabaseName("uq_catalog_pricing_discounts_property_code");
+
+		builder.HasIndex(x => new { x.PropertyId, x.IssuedForReservationId })
+			.HasFilter("issued_for_reservation_public_id IS NOT NULL AND deleted_at IS NULL")
+			.HasDatabaseName("ix_catalog_pricing_discounts_issued_for_reservation");
 
 		builder.HasIndex(x => x.PropertyId)
 			.HasFilter("is_active AND deleted_at IS NULL")

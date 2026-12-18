@@ -116,6 +116,18 @@ public sealed class WalletTransactionConfiguration : IEntityTypeConfiguration<Wa
 			.HasFilter("reservation_public_id IS NOT NULL")
 			.HasDatabaseName("ix_payment_wallet_transactions_reservation");
 
+		// Un giorno dello sharing ripreso accredita la tessera una volta sola, e una volta sola si annulla.
+		builder.HasIndex(x => new { x.WalletId, x.ResaleOfferRef, x.MovementType })
+			.IsUnique()
+			.HasFilter("resale_offer_ref IS NOT NULL")
+			.HasDatabaseName("uq_payment_wallet_transactions_resale_offer");
+
+		// Un addebito si annulla una volta sola.
+		builder.HasIndex(x => x.ReversesTransactionId)
+			.IsUnique()
+			.HasFilter("reverses_transaction_id IS NOT NULL")
+			.HasDatabaseName("uq_payment_wallet_transactions_reverses");
+
 		builder.HasIndex(x => new { x.PropertyId, x.OccurredAt })
 			.HasDatabaseName("ix_payment_wallet_transactions_property_date");
 

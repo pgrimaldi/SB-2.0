@@ -211,10 +211,14 @@ public static class AuditActionCodes
 		public const string GroupMembersChanged = "booking.group_members_changed";
 		public const string GroupDeleted = "booking.group_deleted";
 		public const string GroupPaymentRecorded = "booking.group_payment_recorded";
+		public const string GroupPaymentLinkCreated = "booking.group_payment_link_created";
 		public const string ReservationCancelledBySpotRemoval = "booking.reservation_cancelled_spot_removed";
 		public const string ReservationRelinked = "booking.reservation_relinked";
 		public const string AttachmentAdded = "booking.attachment_added";
 		public const string AttachmentRemoved = "booking.attachment_removed";
+		public const string ReservationExtraAdded = "booking.reservation_extra_added";
+		public const string ReservationExtraUpdated = "booking.reservation_extra_updated";
+		public const string ReservationExtraDeleted = "booking.reservation_extra_deleted";
 		public const string OnlineConfirmed = "booking.online_confirmed";
 		public const string OnlineRejected = "booking.online_rejected";
 		public const string OnlineExpired = "booking.online_expired";
@@ -234,12 +238,49 @@ public static class AuditActionCodes
 		public static class Targets
 		{
 			public const string LedgerEntry = "ledger_entry";
+			public const string DueReminder = "due_reminder";
+			public const string PrepaidCard = "prepaid_card";
+			public const string Settings = "payment_settings";
+			public const string StripeAccount = "stripe_account";
+			public const string PaymentLink = "payment_link";
+			public const string OnlinePayment = "online_payment";
 		}
 
 		public const string PaymentRecorded = "payment.payment_recorded";
 		public const string PaymentVoided = "payment.payment_voided";
+		public const string PaymentUpdated = "payment.payment_updated";
 		public const string PaymentsRefunded = "payment.payments_refunded";
 		public const string PaymentsTransferred = "payment.payments_transferred";
+		public const string PaymentsDeletedWithReservation = "payment.payments_deleted_with_reservation";
+		public const string TransactionsExported = "payment.transactions_exported";
+		public const string ReminderCreated = "payment.reminder_created";
+		public const string ReminderUpdated = "payment.reminder_updated";
+		public const string ReminderDeleted = "payment.reminder_deleted";
+		public const string PrepaidCardOpened = "payment.prepaid_card_opened";
+		public const string PrepaidCardToppedUp = "payment.prepaid_card_topped_up";
+		public const string PrepaidCardCharged = "payment.prepaid_card_charged";
+		public const string PrepaidCardChargeReversed = "payment.prepaid_card_charge_reversed";
+		public const string PrepaidCardDeleted = "payment.prepaid_card_deleted";
+		public const string PrepaidCardSent = "payment.prepaid_card_sent";
+		public const string SettingsSaved = "payment.settings_saved";
+		public const string CommissionSettingsSaved = "payment.commission_settings_saved";
+		public const string StripeAccountConnected = "payment.stripe_account_connected";
+		public const string StripeAccountDisconnected = "payment.stripe_account_disconnected";
+		public const string OnlinePaymentReceived = "payment.online_payment_received";
+		public const string OnlinePaymentCaptured = "payment.online_payment_captured";
+		public const string OnlinePaymentReleased = "payment.online_payment_released";
+		public const string GuaranteeHoldFailed = "payment.guarantee_hold_failed";
+		public const string PaymentRequested = "payment.payment_requested";
+		public const string EntryRefunded = "payment.entry_refunded";
+		public const string OnlineRefundFailed = "payment.online_refund_failed";
+		public const string ExternalRefundImported = "payment.external_refund_imported";
+		public const string PaymentLinkCreated = "payment.payment_link_created";
+		public const string PaymentLinkResent = "payment.payment_link_resent";
+		public const string PaymentLinksDeleted = "payment.payment_links_deleted";
+		public const string PaymentLinkExpired = "payment.payment_link_expired";
+		public const string DisputeOpened = "payment.dispute_opened";
+		public const string DisputeClosed = "payment.dispute_closed";
+		public const string DisputeRecoveryFailed = "payment.dispute_recovery_failed";
 	}
 
 	public static class Audit
@@ -392,10 +433,14 @@ public static class AuditActionCodes
 		new(Booking.GroupMembersChanged, AuditCategory.Operator, Booking.Module),
 		new(Booking.GroupDeleted, AuditCategory.Operator, Booking.Module),
 		new(Booking.GroupPaymentRecorded, AuditCategory.Operator, Booking.Module),
+		new(Booking.GroupPaymentLinkCreated, AuditCategory.Operator, Booking.Module),
 		new(Booking.ReservationCancelledBySpotRemoval, AuditCategory.Operator, Booking.Module),
 		new(Booking.ReservationRelinked, AuditCategory.Operator, Booking.Module),
 		new(Booking.AttachmentAdded, AuditCategory.Operator, Booking.Module),
 		new(Booking.AttachmentRemoved, AuditCategory.Operator, Booking.Module),
+		new(Booking.ReservationExtraAdded, AuditCategory.Operator, Booking.Module),
+		new(Booking.ReservationExtraUpdated, AuditCategory.Operator, Booking.Module),
+		new(Booking.ReservationExtraDeleted, AuditCategory.Operator, Booking.Module),
 		new(Booking.OnlineConfirmed, AuditCategory.Operator, Booking.Module),
 		new(Booking.OnlineRejected, AuditCategory.Operator, Booking.Module),
 		new(Booking.OnlineExpired, AuditCategory.Operator, Booking.Module),
@@ -410,6 +455,37 @@ public static class AuditActionCodes
 		new(Payment.PaymentVoided, AuditCategory.Operator, Payment.Module),
 		new(Payment.PaymentsRefunded, AuditCategory.Operator, Payment.Module),
 		new(Payment.PaymentsTransferred, AuditCategory.Operator, Payment.Module),
+		new(Payment.PaymentUpdated, AuditCategory.Operator, Payment.Module),
+		new(Payment.PaymentsDeletedWithReservation, AuditCategory.Operator, Payment.Module),
+		new(Payment.TransactionsExported, AuditCategory.Operator, Payment.Module),
+		new(Payment.ReminderCreated, AuditCategory.Operator, Payment.Module),
+		new(Payment.ReminderUpdated, AuditCategory.Operator, Payment.Module),
+		new(Payment.ReminderDeleted, AuditCategory.Operator, Payment.Module),
+		new(Payment.PrepaidCardOpened, AuditCategory.Operator, Payment.Module),
+		new(Payment.PrepaidCardToppedUp, AuditCategory.Operator, Payment.Module),
+		new(Payment.PrepaidCardCharged, AuditCategory.Operator, Payment.Module),
+		new(Payment.PrepaidCardChargeReversed, AuditCategory.Operator, Payment.Module),
+		new(Payment.PrepaidCardDeleted, AuditCategory.Operator, Payment.Module),
+		new(Payment.PrepaidCardSent, AuditCategory.Operator, Payment.Module),
+		new(Payment.SettingsSaved, AuditCategory.Operator, Payment.Module),
+		new(Payment.CommissionSettingsSaved, AuditCategory.Platform, Payment.Module),
+		new(Payment.StripeAccountConnected, AuditCategory.Operator, Payment.Module),
+		new(Payment.StripeAccountDisconnected, AuditCategory.Operator, Payment.Module),
+		new(Payment.OnlinePaymentReceived, AuditCategory.Operator, Payment.Module),
+		new(Payment.OnlinePaymentCaptured, AuditCategory.Operator, Payment.Module),
+		new(Payment.OnlinePaymentReleased, AuditCategory.Operator, Payment.Module),
+		new(Payment.GuaranteeHoldFailed, AuditCategory.Operator, Payment.Module),
+		new(Payment.PaymentRequested, AuditCategory.Operator, Payment.Module),
+		new(Payment.EntryRefunded, AuditCategory.Operator, Payment.Module),
+		new(Payment.OnlineRefundFailed, AuditCategory.Operator, Payment.Module),
+		new(Payment.ExternalRefundImported, AuditCategory.Operator, Payment.Module),
+		new(Payment.PaymentLinkCreated, AuditCategory.Operator, Payment.Module),
+		new(Payment.PaymentLinkResent, AuditCategory.Operator, Payment.Module),
+		new(Payment.PaymentLinksDeleted, AuditCategory.Operator, Payment.Module),
+		new(Payment.PaymentLinkExpired, AuditCategory.Operator, Payment.Module),
+		new(Payment.DisputeOpened, AuditCategory.Platform, Payment.Module),
+		new(Payment.DisputeClosed, AuditCategory.Platform, Payment.Module),
+		new(Payment.DisputeRecoveryFailed, AuditCategory.Platform, Payment.Module),
 		new(Audit.EntriesExported, AuditCategory.Operator, Audit.Module),
 		new(Audit.PlatformEntriesExported, AuditCategory.Platform, Audit.Module),
 	];

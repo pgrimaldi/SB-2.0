@@ -29,4 +29,14 @@ public sealed class WalletTransactionItem
 	public DateTime? DeletedAt { get; private set; }
 
 	private WalletTransactionItem() { }
+
+	internal static WalletTransactionItem Create(Guid propertyId, string description, int quantity, decimal unitPrice, Guid? saleItemId) => new()
+	{
+		PropertyId = propertyId,
+		SaleItemPublicId = saleItemId,
+		DescriptionSnapshot = description,
+		Quantity = quantity,
+		UnitPrice = unitPrice,
+		LineTotal = decimal.Round(unitPrice * quantity, 2, MidpointRounding.AwayFromZero),
+	};
 }

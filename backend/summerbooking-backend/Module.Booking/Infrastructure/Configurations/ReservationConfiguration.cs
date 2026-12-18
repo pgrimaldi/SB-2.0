@@ -108,6 +108,12 @@ public sealed class ReservationConfiguration : IEntityTypeConfiguration<Reservat
 			.HasDefaultValue(false)
 			.HasComment("Il cliente ha scelto di pagare subito online al checkout (canale customer).");
 
+		builder.Property(x => x.CreatedWithPaymentLink)
+			.HasColumnName("created_with_payment_link")
+			.IsRequired()
+			.HasDefaultValue(false)
+			.HasComment("Fatta dal gestionale e mandata al cliente con un link di pagamento nato con lei (filtro «Online» della pagina Prenotazioni). Resta anche se il link scade o si annulla.");
+
 		builder.Property(x => x.IsOrderFilled)
 			.HasColumnName("is_order_filled")
 			.IsRequired()
@@ -169,7 +175,14 @@ public sealed class ReservationConfiguration : IEntityTypeConfiguration<Reservat
 			.HasColumnType("numeric(12,2)")
 			.IsRequired()
 			.HasDefaultValue(0m)
-			.HasComment("Totale dovuto = subtotal + surcharge + discount; calcolato dal motore prezzo server-side.");
+			.HasComment("Totale dovuto = subtotal + surcharge + discount (o price_override) + extras_total; calcolato dal motore prezzo server-side.");
+
+		builder.Property(x => x.ExtrasTotal)
+			.HasColumnName("extras_total")
+			.HasColumnType("numeric(12,2)")
+			.IsRequired()
+			.HasDefaultValue(0m)
+			.HasComment("Somma degli extra non eliminati (booking.reservation_extras), già compresa in total; si aggiunge anche al prezzo forzato.");
 
 		builder.Property(x => x.PriceOverride)
 			.HasColumnName("price_override")

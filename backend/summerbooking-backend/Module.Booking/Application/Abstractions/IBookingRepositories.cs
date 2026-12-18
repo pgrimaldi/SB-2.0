@@ -22,6 +22,17 @@ public interface IAttachmentRepository
 	Task SaveChangesAsync(CancellationToken ct = default);
 }
 
+/// <summary>Extra delle prenotazioni; si salvano con il repository delle prenotazioni (stesso contesto).</summary>
+public interface IExtraRepository
+{
+	/// <summary>Extra non eliminati delle prenotazioni, in ordine di giorno e di inserimento.</summary>
+	Task<IReadOnlyList<BookingExtra>> ListAsync(IReadOnlyCollection<long> reservationIds, CancellationToken ct = default);
+
+	void Add(BookingExtra extra);
+
+	void Remove(BookingExtra extra);
+}
+
 /// <summary>Comandi già eseguiti con la chiave di idempotenza.</summary>
 public interface IProcessedCommandRepository
 {
@@ -67,12 +78,16 @@ public sealed record ReservationFilter(
 /// Uno di <c>ReservationTableFields</c> o di <c>BookingListFields</c>; null = ordine predefinito della tabella.
 /// </param>
 /// <param name="WithLines">Carica anche le righe vive, per i nomi delle postazioni.</param>
+/// <param name="EndsFrom">Ultimo giorno da questo in poi («In scadenza»).</param>
+/// <param name="EndsTo">Ultimo giorno fino a questo («In scadenza»).</param>
+/// <param name="Online">Valori di <c>OnlineFilters</c>, alternativi; vuoto = tutte.</param>
 public sealed record ReservationTableFilter(
 	Guid PropertyId, bool Trashed, string? Search, IReadOnlyCollection<Guid> SearchCustomerIds, bool SearchCustomerNames,
 	IReadOnlyCollection<Guid> SearchSpotIds, DateOnly? From, DateOnly? To,
 	IReadOnlyCollection<string> Typologies, bool? HasAgreement, IReadOnlyCollection<Guid> AgreementPartnerIds,
 	IReadOnlyCollection<string> PaymentStatuses, IReadOnlySet<Guid>? VisibleSpotIds, string? SortField, bool Descending, int Page, int PageSize,
-	bool WithLines = false);
+	bool WithLines = false, DateOnly? EndsFrom = null, DateOnly? EndsTo = null, IReadOnlyCollection<string>? Online = null,
+	ReservationKind? Kind = null);
 
 /// <summary>Persistenza dell'aggregato Prenotazione e dei suoi consumi.</summary>
 public interface IReservationRepository
@@ -247,6 +262,10 @@ public interface IBookingGroupRepository
 	Task<(IReadOnlyList<BookingGroup> Items, int Total)> ListAsync(
 		Guid propertyId, string? search, string sortBy, bool descending, int page, int pageSize,
 		(Guid UserId, IReadOnlySet<Guid> SpotIds)? visibleTo = null, CancellationToken ct = default);
+
+	/// <summary>Id pubblico e nome di tutti i gruppi, in ordine di nome; <paramref name="visibleTo"/> come in <see cref="ListAsync"/>.</summary>
+	Task<IReadOnlyList<(Guid Id, string Name)>> ListNamesAsync(
+		Guid propertyId, (Guid UserId, IReadOnlySet<Guid> SpotIds)? visibleTo = null, CancellationToken ct = default);
 
 	Task<bool> NameExistsAsync(Guid propertyId, string name, long? exceptId, CancellationToken ct = default);
 

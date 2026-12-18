@@ -1,6 +1,6 @@
 # Account con l'email da aggiornare
 
-Generato il 14/12/2026 17:25 - dalla riconciliazione.
+Generato il 16/12/2026 08:55 - dalla riconciliazione.
 
 Nel sistema nuovo un'email appartiene a un solo account attivo. Questi account avevano la stessa email di un altro account attivo: l'email e' rimasta all'account con l'ultimo accesso piu' recente, questi hanno ricevuto un indirizzo provvisorio (`da-aggiornare+...@email.invalid`) con cui non si entra. Il titolare dello stabilimento assegna a ciascuno un'email sua.
 

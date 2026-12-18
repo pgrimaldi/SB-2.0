@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+    <data name="Title" xml:space="preserve">
+    <value>Transaktionen</value>
+  </data>
+  <data name="SheetName" xml:space="preserve">
+    <value>Transaktionen</value>
+  </data>
+  <data name="PrintedAt" xml:space="preserve">
+    <value>Gedruckt am {0}</value>
+  </data>
+  <data name="Empty" xml:space="preserve">
+    <value>Keine Transaktionen</value>
+  </data>
+  <data name="Page" xml:space="preserve">
+    <value>Seite</value>
+  </data>
+  <data name="Column_Date" xml:space="preserve">
+    <value>Datum</value>
+  </data>
+  <data name="Column_BookingNumber" xml:space="preserve">
+    <value>Buchung</value>
+  </data>
+  <data name="Column_Customer" xml:space="preserve">
+    <value>Kunde</value>
+  </data>
+  <data name="Column_Spots" xml:space="preserve">
+    <value>Plätze</value>
+  </data>
+  <data name="Column_Type" xml:space="preserve">
+    <value>Art</value>
+  </data>
+  <data name="Column_Mode" xml:space="preserve">
+    <value>Zahlungsart</value>
+  </data>
+  <data name="Column_Amount" xml:space="preserve">
+    <value>Betrag</value>
+  </data>
+  <data name="Column_Note" xml:space="preserve">
+    <value>Notiz</value>
+  </data>
+  <data name="Column_Operator" xml:space="preserve">
+    <value>Erfasst von</value>
+  </data>
+  <data name="Type_deposit" xml:space="preserve">
+    <value>Anzahlung</value>
+  </data>
+  <data name="Type_payment" xml:space="preserve">
+    <value>Zahlung</value>
+  </data>
+  <data name="Type_refund" xml:space="preserve">
+    <value>Erstattung</value>
+  </data>
+  <data name="Type_top_up" xml:space="preserve">
+    <value>Aufladung der Karte</value>
+  </data>
+  <data name="Mode_cash" xml:space="preserve">
+    <value>Bar</value>
+  </data>
+  <data name="Mode_credit_card" xml:space="preserve">
+    <value>Karte (Terminal)</value>
+  </data>
+  <data name="Mode_bank_transfer" xml:space="preserve">
+    <value>Überweisung</value>
+  </data>
+  <data name="Mode_other" xml:space="preserve">
+    <value>Sonstiges</value>
+  </data>
+  <data name="Mode_prepaid_card" xml:space="preserve">
+    <value>Prepaid-Karte</value>
+  </data>
+  <data name="Mode_online_card" xml:space="preserve">
+    <value>Karte (online)</value>
+  </data>
+  <data name="Mode_paypal" xml:space="preserve">
+    <value>PayPal</value>
+  </data>
+  <data name="Mode_klarna" xml:space="preserve">
+    <value>Klarna</value>
+  </data>
+  <data name="Mode_satispay" xml:space="preserve">
+    <value>Satispay</value>
+  </data>
+  <data name="Mode_none" xml:space="preserve">
+    <value>Ohne Zahlungsart</value>
+  </data>
+  <data name="Total_In" xml:space="preserve">
+    <value>Summe Einnahmen</value>
+  </data>
+  <data name="Total_Out" xml:space="preserve">
+    <value>Summe Ausgaben</value>
+  </data>
+  <data name="Total_Net" xml:space="preserve">
+    <value>Netto</value>
+  </data>
+  <data name="Total_Mode" xml:space="preserve">
+    <value>Summe {0}</value>
+  </data>
+</root>

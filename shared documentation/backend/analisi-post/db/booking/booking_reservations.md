@@ -424,8 +424,8 @@ Correzioni rispetto al legacy:
 
 ### total
 - **Legacy**: `bookings.booking_payments.payableAmount` (JSON) / `booking_payments.total_amount` (`float`)
-- **Descrizione**: **totale dovuto** = `subtotal + surcharge + discount` (dopo sconti e supplementi).
-  È l'importo autoritativo salvato/incassato/messo in ricevuta.
+- **Descrizione**: **totale dovuto** = `subtotal + surcharge + discount` (dopo sconti e supplementi), o
+  `price_override` se forzato, **più `extras_total`**. È l'importo autoritativo salvato/incassato/messo in ricevuta.
 - **Tipo**: `numeric(12,2)`.
 - **Default**: `0`.
 - **Nullabile**: No.
@@ -440,7 +440,20 @@ Correzioni rispetto al legacy:
 - **Tipo**: `numeric(12,2)`.
 - **Default**: `NULL`.
 - **Nullabile**: Sì.
-- **Relazioni**: se valorizzato, `total = price_override` e `price_flags` contiene `manually_edited`.
+- **Relazioni**: se valorizzato, `total = price_override + extras_total` (gli extra si aggiungono anche al
+  prezzo forzato) e `price_flags` contiene `manually_edited`.
+
+### extras_total
+- **Legacy**: nessuno (campo nuovo).
+- **Nota**: campo aggiunto il 2026-12-15 (migration ReservationExtras).
+- **Descrizione**: somma degli extra non eliminati della prenotazione
+  ([`booking_reservation_extras`](booking_reservation_extras.md)), già compresa in `total`; la «spunta
+  Pagato» incassa il residuo, quindi anche gli extra.
+- **Tipo**: `numeric(12,2)`.
+- **Default**: `0`.
+- **Nullabile**: No.
+- **Relazioni**: mantenuta dal servizio degli extra (`Reservation.SetExtrasTotal`); il ricalcolo del
+  prezzo la riaggiunge (`Reservation.ApplyPricing`).
 
 ### deposit
 - **Legacy**: `bookings.booking_payments.deposit` (JSON) — la lista acconti (`depositList`) → **C3**
@@ -454,6 +467,8 @@ Correzioni rispetto al legacy:
 ### paid
 - **Legacy**: `booking_payments.paid_amount` (`float`, `= payableAmount - toPay`)
 - **Descrizione**: totale già incassato per la prenotazione (riepilogo derivato dai movimenti C3).
+- **Migrazione**: un incassato negativo del legacy (111 prenotazioni, errori di inserimento) diventa `0` con
+  `balance_due = total` (decisione del committente del 2026-12-16).
 - **Tipo**: `numeric(12,2)`.
 - **Default**: `0`.
 - **Nullabile**: No.

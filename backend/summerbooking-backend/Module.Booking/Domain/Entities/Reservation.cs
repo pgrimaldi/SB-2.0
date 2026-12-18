@@ -31,6 +31,8 @@ public sealed class Reservation : IAuditable, ISoftDeletable
 	public bool HasSeasonalPass { get; private set; }
 	public List<ReservationPriceFlag> PriceFlags { get; private set; } = new();
 	public bool PayNow { get; private set; }
+	/// <summary>Fatta dal gestionale e mandata al cliente con un link di pagamento nato insieme a lei.</summary>
+	public bool CreatedWithPaymentLink { get; private set; }
 	public bool IsOrderFilled { get; private set; }
 	public string? Note { get; private set; }
 	public DateTime? NoteUpdatedAt { get; private set; }
@@ -48,7 +50,10 @@ public sealed class Reservation : IAuditable, ISoftDeletable
 	public AdjustmentType? SurchargeType { get; private set; }
 	public decimal? SurchargeValue { get; private set; }
 	public decimal Surcharge { get; private set; }
+	/// <summary>Dovuto: il prezzo calcolato (o scritto a mano) più gli extra.</summary>
 	public decimal Total { get; private set; }
+	/// <summary>Somma degli extra non eliminati, già compresa in <see cref="Total"/>.</summary>
+	public decimal ExtrasTotal { get; private set; }
 	public decimal? PriceOverride { get; private set; }
 	public decimal Deposit { get; private set; }
 	public decimal Paid { get; private set; }
@@ -171,6 +176,9 @@ public sealed class Reservation : IAuditable, ISoftDeletable
 		PaymentHoldUntil = null;
 	}
 
+	/// <summary>Il gestore ha mandato il link di pagamento insieme alla prenotazione appena creata.</summary>
+	public void MarkCreatedWithPaymentLink() => CreatedWithPaymentLink = true;
+
 	public void ConfirmOnline(Guid? userId, DateTime now)
 	{
 		OnlineConfirmationState = OnlineConfirmationState.Confirmed;
@@ -233,12 +241,12 @@ public sealed class Reservation : IAuditable, ISoftDeletable
 
 	/// <summary>
 	/// Prezzo fissato da «Dividi conto»: la quota del totale di prima, senza ricalcolo (il cumulativo si ripartisce, non
-	/// si perde). Sconti e incremento restano dentro la quota.
+	/// si perde). Sconti e incremento restano dentro la quota; gli extra della prenotazione restano suoi e la quota li comprende.
 	/// </summary>
 	public void FixTotal(decimal total)
 	{
 		var subtotal = Lines.Where(l => l.DeletedAt is null).Sum(l => l.LinePrice);
-		ApplyPricing(ReservationPricing.Compute(subtotal, 0m, null, null, total, false, false));
+		ApplyPricing(ReservationPricing.Compute(subtotal, 0m, null, null, Math.Max(0, total - ExtrasTotal), false, false));
 	}
 
 	public bool IsTrashed => DeletedAt is not null;
@@ -286,7 +294,8 @@ public sealed class Reservation : IAuditable, ISoftDeletable
 		SurchargeValue = pricing.Surcharge?.Value;
 		Surcharge = pricing.SurchargeAmount;
 		PriceOverride = pricing.PriceOverride;
-		Total = pricing.Total;
+		// gli extra si aggiungono sempre, anche al prezzo scritto a mano
+		Total = pricing.Total + ExtrasTotal;
 		var flags = new List<ReservationPriceFlag>();
 		if (pricing.PriceOverride is not null || pricing.HasManualPackagePrice)
 			flags.Add(ReservationPriceFlag.ManuallyEdited);
@@ -311,6 +320,16 @@ public sealed class Reservation : IAuditable, ISoftDeletable
 	}
 
 	public void MarkPaidEntry(Guid? entryId) => PaidMarkEntryId = entryId;
+
+	/// <summary>Extra aggiunti, cambiati o tolti: il dovuto cambia della differenza.</summary>
+	public void SetExtrasTotal(decimal extrasTotal)
+	{
+		if (extrasTotal < 0)
+			throw new ArgumentOutOfRangeException(nameof(extrasTotal));
+		Total += extrasTotal - ExtrasTotal;
+		ExtrasTotal = extrasTotal;
+		RefreshBalance();
+	}
 
 	/// <summary>
 	/// Date complessive, ricavate dalle righe che restano dopo la modifica; una prenotazione di soli servizi o tavoli prende

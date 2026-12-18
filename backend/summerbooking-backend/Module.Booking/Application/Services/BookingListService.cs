@@ -4,6 +4,7 @@ using Module.Booking.Application.Dtos;
 using Module.Booking.Application.Validators;
 using Module.Booking.Domain;
 using Module.Booking.Domain.Entities;
+using Module.Booking.Domain.Enums;
 using Shared.Contracts.Audit;
 using Shared.Contracts.Catalog;
 using Shared.Contracts.Errors;
@@ -90,12 +91,22 @@ public sealed class BookingListService
 	{
 		IReadOnlyList<Guid> customerIds = search is null ? [] : await _search.CustomerIdsAsync(search, null, ct);
 		IReadOnlyList<Guid> spotIds = search is null ? [] : await _search.SpotIdsAsync(search, null, ct);
+		var today = _scope.Today;
+		int? expiringDays = ReservationTableFilters.Value(filters, BookingListFields.Expiring) is { } expiring ? ExpiringFilters.Days[expiring] : null;
 		return new ReservationTableFilter(
 			propertyId, false, search, customerIds, _search.ByCustomerName, spotIds,
 			ReservationTableFilters.Day(ReservationTableFilters.Value(filters, ReservationTableFields.DatetimeFrom)),
 			ReservationTableFilters.Day(ReservationTableFilters.Value(filters, ReservationTableFields.DatetimeTo)),
 			[], null, [], [], await _spots.RestrictedSpotIdsAsync(ct),
-			string.IsNullOrEmpty(sortField) ? null : sortField, descending, page, pageSize, WithLines: true);
+			string.IsNullOrEmpty(sortField) ? null : sortField, descending, page, pageSize, WithLines: true,
+			EndsFrom: expiringDays is null ? null : today.AddDays(1), EndsTo: expiringDays is { } days ? today.AddDays(days) : null,
+			Online: ReservationTableFilters.Values(filters, BookingListFields.Online),
+			Kind: ReservationTableFilters.Value(filters, BookingListFields.ReservationKind) switch
+			{
+				ReservationKindFilters.Spot => ReservationKind.Spot,
+				ReservationKindFilters.Service => ReservationKind.Service,
+				_ => null,
+			});
 	}
 
 	/// <summary>Le postazioni senza nome non si mostrano: una prenotazione di soli servizi ha l'elenco vuoto.</summary>

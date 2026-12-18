@@ -20,10 +20,11 @@ public sealed record BookingSeason(DateOnly StartsOn, DateOnly EndsOn, DateOnly?
 /// <param name="CancellationAllowed">Il cliente può annullare online.</param>
 /// <param name="CancellationNoticeHours">Fino a quante ore prima dell'inizio si annulla.</param>
 /// <param name="CancellationPenalties">Trattenute: sotto quelle ore di preavviso si trattiene la percentuale.</param>
+/// <param name="DepositPercent">Percentuale del totale chiesta come acconto online (deposit_half), per postazioni, servizi e tavoli.</param>
 public sealed record OnlineBookingRules(
 	Guid PropertyId, string PropertyName, bool IsOnlineBookable, bool RequiresManualConfirmation, bool AllowsSameDayBooking, short? MaxBookingsPerDay,
 	short? MaxSpotsPerBooking, bool ContactsOnly, bool AllowsSharing, IReadOnlyList<string> PaymentMethods, bool IsOnlinePaymentBlocked,
-	bool CancellationAllowed, short? CancellationNoticeHours, IReadOnlyList<OnlineCancellationPenalty> CancellationPenalties);
+	bool CancellationAllowed, short? CancellationNoticeHours, IReadOnlyList<OnlineCancellationPenalty> CancellationPenalties, short DepositPercent);
 
 public sealed record OnlineCancellationPenalty(short NoticeHours, short Percent);
 

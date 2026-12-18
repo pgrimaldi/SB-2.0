@@ -28,6 +28,9 @@ public interface IPropertyRepository
 {
 	/// <summary>Id interno dello stabilimento attivo con quel public_id, oppure null.</summary>
 	Task<long?> FindIdAsync(Guid publicId, CancellationToken ct = default);
+
+	/// <summary>Nome, città e titolare degli stabilimenti (anche nel cestino), per public_id.</summary>
+	Task<IReadOnlyList<Shared.Contracts.Catalog.PropertyCard>> ListCardsAsync(IReadOnlyCollection<Guid> publicIds, CancellationToken ct = default);
 }
 
 /// <summary>Filtro della lista del magazzino, già validato; lo stabilimento viene dal token.</summary>

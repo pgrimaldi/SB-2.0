@@ -36,6 +36,11 @@ spariva. Qui viene comunque scritto con `processing_status = 'ignored'`: *"non l
 abbiamo perso"* diventano due stati distinguibili, e il giorno in cui servirà gestire rimborsi o dispute
 lo storico è già lì.
 
+**Riprova automatica (2026-12-15).** Un evento la cui elaborazione fallisce resta `failed` e si riprova
+più tardi, ogni volta aspettando il doppio (2, 4, 8, … minuti dopo l'errore, in `next_attempt_at`), fino
+a **8 tentativi**. Finiti i tentativi `next_attempt_at` torna `NULL`: l'evento va esaminato a mano. Gli
+eventi dei conti collegati portano l'id del conto in `account_id`.
+
 **Tabella generica, non una per tipo di evento.** `provider` + `event_type` testuale + `payload jsonb`
 coprono qualunque evento futuro senza cambiare schema.
 
@@ -102,6 +107,14 @@ e a ricostruire cosa è successo in caso di contestazione.
   piattaforma, account Connect non ancora associato).
 - **Relazioni**: riferimento testuale, nessuna FK cross-schema.
 
+### account_id
+- **Legacy**: — (nuovo)
+- **Descrizione**: conto Stripe collegato da cui arriva l'evento (`acct_…`).
+- **Tipo**: `varchar(255)`.
+- **Nullabile**: Sì (`NULL` per gli eventi della piattaforma).
+- **Relazioni**: = `payment_gateway_connected_accounts.stripe_account_id`, nessuna FK (lo stesso conto
+  può servire più stabilimenti).
+
 ### payload
 - **Legacy**: — (nuovo)
 - **Descrizione**: corpo dell'evento come ricevuto.
@@ -119,7 +132,14 @@ e a ricostruire cosa è successo in caso di contestazione.
 - **Legacy**: — (nuovo)
 - **Descrizione**: numero di tentativi di elaborazione.
 - **Tipo**: `smallint`. **Default**: `0`. **Nullabile**: No.
-- **Note**: distingue un fallimento isolato da uno ricorrente senza dover leggere i log.
+- **Note**: distingue un fallimento isolato da uno ricorrente senza dover leggere i log. Arrivato a 8
+  l'evento non si riprova più.
+
+### next_attempt_at
+- **Legacy**: — (nuovo)
+- **Descrizione**: prossimo tentativo dopo un errore: `2^attempt_count` minuti dopo il fallimento.
+- **Tipo**: `timestamptz`.
+- **Nullabile**: Sì (`NULL` se l'evento non è fallito o se i tentativi sono finiti: da esaminare a mano).
 
 ### failure_reason
 - **Legacy**: — (nuovo)
@@ -157,6 +177,11 @@ Entità `WebhookEvent`, modulo `Module.Payment`, schema `payment`. Non è un agg
 un **registro di infrastruttura**: nessun `ISoftDeletable` (una riga di webhook non si "cancella
 logicamente", scade e sparisce con la retention), nessun evento di dominio sollevato da qui — è chi
 elabora l'evento a produrre effetti sul dominio.
+
+- Entità: `Module.Payment/Domain/Entities/WebhookEvent.cs` (ricezione, elaborato, fallito con riprova;
+  massimo tentativi in `WebhookEvent.MaxAttempts`).
+- Mapping: `Module.Payment/Infrastructure/Configurations/WebhookEventConfiguration.cs`.
+- API (endpoint del webhook) in [`progettazione/92-api-payment.md`](../../../progettazione/92-api-payment.md).
 
 ### Enum propri
 

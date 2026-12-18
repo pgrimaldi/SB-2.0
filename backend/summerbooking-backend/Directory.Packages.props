@@ -46,6 +46,8 @@
     <!-- Non oltre la 6.2.x: dalla 6.5 la licenza diventa AGPL. -->
     <PackageVersion Include="PDFsharp-MigraDoc" Version="6.2.4" />
     <PackageVersion Include="FluentValidation" Version="12.1.1" />
+    <!-- Stripe: la versione dell'SDK fissa anche la versione dell'API Stripe usata. -->
+    <PackageVersion Include="Stripe.net" Version="53.2.0" />
   </ItemGroup>
 
   <ItemGroup Label="Test">

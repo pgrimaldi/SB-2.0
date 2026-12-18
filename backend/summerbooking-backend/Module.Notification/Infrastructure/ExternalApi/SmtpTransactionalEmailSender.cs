@@ -125,6 +125,9 @@ public sealed class SmtpTransactionalEmailSender : ITransactionalEmailSender
 		string Pay(string label) => V("paymentUrl") is { Length: > 0 } url ? label + url : string.Empty;
 		// Saluto senza nome quando l'account non ne ha uno, invece di «Ciao ,».
 		string Hello(string word) => V("firstName") is { Length: > 0 } name ? $"{word} {name}," : $"{word},";
+		// link di pagamento che, scaduto, annulla la prenotazione
+		string Cancels(bool english) => V("cancelsReservation") != "true" ? string.Empty
+			: english ? "\n\nIf you do not pay in time, the booking will be cancelled." : "\n\nSe non paghi in tempo, la prenotazione sarà annullata.";
 
 		return email.Kind switch
 		{
@@ -173,6 +176,24 @@ public sealed class SmtpTransactionalEmailSender : ITransactionalEmailSender
 			TransactionalEmailKind.PasswordChanged => en
 				? ("Your password has been changed", $"{Hello("Hi")}\n\non {V("changedAt")} (Italian time) the password of your Summer Booking account was changed and the other open sessions were closed.\n\nIf it was not you, choose a new password with \"Forgot password?\" on the sign-in page and contact Summer Booking support.")
 				: ("La password è stata cambiata", $"{Hello("Ciao")}\n\nil {V("changedAt")} (ora italiana) la password del tuo account Summer Booking è stata cambiata e le altre sessioni aperte sono state chiuse.\n\nSe non sei stato tu, scegli una nuova password con «Password dimenticata?» nella pagina di accesso e scrivi all'assistenza di Summer Booking."),
+			TransactionalEmailKind.PrepaidCard => en
+				? ($"Your prepaid card - {V("propertyName")}", $"{Hello("Hi")}\n\nhere is your prepaid card of {V("propertyName")}.\n\nCard number: {V("cardNumber")}\nCredit: {V("amount")} EUR\n\nShow the number at the beach club, or use it online together with this email address.")
+				: ($"La tua tessera prepagata - {V("propertyName")}", $"{Hello("Ciao")}\n\necco la tua tessera prepagata di {V("propertyName")}.\n\nNumero della tessera: {V("cardNumber")}\nCredito: {V("amount")} EUR\n\nMostra il numero allo stabilimento, oppure usalo online insieme a questo indirizzo email."),
+			TransactionalEmailKind.PaymentLink => en
+				? ($"Payment request - {V("propertyName")}", $"{Hello("Hi")}\n\n{V("propertyName")} asks you to pay {V("amount")} EUR for the booking {V("bookingNumber")} ({V("dates")}).\n\nPay by {V("expiresAt")} (Italian time) here: {V("paymentUrl")}{Cancels(true)}")
+				: ($"Richiesta di pagamento - {V("propertyName")}", $"{Hello("Ciao")}\n\n{V("propertyName")} ti chiede di pagare {V("amount")} EUR per la prenotazione {V("bookingNumber")} ({V("dates")}).\n\nPaga entro le {V("expiresAt")} (ora italiana) qui: {V("paymentUrl")}{Cancels(false)}"),
+			TransactionalEmailKind.PaymentLinkReminder => en
+				? ($"Reminder: payment request - {V("propertyName")}", $"{Hello("Hi")}\n\nthe payment of {V("amount")} EUR for the booking {V("bookingNumber")} at {V("propertyName")} expires at {V("expiresAt")} (Italian time).\n\nPay here: {V("paymentUrl")}{Cancels(true)}")
+				: ($"Promemoria: richiesta di pagamento - {V("propertyName")}", $"{Hello("Ciao")}\n\nil pagamento di {V("amount")} EUR per la prenotazione {V("bookingNumber")} presso {V("propertyName")} scade alle {V("expiresAt")} (ora italiana).\n\nPaga qui: {V("paymentUrl")}{Cancels(false)}"),
+			TransactionalEmailKind.PaymentLinkExpired => en
+				? ($"Payment request expired - {V("propertyName")}", $"{Hello("Hi")}\n\nthe payment request of {V("amount")} EUR for the booking {V("bookingNumber")} at {V("propertyName")} has expired." + (V("cancelsReservation") == "true" ? " The booking has been cancelled." : " For information contact the beach club."))
+				: ($"Richiesta di pagamento scaduta - {V("propertyName")}", $"{Hello("Ciao")}\n\nla richiesta di pagamento di {V("amount")} EUR per la prenotazione {V("bookingNumber")} presso {V("propertyName")} è scaduta." + (V("cancelsReservation") == "true" ? " La prenotazione è stata annullata." : " Per informazioni contatta lo stabilimento.")),
+			TransactionalEmailKind.GuaranteeCardDeclined => en
+				? ($"Guarantee card declined - {V("propertyName")}", $"{Hello("Hi")}\n\nyour bank declined the guarantee of {V("amount")} EUR for the booking {V("bookingNumber")} at {V("propertyName")} ({V("dates")}). Nothing has been charged.\n\nGive another card by {V("expiresAt")} (Italian time) here, otherwise the booking will be cancelled: {V("paymentUrl")}")
+				: ($"Carta a garanzia rifiutata - {V("propertyName")}", $"{Hello("Ciao")}\n\nla tua banca ha rifiutato la garanzia di {V("amount")} EUR per la prenotazione {V("bookingNumber")} presso {V("propertyName")} ({V("dates")}). Non ti è stato addebitato niente.\n\nDai un'altra carta entro le {V("expiresAt")} (ora italiana) qui, altrimenti la prenotazione sarà annullata: {V("paymentUrl")}"),
+			TransactionalEmailKind.CancellationVoucher => en
+				? ($"Your voucher - {V("propertyName")}", $"{Hello("Hi")}\n\nyour booking {V("bookingNumber")} at {V("propertyName")} ({V("dates")}) has been cancelled. Instead of a refund the beach club gives you a voucher of {V("amount")} EUR.\n\nVoucher code: {V("code")}\n\nYou can use it once, at the beach club or online, for bookings with days up to {V("expiresAt")}.")
+				: ($"Il tuo voucher - {V("propertyName")}", $"{Hello("Ciao")}\n\nla tua prenotazione {V("bookingNumber")} presso {V("propertyName")} ({V("dates")}) è stata annullata. Al posto del rimborso lo stabilimento ti dà un voucher di {V("amount")} EUR.\n\nCodice del voucher: {V("code")}\n\nPuoi usarlo una volta, allo stabilimento o online, per prenotazioni con i giorni fino al {V("expiresAt")}."),
 			_ => throw new ArgumentOutOfRangeException(nameof(email), email.Kind, null),
 		};
 	}

@@ -28,17 +28,7 @@ public sealed class BookingGroupRepository : IBookingGroupRepository
 		Guid propertyId, string? search, string sortBy, bool descending, int page, int pageSize,
 		(Guid UserId, IReadOnlySet<Guid> SpotIds)? visibleTo = null, CancellationToken ct = default)
 	{
-		var query = _db.BookingGroups.Where(g => g.PropertyId == propertyId);
-		if (visibleTo is { } v)
-		{
-			var user = v.UserId;
-			var spots = v.SpotIds.ToList();
-			query = query.Where(g =>
-				g.Members.Any(m => m.DeletedAt == null && (
-					m.Reservation.Lines.Any(l => l.DeletedAt == null && l.SpotId != null && spots.Contains(l.SpotId.Value))
-					|| (m.Reservation.OperatorUserId == user && !m.Reservation.Lines.Any(l => l.DeletedAt == null && l.SpotId != null))))
-				|| (g.CreatedByUserId == user && !g.Members.Any(m => m.DeletedAt == null)));
-		}
+		var query = Visible(propertyId, visibleTo);
 		if (!string.IsNullOrWhiteSpace(search))
 			query = query.Where(g => EF.Functions.ILike(g.Name, LikePattern.Contains(search.Trim()), LikePattern.EscapeChar));
 		var total = await query.CountAsync(ct);
@@ -54,6 +44,29 @@ public sealed class BookingGroupRepository : IBookingGroupRepository
 		var ids = await query.Skip((page - 1) * pageSize).Take(pageSize).Select(g => g.Id).ToListAsync(ct);
 		var items = (await WithMembers().AsNoTracking().Where(g => ids.Contains(g.Id)).ToListAsync(ct)).ToDictionary(g => g.Id);
 		return (ids.Select(id => items[id]).ToList(), total);
+	}
+
+	public async Task<IReadOnlyList<(Guid Id, string Name)>> ListNamesAsync(
+		Guid propertyId, (Guid UserId, IReadOnlySet<Guid> SpotIds)? visibleTo = null, CancellationToken ct = default)
+		=> (await Visible(propertyId, visibleTo).OrderBy(g => g.Name).ThenBy(g => g.Id).Select(g => new { g.PublicId, g.Name }).ToListAsync(ct))
+			.Select(g => (g.PublicId, g.Name)).ToList();
+
+	/// <summary>
+	/// Gruppi dello stabilimento; chi ha le postazioni limitate vede un gruppo se ne vede almeno una prenotazione, o se l'ha
+	/// creato lui ed è vuoto.
+	/// </summary>
+	private IQueryable<BookingGroup> Visible(Guid propertyId, (Guid UserId, IReadOnlySet<Guid> SpotIds)? visibleTo)
+	{
+		var query = _db.BookingGroups.Where(g => g.PropertyId == propertyId);
+		if (visibleTo is not { } v)
+			return query;
+		var user = v.UserId;
+		var spots = v.SpotIds.ToList();
+		return query.Where(g =>
+			g.Members.Any(m => m.DeletedAt == null && (
+				m.Reservation.Lines.Any(l => l.DeletedAt == null && l.SpotId != null && spots.Contains(l.SpotId.Value))
+				|| (m.Reservation.OperatorUserId == user && !m.Reservation.Lines.Any(l => l.DeletedAt == null && l.SpotId != null))))
+			|| (g.CreatedByUserId == user && !g.Members.Any(m => m.DeletedAt == null)));
 	}
 
 	public Task<bool> NameExistsAsync(Guid propertyId, string name, long? exceptId, CancellationToken ct = default)

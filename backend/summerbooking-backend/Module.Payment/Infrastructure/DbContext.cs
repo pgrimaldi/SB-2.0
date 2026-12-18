@@ -38,10 +38,13 @@ public sealed class DbContext : Microsoft.EntityFrameworkCore.DbContext
 	public DbSet<WalletAccount> WalletAccounts => Set<WalletAccount>();
 	public DbSet<WalletTransaction> WalletTransactions => Set<WalletTransaction>();
 	public DbSet<WebhookEvent> WebhookEvents => Set<WebhookEvent>();
+	public DbSet<DueReminder> DueReminders => Set<DueReminder>();
+	public DbSet<PaymentSettings> PaymentSettings => Set<PaymentSettings>();
+	public DbSet<StripeConnectState> StripeConnectStates => Set<StripeConnectState>();
 
 	protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
 	{
-		optionsBuilder.AddInterceptors(new AuditInterceptor(_dateTimeProvider), new SoftDeleteInterceptor(_dateTimeProvider));
+		optionsBuilder.AddInterceptors(new AuditInterceptor(_dateTimeProvider), new SoftDeleteInterceptor(_dateTimeProvider), RowLockInterceptor.Instance);
 	}
 
 	protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
@@ -61,7 +64,6 @@ public sealed class DbContext : Microsoft.EntityFrameworkCore.DbContext
 		modelBuilder.HasPostgresEnum<SalesChannel>(Schema, "sales_channel");
 		modelBuilder.HasPostgresEnum<ChargeStatus>(Schema, "charge_status");
 		modelBuilder.HasPostgresEnum<ConnectOnboardingState>(Schema, "connect_onboarding_state");
-		modelBuilder.HasPostgresEnum<CommissionExemption>(Schema, "commission_exemption");
 		modelBuilder.HasPostgresEnum<LedgerEntryType>(Schema, "ledger_entry_type");
 		modelBuilder.HasPostgresEnum<LedgerDirection>(Schema, "ledger_direction");
 		modelBuilder.HasPostgresEnum<PaymentMode>(Schema, "payment_mode");
@@ -79,6 +81,12 @@ public sealed class DbContext : Microsoft.EntityFrameworkCore.DbContext
 		modelBuilder.HasPostgresEnum<WalletMovementSource>(Schema, "wallet_movement_source");
 		modelBuilder.HasPostgresEnum<WebhookProvider>(Schema, "webhook_provider");
 		modelBuilder.HasPostgresEnum<WebhookProcessingStatus>(Schema, "webhook_processing_status");
+		modelBuilder.HasPostgresEnum<DueReminderKind>(Schema, "due_reminder_kind");
+		modelBuilder.HasPostgresEnum<DueReminderStatus>(Schema, "due_reminder_status");
+		modelBuilder.HasPostgresEnum<OnlineMethod>(Schema, "online_method");
+		modelBuilder.HasPostgresEnum<ChargeRouting>(Schema, "charge_routing");
+		modelBuilder.HasPostgresEnum<PaymentRequestPurpose>(Schema, "payment_request_purpose");
+		modelBuilder.HasPostgresEnum<CommissionChannel>(Schema, "commission_channel");
 
 		modelBuilder.ApplyConfigurationsFromAssembly(typeof(DbContext).Assembly);
 

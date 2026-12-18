@@ -1,5 +1,6 @@
 ﻿using FluentValidation;
 using Module.Catalog.Application.Dtos;
+using Module.Catalog.Domain;
 using Module.Catalog.Domain.Entities;
 using Module.Catalog.Domain.Enums;
 using Shared.Contracts.Errors;
@@ -180,7 +181,8 @@ public sealed class SaveTableServiceRequestValidator : AbstractValidator<SaveTab
 		{
 			RuleFor(x => x.DepositType).NotNull().Must(c => Codes.TryParse<DepositType>(c, out _)).WithErrorCode(ValidationErrorCodes.Invalid);
 			RuleFor(x => x.DepositValue).NotNull().GreaterThan(0m);
-			RuleFor(x => x.DepositValue).LessThanOrEqualTo(100m).When(x => x.DepositType == Codes.Of(DepositType.Percentage));
+			// la caparra è solo un importo fisso, a persona o totale
+			RuleFor(x => x.DepositType).NotEqual(Codes.Of(DepositType.Percentage)).WithErrorCode(CatalogErrors.TableDepositPercentageNotAllowed);
 		});
 		RuleFor(x => x.Availabilities).Must(a => a is null || a.Count <= 20).WithErrorCode(ValidationErrorCodes.Invalid);
 		RuleForEach(x => x.Availabilities).ChildRules(a =>
