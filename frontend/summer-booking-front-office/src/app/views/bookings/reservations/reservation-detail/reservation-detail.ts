@@ -56,6 +56,7 @@ import {
 } from '../../../../behaviours/validation/api-field-errors';
 import { ValidationTextBehaviour } from '../../../../behaviours/validation/validation-text.behaviour';
 import { ReservationCustomerBox } from '../../../../components/management/bookings/reservation-detail/reservation-customer-box/reservation-customer-box';
+import { ReservationManualDiscountPopup } from '../../../../components/management/bookings/reservation-detail/reservation-manual-discount-popup/reservation-manual-discount-popup';
 import { ReservationEntrancesPopup } from '../../../../components/management/bookings/reservation-detail/reservation-entrances-popup/reservation-entrances-popup';
 import { reservationFormatsOf } from '../../../../components/management/bookings/reservation-detail/reservation-formats';
 import { ReservationPayments } from '../../../../components/management/bookings/reservation-detail/reservation-payments/reservation-payments';
@@ -92,6 +93,7 @@ import { PageSpinner } from '../../../../components/shared/ui/spinners/page-spin
 import { SectionTitle } from '../../../../components/shared/ui/titles/section-title/section-title';
 import { Permission } from '../../../../entities/auth/permission';
 import { Reservation } from '../../../../entities/bookings/reservation';
+import { ReservationAdjustment } from '../../../../entities/bookings/reservation-adjustment';
 import { ReservationCustomerInput } from '../../../../entities/bookings/reservation-customer-input';
 import { ReservationDetailDraft } from '../../../../entities/bookings/reservation-detail-draft';
 import { ReservationDetailLine } from '../../../../entities/bookings/reservation-detail-line';
@@ -202,6 +204,7 @@ function originOf(state: unknown): ReservationDetailOrigin {
     ReadonlyCheckbox,
     ReservationCustomerBox,
     ReservationEntrancesPopup,
+    ReservationManualDiscountPopup,
     ReservationPayments,
     ReservationSpotBox,
     ReservationSummary,
@@ -307,7 +310,9 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
           ? isClosed || !!reservation.checkedInAt
           : action === ReservationDetailAction.ReportEntrance
             ? isClosed || !canReportEntrance
-            : action === ReservationDetailAction.CheckOut && isClosed,
+            : action === ReservationDetailAction.ApplyDiscount
+              ? !this.canApplyDiscount()
+              : action === ReservationDetailAction.CheckOut && isClosed,
     }));
   });
   /**
@@ -344,6 +349,10 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
   ]);
   private readonly entranceError = signal<ApiProblem | null>(null);
   protected readonly entranceErrorMessage = this.errorText.message(this.entranceError);
+  /** "Applica sconto manuale": saved at once, as the booking was read with the new manual discount. */
+  protected readonly isDiscountAsked = signal(false);
+  private readonly discountError = signal<ApiProblem | null>(null);
+  protected readonly discountErrorMessage = this.errorText.message(this.discountError);
 
   private readonly draft = signal(new ReservationDetailDraft());
   private savedDraft = new ReservationDetailDraft();
@@ -370,6 +379,8 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
       reservation.amounts !== null
     );
   });
+  /** The manual discount is a price: it needs what Salva needs and `bookings.pricing`. */
+  private readonly canApplyDiscount = computed(() => this.isEditable() && !this.isPricingDenied());
   /** A new contact without a name is refused by the backend; the same contact goes by its id. */
   private readonly isNewCustomer = computed(() => {
     const draft = this.draft();
@@ -557,7 +568,40 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
       this.entranceError.set(null);
       this.idEntranceChoice.set(ALL_SPOTS);
       this.isEntranceAsked.set(true);
+    } else if (action === ReservationDetailAction.ApplyDiscount) {
+      this.discountError.set(null);
+      this.isDiscountAsked.set(true);
     }
+  }
+
+  /**
+   * The booking as read, with only the new manual discount (`null` removes it): what the user changed
+   * and has not saved stays in the form, for Salva. A change made meanwhile by someone else reads the
+   * booking again, as Salva does.
+   */
+  protected applyDiscount(discount: ReservationAdjustment | null): void {
+    const reservation = this.reservation();
+    if (!reservation || !this.canApplyDiscount()) {
+      return;
+    }
+    const request = { ...this.requestOf(reservation, this.savedDraft), manualDiscount: discount };
+    this.run(
+      (idReservation) =>
+        this.reservations.saveReservation(idReservation, request, reservation.version),
+      (problem) => {
+        if (problem.code === ApiErrorCode.BookingVersionConflict) {
+          this.isConflictPending = true;
+          this.isDiscountAsked.set(false);
+          this.reload();
+          return;
+        }
+        const [fieldError] = problem.errors ?? [];
+        this.discountError.set(
+          fieldError ? { ...problem, code: fieldError.code, args: fieldError.args } : problem,
+        );
+      },
+      () => this.isDiscountAsked.set(false),
+    );
   }
 
   /** The entrance of today on the spot chosen, or on each spot still to enter: one call per spot. */

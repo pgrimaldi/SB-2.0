@@ -643,6 +643,14 @@
           "cancel": "Cancelar",
           "confirm": "Confirmar"
         },
+        "discount_popup": {
+          "title": "Aplicar descuento manual",
+          "type": "Tipo de descuento",
+          "amount": "Descuento fijo",
+          "percentage": "Descuento porcentual",
+          "value": "Valor del descuento",
+          "apply": "Aplicar"
+        },
         "entrance_popup": {
           "title": "Registrar entrada",
           "spot": "¿En qué puesto registrar la entrada?",

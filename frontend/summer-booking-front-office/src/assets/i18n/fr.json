@@ -643,6 +643,14 @@
           "cancel": "Annuler",
           "confirm": "Confirmer"
         },
+        "discount_popup": {
+          "title": "Appliquer une remise manuelle",
+          "type": "Type de remise",
+          "amount": "Remise fixe",
+          "percentage": "Remise en pourcentage",
+          "value": "Valeur de la remise",
+          "apply": "Appliquer"
+        },
         "entrance_popup": {
           "title": "Signaler l'entrée",
           "spot": "Sur quel emplacement signaler l'entrée ?",

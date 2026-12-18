@@ -33,9 +33,9 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
   Applica codice sconto, Applica sconto, Aggiungi incremento, Stampa, Storico, Rinnova prenotazione, Cancella
   prenotazione. Ognuna ha la sua icona azzurra (`GeneralIcon_Calendar`, `ReservationDetail_Clipboard`,
   `ReservationDetail_Payment`, `Beachmap_Print`, `ReservationDetail_Renew`, `ReservationDetail_Cancel`). Tutte le
-  voci sono attive, tranne Check-In quando il check-in è già fatto e Segnala ingresso nei casi sotto. Per ora chiamano
-  un'API solo Check-In, Check-Out e Segnala ingresso: le altre chiudono soltanto il menu, finché non vengono
-  collegate, una alla volta.
+  voci sono attive, tranne Check-In quando il check-in è già fatto, Segnala ingresso nei casi sotto e Applica sconto
+  senza i permessi. Per ora chiamano un'API solo Check-In, Check-Out, Segnala ingresso e Applica sconto: le altre
+  chiudono soltanto il menu, finché non vengono collegate, una alla volta.
 - Colonna di sinistra:
   - Informazioni cliente (`app-reservation-customer-box`): matita, Marketing (spuntata solo con `marketingConsent`
     `granted`), Nome e cognome, Cellulare (prefisso e numero), Email; Utente generico (acceso senza `customer`),
@@ -136,6 +136,27 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
   rilegge anche la prenotazione.
 - Spenta, come Check-In e Check-Out, senza `bookings.checkin` e per le prenotazioni nel cestino o cancellate.
 
+## Applica sconto
+
+- Apre "Applica sconto manuale" (`app-reservation-manual-discount-popup`, testi `discount_popup`): Tipo di sconto
+  (Sconto fisso = `amount`, Sconto in percentuale = `percentage`, due bottoni: quello scelto è pieno) e Valore
+  sconto. Parte dallo sconto manuale che la prenotazione ha (`amounts.manualDiscount`); senza, nessun tipo scelto
+  (nessun bottone ha il focus all'apertura) e Valore sconto vuoto e spento: si accende quando si sceglie il tipo.
+  Applica è spento finché non c'è un tipo e il valore non è valido: da 0 (il campo non accetta numeri negativi), al
+  massimo 100 in percentuale, due decimali; come importo al massimo 1.000.000, il limite del backend
+  (`ReservationValidators.cs:108`).
+- È lo sconto manuale della prenotazione (`manualDiscount`): uno solo, che si sovrascrive; il valore 0 lo toglie
+  (`manualDiscount: null`). Non è uno sconto del catalogo: la tabella di Sconti e voucher non lo mostra, il backend lo
+  tiene nelle colonne della prenotazione. Non tocca il codice sconto, l'incremento e il Prezzo applicato; con un
+  Prezzo applicato il totale non cambia.
+- Applica salva subito con `PUT /api/booking/reservations/{id}`: la prenotazione come era stata letta, con solo il
+  nuovo `manualDiscount`, e la `version` letta. Le modifiche non ancora salvate restano nella pagina, per Salva.
+  Durante la chiamata Applica ha lo spinner e il popup non si chiude; poi si chiude e la pagina mostra la
+  prenotazione della risposta. Gli errori restano nel popup; con `booking.version_conflict` la pagina rilegge la
+  prenotazione e mostra `app-version-conflict-popup`, come Salva.
+- Spenta come Salva (senza `bookings.write` o `bookings.amounts`, nel cestino o cancellata) e senza
+  `bookings.pricing`, che il backend vuole per cambiare lo sconto manuale (403 `booking.pricing_forbidden`).
+
 ## Permessi
 
 - La rotta vuole `bookings.read` (`bookingsPageGuard`); senza, la freccia della tabella Prenotazioni è spenta.
@@ -144,6 +165,7 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
   toglierebbe i prezzi scritti a mano, che senza quel permesso non si leggono) e per le prenotazioni nel cestino o
   cancellate. Prezzo applicato è spento senza `bookings.pricing`.
 - Check-In, Check-Out e Segnala ingresso di "Cosa vuoi fare?" sono spente senza `bookings.checkin`.
+- Applica sconto è spenta come Salva e in più senza `bookings.pricing`.
 
 ## API
 

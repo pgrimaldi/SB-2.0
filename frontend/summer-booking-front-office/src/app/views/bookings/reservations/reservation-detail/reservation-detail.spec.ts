@@ -15,6 +15,7 @@ import { ReservationDetailAmounts } from '../../../../entities/bookings/reservat
 import { ReservationDetailCustomer } from '../../../../entities/bookings/reservation-detail-customer';
 import { ReservationDetailLine } from '../../../../entities/bookings/reservation-detail-line';
 import { SaveReservationRequest } from '../../../../entities/bookings/save-reservation-request';
+import { AdjustmentType } from '../../../../entities/enums/adjustment-type';
 import { DayPart } from '../../../../entities/enums/day-part';
 import { ReservationDetailOrigin } from '../../../../entities/enums/reservation-detail-origin';
 import { ReservationStatus } from '../../../../entities/enums/reservation-status';
@@ -440,6 +441,97 @@ describe('ReservationDetail', () => {
     await showMenuTexts(harness);
 
     expect(await entranceItemOf(harness)).toEqual(['Segnala ingresso', true]);
+  });
+
+  it('should save from Applica sconto only the new manual discount on the booking as read, keeping the changes not saved yet', async () => {
+    const { harness, element, chooseAction, saveReservation } = await setup({
+      answer: of(BOOKING),
+    });
+    const note = element.querySelector<HTMLTextAreaElement>('textarea')!;
+    note.value = 'Ombrellone vicino al mare';
+    note.dispatchEvent(new Event('input'));
+    await harness.fixture.whenStable();
+    const popup = () =>
+      document.querySelector<HTMLElement>('.reservation__manual__discount__popup');
+
+    await chooseAction(8);
+    const apply = () =>
+      popup()!.querySelector<HTMLButtonElement>(
+        '.reservation__manual__discount__popup__buttons button',
+      )!;
+    const value = () => popup()!.querySelector<HTMLInputElement>('input')!;
+    const typeValue = async (text: string) => {
+      value().value = text;
+      value().dispatchEvent(new Event('input'));
+      await harness.fixture.whenStable();
+    };
+    expect(apply().disabled).toBe(true);
+    expect(value().disabled).toBe(true);
+    popup()!
+      .querySelectorAll<HTMLButtonElement>(
+        '.reservation__manual__discount__popup__choices button',
+      )[1]
+      .click();
+    await harness.fixture.whenStable();
+    expect(value().disabled).toBe(false);
+    await typeValue('0');
+    expect(apply().disabled).toBe(false);
+    await typeValue('101');
+    expect(apply().disabled).toBe(true);
+    await typeValue('10');
+    apply().click();
+    await harness.fixture.whenStable();
+
+    expect(saveReservation).toHaveBeenCalledWith(
+      ID_RESERVATION,
+      expect.objectContaining({
+        manualDiscount: { type: AdjustmentType.Percentage, value: 10, label: null },
+        note: 'Prima fila',
+      }),
+      3,
+    );
+    expect(popup()).toBeNull();
+    expect(note.value).toBe('Ombrellone vicino al mare');
+  });
+
+  it('should start Applica sconto from the manual discount of the booking and remove it with 0', async () => {
+    const { harness, chooseAction, saveReservation } = await setup({
+      answer: of({
+        ...BOOKING,
+        amounts: {
+          ...BOOKING.amounts!,
+          manualDiscount: { type: AdjustmentType.Percentage, value: 10, label: null },
+        },
+      }),
+    });
+    const popup = () =>
+      document.querySelector<HTMLElement>('.reservation__manual__discount__popup')!;
+
+    await chooseAction(8);
+    const value = popup().querySelector<HTMLInputElement>('input')!;
+    expect(value.value).toBe('10');
+    value.value = '0';
+    value.dispatchEvent(new Event('input'));
+    await harness.fixture.whenStable();
+    popup()
+      .querySelector<HTMLButtonElement>('.reservation__manual__discount__popup__buttons button')!
+      .click();
+    await harness.fixture.whenStable();
+
+    expect(saveReservation).toHaveBeenCalledWith(
+      ID_RESERVATION,
+      expect.objectContaining({ manualDiscount: null }),
+      3,
+    );
+  });
+
+  it('should keep Applica sconto off without the pricing permission', async () => {
+    const { chooseAction } = await setup({
+      answer: of(BOOKING),
+      denied: [Permission.BookingsPricing],
+    });
+
+    expect((await chooseAction(null))[8]).toBe(true);
   });
 
   it('should keep check-in and check-out off without their permission', async () => {

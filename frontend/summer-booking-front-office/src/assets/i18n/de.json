@@ -643,6 +643,14 @@
           "cancel": "Abbrechen",
           "confirm": "Bestätigen"
         },
+        "discount_popup": {
+          "title": "Manuellen Rabatt anwenden",
+          "type": "Rabattart",
+          "amount": "Festbetrag",
+          "percentage": "Prozentrabatt",
+          "value": "Rabattwert",
+          "apply": "Anwenden"
+        },
         "entrance_popup": {
           "title": "Eintritt melden",
           "spot": "Für welchen Platz soll der Eintritt gemeldet werden?",

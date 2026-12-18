@@ -2588,7 +2588,7 @@ Stato: 200 OK.
     "manualDiscount": {
       "type": "percentage",
       "value": 5.0,
-      "label": "Cliente abituale"
+      "label": null
     },
     "manualDiscountAmount": 40.5,
     "surcharge": {
@@ -2765,14 +2765,14 @@ Stato: 200 OK.
 | `customer.isBlacklisted` | boolean | `false` |
 | `customer.marketingConsent` | string (enum MarketingConsentStatus: unknown, granted, withdrawn) \| null (nuovo, chiesto al backend) | `granted` |
 | `paymentStatus` | string (enum PaymentStatus: paid, partial, unpaid) | `partial` |
-| `amounts` | ReservationAmounts (oggetto) \| null | `{"subtotal": 820.0, "codeDiscount": 10.0, "discountCode": "ESTATE10", "manualDiscount": {"type": "percentage", "value": 5.0, "label": "Cliente abituale"}, "manualDiscountAmount": 40.5, "surcharge": {"type": "amount", "value": 10.0, "label": "Pulizia cabina"}, "surchargeAmount": 10.0, "priceOverride": 780.0, "total": 780.0, "deposit": 390.0, "paid": 390.0, "balanceDue": 390.0, "creditAmount": 15.0, "prevalentPaymentMode": "cash", "isMarkedPaid": false}` |
+| `amounts` | ReservationAmounts (oggetto) \| null | `{"subtotal": 820.0, "codeDiscount": 10.0, "discountCode": "ESTATE10", "manualDiscount": {"type": "percentage", "value": 5.0, "label": null}, "manualDiscountAmount": 40.5, "surcharge": {"type": "amount", "value": 10.0, "label": "Pulizia cabina"}, "surchargeAmount": 10.0, "priceOverride": 780.0, "total": 780.0, "deposit": 390.0, "paid": 390.0, "balanceDue": 390.0, "creditAmount": 15.0, "prevalentPaymentMode": "cash", "isMarkedPaid": false}` |
 | `amounts.subtotal` | number (decimale) | `820.0` |
 | `amounts.codeDiscount` | number (decimale) | `10.0` |
 | `amounts.discountCode` | string \| null | `ESTATE10` |
-| `amounts.manualDiscount` | AdjustmentInput (oggetto) \| null | `{"type": "percentage", "value": 5.0, "label": "Cliente abituale"}` |
+| `amounts.manualDiscount` | AdjustmentInput (oggetto) \| null | `{"type": "percentage", "value": 5.0, "label": null}` |
 | `amounts.manualDiscount.type` | string (enum AdjustmentType: percentage, amount) | `percentage` |
 | `amounts.manualDiscount.value` | number (decimale) | `5.0` |
-| `amounts.manualDiscount.label` | string \| null | `Cliente abituale` |
+| `amounts.manualDiscount.label` | string \| null (sempre null: il backend non la tiene) | `null` |
 | `amounts.manualDiscountAmount` | number (decimale) | `40.5` |
 | `amounts.surcharge` | AdjustmentInput (oggetto) \| null | `{"type": "amount", "value": 10.0, "label": "Pulizia cabina"}` |
 | `amounts.surcharge.type` | string (enum AdjustmentType: percentage, amount) | `amount` |
@@ -2894,7 +2894,9 @@ Dettaglio prenotazione: Salva e Salva ed esci (`ReservationsService.saveReservat
 corpo è sempre tutta la prenotazione letta, con le modifiche dell'utente e il resto com'era; `services` e `tables` non
 ci sono (per il backend assenti vuol dire invariati). Header `If-Match` con la `version` letta: se la prenotazione è
 cambiata dopo la lettura il backend risponde 412 `booking.version_conflict`. Il backend non manda l'header `ETag`: la
-nuova versione è nel corpo.
+nuova versione è nel corpo. La chiama anche Applica del popup "Applica sconto manuale": la prenotazione come era stata
+letta con solo il nuovo `manualDiscount` (`null` con il valore 0), senza le modifiche non ancora salvate della pagina;
+serve anche `bookings.pricing`.
 
 #### Payload
 
@@ -2944,7 +2946,7 @@ L'id della prenotazione va nell'indirizzo, la versione nell'header `If-Match` (e
   "manualDiscount": {
     "type": "percentage",
     "value": 5.0,
-    "label": "Cliente abituale"
+    "label": null
   },
   "surcharge": {
     "type": "amount",
@@ -2993,10 +2995,10 @@ L'id della prenotazione va nell'indirizzo, la versione nell'header `If-Match` (e
 | `spots[].additionals[].quantity` | number (intero, 1-100) | `2` |
 | `spots[].additionals[].dates` | string[] (date, AAAA-MM-GG; vuoto = tutto il soggiorno) | `["2027-07-15"]` |
 | `discountCode` | string \| null | `ESTATE10` |
-| `manualDiscount` | AdjustmentInput (oggetto) \| null | `{"type": "percentage", "value": 5.0, "label": "Cliente abituale"}` |
+| `manualDiscount` | AdjustmentInput (oggetto) \| null | `{"type": "percentage", "value": 5.0, "label": null}` |
 | `manualDiscount.type` | string (enum AdjustmentType: percentage, amount) | `percentage` |
 | `manualDiscount.value` | number (decimale) | `5.0` |
-| `manualDiscount.label` | string \| null | `Cliente abituale` |
+| `manualDiscount.label` | string \| null (il frontend la manda null: il backend non la tiene) | `null` |
 | `surcharge` | AdjustmentInput (oggetto) \| null | `{"type": "amount", "value": 10.0, "label": "Pulizia cabina"}` |
 | `surcharge.type` | string (enum AdjustmentType: percentage, amount) | `amount` |
 | `surcharge.value` | number (decimale) | `10.0` |

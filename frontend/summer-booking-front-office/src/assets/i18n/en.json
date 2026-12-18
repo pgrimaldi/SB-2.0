@@ -643,6 +643,14 @@
           "cancel": "Cancel",
           "confirm": "Confirm"
         },
+        "discount_popup": {
+          "title": "Apply manual discount",
+          "type": "Discount type",
+          "amount": "Fixed discount",
+          "percentage": "Percentage discount",
+          "value": "Discount value",
+          "apply": "Apply"
+        },
         "entrance_popup": {
           "title": "Mark entry",
           "spot": "On which spot should the entry be marked?",

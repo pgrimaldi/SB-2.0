@@ -2,6 +2,7 @@ import { HttpEvent, HttpRequest, HttpResponse } from '@angular/common/http';
 import { Observable, delay, of } from 'rxjs';
 import { isEmailAddress } from '../../../components/shared/forms/validators';
 import { Reservation } from '../../../entities/bookings/reservation';
+import { ReservationAdjustment } from '../../../entities/bookings/reservation-adjustment';
 import { ReservationDetailCustomer } from '../../../entities/bookings/reservation-detail-customer';
 import { ReservationDetailLine } from '../../../entities/bookings/reservation-detail-line';
 import { ReservationDetailService } from '../../../entities/bookings/reservation-detail-service';
@@ -15,6 +16,7 @@ import {
   AgreementBookingFilter,
   BookingTypologyFilter,
 } from '../../../entities/database/existing-booking-filters';
+import { AdjustmentType } from '../../../entities/enums/adjustment-type';
 import { BookingChannel } from '../../../entities/enums/booking-channel';
 import { CustomerTag } from '../../../entities/enums/customer-tag';
 import { DayPart } from '../../../entities/enums/day-part';
@@ -75,6 +77,16 @@ function instantOf(time: number): string {
 
 function round(amount: number): number {
   return Math.round(amount * 100) / 100;
+}
+
+/** What a manual discount or a surcharge is worth on the subtotal, as the backend. */
+function amountOf(adjustment: ReservationAdjustment | null, subtotal: number): number {
+  if (!adjustment?.value) {
+    return 0;
+  }
+  return adjustment.type === AdjustmentType.Percentage
+    ? round((subtotal * adjustment.value) / 100)
+    : adjustment.value;
 }
 
 function rowOf(idReservation: string): ReservationRow | null {
@@ -468,7 +480,17 @@ function savedOf(current: Reservation, body: SaveReservationRequest): Reservatio
   const customer = body.customer;
   const now = new Date().toISOString();
   const amounts = current.amounts;
-  const total = body.priceOverride ?? amounts?.subtotal ?? null;
+  const subtotal = amounts?.subtotal ?? 0;
+  const codeDiscount = amounts?.codeDiscount ?? 0;
+  const manualDiscountAmount = Math.min(
+    amountOf(body.manualDiscount, subtotal),
+    Math.max(0, subtotal - codeDiscount),
+  );
+  const surchargeAmount = amountOf(body.surcharge, subtotal);
+  const total = amounts
+    ? (body.priceOverride ??
+      Math.max(0, round(subtotal - codeDiscount - manualDiscountAmount + surchargeAmount)))
+    : null;
   return {
     ...current,
     isSeasonal: body.seasonal,
@@ -491,6 +513,10 @@ function savedOf(current: Reservation, body: SaveReservationRequest): Reservatio
             },
     amounts: amounts && {
       ...amounts,
+      manualDiscount: body.manualDiscount,
+      manualDiscountAmount,
+      surcharge: body.surcharge,
+      surchargeAmount,
       priceOverride: body.priceOverride,
       total,
       balanceDue: total === null ? amounts.balanceDue : round(total - (amounts.paid ?? 0)),

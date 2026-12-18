@@ -643,6 +643,14 @@
           "cancel": "Annulla",
           "confirm": "Conferma"
         },
+        "discount_popup": {
+          "title": "Applica sconto manuale",
+          "type": "Tipo di sconto",
+          "amount": "Sconto fisso",
+          "percentage": "Sconto in percentuale",
+          "value": "Valore sconto",
+          "apply": "Applica"
+        },
         "entrance_popup": {
           "title": "Segnala ingresso",
           "spot": "In quale postazione segnalare l'ingresso?",

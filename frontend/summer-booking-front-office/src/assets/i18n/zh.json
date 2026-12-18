@@ -643,6 +643,14 @@
           "cancel": "取消",
           "confirm": "确认"
         },
+        "discount_popup": {
+          "title": "应用手动折扣",
+          "type": "折扣类型",
+          "amount": "固定折扣",
+          "percentage": "百分比折扣",
+          "value": "折扣值",
+          "apply": "应用"
+        },
         "entrance_popup": {
           "title": "登记入场",
           "spot": "在哪个位置登记入场？",
