@@ -142,6 +142,13 @@ export class ReservationsService {
       `${environment.apiBaseUrl}/catalog/discounts/discount-combobox`,
       null,
     );
+
+  /** The active discounts with a code, their code as `value`: what the save of a booking takes. */
+  readonly discountCodeCombobox = (): Observable<ComboboxItem[]> =>
+    this.httpClient.post<ComboboxItem[]>(
+      `${environment.apiBaseUrl}/catalog/discounts/discount-code-combobox`,
+      null,
+    );
 }
 
 function sentReservationOf(request: SaveReservationRequest): SaveReservationRequest {

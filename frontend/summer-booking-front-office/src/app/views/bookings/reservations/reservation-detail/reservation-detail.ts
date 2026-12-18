@@ -56,6 +56,7 @@ import {
 } from '../../../../behaviours/validation/api-field-errors';
 import { ValidationTextBehaviour } from '../../../../behaviours/validation/validation-text.behaviour';
 import { ReservationCustomerBox } from '../../../../components/management/bookings/reservation-detail/reservation-customer-box/reservation-customer-box';
+import { ReservationDiscountCodePopup } from '../../../../components/management/bookings/reservation-detail/reservation-discount-code-popup/reservation-discount-code-popup';
 import { ReservationManualDiscountPopup } from '../../../../components/management/bookings/reservation-detail/reservation-manual-discount-popup/reservation-manual-discount-popup';
 import { ReservationEntrancesPopup } from '../../../../components/management/bookings/reservation-detail/reservation-entrances-popup/reservation-entrances-popup';
 import { reservationFormatsOf } from '../../../../components/management/bookings/reservation-detail/reservation-formats';
@@ -203,6 +204,7 @@ function originOf(state: unknown): ReservationDetailOrigin {
     PageSpinner,
     ReadonlyCheckbox,
     ReservationCustomerBox,
+    ReservationDiscountCodePopup,
     ReservationEntrancesPopup,
     ReservationManualDiscountPopup,
     ReservationPayments,
@@ -312,7 +314,9 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
             ? isClosed || !canReportEntrance
             : action === ReservationDetailAction.ApplyDiscount
               ? !this.canApplyDiscount()
-              : action === ReservationDetailAction.CheckOut && isClosed,
+              : action === ReservationDetailAction.ApplyDiscountCode
+                ? !this.isEditable()
+                : action === ReservationDetailAction.CheckOut && isClosed,
     }));
   });
   /**
@@ -353,6 +357,10 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
   protected readonly isDiscountAsked = signal(false);
   private readonly discountError = signal<ApiProblem | null>(null);
   protected readonly discountErrorMessage = this.errorText.message(this.discountError);
+  /** "Applica codice sconto": saved at once, as the booking was read with the new discount code. */
+  protected readonly isCodeAsked = signal(false);
+  private readonly codeError = signal<ApiProblem | null>(null);
+  protected readonly codeErrorMessage = this.errorText.message(this.codeError);
 
   private readonly draft = signal(new ReservationDetailDraft());
   private savedDraft = new ReservationDetailDraft();
@@ -571,36 +579,62 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
     } else if (action === ReservationDetailAction.ApplyDiscount) {
       this.discountError.set(null);
       this.isDiscountAsked.set(true);
+    } else if (action === ReservationDetailAction.ApplyDiscountCode) {
+      this.codeError.set(null);
+      this.isCodeAsked.set(true);
     }
   }
 
-  /**
-   * The booking as read, with only the new manual discount (`null` removes it): what the user changed
-   * and has not saved stays in the form, for Salva. A change made meanwhile by someone else reads the
-   * booking again, as Salva does.
-   */
+  /** The new manual discount (`null` removes it), saved at once. */
   protected applyDiscount(discount: ReservationAdjustment | null): void {
+    if (this.canApplyDiscount()) {
+      this.saveAsRead(
+        { manualDiscount: discount },
+        (problem) => this.discountError.set(problem),
+        () => this.isDiscountAsked.set(false),
+      );
+    }
+  }
+
+  /** The new discount code (`null` removes it), saved at once. */
+  protected applyDiscountCode(discountCode: string | null): void {
+    this.saveAsRead(
+      { discountCode },
+      (problem) => this.codeError.set(problem),
+      () => this.isCodeAsked.set(false),
+    );
+  }
+
+  /**
+   * The booking as read, with only `change`: what the user changed and has not saved stays in the
+   * form, for Salva. A change made meanwhile by someone else reads the booking again, as Salva does.
+   */
+  private saveAsRead(
+    change: Partial<SaveReservationRequest>,
+    showError: (problem: ApiProblem) => void,
+    close: () => void,
+  ): void {
     const reservation = this.reservation();
-    if (!reservation || !this.canApplyDiscount()) {
+    if (!reservation || !this.isEditable()) {
       return;
     }
-    const request = { ...this.requestOf(reservation, this.savedDraft), manualDiscount: discount };
+    const request = { ...this.requestOf(reservation, this.savedDraft), ...change };
     this.run(
       (idReservation) =>
         this.reservations.saveReservation(idReservation, request, reservation.version),
       (problem) => {
         if (problem.code === ApiErrorCode.BookingVersionConflict) {
           this.isConflictPending = true;
-          this.isDiscountAsked.set(false);
+          close();
           this.reload();
           return;
         }
         const [fieldError] = problem.errors ?? [];
-        this.discountError.set(
+        showError(
           fieldError ? { ...problem, code: fieldError.code, args: fieldError.args } : problem,
         );
       },
-      () => this.isDiscountAsked.set(false),
+      close,
     );
   }
 

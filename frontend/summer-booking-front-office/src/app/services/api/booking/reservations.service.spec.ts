@@ -80,15 +80,17 @@ describe('ReservationsService', () => {
     controller.verify();
   });
 
-  it('should read the affiliated hotels, the groups and the discounts of the dropdowns without a body', () => {
+  it('should read the affiliated hotels, the groups, the discounts and the discount codes of the dropdowns without a body', () => {
     const { reservations, controller, bodyOf } = setup();
     reservations.agreementPartnerCombobox().subscribe();
     reservations.groupCombobox().subscribe();
     reservations.discountCombobox().subscribe();
+    reservations.discountCodeCombobox().subscribe();
 
     expect(bodyOf('/catalog/agreement-partners/agreement-partner-combobox')).toBeNull();
     expect(bodyOf('/booking/groups/group-combobox')).toBeNull();
     expect(bodyOf('/catalog/discounts/discount-combobox')).toBeNull();
+    expect(bodyOf('/catalog/discounts/discount-code-combobox')).toBeNull();
     controller.verify();
   });
 

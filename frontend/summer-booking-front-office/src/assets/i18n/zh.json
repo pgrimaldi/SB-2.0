@@ -643,6 +643,12 @@
           "cancel": "取消",
           "confirm": "确认"
         },
+        "code_popup": {
+          "title": "使用折扣代码",
+          "code": "选择折扣代码",
+          "none": "无代码",
+          "apply": "应用"
+        },
         "discount_popup": {
           "title": "应用手动折扣",
           "type": "折扣类型",

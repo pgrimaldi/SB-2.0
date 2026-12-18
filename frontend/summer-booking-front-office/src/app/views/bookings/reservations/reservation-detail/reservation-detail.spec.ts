@@ -151,6 +151,7 @@ describe('ReservationDetail', () => {
             checkOut,
             reportEntrance,
             agreementPartnerCombobox: () => of([]),
+            discountCodeCombobox: () => of([{ id: 'd1', value: 'PROMO10' }]),
           },
         },
         { provide: AuthBehaviour, useValue: { user: signal({ propertyId: 'p1' }) } },
@@ -521,6 +522,36 @@ describe('ReservationDetail', () => {
     expect(saveReservation).toHaveBeenCalledWith(
       ID_RESERVATION,
       expect.objectContaining({ manualDiscount: null }),
+      3,
+    );
+  });
+
+  it('should save from Applica codice sconto only the new code on the booking as read, starting from its code and removing it with Nessun codice', async () => {
+    const { harness, chooseAction, saveReservation } = await setup({
+      answer: of({ ...BOOKING, amounts: { ...BOOKING.amounts!, discountCode: 'ESTATE10' } }),
+    });
+    const popup = () => document.querySelector<HTMLElement>('.reservation__discount__code__popup')!;
+
+    await chooseAction(7);
+    expect(popup().querySelector('.mat-mdc-select-value')?.textContent?.trim()).toBe('ESTATE10');
+    popup().querySelector<HTMLElement>('mat-select')!.click();
+    await harness.fixture.whenStable();
+    const options = [...document.querySelectorAll<HTMLElement>('mat-option')];
+    expect(options.map((option) => option.textContent?.trim())).toEqual([
+      'management.bookings.reservation_detail.code_popup.none',
+      'ESTATE10',
+      'PROMO10',
+    ]);
+    options[0].click();
+    await harness.fixture.whenStable();
+    popup()
+      .querySelector<HTMLButtonElement>('.reservation__discount__code__popup__buttons button')!
+      .click();
+    await harness.fixture.whenStable();
+
+    expect(saveReservation).toHaveBeenCalledWith(
+      ID_RESERVATION,
+      expect.objectContaining({ discountCode: null, note: 'Prima fila' }),
       3,
     );
   });

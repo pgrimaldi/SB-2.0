@@ -904,6 +904,36 @@ Nessun payload.
 
 ## Dettaglio prenotazione
 
+### POST `/api/catalog/discounts/discount-code-combobox`
+
+**Payload JSON**
+
+Nessun payload.
+
+**Response JSON**
+
+```json
+[
+  {
+    "id": "string (UUID)",
+    "value": "string"
+  }
+]
+```
+
+**Payload tabella**
+
+Nessun payload.
+
+**Response tabella**
+
+| Campo | Tipo |
+|---|---|
+| `[].id` | string (UUID) |
+| `[].value` | string |
+
+## Dettaglio prenotazione
+
 ### GET `/api/booking/reservations/{id}`
 
 **Payload JSON**

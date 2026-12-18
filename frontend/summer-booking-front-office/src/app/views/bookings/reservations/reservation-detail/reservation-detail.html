@@ -245,6 +245,14 @@
     [(value)]="idEntranceChoice"
   />
 </app-confirm-popup>
+<app-reservation-discount-code-popup
+  [pathIcon]="closeIcon"
+  [discountCode]="reservation()?.amounts?.discountCode ?? null"
+  [isLoading]="isActing()"
+  [error]="codeErrorMessage()"
+  [(open)]="isCodeAsked"
+  (applied)="applyDiscountCode($event)"
+/>
 <app-reservation-manual-discount-popup
   [pathIcon]="closeIcon"
   [discount]="reservation()?.amounts?.manualDiscount ?? null"

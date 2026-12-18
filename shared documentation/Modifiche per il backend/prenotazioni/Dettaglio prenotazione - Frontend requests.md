@@ -10,6 +10,7 @@ freccia "Apri prenotazione" di ogni riga della tabella Prenotazioni (`/bookings/
 prenotazione con `GET /api/booking/reservations/{id}`, che esiste già e dà quasi tutto: questo documento chiede i
 **cinque dati che mancano**, tutti nella stessa risposta, così la pagina si apre con una chiamata sola. Chiede anche il
 **pacchetto delle righe importate** dal vecchio gestionale (sezione 6): senza, quelle prenotazioni non si salvano.
+Chiede infine la **tendina dei codici sconto** del popup "Applica codice sconto" (sezione 7).
 
 ## Riepilogo
 
@@ -21,6 +22,7 @@ prenotazione con `GET /api/booking/reservations/{id}`, che esiste già e dà qua
 | 4 | GET | `/api/booking/reservations/{id}` | Un campo in più in `customer`, `marketingConsent`: il consenso del cliente alle comunicazioni marketing |
 | 5 | GET | `/api/booking/reservations/{id}` | Un campo in più, `moves`: gli spostamenti fatti con "Sposta" |
 | 6 | Dati | `booking.lines.price_list_id` | Il pacchetto delle righe importate dal vecchio gestionale, oggi vuoto: così `lines[].priceListId` non è `null` e la prenotazione si salva |
+| 7 | POST | `/api/catalog/discounts/discount-code-combobox` | Nuova: i codici degli sconti attivi con codice, per la tendina di "Applica codice sconto" |
 
 Regole comuni alle sezioni da 1 a 5, che aggiungono campi alla risposta:
 
@@ -224,6 +226,62 @@ L'agente chiede allo sviluppatore anche ogni altra cosa interna al backend che q
 - Con questi dati la pagina mostra il pacchetto nella tendina "Pacchetto" di ogni postazione e Salva funziona anche
   sulle prenotazioni importate.
 
+## 7. POST `/api/catalog/discounts/discount-code-combobox`
+
+### Cosa ci serve
+
+- Una rotta nuova nel gruppo `/api/catalog/discounts` (`Module.Catalog/Endpoints/DiscountEndpoints.cs:19`), con il
+  permesso `catalog.read` come le altre letture del gruppo (`DiscountEndpoints.cs:17`) e come
+  `POST /api/catalog/agreement-partners/agreement-partner-combobox`
+  (`Module.Catalog/Endpoints/AgreementEndpoints.cs:30-33`). Lo stabilimento è quello del token (`CurrentProperty`,
+  `Module.Catalog/Application/Services/CurrentProperty.cs:23` e `:34`): il frontend non lo manda mai.
+- È la tendina del popup "Applica codice sconto" (voce di "Cosa vuoi fare?" della pagina). Il codice scelto va in
+  `discountCode` di `PUT /api/booking/reservations/{id}` (`SaveReservationRequest`,
+  `Module.Booking/Application/Dtos/ReservationDtos.cs:111`), che cerca lo sconto per codice
+  (`PublicCatalogRepository.FindDiscountByCodeAsync`,
+  `Module.Catalog/Infrastructure/Repositories/PublicCatalogRepository.cs:175-179`) e accetta solo quelli con
+  `RequiresCode` (`Module.Catalog/Application/Services/QuoteService.cs:480`). Per questo la tendina dà il **codice**
+  come `value`, non il nome come `discount-combobox` della pagina Prenotazioni.
+- Come le altre tendine del backend non ha corpo né paginazione e risponde con **tutti** gli sconti che vanno bene, in
+  `ComboboxItem` (`Shared/Dtos/TableQuery.cs:41`).
+- Le voci sono gli sconti dello stabilimento non eliminati (il filtro globale di `ISoftDeletable`,
+  `Module.Catalog/Domain/Entities/Discount.cs:12`) con `RequiresCode` `true` (`Discount.cs:26`) e `IsActive` `true`
+  (`Discount.cs:31`). Niente altri filtri: date, giorni della settimana, fasce orarie, canale e utilizzi rimasti li
+  controlla il salvataggio della prenotazione, che risponde 422 `pricing.discount_not_valid`
+  (`Module.Catalog/Domain/CatalogErrors.cs:100`) o 409 `booking.discount_exhausted`
+  (`Module.Booking/Domain/BookingErrors.cs:56`); il frontend mostra il messaggio nel popup.
+- In ordine di codice crescente, con l'ordinamento naturale come la tabella della pagina Sconti e voucher
+  (`NaturalSort.Collation`, `Module.Catalog/Infrastructure/Repositories/DiscountRepository.cs:72-74`), e poi per id.
+
+### Richiesta
+
+`POST /api/catalog/discounts/discount-code-combobox` senza corpo e senza parametri.
+
+### Risposta
+
+200 con un array, senza un oggetto che lo contiene; `[]` se lo stabilimento non ha sconti attivi con codice.
+
+```json
+[
+  { "id": "5d8e2a10-4c3b-4a9f-8e2d-1b0c9a8f7e14", "value": "ESTATE10" },
+  { "id": "5d8e2a10-4c3b-4a9f-8e2d-1b0c9a8f7e12", "value": "PROMO10" }
+]
+```
+
+| Campo | Tipo | Regola |
+|---|---|---|
+| `id` | string (UUID) | `PublicId` dello sconto, lo stesso di `idVoucher` di `voucher-list` e di `GET /api/catalog/discounts/{id}` |
+| `value` | string | Il codice (`Code`) così come è salvato; al massimo 60 caratteri (`Discount.CodeMaxLength`, `Discount.cs:44`) |
+
+### Errori
+
+| Stato | Codice | Quando |
+|---|---|---|
+| 401 | `auth.unauthenticated` | Senza token valido |
+| 403 | `auth.forbidden` | Senza `catalog.read` |
+| 403 | `catalog.property_required` | Token senza stabilimento (`CurrentProperty.cs:23`) |
+| 404 | `catalog.property_not_found` | Lo stabilimento del token non c'è più (`CurrentProperty.cs:34`) |
+
 ## Esempio
 
 Estratto della risposta di `GET /api/booking/reservations/{id}` (i campi che non compaiono restano come oggi):
@@ -299,6 +357,11 @@ Estratto della risposta di `GET /api/booking/reservations/{id}` (i campi che non
   la casella Marketing (spuntata solo con `granted`) e `moves` per "Spostamenti effettuati". Finché non ci sono li
   considera vuoti (`null` o `[]`); con i suoi mock ci sono già.
 - Date e ore si mostrano nel fuso orario del browser, come nelle altre pagine.
+- "Applica codice sconto" legge la tendina della sezione 7 a ogni apertura del popup: prima voce "Nessun codice", poi
+  i codici; parte dal codice della prenotazione (`amounts.discountCode`). Applica salva subito con
+  `PUT /api/booking/reservations/{id}`: la prenotazione come è stata letta con solo il nuovo `discountCode` (`null` con
+  "Nessun codice"). Finché la tendina non c'è, il frontend usa i suoi mock e con il backend vero mostra l'errore sotto
+  la tendina.
 
 ## Verifica
 
@@ -329,3 +392,11 @@ una prenotazione di Mario Rossi sulla postazione 12 della Fila 2 dal 4 al 5 giug
 9. `PUT /api/booking/reservations/{id}` con quella prenotazione come è stata letta (e `If-Match`) non risponde più 400
    con `validation.required` su `priceListId`, e `POST /api/booking/reservations/{id}/move` su una sua postazione
    risponde come per le altre prenotazioni.
+10. Con gli sconti "PROMO10" (con codice, attivo), "ESTATE10" (con codice, attivo, fuori dalle date di oggi), "VIP"
+    (con codice, disattivato), "Settembre" (automatico, senza codice) e uno con codice eliminato,
+    `POST /api/catalog/discounts/discount-code-combobox` dà due `{ id, value }`: `ESTATE10` e poi `PROMO10`, con i loro
+    `PublicId`. Gli sconti di un altro stabilimento non ci sono mai; senza sconti attivi con codice risponde `[]`.
+11. Con un token senza `catalog.read` la tendina risponde 403 `auth.forbidden`, senza token valido 401
+    `auth.unauthenticated`.
+12. Il `value` di una voce mandato come `discountCode` nella `PUT` di una prenotazione nelle date del codice la salva
+    con quello sconto (`amounts.discountCode` e `amounts.codeDiscount`).

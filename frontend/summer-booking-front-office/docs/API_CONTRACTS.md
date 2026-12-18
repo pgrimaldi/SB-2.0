@@ -2544,6 +2544,42 @@ Stato: 200 OK.
 | `id` | string (UUID) | `5d8e2a10-4c3b-4a9f-8e2d-1b0c9a8f7e11` |
 | `value` | string | `Estate 2026` |
 
+### POST `/api/catalog/discounts/discount-code-combobox`
+
+Dettaglio prenotazione: i codici sconto per la tendina del popup "Applica codice sconto"
+(`ReservationsService.discountCodeCombobox`), letta a ogni apertura del popup; se la chiamata fallisce, sotto la tendina
+compare l'errore e aprendola si rilegge. La prima voce, "Nessun codice", la aggiunge il frontend, e il codice della
+prenotazione è una voce anche se non è più attivo. Il `value` scelto va in `discountCode` della PUT della prenotazione.
+API chiesta al backend (`Modifiche per il backend/prenotazioni/Dettaglio prenotazione - Frontend requests.md`, sezione
+7): finché non c'è, sotto la tendina compare l'errore. Permesso `catalog.read`; solo gli sconti attivi con un codice da
+digitare, ordinati per codice.
+
+#### Payload
+
+Nessun corpo né parametri: lo stabilimento viene dal token.
+
+#### Response
+
+Stato: 200 OK.
+
+```json
+[
+  {
+    "id": "5d8e2a10-4c3b-4a9f-8e2d-1b0c9a8f7e14",
+    "value": "ESTATE10"
+  },
+  {
+    "id": "5d8e2a10-4c3b-4a9f-8e2d-1b0c9a8f7e12",
+    "value": "PROMO10"
+  }
+]
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `id` | string (UUID) | `5d8e2a10-4c3b-4a9f-8e2d-1b0c9a8f7e14` |
+| `value` | string (il codice) | `ESTATE10` |
+
 ### GET `/api/booking/reservations/{id}`
 
 Dettaglio prenotazione: la prenotazione aperta dalla freccia della tabella Prenotazioni (`ReservationsService.reservation`), letta all'apertura della pagina e di nuovo con Riprova. Permesso `bookings.read`; header `ETag` con la versione, che c'è anche nel corpo (`version`). Senza il permesso `bookings.amounts` `amounts` è null; senza i permessi dei contatti i dati del cliente sono null ma l'oggetto `customer` resta; `customer` null è un utente generico. `receipts`, `entrances`, `updatedByName`, `customer.marketingConsent` e `moves` sono chiesti al backend (`Modifiche per il backend/prenotazioni/Dettaglio prenotazione - Frontend requests.md`): finché non ci sono la pagina li mostra vuoti; con i mock ci sono.
@@ -2896,7 +2932,8 @@ ci sono (per il backend assenti vuol dire invariati). Header `If-Match` con la `
 cambiata dopo la lettura il backend risponde 412 `booking.version_conflict`. Il backend non manda l'header `ETag`: la
 nuova versione è nel corpo. La chiama anche Applica del popup "Applica sconto manuale": la prenotazione come era stata
 letta con solo il nuovo `manualDiscount` (`null` con il valore 0), senza le modifiche non ancora salvate della pagina;
-serve anche `bookings.pricing`.
+serve anche `bookings.pricing`. La chiama anche Applica del popup "Applica codice sconto": la prenotazione come era
+stata letta con solo il nuovo `discountCode` (il `value` di `discount-code-combobox`, `null` con "Nessun codice").
 
 #### Payload
 

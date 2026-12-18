@@ -33,9 +33,9 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
   Applica codice sconto, Applica sconto, Aggiungi incremento, Stampa, Storico, Rinnova prenotazione, Cancella
   prenotazione. Ognuna ha la sua icona azzurra (`GeneralIcon_Calendar`, `ReservationDetail_Clipboard`,
   `ReservationDetail_Payment`, `Beachmap_Print`, `ReservationDetail_Renew`, `ReservationDetail_Cancel`). Tutte le
-  voci sono attive, tranne Check-In quando il check-in è già fatto, Segnala ingresso nei casi sotto e Applica sconto
-  senza i permessi. Per ora chiamano un'API solo Check-In, Check-Out, Segnala ingresso e Applica sconto: le altre
-  chiudono soltanto il menu, finché non vengono collegate, una alla volta.
+  voci sono attive, tranne Check-In quando il check-in è già fatto, Segnala ingresso nei casi sotto e Applica sconto e
+  Applica codice sconto senza i permessi. Per ora chiamano un'API solo Check-In, Check-Out, Segnala ingresso, Applica
+  sconto e Applica codice sconto: le altre chiudono soltanto il menu, finché non vengono collegate, una alla volta.
 - Colonna di sinistra:
   - Informazioni cliente (`app-reservation-customer-box`): matita, Marketing (spuntata solo con `marketingConsent`
     `granted`), Nome e cognome, Cellulare (prefisso e numero), Email; Utente generico (acceso senza `customer`),
@@ -157,6 +157,26 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
 - Spenta come Salva (senza `bookings.write` o `bookings.amounts`, nel cestino o cancellata) e senza
   `bookings.pricing`, che il backend vuole per cambiare lo sconto manuale (403 `booking.pricing_forbidden`).
 
+## Applica codice sconto
+
+- Apre "Applica codice sconto" (`app-reservation-discount-code-popup`, testi `code_popup`): una tendina
+  (`app-filled-select`, "Seleziona codice sconto") con prima "Nessun codice" e poi i codici degli sconti attivi con un
+  codice da digitare di Sconti e voucher, letti a ogni apertura con
+  `POST /api/catalog/discounts/discount-code-combobox` (`ReservationsService.discountCodeCombobox`, `{ id, value }` con
+  il codice come `value`). L'API è chiesta al backend (`Dettaglio prenotazione - Frontend requests.md`, sezione 7):
+  finché non c'è, con il backend vero sotto la tendina compare l'errore e aprendola si rilegge.
+- Sconti e voucher nel backend sono la stessa cosa (`Discount`): qui solo quelli con `RequiresCode` e attivi, perché il
+  backend applica con un codice solo quelli. Date, giorni e utilizzi del codice li controlla il salvataggio: 422
+  `pricing.discount_not_valid` o 409 `booking.discount_exhausted`, con il messaggio nel popup.
+- Parte dal codice della prenotazione (`amounts.discountCode`), che resta una voce anche se non è più attivo; senza
+  codice parte vuota e Applica è spento.
+- Applica salva subito con `PUT /api/booking/reservations/{id}`, come Applica sconto: la prenotazione come era stata
+  letta con solo il nuovo `discountCode` (`null` con "Nessun codice": il backend può rimettere da solo uno sconto
+  automatico valido), la `version` letta, e le modifiche non ancora salvate restano nella pagina. Spinner su Applica,
+  errori nel popup, `booking.version_conflict` come Salva.
+- Spenta come Salva (senza `bookings.write` o `bookings.amounts`, nel cestino o cancellata); la tendina vuole
+  `catalog.read`.
+
 ## Permessi
 
 - La rotta vuole `bookings.read` (`bookingsPageGuard`); senza, la freccia della tabella Prenotazioni è spenta.
@@ -165,7 +185,8 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
   toglierebbe i prezzi scritti a mano, che senza quel permesso non si leggono) e per le prenotazioni nel cestino o
   cancellate. Prezzo applicato è spento senza `bookings.pricing`.
 - Check-In, Check-Out e Segnala ingresso di "Cosa vuoi fare?" sono spente senza `bookings.checkin`.
-- Applica sconto è spenta come Salva e in più senza `bookings.pricing`.
+- Applica sconto è spenta come Salva e in più senza `bookings.pricing`; Applica codice sconto come Salva, e la sua
+  tendina vuole `catalog.read`.
 
 ## API
 

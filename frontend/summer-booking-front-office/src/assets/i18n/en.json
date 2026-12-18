@@ -643,6 +643,12 @@
           "cancel": "Cancel",
           "confirm": "Confirm"
         },
+        "code_popup": {
+          "title": "Apply discount code",
+          "code": "Select discount code",
+          "none": "No code",
+          "apply": "Apply"
+        },
         "discount_popup": {
           "title": "Apply manual discount",
           "type": "Discount type",

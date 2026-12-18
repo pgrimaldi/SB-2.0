@@ -46,6 +46,7 @@ import {
 } from '../database/database.mock';
 import { MockFieldError, problem } from '../errors/problem.mock';
 import { DEMO_PROPERTY } from '../properties/properties.mock';
+import { codeDiscountOf } from '../vouchers/vouchers.mock';
 import { bookedOccupants } from './booking-map.mock';
 import { GROUPS } from './groups.mock';
 import { bookingOf, filterDataOf } from './reservations.mock';
@@ -481,7 +482,11 @@ function savedOf(current: Reservation, body: SaveReservationRequest): Reservatio
   const now = new Date().toISOString();
   const amounts = current.amounts;
   const subtotal = amounts?.subtotal ?? 0;
-  const codeDiscount = amounts?.codeDiscount ?? 0;
+  const codeDiscount = !body.discountCode
+    ? 0
+    : body.discountCode === amounts?.discountCode
+      ? (amounts.codeDiscount ?? 0)
+      : (codeDiscountOf(body.discountCode, subtotal) ?? 0);
   const manualDiscountAmount = Math.min(
     amountOf(body.manualDiscount, subtotal),
     Math.max(0, subtotal - codeDiscount),
@@ -513,6 +518,8 @@ function savedOf(current: Reservation, body: SaveReservationRequest): Reservatio
             },
     amounts: amounts && {
       ...amounts,
+      discountCode: body.discountCode,
+      codeDiscount,
       manualDiscount: body.manualDiscount,
       manualDiscountAmount,
       surcharge: body.surcharge,
@@ -588,6 +595,15 @@ export const saveReservationMock = (
   const customer = body.customer;
   if (customer && !customer.isGeneric && !customer.customerId && !customer.fullName?.trim()) {
     return problem(request, 422, ApiErrorCode.BookingCustomerNameRequired);
+  }
+  const amounts = current.amounts;
+  if (
+    amounts &&
+    body.discountCode &&
+    body.discountCode !== amounts.discountCode &&
+    codeDiscountOf(body.discountCode, amounts.subtotal ?? 0) === null
+  ) {
+    return problem(request, 422, ApiErrorCode.PricingDiscountNotValid);
   }
   const saved = savedOf(current, body);
   savedReservations.set(idReservation, saved);
