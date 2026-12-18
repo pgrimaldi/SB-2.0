@@ -60,6 +60,14 @@ describe('ReservationsService', () => {
     controller.verify();
   });
 
+  it('should renew the bookings for the next season sending only their ids', () => {
+    const { reservations, controller, bodyOf } = setup();
+    reservations.renewReservations(['b1', 'b2']).subscribe();
+
+    expect(bodyOf('/booking/reservations/renew')).toEqual({ ids: ['b1', 'b2'] });
+    controller.verify();
+  });
+
   it('should send the search, filters, sorting and format of the table to export-booking-list, asking for a file', () => {
     const { reservations, controller } = setup();
     const request: BookingListExportRequest = {

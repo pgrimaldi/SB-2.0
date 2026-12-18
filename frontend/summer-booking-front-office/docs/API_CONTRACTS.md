@@ -2420,7 +2420,7 @@ Il corpo è il file (binario), non JSON.
 
 ### POST `/api/booking/reservations/bulk-delete`
 
-Prenotazioni: sposta nel cestino le prenotazioni di una riga o delle righe scelte (`ReservationsService.deleteReservations`). Se almeno una ha un incasso, il popup di annullamento sceglie fra "Annulla le transazioni" (`refund` e `voidReceipts` `true`: rimborso degli incassi e annullo degli scontrini, solo con `payments.refund`) e il voucher (`isVoucher` `true`), con una percentuale (`voucherPercentageValue`) o uno sconto esistente della tendina "Voucher e sconti esistenti" (`idVoucher`), mai tutti e due; senza incassi `refund`, `voidReceipts` e `isVoucher` sono `false`, `voucherPercentageValue` e `idVoucher` `null`. `voidReceipts` al posto di `refund`, i campi del voucher e l'annullo dei link di pagamento in attesa sono chiesti al backend (`Modifiche per il backend/prenotazioni/Prenotazioni - Frontend requests.md`, sezione 4): finché non ci sono, `voidReceipts` annulla solo gli scontrini e il backend ignora il voucher. Il frontend legge solo `succeeded` e `failed`.
+Prenotazioni: sposta nel cestino le prenotazioni di una riga o delle righe scelte (`ReservationsService.deleteReservations`); la chiama anche "Cancella prenotazione" di "Cosa vuoi fare?" del Dettaglio prenotazione, con il suo solo id e lo stesso popup, e se riesce la pagina torna a quella da cui si è aperta. Se almeno una ha un incasso, il popup di annullamento sceglie fra "Annulla le transazioni" (`refund` e `voidReceipts` `true`: rimborso degli incassi e annullo degli scontrini, solo con `payments.refund`) e il voucher (`isVoucher` `true`), con una percentuale (`voucherPercentageValue`) o uno sconto esistente della tendina "Voucher e sconti esistenti" (`idVoucher`), mai tutti e due; senza incassi `refund`, `voidReceipts` e `isVoucher` sono `false`, `voucherPercentageValue` e `idVoucher` `null`. `voidReceipts` al posto di `refund`, i campi del voucher e l'annullo dei link di pagamento in attesa sono chiesti al backend (`Modifiche per il backend/prenotazioni/Prenotazioni - Frontend requests.md`, sezione 4): finché non ci sono, `voidReceipts` annulla solo gli scontrini e il backend ignora il voucher. Il frontend legge solo `succeeded` e `failed`.
 
 #### Payload
 
@@ -2479,6 +2479,61 @@ Stato: 200 OK.
 | `refundPendingOnline` | number (non letto) | `0` |
 | `receiptsVoided` | number (intero, non letto) | `0` |
 | `receiptsVoidPending` | number (intero, non letto) | `0` |
+
+### POST `/api/booking/reservations/renew`
+
+Prenotazioni: rinnova per la stagione successiva le prenotazioni di una riga o delle righe scelte (`ReservationsService.renewReservations`); la chiama anche "Rinnova prenotazione" di "Cosa vuoi fare?" del Dettaglio prenotazione, con il suo solo id. Sempre dopo il popup "Vuoi rinnovare per la stagione successiva?" (No e Sì). Esegue quello che può: ogni prenotazione si salva da sola e quelle non rinnovate tornano in `failed` con il motivo; la pagina le elenca nel popup "Impossibile effettuare il rinnovo della prenotazione" (`app-failure-popup`) con nome, date e motivo, e se alcune sono riuscite dice quante ("Rinnovate 2 prenotazioni su 3"). Se sono riuscite tutte compare "Rinnovo della prenotazione effettuato con successo" (`app-centered-message-popup`; al plurale "delle prenotazioni"). Senza le date della stagione successiva risponde 422 `booking.next_season_missing` e non rinnova niente: lo stesso popup mostra il messaggio. È l'API del backend così com'è; permesso `bookings.move`.
+
+#### Payload
+
+```json
+{
+  "ids": [
+    "3d1e5f7a-9b2c-4d6e-8f1a-2b3c4d5e6f70",
+    "7a8b9c0d-1e2f-4a3b-9c4d-5e6f7a8b9c01"
+  ]
+}
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `ids` | string[] (UUID, da 1 a 300) | `["3d1e5f7a-9b2c-4d6e-8f1a-2b3c4d5e6f70", "7a8b9c0d-1e2f-4a3b-9c4d-5e6f7a8b9c01"]` |
+
+#### Response
+
+Stato: 200 OK.
+
+```json
+{
+  "succeeded": [
+    {
+      "sourceId": "3d1e5f7a-9b2c-4d6e-8f1a-2b3c4d5e6f70",
+      "reservationId": "5c6d7e8f-9a0b-4c1d-8e2f-3a4b5c6d7e80",
+      "bookingNumber": "LDM-0043",
+      "total": 780.0
+    }
+  ],
+  "failed": [
+    {
+      "id": "7a8b9c0d-1e2f-4a3b-9c4d-5e6f7a8b9c01",
+      "code": "booking.already_renewed",
+      "args": null
+    }
+  ]
+}
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `succeeded[]` | RenewedDto[] (array di oggetti, anche vuoto; se ne legge solo il numero) | `[{"sourceId": "3d1e5f7a-9b2c-4d6e-8f1a-2b3c4d5e6f70", "reservationId": "5c6d7e8f-9a0b-4c1d-8e2f-3a4b5c6d7e80", "bookingNumber": "LDM-0043", "total": 780.0}]` |
+| `succeeded[].sourceId` | string (UUID, la prenotazione rinnovata; non letto) | `3d1e5f7a-9b2c-4d6e-8f1a-2b3c4d5e6f70` |
+| `succeeded[].reservationId` | string (UUID, la prenotazione nuova; non letto) | `5c6d7e8f-9a0b-4c1d-8e2f-3a4b5c6d7e80` |
+| `succeeded[].bookingNumber` | string (non letto) | `LDM-0043` |
+| `succeeded[].total` | number o null (null senza `bookings.amounts`; non letto) | `780.0` |
+| `failed[]` | BulkFailure[] (array di oggetti, anche vuoto) | `[{"id": "7a8b9c0d-1e2f-4a3b-9c4d-5e6f7a8b9c01", "code": "booking.already_renewed", "args": null}]` |
+| `failed[].id` | string (UUID) | `7a8b9c0d-1e2f-4a3b-9c4d-5e6f7a8b9c01` |
+| `failed[].code` | string | `booking.already_renewed` |
+| `failed[].args` | object o null (non letto) | `null` |
 
 ### POST `/api/booking/groups/group-combobox`
 
@@ -2934,6 +2989,8 @@ nuova versione è nel corpo. La chiama anche Applica del popup "Applica sconto m
 letta con solo il nuovo `manualDiscount` (`null` con il valore 0), senza le modifiche non ancora salvate della pagina;
 serve anche `bookings.pricing`. La chiama anche Applica del popup "Applica codice sconto": la prenotazione come era
 stata letta con solo il nuovo `discountCode` (il `value` di `discount-code-combobox`, `null` con "Nessun codice").
+La chiama anche Aggiungi del popup "Aggiungi incremento manuale": la prenotazione come era stata letta con solo il nuovo
+`surcharge` (`label` com'era letta, `null` con il valore 0); serve anche `bookings.pricing`.
 
 #### Payload
 

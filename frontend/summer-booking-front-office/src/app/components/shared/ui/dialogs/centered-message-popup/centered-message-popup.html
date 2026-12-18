@@ -1,0 +1,9 @@
+<ng-template #content>
+  <div class="centered__message__popup">
+    @if (title()) {
+      <h2 class="centered__message__popup__title">{{ title() }}</h2>
+    }
+    <p class="centered__message__popup__text">{{ text() }}</p>
+    <app-button (clicked)="close()">{{ texts()?.close }}</app-button>
+  </div>
+</ng-template>

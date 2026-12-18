@@ -138,6 +138,11 @@
       "spot_unavailable": "Ein oder mehrere Plätze sind an den Tagen der Buchung nicht mehr frei.",
       "version_conflict": "Eine Buchung wurde inzwischen geändert: Versuche es noch einmal.",
       "reservation_cancelled": "Die Buchung ist storniert und kann nicht geändert werden.",
+      "already_renewed": "Eine oder mehrere Buchungen wurden schon erneuert.",
+      "next_season_missing": "Lege zuerst die Daten der nächsten Saison fest.",
+      "renewal_outside_next_season": "Eine oder mehrere Buchungen liegen, um ein Jahr verschoben, außerhalb der Daten der nächsten Saison.",
+      "renewal_period_missing": "In der nächsten Saison haben einige Tage einer oder mehrerer Buchungen keinen Zeitraum oder keinen Preis.",
+      "renewal_package_missing": "Das Paket einer oder mehrerer Buchungen ist nicht mehr in der Preisliste.",
       "line_not_found": "Der Platz gehört nicht mehr zur Buchung.",
       "day_not_in_reservation": "Der Tag gehört nicht zu den Tagen der Buchung.",
       "customer_not_found": "Der Kunde existiert nicht mehr.",
@@ -610,16 +615,46 @@
         "print": "Drucken",
         "go_to_trash": "Zum Papierkorb",
         "open": "Buchung öffnen",
+        "renew": "Buchung erneuern",
+        "renew_selected": "Auswahl erneuern",
+        "renew_popup": {
+          "one": "Für die nächste Saison erneuern?",
+          "many": "Die {{count}} Buchungen für die nächste Saison erneuern?",
+          "cancel": "Nein",
+          "confirm": "Ja"
+        },
+        "renew_failure": {
+          "one": "Die Buchung kann nicht erneuert werden",
+          "many": "Die Buchungen können nicht erneuert werden",
+          "count": "{renewed, plural, one {# von {total} Buchungen erneuert} other {# von {total} Buchungen erneuert}}",
+          "close": "OK",
+          "line": "{{name}}, {{from}} - {{to}}: {{reason}}",
+          "reasons": {
+            "not_found": "gibt es nicht mehr",
+            "cancelled": "storniert",
+            "already_renewed": "schon erneuert",
+            "outside_next_season": "Daten außerhalb der nächsten Saison",
+            "period_missing": "Tage ohne Zeitraum oder Preis in der nächsten Saison",
+            "package_missing": "Paket nicht mehr in der Preisliste",
+            "spot_unavailable": "Platz in der nächsten Saison belegt",
+            "area_full": "Bereich in der nächsten Saison voll"
+          }
+        },
+        "renewed": {
+          "one": "Buchung erfolgreich erneuert",
+          "many": "Buchungen erfolgreich erneuert",
+          "close": "OK"
+        },
         "cancel": {
           "one": {
             "title": "Buchung stornieren?",
-            "text": "Du **stornierst die Buchung von {{name}}**.\nIhre offene Zahlungsanforderung wird ebenfalls storniert.\nDie Buchung ist bereits bezahlt: Du kannst auch die Transaktionen stornieren oder einen Gutschein für den Kunden erstellen.\nDie Aktion ist **unwiderruflich**.",
-            "unpaid_text": "Du stornierst die ausgewählte Buchung. Ihre offenen Zahlungsanforderungen werden ebenfalls storniert. Die Aktion ist **unwiderruflich**."
+            "text": "Du **stornierst die Buchung von {{name}}**.\nIhre offene Zahlungsanforderung wird ebenfalls storniert.\nDie Buchung ist bereits bezahlt: Du kannst auch die Transaktionen stornieren oder einen Gutschein für den Kunden erstellen.\nDie Buchung kann 30 Tage lang aus dem Papierkorb wiederhergestellt werden, danach ist die Aktion **unwiderruflich**.",
+            "unpaid_text": "Du stornierst die ausgewählte Buchung. Ihre offenen Zahlungsanforderungen werden ebenfalls storniert. Die Buchung kann 30 Tage lang aus dem Papierkorb wiederhergestellt werden, danach ist die Aktion **unwiderruflich**."
           },
           "many": {
             "title": "Buchungen stornieren?",
-            "text": "Du **stornierst die ausgewählten Buchungen**.\nIhre offenen Zahlungsanforderungen werden ebenfalls storniert.\nDie ausgewählten Buchungen sind bereits bezahlt: Du kannst auch die Transaktionen stornieren oder einen Gutschein für den Kunden erstellen.\nDie Aktion ist **unwiderruflich**.",
-            "unpaid_text": "Du stornierst die ausgewählten Buchungen. Ihre offenen Zahlungsanforderungen werden ebenfalls storniert. Die Aktion ist **unwiderruflich**."
+            "text": "Du **stornierst die ausgewählten Buchungen**.\nIhre offenen Zahlungsanforderungen werden ebenfalls storniert.\nDie ausgewählten Buchungen sind bereits bezahlt: Du kannst auch die Transaktionen stornieren oder einen Gutschein für den Kunden erstellen.\nDie Buchungen können 30 Tage lang aus dem Papierkorb wiederhergestellt werden, danach ist die Aktion **unwiderruflich**.",
+            "unpaid_text": "Du stornierst die ausgewählten Buchungen. Ihre offenen Zahlungsanforderungen werden ebenfalls storniert. Die Buchungen können 30 Tage lang aus dem Papierkorb wiederhergestellt werden, danach ist die Aktion **unwiderruflich**."
           },
           "refund": "Transaktionen stornieren",
           "refund_info": "Mit dieser Option werden alle bereits geleisteten Zahlungen, soweit möglich, erstattet.",
@@ -656,6 +691,14 @@
           "percentage": "Prozentrabatt",
           "value": "Rabattwert",
           "apply": "Anwenden"
+        },
+        "surcharge_popup": {
+          "title": "Manuellen Aufschlag hinzufügen",
+          "type": "Aufschlagsart",
+          "amount": "Fester Aufschlag",
+          "percentage": "Prozentualer Aufschlag",
+          "value": "Aufschlagswert",
+          "apply": "Hinzufügen"
         },
         "entrance_popup": {
           "title": "Eintritt melden",

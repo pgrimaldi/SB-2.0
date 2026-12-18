@@ -29,11 +29,16 @@ import {
   ButtonSize,
 } from '../../../components/shared/ui/buttons/button/button';
 import { AlertPopup } from '../../../components/shared/ui/dialogs/alert-popup/alert-popup';
+import { CenteredMessagePopup } from '../../../components/shared/ui/dialogs/centered-message-popup/centered-message-popup';
+import { ConfirmPopup } from '../../../components/shared/ui/dialogs/confirm-popup/confirm-popup';
+import { FailurePopup } from '../../../components/shared/ui/dialogs/failure-popup/failure-popup';
 import {
   DateRangeSelect,
   DateRangeSelectOption,
 } from '../../../components/shared/ui/selects/date-range-select/date-range-select';
 import { TableHeadingAction } from '../../../components/shared/ui/tables/table/table-heading-action';
+import { TableIconAction } from '../../../components/shared/ui/tables/table/table-icon-action';
+import { IconButton } from '../../../components/shared/ui/buttons/icon-button/icon-button';
 import {
   Table,
   TableColumn,
@@ -43,6 +48,7 @@ import {
   TableRowId,
 } from '../../../components/shared/ui/tables/table/table';
 import { NO_VALUE } from '../../../components/shared/ui/texts/no-value';
+import { PageSpinner } from '../../../components/shared/ui/spinners/page-spinner/page-spinner';
 import { PageTitle } from '../../../components/shared/ui/titles/page-title/page-title';
 import { Permission } from '../../../entities/auth/permission';
 import { DeleteReservationsRequest } from '../../../entities/bookings/delete-reservations-request';
@@ -53,9 +59,10 @@ import { FilterField } from '../../../entities/enums/filter-field';
 import { PaymentStatus } from '../../../entities/enums/payment-status';
 import { ReservationDetailOrigin } from '../../../entities/enums/reservation-detail-origin';
 import { TrashOrigin } from '../../../entities/enums/trash-origin';
+import { ApiErrorCode } from '../../../entities/errors/api-error-codes';
 import { ApiProblem } from '../../../entities/errors/api-problem';
 import { MAX_BULK_ITEMS, PageFilter } from '../../../entities/pagination/page';
-import { BulkResult } from '../../../entities/shared/bulk-result';
+import { BulkFailure, BulkResult } from '../../../entities/shared/bulk-result';
 import { DateRange } from '../../../entities/shared/date-range';
 import { ReservationsService } from '../../../services/api/booking/reservations.service';
 import { toApiProblem } from '../../../services/api/errors/to-api-problem';
@@ -99,6 +106,31 @@ const CURRENCY = 'EUR';
 /** The name of the file when the server gives none, followed by its format. */
 const EXPORT_FALLBACK_NAME = 'prenotazioni';
 const OPEN_ICON = '/assets/images/GeneralIcon_ArrowRight.svg';
+const RENEW_ICON = '/assets/images/GeneralIcon_Renew.svg';
+const RENEW_FAILURE_TEXTS = 'management.bookings.reservations.renew_failure';
+/** Unicode first-strong isolate and its end: a name or a date keeps its order inside an Arabic line. */
+const ISOLATE_START = '\u2068';
+const ISOLATE_END = '\u2069';
+type RenewReason =
+  | 'not_found'
+  | 'cancelled'
+  | 'already_renewed'
+  | 'outside_next_season'
+  | 'period_missing'
+  | 'package_missing'
+  | 'spot_unavailable'
+  | 'area_full';
+/** The short reason of the bookings the backend did not renew; any other code shows its own message. */
+const RENEW_REASONS: Readonly<Partial<Record<string, RenewReason>>> = {
+  [ApiErrorCode.BookingReservationNotFound]: 'not_found',
+  [ApiErrorCode.BookingReservationCancelled]: 'cancelled',
+  [ApiErrorCode.BookingAlreadyRenewed]: 'already_renewed',
+  [ApiErrorCode.BookingRenewalOutsideNextSeason]: 'outside_next_season',
+  [ApiErrorCode.BookingRenewalPeriodMissing]: 'period_missing',
+  [ApiErrorCode.BookingRenewalPackageMissing]: 'package_missing',
+  [ApiErrorCode.BookingSpotUnavailable]: 'spot_unavailable',
+  [ApiErrorCode.BookingAreaFull]: 'area_full',
+};
 const SPOT_SEPARATOR = ', ';
 
 @Component({
@@ -106,13 +138,19 @@ const SPOT_SEPARATOR = ', ';
   imports: [
     AlertPopup,
     Button,
+    CenteredMessagePopup,
+    ConfirmPopup,
     DateRangeSelect,
+    FailurePopup,
+    IconButton,
+    PageSpinner,
     PageTitle,
     ReadErrorPopup,
     ReservationCancelPopup,
     ReservationFiltersPopup,
     Table,
     TableHeadingAction,
+    TableIconAction,
     TranslatePipe,
   ],
   templateUrl: './reservations.html',
@@ -163,6 +201,8 @@ export class Reservations {
   protected readonly isDownloadErrorShown = signal(false);
   protected readonly closeIcon = ['/assets/images/GeneralIcon_Close.svg'] as const;
   protected readonly trashIcon = '/assets/images/GeneralIcon_DeleteWhite.svg';
+  /** "Rinnova selezione", beside the buttons of the chosen rows. */
+  protected readonly renewSelectedIcon = ['/assets/images/GeneralIcon_RenewSelected.svg'] as const;
   /** [X, warning]. */
   protected readonly alertIcons = [
     '/assets/images/GeneralIcon_Close.svg',
@@ -259,9 +299,36 @@ export class Reservations {
     this.translateService.stream('management.bookings.reservations.open') as Observable<string>,
     { initialValue: '' },
   );
+  private readonly renewLabel = toSignal(
+    this.translateService.stream('management.bookings.reservations.renew') as Observable<string>,
+    { initialValue: '' },
+  );
   private readonly isReadDenied = inject(PermissionBehaviour).isDenied(Permission.BookingsRead);
+  protected readonly isRenewDenied = inject(PermissionBehaviour).isDenied(Permission.BookingsMove);
+  protected readonly isRenewAsked = signal(false);
+  protected readonly idBookingsToRenew = signal<readonly string[]>([]);
+  protected readonly isRenewing = signal(false);
+  protected readonly isRenewFailureShown = signal(false);
+  /** One line for each booking not renewed, with its reason; none when the whole call failed. */
+  protected readonly renewFailureLines = signal<readonly string[]>([]);
+  /** How many were renewed out of the chosen ones, when some were and some were not. */
+  protected readonly renewCount = signal<string | null>(null);
+  protected readonly isRenewedShown = signal(false);
+  protected readonly renewedCount = signal(0);
+  private readonly renewProblem = signal<ApiProblem | null>(null);
+  protected readonly renewProblemMessage = this.errorText.message(this.renewProblem);
+  /** [no X, red cross]. */
+  protected readonly failureIcons = ['', '/assets/images/GeneralIcon_CloseRed.svg'] as const;
+  /** The rows of the pages read so far, to say which bookings were not renewed. */
+  private readonly rowsById = new Map<string, ReservationRow>();
   protected readonly rowActions = computed<readonly TableRowAction<ReservationRow>[]>(() => [
     ...this.deleteAction(),
+    {
+      label: this.renewLabel(),
+      icon: RENEW_ICON,
+      action: ({ idBooking }) => idBooking && this.askRenew([idBooking]),
+      isDisabled: () => this.isRenewDenied(),
+    },
     {
       label: this.openLabel(),
       icon: OPEN_ICON,
@@ -293,10 +360,9 @@ export class Reservations {
                 this.idPaidBookings.delete(idBooking);
               }
             });
-            return {
-              total: page.total,
-              rows: page.rows.map((item) => toRow(item, texts, day, price)),
-            };
+            const rows = page.rows.map((item) => toRow(item, texts, day, price));
+            rows.forEach((row) => row.idBooking && this.rowsById.set(row.idBooking, row));
+            return { total: page.total, rows };
           }),
         ),
       ),
@@ -348,6 +414,57 @@ export class Reservations {
     table.reload();
   }
 
+  protected askRenew(idBookings: readonly TableRowId[]): void {
+    if (idBookings.length > MAX_BULK_ITEMS) {
+      this.isTooManyShown.set(true);
+      return;
+    }
+    this.idBookingsToRenew.set(idBookings.map(String));
+    this.isRenewAsked.set(true);
+  }
+
+  /** Renewed or not, none of them stays chosen; after an error some may already be renewed. */
+  protected async renew(table: { reload(): void }): Promise<void> {
+    const idBookings = this.idBookingsToRenew();
+    if (this.isRenewing() || !this.auth.user()?.propertyId || !idBookings.length) {
+      return;
+    }
+    this.isRenewAsked.set(false);
+    this.isRenewing.set(true);
+    try {
+      const { succeeded, failed } = await firstValueFrom(
+        this.reservations.renewReservations(idBookings),
+      );
+      this.renewProblem.set(null);
+      this.renewFailureLines.set(failed.map((failure) => this.renewFailureLine(failure)));
+      this.renewedCount.set(succeeded.length);
+      this.renewCount.set(
+        succeeded.length && failed.length
+          ? (this.translateService.instant(`${RENEW_FAILURE_TEXTS}.count`, {
+              renewed: succeeded.length,
+              total: succeeded.length + failed.length,
+            }) as string)
+          : null,
+      );
+    } catch (error: unknown) {
+      const problem = toApiProblem(error);
+      const [fieldError] = problem.errors ?? [];
+      this.renewProblem.set(
+        fieldError ? { ...problem, code: fieldError.code, args: fieldError.args } : problem,
+      );
+      this.renewFailureLines.set([]);
+      this.renewedCount.set(0);
+      this.renewCount.set(null);
+    } finally {
+      this.isRenewing.set(false);
+    }
+    this.forget(idBookings);
+    const isFailed = this.renewProblem() !== null || this.renewFailureLines().length > 0;
+    this.isRenewFailureShown.set(isFailed);
+    this.isRenewedShown.set(!isFailed && this.renewedCount() > 0);
+    table.reload();
+  }
+
   protected exportFile(
     table: { currentRequest(): TablePageRequest | null },
     format: BookingListExportFormat,
@@ -390,6 +507,23 @@ export class Reservations {
     });
   }
 
+  /** Name and dates as the table shows them, then the reason; the reason alone for a row not read. */
+  private renewFailureLine({ id, code }: BulkFailure): string {
+    const reason = RENEW_REASONS[code];
+    const text = reason
+      ? (this.translateService.instant(`${RENEW_FAILURE_TEXTS}.reasons.${reason}`) as string)
+      : this.errorText.instant(code);
+    const row = this.rowsById.get(id);
+    return row
+      ? (this.translateService.instant(`${RENEW_FAILURE_TEXTS}.line`, {
+          name: isolated(row.customerName),
+          from: isolated(row.dateFrom ?? NO_VALUE),
+          to: isolated(row.dateTo ?? NO_VALUE),
+          reason: text,
+        }) as string)
+      : text;
+  }
+
   private forget(idBookings: readonly string[]): void {
     this.idSelectedBookings.update((idSelected) =>
       idSelected.filter((idSelectedBooking) => !idBookings.includes(String(idSelectedBooking))),
@@ -410,6 +544,10 @@ function pageFiltersOf(filters: ReservationFilters): PageFilter[] {
     { field: FilterField.ReservationKind, value: [...filters.reservationKinds] },
   ];
   return all.filter(({ value }) => value.length);
+}
+
+function isolated(text: string): string {
+  return `${ISOLATE_START}${text}${ISOLATE_END}`;
 }
 
 function toRow(

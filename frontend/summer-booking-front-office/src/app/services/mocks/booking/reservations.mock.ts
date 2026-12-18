@@ -3,6 +3,7 @@ import { Observable, delay, of } from 'rxjs';
 import { TABLE_PAGE_SIZE_OPTIONS } from '../../../components/shared/ui/tables/table/table';
 import { BookingListExportRequest } from '../../../entities/bookings/booking-list-export-request';
 import { DeleteReservationsRequest } from '../../../entities/bookings/delete-reservations-request';
+import { RenewResult } from '../../../entities/bookings/renew-result';
 import { ReservationItem } from '../../../entities/bookings/reservation-item';
 import {
   AgreementBookingFilter,
@@ -15,6 +16,7 @@ import { FilterField } from '../../../entities/enums/filter-field';
 import { OnlineFilter } from '../../../entities/enums/online-filter';
 import { PaymentStatus } from '../../../entities/enums/payment-status';
 import { ReservationKind } from '../../../entities/enums/reservation-kind';
+import { ReservationStatus } from '../../../entities/enums/reservation-status';
 import { ApiErrorCode } from '../../../entities/errors/api-error-codes';
 import {
   DEFAULT_PAGE_SIZE,
@@ -30,11 +32,13 @@ import {
   bulkResult,
   filterValue,
   hiddenDataOf,
+  invalidIdsOf,
   trashedBookings,
   typologyOf,
 } from '../database/database.mock';
 import { MockFieldError, problem } from '../errors/problem.mock';
 import { DEMO_PROPERTY } from '../properties/properties.mock';
+import { nextSeasonOf } from '../seasons/seasons.mock';
 import { GROUPS } from './groups.mock';
 
 const PAYMENT_STATUS_FIELD = 'paymentStatus' satisfies keyof ReservationItem;
@@ -195,6 +199,90 @@ export const deleteReservationsMock = (
     trashedBookings.add(id),
   );
 };
+
+/** Each booking renewed and its renewal: renewed once, again only after the renewal left, as in the backend. */
+const renewals = new Map<string, string>();
+
+/**
+ * `POST /api/booking/reservations/renew` with `{ ids }`: each booking becomes a new one, confirmed, one
+ * year later; those that cannot stay in `failed` with the reason, as the backend does. 422
+ * booking.next_season_missing while the next season has no dates.
+ */
+export const renewReservationsMock = (
+  request: HttpRequest<unknown>,
+): Observable<HttpEvent<unknown>> => {
+  if (!isAuthorized(request)) {
+    return unauthorized(request);
+  }
+  const { ids } = (request.body ?? {}) as { ids?: unknown };
+  const invalid = invalidIdsOf(request, ids);
+  if (invalid) {
+    return invalid;
+  }
+  const nextSeason = nextSeasonOf(DEMO_PROPERTY.id);
+  if (!nextSeason) {
+    return problem(request, 422, ApiErrorCode.BookingNextSeasonMissing);
+  }
+  const body: RenewResult = { succeeded: [], failed: [] };
+  for (const id of new Set(ids as string[])) {
+    const row = RESERVATIONS.find(
+      (reservation) =>
+        reservation.propertyId === DEMO_PROPERTY.id &&
+        reservation.idBooking === id &&
+        !trashedBookings.has(id),
+    );
+    if (!row) {
+      body.failed.push({ id, code: ApiErrorCode.BookingReservationNotFound });
+      continue;
+    }
+    const idRenewal = crypto.randomUUID();
+    const renewal: ReservationRow = {
+      ...row,
+      idBooking: idRenewal,
+      dateFrom: nextYearOf(row.dateFrom),
+      dateTo: nextYearOf(row.dateTo),
+      reservationStatus: ReservationStatus.Confirmed,
+    };
+    const code =
+      row.reservationStatus === ReservationStatus.Cancelled
+        ? ApiErrorCode.BookingReservationCancelled
+        : isRenewed(id)
+          ? ApiErrorCode.BookingAlreadyRenewed
+          : !renewal.dateFrom ||
+              !renewal.dateTo ||
+              renewal.dateFrom < nextSeason.from ||
+              renewal.dateTo > nextSeason.to
+            ? ApiErrorCode.BookingRenewalOutsideNextSeason
+            : null;
+    if (code) {
+      body.failed.push({ id, code });
+      continue;
+    }
+    RESERVATIONS.push(renewal);
+    renewals.set(id, idRenewal);
+    body.succeeded.push({
+      sourceId: id,
+      reservationId: idRenewal,
+      bookingNumber: hiddenDataOf(renewal).bookingNumber,
+      total: bookingOf(renewal).total,
+    });
+  }
+  return of(new HttpResponse({ status: 200, url: request.url, body })).pipe(delay(600));
+};
+
+function isRenewed(idBooking: string): boolean {
+  const idRenewal = renewals.get(idBooking);
+  return (
+    !!idRenewal &&
+    !trashedBookings.has(idRenewal) &&
+    RESERVATIONS.some((row) => row.idBooking === idRenewal)
+  );
+}
+
+/** The same day one year later. */
+function nextYearOf(day: string | null): string | null {
+  return day && `${Number(day.slice(0, 4)) + 1}${day.slice(4)}`;
+}
 
 /**
  * The values of each filter a booking matches: the payment, the hotel and the seasonal pass as in the

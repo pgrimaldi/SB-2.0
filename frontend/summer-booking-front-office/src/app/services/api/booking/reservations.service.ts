@@ -5,6 +5,7 @@ import { environment } from '../../../../environments/environment';
 import { BookingListExportRequest } from '../../../entities/bookings/booking-list-export-request';
 import { DeleteReservationsRequest } from '../../../entities/bookings/delete-reservations-request';
 import { ReleasedDay } from '../../../entities/bookings/released-day';
+import { RenewResult } from '../../../entities/bookings/renew-result';
 import { Reservation } from '../../../entities/bookings/reservation';
 import { ReservationAdjustment } from '../../../entities/bookings/reservation-adjustment';
 import { ReservationDetailAdditional } from '../../../entities/bookings/reservation-detail-additional';
@@ -124,6 +125,10 @@ export class ReservationsService {
       voucherPercentageValue,
       idVoucher,
     } satisfies DeleteReservationsRequest);
+
+  /** For the next season: one id for the row, all the chosen ones for the selection. */
+  readonly renewReservations = (ids: readonly string[]): Observable<RenewResult> =>
+    this.httpClient.post<RenewResult>(`${this.endpoint}/renew`, { ids });
 
   readonly groupCombobox = (): Observable<ComboboxItem[]> =>
     this.httpClient.post<ComboboxItem[]>(

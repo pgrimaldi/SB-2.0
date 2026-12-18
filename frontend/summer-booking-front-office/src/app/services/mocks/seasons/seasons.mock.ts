@@ -43,6 +43,14 @@ const SEASON_DATES: SeasonDatesRow[] = [
  */
 let nextKey = Math.max(-1, ...PERIODS.map(({ key }) => key ?? 0)) + 1;
 
+/** First and last day of the next season of the property, null while they are not set. */
+export function nextSeasonOf(propertyId: number): { from: string; to: string } | null {
+  const dates = SEASON_DATES.find((row) => row.propertyId === propertyId);
+  return dates?.nextStartsOn && dates.nextEndsOn
+    ? { from: dates.nextStartsOn, to: dates.nextEndsOn }
+    : null;
+}
+
 /**
  * `GET /api/catalog/season`: first and last day of the current season and of the next one (the next
  * ones may be null) of the property of the token, as days (`2026-05-01`), with their version. 204

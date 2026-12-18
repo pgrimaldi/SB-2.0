@@ -846,6 +846,58 @@ File (binario), non JSON.
 | `receiptsVoided` | number (intero, non letto) |
 | `receiptsVoidPending` | number (intero, non letto) |
 
+### POST `/api/booking/reservations/renew`
+
+**Payload JSON**
+
+```json
+{
+  "ids": "string[] (UUID, da 1 a 300)"
+}
+```
+
+**Response JSON**
+
+```json
+{
+  "succeeded": [
+    {
+      "sourceId": "string (UUID, la prenotazione rinnovata; non letto)",
+      "reservationId": "string (UUID, la prenotazione nuova; non letto)",
+      "bookingNumber": "string (non letto)",
+      "total": "number o null (null senza bookings.amounts; non letto)"
+    }
+  ],
+  "failed": [
+    {
+      "id": "string (UUID)",
+      "code": "string",
+      "args": "object o null (non letto)"
+    }
+  ]
+}
+```
+
+**Payload tabella**
+
+| Campo | Tipo |
+|---|---|
+| `ids` | string[] (UUID, da 1 a 300) |
+
+**Response tabella**
+
+| Campo | Tipo |
+|---|---|
+| `succeeded[]` | RenewedDto[] (array di oggetti, anche vuoto; se ne legge solo il numero) |
+| `succeeded[].sourceId` | string (UUID, la prenotazione rinnovata; non letto) |
+| `succeeded[].reservationId` | string (UUID, la prenotazione nuova; non letto) |
+| `succeeded[].bookingNumber` | string (non letto) |
+| `succeeded[].total` | number o null (null senza bookings.amounts; non letto) |
+| `failed[]` | BulkFailure[] (array di oggetti, anche vuoto) |
+| `failed[].id` | string (UUID) |
+| `failed[].code` | string |
+| `failed[].args` | object o null (non letto) |
+
 ### POST `/api/booking/groups/group-combobox`
 
 **Payload JSON**

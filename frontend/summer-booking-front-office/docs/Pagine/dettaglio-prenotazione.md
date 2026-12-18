@@ -32,10 +32,13 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
   Check-Out, Segnala ingresso, Vedi codice prenotazione, Invia riepilogo prenotazione, Invia pagamento, Dividi conto,
   Applica codice sconto, Applica sconto, Aggiungi incremento, Stampa, Storico, Rinnova prenotazione, Cancella
   prenotazione. Ognuna ha la sua icona azzurra (`GeneralIcon_Calendar`, `ReservationDetail_Clipboard`,
-  `ReservationDetail_Payment`, `Beachmap_Print`, `ReservationDetail_Renew`, `ReservationDetail_Cancel`). Tutte le
-  voci sono attive, tranne Check-In quando il check-in è già fatto, Segnala ingresso nei casi sotto e Applica sconto e
-  Applica codice sconto senza i permessi. Per ora chiamano un'API solo Check-In, Check-Out, Segnala ingresso, Applica
-  sconto e Applica codice sconto: le altre chiudono soltanto il menu, finché non vengono collegate, una alla volta.
+  `ReservationDetail_Payment`, `Beachmap_Print`, `GeneralIcon_Renew`, `ReservationDetail_Cancel`). Tutte le
+  voci sono attive, tranne Check-In quando il check-in è già fatto, Segnala ingresso nei casi sotto, Applica sconto,
+  Applica codice sconto, Aggiungi incremento, Rinnova prenotazione e Cancella prenotazione senza i permessi, Rinnova
+  prenotazione per le prenotazioni annullate o nel cestino e Cancella prenotazione per quelle già nel cestino. Per ora
+  chiamano un'API solo Check-In, Check-Out, Segnala ingresso, Applica sconto, Applica codice sconto, Aggiungi
+  incremento, Rinnova prenotazione e Cancella prenotazione: le altre chiudono soltanto il menu, finché non vengono
+  collegate, una alla volta.
 - Colonna di sinistra:
   - Informazioni cliente (`app-reservation-customer-box`): matita, Marketing (spuntata solo con `marketingConsent`
     `granted`), Nome e cognome, Cellulare (prefisso e numero), Email; Utente generico (acceso senza `customer`),
@@ -177,6 +180,54 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
 - Spenta come Salva (senza `bookings.write` o `bookings.amounts`, nel cestino o cancellata); la tendina vuole
   `catalog.read`.
 
+## Aggiungi incremento
+
+- Apre "Aggiungi incremento manuale" (`app-reservation-surcharge-popup`, testi `surcharge_popup`), copia del popup di
+  Applica sconto con le stesse regole: Tipo di incremento (Incremento fisso = `amount`, Incremento in percentuale =
+  `percentage`) e Valore incremento. Parte dall'incremento della prenotazione (`amounts.surcharge`); senza, nessun tipo
+  scelto e Valore incremento vuoto e spento finché non si sceglie il tipo. Aggiungi è spento finché non c'è un tipo e
+  il valore non è valido: da 0, al massimo 100 in percentuale, al massimo 1.000.000 come importo, due decimali (gli
+  stessi limiti del backend, `AdjustmentValidator` in `ReservationValidators.cs:101-111`).
+- È l'incremento della prenotazione (`surcharge`), l'opposto dello sconto manuale: uno solo, che si sovrascrive; il
+  valore 0 lo toglie (`surcharge: null`). Si somma al totale e la percentuale si calcola sul subtotale, come lo sconto
+  manuale (`ReservationPricing.cs:26-37`); con un Prezzo applicato il totale non cambia.
+- È generico, senza nome: il popup non ha l'etichetta, che resta quella letta (`label`, `null` per un incremento
+  nuovo). Il backend oggi la salva soltanto (colonna `surcharge_label`, al massimo 120 caratteri).
+- Aggiungi salva subito con `PUT /api/booking/reservations/{id}`, come Applica sconto: la prenotazione come era stata
+  letta con solo il nuovo `surcharge`, la `version` letta, e le modifiche non ancora salvate restano nella pagina.
+  Spinner su Aggiungi, errori nel popup, `booking.version_conflict` come Salva.
+- Spenta come Applica sconto: come Salva e in più senza `bookings.pricing` (403 `booking.pricing_forbidden`).
+
+## Rinnova prenotazione
+
+- Come "Rinnova prenotazione" di una riga della tabella Prenotazioni (`docs/Pagine/prenotazioni.md`, «Rinnovo»), con gli
+  stessi popup e gli stessi testi (`management.bookings.reservations`): chiede "Vuoi rinnovare per la stagione
+  successiva?" (`app-confirm-popup`, No e Sì) e solo con Sì chiama `POST /api/booking/reservations/renew` con l'id di
+  questa prenotazione (`renewReservations`).
+- Appena confermato il popup si chiude e lo spinner copre la pagina. Se il backend la rinnova compare "Rinnovo della
+  prenotazione effettuato con successo" (`app-centered-message-popup`, Ok); se no "Impossibile effettuare il rinnovo
+  della prenotazione" (`app-failure-popup`) con nome, date e motivo breve, o il messaggio del backend se fallisce
+  tutta la chiamata. Con `booking.reservation_not_found` o `booking.reservation_cancelled` la pagina rilegge la
+  prenotazione.
+- La pagina resta su questa prenotazione, che il rinnovo non cambia: la prenotazione nuova si trova nella tabella.
+- Spenta senza `bookings.move` e per le prenotazioni annullate o nel cestino, che il backend non rinnova.
+
+## Cancella prenotazione
+
+- Come il cestino di una riga della tabella Prenotazioni (`docs/Pagine/prenotazioni.md`, «Eliminazione»), con lo
+  stesso popup (`app-reservation-cancel-popup`: "Vuoi annullare la prenotazione?", Annulla e Conferma; con un incasso
+  anche "Annulla le transazioni" e "Genera voucher") e la stessa API, `POST /api/booking/reservations/bulk-delete`, con
+  l'id di questa prenotazione (`deleteReservations`). Il popup sa se c'è un incasso dallo Stato del pagamento della
+  prenotazione (`paymentStatus` diverso da `unpaid`).
+- La prenotazione va nel cestino della pagina Database: annullata, con le postazioni liberate, e da lì si ripristina
+  entro 30 giorni.
+- Appena confermato il popup si chiude e lo spinner copre la pagina. Se riesce la pagina torna a quella da cui si è
+  aperta (tabella Prenotazioni o Mappa), senza chiedere delle modifiche non salvate, che vanno con la prenotazione. Se
+  il backend non la sposta (per esempio `booking.reservation_not_found`) il motivo compare in "Operazione non riuscita"
+  e la pagina rilegge la prenotazione; se fallisce la chiamata il popup mostra l'errore e la pagina la rilegge.
+- Spenta senza `bookings.delete` e per le prenotazioni già nel cestino; quelle annullate si possono spostare nel
+  cestino.
+
 ## Permessi
 
 - La rotta vuole `bookings.read` (`bookingsPageGuard`); senza, la freccia della tabella Prenotazioni è spenta.
@@ -184,9 +235,10 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
 - Salva, Salva ed esci e tutti i campi sono spenti senza `bookings.write`, senza `bookings.amounts` (il backend
   toglierebbe i prezzi scritti a mano, che senza quel permesso non si leggono) e per le prenotazioni nel cestino o
   cancellate. Prezzo applicato è spento senza `bookings.pricing`.
-- Check-In, Check-Out e Segnala ingresso di "Cosa vuoi fare?" sono spente senza `bookings.checkin`.
-- Applica sconto è spenta come Salva e in più senza `bookings.pricing`; Applica codice sconto come Salva, e la sua
-  tendina vuole `catalog.read`.
+- Check-In, Check-Out e Segnala ingresso di "Cosa vuoi fare?" sono spente senza `bookings.checkin`, Rinnova
+  prenotazione senza `bookings.move`, Cancella prenotazione senza `bookings.delete`.
+- Applica sconto e Aggiungi incremento sono spente come Salva e in più senza `bookings.pricing`; Applica codice sconto
+  come Salva, e la sua tendina vuole `catalog.read`.
 
 ## API
 

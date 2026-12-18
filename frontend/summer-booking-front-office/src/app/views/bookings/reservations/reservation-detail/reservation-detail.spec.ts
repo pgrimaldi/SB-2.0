@@ -20,6 +20,7 @@ import { DayPart } from '../../../../entities/enums/day-part';
 import { ReservationDetailOrigin } from '../../../../entities/enums/reservation-detail-origin';
 import { ReservationStatus } from '../../../../entities/enums/reservation-status';
 import { ApiErrorCode } from '../../../../entities/errors/api-error-codes';
+import { RenewResult } from '../../../../entities/bookings/renew-result';
 import { ReservationsService } from '../../../../services/api/booking/reservations.service';
 import { RESERVATIONS_URL, RESERVATION_ORIGIN_STATE } from '../../bookings-pages';
 import { ReservationDetail } from './reservation-detail';
@@ -131,6 +132,20 @@ describe('ReservationDetail', () => {
     const checkIn = vi.fn(() => checkInAnswer);
     const checkOut = vi.fn(() => checkOutAnswer);
     const reportEntrance = vi.fn(() => entranceAnswer);
+    const renewReservations = vi.fn((): Observable<RenewResult> =>
+      of({
+        succeeded: [
+          {
+            sourceId: ID_RESERVATION,
+            reservationId: 'r2',
+            bookingNumber: 'LDM-0043',
+            total: null,
+          },
+        ],
+        failed: [],
+      }),
+    );
+    const deleteReservations = vi.fn(() => of({ succeeded: [ID_RESERVATION], failed: [] }));
     TestBed.configureTestingModule({
       providers: [
         provideTranslateService(),
@@ -150,6 +165,8 @@ describe('ReservationDetail', () => {
             checkIn,
             checkOut,
             reportEntrance,
+            renewReservations,
+            deleteReservations,
             agreementPartnerCombobox: () => of([]),
             discountCodeCombobox: () => of([{ id: 'd1', value: 'PROMO10' }]),
           },
@@ -198,6 +215,8 @@ describe('ReservationDetail', () => {
       checkIn,
       checkOut,
       reportEntrance,
+      renewReservations,
+      deleteReservations,
     };
   };
 
@@ -556,13 +575,102 @@ describe('ReservationDetail', () => {
     );
   });
 
-  it('should keep Applica sconto off without the pricing permission', async () => {
+  it('should save from Aggiungi incremento only the new surcharge, starting from the one of the booking and keeping its label', async () => {
+    const { harness, chooseAction, saveReservation } = await setup({
+      answer: of({
+        ...BOOKING,
+        amounts: {
+          ...BOOKING.amounts!,
+          surcharge: { type: AdjustmentType.Amount, value: 20, label: 'Servizio spiaggia' },
+        },
+      }),
+    });
+    const popup = () => document.querySelector<HTMLElement>('.reservation__surcharge__popup')!;
+
+    await chooseAction(9);
+    const value = popup().querySelector<HTMLInputElement>('input')!;
+    expect(value.value).toBe('20');
+    value.value = '30';
+    value.dispatchEvent(new Event('input'));
+    await harness.fixture.whenStable();
+    popup()
+      .querySelector<HTMLButtonElement>('.reservation__surcharge__popup__buttons button')!
+      .click();
+    await harness.fixture.whenStable();
+
+    expect(saveReservation).toHaveBeenCalledWith(
+      ID_RESERVATION,
+      expect.objectContaining({
+        surcharge: { type: AdjustmentType.Amount, value: 30, label: 'Servizio spiaggia' },
+        note: 'Prima fila',
+      }),
+      3,
+    );
+  });
+
+  it('should keep Applica sconto and Aggiungi incremento off without the pricing permission', async () => {
     const { chooseAction } = await setup({
       answer: of(BOOKING),
       denied: [Permission.BookingsPricing],
     });
 
-    expect((await chooseAction(null))[8]).toBe(true);
+    const disabled = await chooseAction(null);
+    expect([disabled[8], disabled[9]]).toEqual([true, true]);
+  });
+
+  it('should renew the booking from Rinnova prenotazione only once confirmed, then say how it went', async () => {
+    const { harness, chooseAction, renewReservations } = await setup({ answer: of(BOOKING) });
+    const confirm = async () => {
+      [...document.querySelectorAll<HTMLButtonElement>('.confirm__popup__actions button')]
+        .at(-1)!
+        .click();
+      await harness.fixture.whenStable();
+    };
+
+    await chooseAction(12);
+    expect(renewReservations).not.toHaveBeenCalled();
+    await confirm();
+    expect(renewReservations).toHaveBeenCalledExactlyOnceWith([ID_RESERVATION]);
+    document
+      .querySelector<HTMLButtonElement>('.centered__message__popup app-button button')!
+      .click();
+    await harness.fixture.whenStable();
+
+    renewReservations.mockReturnValueOnce(
+      of({
+        succeeded: [],
+        failed: [{ id: ID_RESERVATION, code: ApiErrorCode.BookingAlreadyRenewed }],
+      }),
+    );
+    await chooseAction(12);
+    await confirm();
+    expect(document.querySelectorAll('.failure__popup__lines li')).toHaveLength(1);
+  });
+
+  it('should move the booking to the trash from Cancella prenotazione only once confirmed, then go back to the bookings', async () => {
+    const { harness, chooseAction, deleteReservations } = await setup({ answer: of(BOOKING) });
+
+    await chooseAction(13);
+    expect(deleteReservations).not.toHaveBeenCalled();
+    [...document.querySelectorAll<HTMLButtonElement>('.reservation__cancel__popup__buttons button')]
+      .at(-1)!
+      .click();
+    await harness.fixture.whenStable();
+
+    expect(deleteReservations).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ ids: [ID_RESERVATION] }),
+    );
+    expect(TestBed.inject(Router).url).toBe(RESERVATIONS_URL);
+  });
+
+  it('should keep Rinnova prenotazione and Cancella prenotazione off without their permission', async () => {
+    const { chooseAction } = await setup({
+      answer: of(BOOKING),
+      denied: [Permission.BookingsMove, Permission.BookingsDelete],
+    });
+
+    const disabled = await chooseAction(null);
+    expect([disabled[12], disabled[13]]).toEqual([true, true]);
   });
 
   it('should keep check-in and check-out off without their permission', async () => {

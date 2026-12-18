@@ -1,0 +1,55 @@
+@use '../../../../shared/ui/dialogs/popup' as popup;
+
+@include popup.popup(reservation__surcharge__popup, app-reservation-surcharge-popup);
+
+// Title in the middle, as in every popup; the fields from the start of the line.
+.reservation__surcharge__popup {
+  align-items: stretch;
+  text-align: start;
+}
+
+.reservation__surcharge__popup__title {
+  margin-inline: 1.5rem;
+  text-align: center;
+}
+
+.reservation__surcharge__popup__type {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+// As the labels of the fields.
+.reservation__surcharge__popup__label {
+  color: var(--color__layout__text__soft);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1rem;
+}
+
+// The two types side by side, as wide as each other; one under the other on phones.
+.reservation__surcharge__popup__choices {
+  --button-padding: 1rem;
+
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+@media (width < 30rem) {
+  .reservation__surcharge__popup__choices {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.reservation__surcharge__popup__error {
+  margin: 0;
+  color: var(--color__layout__error);
+  font-size: 0.875rem;
+  line-height: 1.375rem;
+}
+
+.reservation__surcharge__popup__buttons {
+  display: flex;
+  justify-content: flex-end;
+}

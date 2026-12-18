@@ -1,0 +1,3 @@
+@use '../popup' as popup;
+
+@include popup.popup(centered__message__popup, app-centered-message-popup);

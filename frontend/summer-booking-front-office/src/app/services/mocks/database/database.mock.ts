@@ -450,14 +450,11 @@ export const deleteSelectedItemMock = (
       })
     : unauthorized(request);
 
-/** What can be done is done, the others come back with the reason, as the backend does. */
-export function bulkResult(
+/** The 400 of the backend for a missing list of booking ids or a too long one; null for a good one. */
+export function invalidIdsOf(
   request: HttpRequest<unknown>,
-  isTrash: boolean,
-  missing: ApiErrorCode,
-  act: (id: string) => void,
-): Observable<HttpEvent<unknown>> {
-  const { ids } = (request.body ?? {}) as { ids?: unknown };
+  ids: unknown,
+): Observable<HttpEvent<unknown>> | null {
   if (!Array.isArray(ids) || !ids.length) {
     return problem(request, 400, ApiErrorCode.ValidationFailed, {
       errors: [{ field: 'ids', code: ApiErrorCode.ValidationRequired }],
@@ -469,6 +466,21 @@ export function bulkResult(
         { field: 'ids', code: ApiErrorCode.ValidationMaxItems, args: { max: MAX_BOOKING_IDS } },
       ],
     });
+  }
+  return null;
+}
+
+/** What can be done is done, the others come back with the reason, as the backend does. */
+export function bulkResult(
+  request: HttpRequest<unknown>,
+  isTrash: boolean,
+  missing: ApiErrorCode,
+  act: (id: string) => void,
+): Observable<HttpEvent<unknown>> {
+  const { ids } = (request.body ?? {}) as { ids?: unknown };
+  const invalid = invalidIdsOf(request, ids);
+  if (invalid) {
+    return invalid;
   }
   const body: BulkResult = { succeeded: [], failed: [] };
   for (const id of ids as string[]) {

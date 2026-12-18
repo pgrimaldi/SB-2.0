@@ -102,3 +102,10 @@
     --date-range-select-text-size: 0.875rem;
   }
 }
+
+// "Rinnova selezione" as big as the buttons of the chosen rows, its image the whole button.
+.reservations__renew__selected {
+  --icon-button-size: 1.75rem;
+  --icon-button-icon-size: 1.75rem;
+  --icon-button-background: transparent;
+}

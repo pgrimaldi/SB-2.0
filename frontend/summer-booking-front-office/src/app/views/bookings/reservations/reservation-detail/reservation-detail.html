@@ -261,6 +261,14 @@
   [(open)]="isDiscountAsked"
   (applied)="applyDiscount($event)"
 />
+<app-reservation-surcharge-popup
+  [pathIcon]="closeIcon"
+  [surcharge]="reservation()?.amounts?.surcharge ?? null"
+  [isLoading]="isActing()"
+  [error]="surchargeErrorMessage()"
+  [(open)]="isSurchargeAsked"
+  (applied)="addSurcharge($event)"
+/>
 <app-alert-popup
   [title]="'alert.error_title' | translate"
   [text]="actionErrorMessage() ?? ''"
@@ -268,4 +276,35 @@
   [pathIcon]="closeIcon"
   [(open)]="isActionErrorShown"
 />
-<app-page-spinner [isLoading]="isLoading()" />
+<app-reservation-cancel-popup
+  [idBookings]="idBookingsToCancel()"
+  [customerName]="reservation()?.customer?.fullName ?? noValue"
+  [hasPayment]="hasPaymentToCancel()"
+  [action]="cancelBooking"
+  [pathIcon]="alertIcons"
+  [(open)]="isCancelAsked"
+  (cancelled)="afterCancel()"
+  (failed)="afterCancelError()"
+/>
+<app-confirm-popup
+  [title]="'management.bookings.reservations.renew_popup.one' | translate"
+  [texts]="'management.bookings.reservations.renew_popup' | translate"
+  [pathIcon]="closeIcon"
+  [(open)]="isRenewAsked"
+  (confirmed)="renew()"
+/>
+<app-centered-message-popup
+  [pathIcon]="closeIcon"
+  [text]="'management.bookings.reservations.renewed.one' | translate"
+  [texts]="'management.bookings.reservations.renewed' | translate"
+  [(open)]="isRenewedShown"
+/>
+<app-failure-popup
+  [title]="'management.bookings.reservations.renew_failure.one' | translate"
+  [text]="renewProblemMessage()"
+  [lines]="renewFailureLines()"
+  [texts]="'management.bookings.reservations.renew_failure' | translate"
+  [pathIcon]="failureIcons"
+  [(open)]="isRenewFailureShown"
+/>
+<app-page-spinner [isLoading]="isLoading() || isRenewing()" />

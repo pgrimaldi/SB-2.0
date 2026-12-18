@@ -8,6 +8,7 @@ import {
   bookingListMock,
   deleteReservationsMock,
   exportBookingListMock,
+  renewReservationsMock,
 } from './booking/reservations.mock';
 import {
   checkInMock,
@@ -537,6 +538,13 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
     request.url === `${environment.apiBaseUrl}/booking/reservations/bulk-delete`
   ) {
     return deleteReservationsMock(request);
+  }
+
+  if (
+    request.method === HttpMethod.Post &&
+    request.url === `${environment.apiBaseUrl}/booking/reservations/renew`
+  ) {
+    return renewReservationsMock(request);
   }
 
   if (
