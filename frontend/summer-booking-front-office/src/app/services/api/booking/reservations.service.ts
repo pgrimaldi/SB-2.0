@@ -15,6 +15,7 @@ import { ReservationDetailCustomer } from '../../../entities/bookings/reservatio
 import { ReservationDetailLine } from '../../../entities/bookings/reservation-detail-line';
 import { ReservationDetailService } from '../../../entities/bookings/reservation-detail-service';
 import { ReservationEntrance } from '../../../entities/bookings/reservation-entrance';
+import { ReservationExtra } from '../../../entities/bookings/reservation-extra';
 import { ReservationMove } from '../../../entities/bookings/reservation-move';
 import { ReservationReceipt } from '../../../entities/bookings/reservation-receipt';
 import { ReservationTable } from '../../../entities/bookings/reservation-table';
@@ -24,6 +25,7 @@ import { SplitReservationRequest } from '../../../entities/bookings/split-reserv
 import { SpotHistoryItem } from '../../../entities/bookings/spot-history-item';
 import { ComboboxItem } from '../../../entities/combobox/combobox-item';
 import { Page, PageRequest } from '../../../entities/pagination/page';
+import { CreatePaymentLinkRequest } from '../../../entities/payment/create-payment-link-request';
 import { LedgerEntry } from '../../../entities/payment/ledger-entry';
 import { SaveReservationRequest } from '../../../entities/bookings/save-reservation-request';
 import { readBlobError } from '../errors/read-blob-error';
@@ -83,6 +85,15 @@ export class ReservationsService {
       .get<Reservation>(`${this.endpoint}/${encodeURIComponent(idReservation)}`)
       .pipe(map(reservationOf));
 
+  /** "Stampa": the summary of the booking as a PDF, made by the backend in the language of the request. */
+  readonly reservationPdf = (idReservation: string): Observable<HttpResponse<Blob>> =>
+    this.httpClient
+      .get(`${this.endpoint}/${encodeURIComponent(idReservation)}/pdf`, {
+        observe: 'response',
+        responseType: 'blob',
+      })
+      .pipe(catchError(readBlobError));
+
   /**
    * Saves the whole booking with the version it was read with (`If-Match`); its days go as the
    * backend's `2027-07-15`. The answer is the booking as saved, with its new version.
@@ -140,6 +151,21 @@ export class ReservationsService {
         request,
       )
       .pipe(map(({ reservations }) => reservations.map(reservationOf)));
+
+  /**
+   * "Invia pagamento": makes the link the customer pays with, in place of the one still open, and
+   * sends it by email. `false`: the link is there but the email did not leave.
+   */
+  readonly createPaymentLink = (
+    idReservation: string,
+    request: CreatePaymentLinkRequest,
+  ): Observable<boolean> =>
+    this.httpClient
+      .post<{ lastSentAt: string | null }>(
+        `${environment.apiBaseUrl}/payment/reservations/${encodeURIComponent(idReservation)}/payment-links`,
+        request,
+      )
+      .pipe(map(({ lastSentAt }) => lastSentAt !== null));
 
   /** The payments, deposits and refunds of a booking, for users who can see the amounts. */
   readonly paymentEntries = (idReservation: string): Observable<LedgerEntry[]> =>
@@ -264,6 +290,7 @@ function reservationOf(answer: Reservation): Reservation {
       slotEnd: timeOf(table.slotEnd),
       tableSeats: [...table.tableSeats],
     })),
+    extras: (answer.extras ?? []).map((extra) => onlyFieldsOf(ReservationExtra, extra)),
     receipts: (answer.receipts ?? []).map((receipt) => onlyFieldsOf(ReservationReceipt, receipt)),
     entrances: (answer.entrances ?? []).map((entrance) =>
       onlyFieldsOf(ReservationEntrance, entrance),

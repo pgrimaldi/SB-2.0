@@ -2134,7 +2134,7 @@ Stato: 200 OK.
         "from": "2027-07-01",
         "to": "2027-07-31",
         "packageName": "Ombrellone e 2 lettini",
-        "amount": 465.0,
+        "amount": 620.0,
         "agreementPartnerId": "5b1d2c3e-4f50-4a61-8b72-9c0d1e2f3a41",
         "agreementPartnerName": "Hotel Miramare",
         "additionals": [
@@ -2192,7 +2192,7 @@ Stato: 200 OK.
 | `noteUpdatedAt` | string (data e ora UTC, ISO 8601) \| null | `2027-07-14T14:30:00Z` |
 | `noteUpdatedByName` | string \| null | `Luca Verdi` |
 | `customerTags` | string[] (anche vuoto) | `["pets", "arrow_up"]` |
-| `lines[]` | ReservationLine[] (array di oggetti) | `[{"id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5b00", "spotId": "7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e02", "spotLabel": "91", "sectorName": "Fila 4", "from": "2027-07-01", "to": "2027-07-31", "packageName": "Ombrellone e 2 lettini", "amount": 465.0, "agreementPartnerId": "5b1d2c3e-4f50-4a61-8b72-9c0d1e2f3a41", "agreementPartnerName": "Hotel Miramare", "additionals": [{"name": "sdraio", "quantity": 1, "amount": 155.0}]}]` |
+| `lines[]` | ReservationLine[] (array di oggetti) | `[{"id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5b00", "spotId": "7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e02", "spotLabel": "91", "sectorName": "Fila 4", "from": "2027-07-01", "to": "2027-07-31", "packageName": "Ombrellone e 2 lettini", "amount": 620.0, "agreementPartnerId": "5b1d2c3e-4f50-4a61-8b72-9c0d1e2f3a41", "agreementPartnerName": "Hotel Miramare", "additionals": [{"name": "sdraio", "quantity": 1, "amount": 155.0}]}]` |
 | `lines[].id` | string (UUID) | `9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5b00` |
 | `lines[].spotId` | string (UUID) \| null | `7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e02` |
 | `lines[].spotLabel` | string \| null | `91` |
@@ -2200,7 +2200,7 @@ Stato: 200 OK.
 | `lines[].from` | string (data, AAAA-MM-GG) | `2027-07-01` |
 | `lines[].to` | string (data, AAAA-MM-GG) | `2027-07-31` |
 | `lines[].packageName` | string \| null | `Ombrellone e 2 lettini` |
-| `lines[].amount` | number (decimale) \| null | `465.0` |
+| `lines[].amount` | number (decimale; prezzo della postazione, aggiuntivi compresi) \| null | `620.0` |
 | `lines[].agreementPartnerId` | string (UUID) \| null | `5b1d2c3e-4f50-4a61-8b72-9c0d1e2f3a41` |
 | `lines[].agreementPartnerName` | string \| null | `Hotel Miramare` |
 | `lines[].additionals[]` | ReservationAdditional[] (array di oggetti, anche vuoto) | `[{"name": "sdraio", "quantity": 1, "amount": 155.0}]` |
@@ -2912,6 +2912,7 @@ Stato: 200 OK.
       "depositDue": 20.0
     }
   ],
+  "extras": [],
   "receipts": [
     {
       "id": "5e1a7c30-2b4d-4c6e-8f9a-000000000701",
@@ -3008,7 +3009,7 @@ Stato: 200 OK.
 | `lines[].priceListId` | string (UUID) \| null | `5e1a7c30-2b4d-4c6e-8f9a-000000000204` |
 | `lines[].packageName` | string \| null | `Ombrellone e 2 lettini` |
 | `lines[].manualPrice` | number (decimale) \| null | `380.0` |
-| `lines[].amount` | number (decimale) \| null | `385.0` |
+| `lines[].amount` | number (decimale; prezzo della postazione, aggiuntivi compresi) \| null | `385.0` |
 | `lines[].agreementPartnerId` | string (UUID) \| null | `5b1d2c3e-4f50-4a61-8b72-9c0d1e2f3a41` |
 | `lines[].agreementPriceListId` | string (UUID) \| null | `5e1a7c30-2b4d-4c6e-8f9a-000000000205` |
 | `lines[].voucherPriceListId` | string (UUID) \| null | `5e1a7c30-2b4d-4c6e-8f9a-000000000206` |
@@ -3066,6 +3067,10 @@ Stato: 200 OK.
 | `tables[].covers` | number (intero) | `4` |
 | `tables[].tableSeats` | number[] (interi) | `[4]` |
 | `tables[].depositDue` | number (decimale) \| null | `20.0` |
+| `extras[]` | ReservationExtra[] (array di oggetti, anche vuoto: le spese extra, già comprese in `amounts.total`) | `[]` |
+| `extras[].id` | string (UUID) | `5e1a7c30-2b4d-4c6e-8f9a-000000000651` |
+| `extras[].description` | string | `Telo mare` |
+| `extras[].amount` | number (decimale) | `10.0` |
 | `receipts[]` | ReservationReceipt[] (array di oggetti, anche vuoto; nuovo, chiesto al backend) | `[{"id": "5e1a7c30-2b4d-4c6e-8f9a-000000000701", "issuedAt": "2027-07-14T11:12:00Z", "amount": 390.0, "isCancelled": false}]` |
 | `receipts[].id` | string (UUID) | `5e1a7c30-2b4d-4c6e-8f9a-000000000701` |
 | `receipts[].issuedAt` | string (ISO 8601, UTC) | `2027-07-14T11:12:00Z` |
@@ -3087,6 +3092,35 @@ Stato: 200 OK.
 | `moves[].toSectorName` | string \| null | `Fila 2` |
 | `moves[].movedAt` | string (ISO 8601, UTC) | `2027-07-13T17:40:00Z` |
 | `version` | number (intero) | `7` |
+
+### GET `/api/booking/reservations/{id}/pdf`
+
+Dettaglio prenotazione: "Stampa" di "Cosa vuoi fare?" (`ReservationsService.reservationPdf`). Il riepilogo della
+prenotazione in PDF, nella lingua della richiesta, che il frontend mostra in una scheda nuova. Permesso `bookings.read`.
+API chiesta al backend (`Modifiche per il backend/prenotazioni/Dettaglio prenotazione - Frontend requests.md`, sezione
+8, con il contenuto del foglio): finché non c'è, il frontend usa i mock.
+
+#### Payload
+
+Nessun corpo: l'id della prenotazione va nell'indirizzo e lo stabilimento viene dal token.
+
+```text
+/api/booking/reservations/5e1a7c30-2b4d-4c6e-8f9a-000000000001/pdf
+```
+
+#### Response
+
+Stato: 200 OK.
+
+Il corpo è il file (binario), non JSON.
+
+| Header | Esempio |
+|---|---|
+| `Content-Type` | `application/pdf` |
+| `Content-Disposition` | `attachment; filename="prenotazione-LDM-0042.pdf"` |
+
+Errori (in `app-alert-popup`): 403 `auth.forbidden` senza `bookings.read`; 404 `booking.reservation_not_found`, dopo il
+quale la pagina rilegge la prenotazione; 500 `server.unexpected`.
 
 ### PUT `/api/booking/reservations/{id}`
 
@@ -3356,6 +3390,57 @@ Errori (nel popup): 400 `validation.failed` su `mode` o `shares`; 403 `auth.forb
 `booking.reservation_not_found`, 409 `booking.reservation_cancelled`, 422 `booking.split_needs_two_spots` e
 `booking.split_shares_invalid` (`args.total` e `args.paid`: le somme non tornano perché gli importi sono cambiati nel
 frattempo), dopo i quali la pagina rilegge la prenotazione.
+
+### POST `/api/payment/reservations/{id}/payment-links`
+
+Dettaglio prenotazione: "Invia pagamento" di "Cosa vuoi fare?" (`ReservationsService.createPaymentLink`), dal popup
+`app-reservation-payment-link-popup`. Crea il link con cui il cliente paga online e lo manda per email all'indirizzo
+del cliente. Un link nuovo annulla quello ancora aperto della stessa prenotazione. Promemoria, scadenza e annullo della
+prenotazione li gestisce il backend. Permesso `payments.links`; serve il conto Stripe collegato.
+
+#### Payload
+
+L'id della prenotazione va nell'indirizzo.
+
+```json
+{
+  "amount": 200.5,
+  "expiresAt": "2027-07-02T21:59:00.000Z",
+  "cancelReservationOnExpiry": true,
+  "sendEmail": true
+}
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `amount` | number (€, maggiore di 0 e al massimo `amounts.balanceDue`, 2 decimali; meno del residuo è un acconto) | `200.5` |
+| `expiresAt` | string (data e ora UTC, ISO 8601; al massimo fra 60 giorni) | `2027-07-02T21:59:00.000Z` |
+| `cancelReservationOnExpiry` | boolean (non pagato in tempo, la prenotazione si annulla) | `true` |
+| `sendEmail` | boolean (sempre `true`) | `true` |
+
+Il backend accetta anche `email`, `language` e `atBookingCreation`, che questa pagina non manda: valgono l'email e la
+lingua del cliente, e il link non è nato con la prenotazione.
+
+#### Response
+
+Stato: 200 OK. Il backend manda anche gli altri dati del link, che il frontend non legge.
+
+```json
+{
+  "id": "6f2b8d41-3c5e-4a7f-9b1d-2e4f6a8c0b13",
+  "lastSentAt": "2027-07-01T10:00:00Z"
+}
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `lastSentAt` | string (data e ora UTC, ISO 8601) \| null: l'email non è partita | `2027-07-01T10:00:00Z` |
+
+Errori (nel popup): 400 `validation.failed` su `amount`; 403 `auth.forbidden` senza `payments.links` (la voce è già
+spenta); 404 `payment.reservation_not_found`, 409 `payment.reservation_not_active` (annullata o nel cestino) e 422
+`payment.payment_link_over_balance` (`args.balance`), dopo i quali la pagina rilegge la prenotazione; 422
+`payment.invalid_amount`, `payment.payment_link_expiry_invalid` (`args.maxDays`), `payment.payment_link_without_email` e
+`payment.online_unavailable` (conto Stripe non collegato o pagamenti online spenti).
 
 ### GET `/api/payment/reservations/{id}/entries`
 

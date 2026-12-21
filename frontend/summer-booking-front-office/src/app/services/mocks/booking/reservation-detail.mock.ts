@@ -1,4 +1,4 @@
-import { HttpEvent, HttpRequest, HttpResponse } from '@angular/common/http';
+import { HttpEvent, HttpHeaders, HttpRequest, HttpResponse } from '@angular/common/http';
 import { Observable, delay, of } from 'rxjs';
 import { isEmailAddress } from '../../../components/shared/forms/validators';
 import { Reservation } from '../../../entities/bookings/reservation';
@@ -35,6 +35,7 @@ import { SplitReservationRequest } from '../../../entities/bookings/split-reserv
 import { SpotHistoryItem } from '../../../entities/bookings/spot-history-item';
 import { SplitMode } from '../../../entities/enums/split-mode';
 import { splitPartsOf } from '../../../components/management/bookings/reservation-detail/reservation-split-popup/split-parts';
+import { CreatePaymentLinkRequest } from '../../../entities/payment/create-payment-link-request';
 import { LedgerEntry } from '../../../entities/payment/ledger-entry';
 import { DEFAULT_PAGE_SIZE } from '../../../entities/pagination/page';
 import { utcDayStart } from '../../../behaviours/dates/date-periods';
@@ -59,6 +60,9 @@ import { GROUPS } from './groups.mock';
 import { bookingOf, filterDataOf, isPaidWithoutMode, splitItems } from './reservations.mock';
 
 const DAY = 86_400_000;
+/** How long a payment link can last, as the backend. */
+const MIN_LINK_TIME = 5 * 60_000;
+const MAX_LINK_DAYS = 60;
 const HOUR = 3_600_000;
 const PACKAGE_NAME = 'Ombrellone e 2 lettini';
 const EXTRA_NAME = 'Sdraio';
@@ -172,8 +176,8 @@ function servicesOf(index: number, firstDay: number): ReservationDetailService[]
 
 /**
  * The spots of the list (`bookingOf`), the first for the first half of the stay and the second for
- * the rest; the package costs 25 € a day, the first spot has the deckchair added and gives the
- * services back, so that the total is the one of the list.
+ * the rest; the package costs 25 € a day, the first spot has the deckchair added (in its price, as
+ * in the backend) and gives the services back, so that the total is the one of the list.
  */
 function linesOf(
   row: ReservationRow,
@@ -212,7 +216,7 @@ function linesOf(
       isArea: false,
       priceListId: idOf('4d', 0),
       packageName: PACKAGE_NAME,
-      amount: round(days * 25 - (line === 0 ? servicesAmount : 0)),
+      amount: round(days * 25 + (line === 0 ? extraAmount - servicesAmount : 0)),
       agreementPartnerId: idAgreementPartner,
       agreementPriceListId: idAgreementPartner ? idOf('4d', 1) : null,
       agreementDiscount: idAgreementPartner ? AGREEMENT_DISCOUNT : null,
@@ -492,6 +496,54 @@ export const spotHistoryMock = (request: HttpRequest<unknown>): Observable<HttpE
   const body = { total: found.length, page, pageSize, items };
   return of(new HttpResponse({ status: 200, url: request.url, body })).pipe(delay(300));
 };
+
+/**
+ * `GET /api/booking/reservations/{id}/pdf`: an invented sheet with a few data of the booking, as the
+ * requests doc asks for it. 404 `booking.reservation_not_found` for any other id.
+ */
+export const reservationPdfMock = (
+  request: HttpRequest<unknown>,
+  idReservation: string,
+): Observable<HttpEvent<unknown>> => {
+  if (!isAuthorized(request)) {
+    return unauthorized(request);
+  }
+  const row = UUID.test(idReservation) ? rowOf(idReservation) : null;
+  if (!row) {
+    return problem(request, 404, ApiErrorCode.BookingReservationNotFound);
+  }
+  const { bookingNumber, customer, from, to, lines, amounts } = currentReservationOf(row);
+  const sheet = pdfOf([
+    'Riepilogo prenotazione (dati finti)',
+    `Prenotazione ${bookingNumber}`,
+    `Cliente: ${customer?.fullName ?? '-'}`,
+    `Dal ${from} al ${to}`,
+    ...lines.map(({ spotLabel, packageName }) => `Postazione ${spotLabel}: ${packageName}`),
+    `Totale: ${amounts?.total} euro - Resta da pagare: ${amounts?.balanceDue} euro`,
+  ]);
+  const headers = new HttpHeaders({
+    'Content-Type': 'application/pdf',
+    'Content-Disposition': `attachment; filename="prenotazione-${bookingNumber}.pdf"`,
+  });
+  const body = new Blob([sheet], { type: 'application/pdf' });
+  return of(new HttpResponse({ status: 200, url: request.url, headers, body })).pipe(delay(800));
+};
+
+/** One page with a line of text under the other. */
+function pdfOf(texts: readonly string[]): string {
+  const shown = texts.map((text) => `(${text.replace(/[()\\]/g, '\\$&')}) Tj T*`).join('\n');
+  const stream = `BT /F1 12 Tf 20 TL 60 780 Td\n${shown}\nET`;
+  return [
+    '%PDF-1.4',
+    '1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj',
+    '2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj',
+    '3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>endobj',
+    `4 0 obj<</Length ${stream.length}>>stream\n${stream}\nendstream endobj`,
+    '5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj',
+    'trailer<</Root 1 0 R>>',
+    '%%EOF',
+  ].join('\n');
+}
 
 /** The bookings saved by `saveReservationMock`, in place of the ones made up from the list. */
 const savedReservations = new Map<string, Reservation>();
@@ -866,6 +918,63 @@ export const splitReservationMock = (
   return of(new HttpResponse({ status: 200, url: request.url, body: { reservations } })).pipe(
     delay(800),
   );
+};
+
+/**
+ * `POST /api/payment/reservations/{id}/payment-links`, as the backend with Stripe connected: 404
+ * `payment.reservation_not_found`, 409 `payment.reservation_not_active` for a cancelled booking, 422
+ * for an amount over what is left to pay, an expiry too near or too far and a customer without an
+ * email. Of some bookings the email does not leave (`lastSentAt` null).
+ */
+export const createPaymentLinkMock = (
+  request: HttpRequest<unknown>,
+  idReservation: string,
+): Observable<HttpEvent<unknown>> => {
+  if (!isAuthorized(request)) {
+    return unauthorized(request);
+  }
+  const row = UUID.test(idReservation) ? rowOf(idReservation) : null;
+  if (!row || trashedBookings.has(idReservation)) {
+    return problem(request, 404, ApiErrorCode.PaymentReservationNotFound);
+  }
+  const { status, amounts, customer, bookingNumber } = currentReservationOf(row);
+  if (status === ReservationStatus.Cancelled) {
+    return problem(request, 409, ApiErrorCode.PaymentReservationNotActive);
+  }
+  const { amount, expiresAt, cancelReservationOnExpiry, sendEmail } =
+    request.body as CreatePaymentLinkRequest;
+  const balance = amounts?.balanceDue ?? 0;
+  if (amount <= 0) {
+    return problem(request, 422, ApiErrorCode.PaymentInvalidAmount);
+  }
+  if (amount > balance) {
+    return problem(request, 422, ApiErrorCode.PaymentLinkOverBalance, { args: { balance } });
+  }
+  const time = Date.parse(expiresAt) - Date.now();
+  if (!(time > MIN_LINK_TIME && time <= MAX_LINK_DAYS * DAY)) {
+    return problem(request, 422, ApiErrorCode.PaymentLinkExpiryInvalid, {
+      args: { maxDays: MAX_LINK_DAYS },
+    });
+  }
+  if (sendEmail && !customer?.email) {
+    return problem(request, 422, ApiErrorCode.PaymentLinkWithoutEmail);
+  }
+  const id = crypto.randomUUID();
+  const now = new Date().toISOString();
+  const body = {
+    id,
+    reservationId: idReservation,
+    bookingNumber,
+    amount,
+    status: 'pending',
+    isDeposit: amount < balance,
+    cancelReservationOnExpiry,
+    expiresAt,
+    createdAt: now,
+    lastSentAt: sendEmail && RESERVATIONS.indexOf(row) % 5 !== 2 ? now : null,
+    url: `https://www.example.com/pay/${id}`,
+  };
+  return of(new HttpResponse({ status: 200, url: request.url, body })).pipe(delay(800));
 };
 
 /**

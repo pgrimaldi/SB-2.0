@@ -10,7 +10,8 @@ freccia "Apri prenotazione" di ogni riga della tabella Prenotazioni (`/bookings/
 prenotazione con `GET /api/booking/reservations/{id}`, che esiste già e dà quasi tutto: questo documento chiede i
 **cinque dati che mancano**, tutti nella stessa risposta, così la pagina si apre con una chiamata sola. Chiede anche il
 **pacchetto delle righe importate** dal vecchio gestionale (sezione 6): senza, quelle prenotazioni non si salvano.
-Chiede infine la **tendina dei codici sconto** del popup "Applica codice sconto" (sezione 7).
+Chiede infine la **tendina dei codici sconto** del popup "Applica codice sconto" (sezione 7) e il **PDF di riepilogo
+della prenotazione** della voce "Stampa" (sezione 8).
 
 ## Riepilogo
 
@@ -23,6 +24,7 @@ Chiede infine la **tendina dei codici sconto** del popup "Applica codice sconto"
 | 5 | GET | `/api/booking/reservations/{id}` | Un campo in più, `moves`: gli spostamenti fatti con "Sposta" |
 | 6 | Dati | `booking.lines.price_list_id` | Il pacchetto delle righe importate dal vecchio gestionale, oggi vuoto: così `lines[].priceListId` non è `null` e la prenotazione si salva |
 | 7 | POST | `/api/catalog/discounts/discount-code-combobox` | Nuova: i codici degli sconti attivi con codice, senza i voucher dati con le cancellazioni, per la tendina di "Applica codice sconto" |
+| 8 | GET | `/api/booking/reservations/{id}/pdf` | Nuova: il riepilogo di una prenotazione in PDF, per "Stampa" di "Cosa vuoi fare?" |
 
 Regole comuni alle sezioni da 1 a 5, che aggiungono campi alla risposta:
 
@@ -50,6 +52,9 @@ Regole comuni alle sezioni da 1 a 5, che aggiungono campi alla risposta:
   stabilimento, `catalog.pricing_price_lists` con `kind` `package`), se con una migration o con uno script da eseguire
   una volta, e cosa fare con le righe che non si collegano (nome che non c'è più o di più pacchetti). Il risultato
   atteso è quello della sezione.
+- Sezione 8: come disegnare il foglio, perché `PdfReportWriter` oggi sa fare solo tabelle; da dove Booking legge
+  indirizzo e contatti dello stabilimento, che oggi non riceve da Catalog; se la stampa va nel registro attività, come
+  l'esportazione della tabella Prenotazioni. Il risultato atteso è quello della sezione.
 - I nomi delle classi nuove li sceglie lo sviluppatore. Nomi e tipi dei campi della risposta sono fissi.
 
 L'agente chiede allo sviluppatore anche ogni altra cosa interna al backend che questo documento non fissa.
@@ -110,6 +115,14 @@ L'agente chiede allo sviluppatore anche ogni altra cosa interna al backend che q
     (`Module.Booking/Application/Services/ReservationRequests.cs:24-25`) e non passa dalla validazione: per una riga
     importata senza convenzione il preventivo non riceve né pacchetto né listino della convenzione e legge
     `AgreementPriceListId!.Value` vuoto (`QuoteService.cs:197`). Dal codice ne viene un errore del server.
+
+- **PDF**: il backend ne fa già in Booking e in Payment, tutti elenchi: la tabella Prenotazioni
+  (`BookingListExportWriter`, `Module.Booking/Infrastructure/Infras/BookingListExportWriter.cs:40`) e le prenotazioni
+  senza postazione, con `GET /api/booking/map/orphans/pdf` (`Module.Booking/Endpoints/Endpoints.cs:264`,
+  `OrphanReportService.PdfAsync`, `Module.Booking/Application/Services/MapResetHandler.cs:114`). Li disegna
+  `PdfReportWriter.Write` (`BuildingBlocks.Infrastructure/Export/PdfReportWriter.cs:31`), che riceve una sola tabella
+  con titolo e righe sotto il titolo (`PdfTableReport`, `:15`), con i testi di `Module.Booking/Resources` nelle sette
+  lingue. Nessuna API dà il PDF di una prenotazione sola.
 
 ## 1. Campo `receipts`: gli scontrini emessi
 
@@ -286,6 +299,59 @@ L'agente chiede allo sviluppatore anche ogni altra cosa interna al backend che q
 | 403 | `catalog.property_required` | Token senza stabilimento (`CurrentProperty.cs:23`) |
 | 404 | `catalog.property_not_found` | Lo stabilimento del token non c'è più (`CurrentProperty.cs:34`) |
 
+## 8. GET `/api/booking/reservations/{id}/pdf`
+
+### Cosa ci serve
+
+- Una rotta nuova nel gruppo `/api/booking/reservations`, con il permesso `bookings.read` come
+  `GET /api/booking/reservations/{id}` (`Module.Booking/Endpoints/Endpoints.cs:311-318`), che risponde con il riepilogo
+  della prenotazione in PDF. Trova le stesse prenotazioni di quella lettura (`ReservationService.GetAsync`,
+  `Module.Booking/Application/Services/ReservationService.cs:187-193`, anche per chi ha le postazioni limitate).
+- È la voce "Stampa" di "Cosa vuoi fare?": il gestore stampa il foglio o lo dà al cliente. Lo stesso foglio servirà per
+  "Invia riepilogo prenotazione", che chiederemo a parte.
+- Un foglio A4 verticale, nella lingua della richiesta (`IRequestLanguage`) come il PDF della tabella Prenotazioni, da
+  destra a sinistra in arabo; giorni come `dd/MM/yyyy` e importi con due decimali, come in quel PDF.
+- Il contenuto, in quest'ordine. Un dato che manca si salta, con la sua etichetta; una parte senza righe non compare.
+
+| Parte | Cosa contiene | Da dove |
+|---|---|---|
+| Stabilimento | Nome, indirizzo, CAP, città e provincia, telefono, email | Gli stessi valori di `GET /api/catalog/property-info/bathhouse-configuration-general` (`BathhouseGeneralDto`, `Module.Catalog/Application/Dtos/PropertyInfoDtos.cs:44`) |
+| Prenotazione | Titolo "Riepilogo prenotazione", numero, codice, nome del cliente, primo e ultimo giorno | `bookingNumber`, `reservationCode`, `customer.fullName`, `from`, `to` |
+| Postazioni | Per ogni riga: postazione e settore, dal, al, pacchetto con il prezzo; sotto, ogni aggiuntivo con quantità e prezzo | `lines[]` |
+| Servizi | Per ogni servizio: nome, quantità, giorno, orario, prezzo | `services[]` |
+| Tavoli | Per ogni tavolo: nome, giorno, orario, coperti | `tables[]` |
+| Spese extra | Per ogni extra: descrizione e importo | `extras[]` |
+| Importi | "Sconto" o "Incremento", Totale, Pagato, Resta da pagare | `amounts` |
+| In fondo | Data e ora di stampa, in ora italiana | Come nel PDF della tabella Prenotazioni |
+
+- **Il prezzo del pacchetto è senza gli aggiuntivi**: `lines[].amount` li comprende (`ReservationWriter.cs:200` e
+  `:445`), quindi si tolgono gli `additionals[].amount` della riga. Così ogni prezzo compare una volta sola.
+- **"Sconto" o "Incremento"** è una riga sola: la differenza fra `amounts.total` e la somma di pacchetti, aggiuntivi,
+  servizi ed extra. Negativa è "Sconto", positiva "Incremento", zero non compare. Comprende sconti, incremento e prezzo
+  applicato, così le righe fanno sempre il Totale. È lo stesso calcolo di "Stampa preconto" del frontend.
+- Senza `bookings.amounts` non c'è nessun prezzo e la parte Importi non compare. Il nome del cliente segue i permessi di
+  chi stampa, come nella lettura della prenotazione.
+- **Non ci sono** le note, le icone informative, gli ospiti, i contatti del cliente e i movimenti: il foglio può finire
+  in mano al cliente, e le note sono dello staff.
+
+### Richiesta
+
+`GET /api/booking/reservations/{id}/pdf` senza parametri. Lo stabilimento è quello del token.
+
+### Risposta
+
+200 con il file, `Content-Type` `application/pdf` e in `Content-Disposition` il nome `prenotazione-<numero>.pdf`, per
+esempio `prenotazione-LDM-0042.pdf`.
+
+### Errori
+
+| Stato | Codice | Quando |
+|---|---|---|
+| 401 | `auth.unauthenticated` | Senza token valido |
+| 403 | `auth.forbidden` | Senza `bookings.read` |
+| 403 | `booking.property_required` | Token senza stabilimento |
+| 404 | `booking.reservation_not_found` | La prenotazione non c'è, è di un altro stabilimento o non è visibile a chi ha le postazioni limitate |
+
 ## Esempio
 
 Estratto della risposta di `GET /api/booking/reservations/{id}` (i campi che non compaiono restano come oggi):
@@ -368,6 +434,10 @@ Estratto della risposta di `GET /api/booking/reservations/{id}` (i campi che non
   con "Nessun codice"). Finché la tendina non c'è, il frontend usa i suoi mock e con il backend vero mostra l'errore
   sotto la tendina.
 
+- "Stampa" di "Cosa vuoi fare?" chiama la rotta della sezione 8 e mostra il PDF in una scheda nuova del browser, come
+  "Stampa" della tabella Prenotazioni. La voce è spenta per le prenotazioni annullate o nel cestino. Finché la rotta non
+  c'è, il frontend usa un PDF finto dei suoi mock e con il backend vero mostra l'errore.
+
 ## Verifica
 
 Con un token che ha `bookings.read`, `bookings.amounts`, `customers.read` e `customers.contacts`, nello stabilimento
@@ -406,3 +476,11 @@ una prenotazione di Mario Rossi sulla postazione 12 della Fila 2 dal 4 al 5 giug
     `auth.unauthenticated`.
 12. Il `value` di una voce mandato come `discountCode` nella `PUT` di una prenotazione nelle date del codice la salva
     con quello sconto (`amounts.discountCode` e `amounts.codeDiscount`).
+13. `GET /api/booking/reservations/{id}/pdf` della prenotazione di Mario Rossi, con una sdraio aggiunta da 20 € e la
+    riga della postazione da 405 €, risponde 200 con un PDF chiamato `prenotazione-<numero>.pdf`: il pacchetto è a 385
+    €, la sdraio a 20 €, e le righe sommano al Totale. Con uno sconto manuale c'è una riga "Sconto" e il Totale è
+    quello di `amounts.total`. La nota della prenotazione non c'è.
+14. Lo stesso PDF con `Accept-Language` `en` è in inglese e con `ar` va da destra a sinistra; con un token senza
+    `bookings.amounts` non ha nessun prezzo.
+15. Con l'id di una prenotazione di un altro stabilimento risponde 404 `booking.reservation_not_found`, senza
+    `bookings.read` 403 `auth.forbidden`, senza token valido 401 `auth.unauthenticated`.

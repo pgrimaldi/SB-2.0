@@ -165,7 +165,13 @@
     },
     "payment": {
       "property_required": "Dein Konto ist mit keinem Strandbad verbunden: Melde dich mit einem Konto des Strandbads an.",
-      "reservation_not_found": "Die Buchung existiert nicht mehr."
+      "reservation_not_found": "Die Buchung existiert nicht mehr.",
+      "reservation_not_active": "Die Buchung ist storniert oder im Papierkorb: Eine Zahlung kann nicht angefordert werden.",
+      "invalid_amount": "Der Betrag ist ungültig.",
+      "online_unavailable": "Online-Zahlungen sind nicht aktiv: Verbinde zuerst das Stripe-Konto.",
+      "payment_link_over_balance": "Der Betrag übersteigt den noch zu zahlenden Betrag: {balance, number, currency}.",
+      "payment_link_expiry_invalid": "Die Frist ist ungültig: Der Link kann höchstens {{maxDays}} Tage gelten.",
+      "payment_link_without_email": "Die Buchung hat keine E-Mail, an die der Link gesendet werden kann."
     },
     "notification": {
       "property_required": "Dein Konto ist mit keinem Strandbad verbunden: Melde dich mit einem Konto des Strandbads an.",
@@ -727,6 +733,26 @@
           "copied": "Kopiert",
           "copy_failed": "Code nicht kopiert: Markiere ihn und kopiere ihn von Hand."
         },
+        "payment_link_popup": {
+          "title": "Zahlungslink senden",
+          "total": "Buchungssumme:",
+          "balance_due": "Noch zu zahlen:",
+          "amount": "Geforderter Betrag:",
+          "valid_until": "Link gültig bis:",
+          "cancel_on_expiry": "Buchung stornieren, wenn nicht rechtzeitig bezahlt",
+          "send_email": "E-Mail senden",
+          "send_whatsapp": "WhatsApp senden",
+          "no_email": "Die Buchung hat keine E-Mail: Trage sie ein und speichere, um den Link zu senden.",
+          "email_not_sent": "Der Link wurde erstellt, aber die E-Mail wurde nicht gesendet. Versuche es in Kürze erneut.",
+          "sent": "Der Zahlungslink wurde gesendet.",
+          "close": "OK"
+        },
+        "summary_print_popup": {
+          "title": "Nicht gespeicherte Änderungen",
+          "text": "Sie erscheinen nicht im Ausdruck: Du siehst die gespeicherte Buchung.",
+          "cancel": "Abbrechen",
+          "confirm": "Trotzdem drucken"
+        },
         "split_popup": {
           "title": "Rechnung teilen",
           "text": "Der erste Platz bleibt in dieser Buchung, mit den Leistungen. Für jeden weiteren entsteht eine neue Buchung mit demselben Kunden. **Das lässt sich nicht rückgängig machen.**",
@@ -906,9 +932,27 @@
           "date": "Datum",
           "time": "Uhrzeit",
           "cancelled": "Storniert",
-          "no_receipts": "Keine Belege",
-          "print_bill": "Rechnung drucken",
-          "print_receipt": "Beleg drucken"
+          "no_receipts": "Keine Belege"
+        },
+        "print_popup": {
+          "titles": {
+            "bill": "Rechnung drucken",
+            "receipt": "Beleg drucken"
+          },
+          "euro": "EURO",
+          "packages": "Paket",
+          "services": "Leistungen",
+          "extras": "Zusatzkosten",
+          "discount": "Rabatt",
+          "surcharge": "Aufschlag",
+          "total": "Summe Euro",
+          "paid": "Bezahlt",
+          "phone": "Tel.",
+          "number": "NR.",
+          "print": "Drucken",
+          "send_email": "E-Mail senden",
+          "send_whatsapp": "WhatsApp senden",
+          "unsaved": "Du hast nicht gespeicherte Änderungen: Hier siehst du die gespeicherte Buchung."
         },
         "last_entrance": "Letzter Eintritt",
         "entrance_at": "{{date}} um {{time}}",

@@ -20,7 +20,7 @@
         [items]="actionItems()"
         [pathIcon]="actionIcons"
         [disabled]="!reservation() || isLoading() || isSaving()"
-        [isLoading]="isActing()"
+        [isLoading]="isActing() || isSummaryLoading()"
         (chosen)="act($event)"
       >
         {{ 'management.bookings.reservation_detail.actions' | translate }}
@@ -112,7 +112,13 @@
           [form]="detailForm"
           [agreementOptions]="agreementOptions()"
         />
-        <app-reservation-payments [entries]="entries()" [receipts]="reservation.receipts" />
+        <app-reservation-payments
+          [entries]="entries()"
+          [receipts]="reservation.receipts"
+          [canPrint]="canPrint()"
+          [loadingPrint]="loadingPrint()"
+          (printRequested)="openPrint($event)"
+        />
         <section class="reservation__detail__box reservation__detail__entrance">
           <span class="reservation__detail__label">
             {{ 'management.bookings.reservation_detail.last_entrance' | translate }}
@@ -243,10 +249,33 @@
     [(value)]="idEntranceChoice"
   />
 </app-confirm-popup>
+<app-confirm-popup
+  [title]="'management.bookings.reservation_detail.summary_print_popup.title' | translate"
+  [text]="'management.bookings.reservation_detail.summary_print_popup.text' | translate"
+  [texts]="'management.bookings.reservation_detail.summary_print_popup' | translate"
+  [pathIcon]="closeIcon"
+  [(open)]="isSummaryAsked"
+  (confirmed)="printSummary()"
+/>
 <app-reservation-code-popup
   [pathIcon]="closeIcon"
   [code]="reservation()?.reservationCode ?? null"
   [(open)]="isBookingCodeShown"
+/>
+<app-reservation-payment-link-popup
+  [pathIcon]="closeIcon"
+  [reservation]="reservation()"
+  [isLoading]="isActing()"
+  [error]="paymentLinkErrorMessage()"
+  [isEmailNotSent]="isPaymentEmailNotSent()"
+  [(open)]="isPaymentLinkAsked"
+  (emailRequested)="sendPaymentLink($event)"
+/>
+<app-centered-message-popup
+  [pathIcon]="closeIcon"
+  [text]="'management.bookings.reservation_detail.payment_link_popup.sent' | translate"
+  [texts]="'management.bookings.reservation_detail.payment_link_popup' | translate"
+  [(open)]="isPaymentLinkSent"
 />
 <app-reservation-discount-code-popup
   [pathIcon]="closeIcon"
@@ -282,6 +311,20 @@
   [error]="splitErrorMessage()"
   [(open)]="isSplitAsked"
   (confirmed)="split($event)"
+/>
+<app-reservation-print-popup
+  [pathIcon]="closeIcon"
+  [kind]="print()"
+  [reservation]="reservation()"
+  [entries]="entries()"
+  [bathhouse]="bathhouse()"
+  [hasUnsavedChanges]="hasUnsavedChanges()"
+  [(open)]="isPrintShown"
+/>
+<app-read-error-popup
+  [pathIcon]="closeIcon"
+  [(problem)]="printProblem"
+  (retry)="openPrint(print())"
 />
 <app-spot-history-popup
   [pathIcon]="closeIcon"

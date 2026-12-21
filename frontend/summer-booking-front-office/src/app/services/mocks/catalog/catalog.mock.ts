@@ -780,7 +780,17 @@ const SERVICES: readonly {
   },
 ];
 
-let generalInformation = new BathhouseGeneralInformation();
+/** Invented; they are also at the top of "Stampa preconto" and "Stampa scontrino". */
+let generalInformation: BathhouseGeneralInformation = {
+  ...new BathhouseGeneralInformation(),
+  bathhouseName: 'Bagno Riva',
+  address: 'Via della riva, 1',
+  postalCode: '20002',
+  city: 'Rimini',
+  province: 'RN',
+  phone: '3331111111',
+  email: 'bagnoriva@example.com',
+};
 
 /** Hours before the arrival of the cancellation fees saved on the property, which no page shows. */
 let cancellationPenaltyHours: readonly number[] = [48, 72];
@@ -788,10 +798,10 @@ let idOfferedServices = new Set<number>();
 
 /**
  * `GET /api/catalog/property-info/bathhouse-configuration-general`: the general information of the
- * property of the token, for the tab "Informazioni generali"; all empty until saved, a form to fill
- * in, except `isFreeCancellation` false and `petPolicy` OnRequest, as the backend for a bathhouse
- * without a card. 401 without a valid access token. The version covers all of it, what the save of
- * the tab writes.
+ * property of the token, for the tab "Informazioni generali": name, address and contacts, the rest
+ * empty until saved, except `isFreeCancellation` false and `petPolicy` OnRequest, as the backend for a
+ * bathhouse without a card. 401 without a valid access token. The version covers all of it, what the
+ * save of the tab writes.
  */
 export const bathhouseConfigurationGeneralMock = (
   request: HttpRequest<unknown>,

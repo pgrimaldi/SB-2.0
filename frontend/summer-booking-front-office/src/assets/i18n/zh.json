@@ -165,7 +165,13 @@
     },
     "payment": {
       "property_required": "您的账户未关联任何浴场：请使用浴场的账户登录。",
-      "reservation_not_found": "该预订已不存在。"
+      "reservation_not_found": "该预订已不存在。",
+      "reservation_not_active": "该预订已取消或在回收站中：无法请求付款。",
+      "invalid_amount": "金额无效。",
+      "online_unavailable": "在线支付未启用：请先关联 Stripe 账户。",
+      "payment_link_over_balance": "金额超过待付金额：{balance, number, currency}。",
+      "payment_link_expiry_invalid": "截止日期无效：链接最长有效 {{maxDays}} 天。",
+      "payment_link_without_email": "该预订没有可发送链接的邮箱。"
     },
     "notification": {
       "property_required": "您的账户未关联任何浴场：请使用浴场的账户登录。",
@@ -727,6 +733,26 @@
           "copied": "已复制",
           "copy_failed": "代码未复制：请选中并手动复制。"
         },
+        "payment_link_popup": {
+          "title": "发送付款链接",
+          "total": "预订总额：",
+          "balance_due": "待付：",
+          "amount": "请求金额：",
+          "valid_until": "链接有效期至：",
+          "cancel_on_expiry": "逾期未付则取消预订",
+          "send_email": "发送邮件",
+          "send_whatsapp": "发送 WhatsApp",
+          "no_email": "该预订没有邮箱：请填写并保存后再发送链接。",
+          "email_not_sent": "链接已创建，但邮件未发出。请稍后重试。",
+          "sent": "付款链接已发送。",
+          "close": "确定"
+        },
+        "summary_print_popup": {
+          "title": "您有未保存的更改",
+          "text": "打印内容不包含这些更改：显示的是已保存的预订。",
+          "cancel": "取消",
+          "confirm": "仍然打印"
+        },
         "split_popup": {
           "title": "分摊账单",
           "text": "第一个位置和服务保留在此预订中。其他每个位置都会生成一个新预订，客户相同。**此操作无法撤销。**",
@@ -906,9 +932,27 @@
           "date": "日期",
           "time": "时间",
           "cancelled": "已作废",
-          "no_receipts": "无收据",
-          "print_bill": "打印账单",
-          "print_receipt": "打印收据"
+          "no_receipts": "无收据"
+        },
+        "print_popup": {
+          "titles": {
+            "bill": "打印账单",
+            "receipt": "打印收据"
+          },
+          "euro": "欧元",
+          "packages": "套餐",
+          "services": "服务",
+          "extras": "额外费用",
+          "discount": "折扣",
+          "surcharge": "加价",
+          "total": "总计（欧元）",
+          "paid": "已付",
+          "phone": "电话",
+          "number": "编号",
+          "print": "打印",
+          "send_email": "发送邮件",
+          "send_whatsapp": "发送 WhatsApp",
+          "unsaved": "您有未保存的更改：此处显示已保存的预订。"
         },
         "last_entrance": "最近入场",
         "entrance_at": "{{date}} {{time}}",

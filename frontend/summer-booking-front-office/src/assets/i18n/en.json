@@ -165,7 +165,13 @@
     },
     "payment": {
       "property_required": "Your account is not linked to a property: sign in with an account of the property.",
-      "reservation_not_found": "The booking no longer exists."
+      "reservation_not_found": "The booking no longer exists.",
+      "reservation_not_active": "The booking is cancelled or in the trash: a payment cannot be requested.",
+      "invalid_amount": "The amount is not valid.",
+      "online_unavailable": "Online payments are not active: connect the Stripe account first.",
+      "payment_link_over_balance": "The amount is more than what is left to pay: {balance, number, currency}.",
+      "payment_link_expiry_invalid": "The deadline is not valid: the link can last at most {{maxDays}} days.",
+      "payment_link_without_email": "The booking has no email to send the link to."
     },
     "notification": {
       "property_required": "Your account is not linked to a property: sign in with an account of the property.",
@@ -727,6 +733,26 @@
           "copied": "Copied",
           "copy_failed": "Code not copied: select it and copy it by hand."
         },
+        "payment_link_popup": {
+          "title": "Send the payment link",
+          "total": "Booking total:",
+          "balance_due": "Left to pay:",
+          "amount": "Amount to request:",
+          "valid_until": "Link valid until:",
+          "cancel_on_expiry": "Cancel the booking if not paid by the deadline",
+          "send_email": "Send email",
+          "send_whatsapp": "Send WhatsApp",
+          "no_email": "The booking has no email: write it and save to send the link.",
+          "email_not_sent": "The link was created, but the email was not sent. Please try again shortly.",
+          "sent": "The payment link has been sent.",
+          "close": "OK"
+        },
+        "summary_print_popup": {
+          "title": "You have unsaved changes",
+          "text": "They will not be in the print: you will see the booking as saved.",
+          "cancel": "Cancel",
+          "confirm": "Print anyway"
+        },
         "split_popup": {
           "title": "Split bill",
           "text": "The first spot stays on this booking, with the services. Each of the others gets a new booking, for the same customer. **This cannot be undone.**",
@@ -906,9 +932,27 @@
           "date": "Date",
           "time": "Time",
           "cancelled": "Cancelled",
-          "no_receipts": "No receipts",
-          "print_bill": "Print bill",
-          "print_receipt": "Print receipt"
+          "no_receipts": "No receipts"
+        },
+        "print_popup": {
+          "titles": {
+            "bill": "Print bill",
+            "receipt": "Print receipt"
+          },
+          "euro": "EURO",
+          "packages": "Package",
+          "services": "Services",
+          "extras": "Extra charges",
+          "discount": "Discount",
+          "surcharge": "Surcharge",
+          "total": "Total euro",
+          "paid": "Paid",
+          "phone": "Tel.",
+          "number": "NO.",
+          "print": "Print",
+          "send_email": "Send email",
+          "send_whatsapp": "Send WhatsApp",
+          "unsaved": "You have unsaved changes: this shows the booking as saved."
         },
         "last_entrance": "Last entrance",
         "entrance_at": "{{date}} at {{time}}",

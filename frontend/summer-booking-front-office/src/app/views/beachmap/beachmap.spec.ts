@@ -1059,7 +1059,14 @@ describe('Beachmap', () => {
           amounts: { total: 76.1, deposit: 0, balanceDue: 76.1 },
           lines: [
             { ...line, id: 'l1', spotLabel: 'A2' },
-            { ...line, id: 'l2', spotLabel: 'A1', agreementPartnerName: 'Hotel Miramare' },
+            {
+              ...line,
+              id: 'l2',
+              spotLabel: 'A1',
+              agreementPartnerName: 'Hotel Miramare',
+              amount: 76.1,
+              additionals: [{ name: 'sdraio', quantity: 1, amount: 15 }],
+            },
           ],
         },
       ],
@@ -1081,6 +1088,14 @@ describe('Beachmap', () => {
     expect(agreements()).toEqual(['-', 'Hotel Miramare']);
     expect(map.style.getPropertyValue('--beachmap-panel-width')).toBe('max(25vw, 24rem)');
     expect(textOf('.booking__panel__title')).toBe('Fila 4 - A1');
+    // The price of the spot has its additionals in it.
+    expect(
+      [
+        ...document.querySelectorAll(
+          '.booking__panel__line:last-of-type .booking__panel__item .booking__panel__amount',
+        ),
+      ].map((amount) => amount.textContent?.replace(/\s+/g, ' ').trim()),
+    ).toEqual(['61,10 €', '15,00 €']);
     expect(textOf('.booking__panel__customer__name')).toBe('Mario Rossi');
     expect(
       textOf('.booking__panel__totals .booking__panel__row:last-child .booking__panel__amount'),

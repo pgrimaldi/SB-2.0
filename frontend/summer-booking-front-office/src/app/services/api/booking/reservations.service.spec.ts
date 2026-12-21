@@ -7,6 +7,7 @@ import { Reservation } from '../../../entities/bookings/reservation';
 import { SaveReservationRequest } from '../../../entities/bookings/save-reservation-request';
 import { SplitReservationRequest } from '../../../entities/bookings/split-reservation-request';
 import { SpotHistoryItem } from '../../../entities/bookings/spot-history-item';
+import { CreatePaymentLinkRequest } from '../../../entities/payment/create-payment-link-request';
 import { LedgerEntry } from '../../../entities/payment/ledger-entry';
 import { BookingListExportFormat } from '../../../entities/enums/booking-list-export-format';
 import { HttpMethod } from '../../../entities/enums/http-method';
@@ -89,6 +90,15 @@ describe('ReservationsService', () => {
     expect(call.method).toBe(HttpMethod.Post);
     expect(call.responseType).toBe('blob');
     expect(call.body).toEqual(request);
+    controller.verify();
+  });
+
+  it('should ask for the summary of a booking as a file', () => {
+    const { reservations, controller } = setup();
+    reservations.reservationPdf('r1').subscribe();
+
+    const call = controller.expectOne(`${environment.apiBaseUrl}/booking/reservations/r1/pdf`);
+    expect([call.request.method, call.request.responseType]).toEqual([HttpMethod.Get, 'blob']);
     controller.verify();
   });
 
@@ -272,6 +282,33 @@ describe('ReservationsService', () => {
       rows: [{ ...item, from: '2027-07-15T00:00:00.000Z', to: '2027-07-20T00:00:00.000Z' }],
     });
   });
+
+  it.each([
+    { lastSentAt: '2027-07-01T10:00:00Z', isEmailSent: true },
+    { lastSentAt: null, isEmailSent: false },
+  ])(
+    'should make the payment link of a booking and say whether its email left: $isEmailSent',
+    ({ lastSentAt, isEmailSent }) => {
+      const { reservations, controller } = setup();
+      const request: CreatePaymentLinkRequest = {
+        amount: 50,
+        expiresAt: '2027-07-02T21:59:00.000Z',
+        cancelReservationOnExpiry: true,
+        sendEmail: true,
+      };
+      let answer: boolean | undefined;
+      reservations.createPaymentLink('r1', request).subscribe((sent) => (answer = sent));
+
+      const call = controller.expectOne({
+        method: HttpMethod.Post,
+        url: `${environment.apiBaseUrl}/payment/reservations/r1/payment-links`,
+      });
+      expect(call.request.body).toEqual(request);
+      call.flush({ id: 'k1', lastSentAt });
+      controller.verify();
+      expect(answer).toBe(isEmailSent);
+    },
+  );
 
   it('should read the payments of a booking with only their fields', () => {
     const { reservations, controller } = setup();

@@ -1,0 +1,94 @@
+@let key = 'management.bookings.reservation_detail.print_popup';
+<ng-template #content>
+  <div class="reservation__print__popup">
+    <h2 class="reservation__print__popup__title">{{ key + '.titles.' + kind() | translate }}</h2>
+    @if (hasUnsavedChanges()) {
+      <p class="reservation__print__popup__note">{{ key + '.unsaved' | translate }}</p>
+    }
+    <div class="reservation__print__popup__sheet">
+      @if (bathhouse(); as bathhouse) {
+        <div class="reservation__print__popup__property">
+          <span class="reservation__print__popup__name">{{ bathhouse.bathhouseName }}</span>
+          <span>{{ bathhouse.address }}</span>
+          <span>{{ place() }}</span>
+          <span>
+            @if (bathhouse.phone; as phone) {
+              {{ key + '.phone' | translate }} <bdi dir="ltr">{{ phone }}</bdi>
+            }
+            @if (bathhouse.phone && bathhouse.email) {
+              -
+            }
+            <bdi dir="ltr">{{ bathhouse.email }}</bdi>
+          </span>
+        </div>
+      }
+      @if (shown(); as shown) {
+        <span class="reservation__print__popup__currency">{{ key + '.euro' | translate }}</span>
+        @for (section of shown.sections; track section.name) {
+          <div class="reservation__print__popup__section">
+            <span>{{ key + '.' + section.name | translate }}</span>
+            @for (row of section.rows; track $index) {
+              <span class="reservation__print__popup__row">
+                <span>{{ row.label }}</span>
+                <span>{{ row.amount }}</span>
+              </span>
+            }
+          </div>
+        }
+        @if (shown.adjustment; as adjustment) {
+          <span class="reservation__print__popup__row">
+            <span>{{ key + (shown.isDiscount ? '.discount' : '.surcharge') | translate }}</span>
+            <span>{{ adjustment }}</span>
+          </span>
+        }
+        <div class="reservation__print__popup__section">
+          <span class="reservation__print__popup__row reservation__print__popup__total">
+            <span>{{ key + '.total' | translate }}</span>
+            <span>{{ shown.total }}</span>
+          </span>
+          @for (payment of payments(); track payment.mode) {
+            <span class="reservation__print__popup__row">
+              <span>
+                {{
+                  (payment.mode
+                    ? 'management.bookings.reservation_detail.payment_modes.' + payment.mode
+                    : key + '.paid'
+                  ) | translate
+                }}
+              </span>
+              <span>{{ payment.amount }}</span>
+            </span>
+          }
+        </div>
+      }
+      <div class="reservation__print__popup__row">
+        <span>
+          @if (isReceipt()) {
+            {{ key + '.number' | translate }} {{ noValue }}
+          }
+        </span>
+        <span class="reservation__print__popup__moment">
+          <span>{{ date() }}</span>
+          <span>{{ time() }}</span>
+        </span>
+      </div>
+    </div>
+    <div class="reservation__print__popup__buttons">
+      <app-button
+        [appearance]="ButtonAppearance.Light"
+        [size]="ButtonSize.Small"
+        [isFullWidth]="true"
+        [disabled]="isReceipt()"
+        (clicked)="print()"
+      >
+        {{ key + '.print' | translate }}
+      </app-button>
+      <app-button [size]="ButtonSize.Small" [isFullWidth]="true" [disabled]="true">
+        {{ key + '.send_email' | translate }}
+      </app-button>
+      <app-button [size]="ButtonSize.Small" [isFullWidth]="true" [disabled]="true">
+        {{ key + '.send_whatsapp' | translate }}
+      </app-button>
+    </div>
+  </div>
+</ng-template>

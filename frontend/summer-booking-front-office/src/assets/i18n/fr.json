@@ -165,7 +165,13 @@
     },
     "payment": {
       "property_required": "Votre compte n'est lié à aucun établissement : connectez-vous avec un compte de l'établissement.",
-      "reservation_not_found": "La réservation n'existe plus."
+      "reservation_not_found": "La réservation n'existe plus.",
+      "reservation_not_active": "La réservation est annulée ou dans la corbeille : impossible de demander un paiement.",
+      "invalid_amount": "Le montant n'est pas valide.",
+      "online_unavailable": "Les paiements en ligne ne sont pas actifs : connectez d'abord le compte Stripe.",
+      "payment_link_over_balance": "Le montant dépasse le reste à payer : {balance, number, currency}.",
+      "payment_link_expiry_invalid": "L'échéance n'est pas valide : le lien peut durer au maximum {{maxDays}} jours.",
+      "payment_link_without_email": "La réservation n'a pas d'e-mail où envoyer le lien."
     },
     "notification": {
       "property_required": "Votre compte n'est lié à aucun établissement : connectez-vous avec un compte de l'établissement.",
@@ -727,6 +733,26 @@
           "copied": "Copié",
           "copy_failed": "Code non copié : sélectionnez-le et copiez-le à la main."
         },
+        "payment_link_popup": {
+          "title": "Envoyer le lien de paiement",
+          "total": "Total de la réservation :",
+          "balance_due": "Reste à payer :",
+          "amount": "Montant à demander :",
+          "valid_until": "Lien valable jusqu'au :",
+          "cancel_on_expiry": "Annuler la réservation si elle n'est pas payée à temps",
+          "send_email": "Envoyer e-mail",
+          "send_whatsapp": "Envoyer WhatsApp",
+          "no_email": "La réservation n'a pas d'e-mail : saisissez-le et enregistrez pour envoyer le lien.",
+          "email_not_sent": "Le lien a été créé, mais l'e-mail n'est pas parti. Réessayez dans quelques instants.",
+          "sent": "Le lien de paiement a été envoyé.",
+          "close": "OK"
+        },
+        "summary_print_popup": {
+          "title": "Modifications non enregistrées",
+          "text": "Elles ne seront pas imprimées : vous verrez la réservation telle qu'enregistrée.",
+          "cancel": "Annuler",
+          "confirm": "Imprimer"
+        },
         "split_popup": {
           "title": "Partager l'addition",
           "text": "Le premier emplacement reste sur cette réservation, avec les services. Chacun des autres reçoit une nouvelle réservation, avec le même client. **Cette action est irréversible.**",
@@ -906,9 +932,27 @@
           "date": "Date",
           "time": "Heure",
           "cancelled": "Annulé",
-          "no_receipts": "Aucun ticket",
-          "print_bill": "Imprimer la note",
-          "print_receipt": "Imprimer le ticket"
+          "no_receipts": "Aucun ticket"
+        },
+        "print_popup": {
+          "titles": {
+            "bill": "Imprimer la note",
+            "receipt": "Imprimer le ticket"
+          },
+          "euro": "EURO",
+          "packages": "Forfait",
+          "services": "Services",
+          "extras": "Frais supplémentaires",
+          "discount": "Remise",
+          "surcharge": "Supplément",
+          "total": "Total euro",
+          "paid": "Payé",
+          "phone": "Tél.",
+          "number": "N°",
+          "print": "Imprimer",
+          "send_email": "Envoyer e-mail",
+          "send_whatsapp": "Envoyer WhatsApp",
+          "unsaved": "Vous avez des modifications non enregistrées : voici la réservation telle qu'enregistrée."
         },
         "last_entrance": "Dernière entrée",
         "entrance_at": "{{date}} à {{time}}",

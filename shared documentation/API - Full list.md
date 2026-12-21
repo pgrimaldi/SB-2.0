@@ -1232,6 +1232,13 @@ Nessun payload.
       "depositDue": "number (decimale) | null"
     }
   ],
+  "extras": [
+    {
+      "id": "string (UUID)",
+      "description": "string",
+      "amount": "number (decimale)"
+    }
+  ],
   "receipts": [
     {
       "id": "string (UUID)",
@@ -1392,6 +1399,10 @@ Nessun payload.
 | `tables[].covers` | number (intero) |
 | `tables[].tableSeats` | number[] (interi) |
 | `tables[].depositDue` | number (decimale) \| null |
+| `extras[]` | ReservationExtra[] (array di oggetti, anche vuoto) |
+| `extras[].id` | string (UUID) |
+| `extras[].description` | string |
+| `extras[].amount` | number (decimale) |
 | `receipts[]` | ReservationReceipt[] (array di oggetti, anche vuoto; nuovo, chiesto al backend) |
 | `receipts[].id` | string (UUID) |
 | `receipts[].issuedAt` | string (ISO 8601, UTC) |
@@ -1413,6 +1424,24 @@ Nessun payload.
 | `moves[].toSectorName` | string \| null |
 | `moves[].movedAt` | string (ISO 8601, UTC) |
 | `version` | number (intero) |
+
+### GET `/api/booking/reservations/{id}/pdf`
+
+**Payload JSON**
+
+Nessun payload.
+
+**Response JSON**
+
+File (binario), non JSON.
+
+**Payload tabella**
+
+Nessun payload.
+
+**Response tabella**
+
+File (binario), non JSON.
 
 ### PUT `/api/booking/reservations/{id}`
 
@@ -1613,6 +1642,13 @@ Nessun payload.
       "covers": "number (intero)",
       "tableSeats": "number[] (interi)",
       "depositDue": "number (decimale) | null"
+    }
+  ],
+  "extras": [
+    {
+      "id": "string (UUID)",
+      "description": "string",
+      "amount": "number (decimale)"
     }
   ],
   "receipts": [
@@ -1816,6 +1852,10 @@ Nessun payload.
 | `tables[].covers` | number (intero) |
 | `tables[].tableSeats` | number[] (interi) |
 | `tables[].depositDue` | number (decimale) \| null |
+| `extras[]` | ReservationExtra[] (array di oggetti, anche vuoto) |
+| `extras[].id` | string (UUID) |
+| `extras[].description` | string |
+| `extras[].amount` | number (decimale) |
 | `receipts[]` | ReservationReceipt[] (array di oggetti, anche vuoto; nuovo, chiesto al backend) |
 | `receipts[].id` | string (UUID) |
 | `receipts[].issuedAt` | string (ISO 8601, UTC) |
@@ -1938,6 +1978,44 @@ Lo stesso corpo di GET `/api/booking/reservations/{id}`.
 | Campo | Tipo |
 |---|---|
 | `reservations[]` | Reservation[] (come GET `/api/booking/reservations/{id}`) |
+
+### POST `/api/payment/reservations/{id}/payment-links`
+
+**Payload JSON**
+
+```json
+{
+  "amount": "number (€)",
+  "expiresAt": "string (data e ora UTC, ISO 8601)",
+  "cancelReservationOnExpiry": "boolean",
+  "sendEmail": "boolean"
+}
+```
+
+**Response JSON**
+
+```json
+{
+  "id": "string (UUID)",
+  "lastSentAt": "string (data e ora UTC, ISO 8601) | null"
+}
+```
+
+**Payload tabella**
+
+| Campo | Tipo |
+|---|---|
+| `amount` | number (€) |
+| `expiresAt` | string (data e ora UTC, ISO 8601) |
+| `cancelReservationOnExpiry` | boolean |
+| `sendEmail` | boolean |
+
+**Response tabella**
+
+| Campo | Tipo |
+|---|---|
+| `id` | string (UUID) |
+| `lastSentAt` | string (data e ora UTC, ISO 8601) \| null |
 
 ### GET `/api/payment/reservations/{id}/entries`
 

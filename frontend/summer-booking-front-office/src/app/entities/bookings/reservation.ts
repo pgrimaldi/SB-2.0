@@ -8,6 +8,7 @@ import { ReservationDetailCustomer } from './reservation-detail-customer';
 import { ReservationDetailLine } from './reservation-detail-line';
 import { ReservationDetailService } from './reservation-detail-service';
 import { ReservationEntrance } from './reservation-entrance';
+import { ReservationExtra } from './reservation-extra';
 import { ReservationMove } from './reservation-move';
 import { ReservationReceipt } from './reservation-receipt';
 import { ReservationTable } from './reservation-table';
@@ -46,6 +47,7 @@ export class Reservation {
   kind: ReservationKind | null = null;
   services: ReservationDetailService[] = [];
   tables: ReservationTable[] = [];
+  extras: ReservationExtra[] = [];
   receipts: ReservationReceipt[] = [];
   entrances: ReservationEntrance[] = [];
   moves: ReservationMove[] = [];

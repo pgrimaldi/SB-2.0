@@ -28,4 +28,5 @@ export enum Permission {
   BookingsCleanup = 'bookings.cleanup',
   PaymentsRecord = 'payments.record',
   PaymentsRefund = 'payments.refund',
+  PaymentsLinks = 'payments.links',
 }

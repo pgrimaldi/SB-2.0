@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { DateLanguageBehaviour } from '../../../../../behaviours/i18n/date-language.behaviour';
 import { ReservationReceipt } from '../../../../../entities/bookings/reservation-receipt';
+import { ReservationPrint } from '../../../../../entities/enums/reservation-print';
 import { LedgerEntry } from '../../../../../entities/payment/ledger-entry';
 import { Button, ButtonAppearance, ButtonSize } from '../../../../shared/ui/buttons/button/button';
 import { IconButton } from '../../../../shared/ui/buttons/icon-button/icon-button';
@@ -19,11 +20,16 @@ import { reservationFormatsOf } from '../reservation-formats';
 export class ReservationPayments {
   readonly entries = input<readonly LedgerEntry[]>([]);
   readonly receipts = input<readonly ReservationReceipt[]>([]);
+  readonly canPrint = input(false);
+  /** The one asked while the page reads what it needs. */
+  readonly loadingPrint = input<ReservationPrint | null>(null);
+  readonly printRequested = output<ReservationPrint>();
 
   private readonly dateLanguage = inject(DateLanguageBehaviour);
 
   protected readonly ButtonAppearance = ButtonAppearance;
   protected readonly ButtonSize = ButtonSize;
+  protected readonly prints = Object.values(ReservationPrint);
   protected readonly cancelIcon = ['/assets/images/GeneralIcon_CloseRed.svg'] as const;
   protected readonly editIcon = ['/assets/images/Manager_Table_Edit.svg'] as const;
 

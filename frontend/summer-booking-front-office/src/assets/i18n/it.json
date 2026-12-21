@@ -165,7 +165,13 @@
     },
     "payment": {
       "property_required": "Il tuo account non è collegato a uno stabilimento: accedi con un account dello stabilimento.",
-      "reservation_not_found": "La prenotazione non c'è più."
+      "reservation_not_found": "La prenotazione non c'è più.",
+      "reservation_not_active": "La prenotazione è annullata o nel cestino: non si può chiedere un pagamento.",
+      "invalid_amount": "L'importo non è valido.",
+      "online_unavailable": "I pagamenti online non sono attivi: collega prima il conto Stripe.",
+      "payment_link_over_balance": "L'importo supera quanto resta da pagare: {balance, number, currency}.",
+      "payment_link_expiry_invalid": "La scadenza non è valida: il link può durare al massimo {{maxDays}} giorni.",
+      "payment_link_without_email": "La prenotazione non ha un'email a cui inviare il link."
     },
     "notification": {
       "property_required": "Il tuo account non è collegato a uno stabilimento: accedi con un account dello stabilimento.",
@@ -727,6 +733,26 @@
           "copied": "Copiato",
           "copy_failed": "Codice non copiato: selezionalo e copialo a mano."
         },
+        "payment_link_popup": {
+          "title": "Invia il link di pagamento",
+          "total": "Totale prenotazione:",
+          "balance_due": "Resta da pagare:",
+          "amount": "Importo da richiedere:",
+          "valid_until": "Link valido fino al:",
+          "cancel_on_expiry": "Cancella prenotazione se non pagata entro la scadenza",
+          "send_email": "Invia email",
+          "send_whatsapp": "Invia Whatsapp",
+          "no_email": "La prenotazione non ha un'email: scrivila e salva per inviare il link.",
+          "email_not_sent": "Il link è stato creato, ma l'email non è partita. Riprova tra poco.",
+          "sent": "Il link di pagamento è stato inviato.",
+          "close": "Ok"
+        },
+        "summary_print_popup": {
+          "title": "Hai modifiche non salvate",
+          "text": "Nella stampa non ci saranno: vedrai la prenotazione com'è salvata.",
+          "cancel": "Annulla",
+          "confirm": "Stampa comunque"
+        },
         "split_popup": {
           "title": "Dividi conto",
           "text": "La prima postazione resta su questa prenotazione, insieme ai servizi. Per ognuna delle altre nasce una prenotazione nuova, con lo stesso cliente. **Non si può annullare.**",
@@ -906,9 +932,27 @@
           "date": "Data",
           "time": "Ora",
           "cancelled": "Annullato",
-          "no_receipts": "Nessuno scontrino",
-          "print_bill": "Stampa preconto",
-          "print_receipt": "Stampa scontrino"
+          "no_receipts": "Nessuno scontrino"
+        },
+        "print_popup": {
+          "titles": {
+            "bill": "Stampa preconto",
+            "receipt": "Stampa scontrino"
+          },
+          "euro": "EURO",
+          "packages": "Pacchetto",
+          "services": "Servizi",
+          "extras": "Spese extra",
+          "discount": "Sconto",
+          "surcharge": "Incremento",
+          "total": "Totale euro",
+          "paid": "Pagato",
+          "phone": "Tel.",
+          "number": "NR.",
+          "print": "Stampa",
+          "send_email": "Invia email",
+          "send_whatsapp": "Invia Whatsapp",
+          "unsaved": "Hai modifiche non salvate: qui vedi la prenotazione com'è salvata."
         },
         "last_entrance": "Ultimo ingresso",
         "entrance_at": "{{date}} alle {{time}}",

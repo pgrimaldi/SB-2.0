@@ -1,0 +1,62 @@
+@let key = 'management.bookings.reservation_detail.payment_link_popup';
+<ng-template #content>
+  <div class="reservation__payment__link__popup">
+    <h2 class="reservation__payment__link__popup__title">{{ key + '.title' | translate }}</h2>
+    <div class="reservation__payment__link__popup__amounts">
+      <span>
+        {{ key + '.total' | translate }} <strong>{{ total() }}</strong>
+      </span>
+      <span>
+        {{ key + '.balance_due' | translate }} <strong>{{ balanceDue() }}</strong>
+      </span>
+    </div>
+    <div class="reservation__payment__link__popup__fields">
+      <span>{{ key + '.amount' | translate }}</span>
+      <div class="reservation__payment__link__popup__amount">
+        <app-filled-number-field
+          placeholder="-"
+          [isDecimal]="true"
+          [maxDecimals]="2"
+          [formField]="linkForm.amount"
+          [error]="amountError()"
+        />
+        <strong>€</strong>
+      </div>
+      <span>{{ key + '.valid_until' | translate }}</span>
+      <app-filled-date-field
+        [minDate]="firstDay()"
+        [maxDate]="lastDay()"
+        [pathIcon]="calendarIcon"
+        [formField]="linkForm.validUntil"
+        [error]="validUntilError()"
+      />
+      <span>{{ key + '.cancel_on_expiry' | translate }}</span>
+      <app-toggle [formField]="linkForm.isCancelledOnExpiry" />
+    </div>
+    @if (!hasEmail()) {
+      <p class="reservation__payment__link__popup__note">{{ key + '.no_email' | translate }}</p>
+    }
+    @if (isEmailNotSent()) {
+      <p class="reservation__payment__link__popup__error">
+        {{ key + '.email_not_sent' | translate }}
+      </p>
+    }
+    @if (error(); as error) {
+      <p class="reservation__payment__link__popup__error">{{ error }}</p>
+    }
+    <div class="reservation__payment__link__popup__buttons">
+      <app-button
+        [size]="ButtonSize.Small"
+        [isFullWidth]="true"
+        [isLoading]="isLoading()"
+        [disabled]="isEmailDisabled()"
+        (clicked)="sendEmail()"
+      >
+        {{ key + '.send_email' | translate }}
+      </app-button>
+      <app-button [size]="ButtonSize.Small" [isFullWidth]="true" [disabled]="true">
+        {{ key + '.send_whatsapp' | translate }}
+      </app-button>
+    </div>
+  </div>
+</ng-template>

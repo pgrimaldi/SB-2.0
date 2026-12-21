@@ -44,6 +44,7 @@ import { AuthBehaviour } from '../../../../behaviours/auth/auth.behaviour';
 import { PermissionBehaviour } from '../../../../behaviours/auth/permission.behaviour';
 import { utcDayStart } from '../../../../behaviours/dates/date-periods';
 import { ErrorTextBehaviour } from '../../../../behaviours/errors/error-text.behaviour';
+import { FileDownloadBehaviour } from '../../../../behaviours/files/file-download.behaviour';
 import { DropdownList } from '../../../../behaviours/forms/dropdown-list';
 import {
   UnsavedChanges,
@@ -64,15 +65,18 @@ import { ReservationManualDiscountPopup } from '../../../../components/managemen
 import { ReservationSurchargePopup } from '../../../../components/management/bookings/reservation-detail/reservation-surcharge-popup/reservation-surcharge-popup';
 import { ReservationEntrancesPopup } from '../../../../components/management/bookings/reservation-detail/reservation-entrances-popup/reservation-entrances-popup';
 import { reservationFormatsOf } from '../../../../components/management/bookings/reservation-detail/reservation-formats';
+import { ReservationPaymentLinkPopup } from '../../../../components/management/bookings/reservation-detail/reservation-payment-link-popup/reservation-payment-link-popup';
 import { ReservationPayments } from '../../../../components/management/bookings/reservation-detail/reservation-payments/reservation-payments';
 import {
   NO_AGREEMENT,
   ReservationSpotBox,
 } from '../../../../components/management/bookings/reservation-detail/reservation-spot-box/reservation-spot-box';
+import { ReservationPrintPopup } from '../../../../components/management/bookings/reservation-detail/reservation-print-popup/reservation-print-popup';
 import { ReservationSplitPopup } from '../../../../components/management/bookings/reservation-detail/reservation-split-popup/reservation-split-popup';
 import { spotLabelOf } from '../../../../components/management/bookings/reservation-detail/reservation-split-popup/split-parts';
 import { ReservationSummary } from '../../../../components/management/bookings/reservation-detail/reservation-summary/reservation-summary';
 import { SpotHistoryPopup } from '../../../../components/management/bookings/spot-history-popup/spot-history-popup';
+import { ReadErrorPopup } from '../../../../components/management/read-error-popup/read-error-popup';
 import { VersionConflictPopup } from '../../../../components/management/version-conflict-popup/version-conflict-popup';
 import { comparableJson, trimmedText } from '../../../../components/shared/forms/text-comparison';
 import {
@@ -124,14 +128,18 @@ import { MarketingConsent } from '../../../../entities/enums/marketing-consent';
 import { ReservationDetailAction } from '../../../../entities/enums/reservation-detail-action';
 import { ReservationDetailOrigin } from '../../../../entities/enums/reservation-detail-origin';
 import { PaymentStatus } from '../../../../entities/enums/payment-status';
+import { ReservationPrint } from '../../../../entities/enums/reservation-print';
 import { ReservationStatus } from '../../../../entities/enums/reservation-status';
 import { ApiErrorCode } from '../../../../entities/errors/api-error-codes';
 import { ApiProblem } from '../../../../entities/errors/api-problem';
+import { CreatePaymentLinkRequest } from '../../../../entities/payment/create-payment-link-request';
 import { LedgerEntry } from '../../../../entities/payment/ledger-entry';
+import { BathhouseGeneralInformation } from '../../../../entities/settings/bathhouse-configuration/bathhouse-general-information';
 import { PHONE_MAX_LENGTH } from '../../../../entities/settings/user-management/create-user-request';
 import { BulkResult } from '../../../../entities/shared/bulk-result';
 import { MAX_EMAIL_LENGTH } from '../../../../entities/shared/email-address';
 import { ReservationsService } from '../../../../services/api/booking/reservations.service';
+import { CatalogService } from '../../../../services/api/catalog/catalog.service';
 import { toApiProblem } from '../../../../services/api/errors/to-api-problem';
 import {
   RESERVATIONS_URL,
@@ -153,6 +161,8 @@ const ACTIONS = Object.values(ReservationDetailAction);
 const CALENDAR_ICON = '/assets/images/GeneralIcon_Calendar.svg';
 /** "Dividi conto" makes a booking for each spot: the backend refuses fewer (`booking.split_needs_two_spots`). */
 const MIN_SPLIT_SPOT_QUANTITY = 2;
+/** The name of the PDF when the server gives none. */
+const PDF_FALLBACK_NAME = 'prenotazione.pdf';
 const CLIPBOARD_ICON = '/assets/images/ReservationDetail_Clipboard.svg';
 const PAYMENT_ICON = '/assets/images/ReservationDetail_Payment.svg';
 const ACTION_ICONS: Readonly<Record<ReservationDetailAction, string>> = {
@@ -250,6 +260,7 @@ function isolated(text: string): string {
     FormField,
     MessagePopup,
     PageSpinner,
+    ReadErrorPopup,
     ReadonlyCheckbox,
     ReservationCancelPopup,
     ReservationCustomerBox,
@@ -259,7 +270,9 @@ function isolated(text: string): string {
     ReservationManualDiscountPopup,
     ReservationSplitPopup,
     ReservationSurchargePopup,
+    ReservationPaymentLinkPopup,
     ReservationPayments,
+    ReservationPrintPopup,
     ReservationSpotBox,
     ReservationSummary,
     RouterLink,
@@ -276,6 +289,8 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
   private readonly auth = inject(AuthBehaviour);
   private readonly router = inject(Router);
   private readonly reservations = inject(ReservationsService);
+  private readonly catalog = inject(CatalogService);
+  private readonly fileDownload = inject(FileDownloadBehaviour);
   private readonly errorText = inject(ErrorTextBehaviour);
   private readonly validationText = inject(ValidationTextBehaviour);
   private readonly unsaved = inject(UnsavedChangesBehaviour);
@@ -311,6 +326,7 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
   private readonly isMoveDenied = this.permissions.isDenied(Permission.BookingsMove);
   private readonly isDeleteDenied = this.permissions.isDenied(Permission.BookingsDelete);
   private readonly isListDenied = this.permissions.isDenied(Permission.BookingsList);
+  private readonly isLinksDenied = this.permissions.isDenied(Permission.PaymentsLinks);
   private readonly reloads = signal(0);
   protected readonly reservation = signal<Reservation | null>(null);
   protected readonly entries = signal<readonly LedgerEntry[]>([]);
@@ -346,6 +362,24 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
       'management.bookings.reservation_detail.actions_menu',
     ) as Observable<ActionTexts>,
   );
+  /** "Stampa": the summary is of the booking as saved, so with changes not saved it asks first. */
+  protected readonly isSummaryAsked = signal(false);
+  protected readonly isSummaryLoading = signal(false);
+  /** "Stampa preconto" and "Stampa scontrino": the data of the property are read with the first one. */
+  protected readonly canPrint = computed(() => {
+    const reservation = this.reservation();
+    return (
+      !!reservation?.amounts &&
+      reservation.isTrashed !== true &&
+      reservation.status !== ReservationStatus.Cancelled
+    );
+  });
+  protected readonly print = signal(ReservationPrint.Bill);
+  protected readonly isPrintShown = signal(false);
+  protected readonly bathhouse = signal<BathhouseGeneralInformation | null>(null);
+  protected readonly loadingPrint = signal<ReservationPrint | null>(null);
+  protected readonly printProblem = signal<ApiProblem | null>(null);
+  private printing?: Subscription;
   /** "Storico": the bookings of the spots of this one, one spot at a time. */
   protected readonly isHistoryShown = signal(false);
   protected readonly historySpots = computed<readonly SelectOption[]>(() => {
@@ -358,10 +392,11 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
     return [...spots].map(([value, label]) => ({ value, label }));
   });
   /**
-   * All on: check-in only until it is done; check-in and check-out with `bookings.checkin`; the renewal
+   * All on: "Stampa" not for a booking cancelled or in the trash; check-in only until it is done; check-in and check-out with `bookings.checkin`; the renewal
    * with `bookings.move`, not for a booking cancelled or in the trash; "Dividi conto", one booking for
    * each spot, with `bookings.write` and at least two spots; "Storico" with `bookings.list` and a spot;
-   * "Cancella prenotazione" with `bookings.delete`, not for a booking already in the trash.
+   * "Invia pagamento" with `payments.links` and something left to pay; "Cancella prenotazione" with
+   * `bookings.delete`, not for a booking already in the trash.
    */
   protected readonly actionItems = computed<readonly ButtonMenuItem[]>(() => {
     const reservation = this.reservation();
@@ -374,6 +409,7 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
     const canReportEntrance = this.entranceLines().length > 0;
     const isEntranceDone = this.todayLines().length > 0 && !canReportEntrance;
     const spotQuantity = this.historySpots().length;
+    const hasBalance = (reservation?.amounts?.balanceDue ?? 0) > 0;
     return ACTIONS.map((action) => ({
       value: action,
       label:
@@ -388,17 +424,23 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
             : action === ReservationDetailAction.ApplyDiscount ||
                 action === ReservationDetailAction.AddSurcharge
               ? !this.canChangePrices()
-              : action === ReservationDetailAction.ApplyDiscountCode
-                ? !this.isEditable()
-                : action === ReservationDetailAction.SplitBill
-                  ? isGone || this.isWriteDenied() || spotQuantity < MIN_SPLIT_SPOT_QUANTITY
-                  : action === ReservationDetailAction.History
-                    ? this.isListDenied() || !spotQuantity
-                    : action === ReservationDetailAction.Renew
-                      ? isGone || this.isMoveDenied()
-                      : action === ReservationDetailAction.Cancel
-                        ? !reservation || reservation.isTrashed === true || this.isDeleteDenied()
-                        : action === ReservationDetailAction.CheckOut && isClosed,
+              : action === ReservationDetailAction.Print
+                ? isGone
+                : action === ReservationDetailAction.ApplyDiscountCode
+                  ? !this.isEditable()
+                  : action === ReservationDetailAction.SendPayment
+                    ? isGone || this.isLinksDenied() || !hasBalance
+                    : action === ReservationDetailAction.SplitBill
+                      ? isGone || this.isWriteDenied() || spotQuantity < MIN_SPLIT_SPOT_QUANTITY
+                      : action === ReservationDetailAction.History
+                        ? this.isListDenied() || !spotQuantity
+                        : action === ReservationDetailAction.Renew
+                          ? isGone || this.isMoveDenied()
+                          : action === ReservationDetailAction.Cancel
+                            ? !reservation ||
+                              reservation.isTrashed === true ||
+                              this.isDeleteDenied()
+                            : action === ReservationDetailAction.CheckOut && isClosed,
     }));
   });
   /**
@@ -472,12 +514,18 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
     '/assets/images/GeneralIcon_Close.svg',
     '/assets/images/GeneralIcon_Warning.svg',
   ] as const;
-  /** "Applica codice sconto": saved at once, as the booking was read with the new discount code. */
   protected readonly isBookingCodeShown = signal(false);
   protected readonly isSplitAsked = signal(false);
   protected readonly splitReservations = signal<readonly Reservation[]>([]);
   private readonly splitError = signal<ApiProblem | null>(null);
   protected readonly splitErrorMessage = this.errorText.message(this.splitError);
+  /** "Invia pagamento": the link goes to the customer, the booking itself does not change. */
+  protected readonly isPaymentLinkAsked = signal(false);
+  protected readonly isPaymentLinkSent = signal(false);
+  protected readonly isPaymentEmailNotSent = signal(false);
+  private readonly paymentLinkError = signal<ApiProblem | null>(null);
+  protected readonly paymentLinkErrorMessage = this.errorText.message(this.paymentLinkError);
+  /** "Applica codice sconto": saved at once, as the booking was read with the new discount code. */
   protected readonly isCodeAsked = signal(false);
   private readonly codeError = signal<ApiProblem | null>(null);
   protected readonly codeErrorMessage = this.errorText.message(this.codeError);
@@ -610,6 +658,7 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
 
   ngOnDestroy(): void {
     this.acting?.unsubscribe();
+    this.printing?.unsubscribe();
     this.unsaved.unwatch(this);
     this.agreementPartners.destroy();
   }
@@ -698,6 +747,10 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
       this.isEntranceAsked.set(true);
     } else if (action === ReservationDetailAction.ShowCode) {
       this.isBookingCodeShown.set(true);
+    } else if (action === ReservationDetailAction.SendPayment) {
+      this.paymentLinkError.set(null);
+      this.isPaymentEmailNotSent.set(false);
+      this.isPaymentLinkAsked.set(true);
     } else if (action === ReservationDetailAction.SplitBill) {
       this.splitError.set(null);
       this.splitReservations.set([]);
@@ -711,6 +764,12 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
     } else if (action === ReservationDetailAction.AddSurcharge) {
       this.surchargeError.set(null);
       this.isSurchargeAsked.set(true);
+    } else if (action === ReservationDetailAction.Print) {
+      if (this.hasUnsavedChanges()) {
+        this.isSummaryAsked.set(true);
+      } else {
+        void this.printSummary();
+      }
     } else if (action === ReservationDetailAction.History) {
       this.isHistoryShown.set(true);
     } else if (action === ReservationDetailAction.Renew) {
@@ -718,6 +777,96 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
     } else if (action === ReservationDetailAction.Cancel) {
       this.isCancelAsked.set(true);
     }
+  }
+
+  /**
+   * The link of the booking as saved. Left without its email, it can be sent again: the new link takes
+   * its place. When what is left to pay is no longer the one shown, the booking is read again.
+   */
+  protected sendPaymentLink(request: CreatePaymentLinkRequest): void {
+    const idReservation = this.idReservation();
+    if (idReservation === null || this.isActing() || this.isSaving()) {
+      return;
+    }
+    this.paymentLinkError.set(null);
+    this.isPaymentEmailNotSent.set(false);
+    this.isActing.set(true);
+    this.acting?.unsubscribe();
+    this.acting = this.reservations.createPaymentLink(idReservation, request).subscribe({
+      next: (isEmailSent) => {
+        this.isActing.set(false);
+        this.isPaymentEmailNotSent.set(!isEmailSent);
+        this.isPaymentLinkAsked.set(!isEmailSent);
+        this.isPaymentLinkSent.set(isEmailSent);
+      },
+      error: (error: unknown) => {
+        const problem = toApiProblem(error);
+        const [fieldError] = problem.errors ?? [];
+        this.isActing.set(false);
+        this.paymentLinkError.set(
+          fieldError ? { ...problem, code: fieldError.code, args: fieldError.args } : problem,
+        );
+        if (
+          problem.status === HttpStatusCode.NotFound ||
+          problem.status === HttpStatusCode.Conflict ||
+          problem.code === ApiErrorCode.PaymentLinkOverBalance
+        ) {
+          this.reload();
+        }
+      },
+    });
+  }
+
+  /** The PDF in a new tab, as "Stampa" of the table of the bookings; saved when the tab is blocked. */
+  protected async printSummary(): Promise<void> {
+    const idReservation = this.idReservation();
+    if (idReservation === null || this.isSummaryLoading()) {
+      return;
+    }
+    const tab = this.fileDownload.openTab();
+    this.isSummaryAsked.set(false);
+    this.isSummaryLoading.set(true);
+    try {
+      const file = await firstValueFrom(this.reservations.reservationPdf(idReservation));
+      if (tab) {
+        this.fileDownload.show(file, tab);
+      } else {
+        this.fileDownload.save(file, PDF_FALLBACK_NAME);
+      }
+    } catch (error: unknown) {
+      const problem = toApiProblem(error);
+      tab?.close();
+      this.actionError.set(problem);
+      this.isActionErrorShown.set(true);
+      if (problem.status === HttpStatusCode.NotFound) {
+        this.reload();
+      }
+    } finally {
+      this.isSummaryLoading.set(false);
+    }
+  }
+
+  protected openPrint(print: ReservationPrint): void {
+    if (this.loadingPrint() !== null) {
+      return;
+    }
+    this.print.set(print);
+    if (this.bathhouse()) {
+      this.isPrintShown.set(true);
+      return;
+    }
+    this.loadingPrint.set(print);
+    this.printing = this.catalog.bathhouseConfigurationGeneral().subscribe({
+      next: (bathhouse) => {
+        this.loadingPrint.set(null);
+        this.bathhouse.set(bathhouse);
+        this.isPrintShown.set(true);
+      },
+      error: (error: unknown) => {
+        this.loadingPrint.set(null);
+        this.printProblem.set(toApiProblem(error));
+      },
+    });
   }
 
   /** Another booking takes the place of this one, which asks first about the changes not saved. */

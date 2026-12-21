@@ -165,7 +165,13 @@
     },
     "payment": {
       "property_required": "Tu cuenta no está vinculada a ningún establecimiento: inicia sesión con una cuenta del establecimiento.",
-      "reservation_not_found": "La reserva ya no existe."
+      "reservation_not_found": "La reserva ya no existe.",
+      "reservation_not_active": "La reserva está cancelada o en la papelera: no se puede pedir un pago.",
+      "invalid_amount": "El importe no es válido.",
+      "online_unavailable": "Los pagos online no están activos: conecta primero la cuenta de Stripe.",
+      "payment_link_over_balance": "El importe supera lo que queda por pagar: {balance, number, currency}.",
+      "payment_link_expiry_invalid": "El vencimiento no es válido: el enlace puede durar como máximo {{maxDays}} días.",
+      "payment_link_without_email": "La reserva no tiene un email al que enviar el enlace."
     },
     "notification": {
       "property_required": "Tu cuenta no está vinculada a ningún establecimiento: inicia sesión con una cuenta del establecimiento.",
@@ -727,6 +733,26 @@
           "copied": "Copiado",
           "copy_failed": "Código no copiado: selecciónalo y cópialo a mano."
         },
+        "payment_link_popup": {
+          "title": "Enviar el enlace de pago",
+          "total": "Total de la reserva:",
+          "balance_due": "Queda por pagar:",
+          "amount": "Importe a solicitar:",
+          "valid_until": "Enlace válido hasta el:",
+          "cancel_on_expiry": "Cancelar la reserva si no se paga a tiempo",
+          "send_email": "Enviar email",
+          "send_whatsapp": "Enviar WhatsApp",
+          "no_email": "La reserva no tiene email: escríbelo y guarda para enviar el enlace.",
+          "email_not_sent": "El enlace se ha creado, pero el email no se ha enviado. Inténtalo de nuevo en breve.",
+          "sent": "El enlace de pago se ha enviado.",
+          "close": "OK"
+        },
+        "summary_print_popup": {
+          "title": "Tienes cambios sin guardar",
+          "text": "No saldrán en la impresión: verás la reserva tal como está guardada.",
+          "cancel": "Cancelar",
+          "confirm": "Imprimir igualmente"
+        },
         "split_popup": {
           "title": "Dividir cuenta",
           "text": "El primer puesto se queda en esta reserva, con los servicios. Para cada uno de los demás se crea una reserva nueva, con el mismo cliente. **No se puede deshacer.**",
@@ -906,9 +932,27 @@
           "date": "Fecha",
           "time": "Hora",
           "cancelled": "Anulado",
-          "no_receipts": "Ningún tique",
-          "print_bill": "Imprimir cuenta",
-          "print_receipt": "Imprimir tique"
+          "no_receipts": "Ningún tique"
+        },
+        "print_popup": {
+          "titles": {
+            "bill": "Imprimir cuenta",
+            "receipt": "Imprimir tique"
+          },
+          "euro": "EURO",
+          "packages": "Paquete",
+          "services": "Servicios",
+          "extras": "Gastos extra",
+          "discount": "Descuento",
+          "surcharge": "Recargo",
+          "total": "Total euro",
+          "paid": "Pagado",
+          "phone": "Tel.",
+          "number": "N.º",
+          "print": "Imprimir",
+          "send_email": "Enviar email",
+          "send_whatsapp": "Enviar WhatsApp",
+          "unsaved": "Tienes cambios sin guardar: aquí ves la reserva tal como está guardada."
         },
         "last_entrance": "Última entrada",
         "entrance_at": "{{date}} a las {{time}}",
