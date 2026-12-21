@@ -92,6 +92,14 @@ public sealed class RefundConfiguration : IEntityTypeConfiguration<Refund>
 			.IsRequired()
 			.HasComment("Data/ora del rimborso, decorrenza retention.");
 
+		builder.Property(x => x.LedgerEntryId).HasColumnName("ledger_entry_id")
+			.HasComment("Uscita del registro scritta per il rimborso; stornata se il circuito lo rifiuta.");
+		builder.Property(x => x.RefundsCommission).HasColumnName("refunds_commission").HasDefaultValue(false).IsRequired()
+			.HasComment("Anche la commissione torna al cliente (solo pagamento in ritardo con la postazione già presa).");
+		builder.Property(x => x.IsExternal).HasColumnName("is_external").HasDefaultValue(false).IsRequired()
+			.HasComment("Fatto dalla dashboard di Stripe e importato dal webhook.");
+		builder.Property(x => x.Version).IsRowVersion();
+
 		builder.Property(x => x.CreatedAt).HasColumnName("created_at").HasDefaultValueSql("now()").IsRequired()
 			.HasComment("Creazione della riga.");
 		builder.Property(x => x.UpdatedAt).HasColumnName("updated_at").HasDefaultValueSql("now()").IsRequired()
@@ -117,6 +125,12 @@ public sealed class RefundConfiguration : IEntityTypeConfiguration<Refund>
 		builder.HasIndex(x => x.Status)
 			.HasFilter("status = 'pending'")
 			.HasDatabaseName("ix_payment_transaction_refunds_pending");
+
+		builder.HasOne<LedgerEntry>()
+			.WithMany()
+			.HasForeignKey(x => x.LedgerEntryId)
+			.HasConstraintName("fk_payment_transaction_refunds_ledger_entry")
+			.OnDelete(DeleteBehavior.Restrict);
 
 		builder.HasOne(x => x.Charge)
 			.WithMany(c => c.Refunds)

@@ -486,6 +486,9 @@
   <data name="Action_booking_group_payment_recorded" xml:space="preserve">
     <value>已为预订组登记收款</value>
   </data>
+  <data name="Action_booking_group_payment_link_created" xml:space="preserve">
+    <value>已为预订组创建付款链接</value>
+  </data>
   <data name="Action_booking_reservation_cancelled_spot_removed" xml:space="preserve">
     <value>预订已取消：位置已从地图删除</value>
   </data>
@@ -497,6 +500,15 @@
   </data>
   <data name="Action_booking_attachment_removed" xml:space="preserve">
     <value>已删除附件</value>
+  </data>
+  <data name="Action_booking_reservation_extra_added" xml:space="preserve">
+    <value>已添加预订附加项</value>
+  </data>
+  <data name="Action_booking_reservation_extra_updated" xml:space="preserve">
+    <value>已修改预订附加项</value>
+  </data>
+  <data name="Action_booking_reservation_extra_deleted" xml:space="preserve">
+    <value>已删除预订附加项</value>
   </data>
   <data name="Action_booking_online_confirmed" xml:space="preserve">
     <value>在线预订已确认</value>
@@ -569,5 +581,59 @@
   </data>
   <data name="Action_identity_current_password_locked" xml:space="preserve">
     <value>密码确认因尝试次数过多已锁定</value>
+  </data>
+  <data name="Action_payment_payment_recorded" xml:space="preserve">
+    <value>已记录收款</value>
+  </data>
+  <data name="Action_payment_payment_voided" xml:space="preserve">
+    <value>已删除流水</value>
+  </data>
+  <data name="Action_payment_payment_updated" xml:space="preserve">
+    <value>已修改流水</value>
+  </data>
+  <data name="Action_payment_payments_refunded" xml:space="preserve">
+    <value>已退款</value>
+  </data>
+  <data name="Action_payment_payments_transferred" xml:space="preserve">
+    <value>已转移收款（拆分账单）</value>
+  </data>
+  <data name="Action_payment_payments_deleted_with_reservation" xml:space="preserve">
+    <value>已随预订删除收款</value>
+  </data>
+  <data name="Action_payment_transactions_exported" xml:space="preserve">
+    <value>已导出交易</value>
+  </data>
+  <data name="Action_payment_reminder_created" xml:space="preserve">
+    <value>已创建付款提醒</value>
+  </data>
+  <data name="Action_payment_reminder_updated" xml:space="preserve">
+    <value>已修改付款提醒</value>
+  </data>
+  <data name="Action_payment_reminder_deleted" xml:space="preserve">
+    <value>已删除付款提醒</value>
+  </data>
+  <data name="Action_payment_prepaid_card_opened" xml:space="preserve">
+    <value>已创建储值卡</value>
+  </data>
+  <data name="Action_payment_prepaid_card_topped_up" xml:space="preserve">
+    <value>已为储值卡充值</value>
+  </data>
+  <data name="Action_payment_prepaid_card_charged" xml:space="preserve">
+    <value>储值卡扣款</value>
+  </data>
+  <data name="Action_payment_prepaid_card_charge_reversed" xml:space="preserve">
+    <value>已撤销储值卡扣款</value>
+  </data>
+  <data name="Action_payment_prepaid_card_deleted" xml:space="preserve">
+    <value>已删除储值卡</value>
+  </data>
+  <data name="Action_payment_prepaid_card_sent" xml:space="preserve">
+    <value>已发送储值卡</value>
+  </data>
+  <data name="Action_payment_settings_saved" xml:space="preserve">
+    <value>已保存付款设置</value>
+  </data>
+  <data name="Action_payment_commission_settings_saved" xml:space="preserve">
+    <value>已保存场所佣金</value>
   </data>
 </root>

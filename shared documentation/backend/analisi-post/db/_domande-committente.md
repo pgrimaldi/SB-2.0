@@ -142,6 +142,9 @@ import errato). L'idea era pagare in un colpo solo più prenotazioni distinte.
 pagamento").
 **Raccomandazione.** **Non** modellato in questa iterazione (nessun dato, nessuna spec). Da riprendere
 se il committente lo chiede.
+**Esito (2026-12-16).** Il committente ha chiesto il pagamento di gruppo con un link unico: un
+`payment_request_links` con le quote delle prenotazioni in
+[`payment_request_link_allocations`](payment/payment_request_link_allocations.md).
 
 ---
 

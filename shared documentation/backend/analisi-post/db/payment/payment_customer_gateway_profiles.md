@@ -15,9 +15,9 @@
 
 ## Descrizione
 
-**Una riga per (cliente × connected account)**: la mappatura `cliente finale → Stripe Customer`
-(`cus_…`), che permette di riusare le carte salvate del cliente nei pagamenti online **verso quello
-stabilimento** (il Customer Stripe è creato sul *connected account*, non sulla piattaforma). Contiene
+**Una riga per account cliente registrato (2026-12-15)**: la mappatura `account del cliente → Stripe
+Customer` (`cus_…`) **sulla piattaforma** di Summer Booking. Le carte salvate del cliente valgono quindi
+per **tutti gli stabilimenti**; `connected_account_id` resta sempre `NULL`. Contiene
 **solo** id/oggetti Stripe — **mai** PAN/CVC/scadenza ([`docs/11-modulo-privacy.md`](../../../progettazione/11-modulo-privacy.md)).
 
 Correzioni rispetto al legacy:
@@ -28,7 +28,7 @@ Correzioni rispetto al legacy:
 - **`token` colonna morta** (solo `...2` senza chiamanti) → non migrata.
 - **`users.stripeCustomerId`** (che per errore conteneva anche id `acct_` Connect) → qui, solo `cus_…`
   validati.
-- **Nessun `UNIQUE`** → `UNIQUE(customer_public_id, connected_account_id)`.
+- **Nessun `UNIQUE`** → un solo Customer Stripe per account cliente (`UNIQUE(customer_public_id)` parziale).
 - **Alternativa**: se si delega interamente la gestione carte a Stripe (Customer creato al volo dal
   PaymentElement), questa tabella si può **eliminare** — vedi [D-34](../_domande-committente.md).
 
@@ -37,9 +37,9 @@ Correzioni rispetto al legacy:
 | Indice | Colonne | Tipo | Motivo |
 |---|---|---|---|
 | `pk_payment_customer_gateway_profiles` | `id` | PK | — |
-| `uq_..._customer_account` | `(customer_public_id, connected_account_id) WHERE deleted_at IS NULL` | UNIQUE parziale | un solo Customer Stripe per cliente e connected account |
+| `uq_..._customer_platform` | `(customer_public_id) WHERE deleted_at IS NULL AND connected_account_id IS NULL` | UNIQUE parziale | un solo Customer Stripe della piattaforma per account cliente |
 | `uq_..._stripe_customer` | `(stripe_customer_id)` | UNIQUE | id Stripe non riusabile |
-| `ix_..._account` | `(connected_account_id)` | btree | elenco Customer per stabilimento (retention / chiusura account) |
+| `ix_..._account` | `(connected_account_id)` | btree | resta dallo schema precedente (colonna sempre `NULL`) |
 
 ## Campi
 
@@ -53,29 +53,30 @@ Correzioni rispetto al legacy:
 
 ### customer_public_id
 - **Legacy**: `user_stripe_card_details.userId` (`int`, id `users`) / `users.id`
-- **Descrizione**: cliente finale titolare del Customer Stripe. **Riferimento vivo** a C5.
-- **Tipo**: `uuid` (= `public_id` di `identity_customer_customers`).
+- **Descrizione**: account del cliente registrato sulla piattaforma, titolare del Customer Stripe della
+  piattaforma con le carte salvate valide per tutti gli stabilimenti. **Riferimento vivo** a identity.
+- **Tipo**: `uuid` (= `public_id` dell'account del cliente registrato in identity).
 - **Default**: nessuno.
 - **Nullabile**: No.
-- **Relazioni**: **`public_id` (uuid) copiato** da C5 [`identity_customer_customers`](../identity/identity_customer_customers.md) — nessuna FK cross-schema.
+- **Relazioni**: **`public_id` (uuid) copiato** da identity — nessuna FK cross-schema; `UNIQUE` parziale.
 
 ### connected_account_id
 - **Legacy**: `user_stripe_card_details.propertyId` (nel model, **assente** a schema → tutti i percorsi rompevano)
-- **Descrizione**: connected account su cui vive il Customer Stripe (il cliente ha un `cus_…` **per
-  stabilimento**).
+- **Descrizione**: **sempre `NULL`**: il Customer Stripe e le carte salvate vivono sulla piattaforma, non
+  sul conto dello stabilimento.
 - **Tipo**: `bigint`.
-- **Default**: nessuno.
-- **Nullabile**: No.
+- **Default**: `NULL`.
+- **Nullabile**: Sì.
 - **Relazioni**: **FK interna** → [`payment_gateway_connected_accounts.id`](payment_gateway_connected_accounts.md) (stesso schema `payment`).
 
 ### stripe_customer_id
 - **Legacy**: `user_stripe_card_details.stripeCustomerCardId` (`varchar(255)`)
-- **Descrizione**: id del Customer Stripe (`cus_…`) creato con `stripe.customers.create` sul connected
-  account. Identificativo esterno opaco.
-- **Tipo**: `varchar(32)`.
+- **Descrizione**: id del Customer Stripe (`cus_…`) sulla piattaforma. Identificativo esterno opaco.
+- **Tipo**: `varchar(255)`.
 - **Default**: nessuno.
 - **Nullabile**: No.
-- **Relazioni**: `UNIQUE`; passato a `paymentMethods.list({ customer })` / `attach`.
+- **Relazioni**: `UNIQUE`; passato a `paymentMethods.list({ customer })` / `attach`; copiato in
+  `payment_transaction_charges.stripe_customer_id`.
 
 ### default_payment_method_id
 - **Legacy**: nessuno (il legacy elencava sempre tutte le carte, nessun default)
@@ -117,104 +118,34 @@ on-demand.
 
 ## Suggerimenti per le prestazioni
 
-- Volume basso (≈ clienti ricorrenti con carta salvata per stabilimento). Lettura puntuale per
-  `(customer_public_id, connected_account_id)` su indice unico.
+- Volume basso (≈ clienti registrati con carta salvata). Lettura puntuale per `customer_public_id` su
+  indice unico.
 - Nessuna aggregazione. `last_used_at` serve solo al job di retention.
 
 ## Implementazione .NET
 
 `CustomerGatewayProfile` è un'**entità semplice** dell'area `Gateway` in `Module.Payment`, schema
-`payment`: 1 riga per (cliente × connected account), nessun evento di dominio. Contiene solo id/oggetti
-Stripe — mai PAN/CVC/scadenza. Letta/scritta da `IStripeCustomerService.GetOrCreate(customerPublicId,
-connectedAccountId)` (idempotente); la tokenizzazione carte avviene **solo client-side** (PaymentElement),
-il backend riceve al più `pm_…`.
+`payment`: 1 riga per account cliente registrato, nessun evento di dominio. Contiene solo id/oggetti Stripe —
+mai PAN/CVC/scadenza; la tokenizzazione carte avviene **solo client-side**, il backend riceve al più `pm_…`.
 
-Nessun enum proprio (tutti i campi sono id/scalari).
-
-### `CustomerGatewayProfileConfiguration`
-
-```csharp
-namespace Module.Payment.Infrastructure.Configurations;
-
-public sealed class CustomerGatewayProfileConfiguration : IEntityTypeConfiguration<CustomerGatewayProfile>
-{
-	public void Configure(EntityTypeBuilder<CustomerGatewayProfile> builder)
-	{
-		builder.ToTable("customer_gateway_profiles", "payment", t => t.HasComment(
-			"Mappatura cliente finale → Stripe Customer, per connected account: consente di riusare le carte salvate presso quello stabilimento."));
-
-		builder.HasKey(x => x.Id).HasName("pk_payment_customer_gateway_profiles");
-		builder.Property(x => x.Id).UseIdentityAlwaysColumn();
-
-		builder.Property(x => x.CustomerPublicId)
-			.HasColumnName("customer_public_id")
-			.HasComment("public_id di identity.customer_customers, copiato — nessuna FK cross-schema; cliente titolare del Customer Stripe.");
-
-		builder.Property(x => x.ConnectedAccountId)
-			.HasColumnName("connected_account_id")
-			.IsRequired()
-			.HasComment("Connected account su cui vive il Customer Stripe (il cliente ha un cus_… per stabilimento).");
-
-		builder.Property(x => x.StripeCustomerId)
-			.HasColumnName("stripe_customer_id")
-			.HasMaxLength(32)
-			.IsRequired()
-			.HasComment("Id del Customer Stripe (cus_…) creato sul connected account, identificativo esterno opaco.");
-
-		builder.Property(x => x.DefaultPaymentMethodId)
-			.HasColumnName("default_payment_method_id")
-			.HasMaxLength(40)
-			.HasComment("Id del PaymentMethod Stripe (pm_…) marcato come predefinito dal cliente, per la pre-selezione al checkout.");
-
-		builder.Property(x => x.LastUsedAt)
-			.HasColumnName("last_used_at")
-			.HasComment("Ultimo utilizzo di una carta salvata di questo profilo, guida la retention per inattività.");
-
-		builder.Property(x => x.CreatedAt).HasColumnName("created_at").HasDefaultValueSql("now()").IsRequired()
-			.HasComment("Creazione della riga.");
-		builder.Property(x => x.UpdatedAt).HasColumnName("updated_at").HasDefaultValueSql("now()").IsRequired()
-			.HasComment("Ultima modifica della riga.");
-		builder.Property(x => x.DeletedAt).HasColumnName("deleted_at")
-			.HasComment("Soft-delete alla retention per inattività (24 mesi) — non alla sola chiusura account.");
-
-		builder.HasIndex(x => new { x.CustomerPublicId, x.ConnectedAccountId })
-			.IsUnique()
-			.HasFilter("deleted_at IS NULL")
-			.HasDatabaseName("uq_payment_customer_gateway_profiles_customer_account");
-
-		builder.HasIndex(x => x.StripeCustomerId)
-			.IsUnique()
-			.HasDatabaseName("uq_payment_customer_gateway_profiles_stripe_customer");
-
-		builder.HasIndex(x => x.ConnectedAccountId)
-			.HasDatabaseName("ix_payment_customer_gateway_profiles_account");
-
-		builder.HasOne(x => x.ConnectedAccount)
-			.WithMany()
-			.HasForeignKey(x => x.ConnectedAccountId)
-			.HasConstraintName("fk_payment_customer_gateway_profiles_connected_account")
-			.OnDelete(DeleteBehavior.Restrict);
-	}
-}
-```
+- Entità: `Module.Payment/Domain/Entities/CustomerGatewayProfile.cs`.
+- Mapping: `Module.Payment/Infrastructure/Configurations/CustomerGatewayProfileConfiguration.cs`.
+- API in [`progettazione/92-api-payment.md`](../../../progettazione/92-api-payment.md).
 
 ### Relazioni
 
-`customer_public_id` è un `uuid` copiato da `identity.customer_customers` (C5): solo `.HasComment`,
-nessuna FK — riferimento vivo ma cross-modulo. `connected_account_id` referenzia
-[`payment_gateway_connected_accounts`](payment_gateway_connected_accounts.md), stesso schema `payment`:
-FK EF reale (`HasOne`/`WithMany`, `Restrict` — non si cancella un connected account con profili cliente
-agganciati senza gestirli esplicitamente).
+`customer_public_id` è un `uuid` copiato da identity: solo `.HasComment`, nessuna FK — riferimento vivo
+ma cross-modulo. `connected_account_id` resta FK EF verso
+[`payment_gateway_connected_accounts`](payment_gateway_connected_accounts.md) (`Restrict`), ma è sempre
+`NULL`.
 
-`ISoftDeletable` + `IAuditable`: implementati (soft-delete solo alla retention per inattività, 24 mesi
-— D-34, non alla sola chiusura account).
+`ISoftDeletable` + `IAuditable`: implementati.
 
 ### Note di migrazione
 
 - `user_stripe_card_details` è vuota (0 righe) → nessun dato da importare da lì.
 - `users.stripeCustomerId`: importare solo i valori `cus_…` sintatticamente validi, scartando gli
-  `acct_…` finiti lì per errore; ogni riga va abbinata al `connected_account_id` della property
-  dell'utente (join con `payment_gateway_connected_accounts`).
+  `acct_…` finiti lì per errore; `connected_account_id` resta `NULL`.
 - Job di retention `PurgeInactiveGatewayProfiles` (24 mesi `last_used_at` senza uso / chiusura account)
   → detach dei PaymentMethod su Stripe seguito da hard-delete della riga (nessun vincolo fiscale su
   questo dato, GDPR-friendly).

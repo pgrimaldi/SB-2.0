@@ -486,6 +486,9 @@
   <data name="Action_booking_group_payment_recorded" xml:space="preserve">
     <value>Paiement enregistré sur le groupe</value>
   </data>
+  <data name="Action_booking_group_payment_link_created" xml:space="preserve">
+    <value>Lien de paiement créé pour le groupe</value>
+  </data>
   <data name="Action_booking_reservation_cancelled_spot_removed" xml:space="preserve">
     <value>Réservation annulée : emplacement supprimé du plan</value>
   </data>
@@ -497,6 +500,15 @@
   </data>
   <data name="Action_booking_attachment_removed" xml:space="preserve">
     <value>Pièce jointe supprimée</value>
+  </data>
+  <data name="Action_booking_reservation_extra_added" xml:space="preserve">
+    <value>Supplément ajouté à la réservation</value>
+  </data>
+  <data name="Action_booking_reservation_extra_updated" xml:space="preserve">
+    <value>Supplément de la réservation modifié</value>
+  </data>
+  <data name="Action_booking_reservation_extra_deleted" xml:space="preserve">
+    <value>Supplément de la réservation supprimé</value>
   </data>
   <data name="Action_booking_online_confirmed" xml:space="preserve">
     <value>Réservation en ligne confirmée</value>
@@ -569,5 +581,59 @@
   </data>
   <data name="Action_identity_current_password_locked" xml:space="preserve">
     <value>Confirmation par mot de passe bloquée après trop de tentatives</value>
+  </data>
+  <data name="Action_payment_payment_recorded" xml:space="preserve">
+    <value>Encaissement enregistré</value>
+  </data>
+  <data name="Action_payment_payment_voided" xml:space="preserve">
+    <value>Mouvement supprimé</value>
+  </data>
+  <data name="Action_payment_payment_updated" xml:space="preserve">
+    <value>Mouvement modifié</value>
+  </data>
+  <data name="Action_payment_payments_refunded" xml:space="preserve">
+    <value>Encaissements remboursés</value>
+  </data>
+  <data name="Action_payment_payments_transferred" xml:space="preserve">
+    <value>Encaissements déplacés (partage de la note)</value>
+  </data>
+  <data name="Action_payment_payments_deleted_with_reservation" xml:space="preserve">
+    <value>Encaissements supprimés avec la réservation</value>
+  </data>
+  <data name="Action_payment_transactions_exported" xml:space="preserve">
+    <value>Transactions exportées</value>
+  </data>
+  <data name="Action_payment_reminder_created" xml:space="preserve">
+    <value>Rappel de paiement créé</value>
+  </data>
+  <data name="Action_payment_reminder_updated" xml:space="preserve">
+    <value>Rappel de paiement modifié</value>
+  </data>
+  <data name="Action_payment_reminder_deleted" xml:space="preserve">
+    <value>Rappel de paiement supprimé</value>
+  </data>
+  <data name="Action_payment_prepaid_card_opened" xml:space="preserve">
+    <value>Carte prépayée créée</value>
+  </data>
+  <data name="Action_payment_prepaid_card_topped_up" xml:space="preserve">
+    <value>Carte prépayée rechargée</value>
+  </data>
+  <data name="Action_payment_prepaid_card_charged" xml:space="preserve">
+    <value>Débit sur la carte prépayée</value>
+  </data>
+  <data name="Action_payment_prepaid_card_charge_reversed" xml:space="preserve">
+    <value>Débit sur la carte annulé</value>
+  </data>
+  <data name="Action_payment_prepaid_card_deleted" xml:space="preserve">
+    <value>Carte prépayée supprimée</value>
+  </data>
+  <data name="Action_payment_prepaid_card_sent" xml:space="preserve">
+    <value>Carte prépayée envoyée</value>
+  </data>
+  <data name="Action_payment_settings_saved" xml:space="preserve">
+    <value>Paramètres des paiements enregistrés</value>
+  </data>
+  <data name="Action_payment_commission_settings_saved" xml:space="preserve">
+    <value>Commissions de l'établissement enregistrées</value>
   </data>
 </root>

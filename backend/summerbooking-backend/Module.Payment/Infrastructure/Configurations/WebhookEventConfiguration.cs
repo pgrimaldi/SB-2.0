@@ -43,6 +43,15 @@ public sealed class WebhookEventConfiguration : IEntityTypeConfiguration<Webhook
 				"stabilimento — nullable perche' l'attribuzione avviene leggendo il payload e puo' " +
 				"non riuscire (es. eventi di piattaforma).");
 
+		builder.Property(x => x.AccountId)
+			.HasColumnName("account_id")
+			.HasMaxLength(255)
+			.HasComment("Conto Stripe collegato da cui arriva l'evento (acct_…); NULL per gli eventi della piattaforma.");
+
+		builder.Property(x => x.NextAttemptAt)
+			.HasColumnName("next_attempt_at")
+			.HasComment("Prossimo tentativo dopo un errore; NULL a tentativi finiti (evento da esaminare a mano).");
+
 		builder.Property(x => x.Payload)
 			.HasColumnName("payload")
 			.HasColumnType("jsonb")

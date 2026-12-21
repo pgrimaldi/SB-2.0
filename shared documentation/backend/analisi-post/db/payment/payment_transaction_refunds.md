@@ -21,6 +21,11 @@ parziale** (assente nel legacy: `stripe.refunds.create({ charge })` senza `amoun
 i casi realistici di cancellazione con penale / rimborso su singola giornata. Il *movimento contabile*
 del rimborso è una riga di [`payment_ledger_entries`](payment_ledger_entries.md) (`entry_type = refund`).
 
+**Registro e rimborsi esterni (2026-12-15).** L'uscita nel registro si scrive quando il rimborso parte
+(`ledger_entry_id`) e si storna se il circuito lo rifiuta. Anche un rimborso fatto dalla dashboard di
+Stripe arriva col webhook e diventa una riga (`is_external = true`). Webhook e gestionale possono toccare
+la stessa riga: controllo delle modifiche contemporanee con `xmin`.
+
 Correzioni rispetto al legacy:
 
 - **Funzione `refundPayment` duplicata** (`stripe.controller.js` + `serviceReservation.helper.js`),
@@ -44,6 +49,7 @@ Correzioni rispetto al legacy:
 | `ix_..._charge` | `(charge_id)` | btree | rimborsi di una transazione |
 | `ix_..._property_date` | `(property_id, occurred_at DESC)` | btree | lista rimborsi del gestionale / export contabile |
 | `ix_..._pending` | `(status) WHERE status = 'pending'` | btree parziale | rimborsi in corso da riconciliare |
+| `ix_transaction_refunds_ledger_entry_id` | `(ledger_entry_id)` | btree | FK verso il registro |
 
 ## Campi
 
@@ -110,7 +116,8 @@ Correzioni rispetto al legacy:
 
 ### amount
 - **Legacy**: `refund_transaction_details.amount` (`int`, **centesimi**; sempre = importo pieno)
-- **Descrizione**: importo rimborsato in €. Può essere < `original_amount` (rimborso parziale).
+- **Descrizione**: importo restituito al cliente in €, con la commissione quando `refunds_commission`.
+  Può essere < `original_amount` (rimborso parziale).
 - **Tipo**: `numeric(12,2)`.
 - **Default**: nessuno.
 - **Nullabile**: No.
@@ -158,6 +165,35 @@ Correzioni rispetto al legacy:
 - **Nullabile**: Sì (rimborso automatico da cancellazione → `NULL`).
 - **Relazioni**: **`public_id` (uuid) copiato** da C5 [`identity_access_users`](../identity/identity_access_users.md).
 
+### ledger_entry_id
+- **Legacy**: nessuno
+- **Descrizione**: uscita del registro scritta per il rimborso; stornata se il circuito lo rifiuta.
+- **Tipo**: `bigint`.
+- **Default**: `NULL`.
+- **Nullabile**: Sì.
+- **Relazioni**: **FK interna** → [`payment_ledger_entries.id`](payment_ledger_entries.md) (`Restrict`).
+
+### refunds_commission
+- **Legacy**: nessuno
+- **Descrizione**: anche la commissione di Summer Booking torna al cliente. Solo per un pagamento arrivato in
+  ritardo con la postazione già presa.
+- **Tipo**: `boolean`.
+- **Default**: `false`.
+- **Nullabile**: No.
+- **Relazioni**: —.
+
+### is_external
+- **Legacy**: nessuno
+- **Descrizione**: rimborso fatto dalla dashboard di Stripe e importato dal webhook (`reason = other`,
+  nessun operatore).
+- **Tipo**: `boolean`.
+- **Default**: `false`.
+- **Nullabile**: No.
+- **Relazioni**: —.
+
+### xmin
+- **Descrizione**: colonna di sistema PostgreSQL usata come versione della riga. Non si crea.
+
 ### occurred_at
 - **Legacy**: `refund_transaction_details.createdAt`
 - **Descrizione**: data/ora del rimborso (decorrenza retention).
@@ -194,172 +230,18 @@ Nessun JSON. `amount` da centesimi a `numeric(12,2)` in euro.
 un nuovo rimborso. `IPaymentGateway.RefundAsync(chargeId, amount?, reason)` usa `stripe_charge_id`
 (`ch_…`), mai il `pi_…` — bug ricorrente nel legacy.
 
-### Enum propri
-
-```csharp
-// Module.Payment.Domain.Enums.RefundStatus
-public enum RefundStatus
-{
-	Pending = 0,
-	Succeeded = 1,
-	Failed = 2,
-	Canceled = 3
-}
-
-// Module.Payment.Domain.Enums.RefundReason
-public enum RefundReason
-{
-	RequestedByCustomer = 0,
-	BookingCanceled = 1,
-	Duplicate = 2,
-	Fraudulent = 3,
-	Other = 4
-}
-```
-
-```csharp
-// Module.Payment.Infrastructure.PaymentDbContext.OnModelCreating
-modelBuilder.HasPostgresEnum<RefundStatus>("payment", "refund_status");
-modelBuilder.HasPostgresEnum<RefundReason>("payment", "refund_reason");
-```
-
-```csharp
-// Module.Payment.Infrastructure DI (Npgsql data source)
-dataSourceBuilder.MapEnum<RefundStatus>("payment.refund_status");
-dataSourceBuilder.MapEnum<RefundReason>("payment.refund_reason");
-```
-
-### `RefundConfiguration`
-
-```csharp
-namespace Module.Payment.Infrastructure.Configurations;
-
-public sealed class RefundConfiguration : IEntityTypeConfiguration<Refund>
-{
-	public void Configure(EntityTypeBuilder<Refund> builder)
-	{
-		builder.ToTable("transaction_refunds", "payment", t =>
-		{
-			t.HasComment("Un rimborso Stripe su una transazione online, con supporto al rimborso parziale.");
-			t.HasCheckConstraint("ck_payment_transaction_refunds_amount", "amount > 0 AND amount <= original_amount");
-		});
-
-		builder.HasKey(x => x.Id).HasName("pk_payment_transaction_refunds");
-		builder.Property(x => x.Id).UseIdentityAlwaysColumn();
-
-		builder.Property(x => x.PublicId)
-			.HasColumnName("public_id")
-			.ValueGeneratedNever()
-			.IsRequired()
-			.HasComment("Id pubblico stabile, per il gestionale e per eventuale riferimento da C4/C6.");
-
-		builder.Property(x => x.ChargeId)
-			.HasColumnName("charge_id")
-			.IsRequired()
-			.HasComment("Transazione online rimborsata.");
-
-		builder.Property(x => x.PropertyId)
-			.HasColumnName("property_id")
-			.IsRequired()
-			.HasComment("public_id di catalog.properties, copiato dalla transazione — nessuna FK cross-schema; denormalizzato per indici ed export.");
-
-		builder.Property(x => x.ReservationPublicId)
-			.HasColumnName("reservation_public_id")
-			.HasComment("public_id di booking.booking_reservations, copiato — nessuna FK cross-schema; prenotazione a cui il rimborso si riferisce.");
-
-		builder.Property(x => x.Status)
-			.HasColumnName("status")
-			.HasColumnType("payment.refund_status")
-			.HasDefaultValue(RefundStatus.Pending)
-			.IsRequired()
-			.HasComment("Esito del rimborso.");
-
-		builder.Property(x => x.Reason)
-			.HasColumnName("reason")
-			.HasColumnType("payment.refund_reason")
-			.HasDefaultValue(RefundReason.BookingCanceled)
-			.IsRequired()
-			.HasComment("Motivo del rimborso, per report e per il parametro reason di Stripe.");
-
-		builder.Property(x => x.Amount)
-			.HasColumnName("amount")
-			.HasColumnType("numeric(12,2)")
-			.IsRequired()
-			.HasComment("Importo rimborsato in euro; può essere inferiore a original_amount (rimborso parziale).");
-
-		builder.Property(x => x.OriginalAmount)
-			.HasColumnName("original_amount")
-			.HasColumnType("numeric(12,2)")
-			.IsRequired()
-			.HasComment("Importo pieno della transazione originaria al momento del rimborso (snapshot).");
-
-		builder.Property(x => x.Currency)
-			.HasColumnName("currency")
-			.HasColumnType("char(3)")
-			.HasDefaultValue("EUR")
-			.IsRequired()
-			.HasComment("Valuta ISO 4217, allineata alla transazione.");
-
-		builder.Property(x => x.StripeRefundId)
-			.HasColumnName("stripe_refund_id")
-			.HasMaxLength(40)
-			.HasComment("Id dell'oggetto Refund Stripe (re_…), verbatim; correla al webhook charge.refunded.");
-
-		builder.Property(x => x.FailureReason)
-			.HasColumnName("failure_reason")
-			.HasMaxLength(255)
-			.HasComment("Messaggio/codice di fallimento Stripe quando status = failed.");
-
-		builder.Property(x => x.RequestedByUserId)
-			.HasColumnName("requested_by_user_id")
-			.HasComment("public_id di identity.access_users, copiato — nessuna FK cross-schema; operatore che ha disposto il rimborso (audit fiscale); NULL se automatico.");
-
-		builder.Property(x => x.OccurredAt)
-			.HasColumnName("occurred_at")
-			.HasDefaultValueSql("now()")
-			.IsRequired()
-			.HasComment("Data/ora del rimborso, decorrenza retention.");
-
-		builder.Property(x => x.CreatedAt).HasColumnName("created_at").HasDefaultValueSql("now()").IsRequired()
-			.HasComment("Creazione della riga.");
-		builder.Property(x => x.UpdatedAt).HasColumnName("updated_at").HasDefaultValueSql("now()").IsRequired()
-			.HasComment("Ultima modifica della riga.");
-		builder.Property(x => x.DeletedAt).HasColumnName("deleted_at")
-			.HasComment("Esposto per uniformità: append-only (scrittura contabile), sempre NULL.");
-
-		builder.HasIndex(x => x.PublicId)
-			.IsUnique()
-			.HasDatabaseName("uq_payment_transaction_refunds_public_id");
-
-		builder.HasIndex(x => x.StripeRefundId)
-			.IsUnique()
-			.HasFilter("stripe_refund_id IS NOT NULL")
-			.HasDatabaseName("uq_payment_transaction_refunds_stripe_refund");
-
-		builder.HasIndex(x => x.ChargeId)
-			.HasDatabaseName("ix_payment_transaction_refunds_charge");
-
-		builder.HasIndex(x => new { x.PropertyId, x.OccurredAt })
-			.HasDatabaseName("ix_payment_transaction_refunds_property_date");
-
-		builder.HasIndex(x => x.Status)
-			.HasFilter("status = 'pending'")
-			.HasDatabaseName("ix_payment_transaction_refunds_pending");
-
-		builder.HasOne(x => x.Charge)
-			.WithMany(c => c.Refunds)
-			.HasForeignKey(x => x.ChargeId)
-			.HasConstraintName("fk_payment_transaction_refunds_charge")
-			.OnDelete(DeleteBehavior.Restrict);
-	}
-}
-```
+- Entità: `Module.Payment/Domain/Entities/Refund.cs` (richiesta, rimborso esterno, esito).
+- Mapping: `Module.Payment/Infrastructure/Configurations/RefundConfiguration.cs`.
+- Enum: `Domain/Enums/` — `RefundStatus`, `RefundReason` (tipi PostgreSQL `payment.refund_status`,
+  `payment.refund_reason`).
+- API in [`progettazione/92-api-payment.md`](../../../progettazione/92-api-payment.md).
 
 ### Relazioni
 
 `charge_id` referenzia [`payment_transaction_charges`](payment_transaction_charges.md), stesso schema
 `payment`: FK EF reale (`HasOne`/`WithMany(c => c.Refunds)`, `Restrict` — append-only, mai cascata di
-cancellazione). `property_id`, `reservation_public_id`, `requested_by_user_id` sono `uuid` copiati da
+cancellazione). `ledger_entry_id` referenzia [`payment_ledger_entries`](payment_ledger_entries.md),
+stesso schema: FK EF reale, nullable (`Restrict`). `property_id`, `reservation_public_id`, `requested_by_user_id` sono `uuid` copiati da
 C2/C1/C5: solo `.HasComment`, nessuna FK cross-schema.
 
 `ISoftDeletable` implementato solo per uniformità (sempre `NULL`, append-only); `IAuditable` implementato.

@@ -172,6 +172,8 @@ Correzioni rispetto al legacy:
 ### vat_rate
 - **Legacy**: `percentIVA` (stringa `"22"` / `"10"`)
 - **Descrizione**: aliquota IVA % **congelata** (per lo scontrino).
+- **Migrazione**: un'aliquota diversa da 22, 10, 4, 0 (6 righe al 21, 9 e 7%, bevande al bar di uno stabilimento
+  italiano) va al 10% (decisione del committente del 2026-12-16).
 - **Tipo**: `numeric(5,2)`.
 - **Default**: `NULL`.
 - **Nullabile**: Sì.

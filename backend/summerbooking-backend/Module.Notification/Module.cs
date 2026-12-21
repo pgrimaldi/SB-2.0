@@ -25,6 +25,7 @@ public static class Module
 		services.AddSingleton<OutboundGuard>();
 		services.AddSingleton<ITransactionalEmailSender, SmtpTransactionalEmailSender>();
 		services.AddScoped<Shared.Contracts.Events.IIntegrationEventHandler<Shared.Contracts.Booking.BookingActivity>, Application.Services.BookingActivityHandler>();
+		services.AddScoped<Shared.Contracts.Events.IIntegrationEventHandler<Shared.Contracts.Payment.PaymentActivity>, Application.Services.PaymentActivityHandler>();
 		return services;
 	}
 }

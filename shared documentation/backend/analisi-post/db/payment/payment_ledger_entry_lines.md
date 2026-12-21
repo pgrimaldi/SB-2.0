@@ -144,6 +144,8 @@ Correzioni rispetto al legacy:
 - **Default**: nessuno.
 - **Nullabile**: No.
 - **Relazioni**: da riconciliare col vocabolario aliquote C4.
+- **Migrazione**: stessa regola della testata: il rapporto IVA/imponibile si porta all'aliquota più
+  vicina fra 22, 10, 4 e 0 (2.350 righe corrette); senza imponibile resta 22.
 
 ### is_allocated
 - **Legacy**: implicito (ogni movimento spalmato proporzionalmente su tutte le righe)

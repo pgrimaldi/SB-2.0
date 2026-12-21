@@ -476,6 +476,21 @@ public sealed class ReservationRepository : IReservationRepository
 			query = query.Where(r => r.StayFrom != null && r.StayTo != null && r.StayTo >= from);
 		if (f.To is { } to)
 			query = query.Where(r => r.StayFrom != null && r.StayTo != null && r.StayFrom <= to);
+		if (f.EndsFrom is { } endsFrom)
+			query = query.Where(r => r.StayTo != null && r.StayTo >= endsFrom);
+		if (f.EndsTo is { } endsTo)
+			query = query.Where(r => r.StayTo != null && r.StayTo <= endsTo);
+		if (f.Kind is { } kind)
+			query = query.Where(r => r.Kind == kind);
+		if (f.Online is { Count: > 0 } online)
+		{
+			var site = online.Contains(OnlineFilters.Yes);
+			var manager = online.Contains(OnlineFilters.No);
+			var link = online.Contains(OnlineFilters.PaymentLink);
+			query = query.Where(r => (site && r.Channel == BookingChannel.Customer)
+				|| (manager && r.Channel == BookingChannel.Manager && !r.CreatedWithPaymentLink)
+				|| (link && r.Channel == BookingChannel.Manager && r.CreatedWithPaymentLink));
+		}
 		if (f.Typologies.Count > 0)
 		{
 			var seasonal = f.Typologies.Contains(ReservationTypologies.Seasonal);
@@ -620,6 +635,22 @@ public sealed class ReservationRepository : IReservationRepository
 
 		public ValueTask DisposeAsync() => _inner.DisposeAsync();
 	}
+}
+
+public sealed class ExtraRepository : IExtraRepository
+{
+	private readonly DbContext _db;
+
+	public ExtraRepository(DbContext db) => _db = db;
+
+	public async Task<IReadOnlyList<BookingExtra>> ListAsync(IReadOnlyCollection<long> reservationIds, CancellationToken ct = default)
+		=> reservationIds.Count == 0
+			? []
+			: await _db.BookingExtras.Where(e => reservationIds.Contains(e.ReservationId)).OrderBy(e => e.ExtraDate).ThenBy(e => e.Id).ToListAsync(ct);
+
+	public void Add(BookingExtra extra) => _db.BookingExtras.Add(extra);
+
+	public void Remove(BookingExtra extra) => _db.BookingExtras.Remove(extra);
 }
 
 public sealed class AttachmentRepository : IAttachmentRepository

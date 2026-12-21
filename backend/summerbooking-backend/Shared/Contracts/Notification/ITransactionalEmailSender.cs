@@ -29,6 +29,27 @@ public enum TransactionalEmailKind
 	TwoFactorDisabled = 13,
 	/// <summary>Avviso: la password dell'account è stata cambiata e le altre sessioni sono state chiuse.</summary>
 	PasswordChanged = 14,
+
+	/// <summary>Tessera prepagata mandata al cliente dal gestionale: numero, stabilimento e credito.</summary>
+	PrepaidCard = 15,
+
+	/// <summary>Link di pagamento mandato dal gestore: stabilimento, prenotazione, importo, scadenza e indirizzo per pagare.</summary>
+	PaymentLink = 16,
+
+	/// <summary>Promemoria del link di pagamento ancora da pagare, poco prima della scadenza.</summary>
+	PaymentLinkReminder = 17,
+
+	/// <summary>Link di pagamento scaduto; se il gestore l'aveva chiesto, la prenotazione è annullata.</summary>
+	PaymentLinkExpired = 18,
+
+	/// <summary>
+	/// La banca ha rifiutato il blocco della carta a garanzia: indirizzo per dare un'altra carta entro la scadenza, poi la
+	/// prenotazione si annulla.
+	/// </summary>
+	GuaranteeCardDeclined = 19,
+
+	/// <summary>Prenotazione eliminata dal gestore con un voucher al posto del rimborso: codice, importo e validità.</summary>
+	CancellationVoucher = 20,
 }
 
 /// <summary>Nomi dei segnaposto dei modelli di email, condivisi fra chi invia e i modelli.</summary>
@@ -54,6 +75,12 @@ public static class EmailPlaceholders
 	public const string NewEmailMasked = "newEmailMasked";
 	/// <summary>Data e ora del cambio, già formattate da chi invia.</summary>
 	public const string ChangedAt = "changedAt";
+
+	/// <summary>Numero della tessera prepagata.</summary>
+	public const string CardNumber = "cardNumber";
+
+	/// <summary>«true» se con la scadenza del link la prenotazione si annulla.</summary>
+	public const string CancelsReservation = "cancelsReservation";
 }
 
 /// <summary>

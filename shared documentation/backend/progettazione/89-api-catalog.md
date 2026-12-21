@@ -132,8 +132,10 @@ Impostazioni › Opzioni prenotazioni online. Lettura `catalog.read`, modifiche 
   giorno diventano pomeridiane), `allowsSeasonal`, `allowsSharing`, `maxSpotsPerBooking`, `maxBookingsPerDay`,
   `bookingHorizonDays` (non si prenota se la fine supera oggi + N giorni; legacy `blockReservation`), `scope` (`all`, `contacts_only`), `paymentMethods`
   (`pay_now`, `pay_at_property`, `pay_at_property_no_card`, `deposit_half`, `pay_at_property_prepaid`), `usefulInfo`,
-  `goodToKnow`. Il `PUT` riceve gli stessi campi tranne `isSuspendedByPlatform`; postazioni di altri stabilimenti: 422
-  `map.spot_not_found` con `args: { ids }`.
+  `goodToKnow`, `depositPercent` (percentuale dell'acconto online `deposit_half`, da 10 a 90, 50 se mai salvata; vale
+  uguale per postazioni, servizi e tavoli ed entra nella versione del pannello). Il `PUT` riceve gli stessi campi tranne
+  `isSuspendedByPlatform`; `depositPercent` fuori da 10–90: 400 `validation.out_of_range`, assente o `null` = resta
+  quella salvata; postazioni di altri stabilimenti: 422 `map.spot_not_found` con `args: { ids }`.
 - **Servizi**: `{ isEnabled, surchargeType, surchargeValue, requiresManualConfirmation, sectionTitle, usefulInfo, paymentMethods }`.
 - **Limiti di soggiorno**: `{ id, sectorId, startsOn, endsOn, minDays, maxDays }`, almeno uno fra minimo e massimo; per
   la stessa fila i periodi non si sovrappongono (409 `catalog.stay_limit_overlap`). Valgono solo online.
@@ -207,7 +209,9 @@ Impostazioni › Servizi. Lettura `catalog.read`, modifiche `catalog.settings`.
   tableTypes: [{ seats, count }], totalSeats, averageMealMinutes, maxBookingsPerSlot, minSeatsPerBooking,
   maxSeatsPerBooking, depositMode, depositType, depositValue, availabilities: [{ startsOn, endsOn, slots: [{ weekday,
   from, to }] }], translations }`. `capacityMode` = `tables` (con `tableTypes`) o `seats` (con `totalSeats`);
-  `depositMode` = `none`, `total`, `per_person` con `depositType` `percentage` (fino a 100) o `amount`; una fascia senza
+  `depositMode` = `none`, `total`, `per_person` con `depositType` `amount` (la caparra dei tavoli è solo un importo
+  fisso, a persona o totale: `percentage` nei salvataggi dà 400 `validation.table_deposit_percentage_not_allowed`, anche
+  nel pannello come `depositPercentage`; le righe già salvate in percentuale si leggono ancora); una fascia senza
   `weekday` vale per tutti i giorni del periodo.
 - **Non ancora disponibile**: applicazione di capienza, intervalli e prezzi automatici agli ordini, assegnazione dei
   tavoli (Booking) e caparra con carta salvata e pre-autorizzazione (Payment, PROMEMORIA-85-15).
@@ -423,7 +427,7 @@ Senza autenticazione, sotto `/public`; i testi tradotti seguono `Accept-Language
   isContactOnly, online }`; `info` ha la forma di `GET /property-info` (contatti della struttura, mai del titolare);
   `online` (solo se prenotabile) = `{ allowsHalfDay, morningFrom, morningTo, afternoonFrom, afternoonTo,
   allowsSeasonal, allowsSameDayBooking, bookingHorizonDays, requiresManualConfirmation, isOnlinePaymentBlocked,
-  paymentMethods, goodToKnow, usefulInfo }`.
+  paymentMethods, goodToKnow, usefulInfo, depositPercent }` (`depositPercent`: percentuale dell'acconto `deposit_half`).
 - **Servizi**: `{ id, kind, name, description, category, price, imageUrl, isHighlighted, allergens, variants: [{ name,
   price }] }`; tavoli `{ id, name, description, isHighlighted, depositMode }`.
 - **Pacchetti**: `{ id, name, maxPeople, isDefault (predefinito online), fromPrice }`.

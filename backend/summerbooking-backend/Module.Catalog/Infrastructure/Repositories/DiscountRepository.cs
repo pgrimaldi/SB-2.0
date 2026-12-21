@@ -94,6 +94,9 @@ public sealed class DiscountRepository : IDiscountRepository
 		return _db.Discounts.AnyAsync(d => d.PropertyId == propertyId && d.Code.Trim().ToUpper() == upper && d.Id != exceptId, ct);
 	}
 
+	public async Task<IReadOnlyList<Discount>> ListIssuedForReservationAsync(long propertyId, Guid reservationId, CancellationToken ct = default)
+		=> await WithChildren().Where(d => d.PropertyId == propertyId && d.IssuedForReservationId == reservationId).ToListAsync(ct);
+
 	public void Add(Discount discount) => _db.Discounts.Add(discount);
 
 	/// <summary>

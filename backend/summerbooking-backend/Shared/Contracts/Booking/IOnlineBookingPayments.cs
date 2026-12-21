@@ -20,4 +20,13 @@ public interface IOnlineBookingPayments
 
 	/// <summary>Pagamento non riuscito: la prenotazione si annulla e le postazioni si liberano.</summary>
 	Task PaymentFailedAsync(Guid propertyId, Guid reservationId, CancellationToken ct = default);
+
+	/// <summary>
+	/// Link di pagamento scaduto con «annulla la prenotazione se non viene pagata»: la prenotazione si annulla. Se il
+	/// cliente paga dopo, vale <see cref="PaymentSucceededAsync"/> (conferma se le postazioni sono ancora libere).
+	/// </summary>
+	Task PaymentLinkExpiredAsync(Guid propertyId, Guid reservationId, CancellationToken ct = default);
+
+	/// <summary>Il gestore ha mandato un link di pagamento insieme alla prenotazione appena creata.</summary>
+	Task PaymentLinkCreatedWithBookingAsync(Guid propertyId, Guid reservationId, CancellationToken ct = default);
 }

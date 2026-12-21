@@ -141,8 +141,11 @@ Correzioni rispetto al legacy:
 ### payment_mode
 - **Legacy**: `booking_payments.payment_mode` / `service_reservation_payments.payment_mode` / `hotel_payments.paymentMethod`
 - **Descrizione**: modalità con cui è avvenuto il movimento.
-- **Tipo**: `enum payment.payment_mode` — valori: `cash`, `credit_card`, `bank_transfer`, `other`.
-  Vocabolario **condiviso** con C1 (`booking.payment_mode`).
+- **Tipo**: `enum payment.payment_mode` — valori: `cash`, `credit_card` (carta al POS, «Carta POS offline»),
+  `bank_transfer`, `other` (scelti a mano), `prepaid_card`, `online_card` («Carta POS online», anche Apple Pay e
+  Google Pay), `paypal`, `klarna`, `satispay` (scritti dal programma). Vocabolario **condiviso** con C1
+  (`booking.payment_mode`). **Nessun default** (2026-12-14): `NULL` = il gestore non ha indicato il metodo (l'utente
+  «user1» non vede questi movimenti).
 - **Default**: `other`.
 - **Nullabile**: Sì (movimenti legacy con `NULL`/`""` non normalizzabili → `NULL`).
 - **Relazioni**: normalizzazione del drift in migrazione (`""` → `NULL`, `"Bank Transfer"` →
@@ -156,7 +159,10 @@ Correzioni rispetto al legacy:
   (incasso Stripe — [`payment_transaction_charges`](payment_transaction_charges.md)), `payment_link`
   ([`payment_request_links`](payment_request_links.md)), `pos_ofsale`, `pos_teamsystem`
   ([`payment_pos_charges`](payment_pos_charges.md)), `wallet`
-  ([`payment_wallet_transactions`](payment_wallet_transactions.md)), `agreement` (convenzione hotel).
+  ([`payment_wallet_transactions`](payment_wallet_transactions.md)), `agreement` (convenzione hotel),
+  `reservation_split` («Dividi conto»), `opening_balance` («Incassi precedenti»: un solo movimento per
+  prenotazione migrata, creato dalla migrazione per la differenza fra l'incassato legacy e i movimenti
+  migrati; escluso dall'elenco «Transazioni», conta solo nell'incassato della prenotazione).
 - **Default**: `manual`.
 - **Nullabile**: No.
 - **Relazioni**: con `source_ref_id` risale alla riga di origine (FK interna, tipo secondo `source`).
@@ -207,6 +213,10 @@ Correzioni rispetto al legacy:
 - **Default**: nessuno.
 - **Nullabile**: No.
 - **Relazioni**: da riconciliare col vocabolario aliquote di C4 in fase implementativa.
+- **Migrazione**: da `transactions_payments` l'aliquota è il rapporto `itemVatAmount / itemNetAmount`,
+  che sugli importi arrotondati al centesimo dà valori come 21,84–22,06 o 9,87–9,90: si porta
+  all'aliquota più vicina fra **22, 10, 4 e 0** (2.350 righe corrette); senza imponibile resta 22. I
+  movimenti `opening_balance` hanno aliquota 0.
 
 ### currency
 - **Legacy**: nessuno
@@ -259,6 +269,34 @@ Correzioni rispetto al legacy:
 - **Default**: `NULL`.
 - **Nullabile**: Sì / Sì.
 - **Relazioni**: copiati da C1.
+
+### note
+- **Legacy**: nota dell'acconto (`depositList[].note`) e dei saldi del vecchio gestionale
+- **Descrizione**: nota libera del gestore sul movimento.
+- **Tipo**: `varchar(500)`.
+- **Default**: `NULL`.
+- **Nullabile**: Sì.
+- **Relazioni**: —
+
+### booking_number_snapshot / spot_labels_snapshot
+- **Legacy**: —
+- **Descrizione**: numero della prenotazione e postazioni (separate da virgola) copiati da Booking al momento del
+  movimento, per cercare e ordinare «Transazioni» senza join fra schemi. Con `customer_name_snapshot` sono le
+  etichette della riga.
+- **Tipo**: `varchar(40)` / `varchar(500)`.
+- **Default**: `NULL`.
+- **Nullabile**: Sì / Sì.
+- **Relazioni**: copie da C1.
+
+### replaces_entry_id
+- **Legacy**: — (nel legacy il movimento si modificava sul posto)
+- **Descrizione**: modifica di un movimento: la nuova versione punta a quella che sostituisce, che riceve il suo storno
+  (`reversed_entry_id`) nella stessa operazione. Movimenti sostituiti, eliminati e storni non compaiono negli elenchi.
+- **Tipo**: `bigint`.
+- **Default**: `NULL`.
+- **Nullabile**: Sì.
+- **Relazioni**: FK `fk_payment_ledger_entries_replaces_entry` → `ledger_entries.id`; indice unico parziale
+  `uq_payment_ledger_entries_replaces_entry` (una sola sostituzione per movimento).
 
 ### created_at / updated_at / deleted_at
 - **Legacy**: `transactions_payments.createdAt` / `updatedAt` / —
@@ -341,7 +379,9 @@ public enum LedgerSource
 	PosOfsale = 3,
 	PosTeamsystem = 4,
 	Wallet = 5,
-	Agreement = 6
+	Agreement = 6,
+	ReservationSplit = 7,
+	OpeningBalance = 8
 }
 ```
 
@@ -545,6 +585,22 @@ per il dettaglio della collezione owned `Lines`.
 - Esplodere i JSON `bookings.booking_payments` (`paidAmountData[]` → `Payment`, `depositList[]` →
   `Deposit`, `getCustExpenseData[]` → `Expense`) e `service_reservation.payments` in righe distinte.
 - Importare `transactions_payments` 1:1 (net/vat già presenti, mappatura quasi diretta).
+- **Incassi precedenti** (deciso dal committente: lo storico di dettaglio degli anni passati non serve).
+  Payment ricalcola `booking.reservations.paid` come somma dei movimenti; senza un movimento di apertura
+  il primo incasso o rimborso nuovo cancellerebbe quanto pagato prima. Dopo i movimenti migrati, per
+  ogni prenotazione (anche eliminata) dove `paid` ≠ somma con segno dei movimenti (`in` +, `out` −) si
+  crea **un** movimento:
+  `source = opening_balance`, `entry_type = payment`, `payment_mode = NULL`, `direction = in` (o `out`
+  con importo positivo se la differenza è negativa), `net_amount = |differenza|`, IVA 0 e aliquota 0,
+  `currency = EUR`, `customer_public_id` = cliente della prenotazione, `customer_name_snapshot`,
+  `booking_number_snapshot`, `spot_labels_snapshot` (postazioni delle righe vive, separate da virgola),
+  `stay_from`/`stay_to` della prenotazione, `note = 'Incassi precedenti'`, `occurred_at` = **creazione
+  della prenotazione** (precede ogni movimento nuovo e cade nella stagione giusta; `public_id` UUIDv7 sullo
+  stesso istante), `idempotency_key = 'opening:<public_id prenotazione>'`. Non tocca `deposit` della
+  prenotazione. Nell'ETL è il passo `payment_ledger_opening_balances` (dopo `payment.ledger_entries`),
+  idempotente. Sul dump di settembre: **158.360** movimenti (158.236 `in`, 124 `out`: 111 prenotazioni
+  con `paid` negativo nel legacy e 13 dove i movimenti migrati superano `paid`); dopo, incassato =
+  somma dei movimenti su tutte le prenotazioni.
 - Da `hotel_payments` importare **solo** le righe con `amount > 0` (`source = Agreement`); il resto (voucher
   a copertura totale) resta snapshot di listino in C1.
 - Bonifica outlier su `booking_payments.total_amount` (`float`, valori impossibili tipo `~2,1e9`,

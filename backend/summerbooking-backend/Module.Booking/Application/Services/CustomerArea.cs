@@ -40,21 +40,41 @@ public sealed class BookingMessages
 		var card = (await _customers.ListAsync(reservation.PropertyId, [customerId], ct)).FirstOrDefault();
 		if (string.IsNullOrWhiteSpace(card?.Email))
 			return;
-		var it = CultureInfo.GetCultureInfo("it-IT");
-		var values = new Dictionary<string, string>
-		{
-			[EmailPlaceholders.PropertyName] = propertyName,
-			[EmailPlaceholders.BookingNumber] = reservation.BookingNumber,
-			[EmailPlaceholders.ReservationCode] = reservation.ReservationCode,
-			[EmailPlaceholders.Dates] = reservation.StayFrom == reservation.StayTo
-				? $"{reservation.StayFrom:dd/MM/yyyy}" : $"{reservation.StayFrom:dd/MM/yyyy} - {reservation.StayTo:dd/MM/yyyy}",
-			[EmailPlaceholders.Amount] = (amount ?? reservation.Total).ToString("0.00", it),
-			[EmailPlaceholders.ExpiresAt] = reservation.ConfirmationExpiresAt is { } e ? ItalianTime.FromUtc(e).ToString("dd/MM/yyyy HH:mm", it) : "",
-		};
+		var values = Values(reservation, propertyName, amount ?? reservation.Total);
+		values[EmailPlaceholders.ExpiresAt] = reservation.ConfirmationExpiresAt is { } e ? ItalianTime.FromUtc(e).ToString("dd/MM/yyyy HH:mm", It) : "";
 		if (!string.IsNullOrEmpty(paymentUrl))
 			values[EmailPlaceholders.PaymentUrl] = paymentUrl;
 		await _email.SendAsync(new TransactionalEmail(kind, card.Email!, SupportedLanguages.Code(_language.Language), values), ct);
 	}
+
+	/// <summary>Email del cliente della prenotazione (scheda cliente, altrimenti il contatto lasciato online); null se non c'è.</summary>
+	public async Task<string?> CustomerEmailAsync(Reservation reservation, CancellationToken ct = default)
+	{
+		var card = reservation.CustomerId is { } customerId ? (await _customers.ListAsync(reservation.PropertyId, [customerId], ct)).FirstOrDefault() : null;
+		var email = string.IsNullOrWhiteSpace(card?.Email) ? reservation.OnlineContactEmail : card.Email;
+		return string.IsNullOrWhiteSpace(email) ? null : email.Trim();
+	}
+
+	/// <summary>Voucher dato al posto del rimborso, all'indirizzo scelto da chi chiama. False se l'invio non è riuscito.</summary>
+	public Task<bool> TrySendVoucherAsync(Reservation reservation, string propertyName, string email, CancellationVoucher voucher, CancellationToken ct = default)
+	{
+		var values = Values(reservation, propertyName, voucher.Amount);
+		values[EmailPlaceholders.Code] = voucher.Code;
+		values[EmailPlaceholders.ExpiresAt] = voucher.ValidUntil.ToString("dd/MM/yyyy", It);
+		return _email.TrySendAsync(new TransactionalEmail(TransactionalEmailKind.CancellationVoucher, email, SupportedLanguages.Code(_language.Language), values), ct);
+	}
+
+	private static readonly CultureInfo It = CultureInfo.GetCultureInfo("it-IT");
+
+	private static Dictionary<string, string> Values(Reservation reservation, string propertyName, decimal amount) => new()
+	{
+		[EmailPlaceholders.PropertyName] = propertyName,
+		[EmailPlaceholders.BookingNumber] = reservation.BookingNumber,
+		[EmailPlaceholders.ReservationCode] = reservation.ReservationCode,
+		[EmailPlaceholders.Dates] = reservation.StayFrom == reservation.StayTo
+			? $"{reservation.StayFrom:dd/MM/yyyy}" : $"{reservation.StayFrom:dd/MM/yyyy} - {reservation.StayTo:dd/MM/yyyy}",
+		[EmailPlaceholders.Amount] = amount.ToString("0.00", It),
+	};
 }
 
 /// <summary>La prenotazione vista dal cliente: niente note interne, operatori, scontrini.</summary>

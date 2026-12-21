@@ -38,10 +38,11 @@ public sealed record PublicBathhouseDto(
 	bool IsOnlineBookable, bool IsContactOnly, PublicOnlineRulesDto? Online);
 
 /// <param name="PaymentMethods">Metodi di pagamento online abilitati.</param>
+/// <param name="DepositPercent">Percentuale del totale chiesta come acconto con deposit_half.</param>
 public sealed record PublicOnlineRulesDto(
 	bool AllowsHalfDay, TimeOnly? MorningFrom, TimeOnly? MorningTo, TimeOnly? AfternoonFrom, TimeOnly? AfternoonTo, bool AllowsSeasonal,
 	bool AllowsSameDayBooking, short? BookingHorizonDays, bool RequiresManualConfirmation, bool IsOnlinePaymentBlocked,
-	IReadOnlyList<string> PaymentMethods, string? GoodToKnow, string? UsefulInfo);
+	IReadOnlyList<string> PaymentMethods, string? GoodToKnow, string? UsefulInfo, short DepositPercent);
 
 /// <summary>Mappa pubblica. La disponibilità delle postazioni è di Booking.</summary>
 /// <param name="OnlineSpotIds">Postazioni prenotabili online; null = tutte.</param>

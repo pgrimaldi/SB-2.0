@@ -18,18 +18,18 @@ public sealed class CustomerGatewayProfileConfiguration : IEntityTypeConfigurati
 		builder.Property(x => x.CustomerPublicId)
 			.HasColumnName("customer_public_id")
 			.IsRequired()
-			.HasComment("public_id di identity.customer_customers, copiato — nessuna FK cross-schema; cliente titolare del Customer Stripe.");
+			.HasComment("public_id dell'account del cliente registrato (identity), copiato — nessuna FK cross-schema; titolare del " +
+				"Customer Stripe della piattaforma, con le carte salvate valide per tutti gli stabilimenti.");
 
 		builder.Property(x => x.ConnectedAccountId)
 			.HasColumnName("connected_account_id")
-			.IsRequired()
-			.HasComment("Connected account su cui vive il Customer Stripe (il cliente ha un cus_… per stabilimento).");
+			.HasComment("Sempre NULL: il Customer Stripe e le carte salvate vivono sulla piattaforma.");
 
 		builder.Property(x => x.StripeCustomerId)
 			.HasColumnName("stripe_customer_id")
-			.HasMaxLength(32)
+			.HasMaxLength(255)
 			.IsRequired()
-			.HasComment("Id del Customer Stripe (cus_…) creato sul connected account, identificativo esterno opaco.");
+			.HasComment("Id del Customer Stripe (cus_…) sulla piattaforma, identificativo esterno opaco.");
 
 		builder.Property(x => x.DefaultPaymentMethodId)
 			.HasColumnName("default_payment_method_id")
@@ -47,10 +47,10 @@ public sealed class CustomerGatewayProfileConfiguration : IEntityTypeConfigurati
 		builder.Property(x => x.DeletedAt).HasColumnName("deleted_at")
 			.HasComment("Soft-delete alla chiusura account o alla retention (24 mesi di inattività).");
 
-		builder.HasIndex(x => new { x.CustomerPublicId, x.ConnectedAccountId })
+		builder.HasIndex(x => x.CustomerPublicId)
 			.IsUnique()
-			.HasFilter("deleted_at IS NULL")
-			.HasDatabaseName("uq_payment_customer_gateway_profiles_customer_account");
+			.HasFilter("deleted_at IS NULL AND connected_account_id IS NULL")
+			.HasDatabaseName("uq_payment_customer_gateway_profiles_customer_platform");
 
 		builder.HasIndex(x => x.StripeCustomerId)
 			.IsUnique()

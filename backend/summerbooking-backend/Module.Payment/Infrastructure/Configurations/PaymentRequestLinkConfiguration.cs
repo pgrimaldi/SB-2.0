@@ -88,6 +88,38 @@ public sealed class PaymentRequestLinkConfiguration : IEntityTypeConfiguration<P
 			.HasColumnName("canceled_at")
 			.HasComment("Quando il link è stato revocato.");
 
+		builder.Property(x => x.Purpose)
+			.HasColumnName("purpose")
+			.HasColumnType("payment.payment_request_purpose")
+			.HasDefaultValueSql("'payment'::payment.payment_request_purpose")
+			.IsRequired()
+			.HasComment("payment = pagare il residuo o una parte; guarantee = dare una nuova carta a garanzia (solo blocco).");
+		builder.Property(x => x.IsDeposit).HasColumnName("is_deposit").HasDefaultValue(false).IsRequired()
+			.HasComment("Chiede meno del residuo: il pagamento vale come acconto.");
+		builder.Property(x => x.ReminderSentAt).HasColumnName("reminder_sent_at")
+			.HasComment("Promemoria al cliente mandato prima della scadenza.");
+		builder.Property(x => x.LastSentAt).HasColumnName("last_sent_at")
+			.HasComment("Ultimo invio dell'email con il link.");
+		builder.Property(x => x.CustomerPublicId).HasColumnName("customer_public_id")
+			.HasComment("public_id del cliente dello stabilimento (identity), copiato — nessuna FK.");
+		builder.Property(x => x.RecipientEmail).HasColumnName("recipient_email").HasMaxLength(254)
+			.HasComment("Indirizzo a cui è stato mandato il link.");
+		builder.Property(x => x.Language).HasColumnName("language").HasMaxLength(5)
+			.HasComment("Lingua dell'email e della pagina di pagamento.");
+		builder.Property(x => x.BookingNumberSnapshot).HasColumnName("booking_number_snapshot").HasMaxLength(40)
+			.HasComment("Numero della prenotazione, copiato da Booking per l'elenco «Richieste di pagamento».");
+		builder.Property(x => x.SpotLabelsSnapshot).HasColumnName("spot_labels_snapshot").HasMaxLength(PaymentRequestLink.SpotLabelsMaxLength)
+			.HasComment("Postazioni della prenotazione, copiate da Booking.");
+		builder.Property(x => x.CustomerNameSnapshot).HasColumnName("customer_name_snapshot").HasMaxLength(200)
+			.HasComment("Nome del cliente, copiato da Booking.");
+		builder.Property(x => x.StayFrom).HasColumnName("stay_from").HasComment("Primo giorno della prenotazione.");
+		builder.Property(x => x.StayTo).HasColumnName("stay_to").HasComment("Ultimo giorno della prenotazione.");
+		builder.Property(x => x.Version).IsRowVersion();
+		builder.Property(x => x.GroupPublicId).HasColumnName("group_public_id")
+			.HasComment("public_id di booking.booking_groups, copiato — nessuna FK cross-schema; valorizzato solo per il link di un gruppo di prenotazioni.");
+		builder.Property(x => x.GroupNameSnapshot).HasColumnName("group_name_snapshot").HasMaxLength(PaymentRequestLink.GroupNameMaxLength)
+			.HasComment("Nome del gruppo di prenotazioni, copiato da Booking.");
+
 		builder.Property(x => x.CreatedByUserId)
 			.HasColumnName("created_by_user_id")
 			.HasComment("public_id di identity.access_users, copiato — nessuna FK cross-schema; operatore che ha generato il link.");
@@ -97,7 +129,7 @@ public sealed class PaymentRequestLinkConfiguration : IEntityTypeConfiguration<P
 		builder.Property(x => x.UpdatedAt).HasColumnName("updated_at").HasDefaultValueSql("now()").IsRequired()
 			.HasComment("Ultima modifica della riga.");
 		builder.Property(x => x.DeletedAt).HasColumnName("deleted_at")
-			.HasComment("Esposto per uniformità: il fatto segue la transazione (retention 10 anni).");
+			.HasComment("Tolto dall'elenco del gestore («Elimina» su un link pagato, annullato o scaduto); resta per la contabilità.");
 
 		builder.HasIndex(x => x.PublicId)
 			.IsUnique()
@@ -114,6 +146,10 @@ public sealed class PaymentRequestLinkConfiguration : IEntityTypeConfiguration<P
 		builder.HasIndex(x => new { x.PropertyId, x.Status })
 			.HasDatabaseName("ix_payment_request_links_property_status");
 
+		builder.HasIndex(x => new { x.PropertyId, x.CreatedAt })
+			.HasFilter("deleted_at IS NULL")
+			.HasDatabaseName("ix_payment_request_links_property_list");
+
 		builder.HasIndex(x => x.ExpiresAt)
 			.HasFilter("status = 'pending'")
 			.HasDatabaseName("ix_payment_request_links_expiry");
@@ -123,5 +159,8 @@ public sealed class PaymentRequestLinkConfiguration : IEntityTypeConfiguration<P
 			.HasForeignKey(x => x.ChargeId)
 			.HasConstraintName("fk_payment_request_links_charge")
 			.OnDelete(DeleteBehavior.Restrict);
+
+		// owned: le quote arrivano sempre con il link
+		builder.OwnsMany(x => x.Allocations, allocations => PaymentRequestLinkAllocationConfiguration.Configure(allocations));
 	}
 }

@@ -2498,6 +2498,11 @@ namespace Module.Catalog.Infrastructure.Migrations
                         .HasColumnName("is_active")
                         .HasComment("Voucher attivo/riscattabile.");
 
+                    b.Property<Guid?>("IssuedForReservationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("issued_for_reservation_public_id")
+                        .HasComment("Voucher dato al posto del rimborso: public_id della prenotazione eliminata (booking.reservations), copiato — nessuna FK cross-schema. NULL = codice creato dal gestore.");
+
                     b.Property<int?>("MaxUses")
                         .HasColumnType("integer")
                         .HasColumnName("max_uses")
@@ -2580,6 +2585,10 @@ namespace Module.Catalog.Infrastructure.Migrations
                         .IsUnique()
                         .HasDatabaseName("uq_catalog_pricing_discounts_property_code")
                         .HasFilter("deleted_at IS NULL");
+
+                    b.HasIndex("PropertyId", "IssuedForReservationId")
+                        .HasDatabaseName("ix_catalog_pricing_discounts_issued_for_reservation")
+                        .HasFilter("issued_for_reservation_public_id IS NOT NULL AND deleted_at IS NULL");
 
                     b.ToTable("pricing_discounts", "catalog", t =>
                         {
@@ -4023,6 +4032,13 @@ namespace Module.Catalog.Infrastructure.Migrations
                         .HasColumnName("deleted_at")
                         .HasComment("Soft-delete (non usato in pratica: per disattivare il canale si usa is_enabled = false).");
 
+                    b.Property<short>("DepositPercent")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("smallint")
+                        .HasDefaultValue((short)50)
+                        .HasColumnName("deposit_percent")
+                        .HasComment("Percentuale del totale chiesta come acconto online (metodo deposit_half), per postazioni, servizi e tavoli (10-90).");
+
                     b.PrimitiveCollection<List<OnlinePaymentMethod>>("EnabledPaymentMethods")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
@@ -4149,6 +4165,8 @@ namespace Module.Catalog.Infrastructure.Migrations
                             t.HasCheckConstraint("ck_catalog_property_online_booking_settings_afternoon", "afternoon_from IS NULL OR afternoon_to IS NULL OR afternoon_to > afternoon_from");
 
                             t.HasCheckConstraint("ck_catalog_property_online_booking_settings_block_hours", "online_booking_block_hours IS NULL OR online_booking_block_hours IN (3, 5, 8, 12, 24, 48, 72)");
+
+                            t.HasCheckConstraint("ck_catalog_property_online_booking_settings_deposit_percent", "deposit_percent BETWEEN 10 AND 90");
 
                             t.HasCheckConstraint("ck_catalog_property_online_booking_settings_morning", "morning_from IS NULL OR morning_to IS NULL OR morning_to > morning_from");
                         });

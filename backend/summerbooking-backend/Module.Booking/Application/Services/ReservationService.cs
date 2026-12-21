@@ -44,6 +44,7 @@ public sealed class ReservationService
 	private readonly ReservationTableQueryValidator _tableValidator;
 	private readonly ReservationSearch _search;
 	private readonly IUserDirectory _users;
+	private readonly IExtraRepository _extras;
 
 	public ReservationService(
 		IReservationRepository reservations, ReservationWriter writer, SpotDirectory spots, ReservationNumbers numbers, IBookingGroupRepository groups,
@@ -52,9 +53,10 @@ public sealed class ReservationService
 		SaveReservationValidator saveValidator, MoveReservationValidator moveValidator, RecordPaymentValidator paymentValidator,
 		MarkPaidValidator markPaidValidator, ReservationQueryValidator queryValidator, SwapReservationsValidator swapValidator, SharingLedger sharing,
 		IResaleRepository resale, ServiceWriter serviceWriter, ReservationTableQueryValidator tableValidator, ReservationSearch search,
-		IUserDirectory users)
+		IUserDirectory users, IExtraRepository extras)
 	{
 		_users = users;
+		_extras = extras;
 		_search = search;
 		_tableValidator = tableValidator;
 		_reservations = reservations;
@@ -329,7 +331,7 @@ public sealed class ReservationService
 			throw DomainException.Conflict(BookingErrors.PaymentExceedsBalance, new Dictionary<string, object?> { ["balanceDue"] = reservation.BalanceDue });
 		await _payments.RecordAsync(new ReservationPaymentInput(
 			reservation.PropertyId, reservation.PublicId, request.Amount, request.Mode, request.IsDeposit, reservation.CustomerId,
-			reservation.StayFrom, reservation.StayTo, PaymentLabels.Of(reservation)), ct);
+			reservation.StayFrom, reservation.StayTo, PaymentLabels.Of(reservation), request.Date, request.Note), ct);
 		return await ToDtoAsync(reservation, [], ct);
 	}
 
@@ -455,7 +457,7 @@ public sealed class ReservationService
 
 	// ----- Supporto -----
 
-	private async Task MarkPaidCoreAsync(Reservation reservation, string mode, CancellationToken ct)
+	private async Task MarkPaidCoreAsync(Reservation reservation, string? mode, CancellationToken ct)
 	{
 		var entry = await _payments.RecordAsync(new ReservationPaymentInput(
 			reservation.PropertyId, reservation.PublicId, reservation.BalanceDue, mode, false, reservation.CustomerId,
@@ -580,7 +582,7 @@ public sealed class ReservationService
 	private sealed record DetailData(
 		IReadOnlyDictionary<Guid, CustomerCard> Cards, IReadOnlySet<long> EnteredToday, ILookup<long, ResaleOffer> Offers,
 		IReadOnlyDictionary<long, GroupInfo> Groups, IReadOnlyDictionary<Guid, BookableService> Services,
-		IReadOnlyDictionary<Guid, UserSummary> Authors);
+		IReadOnlyDictionary<Guid, UserSummary> Authors, ILookup<long, BookingExtra> Extras);
 
 	private async Task<DetailData> DetailDataAsync(IReadOnlyList<Reservation> reservations, CancellationToken ct)
 	{
@@ -600,7 +602,8 @@ public sealed class ReservationService
 		IReadOnlyDictionary<Guid, UserSummary> authors = authorIds.Count == 0
 			? new Dictionary<Guid, UserSummary>()
 			: await _users.FindManyAsync(authorIds, ct);
-		return new DetailData(cards, entered, offers.ToLookup(o => o.SourceReservationId), groups, services, authors);
+		IReadOnlyList<BookingExtra> extras = _scope.CanSeeAmounts ? await _extras.ListAsync(saved, ct) : [];
+		return new DetailData(cards, entered, offers.ToLookup(o => o.SourceReservationId), groups, services, authors, extras.ToLookup(e => e.ReservationId));
 	}
 
 	/// <summary>
@@ -652,7 +655,7 @@ public sealed class ReservationService
 					r.ManualDiscountType is { } mt ? new AdjustmentInput(Codes.Of(mt), r.ManualDiscountValue ?? 0, null) : null, r.ManualDiscountAmount,
 					r.SurchargeType is { } st ? new AdjustmentInput(Codes.Of(st), r.SurchargeValue ?? 0, r.SurchargeLabel) : null, r.Surcharge,
 					r.PriceOverride, r.Total, r.Deposit, r.Paid, r.BalanceDue, Math.Max(0, -r.BalanceDue),
-					r.PrevalentPaymentMode is { } pm ? Codes.Of(pm) : null, r.PaidMarkEntryId is not null)
+					r.PrevalentPaymentMode is { } pm ? Codes.Of(pm) : null, r.PaidMarkEntryId is not null, r.ExtrasTotal)
 				: null,
 			r.Note, r.NoteUpdatedAt, r.NoteUpdatedByUserId, NoteAuthorName(r, card, data.Authors), r.CustomerTags,
 			r.Guests.Select(g => g.FullNameSnapshot).ToList(), lines,
@@ -662,6 +665,7 @@ public sealed class ReservationService
 			ServicesOf(r, data.Services, amounts),
 			r.TableLines.Where(t => t.DeletedAt is null).OrderBy(t => t.ServiceDate).ThenBy(t => t.SlotStart).Select(t => new ReservationTableDto(
 				t.PublicId, t.TableServiceId, t.TableServiceNameSnapshot, t.ServiceDate, t.SlotStart, t.SlotEnd, t.Covers, t.TableSeats,
-				amounts ? t.DepositDue : null)).ToList(), r.Version);
+				amounts ? t.DepositDue : null)).ToList(), r.Version,
+			r.Id == 0 ? [] : data.Extras[r.Id].Select(ExtraService.ToDto).ToList());
 	}
 }

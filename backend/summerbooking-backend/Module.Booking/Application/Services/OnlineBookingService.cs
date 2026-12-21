@@ -62,15 +62,19 @@ public sealed class OnlineBookingService : IOnlineBookingPayments
 	private readonly OnlineReservationValidator _validator;
 	private readonly IDiscountRedemption _redemptions;
 	private readonly IOnlineCardPayments _cards;
+	private readonly IOnlinePrepaidCards _prepaidCards;
 	private readonly IRequestLanguage _language;
+	private readonly ServiceWriter _tables;
 
 	public OnlineBookingService(
 		IReservationRepository reservations, ReservationWriter writer, ReservationNumbers numbers, IBookingCatalog catalog, ICustomerDirectory customers,
 		SpotDirectory spots, BookingScope scope, BookingAudit audit, IHumanVerification human, IRequestContext request, BookingMessages messages,
 		IReservationPayments payments, CustomerViews views, OnlineReservationValidator validator, IDiscountRedemption redemptions,
-		IOnlineCardPayments cards, IRequestLanguage language)
+		IOnlineCardPayments cards, IOnlinePrepaidCards prepaidCards, IRequestLanguage language, ServiceWriter tables)
 	{
+		_tables = tables;
 		_cards = cards;
+		_prepaidCards = prepaidCards;
 		_language = language;
 		_redemptions = redemptions;
 		_reservations = reservations;
@@ -112,6 +116,48 @@ public sealed class OnlineBookingService : IOnlineBookingPayments
 		return new OnlineAvailabilityDto(from, to, spots.Where(s => !busy.Contains(s.Id)).Select(s => s.Id).ToList());
 	}
 
+	/// <summary>
+	/// Servizi tavoli prenotabili online in un giorno: per ogni fascia quante persone si possono ancora prenotare (il tavolo
+	/// più grande libero, o i posti rimasti), senza dire chi ha prenotato.
+	/// </summary>
+	public async Task<OnlineTablesDto> TablesAsync(string slug, DateOnly date, CancellationToken ct = default)
+	{
+		await RulesAsync(slug, ct);
+		var propertyId = _scope.PropertyId;
+		var services = (await _tables.TablesAsync(propertyId, ct)).Values.Where(s => s.IsOnlineBookable).OrderBy(s => s.Name).ToList();
+		var lines = services.Count == 0 ? [] : await _reservations.ListTableLinesAsync(propertyId, services.Select(s => s.Id).ToList(), date, date, 0, ct);
+		var weekday = (int)date.DayOfWeek is 0 ? 7 : (int)date.DayOfWeek;
+		return new OnlineTablesDto(date, services.Select(service =>
+		{
+			var slots = service.Availabilities.Where(a => date >= a.From && date <= a.To).SelectMany(a => a.Slots)
+				.Where(s => s.Weekday is null || s.Weekday == weekday).OrderBy(s => s.From).ToList();
+			return new OnlineTableServiceDto(service.Id, service.Name, service.MinSeatsPerBooking, service.MaxSeatsPerBooking, service.DepositMode,
+				DepositOf(service, 1) > 0 ? service.DepositValue : null, slots.Select(slot =>
+				{
+					var booked = lines.Where(l => l.TableServiceId == service.Id && l.SlotStart == slot.From).ToList();
+					int maxCovers;
+					if (service.MaxBookingsPerSlot is { } perSlot && booked.Count >= perSlot)
+						maxCovers = 0;
+					else if (service.CapacityMode == TableServiceCodes.CapacitySeats)
+						maxCovers = Math.Max(0, (service.TotalSeats ?? 0) - booked.Sum(b => b.Covers));
+					else
+						maxCovers = service.TableTypes.Where(t => t.Count > booked.SelectMany(b => b.TableSeats).Count(s => s == t.Seats))
+							.Select(t => (int)t.Seats).DefaultIfEmpty(0).Max();
+					if (service.MaxSeatsPerBooking is { } most)
+						maxCovers = Math.Min(maxCovers, most);
+					return new OnlineTableSlotDto(slot.From, slot.To, maxCovers);
+				}).ToList());
+		}).ToList());
+	}
+
+	/// <summary>Caparra di un tavolo per <paramref name="covers"/> persone: importo fisso, a persona o per tavolo.</summary>
+	private static decimal DepositOf(BookableTableService service, int covers) => service.DepositMode switch
+	{
+		TableServiceCodes.DepositPerPerson when service.DepositValue is { } v => v * covers,
+		TableServiceCodes.DepositTotal when service.DepositType == TableServiceCodes.DepositAmount && service.DepositValue is { } v => v,
+		_ => 0m,
+	};
+
 	public async Task<OnlineReservationResultDto> CreateAsync(string slug, OnlineReservationRequest request, CancellationToken ct = default)
 	{
 		_validator.EnsureValid(request);
@@ -134,6 +180,23 @@ public sealed class OnlineBookingService : IOnlineBookingPayments
 			throw DomainException.Forbidden(BookingErrors.OnlineContactsOnly);
 		if (await _customers.IsBlacklistedAsync(rules.PropertyId, c.Email, c.Phone, ct))
 			throw DomainException.Forbidden(BookingErrors.OnlineNotAllowed);
+
+		// tavoli: solo i servizi prenotabili online; con la caparra serve una carta, che resta per bloccarla
+		var tableDeposit = 0m;
+		if (request.Tables is { Count: > 0 } tables)
+		{
+			var services = await _tables.TablesAsync(rules.PropertyId, ct);
+			foreach (var t in tables)
+			{
+				if (!services.TryGetValue(t.TableServiceId, out var service))
+					throw DomainException.NotFound(BookingErrors.TableServiceNotFound);
+				if (!service.IsOnlineBookable)
+					throw DomainException.Unprocessable(BookingErrors.TableServiceNotOnline, new Dictionary<string, object?> { ["tableServiceId"] = t.TableServiceId });
+				tableDeposit += DepositOf(service, t.Covers);
+			}
+		}
+		if (tableDeposit > 0 && request.PaymentMethod == OnlinePaymentMethods.PayAtPropertyPrepaid)
+			throw DomainException.Unprocessable(BookingErrors.TableDepositNeedsCard);
 
 		var all = await _spots.AllAsync(ct);
 		foreach (var s in request.Spots)
@@ -162,9 +225,14 @@ public sealed class OnlineBookingService : IOnlineBookingPayments
 
 		var now = _scope.UtcNow;
 		var payOnline = OnlinePaid.Contains(request.PaymentMethod);
+		// «Paga in struttura» con la carta: la carta resta a garanzia (salvata subito, importo bloccato poco prima dell'arrivo)
+		var guarantee = request.PaymentMethod == OnlinePaymentMethods.PayAtProperty;
+		var prepaid = request.PaymentMethod == OnlinePaymentMethods.PayAtPropertyPrepaid;
+		if ((payOnline || guarantee || tableDeposit > 0) && !await _cards.IsAvailableAsync(rules.PropertyId, ct))
+			throw DomainException.Unprocessable(BookingErrors.OnlinePaymentMethodNotAllowed, new Dictionary<string, object?> { ["methods"] = rules.PaymentMethods });
 		DateTime? confirmBy = rules.RequiresManualConfirmation ? OnlineExpiry.ConfirmationExpiresAt(now, request.From) : null;
-		// con la conferma del gestore si incassa dopo: la carta non si addebita subito
-		DateTime? payBy = payOnline && confirmBy is null ? now.AddMinutes(PaymentHoldMinutes) : null;
+		// la carta si usa subito anche con la conferma del gestore: l'importo resta bloccato e si incassa alla conferma
+		DateTime? payBy = payOnline || guarantee || prepaid || tableDeposit > 0 ? now.AddMinutes(PaymentHoldMinutes) : null;
 		var reservation = Reservation.CreateOnline(rules.PropertyId, await _numbers.NextNumberAsync(rules.PropertyId, ct), await _numbers.NewCodeAsync(ct),
 			customerId, accountId, request.Seasonal, "EUR", confirmBy, payBy, payOnline, contactEmail, contactPhone);
 		reservation.SetNote(request.Note, null, accountId, now);
@@ -172,7 +240,8 @@ public sealed class OnlineBookingService : IOnlineBookingPayments
 		var save = new SaveReservationRequest(
 			null, request.From, request.To, request.DayPart, request.Seasonal,
 			request.Spots.Select(s => new ReservationSpotInput(s.SpotId, null, null, s.PriceListId, null, null, null, null, null, s.Additionals)).ToList(),
-			request.DiscountCode, null, null, null, null, null, null, false, request.Services ?? [], null, false);
+			request.DiscountCode, null, null, null, null, null, null, false, request.Services ?? [],
+			request.Tables?.Select(t => new TableInput(t.TableServiceId, t.Date, t.SlotStart, t.Covers, null)).ToList(), false);
 		var plan = await _writer.ApplyAsync(reservation, save, new WriteOptions(Online: true, Hold: confirmBy is not null || payBy is not null, HoldUntil: payBy ?? confirmBy), ct);
 		_reservations.Add(reservation);
 		await _writer.SaveAsync([(reservation, plan)], ct);
@@ -184,17 +253,83 @@ public sealed class OnlineBookingService : IOnlineBookingPayments
 		}, ct: ct);
 		await _audit.ActivityAsync(confirmBy is not null ? BookingActivityKinds.OnlineAwaitingConfirmation : BookingActivityKinds.OnlineReservationCreated,
 			reservation, new Dictionary<string, object?> { ["confirmationExpiresAt"] = confirmBy }, ct);
-		if (confirmBy is not null)
-			await _messages.SendAsync(TransactionalEmailKind.BookingRequestReceived, reservation, rules.PropertyName, ct: ct);
-		else if (payBy is null)
-			await _messages.SendAsync(TransactionalEmailKind.BookingConfirmed, reservation, rules.PropertyName, ct: ct);
+		// con un pagamento da fare l'email parte quando arriva l'esito
+		if (payBy is null)
+			await _messages.SendAsync(confirmBy is not null ? TransactionalEmailKind.BookingRequestReceived : TransactionalEmailKind.BookingConfirmed,
+				reservation, rules.PropertyName, ct: ct);
 
-		var amount = request.PaymentMethod == OnlinePaymentMethods.DepositHalf ? decimal.Round(reservation.Total / 2, 2, MidpointRounding.AwayFromZero) : reservation.Total;
+		var amount = request.PaymentMethod == OnlinePaymentMethods.DepositHalf ? decimal.Round(reservation.Total * rules.DepositPercent / 100m, 2, MidpointRounding.AwayFromZero) : reservation.Total;
 		OnlineCheckout? checkout = null;
-		if (payBy is not null && amount > 0)
-			checkout = await _cards.StartCheckoutAsync(Checkout(reservation, amount, payBy, c.Email), ct);
+		var deposits = reservation.TableLines.Where(t => t.DeletedAt is null && t.DepositDue > 0)
+			.Select(t => new OnlineTableDeposit(t.PublicId, t.ServiceDate, t.SlotStart, t.DepositDue, t.TableServiceNameSnapshot)).ToList();
+		if (prepaid)
+		{
+			await PayWithPrepaidCardAsync(reservation, request.PrepaidCard!, ct);
+			payBy = null;
+		}
+		else if (payBy is not null && amount > 0 && (payOnline || guarantee))
+		{
+			var purpose = guarantee ? OnlineCheckoutPurposes.Guarantee
+				: confirmBy is not null ? OnlineCheckoutPurposes.Hold
+				: request.PaymentMethod == OnlinePaymentMethods.DepositHalf ? OnlineCheckoutPurposes.Deposit
+				: OnlineCheckoutPurposes.Pay;
+			checkout = await _cards.StartCheckoutAsync(Checkout(reservation, guarantee ? reservation.Total : amount, payBy, c.Email) with
+			{
+				Purpose = purpose,
+				Channel = request.Channel == OnlineChannels.Iframe ? OnlineChannels.Iframe : OnlineChannels.Site,
+				CustomerName = c.FullName,
+				CustomerAccountId = accountId,
+				SaveCard = request.SaveCard,
+				SavedCardId = request.SavedCardId,
+				TableDeposits = deposits,
+			}, ct);
+		}
+		else if (deposits.Count > 0)
+		{
+			// niente da pagare adesso: si salva solo la carta per le caparre
+			checkout = await _cards.StartCheckoutAsync(Checkout(reservation, deposits.Sum(d => d.Amount), payBy, c.Email) with
+			{
+				Purpose = OnlineCheckoutPurposes.TableDeposit,
+				Channel = request.Channel == OnlineChannels.Iframe ? OnlineChannels.Iframe : OnlineChannels.Site,
+				CustomerName = c.FullName,
+				CustomerAccountId = accountId,
+				SaveCard = request.SaveCard,
+				SavedCardId = request.SavedCardId,
+				TableDeposits = deposits,
+			}, ct);
+		}
+		else if (payBy is not null)
+		{
+			// niente da pagare (sconto del 100%): la prenotazione vale subito
+			reservation.PaymentReceived();
+			await _reservations.SaveChangesAsync(ct);
+			await NotifyPaidAsync(reservation, ct);
+			payBy = null;
+		}
+		var payNow = payBy is null ? 0 : guarantee ? reservation.Total : payOnline ? amount : 0;
 		return new OnlineReservationResultDto(await _views.ToDtoAsync(reservation, rules, ct),
-			new OnlinePaymentDto(payBy is not null, payBy is null ? 0 : amount, payBy, checkout?.Provider, checkout?.RedirectUrl, checkout?.ClientSecret));
+			new OnlinePaymentDto(payBy is not null, payNow, payBy, checkout?.Provider, checkout?.RedirectUrl,
+				checkout?.ClientSecret, checkout?.SessionId, checkout?.IntentKind, checkout?.Commission ?? 0, checkout?.Total ?? 0, checkout?.StripeAccount,
+				checkout?.Methods, deposits.Sum(d => d.Amount)));
+	}
+
+	/// <summary>
+	/// Tessera prepagata: il credito si scala subito e la prenotazione vale come pagata; se la tessera non va (numero ed
+	/// email sbagliati, credito insufficiente) la prenotazione si annulla e le postazioni si liberano.
+	/// </summary>
+	private async Task PayWithPrepaidCardAsync(Reservation reservation, OnlinePrepaidCardInput card, CancellationToken ct)
+	{
+		try
+		{
+			await _prepaidCards.PayAsync(new OnlinePrepaidPayment(reservation.PropertyId, reservation.PublicId, card.Number, card.Email, reservation.Total,
+				reservation.StayFrom, reservation.StayTo, PaymentLabels.Of(reservation)), ct);
+		}
+		catch (DomainException)
+		{
+			await CancelCoreAsync(reservation, CancellationReason.PaymentFailed, null, ct);
+			throw;
+		}
+		await PaymentSucceededAsync(reservation.PropertyId, reservation.PublicId, reservation.Total, ct);
 	}
 
 	// ----- Conferma del gestore -----
@@ -208,12 +343,13 @@ public sealed class OnlineBookingService : IOnlineBookingPayments
 			if (c.State == ConsumptionState.Held)
 				c.Reactivate();
 		await _reservations.SaveChangesAsync(ct);
-		// pagamento con carta scelto online: dopo la conferma si chiede al cliente (link nell'email di conferma)
+		// importo bloccato alla richiesta: si incassa adesso; senza blocco si chiede al cliente (link nell'email di conferma)
+		var captured = await _cards.CaptureAsync(reservation.PropertyId, reservation.PublicId, ct);
 		OnlineCheckout? checkout = null;
-		if (reservation.PayNow && reservation.BalanceDue > 0)
+		if (captured is null && reservation.PayNow && reservation.BalanceDue > 0)
 			checkout = await _cards.RequestPaymentAsync(Checkout(reservation, reservation.BalanceDue, null, await EmailOfAsync(reservation, ct)), ct);
 		await _audit.RecordAsync(AuditActionCodes.Booking.OnlineConfirmed, reservation,
-			new Dictionary<string, object?> { ["paymentRequested"] = checkout is not null }, ct: ct);
+			new Dictionary<string, object?> { ["paymentRequested"] = checkout is not null, ["captured"] = captured }, ct: ct);
 		await _messages.SendAsync(TransactionalEmailKind.BookingConfirmed, reservation, await PropertyNameAsync(reservation, ct),
 			paymentUrl: checkout?.RedirectUrl, ct: ct);
 		return await reservations.ToDtoAsync(reservation, [], ct);
@@ -297,6 +433,24 @@ public sealed class OnlineBookingService : IOnlineBookingPayments
 		return new OnlinePaymentOutcome(reservation.IsActive, !reservation.IsActive);
 	}
 
+	public async Task PaymentLinkExpiredAsync(Guid propertyId, Guid reservationId, CancellationToken ct = default)
+	{
+		if (await _reservations.GetAsync(propertyId, reservationId, false, ct) is not { IsActive: true } reservation)
+			return;
+		// come un pagamento non arrivato: se il cliente paga dopo e le postazioni sono libere, la prenotazione torna valida
+		await CancelCoreAsync(reservation, CancellationReason.PaymentFailed, null, ct);
+		await _audit.RecordAsync(AuditActionCodes.Booking.OnlinePaymentExpired, reservation.PropertyId, AuditActionCodes.Booking.Targets.Reservation,
+			reservation.PublicId, new Dictionary<string, object?> { ["automatic"] = true, ["paymentLink"] = true }, reservation.BookingNumber, ct: ct);
+	}
+
+	public async Task PaymentLinkCreatedWithBookingAsync(Guid propertyId, Guid reservationId, CancellationToken ct = default)
+	{
+		if (await _reservations.GetAsync(propertyId, reservationId, false, ct) is not { CreatedWithPaymentLink: false } reservation)
+			return;
+		reservation.MarkCreatedWithPaymentLink();
+		await _reservations.SaveChangesAsync(ct);
+	}
+
 	public async Task PaymentFailedAsync(Guid propertyId, Guid reservationId, CancellationToken ct = default)
 	{
 		if (await _reservations.GetAsync(propertyId, reservationId, false, ct) is not { AwaitsPayment: true } reservation)
@@ -329,10 +483,12 @@ public sealed class OnlineBookingService : IOnlineBookingPayments
 		return expired.Count;
 	}
 
-	/// <summary>Annullamento senza cestino: postazioni e servizi liberi; gli incassi online in attesa li rimborsa Payment.</summary>
+	/// <summary>
+	/// Annullamento senza cestino: postazioni e servizi liberi; Payment chiude i pagamenti aperti, libera gli importi bloccati
+	/// e annulla i link. Con il pagamento non arrivato il pagamento resta aperto: se il cliente paga tardi vale lo stesso.
+	/// </summary>
 	public async Task CancelCoreAsync(Reservation reservation, CancellationReason reason, Guid? userId, CancellationToken ct)
 	{
-		var awaitedPayment = reservation.AwaitsPayment;
 		foreach (var c in await _reservations.ListAllConsumptionsAsync(reservation, ct))
 			if (c.State != ConsumptionState.Released)
 				c.Release();
@@ -340,13 +496,17 @@ public sealed class OnlineBookingService : IOnlineBookingPayments
 		await _reservations.SaveChangesAsync(ct);
 		if (reservation.Discounts.Select(d => d.DiscountId).FirstOrDefault(d => d is not null) is { } discount)
 			await _redemptions.ReleaseAsync(reservation.PropertyId, discount, ct);
-		if (awaitedPayment && reason != CancellationReason.PaymentFailed)
+		if (reason != CancellationReason.PaymentFailed)
 			await _cards.CancelCheckoutAsync(reservation.PropertyId, reservation.PublicId, ct);
 	}
 
 	private OnlineCheckoutRequest Checkout(Reservation reservation, decimal amount, DateTime? expiresAt, string? email)
-		=> new(reservation.PropertyId, reservation.PublicId, reservation.BookingNumber, amount, reservation.Currency, expiresAt, email,
-			SupportedLanguages.Code(_language.Language));
+	{
+		var labels = PaymentLabels.Of(reservation);
+		return new(reservation.PropertyId, reservation.PublicId, reservation.BookingNumber, amount, reservation.Currency, expiresAt, email,
+			SupportedLanguages.Code(_language.Language), ServicesOnly: !reservation.Lines.Any(l => l.DeletedAt is null), CustomerId: reservation.CustomerId,
+			CustomerName: reservation.CustomerNameSnapshot, StayFrom: reservation.StayFrom, StayTo: reservation.StayTo, SpotLabels: labels.SpotLabel);
+	}
 
 	private async Task<string?> EmailOfAsync(Reservation reservation, CancellationToken ct)
 		=> reservation.CustomerId is { } id ? (await _customers.ListAsync(reservation.PropertyId, [id], ct)).FirstOrDefault()?.Email : null;

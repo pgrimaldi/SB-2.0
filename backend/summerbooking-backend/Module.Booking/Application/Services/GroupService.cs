@@ -15,13 +15,14 @@ namespace Module.Booking.Application.Services;
 /// <summary>
 /// Gruppi di prenotazioni (comitive, famiglie su più ombrelloni): prenotazioni distinte, anche di clienti diversi, sotto un
 /// nome; ognuna sta in un solo gruppo. Il gruppo non cambia i prezzi (il cumulativo vale solo dentro una prenotazione) e
-/// serve a vederle insieme e a pagarle con un incasso solo.
+/// serve a vederle insieme e a pagarle con un incasso solo o con un link di pagamento unico.
 /// </summary>
 public sealed class GroupService
 {
 	private readonly IBookingGroupRepository _groups;
 	private readonly IReservationRepository _reservations;
 	private readonly IReservationPayments _payments;
+	private readonly IGroupPaymentLinks _links;
 	private readonly ReservationService _reservationService;
 	private readonly SpotDirectory _spots;
 	private readonly BookingScope _scope;
@@ -30,17 +31,20 @@ public sealed class GroupService
 	private readonly RenameGroupValidator _renameValidator;
 	private readonly GroupMembersValidator _membersValidator;
 	private readonly GroupPaymentValidator _paymentValidator;
+	private readonly CreateGroupPaymentLinkValidator _linkValidator;
 	private readonly GroupQueryValidator _queryValidator;
 	private readonly BulkIdsValidator _bulkValidator;
 
 	public GroupService(
-		IBookingGroupRepository groups, IReservationRepository reservations, IReservationPayments payments, ReservationService reservationService,
-		SpotDirectory spots, BookingScope scope, BookingAudit audit, CreateGroupValidator createValidator, RenameGroupValidator renameValidator,
-		GroupMembersValidator membersValidator, GroupPaymentValidator paymentValidator, GroupQueryValidator queryValidator, BulkIdsValidator bulkValidator)
+		IBookingGroupRepository groups, IReservationRepository reservations, IReservationPayments payments, IGroupPaymentLinks links,
+		ReservationService reservationService, SpotDirectory spots, BookingScope scope, BookingAudit audit, CreateGroupValidator createValidator,
+		RenameGroupValidator renameValidator, GroupMembersValidator membersValidator, GroupPaymentValidator paymentValidator,
+		CreateGroupPaymentLinkValidator linkValidator, GroupQueryValidator queryValidator, BulkIdsValidator bulkValidator)
 	{
 		_groups = groups;
 		_reservations = reservations;
 		_payments = payments;
+		_links = links;
 		_reservationService = reservationService;
 		_spots = spots;
 		_scope = scope;
@@ -49,8 +53,18 @@ public sealed class GroupService
 		_renameValidator = renameValidator;
 		_membersValidator = membersValidator;
 		_paymentValidator = paymentValidator;
+		_linkValidator = linkValidator;
 		_queryValidator = queryValidator;
 		_bulkValidator = bulkValidator;
+	}
+
+	/// <summary>Tendina «Gruppo» dei filtri della pagina Prenotazioni: tutti i gruppi visibili, in ordine di nome.</summary>
+	public async Task<IReadOnlyList<ComboboxItem>> ComboboxAsync(CancellationToken ct = default)
+	{
+		var propertyId = _scope.PropertyId;
+		var restricted = await _spots.RestrictedSpotIdsAsync(ct);
+		var groups = await _groups.ListNamesAsync(propertyId, restricted is null ? null : (_scope.RequiredUserId, restricted), ct);
+		return groups.Select(g => new ComboboxItem(g.Id, g.Name)).ToList();
 	}
 
 	public async Task<PagedResult<GroupSummaryDto>> ListAsync(GroupQuery query, CancellationToken ct = default)
@@ -191,43 +205,13 @@ public sealed class GroupService
 	}
 
 	/// <summary>
-	/// Pagamento unico: un incasso per prenotazione. Se l'importo copre i residui ognuna riceve il suo, altrimenti si
-	/// divide in proporzione ai residui (il centesimo dell'arrotondamento all'ultima). Oltre il residuo del gruppo non si
-	/// può: l'eccedenza non saprebbe a quale prenotazione andare.
+	/// Pagamento unico: un incasso per prenotazione, divise come in <see cref="SplitAsync"/>.
 	/// </summary>
 	public async Task<GroupPaymentResultDto> PayAsync(Guid id, GroupPaymentRequest request, CancellationToken ct = default)
 	{
 		_paymentValidator.EnsureValid(request);
 		var group = await LoadAsync(id, ct);
-		var members = (await VisibleMembersAsync(group, ct)).Where(r => r.IsActive).ToList();
-		if (request.ReservationIds is { } only)
-		{
-			var wanted = only.ToHashSet();
-			if (!wanted.All(w => members.Any(r => r.PublicId == w)))
-				throw DomainException.NotFound(BookingErrors.ReservationNotFound);
-			members = members.Where(r => wanted.Contains(r.PublicId)).ToList();
-		}
-		if (request.PayerCustomerId is { } payer && !members.Any(r => r.CustomerId == payer))
-			throw DomainException.Unprocessable(ValidationErrorCodes.Invalid, new Dictionary<string, object?> { ["field"] = "payerCustomerId" });
-
-		var due = members.Where(r => r.BalanceDue > 0).OrderBy(r => r.StayFrom).ThenBy(r => r.Id).ToList();
-		var balance = due.Sum(r => r.BalanceDue);
-		if (balance <= 0)
-			throw DomainException.Unprocessable(BookingErrors.NothingToPay);
-		if (request.Amount > balance)
-			throw DomainException.Conflict(BookingErrors.PaymentExceedsBalance, new Dictionary<string, object?> { ["balanceDue"] = balance });
-
-		var shares = new List<(Reservation Reservation, decimal Amount)>();
-		var left = request.Amount;
-		for (var i = 0; i < due.Count; i++)
-		{
-			var amount = request.Amount == balance ? due[i].BalanceDue
-				: i == due.Count - 1 ? left
-				: Math.Min(due[i].BalanceDue, decimal.Round(request.Amount * due[i].BalanceDue / balance, 2, MidpointRounding.AwayFromZero));
-			left -= amount;
-			if (amount > 0)
-				shares.Add((due[i], amount));
-		}
+		var (shares, _) = await SplitAsync(group, request.Amount, request.PayerCustomerId, request.ReservationIds, ct);
 
 		foreach (var (reservation, amount) in shares)
 			await _payments.RecordAsync(new ReservationPaymentInput(
@@ -241,6 +225,75 @@ public sealed class GroupService
 		return new GroupPaymentResultDto(
 			shares.Select(s => new GroupPaymentShareDto(s.Reservation.PublicId, s.Reservation.BookingNumber, s.Amount)).ToList(),
 			await ToDtoAsync(group, ct));
+	}
+
+	/// <summary>
+	/// Link di pagamento unico: una persona paga per tutto il gruppo e, a pagamento riuscito, ogni prenotazione riceve la sua
+	/// quota, divise come in <see cref="SplitAsync"/>. Il link lo crea Payment; annullare una prenotazione del gruppo o
+	/// incassarla in cassa annulla tutto il link.
+	/// </summary>
+	public async Task<GroupPaymentLinkResultDto> CreatePaymentLinkAsync(Guid id, CreateGroupPaymentLinkRequest request, CancellationToken ct = default)
+	{
+		_linkValidator.EnsureValid(request);
+		var group = await LoadAsync(id, ct);
+		var (shares, members) = await SplitAsync(group, request.Amount, request.PayerCustomerId, request.ReservationIds, ct);
+		// numero, nome ed email del link: la prenotazione di chi paga, meglio se fra quelle divise; senza, la prima divisa
+		var payer = request.PayerCustomerId is { } customer
+			? shares.Select(s => s.Reservation).FirstOrDefault(r => r.CustomerId == customer) ?? members.First(r => r.CustomerId == customer)
+			: shares[0].Reservation;
+		var link = await _links.CreateAsync(new GroupPaymentLinkRequest(
+			group.PropertyId, group.PublicId, group.Name, payer.PublicId, request.PayerCustomerId,
+			shares.Select(s => new GroupPaymentLinkShare(s.Reservation.PublicId, s.Amount)).ToList(), request.IsDeposit, request.ExpiresAt,
+			request.SendEmail, request.Email, request.Language), ct);
+		await RecordAsync(AuditActionCodes.Booking.GroupPaymentLinkCreated, group, new Dictionary<string, object?>
+		{
+			["linkId"] = link.LinkId, ["amount"] = link.Amount, ["deposit"] = request.IsDeposit, ["expiresAt"] = link.ExpiresAt, ["sent"] = link.Sent,
+			["payer"] = payer.BookingNumber,
+			["shares"] = shares.Select(s => new { reservation = s.Reservation.BookingNumber, amount = s.Amount }).ToList(),
+		}, ct);
+		return new GroupPaymentLinkResultDto(link.LinkId, link.Url, link.Amount, link.ExpiresAt, link.RecipientEmail, link.Sent,
+			shares.Select(s => new GroupPaymentShareDto(s.Reservation.PublicId, s.Reservation.BookingNumber, s.Amount)).ToList());
+	}
+
+	/// <summary>
+	/// Divide un pagamento fra le prenotazioni attive del gruppo con un residuo. Se l'importo copre i residui ognuna riceve
+	/// il suo, altrimenti si divide in proporzione ai residui (il centesimo dell'arrotondamento all'ultima). Oltre il
+	/// residuo del gruppo non si può: l'eccedenza non saprebbe a quale prenotazione andare.
+	/// </summary>
+	/// <returns>Le quote e le prenotazioni considerate (anche quelle senza residuo).</returns>
+	private async Task<(List<(Reservation Reservation, decimal Amount)> Shares, List<Reservation> Members)> SplitAsync(
+		BookingGroup group, decimal total, Guid? payerCustomerId, IReadOnlyList<Guid>? reservationIds, CancellationToken ct)
+	{
+		var members = (await VisibleMembersAsync(group, ct)).Where(r => r.IsActive).ToList();
+		if (reservationIds is { } only)
+		{
+			var wanted = only.ToHashSet();
+			if (!wanted.All(w => members.Any(r => r.PublicId == w)))
+				throw DomainException.NotFound(BookingErrors.ReservationNotFound);
+			members = members.Where(r => wanted.Contains(r.PublicId)).ToList();
+		}
+		if (payerCustomerId is { } payer && !members.Any(r => r.CustomerId == payer))
+			throw DomainException.Unprocessable(ValidationErrorCodes.Invalid, new Dictionary<string, object?> { ["field"] = "payerCustomerId" });
+
+		var due = members.Where(r => r.BalanceDue > 0).OrderBy(r => r.StayFrom).ThenBy(r => r.Id).ToList();
+		var balance = due.Sum(r => r.BalanceDue);
+		if (balance <= 0)
+			throw DomainException.Unprocessable(BookingErrors.NothingToPay);
+		if (total > balance)
+			throw DomainException.Conflict(BookingErrors.PaymentExceedsBalance, new Dictionary<string, object?> { ["balanceDue"] = balance });
+
+		var shares = new List<(Reservation Reservation, decimal Amount)>();
+		var left = total;
+		for (var i = 0; i < due.Count; i++)
+		{
+			var amount = total == balance ? due[i].BalanceDue
+				: i == due.Count - 1 ? left
+				: Math.Min(due[i].BalanceDue, decimal.Round(total * due[i].BalanceDue / balance, 2, MidpointRounding.AwayFromZero));
+			left -= amount;
+			if (amount > 0)
+				shares.Add((due[i], amount));
+		}
+		return (shares, members);
 	}
 
 	// ----- Supporto -----

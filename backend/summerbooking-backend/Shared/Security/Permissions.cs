@@ -35,6 +35,13 @@ public static class Permissions
 	public const string PaymentsRecord = "payments.record";
 	public const string PaymentsRefund = "payments.refund";
 	public const string PaymentsVoid = "payments.void";
+	public const string PaymentsRead = "payments.read";
+	public const string PaymentsReminders = "payments.reminders";
+	public const string PaymentsSettings = "payments.settings";
+	public const string PaymentsStripe = "payments.stripe";
+	public const string PaymentsLinks = "payments.links";
+	public const string WalletUse = "wallet.use";
+	public const string WalletManage = "wallet.manage";
 
 	public static readonly IReadOnlyList<string> All =
 	[
@@ -42,6 +49,7 @@ public static class Permissions
 		ContractsAccept, AuditRead, PlatformManage,
 		CatalogRead, CatalogSettings, CatalogPricing, InventoryRead, InventoryManage, AgreementsManage, RevenueManage,
 		BookingsRead, BookingsList, BookingsPlanner, BookingsAmounts, BookingsWrite, BookingsMove, BookingsOnline, BookingsPricing, BookingsCheckIn, BookingsDelete, BookingsCleanup, PaymentsRecord, PaymentsRefund, PaymentsVoid,
+		PaymentsRead, PaymentsReminders, PaymentsSettings, PaymentsStripe, PaymentsLinks, WalletUse, WalletManage,
 	];
 
 	public static string PolicyName(string permission) => $"perm:{permission}";

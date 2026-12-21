@@ -397,6 +397,7 @@ qui vivono solo i **movimenti**.)*
 | Tabella | Sostituisce (legacy) | In una riga | `public_id` | Indici chiave | Note |
 |---|---|---|---|---|---|
 | **[payment_request_links](payment/payment_request_links.md)** | fetta **C3** di [`bookings_send_payment_summaries`](../../analisi-pre/db/bookings_send_payment_summaries.md) (1.392 righe) | 1 link di pagamento Stripe inviato al cliente | **sì** (usato nell'URL `payment-summary-success/{id}`) | `public_id` UNIQUE, `(stripe_payment_link_id)` unico parz., `(reservation_public_id)`, `(property_id, status)`, `WHERE status='pending'` su `expires_at` | `amount` euro interi → `numeric`; stato spalmato su 3 campi (`payment_status`/`cancel_payment_flag`/`end_date_time`) → un solo `status` enum `pending→paid│canceled│expired│failed`; `method_flag`/`email_sent` → **C6**; `booking_cancel_flag` → `cancel_reservation_on_expiry` (config, non stato); `isCallingFromBookingDetail` → `origin` enum; `+ charge_id` (il legacy non collegava il link alla transazione) |
+| **[payment_request_link_allocations](payment/payment_request_link_allocations.md)** | nessuno (funzione nuova: pagamento di gruppo con un link unico) | quota di una prenotazione in un link di gruppo | no (figlia owned del link) | `(link_id, reservation_public_id)` UNIQUE, `(reservation_public_id)` | a pagamento riuscito un incasso online per quota; rimborsi per prenotazione fino alla quota |
 
 ## Sottoarea `ledger`
 

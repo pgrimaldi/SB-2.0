@@ -17,7 +17,8 @@ public sealed record GroupMembersRequest(IReadOnlyList<Guid> ReservationIds);
 /// </summary>
 /// <param name="PayerCustomerId">Cliente che paga, fra quelli del gruppo; senza, il cliente di ogni prenotazione.</param>
 /// <param name="ReservationIds">Solo queste prenotazioni del gruppo; senza, tutte.</param>
-public sealed record GroupPaymentRequest(decimal Amount, string Mode, bool IsDeposit, Guid? PayerCustomerId, IReadOnlyList<Guid>? ReservationIds);
+/// <param name="Mode">Metodo (cash, credit_card, bank_transfer, other); null = nessun metodo.</param>
+public sealed record GroupPaymentRequest(decimal Amount, string? Mode, bool IsDeposit, Guid? PayerCustomerId, IReadOnlyList<Guid>? ReservationIds);
 
 /// <summary>Il gruppo di una prenotazione, nel suo dettaglio.</summary>
 public sealed record ReservationGroupDto(Guid Id, string Name, int ReservationCount);
@@ -34,6 +35,27 @@ public sealed record GroupChangeDto(GroupDto Group, IReadOnlyList<BulkFailure> F
 public sealed record GroupPaymentShareDto(Guid ReservationId, string BookingNumber, decimal Amount);
 
 public sealed record GroupPaymentResultDto(IReadOnlyList<GroupPaymentShareDto> Shares, GroupDto Group);
+
+/// <summary>
+/// Link di pagamento unico per il gruppo: una persona paga per tutti e, a pagamento riuscito, ogni prenotazione riceve la
+/// sua quota. L'importo si divide come nel «Pagamento unico».
+/// </summary>
+/// <param name="PayerCustomerId">Cliente che paga, fra quelli del gruppo: riceve il link e gli incassi; senza, il cliente della prima prenotazione divisa.</param>
+/// <param name="ReservationIds">Solo queste prenotazioni del gruppo; senza, tutte.</param>
+/// <param name="ExpiresAt">Scadenza; predefinita fra 24 ore, al massimo fra 60 giorni.</param>
+/// <param name="SendEmail">Manda subito l'email a chi paga (altrimenti il gestore copia l'indirizzo).</param>
+/// <param name="Email">Indirizzo a cui mandarlo; predefinito l'email del cliente che paga.</param>
+/// <param name="Language">Lingua dell'email e della pagina di pagamento; predefinita quella del cliente che paga.</param>
+public sealed record CreateGroupPaymentLinkRequest(
+	decimal Amount, bool IsDeposit, Guid? PayerCustomerId, IReadOnlyList<Guid>? ReservationIds, DateTime? ExpiresAt, bool SendEmail, string? Email,
+	string? Language);
+
+/// <summary>Link di gruppo creato.</summary>
+/// <param name="LinkId">Id del link (lo stesso di «Richieste di pagamento»).</param>
+/// <param name="Url">Indirizzo da mandare a chi paga.</param>
+/// <param name="Sent">L'email è partita.</param>
+public sealed record GroupPaymentLinkResultDto(
+	Guid LinkId, string Url, decimal Amount, DateTime? ExpiresAt, string? RecipientEmail, bool Sent, IReadOnlyList<GroupPaymentShareDto> Shares);
 
 // ----- Rinnovo, dividi conto, scambio -----
 
@@ -147,9 +169,6 @@ public sealed record CreditAdjustmentRequest(Guid CustomerId, int Units, decimal
 /// <param name="Date">Il giorno ceduto.</param>
 public sealed record MapReleasedDto(
 	Guid SpotId, DateOnly Date, Guid OfferId, string DayPart, string Kind, string State, Guid ReservationId, string BookingNumber);
-
-/// <summary>Risposta già data a un comando con la stessa chiave di idempotenza.</summary>
-public sealed record StoredCommandResponse(string Method, string Path, int StatusCode, string? Body);
 
 /// <summary>Una riga rimasta senza postazione dopo «Reimposta mappa», da sistemare a mano.</summary>
 public sealed record OrphanLineDto(

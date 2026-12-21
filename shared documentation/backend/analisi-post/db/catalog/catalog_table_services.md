@@ -126,7 +126,10 @@ Servizio tavoli (pranzo, cena): disponibilità, capienza per tavoli o posti, dur
 
 ### deposit_type
 - **Legacy**: — (aggiunta nel 2026-10 con le API Catalog)
-- **Descrizione**: Caparra in percentuale o importo.
+- **Descrizione**: Caparra in percentuale o importo. Dal 2026-12-15 (decisione del committente) la caparra
+  dei tavoli è **solo un importo fisso** (a persona o totale): i salvataggi con `percentage` sono rifiutati
+  (`validation.table_deposit_percentage_not_allowed`); il valore resta nell'enum per le righe già salvate
+  (0 righe con `percentage` nei DB locali al 2026-12-15).
 - **Tipo**: `catalog.deposit_type`.
 - **Default**: nessuno.
 - **Nullabile**: Sì.

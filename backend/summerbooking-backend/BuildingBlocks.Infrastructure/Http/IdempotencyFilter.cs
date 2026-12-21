@@ -1,19 +1,21 @@
 using System.Text.Json;
+using BuildingBlocks.Application.Idempotency;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Http.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
-using Module.Booking.Application.Services;
 using Shared.Security;
 
-namespace Module.Booking.Endpoints;
+namespace BuildingBlocks.Infrastructure.Http;
 
 /// <summary>
-/// Comandi rigiocati dal dispositivo dopo l'offline: con l'header <c>Idempotency-Key</c> la prima esecuzione riuscita si
-/// ricorda (per stabilimento) e le successive con la stessa chiave ricevono la stessa risposta senza rifare l'operazione.
+/// Comandi mandati due volte (doppio clic, rete che cade, dispositivo che rigioca dopo l'offline): con l'header
+/// <c>Idempotency-Key</c> la prima esecuzione riuscita si ricorda (per stabilimento, nell'archivio del modulo
+/// <typeparamref name="TStore"/>) e le successive con la stessa chiave ricevono la stessa risposta senza rifare
+/// l'operazione. Senza chiave o senza stabilimento nel token non fa niente.
 /// </summary>
-public sealed class IdempotencyFilter : IEndpointFilter
+public sealed class IdempotencyFilter<TStore> : IEndpointFilter where TStore : IProcessedCommandStore
 {
 	public const string Header = "Idempotency-Key";
 
@@ -28,14 +30,14 @@ public sealed class IdempotencyFilter : IEndpointFilter
 		var user = http.RequestServices.GetRequiredService<ICurrentUser>();
 		if (key.Length == 0 || user.PropertyId is not { } propertyId)
 			return await next(context);
-		if (key.Length > IdempotencyService.KeyMaxLength)
-			return Results.Problem(statusCode: StatusCodes.Status400BadRequest, title: "booking.idempotency_key_invalid");
+		var commands = http.RequestServices.GetRequiredService<TStore>();
+		if (key.Length > commands.KeyMaxLength)
+			return Results.Problem(statusCode: StatusCodes.Status400BadRequest, title: $"{commands.ErrorPrefix}.idempotency_key_invalid");
 
-		var commands = http.RequestServices.GetRequiredService<IdempotencyService>();
 		if (await commands.FindAsync(propertyId, key, http.RequestAborted) is { } done)
 		{
 			if (!string.Equals(done.Method, http.Request.Method, StringComparison.OrdinalIgnoreCase) || done.Path != http.Request.Path.Value)
-				return Results.Problem(statusCode: StatusCodes.Status422UnprocessableEntity, title: "booking.idempotency_key_reused");
+				return Results.Problem(statusCode: StatusCodes.Status422UnprocessableEntity, title: $"{commands.ErrorPrefix}.idempotency_key_reused");
 			http.Response.Headers["Idempotent-Replayed"] = "true";
 			return done.Body is null
 				? Results.StatusCode(done.StatusCode)

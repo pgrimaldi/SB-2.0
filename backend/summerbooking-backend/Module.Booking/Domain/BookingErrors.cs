@@ -32,6 +32,21 @@ public static class BookingErrors
 	public const string PricingForbidden = "booking.pricing_forbidden";
 	public const string PaymentForbidden = "booking.payment_forbidden";
 	public const string RefundForbidden = "booking.refund_forbidden";
+
+	/// <summary>«Eliminare gli incassi?» vale solo senza rimborso: con il rimborso incassi e rimborsi restano.</summary>
+	public const string DeletePaymentsWithRefund = "booking.delete_payments_with_refund";
+
+	/// <summary>Chi elimina la prenotazione non può eliminare gli incassi.</summary>
+	public const string DeletePaymentsForbidden = "booking.delete_payments_forbidden";
+
+	/// <summary>Il voucher è al posto del rimborso: serve lo stesso permesso.</summary>
+	public const string VoucherForbidden = "booking.voucher_forbidden";
+
+	/// <summary>Voucher per una prenotazione il cui cliente non ha l'email: il gestore deve dare l'indirizzo.</summary>
+	public const string VoucherEmailRequired = "booking.voucher_email_required";
+
+	/// <summary>Ripristino di una prenotazione il cui voucher è già stato usato.</summary>
+	public const string VoucherAlreadyUsed = "booking.voucher_already_used";
 	public const string GroupNotFound = "booking.group_not_found";
 	public const string GroupNameTaken = "booking.group_name_taken";
 	public const string AlreadyInGroup = "booking.already_in_group";
@@ -59,6 +74,7 @@ public static class BookingErrors
 	public const string AttachmentType = "booking.attachment_type";
 	public const string AttachmentLimit = "booking.attachment_limit";
 	public const string AttachmentNotFound = "booking.attachment_not_found";
+	public const string ExtraNotFound = "booking.extra_not_found";
 	public const string OnlineUnavailable = "booking.online_unavailable";
 	public const string HumanVerificationFailed = "booking.human_verification_failed";
 	public const string OnlinePaymentMethodNotAllowed = "booking.online_payment_method_not_allowed";
@@ -74,6 +90,12 @@ public static class BookingErrors
 	public const string ServiceNotFound = "booking.service_not_found";
 	public const string ServiceCapacityExceeded = "booking.service_capacity_exceeded";
 	public const string TableServiceNotFound = "booking.table_service_not_found";
+
+	/// <summary>Servizio tavoli non prenotabile dal sito.</summary>
+	public const string TableServiceNotOnline = "booking.table_service_not_online";
+
+	/// <summary>La caparra dei tavoli si blocca sulla carta: non si può pagare con la tessera prepagata.</summary>
+	public const string TableDepositNeedsCard = "booking.table_deposit_needs_card";
 	public const string TableUnavailable = "booking.table_unavailable";
 	public const string ServiceLineSpotMissing = "booking.service_spot_not_in_reservation";
 	public const string ExportTooLarge = "booking.export_too_large";

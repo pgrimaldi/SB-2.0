@@ -5,7 +5,7 @@ using Module.Booking.Domain.Entities;
 namespace Module.Booking.Infrastructure.Infras;
 
 /// <summary>
-/// Una riga, un servizio, un tavolo, un ospite o uno sconto che cambia fa risultare cambiata anche la sua prenotazione: così
+/// Una riga, un servizio, un tavolo, un ospite, uno sconto o un extra che cambia fa risultare cambiata anche la sua prenotazione: così
 /// la testata prende un numero nuovo del cursore di sincronizzazione (trigger sulla testata) e una versione nuova, e il
 /// dispositivo offline sa che deve ricaricarla.
 /// </summary>
@@ -40,6 +40,7 @@ internal sealed class ReservationTouchInterceptor : SaveChangesInterceptor
 				BookingAgreementLine g => g.Reservation,
 				BookingDiscount d => d.Reservation,
 				BookingGuest g => g.Reservation,
+				BookingExtra e => e.Reservation,
 				_ => null,
 			};
 			if (parent is not null)

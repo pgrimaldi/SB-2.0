@@ -83,10 +83,22 @@ public static class RolePermissions
 		Grant(Permissions.BookingsDelete, RoleCodes.SuperAdmin, RoleCodes.Admin, RoleCodes.User1, RoleCodes.Manager, RoleCodes.CashOperator, RoleCodes.Affiliate);
 		Grant(Permissions.BookingsCleanup, RoleCodes.SuperAdmin, RoleCodes.Admin);
 		Grant(Permissions.PaymentsRecord, CashRoles);
-		// Rimborsi (eliminazione con rimborso, annullo scontrini): chi sta in cassa, mai l'affiliato.
-		Grant(Permissions.PaymentsRefund, CashRoles);
-		// Annullo di un movimento di cassa già registrato: solo chi risponde della cassa, non chi la tiene.
-		Grant(Permissions.PaymentsVoid, RoleCodes.SuperAdmin, RoleCodes.Admin, RoleCodes.Manager);
+		// Rimborsi (eliminazione con rimborso, annullo scontrini, rimborso di un importo): chi risponde della cassa, non chi
+		// la tiene; mai l'affiliato.
+		Grant(Permissions.PaymentsRefund, RoleCodes.SuperAdmin, RoleCodes.Admin, RoleCodes.User1, RoleCodes.Manager);
+		// Modifica ed eliminazione di un movimento: tutti quelli che incassano, anche sui movimenti degli altri.
+		Grant(Permissions.PaymentsVoid, CashRoles);
+		// «Transazioni»: chi incassa; il cassiere giornaliero vede solo il giorno corrente.
+		Grant(Permissions.PaymentsRead, CashRoles);
+		Grant(Permissions.PaymentsReminders, RoleCodes.SuperAdmin, RoleCodes.Admin, RoleCodes.Manager);
+		Grant(Permissions.PaymentsSettings, SettingsRoles);
+		// Collegamento del conto Stripe: solo titolare e amministratore.
+		Grant(Permissions.PaymentsStripe, RoleCodes.SuperAdmin, RoleCodes.Admin);
+		// Link di pagamento e «Richiedi pagamento»: chi incassa.
+		Grant(Permissions.PaymentsLinks, CashRoles);
+		// Tessere prepagate: ricarica e addebito da chi incassa; apertura, eliminazione e invio da chi risponde della cassa.
+		Grant(Permissions.WalletUse, CashRoles);
+		Grant(Permissions.WalletManage, RoleCodes.SuperAdmin, RoleCodes.Admin, RoleCodes.User1, RoleCodes.Manager);
 		return matrix;
 	}
 }

@@ -11,5 +11,11 @@ public enum LedgerSource
 	Wallet = 5,
 	Agreement = 6,
 	/// <summary>Incassato spostato fra prenotazioni con «Dividi conto»: non entra né esce dalla cassa.</summary>
-	ReservationSplit = 7
+	ReservationSplit = 7,
+
+	/// <summary>
+	/// Incassi precedenti di una prenotazione migrata dal vecchio gestionale, in un movimento solo (il dettaglio non c'era):
+	/// conta nel pagato ma non compare in «Transazioni».
+	/// </summary>
+	OpeningBalance = 8
 }

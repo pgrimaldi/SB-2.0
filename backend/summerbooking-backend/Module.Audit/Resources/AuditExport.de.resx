@@ -486,6 +486,9 @@
   <data name="Action_booking_group_payment_recorded" xml:space="preserve">
     <value>Zahlung für die Gruppe erfasst</value>
   </data>
+  <data name="Action_booking_group_payment_link_created" xml:space="preserve">
+    <value>Zahlungslink für die Gruppe erstellt</value>
+  </data>
   <data name="Action_booking_reservation_cancelled_spot_removed" xml:space="preserve">
     <value>Buchung storniert: Platz von der Karte entfernt</value>
   </data>
@@ -497,6 +500,15 @@
   </data>
   <data name="Action_booking_attachment_removed" xml:space="preserve">
     <value>Anhang entfernt</value>
+  </data>
+  <data name="Action_booking_reservation_extra_added" xml:space="preserve">
+    <value>Extra zur Buchung hinzugefügt</value>
+  </data>
+  <data name="Action_booking_reservation_extra_updated" xml:space="preserve">
+    <value>Extra der Buchung geändert</value>
+  </data>
+  <data name="Action_booking_reservation_extra_deleted" xml:space="preserve">
+    <value>Extra der Buchung gelöscht</value>
   </data>
   <data name="Action_booking_online_confirmed" xml:space="preserve">
     <value>Online-Buchung bestätigt</value>
@@ -569,5 +581,59 @@
   </data>
   <data name="Action_identity_current_password_locked" xml:space="preserve">
     <value>Passwortbestätigung nach zu vielen Versuchen gesperrt</value>
+  </data>
+  <data name="Action_payment_payment_recorded" xml:space="preserve">
+    <value>Zahlung erfasst</value>
+  </data>
+  <data name="Action_payment_payment_voided" xml:space="preserve">
+    <value>Buchung gelöscht</value>
+  </data>
+  <data name="Action_payment_payment_updated" xml:space="preserve">
+    <value>Buchung geändert</value>
+  </data>
+  <data name="Action_payment_payments_refunded" xml:space="preserve">
+    <value>Zahlungen erstattet</value>
+  </data>
+  <data name="Action_payment_payments_transferred" xml:space="preserve">
+    <value>Zahlungen verschoben (Rechnung teilen)</value>
+  </data>
+  <data name="Action_payment_payments_deleted_with_reservation" xml:space="preserve">
+    <value>Zahlungen mit der Buchung gelöscht</value>
+  </data>
+  <data name="Action_payment_transactions_exported" xml:space="preserve">
+    <value>Transaktionen exportiert</value>
+  </data>
+  <data name="Action_payment_reminder_created" xml:space="preserve">
+    <value>Zahlungserinnerung erstellt</value>
+  </data>
+  <data name="Action_payment_reminder_updated" xml:space="preserve">
+    <value>Zahlungserinnerung geändert</value>
+  </data>
+  <data name="Action_payment_reminder_deleted" xml:space="preserve">
+    <value>Zahlungserinnerung gelöscht</value>
+  </data>
+  <data name="Action_payment_prepaid_card_opened" xml:space="preserve">
+    <value>Prepaid-Karte erstellt</value>
+  </data>
+  <data name="Action_payment_prepaid_card_topped_up" xml:space="preserve">
+    <value>Prepaid-Karte aufgeladen</value>
+  </data>
+  <data name="Action_payment_prepaid_card_charged" xml:space="preserve">
+    <value>Belastung der Prepaid-Karte</value>
+  </data>
+  <data name="Action_payment_prepaid_card_charge_reversed" xml:space="preserve">
+    <value>Belastung der Karte storniert</value>
+  </data>
+  <data name="Action_payment_prepaid_card_deleted" xml:space="preserve">
+    <value>Prepaid-Karte gelöscht</value>
+  </data>
+  <data name="Action_payment_prepaid_card_sent" xml:space="preserve">
+    <value>Prepaid-Karte gesendet</value>
+  </data>
+  <data name="Action_payment_settings_saved" xml:space="preserve">
+    <value>Zahlungseinstellungen gespeichert</value>
+  </data>
+  <data name="Action_payment_commission_settings_saved" xml:space="preserve">
+    <value>Gebühren des Betriebs gespeichert</value>
   </data>
 </root>

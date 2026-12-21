@@ -3,6 +3,7 @@ using FluentValidation;
 using FluentValidation.Results;
 using Module.Catalog.Application.Abstractions;
 using Module.Catalog.Application.Dtos;
+using Module.Catalog.Domain;
 using Module.Catalog.Domain.Entities;
 using Module.Catalog.Domain.Enums;
 using Shared.Contracts.Errors;
@@ -443,14 +444,13 @@ public abstract class TableServicePanelValidator : AbstractValidator<SaveTableSe
 			PanelRules.Fail(ctx, "depositMode", ValidationErrorCodes.Invalid);
 		if (x.BookingPayment == PaymentDeposit)
 		{
-			if (x.DepositPercentage is null && x.DepositAmount is null)
-				PanelRules.Fail(ctx, "depositPercentage", ValidationErrorCodes.Required);
-			if (x.DepositPercentage is not null and (<= 0 or > 100))
-				PanelRules.Fail(ctx, "depositPercentage", ValidationErrorCodes.OutOfRange);
-			if (x.DepositAmount is { } amount && (amount <= 0 || amount > PanelRules.MaxPrice || decimal.Round(amount, 2) != amount))
+			// la caparra è solo un importo fisso, a persona o totale
+			if (x.DepositPercentage is not null)
+				PanelRules.Fail(ctx, "depositPercentage", CatalogErrors.TableDepositPercentageNotAllowed);
+			if (x.DepositAmount is null)
+				PanelRules.Fail(ctx, "depositAmount", ValidationErrorCodes.Required);
+			else if (x.DepositAmount is { } amount && (amount <= 0 || amount > PanelRules.MaxPrice || decimal.Round(amount, 2) != amount))
 				PanelRules.Fail(ctx, "depositAmount", ValidationErrorCodes.OutOfRange);
-			else if (x.DepositAmount is not null && x.DepositPercentage is not null)
-				PanelRules.Fail(ctx, "depositAmount", ValidationErrorCodes.Invalid);
 		}
 		if (x.IsOnlineBookingEnabled is null)
 			PanelRules.Fail(ctx, "isOnlineBookingEnabled", ValidationErrorCodes.Invalid);

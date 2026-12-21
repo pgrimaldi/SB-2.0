@@ -56,6 +56,12 @@ public sealed class ConnectedAccountConfiguration : IEntityTypeConfiguration<Con
 			.HasColumnName("revoked_at")
 			.HasComment("Data di revoca del collegamento Connect (cessazione contratto o ricollegamento); distinta da deleted_at.");
 
+		builder.Property(x => x.OwnerUserId).HasColumnName("owner_user_id")
+			.HasComment("Titolare dello stabilimento al collegamento (identity): lo stesso conto Stripe si condivide solo fra " +
+				"stabilimenti dello stesso titolare.");
+		builder.Property(x => x.ConnectedByUserId).HasColumnName("connected_by_user_id")
+			.HasComment("Utente che ha collegato il conto.");
+
 		builder.Property(x => x.CreatedAt).HasColumnName("created_at").HasDefaultValueSql("now()").IsRequired()
 			.HasComment("Creazione della riga.");
 		builder.Property(x => x.UpdatedAt).HasColumnName("updated_at").HasDefaultValueSql("now()").IsRequired()
@@ -68,10 +74,10 @@ public sealed class ConnectedAccountConfiguration : IEntityTypeConfiguration<Con
 			.HasFilter("deleted_at IS NULL")
 			.HasDatabaseName("uq_payment_gateway_connected_accounts_property");
 
+		// non unico: lo stesso conto Stripe può incassare per più stabilimenti dello stesso titolare
 		builder.HasIndex(x => x.StripeAccountId)
-			.IsUnique()
-			.HasFilter("deleted_at IS NULL")
-			.HasDatabaseName("uq_payment_gateway_connected_accounts_stripe_account");
+			.HasFilter("deleted_at IS NULL AND revoked_at IS NULL")
+			.HasDatabaseName("ix_payment_gateway_connected_accounts_stripe_account");
 
 		builder.HasIndex(x => x.OnboardingState)
 			.HasFilter("deleted_at IS NULL")

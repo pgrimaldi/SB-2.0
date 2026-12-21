@@ -11,7 +11,8 @@ public sealed class ChargeConfiguration : IEntityTypeConfiguration<Charge>
 	public void Configure(EntityTypeBuilder<Charge> builder)
 	{
 		builder.ToTable("transaction_charges", "payment", t => t.HasComment(
-			"Livello gateway dell'incasso online: un PaymentIntent Stripe (o una registrazione paga-in-struttura)."));
+			"Pagamento online su Stripe: un PaymentIntent (incasso o blocco dell'importo) o, per la carta a garanzia, la carta " +
+			"salvata in attesa del blocco. Il cliente paga amount + application_fee_amount; allo stabilimento va amount."));
 
 		builder.HasKey(x => x.Id).HasName("pk_payment_transaction_charges");
 		builder.Property(x => x.Id).UseIdentityAlwaysColumn();
@@ -147,6 +148,70 @@ public sealed class ChargeConfiguration : IEntityTypeConfiguration<Charge>
 			.HasColumnName("canceled_at")
 			.HasComment("Quando la transazione è stata annullata.");
 
+		builder.Property(x => x.StripeLegacyReference).HasColumnName("stripe_legacy_reference").HasMaxLength(255)
+			.HasComment("Solo pagamenti migrati: riferimento Stripe che non e' un PaymentIntent (link plink_… o sessione cs_…); " +
+				"il rimborso di questi pagamenti si fa a mano.");
+		builder.Property(x => x.Amount)
+			.HasColumnName("amount")
+			.HasColumnType("numeric(12,2)")
+			.HasDefaultValue(0m)
+			.IsRequired()
+			.HasComment("Importo che spetta allo stabilimento, senza la commissione di Summer Booking.");
+		builder.Property(x => x.Routing)
+			.HasColumnName("routing")
+			.HasColumnType("payment.charge_routing")
+			.HasDefaultValueSql("'destination'::payment.charge_routing")
+			.IsRequired()
+			.HasComment("destination = sulla piattaforma, girato allo stabilimento meno la commissione; direct = sul conto dello " +
+				"stabilimento, senza commissione (esente). Serve per rimborsare nel modo giusto.");
+		builder.Property(x => x.Channel)
+			.HasColumnName("channel")
+			.HasColumnType("payment.commission_channel")
+			.HasDefaultValueSql("'beach_site'::payment.commission_channel")
+			.IsRequired()
+			.HasComment("Canale della commissione (spiaggia/servizi, sito/iframe, link).");
+		builder.Property(x => x.IsDeposit).HasColumnName("is_deposit").HasDefaultValue(false).IsRequired()
+			.HasComment("Acconto della prenotazione invece di saldo.");
+		builder.Property(x => x.PaymentMethodType).HasColumnName("payment_method_type").HasMaxLength(40)
+			.HasComment("Metodo usato dal cliente come lo chiama Stripe: card, paypal, klarna, satispay.");
+		builder.Property(x => x.StripeCustomerId).HasColumnName("stripe_customer_id").HasMaxLength(255)
+			.HasComment("Cliente Stripe della piattaforma che possiede la carta salvata.");
+		builder.Property(x => x.StripePaymentMethodId).HasColumnName("stripe_payment_method_id").HasMaxLength(255)
+			.HasComment("Carta salvata usata per il blocco della garanzia e per «Richiedi pagamento».");
+		builder.Property(x => x.StripeSetupIntentId).HasColumnName("stripe_setup_intent_id").HasMaxLength(255)
+			.HasComment("SetupIntent del salvataggio della carta a garanzia.");
+		builder.Property(x => x.CustomerAccountId).HasColumnName("customer_account_id")
+			.HasComment("public_id dell'account del cliente registrato (identity), per le carte salvate; nessuna FK.");
+		builder.Property(x => x.HoldAt).HasColumnName("hold_at")
+			.HasComment("Carta a garanzia: quando bloccare l'importo (2 giorni prima dell'inizio).");
+		builder.Property(x => x.CaptureBefore).HasColumnName("capture_before")
+			.HasComment("Il blocco sulla carta vale fino a questo momento (capture_before di Stripe).");
+		builder.Property(x => x.ReleaseAt).HasColumnName("release_at")
+			.HasComment("Il blocco si libera dopo questo momento se il gestore non lo trattiene.");
+		builder.Property(x => x.RefundedAmount).HasColumnName("refunded_amount").HasColumnType("numeric(12,2)").HasDefaultValue(0m).IsRequired()
+			.HasComment("Totale restituito al cliente con i rimborsi accettati.");
+		builder.Property(x => x.FailureCode).HasColumnName("failure_code").HasMaxLength(100)
+			.HasComment("Codice del rifiuto della banca o di Stripe.");
+		builder.Property(x => x.RequestLinkId).HasColumnName("request_link_id")
+			.HasComment("Link di pagamento da cui è partito il pagamento.");
+		builder.Property(x => x.BookingNumberSnapshot).HasColumnName("booking_number_snapshot").HasMaxLength(40)
+			.HasComment("Numero della prenotazione, copiato da Booking.");
+		builder.Property(x => x.SpotLabelsSnapshot).HasColumnName("spot_labels_snapshot").HasMaxLength(500)
+			.HasComment("Postazioni della prenotazione, copiate da Booking.");
+		builder.Property(x => x.CustomerNameSnapshot).HasColumnName("customer_name_snapshot").HasMaxLength(200)
+			.HasComment("Nome del cliente, copiato per il riepilogo delle commissioni.");
+		builder.Property(x => x.CustomerEmailSnapshot).HasColumnName("customer_email_snapshot").HasMaxLength(254)
+			.HasComment("Email del cliente per la ricevuta e le email del pagamento.");
+		builder.Property(x => x.PropertyNameSnapshot).HasColumnName("property_name_snapshot").HasMaxLength(200)
+			.HasComment("Nome dello stabilimento, copiato da Catalog per il riepilogo delle commissioni.");
+		builder.Property(x => x.PropertyCitySnapshot).HasColumnName("property_city_snapshot").HasMaxLength(120)
+			.HasComment("Città dello stabilimento, copiata da Catalog.");
+		builder.Property(x => x.StayFrom).HasColumnName("stay_from").HasComment("Primo giorno della prenotazione.");
+		builder.Property(x => x.StayTo).HasColumnName("stay_to").HasComment("Ultimo giorno della prenotazione.");
+		builder.Property(x => x.Language).HasColumnName("language").HasMaxLength(5)
+			.HasComment("Lingua del cliente per le email (codice di due lettere).");
+		builder.Property(x => x.Version).IsRowVersion();
+
 		builder.Property(x => x.CreatedAt).HasColumnName("created_at").HasDefaultValueSql("now()").IsRequired()
 			.HasComment("Creazione della riga.");
 		builder.Property(x => x.UpdatedAt).HasColumnName("updated_at").HasDefaultValueSql("now()").IsRequired()
@@ -175,6 +240,32 @@ public sealed class ChargeConfiguration : IEntityTypeConfiguration<Charge>
 
 		builder.HasIndex(x => x.ConnectedAccountId)
 			.HasDatabaseName("ix_payment_transaction_charges_connected_account");
+
+		builder.HasIndex(x => x.HoldAt)
+			.HasFilter("hold_at IS NOT NULL")
+			.HasDatabaseName("ix_payment_transaction_charges_hold_due");
+
+		builder.HasIndex(x => x.ReleaseAt)
+			.HasFilter("status = 'authorized'")
+			.HasDatabaseName("ix_payment_transaction_charges_release_due");
+
+		builder.HasIndex(x => x.StripeSetupIntentId)
+			.IsUnique()
+			.HasFilter("stripe_setup_intent_id IS NOT NULL")
+			.HasDatabaseName("uq_payment_transaction_charges_setup_intent");
+
+		builder.HasIndex(x => new { x.CreatedAt, x.PropertyId })
+			.HasFilter("status IN ('succeeded','partially_refunded','refunded')")
+			.HasDatabaseName("ix_payment_transaction_charges_commission_report");
+
+		builder.HasIndex(x => x.RequestLinkId)
+			.HasDatabaseName("ix_payment_transaction_charges_request_link");
+
+		builder.HasOne<PaymentRequestLink>()
+			.WithMany()
+			.HasForeignKey(x => x.RequestLinkId)
+			.HasConstraintName("fk_payment_transaction_charges_request_link")
+			.OnDelete(DeleteBehavior.Restrict);
 
 		builder.HasOne(x => x.ConnectedAccount)
 			.WithMany()

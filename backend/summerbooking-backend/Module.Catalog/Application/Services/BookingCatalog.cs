@@ -11,8 +11,13 @@ namespace Module.Catalog.Application.Services;
 /// Implementazione in-process di <see cref="IBookingCatalog"/> e <see cref="IQuoteCalculator"/> per Booking: postazioni
 /// della mappa, prefisso del numero di prenotazione e preventivo del gestionale. Booking non legge le tabelle di Catalog.
 /// </summary>
-public sealed class BookingCatalog : IBookingCatalog, IQuoteCalculator, IBookingServices, IDiscountRedemption
+public sealed class BookingCatalog : IBookingCatalog, IQuoteCalculator, IBookingServices, IDiscountRedemption, IPropertyDirectory
 {
+	public async Task<IReadOnlyDictionary<Guid, PropertyCard>> FindManyAsync(IReadOnlyCollection<Guid> propertyIds, CancellationToken ct = default)
+		=> propertyIds.Count == 0
+			? new Dictionary<Guid, PropertyCard>()
+			: (await _properties.ListCardsAsync(propertyIds.Distinct().ToList(), ct)).ToDictionary(p => p.Id);
+
 	private readonly IPropertyRepository _properties;
 	private readonly IMapRepository _map;
 	private readonly ISectorRepository _sectors;
@@ -157,7 +162,8 @@ public sealed class BookingCatalog : IBookingCatalog, IQuoteCalculator, IBooking
 			settings?.AllowOnlineBookingScope == OnlineBookingScope.ContactsOnly, settings?.AllowsSharing ?? false,
 			(settings?.EnabledPaymentMethods ?? []).Select(m => Codes.Of(m)).ToList(), settings?.IsOnlinePaymentBlocked ?? false,
 			policy?.IsFreeCancellation ?? false, policy?.NoticeHours,
-			bathhouse is null ? [] : bathhouse.CancellationPenaltyHours.Zip(bathhouse.CancellationPenaltyPercents, (h, p) => new OnlineCancellationPenalty(h, p)).ToList());
+			bathhouse is null ? [] : bathhouse.CancellationPenaltyHours.Zip(bathhouse.CancellationPenaltyPercents, (h, p) => new OnlineCancellationPenalty(h, p)).ToList(),
+			settings?.DepositPercent ?? OnlineBookingSettings.DefaultDepositPercent);
 	}
 
 	public async Task<PriceQuote> QuoteOnlineAsync(Guid propertyId, PriceQuoteRequest request, CancellationToken ct = default)

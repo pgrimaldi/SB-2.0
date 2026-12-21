@@ -39,7 +39,8 @@ in `front-pre`; il vecchio backend non controllava quasi nulla) e ora controllat
 | `bookings.checkin` | cassa + affiliate, advancedlifeguard | check-in, check-out, ingressi (il bagnino semplice no) |
 | `bookings.delete` | superadmin, admin, user1, manager, cashoperator, affiliate | eliminare, cestino, ripristino |
 | `bookings.cleanup` | superadmin, admin | eliminazione definitiva, svuota cestino, «Cancella dati» |
-| `payments.record` | superadmin, admin, user1, manager, cashoperator, dailycashoperator | incassi, spunta «Pagato», annullo di un movimento |
+| `payments.record` | superadmin, admin, user1, manager, cashoperator, dailycashoperator | incassi, spunta «Pagato» |
+| `payments.void`, `payments.refund` | vedi [92-api-payment.md](92-api-payment.md) | eliminare e modificare movimenti; rimborsare (la cassa non rimborsa) |
 
 Scelte fatte dove il vecchio gestionale non dice nulla (da confermare, vedi §11 di `booking-da-chiarire.md`): il cassiere
 giornaliero (ruolo nuovo) vale come la cassa ma non elimina; cestino e «Cancella dati» (nuovi) come nella tabella;
@@ -54,11 +55,12 @@ postazioni sia le posizioni del vecchio gestionale (`R2C17` = fila 2, colonna 17
 | Metodo e percorso | Permesso | Note |
 |---|---|---|
 | `GET /reservations` | `bookings.list` | elenco: `from`, `to` (prenotazioni che toccano l'intervallo), `status`, `paymentStatus`, `channel`, `agreementPartnerId`, `seasonal`, `spotId` (storico di una postazione), `search` (numero, nome, email o telefono del cliente, nome della postazione); `sortBy` = `from`, `bookingNumber`, `total`, `balanceDue`, `createdAt` |
+| `POST /reservations/booking-list` · `POST /reservations/export-booking-list` | `bookings.list` | tabella e file della pagina «Prenotazioni» (richiesta standard delle tabelle). Filtri: `datetimeFrom`, `datetimeTo`; `expiring` (`next_day`, `next_three_days`, `next_seven_days`, `next_fifteen_days`: ultimo giorno fra domani e oggi + N, oggi in Italia); `online` (uno o più fra `yes` = dal sito, `no` = dal gestionale senza link nato con la prenotazione, `payment_link` = dal gestionale con il link nato con la prenotazione, colonna `created_with_payment_link`); `reservationKind` (`spot` o `service`) |
 | `GET /reservations/{id}` | `bookings.read` | dettaglio (anche nel cestino) |
 | `POST /reservations` | `bookings.write` | `{ reservation, paidWith }` → 201 |
 | `PUT /reservations/{id}` | `bookings.write` | stato completo della prenotazione (stesso corpo di `reservation`) |
 | `POST /reservations/{id}/move` | `bookings.move` | `{ lineId, toSpotId, from?, to? }` |
-| `DELETE /reservations/{id}?refund=&voidReceipts=` · `POST /reservations/bulk-delete` | `bookings.delete` | nel cestino; `{ ids, refund, voidReceipts }` |
+| `DELETE /reservations/{id}?refund=&voidReceipts=&deletePayments=&voucherPercentage=&voucherEmail=` · `POST /reservations/bulk-delete` | `bookings.delete` | nel cestino; `{ ids, refund, voidReceipts, deletePayments, voucherPercentage, voucherEmails }` |
 | `POST /reservations/{id}/payments` | `payments.record` | `{ amount, mode, isDeposit, confirmOverBalance }` |
 | `POST /reservations/{id}/mark-paid` · `DELETE` | `payments.record` | spunta «Pagato»: `{ mode }` |
 | `POST /reservations/{id}/check-in` · `DELETE` · `POST /reservations/{id}/check-out` | `bookings.checkin` | |
@@ -100,7 +102,9 @@ group, isRenewal, isSplitPart }`.
 - `group`: `{ id, name, reservationCount }` se la prenotazione è in un gruppo, altrimenti `null`.
 - `paymentStatus`: `paid` (totale 0 o pagato ≥ totale), `unpaid` (nulla pagato), `partial`.
 - `amounts`: `{ subtotal, codeDiscount, discountCode, manualDiscount, manualDiscountAmount, surcharge, surchargeAmount,
-  priceOverride, total, deposit, paid, balanceDue, creditAmount (pagato in più), prevalentPaymentMode, isMarkedPaid }`.
+  priceOverride, total, deposit, paid, balanceDue, creditAmount (pagato in più), prevalentPaymentMode, isMarkedPaid,
+  extrasTotal }`. `total` comprende gli extra (anche con `priceOverride`: gli extra si aggiungono sopra).
+- `extras[]`: gli extra della prenotazione (vedi «Extra»); vuoto per chi non vede gli importi.
 - `lines[]`: `{ id, lineNumber, spotId, spotLabel, spotType, sectorId, sectorName, from, to, dayPart, seats, isArea,
   priceListId, packageName, manualPrice, amount, agreementPartnerId, agreementPriceListId, voucherPriceListId,
   additionals, enteredToday }`.
@@ -156,12 +160,14 @@ riga: 422 `booking.day_not_in_reservation`. Togliere un ingresso va nel registro
 | Metodo e percorso | Permesso | Note |
 |---|---|---|
 | `GET /groups?search=&page=&pageSize=&sortBy=&sortDir=` | `bookings.read` | `sortBy` = `name`, `reservations`, `createdAt` (predefinito, dal più recente); righe `{ id, name, reservationCount, customerNames, createdAt }` |
+| `POST /groups/group-combobox` | `bookings.read` | tendina «Gruppo» dei filtri: `[{ id, value }]` di tutti i gruppi visibili, in ordine di nome |
 | `GET /groups/{id}` | `bookings.read` | `{ id, name, createdAt, createdBy, reservations (come l'elenco delle prenotazioni), total, balanceDue }` |
 | `POST /groups` | `bookings.move` | `{ name, reservationIds }` → 201 `{ group, failed }` |
 | `PUT /groups/{id}` | `bookings.move` | `{ name }` |
 | `POST /groups/{id}/members` · `DELETE /groups/{id}/members/{reservationId}` | `bookings.move` | `{ reservationIds }` → `{ group, failed }` |
 | `POST /groups/bulk-delete` | `bookings.move` | `{ ids }`; le prenotazioni restano |
 | `POST /groups/{id}/payments` | `payments.record` | pagamento unico `{ amount, mode, isDeposit, payerCustomerId, reservationIds? }` → `{ shares: [{ reservationId, bookingNumber, amount }], group }` |
+| `POST /groups/{id}/payment-links` | `payments.links` | link di pagamento unico `{ amount, isDeposit, payerCustomerId?, reservationIds?, expiresAt?, sendEmail, email?, language? }` → `{ linkId, url, amount, expiresAt, recipientEmail, sent, shares: [{ reservationId, bookingNumber, amount }] }` |
 
 - Prenotazioni anche di clienti diversi; ognuna in un solo gruppo. Quelle già in un altro gruppo
   (`booking.already_in_group`, con `groupId` e `groupName`), annullate o non visibili restano fuori, in `failed`; se non
@@ -174,13 +180,26 @@ riga: 422 `booking.day_not_in_reservation`. Togliere un ingresso va nel registro
   non saprebbe a quale prenotazione andare. `payerCustomerId` deve essere uno dei clienti del gruppo. Il **pagamento
   separato** è l'incasso della singola prenotazione (`POST /reservations/{id}/payments`). Lo scontrino (uno per
   prenotazione o uno solo) è da fare con Fiskaly.
+- **Link di pagamento unico**: una persona paga per tutto il gruppo con un link solo. L'importo si divide come nel
+  pagamento unico (stessi errori: `booking.payment_exceeds_balance`, `booking.nothing_to_pay`, `payerCustomerId` fuori
+  dal gruppo 422 `validation.invalid`, prenotazione di `reservationIds` fuori dal gruppo 404
+  `booking.reservation_not_found`); il link lo crea Payment ([`92-api-payment.md`](92-api-payment.md), «Link di
+  gruppo») con le sue regole ed errori (`payment.online_unavailable`, `payment.payment_link_over_balance`,
+  `payment.payment_link_expiry_invalid`, `payment.payment_link_without_email`, `payment.reservation_not_active`).
+  Numero, nome ed email del link vengono dalla prenotazione di chi paga (quella del cliente `payerCustomerId`, meglio
+  se fra quelle divise; senza, la prima divisa); gli incassi vanno al cliente che paga, se indicato, altrimenti al
+  cliente di ogni prenotazione. Pagato il link, ogni prenotazione riceve la sua quota come incasso online e il suo
+  «pagato» si aggiorna; annullare una prenotazione del gruppo, incassarla in cassa o mandarle un altro link annulla
+  tutto il link. Il link compare in «Richieste di pagamento» con `groupName` e `shares`. Audit
+  `booking.group_payment_link_created`.
 
 ## Prenotazione online e area cliente
 
 | Metodo e percorso | Permesso | Note |
 |---|---|---|
 | `GET /public/{slug}/availability?from=&to=&dayPart=` | anonimo | postazioni prenotabili online e libere `{ freeSpotIds }` (escluse quelle riservate alle convenzioni, occupate o con una riserva) |
-| `POST /public/{slug}/reservations` | anonimo o cliente registrato | prenotazione dal sito → 201 `{ reservation, payment: { required, amount, holdUntil, provider, redirectUrl, clientSecret } }` |
+| `GET /public/{slug}/tables?date=` | anonimo | servizi tavoli prenotabili online quel giorno: `{ date, services: [{ id, name, minCovers, maxCovers, depositMode, depositValue, slots: [{ from, to, maxCovers }] }] }`; `maxCovers` della fascia = persone ancora prenotabili in un colpo (0 = piena) |
+| `POST /public/{slug}/reservations` | anonimo o cliente registrato | prenotazione dal sito → 201 `{ reservation, payment: { required, amount, holdUntil, provider, redirectUrl, clientSecret, tableDeposit } }` |
 | `POST /reservations/{id}/confirm` · `POST /reservations/{id}/reject` | `bookings.online` | conferma o rifiuto del gestore |
 | `GET /me/reservations` · `GET /me/reservations/{id}` | cliente registrato | prenotazioni dell'account in tutti gli stabilimenti |
 | `POST /me/reservations/{id}/cancel` | cliente registrato | annullamento → `{ reservation, paid, penaltyPercent, penalty, refundDue, refunded, refundPendingOnline }` |
@@ -202,17 +221,30 @@ riga: 422 `booking.day_not_in_reservation`. Togliere un ingresso va nel registro
 - **Conferma del gestore** (con «richiede conferma»): la prenotazione resta `pending` con le postazioni tenute; scade alla
   prima fra 48 ore dalla richiesta, le 23:00 della vigilia e, per il giorno stesso (o dopo le 23:00 della vigilia), un'ora
   dalla richiesta. Confermata o rifiutata (`cancellationReason: rejected`); scaduta: `confirmation_expired`. Il cliente
-  riceve un'email a richiesta, conferma, rifiuto e scadenza; il codice prenotazione è nelle email. Con la conferma il
-  pagamento online si chiede dopo: alla conferma Booking chiede a Payment il pagamento del residuo
-  (`IOnlineCardPayments.RequestPaymentAsync`) e mette il link nell'email di conferma. Al rifiuto si rimborsa l'incassato
-  (`IReservationPayments.RefundAsync`).
-- **Pagamento online** (`pay_now`, `deposit_half`): le postazioni restano tenute 5 minuti (`payment.holdUntil`), 10 dopo
-  «Paga»; senza pagamento la prenotazione si annulla (`payment_failed`). Booking apre il pagamento con
-  `IOnlineCardPayments.StartCheckoutAsync` (la risposta porta `provider`, `redirectUrl` o `clientSecret`; tutti `null`
-  finché Payment non ha Stripe) e lo chiude con `CancelCheckoutAsync` se la prenotazione scade o si annulla prima. L'esito
-  arriva da Payment con `IOnlineBookingPayments` (`PaymentStartedAsync`, `PaymentSucceededAsync`, `PaymentFailedAsync`). Pagamento arrivato in ritardo: se le postazioni sono ancora libere la prenotazione torna valida,
-  altrimenti l'esito chiede il rimborso totale e il cliente riceve l'email (C2). Senza pagamento online
-  (`pay_at_property`…) la prenotazione è subito confermata.
+  riceve un'email a richiesta, conferma, rifiuto e scadenza; il codice prenotazione è nelle email. Con il pagamento
+  online l'importo si **blocca sulla carta alla richiesta** (l'email di richiesta parte quando il blocco è fatto); alla
+  conferma Booking lo fa incassare (`IOnlineCardPayments.CaptureAsync`); senza blocco chiede a Payment un link di
+  pagamento del residuo (`RequestPaymentAsync`) e lo mette nell'email di conferma. Al rifiuto e alla scadenza il blocco
+  si libera (`CancelCheckoutAsync`); l'incassato si rimborsa (`IReservationPayments.RefundAsync`).
+- **Acconto online** (`deposit_half`, il codice resta questo): la percentuale del totale la decide lo stabilimento
+  (`depositPercent` delle opzioni online di Catalog, da 10 a 90, 50 se mai salvata), uguale per postazioni, servizi e
+  tavoli; arriva a Booking in `OnlineBookingRules.DepositPercent`. Importo = totale × percentuale / 100, arrotondato al
+  centesimo.
+- **Pagamento online** (`pay_now`, `deposit_half`, `pay_at_property` con la carta a garanzia): serve il conto Stripe
+  collegato (altrimenti 422 `booking.online_payment_method_not_allowed`). Le postazioni restano tenute 5 minuti
+  (`payment.holdUntil`), 10 dopo «Paga» (`POST /api/payment/public/checkouts/{sessionId}/started`); senza pagamento la
+  prenotazione si annulla (`payment_failed`). Booking apre il pagamento con `IOnlineCardPayments.StartCheckoutAsync`; la
+  risposta `payment` porta `provider` (`stripe`), `clientSecret`, `sessionId`, `intentKind` (`payment` o `setup`),
+  `commission`, `total` (quanto paga il cliente), `stripeAccount` (conto su cui aprire Stripe.js, solo per gli esenti) e
+  `methods`. Il corpo della prenotazione accetta anche `channel` (`site`, `iframe`, `app`: decide la
+  commissione; `iframe` lo manda la pagina del riquadro),
+  `saveCard` e `savedCardId` (cliente registrato). L'esito arriva da Payment con `IOnlineBookingPayments`
+  (`PaymentStartedAsync`, `PaymentSucceededAsync`, `PaymentFailedAsync`, `PaymentLinkExpiredAsync`). Pagamento arrivato
+  in ritardo: se le postazioni sono ancora libere la prenotazione torna valida, altrimenti l'esito chiede il rimborso
+  totale e il cliente riceve l'email (C2). Con la carta a garanzia la prenotazione vale quando la carta è salvata (o
+  l'importo bloccato, se mancano meno di 2 giorni). Totale zero (sconto del 100%): confermata senza pagamento. Senza
+  pagamento online (`pay_at_property_no_card`) la prenotazione è subito confermata. Regole di Payment in
+  [92-api-payment.md](92-api-payment.md).
 - **Job delle scadenze** (`OnlineExpiryJob`, ogni `Booking:Jobs:OnlineExpiryEvery`, predefinito un minuto): pagamenti non arrivati e richieste non confermate.
 - **Annullamento del cliente** (A2): consentito fino al preavviso dello stabilimento (`cancellationDeadline`, calcolato
   dall'inizio del primo giorno), altrimenti 422 `booking.cancellation_not_allowed`; sotto la soglia di una trattenuta si
@@ -242,6 +274,14 @@ riga: 422 `booking.day_not_in_reservation`. Togliere un ingresso va nel registro
   giorno, all'ora, per fascia, minimo e massimo di articoli. Dal gestionale: 409 `booking.service_capacity_exceeded` con
   `args.violations: [{ serviceId, name, date, rule, limit, requested }]`; si prenota lo stesso rimandando con
   `confirmCapacity: true`. Online bloccheranno.
+- **Tavoli online**: `tables: [{ tableServiceId, date, slotStart, covers }]` nella prenotazione dal sito (al massimo 10,
+  date dentro quelle della prenotazione; senza postazioni è una prenotazione di soli tavoli). Solo i servizi con
+  `isOnlineBookable` (altrimenti 422 `booking.table_service_not_online`); il tavolo lo assegna il sistema e i limiti
+  bloccano (409 `booking.service_capacity_exceeded`). Con la caparra serve la carta: non con la tessera prepagata (422
+  `booking.table_deposit_needs_card`), sì con gli altri metodi. Con un pagamento con carta la carta resta per le
+  caparre; senza niente da pagare adesso (`pay_at_property_no_card`, tavoli senza prezzo) si salva solo la carta
+  (`intentKind: setup`) e la prenotazione vale quando è salvata. `payment.tableDeposit` = caparre, bloccate 3 giorni
+  prima del tavolo e trattenute dal gestore con `POST /api/payment/reservations/{id}/table-deposits/retain`.
 - **Tavoli** (`tables[]`): `{ tableServiceId, date, slotStart, covers, tableSeats? }`. `slotStart` = inizio di una fascia del
   servizio tavoli quel giorno. Senza `tableSeats` si assegna il tavolo libero con i posti uguali o più vicini per eccesso
   (P3); con `tableSeats` il gestore sceglie (F2). Limiti (fascia inesistente `table_slot`, coperti `table_seats`, massimo
@@ -255,8 +295,11 @@ riga: 422 `booking.day_not_in_reservation`. Togliere un ingresso va nel registro
   prenotazione da meno dei minuti impostati, il servizio aggiunto (o la quantità aumentata) supera il limite `interval`
   (`limit` = minuti da attendere, `requested` = minuti passati); dal gestionale si conferma, online blocca. Senza cliente
   non si controlla.
-- «Paga con tessera» online è il metodo `pay_at_property_prepaid`: si paga allo stabilimento con la tessera, quindi
-  Booking non chiama nulla; l'incasso con la tessera lo registrerà Payment quando la tessera ci sarà.
+- «Paga con tessera» online è il metodo `pay_at_property_prepaid`: il corpo porta `prepaidCard: { number, email }`
+  (email del titolare); il credito si scala subito per tutto il totale (`IOnlinePrepaidCards.PayAsync`) e la
+  prenotazione risulta pagata con il metodo `prepaid_card`. Tessera sbagliata o credito insufficiente: la prenotazione si
+  annulla e la risposta è 422 `payment.prepaid_card_invalid` o `payment.prepaid_card_insufficient_credit`. Con
+  l'annullo il credito torna tutto sulla tessera, senza trattenuta.
 
 ## Sharing e assenze
 
@@ -335,12 +378,33 @@ riga: 422 `booking.day_not_in_reservation`. Togliere un ingresso va nel registro
 | `POST /cleanup/move-to-trash` | `bookings.cleanup` | «Cancella dati» della pagina Database: `{ ids, password }` |
 
 - **Elimina** (pagina Prenotazioni): una scelta sola per tutta la selezione. `refund: true` rimborsa gli incassi
-  (un'uscita di cassa per metodo, l'incasso originale resta); gli incassi online con carta non si rimborsano ancora da
-  soli e tornano in `refundPendingOnline`. Con il rimborso l'annullo degli scontrini è obbligatorio (422
-  `booking.refund_requires_void_receipts`). Risposta `{ succeeded, failed, refunded, refundPendingOnline }`.
+  (un'uscita di cassa per metodo, l'incasso originale resta); gli incassi online si rimborsano sulla carta (al
+  massimo la parte dello stabilimento, la commissione non torna) e in `refundPendingOnline` resta solo quanto va
+  restituito a mano (pagamenti del vecchio gestionale senza pagamento Stripe). Con il rimborso l'annullo degli scontrini è obbligatorio (422
+  `booking.refund_requires_void_receipts`). La parte incassata senza metodo noto («incassi precedenti» del vecchio
+  gestionale) esce con `refundMode` (`cash`, `credit_card`, `bank_transfer`, `other`), scelto dal gestore; senza, non
+  si registra, va in `refundPendingManual` e il gestore riceve l'avviso in campanella (`refund_manual_required`).
+  Risposta `{ succeeded, failed, refunded, refundPendingOnline, receiptsVoided, receiptsVoidPending, vouchers,
+  refundPendingManual }`.
+- **Voucher al posto del rimborso**: `voucherPercentage` (> 0, ≤ 100, al massimo 2 decimali; non con `refund` né con
+  `deletePayments`, altrimenti 400 `validation.invalid`). Serve `payments.refund` (403 `booking.voucher_forbidden`). Per
+  ogni prenotazione con un incasso nasce in Catalog un codice sconto (`ICancellationVouchers`): importo fisso pari alla
+  percentuale del **prezzo** (`total`, arrotondato al centesimo), un solo utilizzo, con il codice, dal gestionale e
+  online, valido per le prenotazioni con i giorni da oggi al **31 dicembre** dell'anno in corso; ha in
+  `issued_for_reservation_public_id` la prenotazione da cui nasce e compare in Impostazioni › Sconti e voucher. L'email
+  (`CancellationVoucher`, it/en) va al cliente (scheda cliente, altrimenti contatto online) o all'indirizzo di
+  `voucherEmails: [{ reservationId, email }]`, che vince; senza nessuno dei due la prenotazione non si elimina e va in
+  `failed` con `booking.voucher_email_required`. Senza incassi: nessun voucher. Nell'esito `vouchers[]`: `{ reservationId,
+  bookingNumber, code, amount, validUntil, email, emailSent }`. `DELETE /reservations/{id}` accetta `voucherPercentage`
+  e `voucherEmail` in query.
+- **Link di pagamento**: mettendo una prenotazione nel cestino (Elimina e «Cancella dati») i suoi link ancora da pagare
+  si annullano e i pagamenti online aperti si chiudono (`IOnlineCardPayments.CancelCheckoutAsync`, anche le carte
+  bloccate a garanzia). Al ripristino non tornano.
 - **Cestino**: la prenotazione è annullata e le postazioni libere. Si ripristina entro 30 giorni (422
   `booking.restore_window_expired`), se le postazioni sono ancora libere (`booking.spot_unavailable` nell'esito);
-  torna confermata e da pagare per quanto rimborsato. Dopo 30 giorni il job notturno la elimina.
+  torna confermata e da pagare per quanto rimborsato. Il voucher non ancora usato si ritira (codice eliminato); con il
+  voucher già usato il ripristino non si fa (`booking.voucher_already_used` nell'esito). Dopo 30 giorni il job notturno
+  la elimina.
 - **Elimina definitivamente / Svuota cestino**: anche prima dei 30 giorni. Della prenotazione resta la traccia nel
   registro per 12 mesi; incassi e scontrini restano in Payment e Fiskaly per il tempo di legge.
 - **Cancella dati** (Impostazioni › Database): pulizia di prenotazioni vecchie, concluse o no, con la password
@@ -349,20 +413,21 @@ riga: 422 `booking.day_not_in_reservation`. Togliere un ingresso va nel registro
 - Le prenotazioni eliminate nel vecchio gestionale arrivano dalla migrazione già cancellate: non sono nel cestino e
   non si ripristinano.
 
-## Payment (nucleo minimo)
+## Payment
 
-| Metodo e percorso | Permesso | Note |
-|---|---|---|
-| `GET /api/payment/reservations/{reservationId}/entries` | `bookings.amounts` | movimenti `{ id, type (deposit, payment, refund), mode, source, amount (+ entra, − esce), occurredAt, recordedByUserId }` |
-| `DELETE /api/payment/entries/{id}` | `payments.record` | annulla un incasso manuale (409 `payment.entry_not_voidable` per gli altri, compresi gli spostamenti di «Dividi conto») |
+Incassi, «Transazioni», scadenziario, tessere prepagate e impostazioni: [92-api-payment.md](92-api-payment.md).
 
-Gli incassi si registrano da Booking, che verifica la prenotazione. Payment pubblica `ReservationPaymentsChanged` con
-i totali e Booking aggiorna pagato, acconto, residuo e metodo prevalente.
+Gli incassi si registrano da Booking, che verifica la prenotazione:
+- `POST /reservations/{id}/payments` `{ amount, mode?, isDeposit, confirmOverBalance, date?, note? }`;
+- spunta «Pagato» `{ mode? }`;
+- pagamento del gruppo `{ amount, mode?, … }`.
 
-**Da fare in Payment**: Stripe (pagamento online, link, preautorizzazione, rimborsi sul circuito), tessera prepagata e
-voucher, scadenziario, limiti per metodo, chiusura di cassa, ricevute, ripartizione dell'IVA per aliquota (oggi
-l'incasso è tutto imponibile con aliquota 0), riconciliazione notturna dei totali, outbox degli eventi
-(PROMEMORIA-85-7).
+Il metodo è facoltativo. Payment pubblica `ReservationPaymentsChanged` con i totali e Booking aggiorna pagato, acconto,
+residuo e metodo prevalente.
+
+**Eliminazione con gli incassi**: `deletePayments: true` (in `bulk-delete` o come parametro di `DELETE /reservations/{id}`).
+- Vale solo senza rimborso: con il rimborso dà 422 `booking.delete_payments_with_refund`.
+- Serve `payments.void`, altrimenti 403 `booking.delete_payments_forbidden`.
 
 ## Job e retention
 
@@ -376,7 +441,8 @@ l'incasso è tutto imponibile con aliquota 0), riconciliazione notturna dei tota
 - `ReservationPaymentsChanged` (Payment): totali degli incassi.
 - `PropertyTrashChanged` (Catalog): con `trashed` le prenotazioni non ancora finite si annullano (motivo
   `property_trashed`), senza rimborsi né messaggi, e le postazioni si liberano; con `restored` tornano attive solo
-  quelle, anche con date passate. Da fare: annullo dei pagamenti online in sospeso.
+  quelle, anche con date passate; Payment chiude i pagamenti online aperti, libera gli importi bloccati e annulla i
+  link (`CancelCheckoutAsync`).
 
 ## Contratti fra moduli (Shared/Contracts)
 
@@ -390,8 +456,12 @@ l'incasso è tutto imponibile con aliquota 0), riconciliazione notturna dei tota
 | `Payment/IOnlineCardPayments` | Payment (oggi non attivo: risponde `null`) | apertura del pagamento con carta, richiesta di pagamento dopo la conferma, chiusura del pagamento aperto |
 | `Fiskaly/IReservationReceipts` | Fiskaly (oggi non attivo: `available: false`) | annullo degli scontrini di una prenotazione |
 | `Booking/IOnlineBookingPayments` | Booking | esito del pagamento online, chiamato da Payment |
+| `Booking/IReservationSummaries` | Booking | totali, residuo, cliente e postazioni di una prenotazione, per i link di Payment |
+| `Payment/IOnlinePrepaidCards` | Payment | tessera usata dal sito |
+| `Payment/IGroupPaymentLinks` | Payment | link di pagamento unico per più prenotazioni di un gruppo, con la quota di ciascuna |
 | eventi `BookingActivity`, `ResaleCreditEarned`, `ResaleCreditReversed` | ricevuti da Notification, Payment e Catalog (oggi senza effetto) | campanella; ricarica della tessera e voucher dello sharing |
 | `Catalog/IQuoteCalculator.QuoteCumulativeBlocksAsync` | Catalog | cumulativo della prenotazione ripetuta (B9) |
+| `Catalog/ICancellationVouchers` | Catalog | voucher al posto del rimborso nell'eliminazione: crea il codice, controlla se è usato, lo ritira al ripristino |
 
 ## Schema
 
@@ -401,6 +471,17 @@ della nota, spunta «Pagato»; sulle righe fila, colonna e tipo della postazione
 date degli articoli aggiuntivi; id pubblico delle riserve; tabella `booking.entrances`. Tolti lo stato `no_show` (il
 tipo si ricrea), le azioni rapide (`booking.quick_action_dates`) e `is_split` della testata. La migrazione dei dati
 (utility 01) è allineata.
+
+Extra: migration `ReservationExtras` (tabella `booking.reservation_extras`, colonna `extras_total` sulla testata) e,
+in Catalog, `OnlineDepositPercent` (percentuale dell'acconto online).
+
+Filtro «Online» della pagina Prenotazioni: migration `ReservationCreatedWithPaymentLink` di Booking (colonna
+`created_with_payment_link`, accesa da Payment con `IOnlineBookingPayments.PaymentLinkCreatedWithBookingAsync` quando il
+gestore manda il link con `atBookingCreation`). Le prenotazioni già esistenti restano a `false`: la voce
+`payment_link` vale da quelle nuove.
+
+Voucher sull'eliminazione: migration `CancellationVouchers` di Catalog (colonna `issued_for_reservation_public_id` su
+`catalog.pricing_discounts` e indice parziale).
 
 Ultima fase: migration `OfflineSync` (cursore `sync_seq` con sequenza e trigger su prenotazioni e riserve, tabella
 `processed_commands`; la versione è `xmin`) e `BookingAttachments` (tabella `booking.media_assets`).
@@ -476,6 +557,28 @@ default) e `LedgerSourceReservationSplit` (Payment: valore `reservation_split` d
   ogni connessione è nel gruppo del suo stabilimento e riceve `changed` con `{ topic: reservations | holds, ids }` dopo
   ogni salvataggio. Una sola istanza dell'API: con più istanze serve un backplane (Redis).
 
+## Extra
+
+| Metodo e percorso | Permesso | Note |
+|---|---|---|
+| `GET /reservations/{id}/extras` | `bookings.read` + `bookings.amounts` | `[{ id, description, amount, vatRate, date, note, isPaid, paymentEntryId, createdAt, createdBy }]` |
+| `POST /reservations/{id}/extras` | `bookings.write` + `bookings.amounts` (+ `payments.record` con `paid: true`) | `{ description, amount, vatRate?, date?, note?, paid?, mode? }` → `ReservationDto` |
+| `PUT /reservations/{id}/extras/{extraId}` | `bookings.write` + `bookings.amounts` | `{ description, amount, vatRate?, date?, note? }` → `ReservationDto` |
+| `DELETE /reservations/{id}/extras/{extraId}` | `bookings.write` + `bookings.amounts` | → `ReservationDto` |
+
+- Un extra **aumenta il dovuto** (non è un incasso); più d'uno per prenotazione. `description` obbligatoria (max 200),
+  `amount` > 0 con due decimali, `vatRate` fra 22, 10, 4, 0 (default 22; nella modifica `null` = resta quella salvata),
+  `date` default oggi (ora italiana; nella modifica `null` = resta), `note` max 500.
+- `total` della prenotazione = prezzo (o `priceOverride`) + somma degli extra non eliminati (`amounts.extrasTotal`):
+  con il prezzo scritto a mano gli extra si aggiungono sopra. La spunta «Pagato» incassa il residuo, extra compresi;
+  il saldo scritto a mano dal gestore li comprende già.
+- `paid: true` (solo alla creazione): incasso subito dell'importo dell'extra con il metodo `mode` (`cash`,
+  `credit_card`, `bank_transfer`, `other` o `null`), saldo e non acconto, nota = descrizione; senza `payments.record`
+  403 `booking.payment_forbidden`. Modificare o eliminare l'extra non tocca quell'incasso.
+- Eliminazione logica; solo su prenotazioni attive (409 `booking.reservation_cancelled`, 404 nel cestino). Registro:
+  `booking.reservation_extra_added` · `_updated` · `_deleted`. Dividi conto: gli extra restano alla prenotazione di
+  partenza e la sua quota li comprende.
+
 ## Allegati
 
 | Metodo e percorso | Permesso | Note |
@@ -546,6 +649,8 @@ Da confermare (vedi §11 di `booking-da-chiarire.md`): le scelte sui permessi do
 | 412 · 409 | `booking.version_conflict` | `If-Match` con una versione vecchia, o salvataggi contemporanei |
 | 422 | `booking.attachment_type` · `booking.attachment_too_large` · `booking.attachment_limit` | allegato non ammesso |
 | 404 | `booking.attachment_not_found` | allegato inesistente |
+| 404 | `booking.extra_not_found` | extra inesistente o già eliminato |
+| 403 | `booking.payment_forbidden` | incasso (anche extra `paid: true`) senza `payments.record` |
 | 422 | `booking.online_unavailable` | lo stabilimento non accetta prenotazioni online |
 | 403 | `booking.human_verification_failed` | verifica anti-robot non riuscita |
 | 422 | `booking.online_payment_method_not_allowed` · `booking.online_contacts_required` · `booking.online_daily_limit` · `booking.spot_not_online` | regole online |
@@ -561,6 +666,9 @@ Da confermare (vedi §11 di `booking-da-chiarire.md`): le scelte sui permessi do
 | 422 | `booking.refund_requires_void_receipts` | rimborso senza annullo degli scontrini |
 | 422 | `booking.password_invalid` | password sbagliata in «Cancella dati» |
 | — | `booking.reservation_not_in_trash` · `booking.restore_window_expired` | nell'esito di ripristino ed eliminazione definitiva |
+| 403 | `booking.voucher_forbidden` | voucher sull'eliminazione senza `payments.refund` |
+| — | `booking.voucher_email_required` | nell'esito dell'eliminazione: voucher per un cliente senza email e nessun indirizzo dato |
+| — | `booking.voucher_already_used` | nell'esito del ripristino: il voucher dato al posto del rimborso è già stato usato |
 | 404 | `payment.entry_not_found` | movimento inesistente |
 | 409 | `payment.entry_not_voidable` | movimento non manuale |
 | 422 | `payment.invalid_amount` · `payment.invalid_mode` | importo o metodo non validi |

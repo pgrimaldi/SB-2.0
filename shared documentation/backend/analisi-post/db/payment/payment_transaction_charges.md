@@ -21,6 +21,12 @@ rimborsi ([`payment_transaction_refunds`](payment_transaction_refunds.md)); il *
 corrispondente è una riga di [`payment_ledger_entries`](payment_ledger_entries.md) (`source =
 online_gateway`).
 
+**Pagamenti online su Stripe (2026-12-15).** Una riga è un PaymentIntent (incasso o blocco dell'importo)
+oppure, per la carta a garanzia, la carta salvata in attesa del blocco. Il cliente paga `amount` +
+`application_fee_amount`; allo stabilimento va `amount`. `routing` dice su quale conto Stripe è passato il
+denaro, `channel` quale commissione si è applicata. Webhook e gestionale possono toccare la stessa riga:
+controllo delle modifiche contemporanee con `xmin`.
+
 Correzioni rispetto al legacy:
 
 - **Tutti gli importi come `varchar`** (`paid_payment`, `hold_payment`, `pending_payment`,
@@ -49,6 +55,11 @@ Correzioni rispetto al legacy:
 | `ix_..._property_date` | `(property_id, created_at DESC)` | btree | lista "transazioni online" del gestionale |
 | `ix_..._status` | `(property_id, status) WHERE status IN ('pending','authorized')` | btree parziale | riconciliazione / hold da catturare o scadere |
 | `ix_..._connected_account` | `(connected_account_id)` | btree | estratto per connected account |
+| `ix_..._hold_due` | `(hold_at) WHERE hold_at IS NOT NULL` | btree parziale | job dei blocchi della carta a garanzia |
+| `ix_..._release_due` | `(release_at) WHERE status = 'authorized'` | btree parziale | job che libera i blocchi non trattenuti |
+| `uq_..._setup_intent` | `(stripe_setup_intent_id) WHERE stripe_setup_intent_id IS NOT NULL` | UNIQUE parziale | webhook del salvataggio della carta |
+| `ix_..._commission_report` | `(created_at, property_id) WHERE status IN ('succeeded','partially_refunded','refunded')` | btree parziale | riepilogo delle commissioni |
+| `ix_..._request_link` | `(request_link_id)` | btree | pagamenti di un link |
 
 
 > ### ✅ Applicato nel backend (2026-09-21)
@@ -130,9 +141,14 @@ Correzioni rispetto al legacy:
 
 ### payment_type
 - **Legacy**: `online_transaction_details.payment_type` (`pay_now` / `advance_balance` / `pay_at_property`)
-- **Descrizione**: modalità di pagamento online scelta. Valori **esclusivi** → enum.
-- **Tipo**: `enum payment.online_payment_type` — valori: `pay_now` (tutto subito), `advance_balance`
-  (acconto ora + hold/saldo dopo), `pay_at_property` (paga in struttura — nessun incasso online).
+- **Descrizione**: perché si paga online. Valori **esclusivi** → enum.
+- **Tipo**: `enum payment.online_payment_type` — valori: `pay_now` (tutto l'importo, dal sito o dall'app),
+  `advance_balance` (acconto dal sito o dall'app, il resto in spiaggia), `pay_at_property` (nelle righe
+  legacy: paga in struttura, nessun incasso online; nelle nuove: carta a garanzia — carta salvata e importo
+  bloccato prima dell'arrivo, trattenuto solo se il gestore lo chiede), `payment_link` (link di pagamento
+  mandato dal gestore), `off_session_charge` (addebito della carta salvata chiesto dal gestore, «Richiedi
+  pagamento», senza il cliente presente), `confirmation_hold` (prenotazione da confermare: importo bloccato
+  alla richiesta, incassato alla conferma del gestore).
 - **Default**: `pay_now`.
 - **Nullabile**: No.
 - **Relazioni**: i rimborsi sono ammessi solo per `pay_now` / `advance_balance` (come nel legacy).
@@ -151,11 +167,12 @@ Correzioni rispetto al legacy:
 - **Legacy**: `online_transaction_details.status` (passthrough Stripe, casing misto)
 - **Descrizione**: stato **interno** della transazione, derivato dallo stato Stripe.
 - **Tipo**: `enum payment.charge_status` — valori: `pending`, `authorized` (hold attivo, non catturato —
-  ex `"Uncaptured"`), `succeeded`, `failed`, `canceled`, `refunded`, `partially_refunded`.
+  ex `"Uncaptured"`), `succeeded`, `failed`, `canceled`, `refunded`, `partially_refunded`, `card_saved`
+  (carta a garanzia salvata: il blocco dell'importo parte a `hold_at`).
 - **Default**: `pending`.
 - **Nullabile**: No.
 - **Relazioni**: `authorized` → cattura porta a `succeeded` spostando `hold_amount` in `paid_amount`;
-  scadenza hold → `canceled`.
+  scadenza hold o blocco liberato → `canceled`; `card_saved` → `authorized` quando parte il blocco.
 
 ### stripe_status
 - **Legacy**: `online_transaction_details.status` (valore grezzo)
@@ -177,6 +194,9 @@ Correzioni rispetto al legacy:
 - **Nullabile**: Sì (`NULL` per "paga in struttura").
 - **Relazioni**: `UNIQUE` parziale; il rimborso usa l'id del **Charge** (`ch_…`, vedi sotto), non
   questo.
+- **Migrazione**: il campo legacy mescola id di tipo diverso (19.826 `pi_`, 9.590 `ch_`, 951 `plink_`,
+  186 `cs_`). Qui resta solo il `pi_`; `ch_` va in `stripe_charge_id`, `plink_` e `cs_` in
+  `stripe_legacy_reference`, e in entrambi i casi questa colonna resta `NULL`.
 
 ### stripe_charge_id
 - **Legacy**: nessuno (il legacy passava per errore il `pi_…` dove Stripe voleva un `ch_…`)
@@ -186,7 +206,18 @@ Correzioni rispetto al legacy:
 - **Default**: `NULL`.
 - **Nullabile**: Sì (valorizzato dal webhook `charge.succeeded` / `payment_intent.succeeded`).
 - **Relazioni**: usato da `payment_transaction_refunds`.
-- **Stato dopo la migrazione (2026-10-01)**: **interamente NULL** sulle 29.387 righe storiche, con un **segnaposto dichiarato** nella mapping spec. Il motivo si legge nella riga «Legacy» qui sopra: se indica una fonte, il dato **esiste** nel legacy e la conversione non è stata fatta (tipicamente un parsing rinviato); se indica «—», non c'è nulla da migrare e la colonna va popolata dal nuovo backend. Censita fra le colonne vuote di `analisi-pre/db-no-copied/_colonne-vuote.md` (Parte 1); la voce M13 che ha prodotto questa nota e' nella Parte C di `analisi-pre/db-no-copied/_mancanti-da-sistemare.md`.
+- **Migrazione**: valorizzato sui pagamenti legacy il cui `stripe_transaction_id` è un `ch_…` (9.590
+  righe, pagamenti precedenti ai PaymentIntent; `stripe_payment_intent_id` resta `NULL`). Nessun indice
+  univoco; nei dati migrati nessun doppione.
+
+### stripe_legacy_reference
+- **Legacy**: `online_transaction_details.stripe_transaction_id` quando non è né `pi_…` né `ch_…`
+- **Descrizione**: solo pagamenti migrati: riferimento Stripe che non è un PaymentIntent (link di
+  pagamento `plink_…` o Checkout Session `cs_…`). Il rimborso di questi pagamenti si fa a mano.
+- **Tipo**: `varchar(255)`.
+- **Default**: `NULL`.
+- **Nullabile**: Sì (sempre `NULL` sui pagamenti nuovi).
+- **Relazioni**: nessuna; 1.137 righe migrate (951 `plink_`, 186 `cs_`).
 
 ### gross_amount
 - **Legacy**: derivato (`paid_payment` + `application_fee_amount` in alcuni rami)
@@ -213,6 +244,10 @@ Correzioni rispetto al legacy:
 - **Default**: `0`.
 - **Nullabile**: No.
 - **Relazioni**: se l'hold scade/annulla, i fondi tornano al cliente senza movimento contabile.
+- **Migrazione**: sugli acconti legacy (`payment_type = advance_balance`) il legacy scrive la stessa
+  metà in `paid_payment`, `pending_payment` e `hold_payment`, e `gross_amount` la triplicherebbe. Nulla
+  è mai stato bloccato: `hold_amount = 0` su tutti gli acconti (4.589 righe), e `pending_amount = 0`
+  quando `paid_amount > 0` (4.399 incassati; sui 190 `pending` resta il da pagare).
 
 ### pending_amount
 - **Legacy**: `online_transaction_details.pending_payment` (`varchar`)
@@ -224,8 +259,9 @@ Correzioni rispetto al legacy:
 
 ### application_fee_amount
 - **Legacy**: `online_transaction_details.application_fee_amount` (`varchar`)
-- **Descrizione**: commissione di piattaforma trattenuta (Stripe Connect). Ora **calcolata server-side**
-  da [`payment_gateway_commission_settings`](payment_gateway_commission_settings.md).
+- **Descrizione**: commissione di Summer Booking, pagata dal cliente **in aggiunta** a `amount`.
+  **Calcolata server-side** da [`payment_gateway_commission_settings`](payment_gateway_commission_settings.md);
+  `0` con `routing = direct`.
 - **Tipo**: `numeric(12,2)`.
 - **Default**: `0`.
 - **Nullabile**: No.
@@ -266,6 +302,142 @@ Correzioni rispetto al legacy:
 - **Relazioni**: —.
 - **Stato dopo la migrazione (2026-10-01)**: **interamente NULL** sulle 29.387 righe storiche, con un **segnaposto dichiarato** nella mapping spec. Il motivo si legge nella riga «Legacy» qui sopra: se indica una fonte, il dato **esiste** nel legacy e la conversione non è stata fatta (tipicamente un parsing rinviato); se indica «—», non c'è nulla da migrare e la colonna va popolata dal nuovo backend. Censita fra le colonne vuote di `analisi-pre/db-no-copied/_colonne-vuote.md` (Parte 1); la voce M13 che ha prodotto questa nota e' nella Parte C di `analisi-pre/db-no-copied/_mancanti-da-sistemare.md`.
 
+### amount
+- **Legacy**: derivato (vedi «Note di migrazione»)
+- **Descrizione**: importo che spetta allo stabilimento, senza la commissione di Summer Booking. Il
+  cliente paga `amount + application_fee_amount`.
+- **Tipo**: `numeric(12,2)`.
+- **Default**: `0`.
+- **Nullabile**: No.
+- **Relazioni**: base dei rimborsi: si rimborsa al massimo `amount - refunded_amount`.
+
+### routing
+- **Legacy**: derivato (vedi «Note di migrazione»)
+- **Descrizione**: su quale conto Stripe è passato il pagamento. Serve per rimborsare nel modo giusto.
+- **Tipo**: `enum payment.charge_routing` — valori: `destination` (sul conto di Summer Booking, girato allo
+  stabilimento meno la commissione; i costi di Stripe sono di Summer Booking), `direct` (direttamente sul
+  conto dello stabilimento, senza commissione: stabilimento esente su quel canale).
+- **Default**: `'destination'`.
+- **Nullabile**: No.
+- **Relazioni**: —.
+
+### channel
+- **Legacy**: derivato da `booking_type` + `isIframe` (vedi «Note di migrazione»)
+- **Descrizione**: da dove arriva il pagamento, per la commissione di Summer Booking. I tavoli usano il
+  link di pagamento, l'app usa il sito.
+- **Tipo**: `enum payment.commission_channel` — valori: `beach_site`, `beach_iframe`, `services_site`,
+  `services_iframe`, `payment_link`.
+- **Default**: `'beach_site'`.
+- **Nullabile**: No.
+- **Relazioni**: sceglie il tasso in [`payment_gateway_commission_settings`](payment_gateway_commission_settings.md).
+
+### is_deposit
+- **Legacy**: nessuno
+- **Descrizione**: acconto della prenotazione invece di saldo.
+- **Tipo**: `boolean`.
+- **Default**: `false`.
+- **Nullabile**: No.
+- **Relazioni**: —.
+
+### payment_method_type
+- **Legacy**: nessuno
+- **Descrizione**: metodo usato dal cliente come lo chiama Stripe: `card`, `paypal`, `klarna`, `satispay`.
+- **Tipo**: `varchar(40)`.
+- **Default**: `NULL`.
+- **Nullabile**: Sì (noto solo a pagamento avvenuto).
+- **Relazioni**: —.
+
+### stripe_customer_id / stripe_payment_method_id / stripe_setup_intent_id
+- **Legacy**: nessuno
+- **Descrizione**: carta salvata. `stripe_customer_id` = cliente Stripe della piattaforma che possiede la
+  carta; `stripe_payment_method_id` = carta usata per il blocco della garanzia e per «Richiedi pagamento»;
+  `stripe_setup_intent_id` = SetupIntent del salvataggio della carta a garanzia.
+- **Tipo**: `varchar(255)` ciascuno.
+- **Default**: `NULL`.
+- **Nullabile**: Sì.
+- **Relazioni**: `stripe_customer_id` = [`payment_customer_gateway_profiles.stripe_customer_id`](payment_customer_gateway_profiles.md);
+  `stripe_setup_intent_id` UNIQUE parziale.
+
+### customer_account_id
+- **Legacy**: nessuno
+- **Descrizione**: account del cliente registrato, per le carte salvate.
+- **Tipo**: `uuid` (`public_id` dell'account in identity, nessuna FK).
+- **Default**: `NULL`.
+- **Nullabile**: Sì (cliente non registrato).
+- **Relazioni**: —.
+
+### hold_at / capture_before / release_at
+- **Legacy**: nessuno
+- **Descrizione**: tempi del blocco sulla carta. `hold_at` = carta a garanzia: quando bloccare l'importo
+  (2 giorni prima dell'inizio); `capture_before` = il blocco vale fino a questo momento (lo dice Stripe);
+  `release_at` = il blocco si libera da solo dopo questo momento, se il gestore non lo trattiene.
+- **Tipo**: `timestamptz` ciascuno.
+- **Default**: `NULL`.
+- **Nullabile**: Sì.
+- **Relazioni**: indici `hold_due` e `release_due` per i job; si spostano se cambiano le date della prenotazione.
+
+### refunded_amount
+- **Legacy**: nessuno
+- **Descrizione**: totale restituito al cliente con i rimborsi accettati.
+- **Tipo**: `numeric(12,2)`.
+- **Default**: `0`.
+- **Nullabile**: No.
+- **Relazioni**: somma dei rimborsi `succeeded` di [`payment_transaction_refunds`](payment_transaction_refunds.md);
+  scende se un rimborso torna indietro.
+
+### failure_code
+- **Legacy**: nessuno
+- **Descrizione**: codice del rifiuto della banca o di Stripe.
+- **Tipo**: `varchar(100)`.
+- **Default**: `NULL`.
+- **Nullabile**: Sì.
+- **Relazioni**: —.
+
+### request_link_id
+- **Legacy**: nessuno
+- **Descrizione**: link di pagamento da cui è partito il pagamento.
+- **Tipo**: `bigint`.
+- **Default**: `NULL`.
+- **Nullabile**: Sì.
+- **Relazioni**: **FK interna** → [`payment_request_links.id`](payment_request_links.md) (`Restrict`).
+
+### booking_number_snapshot / spot_labels_snapshot / stay_from / stay_to
+- **Legacy**: nessuno
+- **Descrizione**: numero della prenotazione, postazioni, primo e ultimo giorno, copiati da Booking.
+- **Tipo**: `varchar(40)` / `varchar(500)` / `date` / `date`.
+- **Default**: `NULL`.
+- **Nullabile**: Sì.
+- **Relazioni**: copie, nessuna FK.
+
+### customer_name_snapshot / customer_email_snapshot
+- **Legacy**: nessuno
+- **Descrizione**: nome del cliente (per il riepilogo delle commissioni) ed email (per la ricevuta e le
+  email del pagamento).
+- **Tipo**: `varchar(200)` / `varchar(254)`.
+- **Default**: `NULL`.
+- **Nullabile**: Sì.
+- **Relazioni**: copie, nessuna FK.
+
+### property_name_snapshot / property_city_snapshot
+- **Legacy**: nessuno
+- **Descrizione**: nome e città dello stabilimento, copiati da Catalog per il riepilogo delle commissioni.
+- **Tipo**: `varchar(200)` / `varchar(120)`.
+- **Default**: `NULL`.
+- **Nullabile**: Sì.
+- **Relazioni**: copie, nessuna FK.
+
+### language
+- **Legacy**: nessuno
+- **Descrizione**: lingua del cliente per le email (codice di due lettere).
+- **Tipo**: `varchar(5)`.
+- **Default**: `NULL`.
+- **Nullabile**: Sì.
+- **Relazioni**: —.
+
+### xmin
+- **Descrizione**: colonna di sistema PostgreSQL usata come versione della riga: webhook e gestionale
+  possono toccare lo stesso pagamento. Non si crea.
+
 ### created_at / updated_at / deleted_at
 - **Legacy**: `online_transaction_details.createdAt` / `updatedAt` / —
 - **Descrizione**: creazione / modifica riga. `deleted_at` esposto per uniformità: la tabella è
@@ -294,251 +466,26 @@ dedicata, non un blob.
 
 ## Implementazione .NET
 
-`Charge` è l'**aggregate root** dell'area `Transaction` in `Module.Payment`, schema `payment`: 1 riga per
-PaymentIntent Stripe (o registrazione "paga in struttura"), ancora dei webhook e dei rimborsi
-([`payment_transaction_refunds`](payment_transaction_refunds.md)). Interagisce con Stripe tramite
-`Stripe.net` dietro `IPaymentGateway`, mai direttamente dal dominio. Solleva eventi (`ChargeSucceeded`,
-`ChargeCaptured`, …) consumati via outbox da C1/C4.
+`Charge` è l'**aggregate root** dell'area `Transaction` in `Module.Payment`, schema `payment`: ancora dei
+webhook e dei rimborsi ([`payment_transaction_refunds`](payment_transaction_refunds.md)). Parla con Stripe
+tramite `Stripe.net` dietro `IPaymentGateway`, mai direttamente dal dominio.
 
-### Enum propri
-
-```csharp
-// Module.Payment.Domain.Enums.TransactionSubject
-public enum TransactionSubject
-{
-	Reservation = 0,
-	ServiceReservation = 1
-}
-
-// Module.Payment.Domain.Enums.OnlinePaymentType
-public enum OnlinePaymentType
-{
-	PayNow = 0,
-	AdvanceBalance = 1,
-	PayAtProperty = 2
-}
-
-// Module.Payment.Domain.Enums.SalesChannel
-public enum SalesChannel
-{
-	RedirectCheckout = 0,
-	Iframe = 1
-}
-
-// Module.Payment.Domain.Enums.ChargeStatus
-public enum ChargeStatus
-{
-	Pending = 0,
-	Authorized = 1,
-	Succeeded = 2,
-	Failed = 3,
-	Canceled = 4,
-	Refunded = 5,
-	PartiallyRefunded = 6
-}
-```
-
-```csharp
-// Module.Payment.Infrastructure.PaymentDbContext.OnModelCreating
-modelBuilder.HasPostgresEnum<TransactionSubject>("payment", "transaction_subject");
-modelBuilder.HasPostgresEnum<OnlinePaymentType>("payment", "online_payment_type");
-modelBuilder.HasPostgresEnum<SalesChannel>("payment", "sales_channel");
-modelBuilder.HasPostgresEnum<ChargeStatus>("payment", "charge_status");
-```
-
-```csharp
-// Module.Payment.Infrastructure DI (Npgsql data source)
-dataSourceBuilder.MapEnum<TransactionSubject>("payment.transaction_subject");
-dataSourceBuilder.MapEnum<OnlinePaymentType>("payment.online_payment_type");
-dataSourceBuilder.MapEnum<SalesChannel>("payment.sales_channel");
-dataSourceBuilder.MapEnum<ChargeStatus>("payment.charge_status");
-```
-
-### `ChargeConfiguration`
-
-```csharp
-namespace Module.Payment.Infrastructure.Configurations;
-
-public sealed class ChargeConfiguration : IEntityTypeConfiguration<Charge>
-{
-	public void Configure(EntityTypeBuilder<Charge> builder)
-	{
-		builder.ToTable("transaction_charges", "payment", t => t.HasComment(
-			"Livello gateway dell'incasso online: un PaymentIntent Stripe (o una registrazione paga-in-struttura)."));
-
-		builder.HasKey(x => x.Id).HasName("pk_payment_transaction_charges");
-		builder.Property(x => x.Id).UseIdentityAlwaysColumn();
-
-		builder.Property(x => x.PublicId)
-			.HasColumnName("public_id")
-			.ValueGeneratedNever()
-			.IsRequired()
-			.HasComment("Id pubblico stabile, copiato cross-modulo (C4 autoreceipt; URL gestionale).");
-
-		builder.Property(x => x.PropertyId)
-			.HasColumnName("property_id")
-			.IsRequired()
-			.HasComment("public_id di catalog.properties, copiato — nessuna FK cross-schema; stabilimento che incassa.");
-
-		builder.Property(x => x.ConnectedAccountId)
-			.HasColumnName("connected_account_id")
-			.HasComment("Connected account su cui è avvenuto l'incasso; NULL per le righe paga-in-struttura.");
-
-		builder.Property(x => x.StripeAccountIdSnapshot)
-			.HasColumnName("stripe_account_id_snapshot")
-			.HasMaxLength(32)
-			.HasComment("Id acct_… congelato al momento dell'incasso, accanto alla FK viva connected_account_id (snapshot su entità mutabile).");
-
-		builder.Property(x => x.ReservationPublicId)
-			.HasColumnName("reservation_public_id")
-			.HasComment("public_id di booking.booking_reservations, copiato — nessuna FK cross-schema; prenotazione pagata.");
-
-		builder.Property(x => x.SubjectKind)
-			.HasColumnName("subject_kind")
-			.HasColumnType("payment.transaction_subject")
-			.HasDefaultValue(TransactionSubject.Reservation)
-			.HasComment("Cosa si sta pagando: prenotazione con postazioni o di soli servizi.");
-
-		builder.Property(x => x.PaymentType)
-			.HasColumnName("payment_type")
-			.HasColumnType("payment.online_payment_type")
-			.HasDefaultValue(OnlinePaymentType.PayNow)
-			.IsRequired()
-			.HasComment("Modalità di pagamento online scelta: tutto subito, acconto+saldo, o paga in struttura.");
-
-		builder.Property(x => x.SalesChannel)
-			.HasColumnName("sales_channel")
-			.HasColumnType("payment.sales_channel")
-			.HasDefaultValue(Domain.Enums.SalesChannel.RedirectCheckout)
-			.IsRequired()
-			.HasComment("Canale di partenza del pagamento, determina il tasso di commissione applicato.");
-
-		builder.Property(x => x.Status)
-			.HasColumnName("status")
-			.HasColumnType("payment.charge_status")
-			.HasDefaultValue(ChargeStatus.Pending)
-			.IsRequired()
-			.HasComment("Stato interno della transazione, derivato dallo stato Stripe.");
-
-		builder.Property(x => x.StripeStatus)
-			.HasColumnName("stripe_status")
-			.HasMaxLength(40)
-			.HasComment("Stato grezzo del PaymentIntent Stripe conservato verbatim, snapshot per diagnostica/riconciliazione.");
-
-		builder.Property(x => x.StripePaymentIntentId)
-			.HasColumnName("stripe_payment_intent_id")
-			.HasMaxLength(255)
-			.HasComment("Id del PaymentIntent Stripe; NULL per paga-in-struttura.");
-
-		builder.Property(x => x.StripeChargeId)
-			.HasColumnName("stripe_charge_id")
-			.HasMaxLength(255)
-			.HasComment("Id del Charge Stripe (ch_…) associato al PaymentIntent, usato per i rimborsi.");
-
-		builder.Property(x => x.GrossAmount)
-			.HasColumnName("gross_amount")
-			.HasColumnType("numeric(12,2)")
-			.HasDefaultValue(0m)
-			.IsRequired()
-			.HasComment("Importo lordo dell'operazione (quanto paga il cliente).");
-
-		builder.Property(x => x.PaidAmount)
-			.HasColumnName("paid_amount")
-			.HasColumnType("numeric(12,2)")
-			.HasDefaultValue(0m)
-			.IsRequired()
-			.HasComment("Importo effettivamente incassato (catturato).");
-
-		builder.Property(x => x.HoldAmount)
-			.HasColumnName("hold_amount")
-			.HasColumnType("numeric(12,2)")
-			.HasDefaultValue(0m)
-			.IsRequired()
-			.HasComment("Importo autorizzato con cattura manuale, fondi bloccati non ancora incassati.");
-
-		builder.Property(x => x.PendingAmount)
-			.HasColumnName("pending_amount")
-			.HasColumnType("numeric(12,2)")
-			.HasDefaultValue(0m)
-			.IsRequired()
-			.HasComment("Residuo ancora da pagare, senza fondi bloccati.");
-
-		builder.Property(x => x.ApplicationFeeAmount)
-			.HasColumnName("application_fee_amount")
-			.HasColumnType("numeric(12,2)")
-			.HasDefaultValue(0m)
-			.IsRequired()
-			.HasComment("Commissione di piattaforma trattenuta (Stripe Connect), calcolata server-side.");
-
-		builder.Property(x => x.Currency)
-			.HasColumnName("currency")
-			.HasColumnType("char(3)")
-			.HasDefaultValue("EUR")
-			.IsRequired()
-			.HasComment("Valuta ISO 4217 dell'operazione.");
-
-		builder.Property(x => x.CustomerPublicId)
-			.HasColumnName("customer_public_id")
-			.HasComment("public_id di identity.customer_customers, copiato — nessuna FK cross-schema; cliente pagante.");
-
-		builder.Property(x => x.OccurredAt)
-			.HasColumnName("occurred_at")
-			.HasDefaultValueSql("now()")
-			.IsRequired()
-			.HasComment("Data/ora dell'evento gateway (creazione PaymentIntent); decorrenza retention.");
-
-		builder.Property(x => x.CapturedAt)
-			.HasColumnName("captured_at")
-			.HasComment("Quando l'hold è stato catturato.");
-
-		builder.Property(x => x.CanceledAt)
-			.HasColumnName("canceled_at")
-			.HasComment("Quando la transazione è stata annullata.");
-
-		builder.Property(x => x.CreatedAt).HasColumnName("created_at").HasDefaultValueSql("now()").IsRequired()
-			.HasComment("Creazione della riga.");
-		builder.Property(x => x.UpdatedAt).HasColumnName("updated_at").HasDefaultValueSql("now()").IsRequired()
-			.HasComment("Ultima modifica della riga.");
-		builder.Property(x => x.DeletedAt).HasColumnName("deleted_at")
-			.HasComment("Esposto per uniformità: la tabella è append/stato, non si soft-elimina (scrittura contabile, retention 10 anni).");
-
-		builder.HasIndex(x => x.PublicId)
-			.IsUnique()
-			.HasDatabaseName("uq_payment_transaction_charges_public_id");
-
-		builder.HasIndex(x => x.StripePaymentIntentId)
-			.IsUnique()
-			.HasFilter("stripe_payment_intent_id IS NOT NULL")
-			.HasDatabaseName("uq_payment_transaction_charges_payment_intent");
-
-		builder.HasIndex(x => x.ReservationPublicId)
-			.HasDatabaseName("ix_payment_transaction_charges_reservation");
-
-		builder.HasIndex(x => new { x.PropertyId, x.CreatedAt })
-			.HasDatabaseName("ix_payment_transaction_charges_property_date");
-
-		builder.HasIndex(x => new { x.PropertyId, x.Status })
-			.HasFilter("status IN ('pending','authorized')")
-			.HasDatabaseName("ix_payment_transaction_charges_status");
-
-		builder.HasIndex(x => x.ConnectedAccountId)
-			.HasDatabaseName("ix_payment_transaction_charges_connected_account");
-
-		builder.HasOne(x => x.ConnectedAccount)
-			.WithMany()
-			.HasForeignKey(x => x.ConnectedAccountId)
-			.HasConstraintName("fk_payment_transaction_charges_connected_account")
-			.OnDelete(DeleteBehavior.Restrict);
-	}
-}
-```
+- Entità: `Module.Payment/Domain/Entities/Charge.cs` (apertura, blocco, incasso, rifiuto, annullamento,
+  rimborsi, spostamento del blocco).
+- Mapping: `Module.Payment/Infrastructure/Configurations/ChargeConfiguration.cs`.
+- Enum: `Domain/Enums/` — `TransactionSubject`, `OnlinePaymentType`, `SalesChannel`, `ChargeStatus`,
+  `ChargeRouting`, `CommissionChannel` (tipi PostgreSQL `payment.transaction_subject`,
+  `payment.online_payment_type`, `payment.sales_channel`, `payment.charge_status`, `payment.charge_routing`,
+  `payment.commission_channel`).
+- API in [`progettazione/92-api-payment.md`](../../../progettazione/92-api-payment.md).
 
 ### Relazioni
 
 `property_id`, `reservation_public_id`, `customer_public_id` sono `uuid` copiati da C2/C1/C5: solo
 `.HasComment`, nessuna FK cross-schema. `connected_account_id` referenzia
 [`payment_gateway_connected_accounts`](payment_gateway_connected_accounts.md), stesso schema `payment`:
-FK EF reale, nullable (`Restrict`). Referenziata (FK interna, definite sulle rispettive Configuration) da
+FK EF reale, nullable (`Restrict`); così anche `request_link_id` →
+[`payment_request_links`](payment_request_links.md). Referenziata (FK interna, definite sulle rispettive Configuration) da
 `payment_transaction_refunds.charge_id` e `payment_ledger_entries.source_ref_id` (quando `source =
 online_gateway`).
 
@@ -554,7 +501,20 @@ da comandi applicativi — append-only); `IAuditable` implementato.
 - `booking_id`/`reservation_id` (`int`/`""`/`varchar`, alternativi) → `reservation_public_id` unico via
   mappa C1; stringa vuota → `NULL` reale.
 - `isIframe` (int 0/1) → `sales_channel` (`RedirectCheckout`/`Iframe`).
+- Acconti (`advance_balance`): `hold_amount = 0` e, se `paid_amount > 0`, `pending_amount = 0` (il legacy
+  ripete la stessa metà nei tre importi; vedi `hold_amount`).
+- `stripe_transaction_id` diviso per prefisso: `pi_` → `stripe_payment_intent_id`, `ch_` →
+  `stripe_charge_id`, `plink_`/`cs_` → `stripe_legacy_reference`.
 - `connected_account_id` ricostruito da `stripe_connected_id` via lookup su
   `payment_gateway_connected_accounts.stripe_account_id`.
 - Idempotenza webhook basata su `event.id` Stripe persistito in una tabella di supporto inbox/outbox del
   modulo, non sullo stato derivato `status` ([`docs/01 §6`](../../../progettazione/01-criticita-e-indicazioni-backend.md)).
+- `amount`, `routing`, `channel` sulle righe legacy (applicato da utility 01,
+  `custom_transforms/payment_transaction_charges.py`):
+  - `amount = paid_amount - application_fee_amount` (minimo `0`);
+  - `routing = destination` se `application_fee_amount > 0`, altrimenti `direct`;
+  - `channel` da `subject_kind` + `sales_channel`: `beach_`/`services_` + `site`/`iframe`.
+
+  È un'**approssimazione**: il legacy registrava di rado la commissione, quindi alcune righe possono avere
+  il `routing` sbagliato. Un rimborso di un vecchio pagamento sul conto sbagliato semplicemente fallisce
+  e si fa a mano.

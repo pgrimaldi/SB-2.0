@@ -343,6 +343,17 @@ Correzioni rispetto al legacy:
 - **Nullabile**: Sì.
 - **Relazioni**: —
 
+### deposit_percent
+- **Legacy**: nessuno (campo nuovo; nel legacy l'acconto online era sempre la metà).
+- **Nota**: campo aggiunto il 2026-12-15 (migration OnlineDepositPercent), decisione del committente.
+- **Descrizione**: percentuale del totale chiesta come acconto online (metodo di pagamento `deposit_half`,
+  il codice resta quello), decisa dallo stabilimento; vale uguale per postazioni, servizi e tavoli.
+- **Tipo**: `smallint`.
+- **Default**: `50`.
+- **Nullabile**: No.
+- **Vincolo**: `ck_catalog_property_online_booking_settings_deposit_percent` — `deposit_percent BETWEEN 10 AND 90`.
+- **Relazioni**: —. Senza riga di configurazione Booking usa 50 (`OnlineBookingRules.DepositPercent`).
+
 ## Valutazione JSON
 
 Nessun JSON. `onlineBookingOptions` (il JSON più articolato del legacy) è interamente scomposto: scalari

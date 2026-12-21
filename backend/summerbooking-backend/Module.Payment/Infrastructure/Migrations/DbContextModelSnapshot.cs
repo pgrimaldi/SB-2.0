@@ -23,16 +23,21 @@ namespace Module.Payment.Infrastructure.Migrations
                 .HasAnnotation("ProductVersion", "10.0.12")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
-            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "payment", "charge_status", new[] { "pending", "authorized", "succeeded", "failed", "canceled", "refunded", "partially_refunded" });
-            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "payment", "commission_exemption", new[] { "none", "iframe_only", "always" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "payment", "charge_routing", new[] { "destination", "direct" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "payment", "charge_status", new[] { "pending", "authorized", "succeeded", "failed", "canceled", "refunded", "partially_refunded", "card_saved" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "payment", "commission_channel", new[] { "beach_site", "beach_iframe", "services_site", "services_iframe", "payment_link" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "payment", "connect_onboarding_state", new[] { "pending", "restricted", "active", "rejected", "disabled" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "payment", "due_reminder_kind", new[] { "receivable", "payable" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "payment", "due_reminder_status", new[] { "unpaid", "paid" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "payment", "ledger_direction", new[] { "in", "out" });
-            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "payment", "ledger_entry_type", new[] { "deposit", "payment", "expense", "refund", "adjustment" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "payment", "ledger_entry_type", new[] { "deposit", "payment", "expense", "refund", "adjustment", "top_up" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "payment", "ledger_line_kind", new[] { "package", "additional_item", "service", "agreement_voucher", "surcharge", "discount", "unspecified" });
-            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "payment", "ledger_source", new[] { "manual", "online_gateway", "payment_link", "pos_ofsale", "pos_teamsystem", "wallet", "agreement", "reservation_split" });
-            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "payment", "online_payment_type", new[] { "pay_now", "advance_balance", "pay_at_property" });
-            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "payment", "payment_mode", new[] { "cash", "credit_card", "bank_transfer", "other" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "payment", "ledger_source", new[] { "manual", "online_gateway", "payment_link", "pos_ofsale", "pos_teamsystem", "wallet", "agreement", "reservation_split", "opening_balance" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "payment", "online_method", new[] { "card", "apple_pay", "google_pay", "paypal", "klarna", "satispay" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "payment", "online_payment_type", new[] { "pay_now", "advance_balance", "pay_at_property", "payment_link", "off_session_charge", "confirmation_hold", "table_deposit" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "payment", "payment_mode", new[] { "cash", "credit_card", "bank_transfer", "other", "prepaid_card", "online_card", "paypal", "klarna", "satispay" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "payment", "payment_request_origin", new[] { "booking_detail", "booking_creation", "unknown" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "payment", "payment_request_purpose", new[] { "payment", "guarantee" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "payment", "payment_request_status", new[] { "pending", "paid", "canceled", "expired", "failed" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "payment", "pos_charge_status", new[] { "recorded", "voided" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "payment", "pos_system", new[] { "ofsale", "teamsystem" });
@@ -140,6 +145,13 @@ namespace Module.Payment.Infrastructure.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("Id"));
 
+                    b.Property<decimal>("Amount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("numeric(12,2)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("amount")
+                        .HasComment("Importo che spetta allo stabilimento, senza la commissione di Summer Booking.");
+
                     b.Property<decimal>("ApplicationFeeAmount")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("numeric(12,2)")
@@ -147,15 +159,33 @@ namespace Module.Payment.Infrastructure.Migrations
                         .HasColumnName("application_fee_amount")
                         .HasComment("Commissione di piattaforma trattenuta (Stripe Connect), calcolata server-side.");
 
+                    b.Property<string>("BookingNumberSnapshot")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("booking_number_snapshot")
+                        .HasComment("Numero della prenotazione, copiato da Booking.");
+
                     b.Property<DateTime?>("CanceledAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("canceled_at")
                         .HasComment("Quando la transazione è stata annullata.");
 
+                    b.Property<DateTime?>("CaptureBefore")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("capture_before")
+                        .HasComment("Il blocco sulla carta vale fino a questo momento (capture_before di Stripe).");
+
                     b.Property<DateTime?>("CapturedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("captured_at")
                         .HasComment("Quando l'hold è stato catturato.");
+
+                    b.Property<CommissionChannel>("Channel")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("payment.commission_channel")
+                        .HasColumnName("channel")
+                        .HasDefaultValueSql("'beach_site'::payment.commission_channel")
+                        .HasComment("Canale della commissione (spiaggia/servizi, sito/iframe, link).");
 
                     b.Property<long?>("ConnectedAccountId")
                         .HasColumnType("bigint")
@@ -177,6 +207,23 @@ namespace Module.Payment.Infrastructure.Migrations
                         .HasColumnName("currency")
                         .HasComment("Valuta ISO 4217 dell'operazione.");
 
+                    b.Property<Guid?>("CustomerAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("customer_account_id")
+                        .HasComment("public_id dell'account del cliente registrato (identity), per le carte salvate; nessuna FK.");
+
+                    b.Property<string>("CustomerEmailSnapshot")
+                        .HasMaxLength(254)
+                        .HasColumnType("character varying(254)")
+                        .HasColumnName("customer_email_snapshot")
+                        .HasComment("Email del cliente per la ricevuta e le email del pagamento.");
+
+                    b.Property<string>("CustomerNameSnapshot")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("customer_name_snapshot")
+                        .HasComment("Nome del cliente, copiato per il riepilogo delle commissioni.");
+
                     b.Property<Guid?>("CustomerPublicId")
                         .HasColumnType("uuid")
                         .HasColumnName("customer_public_id")
@@ -186,6 +233,12 @@ namespace Module.Payment.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("deleted_at")
                         .HasComment("Esposto per uniformità: la tabella è append/stato, non si soft-elimina (scrittura contabile, retention 10 anni).");
+
+                    b.Property<string>("FailureCode")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("failure_code")
+                        .HasComment("Codice del rifiuto della banca o di Stripe.");
 
                     b.Property<decimal>("GrossAmount")
                         .ValueGeneratedOnAddOrUpdate()
@@ -201,6 +254,24 @@ namespace Module.Payment.Infrastructure.Migrations
                         .HasColumnName("hold_amount")
                         .HasComment("Importo autorizzato con cattura manuale, fondi bloccati non ancora incassati.");
 
+                    b.Property<DateTime?>("HoldAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("hold_at")
+                        .HasComment("Carta a garanzia: quando bloccare l'importo (2 giorni prima dell'inizio).");
+
+                    b.Property<bool>("IsDeposit")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_deposit")
+                        .HasComment("Acconto della prenotazione invece di saldo.");
+
+                    b.Property<string>("Language")
+                        .HasMaxLength(5)
+                        .HasColumnType("character varying(5)")
+                        .HasColumnName("language")
+                        .HasComment("Lingua del cliente per le email (codice di due lettere).");
+
                     b.Property<DateTime>("OccurredAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("timestamp with time zone")
@@ -214,6 +285,12 @@ namespace Module.Payment.Infrastructure.Migrations
                         .HasDefaultValue(0m)
                         .HasColumnName("paid_amount")
                         .HasComment("Importo effettivamente incassato (catturato).");
+
+                    b.Property<string>("PaymentMethodType")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("payment_method_type")
+                        .HasComment("Metodo usato dal cliente come lo chiama Stripe: card, paypal, klarna, satispay.");
 
                     b.Property<OnlinePaymentType>("PaymentType")
                         .ValueGeneratedOnAdd()
@@ -229,20 +306,56 @@ namespace Module.Payment.Infrastructure.Migrations
                         .HasColumnName("pending_amount")
                         .HasComment("Residuo ancora da pagare, senza fondi bloccati.");
 
+                    b.Property<string>("PropertyCitySnapshot")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("property_city_snapshot")
+                        .HasComment("Città dello stabilimento, copiata da Catalog.");
+
                     b.Property<Guid>("PropertyId")
                         .HasColumnType("uuid")
                         .HasColumnName("property_id")
                         .HasComment("public_id di catalog.properties, copiato — nessuna FK cross-schema; stabilimento che incassa.");
+
+                    b.Property<string>("PropertyNameSnapshot")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("property_name_snapshot")
+                        .HasComment("Nome dello stabilimento, copiato da Catalog per il riepilogo delle commissioni.");
 
                     b.Property<Guid>("PublicId")
                         .HasColumnType("uuid")
                         .HasColumnName("public_id")
                         .HasComment("Id pubblico stabile, copiato cross-modulo (Fiskaly autoreceipt; URL gestionale).");
 
+                    b.Property<decimal>("RefundedAmount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("numeric(12,2)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("refunded_amount")
+                        .HasComment("Totale restituito al cliente con i rimborsi accettati.");
+
+                    b.Property<DateTime?>("ReleaseAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("release_at")
+                        .HasComment("Il blocco si libera dopo questo momento se il gestore non lo trattiene.");
+
+                    b.Property<long?>("RequestLinkId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("request_link_id")
+                        .HasComment("Link di pagamento da cui è partito il pagamento.");
+
                     b.Property<Guid?>("ReservationPublicId")
                         .HasColumnType("uuid")
                         .HasColumnName("reservation_public_id")
                         .HasComment("public_id di booking.booking_reservations, copiato — nessuna FK cross-schema; prenotazione pagata.");
+
+                    b.Property<ChargeRouting>("Routing")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("payment.charge_routing")
+                        .HasColumnName("routing")
+                        .HasDefaultValueSql("'destination'::payment.charge_routing")
+                        .HasComment("destination = sulla piattaforma, girato allo stabilimento meno la commissione; direct = sul conto dello stabilimento, senza commissione (esente). Serve per rimborsare nel modo giusto.");
 
                     b.Property<SalesChannel>("SalesChannel")
                         .ValueGeneratedOnAdd()
@@ -251,12 +364,28 @@ namespace Module.Payment.Infrastructure.Migrations
                         .HasDefaultValueSql("'redirect_checkout'")
                         .HasComment("Canale di partenza del pagamento, determina il tasso di commissione applicato.");
 
+                    b.Property<string>("SpotLabelsSnapshot")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("spot_labels_snapshot")
+                        .HasComment("Postazioni della prenotazione, copiate da Booking.");
+
                     b.Property<ChargeStatus>("Status")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("payment.charge_status")
                         .HasColumnName("status")
                         .HasDefaultValueSql("'pending'")
                         .HasComment("Stato interno della transazione, derivato dallo stato Stripe.");
+
+                    b.Property<DateOnly?>("StayFrom")
+                        .HasColumnType("date")
+                        .HasColumnName("stay_from")
+                        .HasComment("Primo giorno della prenotazione.");
+
+                    b.Property<DateOnly?>("StayTo")
+                        .HasColumnType("date")
+                        .HasColumnName("stay_to")
+                        .HasComment("Ultimo giorno della prenotazione.");
 
                     b.Property<string>("StripeAccountIdSnapshot")
                         .HasMaxLength(32)
@@ -270,11 +399,35 @@ namespace Module.Payment.Infrastructure.Migrations
                         .HasColumnName("stripe_charge_id")
                         .HasComment("Id del Charge Stripe (ch_…) associato al PaymentIntent, usato per i rimborsi. 255: stessa famiglia di id Stripe di StripePaymentIntentId sopra, stesso margine per coerenza.");
 
+                    b.Property<string>("StripeCustomerId")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("stripe_customer_id")
+                        .HasComment("Cliente Stripe della piattaforma che possiede la carta salvata.");
+
+                    b.Property<string>("StripeLegacyReference")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("stripe_legacy_reference")
+                        .HasComment("Solo pagamenti migrati: riferimento Stripe che non e' un PaymentIntent (link plink_… o sessione cs_…); il rimborso di questi pagamenti si fa a mano.");
+
                     b.Property<string>("StripePaymentIntentId")
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)")
                         .HasColumnName("stripe_payment_intent_id")
                         .HasComment("Id del PaymentIntent Stripe; NULL per paga-in-struttura. 255 caratteri perche' puo' contenere anche un Checkout Session id (\"cs_live_...\", 66+ caratteri) invece di un PaymentIntent id (\"pi_...\").");
+
+                    b.Property<string>("StripePaymentMethodId")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("stripe_payment_method_id")
+                        .HasComment("Carta salvata usata per il blocco della garanzia e per «Richiedi pagamento».");
+
+                    b.Property<string>("StripeSetupIntentId")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("stripe_setup_intent_id")
+                        .HasComment("SetupIntent del salvataggio della carta a garanzia.");
 
                     b.Property<string>("StripeStatus")
                         .HasMaxLength(40)
@@ -296,15 +449,32 @@ namespace Module.Payment.Infrastructure.Migrations
                         .HasDefaultValueSql("now()")
                         .HasComment("Ultima modifica della riga.");
 
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.HasKey("Id")
                         .HasName("pk_payment_transaction_charges");
 
                     b.HasIndex("ConnectedAccountId")
                         .HasDatabaseName("ix_payment_transaction_charges_connected_account");
 
+                    b.HasIndex("HoldAt")
+                        .HasDatabaseName("ix_payment_transaction_charges_hold_due")
+                        .HasFilter("hold_at IS NOT NULL");
+
                     b.HasIndex("PublicId")
                         .IsUnique()
                         .HasDatabaseName("uq_payment_transaction_charges_public_id");
+
+                    b.HasIndex("ReleaseAt")
+                        .HasDatabaseName("ix_payment_transaction_charges_release_due")
+                        .HasFilter("status = 'authorized'");
+
+                    b.HasIndex("RequestLinkId")
+                        .HasDatabaseName("ix_payment_transaction_charges_request_link");
 
                     b.HasIndex("ReservationPublicId")
                         .HasDatabaseName("ix_payment_transaction_charges_reservation");
@@ -313,6 +483,15 @@ namespace Module.Payment.Infrastructure.Migrations
                         .IsUnique()
                         .HasDatabaseName("uq_payment_transaction_charges_payment_intent")
                         .HasFilter("stripe_payment_intent_id IS NOT NULL");
+
+                    b.HasIndex("StripeSetupIntentId")
+                        .IsUnique()
+                        .HasDatabaseName("uq_payment_transaction_charges_setup_intent")
+                        .HasFilter("stripe_setup_intent_id IS NOT NULL");
+
+                    b.HasIndex("CreatedAt", "PropertyId")
+                        .HasDatabaseName("ix_payment_transaction_charges_commission_report")
+                        .HasFilter("status IN ('succeeded','partially_refunded','refunded')");
 
                     b.HasIndex("PropertyId", "CreatedAt")
                         .HasDatabaseName("ix_payment_transaction_charges_property_date");
@@ -323,7 +502,7 @@ namespace Module.Payment.Infrastructure.Migrations
 
                     b.ToTable("transaction_charges", "payment", t =>
                         {
-                            t.HasComment("Livello gateway dell'incasso online: un PaymentIntent Stripe (o una registrazione paga-in-struttura).");
+                            t.HasComment("Pagamento online su Stripe: un PaymentIntent (incasso o blocco dell'importo) o, per la carta a garanzia, la carta salvata in attesa del blocco. Il cliente paga amount + application_fee_amount; allo stabilimento va amount.");
                         });
                 });
 
@@ -350,6 +529,11 @@ namespace Module.Payment.Infrastructure.Migrations
                         .HasDefaultValueSql("now()")
                         .HasComment("Data di collegamento dell'account.");
 
+                    b.Property<Guid?>("ConnectedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("connected_by_user_id")
+                        .HasComment("Utente che ha collegato il conto.");
+
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("timestamp with time zone")
@@ -368,6 +552,11 @@ namespace Module.Payment.Infrastructure.Migrations
                         .HasColumnName("onboarding_state")
                         .HasDefaultValueSql("'pending'")
                         .HasComment("Stato di completamento dell'onboarding Connect lato Stripe, aggiornato dal webhook account.updated.");
+
+                    b.Property<Guid?>("OwnerUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_user_id")
+                        .HasComment("Titolare dello stabilimento al collegamento (identity): lo stesso conto Stripe si condivide solo fra stabilimenti dello stesso titolare.");
 
                     b.Property<bool>("PayoutsEnabled")
                         .ValueGeneratedOnAdd()
@@ -413,9 +602,8 @@ namespace Module.Payment.Infrastructure.Migrations
                         .HasFilter("deleted_at IS NULL");
 
                     b.HasIndex("StripeAccountId")
-                        .IsUnique()
-                        .HasDatabaseName("uq_payment_gateway_connected_accounts_stripe_account")
-                        .HasFilter("deleted_at IS NULL");
+                        .HasDatabaseName("ix_payment_gateway_connected_accounts_stripe_account")
+                        .HasFilter("deleted_at IS NULL AND revoked_at IS NULL");
 
                     b.ToTable("gateway_connected_accounts", "payment", t =>
                         {
@@ -432,10 +620,10 @@ namespace Module.Payment.Infrastructure.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("Id"));
 
-                    b.Property<long>("ConnectedAccountId")
+                    b.Property<long?>("ConnectedAccountId")
                         .HasColumnType("bigint")
                         .HasColumnName("connected_account_id")
-                        .HasComment("Connected account su cui vive il Customer Stripe (il cliente ha un cus_… per stabilimento).");
+                        .HasComment("Sempre NULL: il Customer Stripe e le carte salvate vivono sulla piattaforma.");
 
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
@@ -447,7 +635,7 @@ namespace Module.Payment.Infrastructure.Migrations
                     b.Property<Guid>("CustomerPublicId")
                         .HasColumnType("uuid")
                         .HasColumnName("customer_public_id")
-                        .HasComment("public_id di identity.customer_customers, copiato — nessuna FK cross-schema; cliente titolare del Customer Stripe.");
+                        .HasComment("public_id dell'account del cliente registrato (identity), copiato — nessuna FK cross-schema; titolare del Customer Stripe della piattaforma, con le carte salvate valide per tutti gli stabilimenti.");
 
                     b.Property<string>("DefaultPaymentMethodId")
                         .HasMaxLength(40)
@@ -467,10 +655,10 @@ namespace Module.Payment.Infrastructure.Migrations
 
                     b.Property<string>("StripeCustomerId")
                         .IsRequired()
-                        .HasMaxLength(32)
-                        .HasColumnType("character varying(32)")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
                         .HasColumnName("stripe_customer_id")
-                        .HasComment("Id del Customer Stripe (cus_…) creato sul connected account, identificativo esterno opaco.");
+                        .HasComment("Id del Customer Stripe (cus_…) sulla piattaforma, identificativo esterno opaco.");
 
                     b.Property<DateTime>("UpdatedAt")
                         .ValueGeneratedOnAdd()
@@ -485,18 +673,161 @@ namespace Module.Payment.Infrastructure.Migrations
                     b.HasIndex("ConnectedAccountId")
                         .HasDatabaseName("ix_payment_customer_gateway_profiles_account");
 
+                    b.HasIndex("CustomerPublicId")
+                        .IsUnique()
+                        .HasDatabaseName("uq_payment_customer_gateway_profiles_customer_platform")
+                        .HasFilter("deleted_at IS NULL AND connected_account_id IS NULL");
+
                     b.HasIndex("StripeCustomerId")
                         .IsUnique()
                         .HasDatabaseName("uq_payment_customer_gateway_profiles_stripe_customer");
 
-                    b.HasIndex("CustomerPublicId", "ConnectedAccountId")
-                        .IsUnique()
-                        .HasDatabaseName("uq_payment_customer_gateway_profiles_customer_account")
-                        .HasFilter("deleted_at IS NULL");
-
                     b.ToTable("customer_gateway_profiles", "payment", t =>
                         {
                             t.HasComment("Mappatura cliente finale → Stripe Customer, per connected account: consente di riusare le carte salvate presso quello stabilimento.");
+                        });
+                });
+
+            modelBuilder.Entity("Module.Payment.Domain.Entities.DueReminder", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("amount")
+                        .HasComment("Importo in euro.");
+
+                    b.Property<string>("CounterpartyName")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("counterparty_name")
+                        .HasComment("Con chi è il conto, come lo ha scritto il gestore.");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()")
+                        .HasComment("Creazione della riga.");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_id")
+                        .HasComment("public_id di identity.access_users, copiato — nessuna FK cross-schema.");
+
+                    b.Property<Guid?>("CustomerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("customer_id")
+                        .HasComment("public_id di identity.customer_customers, copiato — nessuna FK cross-schema; facoltativo.");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at")
+                        .HasComment("Eliminato dal gestore.");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("description")
+                        .HasComment("Per cosa è il pagamento.");
+
+                    b.Property<DateOnly>("DueDate")
+                        .HasColumnType("date")
+                        .HasColumnName("due_date")
+                        .HasComment("Giorno di scadenza (calendario italiano).");
+
+                    b.Property<DateTime?>("DueSoonNotifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("due_soon_notified_at")
+                        .HasComment("Avviso di scadenza vicina mandato; si azzera cambiando la data.");
+
+                    b.Property<DueReminderKind>("Kind")
+                        .HasColumnType("payment.due_reminder_kind")
+                        .HasColumnName("kind")
+                        .HasComment("Da ricevere (receivable) o da pagare (payable).");
+
+                    b.Property<DateTime?>("LastOverdueNotifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_overdue_notified_at")
+                        .HasComment("Ultimo avviso di scadenza superata.");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("note")
+                        .HasComment("Nota libera.");
+
+                    b.Property<short>("OverdueNotifications")
+                        .HasColumnType("smallint")
+                        .HasColumnName("overdue_notifications")
+                        .HasComment("Avvisi di scadenza superata mandati per la data attuale.");
+
+                    b.Property<DateTime?>("PaidAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("paid_at")
+                        .HasComment("Quando è stato segnato pagato.");
+
+                    b.Property<Guid>("PropertyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("property_id")
+                        .HasComment("public_id di catalog.properties, copiato — nessuna FK cross-schema.");
+
+                    b.Property<Guid>("PublicId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("public_id")
+                        .HasComment("Id pubblico del promemoria.");
+
+                    b.Property<short?>("RepeatEveryDays")
+                        .HasColumnType("smallint")
+                        .HasColumnName("repeat_every_days")
+                        .HasComment("Scadenza che si ripete: segnata pagata, ne nasce una nuova dopo questi giorni.");
+
+                    b.Property<DueReminderStatus>("Status")
+                        .HasColumnType("payment.due_reminder_status")
+                        .HasColumnName("status")
+                        .HasComment("Pagato o no: lo cambia solo il gestore.");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasDefaultValueSql("now()")
+                        .HasComment("Ultima modifica della riga.");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_payment_due_reminders");
+
+                    b.HasIndex("DueDate")
+                        .HasDatabaseName("ix_payment_due_reminders_unpaid_due")
+                        .HasFilter("deleted_at IS NULL AND status = 'unpaid'");
+
+                    b.HasIndex("PublicId")
+                        .IsUnique()
+                        .HasDatabaseName("uq_payment_due_reminders_public_id");
+
+                    b.HasIndex("PropertyId", "DueDate")
+                        .HasDatabaseName("ix_payment_due_reminders_property_due")
+                        .HasFilter("deleted_at IS NULL");
+
+                    b.ToTable("due_reminders", "payment", t =>
+                        {
+                            t.HasComment("Scadenziario: promemoria liberi di importi da ricevere o da pagare, senza legami con prenotazioni e incassi.");
+
+                            t.HasCheckConstraint("ck_payment_due_reminders_amount", "amount > 0");
+
+                            t.HasCheckConstraint("ck_payment_due_reminders_repeat", "repeat_every_days IS NULL OR repeat_every_days > 0");
                         });
                 });
 
@@ -521,34 +852,6 @@ namespace Module.Payment.Infrastructure.Migrations
                         .HasColumnName("deleted_at")
                         .HasComment("Soft-delete alla cessazione dello stabilimento.");
 
-                    b.Property<CommissionExemption>("Exemption")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("payment.commission_exemption")
-                        .HasColumnName("exemption")
-                        .HasDefaultValueSql("'none'")
-                        .HasComment("Motivo di esenzione dalla commissione, esclusivo per stabilimento.");
-
-                    b.Property<decimal>("FixedFeeAmount")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("numeric(12,2)")
-                        .HasDefaultValue(0.50m)
-                        .HasColumnName("fixed_fee_amount")
-                        .HasComment("Fee fissa in euro aggiunta alla commissione percentuale su ogni transazione online.");
-
-                    b.Property<decimal>("IframeRate")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("numeric(5,2)")
-                        .HasDefaultValue(6.00m)
-                        .HasColumnName("iframe_rate")
-                        .HasComment("Percentuale trattenuta sulle prenotazioni concluse nel widget iframe su sito terzo.");
-
-                    b.Property<decimal>("OnlineRate")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("numeric(5,2)")
-                        .HasDefaultValue(6.00m)
-                        .HasColumnName("online_rate")
-                        .HasComment("Percentuale trattenuta sulle prenotazioni concluse sul sito pubblico (fuori iframe).");
-
                     b.Property<Guid>("PropertyId")
                         .HasColumnType("uuid")
                         .HasColumnName("property_id")
@@ -561,16 +864,153 @@ namespace Module.Payment.Infrastructure.Migrations
                         .HasDefaultValueSql("now()")
                         .HasComment("Ultima modifica della riga.");
 
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "BeachIframe", "Module.Payment.Domain.Entities.GatewayCommissionSetting.BeachIframe#ChannelCommission", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<bool>("Exempt")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("boolean")
+                                .HasDefaultValue(false)
+                                .HasColumnName("beach_iframe_exempt")
+                                .HasComment("Nessuna commissione su prenotazioni delle postazioni dall'iframe sul sito dello stabilimento: il cliente paga il prezzo e lo stabilimento i costi di Stripe.");
+
+                            b1.Property<decimal>("FixedFee")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("numeric(12,2)")
+                                .HasDefaultValue(0.50m)
+                                .HasColumnName("beach_iframe_fixed_fee")
+                                .HasComment("Fisso in euro aggiunto alla percentuale su prenotazioni delle postazioni dall'iframe sul sito dello stabilimento.");
+
+                            b1.Property<decimal>("Rate")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("numeric(5,2)")
+                                .HasDefaultValue(6.00m)
+                                .HasColumnName("beach_iframe_rate")
+                                .HasComment("Percentuale trattenuta su prenotazioni delle postazioni dall'iframe sul sito dello stabilimento.");
+                        });
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "BeachSite", "Module.Payment.Domain.Entities.GatewayCommissionSetting.BeachSite#ChannelCommission", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<bool>("Exempt")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("boolean")
+                                .HasDefaultValue(false)
+                                .HasColumnName("beach_site_exempt")
+                                .HasComment("Nessuna commissione su prenotazioni delle postazioni dal sito Summer Booking e dall'app: il cliente paga il prezzo e lo stabilimento i costi di Stripe.");
+
+                            b1.Property<decimal>("FixedFee")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("numeric(12,2)")
+                                .HasDefaultValue(0.50m)
+                                .HasColumnName("beach_site_fixed_fee")
+                                .HasComment("Fisso in euro aggiunto alla percentuale su prenotazioni delle postazioni dal sito Summer Booking e dall'app.");
+
+                            b1.Property<decimal>("Rate")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("numeric(5,2)")
+                                .HasDefaultValue(6.00m)
+                                .HasColumnName("beach_site_rate")
+                                .HasComment("Percentuale trattenuta su prenotazioni delle postazioni dal sito Summer Booking e dall'app.");
+                        });
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "PaymentLink", "Module.Payment.Domain.Entities.GatewayCommissionSetting.PaymentLink#ChannelCommission", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<bool>("Exempt")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("boolean")
+                                .HasDefaultValue(false)
+                                .HasColumnName("payment_link_exempt")
+                                .HasComment("Nessuna commissione su link di pagamento e tavoli: il cliente paga il prezzo e lo stabilimento i costi di Stripe.");
+
+                            b1.Property<decimal>("FixedFee")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("numeric(12,2)")
+                                .HasDefaultValue(0.50m)
+                                .HasColumnName("payment_link_fixed_fee")
+                                .HasComment("Fisso in euro aggiunto alla percentuale su link di pagamento e tavoli.");
+
+                            b1.Property<decimal>("Rate")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("numeric(5,2)")
+                                .HasDefaultValue(6.00m)
+                                .HasColumnName("payment_link_rate")
+                                .HasComment("Percentuale trattenuta su link di pagamento e tavoli.");
+                        });
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "ServicesIframe", "Module.Payment.Domain.Entities.GatewayCommissionSetting.ServicesIframe#ChannelCommission", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<bool>("Exempt")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("boolean")
+                                .HasDefaultValue(false)
+                                .HasColumnName("services_iframe_exempt")
+                                .HasComment("Nessuna commissione su servizi prenotati dall'iframe: il cliente paga il prezzo e lo stabilimento i costi di Stripe.");
+
+                            b1.Property<decimal>("FixedFee")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("numeric(12,2)")
+                                .HasDefaultValue(0.50m)
+                                .HasColumnName("services_iframe_fixed_fee")
+                                .HasComment("Fisso in euro aggiunto alla percentuale su servizi prenotati dall'iframe.");
+
+                            b1.Property<decimal>("Rate")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("numeric(5,2)")
+                                .HasDefaultValue(6.00m)
+                                .HasColumnName("services_iframe_rate")
+                                .HasComment("Percentuale trattenuta su servizi prenotati dall'iframe.");
+                        });
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "ServicesSite", "Module.Payment.Domain.Entities.GatewayCommissionSetting.ServicesSite#ChannelCommission", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<bool>("Exempt")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("boolean")
+                                .HasDefaultValue(false)
+                                .HasColumnName("services_site_exempt")
+                                .HasComment("Nessuna commissione su servizi prenotati dal sito Summer Booking e dall'app: il cliente paga il prezzo e lo stabilimento i costi di Stripe.");
+
+                            b1.Property<decimal>("FixedFee")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("numeric(12,2)")
+                                .HasDefaultValue(0.50m)
+                                .HasColumnName("services_site_fixed_fee")
+                                .HasComment("Fisso in euro aggiunto alla percentuale su servizi prenotati dal sito Summer Booking e dall'app.");
+
+                            b1.Property<decimal>("Rate")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("numeric(5,2)")
+                                .HasDefaultValue(6.00m)
+                                .HasColumnName("services_site_rate")
+                                .HasComment("Percentuale trattenuta su servizi prenotati dal sito Summer Booking e dall'app.");
+                        });
+
                     b.HasKey("Id")
                         .HasName("pk_payment_gateway_commission_settings");
 
                     b.HasIndex("PropertyId")
                         .IsUnique()
-                        .HasDatabaseName("uq_payment_gateway_commission_settings_property");
+                        .HasDatabaseName("uq_payment_gateway_commission_settings_property")
+                        .HasFilter("deleted_at IS NULL");
 
                     b.ToTable("gateway_commission_settings", "payment", t =>
                         {
-                            t.HasComment("Tasso di commissione trattenuto dalla piattaforma sugli incassi online, per stabilimento e canale.");
+                            t.HasComment("Commissione di Summer Booking sui pagamenti online, per stabilimento e canale: percentuale più fisso, oppure esente.");
                         });
                 });
 
@@ -587,6 +1027,12 @@ namespace Module.Payment.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("agreement_line_public_id")
                         .HasComment("public_id di booking.booking_agreement_lines, copiato — nessuna FK cross-schema; valorizzato per addebiti reali su voucher di una convenzione.");
+
+                    b.Property<string>("BookingNumberSnapshot")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("booking_number_snapshot")
+                        .HasComment("Numero della prenotazione copiato da Booking per l'elenco «Transazioni» (ricerca e ordinamento senza join fra schemi).");
 
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
@@ -663,6 +1109,12 @@ namespace Module.Payment.Infrastructure.Migrations
                         .HasColumnName("net_amount")
                         .HasComment("Imponibile del movimento.");
 
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("note")
+                        .HasComment("Nota libera del gestore sul movimento.");
+
                     b.Property<DateTime>("OccurredAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("timestamp with time zone")
@@ -671,11 +1123,9 @@ namespace Module.Payment.Infrastructure.Migrations
                         .HasComment("Data/ora contabile del movimento, decorrenza retention.");
 
                     b.Property<PaymentMode?>("PaymentMode")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("payment.payment_mode")
                         .HasColumnName("payment_mode")
-                        .HasDefaultValueSql("'other'")
-                        .HasComment("Modalità con cui è avvenuto il movimento; NULL sui movimenti importati non normalizzabili.");
+                        .HasComment("Modalità con cui è avvenuto il movimento; NULL se il gestore non l'ha indicata o sui movimenti importati non normalizzabili.");
 
                     b.Property<Guid>("PropertyId")
                         .HasColumnType("uuid")
@@ -691,6 +1141,11 @@ namespace Module.Payment.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("recorded_by_user_id")
                         .HasComment("public_id di identity.access_users, copiato — nessuna FK cross-schema; operatore che ha registrato il movimento manuale (audit fiscale).");
+
+                    b.Property<long?>("ReplacesEntryId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("replaces_entry_id")
+                        .HasComment("Modifica: id del movimento sostituito da questa riga (quello sostituito ha il suo storno). Al massimo una sostituzione per movimento.");
 
                     b.Property<Guid?>("ReservationPublicId")
                         .HasColumnType("uuid")
@@ -713,6 +1168,12 @@ namespace Module.Payment.Infrastructure.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("source_ref_id")
                         .HasComment("Id interno della riga di origine nello schema payment (charge, request link, pos charge, wallet transaction), tipo determinato da source; NULL se source = manual.");
+
+                    b.Property<string>("SpotLabelsSnapshot")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("spot_labels_snapshot")
+                        .HasComment("Postazioni della prenotazione copiate da Booking, separate da virgola, per l'elenco «Transazioni».");
 
                     b.Property<DateOnly?>("StayFrom")
                         .HasColumnType("date")
@@ -751,6 +1212,11 @@ namespace Module.Payment.Infrastructure.Migrations
                     b.HasIndex("PublicId")
                         .IsUnique()
                         .HasDatabaseName("uq_payment_ledger_entries_public_id");
+
+                    b.HasIndex("ReplacesEntryId")
+                        .IsUnique()
+                        .HasDatabaseName("uq_payment_ledger_entries_replaces_entry")
+                        .HasFilter("replaces_entry_id IS NOT NULL");
 
                     b.HasIndex("ReversedEntryId")
                         .IsUnique()
@@ -796,6 +1262,12 @@ namespace Module.Payment.Infrastructure.Migrations
                         .HasColumnName("amount")
                         .HasComment("Importo richiesto dal link.");
 
+                    b.Property<string>("BookingNumberSnapshot")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("booking_number_snapshot")
+                        .HasComment("Numero della prenotazione, copiato da Booking per l'elenco «Richieste di pagamento».");
+
                     b.Property<bool>("CancelReservationOnExpiry")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
@@ -833,15 +1305,55 @@ namespace Module.Payment.Infrastructure.Migrations
                         .HasColumnName("currency")
                         .HasComment("Valuta ISO 4217.");
 
+                    b.Property<string>("CustomerNameSnapshot")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("customer_name_snapshot")
+                        .HasComment("Nome del cliente, copiato da Booking.");
+
+                    b.Property<Guid?>("CustomerPublicId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("customer_public_id")
+                        .HasComment("public_id del cliente dello stabilimento (identity), copiato — nessuna FK.");
+
                     b.Property<DateTime?>("DeletedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("deleted_at")
-                        .HasComment("Esposto per uniformità: il fatto segue la transazione (retention 10 anni).");
+                        .HasComment("Tolto dall'elenco del gestore («Elimina» su un link pagato, annullato o scaduto); resta per la contabilità.");
 
                     b.Property<DateTime?>("ExpiresAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("expires_at")
                         .HasComment("Scadenza del link; NULL se senza scadenza.");
+
+                    b.Property<string>("GroupNameSnapshot")
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("group_name_snapshot")
+                        .HasComment("Nome del gruppo di prenotazioni, copiato da Booking.");
+
+                    b.Property<Guid?>("GroupPublicId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("group_public_id")
+                        .HasComment("public_id di booking.booking_groups, copiato — nessuna FK cross-schema; valorizzato solo per il link di un gruppo di prenotazioni.");
+
+                    b.Property<bool>("IsDeposit")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_deposit")
+                        .HasComment("Chiede meno del residuo: il pagamento vale come acconto.");
+
+                    b.Property<string>("Language")
+                        .HasMaxLength(5)
+                        .HasColumnType("character varying(5)")
+                        .HasColumnName("language")
+                        .HasComment("Lingua dell'email e della pagina di pagamento.");
+
+                    b.Property<DateTime?>("LastSentAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_sent_at")
+                        .HasComment("Ultimo invio dell'email con il link.");
 
                     b.Property<PaymentRequestOrigin>("Origin")
                         .ValueGeneratedOnAdd()
@@ -865,10 +1377,34 @@ namespace Module.Payment.Infrastructure.Migrations
                         .HasColumnName("public_id")
                         .HasComment("Id pubblico stabile, esposto nell'URL post-pagamento e nel messaggio al cliente.");
 
+                    b.Property<PaymentRequestPurpose>("Purpose")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("payment.payment_request_purpose")
+                        .HasColumnName("purpose")
+                        .HasDefaultValueSql("'payment'::payment.payment_request_purpose")
+                        .HasComment("payment = pagare il residuo o una parte; guarantee = dare una nuova carta a garanzia (solo blocco).");
+
+                    b.Property<string>("RecipientEmail")
+                        .HasMaxLength(254)
+                        .HasColumnType("character varying(254)")
+                        .HasColumnName("recipient_email")
+                        .HasComment("Indirizzo a cui è stato mandato il link.");
+
+                    b.Property<DateTime?>("ReminderSentAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reminder_sent_at")
+                        .HasComment("Promemoria al cliente mandato prima della scadenza.");
+
                     b.Property<Guid?>("ReservationPublicId")
                         .HasColumnType("uuid")
                         .HasColumnName("reservation_public_id")
                         .HasComment("public_id di booking.booking_reservations, copiato — nessuna FK cross-schema; il link può precedere la prenotazione.");
+
+                    b.Property<string>("SpotLabelsSnapshot")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("spot_labels_snapshot")
+                        .HasComment("Postazioni della prenotazione, copiate da Booking.");
 
                     b.Property<PaymentRequestStatus>("Status")
                         .ValueGeneratedOnAdd()
@@ -876,6 +1412,16 @@ namespace Module.Payment.Infrastructure.Migrations
                         .HasColumnName("status")
                         .HasDefaultValueSql("'pending'")
                         .HasComment("Stato del link: creato, pagato, revocato, scaduto o fallito.");
+
+                    b.Property<DateOnly?>("StayFrom")
+                        .HasColumnType("date")
+                        .HasColumnName("stay_from")
+                        .HasComment("Primo giorno della prenotazione.");
+
+                    b.Property<DateOnly?>("StayTo")
+                        .HasColumnType("date")
+                        .HasColumnName("stay_to")
+                        .HasComment("Ultimo giorno della prenotazione.");
 
                     b.Property<string>("StripePaymentLinkId")
                         .HasMaxLength(40)
@@ -889,6 +1435,12 @@ namespace Module.Payment.Infrastructure.Migrations
                         .HasColumnName("updated_at")
                         .HasDefaultValueSql("now()")
                         .HasComment("Ultima modifica della riga.");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
 
                     b.HasKey("Id")
                         .HasName("pk_payment_request_links");
@@ -912,6 +1464,10 @@ namespace Module.Payment.Infrastructure.Migrations
                         .HasDatabaseName("uq_payment_request_links_stripe_link")
                         .HasFilter("stripe_payment_link_id IS NOT NULL");
 
+                    b.HasIndex("PropertyId", "CreatedAt")
+                        .HasDatabaseName("ix_payment_request_links_property_list")
+                        .HasFilter("deleted_at IS NULL");
+
                     b.HasIndex("PropertyId", "Status")
                         .HasDatabaseName("ix_payment_request_links_property_status");
 
@@ -920,6 +1476,70 @@ namespace Module.Payment.Infrastructure.Migrations
                             t.HasComment("Link di pagamento Stripe inviato al cliente per saldare o confermare una prenotazione.");
 
                             t.HasCheckConstraint("ck_payment_request_links_amount", "amount > 0");
+                        });
+                });
+
+            modelBuilder.Entity("Module.Payment.Domain.Entities.PaymentSettings", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("Id"));
+
+                    b.Property<decimal>("ConsumptionVatRate")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("numeric(5,2)")
+                        .HasDefaultValue(10m)
+                        .HasColumnName("consumption_vat_rate")
+                        .HasComment("Aliquota IVA % dei consumi mandati dalle casse esterne senza aliquota.");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()")
+                        .HasComment("Creazione della riga.");
+
+                    b.PrimitiveCollection<List<OnlineMethod>>("DisabledOnlineMethods")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("payment.online_method[]")
+                        .HasColumnName("disabled_online_methods")
+                        .HasDefaultValueSql("'{}'")
+                        .HasComment("Metodi online che lo stabilimento non offre, fra quelli decisi da Summer Booking.");
+
+                    b.Property<Guid>("PropertyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("property_id")
+                        .HasComment("public_id di catalog.properties, copiato — nessuna FK cross-schema.");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasDefaultValueSql("now()")
+                        .HasComment("Ultima modifica della riga.");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_payment_payment_settings");
+
+                    b.HasIndex("PropertyId")
+                        .IsUnique()
+                        .HasDatabaseName("uq_payment_payment_settings_property");
+
+                    b.ToTable("payment_settings", "payment", t =>
+                        {
+                            t.HasComment("Impostazioni dei pagamenti dello stabilimento: metodi online spenti e aliquota IVA dei consumi delle casse esterne.");
+
+                            t.HasCheckConstraint("ck_payment_payment_settings_vat", "consumption_vat_rate >= 0 AND consumption_vat_rate <= 100");
                         });
                 });
 
@@ -1050,6 +1670,62 @@ namespace Module.Payment.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Module.Payment.Domain.Entities.ProcessedCommand", b =>
+                {
+                    b.Property<Guid>("PropertyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("property_id")
+                        .HasComment("public_id di catalog.properties, copiato — nessuna FK cross-schema");
+
+                    b.Property<string>("IdempotencyKey")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("idempotency_key")
+                        .HasComment("Chiave mandata dal client nell'header Idempotency-Key.");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()")
+                        .HasComment("Quando è stato eseguito.");
+
+                    b.Property<string>("Method")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("method")
+                        .HasComment("Metodo HTTP del comando.");
+
+                    b.Property<string>("Path")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("path")
+                        .HasComment("Percorso del comando.");
+
+                    b.Property<string>("ResponseBody")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("response_body")
+                        .HasComment("Corpo della risposta.");
+
+                    b.Property<int>("StatusCode")
+                        .HasColumnType("integer")
+                        .HasColumnName("status_code")
+                        .HasComment("Stato HTTP della risposta.");
+
+                    b.HasKey("PropertyId", "IdempotencyKey")
+                        .HasName("pk_payment_processed_commands");
+
+                    b.HasIndex("CreatedAt")
+                        .HasDatabaseName("ix_payment_processed_commands_created");
+
+                    b.ToTable("processed_commands", "payment", t =>
+                        {
+                            t.HasComment("Comandi già eseguiti con la chiave di idempotenza: chi li rimanda riceve la stessa risposta. Cancellati dopo 7 giorni.");
+                        });
+                });
+
             modelBuilder.Entity("Module.Payment.Domain.Entities.Refund", b =>
                 {
                     b.Property<long>("Id")
@@ -1095,6 +1771,18 @@ namespace Module.Payment.Infrastructure.Migrations
                         .HasColumnName("failure_reason")
                         .HasComment("Messaggio/codice di fallimento Stripe quando status = failed.");
 
+                    b.Property<bool>("IsExternal")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_external")
+                        .HasComment("Fatto dalla dashboard di Stripe e importato dal webhook.");
+
+                    b.Property<long?>("LedgerEntryId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("ledger_entry_id")
+                        .HasComment("Uscita del registro scritta per il rimborso; stornata se il circuito lo rifiuta.");
+
                     b.Property<DateTime>("OccurredAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("timestamp with time zone")
@@ -1123,6 +1811,13 @@ namespace Module.Payment.Infrastructure.Migrations
                         .HasColumnName("reason")
                         .HasDefaultValueSql("'booking_canceled'")
                         .HasComment("Motivo del rimborso, per report e per il parametro reason di Stripe.");
+
+                    b.Property<bool>("RefundsCommission")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("refunds_commission")
+                        .HasComment("Anche la commissione torna al cliente (solo pagamento in ritardo con la postazione già presa).");
 
                     b.Property<Guid?>("RequestedByUserId")
                         .HasColumnType("uuid")
@@ -1154,11 +1849,20 @@ namespace Module.Payment.Infrastructure.Migrations
                         .HasDefaultValueSql("now()")
                         .HasComment("Ultima modifica della riga.");
 
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.HasKey("Id")
                         .HasName("pk_payment_transaction_refunds");
 
                     b.HasIndex("ChargeId")
                         .HasDatabaseName("ix_payment_transaction_refunds_charge");
+
+                    b.HasIndex("LedgerEntryId")
+                        .HasDatabaseName("ix_transaction_refunds_ledger_entry_id");
 
                     b.HasIndex("PublicId")
                         .IsUnique()
@@ -1181,6 +1885,65 @@ namespace Module.Payment.Infrastructure.Migrations
                             t.HasComment("Un rimborso Stripe su una transazione online, con supporto al rimborso parziale.");
 
                             t.HasCheckConstraint("ck_payment_transaction_refunds_amount", "amount > 0 AND amount <= original_amount");
+                        });
+                });
+
+            modelBuilder.Entity("Module.Payment.Domain.Entities.StripeConnectState", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()")
+                        .HasComment("Creazione della riga.");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at")
+                        .HasComment("Oltre questo momento non vale più.");
+
+                    b.Property<Guid>("PropertyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("property_id")
+                        .HasComment("Stabilimento da collegare.");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("state")
+                        .HasComment("Valore casuale restituito al front e rimandato da Stripe.");
+
+                    b.Property<DateTime?>("UsedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("used_at")
+                        .HasComment("Usato: non vale più.");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id")
+                        .HasComment("Utente che ha avviato il collegamento.");
+
+                    b.HasKey("Id")
+                        .HasName("pk_payment_stripe_connect_states");
+
+                    b.HasIndex("ExpiresAt")
+                        .HasDatabaseName("ix_payment_stripe_connect_states_expires");
+
+                    b.HasIndex("State")
+                        .IsUnique()
+                        .HasDatabaseName("uq_payment_stripe_connect_states_state");
+
+                    b.ToTable("stripe_connect_states", "payment", t =>
+                        {
+                            t.HasComment("Valori state del collegamento OAuth a Stripe: creati dal server, legati a utente e stabilimento, validi 10 minuti, una volta sola.");
                         });
                 });
 
@@ -1433,13 +2196,20 @@ namespace Module.Payment.Infrastructure.Migrations
                         .HasFilter("reservation_public_id IS NOT NULL");
 
                     b.HasIndex("ReversesTransactionId")
-                        .HasDatabaseName("ix_wallet_transactions_reverses_transaction_id");
+                        .IsUnique()
+                        .HasDatabaseName("uq_payment_wallet_transactions_reverses")
+                        .HasFilter("reverses_transaction_id IS NOT NULL");
 
                     b.HasIndex("PropertyId", "OccurredAt")
                         .HasDatabaseName("ix_payment_wallet_transactions_property_date");
 
                     b.HasIndex("WalletId", "OccurredAt")
                         .HasDatabaseName("ix_payment_wallet_transactions_wallet_date");
+
+                    b.HasIndex("WalletId", "ResaleOfferRef", "MovementType")
+                        .IsUnique()
+                        .HasDatabaseName("uq_payment_wallet_transactions_resale_offer")
+                        .HasFilter("resale_offer_ref IS NOT NULL");
 
                     b.ToTable("wallet_transactions", "payment", t =>
                         {
@@ -1457,6 +2227,12 @@ namespace Module.Payment.Infrastructure.Migrations
                         .HasColumnName("id");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("AccountId")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("account_id")
+                        .HasComment("Conto Stripe collegato da cui arriva l'evento (acct_…); NULL per gli eventi della piattaforma.");
 
                     b.Property<short>("AttemptCount")
                         .ValueGeneratedOnAdd()
@@ -1490,6 +2266,11 @@ namespace Module.Payment.Infrastructure.Migrations
                         .HasColumnType("text")
                         .HasColumnName("failure_reason")
                         .HasComment("Motivo dell'ultimo fallimento; NULL quando processing_status non e' failed.");
+
+                    b.Property<DateTime?>("NextAttemptAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("next_attempt_at")
+                        .HasComment("Prossimo tentativo dopo un errore; NULL a tentativi finiti (evento da esaminare a mano).");
 
                     b.Property<string>("Payload")
                         .IsRequired()
@@ -1565,6 +2346,12 @@ namespace Module.Payment.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_payment_transaction_charges_connected_account");
 
+                    b.HasOne("Module.Payment.Domain.Entities.PaymentRequestLink", null)
+                        .WithMany()
+                        .HasForeignKey("RequestLinkId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_payment_transaction_charges_request_link");
+
                     b.Navigation("ConnectedAccount");
                 });
 
@@ -1574,7 +2361,6 @@ namespace Module.Payment.Infrastructure.Migrations
                         .WithMany()
                         .HasForeignKey("ConnectedAccountId")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
                         .HasConstraintName("fk_payment_customer_gateway_profiles_connected_account");
 
                     b.Navigation("ConnectedAccount");
@@ -1582,6 +2368,12 @@ namespace Module.Payment.Infrastructure.Migrations
 
             modelBuilder.Entity("Module.Payment.Domain.Entities.LedgerEntry", b =>
                 {
+                    b.HasOne("Module.Payment.Domain.Entities.LedgerEntry", null)
+                        .WithMany()
+                        .HasForeignKey("ReplacesEntryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_payment_ledger_entries_replaces_entry");
+
                     b.HasOne("Module.Payment.Domain.Entities.LedgerEntry", null)
                         .WithMany()
                         .HasForeignKey("ReversedEntryId")
@@ -1714,6 +2506,94 @@ namespace Module.Payment.Infrastructure.Migrations
                         .HasForeignKey("ChargeId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_payment_request_links_charge");
+
+                    b.OwnsMany("Module.Payment.Domain.Entities.PaymentRequestLinkAllocation", "Allocations", b1 =>
+                        {
+                            b1.Property<long>("Id")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("bigint")
+                                .HasColumnName("id");
+
+                            NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b1.Property<long>("Id"));
+
+                            b1.Property<decimal>("Amount")
+                                .HasColumnType("numeric(12,2)")
+                                .HasColumnName("amount")
+                                .HasComment("Parte dell'importo del link che va alla prenotazione.");
+
+                            b1.Property<string>("BookingNumberSnapshot")
+                                .HasMaxLength(40)
+                                .HasColumnType("character varying(40)")
+                                .HasColumnName("booking_number_snapshot")
+                                .HasComment("Numero della prenotazione, copiato da Booking.");
+
+                            b1.Property<DateTime>("CreatedAt")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("timestamp with time zone")
+                                .HasColumnName("created_at")
+                                .HasDefaultValueSql("now()")
+                                .HasComment("Creazione della riga.");
+
+                            b1.Property<string>("CustomerNameSnapshot")
+                                .HasMaxLength(200)
+                                .HasColumnType("character varying(200)")
+                                .HasColumnName("customer_name_snapshot")
+                                .HasComment("Nome del cliente della prenotazione, copiato da Booking.");
+
+                            b1.Property<Guid?>("CustomerPublicId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("customer_public_id")
+                                .HasComment("public_id del cliente a cui va l'incasso (chi paga, se indicato, altrimenti il cliente della prenotazione), copiato — nessuna FK.");
+
+                            b1.Property<long>("LinkId")
+                                .HasColumnType("bigint")
+                                .HasColumnName("link_id")
+                                .HasComment("Link di pagamento di gruppo a cui la quota appartiene.");
+
+                            b1.Property<Guid>("ReservationPublicId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("reservation_public_id")
+                                .HasComment("public_id di booking.booking_reservations, copiato — nessuna FK cross-schema; prenotazione che riceve la quota.");
+
+                            b1.Property<string>("SpotLabelsSnapshot")
+                                .HasMaxLength(500)
+                                .HasColumnType("character varying(500)")
+                                .HasColumnName("spot_labels_snapshot")
+                                .HasComment("Postazioni della prenotazione, copiate da Booking.");
+
+                            b1.Property<DateOnly?>("StayFrom")
+                                .HasColumnType("date")
+                                .HasColumnName("stay_from")
+                                .HasComment("Primo giorno della prenotazione.");
+
+                            b1.Property<DateOnly?>("StayTo")
+                                .HasColumnType("date")
+                                .HasColumnName("stay_to")
+                                .HasComment("Ultimo giorno della prenotazione.");
+
+                            b1.HasKey("Id")
+                                .HasName("pk_payment_request_link_allocations");
+
+                            b1.HasIndex("ReservationPublicId")
+                                .HasDatabaseName("ix_payment_request_link_allocations_reservation");
+
+                            b1.HasIndex("LinkId", "ReservationPublicId")
+                                .IsUnique()
+                                .HasDatabaseName("uq_payment_request_link_allocations_link_reservation");
+
+                            b1.ToTable("request_link_allocations", "payment", t =>
+                                {
+                                    t.HasComment("Quota di una prenotazione in un link di pagamento di gruppo: a pagamento riuscito ogni prenotazione riceve il suo incasso.");
+
+                                    t.HasCheckConstraint("ck_payment_request_link_allocations_amount", "amount > 0");
+                                });
+
+                            b1.WithOwner()
+                                .HasForeignKey("LinkId")
+                                .HasConstraintName("fk_request_link_allocations_request_links_link_id");
+                        });
+
+                    b.Navigation("Allocations");
 
                     b.Navigation("Charge");
                 });
@@ -1851,6 +2731,12 @@ namespace Module.Payment.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_payment_transaction_refunds_charge");
+
+                    b.HasOne("Module.Payment.Domain.Entities.LedgerEntry", null)
+                        .WithMany()
+                        .HasForeignKey("LedgerEntryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_payment_transaction_refunds_ledger_entry");
 
                     b.Navigation("Charge");
                 });

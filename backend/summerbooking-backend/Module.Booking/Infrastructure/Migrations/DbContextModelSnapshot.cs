@@ -41,7 +41,7 @@ namespace Module.Booking.Infrastructure.Migrations
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "booking", "listing_type", new[] { "standard", "agreement_price_list", "agreement_voucher" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "booking", "online_confirmation_state", new[] { "not_required", "pending", "confirmed", "rejected", "expired" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "booking", "participant_role", new[] { "viewer" });
-            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "booking", "payment_mode", new[] { "cash", "credit_card", "bank_transfer", "other" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "booking", "payment_mode", new[] { "cash", "credit_card", "bank_transfer", "other", "prepaid_card", "online_card", "paypal", "klarna", "satispay" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "booking", "resale_credit_entry", new[] { "earned", "reversed", "adjustment" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "booking", "resale_offer_state", new[] { "available", "reassigned", "withdrawn" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "booking", "resale_origin", new[] { "absence", "sharing", "absence_as_sharing" });
@@ -575,6 +575,114 @@ namespace Module.Booking.Infrastructure.Migrations
                     b.ToTable("entrances", "booking", t =>
                         {
                             t.HasComment("«Segnala ingresso»: il cliente è entrato su questa postazione in questo giorno. Una riga per riga di prenotazione e giorno.");
+                        });
+                });
+
+            modelBuilder.Entity("Module.Booking.Domain.Entities.BookingExtra", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("amount")
+                        .HasComment("Importo IVA compresa che si aggiunge al totale della prenotazione.");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()")
+                        .HasComment("Creazione della riga.");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_id")
+                        .HasComment("public_id di identity.access_users (chi l'ha aggiunto), copiato — nessuna FK cross-schema");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at")
+                        .HasComment("Soft-delete: extra tolto dal gestore, non conta più nel totale.");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("description")
+                        .HasComment("Descrizione dell'extra scritta dal gestore.");
+
+                    b.Property<DateOnly>("ExtraDate")
+                        .HasColumnType("date")
+                        .HasColumnName("extra_date")
+                        .HasComment("Giorno dell'extra (ora italiana).");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("note")
+                        .HasComment("Nota libera del gestore.");
+
+                    b.Property<Guid?>("PaymentEntryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("payment_entry_id")
+                        .HasComment("Movimento di Payment registrato quando l'extra è stato segnato pagato alla creazione, copiato — nessuna FK cross-schema; NULL = non pagato a parte.");
+
+                    b.Property<Guid>("PropertyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("property_id")
+                        .HasComment("public_id di catalog.properties, copiato — nessuna FK cross-schema");
+
+                    b.Property<Guid>("PublicId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("public_id")
+                        .HasDefaultValueSql("gen_random_uuid()")
+                        .HasComment("Id pubblico dell'extra nelle API.");
+
+                    b.Property<long>("ReservationId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("reservation_id")
+                        .HasComment("Prenotazione a cui l'extra si aggiunge.");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasDefaultValueSql("now()")
+                        .HasComment("Ultima modifica della riga.");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by_user_id")
+                        .HasComment("public_id di identity.access_users (chi l'ha modificato per ultimo), copiato — nessuna FK cross-schema");
+
+                    b.Property<decimal>("VatRate")
+                        .HasColumnType("numeric(5,2)")
+                        .HasColumnName("vat_rate")
+                        .HasComment("Aliquota IVA % scelta dal gestore (22, 10, 4 o 0).");
+
+                    b.HasKey("Id")
+                        .HasName("pk_booking_reservation_extras");
+
+                    b.HasIndex("PublicId")
+                        .IsUnique()
+                        .HasDatabaseName("uq_booking_reservation_extras_public_id");
+
+                    b.HasIndex("ReservationId")
+                        .HasDatabaseName("ix_booking_reservation_extras_reservation")
+                        .HasFilter("deleted_at IS NULL");
+
+                    b.ToTable("reservation_extras", "booking", t =>
+                        {
+                            t.HasComment("Extra di una prenotazione: voci aggiunte dal gestore che aumentano il dovuto, ciascuna con la sua aliquota IVA.");
+
+                            t.HasCheckConstraint("ck_booking_reservation_extras_amount", "amount > 0");
+
+                            t.HasCheckConstraint("ck_booking_reservation_extras_vat_rate", "vat_rate IN (22, 10, 4, 0)");
                         });
                 });
 
@@ -2151,6 +2259,13 @@ namespace Module.Booking.Infrastructure.Migrations
                         .HasDefaultValueSql("now()")
                         .HasComment("Creazione della riga.");
 
+                    b.Property<bool>("CreatedWithPaymentLink")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("created_with_payment_link")
+                        .HasComment("Fatta dal gestionale e mandata al cliente con un link di pagamento nato con lei (filtro «Online» della pagina Prenotazioni). Resta anche se il link scade o si annulla.");
+
                     b.Property<string>("Currency")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
@@ -2195,6 +2310,13 @@ namespace Module.Booking.Infrastructure.Migrations
                         .HasDefaultValue(0m)
                         .HasColumnName("discount")
                         .HasComment("Totale sconti/voucher applicati (valore assoluto negativo o 0); dettaglio su booking_discounts.");
+
+                    b.Property<decimal>("ExtrasTotal")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("numeric(12,2)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("extras_total")
+                        .HasComment("Somma degli extra non eliminati (booking.reservation_extras), già compresa in total; si aggiunge anche al prezzo forzato.");
 
                     b.Property<bool>("HasSeasonalPass")
                         .ValueGeneratedOnAdd()
@@ -2419,7 +2541,7 @@ namespace Module.Booking.Infrastructure.Migrations
                         .HasColumnType("numeric(12,2)")
                         .HasDefaultValue(0m)
                         .HasColumnName("total")
-                        .HasComment("Totale dovuto = subtotal + surcharge + discount; calcolato dal motore prezzo server-side.");
+                        .HasComment("Totale dovuto = subtotal + surcharge + discount (o price_override) + extras_total; calcolato dal motore prezzo server-side.");
 
                     b.Property<DateTime>("UpdatedAt")
                         .ValueGeneratedOnAdd()
@@ -2995,6 +3117,18 @@ namespace Module.Booking.Infrastructure.Migrations
                         .HasConstraintName("fk_booking_entrances_line");
 
                     b.Navigation("BookingLine");
+                });
+
+            modelBuilder.Entity("Module.Booking.Domain.Entities.BookingExtra", b =>
+                {
+                    b.HasOne("Module.Booking.Domain.Entities.Reservation", "Reservation")
+                        .WithMany()
+                        .HasForeignKey("ReservationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_booking_reservation_extras_reservation");
+
+                    b.Navigation("Reservation");
                 });
 
             modelBuilder.Entity("Module.Booking.Domain.Entities.BookingGroupMember", b =>

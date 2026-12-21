@@ -22,7 +22,10 @@ public static class BookingRules
 	public const int ExportMaxRows = 20_000;
 	public static readonly IReadOnlySet<string> DayParts = Shared.Contracts.Catalog.DayParts.All;
 	public static readonly IReadOnlySet<string> AdjustmentTypes = new HashSet<string> { "percentage", "amount" };
-	public static readonly IReadOnlySet<string> PaymentModes = new HashSet<string> { "cash", "credit_card", "bank_transfer", "other" };
+	public static readonly IReadOnlySet<string> PaymentModes = Shared.Contracts.Payment.PaymentModeCodes.Manual;
+
+	/// <summary>Lunghezza massima della nota di un incasso.</summary>
+	public const int PaymentNoteMaxLength = 500;
 	public static readonly IReadOnlySet<string> PaymentStatuses = Domain.PaymentStatuses.All;
 	public static readonly IReadOnlySet<int> PageSizes = new HashSet<int> { 10, 20, 25, 50, 100, 200, 300 };
 	public static readonly IReadOnlySet<string> SortFields = new HashSet<string> { "from", "bookingNumber", "total", "balanceDue", "createdAt", "deletedAt" };
@@ -135,21 +138,36 @@ public sealed class RecordPaymentValidator : AbstractValidator<RecordPaymentRequ
 	public RecordPaymentValidator()
 	{
 		RuleFor(x => x.Amount).GreaterThan(0m).LessThanOrEqualTo(1_000_000m).Must(a => decimal.Round(a, 2) == a).WithErrorCode(ValidationErrorCodes.Invalid);
-		RuleFor(x => x.Mode).Must(m => BookingRules.PaymentModes.Contains(m)).WithErrorCode(ValidationErrorCodes.Invalid);
+		RuleFor(x => x.Mode).Must(m => m is null || BookingRules.PaymentModes.Contains(m)).WithErrorCode(ValidationErrorCodes.Invalid);
+		RuleFor(x => x.Note).MaximumLength(BookingRules.PaymentNoteMaxLength).WithErrorCode(ValidationErrorCodes.MaxLength);
 	}
 }
 
 public sealed class MarkPaidValidator : AbstractValidator<MarkPaidRequest>
 {
 	public MarkPaidValidator()
-		=> RuleFor(x => x.Mode).Must(m => BookingRules.PaymentModes.Contains(m)).WithErrorCode(ValidationErrorCodes.Invalid);
+		=> RuleFor(x => x.Mode).Must(m => m is null || BookingRules.PaymentModes.Contains(m)).WithErrorCode(ValidationErrorCodes.Invalid);
 }
 
 public sealed class DeleteReservationsValidator : AbstractValidator<DeleteReservationsRequest>
 {
 	public DeleteReservationsValidator()
-		=> RuleFor(x => x.Ids).NotEmpty().Must(i => i.Count <= BulkIdsRequest.MaxIds)
+	{
+		RuleFor(x => x.Ids).NotEmpty().Must(i => i.Count <= BulkIdsRequest.MaxIds)
 				.WithErrorCode(ValidationErrorCodes.MaxItems).WithState(_ => BookingRules.MaxItemsArgs(BulkIdsRequest.MaxIds));
+		// il voucher è al posto del rimborso e degli incassi eliminati: con l'uno o con gli altri la richiesta non ha senso
+		RuleFor(x => x.VoucherPercentage)
+			.Must((x, p) => p is not { } value || value > 0 && value <= 100 && decimal.Round(value, 2) == value && !x.Refund && !x.DeletePayments)
+			.WithErrorCode(ValidationErrorCodes.Invalid);
+		RuleFor(x => x.RefundMode)
+			.Must((x, mode) => mode is null || x.Refund && Shared.Contracts.Payment.PaymentModeCodes.Manual.Contains(mode))
+			.WithErrorCode(ValidationErrorCodes.Invalid);
+		RuleFor(x => x.VoucherEmails)
+			.Must((x, emails) => emails is null || x.VoucherPercentage is not null && emails.Count <= x.Ids.Count
+				&& emails.Select(e => e.ReservationId).Distinct().Count() == emails.Count && emails.All(e => x.Ids.Contains(e.ReservationId)))
+			.WithErrorCode(ValidationErrorCodes.Invalid);
+		RuleForEach(x => x.VoucherEmails).ChildRules(e => e.RuleFor(v => v.Email).NotEmpty().OptionalEmail());
+	}
 }
 
 public sealed class CleanupMoveValidator : AbstractValidator<CleanupMoveRequest>
@@ -214,10 +232,24 @@ public sealed class GroupPaymentValidator : AbstractValidator<GroupPaymentReques
 	public GroupPaymentValidator()
 	{
 		RuleFor(x => x.Amount).GreaterThan(0m).LessThanOrEqualTo(1_000_000m).Must(a => decimal.Round(a, 2) == a).WithErrorCode(ValidationErrorCodes.Invalid);
-		RuleFor(x => x.Mode).Must(m => BookingRules.PaymentModes.Contains(m)).WithErrorCode(ValidationErrorCodes.Invalid);
+		RuleFor(x => x.Mode).Must(m => m is null || BookingRules.PaymentModes.Contains(m)).WithErrorCode(ValidationErrorCodes.Invalid);
 		RuleFor(x => x.ReservationIds).Must(i => i is null || i.Count > 0).WithErrorCode(ValidationErrorCodes.Invalid)
 			.Must(i => i is null || i.Count <= BulkIdsRequest.MaxIds)
 			.WithErrorCode(ValidationErrorCodes.MaxItems).WithState(_ => BookingRules.MaxItemsArgs(BulkIdsRequest.MaxIds));
+	}
+}
+
+public sealed class CreateGroupPaymentLinkValidator : AbstractValidator<CreateGroupPaymentLinkRequest>
+{
+	public CreateGroupPaymentLinkValidator()
+	{
+		RuleFor(x => x.Amount).GreaterThan(0m).LessThanOrEqualTo(1_000_000m).Must(a => decimal.Round(a, 2) == a).WithErrorCode(ValidationErrorCodes.Invalid);
+		RuleFor(x => x.ReservationIds).Must(i => i is null || i.Count > 0).WithErrorCode(ValidationErrorCodes.Invalid)
+			.Must(i => i is null || i.Count <= BulkIdsRequest.MaxIds)
+			.WithErrorCode(ValidationErrorCodes.MaxItems).WithState(_ => BookingRules.MaxItemsArgs(BulkIdsRequest.MaxIds));
+		RuleFor(x => x.Email).MaximumLength(254).WithErrorCode(ValidationErrorCodes.MaxLength)
+			.EmailAddress().WithErrorCode(ValidationErrorCodes.Invalid).When(x => !string.IsNullOrWhiteSpace(x.Email));
+		RuleFor(x => x.Language).Must(l => l is null || Shared.Localization.SupportedLanguages.TryParse(l, out _)).WithErrorCode(ValidationErrorCodes.Invalid);
 	}
 }
 
@@ -311,6 +343,9 @@ public sealed class ReservationQueryValidator : AbstractValidator<ReservationQue
 
 public sealed class OnlineReservationValidator : AbstractValidator<OnlineReservationRequest>
 {
+	/// <summary>Tavoli al massimo in una prenotazione online.</summary>
+	public const int OnlineTablesMax = 10;
+
 	public OnlineReservationValidator()
 	{
 		RuleFor(x => x.Customer).NotNull();
@@ -322,8 +357,12 @@ public sealed class OnlineReservationValidator : AbstractValidator<OnlineReserva
 			.WithErrorCode(ValidationErrorCodes.EndBeforeStart).OverridePropertyName("to");
 		RuleFor(x => x.DayPart).Must(p => p is null || BookingRules.DayParts.Contains(p)).WithErrorCode(ValidationErrorCodes.Invalid);
 		RuleFor(x => x.Spots).NotNull().Must(s => s.Count <= BookingRules.MaxSpots).WithErrorCode(ValidationErrorCodes.Invalid);
-		RuleFor(x => x).Must(x => x.Spots is { Count: > 0 } || x.Services is { Count: > 0 }).WithErrorCode(ValidationErrorCodes.Required)
-			.OverridePropertyName("spots");
+		RuleFor(x => x).Must(x => x.Spots is { Count: > 0 } || x.Services is { Count: > 0 } || x.Tables is { Count: > 0 })
+			.WithErrorCode(ValidationErrorCodes.Required).OverridePropertyName("spots");
+		RuleFor(x => x.Tables).Must(t => t is null || (t.Count <= OnlineTablesMax && t.All(i => i.Covers is >= 1 and <= 100)))
+			.WithErrorCode(ValidationErrorCodes.Invalid);
+		RuleFor(x => x).Must(x => (x.Tables ?? []).All(t => t.Date >= x.From && t.Date <= x.To))
+			.WithErrorCode(ValidationErrorCodes.OutOfRange).OverridePropertyName("tables");
 		RuleFor(x => x.Spots).Must(s => s is null || s.Select(i => i.SpotId).Distinct().Count() == s.Count).WithErrorCode(ValidationErrorCodes.Invalid);
 		RuleFor(x => x.PaymentMethod).NotEmpty().MaximumLength(40);
 		RuleFor(x => x.DiscountCode).MaximumLength(100);
@@ -332,6 +371,12 @@ public sealed class OnlineReservationValidator : AbstractValidator<OnlineReserva
 			.WithErrorCode(ValidationErrorCodes.Invalid);
 		RuleFor(x => x).Must(x => (x.Services ?? []).All(s => s.Date is null || (s.Date >= x.From && s.Date <= x.To)))
 			.WithErrorCode(ValidationErrorCodes.OutOfRange).OverridePropertyName("services");
+		RuleFor(x => x.Channel).Must(c => c is null or "site" or "iframe" or "app").WithErrorCode(ValidationErrorCodes.Invalid);
+		RuleFor(x => x.SavedCardId).MaximumLength(255);
+		RuleFor(x => x.PrepaidCard).NotNull().WithErrorCode(ValidationErrorCodes.Required)
+			.When(x => x.PaymentMethod == Shared.Contracts.Catalog.OnlinePaymentMethods.PayAtPropertyPrepaid);
+		RuleFor(x => x.PrepaidCard!.Number).NotEmpty().MaximumLength(40).When(x => x.PrepaidCard is not null);
+		RuleFor(x => x.PrepaidCard!.Email).NotEmpty().OptionalEmail().When(x => x.PrepaidCard is not null);
 	}
 }
 
@@ -350,7 +395,7 @@ public sealed class ReservationTableQueryValidator : TableQueryValidator
 	}
 }
 
-/// <summary>Tabella della pagina Prenotazioni: fra i filtri solo il periodo, ogni giorno una volta sola.</summary>
+/// <summary>Tabella della pagina Prenotazioni: periodo, «In scadenza», «Online» e «Tipologia prenotazioni», ognuno una volta sola.</summary>
 public sealed class BookingListQueryValidator : TableQueryValidator
 {
 	public BookingListQueryValidator() : base(BookingListFields.Sortable, BookingListFields.Filters)
@@ -400,6 +445,9 @@ public static class ReservationTableFilters
 			ReservationTableFields.AgreementBooking => f.Value.All(v => v is ReservationTableFields.Yes or ReservationTableFields.No),
 			ReservationTableFields.IdAffiliatedHotel => f.Value.All(v => Guid.TryParse(v, out _)),
 			ReservationTableFields.PaymentStatus => f.Value.All(PaymentStatuses.All.Contains),
+			BookingListFields.Expiring => f.Value.Count == 1 && ExpiringFilters.Days.ContainsKey(f.Value[0]),
+			BookingListFields.Online => f.Value.Distinct().Count() == f.Value.Count && f.Value.All(OnlineFilters.All.Contains),
+			BookingListFields.ReservationKind => f.Value.Count == 1 && ReservationKindFilters.All.Contains(f.Value[0]),
 			_ => false,
 		});
 	}
@@ -475,5 +523,28 @@ public sealed class CreditAdjustmentValidator : AbstractValidator<CreditAdjustme
 		RuleFor(x => x.Units).InclusiveBetween(-100_000, 100_000);
 		RuleFor(x => x.Amount).InclusiveBetween(-100_000m, 100_000m).Must(a => decimal.Round(a, 2) == a).WithErrorCode(ValidationErrorCodes.Invalid);
 		RuleFor(x => x.Note).MaximumLength(255);
+	}
+}
+
+public sealed class CreateExtraValidator : AbstractValidator<CreateExtraRequest>
+{
+	public CreateExtraValidator()
+	{
+		RuleFor(x => x.Description).NotEmpty().MaximumLength(Domain.Entities.BookingExtra.DescriptionMaxLength);
+		RuleFor(x => x.Amount).GreaterThan(0m).LessThanOrEqualTo(1_000_000m).Must(a => decimal.Round(a, 2) == a).WithErrorCode(ValidationErrorCodes.Invalid);
+		RuleFor(x => x.VatRate).Must(v => v is null || Domain.Entities.BookingExtra.VatRates.Contains(v.Value)).WithErrorCode(ValidationErrorCodes.Invalid);
+		RuleFor(x => x.Note).MaximumLength(Domain.Entities.BookingExtra.NoteMaxLength);
+		RuleFor(x => x.Mode).Must(m => m is null || BookingRules.PaymentModes.Contains(m)).WithErrorCode(ValidationErrorCodes.Invalid);
+	}
+}
+
+public sealed class UpdateExtraValidator : AbstractValidator<UpdateExtraRequest>
+{
+	public UpdateExtraValidator()
+	{
+		RuleFor(x => x.Description).NotEmpty().MaximumLength(Domain.Entities.BookingExtra.DescriptionMaxLength);
+		RuleFor(x => x.Amount).GreaterThan(0m).LessThanOrEqualTo(1_000_000m).Must(a => decimal.Round(a, 2) == a).WithErrorCode(ValidationErrorCodes.Invalid);
+		RuleFor(x => x.VatRate).Must(v => v is null || Domain.Entities.BookingExtra.VatRates.Contains(v.Value)).WithErrorCode(ValidationErrorCodes.Invalid);
+		RuleFor(x => x.Note).MaximumLength(Domain.Entities.BookingExtra.NoteMaxLength);
 	}
 }

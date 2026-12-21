@@ -57,8 +57,7 @@ public sealed class LedgerEntryConfiguration : IEntityTypeConfiguration<LedgerEn
 		builder.Property(x => x.PaymentMode)
 			.HasColumnName("payment_mode")
 			.HasColumnType("payment.payment_mode")
-			.HasDefaultValueSql("'other'")
-			.HasComment("Modalità con cui è avvenuto il movimento; NULL sui movimenti importati non normalizzabili.");
+			.HasComment("Modalità con cui è avvenuto il movimento; NULL se il gestore non l'ha indicata o sui movimenti importati non normalizzabili.");
 
 		builder.Property(x => x.Source)
 			.HasColumnName("source")
@@ -151,6 +150,25 @@ public sealed class LedgerEntryConfiguration : IEntityTypeConfiguration<LedgerEn
 			.HasMaxLength(120)
 			.HasComment("Chiave dei movimenti che la stessa operazione non deve creare due volte (rimborsi di richieste contemporanee); unica nello stabilimento.");
 
+		builder.Property(x => x.Note)
+			.HasColumnName("note")
+			.HasMaxLength(500)
+			.HasComment("Nota libera del gestore sul movimento.");
+
+		builder.Property(x => x.BookingNumberSnapshot)
+			.HasColumnName("booking_number_snapshot")
+			.HasMaxLength(40)
+			.HasComment("Numero della prenotazione copiato da Booking per l'elenco «Transazioni» (ricerca e ordinamento senza join fra schemi).");
+
+		builder.Property(x => x.SpotLabelsSnapshot)
+			.HasColumnName("spot_labels_snapshot")
+			.HasMaxLength(500)
+			.HasComment("Postazioni della prenotazione copiate da Booking, separate da virgola, per l'elenco «Transazioni».");
+
+		builder.Property(x => x.ReplacesEntryId)
+			.HasColumnName("replaces_entry_id")
+			.HasComment("Modifica: id del movimento sostituito da questa riga (quello sostituito ha il suo storno). Al massimo una sostituzione per movimento.");
+
 		builder.Property(x => x.CreatedAt).HasColumnName("created_at").HasDefaultValueSql("now()").IsRequired()
 			.HasComment("Creazione della riga.");
 		builder.Property(x => x.UpdatedAt).HasColumnName("updated_at").HasDefaultValueSql("now()").IsRequired()
@@ -193,6 +211,17 @@ public sealed class LedgerEntryConfiguration : IEntityTypeConfiguration<LedgerEn
 			.IsUnique()
 			.HasFilter("idempotency_key IS NOT NULL")
 			.HasDatabaseName("uq_payment_ledger_entries_idempotency_key");
+
+		builder.HasOne<LedgerEntry>()
+			.WithMany()
+			.HasForeignKey(x => x.ReplacesEntryId)
+			.HasConstraintName("fk_payment_ledger_entries_replaces_entry")
+			.OnDelete(DeleteBehavior.Restrict);
+
+		builder.HasIndex(x => x.ReplacesEntryId)
+			.IsUnique()
+			.HasFilter("replaces_entry_id IS NOT NULL")
+			.HasDatabaseName("uq_payment_ledger_entries_replaces_entry");
 
 		builder.OwnsMany(x => x.Lines, lines => LedgerEntryLineConfiguration.Configure(lines));
 	}

@@ -270,6 +270,8 @@ Correzioni rispetto al legacy:
 - **Legacy**: nessuno (campo nuovo).
 - **Nota**: campo aggiunto il 2026-10-25 (migration ServicesCatalog).
 - **Descrizione**: Aliquota IVA in percentuale; NULL = esente, con la natura in vat_nature.
+- **Migrazione**: `percentIVA` vuota o 0 → 22%; un'aliquota non ammessa per il Paese → la più vicina fra quelle
+  ammesse, a parità la più alta (8 e 9 → 10, 21 → 22; decisione del committente del 2026-12-16).
 - **Tipo**: `numeric(5,2)`.
 - **Default**: nessuno.
 - **Nullabile**: Sì.

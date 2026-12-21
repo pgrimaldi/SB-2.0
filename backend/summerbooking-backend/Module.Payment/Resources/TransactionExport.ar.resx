@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+    <data name="Title" xml:space="preserve">
+    <value>المعاملات</value>
+  </data>
+  <data name="SheetName" xml:space="preserve">
+    <value>المعاملات</value>
+  </data>
+  <data name="PrintedAt" xml:space="preserve">
+    <value>طُبع في {0}</value>
+  </data>
+  <data name="Empty" xml:space="preserve">
+    <value>لا توجد معاملات</value>
+  </data>
+  <data name="Page" xml:space="preserve">
+    <value>صفحة</value>
+  </data>
+  <data name="Column_Date" xml:space="preserve">
+    <value>التاريخ</value>
+  </data>
+  <data name="Column_BookingNumber" xml:space="preserve">
+    <value>الحجز</value>
+  </data>
+  <data name="Column_Customer" xml:space="preserve">
+    <value>العميل</value>
+  </data>
+  <data name="Column_Spots" xml:space="preserve">
+    <value>الأماكن</value>
+  </data>
+  <data name="Column_Type" xml:space="preserve">
+    <value>النوع</value>
+  </data>
+  <data name="Column_Mode" xml:space="preserve">
+    <value>طريقة الدفع</value>
+  </data>
+  <data name="Column_Amount" xml:space="preserve">
+    <value>المبلغ</value>
+  </data>
+  <data name="Column_Note" xml:space="preserve">
+    <value>ملاحظة</value>
+  </data>
+  <data name="Column_Operator" xml:space="preserve">
+    <value>سجّلها</value>
+  </data>
+  <data name="Type_deposit" xml:space="preserve">
+    <value>عربون</value>
+  </data>
+  <data name="Type_payment" xml:space="preserve">
+    <value>دفعة</value>
+  </data>
+  <data name="Type_refund" xml:space="preserve">
+    <value>استرداد</value>
+  </data>
+  <data name="Type_top_up" xml:space="preserve">
+    <value>شحن البطاقة</value>
+  </data>
+  <data name="Mode_cash" xml:space="preserve">
+    <value>نقدًا</value>
+  </data>
+  <data name="Mode_credit_card" xml:space="preserve">
+    <value>بطاقة (نقطة بيع)</value>
+  </data>
+  <data name="Mode_bank_transfer" xml:space="preserve">
+    <value>تحويل بنكي</value>
+  </data>
+  <data name="Mode_other" xml:space="preserve">
+    <value>أخرى</value>
+  </data>
+  <data name="Mode_prepaid_card" xml:space="preserve">
+    <value>بطاقة مسبقة الدفع</value>
+  </data>
+  <data name="Mode_online_card" xml:space="preserve">
+    <value>بطاقة (عبر الإنترنت)</value>
+  </data>
+  <data name="Mode_paypal" xml:space="preserve">
+    <value>PayPal</value>
+  </data>
+  <data name="Mode_klarna" xml:space="preserve">
+    <value>Klarna</value>
+  </data>
+  <data name="Mode_satispay" xml:space="preserve">
+    <value>Satispay</value>
+  </data>
+  <data name="Mode_none" xml:space="preserve">
+    <value>بدون طريقة</value>
+  </data>
+  <data name="Total_In" xml:space="preserve">
+    <value>إجمالي المداخيل</value>
+  </data>
+  <data name="Total_Out" xml:space="preserve">
+    <value>إجمالي المصاريف</value>
+  </data>
+  <data name="Total_Net" xml:space="preserve">
+    <value>الصافي</value>
+  </data>
+  <data name="Total_Mode" xml:space="preserve">
+    <value>إجمالي {0}</value>
+  </data>
+</root>

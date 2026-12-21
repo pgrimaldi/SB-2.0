@@ -37,6 +37,8 @@ public sealed class OnlineBookingSettings : IAuditable, ISoftDeletable
 	public List<OnlinePaymentMethod> EnabledPaymentMethods { get; private set; } = new();
 	/// <summary>Ore prima del giorno prenotato (dalla mezzanotte) in cui la prenotazione online di postazioni si chiude; null = mai.</summary>
 	public short? OnlineBookingBlockHours { get; private set; }
+	/// <summary>Percentuale dell'acconto online (metodo deposit_half), uguale per postazioni, servizi e tavoli.</summary>
+	public short DepositPercent { get; private set; } = DefaultDepositPercent;
 	public DateTime CreatedAt { get; private set; }
 	public DateTime UpdatedAt { get; private set; }
 	public DateTime? DeletedAt { get; private set; }
@@ -79,6 +81,17 @@ public sealed class OnlineBookingSettings : IAuditable, ISoftDeletable
 
 	/// <summary>Ore ammesse per la chiusura anticipata della prenotazione online.</summary>
 	public static readonly IReadOnlySet<short> BlockHours = new HashSet<short> { 3, 5, 8, 12, 24, 48, 72 };
+
+	public const short DefaultDepositPercent = 50;
+	public const short MinDepositPercent = 10;
+	public const short MaxDepositPercent = 90;
+
+	public void SetDepositPercent(short percent)
+	{
+		if (percent is < MinDepositPercent or > MaxDepositPercent)
+			throw new ArgumentOutOfRangeException(nameof(percent), "Percentuale dell'acconto non ammessa.");
+		DepositPercent = percent;
+	}
 
 	public void SetOnlineBookingBlock(short? hours)
 	{

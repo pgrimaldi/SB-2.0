@@ -36,12 +36,21 @@ public sealed class TrashService
 	private readonly IDiscountRedemption _redemptions;
 	private readonly IReservationReceipts _receipts;
 	private readonly SpotDirectory _spots;
+	private readonly IOnlineCardPayments _cards;
+	private readonly ICancellationVouchers _vouchers;
+	private readonly IPropertyDirectory _properties;
+	private readonly BookingMessages _messages;
 
 	public TrashService(
 		IReservationRepository reservations, IReservationPayments payments, IUserDirectory users, BookingScope scope, BookingAudit audit,
 		DeleteReservationsValidator deleteValidator, CleanupMoveValidator cleanupValidator, BulkIdsValidator idsValidator, SharingLedger sharing, IDiscountRedemption redemptions,
-		IReservationReceipts receipts, SpotDirectory spots)
+		IReservationReceipts receipts, SpotDirectory spots, IOnlineCardPayments cards, ICancellationVouchers vouchers, IPropertyDirectory properties,
+		BookingMessages messages)
 	{
+		_cards = cards;
+		_vouchers = vouchers;
+		_properties = properties;
+		_messages = messages;
 		_spots = spots;
 		_receipts = receipts;
 		_sharing = sharing;
@@ -60,7 +69,9 @@ public sealed class TrashService
 	/// «Elimina» dalla pagina Prenotazioni: una scelta sola per tutta la selezione. Con il rimborso si rimborsano gli
 	/// incassi (uscita di cassa con lo stesso metodo; quelli online con carta restano da rimborsare a mano) e l'annullo
 	/// degli scontrini è obbligatorio. Gli scontrini si annullano in Fiskaly; quelli che non si possono annullare restano
-	/// contati in <c>ReceiptsVoidPending</c>.
+	/// contati in <c>ReceiptsVoidPending</c>. Al posto del rimborso il voucher: alle prenotazioni con un incasso un codice
+	/// sconto di una percentuale del prezzo, valido fino al 31 dicembre, mandato per email al cliente (o all'indirizzo dato
+	/// dal gestore, obbligatorio se il cliente non ha l'email).
 	/// </summary>
 	public async Task<DeleteResultDto> DeleteAsync(DeleteReservationsRequest request, CancellationToken ct = default)
 	{
@@ -71,11 +82,22 @@ public sealed class TrashService
 			throw DomainException.Forbidden(BookingErrors.RefundForbidden);
 		if (request.Refund && !request.VoidReceipts)
 			throw DomainException.Unprocessable(BookingErrors.RefundRequiresVoidReceipts);
+		if (request.DeletePayments && !_scope.CanVoidPayments)
+			throw DomainException.Forbidden(BookingErrors.DeletePaymentsForbidden);
+		if (request.DeletePayments && request.Refund)
+			throw DomainException.Unprocessable(BookingErrors.DeletePaymentsWithRefund);
+		if (request.VoucherPercentage is not null && !_scope.CanRefund)
+			throw DomainException.Forbidden(BookingErrors.VoucherForbidden);
+		var voucherEmails = (request.VoucherEmails ?? []).ToDictionary(e => e.ReservationId, e => e.Email.Trim());
+		var today = _scope.Today;
+		var voucherUntil = new DateOnly(today.Year, 12, 31);
+		var vouchers = new List<DeletedReservationVoucherDto>();
+		string? propertyName = null;
 
 		var propertyId = _scope.PropertyId;
 		var succeeded = new List<Guid>();
 		var failed = new List<BulkFailure>();
-		decimal refunded = 0, pending = 0;
+		decimal refunded = 0, pending = 0, pendingManual = 0;
 		int receiptsVoided = 0, receiptsPending = 0;
 		foreach (var id in request.Ids.Distinct())
 		{
@@ -90,14 +112,33 @@ public sealed class TrashService
 				continue;
 			}
 			var paid = reservation.Paid;
+			var voucherAmount = request.VoucherPercentage is { } percent && paid > 0
+				? decimal.Round(reservation.Total * percent / 100m, 2, MidpointRounding.AwayFromZero) : 0m;
+			string? voucherEmail = null;
+			if (voucherAmount > 0)
+			{
+				voucherEmail = voucherEmails.GetValueOrDefault(id) ?? await _messages.CustomerEmailAsync(reservation, ct);
+				if (voucherEmail is null)
+				{
+					failed.Add(new BulkFailure(id, BookingErrors.VoucherEmailRequired));
+					continue;
+				}
+			}
 			await MoveToTrashAsync(reservation, ct);
+			var voucher = voucherAmount > 0
+				? await _vouchers.IssueAsync(propertyId, reservation.PublicId, reservation.BookingNumber, voucherAmount, today, voucherUntil, _scope.UserId, ct)
+				: null;
 			ReservationRefundResult? refund = null;
 			if (request.Refund && paid > 0)
 			{
-				refund = await _payments.RefundAllAsync(propertyId, reservation.PublicId, PaymentLabels.Of(reservation), ct);
+				refund = await _payments.RefundAllAsync(propertyId, reservation.PublicId, PaymentLabels.Of(reservation), ct, request.RefundMode);
 				refunded += refund.Refunded;
 				pending += refund.PendingOnline;
+				pendingManual += refund.PendingManual;
 			}
+			var paymentsDeleted = request.DeletePayments
+				? await _payments.DeleteAllAsync(propertyId, reservation.PublicId, PaymentLabels.Of(reservation), ct)
+				: 0;
 			ReceiptVoidResult? receipts = null;
 			if (request.VoidReceipts)
 			{
@@ -107,15 +148,24 @@ public sealed class TrashService
 					receiptsPending++;
 			}
 			await tx.CommitAsync(ct);
+			var emailSent = false;
+			if (voucher is not null)
+			{
+				propertyName ??= (await _properties.FindManyAsync([propertyId], ct)).GetValueOrDefault(propertyId)?.Name ?? "";
+				emailSent = await _messages.TrySendVoucherAsync(reservation, propertyName, voucherEmail!, voucher, ct);
+				vouchers.Add(new DeletedReservationVoucherDto(id, reservation.BookingNumber, voucher.Code, voucher.Amount, voucher.ValidUntil, voucherEmail!, emailSent));
+			}
 			await _audit.RecordAsync(AuditActionCodes.Booking.ReservationTrashed, reservation, new Dictionary<string, object?>
 			{
 				["refund"] = request.Refund, ["voidReceipts"] = request.VoidReceipts, ["receiptsVoided"] = receipts?.Voided ?? 0,
 				["receiptsVoidPending"] = receipts is { } rv && (!rv.Available || rv.Pending > 0), ["refunded"] = refund?.Refunded ?? 0,
 				["refundPendingOnline"] = refund?.PendingOnline ?? 0, ["total"] = reservation.Total, ["paid"] = paid,
+				["paymentsDeleted"] = paymentsDeleted, ["voucherPercentage"] = request.VoucherPercentage, ["voucherCode"] = voucher?.Code,
+				["voucherAmount"] = voucher?.Amount, ["voucherEmailSent"] = voucher is null ? null : emailSent,
 			}, ct: ct);
 			succeeded.Add(id);
 		}
-		return new DeleteResultDto(succeeded, failed, refunded, pending, receiptsVoided, receiptsPending);
+		return new DeleteResultDto(succeeded, failed, refunded, pending, receiptsVoided, receiptsPending, vouchers, pendingManual);
 	}
 
 	/// <summary>
@@ -186,6 +236,13 @@ public sealed class TrashService
 				failed.Add(new BulkFailure(id, BookingErrors.SpotUnavailable, conflict));
 				continue;
 			}
+			// il cliente ha già speso il voucher dato al posto del rimborso: la prenotazione non torna anche pagata
+			if (await _vouchers.IsUsedAsync(propertyId, id, ct))
+			{
+				failed.Add(new BulkFailure(id, BookingErrors.VoucherAlreadyUsed));
+				continue;
+			}
+			var voucherRevoke = CancellationVoucherRevoke.None;
 			try
 			{
 				var lineIds = reservation.Lines.Select(l => l.Id).ToList();
@@ -204,6 +261,7 @@ public sealed class TrashService
 				await _sharing.PublishPendingAsync(ct);
 				if (reservation.Discounts.Select(d => d.DiscountId).FirstOrDefault(d => d is not null) is { } discount)
 					await _redemptions.TryRedeemAsync(reservation.PropertyId, discount, ct);
+				voucherRevoke = await _vouchers.RevokeAsync(propertyId, id, ct);
 			}
 			catch (DomainException ex) when (ex.Code == BookingErrors.SpotUnavailable)
 			{
@@ -213,8 +271,12 @@ public sealed class TrashService
 				found = (await _reservations.GetManyAsync(propertyId, request.Ids.Distinct().ToList(), trashed: true, ct)).ToDictionary(r => r.PublicId);
 				continue;
 			}
-			await _audit.RecordAsync(AuditActionCodes.Booking.ReservationRestored, reservation,
-				new Dictionary<string, object?> { ["paid"] = reservation.Paid, ["balanceDue"] = reservation.BalanceDue }, ct: ct);
+			await _audit.RecordAsync(AuditActionCodes.Booking.ReservationRestored, reservation, new Dictionary<string, object?>
+			{
+				["paid"] = reservation.Paid, ["balanceDue"] = reservation.BalanceDue,
+				["voucherRevoked"] = voucherRevoke == CancellationVoucherRevoke.Revoked,
+				["voucherAlreadyUsed"] = voucherRevoke == CancellationVoucherRevoke.AlreadyUsed,
+			}, ct: ct);
 			succeeded.Add(id);
 		}
 		return new BulkResult(succeeded, failed);
@@ -285,6 +347,8 @@ public sealed class TrashService
 		_reservations.Trash(reservation, _scope.UtcNow);
 		await _reservations.SaveChangesAsync(ct);
 		await _sharing.PublishPendingAsync(ct);
+		// i link di pagamento ancora da pagare si annullano e le carte bloccate a garanzia si sbloccano
+		await _cards.CancelCheckoutAsync(reservation.PropertyId, reservation.PublicId, ct);
 		// annullata: il suo utilizzo del codice sconto torna disponibile (al ripristino si riprende se c'è ancora posto)
 		if (reservation.Discounts.Select(d => d.DiscountId).FirstOrDefault(d => d is not null) is { } discount)
 			await _redemptions.ReleaseAsync(reservation.PropertyId, discount, ct);

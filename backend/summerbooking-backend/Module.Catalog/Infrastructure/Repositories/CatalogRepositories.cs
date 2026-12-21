@@ -179,6 +179,12 @@ public sealed class PropertyRepository : IPropertyRepository
 			.Where(p => p.PublicId == publicId)
 			.Select(p => (long?)p.Id)
 			.FirstOrDefaultAsync(ct);
+
+	public async Task<IReadOnlyList<Shared.Contracts.Catalog.PropertyCard>> ListCardsAsync(IReadOnlyCollection<Guid> publicIds, CancellationToken ct = default)
+		=> await _db.Properties.AsNoTracking().IgnoreQueryFilters()
+			.Where(p => publicIds.Contains(p.PublicId))
+			.Select(p => new Shared.Contracts.Catalog.PropertyCard(p.PublicId, p.Name, p.City, p.OwnerUserPublicId))
+			.ToListAsync(ct);
 }
 
 public sealed class InventoryItemRepository : IInventoryItemRepository
