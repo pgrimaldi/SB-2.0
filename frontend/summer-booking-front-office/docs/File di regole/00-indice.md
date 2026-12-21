@@ -51,7 +51,8 @@ descrizioni delle pagine in `docs/Pagine/`.
 - Niente secret, password o chiavi nel codice, nei file versionati o in chat.
 - Commenti nel codice quasi assenti.
 - La documentazione descrive solo lo stato attuale: niente storia, date o provenienza (la storia la tiene git).
-- Prima di consegnare: controllo dei tipi, lint, test, build e verifica nel browser di quello che si vede.
+- Prima di consegnare: controllo dei tipi, lint, test, build e prova nel browser, sempre, di ogni funzionalità aggiunta
+  o cambiata, errori compresi (`test-e-verifiche.md`, «Prova nel browser»).
 
 ## Quali file leggere
 

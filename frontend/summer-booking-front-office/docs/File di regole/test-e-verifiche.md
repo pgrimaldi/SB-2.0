@@ -24,6 +24,18 @@ della consegna.
 - Niente test ripetuti: un comportamento si prova in un solo test.
 - I test di una pagina si scrivono quando la pagina è finita.
 
+## Prova nel browser
+
+- Ogni funzionalità aggiunta o cambiata si prova **sempre** anche nel browser, oltre ai test automatici: un test verde
+  o la lettura del codice non bastano.
+- Si provano tutti i suoi casi, non solo quello riuscito: gli errori del backend (per esempio il rinnovo senza le date
+  della prossima stagione), i dati che mancano, i permessi, una o più righe scelte.
+- Se i dati dei mock non arrivano a un caso, ci si arriva dall'app (per esempio rinnovando due volte la stessa
+  prenotazione), passando da una pagina all'altra con i link: ricaricare rimette i mock com'erano. Se dall'app non si
+  può, si finge la risposta dalla console del browser, senza cambiare i file.
+- Un caso non provato nel browser si dichiara nel resoconto, con il motivo.
+- Come si fa (porta, sessione finta, misure, lingue, pulizia): vedi `CLAUDE.md`, "Verifica nel browser".
+
 ## Test indipendenti fra loro
 
 - Il builder dei test di Angular esegue i file senza isolamento (`isolate: false`): i file nello stesso processo
