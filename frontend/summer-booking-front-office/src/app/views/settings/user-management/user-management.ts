@@ -5,6 +5,7 @@ import { Router } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Observable, map, switchMap } from 'rxjs';
 import { AuthBehaviour } from '../../../behaviours/auth/auth.behaviour';
+import { COLUMN_MIN_WIDTHS } from '../../../components/management/column-min-widths';
 import { DeleteItemsPopup } from '../../../components/management/delete-items-popup/delete-items-popup';
 import { UserAddItemPopup } from '../../../components/management/settings/user-management/user-add-item-popup/user-add-item-popup';
 import { UserEditItemPopup } from '../../../components/management/settings/user-management/user-edit-item-popup/user-edit-item-popup';
@@ -136,9 +137,20 @@ export class UserManagement {
     },
   );
   protected readonly columns = computed<readonly TableColumn<UserRow>[]>(() => [
-    { field: 'email', header: this.headers().email, sortable: true },
-    { field: 'phone', header: this.headers().mobile_phone, sortable: true },
-    { field: 'role', header: this.headers().account_type, sortable: true },
+    {
+      field: 'email',
+      header: this.headers().email,
+      minWidth: COLUMN_MIN_WIDTHS.email,
+      sortable: true,
+    },
+    {
+      field: 'phone',
+      header: this.headers().mobile_phone,
+      minWidth: COLUMN_MIN_WIDTHS.phone,
+      isLeftToRight: true,
+      sortable: true,
+    },
+    { field: 'role', header: this.headers().account_type, minWidth: 16, sortable: true },
   ]);
   private readonly userNotEditable = toSignal(
     this.translateService.stream(

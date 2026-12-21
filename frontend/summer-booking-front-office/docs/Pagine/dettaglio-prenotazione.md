@@ -147,7 +147,7 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
   (nessun bottone ha il focus all'apertura) e Valore sconto vuoto e spento: si accende quando si sceglie il tipo.
   Applica è spento finché non c'è un tipo e il valore non è valido: da 0 (il campo non accetta numeri negativi), al
   massimo 100 in percentuale, due decimali; come importo al massimo 1.000.000, il limite del backend
-  (`ReservationValidators.cs:108`).
+  (`ReservationValidators.cs:111`).
 - È lo sconto manuale della prenotazione (`manualDiscount`): uno solo, che si sovrascrive; il valore 0 lo toglie
   (`manualDiscount: null`). Non è uno sconto del catalogo: la tabella di Sconti e voucher non lo mostra, il backend lo
   tiene nelle colonne della prenotazione. Non tocca il codice sconto, l'incremento e il Prezzo applicato; con un
@@ -169,10 +169,16 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
   il codice come `value`). L'API è chiesta al backend (`Dettaglio prenotazione - Frontend requests.md`, sezione 7):
   finché non c'è, con il backend vero sotto la tendina compare l'errore e aprendola si rilegge.
 - Sconti e voucher nel backend sono la stessa cosa (`Discount`): qui solo quelli con `RequiresCode` e attivi, perché il
-  backend applica con un codice solo quelli. Date, giorni e utilizzi del codice li controlla il salvataggio: 422
-  `pricing.discount_not_valid` o 409 `booking.discount_exhausted`, con il messaggio nel popup.
-- Parte dal codice della prenotazione (`amounts.discountCode`), che resta una voce anche se non è più attivo; senza
-  codice parte vuota e Applica è spento.
+  backend applica con un codice solo quelli, e senza i voucher dati con una cancellazione. Date, giorni e utilizzi del
+  codice li controlla il salvataggio: 422 `pricing.discount_not_valid` o 409 `booking.discount_exhausted`, con il
+  messaggio nel popup.
+- Sotto, il campo "Oppure scrivi il codice" (`app-filled-text-field` con `isCodeField`, al massimo 60 caratteri come i
+  codici di Sconti e voucher): serve per i codici che la tendina non ha, come il voucher `V-…` che un cliente ha avuto
+  con una cancellazione. Quello che si scrive vince sulla tendina, che intanto è spenta e vuota; svuotando il campo
+  torna alla scelta di prima. Si manda senza spazi ai lati; per il backend maiuscole e minuscole non contano e la
+  prenotazione tiene il codice com'è in Sconti e voucher.
+- La tendina parte dal codice della prenotazione (`amounts.discountCode`), che resta una voce anche se non è più attivo;
+  il campo parte sempre vuoto. Senza una scelta né un codice scritto Applica è spento.
 - Applica salva subito con `PUT /api/booking/reservations/{id}`, come Applica sconto: la prenotazione come era stata
   letta con solo il nuovo `discountCode` (`null` con "Nessun codice": il backend può rimettere da solo uno sconto
   automatico valido), la `version` letta, e le modifiche non ancora salvate restano nella pagina. Spinner su Applica,
@@ -187,7 +193,7 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
   `percentage`) e Valore incremento. Parte dall'incremento della prenotazione (`amounts.surcharge`); senza, nessun tipo
   scelto e Valore incremento vuoto e spento finché non si sceglie il tipo. Aggiungi è spento finché non c'è un tipo e
   il valore non è valido: da 0, al massimo 100 in percentuale, al massimo 1.000.000 come importo, due decimali (gli
-  stessi limiti del backend, `AdjustmentValidator` in `ReservationValidators.cs:101-111`).
+  stessi limiti del backend, `AdjustmentValidator` in `ReservationValidators.cs:104-114`).
 - È l'incremento della prenotazione (`surcharge`), l'opposto dello sconto manuale: uno solo, che si sovrascrive; il
   valore 0 lo toglie (`surcharge: null`). Si somma al totale e la percentuale si calcola sul subtotale, come lo sconto
   manuale (`ReservationPricing.cs:26-37`); con un Prezzo applicato il totale non cambia.
@@ -221,6 +227,9 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
   prenotazione (`paymentStatus` diverso da `unpaid`).
 - La prenotazione va nel cestino della pagina Database: annullata, con le postazioni liberate, e da lì si ripristina
   entro 30 giorni.
+- Con un voucher in percentuale, come nella tabella: se il cliente non ha un'email il popup chiede l'indirizzo (senza,
+  la prenotazione non si annulla e si resta sulla pagina), e alla fine un messaggio mostra il codice del voucher. La
+  pagina si lascia solo quando lo si chiude.
 - Appena confermato il popup si chiude e lo spinner copre la pagina. Se riesce la pagina torna a quella da cui si è
   aperta (tabella Prenotazioni o Mappa), senza chiedere delle modifiche non salvate, che vanno con la prenotazione. Se
   il backend non la sposta (per esempio `booking.reservation_not_found`) il motivo compare in "Operazione non riuscita"

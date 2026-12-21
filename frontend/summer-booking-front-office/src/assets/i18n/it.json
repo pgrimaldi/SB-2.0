@@ -113,7 +113,8 @@
       "password_too_short": "La password è troppo corta: almeno {{min}} caratteri.",
       "password_too_long": "La password è troppo lunga: al massimo {{max}} caratteri.",
       "password_too_common": "Questa password è troppo comune: scegline una più sicura.",
-      "person_name_invalid": "Nome e cognome non possono contenere indirizzi web, @, < o >."
+      "person_name_invalid": "Nome e cognome non possono contenere indirizzi web, @, < o >.",
+      "table_deposit_percentage_not_allowed": "La caparra dei tavoli si indica in euro, non in percentuale."
     },
     "resource": {
       "not_found": "Questo elemento non esiste più.",
@@ -132,6 +133,9 @@
       "password_invalid": "Password non corretta.",
       "reservation_not_found": "Una o più prenotazioni non ci sono più.",
       "refund_forbidden": "Non hai il permesso di rimborsare gli incassi e annullare gli scontrini.",
+      "voucher_email_required": "Il cliente di una o più prenotazioni non ha un indirizzo email a cui mandare il voucher.",
+      "voucher_forbidden": "Non hai il permesso di generare i voucher.",
+      "voucher_already_used": "Una o più prenotazioni non si possono ripristinare: il cliente ha già usato il voucher.",
       "refund_requires_void_receipts": "Per rimborsare gli incassi bisogna annullare anche gli scontrini.",
       "reservation_not_in_trash": "Una o più prenotazioni non sono più nel cestino.",
       "restore_window_expired": "Una o più prenotazioni non si possono più ripristinare: sono nel cestino da più di 30 giorni.",
@@ -664,7 +668,26 @@
           "existing_vouchers": "Voucher e sconti esistenti",
           "no_voucher": "Nessun voucher",
           "cancel": "Annulla",
-          "confirm": "Conferma"
+          "confirm": "Conferma",
+          "booking": "{{name}}, {{from}} - {{to}}",
+          "voucher_emails": {
+            "one": {
+              "title": "A quale indirizzo mandiamo il voucher?",
+              "text": "Il cliente non ha un indirizzo email. Senza un indirizzo la prenotazione non viene annullata."
+            },
+            "many": {
+              "title": "A quali indirizzi mandiamo i voucher?",
+              "text": "Questi clienti non hanno un indirizzo email. Le prenotazioni lasciate senza un indirizzo non vengono annullate."
+            },
+            "email": "Email"
+          },
+          "vouchers": {
+            "one": "Voucher creato",
+            "many": "Voucher creati",
+            "sent": "Voucher **{{code}}** da {{amount}}, valido fino al {{date}}, inviato a {{email}}.",
+            "not_sent": "Voucher **{{code}}** da {{amount}}, valido fino al {{date}}. L'email a {{email}} non è partita: comunica il codice al cliente.",
+            "close": "Ok"
+          }
         }
       },
       "reservation_detail": {
@@ -681,6 +704,7 @@
         "code_popup": {
           "title": "Applica codice sconto",
           "code": "Seleziona codice sconto",
+          "written_code": "Oppure scrivi il codice",
           "none": "Nessun codice",
           "apply": "Applica"
         },
@@ -1826,13 +1850,44 @@
               "sharing_settings_updated": "Impostazioni Sharing modificate",
               "sharing_credit_adjusted": "Credito Sharing modificato",
               "reservations_exported": "Prenotazioni esportate",
-              "entrance_added": "Ingresso segnalato"
+              "entrance_added": "Ingresso segnalato",
+              "group_payment_link_created": "Link di pagamento del gruppo creato",
+              "reservation_extra_added": "Extra aggiunto",
+              "reservation_extra_updated": "Extra modificato",
+              "reservation_extra_deleted": "Extra eliminato"
             },
             "payment": {
               "payment_recorded": "Pagamento registrato",
               "payment_voided": "Pagamento annullato",
               "payments_refunded": "Pagamenti rimborsati",
-              "payments_transferred": "Pagamenti trasferiti"
+              "payments_transferred": "Pagamenti trasferiti",
+              "payment_updated": "Pagamento modificato",
+              "payments_deleted_with_reservation": "Pagamenti prenotazione eliminati",
+              "transactions_exported": "Transazioni esportate",
+              "reminder_created": "Promemoria pagamento aggiunto",
+              "reminder_updated": "Promemoria pagamento modificato",
+              "reminder_deleted": "Promemoria pagamento eliminato",
+              "prepaid_card_opened": "Tessera prepagata creata",
+              "prepaid_card_topped_up": "Tessera prepagata ricaricata",
+              "prepaid_card_charged": "Addebito su tessera prepagata",
+              "prepaid_card_charge_reversed": "Addebito su tessera annullato",
+              "prepaid_card_deleted": "Tessera prepagata eliminata",
+              "prepaid_card_sent": "Tessera prepagata inviata",
+              "settings_saved": "Impostazioni pagamenti modificate",
+              "stripe_account_connected": "Account Stripe collegato",
+              "stripe_account_disconnected": "Account Stripe scollegato",
+              "online_payment_received": "Pagamento online ricevuto",
+              "online_payment_captured": "Pagamento online incassato",
+              "online_payment_released": "Pagamento online annullato",
+              "guarantee_hold_failed": "Blocco sulla carta non riuscito",
+              "payment_requested": "Pagamento chiesto al cliente",
+              "entry_refunded": "Pagamento rimborsato",
+              "online_refund_failed": "Rimborso online non riuscito",
+              "external_refund_imported": "Rimborso da Stripe registrato",
+              "payment_link_created": "Link di pagamento creato",
+              "payment_link_resent": "Link di pagamento inviato di nuovo",
+              "payment_links_deleted": "Link di pagamento eliminato",
+              "payment_link_expired": "Link di pagamento scaduto"
             },
             "cash": {
               "pre_bill_printed": "Preconto stampato",

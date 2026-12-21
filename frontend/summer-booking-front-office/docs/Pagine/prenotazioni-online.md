@@ -140,5 +140,5 @@ Lo stabilimento lo prende il backend dal token.
   sola stringa, o `null`.
 - `POST /api/catalog/sectors/sector-combobox` (`SectorService.sectorCombobox`): la tendina Fila/settore.
 
-Sono le API del backend, con i suoi nomi. Il collegamento del conto Stripe (`POST /api/payment/connect-stripe`) è
-chiesto in `shared documentation/Modifiche per il backend/impostazioni/Prenotazioni online - Frontend requests.md`.
+Sono le API del backend, con i suoi nomi. Per collegare il conto Stripe il backend ha `stripe-connect-state` e
+`connect-stripe` (`/api/payment`), che la pagina non chiama ancora: vedi "Collegamento Stripe" in `docs/TODO.md`.

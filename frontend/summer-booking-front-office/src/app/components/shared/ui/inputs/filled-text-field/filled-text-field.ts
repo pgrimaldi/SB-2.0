@@ -35,7 +35,7 @@ export class FilledTextField {
   readonly maxLength = input<number>();
   /** Content hidden as a password, with the eye to show it. */
   readonly isPasswordField = input(false);
-  /** Telephone keyboard and left-to-right content, also in a right-to-left page. */
+  /** Telephone keyboard and left-to-right content, on the same side as the other fields in Arabic. */
   readonly isPhoneField = input(false);
   /** Left-to-right content, e.g. a code, on the same side as the other fields also in Arabic. */
   readonly isCodeField = input(false);

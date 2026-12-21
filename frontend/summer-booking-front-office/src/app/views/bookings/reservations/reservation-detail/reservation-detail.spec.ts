@@ -18,8 +18,11 @@ import { SaveReservationRequest } from '../../../../entities/bookings/save-reser
 import { AdjustmentType } from '../../../../entities/enums/adjustment-type';
 import { DayPart } from '../../../../entities/enums/day-part';
 import { ReservationDetailOrigin } from '../../../../entities/enums/reservation-detail-origin';
+import { PaymentStatus } from '../../../../entities/enums/payment-status';
 import { ReservationStatus } from '../../../../entities/enums/reservation-status';
 import { ApiErrorCode } from '../../../../entities/errors/api-error-codes';
+import { CancellationVoucher } from '../../../../entities/bookings/cancellation-voucher';
+import { DeleteReservationsResult } from '../../../../entities/bookings/delete-reservations-result';
 import { RenewResult } from '../../../../entities/bookings/renew-result';
 import { ReservationsService } from '../../../../services/api/booking/reservations.service';
 import { RESERVATIONS_URL, RESERVATION_ORIGIN_STATE } from '../../bookings-pages';
@@ -145,7 +148,9 @@ describe('ReservationDetail', () => {
         failed: [],
       }),
     );
-    const deleteReservations = vi.fn(() => of({ succeeded: [ID_RESERVATION], failed: [] }));
+    const deleteReservations = vi.fn((): Observable<DeleteReservationsResult> =>
+      of({ succeeded: [ID_RESERVATION], failed: [], vouchers: [] }),
+    );
     TestBed.configureTestingModule({
       providers: [
         provideTranslateService(),
@@ -168,6 +173,7 @@ describe('ReservationDetail', () => {
             renewReservations,
             deleteReservations,
             agreementPartnerCombobox: () => of([]),
+            discountCombobox: () => of([]),
             discountCodeCombobox: () => of([{ id: 'd1', value: 'PROMO10' }]),
           },
         },
@@ -575,6 +581,41 @@ describe('ReservationDetail', () => {
     );
   });
 
+  it('should save from Applica codice sconto the code written by hand, without the spaces around it, in place of the choice of the dropdown', async () => {
+    const { harness, chooseAction, saveReservation } = await setup({
+      answer: of({ ...BOOKING, amounts: { ...BOOKING.amounts!, discountCode: 'ESTATE10' } }),
+    });
+    const popup = () => document.querySelector<HTMLElement>('.reservation__discount__code__popup')!;
+    const isDropdownOff = () =>
+      popup().querySelector('mat-select')?.getAttribute('aria-disabled') === 'true';
+    const chosen = () => popup().querySelector('.mat-mdc-select-value')?.textContent?.trim();
+    const write = async (text: string) => {
+      const field = popup().querySelector<HTMLInputElement>('input')!;
+      field.value = text;
+      field.dispatchEvent(new Event('input'));
+      await harness.fixture.whenStable();
+    };
+
+    await chooseAction(7);
+    await write(' V-7KMN2PQR ');
+    expect(isDropdownOff()).toBe(true);
+    expect(chosen()).toBe('');
+    await write('   ');
+    expect(isDropdownOff()).toBe(false);
+    expect(chosen()).toBe('ESTATE10');
+    await write(' V-7KMN2PQR ');
+    popup()
+      .querySelector<HTMLButtonElement>('.reservation__discount__code__popup__buttons button')!
+      .click();
+    await harness.fixture.whenStable();
+
+    expect(saveReservation).toHaveBeenCalledWith(
+      ID_RESERVATION,
+      expect.objectContaining({ discountCode: 'V-7KMN2PQR', note: 'Prima fila' }),
+      3,
+    );
+  });
+
   it('should save from Aggiungi incremento only the new surcharge, starting from the one of the booking and keeping its label', async () => {
     const { harness, chooseAction, saveReservation } = await setup({
       answer: of({
@@ -661,6 +702,66 @@ describe('ReservationDetail', () => {
       expect.objectContaining({ ids: [ID_RESERVATION] }),
     );
     expect(TestBed.inject(Router).url).toBe(RESERVATIONS_URL);
+  });
+
+  it('should stay on the booking left without the email of the voucher, and leave only once the voucher is read', async () => {
+    const { harness, chooseAction, deleteReservations } = await setup({ answer: of(BOOKING) });
+    const press = async (selector: string, index: number) => {
+      [...document.querySelectorAll<HTMLButtonElement>(selector)].at(index)!.click();
+      await harness.fixture.whenStable();
+    };
+    deleteReservations.mockReturnValueOnce(
+      of({
+        succeeded: [],
+        failed: [{ id: ID_RESERVATION, code: ApiErrorCode.BookingVoucherEmailRequired }],
+        vouchers: [],
+      }),
+    );
+    await chooseAction(13);
+    await press('.reservation__cancel__popup__buttons button', -1);
+    await press('.reservation__voucher__emails__popup__buttons button', 0);
+    expect(TestBed.inject(Router).url).toBe(`${RESERVATIONS_URL}/${ID_RESERVATION}`);
+    expect(document.querySelector('.alert__popup')).toBeNull();
+
+    deleteReservations.mockReturnValueOnce(
+      of({
+        succeeded: [ID_RESERVATION],
+        failed: [],
+        vouchers: [{ ...new CancellationVoucher(), reservationId: ID_RESERVATION, code: 'V-1' }],
+      }),
+    );
+    await chooseAction(13);
+    await press('.reservation__cancel__popup__buttons button', -1);
+    expect(TestBed.inject(Router).url).toBe(`${RESERVATIONS_URL}/${ID_RESERVATION}`);
+    await press('.reservation__vouchers__popup button', -1);
+    expect(TestBed.inject(Router).url).toBe(RESERVATIONS_URL);
+  });
+
+  it('should cancel a paid booking without a refund nor a voucher for who lacks the refund permission', async () => {
+    const { harness, chooseAction, deleteReservations } = await setup({
+      answer: of({ ...BOOKING, paymentStatus: PaymentStatus.Partial }),
+      denied: [Permission.PaymentsRefund],
+    });
+
+    await chooseAction(13);
+    const popup = document.querySelector<HTMLElement>('.reservation__cancel__popup')!;
+    popup
+      .querySelectorAll<HTMLInputElement>('input[type="checkbox"]')
+      .forEach((checkbox) => checkbox.click());
+    await harness.fixture.whenStable();
+    [...popup.querySelectorAll<HTMLButtonElement>('.reservation__cancel__popup__buttons button')]
+      .at(-1)!
+      .click();
+    await harness.fixture.whenStable();
+
+    expect(deleteReservations).toHaveBeenCalledExactlyOnceWith({
+      ids: [ID_RESERVATION],
+      refund: false,
+      voidReceipts: false,
+      voucherPercentage: null,
+      voucherEmails: null,
+      idVoucher: null,
+    });
   });
 
   it('should keep Rinnova prenotazione and Cancella prenotazione off without their permission', async () => {

@@ -55,8 +55,13 @@ Regole per i testi tradotti, le 7 lingue, l'arabo da destra a sinistra, le chiav
 - Il numero di telefono resta intero da sinistra a destra, compresi prefisso `+` e gruppi separati da spazi; il valore
   non si riordina e non si converte.
 - Nei campi si usa `[isPhoneField]="true"` di `app-filled-text-field`: applica `type="tel"` (tastiera telefonica) e
-  `dir="ltr"` solo all'input, senza cambiare la direzione dell'etichetta o del layout. Riferimento:
+  `dir="ltr"` solo all'input, che in arabo resta allineato a destra come gli altri campi, senza cambiare la direzione
+  dell'etichetta o del layout. Riferimento:
   [W3C, gestione dei contenuti bidirezionali](https://www.w3.org/International/articles/inline-bidi-markup/).
+- Fuori dai campi il numero sta in un elemento suo, `<bdi dir="ltr">`, mai con caratteri invisibili nel testo, che
+  finirebbero nel numero copiato. Nelle tabelle lo fa `isLeftToRight: true` della colonna (`TableColumn`): cambia solo
+  il verso del testo, l'allineamento resta quello delle altre colonne. Le tendine del prefisso
+  (`app-filled-icon-select`) lo fanno da sole.
 - Per un codice (es. quello di uno sconto) si usa `[isCodeField]="true"` di `app-filled-text-field`: `dir="ltr"` solo
   all'input, che in arabo resta allineato a destra come gli altri campi. Un codice di sole cifre (es. quello mandato per
   email) usa invece `[isDigitsField]="true"`: lo stesso `dir="ltr"` più il tastierino numerico sui telefoni

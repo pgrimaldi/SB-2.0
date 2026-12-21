@@ -38,7 +38,6 @@ import {
   last,
   map,
   of,
-  tap,
 } from 'rxjs';
 import { AuthBehaviour } from '../../../../behaviours/auth/auth.behaviour';
 import { PermissionBehaviour } from '../../../../behaviours/auth/permission.behaviour';
@@ -124,8 +123,7 @@ import { ApiErrorCode } from '../../../../entities/errors/api-error-codes';
 import { ApiProblem } from '../../../../entities/errors/api-problem';
 import { LedgerEntry } from '../../../../entities/payment/ledger-entry';
 import { PHONE_MAX_LENGTH } from '../../../../entities/settings/user-management/create-user-request';
-import { BulkFailure, BulkResult } from '../../../../entities/shared/bulk-result';
-import { DeleteReservationsRequest } from '../../../../entities/bookings/delete-reservations-request';
+import { BulkResult } from '../../../../entities/shared/bulk-result';
 import { MAX_EMAIL_LENGTH } from '../../../../entities/shared/email-address';
 import { ReservationsService } from '../../../../services/api/booking/reservations.service';
 import { toApiProblem } from '../../../../services/api/errors/to-api-problem';
@@ -195,6 +193,7 @@ function originOf(state: unknown): ReservationDetailOrigin {
 }
 
 const RENEW_FAILURE_TEXTS = 'management.bookings.reservations.renew_failure';
+const BOOKING_LABEL_TEXT = 'management.bookings.reservations.cancel.booking';
 /** Unicode first-strong isolate and its end: a name or a date keeps its order inside an Arabic line. */
 const ISOLATE_START = '\u2068';
 const ISOLATE_END = '\u2069';
@@ -438,8 +437,6 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
     const paymentStatus = this.reservation()?.paymentStatus;
     return !!paymentStatus && paymentStatus !== PaymentStatus.Unpaid;
   });
-  /** Why the backend left the booking where it was. */
-  private cancelFailure: BulkFailure | null = null;
   /** [X, warning]. */
   protected readonly alertIcons = [
     '/assets/images/GeneralIcon_Close.svg',
@@ -702,23 +699,29 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
     }
   }
 
-  protected readonly cancelBooking = (request: DeleteReservationsRequest): Observable<void> =>
-    this.reservations.deleteReservations(request).pipe(
-      tap(({ failed: [failure] }: BulkResult) => (this.cancelFailure = failure ?? null)),
-      map(() => undefined),
-    );
+  /** Name and dates as the page shows them. */
+  protected readonly bookingLabel = (): string => {
+    const reservation = this.reservation();
+    return this.translateService.instant(BOOKING_LABEL_TEXT, {
+      name: isolated(reservation?.customer?.fullName ?? NO_VALUE),
+      from: isolated(this.formats().day(reservation?.from ?? null) ?? NO_VALUE),
+      to: isolated(this.formats().day(reservation?.to ?? null) ?? NO_VALUE),
+    }) as string;
+  };
 
-  /** In the trash: back where the page was opened from, the changes not saved go with it. */
-  protected afterCancel(): void {
-    const failure = this.cancelFailure;
+  /**
+   * In the trash: back where the page was opened from, the changes not saved go with it. Left without
+   * the email of the voucher, the booking is still there and so is the page.
+   */
+  protected afterCancel({ succeeded, failed: [failure] }: BulkResult): void {
     if (failure) {
       this.actionError.set({ status: 0, code: failure.code });
       this.isActionErrorShown.set(true);
       this.reload();
-      return;
+    } else if (succeeded.length) {
+      this.unsaved.unwatch(this);
+      this.leave();
     }
-    this.unsaved.unwatch(this);
-    this.leave();
   }
 
   /** The popup shows the error; the booking is read again, as it is now. */

@@ -86,8 +86,9 @@ Sono tutte API nuove.
 ## Regole comuni
 
 - **Modulo**: `Module.Notification` (schema `notification`), tabella `notification.email_channel_settings`. Oggi il
-  modulo ha dominio, persistenza, l'invio delle email di servizio, `OutboundGuard` e `BookingActivityHandler`, ma nessun
-  endpoint. `OutboundGuard` sta in `Infrastructure/Outbound`: dall'Application si usa con una porta.
+  modulo ha dominio, persistenza, l'invio delle email di servizio, `OutboundGuard`, `BookingActivityHandler` e
+  `PaymentActivityHandler`, ma nessun endpoint. `OutboundGuard` sta in `Infrastructure/Outbound`: dall'Application si
+  usa con una porta.
 - **Integrazioni esterne** (`35-integrazioni-esterne.md`): contratto in `Application/Abstractions`, client SMTP in
   `Infrastructure/ExternalApi`, checklist della sezione 7, server mai contattato dai test. La prova non si ritenta da
   sola (non è idempotente) e non passa dall'outbox, perché risponde con l'esito.
@@ -111,7 +112,7 @@ Sono tutte API nuove.
   (sezioni 2 e 3), 403 `notification.property_required`, 400 sulle sole regole del corpo, poi gli altri errori
   nell'ordine della tabella della sezione: è l'ordine comune di tutte le API (2.12 di
   `Informazioni per il frontend/Impostazioni - Risposte del backend.md`). Di `PropertyOf`
-  (`Module.Payment/Endpoints/Endpoints.cs:52`) si copia solo il 403.
+  (`Module.Payment/Endpoints/Endpoints.cs:251`) si copia solo il 403.
 - **Sessione impersonata** dal systemadmin: le sezioni 2 e 3 rispondono 403 `auth.not_allowed_while_impersonating`
   (`ICurrentUser.ImpersonatorUserId` valorizzato, come `CurrentAccount.ForbidWhenImpersonated` in
   `Module.Identity/Application/Services/CurrentAccount.cs:29-33`; codice in
@@ -136,7 +137,7 @@ Sono tutte API nuove.
   destinatari; niente log di protocollo della libreria SMTP e niente eccezioni con gli indirizzi.
 - **Registro**: classe `AuditActionCodes.Notification` (`Module` `notification`, `Targets.EmailSettings`
   `email_settings`), con la sua voce in `All` scritta come `new(codice, AuditCategory.Operator, Notification.Module)`:
-  l'helper `Operator(...)` mette il modulo `identity` (`Shared/Contracts/Audit/AuditActionCodes.cs:418`). Serve il testo
+  l'helper `Operator(...)` mette il modulo `identity` (`Shared/Contracts/Audit/AuditActionCodes.cs:494`). Serve il testo
   `Action_…` nei 7 `AuditExport*.resx`. La voce si scrive con `IAuditTrail` dopo il salvataggio, con `TargetId` uguale
   allo stabilimento (la tabella non ha un `public_id`). Una voce per salvataggio riuscito che cambia qualcosa, nessuna
   dopo un errore, nessuna per la prova. È un codice nuovo del registro: il frontend lo aggiungerà alle azioni del Log.
@@ -387,9 +388,9 @@ progettato per le prenotazioni offline (`shared documentation/backend/progettazi
 e 5.8), con un **codice di errore unico per tutte le API**: `resource.version_conflict`, senza l'entità e la versione
 attuale nel corpo.
 
-**Non è quello che Booking ha già per le prenotazioni** (`Module.Booking/Endpoints/Endpoints.cs:266-268`,
-`Module.Booking/Application/Services/ReservationService.cs:123-125`,
-`Module.Booking/Infrastructure/Repositories/ReservationRepository.cs:594-597`): lì l'`If-Match` è un numero, se manca o
+**Non è quello che Booking ha già per le prenotazioni** (`Module.Booking/Endpoints/Endpoints.cs:280-282`,
+`Module.Booking/Application/Services/ReservationService.cs:125-127`,
+`Module.Booking/Infrastructure/Repositories/ReservationRepository.cs:609-612`): lì l'`If-Match` è un numero, se manca o
 non si legge non si controlla niente, e il conflitto è 412 o 409 `booking.version_conflict`. Qui valgono le regole
 sotto: con un altro stato o un altro codice la pagina non rileggerebbe i dati.
 

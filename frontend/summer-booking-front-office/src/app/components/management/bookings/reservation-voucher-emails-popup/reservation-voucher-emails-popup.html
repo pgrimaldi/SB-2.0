@@ -1,0 +1,37 @@
+@let cancelKey = 'management.bookings.reservations.cancel';
+@let key = cancelKey + '.voucher_emails';
+@let texts = bookings().length === 1 ? key + '.one' : key + '.many';
+<ng-template #content>
+  <div class="reservation__voucher__emails__popup">
+    <h2 class="reservation__voucher__emails__popup__title">{{ texts + '.title' | translate }}</h2>
+    <p class="reservation__voucher__emails__popup__text">{{ texts + '.text' | translate }}</p>
+    <div class="reservation__voucher__emails__popup__fields">
+      @for (booking of emailsForm.emails; track booking) {
+        <app-filled-text-field
+          [label]="booking.label().value()"
+          [placeholder]="key + '.email' | translate"
+          [formField]="booking.email"
+          [error]="validationText.text(booking.email)"
+        />
+      }
+    </div>
+    <div class="reservation__voucher__emails__popup__buttons">
+      <app-button
+        [appearance]="ButtonAppearance.Light"
+        [size]="ButtonSize.Small"
+        [isFullWidth]="true"
+        (clicked)="close()"
+      >
+        {{ cancelKey + '.cancel' | translate }}
+      </app-button>
+      <app-button
+        [size]="ButtonSize.Small"
+        [isFullWidth]="true"
+        [disabled]="isConfirmDisabled()"
+        (clicked)="confirm()"
+      >
+        {{ cancelKey + '.confirm' | translate }}
+      </app-button>
+    </div>
+  </div>
+</ng-template>

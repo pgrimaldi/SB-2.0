@@ -22,7 +22,7 @@ Chiede infine la **tendina dei codici sconto** del popup "Applica codice sconto"
 | 4 | GET | `/api/booking/reservations/{id}` | Un campo in più in `customer`, `marketingConsent`: il consenso del cliente alle comunicazioni marketing |
 | 5 | GET | `/api/booking/reservations/{id}` | Un campo in più, `moves`: gli spostamenti fatti con "Sposta" |
 | 6 | Dati | `booking.lines.price_list_id` | Il pacchetto delle righe importate dal vecchio gestionale, oggi vuoto: così `lines[].priceListId` non è `null` e la prenotazione si salva |
-| 7 | POST | `/api/catalog/discounts/discount-code-combobox` | Nuova: i codici degli sconti attivi con codice, per la tendina di "Applica codice sconto" |
+| 7 | POST | `/api/catalog/discounts/discount-code-combobox` | Nuova: i codici degli sconti attivi con codice, senza i voucher dati con le cancellazioni, per la tendina di "Applica codice sconto" |
 
 Regole comuni alle sezioni da 1 a 5, che aggiungono campi alla risposta:
 
@@ -56,11 +56,11 @@ L'agente chiede allo sviluppatore anche ogni altra cosa interna al backend che q
 
 ## Come è oggi
 
-- `GET /api/booking/reservations/{id}` (`Module.Booking/Endpoints/Endpoints.cs:297-304`, permesso `bookings.read`,
+- `GET /api/booking/reservations/{id}` (`Module.Booking/Endpoints/Endpoints.cs:311-318`, permesso `bookings.read`,
   header `ETag` con la versione) risponde `ReservationDto`
-  (`Module.Booking/Application/Dtos/ReservationDtos.cs:193-199`), preparato da `ReservationService.GetAsync` e
-  `ToDtoAsync` (`Module.Booking/Application/Services/ReservationService.cs:185-191` e `:566-567`), che legge i dati
-  esterni con `DetailDataAsync` (`:585-604`) e compone la risposta con `Build` (`:619-666`).
+  (`Module.Booking/Application/Dtos/ReservationDtos.cs:254-261`), preparato da `ReservationService.GetAsync` e
+  `ToDtoAsync` (`Module.Booking/Application/Services/ReservationService.cs:187-193` e `:568-569`), che legge i dati
+  esterni con `DetailDataAsync` (`:587-607`) e compone la risposta con `Build` (`:622-670`).
 - **Scontrini**: ci sono in due moduli, entrambi collegati alla prenotazione con `ReservationPublicId`:
   - Fiskaly, scontrini elettronici: `Receipt` (`Module.Fiskaly/Domain/Entities/Receipt.cs`), con `DocumentKind` fiscale
     o non fiscale (`:16`), `RecordState` (`:25`), `SignedAt` (`:28`), `TotalAmount` (`:31`), `ReservationPublicId`
@@ -72,38 +72,38 @@ L'agente chiede allo sviluppatore anche ogni altra cosa interna al backend che q
   Nessuno dei due moduli ha API: `Boot/Program.cs:167-172` registra solo quelle di Identity, Catalog, Audit, Booking e
   Payment. Booking parla già con Fiskaly attraverso `IReservationReceipts`
   (`Shared/Contracts/Fiskaly/IReservationReceipts.cs`), che oggi sa solo annullare gli scontrini
-  (`Module.Booking/Application/Services/TrashService.cs:104`).
+  (`Module.Booking/Application/Services/TrashService.cs:145`).
 - **Ingressi**: ogni "Segnala ingresso" è una riga di `booking.entrances` (`BookingEntrance`,
   `Module.Booking/Domain/Entities/BookingEntrance.cs`), una per postazione e giorno
   (`uq_booking_entrances_line_date`, `BookingEntranceConfiguration.cs:60-62`), con il giorno (`EntryDate`) e l'istante
   (`EnteredAt`). La risposta dice solo se il cliente è entrato **oggi** su una postazione (`enteredToday` di ogni riga,
-  `ReservationService.cs:591` e `:637`). Quando un salvataggio rifà una riga, la riga vecchia è cancellata in modo
+  `ReservationService.cs:593` e `:640`). Quando un salvataggio rifà una riga, la riga vecchia è cancellata in modo
   logico (`SoftDeleteInterceptor`) e i suoi ingressi restano nel database.
 - **Ultima modifica**: `Reservation.UpdatedByUserId` (`Module.Booking/Domain/Entities/Reservation.cs:27`) è l'utente
-  dell'ultima modifica, scritto da `Touch` (`:248`). La risposta ha `updatedAt`, ma né l'id né il nome di quell'utente.
+  dell'ultima modifica, scritto da `Touch` (`:256`). La risposta ha `updatedAt`, ma né l'id né il nome di quell'utente.
   Il registro attività ha il nome, ma si legge solo con `audit.read` e non si filtra per prenotazione.
 - **Marketing**: il consenso è in `notification.marketing_contacts` (`MarketingContact`,
   `Module.Notification/Domain/Entities/MarketingContact.cs`), un contatto per email e stabilimento, con
   `CustomerPublicId` (`:18`) e `ConsentStatus` (`:19`, enum `MarketingConsentStatus`: `Unknown`, `Granted`,
   `Withdrawn`). Il modulo non ha API e in `Shared/Contracts/Notification` c'è solo l'invio delle email.
-- **Spostamenti**: `ReservationService.MoveAsync` (`ReservationService.cs:148-183`) taglia la riga spostata nei pezzi
-  prima, spostato e dopo (`:159-172`); il salvataggio crea una riga nuova per ogni pezzo con postazione o date diverse
+- **Spostamenti**: `ReservationService.MoveAsync` (`ReservationService.cs:150-185`) taglia la riga spostata nei pezzi
+  prima, spostato e dopo (`:161-174`); il salvataggio crea una riga nuova per ogni pezzo con postazione o date diverse
   e toglie la riga vecchia (`Module.Booking/Application/Services/ReservationWriter.cs:119-134` e `:167-177`). Dopo, sono
   righe come le altre: niente dice quale viene da uno spostamento. Resta solo la voce del registro
   `booking.reservation_moved`, con postazione di partenza, postazione di arrivo e date
-  (`ReservationService.cs:178-181`).
+  (`ReservationService.cs:180-183`).
 - **Pacchetto delle righe**: la riga ha `PriceListId` e `PackageNameSnapshot`
   (`Module.Booking/Domain/Entities/BookingLine.cs:25-26`), che la risposta dà come `lines[].priceListId` e
-  `lines[].packageName` (`ReservationService.cs:630`). Le righe create o salvate dal gestionale nuovo prendono
+  `lines[].packageName` (`ReservationService.cs:633`). Le righe create o salvate dal gestionale nuovo prendono
   `PriceListId` dalla richiesta (`ReservationWriter.cs:190-191` e `:199`).
   - Le righe importate dal vecchio gestionale hanno `price_list_id` vuoto: lo dice per tutte le 310.802 righe storiche
     la scheda della tabella (`shared documentation/backend/analisi-post/db/booking/booking_lines.md:184` e
     `shared documentation/backend/analisi-pre/db-no-copied/_colonne-vuote.md:731`). Nel database locale nessuna delle
     283.112 righe attive ha `price_list_id` e 282.947 hanno il nome del pacchetto; anche su DEV la lettura dà
     `priceListId` `null` con `packageName` valorizzato.
-  - Il salvataggio, `PUT /api/booking/reservations/{id}` (`Module.Booking/Endpoints/Endpoints.cs:314-317`), vuole per
+  - Il salvataggio, `PUT /api/booking/reservations/{id}` (`Module.Booking/Endpoints/Endpoints.cs:328-331`), vuole per
     ogni postazione `priceListId` oppure `agreementPriceListId`
-    (`Module.Booking/Application/Validators/ReservationValidators.cs:72-73`), e così il preventivo di Catalog
+    (`Module.Booking/Application/Validators/ReservationValidators.cs:75-76`), e così il preventivo di Catalog
     (`Module.Catalog/Application/Services/QuoteService.cs:195-197`). Rimandando una prenotazione importata come è
     stata letta, senza convenzione, la risposta è 400 con `validation.required` su `priceListId`.
   - Anche "Sposta" (`MoveAsync`) rifà le postazioni con il loro `PriceListId`
@@ -158,7 +158,7 @@ L'agente chiede allo sviluppatore anche ogni altra cosa interna al backend che q
   della risposta: nome e cognome dell'account, altrimenti l'email (`UserDirectory.Summary`,
   `Module.Identity/Application/Services/UserDirectory.cs:41-42`), come `actorName` del registro. È lo stesso
   calcolo che il backend fa già per `noteUpdatedByName` di una nota scritta dallo staff (`NoteAuthorName`,
-  `Module.Booking/Application/Services/ReservationService.cs:610-617`).
+  `Module.Booking/Application/Services/ReservationService.cs:613-620`).
 - È `null` quando `UpdatedByUserId` è `null` e quando l'account non esiste più (`FindAsync` dà `null`).
 - Con questi dati la pagina mostra sotto i bottoni "Ultima modifica: giorno, ore ora, nome".
 
@@ -175,7 +175,7 @@ L'agente chiede allo sviluppatore anche ogni altra cosa interna al backend che q
   cliente, con i codici dell'enum `MarketingConsentStatus`: `unknown`, `granted`, `withdrawn`.
 - È `unknown` quando il cliente non ha un contatto marketing.
 - È `null` quando chi legge non vede i contatti del cliente (senza il permesso `customers.contacts`, come `email` e
-  `phone`, `BookingSupport.Visible`, `Module.Booking/Application/Services/BookingSupport.cs:59-70`).
+  `phone`, `BookingSupport.Visible`, `Module.Booking/Application/Services/BookingSupport.cs:62-73`).
 - Senza cliente (prenotazione con utente generico) `customer` resta `null`, come oggi.
 - Questa sezione chiede solo la lettura: la pagina mostra la casella "Marketing" spuntata solo con `granted`.
 
@@ -237,7 +237,7 @@ L'agente chiede allo sviluppatore anche ogni altra cosa interna al backend che q
   `Module.Catalog/Application/Services/CurrentProperty.cs:23` e `:34`): il frontend non lo manda mai.
 - È la tendina del popup "Applica codice sconto" (voce di "Cosa vuoi fare?" della pagina). Il codice scelto va in
   `discountCode` di `PUT /api/booking/reservations/{id}` (`SaveReservationRequest`,
-  `Module.Booking/Application/Dtos/ReservationDtos.cs:111`), che cerca lo sconto per codice
+  `Module.Booking/Application/Dtos/ReservationDtos.cs:143`), che cerca lo sconto per codice
   (`PublicCatalogRepository.FindDiscountByCodeAsync`,
   `Module.Catalog/Infrastructure/Repositories/PublicCatalogRepository.cs:175-179`) e accetta solo quelli con
   `RequiresCode` (`Module.Catalog/Application/Services/QuoteService.cs:480`). Per questo la tendina dà il **codice**
@@ -246,10 +246,14 @@ L'agente chiede allo sviluppatore anche ogni altra cosa interna al backend che q
   `ComboboxItem` (`Shared/Dtos/TableQuery.cs:41`).
 - Le voci sono gli sconti dello stabilimento non eliminati (il filtro globale di `ISoftDeletable`,
   `Module.Catalog/Domain/Entities/Discount.cs:12`) con `RequiresCode` `true` (`Discount.cs:26`) e `IsActive` `true`
-  (`Discount.cs:31`). Niente altri filtri: date, giorni della settimana, fasce orarie, canale e utilizzi rimasti li
+  (`Discount.cs:31`). Date, giorni della settimana, fasce orarie, canale e utilizzi rimasti li
   controlla il salvataggio della prenotazione, che risponde 422 `pricing.discount_not_valid`
-  (`Module.Catalog/Domain/CatalogErrors.cs:100`) o 409 `booking.discount_exhausted`
-  (`Module.Booking/Domain/BookingErrors.cs:56`); il frontend mostra il messaggio nel popup.
+  (`Module.Catalog/Domain/CatalogErrors.cs:102`) o 409 `booking.discount_exhausted`
+  (`Module.Booking/Domain/BookingErrors.cs:71`); il frontend mostra il messaggio nel popup.
+- **Tranne i voucher dati con una cancellazione**: nella tendina ci sono solo gli sconti creati dal gestore, cioè quelli
+  con `IssuedForReservationId` `null` (`Discount.cs:33`). Gli altri li crea `Discount.IssueForCancellation`
+  (`Discount.cs:63`), valgono una volta sola per un cliente e aumentano a ogni cancellazione. Cambia solo la tendina: la
+  `PUT` accetta i loro codici in `discountCode` come oggi.
 - In ordine di codice crescente, con l'ordinamento naturale come la tabella della pagina Sconti e voucher
   (`NaturalSort.Collation`, `Module.Catalog/Infrastructure/Repositories/DiscountRepository.cs:72-74`), e poi per id.
 
@@ -271,7 +275,7 @@ L'agente chiede allo sviluppatore anche ogni altra cosa interna al backend che q
 | Campo | Tipo | Regola |
 |---|---|---|
 | `id` | string (UUID) | `PublicId` dello sconto, lo stesso di `idVoucher` di `voucher-list` e di `GET /api/catalog/discounts/{id}` |
-| `value` | string | Il codice (`Code`) così come è salvato; al massimo 60 caratteri (`Discount.CodeMaxLength`, `Discount.cs:44`) |
+| `value` | string | Il codice (`Code`) così come è salvato; al massimo 60 caratteri (`Discount.CodeMaxLength`, `Discount.cs:46`) |
 
 ### Errori
 
@@ -340,9 +344,9 @@ Estratto della risposta di `GET /api/booking/reservations/{id}` (i campi che non
 
 ## API esistenti usate così come sono
 
-- `GET /api/payment/reservations/{reservationId}/entries` (`Module.Payment/Endpoints/Endpoints.cs:27-30`, permesso
+- `GET /api/payment/reservations/{reservationId}/entries` (`Module.Payment/Endpoints/Endpoints.cs:47-50`, permesso
   `bookings.amounts`): i movimenti del riquadro "Movimenti", con importo, tipo e metodo di pagamento.
-- `GET /api/booking/reservations/{id}/attachments` (`Module.Booking/Endpoints/Endpoints.cs:349-351`, permesso
+- `GET /api/booking/reservations/{id}/attachments` (`Module.Booking/Endpoints/Endpoints.cs:387-389`, permesso
   `bookings.read`): i file di "Allega file".
 
 ## Cosa fa il frontend
@@ -358,10 +362,11 @@ Estratto della risposta di `GET /api/booking/reservations/{id}` (i campi che non
   considera vuoti (`null` o `[]`); con i suoi mock ci sono già.
 - Date e ore si mostrano nel fuso orario del browser, come nelle altre pagine.
 - "Applica codice sconto" legge la tendina della sezione 7 a ogni apertura del popup: prima voce "Nessun codice", poi
-  i codici; parte dal codice della prenotazione (`amounts.discountCode`). Applica salva subito con
-  `PUT /api/booking/reservations/{id}`: la prenotazione come è stata letta con solo il nuovo `discountCode` (`null` con
-  "Nessun codice"). Finché la tendina non c'è, il frontend usa i suoi mock e con il backend vero mostra l'errore sotto
-  la tendina.
+  i codici; parte dal codice della prenotazione (`amounts.discountCode`). Un codice che la tendina non ha, come un
+  voucher dato con una cancellazione, si scrive nel campo sotto e va anche lui in `discountCode`. Applica salva subito
+  con `PUT /api/booking/reservations/{id}`: la prenotazione come è stata letta con solo il nuovo `discountCode` (`null`
+  con "Nessun codice"). Finché la tendina non c'è, il frontend usa i suoi mock e con il backend vero mostra l'errore
+  sotto la tendina.
 
 ## Verifica
 
@@ -395,7 +400,8 @@ una prenotazione di Mario Rossi sulla postazione 12 della Fila 2 dal 4 al 5 giug
 10. Con gli sconti "PROMO10" (con codice, attivo), "ESTATE10" (con codice, attivo, fuori dalle date di oggi), "VIP"
     (con codice, disattivato), "Settembre" (automatico, senza codice) e uno con codice eliminato,
     `POST /api/catalog/discounts/discount-code-combobox` dà due `{ id, value }`: `ESTATE10` e poi `PROMO10`, con i loro
-    `PublicId`. Gli sconti di un altro stabilimento non ci sono mai; senza sconti attivi con codice risponde `[]`.
+    `PublicId`. Gli sconti di un altro stabilimento e i voucher `V-…` dati con una cancellazione non ci sono mai; senza
+    altri sconti attivi con codice risponde `[]`.
 11. Con un token senza `catalog.read` la tendina risponde 403 `auth.forbidden`, senza token valido 401
     `auth.unauthenticated`.
 12. Il `value` di una voce mandato come `discountCode` nella `PUT` di una prenotazione nelle date del codice la salva

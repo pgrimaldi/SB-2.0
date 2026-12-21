@@ -5,6 +5,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { Observable } from 'rxjs';
 import { ApiErrorCode } from '../../../entities/errors/api-error-codes';
 import { ApiProblem } from '../../../entities/errors/api-problem';
+import { COLUMN_MIN_WIDTHS } from '../../../components/management/column-min-widths';
 import {
   Table,
   TableColumn,
@@ -90,7 +91,13 @@ export class WarehouseSetting {
     { initialValue: { name: '', total: '', threshold: '' } },
   );
   protected readonly columns = computed<readonly TableColumn<WarehouseSettingItem>[]>(() => [
-    { field: 'name', header: this.headers().name, width: 50, sortable: true },
+    {
+      field: 'name',
+      header: this.headers().name,
+      minWidth: COLUMN_MIN_WIDTHS.itemName,
+      width: 50,
+      sortable: true,
+    },
     {
       field: 'totalQuantity',
       header: this.headers().total,

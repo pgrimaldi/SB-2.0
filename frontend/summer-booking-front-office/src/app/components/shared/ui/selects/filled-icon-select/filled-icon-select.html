@@ -38,7 +38,7 @@
             height="15"
             alt=""
           />
-          {{ option.shortLabel }}
+          <bdi dir="ltr">{{ option.shortLabel }}</bdi>
         </span>
       }
     </mat-select-trigger>
@@ -53,7 +53,9 @@
           loading="lazy"
         />
         <span class="select__option__label">{{ option.label }}</span>
-        <span class="select__option__short">{{ option.shortLabel }}</span>
+        <span class="select__option__short">
+          <bdi dir="ltr">{{ option.shortLabel }}</bdi>
+        </span>
       </mat-option>
     }
   </mat-select>

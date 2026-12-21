@@ -40,13 +40,14 @@ import {
   RESERVATIONS,
   ReservationRow,
   UUID,
+  customerEmailOf,
   hiddenDataOf,
   trashedBookings,
   typologyOf,
 } from '../database/database.mock';
 import { MockFieldError, problem } from '../errors/problem.mock';
 import { DEMO_PROPERTY } from '../properties/properties.mock';
-import { codeDiscountOf } from '../vouchers/vouchers.mock';
+import { codeDiscountOf, savedCodeOf } from '../vouchers/vouchers.mock';
 import { bookedOccupants } from './booking-map.mock';
 import { GROUPS } from './groups.mock';
 import { bookingOf, filterDataOf } from './reservations.mock';
@@ -264,7 +265,7 @@ function reservationOf(row: ReservationRow): Reservation {
       ? {
           id: idOf('6f', index),
           fullName: row.customerName,
-          email: `cliente${number}@example.com`,
+          email: customerEmailOf(row),
           phoneCountryCode: '+39',
           phone: `34011122${number}`,
           isBlacklisted: false,
@@ -518,7 +519,7 @@ function savedOf(current: Reservation, body: SaveReservationRequest): Reservatio
             },
     amounts: amounts && {
       ...amounts,
-      discountCode: body.discountCode,
+      discountCode: body.discountCode && savedCodeOf(body.discountCode),
       codeDiscount,
       manualDiscount: body.manualDiscount,
       manualDiscountAmount,

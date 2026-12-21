@@ -584,11 +584,15 @@ Rotta `/settings/services` · vista `views/settings/services/` (`Services`, `app
 - "Consenti prenotazione": `app-radio-group` sull'enum `TableServiceBookingPayment` (`none`, `deposit`).
 - Solo con "Con caparra confirmatoria", sotto una riga: "Gestione caparra" con la sua (i) e la tendina sull'enum
   `TableServiceDepositMode` (`total`, `per_person`, Totale di default) e "Importo caparra" in € (`depositAmount`).
+  Quando il riquadro è più stretto di 30rem (telefoni) l'etichetta va sopra e il campo riempie la riga, come nelle righe
+  sopra (`app-form-row`).
   - La (i): Totale, una sola volta per il totale delle persone/posti; A persona, per ogni persona/posto.
   - L'importo è obbligatorio, maggiore di 0 e fino a 100.000 € (`MAX_SERVICE_PRICE`), con 2 decimali. Un tavolo non ha
     un prezzo su cui calcolare una percentuale, e Booking applica solo l'importo (Totale una volta, A persona per ogni
     coperto). Una percentuale già salvata (`depositPercentage`) si legge con l'errore "La caparra ora si indica in euro"
-    (`services.tables.deposit_in_euro`) e Salva resta spento finché non si scrive l'importo, che la toglie.
+    (`services.tables.deposit_in_euro`) e Salva resta spento finché non si scrive l'importo, che la toglie. Il backend
+    rifiuta le percentuali con `validation.table_deposit_percentage_not_allowed` su `depositPercentage`: non ha un campo
+    suo, quindi il messaggio va sopra i bottoni.
 - Passando a "Senza alcun pagamento" con dati scritti nella caparra (importo, o "A persona") chiede conferma con
   `app-confirm-popup` ("Attenzione", testi in `form.tables.payment_change`): Cambia rimette Totale e svuota
   l'importo; Annulla, X o Esc tornano alla caparra con i suoi dati. Da "Senza alcun pagamento" alla caparra

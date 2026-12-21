@@ -4178,7 +4178,7 @@ function withTimeSlotsInOrder(day: TableServiceAvailabilityDay): TableServiceAva
 
 /**
  * The choices among the values of their enums; the tables or the seats, as chosen; the quantities in
- * their limits; with a deposit, its percentage or its amount; the availabilities with their days.
+ * their limits; with a deposit, its amount in euros; the availabilities with their days.
  */
 function tableServiceErrors(body: CreateTableServiceBody): MockFieldError[] {
   const errors: MockFieldError[] = [];
@@ -4236,20 +4236,13 @@ function tableServiceErrors(body: CreateTableServiceBody): MockFieldError[] {
     add('availabilities', ApiErrorCode.ValidationInvalid);
   }
   if (body.bookingPayment === TableServiceBookingPayment.Deposit) {
-    const deposit = body.depositPercentage;
-    if (body.depositAmount != null && deposit != null) {
-      add('depositAmount', ApiErrorCode.ValidationInvalid);
-    } else if (body.depositAmount != null && body.depositAmount <= 0) {
-      add('depositAmount', ApiErrorCode.ValidationOutOfRange);
+    if (body.depositPercentage != null) {
+      add('depositPercentage', ApiErrorCode.ValidationTableDepositPercentageNotAllowed);
     }
-    if (deposit == null && body.depositAmount == null) {
-      add('depositPercentage', ApiErrorCode.ValidationRequired);
-    } else if (deposit != null && !(deposit > 0 && deposit <= 100)) {
-      errors.push({
-        field: 'depositPercentage',
-        code: ApiErrorCode.ValidationOutOfRange,
-        args: { from: 0, to: 100 },
-      });
+    if (body.depositAmount == null) {
+      add('depositAmount', ApiErrorCode.ValidationRequired);
+    } else if (body.depositAmount <= 0) {
+      add('depositAmount', ApiErrorCode.ValidationOutOfRange);
     }
   }
   (body.availabilities ?? []).forEach(({ dateFrom, dateTo, days }, index) => {

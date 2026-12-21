@@ -3,6 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Observable } from 'rxjs';
 import { AuthBehaviour } from '../../behaviours/auth/auth.behaviour';
+import { COLUMN_MIN_WIDTHS } from '../../components/management/column-min-widths';
 import { ReadErrorPopup } from '../../components/management/read-error-popup/read-error-popup';
 import {
   Table,
@@ -56,7 +57,13 @@ export class Warehouse {
     { initialValue: { name: '', total: '', available: '' } },
   );
   protected readonly columns = computed<readonly TableColumn<WarehouseItem>[]>(() => [
-    { field: 'name', header: this.headers().name, width: 50, sortable: true },
+    {
+      field: 'name',
+      header: this.headers().name,
+      minWidth: COLUMN_MIN_WIDTHS.itemName,
+      width: 50,
+      sortable: true,
+    },
     {
       field: 'totalQuantity',
       header: this.headers().total,

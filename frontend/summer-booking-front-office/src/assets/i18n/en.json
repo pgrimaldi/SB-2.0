@@ -113,7 +113,8 @@
       "password_too_short": "The password is too short: at least {{min}} characters.",
       "password_too_long": "The password is too long: at most {{max}} characters.",
       "password_too_common": "This password is too common: choose a safer one.",
-      "person_name_invalid": "First and last name can't contain web addresses, @, < or >."
+      "person_name_invalid": "First and last name can't contain web addresses, @, < or >.",
+      "table_deposit_percentage_not_allowed": "The deposit for tables is set in euros, not as a percentage."
     },
     "resource": {
       "not_found": "This item no longer exists.",
@@ -132,6 +133,9 @@
       "password_invalid": "Wrong password.",
       "reservation_not_found": "One or more bookings no longer exist.",
       "refund_forbidden": "You are not allowed to refund payments and void receipts.",
+      "voucher_email_required": "The customer of one or more bookings has no email address to send the voucher to.",
+      "voucher_forbidden": "You are not allowed to generate vouchers.",
+      "voucher_already_used": "One or more bookings cannot be restored: the customer has already used the voucher.",
       "refund_requires_void_receipts": "To refund payments, the receipts must be voided too.",
       "reservation_not_in_trash": "One or more bookings are no longer in the trash.",
       "restore_window_expired": "One or more bookings can no longer be restored: they have been in the trash for more than 30 days.",
@@ -664,7 +668,26 @@
           "existing_vouchers": "Existing vouchers and discounts",
           "no_voucher": "No voucher",
           "cancel": "Back",
-          "confirm": "Confirm"
+          "confirm": "Confirm",
+          "booking": "{{name}}, {{from}} - {{to}}",
+          "voucher_emails": {
+            "one": {
+              "title": "Where should we send the voucher?",
+              "text": "The customer has no email address. Without an address the booking is not cancelled."
+            },
+            "many": {
+              "title": "Where should we send the vouchers?",
+              "text": "These customers have no email address. Bookings left without an address are not cancelled."
+            },
+            "email": "Email"
+          },
+          "vouchers": {
+            "one": "Voucher created",
+            "many": "Vouchers created",
+            "sent": "Voucher **{{code}}** for {{amount}}, valid until {{date}}, sent to {{email}}.",
+            "not_sent": "Voucher **{{code}}** for {{amount}}, valid until {{date}}. The email to {{email}} was not sent: give the code to the customer.",
+            "close": "OK"
+          }
         }
       },
       "reservation_detail": {
@@ -681,6 +704,7 @@
         "code_popup": {
           "title": "Apply discount code",
           "code": "Select discount code",
+          "written_code": "Or enter the code",
           "none": "No code",
           "apply": "Apply"
         },
@@ -1826,13 +1850,44 @@
               "sharing_settings_updated": "Sharing settings changed",
               "sharing_credit_adjusted": "Sharing credit changed",
               "reservations_exported": "Bookings exported",
-              "entrance_added": "Entry marked"
+              "entrance_added": "Entry marked",
+              "group_payment_link_created": "Group payment link created",
+              "reservation_extra_added": "Extra added",
+              "reservation_extra_updated": "Extra changed",
+              "reservation_extra_deleted": "Extra deleted"
             },
             "payment": {
               "payment_recorded": "Payment recorded",
               "payment_voided": "Payment voided",
               "payments_refunded": "Payments refunded",
-              "payments_transferred": "Payments transferred"
+              "payments_transferred": "Payments transferred",
+              "payment_updated": "Payment changed",
+              "payments_deleted_with_reservation": "Payments deleted with the booking",
+              "transactions_exported": "Transactions exported",
+              "reminder_created": "Payment reminder added",
+              "reminder_updated": "Payment reminder changed",
+              "reminder_deleted": "Payment reminder deleted",
+              "prepaid_card_opened": "Prepaid card created",
+              "prepaid_card_topped_up": "Prepaid card topped up",
+              "prepaid_card_charged": "Prepaid card charged",
+              "prepaid_card_charge_reversed": "Prepaid card charge reversed",
+              "prepaid_card_deleted": "Prepaid card deleted",
+              "prepaid_card_sent": "Prepaid card sent",
+              "settings_saved": "Payment settings changed",
+              "stripe_account_connected": "Stripe account connected",
+              "stripe_account_disconnected": "Stripe account disconnected",
+              "online_payment_received": "Online payment received",
+              "online_payment_captured": "Online payment captured",
+              "online_payment_released": "Online payment cancelled",
+              "guarantee_hold_failed": "Card hold failed",
+              "payment_requested": "Payment requested from customer",
+              "entry_refunded": "Payment refunded",
+              "online_refund_failed": "Online refund failed",
+              "external_refund_imported": "Stripe refund recorded",
+              "payment_link_created": "Payment link created",
+              "payment_link_resent": "Payment link sent again",
+              "payment_links_deleted": "Payment link deleted",
+              "payment_link_expired": "Payment link expired"
             },
             "cash": {
               "pre_bill_printed": "Pre-bill printed",

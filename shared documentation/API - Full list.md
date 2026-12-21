@@ -798,10 +798,16 @@ File (binario), non JSON.
 ```json
 {
   "ids": "string[] (UUID, da 1 a 300)",
-  "voidReceipts": "boolean (rimborso degli incassi e annullo degli scontrini; solo con isVoucher false)",
-  "isVoucher": "boolean (con true uno solo fra voucherPercentageValue e idVoucher; chiesto al backend)",
-  "voucherPercentageValue": "number o null (maggiore di 0, al massimo 100, 2 decimali; solo con isVoucher true e idVoucher null; chiesto al backend)",
-  "idVoucher": "string (UUID) o null (uno sconto di discount-combobox; solo con isVoucher true e voucherPercentageValue null; chiesto al backend)"
+  "refund": "boolean (rimborso degli incassi; sempre uguale a voidReceipts; solo senza voucher)",
+  "voidReceipts": "boolean (annullo degli scontrini; sempre uguale a refund; solo senza voucher)",
+  "voucherPercentage": "number o null (maggiore di 0, al massimo 100, 2 decimali; solo con refund false e idVoucher null)",
+  "voucherEmails": [
+    {
+      "reservationId": "string (UUID, uno di ids)",
+      "email": "string (email, al massimo 255 caratteri)"
+    }
+  ],
+  "idVoucher": "string (UUID) o null (uno sconto di discount-combobox; solo con refund false e voucherPercentage null; chiesto al backend)"
 }
 ```
 
@@ -819,7 +825,19 @@ File (binario), non JSON.
   "refunded": "number (non letto)",
   "refundPendingOnline": "number (non letto)",
   "receiptsVoided": "number (intero, non letto)",
-  "receiptsVoidPending": "number (intero, non letto)"
+  "receiptsVoidPending": "number (intero, non letto)",
+  "vouchers": [
+    {
+      "reservationId": "string (UUID)",
+      "bookingNumber": "string (non letto)",
+      "code": "string",
+      "amount": "number (€)",
+      "validUntil": "string (data, yyyy-MM-dd)",
+      "email": "string",
+      "emailSent": "boolean (false: email non partita, il codice va detto al cliente)"
+    }
+  ],
+  "refundPendingManual": "number (non letto)"
 }
 ```
 
@@ -828,10 +846,13 @@ File (binario), non JSON.
 | Campo | Tipo |
 |---|---|
 | `ids` | string[] (UUID, da 1 a 300) |
-| `voidReceipts` | boolean (rimborso degli incassi e annullo degli scontrini; solo con isVoucher false) |
-| `isVoucher` | boolean (con true uno solo fra voucherPercentageValue e idVoucher; chiesto al backend) |
-| `voucherPercentageValue` | number o null (maggiore di 0, al massimo 100, 2 decimali; solo con isVoucher true e idVoucher null; chiesto al backend) |
-| `idVoucher` | string (UUID) o null (uno sconto di discount-combobox; solo con isVoucher true e voucherPercentageValue null; chiesto al backend) |
+| `refund` | boolean (rimborso degli incassi; sempre uguale a voidReceipts; solo senza voucher) |
+| `voidReceipts` | boolean (annullo degli scontrini; sempre uguale a refund; solo senza voucher) |
+| `voucherPercentage` | number o null (maggiore di 0, al massimo 100, 2 decimali; solo con refund false e idVoucher null) |
+| `voucherEmails[]` | VoucherEmail[] (array di oggetti, una voce per prenotazione) o null (nessun indirizzo da dare; solo con voucherPercentage) |
+| `voucherEmails[].reservationId` | string (UUID, uno di ids) |
+| `voucherEmails[].email` | string (email, al massimo 255 caratteri) |
+| `idVoucher` | string (UUID) o null (uno sconto di discount-combobox; solo con refund false e voucherPercentage null; chiesto al backend) |
 
 **Response tabella**
 
@@ -845,6 +866,15 @@ File (binario), non JSON.
 | `refundPendingOnline` | number (non letto) |
 | `receiptsVoided` | number (intero, non letto) |
 | `receiptsVoidPending` | number (intero, non letto) |
+| `vouchers[]` | CancellationVoucher[] (array di oggetti, anche vuoto) |
+| `vouchers[].reservationId` | string (UUID) |
+| `vouchers[].bookingNumber` | string (non letto) |
+| `vouchers[].code` | string |
+| `vouchers[].amount` | number (€) |
+| `vouchers[].validUntil` | string (data, yyyy-MM-dd) |
+| `vouchers[].email` | string |
+| `vouchers[].emailSent` | boolean (false: email non partita, il codice va detto al cliente) |
+| `refundPendingManual` | number (non letto) |
 
 ### POST `/api/booking/reservations/renew`
 

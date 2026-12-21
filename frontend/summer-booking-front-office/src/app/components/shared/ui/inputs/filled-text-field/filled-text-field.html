@@ -15,7 +15,7 @@
   subscriptSizing="dynamic"
   [class.filled__text__field__invalid]="!!error()"
   [class.filled__text__field__locked]="readonly() || disabled()"
-  [class.filled__text__field__code]="isCodeField()"
+  [class.filled__text__field__left__to__right]="isPhoneField() || isCodeField()"
 >
   <!-- One @if around the span alone, or Material would not place it before the text. -->
   @if (icons().list[2]; as icon) {

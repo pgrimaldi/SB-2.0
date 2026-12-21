@@ -17,9 +17,11 @@ import { EMPTY } from 'rxjs';
 import { AuthBehaviour } from '../../../../../behaviours/auth/auth.behaviour';
 import { ErrorTextBehaviour } from '../../../../../behaviours/errors/error-text.behaviour';
 import { DropdownList } from '../../../../../behaviours/forms/dropdown-list';
+import { MAX_VOUCHER_CODE_LENGTH } from '../../../../../entities/settings/vouchers/voucher-add-item-request';
 import { ReservationsService } from '../../../../../services/api/booking/reservations.service';
 import { Button, ButtonSize } from '../../../../shared/ui/buttons/button/button';
 import { BasePopup } from '../../../../shared/ui/dialogs/base-popup/base-popup';
+import { FilledTextField } from '../../../../shared/ui/inputs/filled-text-field/filled-text-field';
 import { FilledSelect } from '../../../../shared/ui/selects/filled-select/filled-select';
 import { SelectOption } from '../../../../shared/ui/selects/select/select';
 
@@ -28,11 +30,12 @@ const NO_CODE = '';
 
 /**
  * "Applica codice sconto": the discount code of the booking, among the active discounts with a code
- * of Sconti e voucher, starting from the one it has. The page saves it.
+ * of Sconti e voucher, starting from the one it has, or written by hand, as the voucher given with a
+ * cancellation, which is not in the dropdown. The page saves it.
  */
 @Component({
   selector: 'app-reservation-discount-code-popup',
-  imports: [Button, FilledSelect, TranslatePipe],
+  imports: [Button, FilledSelect, FilledTextField, TranslatePipe],
   templateUrl: './reservation-discount-code-popup.html',
   styleUrl: './reservation-discount-code-popup.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -52,6 +55,7 @@ export class ReservationDiscountCodePopup extends BasePopup {
   private readonly errorText = inject(ErrorTextBehaviour);
 
   protected readonly ButtonSize = ButtonSize;
+  protected readonly maxCodeLength = MAX_VOUCHER_CODE_LENGTH;
   protected readonly codes = new DropdownList(
     () => (this.auth.user()?.propertyId ? this.reservations.discountCodeCombobox() : EMPTY),
     this.errorText,
@@ -74,7 +78,11 @@ export class ReservationDiscountCodePopup extends BasePopup {
     ];
   });
   protected readonly choice = signal<string | null>(null);
-  protected readonly isApplyDisabled = computed(() => this.choice() === null || this.isLoading());
+  protected readonly codeText = signal<string | null>(null);
+  /** Takes the place of the choice of the dropdown, which is off and empty in the meantime. */
+  protected readonly writtenCode = computed(() => this.codeText()?.trim() || null);
+  private readonly code = computed(() => this.writtenCode() ?? this.choice());
+  protected readonly isApplyDisabled = computed(() => this.code() === null || this.isLoading());
 
   constructor() {
     super();
@@ -83,6 +91,7 @@ export class ReservationDiscountCodePopup extends BasePopup {
       if (this.open()) {
         untracked(() => {
           this.choice.set(this.discountCode());
+          this.codeText.set(null);
           this.codes.clear();
           this.codes.load();
         });
@@ -91,11 +100,11 @@ export class ReservationDiscountCodePopup extends BasePopup {
   }
 
   protected apply(): void {
-    const choice = this.choice();
-    if (this.isApplyDisabled() || choice === null) {
+    const code = this.code();
+    if (this.isApplyDisabled() || code === null) {
       return;
     }
-    this.applied.emit(choice === NO_CODE ? null : choice);
+    this.applied.emit(code === NO_CODE ? null : code);
   }
 
   protected override isCloseDisabled(): boolean {

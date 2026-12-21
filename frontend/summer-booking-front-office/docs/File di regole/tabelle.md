@@ -139,6 +139,14 @@ azioni di riga, errore di caricamento, misure e campi di ricerca.
   per la barra del menu in basso, insieme a `--layout-bottom-bar-height`).
 - Ogni colonna ha almeno lo spazio della sua intestazione (titolo e freccia di ordinamento, lo calcola la tabella):
   quando non c'è spazio per tutte, la tabella scorre di lato al suo interno, mai la pagina.
+- I testi si leggono interi anche sul telefono: le colonne hanno una larghezza minima (`minWidth` di `TableColumn`, in
+  em del testo dell'intestazione) e la tabella scorre di lato invece di chiudere i testi con "…".
+  - Le misure dei testi comuni (nome, articolo o servizio, email, telefono, data, data e ora, importo) sono in
+    `COLUMN_MIN_WIDTHS` (`components/management/column-min-widths.ts`); quelle di stati, tipi e ruoli stanno nella
+    pagina, misurate sul testo più lungo delle 7 lingue.
+  - A 1280px la tabella non deve scorrere in nessuna lingua.
+  - Senza `minWidth` restano solo le tabelle con una colonna sola dai nomi brevi (Articoli aggiuntivi, Settori e file,
+    Servizi orari, Prenotazione tavoli): la colonna ha già tutto lo spazio e i bottoni restano in vista.
 
 ## Campi di ricerca
 

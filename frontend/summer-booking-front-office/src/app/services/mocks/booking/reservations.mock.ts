@@ -1,8 +1,10 @@
 import { HttpEvent, HttpHeaders, HttpRequest, HttpResponse } from '@angular/common/http';
-import { Observable, delay, of } from 'rxjs';
+import { Observable, delay, map, of } from 'rxjs';
 import { TABLE_PAGE_SIZE_OPTIONS } from '../../../components/shared/ui/tables/table/table';
 import { BookingListExportRequest } from '../../../entities/bookings/booking-list-export-request';
+import { CancellationVoucher } from '../../../entities/bookings/cancellation-voucher';
 import { DeleteReservationsRequest } from '../../../entities/bookings/delete-reservations-request';
+import { DeleteReservationsResult } from '../../../entities/bookings/delete-reservations-result';
 import { RenewResult } from '../../../entities/bookings/renew-result';
 import { ReservationItem } from '../../../entities/bookings/reservation-item';
 import {
@@ -24,12 +26,14 @@ import {
   PageFilter,
   PageRequest,
 } from '../../../entities/pagination/page';
+import { BulkResult } from '../../../entities/shared/bulk-result';
 import { isAuthorized, unauthorized } from '../auth/auth.mock';
 import {
   RESERVATIONS,
   ReservationRow,
   UUID,
   bulkResult,
+  customerEmailOf,
   filterValue,
   hiddenDataOf,
   invalidIdsOf,
@@ -39,6 +43,7 @@ import {
 import { MockFieldError, problem } from '../errors/problem.mock';
 import { DEMO_PROPERTY } from '../properties/properties.mock';
 import { nextSeasonOf } from '../seasons/seasons.mock';
+import { addCancellationVoucher } from '../vouchers/vouchers.mock';
 import { GROUPS } from './groups.mock';
 
 const PAYMENT_STATUS_FIELD = 'paymentStatus' satisfies keyof ReservationItem;
@@ -180,10 +185,12 @@ export const exportBookingListMock = (
 };
 
 /**
- * `POST /api/booking/reservations/bulk-delete` with `{ ids, refund, voidReceipts, isVoucher,
- * voucherPercentageValue, idVoucher }`: moves the bookings to the trash of the Database page, as the
- * Prenotazioni page does it (no money moved, no receipts, no vouchers). 422
- * booking.refund_requires_void_receipts for `refund` without `voidReceipts`, as the backend.
+ * `POST /api/booking/reservations/bulk-delete` with `{ ids, refund, voidReceipts, voucherPercentage,
+ * voucherEmails, idVoucher }`: moves the bookings to the trash of the Database page (no money moved, no
+ * receipts). With `voucherPercentage` each paid booking gets a voucher in `vouchers`; one whose customer
+ * has no email and is not in `voucherEmails` stays, in `failed` with booking.voucher_email_required. Some
+ * emails do not leave (`emailSent` false). 422 booking.refund_requires_void_receipts for `refund`
+ * without `voidReceipts`, as the backend.
  */
 export const deleteReservationsMock = (
   request: HttpRequest<unknown>,
@@ -191,12 +198,52 @@ export const deleteReservationsMock = (
   if (!isAuthorized(request)) {
     return unauthorized(request);
   }
-  const { refund, voidReceipts } = (request.body ?? {}) as Partial<DeleteReservationsRequest>;
+  const { refund, voidReceipts, voucherPercentage, voucherEmails } = (request.body ??
+    {}) as Partial<DeleteReservationsRequest>;
   if (refund === true && voidReceipts !== true) {
     return problem(request, 422, ApiErrorCode.BookingRefundRequiresVoidReceipts);
   }
-  return bulkResult(request, false, ApiErrorCode.BookingReservationNotFound, (id) =>
-    trashedBookings.add(id),
+  const vouchers: CancellationVoucher[] = [];
+  const withoutEmail: string[] = [];
+  return bulkResult(request, false, ApiErrorCode.BookingReservationNotFound, (id) => {
+    const row = RESERVATIONS.find(({ idBooking }) => idBooking === id);
+    const booking = row && bookingOf(row);
+    if (row && voucherPercentage && booking?.paymentStatus !== PaymentStatus.Unpaid) {
+      const email =
+        voucherEmails?.find(({ reservationId }) => reservationId === id)?.email ??
+        customerEmailOf(row);
+      if (!email) {
+        withoutEmail.push(id);
+        return;
+      }
+      vouchers.push({
+        reservationId: id,
+        bookingNumber: hiddenDataOf(row).bookingNumber,
+        code: `V-${id.slice(0, 6).toUpperCase()}${id.slice(-2).toUpperCase()}`,
+        amount: Math.round((booking?.total ?? 0) * voucherPercentage) / 100,
+        validUntil: `${new Date().getFullYear()}-12-31`,
+        email,
+        emailSent: RESERVATIONS.indexOf(row) % 5 !== 2,
+      });
+    }
+    trashedBookings.add(id);
+  }).pipe(
+    map((event) => {
+      if (!(event instanceof HttpResponse) || !event.ok) {
+        return event;
+      }
+      const { succeeded, failed } = event.body as BulkResult;
+      const body: DeleteReservationsResult = {
+        succeeded: succeeded.filter((id) => !withoutEmail.includes(id)),
+        failed: [
+          ...failed,
+          ...withoutEmail.map((id) => ({ id, code: ApiErrorCode.BookingVoucherEmailRequired })),
+        ],
+        vouchers,
+      };
+      vouchers.forEach(addCancellationVoucher);
+      return event.clone({ body });
+    }),
   );
 };
 

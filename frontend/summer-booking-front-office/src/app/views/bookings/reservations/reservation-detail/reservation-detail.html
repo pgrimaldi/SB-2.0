@@ -280,10 +280,10 @@
   [idBookings]="idBookingsToCancel()"
   [customerName]="reservation()?.customer?.fullName ?? noValue"
   [hasPayment]="hasPaymentToCancel()"
-  [action]="cancelBooking"
+  [bookingLabel]="bookingLabel"
   [pathIcon]="alertIcons"
   [(open)]="isCancelAsked"
-  (cancelled)="afterCancel()"
+  (finished)="afterCancel($event)"
   (failed)="afterCancelError()"
 />
 <app-confirm-popup

@@ -113,7 +113,8 @@
       "password_too_short": "密码太短：至少 {{min}} 个字符。",
       "password_too_long": "密码太长：最多 {{max}} 个字符。",
       "password_too_common": "此密码过于常见：请选择更安全的密码。",
-      "person_name_invalid": "名字和姓氏不能包含网址、@、< 或 >。"
+      "person_name_invalid": "名字和姓氏不能包含网址、@、< 或 >。",
+      "table_deposit_percentage_not_allowed": "餐桌定金以欧元计，不能用百分比。"
     },
     "resource": {
       "not_found": "该项目已不存在。",
@@ -132,6 +133,9 @@
       "password_invalid": "密码不正确。",
       "reservation_not_found": "一个或多个预订已不存在。",
       "refund_forbidden": "您无权退还收款和作废收据。",
+      "voucher_email_required": "一个或多个预订的客户没有可发送代金券的电子邮箱。",
+      "voucher_forbidden": "您无权生成代金券。",
+      "voucher_already_used": "一个或多个预订无法恢复：客户已使用代金券。",
       "refund_requires_void_receipts": "退还收款时必须同时作废收据。",
       "reservation_not_in_trash": "一个或多个预订已不在回收站中。",
       "restore_window_expired": "一个或多个预订无法再恢复：它们在回收站中已超过 30 天。",
@@ -664,7 +668,26 @@
           "existing_vouchers": "现有代金券和折扣",
           "no_voucher": "无代金券",
           "cancel": "返回",
-          "confirm": "确认"
+          "confirm": "确认",
+          "booking": "{{name}}，{{from}} - {{to}}",
+          "voucher_emails": {
+            "one": {
+              "title": "将代金券发送到哪个邮箱？",
+              "text": "该客户没有电子邮箱。不填写邮箱，预订将不会取消。"
+            },
+            "many": {
+              "title": "将代金券发送到哪些邮箱？",
+              "text": "这些客户没有电子邮箱。未填写邮箱的预订将不会取消。"
+            },
+            "email": "电子邮箱"
+          },
+          "vouchers": {
+            "one": "代金券已创建",
+            "many": "代金券已创建",
+            "sent": "代金券 **{{code}}**，金额 {{amount}}，有效期至 {{date}}，已发送至 {{email}}。",
+            "not_sent": "代金券 **{{code}}**，金额 {{amount}}，有效期至 {{date}}。发送至 {{email}} 的邮件未成功：请将代码告知客户。",
+            "close": "确定"
+          }
         }
       },
       "reservation_detail": {
@@ -681,6 +704,7 @@
         "code_popup": {
           "title": "使用折扣代码",
           "code": "选择折扣代码",
+          "written_code": "或输入代码",
           "none": "无代码",
           "apply": "应用"
         },
@@ -1826,13 +1850,44 @@
               "sharing_settings_updated": "已修改 Sharing 设置",
               "sharing_credit_adjusted": "已修改 Sharing 积分",
               "reservations_exported": "已导出预订",
-              "entrance_added": "已登记入场"
+              "entrance_added": "已登记入场",
+              "group_payment_link_created": "已创建分组支付链接",
+              "reservation_extra_added": "已添加额外项目",
+              "reservation_extra_updated": "已修改额外项目",
+              "reservation_extra_deleted": "已删除额外项目"
             },
             "payment": {
               "payment_recorded": "已登记付款",
               "payment_voided": "已作废付款",
               "payments_refunded": "已退还付款",
-              "payments_transferred": "已转移付款"
+              "payments_transferred": "已转移付款",
+              "payment_updated": "已修改付款",
+              "payments_deleted_with_reservation": "已随预订删除付款",
+              "transactions_exported": "已导出交易",
+              "reminder_created": "已添加付款提醒",
+              "reminder_updated": "已修改付款提醒",
+              "reminder_deleted": "已删除付款提醒",
+              "prepaid_card_opened": "已创建预付卡",
+              "prepaid_card_topped_up": "已为预付卡充值",
+              "prepaid_card_charged": "已从预付卡扣款",
+              "prepaid_card_charge_reversed": "已撤销预付卡扣款",
+              "prepaid_card_deleted": "已删除预付卡",
+              "prepaid_card_sent": "已发送预付卡",
+              "settings_saved": "已修改付款设置",
+              "stripe_account_connected": "已关联 Stripe 账户",
+              "stripe_account_disconnected": "已取消关联 Stripe 账户",
+              "online_payment_received": "已收到在线付款",
+              "online_payment_captured": "已收取在线付款",
+              "online_payment_released": "已取消在线付款",
+              "guarantee_hold_failed": "银行卡预授权失败",
+              "payment_requested": "已向客户请求付款",
+              "entry_refunded": "已退还一笔付款",
+              "online_refund_failed": "在线退款失败",
+              "external_refund_imported": "已登记 Stripe 退款",
+              "payment_link_created": "已创建支付链接",
+              "payment_link_resent": "已重新发送支付链接",
+              "payment_links_deleted": "已删除支付链接",
+              "payment_link_expired": "支付链接已过期"
             },
             "cash": {
               "pre_bill_printed": "已打印预结单",

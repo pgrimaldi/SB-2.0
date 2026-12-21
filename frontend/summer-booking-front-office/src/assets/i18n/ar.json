@@ -113,7 +113,8 @@
       "password_too_short": "كلمة المرور قصيرة جدًا: {{min}} أحرف على الأقل.",
       "password_too_long": "كلمة المرور طويلة جدًا: {{max}} حرفًا كحد أقصى.",
       "password_too_common": "كلمة المرور هذه شائعة جدًا: اختر كلمة أكثر أمانًا.",
-      "person_name_invalid": "لا يمكن أن يحتوي الاسم واسم العائلة على عناوين ويب أو @ أو < أو >."
+      "person_name_invalid": "لا يمكن أن يحتوي الاسم واسم العائلة على عناوين ويب أو @ أو < أو >.",
+      "table_deposit_percentage_not_allowed": "يُحدَّد عربون الطاولات باليورو وليس بنسبة مئوية."
     },
     "resource": {
       "not_found": "هذا العنصر لم يعد موجودًا.",
@@ -132,6 +133,9 @@
       "password_invalid": "كلمة المرور غير صحيحة.",
       "reservation_not_found": "حجز واحد أو أكثر لم يعد موجودًا.",
       "refund_forbidden": "ليس لديك إذن باسترداد المدفوعات وإلغاء الإيصالات.",
+      "voucher_email_required": "ليس لدى عميل حجز واحد أو أكثر عنوان بريد إلكتروني لإرسال القسيمة إليه.",
+      "voucher_forbidden": "ليس لديك إذن بإنشاء القسائم.",
+      "voucher_already_used": "لا يمكن استعادة حجز واحد أو أكثر: استخدم العميل القسيمة بالفعل.",
       "refund_requires_void_receipts": "لاسترداد المدفوعات يجب إلغاء الإيصالات أيضًا.",
       "reservation_not_in_trash": "حجز واحد أو أكثر لم يعد في سلة المهملات.",
       "restore_window_expired": "لا يمكن استعادة حجز واحد أو أكثر: مضى عليه أكثر من 30 يومًا في سلة المهملات.",
@@ -664,7 +668,26 @@
           "existing_vouchers": "القسائم والخصومات الحالية",
           "no_voucher": "بلا قسيمة",
           "cancel": "رجوع",
-          "confirm": "تأكيد"
+          "confirm": "تأكيد",
+          "booking": "{{name}}، {{from}} - {{to}}",
+          "voucher_emails": {
+            "one": {
+              "title": "إلى أي عنوان نرسل القسيمة؟",
+              "text": "ليس لدى العميل عنوان بريد إلكتروني. بدون عنوان لن يُلغى الحجز."
+            },
+            "many": {
+              "title": "إلى أي عناوين نرسل القسائم؟",
+              "text": "ليس لدى هؤلاء العملاء عنوان بريد إلكتروني. الحجوزات التي تبقى بدون عنوان لن تُلغى."
+            },
+            "email": "البريد الإلكتروني"
+          },
+          "vouchers": {
+            "one": "تم إنشاء القسيمة",
+            "many": "تم إنشاء القسائم",
+            "sent": "قسيمة **{{code}}** بقيمة {{amount}}، صالحة حتى {{date}}، أُرسلت إلى {{email}}.",
+            "not_sent": "قسيمة **{{code}}** بقيمة {{amount}}، صالحة حتى {{date}}. لم تُرسل الرسالة إلى {{email}}: أبلغ العميل بالرمز.",
+            "close": "حسنًا"
+          }
         }
       },
       "reservation_detail": {
@@ -681,6 +704,7 @@
         "code_popup": {
           "title": "تطبيق رمز الخصم",
           "code": "اختر رمز الخصم",
+          "written_code": "أو اكتب الرمز",
           "none": "بدون رمز",
           "apply": "تطبيق"
         },
@@ -1826,13 +1850,44 @@
               "sharing_settings_updated": "تم تعديل إعدادات Sharing",
               "sharing_credit_adjusted": "تم تعديل رصيد Sharing",
               "reservations_exported": "تم تصدير الحجوزات",
-              "entrance_added": "تم الإبلاغ عن الدخول"
+              "entrance_added": "تم الإبلاغ عن الدخول",
+              "group_payment_link_created": "تم إنشاء رابط دفع المجموعة",
+              "reservation_extra_added": "تمت إضافة خدمة إضافية",
+              "reservation_extra_updated": "تم تعديل خدمة إضافية",
+              "reservation_extra_deleted": "تم حذف خدمة إضافية"
             },
             "payment": {
               "payment_recorded": "تم تسجيل دفعة",
               "payment_voided": "تم إلغاء دفعة",
               "payments_refunded": "تم استرداد المدفوعات",
-              "payments_transferred": "تم تحويل المدفوعات"
+              "payments_transferred": "تم تحويل المدفوعات",
+              "payment_updated": "تم تعديل دفعة",
+              "payments_deleted_with_reservation": "تم حذف المدفوعات مع الحجز",
+              "transactions_exported": "تم تصدير المعاملات",
+              "reminder_created": "تمت إضافة تذكير بالدفع",
+              "reminder_updated": "تم تعديل تذكير بالدفع",
+              "reminder_deleted": "تم حذف تذكير بالدفع",
+              "prepaid_card_opened": "تم إنشاء بطاقة مسبقة الدفع",
+              "prepaid_card_topped_up": "تم شحن بطاقة مسبقة الدفع",
+              "prepaid_card_charged": "تم الخصم من بطاقة مسبقة الدفع",
+              "prepaid_card_charge_reversed": "تم إلغاء الخصم من بطاقة مسبقة الدفع",
+              "prepaid_card_deleted": "تم حذف بطاقة مسبقة الدفع",
+              "prepaid_card_sent": "تم إرسال بطاقة مسبقة الدفع",
+              "settings_saved": "تم تعديل إعدادات المدفوعات",
+              "stripe_account_connected": "تم ربط حساب Stripe",
+              "stripe_account_disconnected": "تم فصل حساب Stripe",
+              "online_payment_received": "تم استلام دفعة عبر الإنترنت",
+              "online_payment_captured": "تم تحصيل دفعة عبر الإنترنت",
+              "online_payment_released": "تم إلغاء دفعة عبر الإنترنت",
+              "guarantee_hold_failed": "فشل حجز المبلغ على البطاقة",
+              "payment_requested": "تم طلب الدفع من العميل",
+              "entry_refunded": "تم استرداد دفعة",
+              "online_refund_failed": "فشل الاسترداد عبر الإنترنت",
+              "external_refund_imported": "تم تسجيل استرداد من Stripe",
+              "payment_link_created": "تم إنشاء رابط دفع",
+              "payment_link_resent": "تمت إعادة إرسال رابط دفع",
+              "payment_links_deleted": "تم حذف رابط دفع",
+              "payment_link_expired": "انتهت صلاحية رابط دفع"
             },
             "cash": {
               "pre_bill_printed": "تمت طباعة الفاتورة المبدئية",

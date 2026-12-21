@@ -24,6 +24,7 @@ import {
   DATE_FORMATS,
   DateLanguageBehaviour,
 } from '../../../behaviours/i18n/date-language.behaviour';
+import { COLUMN_MIN_WIDTHS } from '../../../components/management/column-min-widths';
 import { ConfirmDeleteBookingPopup } from '../../../components/management/settings/database/confirm-delete-booking-popup/confirm-delete-booking-popup';
 import { I18nText } from '../../../components/i18n/i18n-text/i18n-text';
 import { PageTitle } from '../../../components/shared/ui/titles/page-title/page-title';
@@ -322,13 +323,39 @@ export class Database {
     {
       field: 'customerName',
       header: this.headers().customer,
+      minWidth: COLUMN_MIN_WIDTHS.name,
       sortable: !this.isCustomersReadDenied(),
     },
-    { field: 'reservationKind', header: this.headers().reservation_kind, sortable: true },
-    { field: 'dateFrom', header: this.headers().date_from, sortable: true },
-    { field: 'dateTo', header: this.headers().date_to, sortable: true },
-    { field: 'agreementName', header: this.headers().agreement, sortable: true },
-    { field: 'reservationStatus', header: this.headers().reservation_status, sortable: true },
+    {
+      field: 'reservationKind',
+      header: this.headers().reservation_kind,
+      minWidth: 8,
+      sortable: true,
+    },
+    {
+      field: 'dateFrom',
+      header: this.headers().date_from,
+      minWidth: COLUMN_MIN_WIDTHS.date,
+      sortable: true,
+    },
+    {
+      field: 'dateTo',
+      header: this.headers().date_to,
+      minWidth: COLUMN_MIN_WIDTHS.date,
+      sortable: true,
+    },
+    {
+      field: 'agreementName',
+      header: this.headers().agreement,
+      minWidth: COLUMN_MIN_WIDTHS.name,
+      sortable: true,
+    },
+    {
+      field: 'reservationStatus',
+      header: this.headers().reservation_status,
+      minWidth: 7,
+      sortable: true,
+    },
   ]);
 
   /** The texts are asked with each page: after a language change they are those of the new one. */

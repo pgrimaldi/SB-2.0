@@ -1,5 +1,6 @@
 import { HttpEvent, HttpRequest, HttpResponse } from '@angular/common/http';
 import { Observable, delay, of } from 'rxjs';
+import { CancellationVoucher } from '../../../entities/bookings/cancellation-voucher';
 import { ComboboxItem } from '../../../entities/combobox/combobox-item';
 import { DiscountScope } from '../../../entities/enums/discount-scope';
 import { DiscountServiceCategory } from '../../../entities/enums/discount-service-category';
@@ -31,6 +32,8 @@ import { savedWithVersion, versionConflict, versionOf } from '../versions/versio
 type VoucherRow = Omit<VoucherSelectedItem, 'version'> & {
   propertyId: number;
   usedQuantity: number;
+  /** Given in place of the refund of this booking: in the table and valid, but not in the dropdowns. */
+  idCancelledBooking?: string | null;
 };
 type AddVoucherBody = Partial<VoucherAddItemRequest>;
 type UpdateVoucherBody = Partial<VoucherUpdateItemRequest>;
@@ -221,7 +224,7 @@ export const voucherListMock = (request: HttpRequest<unknown>): Observable<HttpE
 
 /**
  * `POST /api/catalog/discounts/discount-combobox`: every discount and voucher of the property of the
- * token, named as in the table, by name.
+ * token but those given with a cancellation, named as in the table, by name.
  */
 export const discountComboboxMock = (
   request: HttpRequest<unknown>,
@@ -230,6 +233,7 @@ export const discountComboboxMock = (
     return unauthorized(request);
   }
   const items: ComboboxItem[] = vouchersOfProperty()
+    .filter(({ idCancelledBooking }) => !idCancelledBooking)
     .map(listItemOf)
     .sort((first, second) => naturalOrder(first.voucherName, second.voucherName))
     .map(({ idVoucher, voucherName }) => ({ id: idVoucher ?? '', value: voucherName ?? '' }));
@@ -238,7 +242,7 @@ export const discountComboboxMock = (
 
 /**
  * `POST /api/catalog/discounts/discount-code-combobox`: the active discounts with a code of the
- * property of the token, their code as `value`, by code.
+ * property of the token but the vouchers given with a cancellation, their code as `value`, by code.
  */
 export const discountCodeComboboxMock = (
   request: HttpRequest<unknown>,
@@ -247,7 +251,10 @@ export const discountCodeComboboxMock = (
     return unauthorized(request);
   }
   const items: ComboboxItem[] = vouchersOfProperty()
-    .filter(({ isCodeRequired, isEnabled }) => isCodeRequired && isEnabled)
+    .filter(
+      ({ isCodeRequired, isEnabled, idCancelledBooking }) =>
+        isCodeRequired && isEnabled && !idCancelledBooking,
+    )
     .map(({ idVoucher, voucherCode }) => ({ id: idVoucher ?? '', value: voucherCode ?? '' }))
     .sort((first, second) => naturalOrder(first.value, second.value));
   return of(new HttpResponse({ status: 200, url: request.url, body: items })).pipe(delay(150));
@@ -312,6 +319,7 @@ export const duplicateVoucherItemsMock = (
         ),
         isEnabled: false,
         usedQuantity: 0,
+        idCancelledBooking: null,
       });
     }
   });
@@ -352,6 +360,45 @@ export function voucherQuantityOfSector(idSector: string | null): number {
   ).length;
 }
 
+/** The voucher of a cancelled booking among the discounts, once and from today, as the backend adds it. */
+export function addCancellationVoucher(voucher: CancellationVoucher): void {
+  removeCancellationVoucher(voucher.reservationId);
+  VOUCHERS.push({
+    propertyId: DEMO_PROPERTY.id,
+    idVoucher: crypto.randomUUID(),
+    voucherName: `Voucher prenotazione ${voucher.bookingNumber}`,
+    voucherCode: voucher.code,
+    isCodeRequired: true,
+    validityPeriods: [
+      {
+        validFrom: `${new Date().toISOString().slice(0, 10)}T00:00:00.000Z`,
+        validTo: `${voucher.validUntil}T00:00:00.000Z`,
+        daysOfWeek: [1, 2, 3, 4, 5, 6, 7],
+        timeSlots: [],
+      },
+    ],
+    discountType: DiscountType.Fixed,
+    discountValue: voucher.amount,
+    discountScope: DiscountScope.All,
+    serviceCategories: [],
+    idSectors: [],
+    maxUseQuantity: 1,
+    isEnabled: true,
+    usedQuantity: 0,
+    idCancelledBooking: voucher.reservationId,
+  });
+}
+
+/** The booking is back from the trash: its voucher is no longer valid. */
+export function removeCancellationVoucher(idBooking: string | null): void {
+  const index = VOUCHERS.findIndex(
+    ({ idCancelledBooking }) => !!idCancelledBooking && idCancelledBooking === idBooking,
+  );
+  if (index !== -1) {
+    VOUCHERS.splice(index, 1);
+  }
+}
+
 function vouchersOfProperty(): VoucherRow[] {
   return VOUCHERS.filter(({ propertyId }) => propertyId === DEMO_PROPERTY.id);
 }
@@ -361,17 +408,25 @@ function vouchersOfProperty(): VoucherRow[] {
  * it (code trimmed, any case); `null` when there is none.
  */
 export function codeDiscountOf(code: string, subtotal: number): number | null {
-  const wanted = code.trim().toLowerCase();
-  const discount = vouchersOfProperty().find(
-    ({ voucherCode, isCodeRequired, isEnabled }) =>
-      isCodeRequired && isEnabled && voucherCode?.trim().toLowerCase() === wanted,
-  );
+  const discount = activeDiscountOf(code);
   if (!discount?.discountValue) {
     return null;
   }
   return discount.discountType === DiscountType.Percentage
     ? Math.round(subtotal * discount.discountValue) / 100
     : Math.min(discount.discountValue, subtotal);
+}
+
+/** The code as written in Sconti e voucher, which the booking keeps. */
+export function savedCodeOf(code: string): string {
+  return activeDiscountOf(code)?.voucherCode ?? code;
+}
+
+function activeDiscountOf(code: string): VoucherRow | undefined {
+  return vouchersOfProperty().find(
+    ({ voucherCode, isCodeRequired, isEnabled }) =>
+      isCodeRequired && isEnabled && sameTextIgnoringCase(voucherCode, code),
+  );
 }
 
 function voucherOf(idVoucher: unknown): VoucherRow | undefined {

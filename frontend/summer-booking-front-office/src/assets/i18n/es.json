@@ -113,7 +113,8 @@
       "password_too_short": "La contraseña es demasiado corta: al menos {{min}} caracteres.",
       "password_too_long": "La contraseña es demasiado larga: como máximo {{max}} caracteres.",
       "password_too_common": "Esta contraseña es demasiado común: elige una más segura.",
-      "person_name_invalid": "El nombre y los apellidos no pueden contener direcciones web, @, < ni >."
+      "person_name_invalid": "El nombre y los apellidos no pueden contener direcciones web, @, < ni >.",
+      "table_deposit_percentage_not_allowed": "El depósito de las mesas se indica en euros, no en porcentaje."
     },
     "resource": {
       "not_found": "Este elemento ya no existe.",
@@ -132,6 +133,9 @@
       "password_invalid": "Contraseña incorrecta.",
       "reservation_not_found": "Una o más reservas ya no existen.",
       "refund_forbidden": "No tienes permiso para reembolsar los cobros y anular los tickets.",
+      "voucher_email_required": "El cliente de una o más reservas no tiene una dirección de correo a la que enviar el vale.",
+      "voucher_forbidden": "No tienes permiso para generar vales.",
+      "voucher_already_used": "Una o más reservas no se pueden restaurar: el cliente ya ha usado el vale.",
       "refund_requires_void_receipts": "Para reembolsar los cobros hay que anular también los tickets.",
       "reservation_not_in_trash": "Una o más reservas ya no están en la papelera.",
       "restore_window_expired": "Una o más reservas ya no se pueden restaurar: llevan más de 30 días en la papelera.",
@@ -664,7 +668,26 @@
           "existing_vouchers": "Vales y descuentos existentes",
           "no_voucher": "Ningún vale",
           "cancel": "Volver",
-          "confirm": "Confirmar"
+          "confirm": "Confirmar",
+          "booking": "{{name}}, {{from}} - {{to}}",
+          "voucher_emails": {
+            "one": {
+              "title": "¿A qué dirección enviamos el vale?",
+              "text": "El cliente no tiene dirección de correo. Sin una dirección, la reserva no se anula."
+            },
+            "many": {
+              "title": "¿A qué direcciones enviamos los vales?",
+              "text": "Estos clientes no tienen dirección de correo. Las reservas sin una dirección no se anulan."
+            },
+            "email": "Correo electrónico"
+          },
+          "vouchers": {
+            "one": "Vale creado",
+            "many": "Vales creados",
+            "sent": "Vale **{{code}}** de {{amount}}, válido hasta el {{date}}, enviado a {{email}}.",
+            "not_sent": "Vale **{{code}}** de {{amount}}, válido hasta el {{date}}. El correo a {{email}} no se ha enviado: comunica el código al cliente.",
+            "close": "OK"
+          }
         }
       },
       "reservation_detail": {
@@ -681,6 +704,7 @@
         "code_popup": {
           "title": "Aplicar código de descuento",
           "code": "Selecciona el código de descuento",
+          "written_code": "O escribe el código",
           "none": "Ningún código",
           "apply": "Aplicar"
         },
@@ -1826,13 +1850,44 @@
               "sharing_settings_updated": "Ajustes de Sharing modificados",
               "sharing_credit_adjusted": "Crédito de Sharing modificado",
               "reservations_exported": "Reservas exportadas",
-              "entrance_added": "Entrada registrada"
+              "entrance_added": "Entrada registrada",
+              "group_payment_link_created": "Enlace de pago del grupo creado",
+              "reservation_extra_added": "Extra añadido",
+              "reservation_extra_updated": "Extra modificado",
+              "reservation_extra_deleted": "Extra eliminado"
             },
             "payment": {
               "payment_recorded": "Pago registrado",
               "payment_voided": "Pago anulado",
               "payments_refunded": "Pagos reembolsados",
-              "payments_transferred": "Pagos transferidos"
+              "payments_transferred": "Pagos transferidos",
+              "payment_updated": "Pago modificado",
+              "payments_deleted_with_reservation": "Pagos eliminados con la reserva",
+              "transactions_exported": "Transacciones exportadas",
+              "reminder_created": "Recordatorio de pago añadido",
+              "reminder_updated": "Recordatorio de pago modificado",
+              "reminder_deleted": "Recordatorio de pago eliminado",
+              "prepaid_card_opened": "Tarjeta prepago creada",
+              "prepaid_card_topped_up": "Tarjeta prepago recargada",
+              "prepaid_card_charged": "Cargo en la tarjeta prepago",
+              "prepaid_card_charge_reversed": "Cargo en la tarjeta prepago anulado",
+              "prepaid_card_deleted": "Tarjeta prepago eliminada",
+              "prepaid_card_sent": "Tarjeta prepago enviada",
+              "settings_saved": "Ajustes de los pagos modificados",
+              "stripe_account_connected": "Cuenta de Stripe conectada",
+              "stripe_account_disconnected": "Cuenta de Stripe desconectada",
+              "online_payment_received": "Pago online recibido",
+              "online_payment_captured": "Pago online cobrado",
+              "online_payment_released": "Pago online anulado",
+              "guarantee_hold_failed": "Bloqueo en la tarjeta fallido",
+              "payment_requested": "Pago solicitado al cliente",
+              "entry_refunded": "Pago reembolsado",
+              "online_refund_failed": "Reembolso online fallido",
+              "external_refund_imported": "Reembolso de Stripe registrado",
+              "payment_link_created": "Enlace de pago creado",
+              "payment_link_resent": "Enlace de pago reenviado",
+              "payment_links_deleted": "Enlace de pago eliminado",
+              "payment_link_expired": "Enlace de pago caducado"
             },
             "cash": {
               "pre_bill_printed": "Precuenta impresa",

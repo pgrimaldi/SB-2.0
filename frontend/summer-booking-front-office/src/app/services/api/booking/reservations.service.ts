@@ -4,6 +4,7 @@ import { Observable, catchError, map } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { BookingListExportRequest } from '../../../entities/bookings/booking-list-export-request';
 import { DeleteReservationsRequest } from '../../../entities/bookings/delete-reservations-request';
+import { DeleteReservationsResult } from '../../../entities/bookings/delete-reservations-result';
 import { ReleasedDay } from '../../../entities/bookings/released-day';
 import { RenewResult } from '../../../entities/bookings/renew-result';
 import { Reservation } from '../../../entities/bookings/reservation';
@@ -22,7 +23,6 @@ import { ReservationItem } from '../../../entities/bookings/reservation-item';
 import { ComboboxItem } from '../../../entities/combobox/combobox-item';
 import { Page, PageRequest } from '../../../entities/pagination/page';
 import { LedgerEntry } from '../../../entities/payment/ledger-entry';
-import { BulkResult } from '../../../entities/shared/bulk-result';
 import { SaveReservationRequest } from '../../../entities/bookings/save-reservation-request';
 import { readBlobError } from '../errors/read-blob-error';
 import { onlyFieldsOf } from '../only-fields-of';
@@ -113,18 +113,20 @@ export class ReservationsService {
     ids,
     refund,
     voidReceipts,
-    isVoucher,
-    voucherPercentageValue,
+    voucherPercentage,
+    voucherEmails,
     idVoucher,
-  }: DeleteReservationsRequest): Observable<BulkResult> =>
-    this.httpClient.post<BulkResult>(`${this.endpoint}/bulk-delete`, {
-      ids,
-      refund,
-      voidReceipts,
-      isVoucher,
-      voucherPercentageValue,
-      idVoucher,
-    } satisfies DeleteReservationsRequest);
+  }: DeleteReservationsRequest): Observable<DeleteReservationsResult> =>
+    this.httpClient
+      .post<DeleteReservationsResult>(`${this.endpoint}/bulk-delete`, {
+        ids,
+        refund,
+        voidReceipts,
+        voucherPercentage,
+        voucherEmails,
+        idVoucher,
+      } satisfies DeleteReservationsRequest)
+      .pipe(map((result) => ({ ...result, vouchers: result.vouchers ?? [] })));
 
   /** For the next season: one id for the row, all the chosen ones for the selection. */
   readonly renewReservations = (ids: readonly string[]): Observable<RenewResult> =>

@@ -1,0 +1,32 @@
+@let key = 'management.bookings.reservations.cancel.vouchers';
+<ng-template #content>
+  <div class="reservation__vouchers__popup">
+    <h2 class="reservation__vouchers__popup__title">
+      {{ (rows().length === 1 ? key + '.one' : key + '.many') | translate }}
+    </h2>
+    <ul class="reservation__vouchers__popup__list">
+      @for (voucher of rows(); track voucher.code) {
+        <li>
+          @if (rows().length > 1) {
+            <span class="reservation__vouchers__popup__booking">{{ voucher.label }}</span>
+          }
+          <span>
+            @for (
+              part of partsOf(
+                (voucher.emailSent ? key + '.sent' : key + '.not_sent') | translate: voucher.params
+              );
+              track $index
+            ) {
+              @if (part.isBold) {
+                <strong>{{ part.text }}</strong>
+              } @else {
+                <span>{{ part.text }}</span>
+              }
+            }
+          </span>
+        </li>
+      }
+    </ul>
+    <app-button (clicked)="close()">{{ key + '.close' | translate }}</app-button>
+  </div>
+</ng-template>

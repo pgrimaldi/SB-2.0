@@ -9,6 +9,8 @@ import { Observable, of, throwError } from 'rxjs';
 import { AuthBehaviour } from '../../../behaviours/auth/auth.behaviour';
 import { FileDownloadBehaviour } from '../../../behaviours/files/file-download.behaviour';
 import { ReservationFiltersPopup } from '../../../components/management/bookings/reservation-filters-popup/reservation-filters-popup';
+import { CancellationVoucher } from '../../../entities/bookings/cancellation-voucher';
+import { DeleteReservationsResult } from '../../../entities/bookings/delete-reservations-result';
 import { RenewResult } from '../../../entities/bookings/renew-result';
 import { PaymentStatusFilter } from '../../../entities/database/existing-booking-filters';
 import { PaymentStatus } from '../../../entities/enums/payment-status';
@@ -24,7 +26,9 @@ describe('Reservations', () => {
     const bookingList = vi.fn(() =>
       of({ total: 1, rows: [{ idBooking: 'b1', customerName: 'Cliente', paymentStatus }] }),
     );
-    const deleteReservations = vi.fn(() => of(result));
+    const deleteReservations = vi.fn((): Observable<DeleteReservationsResult> =>
+      of({ ...result, vouchers: [] }),
+    );
     const renewReservations = vi.fn((): Observable<RenewResult> =>
       of({ succeeded: [], failed: result.failed }),
     );
@@ -155,8 +159,8 @@ describe('Reservations', () => {
       ids: ['b1', 'b2'],
       refund: false,
       voidReceipts: false,
-      isVoucher: false,
-      voucherPercentageValue: null,
+      voucherPercentage: null,
+      voucherEmails: null,
       idVoucher: null,
     });
     expect(bookingList).toHaveBeenCalledTimes(1);
@@ -270,10 +274,74 @@ describe('Reservations', () => {
       ids: ['b1'],
       refund: true,
       voidReceipts: true,
-      isVoucher: false,
-      voucherPercentageValue: null,
+      voucherPercentage: null,
+      voucherEmails: null,
       idVoucher: null,
     });
+  });
+
+  it('should ask the email of the voucher only for the customers without one, send those again and show all the vouchers', async () => {
+    const { fixture, page, bookingList, deleteReservations } = await setup(
+      { succeeded: [], failed: [] },
+      PaymentStatus.Paid,
+    );
+    const voucherOf = (reservationId: string): CancellationVoucher => ({
+      ...new CancellationVoucher(),
+      reservationId,
+      code: `V-${reservationId}`,
+    });
+    const emailRequired = (id: string) => ({ id, code: ApiErrorCode.BookingVoucherEmailRequired });
+    deleteReservations
+      .mockReturnValueOnce(
+        of({
+          succeeded: ['b1'],
+          failed: [emailRequired('b2'), emailRequired('b3')],
+          vouchers: [voucherOf('b1')],
+        }),
+      )
+      .mockReturnValueOnce(of({ succeeded: ['b2'], failed: [], vouchers: [voucherOf('b2')] }));
+    page['askDelete'](['b1', 'b2', 'b3']);
+    page['hasPaymentToCancel'].set(true);
+    await fixture.whenStable();
+    const type = async (selector: string, text: string) => {
+      const field = document.querySelector<HTMLInputElement>(selector)!;
+      field.value = text;
+      field.dispatchEvent(new Event('input'));
+      await fixture.whenStable();
+    };
+    const confirmOf = (popup: string) =>
+      [...document.querySelectorAll<HTMLButtonElement>(`${popup}__buttons button`)].at(-1)!;
+    document
+      .querySelectorAll<HTMLInputElement>('.reservation__cancel__popup input[type="checkbox"]')[1]
+      .click();
+    await fixture.whenStable();
+    await type('.reservation__cancel__popup app-filled-number-field input', '10');
+    bookingList.mockClear();
+    confirmOf('.reservation__cancel__popup').click();
+    await fixture.whenStable();
+
+    const emails = '.reservation__voucher__emails__popup';
+    expect(document.querySelectorAll(`${emails} input`)).toHaveLength(2);
+    expect(confirmOf(emails).disabled).toBe(true);
+    await type(`${emails} input`, 'cliente@');
+    expect(confirmOf(emails).disabled).toBe(true);
+    await type(`${emails} input`, ' cliente@example.com ');
+    confirmOf(emails).click();
+    await fixture.whenStable();
+
+    expect(deleteReservations).toHaveBeenLastCalledWith({
+      ids: ['b2'],
+      refund: false,
+      voidReceipts: false,
+      voucherPercentage: 10,
+      voucherEmails: [{ reservationId: 'b2', email: 'cliente@example.com' }],
+      idVoucher: null,
+    });
+    expect(document.querySelectorAll('.reservation__vouchers__popup li')).toHaveLength(2);
+    expect(bookingList).toHaveBeenCalledTimes(1);
+    document.querySelector<HTMLButtonElement>('.reservation__vouchers__popup button')!.click();
+    await fixture.whenStable();
+    expect(document.querySelector('.alert__popup')).toBeNull();
   });
 
   it('should cancel a paid booking with a voucher in place of the refund', async () => {
@@ -309,8 +377,8 @@ describe('Reservations', () => {
       ids: ['b1'],
       refund: false,
       voidReceipts: false,
-      isVoucher: true,
-      voucherPercentageValue: 15.5,
+      voucherPercentage: 15.5,
+      voucherEmails: null,
       idVoucher: null,
     });
   });
@@ -373,8 +441,8 @@ describe('Reservations', () => {
       ids: ['b1'],
       refund: false,
       voidReceipts: false,
-      isVoucher: true,
-      voucherPercentageValue: null,
+      voucherPercentage: null,
+      voucherEmails: null,
       idVoucher: 'v1',
     });
   });
