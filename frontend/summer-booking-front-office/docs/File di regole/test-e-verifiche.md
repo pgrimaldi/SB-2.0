@@ -14,7 +14,13 @@ della consegna.
   della build: se fallisce non si pubblica nulla.
 - Altri comandi standard: `npm run build:dev`, `npm run build:prod` quando pertinente, `npm run test:ci`,
   `npm run lint` (le regole del lint: vedi `architettura.md`).
-- `npm audit` non è nella verifica: è un punto ancora da decidere.
+- `npm run check:dependencies` (`npm audit --omit=dev --audit-level=high`) controlla le librerie che finiscono nel sito:
+  fallisce se una ha una vulnerabilità nota alta o critica. La pipeline (`buildspec.yml`) lo esegue prima di
+  `npm run verify`, e se fallisce non si pubblica nulla. Gli strumenti di sviluppo non bloccano: si guardano con
+  `npm audit`. Se fallisce si aggiorna la libreria seguendo `architettura.md`, "Dipendenze".
+- Su GitHub il workflow **Frontend CI** (`.github/workflows/frontend-ci.yml`) esegue `check:dependencies` e `verify` a
+  ogni push su `dev` e `main` e a ogni pull request che tocca `frontend/`. Segnala l'errore sul commit, non pubblica e
+  non blocca le pubblicazioni. I test girano su Linux e in UTC: quelli sulle date non dipendono dal fuso del computer.
 
 ## Cosa si testa
 

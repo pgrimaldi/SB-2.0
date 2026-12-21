@@ -1,0 +1,32 @@
+@let key = 'management.bookings.reservations.cancel.pending_refunds';
+<ng-template #content>
+  <div class="reservation__pending__refunds__popup">
+    <h2 class="reservation__pending__refunds__popup__title">{{ key + '.title' | translate }}</h2>
+    <p class="reservation__pending__refunds__popup__text">
+      @for (
+        part of partsOf(
+          key + (isSingle() ? '.one' : rows().length ? '.many' : '.total')
+            | translate: { amount: total() }
+        );
+        track $index
+      ) {
+        @if (part.isBold) {
+          <strong>{{ part.text }}</strong>
+        } @else {
+          <span>{{ part.text }}</span>
+        }
+      }
+    </p>
+    @if (rows().length) {
+      <ul class="reservation__pending__refunds__popup__list">
+        @for (refund of rows(); track refund.idBooking) {
+          <li>
+            <span class="reservation__pending__refunds__popup__booking">{{ refund.label }}</span>
+            <strong>{{ refund.amount }}</strong>
+          </li>
+        }
+      </ul>
+    }
+    <app-button (clicked)="close()">{{ key + '.close' | translate }}</app-button>
+  </div>
+</ng-template>

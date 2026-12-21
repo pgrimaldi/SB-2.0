@@ -25,7 +25,7 @@ import { LedgerEntryType } from '../../../entities/enums/ledger-entry-type';
 import { LedgerSource } from '../../../entities/enums/ledger-source';
 import { MarketingConsent } from '../../../entities/enums/marketing-consent';
 import { OnlineFilter } from '../../../entities/enums/online-filter';
-import { PaymentMode } from '../../../entities/enums/payment-mode';
+import { MANUAL_PAYMENT_MODES, PaymentMode } from '../../../entities/enums/payment-mode';
 import { PaymentStatus } from '../../../entities/enums/payment-status';
 import { ReservationKind } from '../../../entities/enums/reservation-kind';
 import { ReservationServiceKind } from '../../../entities/enums/reservation-service-kind';
@@ -50,7 +50,7 @@ import { DEMO_PROPERTY } from '../properties/properties.mock';
 import { codeDiscountOf, savedCodeOf } from '../vouchers/vouchers.mock';
 import { bookedOccupants } from './booking-map.mock';
 import { GROUPS } from './groups.mock';
-import { bookingOf, filterDataOf } from './reservations.mock';
+import { bookingOf, filterDataOf, isPaidWithoutMode } from './reservations.mock';
 
 const DAY = 86_400_000;
 const HOUR = 3_600_000;
@@ -61,6 +61,15 @@ const AGREEMENT_DISCOUNT = -5;
 const MAX_ENTRANCES = 3;
 const STAFF_NAME = 'Giulia Ferri';
 const CONSENTS = [MarketingConsent.Granted, MarketingConsent.Unknown, MarketingConsent.Withdrawn];
+/** How the bookings paid in full were paid, in turn: one every three bookings is paid. */
+const PAID_MODES = [
+  PaymentMode.OnlineCard,
+  PaymentMode.PrepaidCard,
+  PaymentMode.Paypal,
+  PaymentMode.Klarna,
+  PaymentMode.Satispay,
+  PaymentMode.CreditCard,
+];
 /** The backend's `PhoneNumber` and `PhonePrefix` rules. */
 const PHONE_DIGITS = /^[0-9 ]*$/;
 const PHONE_PREFIX = /^\+?[0-9]{1,6}$/;
@@ -289,8 +298,8 @@ function reservationOf(row: ReservationRow): Reservation {
       creditAmount: 0,
       prevalentPaymentMode:
         paymentStatus === PaymentStatus.Paid
-          ? PaymentMode.CreditCard
-          : paymentStatus === PaymentStatus.Partial
+          ? PAID_MODES[Math.floor(index / 3) % PAID_MODES.length]
+          : paymentStatus === PaymentStatus.Partial && !isPaidWithoutMode(row)
             ? PaymentMode.Cash
             : null,
       isMarkedPaid: paymentStatus === PaymentStatus.Paid,
@@ -372,7 +381,7 @@ function reservationOf(row: ReservationRow): Reservation {
   };
 }
 
-/** The payments of `reservationOf`: the whole total by card when paid, half of it in cash as a deposit. */
+/** The payments of `reservationOf`: the whole total when paid, half of it in cash as a deposit. */
 function entriesOf(row: ReservationRow): LedgerEntry[] {
   const reservation = reservationOf(row);
   const paid = reservation.amounts?.paid ?? 0;
@@ -380,18 +389,28 @@ function entriesOf(row: ReservationRow): LedgerEntry[] {
     return [];
   }
   const isDeposit = reservation.paymentStatus === PaymentStatus.Partial;
+  const mode = reservation.amounts?.prevalentPaymentMode ?? null;
+  const isOldManagement = mode === null;
+  const isManual = mode !== null && MANUAL_PAYMENT_MODES.includes(mode);
+  const isWallet = mode === PaymentMode.PrepaidCard;
   return [
     {
       id: idOf('aa', RESERVATIONS.indexOf(row)),
       reservationId: reservation.id,
       type: isDeposit ? LedgerEntryType.Deposit : LedgerEntryType.Payment,
-      mode: isDeposit ? PaymentMode.Cash : PaymentMode.CreditCard,
-      source: LedgerSource.Manual,
+      mode,
+      source: isOldManagement
+        ? LedgerSource.OpeningBalance
+        : isManual
+          ? LedgerSource.Manual
+          : isWallet
+            ? LedgerSource.Wallet
+            : LedgerSource.OnlineGateway,
+      online: !isOldManagement && !isManual && !isWallet,
       amount: paid,
       occurredAt: reservation.createdAt,
-      recordedByUserId: idOf('7a', 0),
-      reversesEntryId: null,
-      reversedByEntryId: null,
+      note: isOldManagement ? 'Incassi precedenti' : isDeposit ? 'Acconto alla prenotazione' : null,
+      recordedByUserId: isManual ? idOf('7a', 0) : null,
     },
   ];
 }

@@ -8,9 +8,10 @@ export class LedgerEntry {
   type: LedgerEntryType | null = null;
   mode: PaymentMode | null = null;
   source: LedgerSource | null = null;
+  /** Paid on the site or with a payment link. */
+  online = false;
   amount: number | null = null;
   occurredAt: string | null = null;
+  note: string | null = null;
   recordedByUserId: string | null = null;
-  reversesEntryId: string | null = null;
-  reversedByEntryId: string | null = null;
 }

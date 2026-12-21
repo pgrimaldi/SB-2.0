@@ -124,9 +124,10 @@ Rotta `/bookings/reservations`, prima pagina della sezione Prenotazioni (vedi "S
   un'altra riga, il campo "Valore voucher (%)" e la tendina "Voucher e sconti esistenti", più larga (due quinti e tre
   quinti). Sotto i 48rem le quattro voci vanno una sotto l'altra:
   - "Annulla le transazioni": `refund` e `voidReceipts` `true`, il backend rimborsa gli incassi e annulla gli scontrini.
-    Gli incassi online non li rimborsa da sé: li conta da rimborsare a mano (`refundPendingOnline`), perché il rimborso
-    sulla carta non è ancora automatico. È spenta senza `payments.refund`. La (i) accanto apre `app-info-popup`: si
-    rimborsano, dove possibile, tutti i pagamenti già fatti (`management.bookings.reservations.cancel.refund_info`).
+    Gli incassi online tornano da soli sulla carta. Restano da restituire a mano quelli che Stripe non può rimborsare
+    (`refundPendingOnline`) e quelli registrati senza un metodo di pagamento (`refundPendingManual`). È spenta senza
+    `payments.refund`. La (i) accanto apre `app-info-popup`: si rimborsano, dove possibile, tutti i pagamenti già fatti
+    (`management.bookings.reservations.cancel.refund_info`).
   - "Genera voucher": accende il campo "Valore voucher (%)" e la tendina "Voucher e sconti esistenti"
     (`discountCombobox`, letta a ogni apertura del popup con un incasso; se la lettura fallisce sotto la tendina compare
     l'errore e aprendola si rilegge). La prima voce, "Nessun voucher", toglie la scelta. I due sono uno o l'altro:
@@ -155,6 +156,12 @@ Rotta `/bookings/reservations`, prima pagina della sezione Prenotazioni (vedi "S
   creato") mostra i `vouchers` della risposta: codice, importo, scadenza e indirizzo; con più di uno anche nome e date.
   Se l'email non è partita (`emailSent` `false`) il testo dice di comunicare il codice al cliente. Se una chiamata
   fallisce dopo che altri voucher sono già stati dati, compaiono chiuso l'errore.
+- Dopo un rimborso, se la somma di `refundPendingOnline` e `refundPendingManual` è maggiore di 0, alla fine
+  `app-reservation-pending-refunds-popup` (`components/management/bookings/reservation-pending-refunds-popup/`,
+  "Rimborso da completare") dice quanto restituire a mano: con una prenotazione l'importo, con più di una nome, date e
+  importo di ogni voce di `pendingRefunds`. Il campo è chiesto al backend (sezione 4 del documento delle richieste):
+  finché non c'è, con più di una compare solo il totale. Vale anche per "Cancella prenotazione" del Dettaglio, che
+  torna alla pagina precedente dopo la chiusura del popup.
 - Spinner su tutta la pagina fino alla risposta, poi la tabella si ricarica e gli id dell'azione escono dalla selezione.
 - La risposta dice quali prenotazioni non sono andate nel cestino (`failed` di `BulkResult`, per esempio
   `booking.reservation_not_found` se un altro utente l'ha già eliminata): il primo motivo compare in "Operazione non
@@ -214,10 +221,11 @@ backend dal token):
   chiesto, con il nome che dà il backend.
 - `POST /api/booking/reservations/bulk-delete` (`deleteReservations`): corpo `DeleteReservationsRequest`
   (`{ ids, refund, voidReceipts, voucherPercentage, voucherEmails, idVoucher }`), risposta `DeleteReservationsResult`
-  (`BulkResult` più `vouchers`, di `CancellationVoucher`; se manca vale come vuoto). La chiama il popup
-  `app-reservation-cancel-popup`, per la tabella e per il Dettaglio prenotazione. `idVoucher` è chiesto al backend
-  (`Prenotazioni - Frontend requests.md`, sezione 4). Nel mock alcuni clienti non hanno l'email e alcune email dei
-  voucher non partono, per provare tutti i casi.
+  (`BulkResult` più `vouchers`, di `CancellationVoucher`, `refundPendingOnline`, `refundPendingManual` e
+  `pendingRefunds`, di `PendingRefund`; quelli che mancano valgono come vuoti o 0). La chiama il popup
+  `app-reservation-cancel-popup`, per la tabella e per il Dettaglio prenotazione. `idVoucher` e `pendingRefunds` sono
+  chiesti al backend (`Prenotazioni - Frontend requests.md`, sezione 4). Nel mock alcuni clienti non hanno l'email,
+  alcune email dei voucher non partono e alcuni acconti sono senza metodo di pagamento, per provare tutti i casi.
 - `POST /api/booking/reservations/renew` (`renewReservations`): corpo `{ ids }`, risposta `RenewResult`
   (`entities/bookings/renew-result.ts`: `succeeded` con le prenotazioni nuove, `RenewedReservation`, e `failed`). È
   l'API del backend così com'è (permesso `bookings.move`); la pagina legge solo `failed`.

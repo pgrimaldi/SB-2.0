@@ -126,7 +126,7 @@ export class ReservationsService {
         voucherEmails,
         idVoucher,
       } satisfies DeleteReservationsRequest)
-      .pipe(map((result) => ({ ...result, vouchers: result.vouchers ?? [] })));
+      .pipe(map((result) => ({ ...new DeleteReservationsResult(), ...result })));
 
   /** For the next season: one id for the row, all the chosen ones for the selection. */
   readonly renewReservations = (ids: readonly string[]): Observable<RenewResult> =>

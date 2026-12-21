@@ -119,3 +119,12 @@
   [open]="isVouchersShown()"
   (openChange)="vouchersShownChange($event)"
 />
+<app-reservation-pending-refunds-popup
+  [amount]="amountToGiveBack()"
+  [refunds]="result().pendingRefunds"
+  [isSingle]="idBookings().length === 1"
+  [bookingLabel]="bookingLabel()"
+  [pathIcon]="pathIcon()"
+  [open]="isPendingRefundsShown()"
+  (openChange)="pendingRefundsShownChange($event)"
+/>

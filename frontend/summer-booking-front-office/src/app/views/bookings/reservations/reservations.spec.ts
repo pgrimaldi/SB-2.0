@@ -27,7 +27,7 @@ describe('Reservations', () => {
       of({ total: 1, rows: [{ idBooking: 'b1', customerName: 'Cliente', paymentStatus }] }),
     );
     const deleteReservations = vi.fn((): Observable<DeleteReservationsResult> =>
-      of({ ...result, vouchers: [] }),
+      of({ ...new DeleteReservationsResult(), ...result }),
     );
     const renewReservations = vi.fn((): Observable<RenewResult> =>
       of({ succeeded: [], failed: result.failed }),
@@ -294,12 +294,19 @@ describe('Reservations', () => {
     deleteReservations
       .mockReturnValueOnce(
         of({
+          ...new DeleteReservationsResult(),
           succeeded: ['b1'],
           failed: [emailRequired('b2'), emailRequired('b3')],
           vouchers: [voucherOf('b1')],
         }),
       )
-      .mockReturnValueOnce(of({ succeeded: ['b2'], failed: [], vouchers: [voucherOf('b2')] }));
+      .mockReturnValueOnce(
+        of({
+          ...new DeleteReservationsResult(),
+          succeeded: ['b2'],
+          vouchers: [voucherOf('b2')],
+        }),
+      );
     page['askDelete'](['b1', 'b2', 'b3']);
     page['hasPaymentToCancel'].set(true);
     await fixture.whenStable();
@@ -343,6 +350,65 @@ describe('Reservations', () => {
     await fixture.whenStable();
     expect(document.querySelector('.alert__popup')).toBeNull();
   });
+
+  it.each([
+    { answer: 'one booking', ids: ['b1'], pendingRefunds: [], text: 'one', quantity: 0 },
+    {
+      answer: 'more bookings, with the amount of each one',
+      ids: ['b1', 'b2', 'b3'],
+      pendingRefunds: [
+        { reservationId: 'b1', amount: 30 },
+        { reservationId: 'b3', amount: 25 },
+      ],
+      text: 'many',
+      quantity: 2,
+    },
+    {
+      answer: 'more bookings, without the amount of each one',
+      ids: ['b1', 'b2'],
+      pendingRefunds: [],
+      text: 'total',
+      quantity: 0,
+    },
+  ])(
+    'should say what is left to give back by hand after the refund of $answer',
+    async ({ ids, pendingRefunds, text, quantity }) => {
+      const { fixture, page, deleteReservations } = await setup(
+        { succeeded: ids, failed: [] },
+        PaymentStatus.Paid,
+      );
+      deleteReservations.mockReturnValueOnce(
+        of({
+          ...new DeleteReservationsResult(),
+          succeeded: ids,
+          refundPendingOnline: 30,
+          refundPendingManual: 25,
+          pendingRefunds,
+        }),
+      );
+      page['askDelete'](ids);
+      page['hasPaymentToCancel'].set(true);
+      await fixture.whenStable();
+      document
+        .querySelector<HTMLInputElement>('.reservation__cancel__popup input[type="checkbox"]')!
+        .click();
+      await fixture.whenStable();
+      [
+        ...document.querySelectorAll<HTMLButtonElement>(
+          '.reservation__cancel__popup__buttons button',
+        ),
+      ]
+        .at(-1)!
+        .click();
+      await fixture.whenStable();
+
+      const popup = document.querySelector('.reservation__pending__refunds__popup')!;
+      expect(
+        popup.querySelector('.reservation__pending__refunds__popup__text')?.textContent?.trim(),
+      ).toBe(`management.bookings.reservations.cancel.pending_refunds.${text}`);
+      expect(popup.querySelectorAll('li')).toHaveLength(quantity);
+    },
+  );
 
   it('should cancel a paid booking with a voucher in place of the refund', async () => {
     const { fixture, page, deleteReservations } = await setup(

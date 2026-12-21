@@ -687,6 +687,13 @@
             "sent": "Voucher **{{code}}** for {{amount}}, valid until {{date}}, sent to {{email}}.",
             "not_sent": "Voucher **{{code}}** for {{amount}}, valid until {{date}}. The email to {{email}} was not sent: give the code to the customer.",
             "close": "OK"
+          },
+          "pending_refunds": {
+            "title": "Refund to complete",
+            "one": "Give **{{amount}}** back to the customer by hand: these payments cannot be refunded automatically.",
+            "many": "Give these amounts back by hand: they cannot be refunded automatically.",
+            "total": "Give **{{amount}}** in total back to the customers by hand: these payments cannot be refunded automatically.",
+            "close": "OK"
           }
         }
       },
@@ -833,7 +840,12 @@
           "cash": "Cash",
           "credit_card": "Credit card",
           "bank_transfer": "Bank transfer",
-          "other": "Other"
+          "other": "Other",
+          "prepaid_card": "Prepaid card",
+          "online_card": "Online card",
+          "paypal": "PayPal",
+          "klarna": "Klarna",
+          "satispay": "Satispay"
         },
         "payments": {
           "entries": "Transactions",

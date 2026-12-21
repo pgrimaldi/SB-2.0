@@ -18,6 +18,7 @@ import { SaveReservationRequest } from '../../../../entities/bookings/save-reser
 import { AdjustmentType } from '../../../../entities/enums/adjustment-type';
 import { DayPart } from '../../../../entities/enums/day-part';
 import { ReservationDetailOrigin } from '../../../../entities/enums/reservation-detail-origin';
+import { PaymentMode } from '../../../../entities/enums/payment-mode';
 import { PaymentStatus } from '../../../../entities/enums/payment-status';
 import { ReservationStatus } from '../../../../entities/enums/reservation-status';
 import { ApiErrorCode } from '../../../../entities/errors/api-error-codes';
@@ -149,7 +150,7 @@ describe('ReservationDetail', () => {
       }),
     );
     const deleteReservations = vi.fn((): Observable<DeleteReservationsResult> =>
-      of({ succeeded: [ID_RESERVATION], failed: [], vouchers: [] }),
+      of({ ...new DeleteReservationsResult(), succeeded: [ID_RESERVATION] }),
     );
     TestBed.configureTestingModule({
       providers: [
@@ -344,6 +345,23 @@ describe('ReservationDetail', () => {
 
     expect(daily?.querySelector('[role="switch"]')?.getAttribute('aria-checked')).toBe('true');
   });
+
+  it.each([
+    { mode: PaymentMode.Cash, quantity: 4 },
+    { mode: PaymentMode.OnlineCard, quantity: 5 },
+  ])(
+    'should offer the payment methods chosen by hand, and the one written by the backend only when it is the one of the booking: $quantity with $mode',
+    async ({ mode, quantity }) => {
+      const { harness, element } = await setup({
+        answer: of({ ...BOOKING, amounts: { ...BOOKING.amounts!, prevalentPaymentMode: mode } }),
+      });
+      element.querySelector<HTMLElement>('.reservation__summary__mode mat-select')!.click();
+      await harness.fixture.whenStable();
+
+      expect(document.querySelectorAll('mat-option')).toHaveLength(quantity);
+      expect(document.querySelectorAll('mat-option.mdc-list-item--selected')).toHaveLength(1);
+    },
+  );
 
   it('should go back to the page that opened it after Salva ed esci', async () => {
     const { harness, saveButtons, saveReservation } = await setup({ answer: of(BOOKING) });
@@ -712,9 +730,8 @@ describe('ReservationDetail', () => {
     };
     deleteReservations.mockReturnValueOnce(
       of({
-        succeeded: [],
+        ...new DeleteReservationsResult(),
         failed: [{ id: ID_RESERVATION, code: ApiErrorCode.BookingVoucherEmailRequired }],
-        vouchers: [],
       }),
     );
     await chooseAction(13);
@@ -725,8 +742,8 @@ describe('ReservationDetail', () => {
 
     deleteReservations.mockReturnValueOnce(
       of({
+        ...new DeleteReservationsResult(),
         succeeded: [ID_RESERVATION],
-        failed: [],
         vouchers: [{ ...new CancellationVoucher(), reservationId: ID_RESERVATION, code: 'V-1' }],
       }),
     );

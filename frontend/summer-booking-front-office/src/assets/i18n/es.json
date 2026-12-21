@@ -687,6 +687,13 @@
             "sent": "Vale **{{code}}** de {{amount}}, válido hasta el {{date}}, enviado a {{email}}.",
             "not_sent": "Vale **{{code}}** de {{amount}}, válido hasta el {{date}}. El correo a {{email}} no se ha enviado: comunica el código al cliente.",
             "close": "OK"
+          },
+          "pending_refunds": {
+            "title": "Reembolso por completar",
+            "one": "Devuelve **{{amount}}** al cliente a mano: estos pagos no se pueden reembolsar automáticamente.",
+            "many": "Devuelve estos importes a mano: no se pueden reembolsar automáticamente.",
+            "total": "Devuelve **{{amount}}** en total a los clientes a mano: estos pagos no se pueden reembolsar automáticamente.",
+            "close": "OK"
           }
         }
       },
@@ -833,7 +840,12 @@
           "cash": "Efectivo",
           "credit_card": "Tarjeta de crédito",
           "bank_transfer": "Transferencia",
-          "other": "Otro"
+          "other": "Otro",
+          "prepaid_card": "Tarjeta prepago",
+          "online_card": "Tarjeta online",
+          "paypal": "PayPal",
+          "klarna": "Klarna",
+          "satispay": "Satispay"
         },
         "payments": {
           "entries": "Movimientos",

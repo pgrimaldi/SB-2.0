@@ -2484,7 +2484,8 @@ Stato: 200 OK.
       "emailSent": true
     }
   ],
-  "refundPendingManual": 0
+  "refundPendingManual": 0,
+  "pendingRefunds": []
 }
 ```
 
@@ -2495,7 +2496,7 @@ Stato: 200 OK.
 | `failed[].id` | string (UUID) | `7a8b9c0d-1e2f-4a3b-9c4d-5e6f7a8b9c01` |
 | `failed[].code` | string | `booking.reservation_not_found` |
 | `refunded` | number (non letto) | `0` |
-| `refundPendingOnline` | number (non letto) | `0` |
+| `refundPendingOnline` | number (€; incassi online che Stripe non può rimborsare, da restituire a mano) | `0` |
 | `receiptsVoided` | number (intero, non letto) | `0` |
 | `receiptsVoidPending` | number (intero, non letto) | `0` |
 | `vouchers[]` | CancellationVoucher[] (array di oggetti, anche vuoto) | `[{"reservationId": "3d1e5f7a-9b2c-4d6e-8f1a-2b3c4d5e6f70", "bookingNumber": "2026-000123", "code": "V-FUT449PW", "amount": 4.5, "validUntil": "2026-12-31", "email": "mario.rossi@example.com", "emailSent": true}]` |
@@ -2506,7 +2507,10 @@ Stato: 200 OK.
 | `vouchers[].validUntil` | string (data, `yyyy-MM-dd`) | `2026-12-31` |
 | `vouchers[].email` | string | `mario.rossi@example.com` |
 | `vouchers[].emailSent` | boolean (`false`: email non partita, il codice va detto al cliente) | `true` |
-| `refundPendingManual` | number (non letto) | `0` |
+| `refundPendingManual` | number (€; incassi registrati senza metodo, da restituire a mano) | `0` |
+| `pendingRefunds[]` | PendingRefund[] (array di oggetti, anche vuoto; quanto resta da restituire a mano di ogni prenotazione; nuovo, chiesto al backend) | `[{"reservationId": "3d1e5f7a-9b2c-4d6e-8f1a-2b3c4d5e6f70", "amount": 410}]` |
+| `pendingRefunds[].reservationId` | string (UUID) | `3d1e5f7a-9b2c-4d6e-8f1a-2b3c4d5e6f70` |
+| `pendingRefunds[].amount` | number (€) | `410` |
 
 ### POST `/api/booking/reservations/renew`
 
@@ -2904,7 +2908,7 @@ Stato: 200 OK.
 | `amounts.paid` | number (decimale) | `390.0` |
 | `amounts.balanceDue` | number (decimale) | `390.0` |
 | `amounts.creditAmount` | number (decimale) | `15.0` |
-| `amounts.prevalentPaymentMode` | string (enum PaymentMode: cash, credit_card, bank_transfer, other) \| null | `cash` |
+| `amounts.prevalentPaymentMode` | string (enum PaymentMode: cash, credit_card, bank_transfer, other, prepaid_card, online_card, paypal, klarna, satispay) \| null | `cash` |
 | `amounts.isMarkedPaid` | boolean | `false` |
 | `note` | string \| null | `Preferisce la prima fila.` |
 | `noteUpdatedAt` | string (ISO 8601, UTC) \| null | `2027-07-12T13:30:00Z` |
@@ -3210,7 +3214,7 @@ e 409 `booking.reservation_cancelled`, dopo i quali la Mappa rilegge il giorno; 
 
 ### GET `/api/payment/reservations/{id}/entries`
 
-Dettaglio prenotazione: i movimenti della prenotazione (pagamenti, acconti, spese, rimborsi, rettifiche) per il riquadro "Movimenti" (`ReservationsService.paymentEntries`), letti insieme alla prenotazione. Permesso `bookings.amounts`: chi non l'ha non la chiama e il riquadro resta vuoto. `amount` è con segno (negativo per rimborsi e storni).
+Dettaglio prenotazione: i movimenti della prenotazione (pagamenti, acconti, spese, rimborsi, rettifiche) per il riquadro "Movimenti" (`ReservationsService.paymentEntries`), letti insieme alla prenotazione. Quelli annullati o sostituiti, e i loro storni, non ci sono. Permesso `bookings.amounts`: chi non l'ha non la chiama e il riquadro resta vuoto. `amount` è con segno (negativo per i rimborsi).
 
 #### Payload
 
@@ -3232,11 +3236,11 @@ Stato: 200 OK.
     "type": "deposit",
     "mode": "cash",
     "source": "manual",
+    "online": false,
     "amount": 390.0,
     "occurredAt": "2027-07-14T11:10:00Z",
-    "recordedByUserId": "5e1a7c30-2b4d-4c6e-8f9a-000000000901",
-    "reversesEntryId": "5e1a7c30-2b4d-4c6e-8f9a-000000001002",
-    "reversedByEntryId": "5e1a7c30-2b4d-4c6e-8f9a-000000001003"
+    "note": "Acconto alla prenotazione",
+    "recordedByUserId": "5e1a7c30-2b4d-4c6e-8f9a-000000000901"
   }
 ]
 ```
@@ -3246,13 +3250,13 @@ Stato: 200 OK.
 | `id` | string (UUID) | `5e1a7c30-2b4d-4c6e-8f9a-000000001001` |
 | `reservationId` | string (UUID) \| null | `5e1a7c30-2b4d-4c6e-8f9a-000000000001` |
 | `type` | string (enum LedgerEntryType: deposit, payment, expense, refund, adjustment) | `deposit` |
-| `mode` | string (enum PaymentMode: cash, credit_card, bank_transfer, other) \| null | `cash` |
-| `source` | string (enum LedgerSource: manual, online_gateway, payment_link, pos_ofsale, pos_teamsystem, wallet, agreement, reservation_split) | `manual` |
+| `mode` | string (enum PaymentMode: cash, credit_card, bank_transfer, other, prepaid_card, online_card, paypal, klarna, satispay) \| null | `cash` |
+| `source` | string (enum LedgerSource: manual, online_gateway, payment_link, pos_ofsale, pos_teamsystem, wallet, agreement, reservation_split, opening_balance) | `manual` |
+| `online` | boolean (pagato sul sito o con un link di pagamento) | `false` |
 | `amount` | number (decimale, con segno) | `390.0` |
 | `occurredAt` | string (ISO 8601, UTC) | `2027-07-14T11:10:00Z` |
+| `note` | string \| null | `Acconto alla prenotazione` |
 | `recordedByUserId` | string (UUID) \| null | `5e1a7c30-2b4d-4c6e-8f9a-000000000901` |
-| `reversesEntryId` | string (UUID) \| null | `5e1a7c30-2b4d-4c6e-8f9a-000000001002` |
-| `reversedByEntryId` | string (UUID) \| null | `5e1a7c30-2b4d-4c6e-8f9a-000000001003` |
 
 ## /catalog
 

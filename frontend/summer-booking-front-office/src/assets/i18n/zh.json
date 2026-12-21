@@ -687,6 +687,13 @@
             "sent": "代金券 **{{code}}**，金额 {{amount}}，有效期至 {{date}}，已发送至 {{email}}。",
             "not_sent": "代金券 **{{code}}**，金额 {{amount}}，有效期至 {{date}}。发送至 {{email}} 的邮件未成功：请将代码告知客户。",
             "close": "确定"
+          },
+          "pending_refunds": {
+            "title": "待完成的退款",
+            "one": "请手动向客户退还 **{{amount}}**：这些付款无法自动退款。",
+            "many": "请手动退还以下金额：它们无法自动退款。",
+            "total": "请手动向客户共退还 **{{amount}}**：这些付款无法自动退款。",
+            "close": "确定"
           }
         }
       },
@@ -833,7 +840,12 @@
           "cash": "现金",
           "credit_card": "信用卡",
           "bank_transfer": "银行转账",
-          "other": "其他"
+          "other": "其他",
+          "prepaid_card": "预付卡",
+          "online_card": "在线银行卡",
+          "paypal": "PayPal",
+          "klarna": "Klarna",
+          "satispay": "Satispay"
         },
         "payments": {
           "entries": "款项",

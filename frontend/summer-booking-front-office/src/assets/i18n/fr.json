@@ -687,6 +687,13 @@
             "sent": "Bon **{{code}}** de {{amount}}, valable jusqu'au {{date}}, envoyé à {{email}}.",
             "not_sent": "Bon **{{code}}** de {{amount}}, valable jusqu'au {{date}}. L'envoi à {{email}} a échoué : communiquez le code au client.",
             "close": "OK"
+          },
+          "pending_refunds": {
+            "title": "Remboursement à terminer",
+            "one": "Rendez **{{amount}}** au client vous-même : ces paiements ne peuvent pas être remboursés automatiquement.",
+            "many": "Rendez ces montants vous-même : ils ne peuvent pas être remboursés automatiquement.",
+            "total": "Rendez **{{amount}}** au total aux clients vous-même : ces paiements ne peuvent pas être remboursés automatiquement.",
+            "close": "OK"
           }
         }
       },
@@ -833,7 +840,12 @@
           "cash": "Espèces",
           "credit_card": "Carte de crédit",
           "bank_transfer": "Virement",
-          "other": "Autre"
+          "other": "Autre",
+          "prepaid_card": "Carte prépayée",
+          "online_card": "Carte en ligne",
+          "paypal": "PayPal",
+          "klarna": "Klarna",
+          "satispay": "Satispay"
         },
         "payments": {
           "entries": "Mouvements",

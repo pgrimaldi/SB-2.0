@@ -687,6 +687,13 @@
             "sent": "Gutschein **{{code}}** über {{amount}}, gültig bis {{date}}, gesendet an {{email}}.",
             "not_sent": "Gutschein **{{code}}** über {{amount}}, gültig bis {{date}}. Versand an {{email}} fehlgeschlagen: Teile dem Kunden den Code mit.",
             "close": "OK"
+          },
+          "pending_refunds": {
+            "title": "Erstattung abschließen",
+            "one": "Gib dem Kunden **{{amount}}** selbst zurück: Diese Zahlungen können nicht automatisch erstattet werden.",
+            "many": "Gib diese Beträge selbst zurück: Sie können nicht automatisch erstattet werden.",
+            "total": "Gib den Kunden insgesamt **{{amount}}** selbst zurück: Diese Zahlungen können nicht automatisch erstattet werden.",
+            "close": "OK"
           }
         }
       },
@@ -833,7 +840,12 @@
           "cash": "Bar",
           "credit_card": "Kreditkarte",
           "bank_transfer": "Überweisung",
-          "other": "Sonstiges"
+          "other": "Sonstiges",
+          "prepaid_card": "Prepaid-Karte",
+          "online_card": "Karte online",
+          "paypal": "PayPal",
+          "klarna": "Klarna",
+          "satispay": "Satispay"
         },
         "payments": {
           "entries": "Bewegungen",

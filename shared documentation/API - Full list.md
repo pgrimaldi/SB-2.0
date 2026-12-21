@@ -823,7 +823,7 @@ File (binario), non JSON.
     }
   ],
   "refunded": "number (non letto)",
-  "refundPendingOnline": "number (non letto)",
+  "refundPendingOnline": "number",
   "receiptsVoided": "number (intero, non letto)",
   "receiptsVoidPending": "number (intero, non letto)",
   "vouchers": [
@@ -837,7 +837,13 @@ File (binario), non JSON.
       "emailSent": "boolean (false: email non partita, il codice va detto al cliente)"
     }
   ],
-  "refundPendingManual": "number (non letto)"
+  "refundPendingManual": "number",
+  "pendingRefunds": [
+    {
+      "reservationId": "string (UUID)",
+      "amount": "number (€)"
+    }
+  ]
 }
 ```
 
@@ -863,7 +869,7 @@ File (binario), non JSON.
 | `failed[].id` | string (UUID) |
 | `failed[].code` | string |
 | `refunded` | number (non letto) |
-| `refundPendingOnline` | number (non letto) |
+| `refundPendingOnline` | number |
 | `receiptsVoided` | number (intero, non letto) |
 | `receiptsVoidPending` | number (intero, non letto) |
 | `vouchers[]` | CancellationVoucher[] (array di oggetti, anche vuoto) |
@@ -874,7 +880,10 @@ File (binario), non JSON.
 | `vouchers[].validUntil` | string (data, yyyy-MM-dd) |
 | `vouchers[].email` | string |
 | `vouchers[].emailSent` | boolean (false: email non partita, il codice va detto al cliente) |
-| `refundPendingManual` | number (non letto) |
+| `refundPendingManual` | number |
+| `pendingRefunds[]` | PendingRefund[] (array di oggetti, anche vuoto; nuovo, chiesto al backend) |
+| `pendingRefunds[].reservationId` | string (UUID) |
+| `pendingRefunds[].amount` | number (€) |
 
 ### POST `/api/booking/reservations/renew`
 
@@ -1067,7 +1076,7 @@ Nessun payload.
     "paid": "number (decimale)",
     "balanceDue": "number (decimale)",
     "creditAmount": "number (decimale)",
-    "prevalentPaymentMode": "string (enum PaymentMode: cash, credit_card, bank_transfer, other) | null",
+    "prevalentPaymentMode": "string (enum PaymentMode: cash, credit_card, bank_transfer, other, prepaid_card, online_card, paypal, klarna, satispay) | null",
     "isMarkedPaid": "boolean"
   },
   "note": "string | null",
@@ -1244,7 +1253,7 @@ Nessun payload.
 | `amounts.paid` | number (decimale) |
 | `amounts.balanceDue` | number (decimale) |
 | `amounts.creditAmount` | number (decimale) |
-| `amounts.prevalentPaymentMode` | string (enum PaymentMode: cash, credit_card, bank_transfer, other) \| null |
+| `amounts.prevalentPaymentMode` | string (enum PaymentMode: cash, credit_card, bank_transfer, other, prepaid_card, online_card, paypal, klarna, satispay) \| null |
 | `amounts.isMarkedPaid` | boolean |
 | `note` | string \| null |
 | `noteUpdatedAt` | string (ISO 8601, UTC) \| null |
@@ -1450,7 +1459,7 @@ Nessun payload.
     "paid": "number (decimale)",
     "balanceDue": "number (decimale)",
     "creditAmount": "number (decimale)",
-    "prevalentPaymentMode": "string (enum PaymentMode: cash, credit_card, bank_transfer, other) | null",
+    "prevalentPaymentMode": "string (enum PaymentMode: cash, credit_card, bank_transfer, other, prepaid_card, online_card, paypal, klarna, satispay) | null",
     "isMarkedPaid": "boolean"
   },
   "note": "string | null",
@@ -1668,7 +1677,7 @@ Nessun payload.
 | `amounts.paid` | number (decimale) |
 | `amounts.balanceDue` | number (decimale) |
 | `amounts.creditAmount` | number (decimale) |
-| `amounts.prevalentPaymentMode` | string (enum PaymentMode: cash, credit_card, bank_transfer, other) \| null |
+| `amounts.prevalentPaymentMode` | string (enum PaymentMode: cash, credit_card, bank_transfer, other, prepaid_card, online_card, paypal, klarna, satispay) \| null |
 | `amounts.isMarkedPaid` | boolean |
 | `note` | string \| null |
 | `noteUpdatedAt` | string (ISO 8601, UTC) \| null |
@@ -1845,13 +1854,13 @@ Nessun payload.
     "id": "string (UUID)",
     "reservationId": "string (UUID) | null",
     "type": "string (enum LedgerEntryType: deposit, payment, expense, refund, adjustment)",
-    "mode": "string (enum PaymentMode: cash, credit_card, bank_transfer, other) | null",
-    "source": "string (enum LedgerSource: manual, online_gateway, payment_link, pos_ofsale, pos_teamsystem, wallet, agreement, reservation_split)",
+    "mode": "string (enum PaymentMode: cash, credit_card, bank_transfer, other, prepaid_card, online_card, paypal, klarna, satispay) | null",
+    "source": "string (enum LedgerSource: manual, online_gateway, payment_link, pos_ofsale, pos_teamsystem, wallet, agreement, reservation_split, opening_balance)",
+    "online": "boolean",
     "amount": "number (decimale, con segno)",
     "occurredAt": "string (ISO 8601, UTC)",
-    "recordedByUserId": "string (UUID) | null",
-    "reversesEntryId": "string (UUID) | null",
-    "reversedByEntryId": "string (UUID) | null"
+    "note": "string | null",
+    "recordedByUserId": "string (UUID) | null"
   }
 ]
 ```
@@ -1867,13 +1876,13 @@ Nessun payload.
 | `[].id` | string (UUID) |
 | `[].reservationId` | string (UUID) \| null |
 | `[].type` | string (enum LedgerEntryType: deposit, payment, expense, refund, adjustment) |
-| `[].mode` | string (enum PaymentMode: cash, credit_card, bank_transfer, other) \| null |
-| `[].source` | string (enum LedgerSource: manual, online_gateway, payment_link, pos_ofsale, pos_teamsystem, wallet, agreement, reservation_split) |
+| `[].mode` | string (enum PaymentMode: cash, credit_card, bank_transfer, other, prepaid_card, online_card, paypal, klarna, satispay) \| null |
+| `[].source` | string (enum LedgerSource: manual, online_gateway, payment_link, pos_ofsale, pos_teamsystem, wallet, agreement, reservation_split, opening_balance) |
+| `[].online` | boolean |
 | `[].amount` | number (decimale, con segno) |
 | `[].occurredAt` | string (ISO 8601, UTC) |
+| `[].note` | string \| null |
 | `[].recordedByUserId` | string (UUID) \| null |
-| `[].reversesEntryId` | string (UUID) \| null |
-| `[].reversedByEntryId` | string (UUID) \| null |
 
 # Magazzino
 

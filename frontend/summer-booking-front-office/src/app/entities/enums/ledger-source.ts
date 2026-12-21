@@ -7,4 +7,6 @@ export enum LedgerSource {
   Wallet = 'wallet',
   Agreement = 'agreement',
   ReservationSplit = 'reservation_split',
+  /** What a booking of the old management had already taken, in one entry. */
+  OpeningBalance = 'opening_balance',
 }

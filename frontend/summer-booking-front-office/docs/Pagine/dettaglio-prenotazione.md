@@ -94,6 +94,10 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
 - Il cliente: se nome, email e cellulare sono quelli letti va il suo `customerId`; se cambiano va senza id e il backend
   cerca il contatto per email o cellulare o ne crea uno nuovo (quello letto non cambia); con Utente generico la
   prenotazione resta senza cliente.
+- La tendina "Metodo di pagamento" ha i metodi che si scelgono a mano (`MANUAL_PAYMENT_MODES`: Contanti, Carta di
+  credito, Bonifico, Altro) e, solo se è quello letto (`prevalentPaymentMode`), uno di quelli che scrive il backend:
+  Tessera prepagata, Carta online, PayPal, Klarna o Satispay. Il backend non ha un'API con l'elenco: sono i codici
+  fissi di `PaymentModeCodes`, in `PaymentMode`, con i testi `payment_modes` usati anche da "Movimenti".
 - Pagato, Metodo di pagamento, Marketing e Giornaliero si possono cambiare ma non si salvano: la PUT non ha questi
   campi, e dopo il salvataggio tornano ai valori letti. Servizi e tavoli non si mandano (per il backend restano
   com'erano).
@@ -264,7 +268,8 @@ In `ReservationsService` (`services/api/booking/reservations.service.ts`):
 - `POST /api/booking/reservations/{id}/check-in` (`checkIn`) e `POST /api/booking/reservations/{id}/check-out`
   (`checkOut`): senza corpo; risposta `Reservation` con la nuova `version`.
 - `GET /api/payment/reservations/{id}/entries` (`paymentEntries`): risposta `LedgerEntry[]`
-  (`entities/payment/ledger-entry.ts`).
+  (`entities/payment/ledger-entry.ts`), senza i movimenti annullati o sostituiti. La pagina non mostra ancora `online` e
+  `note`.
 - I mock sono in `services/mocks/booking/reservation-detail.mock.ts`, costruiti dalle righe della tabella Prenotazioni
   con valori inventati. La PUT dei mock tiene in memoria la prenotazione salvata e risponde come il backend: 412 con un
   `If-Match` diverso, 409 per una prenotazione cancellata, 400 con i campi non validi, 422 per un contatto nuovo senza

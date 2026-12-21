@@ -687,6 +687,13 @@
             "sent": "Voucher **{{code}}** da {{amount}}, valido fino al {{date}}, inviato a {{email}}.",
             "not_sent": "Voucher **{{code}}** da {{amount}}, valido fino al {{date}}. L'email a {{email}} non è partita: comunica il codice al cliente.",
             "close": "Ok"
+          },
+          "pending_refunds": {
+            "title": "Rimborso da completare",
+            "one": "Restituisci a mano **{{amount}}** al cliente: questi pagamenti non si possono rimborsare in automatico.",
+            "many": "Restituisci a mano questi importi: non si possono rimborsare in automatico.",
+            "total": "Restituisci a mano **{{amount}}** in tutto ai clienti: questi pagamenti non si possono rimborsare in automatico.",
+            "close": "Ok"
           }
         }
       },
@@ -833,7 +840,12 @@
           "cash": "Contanti",
           "credit_card": "Carta di credito",
           "bank_transfer": "Bonifico",
-          "other": "Altro"
+          "other": "Altro",
+          "prepaid_card": "Tessera prepagata",
+          "online_card": "Carta online",
+          "paypal": "PayPal",
+          "klarna": "Klarna",
+          "satispay": "Satispay"
         },
         "payments": {
           "entries": "Movimenti",

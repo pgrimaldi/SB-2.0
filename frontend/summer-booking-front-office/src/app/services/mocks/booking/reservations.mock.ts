@@ -6,6 +6,7 @@ import { CancellationVoucher } from '../../../entities/bookings/cancellation-vou
 import { DeleteReservationsRequest } from '../../../entities/bookings/delete-reservations-request';
 import { DeleteReservationsResult } from '../../../entities/bookings/delete-reservations-result';
 import { RenewResult } from '../../../entities/bookings/renew-result';
+import { PendingRefund } from '../../../entities/bookings/pending-refund';
 import { ReservationItem } from '../../../entities/bookings/reservation-item';
 import {
   AgreementBookingFilter,
@@ -189,7 +190,8 @@ export const exportBookingListMock = (
  * voucherEmails, idVoucher }`: moves the bookings to the trash of the Database page (no money moved, no
  * receipts). With `voucherPercentage` each paid booking gets a voucher in `vouchers`; one whose customer
  * has no email and is not in `voucherEmails` stays, in `failed` with booking.voucher_email_required. Some
- * emails do not leave (`emailSent` false). 422 booking.refund_requires_void_receipts for `refund`
+ * emails do not leave (`emailSent` false). `refund` gives everything back but what was taken without a
+ * payment method, in `pendingRefunds`. 422 booking.refund_requires_void_receipts for `refund`
  * without `voidReceipts`, as the backend.
  */
 export const deleteReservationsMock = (
@@ -204,6 +206,7 @@ export const deleteReservationsMock = (
     return problem(request, 422, ApiErrorCode.BookingRefundRequiresVoidReceipts);
   }
   const vouchers: CancellationVoucher[] = [];
+  const pendingRefunds: PendingRefund[] = [];
   const withoutEmail: string[] = [];
   return bulkResult(request, false, ApiErrorCode.BookingReservationNotFound, (id) => {
     const row = RESERVATIONS.find(({ idBooking }) => idBooking === id);
@@ -226,6 +229,12 @@ export const deleteReservationsMock = (
         emailSent: RESERVATIONS.indexOf(row) % 5 !== 2,
       });
     }
+    if (row && booking && refund && isPaidWithoutMode(row)) {
+      pendingRefunds.push({
+        reservationId: id,
+        amount: (booking.total ?? 0) - (booking.balanceDue ?? 0),
+      });
+    }
     trashedBookings.add(id);
   }).pipe(
     map((event) => {
@@ -240,6 +249,9 @@ export const deleteReservationsMock = (
           ...withoutEmail.map((id) => ({ id, code: ApiErrorCode.BookingVoucherEmailRequired })),
         ],
         vouchers,
+        refundPendingOnline: 0,
+        refundPendingManual: pendingRefunds.reduce((sum, { amount }) => sum + (amount ?? 0), 0),
+        pendingRefunds,
       };
       vouchers.forEach(addCancellationVoucher);
       return event.clone({ body });
@@ -365,6 +377,11 @@ export function filterDataOf(row: ReservationRow): Record<string, readonly strin
     [FilterField.VoucherBooking]: yesOrNo(index % 4 === 1),
     [FilterField.ReservationKind]: row.reservationKind ? [row.reservationKind] : [],
   };
+}
+
+/** Some of the deposits are taken without a payment method, as in the bookings of the old management. */
+export function isPaidWithoutMode(row: ReservationRow): boolean {
+  return RESERVATIONS.indexOf(row) % 6 === 5;
 }
 
 /** The row of the table: spots, amounts and payment invented from the booking, what is paid follows the status. */

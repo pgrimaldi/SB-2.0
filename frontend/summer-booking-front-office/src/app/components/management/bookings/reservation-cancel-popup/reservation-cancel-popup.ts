@@ -41,6 +41,7 @@ import { FilledSelect } from '../../../shared/ui/selects/filled-select/filled-se
 import { SelectOption } from '../../../shared/ui/selects/select/select';
 import { PageSpinner } from '../../../shared/ui/spinners/page-spinner/page-spinner';
 import { TextPart, boldParts } from '../../../shared/ui/texts/bold-text';
+import { ReservationPendingRefundsPopup } from '../reservation-pending-refunds-popup/reservation-pending-refunds-popup';
 import {
   BookingWithoutEmail,
   ReservationVoucherEmailsPopup,
@@ -64,7 +65,7 @@ const EMPTY_CHOICE: CancelChoice = {
   idVoucher: NO_VOUCHER,
 };
 
-const NO_RESULT: DeleteReservationsResult = { succeeded: [], failed: [], vouchers: [] };
+const NO_RESULT = new DeleteReservationsResult();
 
 function isWithoutEmail({ code }: BulkFailure): boolean {
   return code === ApiErrorCode.BookingVoucherEmailRequired;
@@ -73,7 +74,7 @@ function isWithoutEmail({ code }: BulkFailure): boolean {
 /**
  * Bookings into the trash; with something paid, also the refund or a voucher. The backend leaves out
  * the vouchers of the customers without an email: the popup asks the address and sends those again. At
- * the end it shows the vouchers given.
+ * the end it shows the vouchers given, or what the refund leaves to give back by hand.
  */
 @Component({
   selector: 'app-reservation-cancel-popup',
@@ -87,6 +88,7 @@ function isWithoutEmail({ code }: BulkFailure): boolean {
     IconButton,
     InfoPopup,
     PageSpinner,
+    ReservationPendingRefundsPopup,
     ReservationVoucherEmailsPopup,
     ReservationVouchersPopup,
     TranslatePipe,
@@ -172,7 +174,7 @@ export class ReservationCancelPopup extends BasePopup {
   protected readonly isLoading = signal(false);
   protected readonly isErrorShown = signal(false);
   /** Of all the calls of this cancellation. */
-  private readonly result = signal(NO_RESULT);
+  protected readonly result = signal(NO_RESULT);
   private request: DeleteReservationsRequest | null = null;
   protected readonly isEmailAsked = signal(false);
   protected readonly bookingsWithoutEmail = computed<BookingWithoutEmail[]>(() =>
@@ -182,6 +184,10 @@ export class ReservationCancelPopup extends BasePopup {
   );
   protected readonly isVouchersShown = signal(false);
   protected readonly issuedVouchers = computed(() => this.result().vouchers);
+  protected readonly isPendingRefundsShown = signal(false);
+  protected readonly amountToGiveBack = computed(
+    () => this.result().refundPendingOnline + this.result().refundPendingManual,
+  );
   private readonly error = signal<ApiProblem | null>(null);
   protected readonly errorMessage = this.errorText.message(this.error);
 
@@ -272,13 +278,22 @@ export class ReservationCancelPopup extends BasePopup {
     }
   }
 
+  protected pendingRefundsShownChange(isShown: boolean): void {
+    this.isPendingRefundsShown.set(isShown);
+    if (!isShown) {
+      this.finish();
+    }
+  }
+
   private send(request: DeleteReservationsRequest): void {
     this.request = request;
     this.isLoading.set(true);
     this.reservations.deleteReservations(request).subscribe({
-      next: ({ succeeded, failed, vouchers }) => {
+      next: ({ succeeded, failed, vouchers, ...refunds }) => {
         this.isLoading.set(false);
         this.result.update((before) => ({
+          // The refund is one call; only the vouchers can take a second one.
+          ...refunds,
           succeeded: [...before.succeeded, ...succeeded],
           failed: [...before.failed.filter(({ id }) => !request.ids.includes(id)), ...failed],
           vouchers: [...before.vouchers, ...vouchers],
@@ -306,6 +321,8 @@ export class ReservationCancelPopup extends BasePopup {
     this.cancelled.emit();
     if (this.issuedVouchers().length) {
       this.isVouchersShown.set(true);
+    } else if (this.amountToGiveBack() > 0) {
+      this.isPendingRefundsShown.set(true);
     } else {
       this.finish();
     }

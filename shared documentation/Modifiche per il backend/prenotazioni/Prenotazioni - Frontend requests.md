@@ -16,7 +16,7 @@ della pagina Database (Impostazioni → Database) ha la sua `reservation-list`, 
 | # | Metodo | Rotta | Cosa cambia |
 |---|---|---|---|
 | 1 | POST | `/api/booking/reservations/booking-list`, `/api/booking/reservations/export-booking-list` | I cinque filtri del popup Filtri che mancano: `paymentStatus`, `seasonalBooking`, `idAffiliatedHotel`, `idGroup` e `voucherBooking` |
-| 4 | POST | `/api/booking/reservations/bulk-delete` | Un campo in più, `idVoucher`: il voucher scelto fra quelli esistenti, al posto di `voucherPercentage` |
+| 4 | POST | `/api/booking/reservations/bulk-delete` | Un campo in più nella richiesta, `idVoucher`: il voucher scelto fra quelli esistenti, al posto di `voucherPercentage`. Uno in più nella risposta, `pendingRefunds`: quanto resta da restituire a mano di ogni prenotazione |
 | 5 | POST | `/api/catalog/discounts/discount-combobox` | Nuova: gli sconti e i voucher della pagina Sconti e voucher, senza quelli dati con le cancellazioni, per la tendina del voucher nel popup del cestino |
 
 ## Scelte che l'agente chiede allo sviluppatore
@@ -165,7 +165,12 @@ senza un valore, con un valore ripetuto o non ammesso, `seasonalBooking` o `vouc
 - Il backend **non cambia mai lo sconto scelto**: la sua riga di `catalog.pricing_discounts` (codice, valore, usi, date
   e il resto) e le sue finestre di validità restano come sono. Uno sconto si cambia solo da Impostazioni → Sconti e
   voucher.
-- Il resto non cambia.
+- Manca anche **quanto resta da restituire a mano di ogni prenotazione**. Con `refund` `true` la risposta dà solo i
+  totali di tutta la richiesta, `refundPendingOnline` e `refundPendingManual` (`TrashService.cs:100` e `:136-137`):
+  annullandone più di una, il gestore non sa a quali clienti deve i soldi. Il dato c'è già per ogni prenotazione,
+  `ReservationRefundResult` (`Shared/Contracts/Payment/IReservationPayments.cs:32`), a `TrashService.cs:134`. Serve
+  nella risposta, in `pendingRefunds`.
+- Il resto non cambia: i due totali restano come sono.
 
 ### Richiesta
 
@@ -189,7 +194,32 @@ senza voucher `voucherPercentage` e `idVoucher` sono `null` tutti e due.
 
 ### Risposta
 
-Come oggi: 200 con `DeleteResultDto` (`ReservationDtos.cs:274`).
+Come oggi, 200 con `DeleteResultDto` (`ReservationDtos.cs:274`), più `pendingRefunds`. Per esempio, annullando con il
+rimborso due prenotazioni, una con 410 € incassati senza un metodo e una con 97,50 € incassati online che Stripe non ha
+potuto rimborsare:
+
+```json
+{
+  "succeeded": ["5d3c2b1a-7e6f-4a1b-9c2d-3e4f5a6b7c81", "5d3c2b1a-7e6f-4a1b-9c2d-3e4f5a6b7c82"],
+  "failed": [],
+  "refunded": 0,
+  "refundPendingOnline": 97.5,
+  "receiptsVoided": 0,
+  "receiptsVoidPending": 0,
+  "vouchers": [],
+  "refundPendingManual": 410,
+  "pendingRefunds": [
+    { "reservationId": "5d3c2b1a-7e6f-4a1b-9c2d-3e4f5a6b7c81", "amount": 410 },
+    { "reservationId": "5d3c2b1a-7e6f-4a1b-9c2d-3e4f5a6b7c82", "amount": 97.5 }
+  ]
+}
+```
+
+| Campo | Tipo | Regola |
+|---|---|---|
+| `pendingRefunds` | array di oggetti | Nuovo. Una voce per ogni prenotazione di `succeeded` con qualcosa da restituire a mano, nell'ordine di `succeeded`; `[]` se non resta niente o senza `refund`, mai `null` |
+| `pendingRefunds[].reservationId` | string (UUID) | La prenotazione |
+| `pendingRefunds[].amount` | number | Euro con 2 decimali, maggiore di 0: `PendingOnline` più `PendingManual` di quella prenotazione. La somma delle voci è `refundPendingOnline` più `refundPendingManual` |
 
 ### Errori
 
@@ -279,6 +309,9 @@ Nell'ordine comune (punto 2.12):
 - Per le prenotazioni in `failed` con `booking.voucher_email_required` chiede l'indirizzo e richiama `bulk-delete` con
   le sole prenotazioni che ne hanno uno, in `ids` e in `voucherEmails`. Alla fine mostra i `vouchers` delle risposte:
   `code`, `amount`, `validUntil`, `email` e, se `emailSent` è `false`, l'invito a comunicare il codice al cliente.
+- Dopo un annullo con il rimborso, se `refundPendingOnline` più `refundPendingManual` è maggiore di 0, il popup
+  "Rimborso da completare" dice quanto restituire a mano: con una prenotazione l'importo, con più di una nome, date e
+  importo di ogni voce di `pendingRefunds`. Finché il campo non c'è, con più di una mostra solo il totale.
 - Il popup Filtri legge a ogni apertura gli hotel (`agreement-partner-combobox`) e i gruppi (`group-combobox`): ogni
   tendina mostra le voci con `value` e tiene l'`id`. Se una lettura fallisce, sotto la tendina compare il messaggio del
   `code` e aprendola la si rilegge. Con "Applica", ogni tendina con almeno una scelta manda in `filters`, insieme al
@@ -327,3 +360,7 @@ Con un token che ha `bookings.list`, `bookings.amounts` e `customers.read`:
    con `validation.invalid` su `idVoucher`; un UUID sconosciuto, di uno sconto eliminato, di un altro stabilimento o di
    un voucher `V-…` dato con una cancellazione dà 404 `pricing.discount_not_found`; con un token senza `payments.refund`
    dà 403 `booking.voucher_forbidden`. In tutti i casi nessuna prenotazione va nel cestino.
+10. Con tre prenotazioni, una con 50 € registrati senza metodo (`POST /api/booking/reservations/{id}/payments` con
+    `mode` `null`), una con 30 € in contanti e una senza incassi, `bulk-delete` con `refund` e `voidReceipts` `true` dà
+    `refunded` 30, `refundPendingManual` 50 e in `pendingRefunds` la sola voce della prima, con `amount` 50. Le stesse
+    prenotazioni con `refund` `false` danno `pendingRefunds` `[]`.

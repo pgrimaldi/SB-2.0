@@ -19,6 +19,8 @@ phases:
       - test -n "$GOOGLE_MAPS_API_KEY_DEV"
   build:
     commands:
+      # Known vulnerabilities, high or critical, of the libraries that end up in the site.
+      - npm run check:dependencies --prefix frontend/summer-booking-front-office
       # Lint, types of the tests and unit tests first: when one fails nothing is built or published.
       - npm run verify --prefix frontend/summer-booking-front-office
       - npm run build:codebuild --prefix frontend/summer-booking-front-office
