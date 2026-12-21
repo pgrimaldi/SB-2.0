@@ -1,0 +1,28 @@
+@let key = 'management.bookings.spot_history';
+<ng-template #content>
+  <div class="spot__history__popup">
+    <h2 class="spot__history__popup__title">{{ key + '.title' | translate }}</h2>
+    @if (spots().length > 1) {
+      <app-filled-select
+        class="spot__history__popup__spot"
+        [label]="key + '.spot' | translate"
+        [options]="spots()"
+        [(value)]="idSpot"
+      />
+    }
+    <app-table
+      class="spot__history__popup__table"
+      [class.spot__history__popup__table__short]="isShort()"
+      [columns]="columns()"
+      [params]="params()"
+      [load]="load"
+      [texts]="tableTexts()"
+      [areMassiveActionsHidden]="true"
+      [isCreateButtonHidden]="true"
+      [isPageSizeSelectorHidden]="true"
+      [rowActions]="rowActions()"
+      (loadError)="showLoadError($event)"
+    />
+  </div>
+</ng-template>
+<app-read-error-popup [pathIcon]="pathIcon()" [(problem)]="loadProblem" (retry)="open.set(true)" />

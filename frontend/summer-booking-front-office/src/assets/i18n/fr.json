@@ -143,6 +143,8 @@
       "version_conflict": "Une réservation a été modifiée entre-temps : réessayez.",
       "reservation_cancelled": "La réservation est annulée et ne peut pas être modifiée.",
       "already_renewed": "Une ou plusieurs réservations ont déjà été renouvelées.",
+      "split_needs_two_spots": "Il faut au moins deux emplacements pour partager l'addition.",
+      "split_shares_invalid": "Entre-temps, les montants de la réservation ont changé : vérifiez-les et réessayez.",
       "next_season_missing": "Définissez d'abord les dates de la saison prochaine.",
       "renewal_outside_next_season": "Une ou plusieurs réservations, décalées d'un an, sortent des dates de la saison prochaine.",
       "renewal_period_missing": "Pour la saison prochaine, certains jours d'une ou plusieurs réservations n'ont pas de période ou de prix.",
@@ -697,6 +699,17 @@
           }
         }
       },
+      "spot_history": {
+        "title": "Historique",
+        "spot": "Emplacement",
+        "customer": "Nom et prénom",
+        "from": "Du",
+        "to": "Au",
+        "total": "Total",
+        "balance_due": "À payer",
+        "cancelled": "Annulée",
+        "open": "Ouvrir"
+      },
       "reservation_detail": {
         "back": "Retour",
         "check_in": "Check-in",
@@ -707,6 +720,31 @@
           "text": "L'emplacement sera libéré immédiatement et le séjour sera terminé. Cette action est irréversible.",
           "cancel": "Annuler",
           "confirm": "Confirmer"
+        },
+        "booking_code_popup": {
+          "title": "Code de réservation",
+          "copy": "Copier",
+          "copied": "Copié",
+          "copy_failed": "Code non copié : sélectionnez-le et copiez-le à la main."
+        },
+        "split_popup": {
+          "title": "Partager l'addition",
+          "text": "Le premier emplacement reste sur cette réservation, avec les services. Chacun des autres reçoit une nouvelle réservation, avec le même client. **Cette action est irréversible.**",
+          "unsaved": "Les modifications non enregistrées seront perdues.",
+          "mode": "Comment partager",
+          "proportional": "En proportion du prix",
+          "manual": "Montants à la main",
+          "spot": "Emplacement",
+          "booking": "Réservation",
+          "total": "Total",
+          "paid": "Déjà payé",
+          "total_mismatch": "Les totaux doivent faire {{expected}} : ils font {{sum}}.",
+          "paid_mismatch": "Le déjà payé doit faire {{expected}} : il fait {{sum}}.",
+          "cancel": "Annuler",
+          "confirm": "Partager",
+          "done_title": "Addition partagée",
+          "done_text": "Chaque emplacement a sa réservation. Pour l'ouvrir, cherchez son numéro dans Réservations.",
+          "close": "OK"
         },
         "code_popup": {
           "title": "Appliquer un code promo",

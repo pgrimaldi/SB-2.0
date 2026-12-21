@@ -20,6 +20,8 @@ import { ReservationReceipt } from '../../../entities/bookings/reservation-recei
 import { ReservationTable } from '../../../entities/bookings/reservation-table';
 import { ReservationGroup } from '../../../entities/beachmap/reservation-group';
 import { ReservationItem } from '../../../entities/bookings/reservation-item';
+import { SplitReservationRequest } from '../../../entities/bookings/split-reservation-request';
+import { SpotHistoryItem } from '../../../entities/bookings/spot-history-item';
 import { ComboboxItem } from '../../../entities/combobox/combobox-item';
 import { Page, PageRequest } from '../../../entities/pagination/page';
 import { LedgerEntry } from '../../../entities/payment/ledger-entry';
@@ -28,6 +30,9 @@ import { readBlobError } from '../errors/read-blob-error';
 import { onlyFieldsOf } from '../only-fields-of';
 import { ifMatch } from '../versions/version-headers';
 import { dayOf, timeOf, utcMidnightOf } from './booking-days';
+
+/** "Storico" starts from the latest booking, also those still to come. */
+const SPOT_HISTORY_ORDER = { sortBy: 'from', sortDir: 'desc' } as const;
 
 @Injectable({ providedIn: 'root' })
 export class ReservationsService {
@@ -47,6 +52,26 @@ export class ReservationsService {
         responseType: 'blob',
       })
       .pipe(catchError(readBlobError));
+
+  /** "Storico": the bookings of a spot, past, current and future, without those in the trash. */
+  readonly spotHistory = (
+    idSpot: string,
+    { page, pageSize }: Pick<PageRequest, 'page' | 'pageSize'>,
+  ): Observable<Page<SpotHistoryItem>> =>
+    this.httpClient
+      .get<{ total: number; items: SpotHistoryItem[] }>(this.endpoint, {
+        params: { spotId: idSpot, page, pageSize, ...SPOT_HISTORY_ORDER },
+      })
+      .pipe(
+        map(({ total, items }) => ({
+          total,
+          rows: items.map((item) => ({
+            ...onlyFieldsOf(SpotHistoryItem, item),
+            from: utcMidnightOf(item.from),
+            to: utcMidnightOf(item.to),
+          })),
+        })),
+      );
 
   /**
    * One booking with everything its page shows: its days at UTC midnight, its times as `14:00`. The
@@ -100,6 +125,21 @@ export class ReservationsService {
         lineId: idLine,
       })
       .pipe(map(reservationOf));
+
+  /**
+   * "Dividi conto": a booking for each spot, with the same customer. The answer is the booking itself,
+   * left with its first spot, then the new ones.
+   */
+  readonly splitReservation = (
+    idReservation: string,
+    request: SplitReservationRequest,
+  ): Observable<Reservation[]> =>
+    this.httpClient
+      .post<{ reservations: Reservation[] }>(
+        `${this.endpoint}/${encodeURIComponent(idReservation)}/split`,
+        request,
+      )
+      .pipe(map(({ reservations }) => reservations.map(reservationOf)));
 
   /** The payments, deposits and refunds of a booking, for users who can see the amounts. */
   readonly paymentEntries = (idReservation: string): Observable<LedgerEntry[]> =>

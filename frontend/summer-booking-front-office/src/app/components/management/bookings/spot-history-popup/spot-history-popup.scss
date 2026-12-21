@@ -1,0 +1,38 @@
+@use '../../../shared/ui/dialogs/popup' as popup;
+
+@include popup.popup(spot__history__popup, app-spot-history-popup);
+
+.spot__history__popup {
+  // On a lower screen the popup scrolls; a whole page of the table fits from 1280×720.
+  max-height: calc(100vh - 2rem);
+  align-items: stretch;
+  overflow-y: auto;
+  padding-top: 1.25rem;
+  text-align: start;
+}
+
+.spot__history__popup > * {
+  flex: none;
+}
+
+.spot__history__popup__spot {
+  width: min(100%, 18rem);
+}
+
+// "Apri" as the main buttons of the app, not outlined as the other words of the tables.
+.spot__history__popup .spot__history__popup__table .table__action.table__action__text {
+  border-color: var(--color__main__theme__one);
+  background: var(--color__main__theme__one);
+  color: var(--color__layout__on__main);
+
+  @media (hover: hover) {
+    &:hover {
+      background: color-mix(in srgb, var(--color__black) 14%, var(--color__main__theme__one));
+    }
+  }
+}
+
+// Room for three rows, the ones of a spot with few bookings, instead of a whole page of the table.
+.spot__history__popup .spot__history__popup__table__short .table {
+  min-height: calc(var(--table-header-height) + 3 * var(--table-row-height));
+}

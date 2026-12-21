@@ -1025,6 +1025,64 @@ Nessun payload.
 
 ## Dettaglio prenotazione
 
+### GET `/api/booking/reservations?spotId={spotId}&page={page}&pageSize={pageSize}&sortBy=from&sortDir=desc`
+
+**Payload JSON** (query string)
+
+```json
+{
+  "spotId": "string (UUID)",
+  "page": "number (intero)",
+  "pageSize": "number (intero)",
+  "sortBy": "string (from)",
+  "sortDir": "string (desc)"
+}
+```
+
+**Response JSON**
+
+```json
+{
+  "total": "number (intero)",
+  "items": [
+    {
+      "id": "string (UUID)",
+      "status": "string (enum ReservationStatus: pending, confirmed, cancelled)",
+      "customerName": "string | null",
+      "from": "string (data, AAAA-MM-GG) | null",
+      "to": "string (data, AAAA-MM-GG) | null",
+      "spotLabels": "string[]",
+      "total": "number (decimale) | null",
+      "balanceDue": "number (decimale) | null"
+    }
+  ]
+}
+```
+
+**Payload tabella** (query string)
+
+| Campo | Tipo |
+|---|---|
+| `spotId` | string (UUID) |
+| `page` | number (intero) |
+| `pageSize` | number (intero) |
+| `sortBy` | string (from) |
+| `sortDir` | string (desc) |
+
+**Response tabella**
+
+| Campo | Tipo |
+|---|---|
+| `total` | number (intero) |
+| `items[].id` | string (UUID) |
+| `items[].status` | string (enum ReservationStatus: pending, confirmed, cancelled) |
+| `items[].customerName` | string \| null |
+| `items[].from` | string (data, AAAA-MM-GG) \| null |
+| `items[].to` | string (data, AAAA-MM-GG) \| null |
+| `items[].spotLabels` | string[] |
+| `items[].total` | number (decimale) \| null |
+| `items[].balanceDue` | number (decimale) \| null |
+
 ### GET `/api/booking/reservations/{id}`
 
 **Payload JSON**
@@ -1839,6 +1897,47 @@ Lo stesso corpo di GET `/api/booking/reservations/{id}`.
 **Response tabella**
 
 Lo stesso corpo di GET `/api/booking/reservations/{id}`.
+
+### POST `/api/booking/reservations/{id}/split`
+
+**Payload JSON**
+
+```json
+{
+  "mode": "string (enum SplitMode: proportional, manual)",
+  "shares": [
+    {
+      "spotId": "string (UUID)",
+      "total": "number (€)",
+      "paid": "number (€) | null"
+    }
+  ]
+}
+```
+
+**Response JSON**
+
+```json
+{
+  "reservations": "Reservation[] (come GET /api/booking/reservations/{id})"
+}
+```
+
+**Payload tabella**
+
+| Campo | Tipo |
+|---|---|
+| `mode` | string (enum SplitMode: proportional, manual) |
+| `shares[]` | SplitShare[] (array di oggetti, solo con manual) \| null |
+| `shares[].spotId` | string (UUID) |
+| `shares[].total` | number (€) |
+| `shares[].paid` | number (€) \| null |
+
+**Response tabella**
+
+| Campo | Tipo |
+|---|---|
+| `reservations[]` | Reservation[] (come GET `/api/booking/reservations/{id}`) |
 
 ### GET `/api/payment/reservations/{id}/entries`
 

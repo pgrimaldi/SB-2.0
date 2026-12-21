@@ -16,8 +16,6 @@
         {{ 'management.bookings.reservation_detail.check_out' | translate }}
       </app-readonly-checkbox>
       <app-button-menu
-        class="reservation__detail__outlined"
-        [appearance]="ButtonAppearance.Light"
         [size]="ButtonSize.Small"
         [items]="actionItems()"
         [pathIcon]="actionIcons"
@@ -245,6 +243,11 @@
     [(value)]="idEntranceChoice"
   />
 </app-confirm-popup>
+<app-reservation-code-popup
+  [pathIcon]="closeIcon"
+  [code]="reservation()?.reservationCode ?? null"
+  [(open)]="isBookingCodeShown"
+/>
 <app-reservation-discount-code-popup
   [pathIcon]="closeIcon"
   [discountCode]="reservation()?.amounts?.discountCode ?? null"
@@ -268,6 +271,24 @@
   [error]="surchargeErrorMessage()"
   [(open)]="isSurchargeAsked"
   (applied)="addSurcharge($event)"
+/>
+<app-reservation-split-popup
+  [pathIcon]="closeIcon"
+  [reservation]="reservation()"
+  [splitReservations]="splitReservations()"
+  [canChangePrices]="canChangePrices()"
+  [hasUnsavedChanges]="hasUnsavedChanges()"
+  [isLoading]="isActing()"
+  [error]="splitErrorMessage()"
+  [(open)]="isSplitAsked"
+  (confirmed)="split($event)"
+/>
+<app-spot-history-popup
+  [pathIcon]="closeIcon"
+  [spots]="historySpots()"
+  [idCurrentReservation]="reservation()?.id ?? null"
+  [(open)]="isHistoryShown"
+  (opened)="openReservation($event)"
 />
 <app-alert-popup
   [title]="'alert.error_title' | translate"

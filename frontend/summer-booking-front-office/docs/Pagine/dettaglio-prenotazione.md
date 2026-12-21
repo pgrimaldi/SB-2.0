@@ -35,10 +35,11 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
   `ReservationDetail_Payment`, `Beachmap_Print`, `GeneralIcon_Renew`, `ReservationDetail_Cancel`). Tutte le
   voci sono attive, tranne Check-In quando il check-in è già fatto, Segnala ingresso nei casi sotto, Applica sconto,
   Applica codice sconto, Aggiungi incremento, Rinnova prenotazione e Cancella prenotazione senza i permessi, Rinnova
-  prenotazione per le prenotazioni annullate o nel cestino e Cancella prenotazione per quelle già nel cestino. Per ora
-  chiamano un'API solo Check-In, Check-Out, Segnala ingresso, Applica sconto, Applica codice sconto, Aggiungi
-  incremento, Rinnova prenotazione e Cancella prenotazione: le altre chiudono soltanto il menu, finché non vengono
-  collegate, una alla volta.
+  prenotazione per le prenotazioni annullate o nel cestino e Cancella prenotazione per quelle già nel cestino. Dividi
+  conto è attivo solo con almeno due postazioni diverse (`lines[].spotId`; il backend ne vuole due, 422
+  `booking.split_needs_two_spots`), con `bookings.write` e per le prenotazioni non annullate né nel cestino. Storico è
+  attivo con almeno una postazione e con `bookings.list`. Invia riepilogo prenotazione, Invia pagamento e Stampa per
+  ora chiudono soltanto il menu, finché non vengono collegate, una alla volta.
 - Colonna di sinistra:
   - Informazioni cliente (`app-reservation-customer-box`): matita, Marketing (spuntata solo con `marketingConsent`
     `granted`), Nome e cognome, Cellulare (prefisso e numero), Email; Utente generico (acceso senza `customer`),
@@ -142,6 +143,56 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
   risposta (le modifiche non ancora salvate restano). Un errore resta nella domanda; con un 404 o un 409 la pagina
   rilegge anche la prenotazione.
 - Spenta, come Check-In e Check-Out, senza `bookings.checkin` e per le prenotazioni nel cestino o cancellate.
+
+## Vedi codice prenotazione
+
+- Apre "Codice prenotazione" (`app-reservation-code-popup`, testi `booking_code_popup`): il codice della prenotazione
+  (`reservationCode`) in grande e il bottone Copia, che lo mette negli appunti (`Clipboard` di Angular CDK) e diventa
+  "Copiato". Se il browser non lo copia, il popup dice di selezionarlo a mano: un clic sul codice lo seleziona tutto.
+- Non chiama nessuna API: il codice arriva con la prenotazione. Lo crea il backend con la prenotazione, 8 lettere e
+  cifre casuali e uniche, e non cambia più. È diverso dal numero di prenotazione (`bookingNumber`), che è progressivo e
+  si trova con la ricerca di Prenotazioni.
+- La voce è sempre attiva, anche per le prenotazioni annullate o nel cestino.
+
+## Dividi conto
+
+- Apre "Dividi conto" (`app-reservation-split-popup`, testi `split_popup`), che chiama
+  `POST /api/booking/reservations/{id}/split` (`ReservationsService.splitReservation`): la prima postazione resta su
+  questa prenotazione, con i servizi, e per ognuna delle altre ne nasce una nuova con lo stesso cliente. Il popup dice
+  che non si può annullare.
+- "Come dividere" ha due scelte: "In proporzione al prezzo" (`proportional`, quella iniziale) e "Importi a mano"
+  (`manual`, spento senza `bookings.pricing`). La tabella ha una riga per postazione, con Totale e Già pagato:
+  - in proporzione mostra gli importi che darà il backend, calcolati allo stesso modo (`splitPartsOf` in
+    `split-parts.ts`: il totale secondo `lines[].amount`, il già pagato secondo i totali, il resto dei centesimi
+    all'ultima);
+  - a mano i campi partono da quegli importi. Dividi si accende solo quando le somme fanno `amounts.total` e
+    `amounts.paid`; se no una riga rossa dice quanto devono fare e quanto fanno. Un campo vuoto vale 0. Senza niente di
+    pagato il Già pagato non si scrive (`paid` `null`).
+- Vale per la prenotazione salvata: con modifiche non ancora salvate il popup avvisa che andranno perse.
+- Chi non vede gli importi (senza `bookings.amounts`) divide solo in proporzione, senza la tabella degli importi.
+- Alla fine lo stesso popup diventa "Conto diviso", con numero, postazione, Totale e Già pagato di ogni prenotazione. La
+  pagina mostra quella di partenza, con la sua postazione, e rilegge i movimenti: il già pagato passato alle altre è
+  un'uscita, e nelle nuove un'entrata (`source` `reservation_split`).
+- Gli errori restano nel popup. Con 404, 409, `booking.split_needs_two_spots` e `booking.split_shares_invalid` la pagina
+  rilegge la prenotazione, e il popup riparte dai nuovi importi.
+- Nei mock le prenotazioni nuove compaiono in Prenotazioni, fino al ricaricamento della pagina.
+
+## Storico
+
+- Apre "Storico" (`app-spot-history-popup`, in `components/management/bookings/`, testi
+  `management.bookings.spot_history`): tutte le prenotazioni di una postazione, passate, in corso e future, dalla più
+  recente. Non è l'elenco delle modifiche di questa prenotazione, che stanno nei Log.
+- Con più postazioni nella prenotazione in alto c'è la tendina "Postazione", che parte dalla prima: l'API ne accetta una
+  per volta. Con una sola postazione la tendina non c'è.
+- La tabella (`app-table`, 10 righe per pagina) ha Cognome e nome, Dal, Al, Postazione, Totale e Da pagare. Date e
+  postazioni sono quelle di tutta la prenotazione; gli importi sono «—» senza `bookings.amounts`.
+- "Apri" chiude il popup e apre quella prenotazione al posto di questa, con la stessa provenienza; con modifiche non
+  salvate prima compare la domanda. Il bottone è blu e non c'è sulla riga della prenotazione già aperta
+  (`idCurrentReservation`), dove resta il suo spazio.
+- Le prenotazioni nel cestino, cioè quelle cancellate dal gestore, non ci sono. Quelle annullate dal cliente,
+  rifiutate o scadute ci sono (`status` `cancelled`): in Da pagare hanno "Annullata" al posto dell'importo, anche per
+  chi non vede gli importi. L'API non sa escluderle, perché accetta uno stato solo.
+- Se la lettura fallisce il popup lascia il posto a `app-read-error-popup`; Riprova lo riapre e rilegge.
 
 ## Applica sconto
 
@@ -248,8 +299,8 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
 - Salva, Salva ed esci e tutti i campi sono spenti senza `bookings.write`, senza `bookings.amounts` (il backend
   toglierebbe i prezzi scritti a mano, che senza quel permesso non si leggono) e per le prenotazioni nel cestino o
   cancellate. Prezzo applicato è spento senza `bookings.pricing`.
-- Check-In, Check-Out e Segnala ingresso di "Cosa vuoi fare?" sono spente senza `bookings.checkin`, Rinnova
-  prenotazione senza `bookings.move`, Cancella prenotazione senza `bookings.delete`.
+- Check-In, Check-Out e Segnala ingresso di "Cosa vuoi fare?" sono spente senza `bookings.checkin`, Storico senza
+  `bookings.list`, Rinnova prenotazione senza `bookings.move`, Cancella prenotazione senza `bookings.delete`.
 - Applica sconto e Aggiungi incremento sono spente come Salva e in più senza `bookings.pricing`; Applica codice sconto
   come Salva, e la sua tendina vuole `catalog.read`.
 
@@ -267,6 +318,8 @@ In `ReservationsService` (`services/api/booking/reservations.service.ts`):
   `version` letta; risposta `Reservation`, con la nuova `version` nel corpo (nessun `ETag`).
 - `POST /api/booking/reservations/{id}/check-in` (`checkIn`) e `POST /api/booking/reservations/{id}/check-out`
   (`checkOut`): senza corpo; risposta `Reservation` con la nuova `version`.
+- `GET /api/booking/reservations?spotId=…` (`spotHistory`): una pagina delle prenotazioni della postazione, risposta
+  `SpotHistoryItem` (`entities/bookings/spot-history-item.ts`), con i soli campi che la tabella mostra.
 - `GET /api/payment/reservations/{id}/entries` (`paymentEntries`): risposta `LedgerEntry[]`
   (`entities/payment/ledger-entry.ts`), senza i movimenti annullati o sostituiti. La pagina non mostra ancora `online` e
   `note`.

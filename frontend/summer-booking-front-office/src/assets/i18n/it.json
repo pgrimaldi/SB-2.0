@@ -143,6 +143,8 @@
       "version_conflict": "Nel frattempo una prenotazione è stata modificata: riprova.",
       "reservation_cancelled": "La prenotazione è annullata e non si può modificare.",
       "already_renewed": "Una o più prenotazioni sono già state rinnovate.",
+      "split_needs_two_spots": "Servono almeno due postazioni per dividere il conto.",
+      "split_shares_invalid": "Nel frattempo gli importi della prenotazione sono cambiati: controllali e riprova.",
       "next_season_missing": "Imposta prima le date della prossima stagione.",
       "renewal_outside_next_season": "Una o più prenotazioni, spostate di un anno, escono dalle date della prossima stagione.",
       "renewal_period_missing": "Nella prossima stagione alcuni giorni di una o più prenotazioni non hanno un periodo o un prezzo.",
@@ -697,6 +699,17 @@
           }
         }
       },
+      "spot_history": {
+        "title": "Storico",
+        "spot": "Postazione",
+        "customer": "Cognome e nome",
+        "from": "Dal",
+        "to": "Al",
+        "total": "Totale",
+        "balance_due": "Da pagare",
+        "cancelled": "Annullata",
+        "open": "Apri"
+      },
       "reservation_detail": {
         "back": "Torna indietro",
         "check_in": "Check-in",
@@ -707,6 +720,31 @@
           "text": "La postazione verrà liberata immediatamente e il soggiorno verrà terminato. Questa azione è irreversibile.",
           "cancel": "Annulla",
           "confirm": "Conferma"
+        },
+        "booking_code_popup": {
+          "title": "Codice prenotazione",
+          "copy": "Copia",
+          "copied": "Copiato",
+          "copy_failed": "Codice non copiato: selezionalo e copialo a mano."
+        },
+        "split_popup": {
+          "title": "Dividi conto",
+          "text": "La prima postazione resta su questa prenotazione, insieme ai servizi. Per ognuna delle altre nasce una prenotazione nuova, con lo stesso cliente. **Non si può annullare.**",
+          "unsaved": "Le modifiche non ancora salvate andranno perse.",
+          "mode": "Come dividere",
+          "proportional": "In proporzione al prezzo",
+          "manual": "Importi a mano",
+          "spot": "Postazione",
+          "booking": "Prenotazione",
+          "total": "Totale",
+          "paid": "Già pagato",
+          "total_mismatch": "I totali devono fare {{expected}}: ora fanno {{sum}}.",
+          "paid_mismatch": "Il già pagato deve fare {{expected}}: ora fa {{sum}}.",
+          "cancel": "Annulla",
+          "confirm": "Dividi",
+          "done_title": "Conto diviso",
+          "done_text": "Ogni postazione ha la sua prenotazione. Per aprirla, cerca il suo numero in Prenotazioni.",
+          "close": "Ok"
         },
         "code_popup": {
           "title": "Applica codice sconto",

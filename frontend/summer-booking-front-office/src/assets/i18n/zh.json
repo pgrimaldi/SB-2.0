@@ -143,6 +143,8 @@
       "version_conflict": "期间有预订被修改，请重试。",
       "reservation_cancelled": "该预订已取消，无法修改。",
       "already_renewed": "一个或多个预订已经续订过。",
+      "split_needs_two_spots": "分摊账单至少需要两个位置。",
+      "split_shares_invalid": "在此期间预订金额已更改：请核对后重试。",
       "next_season_missing": "请先设置下一季节的日期。",
       "renewal_outside_next_season": "一个或多个预订顺延一年后超出了下一季节的日期。",
       "renewal_period_missing": "在下一季节中，一个或多个预订的某些日期没有时段或价格。",
@@ -697,6 +699,17 @@
           }
         }
       },
+      "spot_history": {
+        "title": "历史记录",
+        "spot": "位置",
+        "customer": "姓名",
+        "from": "从",
+        "to": "至",
+        "total": "总额",
+        "balance_due": "待付",
+        "cancelled": "已取消",
+        "open": "打开"
+      },
       "reservation_detail": {
         "back": "返回",
         "check_in": "入住",
@@ -707,6 +720,31 @@
           "text": "该位置将立即释放，住期将随之结束。此操作无法撤销。",
           "cancel": "取消",
           "confirm": "确认"
+        },
+        "booking_code_popup": {
+          "title": "预订代码",
+          "copy": "复制",
+          "copied": "已复制",
+          "copy_failed": "代码未复制：请选中并手动复制。"
+        },
+        "split_popup": {
+          "title": "分摊账单",
+          "text": "第一个位置和服务保留在此预订中。其他每个位置都会生成一个新预订，客户相同。**此操作无法撤销。**",
+          "unsaved": "尚未保存的更改将会丢失。",
+          "mode": "分摊方式",
+          "proportional": "按价格比例",
+          "manual": "手动填写金额",
+          "spot": "位置",
+          "booking": "预订",
+          "total": "总计",
+          "paid": "已付",
+          "total_mismatch": "总计之和必须为 {{expected}}：目前为 {{sum}}。",
+          "paid_mismatch": "已付之和必须为 {{expected}}：目前为 {{sum}}。",
+          "cancel": "取消",
+          "confirm": "分摊",
+          "done_title": "账单已分摊",
+          "done_text": "每个位置都有自己的预订。如需打开，请在“预订”中搜索其编号。",
+          "close": "确定"
         },
         "code_popup": {
           "title": "使用折扣代码",

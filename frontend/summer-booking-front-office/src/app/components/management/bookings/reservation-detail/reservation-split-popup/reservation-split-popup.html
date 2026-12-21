@@ -1,0 +1,131 @@
+@let key = 'management.bookings.reservation_detail.split_popup';
+<ng-template #content>
+  <div class="reservation__split__popup">
+    @if (doneRows().length) {
+      <h2 class="reservation__split__popup__title">{{ key + '.done_title' | translate }}</h2>
+      <p class="reservation__split__popup__text">{{ key + '.done_text' | translate }}</p>
+      <div
+        class="reservation__split__popup__table"
+        [class.reservation__split__popup__table__amounts]="hasAmounts()"
+      >
+        <span class="reservation__split__popup__label">{{ key + '.booking' | translate }}</span>
+        @if (hasAmounts()) {
+          <span class="reservation__split__popup__label">{{ key + '.total' | translate }}</span>
+          <span class="reservation__split__popup__label">{{ key + '.paid' | translate }}</span>
+        }
+        @for (row of doneRows(); track row.id) {
+          <span class="reservation__split__popup__spot">
+            <strong dir="ltr">{{ row.bookingNumber }}</strong>
+            <span>{{ row.label }}</span>
+          </span>
+          @if (hasAmounts()) {
+            <span>{{ row.total }}</span>
+            <span>{{ row.paid }}</span>
+          }
+        }
+      </div>
+      <app-button class="reservation__split__popup__done" (clicked)="close()">
+        {{ key + '.close' | translate }}
+      </app-button>
+    } @else {
+      <h2 class="reservation__split__popup__title">{{ key + '.title' | translate }}</h2>
+      <p class="reservation__split__popup__text">
+        @for (part of partsOf(key + '.text' | translate); track $index) {
+          @if (part.isBold) {
+            <strong>{{ part.text }}</strong>
+          } @else {
+            <span>{{ part.text }}</span>
+          }
+        }
+      </p>
+      @if (hasUnsavedChanges()) {
+        <p class="reservation__split__popup__error">{{ key + '.unsaved' | translate }}</p>
+      }
+      @if (hasAmounts()) {
+        <div class="reservation__split__popup__mode">
+          <span class="reservation__split__popup__label">{{ key + '.mode' | translate }}</span>
+          <div class="reservation__split__popup__choices">
+            @for (choice of modes; track choice) {
+              <app-button
+                [appearance]="mode() === choice ? ButtonAppearance.Primary : ButtonAppearance.Light"
+                [size]="ButtonSize.Small"
+                [isFullWidth]="true"
+                [disabled]="isLoading() || (choice === SplitMode.Manual && !canChangePrices())"
+                (clicked)="chooseMode(choice)"
+              >
+                {{ key + '.' + choice | translate }}
+              </app-button>
+            }
+          </div>
+        </div>
+      }
+      <div
+        class="reservation__split__popup__table"
+        [class.reservation__split__popup__table__amounts]="hasAmounts()"
+      >
+        <span class="reservation__split__popup__label">{{ key + '.spot' | translate }}</span>
+        @if (hasAmounts()) {
+          <span class="reservation__split__popup__label">{{ key + '.total' | translate }}</span>
+          <span class="reservation__split__popup__label">{{ key + '.paid' | translate }}</span>
+        }
+        @for (row of rows(); track row.spotId) {
+          <span>{{ row.label }}</span>
+          @if (hasAmounts()) {
+            @if (mode() === SplitMode.Manual && splitForm.shares[$index]; as share) {
+              <app-filled-number-field
+                [isCurrency]="true"
+                [isDecimal]="true"
+                [formField]="share.total"
+              />
+              @if (hasPaid()) {
+                <app-filled-number-field
+                  [isCurrency]="true"
+                  [isDecimal]="true"
+                  [formField]="share.paid"
+                />
+              } @else {
+                <span>{{ row.paid }}</span>
+              }
+            } @else {
+              <span>{{ row.total }}</span>
+              <span>{{ row.paid }}</span>
+            }
+          }
+        }
+      </div>
+      @if (totalMismatch(); as mismatch) {
+        <p class="reservation__split__popup__error">
+          {{ key + '.total_mismatch' | translate: mismatch }}
+        </p>
+      }
+      @if (paidMismatch(); as mismatch) {
+        <p class="reservation__split__popup__error">
+          {{ key + '.paid_mismatch' | translate: mismatch }}
+        </p>
+      }
+      @if (error(); as error) {
+        <p class="reservation__split__popup__error">{{ error }}</p>
+      }
+      <div class="reservation__split__popup__buttons">
+        <app-button
+          [appearance]="ButtonAppearance.Light"
+          [size]="ButtonSize.Small"
+          [isFullWidth]="true"
+          [disabled]="isLoading()"
+          (clicked)="close()"
+        >
+          {{ key + '.cancel' | translate }}
+        </app-button>
+        <app-button
+          [size]="ButtonSize.Small"
+          [isFullWidth]="true"
+          [isLoading]="isLoading()"
+          [disabled]="isConfirmDisabled()"
+          (clicked)="confirm()"
+        >
+          {{ key + '.confirm' | translate }}
+        </app-button>
+      </div>
+    }
+  </div>
+</ng-template>

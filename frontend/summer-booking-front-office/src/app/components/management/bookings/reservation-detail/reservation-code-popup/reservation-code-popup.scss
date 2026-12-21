@@ -1,0 +1,30 @@
+@use '../../../../shared/ui/dialogs/popup' as popup;
+
+@include popup.popup(reservation__code__popup, app-reservation-code-popup);
+
+// A click selects the whole code, for who copies it by hand.
+.reservation__code__popup__code {
+  margin-block: 0.5rem;
+  color: var(--color__main__theme__two);
+  font-size: 1.75rem;
+  font-weight: 600;
+  letter-spacing: 0.125em;
+  line-height: 2.25rem;
+  user-select: all;
+}
+
+.reservation__code__popup__error {
+  margin: 0;
+  color: var(--color__layout__error);
+  font-size: 0.875rem;
+  line-height: 1.375rem;
+}
+
+// The same width with both texts.
+.reservation__code__popup__copy {
+  min-width: 9rem;
+
+  button {
+    width: 100%;
+  }
+}

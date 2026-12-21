@@ -31,7 +31,12 @@ import { ReservationKind } from '../../../entities/enums/reservation-kind';
 import { ReservationServiceKind } from '../../../entities/enums/reservation-service-kind';
 import { ReservationStatus } from '../../../entities/enums/reservation-status';
 import { ApiErrorCode } from '../../../entities/errors/api-error-codes';
+import { SplitReservationRequest } from '../../../entities/bookings/split-reservation-request';
+import { SpotHistoryItem } from '../../../entities/bookings/spot-history-item';
+import { SplitMode } from '../../../entities/enums/split-mode';
+import { splitPartsOf } from '../../../components/management/bookings/reservation-detail/reservation-split-popup/split-parts';
 import { LedgerEntry } from '../../../entities/payment/ledger-entry';
+import { DEFAULT_PAGE_SIZE } from '../../../entities/pagination/page';
 import { utcDayStart } from '../../../behaviours/dates/date-periods';
 import { ifMatchOf } from '../../api/versions/version-headers';
 import { isAuthorized, unauthorized } from '../auth/auth.mock';
@@ -42,6 +47,7 @@ import {
   UUID,
   customerEmailOf,
   hiddenDataOf,
+  spotNumberOf,
   trashedBookings,
   typologyOf,
 } from '../database/database.mock';
@@ -50,7 +56,7 @@ import { DEMO_PROPERTY } from '../properties/properties.mock';
 import { codeDiscountOf, savedCodeOf } from '../vouchers/vouchers.mock';
 import { bookedOccupants } from './booking-map.mock';
 import { GROUPS } from './groups.mock';
-import { bookingOf, filterDataOf, isPaidWithoutMode } from './reservations.mock';
+import { bookingOf, filterDataOf, isPaidWithoutMode, splitItems } from './reservations.mock';
 
 const DAY = 86_400_000;
 const HOUR = 3_600_000;
@@ -59,6 +65,8 @@ const EXTRA_NAME = 'Sdraio';
 /** The invented discount of the agreement: the backend has no such amount yet. */
 const AGREEMENT_DISCOUNT = -5;
 const MAX_ENTRANCES = 3;
+const CODE_LENGTH = 8;
+const CODE_CHARACTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const STAFF_NAME = 'Giulia Ferri';
 const CONSENTS = [MarketingConsent.Granted, MarketingConsent.Unknown, MarketingConsent.Withdrawn];
 /** How the bookings paid in full were paid, in turn: one every three bookings is paid. */
@@ -76,6 +84,15 @@ const PHONE_PREFIX = /^\+?[0-9]{1,6}$/;
 
 function idOf(prefix: string, index: number, item = 0): string {
   return `5e1a7c30-2b4d-4c6e-8f9a-${prefix}${String(index).padStart(8, '0')}${String(item).padStart(2, '0')}`;
+}
+
+/** Eight letters and digits without those easily mistaken, as `ReservationNumbers` of the backend. */
+function codeOf(index: number): string {
+  return Array.from(
+    { length: CODE_LENGTH },
+    (_, position) =>
+      CODE_CHARACTERS[(index * 13 + position * (position * 7 + 3) + 5) % CODE_CHARACTERS.length],
+  ).join('');
 }
 
 function dayOf(time: number): string {
@@ -183,7 +200,7 @@ function linesOf(
       ...new ReservationDetailLine(),
       id: idOf('1a', index, line),
       lineNumber: String(line + 1),
-      spotId: idOf('2b', index, line),
+      spotId: idOf('2b', spotNumberOf(row), line),
       spotLabel,
       spotType: 'umbrella',
       sectorId: idOf('3c', line),
@@ -262,7 +279,7 @@ function reservationOf(row: ReservationRow): Reservation {
     ...new Reservation(),
     id: row.idBooking,
     bookingNumber: hidden.bookingNumber,
-    reservationCode: `SB${number}${index * 7 + 11}`,
+    reservationCode: codeOf(index),
     status: row.reservationStatus,
     channel: filterData[FilterField.Online].includes(OnlineFilter.No)
       ? BookingChannel.Manager
@@ -381,8 +398,15 @@ function reservationOf(row: ReservationRow): Reservation {
   };
 }
 
+/** What "Dividi conto" moved from a booking to the others, after the payments it had. */
+const splitEntries = new Map<string, LedgerEntry[]>();
+
 /** The payments of `reservationOf`: the whole total when paid, half of it in cash as a deposit. */
 function entriesOf(row: ReservationRow): LedgerEntry[] {
+  const split = splitEntries.get(row.idBooking ?? '');
+  if (split) {
+    return split;
+  }
   const reservation = reservationOf(row);
   const paid = reservation.amounts?.paid ?? 0;
   if (!paid) {
@@ -433,6 +457,40 @@ export const reservationMock = (
   return of(
     new HttpResponse({ status: 200, url: request.url, body: currentReservationOf(row) }),
   ).pipe(delay(300));
+};
+
+/**
+ * `GET /api/booking/reservations?spotId=`: one page of the bookings of a spot, the latest first,
+ * without those in the trash; the days as the backend writes them (`2027-07-15`).
+ */
+export const spotHistoryMock = (request: HttpRequest<unknown>): Observable<HttpEvent<unknown>> => {
+  if (!isAuthorized(request)) {
+    return unauthorized(request);
+  }
+  const idSpot = request.params.get('spotId');
+  const page = Number(request.params.get('page') ?? 1);
+  const pageSize = Number(request.params.get('pageSize') ?? DEFAULT_PAGE_SIZE);
+  const found = RESERVATIONS.filter(
+    ({ propertyId, idBooking }) =>
+      propertyId === DEMO_PROPERTY.id && !trashedBookings.has(idBooking ?? ''),
+  )
+    .map(currentReservationOf)
+    .filter(({ lines }) => lines.some(({ spotId }) => spotId === idSpot))
+    .sort((first, second) => (second.from ?? '').localeCompare(first.from ?? ''));
+  const items = found
+    .slice((page - 1) * pageSize, page * pageSize)
+    .map(({ id, status, customer, from, to, lines, amounts }): SpotHistoryItem => ({
+      id,
+      status,
+      customerName: customer?.fullName ?? null,
+      from,
+      to,
+      spotLabels: [...new Set(lines.flatMap(({ spotLabel }) => spotLabel ?? []))],
+      total: amounts?.total ?? null,
+      balanceDue: amounts?.balanceDue ?? null,
+    }));
+  const body = { total: found.length, page, pageSize, items };
+  return of(new HttpResponse({ status: 200, url: request.url, body })).pipe(delay(300));
 };
 
 /** The bookings saved by `saveReservationMock`, in place of the ones made up from the list. */
@@ -672,6 +730,143 @@ export const checkOutMock = (
   request: HttpRequest<unknown>,
   idReservation: string,
 ): Observable<HttpEvent<unknown>> => checkMock(request, idReservation, true);
+
+/**
+ * `POST /api/booking/reservations/{id}/split` (`SplitReservationRequest`), as the backend: the booking
+ * keeps its first spot and the services, each other spot goes to a new booking of the table. 400 for
+ * shares not of the mode, 404 and 409 as the check-in, 422 `booking.split_needs_two_spots` and
+ * `booking.split_shares_invalid` when the shares are not one per spot or do not add up.
+ */
+export const splitReservationMock = (
+  request: HttpRequest<unknown>,
+  idReservation: string,
+): Observable<HttpEvent<unknown>> => {
+  if (!isAuthorized(request)) {
+    return unauthorized(request);
+  }
+  const { mode, shares } = (request.body ?? {}) as Partial<SplitReservationRequest>;
+  const isManual = mode === SplitMode.Manual;
+  if (isManual !== !!shares?.length) {
+    return problem(request, 400, ApiErrorCode.ValidationFailed, {
+      errors: [
+        {
+          field: 'shares',
+          code: isManual ? ApiErrorCode.ValidationRequired : ApiErrorCode.ValidationInvalid,
+        },
+      ],
+    });
+  }
+  const row = UUID.test(idReservation) ? rowOf(idReservation) : null;
+  if (!row || trashedBookings.has(idReservation)) {
+    return problem(request, 404, ApiErrorCode.BookingReservationNotFound);
+  }
+  const current = currentReservationOf(row);
+  if (current.status === ReservationStatus.Cancelled) {
+    return problem(request, 409, ApiErrorCode.BookingReservationCancelled);
+  }
+  const automatic = splitPartsOf(current);
+  if (automatic.length < 2) {
+    return problem(request, 422, ApiErrorCode.BookingSplitNeedsTwoSpots);
+  }
+  const { total, paid } = { total: current.amounts?.total ?? 0, paid: current.amounts?.paid ?? 0 };
+  const parts = automatic.map((part) => {
+    const share = shares?.find(({ spotId }) => spotId === part.spotId);
+    return { ...part, ...(share && { total: share.total, paid: share.paid ?? part.paid }) };
+  });
+  const sumOf = (field: 'total' | 'paid') =>
+    round(parts.reduce((sum, part) => sum + (part[field] ?? 0), 0));
+  if (
+    (shares && shares.length !== parts.length) ||
+    sumOf('total') !== round(total) ||
+    sumOf('paid') !== round(paid)
+  ) {
+    return problem(request, 422, ApiErrorCode.BookingSplitSharesInvalid, { args: { total, paid } });
+  }
+  const entries = entriesOf(row);
+  const [entry] = entries;
+  const transferOf = (idBooking: string | null, amount: number): LedgerEntry => ({
+    ...entry,
+    id: crypto.randomUUID(),
+    reservationId: idBooking,
+    source: LedgerSource.ReservationSplit,
+    online: false,
+    amount,
+    occurredAt: new Date().toISOString(),
+    note: null,
+    recordedByUserId: idOf('7a', 0),
+  });
+  const reservations = parts.map((part, index): Reservation => {
+    const lines = current.lines.filter(({ spotId }) => spotId === part.spotId);
+    const days = lines.flatMap(({ from, to }) => [from, to]).sort();
+    const partRow: ReservationRow = index
+      ? {
+          ...row,
+          idBooking: crypto.randomUUID(),
+          dateFrom: `${days[0]}T00:00:00.000Z`,
+          dateTo: `${days.at(-1)}T00:00:00.000Z`,
+        }
+      : row;
+    if (index) {
+      RESERVATIONS.push(partRow);
+      if (part.paid) {
+        splitEntries.set(partRow.idBooking ?? '', [transferOf(partRow.idBooking, part.paid)]);
+        entries.push(transferOf(idReservation, -part.paid));
+      }
+    }
+    const partTotal = part.total ?? 0;
+    const partPaid = part.paid ?? 0;
+    const balanceDue = round(Math.max(0, partTotal - partPaid));
+    const paymentStatus = !balanceDue
+      ? PaymentStatus.Paid
+      : partPaid
+        ? PaymentStatus.Partial
+        : PaymentStatus.Unpaid;
+    splitItems.set(partRow.idBooking ?? '', {
+      spotLabels: lines.slice(0, 1).flatMap(({ spotLabel }) => spotLabel ?? []),
+      total: partTotal,
+      balanceDue,
+      paymentStatus,
+    });
+    return {
+      ...current,
+      ...(index && {
+        id: partRow.idBooking,
+        bookingNumber: hiddenDataOf(partRow).bookingNumber,
+        reservationCode: codeOf(RESERVATIONS.indexOf(partRow)),
+        services: [],
+        receipts: [],
+        entrances: [],
+        isSplitPart: true,
+      }),
+      from: days[0],
+      to: days.at(-1) ?? null,
+      lines,
+      moves: [],
+      paymentStatus,
+      amounts: current.amounts && {
+        ...current.amounts,
+        codeDiscount: 0,
+        discountCode: null,
+        manualDiscount: null,
+        manualDiscountAmount: 0,
+        surcharge: null,
+        surchargeAmount: 0,
+        priceOverride: partTotal,
+        total: partTotal,
+        paid: partPaid,
+        deposit: Math.min(current.amounts.deposit ?? 0, partPaid),
+        balanceDue,
+        isMarkedPaid: false,
+      },
+      version: index ? 1 : (current.version ?? 0) + 1,
+    };
+  });
+  splitEntries.set(idReservation, entries);
+  reservations.forEach((reservation) => savedReservations.set(reservation.id ?? '', reservation));
+  return of(new HttpResponse({ status: 200, url: request.url, body: { reservations } })).pipe(
+    delay(800),
+  );
+};
 
 /**
  * `POST /api/booking/reservations/{id}/entrances` (`{ lineId }`), as the backend: the entrance of today

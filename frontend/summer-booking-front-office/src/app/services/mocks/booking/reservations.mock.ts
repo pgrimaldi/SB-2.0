@@ -38,6 +38,7 @@ import {
   filterValue,
   hiddenDataOf,
   invalidIdsOf,
+  spotNumberOf,
   trashedBookings,
   typologyOf,
 } from '../database/database.mock';
@@ -384,6 +385,9 @@ export function isPaidWithoutMode(row: ReservationRow): boolean {
   return RESERVATIONS.indexOf(row) % 6 === 5;
 }
 
+/** The bookings of "Dividi conto", each with its spot and its part of the bill. */
+export const splitItems = new Map<string, Partial<ReservationItem>>();
+
 /** The row of the table: spots, amounts and payment invented from the booking, what is paid follows the status. */
 export function bookingOf(row: ReservationRow): ReservationItem {
   const index = RESERVATIONS.indexOf(row);
@@ -401,7 +405,7 @@ export function bookingOf(row: ReservationRow): ReservationItem {
     paymentStatus,
     spotLabels:
       row.reservationKind === ReservationKind.Spot
-        ? [`A${index + 1}`, ...(days > 7 ? [`B${index + 1}`] : [])]
+        ? [`A${spotNumberOf(row)}`, ...(days > 7 ? [`B${spotNumberOf(row)}`] : [])]
         : [],
     total,
     balanceDue: {
@@ -409,6 +413,7 @@ export function bookingOf(row: ReservationRow): ReservationItem {
       [PaymentStatus.Partial]: total / 2,
       [PaymentStatus.Unpaid]: total,
     }[paymentStatus],
+    ...splitItems.get(row.idBooking ?? ''),
   };
 }
 

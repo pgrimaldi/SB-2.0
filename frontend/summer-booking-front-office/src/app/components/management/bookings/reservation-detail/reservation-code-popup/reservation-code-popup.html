@@ -1,0 +1,13 @@
+@let key = 'management.bookings.reservation_detail.booking_code_popup';
+<ng-template #content>
+  <div class="reservation__code__popup">
+    <h2 class="reservation__code__popup__title">{{ key + '.title' | translate }}</h2>
+    <span class="reservation__code__popup__code" dir="ltr">{{ code() }}</span>
+    @if (isCopied() === false) {
+      <p class="reservation__code__popup__error">{{ key + '.copy_failed' | translate }}</p>
+    }
+    <app-button class="reservation__code__popup__copy" (clicked)="copy()">
+      {{ (isCopied() ? key + '.copied' : key + '.copy') | translate }}
+    </app-button>
+  </div>
+</ng-template>

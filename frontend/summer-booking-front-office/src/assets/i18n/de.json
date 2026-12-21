@@ -143,6 +143,8 @@
       "version_conflict": "Eine Buchung wurde inzwischen geändert: Versuche es noch einmal.",
       "reservation_cancelled": "Die Buchung ist storniert und kann nicht geändert werden.",
       "already_renewed": "Eine oder mehrere Buchungen wurden schon erneuert.",
+      "split_needs_two_spots": "Zum Teilen der Rechnung sind mindestens zwei Plätze nötig.",
+      "split_shares_invalid": "Inzwischen haben sich die Beträge der Buchung geändert: Prüfe sie und versuche es erneut.",
       "next_season_missing": "Lege zuerst die Daten der nächsten Saison fest.",
       "renewal_outside_next_season": "Eine oder mehrere Buchungen liegen, um ein Jahr verschoben, außerhalb der Daten der nächsten Saison.",
       "renewal_period_missing": "In der nächsten Saison haben einige Tage einer oder mehrerer Buchungen keinen Zeitraum oder keinen Preis.",
@@ -697,6 +699,17 @@
           }
         }
       },
+      "spot_history": {
+        "title": "Verlauf",
+        "spot": "Platz",
+        "customer": "Name",
+        "from": "Von",
+        "to": "Bis",
+        "total": "Gesamt",
+        "balance_due": "Offen",
+        "cancelled": "Storniert",
+        "open": "Öffnen"
+      },
       "reservation_detail": {
         "back": "Zurück",
         "check_in": "Check-in",
@@ -707,6 +720,31 @@
           "text": "Der Platz wird sofort freigegeben und der Aufenthalt beendet. Diese Aktion kann nicht rückgängig gemacht werden.",
           "cancel": "Abbrechen",
           "confirm": "Bestätigen"
+        },
+        "booking_code_popup": {
+          "title": "Buchungscode",
+          "copy": "Kopieren",
+          "copied": "Kopiert",
+          "copy_failed": "Code nicht kopiert: Markiere ihn und kopiere ihn von Hand."
+        },
+        "split_popup": {
+          "title": "Rechnung teilen",
+          "text": "Der erste Platz bleibt in dieser Buchung, mit den Leistungen. Für jeden weiteren entsteht eine neue Buchung mit demselben Kunden. **Das lässt sich nicht rückgängig machen.**",
+          "unsaved": "Nicht gespeicherte Änderungen gehen verloren.",
+          "mode": "Wie teilen",
+          "proportional": "Anteilig nach Preis",
+          "manual": "Beträge von Hand",
+          "spot": "Platz",
+          "booking": "Buchung",
+          "total": "Gesamt",
+          "paid": "Schon bezahlt",
+          "total_mismatch": "Die Summe muss {{expected}} ergeben: Jetzt sind es {{sum}}.",
+          "paid_mismatch": "Schon bezahlt muss {{expected}} ergeben: Jetzt sind es {{sum}}.",
+          "cancel": "Abbrechen",
+          "confirm": "Teilen",
+          "done_title": "Rechnung geteilt",
+          "done_text": "Jeder Platz hat seine eigene Buchung. Zum Öffnen suche ihre Nummer unter Buchungen.",
+          "close": "OK"
         },
         "code_popup": {
           "title": "Rabattcode anwenden",

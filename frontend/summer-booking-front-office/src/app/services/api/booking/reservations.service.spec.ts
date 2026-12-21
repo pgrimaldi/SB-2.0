@@ -5,10 +5,14 @@ import { environment } from '../../../../environments/environment';
 import { BookingListExportRequest } from '../../../entities/bookings/booking-list-export-request';
 import { Reservation } from '../../../entities/bookings/reservation';
 import { SaveReservationRequest } from '../../../entities/bookings/save-reservation-request';
+import { SplitReservationRequest } from '../../../entities/bookings/split-reservation-request';
+import { SpotHistoryItem } from '../../../entities/bookings/spot-history-item';
 import { LedgerEntry } from '../../../entities/payment/ledger-entry';
 import { BookingListExportFormat } from '../../../entities/enums/booking-list-export-format';
 import { HttpMethod } from '../../../entities/enums/http-method';
-import { PageRequest } from '../../../entities/pagination/page';
+import { ReservationStatus } from '../../../entities/enums/reservation-status';
+import { SplitMode } from '../../../entities/enums/split-mode';
+import { Page, PageRequest } from '../../../entities/pagination/page';
 import { ReservationsService } from './reservations.service';
 
 describe('ReservationsService', () => {
@@ -197,6 +201,76 @@ describe('ReservationsService', () => {
     expect(call.request.body).toEqual({ lineId: 'l1' });
     call.flush({ ...new Reservation(), id: 'r1' });
     controller.verify();
+  });
+
+  it('should split a booking with only its shares and give back all its bookings', () => {
+    const { reservations, controller } = setup();
+    const request: SplitReservationRequest = {
+      mode: SplitMode.Manual,
+      shares: [
+        { spotId: 's1', total: 60, paid: 10 },
+        { spotId: 's2', total: 40, paid: 0 },
+      ],
+    };
+    let answer: Reservation[] = [];
+    reservations.splitReservation('r1', request).subscribe((split) => (answer = split));
+
+    const call = controller.expectOne({
+      method: HttpMethod.Post,
+      url: `${environment.apiBaseUrl}/booking/reservations/r1/split`,
+    });
+    expect(call.request.body).toEqual(request);
+    call.flush({
+      reservations: ['r1', 'r2'].map((id) => ({ ...new Reservation(), id, from: '2027-07-15' })),
+    });
+    controller.verify();
+
+    expect(answer.map(({ id, from }) => [id, from])).toEqual([
+      ['r1', '2027-07-15T00:00:00.000Z'],
+      ['r2', '2027-07-15T00:00:00.000Z'],
+    ]);
+  });
+
+  it('should read the bookings of a spot from the latest, with their days at UTC midnight and only their fields', () => {
+    const { reservations, controller } = setup();
+    let history: Page<SpotHistoryItem> | undefined;
+    reservations
+      .spotHistory('s1', { page: 2, pageSize: 10 })
+      .subscribe((answer) => (history = answer));
+
+    const item: SpotHistoryItem = {
+      id: 'r1',
+      status: ReservationStatus.Confirmed,
+      customerName: 'Anna Neri',
+      from: '2027-07-15',
+      to: '2027-07-20',
+      spotLabels: ['A1'],
+      total: 150,
+      balanceDue: 50,
+    };
+    const call = controller.expectOne(
+      ({ method, url }) =>
+        method === HttpMethod.Get && url === `${environment.apiBaseUrl}/booking/reservations`,
+    );
+    expect(Object.fromEntries(new URLSearchParams(call.request.params.toString()))).toEqual({
+      spotId: 's1',
+      page: '2',
+      pageSize: '10',
+      sortBy: 'from',
+      sortDir: 'desc',
+    });
+    call.flush({
+      total: 11,
+      page: 2,
+      pageSize: 10,
+      items: [{ ...item, bookingNumber: '2027-0042' }],
+    });
+    controller.verify();
+
+    expect(history).toEqual({
+      total: 11,
+      rows: [{ ...item, from: '2027-07-15T00:00:00.000Z', to: '2027-07-20T00:00:00.000Z' }],
+    });
   });
 
   it('should read the payments of a booking with only their fields', () => {

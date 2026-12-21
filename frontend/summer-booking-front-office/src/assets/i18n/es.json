@@ -143,6 +143,8 @@
       "version_conflict": "Mientras tanto se ha modificado una reserva: inténtalo de nuevo.",
       "reservation_cancelled": "La reserva está cancelada y no se puede modificar.",
       "already_renewed": "Una o más reservas ya se han renovado.",
+      "split_needs_two_spots": "Se necesitan al menos dos puestos para dividir la cuenta.",
+      "split_shares_invalid": "Mientras tanto, los importes de la reserva han cambiado: revísalos e inténtalo de nuevo.",
       "next_season_missing": "Configura primero las fechas de la próxima temporada.",
       "renewal_outside_next_season": "Una o más reservas, movidas un año, quedan fuera de las fechas de la próxima temporada.",
       "renewal_period_missing": "En la próxima temporada algunos días de una o más reservas no tienen periodo o precio.",
@@ -697,6 +699,17 @@
           }
         }
       },
+      "spot_history": {
+        "title": "Historial",
+        "spot": "Puesto",
+        "customer": "Apellidos y nombre",
+        "from": "Desde",
+        "to": "Hasta",
+        "total": "Total",
+        "balance_due": "Por pagar",
+        "cancelled": "Cancelada",
+        "open": "Abrir"
+      },
       "reservation_detail": {
         "back": "Volver",
         "check_in": "Check-in",
@@ -707,6 +720,31 @@
           "text": "El puesto se liberará de inmediato y la estancia finalizará. Esta acción es irreversible.",
           "cancel": "Cancelar",
           "confirm": "Confirmar"
+        },
+        "booking_code_popup": {
+          "title": "Código de reserva",
+          "copy": "Copiar",
+          "copied": "Copiado",
+          "copy_failed": "Código no copiado: selecciónalo y cópialo a mano."
+        },
+        "split_popup": {
+          "title": "Dividir cuenta",
+          "text": "El primer puesto se queda en esta reserva, con los servicios. Para cada uno de los demás se crea una reserva nueva, con el mismo cliente. **No se puede deshacer.**",
+          "unsaved": "Los cambios sin guardar se perderán.",
+          "mode": "Cómo dividir",
+          "proportional": "En proporción al precio",
+          "manual": "Importes a mano",
+          "spot": "Puesto",
+          "booking": "Reserva",
+          "total": "Total",
+          "paid": "Ya pagado",
+          "total_mismatch": "Los totales deben sumar {{expected}}: ahora suman {{sum}}.",
+          "paid_mismatch": "Lo ya pagado debe sumar {{expected}}: ahora suma {{sum}}.",
+          "cancel": "Cancelar",
+          "confirm": "Dividir",
+          "done_title": "Cuenta dividida",
+          "done_text": "Cada puesto tiene su reserva. Para abrirla, busca su número en Reservas.",
+          "close": "OK"
         },
         "code_popup": {
           "title": "Aplicar código de descuento",

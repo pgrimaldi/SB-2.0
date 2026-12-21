@@ -1,7 +1,9 @@
+import { Clipboard } from '@angular/cdk/clipboard';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MATERIAL_ANIMATIONS, provideNativeDateAdapter } from '@angular/material/core';
+import { Location } from '@angular/common';
 import { provideLocationMocks } from '@angular/common/testing';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -15,16 +17,19 @@ import { ReservationDetailAmounts } from '../../../../entities/bookings/reservat
 import { ReservationDetailCustomer } from '../../../../entities/bookings/reservation-detail-customer';
 import { ReservationDetailLine } from '../../../../entities/bookings/reservation-detail-line';
 import { SaveReservationRequest } from '../../../../entities/bookings/save-reservation-request';
+import { SpotHistoryItem } from '../../../../entities/bookings/spot-history-item';
 import { AdjustmentType } from '../../../../entities/enums/adjustment-type';
 import { DayPart } from '../../../../entities/enums/day-part';
 import { ReservationDetailOrigin } from '../../../../entities/enums/reservation-detail-origin';
 import { PaymentMode } from '../../../../entities/enums/payment-mode';
 import { PaymentStatus } from '../../../../entities/enums/payment-status';
 import { ReservationStatus } from '../../../../entities/enums/reservation-status';
+import { SplitMode } from '../../../../entities/enums/split-mode';
 import { ApiErrorCode } from '../../../../entities/errors/api-error-codes';
 import { CancellationVoucher } from '../../../../entities/bookings/cancellation-voucher';
 import { DeleteReservationsResult } from '../../../../entities/bookings/delete-reservations-result';
 import { RenewResult } from '../../../../entities/bookings/renew-result';
+import { Page } from '../../../../entities/pagination/page';
 import { ReservationsService } from '../../../../services/api/booking/reservations.service';
 import { RESERVATIONS_URL, RESERVATION_ORIGIN_STATE } from '../../bookings-pages';
 import { ReservationDetail } from './reservation-detail';
@@ -68,8 +73,11 @@ const BOOKING: Reservation = {
 @Component({ template: '' })
 class ReservationsPage {}
 
-/** The items of "Cosa vuoi fare?" after Check-In and Check-Out, always on. */
-const OTHER_ACTIONS_ON = Array<boolean>(12).fill(false);
+/** The place of "Dividi conto" in "Cosa vuoi fare?": off for `BOOKING`, which has one spot. */
+const SPLIT_BILL = 6;
+const HISTORY = 11;
+/** The items of "Cosa vuoi fare?" after Check-In and Check-Out: all on, but "Dividi conto". */
+const OTHER_ACTIONS_ON = Array.from({ length: 12 }, (_, index) => index + 2 === SPLIT_BILL);
 
 const refusal = (status: number, code: string) =>
   throwError(() => new HttpErrorResponse({ status, error: { status, code } }));
@@ -118,6 +126,8 @@ describe('ReservationDetail', () => {
       ...BOOKING,
       lines: BOOKING.lines.map((line) => ({ ...line, enteredToday: true })),
     }),
+    splitAnswer = of([BOOKING]),
+    historyAnswer = of({ total: 0, rows: [] }),
   }: {
     origin?: ReservationDetailOrigin;
     denied?: Permission[];
@@ -126,6 +136,8 @@ describe('ReservationDetail', () => {
     checkInAnswer?: Observable<Reservation>;
     checkOutAnswer?: Observable<Reservation>;
     entranceAnswer?: Observable<Reservation>;
+    splitAnswer?: Observable<Reservation[]>;
+    historyAnswer?: Observable<Page<SpotHistoryItem>>;
   } = {}) => {
     // Today among the days of BOOKING.
     vi.useFakeTimers({ toFake: ['Date'] });
@@ -152,6 +164,8 @@ describe('ReservationDetail', () => {
     const deleteReservations = vi.fn((): Observable<DeleteReservationsResult> =>
       of({ ...new DeleteReservationsResult(), succeeded: [ID_RESERVATION] }),
     );
+    const splitReservation = vi.fn(() => splitAnswer);
+    const spotHistory = vi.fn(() => historyAnswer);
     TestBed.configureTestingModule({
       providers: [
         provideTranslateService(),
@@ -173,6 +187,8 @@ describe('ReservationDetail', () => {
             reportEntrance,
             renewReservations,
             deleteReservations,
+            splitReservation,
+            spotHistory,
             agreementPartnerCombobox: () => of([]),
             discountCombobox: () => of([]),
             discountCodeCombobox: () => of([{ id: 'd1', value: 'PROMO10' }]),
@@ -224,6 +240,8 @@ describe('ReservationDetail', () => {
       reportEntrance,
       renewReservations,
       deleteReservations,
+      splitReservation,
+      spotHistory,
     };
   };
 
@@ -569,6 +587,30 @@ describe('ReservationDetail', () => {
     );
   });
 
+  it('should show the code of the booking from Vedi codice prenotazione and copy it, saying so, or how to copy it by hand', async () => {
+    const { harness, chooseAction } = await setup({
+      answer: of({ ...BOOKING, reservationCode: 'K7P2QXMN' }),
+    });
+    const copy = vi.spyOn(TestBed.inject(Clipboard), 'copy').mockReturnValueOnce(false);
+    const popup = () => document.querySelector<HTMLElement>('.reservation__code__popup')!;
+    const press = async () => {
+      popup().querySelector<HTMLButtonElement>('button')!.click();
+      await harness.fixture.whenStable();
+    };
+    const key = 'management.bookings.reservation_detail.booking_code_popup';
+
+    await chooseAction(3);
+    expect(popup().querySelector('.reservation__code__popup__code')?.textContent).toBe('K7P2QXMN');
+    await press();
+    expect(popup().textContent).toContain(`${key}.copy_failed`);
+    copy.mockReturnValueOnce(true);
+    await press();
+
+    expect(copy).toHaveBeenLastCalledWith('K7P2QXMN');
+    expect(popup().textContent).not.toContain(`${key}.copy_failed`);
+    expect(popup().querySelector('button')?.textContent?.trim()).toBe(`${key}.copied`);
+  });
+
   it('should save from Applica codice sconto only the new code on the booking as read, starting from its code and removing it with Nessun codice', async () => {
     const { harness, chooseAction, saveReservation } = await setup({
       answer: of({ ...BOOKING, amounts: { ...BOOKING.amounts!, discountCode: 'ESTATE10' } }),
@@ -789,6 +831,219 @@ describe('ReservationDetail', () => {
 
     const disabled = await chooseAction(null);
     expect([disabled[12], disabled[13]]).toEqual([true, true]);
+  });
+
+  it.each([
+    { booking: 'two spots', spots: ['s1', 's2'], denied: [], isOff: false },
+    { booking: 'one spot in two periods', spots: ['s1', 's1'], denied: [], isOff: true },
+    {
+      booking: 'two spots, without the write permission',
+      spots: ['s1', 's2'],
+      denied: [Permission.BookingsWrite],
+      isOff: true,
+    },
+  ])('should offer Dividi conto only with at least two spots: $booking', async (example) => {
+    const { chooseAction } = await setup({
+      answer: of({
+        ...BOOKING,
+        lines: example.spots.map((spotId, index) => ({
+          ...BOOKING.lines[0],
+          id: `l${index}`,
+          spotId,
+        })),
+      }),
+      denied: example.denied,
+    });
+
+    expect((await chooseAction(null))[SPLIT_BILL]).toBe(example.isOff);
+  });
+
+  /** Prices 200 and 100, so two thirds and one third; 310 to pay with the services, 100 paid. */
+  const TWO_SPOTS: Reservation = {
+    ...BOOKING,
+    amounts: { ...BOOKING.amounts!, total: 310, paid: 100 },
+    lines: [
+      { ...BOOKING.lines[0], amount: 200 },
+      { ...BOOKING.lines[0], id: 'l2', spotId: 's2', amount: 100 },
+    ],
+  };
+  const splitPopup = () => document.querySelector<HTMLElement>('.reservation__split__popup')!;
+  const splitFields = () => [...splitPopup().querySelectorAll<HTMLInputElement>('input')];
+  const splitButton = () =>
+    [
+      ...splitPopup().querySelectorAll<HTMLButtonElement>(
+        '.reservation__split__popup__buttons button',
+      ),
+    ].at(-1)!;
+
+  it('should split the bill in proportion, with the parts the backend gives each spot, then show the bookings made and read the payments again', async () => {
+    const { harness, chooseAction, splitReservation, paymentEntries } = await setup({
+      answer: of(TWO_SPOTS),
+      splitAnswer: of([
+        { ...TWO_SPOTS, bookingNumber: 'LDM-0042', lines: [TWO_SPOTS.lines[0]] },
+        { ...TWO_SPOTS, id: 'r2', bookingNumber: 'LDM-0043', lines: [TWO_SPOTS.lines[1]] },
+      ]),
+    });
+
+    await chooseAction(SPLIT_BILL);
+    expect(splitFields()).toHaveLength(0);
+    for (const amount of ['206,67', '66,67', '103,33', '33,33']) {
+      expect(splitPopup().textContent).toContain(amount);
+    }
+    splitButton().click();
+    await harness.fixture.whenStable();
+
+    expect(splitReservation).toHaveBeenCalledExactlyOnceWith(ID_RESERVATION, {
+      mode: SplitMode.Proportional,
+      shares: null,
+    });
+    expect(
+      [...splitPopup().querySelectorAll('strong')].map(({ textContent }) => textContent),
+    ).toEqual(['LDM-0042', 'LDM-0043']);
+    expect(paymentEntries).toHaveBeenCalledTimes(2);
+  });
+
+  it('should split the bill with the amounts written by hand only when they add up', async () => {
+    const { harness, chooseAction, splitReservation } = await setup({ answer: of(TWO_SPOTS) });
+    const write = async (index: number, value: string) => {
+      const field = splitFields()[index];
+      field.value = value;
+      field.dispatchEvent(new Event('input'));
+      await harness.fixture.whenStable();
+    };
+
+    await chooseAction(SPLIT_BILL);
+    splitPopup()
+      .querySelectorAll<HTMLButtonElement>('.reservation__split__popup__choices button')[1]
+      .click();
+    await harness.fixture.whenStable();
+    await write(0, '300');
+    expect(splitButton().disabled).toBe(true);
+    await write(2, '10');
+    expect(splitButton().disabled).toBe(false);
+    await write(1, '100');
+    expect(splitButton().disabled).toBe(true);
+    await write(3, '');
+    splitButton().click();
+    await harness.fixture.whenStable();
+
+    expect(splitReservation).toHaveBeenCalledExactlyOnceWith(ID_RESERVATION, {
+      mode: SplitMode.Manual,
+      shares: [
+        { spotId: 's1', total: 300, paid: 100 },
+        { spotId: 's2', total: 10, paid: 0 },
+      ],
+    });
+  });
+
+  it('should keep the amounts by hand off without the pricing permission and read the booking again when they changed meanwhile', async () => {
+    const { harness, chooseAction, reservation } = await setup({
+      answer: of(TWO_SPOTS),
+      denied: [Permission.BookingsPricing],
+      splitAnswer: refusal(422, ApiErrorCode.BookingSplitSharesInvalid),
+    });
+
+    await chooseAction(SPLIT_BILL);
+    expect(
+      [
+        ...splitPopup().querySelectorAll<HTMLButtonElement>(
+          '.reservation__split__popup__choices button',
+        ),
+      ].map(({ disabled }) => disabled),
+    ).toEqual([false, true]);
+    splitButton().click();
+    await harness.fixture.whenStable();
+
+    expect(splitPopup().querySelector('.reservation__split__popup__error')).not.toBeNull();
+    expect(reservation).toHaveBeenCalledTimes(2);
+  });
+
+  const historyPopup = () => document.querySelector<HTMLElement>('.spot__history__popup');
+  const HISTORY_PAGE: Page<SpotHistoryItem> = {
+    total: 2,
+    rows: [
+      {
+        ...new SpotHistoryItem(),
+        id: 'r2',
+        status: ReservationStatus.Cancelled,
+        balanceDue: 50,
+      },
+      { ...new SpotHistoryItem(), id: ID_RESERVATION, balanceDue: 150 },
+    ],
+  };
+
+  it('should show the bookings of the first spot from Storico, then those of the spot chosen, and open one in place of this', async () => {
+    const { harness, chooseAction, reservation, spotHistory } = await setup({
+      answer: of(TWO_SPOTS),
+      origin: ReservationDetailOrigin.Beachmap,
+      historyAnswer: of(HISTORY_PAGE),
+    });
+
+    await chooseAction(HISTORY);
+    expect(spotHistory).toHaveBeenLastCalledWith('s1', { page: 1, pageSize: 10 });
+    expect(historyPopup()!.querySelectorAll('tbody tr').length).toBe(2);
+
+    historyPopup()!.querySelector<HTMLElement>('.mat-mdc-select-trigger')!.click();
+    await harness.fixture.whenStable();
+    document.querySelectorAll<HTMLElement>('mat-option')[1].click();
+    await harness.fixture.whenStable();
+    expect(spotHistory).toHaveBeenLastCalledWith('s2', { page: 1, pageSize: 10 });
+
+    historyPopup()!.querySelector<HTMLButtonElement>('tbody button')!.click();
+    await harness.fixture.whenStable();
+    expect(historyPopup()).toBeNull();
+    expect(reservation).toHaveBeenLastCalledWith('r2');
+    expect(TestBed.inject(Location).getState()).toMatchObject({
+      [RESERVATION_ORIGIN_STATE]: ReservationDetailOrigin.Beachmap,
+    });
+  });
+
+  it('should say in Storico that a booking is cancelled in place of its amount due, and offer Apri only on the other bookings', async () => {
+    const { chooseAction } = await setup({
+      answer: of(BOOKING),
+      historyAnswer: of(HISTORY_PAGE),
+    });
+    const translate = TestBed.inject(TranslateService);
+    translate.setTranslation('it', {
+      management: { bookings: { spot_history: { cancelled: 'Annullata' } } },
+    });
+    translate.use('it');
+
+    await chooseAction(HISTORY);
+    const rows = [...historyPopup()!.querySelectorAll('tbody tr')];
+    expect(rows.map((row) => row.querySelectorAll('td')[5].textContent?.trim())).toEqual([
+      'Annullata',
+      expect.stringMatching(/^150,00/),
+    ]);
+    expect(
+      rows.map((row) => row.querySelector('button')!.classList.contains('table__action__hidden')),
+    ).toEqual([false, true]);
+  });
+
+  it('should show the error of Storico in place of its list and read it again with Riprova', async () => {
+    const { harness, chooseAction, spotHistory } = await setup({
+      answer: of(BOOKING),
+      historyAnswer: refusal(500, ApiErrorCode.ServerUnexpected),
+    });
+
+    await chooseAction(HISTORY);
+    expect(historyPopup()).toBeNull();
+    spotHistory.mockReturnValue(of(HISTORY_PAGE));
+    [...document.querySelectorAll<HTMLButtonElement>('.table__error__popup button')]
+      .at(-1)!
+      .click();
+    await harness.fixture.whenStable();
+    expect(historyPopup()!.querySelectorAll('tbody tr').length).toBe(2);
+    expect(historyPopup()!.querySelector('mat-select')).toBeNull();
+  });
+
+  it.each([
+    { reason: 'without a spot', booking: { ...BOOKING, lines: [] }, denied: [] },
+    { reason: 'without the list permission', booking: BOOKING, denied: [Permission.BookingsList] },
+  ])('should keep Storico off $reason', async ({ booking, denied }) => {
+    const { chooseAction } = await setup({ answer: of(booking), denied });
+
+    expect((await chooseAction(null))[HISTORY]).toBe(true);
   });
 
   it('should keep check-in and check-out off without their permission', async () => {

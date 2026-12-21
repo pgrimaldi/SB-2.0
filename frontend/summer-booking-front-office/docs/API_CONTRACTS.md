@@ -2667,6 +2667,83 @@ Stato: 200 OK.
 | `id` | string (UUID) | `5d8e2a10-4c3b-4a9f-8e2d-1b0c9a8f7e14` |
 | `value` | string (il codice) | `ESTATE10` |
 
+### GET `/api/booking/reservations?spotId={spotId}&page={page}&pageSize={pageSize}&sortBy=from&sortDir=desc`
+
+Dettaglio prenotazione: "Storico" di "Cosa vuoi fare?" (`ReservationsService.spotHistory`), dal popup
+`app-spot-history-popup`. Una pagina delle prenotazioni di una postazione, passate, in corso e future, dalla più
+recente. Quelle nel cestino non ci sono; quelle annullate senza passare dal cestino (dal cliente, rifiutate, scadute)
+sì, e il popup scrive "Annullata" al posto di `balanceDue`. Permesso `bookings.list`.
+
+#### Payload
+
+Nessun corpo: è una GET, i valori vanno nella query string e lo stabilimento viene dal token.
+
+```text
+/api/booking/reservations?spotId=7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e02&page=1&pageSize=10&sortBy=from&sortDir=desc
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `spotId` | string (UUID; `lines[].spotId`) | `7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e02` |
+| `page` | number (intero, da 1) | `1` |
+| `pageSize` | number (intero) | `10` |
+| `sortBy` | string (sempre `from`, il primo giorno) | `from` |
+| `sortDir` | string (sempre `desc`) | `desc` |
+
+#### Response
+
+Stato: 200 OK. Il backend manda anche altri campi della prenotazione, che il frontend non legge.
+
+```json
+{
+  "total": 2,
+  "page": 1,
+  "pageSize": 10,
+  "items": [
+    {
+      "id": "5e1a7c30-2b4d-4c6e-8f9a-000000000006",
+      "status": "confirmed",
+      "customerName": "Paolo Viola",
+      "from": "2027-07-14",
+      "to": "2027-08-14",
+      "spotLabels": [
+        "A1",
+        "B1"
+      ],
+      "total": 820.0,
+      "balanceDue": 410.0
+    },
+    {
+      "id": "5e1a7c30-2b4d-4c6e-8f9a-000000000001",
+      "status": "cancelled",
+      "customerName": "Gianni Riva",
+      "from": "2027-06-01",
+      "to": "2027-06-30",
+      "spotLabels": [
+        "A1"
+      ],
+      "total": 750.0,
+      "balanceDue": 750.0
+    }
+  ]
+}
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `total` | number (prenotazioni di tutte le pagine) | `2` |
+| `items[].id` | string (UUID) | `5e1a7c30-2b4d-4c6e-8f9a-000000000006` |
+| `items[].status` | string (enum ReservationStatus: pending, confirmed, cancelled) | `confirmed` |
+| `items[].customerName` | string \| null | `Paolo Viola` |
+| `items[].from` | string (data, AAAA-MM-GG) \| null | `2027-07-14` |
+| `items[].to` | string (data, AAAA-MM-GG) \| null | `2027-08-14` |
+| `items[].spotLabels` | string[] (tutte le postazioni della prenotazione) | `["A1", "B1"]` |
+| `items[].total` | number (€) \| null senza `bookings.amounts` | `820.0` |
+| `items[].balanceDue` | number (€) \| null senza `bookings.amounts` | `410.0` |
+
+Errori (in `app-read-error-popup`, al posto del popup): 403 `auth.forbidden` senza `bookings.list` (la voce è già
+spenta) e 500 `server.unexpected`.
+
 ### GET `/api/booking/reservations/{id}`
 
 Dettaglio prenotazione: la prenotazione aperta dalla freccia della tabella Prenotazioni (`ReservationsService.reservation`), letta all'apertura della pagina e di nuovo con Riprova. Permesso `bookings.read`; header `ETag` con la versione, che c'è anche nel corpo (`version`). Senza il permesso `bookings.amounts` `amounts` è null; senza i permessi dei contatti i dati del cliente sono null ma l'oggetto `customer` resta; `customer` null è un utente generico. `receipts`, `entrances`, `updatedByName`, `customer.marketingConsent` e `moves` sono chiesti al backend (`Modifiche per il backend/prenotazioni/Dettaglio prenotazione - Frontend requests.md`): finché non ci sono la pagina li mostra vuoti; con i mock ci sono.
@@ -2687,7 +2764,7 @@ Stato: 200 OK.
 {
   "id": "5e1a7c30-2b4d-4c6e-8f9a-000000000001",
   "bookingNumber": "LDM-0042",
-  "reservationCode": "K7P2QX",
+  "reservationCode": "K7P2QXMN",
   "status": "confirmed",
   "cancellationReason": "customer",
   "channel": "manager",
@@ -2872,7 +2949,7 @@ Stato: 200 OK.
 |---|---|---|
 | `id` | string (UUID) | `5e1a7c30-2b4d-4c6e-8f9a-000000000001` |
 | `bookingNumber` | string | `LDM-0042` |
-| `reservationCode` | string | `K7P2QX` |
+| `reservationCode` | string | `K7P2QXMN` |
 | `status` | string (enum ReservationStatus: pending, confirmed, cancelled) | `confirmed` |
 | `cancellationReason` | string (enum CancellationReason) \| null | `customer` |
 | `channel` | string (enum BookingChannel: customer, manager) | `manager` |
@@ -3211,6 +3288,74 @@ Stato: 200 OK: lo stesso corpo di GET `/api/booking/reservations/{id}`, con `ent
 `version` non cambia. Errori (in `app-alert-popup`): 404 `booking.reservation_not_found`, 404 `booking.line_not_found`
 e 409 `booking.reservation_cancelled`, dopo i quali la Mappa rilegge il giorno; 422 `booking.day_not_in_reservation`
 (oggi non è fra i giorni della riga); 403 `auth.forbidden` senza `bookings.checkin`.
+
+### POST `/api/booking/reservations/{id}/split`
+
+Dettaglio prenotazione: "Dividi conto" di "Cosa vuoi fare?" (`ReservationsService.splitReservation`), dal popup
+`app-reservation-split-popup`. Fa di una prenotazione con almeno due postazioni una prenotazione per ogni postazione:
+la prima postazione resta su quella di partenza, con i servizi, le altre passano a prenotazioni nuove con lo stesso
+cliente. Totale e già pagato si dividono fra le postazioni. Non si può annullare. Permesso `bookings.write`; con
+`mode` `manual` anche `bookings.pricing`. Vale per la prenotazione salvata: le modifiche della pagina non ancora
+salvate si perdono, e il popup lo dice.
+
+#### Payload
+
+L'id della prenotazione va nell'indirizzo. In proporzione al prezzo delle postazioni (`lines[].amount`):
+
+```json
+{
+  "mode": "proportional",
+  "shares": null
+}
+```
+
+Con gli importi scritti a mano, una voce per ogni postazione della prenotazione, una volta sola:
+
+```json
+{
+  "mode": "manual",
+  "shares": [
+    {
+      "spotId": "7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e02",
+      "total": 500.0,
+      "paid": 410.0
+    },
+    {
+      "spotId": "7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e03",
+      "total": 320.0,
+      "paid": 0.0
+    }
+  ]
+}
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `mode` | string (enum SplitMode: proportional, manual) | `manual` |
+| `shares[]` | SplitShare[] (array di oggetti; solo con `mode` `manual`) \| null | `null` |
+| `shares[].spotId` | string (UUID; `lines[].spotId`) | `7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e02` |
+| `shares[].total` | number (€, da 0, 2 decimali; la somma deve fare `amounts.total`) | `500.0` |
+| `shares[].paid` | number (€, da 0, 2 decimali; la somma deve fare `amounts.paid`) \| null (per tutte, senza niente di pagato) | `410.0` |
+
+#### Response
+
+Stato: 200 OK.
+
+```json
+{
+  "reservations": []
+}
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `reservations[]` | Reservation[] (lo stesso corpo di GET `/api/booking/reservations/{id}`: prima quella di partenza, poi le nuove, almeno due) | `[]` |
+
+Errori (nel popup): 400 `validation.failed` su `mode` o `shares`; 403 `auth.forbidden` senza `bookings.write` e
+`booking.pricing_forbidden` per gli importi a mano senza `bookings.pricing` (il bottone è già spento); 404
+`booking.reservation_not_found`, 409 `booking.reservation_cancelled`, 422 `booking.split_needs_two_spots` e
+`booking.split_shares_invalid` (`args.total` e `args.paid`: le somme non tornano perché gli importi sono cambiati nel
+frattempo), dopo i quali la pagina rilegge la prenotazione.
 
 ### GET `/api/payment/reservations/{id}/entries`
 

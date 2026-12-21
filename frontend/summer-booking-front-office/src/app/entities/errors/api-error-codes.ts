@@ -73,6 +73,8 @@ export enum ApiErrorCode {
   BookingVersionConflict = 'booking.version_conflict',
   BookingReservationCancelled = 'booking.reservation_cancelled',
   BookingAlreadyRenewed = 'booking.already_renewed',
+  BookingSplitNeedsTwoSpots = 'booking.split_needs_two_spots',
+  BookingSplitSharesInvalid = 'booking.split_shares_invalid',
   BookingNextSeasonMissing = 'booking.next_season_missing',
   BookingRenewalOutsideNextSeason = 'booking.renewal_outside_next_season',
   BookingRenewalPeriodMissing = 'booking.renewal_period_missing',

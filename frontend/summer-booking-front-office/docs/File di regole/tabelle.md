@@ -32,6 +32,9 @@ azioni di riga, errore di caricamento, misure e campi di ricerca.
 
 - Ogni tabella chiama una `POST` con lo stesso corpo `PageRequest` (`entities/pagination/page.ts`), anche quando non ha
   ricerca, filtri od ordinamento; nessuna interfaccia per la singola API.
+- Unica eccezione lo Storico di una postazione (`app-spot-history-popup`): il backend ha già per questo la GET
+  `/api/booking/reservations?spotId=…`. Il suo service (`ReservationsService.spotHistory`) riceve pagina e righe dalla
+  tabella e le mette nell'indirizzo, e traduce la risposta (`items`) in `Page<T>`.
 - Ogni pagina con tabella ha la sua API e il suo oggetto di risposta, con i soli campi che la tabella usa (es. Database
   `reservation-list` con `ExistingBookingItem`, Prenotazioni `booking-list` con `ReservationItem`). Mai l'API di
   un'altra pagina con campi aggiunti: se il backend non ha l'API giusta se ne chiede una nuova nel documento delle

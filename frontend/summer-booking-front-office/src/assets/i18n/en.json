@@ -143,6 +143,8 @@
       "version_conflict": "A booking was changed in the meantime: try again.",
       "reservation_cancelled": "The booking is cancelled and cannot be changed.",
       "already_renewed": "One or more bookings have already been renewed.",
+      "split_needs_two_spots": "At least two spots are needed to split the bill.",
+      "split_shares_invalid": "The amounts of the booking have changed in the meantime: check them and try again.",
       "next_season_missing": "Set the dates of the next season first.",
       "renewal_outside_next_season": "One or more bookings, moved one year ahead, fall outside the dates of the next season.",
       "renewal_period_missing": "In the next season some days of one or more bookings have no period or no price.",
@@ -697,6 +699,17 @@
           }
         }
       },
+      "spot_history": {
+        "title": "History",
+        "spot": "Spot",
+        "customer": "Full name",
+        "from": "From",
+        "to": "To",
+        "total": "Total",
+        "balance_due": "To pay",
+        "cancelled": "Cancelled",
+        "open": "Open"
+      },
       "reservation_detail": {
         "back": "Go back",
         "check_in": "Check-in",
@@ -707,6 +720,31 @@
           "text": "The spot will be freed immediately and the stay will be ended. This action cannot be undone.",
           "cancel": "Cancel",
           "confirm": "Confirm"
+        },
+        "booking_code_popup": {
+          "title": "Booking code",
+          "copy": "Copy",
+          "copied": "Copied",
+          "copy_failed": "Code not copied: select it and copy it by hand."
+        },
+        "split_popup": {
+          "title": "Split bill",
+          "text": "The first spot stays on this booking, with the services. Each of the others gets a new booking, for the same customer. **This cannot be undone.**",
+          "unsaved": "The changes not saved yet will be lost.",
+          "mode": "How to split",
+          "proportional": "In proportion to the price",
+          "manual": "Amounts by hand",
+          "spot": "Spot",
+          "booking": "Booking",
+          "total": "Total",
+          "paid": "Already paid",
+          "total_mismatch": "The totals must add up to {{expected}}: now they are {{sum}}.",
+          "paid_mismatch": "What is already paid must add up to {{expected}}: now it is {{sum}}.",
+          "cancel": "Cancel",
+          "confirm": "Split",
+          "done_title": "Bill split",
+          "done_text": "Each spot has its own booking. To open it, search for its number in Bookings.",
+          "close": "OK"
         },
         "code_popup": {
           "title": "Apply discount code",

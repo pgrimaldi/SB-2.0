@@ -554,6 +554,13 @@ export function customerEmailOf(row: ReservationRow): string | null {
     : null;
 }
 
+/** Several bookings have the same spots, so that "Storico" has something to show. */
+const SPOT_QUANTITY = 5;
+
+export function spotNumberOf(row: ReservationRow): number {
+  return (RESERVATIONS.indexOf(row) % SPOT_QUANTITY) + 1;
+}
+
 export function hiddenDataOf(row: ReservationRow): {
   bookingNumber: string;
   texts: (string | null)[];
@@ -568,7 +575,7 @@ export function hiddenDataOf(row: ReservationRow): {
     texts: [
       customerEmailOf(row),
       row.customerName ? `34011122${number}` : null,
-      row.reservationKind === ReservationKind.Spot ? `A${index + 1}` : null,
+      row.reservationKind === ReservationKind.Spot ? `A${spotNumberOf(row)}` : null,
     ],
     idAgreementPartner:
       AFFILIATED_HOTELS.find(({ value }) => value === row.agreementName)?.id ?? null,

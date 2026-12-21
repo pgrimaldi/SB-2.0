@@ -38,6 +38,7 @@ import {
   last,
   map,
   of,
+  tap,
 } from 'rxjs';
 import { AuthBehaviour } from '../../../../behaviours/auth/auth.behaviour';
 import { PermissionBehaviour } from '../../../../behaviours/auth/permission.behaviour';
@@ -57,6 +58,7 @@ import {
 import { ValidationTextBehaviour } from '../../../../behaviours/validation/validation-text.behaviour';
 import { ReservationCancelPopup } from '../../../../components/management/bookings/reservation-cancel-popup/reservation-cancel-popup';
 import { ReservationCustomerBox } from '../../../../components/management/bookings/reservation-detail/reservation-customer-box/reservation-customer-box';
+import { ReservationCodePopup } from '../../../../components/management/bookings/reservation-detail/reservation-code-popup/reservation-code-popup';
 import { ReservationDiscountCodePopup } from '../../../../components/management/bookings/reservation-detail/reservation-discount-code-popup/reservation-discount-code-popup';
 import { ReservationManualDiscountPopup } from '../../../../components/management/bookings/reservation-detail/reservation-manual-discount-popup/reservation-manual-discount-popup';
 import { ReservationSurchargePopup } from '../../../../components/management/bookings/reservation-detail/reservation-surcharge-popup/reservation-surcharge-popup';
@@ -67,7 +69,10 @@ import {
   NO_AGREEMENT,
   ReservationSpotBox,
 } from '../../../../components/management/bookings/reservation-detail/reservation-spot-box/reservation-spot-box';
+import { ReservationSplitPopup } from '../../../../components/management/bookings/reservation-detail/reservation-split-popup/reservation-split-popup';
+import { spotLabelOf } from '../../../../components/management/bookings/reservation-detail/reservation-split-popup/split-parts';
 import { ReservationSummary } from '../../../../components/management/bookings/reservation-detail/reservation-summary/reservation-summary';
+import { SpotHistoryPopup } from '../../../../components/management/bookings/spot-history-popup/spot-history-popup';
 import { VersionConflictPopup } from '../../../../components/management/version-conflict-popup/version-conflict-popup';
 import { comparableJson, trimmedText } from '../../../../components/shared/forms/text-comparison';
 import {
@@ -114,6 +119,7 @@ import {
   NOTE_MAX_LENGTH,
   SaveReservationRequest,
 } from '../../../../entities/bookings/save-reservation-request';
+import { SplitReservationRequest } from '../../../../entities/bookings/split-reservation-request';
 import { MarketingConsent } from '../../../../entities/enums/marketing-consent';
 import { ReservationDetailAction } from '../../../../entities/enums/reservation-detail-action';
 import { ReservationDetailOrigin } from '../../../../entities/enums/reservation-detail-origin';
@@ -131,6 +137,7 @@ import {
   RESERVATIONS_URL,
   RESERVATION_ID_PARAM,
   RESERVATION_ORIGIN_STATE,
+  reservationDetailUrl,
 } from '../../bookings-pages';
 
 /** Translation group `management.bookings.reservation_detail.actions_menu`. */
@@ -144,6 +151,8 @@ const SPOT_TITLE = 'management.bookings.reservation_detail.spot.title';
 const ALL_SPOTS = 'all';
 const ACTIONS = Object.values(ReservationDetailAction);
 const CALENDAR_ICON = '/assets/images/GeneralIcon_Calendar.svg';
+/** "Dividi conto" makes a booking for each spot: the backend refuses fewer (`booking.split_needs_two_spots`). */
+const MIN_SPLIT_SPOT_QUANTITY = 2;
 const CLIPBOARD_ICON = '/assets/images/ReservationDetail_Clipboard.svg';
 const PAYMENT_ICON = '/assets/images/ReservationDetail_Payment.svg';
 const ACTION_ICONS: Readonly<Record<ReservationDetailAction, string>> = {
@@ -244,15 +253,18 @@ function isolated(text: string): string {
     ReadonlyCheckbox,
     ReservationCancelPopup,
     ReservationCustomerBox,
+    ReservationCodePopup,
     ReservationDiscountCodePopup,
     ReservationEntrancesPopup,
     ReservationManualDiscountPopup,
+    ReservationSplitPopup,
     ReservationSurchargePopup,
     ReservationPayments,
     ReservationSpotBox,
     ReservationSummary,
     RouterLink,
     SectionTitle,
+    SpotHistoryPopup,
     TranslatePipe,
     VersionConflictPopup,
   ],
@@ -298,6 +310,7 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
   private readonly isCheckInDenied = this.permissions.isDenied(Permission.BookingsCheckIn);
   private readonly isMoveDenied = this.permissions.isDenied(Permission.BookingsMove);
   private readonly isDeleteDenied = this.permissions.isDenied(Permission.BookingsDelete);
+  private readonly isListDenied = this.permissions.isDenied(Permission.BookingsList);
   private readonly reloads = signal(0);
   protected readonly reservation = signal<Reservation | null>(null);
   protected readonly entries = signal<readonly LedgerEntry[]>([]);
@@ -333,10 +346,22 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
       'management.bookings.reservation_detail.actions_menu',
     ) as Observable<ActionTexts>,
   );
+  /** "Storico": the bookings of the spots of this one, one spot at a time. */
+  protected readonly isHistoryShown = signal(false);
+  protected readonly historySpots = computed<readonly SelectOption[]>(() => {
+    const spots = new Map<string, string>();
+    for (const line of this.reservation()?.lines ?? []) {
+      if (line.spotId && !spots.has(line.spotId)) {
+        spots.set(line.spotId, spotLabelOf(line));
+      }
+    }
+    return [...spots].map(([value, label]) => ({ value, label }));
+  });
   /**
    * All on: check-in only until it is done; check-in and check-out with `bookings.checkin`; the renewal
-   * with `bookings.move`, not for a booking cancelled or in the trash; "Cancella prenotazione" with
-   * `bookings.delete`, not for a booking already in the trash.
+   * with `bookings.move`, not for a booking cancelled or in the trash; "Dividi conto", one booking for
+   * each spot, with `bookings.write` and at least two spots; "Storico" with `bookings.list` and a spot;
+   * "Cancella prenotazione" with `bookings.delete`, not for a booking already in the trash.
    */
   protected readonly actionItems = computed<readonly ButtonMenuItem[]>(() => {
     const reservation = this.reservation();
@@ -348,6 +373,7 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
     const isClosed = isGone || this.isCheckInDenied();
     const canReportEntrance = this.entranceLines().length > 0;
     const isEntranceDone = this.todayLines().length > 0 && !canReportEntrance;
+    const spotQuantity = this.historySpots().length;
     return ACTIONS.map((action) => ({
       value: action,
       label:
@@ -364,11 +390,15 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
               ? !this.canChangePrices()
               : action === ReservationDetailAction.ApplyDiscountCode
                 ? !this.isEditable()
-                : action === ReservationDetailAction.Renew
-                  ? isGone || this.isMoveDenied()
-                  : action === ReservationDetailAction.Cancel
-                    ? !reservation || reservation.isTrashed === true || this.isDeleteDenied()
-                    : action === ReservationDetailAction.CheckOut && isClosed,
+                : action === ReservationDetailAction.SplitBill
+                  ? isGone || this.isWriteDenied() || spotQuantity < MIN_SPLIT_SPOT_QUANTITY
+                  : action === ReservationDetailAction.History
+                    ? this.isListDenied() || !spotQuantity
+                    : action === ReservationDetailAction.Renew
+                      ? isGone || this.isMoveDenied()
+                      : action === ReservationDetailAction.Cancel
+                        ? !reservation || reservation.isTrashed === true || this.isDeleteDenied()
+                        : action === ReservationDetailAction.CheckOut && isClosed,
     }));
   });
   /**
@@ -443,6 +473,11 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
     '/assets/images/GeneralIcon_Warning.svg',
   ] as const;
   /** "Applica codice sconto": saved at once, as the booking was read with the new discount code. */
+  protected readonly isBookingCodeShown = signal(false);
+  protected readonly isSplitAsked = signal(false);
+  protected readonly splitReservations = signal<readonly Reservation[]>([]);
+  private readonly splitError = signal<ApiProblem | null>(null);
+  protected readonly splitErrorMessage = this.errorText.message(this.splitError);
   protected readonly isCodeAsked = signal(false);
   private readonly codeError = signal<ApiProblem | null>(null);
   protected readonly codeErrorMessage = this.errorText.message(this.codeError);
@@ -473,7 +508,7 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
     );
   });
   /** The manual discount and the surcharge are prices: they need what Salva needs and `bookings.pricing`. */
-  private readonly canChangePrices = computed(() => this.isEditable() && !this.isPricingDenied());
+  protected readonly canChangePrices = computed(() => this.isEditable() && !this.isPricingDenied());
   /** A new contact without a name is refused by the backend; the same contact goes by its id. */
   private readonly isNewCustomer = computed(() => {
     const draft = this.draft();
@@ -661,6 +696,12 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
       this.entranceError.set(null);
       this.idEntranceChoice.set(ALL_SPOTS);
       this.isEntranceAsked.set(true);
+    } else if (action === ReservationDetailAction.ShowCode) {
+      this.isBookingCodeShown.set(true);
+    } else if (action === ReservationDetailAction.SplitBill) {
+      this.splitError.set(null);
+      this.splitReservations.set([]);
+      this.isSplitAsked.set(true);
     } else if (action === ReservationDetailAction.ApplyDiscount) {
       this.discountError.set(null);
       this.isDiscountAsked.set(true);
@@ -670,11 +711,21 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
     } else if (action === ReservationDetailAction.AddSurcharge) {
       this.surchargeError.set(null);
       this.isSurchargeAsked.set(true);
+    } else if (action === ReservationDetailAction.History) {
+      this.isHistoryShown.set(true);
     } else if (action === ReservationDetailAction.Renew) {
       this.isRenewAsked.set(true);
     } else if (action === ReservationDetailAction.Cancel) {
       this.isCancelAsked.set(true);
     }
+  }
+
+  /** Another booking takes the place of this one, which asks first about the changes not saved. */
+  protected openReservation(idReservation: string): void {
+    this.isHistoryShown.set(false);
+    void this.router.navigate(reservationDetailUrl(idReservation), {
+      state: { [RESERVATION_ORIGIN_STATE]: this.origin },
+    });
   }
 
   /** The new manual discount (`null` removes it), saved at once. */
@@ -776,6 +827,34 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
         ? (this.translateService.instant(`${RENEW_FAILURE_TEXTS}.reasons.${reason}`) as string)
         : this.errorText.instant(code),
     }) as string;
+  }
+
+  /**
+   * A booking for each spot, this one left with the first: the changes not saved are lost, as the popup
+   * says. The payments follow the spots, so they are read again; so is the booking whose amounts are
+   * no longer the ones divided.
+   */
+  protected split(request: SplitReservationRequest): void {
+    this.run(
+      (idReservation) =>
+        this.reservations.splitReservation(idReservation, request).pipe(
+          tap((reservations) => {
+            this.splitReservations.set(reservations);
+            this.draft.set(this.savedDraft);
+          }),
+          map(([reservation]) => reservation),
+        ),
+      (problem) => {
+        this.splitError.set(problem);
+        if (
+          problem.code === ApiErrorCode.BookingSplitSharesInvalid ||
+          problem.code === ApiErrorCode.BookingSplitNeedsTwoSpots
+        ) {
+          this.reload();
+        }
+      },
+      () => this.reload(),
+    );
   }
 
   /** The new discount code (`null` removes it), saved at once. */
@@ -910,6 +989,7 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
       },
       error: (error: unknown) => {
         this.reservation.set(null);
+        this.draft.set(this.savedDraft);
         this.entries.set([]);
         this.error.set(toApiProblem(error));
         this.isLoading.set(false);

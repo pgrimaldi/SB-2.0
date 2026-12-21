@@ -12,11 +12,13 @@ import {
 } from './booking/reservations.mock';
 import {
   checkInMock,
+  splitReservationMock,
   checkOutMock,
   entranceMock,
   paymentEntriesMock,
   reservationMock,
   saveReservationMock,
+  spotHistoryMock,
 } from './booking/reservation-detail.mock';
 import { loginMock, logoutMock, refreshMock } from './auth/auth.mock';
 import {
@@ -209,6 +211,7 @@ const SECTORS_URL = /^\/catalog\/sectors(?:\/(bulk-delete|bulk-duplicate)|\/([^/
 const MAP_SPOT_URL = /^\/catalog\/map\/spots\/([^/]+)$/;
 const RESERVATION_URL = /^\/booking\/reservations\/([^/]+)$/;
 const RESERVATION_CHECK_URL = /^\/booking\/reservations\/([^/]+)\/(check-in|check-out)$/;
+const RESERVATION_SPLIT_URL = /^\/booking\/reservations\/([^/]+)\/split$/;
 const RESERVATION_ENTRANCE_URL = /^\/booking\/reservations\/([^/]+)\/entrances$/;
 const PAYMENT_ENTRIES_URL = /^\/payment\/reservations\/([^/]+)\/entries$/;
 const INVENTORY_ITEM_URL = /^\/catalog\/inventory-items\/([^/]+)$/;
@@ -632,6 +635,12 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
   ) {
     return mapReservationsMock(request);
   }
+  if (
+    request.method === HttpMethod.Get &&
+    request.url === `${environment.apiBaseUrl}/booking/reservations`
+  ) {
+    return spotHistoryMock(request);
+  }
 
   const reservation =
     request.method === HttpMethod.Get && request.url.startsWith(environment.apiBaseUrl)
@@ -649,6 +658,13 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
     return checkedReservation[2] === 'check-in'
       ? checkInMock(request, idReservation)
       : checkOutMock(request, idReservation);
+  }
+  const splitReservation =
+    request.method === HttpMethod.Post && request.url.startsWith(environment.apiBaseUrl)
+      ? RESERVATION_SPLIT_URL.exec(request.url.slice(environment.apiBaseUrl.length))
+      : null;
+  if (splitReservation) {
+    return splitReservationMock(request, decodeURIComponent(splitReservation[1]));
   }
   const enteredReservation =
     request.method === HttpMethod.Post && request.url.startsWith(environment.apiBaseUrl)
