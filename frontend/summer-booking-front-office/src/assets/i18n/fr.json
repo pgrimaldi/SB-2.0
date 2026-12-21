@@ -138,6 +138,13 @@
       "spot_unavailable": "Un ou plusieurs emplacements ne sont plus libres aux jours de la réservation.",
       "version_conflict": "Une réservation a été modifiée entre-temps : réessayez.",
       "reservation_cancelled": "La réservation est annulée et ne peut pas être modifiée.",
+      "already_renewed": "Une ou plusieurs réservations ont déjà été renouvelées.",
+      "next_season_missing": "Définissez d'abord les dates de la saison prochaine.",
+      "renewal_outside_next_season": "Une ou plusieurs réservations, décalées d'un an, sortent des dates de la saison prochaine.",
+      "renewal_period_missing": "Pour la saison prochaine, certains jours d'une ou plusieurs réservations n'ont pas de période ou de prix.",
+      "renewal_package_missing": "Le forfait d'une ou plusieurs réservations n'est plus dans la liste de prix.",
+      "line_not_found": "L'emplacement ne fait plus partie de la réservation.",
+      "day_not_in_reservation": "Ce jour ne fait pas partie des jours de la réservation.",
       "customer_not_found": "Le client n'existe plus.",
       "customer_blacklisted": "Le client figure sur la liste noire.",
       "customer_name_required": "Saisissez le nom du client.",
@@ -608,16 +615,46 @@
         "print": "Imprimer",
         "go_to_trash": "Aller à la corbeille",
         "open": "Ouvrir la réservation",
+        "renew": "Renouveler la réservation",
+        "renew_selected": "Renouveler la sélection",
+        "renew_popup": {
+          "one": "Renouveler pour la saison suivante ?",
+          "many": "Renouveler les {{count}} réservations pour la saison suivante ?",
+          "cancel": "Non",
+          "confirm": "Oui"
+        },
+        "renew_failure": {
+          "one": "Impossible de renouveler la réservation",
+          "many": "Impossible de renouveler les réservations",
+          "count": "{renewed, plural, one {# réservation sur {total} renouvelée} other {# réservations sur {total} renouvelées}}",
+          "close": "OK",
+          "line": "{{name}}, {{from}} - {{to}} : {{reason}}",
+          "reasons": {
+            "not_found": "n'existe plus",
+            "cancelled": "annulée",
+            "already_renewed": "déjà renouvelée",
+            "outside_next_season": "dates hors de la saison suivante",
+            "period_missing": "jours sans période ou sans prix la saison suivante",
+            "package_missing": "forfait plus dans la liste de prix",
+            "spot_unavailable": "emplacement occupé la saison suivante",
+            "area_full": "zone complète la saison suivante"
+          }
+        },
+        "renewed": {
+          "one": "Renouvellement de la réservation effectué avec succès",
+          "many": "Renouvellement des réservations effectué avec succès",
+          "close": "OK"
+        },
         "cancel": {
           "one": {
             "title": "Annuler la réservation ?",
-            "text": "Vous **annulez la réservation de {{name}}**.\nSa demande de paiement en attente sera également annulée.\nLa réservation a déjà été payée : vous pouvez aussi annuler les transactions ou générer un bon pour le client.\nL'action est **irréversible**.",
-            "unpaid_text": "Vous annulez la réservation sélectionnée. Ses demandes de paiement en attente seront également annulées. L'action est **irréversible**."
+            "text": "Vous **annulez la réservation de {{name}}**.\nSa demande de paiement en attente sera également annulée.\nLa réservation a déjà été payée : vous pouvez aussi annuler les transactions ou générer un bon pour le client.\nLa réservation pourra être rétablie depuis la corbeille pendant 30 jours, puis l'action sera **irréversible**.",
+            "unpaid_text": "Vous annulez la réservation sélectionnée. Ses demandes de paiement en attente seront également annulées. La réservation pourra être rétablie depuis la corbeille pendant 30 jours, puis l'action sera **irréversible**."
           },
           "many": {
             "title": "Annuler les réservations ?",
-            "text": "Vous **annulez les réservations sélectionnées**.\nLeurs demandes de paiement en attente seront également annulées.\nLes réservations sélectionnées ont déjà été payées : vous pouvez aussi annuler les transactions ou générer un bon pour le client.\nL'action est **irréversible**.",
-            "unpaid_text": "Vous annulez les réservations sélectionnées. Leurs demandes de paiement en attente seront également annulées. L'action est **irréversible**."
+            "text": "Vous **annulez les réservations sélectionnées**.\nLeurs demandes de paiement en attente seront également annulées.\nLes réservations sélectionnées ont déjà été payées : vous pouvez aussi annuler les transactions ou générer un bon pour le client.\nLes réservations pourront être rétablies depuis la corbeille pendant 30 jours, puis l'action sera **irréversible**.",
+            "unpaid_text": "Vous annulez les réservations sélectionnées. Leurs demandes de paiement en attente seront également annulées. Les réservations pourront être rétablies depuis la corbeille pendant 30 jours, puis l'action sera **irréversible**."
           },
           "refund": "Annuler les transactions",
           "refund_info": "En sélectionnant cette option, tous les paiements déjà effectués seront remboursés, dans la mesure du possible.",
@@ -635,6 +672,58 @@
         "check_in": "Check-in",
         "check_out": "Check-out",
         "actions": "Que voulez-vous faire ?",
+        "check_out_popup": {
+          "title": "Check-out",
+          "text": "L'emplacement sera libéré immédiatement et le séjour sera terminé. Cette action est irréversible.",
+          "cancel": "Annuler",
+          "confirm": "Confirmer"
+        },
+        "code_popup": {
+          "title": "Appliquer un code promo",
+          "code": "Sélectionner le code promo",
+          "none": "Aucun code",
+          "apply": "Appliquer"
+        },
+        "discount_popup": {
+          "title": "Appliquer une remise manuelle",
+          "type": "Type de remise",
+          "amount": "Remise fixe",
+          "percentage": "Remise en pourcentage",
+          "value": "Valeur de la remise",
+          "apply": "Appliquer"
+        },
+        "surcharge_popup": {
+          "title": "Ajouter un supplément manuel",
+          "type": "Type de supplément",
+          "amount": "Supplément fixe",
+          "percentage": "Supplément en pourcentage",
+          "value": "Valeur du supplément",
+          "apply": "Ajouter"
+        },
+        "entrance_popup": {
+          "title": "Signaler l'entrée",
+          "spot": "Sur quel emplacement signaler l'entrée ?",
+          "all": "Tous",
+          "cancel": "Annuler",
+          "confirm": "Confirmer"
+        },
+        "actions_menu": {
+          "check_in": "Check-in",
+          "check_out": "Check-out",
+          "report_entrance": "Signaler l'entrée",
+          "show_code": "Voir le code de réservation",
+          "send_summary": "Envoyer le récapitulatif",
+          "send_payment": "Envoyer le paiement",
+          "split_bill": "Partager l'addition",
+          "apply_discount_code": "Appliquer un code promo",
+          "apply_discount": "Appliquer une remise",
+          "add_surcharge": "Ajouter un supplément",
+          "print": "Imprimer",
+          "history": "Historique",
+          "renew": "Renouveler la réservation",
+          "cancel": "Annuler la réservation",
+          "entrance_done": "Entrée signalée"
+        },
         "new_booking": "Nouvelle réservation",
         "customer": {
           "title": "Informations client",

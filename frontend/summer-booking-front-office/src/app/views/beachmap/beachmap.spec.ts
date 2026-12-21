@@ -31,7 +31,9 @@ import { MapBeachElementCode } from '../../entities/enums/map-beach-element-code
 import { ApiErrorCode } from '../../entities/errors/api-error-codes';
 import { MapLayout } from '../../entities/settings/map-configuration/map-layout';
 import { MapIcon } from '../../entities/settings/map-configuration/map-settings';
+import { Reservation } from '../../entities/bookings/reservation';
 import { BookingMapService } from '../../services/api/booking/booking-map.service';
+import { ReservationsService } from '../../services/api/booking/reservations.service';
 import { MapService } from '../../services/api/catalog/map.service';
 import { Beachmap } from './beachmap';
 import { NO_VALUE } from '../../components/shared/ui/texts/no-value';
@@ -67,6 +69,10 @@ function setUp(
       { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
       { provide: MapService, useValue: { layout: vi.fn(() => of(layout)) } },
       { provide: BookingMapService, useValue: { day: vi.fn(() => of(day)) } },
+      {
+        provide: ReservationsService,
+        useValue: { reportEntrance: vi.fn(() => of(new Reservation())) },
+      },
       { provide: AuthBehaviour, useValue: { user: signal({ propertyId: 'p1' }) } },
       { provide: DateLanguageBehaviour, useValue: { locale: signal('it-IT') } },
       {
@@ -100,6 +106,7 @@ describe('Beachmap', () => {
         { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
         { provide: MapService, useValue: { layout } },
         { provide: BookingMapService, useValue: { day } },
+        { provide: ReservationsService, useValue: {} },
         { provide: AuthBehaviour, useValue: { user: signal({ propertyId: 'p1' }) } },
         { provide: DateLanguageBehaviour, useValue: { locale: signal('it-IT') } },
         {
@@ -938,6 +945,77 @@ describe('Beachmap', () => {
       { state: { [RESERVATION_ORIGIN_STATE]: ReservationDetailOrigin.Beachmap } },
     ];
     expect(navigate.mock.calls).toEqual([page, page]);
+  });
+
+  it('should report from Segnala ingresso of the panel the entrance of today on the spot clicked, once, saying why it failed', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2027, 6, 15, 10, 0));
+    // jsdom has no matchMedia: a computer screen.
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({
+        matches: false,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+        addListener: () => undefined,
+        removeListener: () => undefined,
+      })),
+    );
+    const day: MapDay = {
+      ...new MapDay(),
+      occupants: [
+        {
+          ...new MapOccupant(),
+          spotId: 's1',
+          dayPart: DayPart.FullDay,
+          kind: MapOccupantKind.Reservation,
+          reservationId: 'r1',
+          lineId: 'l1',
+        },
+      ],
+      reservations: [
+        {
+          ...new MapReservation(),
+          id: 'r1',
+          lines: [
+            {
+              ...new ReservationLine(),
+              id: 'l1',
+              from: '2027-07-14T00:00:00.000Z',
+              to: '2027-07-16T00:00:00.000Z',
+            },
+          ],
+        },
+      ],
+    };
+    const fixture = setUp(LAYOUT, day);
+    const reportEntrance = vi.mocked(TestBed.inject(ReservationsService).reportEntrance);
+    reportEntrance.mockReturnValueOnce(
+      throwError(() => new HttpErrorResponse({ status: 500, error: { status: 500 } })),
+    );
+    await fixture.whenStable();
+    const element: HTMLElement = fixture.nativeElement;
+    const entrance = () =>
+      [...document.querySelectorAll<HTMLButtonElement>('.booking__panel button')].find((button) =>
+        button.textContent?.includes('booking_panel.entrance'),
+      )!;
+
+    element.querySelector<HTMLButtonElement>('.configuration__grid__spot')!.click();
+    await fixture.whenStable();
+    entrance().click();
+    await fixture.whenStable();
+
+    expect(document.querySelector('.alert__popup')).not.toBeNull();
+    expect(entrance().disabled).toBe(false);
+
+    entrance().click();
+    await fixture.whenStable();
+
+    expect(reportEntrance.mock.calls).toEqual([
+      ['r1', 'l1'],
+      ['r1', 'l1'],
+    ]);
+    expect(entrance().disabled).toBe(true);
   });
 
   it('should open beside the narrowed map the booking of a booked spot, and close it with the X', async () => {

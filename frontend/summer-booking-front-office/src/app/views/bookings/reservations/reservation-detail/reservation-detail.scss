@@ -146,3 +146,10 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+// The question of "Segnala ingresso" centres its content: the field takes the whole width.
+.reservation__detail__entrance__spot {
+  align-self: stretch;
+  margin-bottom: 0.5rem;
+  text-align: start;
+}

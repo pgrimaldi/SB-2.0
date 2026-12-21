@@ -138,6 +138,13 @@
       "spot_unavailable": "Una o più postazioni non sono più libere nei giorni della prenotazione.",
       "version_conflict": "Nel frattempo una prenotazione è stata modificata: riprova.",
       "reservation_cancelled": "La prenotazione è annullata e non si può modificare.",
+      "already_renewed": "Una o più prenotazioni sono già state rinnovate.",
+      "next_season_missing": "Imposta prima le date della prossima stagione.",
+      "renewal_outside_next_season": "Una o più prenotazioni, spostate di un anno, escono dalle date della prossima stagione.",
+      "renewal_period_missing": "Nella prossima stagione alcuni giorni di una o più prenotazioni non hanno un periodo o un prezzo.",
+      "renewal_package_missing": "Il pacchetto di una o più prenotazioni non è più nel listino.",
+      "line_not_found": "La postazione non fa più parte della prenotazione.",
+      "day_not_in_reservation": "Il giorno non è fra i giorni della prenotazione.",
       "customer_not_found": "Il cliente non esiste più.",
       "customer_blacklisted": "Il cliente è nella blacklist.",
       "customer_name_required": "Scrivi il nome del cliente.",
@@ -608,16 +615,46 @@
         "print": "Stampa",
         "go_to_trash": "Vai al cestino",
         "open": "Apri prenotazione",
+        "renew": "Rinnova prenotazione",
+        "renew_selected": "Rinnova selezione",
+        "renew_popup": {
+          "one": "Vuoi rinnovare per la stagione successiva?",
+          "many": "Vuoi rinnovare le {{count}} prenotazioni per la stagione successiva?",
+          "cancel": "No",
+          "confirm": "Sì"
+        },
+        "renew_failure": {
+          "one": "Impossibile effettuare il rinnovo della prenotazione",
+          "many": "Impossibile effettuare il rinnovo delle prenotazioni",
+          "count": "{renewed, plural, one {Rinnovata # prenotazione su {total}} other {Rinnovate # prenotazioni su {total}}}",
+          "close": "Ok",
+          "line": "{{name}}, {{from}} - {{to}}: {{reason}}",
+          "reasons": {
+            "not_found": "non c'è più",
+            "cancelled": "annullata",
+            "already_renewed": "già rinnovata",
+            "outside_next_season": "date fuori dalla stagione successiva",
+            "period_missing": "giorni senza periodo o prezzo nella stagione successiva",
+            "package_missing": "pacchetto non più nel listino",
+            "spot_unavailable": "postazione occupata nella stagione successiva",
+            "area_full": "area piena nella stagione successiva"
+          }
+        },
+        "renewed": {
+          "one": "Rinnovo della prenotazione effettuato con successo",
+          "many": "Rinnovo delle prenotazioni effettuato con successo",
+          "close": "Ok"
+        },
         "cancel": {
           "one": {
             "title": "Vuoi annullare la prenotazione?",
-            "text": "Stai **annullando la prenotazione di {{name}}**.\nVerrà annullata anche la rispettiva richiesta di pagamento in attesa.\nLa prenotazione è già stata pagata, puoi decidere se annullare anche le transazioni o generare un voucher per il cliente.\nL'azione è **irreversibile**.",
-            "unpaid_text": "Stai annullando la prenotazione selezionata. Verranno annullate anche le rispettive richieste di pagamento in attesa. L'azione è **irreversibile**."
+            "text": "Stai **annullando la prenotazione di {{name}}**.\nVerrà annullata anche la rispettiva richiesta di pagamento in attesa.\nLa prenotazione è già stata pagata, puoi decidere se annullare anche le transazioni o generare un voucher per il cliente.\nLa prenotazione sarà ripristinabile dal cestino per 30 giorni, poi l'azione sarà **irreversibile**.",
+            "unpaid_text": "Stai annullando la prenotazione selezionata. Verranno annullate anche le rispettive richieste di pagamento in attesa. La prenotazione sarà ripristinabile dal cestino per 30 giorni, poi l'azione sarà **irreversibile**."
           },
           "many": {
             "title": "Vuoi annullare le prenotazioni?",
-            "text": "Stai **annullando le prenotazioni selezionate**.\nVerranno annullate anche le rispettive richieste di pagamento in attesa.\nLe prenotazioni selezionate sono già state pagate, puoi decidere se annullare anche le transazioni o generare un voucher per il cliente.\nL'azione è **irreversibile**.",
-            "unpaid_text": "Stai annullando le prenotazioni selezionate. Verranno annullate anche le rispettive richieste di pagamento in attesa. L'azione è **irreversibile**."
+            "text": "Stai **annullando le prenotazioni selezionate**.\nVerranno annullate anche le rispettive richieste di pagamento in attesa.\nLe prenotazioni selezionate sono già state pagate, puoi decidere se annullare anche le transazioni o generare un voucher per il cliente.\nLe prenotazioni saranno ripristinabili dal cestino per 30 giorni, poi l'azione sarà **irreversibile**.",
+            "unpaid_text": "Stai annullando le prenotazioni selezionate. Verranno annullate anche le rispettive richieste di pagamento in attesa. Le prenotazioni saranno ripristinabili dal cestino per 30 giorni, poi l'azione sarà **irreversibile**."
           },
           "refund": "Annulla le transazioni",
           "refund_info": "Selezionando questa opzione verranno rimborsati, dove possibile, tutti i pagamenti già effettuati.",
@@ -635,6 +672,58 @@
         "check_in": "Check-in",
         "check_out": "Check-out",
         "actions": "Cosa vuoi fare?",
+        "check_out_popup": {
+          "title": "Check-Out",
+          "text": "La postazione verrà liberata immediatamente e il soggiorno verrà terminato. Questa azione è irreversibile.",
+          "cancel": "Annulla",
+          "confirm": "Conferma"
+        },
+        "code_popup": {
+          "title": "Applica codice sconto",
+          "code": "Seleziona codice sconto",
+          "none": "Nessun codice",
+          "apply": "Applica"
+        },
+        "discount_popup": {
+          "title": "Applica sconto manuale",
+          "type": "Tipo di sconto",
+          "amount": "Sconto fisso",
+          "percentage": "Sconto in percentuale",
+          "value": "Valore sconto",
+          "apply": "Applica"
+        },
+        "surcharge_popup": {
+          "title": "Aggiungi incremento manuale",
+          "type": "Tipo di incremento",
+          "amount": "Incremento fisso",
+          "percentage": "Incremento in percentuale",
+          "value": "Valore incremento",
+          "apply": "Aggiungi"
+        },
+        "entrance_popup": {
+          "title": "Segnala ingresso",
+          "spot": "In quale postazione segnalare l'ingresso?",
+          "all": "Tutte",
+          "cancel": "Annulla",
+          "confirm": "Conferma"
+        },
+        "actions_menu": {
+          "check_in": "Check-In",
+          "check_out": "Check-Out",
+          "report_entrance": "Segnala ingresso",
+          "show_code": "Vedi codice prenotazione",
+          "send_summary": "Invia riepilogo prenotazione",
+          "send_payment": "Invia pagamento",
+          "split_bill": "Dividi conto",
+          "apply_discount_code": "Applica codice sconto",
+          "apply_discount": "Applica sconto",
+          "add_surcharge": "Aggiungi incremento",
+          "print": "Stampa",
+          "history": "Storico",
+          "renew": "Rinnova prenotazione",
+          "cancel": "Cancella prenotazione",
+          "entrance_done": "Ingresso segnalato"
+        },
         "new_booking": "Nuova prenotazione",
         "customer": {
           "title": "Informazioni cliente",

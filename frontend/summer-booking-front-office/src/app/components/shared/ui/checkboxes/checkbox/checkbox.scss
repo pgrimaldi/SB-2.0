@@ -1,4 +1,3 @@
-@use '@angular/material' as mat;
 @use '../checkbox' as checkbox;
 
 :host {
@@ -7,15 +6,7 @@
   align-items: flex-start;
 
   @include checkbox.checkbox(1.125rem);
-  @include mat.checkbox-overrides(
-    (
-      label-text-color: var(--color__main__theme__one),
-      label-text-size: 0.875rem,
-      label-text-line-height: 1.3125rem,
-      label-text-tracking: normal,
-      label-text-weight: 400,
-    )
-  );
+  @include checkbox.label;
 }
 
 .checkbox__error {

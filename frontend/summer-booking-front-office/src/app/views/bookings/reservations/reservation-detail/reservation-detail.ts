@@ -25,11 +25,24 @@ import {
   submit,
 } from '@angular/forms/signals';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { HttpStatusCode } from '@angular/common/http';
-import { Subscription, firstValueFrom, forkJoin, map, of } from 'rxjs';
+import { DateAdapter } from '@angular/material/core';
+import {
+  Observable,
+  Subscription,
+  concatMap,
+  firstValueFrom,
+  forkJoin,
+  from,
+  last,
+  map,
+  of,
+  tap,
+} from 'rxjs';
 import { AuthBehaviour } from '../../../../behaviours/auth/auth.behaviour';
 import { PermissionBehaviour } from '../../../../behaviours/auth/permission.behaviour';
+import { utcDayStart } from '../../../../behaviours/dates/date-periods';
 import { ErrorTextBehaviour } from '../../../../behaviours/errors/error-text.behaviour';
 import { DropdownList } from '../../../../behaviours/forms/dropdown-list';
 import {
@@ -43,7 +56,11 @@ import {
   apiFieldErrorsOrGeneral,
 } from '../../../../behaviours/validation/api-field-errors';
 import { ValidationTextBehaviour } from '../../../../behaviours/validation/validation-text.behaviour';
+import { ReservationCancelPopup } from '../../../../components/management/bookings/reservation-cancel-popup/reservation-cancel-popup';
 import { ReservationCustomerBox } from '../../../../components/management/bookings/reservation-detail/reservation-customer-box/reservation-customer-box';
+import { ReservationDiscountCodePopup } from '../../../../components/management/bookings/reservation-detail/reservation-discount-code-popup/reservation-discount-code-popup';
+import { ReservationManualDiscountPopup } from '../../../../components/management/bookings/reservation-detail/reservation-manual-discount-popup/reservation-manual-discount-popup';
+import { ReservationSurchargePopup } from '../../../../components/management/bookings/reservation-detail/reservation-surcharge-popup/reservation-surcharge-popup';
 import { ReservationEntrancesPopup } from '../../../../components/management/bookings/reservation-detail/reservation-entrances-popup/reservation-entrances-popup';
 import { reservationFormatsOf } from '../../../../components/management/bookings/reservation-detail/reservation-formats';
 import { ReservationPayments } from '../../../../components/management/bookings/reservation-detail/reservation-payments/reservation-payments';
@@ -64,15 +81,26 @@ import {
   ButtonAppearance,
   ButtonSize,
 } from '../../../../components/shared/ui/buttons/button/button';
-import { Checkbox } from '../../../../components/shared/ui/checkboxes/checkbox/checkbox';
+import { ReadonlyCheckbox } from '../../../../components/shared/ui/checkboxes/readonly-checkbox/readonly-checkbox';
+import { AlertPopup } from '../../../../components/shared/ui/dialogs/alert-popup/alert-popup';
+import { CenteredMessagePopup } from '../../../../components/shared/ui/dialogs/centered-message-popup/centered-message-popup';
+import { ConfirmPopup } from '../../../../components/shared/ui/dialogs/confirm-popup/confirm-popup';
+import { FailurePopup } from '../../../../components/shared/ui/dialogs/failure-popup/failure-popup';
+import {
+  ButtonMenu,
+  ButtonMenuItem,
+} from '../../../../components/shared/ui/menus/button-menu/button-menu';
 import { DATA_RELOAD } from '../../../../components/shared/ui/data/data-reload';
 import { MessagePopup } from '../../../../components/shared/ui/dialogs/message-popup/message-popup';
 import { FilledTextarea } from '../../../../components/shared/ui/inputs/filled-textarea/filled-textarea';
+import { FilledSelect } from '../../../../components/shared/ui/selects/filled-select/filled-select';
 import { SelectOption } from '../../../../components/shared/ui/selects/select/select';
 import { PageSpinner } from '../../../../components/shared/ui/spinners/page-spinner/page-spinner';
+import { NO_VALUE } from '../../../../components/shared/ui/texts/no-value';
 import { SectionTitle } from '../../../../components/shared/ui/titles/section-title/section-title';
 import { Permission } from '../../../../entities/auth/permission';
 import { Reservation } from '../../../../entities/bookings/reservation';
+import { ReservationAdjustment } from '../../../../entities/bookings/reservation-adjustment';
 import { ReservationCustomerInput } from '../../../../entities/bookings/reservation-customer-input';
 import { ReservationDetailDraft } from '../../../../entities/bookings/reservation-detail-draft';
 import { ReservationDetailLine } from '../../../../entities/bookings/reservation-detail-line';
@@ -88,12 +116,16 @@ import {
   SaveReservationRequest,
 } from '../../../../entities/bookings/save-reservation-request';
 import { MarketingConsent } from '../../../../entities/enums/marketing-consent';
+import { ReservationDetailAction } from '../../../../entities/enums/reservation-detail-action';
 import { ReservationDetailOrigin } from '../../../../entities/enums/reservation-detail-origin';
+import { PaymentStatus } from '../../../../entities/enums/payment-status';
 import { ReservationStatus } from '../../../../entities/enums/reservation-status';
 import { ApiErrorCode } from '../../../../entities/errors/api-error-codes';
 import { ApiProblem } from '../../../../entities/errors/api-problem';
 import { LedgerEntry } from '../../../../entities/payment/ledger-entry';
 import { PHONE_MAX_LENGTH } from '../../../../entities/settings/user-management/create-user-request';
+import { BulkFailure, BulkResult } from '../../../../entities/shared/bulk-result';
+import { DeleteReservationsRequest } from '../../../../entities/bookings/delete-reservations-request';
 import { MAX_EMAIL_LENGTH } from '../../../../entities/shared/email-address';
 import { ReservationsService } from '../../../../services/api/booking/reservations.service';
 import { toApiProblem } from '../../../../services/api/errors/to-api-problem';
@@ -103,6 +135,35 @@ import {
   RESERVATION_ORIGIN_STATE,
 } from '../../bookings-pages';
 
+/** Translation group `management.bookings.reservation_detail.actions_menu`. */
+type ActionTexts = Readonly<Record<ReservationDetailAction | 'entrance_done', string>>;
+/** Translation group `management.bookings.reservation_detail.entrance_popup`. */
+interface EntranceTexts {
+  all: string;
+}
+const SPOT_TITLE = 'management.bookings.reservation_detail.spot.title';
+/** "Tutte", the first choice of "Segnala ingresso": every spot still to enter today. */
+const ALL_SPOTS = 'all';
+const ACTIONS = Object.values(ReservationDetailAction);
+const CALENDAR_ICON = '/assets/images/GeneralIcon_Calendar.svg';
+const CLIPBOARD_ICON = '/assets/images/ReservationDetail_Clipboard.svg';
+const PAYMENT_ICON = '/assets/images/ReservationDetail_Payment.svg';
+const ACTION_ICONS: Readonly<Record<ReservationDetailAction, string>> = {
+  [ReservationDetailAction.CheckIn]: CALENDAR_ICON,
+  [ReservationDetailAction.CheckOut]: CALENDAR_ICON,
+  [ReservationDetailAction.ReportEntrance]: CALENDAR_ICON,
+  [ReservationDetailAction.ShowCode]: CLIPBOARD_ICON,
+  [ReservationDetailAction.SendSummary]: CLIPBOARD_ICON,
+  [ReservationDetailAction.SendPayment]: PAYMENT_ICON,
+  [ReservationDetailAction.SplitBill]: PAYMENT_ICON,
+  [ReservationDetailAction.ApplyDiscountCode]: PAYMENT_ICON,
+  [ReservationDetailAction.ApplyDiscount]: PAYMENT_ICON,
+  [ReservationDetailAction.AddSurcharge]: PAYMENT_ICON,
+  [ReservationDetailAction.Print]: '/assets/images/Beachmap_Print.svg',
+  [ReservationDetailAction.History]: CLIPBOARD_ICON,
+  [ReservationDetailAction.Renew]: '/assets/images/GeneralIcon_Renew.svg',
+  [ReservationDetailAction.Cancel]: '/assets/images/ReservationDetail_Cancel.svg',
+};
 const BACK_URLS: Readonly<Record<ReservationDetailOrigin, string>> = {
   [ReservationDetailOrigin.Reservations]: RESERVATIONS_URL,
   [ReservationDetailOrigin.Beachmap]: '/beachmap',
@@ -133,6 +194,35 @@ function originOf(state: unknown): ReservationDetailOrigin {
   );
 }
 
+const RENEW_FAILURE_TEXTS = 'management.bookings.reservations.renew_failure';
+/** Unicode first-strong isolate and its end: a name or a date keeps its order inside an Arabic line. */
+const ISOLATE_START = '\u2068';
+const ISOLATE_END = '\u2069';
+type RenewReason =
+  | 'not_found'
+  | 'cancelled'
+  | 'already_renewed'
+  | 'outside_next_season'
+  | 'period_missing'
+  | 'package_missing'
+  | 'spot_unavailable'
+  | 'area_full';
+/** The short reason of a booking the backend did not renew; any other code shows its own message. */
+const RENEW_REASONS: Readonly<Partial<Record<string, RenewReason>>> = {
+  [ApiErrorCode.BookingReservationNotFound]: 'not_found',
+  [ApiErrorCode.BookingReservationCancelled]: 'cancelled',
+  [ApiErrorCode.BookingAlreadyRenewed]: 'already_renewed',
+  [ApiErrorCode.BookingRenewalOutsideNextSeason]: 'outside_next_season',
+  [ApiErrorCode.BookingRenewalPeriodMissing]: 'period_missing',
+  [ApiErrorCode.BookingRenewalPackageMissing]: 'package_missing',
+  [ApiErrorCode.BookingSpotUnavailable]: 'spot_unavailable',
+  [ApiErrorCode.BookingAreaFull]: 'area_full',
+};
+
+function isolated(text: string): string {
+  return `${ISOLATE_START}${text}${ISOLATE_END}`;
+}
+
 /**
  * The page of a booking, opened from the list of the bookings or from Mappa: what the booking is
  * (customer, spots, services, note) and what it costs (summary, payments, receipts, entrances). It
@@ -141,14 +231,24 @@ function originOf(state: unknown): ReservationDetailOrigin {
 @Component({
   selector: 'app-reservation-detail',
   imports: [
+    AlertPopup,
     Button,
-    Checkbox,
+    ButtonMenu,
+    CenteredMessagePopup,
+    ConfirmPopup,
+    FailurePopup,
+    FilledSelect,
     FilledTextarea,
     FormField,
     MessagePopup,
     PageSpinner,
+    ReadonlyCheckbox,
+    ReservationCancelPopup,
     ReservationCustomerBox,
+    ReservationDiscountCodePopup,
     ReservationEntrancesPopup,
+    ReservationManualDiscountPopup,
+    ReservationSurchargePopup,
     ReservationPayments,
     ReservationSpotBox,
     ReservationSummary,
@@ -172,6 +272,8 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
   private readonly dateLanguage = inject(DateLanguageBehaviour);
   private readonly dataReload = inject(DATA_RELOAD, { optional: true });
   private readonly permissions = inject(PermissionBehaviour);
+  private readonly translateService = inject(TranslateService);
+  private readonly dateAdapter = inject<DateAdapter<Date>>(DateAdapter);
 
   protected readonly ButtonAppearance = ButtonAppearance;
   protected readonly ButtonSize = ButtonSize;
@@ -180,6 +282,8 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
   protected readonly addIcon = ['/assets/images/GeneralIcon_AddBlue.svg'] as const;
   protected readonly servicesIcon = ['/assets/images/Beachmap_Services.svg'] as const;
   protected readonly attachIcon = ['/assets/images/UserManagement_ActionAttachment.svg'] as const;
+  /** One per item of "Cosa vuoi fare?", in their order. */
+  protected readonly actionIcons = ACTIONS.map((action) => ACTION_ICONS[action]);
 
   private readonly origin = originOf(inject(Location).getState());
   protected readonly backUrl = BACK_URLS[this.origin];
@@ -192,6 +296,9 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
   private readonly isAmountsDenied = this.permissions.isDenied(Permission.BookingsAmounts);
   private readonly isWriteDenied = this.permissions.isDenied(Permission.BookingsWrite);
   private readonly isPricingDenied = this.permissions.isDenied(Permission.BookingsPricing);
+  private readonly isCheckInDenied = this.permissions.isDenied(Permission.BookingsCheckIn);
+  private readonly isMoveDenied = this.permissions.isDenied(Permission.BookingsMove);
+  private readonly isDeleteDenied = this.permissions.isDenied(Permission.BookingsDelete);
   private readonly reloads = signal(0);
   protected readonly reservation = signal<Reservation | null>(null);
   protected readonly entries = signal<readonly LedgerEntry[]>([]);
@@ -211,6 +318,137 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
   protected readonly agreementOptions = computed<readonly SelectOption[]>(() =>
     this.agreementPartners.items().map((partner) => ({ value: partner.id, label: partner.value })),
   );
+
+  /** Check-in or check-out on its way: the spinner on "Cosa vuoi fare?", the form and Salva wait. */
+  protected readonly isActing = signal(false);
+  private acting?: Subscription;
+  private readonly actionError = signal<ApiProblem | null>(null);
+  protected readonly actionErrorMessage = this.errorText.message(this.actionError);
+  protected readonly isActionErrorShown = signal(false);
+  /** The check-out cannot be undone in the app: it asks first, and its errors stay in the question. */
+  protected readonly isCheckOutAsked = signal(false);
+  private readonly checkOutError = signal<ApiProblem | null>(null);
+  protected readonly checkOutErrorMessage = this.errorText.message(this.checkOutError);
+  private readonly actionTexts = toSignal(
+    this.translateService.stream(
+      'management.bookings.reservation_detail.actions_menu',
+    ) as Observable<ActionTexts>,
+  );
+  /**
+   * All on: check-in only until it is done; check-in and check-out with `bookings.checkin`; the renewal
+   * with `bookings.move`, not for a booking cancelled or in the trash; "Cancella prenotazione" with
+   * `bookings.delete`, not for a booking already in the trash.
+   */
+  protected readonly actionItems = computed<readonly ButtonMenuItem[]>(() => {
+    const reservation = this.reservation();
+    const texts = this.actionTexts();
+    const isGone =
+      !reservation ||
+      reservation.isTrashed === true ||
+      reservation.status === ReservationStatus.Cancelled;
+    const isClosed = isGone || this.isCheckInDenied();
+    const canReportEntrance = this.entranceLines().length > 0;
+    const isEntranceDone = this.todayLines().length > 0 && !canReportEntrance;
+    return ACTIONS.map((action) => ({
+      value: action,
+      label:
+        action === ReservationDetailAction.ReportEntrance && isEntranceDone
+          ? (texts?.entrance_done ?? '')
+          : (texts?.[action] ?? ''),
+      disabled:
+        action === ReservationDetailAction.CheckIn
+          ? isClosed || !!reservation.checkedInAt
+          : action === ReservationDetailAction.ReportEntrance
+            ? isClosed || !canReportEntrance
+            : action === ReservationDetailAction.ApplyDiscount ||
+                action === ReservationDetailAction.AddSurcharge
+              ? !this.canChangePrices()
+              : action === ReservationDetailAction.ApplyDiscountCode
+                ? !this.isEditable()
+                : action === ReservationDetailAction.Renew
+                  ? isGone || this.isMoveDenied()
+                  : action === ReservationDetailAction.Cancel
+                    ? !reservation || reservation.isTrashed === true || this.isDeleteDenied()
+                    : action === ReservationDetailAction.CheckOut && isClosed,
+    }));
+  });
+  /**
+   * The spots of the booking whose days include today. None: "Segnala ingresso" is off; all of them
+   * entered today: it reads "Ingresso segnalato" and is off.
+   */
+  private readonly todayLines = computed(() => {
+    const today = utcDayStart(this.dateAdapter.today());
+    return (this.reservation()?.lines ?? []).filter(
+      ({ id, from, to }) =>
+        id !== null && from !== null && to !== null && from <= today && today <= to,
+    );
+  });
+  /** The spots of today whose entrance of today is not reported yet: the choices of "Segnala ingresso". */
+  private readonly entranceLines = computed(() =>
+    this.todayLines().filter(({ enteredToday }) => !enteredToday),
+  );
+  /** "Segnala ingresso" asks on which spot: "Tutte" first, chosen when the question opens. */
+  protected readonly isEntranceAsked = signal(false);
+  protected readonly idEntranceChoice = signal<string | null>(ALL_SPOTS);
+  private readonly entranceTexts = toSignal(
+    this.translateService.stream(
+      'management.bookings.reservation_detail.entrance_popup',
+    ) as Observable<EntranceTexts>,
+  );
+  protected readonly entranceOptions = computed<readonly SelectOption[]>(() => [
+    { value: ALL_SPOTS, label: this.entranceTexts()?.all ?? '' },
+    ...this.entranceLines().map(({ id, spotLabel, sectorName }) => ({
+      value: id ?? '',
+      label: this.translateService.instant(SPOT_TITLE, {
+        label: [spotLabel, sectorName].filter(Boolean).join(' - '),
+      }) as string,
+    })),
+  ]);
+  private readonly entranceError = signal<ApiProblem | null>(null);
+  protected readonly entranceErrorMessage = this.errorText.message(this.entranceError);
+  /** "Applica sconto manuale": saved at once, as the booking was read with the new manual discount. */
+  protected readonly isDiscountAsked = signal(false);
+  private readonly discountError = signal<ApiProblem | null>(null);
+  protected readonly discountErrorMessage = this.errorText.message(this.discountError);
+  /** "Aggiungi incremento": saved at once, as the booking was read with the new surcharge. */
+  protected readonly isSurchargeAsked = signal(false);
+  private readonly surchargeError = signal<ApiProblem | null>(null);
+  protected readonly surchargeErrorMessage = this.errorText.message(this.surchargeError);
+  /** "Rinnova prenotazione": asks, then says how it went; the booking itself does not change. */
+  protected readonly isRenewAsked = signal(false);
+  protected readonly isRenewing = signal(false);
+  protected readonly isRenewedShown = signal(false);
+  protected readonly isRenewFailureShown = signal(false);
+  /** The booking with the reason, when the backend did not renew it; none when the call failed. */
+  protected readonly renewFailureLines = signal<readonly string[]>([]);
+  private readonly renewProblem = signal<ApiProblem | null>(null);
+  protected readonly renewProblemMessage = this.errorText.message(this.renewProblem);
+  /** [no X, red cross]. */
+  protected readonly failureIcons = ['', '/assets/images/GeneralIcon_CloseRed.svg'] as const;
+  /** "Cancella prenotazione": the popup and the API of the table of the bookings, with this booking alone. */
+  protected readonly isCancelAsked = signal(false);
+  /** The popup speaks of one booking with a name: «—» when the customer cannot be read. */
+  protected readonly noValue = NO_VALUE;
+  protected readonly idBookingsToCancel = computed(() => {
+    const idReservation = this.idReservation();
+    return idReservation === null ? [] : [idReservation];
+  });
+  /** With something paid the popup offers the refund or a voucher. */
+  protected readonly hasPaymentToCancel = computed(() => {
+    const paymentStatus = this.reservation()?.paymentStatus;
+    return !!paymentStatus && paymentStatus !== PaymentStatus.Unpaid;
+  });
+  /** Why the backend left the booking where it was. */
+  private cancelFailure: BulkFailure | null = null;
+  /** [X, warning]. */
+  protected readonly alertIcons = [
+    '/assets/images/GeneralIcon_Close.svg',
+    '/assets/images/GeneralIcon_Warning.svg',
+  ] as const;
+  /** "Applica codice sconto": saved at once, as the booking was read with the new discount code. */
+  protected readonly isCodeAsked = signal(false);
+  private readonly codeError = signal<ApiProblem | null>(null);
+  protected readonly codeErrorMessage = this.errorText.message(this.codeError);
 
   private readonly draft = signal(new ReservationDetailDraft());
   private savedDraft = new ReservationDetailDraft();
@@ -237,13 +475,15 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
       reservation.amounts !== null
     );
   });
+  /** The manual discount and the surcharge are prices: they need what Salva needs and `bookings.pricing`. */
+  private readonly canChangePrices = computed(() => this.isEditable() && !this.isPricingDenied());
   /** A new contact without a name is refused by the backend; the same contact goes by its id. */
   private readonly isNewCustomer = computed(() => {
     const draft = this.draft();
     return !draft.isGeneric && !this.isSameContact(draft);
   });
   protected readonly detailForm = form(this.draft, (path) => {
-    disabled(path, () => !this.isEditable() || this.isSaving());
+    disabled(path, () => !this.isEditable() || this.isSaving() || this.isActing());
     for (const contact of [path.fullName, path.phoneCountryCode, path.phone, path.email]) {
       disabled(contact, ({ valueOf }) => valueOf(path.isGeneric));
     }
@@ -272,7 +512,7 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
   });
   protected readonly noteError = this.validationText.message(this.detailForm.note);
   protected readonly canSave = computed(
-    () => this.isEditable() && !this.isSaving() && this.detailForm().valid(),
+    () => this.isEditable() && !this.isSaving() && !this.isActing() && this.detailForm().valid(),
   );
 
   /** The moves of the booking under the spot they brought the days to. */
@@ -337,6 +577,7 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.acting?.unsubscribe();
     this.unsaved.unwatch(this);
     this.agreementPartners.destroy();
   }
@@ -404,6 +645,247 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
         this.isSaving.set(false);
       }
     });
+  }
+
+  /**
+   * Check-in or check-out with its own API, apart from Salva. The answer keeps what the user changed
+   * and has not saved yet; a booking gone (404) or cancelled meanwhile (409) is read again.
+   */
+  protected act(action: string): void {
+    if (action === ReservationDetailAction.CheckIn) {
+      this.run(this.reservations.checkIn, (problem) => {
+        this.actionError.set(problem);
+        this.isActionErrorShown.set(true);
+      });
+    } else if (action === ReservationDetailAction.CheckOut) {
+      this.checkOutError.set(null);
+      this.isCheckOutAsked.set(true);
+    } else if (action === ReservationDetailAction.ReportEntrance) {
+      this.entranceError.set(null);
+      this.idEntranceChoice.set(ALL_SPOTS);
+      this.isEntranceAsked.set(true);
+    } else if (action === ReservationDetailAction.ApplyDiscount) {
+      this.discountError.set(null);
+      this.isDiscountAsked.set(true);
+    } else if (action === ReservationDetailAction.ApplyDiscountCode) {
+      this.codeError.set(null);
+      this.isCodeAsked.set(true);
+    } else if (action === ReservationDetailAction.AddSurcharge) {
+      this.surchargeError.set(null);
+      this.isSurchargeAsked.set(true);
+    } else if (action === ReservationDetailAction.Renew) {
+      this.isRenewAsked.set(true);
+    } else if (action === ReservationDetailAction.Cancel) {
+      this.isCancelAsked.set(true);
+    }
+  }
+
+  /** The new manual discount (`null` removes it), saved at once. */
+  protected applyDiscount(discount: ReservationAdjustment | null): void {
+    if (this.canChangePrices()) {
+      this.saveAsRead(
+        { manualDiscount: discount },
+        (problem) => this.discountError.set(problem),
+        () => this.isDiscountAsked.set(false),
+      );
+    }
+  }
+
+  /** The new surcharge (`null` removes it), saved at once. */
+  protected addSurcharge(surcharge: ReservationAdjustment | null): void {
+    if (this.canChangePrices()) {
+      this.saveAsRead(
+        { surcharge },
+        (problem) => this.surchargeError.set(problem),
+        () => this.isSurchargeAsked.set(false),
+      );
+    }
+  }
+
+  protected readonly cancelBooking = (request: DeleteReservationsRequest): Observable<void> =>
+    this.reservations.deleteReservations(request).pipe(
+      tap(({ failed: [failure] }: BulkResult) => (this.cancelFailure = failure ?? null)),
+      map(() => undefined),
+    );
+
+  /** In the trash: back where the page was opened from, the changes not saved go with it. */
+  protected afterCancel(): void {
+    const failure = this.cancelFailure;
+    if (failure) {
+      this.actionError.set({ status: 0, code: failure.code });
+      this.isActionErrorShown.set(true);
+      this.reload();
+      return;
+    }
+    this.unsaved.unwatch(this);
+    this.leave();
+  }
+
+  /** The popup shows the error; the booking is read again, as it is now. */
+  protected afterCancelError(): void {
+    this.reload();
+  }
+
+  /** The same API as the table of the bookings, with this booking alone. */
+  protected async renew(): Promise<void> {
+    const reservation = this.reservation();
+    const idReservation = this.idReservation();
+    if (!reservation || idReservation === null || this.isRenewing() || this.isActing()) {
+      return;
+    }
+    this.isRenewAsked.set(false);
+    this.isRenewing.set(true);
+    try {
+      const {
+        failed: [failure],
+      } = await firstValueFrom(this.reservations.renewReservations([idReservation]));
+      this.renewProblem.set(null);
+      this.renewFailureLines.set(failure ? [this.renewFailureLine(reservation, failure.code)] : []);
+      if (
+        failure?.code === ApiErrorCode.BookingReservationNotFound ||
+        failure?.code === ApiErrorCode.BookingReservationCancelled
+      ) {
+        this.reload();
+      }
+    } catch (error: unknown) {
+      const problem = toApiProblem(error);
+      const [fieldError] = problem.errors ?? [];
+      this.renewProblem.set(
+        fieldError ? { ...problem, code: fieldError.code, args: fieldError.args } : problem,
+      );
+      this.renewFailureLines.set([]);
+    } finally {
+      this.isRenewing.set(false);
+    }
+    const isFailed = this.renewProblem() !== null || this.renewFailureLines().length > 0;
+    this.isRenewFailureShown.set(isFailed);
+    this.isRenewedShown.set(!isFailed);
+  }
+
+  /** Name and dates as the page shows them, then the reason, as in the table of the bookings. */
+  private renewFailureLine(reservation: Reservation, code: string): string {
+    const reason = RENEW_REASONS[code];
+    return this.translateService.instant(`${RENEW_FAILURE_TEXTS}.line`, {
+      name: isolated(reservation.customer?.fullName ?? NO_VALUE),
+      from: isolated(this.formats().day(reservation.from) ?? NO_VALUE),
+      to: isolated(this.formats().day(reservation.to) ?? NO_VALUE),
+      reason: reason
+        ? (this.translateService.instant(`${RENEW_FAILURE_TEXTS}.reasons.${reason}`) as string)
+        : this.errorText.instant(code),
+    }) as string;
+  }
+
+  /** The new discount code (`null` removes it), saved at once. */
+  protected applyDiscountCode(discountCode: string | null): void {
+    this.saveAsRead(
+      { discountCode },
+      (problem) => this.codeError.set(problem),
+      () => this.isCodeAsked.set(false),
+    );
+  }
+
+  /**
+   * The booking as read, with only `change`: what the user changed and has not saved stays in the
+   * form, for Salva. A change made meanwhile by someone else reads the booking again, as Salva does.
+   */
+  private saveAsRead(
+    change: Partial<SaveReservationRequest>,
+    showError: (problem: ApiProblem) => void,
+    close: () => void,
+  ): void {
+    const reservation = this.reservation();
+    if (!reservation || !this.isEditable()) {
+      return;
+    }
+    const request = { ...this.requestOf(reservation, this.savedDraft), ...change };
+    this.run(
+      (idReservation) =>
+        this.reservations.saveReservation(idReservation, request, reservation.version),
+      (problem) => {
+        if (problem.code === ApiErrorCode.BookingVersionConflict) {
+          this.isConflictPending = true;
+          close();
+          this.reload();
+          return;
+        }
+        const [fieldError] = problem.errors ?? [];
+        showError(
+          fieldError ? { ...problem, code: fieldError.code, args: fieldError.args } : problem,
+        );
+      },
+      close,
+    );
+  }
+
+  /** The entrance of today on the spot chosen, or on each spot still to enter: one call per spot. */
+  protected reportEntrance(): void {
+    const choice = this.idEntranceChoice();
+    const idLines =
+      choice === ALL_SPOTS
+        ? this.entranceLines().flatMap(({ id }) => (id === null ? [] : [id]))
+        : choice === null
+          ? []
+          : [choice];
+    if (!idLines.length) {
+      return;
+    }
+    this.run(
+      (idReservation) =>
+        from(idLines).pipe(
+          concatMap((idLine) => this.reservations.reportEntrance(idReservation, idLine)),
+          last(),
+        ),
+      (problem) => this.entranceError.set(problem),
+      () => this.isEntranceAsked.set(false),
+    );
+  }
+
+  protected checkOut(): void {
+    this.run(
+      this.reservations.checkOut,
+      (problem) => this.checkOutError.set(problem),
+      () => this.isCheckOutAsked.set(false),
+    );
+  }
+
+  private run(
+    call: (idReservation: string) => Observable<Reservation>,
+    showError: (problem: ApiProblem) => void,
+    done?: () => void,
+  ): void {
+    const idReservation = this.idReservation();
+    if (idReservation === null || this.isActing() || this.isSaving()) {
+      return;
+    }
+    this.isActing.set(true);
+    this.acting?.unsubscribe();
+    this.acting = call(idReservation).subscribe({
+      next: (reservation) => {
+        this.showAction(reservation);
+        this.isActing.set(false);
+        done?.();
+      },
+      error: (error: unknown) => {
+        const problem = toApiProblem(error);
+        this.isActing.set(false);
+        showError(problem);
+        if (
+          problem.status === HttpStatusCode.NotFound ||
+          problem.status === HttpStatusCode.Conflict
+        ) {
+          this.reload();
+        }
+      },
+    });
+  }
+
+  /** The booking after check-in or check-out, with the changes not saved yet still in the form. */
+  private showAction(reservation: Reservation): void {
+    const draft = this.hasUnsavedChanges() ? this.draft() : null;
+    this.show(reservation);
+    if (draft) {
+      this.draft.set(draft);
+    }
   }
 
   private load(idReservation: string, isAmountsDenied: boolean): Subscription {
@@ -516,8 +998,6 @@ function draftOf(reservation: Reservation): ReservationDetailDraft {
   const amounts = reservation.amounts;
   const spotDays = new Set(reservation.lines.flatMap(({ from, to }) => [from, to]));
   return {
-    isCheckedIn: !!reservation.checkedInAt,
-    isCheckedOut: !!reservation.checkedOutAt,
     hasMarketingConsent: customer?.marketingConsent === MarketingConsent.Granted,
     isGeneric: customer === null,
     fullName: customer?.fullName ?? null,

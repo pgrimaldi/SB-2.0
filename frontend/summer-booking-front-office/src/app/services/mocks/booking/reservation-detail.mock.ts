@@ -2,6 +2,7 @@ import { HttpEvent, HttpRequest, HttpResponse } from '@angular/common/http';
 import { Observable, delay, of } from 'rxjs';
 import { isEmailAddress } from '../../../components/shared/forms/validators';
 import { Reservation } from '../../../entities/bookings/reservation';
+import { ReservationAdjustment } from '../../../entities/bookings/reservation-adjustment';
 import { ReservationDetailCustomer } from '../../../entities/bookings/reservation-detail-customer';
 import { ReservationDetailLine } from '../../../entities/bookings/reservation-detail-line';
 import { ReservationDetailService } from '../../../entities/bookings/reservation-detail-service';
@@ -15,6 +16,7 @@ import {
   AgreementBookingFilter,
   BookingTypologyFilter,
 } from '../../../entities/database/existing-booking-filters';
+import { AdjustmentType } from '../../../entities/enums/adjustment-type';
 import { BookingChannel } from '../../../entities/enums/booking-channel';
 import { CustomerTag } from '../../../entities/enums/customer-tag';
 import { DayPart } from '../../../entities/enums/day-part';
@@ -30,6 +32,7 @@ import { ReservationServiceKind } from '../../../entities/enums/reservation-serv
 import { ReservationStatus } from '../../../entities/enums/reservation-status';
 import { ApiErrorCode } from '../../../entities/errors/api-error-codes';
 import { LedgerEntry } from '../../../entities/payment/ledger-entry';
+import { utcDayStart } from '../../../behaviours/dates/date-periods';
 import { ifMatchOf } from '../../api/versions/version-headers';
 import { isAuthorized, unauthorized } from '../auth/auth.mock';
 import {
@@ -43,6 +46,8 @@ import {
 } from '../database/database.mock';
 import { MockFieldError, problem } from '../errors/problem.mock';
 import { DEMO_PROPERTY } from '../properties/properties.mock';
+import { codeDiscountOf } from '../vouchers/vouchers.mock';
+import { bookedOccupants } from './booking-map.mock';
 import { GROUPS } from './groups.mock';
 import { bookingOf, filterDataOf } from './reservations.mock';
 
@@ -73,6 +78,16 @@ function instantOf(time: number): string {
 
 function round(amount: number): number {
   return Math.round(amount * 100) / 100;
+}
+
+/** What a manual discount or a surcharge is worth on the subtotal, as the backend. */
+function amountOf(adjustment: ReservationAdjustment | null, subtotal: number): number {
+  if (!adjustment?.value) {
+    return 0;
+  }
+  return adjustment.type === AdjustmentType.Percentage
+    ? round((subtotal * adjustment.value) / 100)
+    : adjustment.value;
 }
 
 function rowOf(idReservation: string): ReservationRow | null {
@@ -466,7 +481,21 @@ function savedOf(current: Reservation, body: SaveReservationRequest): Reservatio
   const customer = body.customer;
   const now = new Date().toISOString();
   const amounts = current.amounts;
-  const total = body.priceOverride ?? amounts?.subtotal ?? null;
+  const subtotal = amounts?.subtotal ?? 0;
+  const codeDiscount = !body.discountCode
+    ? 0
+    : body.discountCode === amounts?.discountCode
+      ? (amounts.codeDiscount ?? 0)
+      : (codeDiscountOf(body.discountCode, subtotal) ?? 0);
+  const manualDiscountAmount = Math.min(
+    amountOf(body.manualDiscount, subtotal),
+    Math.max(0, subtotal - codeDiscount),
+  );
+  const surchargeAmount = amountOf(body.surcharge, subtotal);
+  const total = amounts
+    ? (body.priceOverride ??
+      Math.max(0, round(subtotal - codeDiscount - manualDiscountAmount + surchargeAmount)))
+    : null;
   return {
     ...current,
     isSeasonal: body.seasonal,
@@ -489,6 +518,12 @@ function savedOf(current: Reservation, body: SaveReservationRequest): Reservatio
             },
     amounts: amounts && {
       ...amounts,
+      discountCode: body.discountCode,
+      codeDiscount,
+      manualDiscount: body.manualDiscount,
+      manualDiscountAmount,
+      surcharge: body.surcharge,
+      surchargeAmount,
       priceOverride: body.priceOverride,
       total,
       balanceDue: total === null ? amounts.balanceDue : round(total - (amounts.paid ?? 0)),
@@ -561,9 +596,105 @@ export const saveReservationMock = (
   if (customer && !customer.isGeneric && !customer.customerId && !customer.fullName?.trim()) {
     return problem(request, 422, ApiErrorCode.BookingCustomerNameRequired);
   }
+  const amounts = current.amounts;
+  if (
+    amounts &&
+    body.discountCode &&
+    body.discountCode !== amounts.discountCode &&
+    codeDiscountOf(body.discountCode, amounts.subtotal ?? 0) === null
+  ) {
+    return problem(request, 422, ApiErrorCode.PricingDiscountNotValid);
+  }
   const saved = savedOf(current, body);
   savedReservations.set(idReservation, saved);
   return of(new HttpResponse({ status: 200, url: request.url, body: saved })).pipe(delay(600));
+};
+
+/**
+ * `POST /api/booking/reservations/{id}/check-in` and `/check-out`, as the backend: the check-in keeps its
+ * first time, the check-out sets the check-in too when it is missing; a new version. 404
+ * `booking.reservation_not_found` for a booking not there or in the trash, 409
+ * `booking.reservation_cancelled` for a cancelled one; 401 without a valid access token.
+ */
+function checkMock(
+  request: HttpRequest<unknown>,
+  idReservation: string,
+  isCheckOut: boolean,
+): Observable<HttpEvent<unknown>> {
+  if (!isAuthorized(request)) {
+    return unauthorized(request);
+  }
+  const row = UUID.test(idReservation) ? rowOf(idReservation) : null;
+  if (!row || trashedBookings.has(idReservation)) {
+    return problem(request, 404, ApiErrorCode.BookingReservationNotFound);
+  }
+  const current = currentReservationOf(row);
+  if (current.status === ReservationStatus.Cancelled) {
+    return problem(request, 409, ApiErrorCode.BookingReservationCancelled);
+  }
+  const now = new Date().toISOString();
+  const checked: Reservation = {
+    ...current,
+    checkedInAt: current.checkedInAt ?? now,
+    checkedOutAt: isCheckOut ? now : current.checkedOutAt,
+    version: (current.version ?? 0) + 1,
+  };
+  savedReservations.set(idReservation, checked);
+  return of(new HttpResponse({ status: 200, url: request.url, body: checked })).pipe(delay(400));
+}
+
+export const checkInMock = (
+  request: HttpRequest<unknown>,
+  idReservation: string,
+): Observable<HttpEvent<unknown>> => checkMock(request, idReservation, false);
+
+export const checkOutMock = (
+  request: HttpRequest<unknown>,
+  idReservation: string,
+): Observable<HttpEvent<unknown>> => checkMock(request, idReservation, true);
+
+/**
+ * `POST /api/booking/reservations/{id}/entrances` (`{ lineId }`), as the backend: the entrance of today
+ * on a spot of the booking, a line of its page or of the map mock; the version stays. 404
+ * `booking.reservation_not_found` for a booking not there or in the trash, 409
+ * `booking.reservation_cancelled` for a cancelled one, 404 `booking.line_not_found` for a spot not of
+ * the booking, 422 `booking.day_not_in_reservation` when today is not one of its days.
+ */
+export const entranceMock = (
+  request: HttpRequest<unknown>,
+  idReservation: string,
+): Observable<HttpEvent<unknown>> => {
+  if (!isAuthorized(request)) {
+    return unauthorized(request);
+  }
+  const row = UUID.test(idReservation) ? rowOf(idReservation) : null;
+  if (!row || trashedBookings.has(idReservation)) {
+    return problem(request, 404, ApiErrorCode.BookingReservationNotFound);
+  }
+  const current = currentReservationOf(row);
+  if (current.status === ReservationStatus.Cancelled) {
+    return problem(request, 409, ApiErrorCode.BookingReservationCancelled);
+  }
+  const idLine = (request.body as { lineId?: unknown } | null)?.lineId;
+  const today = utcDayStart(new Date()).slice(0, 10);
+  const line = current.lines.find(({ id }) => id === idLine);
+  const isMapLine = bookedOccupants(today).some(
+    ({ reservationId, lineId }) => reservationId === idReservation && lineId === idLine,
+  );
+  if (!line && !isMapLine) {
+    return problem(request, 404, ApiErrorCode.BookingLineNotFound);
+  }
+  if (line && !(String(line.from) <= today && today <= String(line.to))) {
+    return problem(request, 422, ApiErrorCode.BookingDayNotInReservation);
+  }
+  const entered: Reservation = {
+    ...current,
+    lines: current.lines.map((reservationLine) =>
+      reservationLine.id === idLine ? { ...reservationLine, enteredToday: true } : reservationLine,
+    ),
+  };
+  savedReservations.set(idReservation, entered);
+  return of(new HttpResponse({ status: 200, url: request.url, body: entered })).pipe(delay(400));
 };
 
 /**

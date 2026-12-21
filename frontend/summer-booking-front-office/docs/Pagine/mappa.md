@@ -250,8 +250,15 @@ Rotta `/beachmap` · vista `views/beachmap/` (`Beachmap`, `app-beachmap`). È la
   dell'utente `beach_booking_dog`, `_disabled`, `_baby`, `_smoking`, `_lock`, `_question`, `_exclamation`, `_check`,
   `_cross`, `_arrow_up` e `_parking.svg`): ci sono sempre tutte, accese quelle di `customerTags` della prenotazione.
 - "Apri prenotazione" apre la pagina della prenotazione come la voce del menu della postazione (`(openReservation)` di
-  `app-booking-panel`, con l'id della prenotazione). "Cosa vuoi fare?", "Scheda cliente", "Segnala ingresso", le matite
-  di Dal, al e Saldo finale e le icone per ora non fanno niente (vedi "Pagina Mappa" in `docs/TODO.md`).
+  `app-booking-panel`, con l'id della prenotazione). "Cosa vuoi fare?", "Scheda cliente", le matite di Dal, al e Saldo
+  finale e le icone per ora non fanno niente (vedi "Pagina Mappa" in `docs/TODO.md`).
+- "Segnala ingresso" segna che il cliente è entrato oggi sulla postazione cliccata: il pannello lo dice con
+  `(reportEntrance)` e la Mappa chiama `POST /api/booking/reservations/{id}/entrances` con `{ lineId }`, l'`idLine`
+  della postazione cliccata (`ReservationsService.reportEntrance`). È attivo con `bookings.checkin` quando oggi è fra
+  i giorni della riga e l'ingresso di oggi non è ancora segnato: lo dice `enteredToday` dell'occupante quando la mappa
+  mostra oggi, o una segnalazione già riuscita dalla pagina. Durante la chiamata ha lo spinner; dopo resta spento. Gli
+  errori vanno in `app-alert-popup`; con un 404 o un 409 (riga o prenotazione che non c'è più, prenotazione
+  cancellata) la Mappa rilegge anche il giorno.
 - Testi `management.beachmap.booking_panel.*`; icone dei riquadri `Beachmap_Customer`, `_Package`, `_Bar`,
   `_Services`, `_Hourly`, `_Agreement` e `_Group.svg`.
 
@@ -290,3 +297,4 @@ Rotta `/beachmap` · vista `views/beachmap/` (`Beachmap`, `app-beachmap`). È la
   `GET /api/booking/map` e `GET /api/booking/map/reservations` vogliono `bookings.read`: chi non li ha vede il messaggio
   di   `auth.forbidden`, senza Riprova. Il saldo da pagare (`balanceDue`) e gli importi del pannello (`amounts` e
   `amount` di righe, articoli e servizi) arrivano solo a chi ha anche `bookings.amounts`.
+- "Segnala ingresso" del pannello è spento senza `bookings.checkin`.

@@ -846,6 +846,58 @@ File (binario), non JSON.
 | `receiptsVoided` | number (intero, non letto) |
 | `receiptsVoidPending` | number (intero, non letto) |
 
+### POST `/api/booking/reservations/renew`
+
+**Payload JSON**
+
+```json
+{
+  "ids": "string[] (UUID, da 1 a 300)"
+}
+```
+
+**Response JSON**
+
+```json
+{
+  "succeeded": [
+    {
+      "sourceId": "string (UUID, la prenotazione rinnovata; non letto)",
+      "reservationId": "string (UUID, la prenotazione nuova; non letto)",
+      "bookingNumber": "string (non letto)",
+      "total": "number o null (null senza bookings.amounts; non letto)"
+    }
+  ],
+  "failed": [
+    {
+      "id": "string (UUID)",
+      "code": "string",
+      "args": "object o null (non letto)"
+    }
+  ]
+}
+```
+
+**Payload tabella**
+
+| Campo | Tipo |
+|---|---|
+| `ids` | string[] (UUID, da 1 a 300) |
+
+**Response tabella**
+
+| Campo | Tipo |
+|---|---|
+| `succeeded[]` | RenewedDto[] (array di oggetti, anche vuoto; se ne legge solo il numero) |
+| `succeeded[].sourceId` | string (UUID, la prenotazione rinnovata; non letto) |
+| `succeeded[].reservationId` | string (UUID, la prenotazione nuova; non letto) |
+| `succeeded[].bookingNumber` | string (non letto) |
+| `succeeded[].total` | number o null (null senza bookings.amounts; non letto) |
+| `failed[]` | BulkFailure[] (array di oggetti, anche vuoto) |
+| `failed[].id` | string (UUID) |
+| `failed[].code` | string |
+| `failed[].args` | object o null (non letto) |
+
 ### POST `/api/booking/groups/group-combobox`
 
 **Payload JSON**
@@ -875,6 +927,36 @@ Nessun payload.
 | `[].value` | string |
 
 ### POST `/api/catalog/discounts/discount-combobox`
+
+**Payload JSON**
+
+Nessun payload.
+
+**Response JSON**
+
+```json
+[
+  {
+    "id": "string (UUID)",
+    "value": "string"
+  }
+]
+```
+
+**Payload tabella**
+
+Nessun payload.
+
+**Response tabella**
+
+| Campo | Tipo |
+|---|---|
+| `[].id` | string (UUID) |
+| `[].value` | string |
+
+## Dettaglio prenotazione
+
+### POST `/api/catalog/discounts/discount-code-combobox`
 
 **Payload JSON**
 
@@ -1658,6 +1740,66 @@ Nessun payload.
 | `moves[].toSectorName` | string \| null |
 | `moves[].movedAt` | string (ISO 8601, UTC) |
 | `version` | number (intero) |
+
+### POST `/api/booking/reservations/{id}/check-in`
+
+**Payload JSON**
+
+Nessun corpo: l'id della prenotazione va nell'indirizzo.
+
+**Response JSON**
+
+Lo stesso corpo di GET `/api/booking/reservations/{id}`.
+
+**Payload tabella**
+
+Nessun corpo: l'id della prenotazione va nell'indirizzo.
+
+**Response tabella**
+
+Lo stesso corpo di GET `/api/booking/reservations/{id}`.
+
+### POST `/api/booking/reservations/{id}/check-out`
+
+**Payload JSON**
+
+Nessun corpo: l'id della prenotazione va nell'indirizzo.
+
+**Response JSON**
+
+Lo stesso corpo di GET `/api/booking/reservations/{id}`.
+
+**Payload tabella**
+
+Nessun corpo: l'id della prenotazione va nell'indirizzo.
+
+**Response tabella**
+
+Lo stesso corpo di GET `/api/booking/reservations/{id}`.
+
+### POST `/api/booking/reservations/{id}/entrances`
+
+**Payload JSON**
+
+```json
+{
+  "lineId": "string (UUID)"
+}
+```
+
+**Response JSON**
+
+Lo stesso corpo di GET `/api/booking/reservations/{id}`.
+
+**Payload tabella**
+
+| Campo | Tipo |
+|---|---|
+| `lineId` | string (UUID) |
+
+**Response tabella**
+
+Lo stesso corpo di GET `/api/booking/reservations/{id}`.
 
 ### GET `/api/payment/reservations/{id}/entries`
 

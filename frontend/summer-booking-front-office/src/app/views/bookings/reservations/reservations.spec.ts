@@ -5,10 +5,11 @@ import { By } from '@angular/platform-browser';
 import { MATERIAL_ANIMATIONS, provideNativeDateAdapter } from '@angular/material/core';
 import { Router, provideRouter } from '@angular/router';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
-import { of, throwError } from 'rxjs';
+import { Observable, of, throwError } from 'rxjs';
 import { AuthBehaviour } from '../../../behaviours/auth/auth.behaviour';
 import { FileDownloadBehaviour } from '../../../behaviours/files/file-download.behaviour';
 import { ReservationFiltersPopup } from '../../../components/management/bookings/reservation-filters-popup/reservation-filters-popup';
+import { RenewResult } from '../../../entities/bookings/renew-result';
 import { PaymentStatusFilter } from '../../../entities/database/existing-booking-filters';
 import { PaymentStatus } from '../../../entities/enums/payment-status';
 import { TrashOrigin } from '../../../entities/enums/trash-origin';
@@ -24,6 +25,9 @@ describe('Reservations', () => {
       of({ total: 1, rows: [{ idBooking: 'b1', customerName: 'Cliente', paymentStatus }] }),
     );
     const deleteReservations = vi.fn(() => of(result));
+    const renewReservations = vi.fn((): Observable<RenewResult> =>
+      of({ succeeded: [], failed: result.failed }),
+    );
     const exportBookingList = vi.fn(() => of(new HttpResponse({ body: new Blob(['file']) })));
     const combobox = vi.fn(() => of([]));
     TestBed.configureTestingModule({
@@ -37,6 +41,7 @@ describe('Reservations', () => {
           useValue: {
             bookingList,
             deleteReservations,
+            renewReservations,
             exportBookingList,
             agreementPartnerCombobox: combobox,
             groupCombobox: combobox,
@@ -54,6 +59,7 @@ describe('Reservations', () => {
       page: fixture.componentInstance,
       bookingList,
       deleteReservations,
+      renewReservations,
       exportBookingList,
     };
   };
@@ -156,6 +162,92 @@ describe('Reservations', () => {
     expect(bookingList).toHaveBeenCalledTimes(1);
     expect(page['idSelectedBookings']()).toEqual(['b3']);
     expect(document.querySelector('.alert__popup')).not.toBeNull();
+  });
+
+  it('should renew one booking or the chosen ones only once confirmed, asking in the singular or the plural, then say which could not and read the table again', async () => {
+    const { fixture, page, bookingList, renewReservations } = await setup({
+      succeeded: [],
+      failed: [{ id: 'b2', code: ApiErrorCode.BookingAlreadyRenewed }],
+    });
+    const title = () => document.querySelector('.confirm__popup__title')?.textContent?.trim();
+    const buttons = () => [
+      ...document.querySelectorAll<HTMLButtonElement>('.confirm__popup__actions button'),
+    ];
+    page['askRenew'](['b1']);
+    await fixture.whenStable();
+    expect(title()).toBe('management.bookings.reservations.renew_popup.one');
+    buttons()[0].click();
+    await fixture.whenStable();
+    expect(renewReservations).not.toHaveBeenCalled();
+
+    page['idSelectedBookings'].set(['b1', 'b2', 'b3']);
+    page['askRenew'](['b1', 'b2']);
+    await fixture.whenStable();
+    expect(title()).toBe('management.bookings.reservations.renew_popup.many');
+    bookingList.mockClear();
+    buttons().at(-1)!.click();
+    await fixture.whenStable();
+    expect(renewReservations).toHaveBeenCalledExactlyOnceWith(['b1', 'b2']);
+    expect(bookingList).toHaveBeenCalledTimes(1);
+    expect(page['idSelectedBookings']()).toEqual(['b3']);
+    expect(document.querySelectorAll('.failure__popup__lines li')).toHaveLength(1);
+  });
+
+  it('should say the renewal went well when all were renewed, and how many when only some were', async () => {
+    const { fixture, page, renewReservations } = await setup({ succeeded: [], failed: [] });
+    const renewed = {
+      sourceId: 'b1',
+      reservationId: 'n1',
+      bookingNumber: 'LDM-0043',
+      total: null,
+    };
+    const renew = async () => {
+      page['askRenew'](['b1', 'b2']);
+      await fixture.whenStable();
+      [...document.querySelectorAll<HTMLButtonElement>('.confirm__popup__actions button')]
+        .at(-1)!
+        .click();
+      await fixture.whenStable();
+    };
+    renewReservations.mockReturnValueOnce(
+      of({ succeeded: [renewed, { ...renewed, sourceId: 'b2' }], failed: [] }),
+    );
+    await renew();
+    expect(document.querySelector('.centered__message__popup')).not.toBeNull();
+    expect(document.querySelector('.failure__popup')).toBeNull();
+
+    document.querySelector('.cdk-overlay-container')?.replaceChildren();
+    renewReservations.mockReturnValueOnce(
+      of({
+        succeeded: [renewed],
+        failed: [{ id: 'b2', code: ApiErrorCode.BookingAlreadyRenewed }],
+      }),
+    );
+    await renew();
+    expect(document.querySelector('.failure__popup__text')).not.toBeNull();
+    expect(document.querySelectorAll('.failure__popup__lines li')).toHaveLength(1);
+  });
+
+  it('should say the whole renewal failed with the message of the backend and no list', async () => {
+    const { fixture, page, renewReservations } = await setup({ succeeded: [], failed: [] });
+    renewReservations.mockReturnValueOnce(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 422,
+            error: { status: 422, code: ApiErrorCode.BookingNextSeasonMissing },
+          }),
+      ),
+    );
+    page['askRenew'](['b1', 'b2']);
+    await fixture.whenStable();
+    [...document.querySelectorAll<HTMLButtonElement>('.confirm__popup__actions button')]
+      .at(-1)!
+      .click();
+    await fixture.whenStable();
+
+    expect(document.querySelector('.failure__popup__text')?.textContent?.trim()).toBeTruthy();
+    expect(document.querySelector('.failure__popup__lines')).toBeNull();
   });
 
   it('should cancel a paid booking refunding the payments and voiding the receipts with "Annulla le transazioni"', async () => {

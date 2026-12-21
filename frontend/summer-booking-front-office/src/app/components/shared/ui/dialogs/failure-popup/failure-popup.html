@@ -1,0 +1,25 @@
+<ng-template #content>
+  <div class="failure__popup">
+    @if (icons().list[1]; as icon) {
+      @if (icons().material) {
+        <mat-icon class="failure__popup__icon">{{ icon }}</mat-icon>
+      } @else {
+        <img class="failure__popup__icon" [src]="icon" width="32" height="32" alt="" />
+      }
+    }
+    <h2 class="failure__popup__title">{{ title() }}</h2>
+    @if (text()) {
+      <p class="failure__popup__text">{{ text() }}</p>
+    }
+    @if (lines().length) {
+      <ul class="failure__popup__lines">
+        @for (line of lines(); track $index) {
+          <li>{{ line }}</li>
+        }
+      </ul>
+    }
+    <app-button [appearance]="ButtonAppearance.Light" [isFullWidth]="true" (clicked)="close()">
+      {{ texts()?.close }}
+    </app-button>
+  </div>
+</ng-template>

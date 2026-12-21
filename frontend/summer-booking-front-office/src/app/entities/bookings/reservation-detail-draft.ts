@@ -3,8 +3,6 @@ import { PaymentMode } from '../enums/payment-mode';
 import { ReservationSpotDraft } from './reservation-spot-draft';
 
 export class ReservationDetailDraft {
-  isCheckedIn = false;
-  isCheckedOut = false;
   hasMarketingConsent = false;
   isGeneric = false;
   fullName: string | null = null;

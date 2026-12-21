@@ -19,17 +19,16 @@ push su GitHub (branch dell'ambiente)
 
 Tutte le istruzioni di build e deploy stanno nel file versionato `buildspec.yml`. La pipeline non contiene comandi propri: prende il codice e avvia CodeBuild.
 
-Nomi usati in DEV (per un nuovo ambiente sostituire `dev` con il nome dell'ambiente):
+**DEV oggi.** L'ambiente DEV lo gestisce il collega del backend con un template (stack): non c'è una CodePipeline e il frontend si rilascia avviando una build del progetto CodeBuild `sb-dev-frontend`. Buildspec e variabili di quel progetto stanno nel template: se si cambiano in console tornano indietro al primo aggiornamento dello stack, quindi le modifiche si chiedono a lui.
 
-| Risorsa | Nome DEV |
+| Cosa | DEV |
 |---|---|
-| Pipeline | `summer-booking-frontend-dev` |
-| Progetto CodeBuild | `summer-booking-front-office-dev` |
-| Ruolo della build | `codebuild-summer-booking-front-office-dev-service-role` |
-| Ruolo della pipeline | `AWSCodePipelineServiceRole-eu-north-1-summer-booking-frontend-d` |
-| Regione | `eu-north-1` (Europa - Stoccolma) |
+| Progetto CodeBuild | `sb-dev-frontend` (nessuna pipeline) |
+| Dominio dell'app | `d3l8khvi9iinvt.cloudfront.net` |
+| Dominio dei media del backend | `d32slpu4ia5f5q.cloudfront.net` |
+| Segreto della chiave Google Maps | `summerbooking/dev/frontend/google-maps`, regione `eu-south-1` |
 
-Nome del bucket e ID della distribuzione sono nelle variabili d'ambiente del progetto CodeBuild.
+I passi da 1 a 7 restano la guida per creare un ambiente da zero (pipeline, progetto, ruoli, `buildspec.yml` del repository).
 
 ## 1. Bucket S3
 
@@ -80,14 +79,14 @@ Lasciare **CORS disabilitato**: questa distribuzione serve il frontend statico e
 La build non mette script né stili inline in `index.html` (`optimization.styles.inlineCritical: false` in `angular.json`). La policy consente gli script del nostro dominio e dei soli due host necessari al caricamento di Google Maps, senza `'unsafe-inline'` o `'unsafe-eval'` negli script. Valore completo dell'header `Content-Security-Policy`, su una riga:
 
 ```text
-default-src 'self'; script-src 'self' https://maps.googleapis.com https://maps.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://maps.googleapis.com https://mapsresources-pa.googleapis.com https://maps.gstatic.com https://fonts.googleapis.com https://fonts.gstatic.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
+default-src 'self'; script-src 'self' https://maps.googleapis.com https://maps.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https://d32slpu4ia5f5q.cloudfront.net https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://d32slpu4ia5f5q.cloudfront.net https://maps.googleapis.com https://mapsresources-pa.googleapis.com https://maps.gstatic.com https://fonts.googleapis.com https://fonts.gstatic.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
 ```
 
-I domini di Google servono alla mappa della tab Media di Informazioni stabilimento (Maps JavaScript API). La configurazione è basata sulla [guida CSP di Google Maps](https://developers.google.com/maps/documentation/javascript/content-security-policy) e sull'[elenco dei domini Maps](https://developers.google.com/maps/domains), limitando gli script a `maps.googleapis.com` e `maps.gstatic.com` e le connessioni ai cinque host espliciti sopra. I caratteri jolly restano solo nelle origini delle immagini; `blob:` è consentito ai worker e alle immagini, non agli script. Questa allowlist non equivale a una CSP strict con nonce: eventuali nuovi domini o richieste di `eval` vanno valutati prima di aggiungere eccezioni.
+I domini di Google servono alla mappa della tab Media di Informazioni stabilimento (Maps JavaScript API). La configurazione è basata sulla [guida CSP di Google Maps](https://developers.google.com/maps/documentation/javascript/content-security-policy) e sull'[elenco dei domini Maps](https://developers.google.com/maps/domains), limitando gli script a `maps.googleapis.com` e `maps.gstatic.com` e le connessioni agli host espliciti sopra. I caratteri jolly restano solo nelle origini delle immagini; `blob:` è consentito ai worker e alle immagini, non agli script. Questa allowlist non equivale a una CSP strict con nonce: eventuali nuovi domini o richieste di `eval` vanno valutati prima di aggiungere eccezioni.
 
 `fonts.googleapis.com` deve essere in `style-src` e `connect-src`, `fonts.gstatic.com` in `font-src` e `connect-src`: il service worker Angular inoltra le richieste tramite `fetch()`, che è controllato da `connect-src` anche quando la risorsa richiesta è un foglio CSS o un font. Autorizzare solo stili e font non basta quando interviene il worker; lo stesso vale per le immagini (vedi "Foto e file"). Riferimento: [MDN, direttiva connect-src](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/connect-src).
 
-**Foto e file**. `blob:` in `img-src` serve alle anteprime delle immagini scelte e non ancora caricate (immagine dei servizi, sfondo della mappa): sono indirizzi creati dalla pagina, validi solo lì. Le foto, le icone e gli altri file del backend hanno gli indirizzi di `Storage:PublicBaseUrls` (backend): se sono su un altro dominio, quel dominio va in `img-src` **e** in `connect-src`, perché il service worker scarica le immagini con `fetch`. I PDF si aprono in una nuova scheda e i file scaricati passano da `/api`: non richiedono direttive. Il frontend accetta solo link `https` o del nostro dominio.
+**Foto e file**. `blob:` in `img-src` serve alle anteprime delle immagini scelte e non ancora caricate (immagine dei servizi, sfondo della mappa): sono indirizzi creati dalla pagina, validi solo lì. Le foto, le icone e gli altri file del backend hanno gli indirizzi di `Storage:PublicBaseUrls` (backend): se sono su un altro dominio, quel dominio va in `img-src` **e** in `connect-src`, perché il service worker scarica le immagini con `fetch`. In DEV sono sulla distribuzione dei media `https://d32slpu4ia5f5q.cloudfront.net`, che per questo è in tutte e due le direttive; in un altro ambiente va messo il suo dominio dei media. I PDF si aprono in una nuova scheda e i file scaricati passano da `/api`: non richiedono direttive. Il frontend accetta solo link `https` o del nostro dominio.
 
 Si attiva in due fasi, prima su DEV e poi su PROD:
 
@@ -98,7 +97,9 @@ Si attiva in due fasi, prima su DEV e poi su PROD:
 
 La policy permette il nostro dominio e le origini Google elencate: un servizio esterno futuro (API su un altro dominio, pagamenti, analytics, altri font) va aggiunto alla direttiva giusta (es. `connect-src`) prima di usarlo, solo con i domini indicati dalla sua documentazione, ripassando dalla fase Report-Only e verificando anche il service worker. Non aggiungere `*`, `https:` o `'unsafe-eval'` come soluzione generica a un blocco. Il valore della CSP in CloudFront non può superare 1783 caratteri. Decisioni e punti ancora aperti (Trusted Types, raccolta dei report) sono in `SECURITY_TODO.md`.
 
-Per modificare una policy esistente: **CloudFront → Policies → Response headers → summerbooking-dev-frontoffice-security-headers → Edit → Security headers → Content-Security-Policy**. Sostituire il valore completo, mantenere **Origin override** attivo e salvare. È una modifica CloudFront: non richiede commit o nuova build; se la policy è già associata al comportamento corretto, non richiede invalidazione della cache.
+In DEV la CSP attiva è quella sopra. Prima di cambiarla in console chiedere al collega se la policy è nel template dello stack, come la build: in quel caso una modifica in console tornerebbe indietro.
+
+Per modificare una policy esistente: **CloudFront → Policies → Response headers → la policy dell'ambiente → Edit → Security headers → Content-Security-Policy**. Sostituire il valore completo, mantenere **Origin override** attivo e salvare. È una modifica CloudFront: non richiede commit o nuova build; se la policy è già associata al comportamento corretto, non richiede invalidazione della cache.
 
 #### Verifica della CSP con il service worker
 
@@ -212,6 +213,8 @@ Console **Strumenti per sviluppatori** → **Impostazioni** → **Connessioni** 
 
 ## 5. Pipeline e progetto CodeBuild
 
+In DEV non c'è una pipeline: il progetto `sb-dev-frontend` è nel template dello stack (vedi "DEV oggi"). Questa sezione serve a creare un ambiente da zero.
+
 Console **CodePipeline** → **Crea pipeline** → **Crea pipeline personalizzata**:
 
 - tipo **V2**;
@@ -264,9 +267,21 @@ Non aggiungere uno stage Deploy: il caricamento su S3 lo fa già la build.
 
 La chiave non è scritta nei file `environment`: CodeBuild la legge da Secrets Manager e la passa al compilatore Angular attraverso `--define`, senza generare file sorgenti con il valore. Non viene stampata dallo script di build. **Rimane visibile nel bundle e nelle richieste del browser**: Secrets Manager evita di versionarla, non la rende segreta sul client. In Google Cloud sono obbligatorie entrambe le restrizioni: siti web autorizzati e sola **Maps JavaScript API**; usare chiavi separate per ambiente, quote e avvisi di budget.
 
-1. Nella regione del progetto CodeBuild creare un segreto di tipo **Other type of secret**, con proprietà JSON `GOOGLE_MAPS_API_KEY_DEV` e valore della nuova chiave; cifratura predefinita `aws/secretsmanager`. Nome DEV: `summerbooking/dev/frontend/google-maps`.
-2. Nel progetto CodeBuild aggiungere una variabile: nome **`GOOGLE_MAPS_API_KEY_DEV`**, tipo **Secrets Manager**, valore **`summerbooking/dev/frontend/google-maps:GOOGLE_MAPS_API_KEY_DEV`**. Per un altro ambiente cambiare il nome del segreto. Non usare tipo Testo normale e non incollare il valore nel buildspec.
-3. Al ruolo di servizio **della build**, senza rimuovere i permessi di deploy, aggiungere una policy inline (DEV: `summerbooking-dev-read-google-maps`):
+**In DEV** è già tutto configurato nel template dello stack: il segreto `summerbooking/dev/frontend/google-maps` (regione `eu-south-1`, proprietà `GOOGLE_MAPS_API_KEY_DEV`), la variabile `GOOGLE_MAPS_API_KEY_DEV` di tipo Secrets Manager nel progetto `sb-dev-frontend` e il permesso di lettura per il ruolo della build. Con una chiave valida la build usa `npm run build:codebuild`; con una chiave assente o provvisoria pubblica la build senza mappe e nel log scrive «chiave Google Maps assente o provvisoria». Chi gestisce il frontend può scrivere il segreto ma non rileggerlo, quindi la chiave si cambia dalla AWS CLI.
+
+Per cambiare la chiave in DEV, da PowerShell (in Windows PowerShell 5.1 un JSON scritto nel comando perde le virgolette interne, e resterebbe nella cronologia: per questo passa da un file temporaneo):
+
+1. `notepad "$env:TEMP\gmaps.json"`, scrivere una sola riga `{"GOOGLE_MAPS_API_KEY_DEV":"<chiave>"}`, salvare e chiudere il Blocco note (il comando non aspetta il salvataggio).
+2. `(Get-Item "$env:TEMP\gmaps.json").Length` deve dare 69 (o poco più) con una chiave di 39 caratteri; 0 vuol dire file non salvato.
+3. `aws secretsmanager put-secret-value --profile <profilo> --region eu-south-1 --secret-id summerbooking/dev/frontend/google-maps --secret-string "file://$env:TEMP\gmaps.json"`: risponde con ARN, nome e `VersionId`. Il profilo è quello configurato con `aws configure --profile <profilo>` (l'elenco con `aws configure list-profiles`).
+4. `Remove-Item "$env:TEMP\gmaps.json"`.
+5. Rilasciare il frontend con una build di `sb-dev-frontend` e controllare che nel log non compaia più l'avviso sulla chiave; poi provare la mappa nella tab Media di Informazioni stabilimento.
+
+**Per un nuovo ambiente** (es. PROD):
+
+1. Nella regione del progetto CodeBuild creare un segreto di tipo **Other type of secret**, con proprietà JSON `GOOGLE_MAPS_API_KEY_DEV` e valore della nuova chiave; cifratura predefinita `aws/secretsmanager`. Nome: `summerbooking/<ambiente>/frontend/google-maps`.
+2. Nel progetto CodeBuild aggiungere una variabile: nome **`GOOGLE_MAPS_API_KEY_DEV`**, tipo **Secrets Manager**, valore **`summerbooking/<ambiente>/frontend/google-maps:GOOGLE_MAPS_API_KEY_DEV`** (il nome della variabile resta `GOOGLE_MAPS_API_KEY_DEV` in ogni ambiente, perché lo legge `npm run build:codebuild`). Non usare tipo Testo normale e non incollare il valore nel buildspec.
+3. Al ruolo di servizio **della build**, senza rimuovere i permessi di deploy, aggiungere una policy inline (es. `summerbooking-<ambiente>-read-google-maps`):
 
    ```json
    {
@@ -282,10 +297,10 @@ La chiave non è scritta nei file `environment`: CodeBuild la legge da Secrets M
    ```
 
    L'ARN completo include il suffisso generato da AWS. Con una chiave KMS gestita dal cliente servono anche i relativi permessi di decrittazione; non sono necessari con la chiave predefinita `aws/secretsmanager`.
-4. Pubblicare le modifiche al codice tramite il flusso Git abituale. La build fallisce senza pubblicare se la chiave è assente o malformata. Per PROD configurare un segreto e una chiave propri; impostare anche il Map ID di produzione in `environment.prod.ts`.
+4. Pubblicare le modifiche al codice tramite il flusso Git abituale. Con il `buildspec.yml` del repository la build fallisce senza pubblicare se la chiave è assente o malformata (in DEV il buildspec del template pubblica invece la build senza mappe). Per PROD configurare un segreto e una chiave propri; impostare anche il Map ID di produzione in `environment.prod.ts`.
 5. Dopo il deploy verificare la mappa nella tab Media di Informazioni stabilimento, gli errori nella console Google/browser e la CSP. Solo dopo aver verificato che nessun altro servizio la usi, eliminare la vecchia chiave in Google Cloud. Togliere la stringa dal codice non la revoca: rimane nella cronologia Git e nei bundle precedenti.
 
-In DEV l'unico sito autorizzato per la nuova chiave è `https://d3nn1cfmv1ald2.cloudfront.net/*`. Le normali build senza lo script CodeBuild non ricevono una chiave: l'app funziona ma mostra il messaggio di mappa non disponibile, senza contattare Google. Non aggiungere la chiave a file versionati per aggirare questa scelta.
+In DEV l'unico sito autorizzato per la chiave è `https://d3l8khvi9iinvt.cloudfront.net/*`. Le normali build senza lo script CodeBuild non ricevono una chiave: l'app funziona ma mostra il messaggio di mappa non disponibile, senza contattare Google. Non aggiungere la chiave a file versionati per aggirare questa scelta.
 
 Riferimenti: [CodeBuild e valori da Secrets Manager](https://docs.aws.amazon.com/codebuild/latest/userguide/build-spec-ref.html#build-spec.env.secrets-manager), [permessi sul singolo segreto](https://docs.aws.amazon.com/secretsmanager/latest/userguide/auth-and-access_iam-policies.html), [Angular: sostituzioni di valori in build](https://angular.dev/tools/cli/build-system-migration#build-time-value-replacement-with-define), [Google Maps: protezione delle chiavi](https://developers.google.com/maps/api-security-best-practices).
 
@@ -357,6 +372,8 @@ aws iam put-role-policy --role-name NOME_RUOLO --policy-name NOME_POLICY --polic
 
 ## 7. Cosa fa il deploy (`buildspec.yml`)
 
+In DEV la build usa il buildspec del template dello stack (vedi "DEV oggi"): con una chiave Google Maps valida chiama `npm run build:codebuild`, altrimenti pubblica la build senza mappe. I passi qui sotto descrivono il `buildspec.yml` del repository.
+
 1. **install**: installa la versione di Node indicata in `.nvmrc` ed esegue `npm ci`.
 2. **pre_build**: verifica che `BUILD_CONFIGURATION` sia `dev`, `dev-mockup` o `production` e che `S3_BUCKET`, `CLOUDFRONT_DISTRIBUTION_ID` e `GOOGLE_MAPS_API_KEY_DEV` siano impostate.
 3. **build**: prima `npm run verify` (lint, controllo delle chiavi di traduzione, controllo dei tipi dei test con `tsc -p tsconfig.spec.json --noEmit`, test unitari con `ng test --no-watch`): se una verifica fallisce la build non parte e nel passo successivo non si pubblica nulla, il sito online resta quello precedente. Poi `npm run build:codebuild` controlla la chiave e avvia Angular con la configurazione scelta e il valore Maps definito in build, controllando anche i tipi dell'app e dei template. Le tre configurazioni sono ottimizzate; `dev` e `dev-mockup` usano `environment.dev.ts`, `production` usa `environment.prod.ts`. `dev-mockup` include le API mock (es. login di test); `dev` e `production` sostituiscono `src/app/services/mocks/mock-interceptors.ts` con `mock-interceptors.none.ts` (`fileReplacements` in `angular.json`): il codice dei mock, account di test compreso, non entra nei loro bundle.
@@ -418,6 +435,9 @@ Verificare le prestazioni con Lighthouse in una finestra in incognito: le estens
 | `access-analyzer:ValidatePolicy` … `service control policy` | SCP dell'organizzazione sull'editor IAM | Proseguire comunque, editor visivo o AWS CLI |
 | "Avvia compilazione" da CodeBuild non funziona | Il progetto riceve il codice solo dalla pipeline | Usare **Rilascia modifica** in CodePipeline |
 | Intestazioni di cache assenti | Upload fatto fuori dal `buildspec.yml` | Tutto il deploy deve passare dal progetto CodeBuild |
+| Nel log della build DEV: «chiave Google Maps assente o provvisoria» | Il segreto ha ancora il valore provvisorio o una chiave non valida | Mettere la chiave nel segreto (vedi "Chiave Google Maps tramite Secrets Manager") e rilasciare di nuovo |
+| `aws: … (NoCredentials): Unable to locate credentials` | Le credenziali della CLI sono in un profilo con nome, non in `default` | Aggiungere `--profile <profilo>` al comando (`aws configure list-profiles` mostra i nomi) |
+| `aws: … (ParamValidation) … SecretString, value: 0` | Il file della chiave è vuoto: il comando è partito prima del salvataggio | Salvare il file, controllarne la lunghezza e ripetere |
 
 ## 10. Nuovo ambiente (es. PROD)
 

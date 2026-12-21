@@ -138,6 +138,13 @@
       "spot_unavailable": "Uno o más puestos ya no están libres en los días de la reserva.",
       "version_conflict": "Mientras tanto se ha modificado una reserva: inténtalo de nuevo.",
       "reservation_cancelled": "La reserva está cancelada y no se puede modificar.",
+      "already_renewed": "Una o más reservas ya se han renovado.",
+      "next_season_missing": "Configura primero las fechas de la próxima temporada.",
+      "renewal_outside_next_season": "Una o más reservas, movidas un año, quedan fuera de las fechas de la próxima temporada.",
+      "renewal_period_missing": "En la próxima temporada algunos días de una o más reservas no tienen periodo o precio.",
+      "renewal_package_missing": "El paquete de una o más reservas ya no está en la lista de precios.",
+      "line_not_found": "El puesto ya no forma parte de la reserva.",
+      "day_not_in_reservation": "El día no está entre los días de la reserva.",
       "customer_not_found": "El cliente ya no existe.",
       "customer_blacklisted": "El cliente está en la lista negra.",
       "customer_name_required": "Escribe el nombre del cliente.",
@@ -608,16 +615,46 @@
         "print": "Imprimir",
         "go_to_trash": "Ir a la papelera",
         "open": "Abrir reserva",
+        "renew": "Renovar reserva",
+        "renew_selected": "Renovar selección",
+        "renew_popup": {
+          "one": "¿Renovar para la próxima temporada?",
+          "many": "¿Renovar las {{count}} reservas para la próxima temporada?",
+          "cancel": "No",
+          "confirm": "Sí"
+        },
+        "renew_failure": {
+          "one": "No se puede renovar la reserva",
+          "many": "No se pueden renovar las reservas",
+          "count": "{renewed, plural, one {Renovada # reserva de {total}} other {Renovadas # reservas de {total}}}",
+          "close": "OK",
+          "line": "{{name}}, {{from}} - {{to}}: {{reason}}",
+          "reasons": {
+            "not_found": "ya no existe",
+            "cancelled": "anulada",
+            "already_renewed": "ya renovada",
+            "outside_next_season": "fechas fuera de la próxima temporada",
+            "period_missing": "días sin periodo o precio en la próxima temporada",
+            "package_missing": "el paquete ya no está en la lista de precios",
+            "spot_unavailable": "plaza ocupada en la próxima temporada",
+            "area_full": "zona llena en la próxima temporada"
+          }
+        },
+        "renewed": {
+          "one": "Renovación de la reserva realizada con éxito",
+          "many": "Renovación de las reservas realizada con éxito",
+          "close": "OK"
+        },
         "cancel": {
           "one": {
             "title": "¿Anular la reserva?",
-            "text": "Estás **anulando la reserva de {{name}}**.\nTambién se anulará su solicitud de pago pendiente.\nLa reserva ya está pagada: puedes anular también las transacciones o generar un vale para el cliente.\nLa acción es **irreversible**.",
-            "unpaid_text": "Estás anulando la reserva seleccionada. También se anularán sus solicitudes de pago pendientes. La acción es **irreversible**."
+            "text": "Estás **anulando la reserva de {{name}}**.\nTambién se anulará su solicitud de pago pendiente.\nLa reserva ya está pagada: puedes anular también las transacciones o generar un vale para el cliente.\nLa reserva se podrá restaurar desde la papelera durante 30 días; después la acción será **irreversible**.",
+            "unpaid_text": "Estás anulando la reserva seleccionada. También se anularán sus solicitudes de pago pendientes. La reserva se podrá restaurar desde la papelera durante 30 días; después la acción será **irreversible**."
           },
           "many": {
             "title": "¿Anular las reservas?",
-            "text": "Estás **anulando las reservas seleccionadas**.\nTambién se anularán sus solicitudes de pago pendientes.\nLas reservas seleccionadas ya están pagadas: puedes anular también las transacciones o generar un vale para el cliente.\nLa acción es **irreversible**.",
-            "unpaid_text": "Estás anulando las reservas seleccionadas. También se anularán sus solicitudes de pago pendientes. La acción es **irreversible**."
+            "text": "Estás **anulando las reservas seleccionadas**.\nTambién se anularán sus solicitudes de pago pendientes.\nLas reservas seleccionadas ya están pagadas: puedes anular también las transacciones o generar un vale para el cliente.\nLas reservas se podrán restaurar desde la papelera durante 30 días; después la acción será **irreversible**.",
+            "unpaid_text": "Estás anulando las reservas seleccionadas. También se anularán sus solicitudes de pago pendientes. Las reservas se podrán restaurar desde la papelera durante 30 días; después la acción será **irreversible**."
           },
           "refund": "Anular las transacciones",
           "refund_info": "Al seleccionar esta opción, se reembolsarán, cuando sea posible, todos los pagos ya realizados.",
@@ -635,6 +672,58 @@
         "check_in": "Check-in",
         "check_out": "Check-out",
         "actions": "¿Qué quieres hacer?",
+        "check_out_popup": {
+          "title": "Check-out",
+          "text": "El puesto se liberará de inmediato y la estancia finalizará. Esta acción es irreversible.",
+          "cancel": "Cancelar",
+          "confirm": "Confirmar"
+        },
+        "code_popup": {
+          "title": "Aplicar código de descuento",
+          "code": "Selecciona el código de descuento",
+          "none": "Ningún código",
+          "apply": "Aplicar"
+        },
+        "discount_popup": {
+          "title": "Aplicar descuento manual",
+          "type": "Tipo de descuento",
+          "amount": "Descuento fijo",
+          "percentage": "Descuento porcentual",
+          "value": "Valor del descuento",
+          "apply": "Aplicar"
+        },
+        "surcharge_popup": {
+          "title": "Añadir recargo manual",
+          "type": "Tipo de recargo",
+          "amount": "Recargo fijo",
+          "percentage": "Recargo porcentual",
+          "value": "Valor del recargo",
+          "apply": "Añadir"
+        },
+        "entrance_popup": {
+          "title": "Registrar entrada",
+          "spot": "¿En qué puesto registrar la entrada?",
+          "all": "Todos",
+          "cancel": "Cancelar",
+          "confirm": "Confirmar"
+        },
+        "actions_menu": {
+          "check_in": "Check-in",
+          "check_out": "Check-out",
+          "report_entrance": "Registrar entrada",
+          "show_code": "Ver código de reserva",
+          "send_summary": "Enviar resumen de reserva",
+          "send_payment": "Enviar pago",
+          "split_bill": "Dividir cuenta",
+          "apply_discount_code": "Aplicar código de descuento",
+          "apply_discount": "Aplicar descuento",
+          "add_surcharge": "Añadir recargo",
+          "print": "Imprimir",
+          "history": "Historial",
+          "renew": "Renovar reserva",
+          "cancel": "Cancelar reserva",
+          "entrance_done": "Entrada registrada"
+        },
         "new_booking": "Nueva reserva",
         "customer": {
           "title": "Información del cliente",

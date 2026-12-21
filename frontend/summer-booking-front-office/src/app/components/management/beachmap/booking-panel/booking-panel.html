@@ -65,6 +65,9 @@
         [appearance]="ButtonAppearance.Light"
         [size]="ButtonSize.Small"
         [isFullWidth]="true"
+        [disabled]="!canReportEntrance()"
+        [isLoading]="isReportingEntrance()"
+        (clicked)="reportEntrance.emit()"
       >
         {{ 'management.beachmap.booking_panel.entrance' | translate }}
       </app-button>

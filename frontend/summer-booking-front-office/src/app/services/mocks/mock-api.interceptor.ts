@@ -8,8 +8,12 @@ import {
   bookingListMock,
   deleteReservationsMock,
   exportBookingListMock,
+  renewReservationsMock,
 } from './booking/reservations.mock';
 import {
+  checkInMock,
+  checkOutMock,
+  entranceMock,
   paymentEntriesMock,
   reservationMock,
   saveReservationMock,
@@ -161,6 +165,7 @@ import { saveSharingSettingsMock, sharingSettingsMock } from './sharing/sharing.
 import {
   addVoucherItemMock,
   deleteVoucherItemsMock,
+  discountCodeComboboxMock,
   discountComboboxMock,
   duplicateVoucherItemsMock,
   selectedVoucherItemMock,
@@ -203,6 +208,8 @@ const TARIFF_PERIODS_URL =
 const SECTORS_URL = /^\/catalog\/sectors(?:\/(bulk-delete|bulk-duplicate)|\/([^/]+))?$/;
 const MAP_SPOT_URL = /^\/catalog\/map\/spots\/([^/]+)$/;
 const RESERVATION_URL = /^\/booking\/reservations\/([^/]+)$/;
+const RESERVATION_CHECK_URL = /^\/booking\/reservations\/([^/]+)\/(check-in|check-out)$/;
+const RESERVATION_ENTRANCE_URL = /^\/booking\/reservations\/([^/]+)\/entrances$/;
 const PAYMENT_ENTRIES_URL = /^\/payment\/reservations\/([^/]+)\/entries$/;
 const INVENTORY_ITEM_URL = /^\/catalog\/inventory-items\/([^/]+)$/;
 const EDIT_WAREHOUSE_ITEM_URL = /^\/catalog\/inventory-items\/edit-warehouse-item\/([^/]+)$/;
@@ -535,6 +542,13 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
 
   if (
     request.method === HttpMethod.Post &&
+    request.url === `${environment.apiBaseUrl}/booking/reservations/renew`
+  ) {
+    return renewReservationsMock(request);
+  }
+
+  if (
+    request.method === HttpMethod.Post &&
     request.url === `${environment.apiBaseUrl}/booking/trash/trash-list`
   ) {
     return trashItemListMock(request);
@@ -626,6 +640,23 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
   if (reservation) {
     return reservationMock(request, decodeURIComponent(reservation[1]));
   }
+  const checkedReservation =
+    request.method === HttpMethod.Post && request.url.startsWith(environment.apiBaseUrl)
+      ? RESERVATION_CHECK_URL.exec(request.url.slice(environment.apiBaseUrl.length))
+      : null;
+  if (checkedReservation) {
+    const idReservation = decodeURIComponent(checkedReservation[1]);
+    return checkedReservation[2] === 'check-in'
+      ? checkInMock(request, idReservation)
+      : checkOutMock(request, idReservation);
+  }
+  const enteredReservation =
+    request.method === HttpMethod.Post && request.url.startsWith(environment.apiBaseUrl)
+      ? RESERVATION_ENTRANCE_URL.exec(request.url.slice(environment.apiBaseUrl.length))
+      : null;
+  if (enteredReservation) {
+    return entranceMock(request, decodeURIComponent(enteredReservation[1]));
+  }
   const savedReservation =
     request.method === HttpMethod.Put && request.url.startsWith(environment.apiBaseUrl)
       ? RESERVATION_URL.exec(request.url.slice(environment.apiBaseUrl.length))
@@ -660,6 +691,13 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
     request.url === `${environment.apiBaseUrl}/catalog/discounts/discount-combobox`
   ) {
     return discountComboboxMock(request);
+  }
+
+  if (
+    request.method === HttpMethod.Post &&
+    request.url === `${environment.apiBaseUrl}/catalog/discounts/discount-code-combobox`
+  ) {
+    return discountCodeComboboxMock(request);
   }
 
   if (

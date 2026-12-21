@@ -236,6 +236,23 @@ export const discountComboboxMock = (
   return of(new HttpResponse({ status: 200, url: request.url, body: items })).pipe(delay(150));
 };
 
+/**
+ * `POST /api/catalog/discounts/discount-code-combobox`: the active discounts with a code of the
+ * property of the token, their code as `value`, by code.
+ */
+export const discountCodeComboboxMock = (
+  request: HttpRequest<unknown>,
+): Observable<HttpEvent<unknown>> => {
+  if (!isAuthorized(request)) {
+    return unauthorized(request);
+  }
+  const items: ComboboxItem[] = vouchersOfProperty()
+    .filter(({ isCodeRequired, isEnabled }) => isCodeRequired && isEnabled)
+    .map(({ idVoucher, voucherCode }) => ({ id: idVoucher ?? '', value: voucherCode ?? '' }))
+    .sort((first, second) => naturalOrder(first.value, second.value));
+  return of(new HttpResponse({ status: 200, url: request.url, body: items })).pipe(delay(150));
+};
+
 /** The name, or else the code; from the first day of the periods to the last one, none without periods. */
 function listItemOf(voucher: VoucherRow): VoucherItem {
   const days = voucher.validityPeriods
@@ -337,6 +354,24 @@ export function voucherQuantityOfSector(idSector: string | null): number {
 
 function vouchersOfProperty(): VoucherRow[] {
   return VOUCHERS.filter(({ propertyId }) => propertyId === DEMO_PROPERTY.id);
+}
+
+/**
+ * What the active discount with the code `code` takes off `subtotal`, as the save of a booking finds
+ * it (code trimmed, any case); `null` when there is none.
+ */
+export function codeDiscountOf(code: string, subtotal: number): number | null {
+  const wanted = code.trim().toLowerCase();
+  const discount = vouchersOfProperty().find(
+    ({ voucherCode, isCodeRequired, isEnabled }) =>
+      isCodeRequired && isEnabled && voucherCode?.trim().toLowerCase() === wanted,
+  );
+  if (!discount?.discountValue) {
+    return null;
+  }
+  return discount.discountType === DiscountType.Percentage
+    ? Math.round(subtotal * discount.discountValue) / 100
+    : Math.min(discount.discountValue, subtotal);
 }
 
 function voucherOf(idVoucher: unknown): VoucherRow | undefined {

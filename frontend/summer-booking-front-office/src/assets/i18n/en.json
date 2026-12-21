@@ -138,6 +138,13 @@
       "spot_unavailable": "One or more spots are no longer free on the days of the booking.",
       "version_conflict": "A booking was changed in the meantime: try again.",
       "reservation_cancelled": "The booking is cancelled and cannot be changed.",
+      "already_renewed": "One or more bookings have already been renewed.",
+      "next_season_missing": "Set the dates of the next season first.",
+      "renewal_outside_next_season": "One or more bookings, moved one year ahead, fall outside the dates of the next season.",
+      "renewal_period_missing": "In the next season some days of one or more bookings have no period or no price.",
+      "renewal_package_missing": "The package of one or more bookings is no longer in the price list.",
+      "line_not_found": "The spot is no longer part of the booking.",
+      "day_not_in_reservation": "The day is not one of the days of the booking.",
       "customer_not_found": "The customer no longer exists.",
       "customer_blacklisted": "The customer is on the blacklist.",
       "customer_name_required": "Enter the customer's name.",
@@ -608,16 +615,46 @@
         "print": "Print",
         "go_to_trash": "Go to trash",
         "open": "Open booking",
+        "renew": "Renew booking",
+        "renew_selected": "Renew selection",
+        "renew_popup": {
+          "one": "Renew for the next season?",
+          "many": "Renew the {{count}} bookings for the next season?",
+          "cancel": "No",
+          "confirm": "Yes"
+        },
+        "renew_failure": {
+          "one": "Unable to renew the booking",
+          "many": "Unable to renew the bookings",
+          "count": "{renewed, plural, one {# booking of {total} renewed} other {# bookings of {total} renewed}}",
+          "close": "OK",
+          "line": "{{name}}, {{from}} - {{to}}: {{reason}}",
+          "reasons": {
+            "not_found": "no longer exists",
+            "cancelled": "cancelled",
+            "already_renewed": "already renewed",
+            "outside_next_season": "dates outside the next season",
+            "period_missing": "days without a period or price in the next season",
+            "package_missing": "package no longer in the price list",
+            "spot_unavailable": "spot taken in the next season",
+            "area_full": "area full in the next season"
+          }
+        },
+        "renewed": {
+          "one": "Booking renewed successfully",
+          "many": "Bookings renewed successfully",
+          "close": "OK"
+        },
         "cancel": {
           "one": {
             "title": "Cancel the booking?",
-            "text": "You are **cancelling the booking of {{name}}**.\nIts pending payment request will be cancelled too.\nThe booking has already been paid: you can also cancel the transactions or generate a voucher for the customer.\nThis action is **irreversible**.",
-            "unpaid_text": "You are cancelling the selected booking. Its pending payment requests will be cancelled too. This action is **irreversible**."
+            "text": "You are **cancelling the booking of {{name}}**.\nIts pending payment request will be cancelled too.\nThe booking has already been paid: you can also cancel the transactions or generate a voucher for the customer.\nThe booking can be restored from the trash for 30 days, then this action will be **irreversible**.",
+            "unpaid_text": "You are cancelling the selected booking. Its pending payment requests will be cancelled too. The booking can be restored from the trash for 30 days, then this action will be **irreversible**."
           },
           "many": {
             "title": "Cancel the bookings?",
-            "text": "You are **cancelling the selected bookings**.\nTheir pending payment requests will be cancelled too.\nThe selected bookings have already been paid: you can also cancel the transactions or generate a voucher for the customer.\nThis action is **irreversible**.",
-            "unpaid_text": "You are cancelling the selected bookings. Their pending payment requests will be cancelled too. This action is **irreversible**."
+            "text": "You are **cancelling the selected bookings**.\nTheir pending payment requests will be cancelled too.\nThe selected bookings have already been paid: you can also cancel the transactions or generate a voucher for the customer.\nThe bookings can be restored from the trash for 30 days, then this action will be **irreversible**.",
+            "unpaid_text": "You are cancelling the selected bookings. Their pending payment requests will be cancelled too. The bookings can be restored from the trash for 30 days, then this action will be **irreversible**."
           },
           "refund": "Cancel the transactions",
           "refund_info": "If you select this option, all payments already made will be refunded where possible.",
@@ -635,6 +672,58 @@
         "check_in": "Check-in",
         "check_out": "Check-out",
         "actions": "What do you want to do?",
+        "check_out_popup": {
+          "title": "Check-Out",
+          "text": "The spot will be freed immediately and the stay will be ended. This action cannot be undone.",
+          "cancel": "Cancel",
+          "confirm": "Confirm"
+        },
+        "code_popup": {
+          "title": "Apply discount code",
+          "code": "Select discount code",
+          "none": "No code",
+          "apply": "Apply"
+        },
+        "discount_popup": {
+          "title": "Apply manual discount",
+          "type": "Discount type",
+          "amount": "Fixed discount",
+          "percentage": "Percentage discount",
+          "value": "Discount value",
+          "apply": "Apply"
+        },
+        "surcharge_popup": {
+          "title": "Add manual surcharge",
+          "type": "Surcharge type",
+          "amount": "Fixed surcharge",
+          "percentage": "Percentage surcharge",
+          "value": "Surcharge value",
+          "apply": "Add"
+        },
+        "entrance_popup": {
+          "title": "Mark entry",
+          "spot": "On which spot should the entry be marked?",
+          "all": "All",
+          "cancel": "Cancel",
+          "confirm": "Confirm"
+        },
+        "actions_menu": {
+          "check_in": "Check-In",
+          "check_out": "Check-Out",
+          "report_entrance": "Mark entry",
+          "show_code": "View booking code",
+          "send_summary": "Send booking summary",
+          "send_payment": "Send payment",
+          "split_bill": "Split bill",
+          "apply_discount_code": "Apply discount code",
+          "apply_discount": "Apply discount",
+          "add_surcharge": "Add surcharge",
+          "print": "Print",
+          "history": "History",
+          "renew": "Renew booking",
+          "cancel": "Cancel booking",
+          "entrance_done": "Entry marked"
+        },
         "new_booking": "New booking",
         "customer": {
           "title": "Customer information",

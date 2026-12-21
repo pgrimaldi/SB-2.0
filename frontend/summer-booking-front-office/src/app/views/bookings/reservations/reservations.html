@@ -69,6 +69,16 @@
     >
       {{ 'management.bookings.reservations.print' | translate }}
     </app-button>
+    @if (idSelectedBookings().length > 1) {
+      <app-icon-button
+        appTableIconAction
+        class="reservations__renew__selected"
+        [label]="'management.bookings.reservations.renew_selected' | translate"
+        [pathIcon]="renewSelectedIcon"
+        [disabled]="isRenewDenied()"
+        (click)="askRenew(idSelectedBookings())"
+      />
+    }
   </app-table>
 </main>
 
@@ -88,6 +98,44 @@
   [(open)]="cancelling"
   (cancelled)="afterDelete($event, table)"
   (failed)="afterDeleteError(table)"
+/>
+@let idRenewed = idBookingsToRenew();
+<app-confirm-popup
+  [title]="
+    idRenewed.length === 1
+      ? ('management.bookings.reservations.renew_popup.one' | translate)
+      : ('management.bookings.reservations.renew_popup.many'
+        | translate: { count: idRenewed.length })
+  "
+  [texts]="'management.bookings.reservations.renew_popup' | translate"
+  [pathIcon]="closeIcon"
+  [(open)]="isRenewAsked"
+  (confirmed)="renew(table)"
+/>
+<app-page-spinner [isLoading]="isRenewing()" />
+<app-failure-popup
+  [title]="
+    ((renewFailureLines().length || idRenewed.length) === 1
+      ? 'management.bookings.reservations.renew_failure.one'
+      : 'management.bookings.reservations.renew_failure.many'
+    ) | translate
+  "
+  [text]="renewProblemMessage() ?? renewCount()"
+  [lines]="renewFailureLines()"
+  [texts]="'management.bookings.reservations.renew_failure' | translate"
+  [pathIcon]="failureIcons"
+  [(open)]="isRenewFailureShown"
+/>
+<app-centered-message-popup
+  [pathIcon]="closeIcon"
+  [text]="
+    (renewedCount() === 1
+      ? 'management.bookings.reservations.renewed.one'
+      : 'management.bookings.reservations.renewed.many'
+    ) | translate
+  "
+  [texts]="'management.bookings.reservations.renewed' | translate"
+  [(open)]="isRenewedShown"
 />
 <app-alert-popup
   [title]="'alert.error_title' | translate"

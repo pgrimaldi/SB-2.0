@@ -1,0 +1,15 @@
+@use '../checkbox' as checkbox;
+
+// Nothing to click: no hand, no hover.
+:host {
+  display: inline-flex;
+  pointer-events: none;
+
+  @include checkbox.checkbox(1.125rem);
+  @include checkbox.label;
+}
+
+// The box starts on the content edge, like the other fields.
+.readonly__checkbox {
+  margin-inline-start: -0.1875rem;
+}

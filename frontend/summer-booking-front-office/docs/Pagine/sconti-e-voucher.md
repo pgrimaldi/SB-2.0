@@ -18,6 +18,8 @@ Rotta `/settings/vouchers`, vista `views/settings/vouchers/` (`Vouchers`).
 ## Tabella
 
 - Righe `VoucherItem` (`entities/settings/vouchers/`; `DiscountType` in `entities/enums/`).
+- Solo gli sconti del catalogo: lo sconto manuale di una prenotazione ("Applica sconto" del dettaglio) il backend lo
+  tiene nella prenotazione stessa e non compare mai qui.
 - Colonne Sconto (il nome, o il codice se manca), Valido dal e Valido fino al (date UTC mostrate come giorno, vuote
   senza periodi), Tipo di sconto tradotto (gli stessi nomi del popup), Valore con % o € (`Intl.NumberFormat`; un importo
   intero senza decimali, gli altri con due). Senza un ordinamento scelto, per nome. I titoli delle due date sono lunghi

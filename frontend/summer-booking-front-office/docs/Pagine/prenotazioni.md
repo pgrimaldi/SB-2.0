@@ -17,11 +17,14 @@ Rotta `/bookings/reservations`, prima pagina della sezione Prenotazioni (vedi "S
 - Colonne: Cognome e nome, Dal, al, Stato (del pagamento), Postazione, Totale, Da incassare. Si ordinano tutte;
   Totale e Da incassare solo con `bookings.amounts`. Cognome e nome e Stato hanno più spazio (18% ciascuna),
   perché "In attesa di pagamento" stia intero a 1280px.
-- Bottoni di ogni riga: il cestino (`standardRowActions`) e la freccia "Apri prenotazione", che apre la pagina della
-  prenotazione (`docs/Pagine/dettaglio-prenotazione.md`) con la provenienza nello `state` della navigazione; spenta
-  senza `bookings.read`. In arabo la freccia punta a sinistra.
+- Bottoni di ogni riga: il cestino (`standardRowActions`); "Rinnova prenotazione" (`GeneralIcon_Renew.svg`, le due
+  frecce circolari, la stessa icona della voce del menu del dettaglio), vedi «Rinnovo»; la freccia "Apri
+  prenotazione", che apre la pagina della prenotazione (`docs/Pagine/dettaglio-prenotazione.md`) con la provenienza
+  nello `state` della navigazione, spenta senza `bookings.read`. In arabo la freccia punta a sinistra.
 - Caselle delle righe: con più righe scelte compaiono "Cancella selezioni" ed elimina, senza duplica
-  (`[isDuplicateSelectedHidden]="true"`).
+  (`[isDuplicateSelectedHidden]="true"`), e subito dopo il cestino rosso "Rinnova selezione"
+  (`app-icon-button` nello spazio `appTableIconAction` della tabella, `GeneralIcon_RenewSelected.svg` nello stile delle
+  icone della selezione), vedi «Rinnovo».
 - Il paginatore è solo sotto la tabella, come in tutte le pagine.
 - La pagina scrive le date (giorni a mezzanotte UTC, mostrati in UTC nel formato della lingua), gli importi in euro nel
   formato della lingua e lo stato del pagamento tradotto (`PaymentStatus`: `paid` "Pagato totalmente", `partial` "Pagato
@@ -35,6 +38,7 @@ Rotta `/bookings/reservations`, prima pagina della sezione Prenotazioni (vedi "S
 - Lettura con `bookings.list`: chi non ce l'ha non vede la voce nel pannello e la rotta lo porta alla prima pagina della
   sezione che può leggere (`bookingsPageGuard`).
 - Eliminazione con `bookings.delete`: senza, il cestino delle righe e quello delle righe scelte sono spenti.
+- Rinnovo con `bookings.move`: senza, "Rinnova prenotazione" delle righe e "Rinnova selezione" sono spenti.
 - Cognome e nome si ordina solo con `customers.read`, Totale e Da incassare solo con `bookings.amounts`: senza, il
   backend non manda quei dati e a quell'ordinamento risponde 403.
 
@@ -113,7 +117,8 @@ Rotta `/bookings/reservations`, prima pagina della sezione Prenotazioni (vedi "S
   prenotazione?" o "Vuoi annullare le prenotazioni?", Annulla e Conferma. Con più di 300 righe scelte compare l'avviso
   e non si chiama l'API. Il testo dipende dallo Stato delle prenotazioni scelte, ricordato dalle pagine lette.
 - Se nessuna ha un incasso (tutte "In attesa di pagamento"): il testo dice che si annullano anche le richieste di
-  pagamento in attesa e che l'azione è irreversibile, senza caselle. Vanno nel cestino della pagina Database con
+  pagamento in attesa e che le prenotazioni si ripristinano dal cestino per 30 giorni, poi l'azione è irreversibile
+  (lo dicono anche i testi con un incasso), senza caselle. Vanno nel cestino della pagina Database con
   `refund`, `voidReceipts` e `isVoucher` `false`, `voucherPercentageValue` e `idVoucher` `null`.
 - Se almeno una ha un incasso: il testo nomina il cliente (una riga) e dice che si possono annullare le transazioni o
   generare un voucher, con due caselle sulla stessa riga, una o l'altra (spuntandone una l'altra si spegne); sotto, su
@@ -146,6 +151,33 @@ Rotta `/bookings/reservations`, prima pagina della sezione Prenotazioni (vedi "S
 - Se la chiamata fallisce il popup mostra l'errore; la pagina ricarica la tabella e toglie gli id dalla selezione,
   perché alcune prenotazioni potrebbero essere già nel cestino.
 
+## Rinnovo
+
+- "Rinnova prenotazione" di una riga e "Rinnova selezione" chiamano la stessa API, con gli id. Prima chiedono conferma
+  con `app-confirm-popup`: "Vuoi rinnovare per la stagione successiva?" per una prenotazione, "Vuoi rinnovare le N
+  prenotazioni per la stagione successiva?" per le righe scelte, No e Sì
+  (`management.bookings.reservations.renew_popup`). Con più di 300 righe scelte compare l'avviso e non si chiama l'API.
+- Il backend crea per ognuna una prenotazione nuova, confermata e da pagare, con le stesse postazioni un anno dopo
+  (le stagionali: tutta la stagione successiva) e il prezzo del listino di oggi sui periodi della stagione successiva.
+  Restano pacchetti, articoli aggiuntivi (non quelli per giorni scelti), convenzioni e ospiti; non passano note,
+  sconti, incremento, prezzi scritti a mano, servizi e gruppo. Una prenotazione si rinnova una volta sola, finché il
+  rinnovo non va nel cestino.
+- Appena confermato il popup si chiude e lo spinner copre la pagina fino alla risposta; poi la tabella si ricarica e
+  gli id dell'azione escono dalla selezione, riusciti o no.
+- Se sono andate tutte compare `app-centered-message-popup`, il messaggio di riuscita con testo e bottone al centro:
+  "Rinnovo della prenotazione effettuato con successo" (una) o "Rinnovo delle prenotazioni effettuato con successo"
+  (più di una), bottone "Ok" (`management.bookings.reservations.renewed`).
+- Il backend rinnova quelle che può: ognuna si salva da sola, le altre tornano in `failed` di `RenewResult` con il
+  motivo. Per quelle compare `app-failure-popup` (croce rossa `GeneralIcon_CloseRed.svg`, senza X, bottone "Ok"):
+  "Impossibile effettuare il rinnovo della prenotazione" (una) o "delle prenotazioni" (più di una). Se alcune si sono
+  rinnovate, sotto dice quante ("Rinnovate 2 prenotazioni su 3", `renew_failure.count`). Poi una riga per ognuna non
+  rinnovata, con nome e date come nella tabella e il motivo breve (`renew_failure.line` e `renew_failure.reasons`, per
+  esempio "Mario Rossi, 01/06/2026 - 30/06/2026: già rinnovata"; per un codice senza motivo breve il messaggio del
+  backend). Nome e date sono isolati (FSI e PDI di Unicode), perché in arabo restino in ordine.
+- Se la chiamata fallisce (per esempio 422 `booking.next_season_missing`, senza le date della stagione successiva) lo
+  stesso popup mostra il titolo e sotto il messaggio del backend, senza elenco; la pagina ricarica la tabella e toglie
+  gli id dalla selezione, perché alcune prenotazioni potrebbero essere già rinnovate.
+
 ## Telefono
 
 - Sotto 48rem la pagina ha solo 1rem sopra il titolo; sotto il titolo tre righe intere: periodo (si allarga) con Filtri,
@@ -171,6 +203,9 @@ backend dal token):
 - `POST /api/booking/reservations/bulk-delete` (`deleteReservations`): corpo `DeleteReservationsRequest`
   (`{ ids, refund, voidReceipts, isVoucher, voucherPercentageValue, idVoucher }`), risposta `BulkResult`. I tre campi
   del voucher sono chiesti al backend (`Prenotazioni - Frontend requests.md`, sezione 4).
+- `POST /api/booking/reservations/renew` (`renewReservations`): corpo `{ ids }`, risposta `RenewResult`
+  (`entities/bookings/renew-result.ts`: `succeeded` con le prenotazioni nuove, `RenewedReservation`, e `failed`). È
+  l'API del backend così com'è (permesso `bookings.move`); la pagina legge solo `failed`.
 - `POST /api/catalog/agreement-partners/agreement-partner-combobox` (`agreementPartnerCombobox`): senza corpo, risposta
   `ComboboxItem[]` con gli hotel convenzionati, per la tendina Prenotazioni con convenzioni dei Filtri (permesso
   `catalog.read`). È l'API del backend così com'è.
@@ -182,4 +217,6 @@ backend dal token):
   cestino (permesso `catalog.read`). Chiesta al backend (`Prenotazioni - Frontend requests.md`, sezione 5). Il mock è in
   `services/mocks/vouchers/vouchers.mock.ts`.
 
-Nei mock le eliminate finiscono nello stesso cestino della pagina Database, fino al ricaricamento della pagina.
+Nei mock le eliminate finiscono nello stesso cestino della pagina Database, fino al ricaricamento della pagina. Il
+rinnovo aggiunge la prenotazione nuova, un anno dopo, alla lista; risponde come il backend per le prenotazioni che non
+ci sono, quelle annullate, quelle già rinnovate e le date fuori dalla stagione successiva del mock di Stagioni.

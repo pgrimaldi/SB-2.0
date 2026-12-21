@@ -1,0 +1,24 @@
+@use '../popup' as popup;
+
+@include popup.popup(failure__popup, app-failure-popup);
+
+// Same size for an image or a Material icon (red, like the cross the app passes).
+.failure__popup__icon {
+  width: 2rem;
+  height: 2rem;
+  color: var(--color__layout__error);
+  font-size: 2rem;
+}
+
+// Many elements left out scroll inside the popup, which keeps its button in sight.
+.failure__popup__lines {
+  width: 100%;
+  max-height: 12rem;
+  margin: 0 0 0.5rem;
+  padding: 0;
+  overflow-y: auto;
+  color: var(--color__main__theme__two);
+  font-size: 0.875rem;
+  line-height: 1.375rem;
+  list-style: none;
+}

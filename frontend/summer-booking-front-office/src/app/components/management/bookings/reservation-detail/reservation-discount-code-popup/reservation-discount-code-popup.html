@@ -1,0 +1,27 @@
+@let key = 'management.bookings.reservation_detail.code_popup';
+<ng-template #content>
+  <div class="reservation__discount__code__popup">
+    <h2 class="reservation__discount__code__popup__title">{{ key + '.title' | translate }}</h2>
+    <app-filled-select
+      [label]="key + '.code' | translate"
+      [options]="options()"
+      [disabled]="isLoading()"
+      [error]="codes.loadError()"
+      [(value)]="choice"
+      (openRequest)="codes.retry()"
+    />
+    @if (error(); as error) {
+      <p class="reservation__discount__code__popup__error">{{ error }}</p>
+    }
+    <div class="reservation__discount__code__popup__buttons">
+      <app-button
+        [size]="ButtonSize.Small"
+        [isLoading]="isLoading()"
+        [disabled]="isApplyDisabled()"
+        (clicked)="apply()"
+      >
+        {{ key + '.apply' | translate }}
+      </app-button>
+    </div>
+  </div>
+</ng-template>

@@ -1,0 +1,44 @@
+@let key = 'management.bookings.reservation_detail.surcharge_popup';
+<ng-template #content>
+  <div class="reservation__surcharge__popup">
+    <h2 class="reservation__surcharge__popup__title">{{ key + '.title' | translate }}</h2>
+    <div class="reservation__surcharge__popup__type">
+      <span class="reservation__surcharge__popup__label">{{ key + '.type' | translate }}</span>
+      <div class="reservation__surcharge__popup__choices">
+        @for (type of types; track type) {
+          <app-button
+            [appearance]="
+              choice().type === type ? ButtonAppearance.Primary : ButtonAppearance.Light
+            "
+            [size]="ButtonSize.Small"
+            [isFullWidth]="true"
+            [disabled]="isLoading()"
+            (clicked)="chooseType(type)"
+          >
+            {{ key + '.' + type | translate }}
+          </app-button>
+        }
+      </div>
+    </div>
+    <app-filled-number-field
+      [label]="key + '.value' | translate"
+      [isDecimal]="true"
+      [maxDecimals]="2"
+      [formField]="surchargeForm.value"
+      [error]="valueError()"
+    />
+    @if (error(); as error) {
+      <p class="reservation__surcharge__popup__error">{{ error }}</p>
+    }
+    <div class="reservation__surcharge__popup__buttons">
+      <app-button
+        [size]="ButtonSize.Small"
+        [isLoading]="isLoading()"
+        [disabled]="isApplyDisabled()"
+        (clicked)="apply()"
+      >
+        {{ key + '.apply' | translate }}
+      </app-button>
+    </div>
+  </div>
+</ng-template>
