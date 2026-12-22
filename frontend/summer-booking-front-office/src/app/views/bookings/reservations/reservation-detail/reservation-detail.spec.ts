@@ -9,6 +9,7 @@ import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { Observable, of, throwError } from 'rxjs';
+import { UnsavedChangesBehaviour } from '../../../../behaviours/forms/unsaved-changes.behaviour';
 import { AuthBehaviour } from '../../../../behaviours/auth/auth.behaviour';
 import { PermissionBehaviour } from '../../../../behaviours/auth/permission.behaviour';
 import { FileDownloadBehaviour } from '../../../../behaviours/files/file-download.behaviour';
@@ -19,6 +20,7 @@ import { ReservationDetailAdditional } from '../../../../entities/bookings/reser
 import { ReservationDetailAmounts } from '../../../../entities/bookings/reservation-detail-amounts';
 import { ReservationDetailCustomer } from '../../../../entities/bookings/reservation-detail-customer';
 import { ReservationDetailLine } from '../../../../entities/bookings/reservation-detail-line';
+import { ReservationGuest } from '../../../../entities/bookings/reservation-guest';
 import { SaveReservationRequest } from '../../../../entities/bookings/save-reservation-request';
 import { SpotHistoryItem } from '../../../../entities/bookings/spot-history-item';
 import { AdjustmentType } from '../../../../entities/enums/adjustment-type';
@@ -54,6 +56,14 @@ const ID_RESERVATION = 'r1';
 const FROM = '2026-07-14T00:00:00.000Z';
 const TO = '2026-07-20T00:00:00.000Z';
 
+const GUEST: ReservationGuest = {
+  id: 'g1',
+  fullName: 'Luca Neri',
+  phoneCountryCode: '+39',
+  phone: '3405550101',
+  email: 'luca@example.com',
+};
+
 /** A booking the page can save: confirmed, with its amounts, a customer and a spot. */
 const BOOKING: Reservation = {
   ...new Reservation(),
@@ -82,7 +92,7 @@ const BOOKING: Reservation = {
     },
   ],
   note: 'Prima fila',
-  guests: ['Luca Neri'],
+  guests: [GUEST],
   version: 3,
 };
 
@@ -479,13 +489,98 @@ describe('ReservationDetail', () => {
         priceOverride: null,
         note: 'Seconda fila',
         customerTags: [],
-        guests: ['Luca Neri'],
+        guests: [GUEST],
         confirmBlacklisted: false,
         confirmCapacity: false,
       } satisfies SaveReservationRequest,
       3,
     );
     expect(harness.routeDebugElement!.componentInstance.hasUnsavedChanges()).toBe(false);
+  });
+
+  it('should save with the booking the guests added with their name alone, changed and removed', async () => {
+    const { harness, element, saveButtons, saveReservation } = await setup({ answer: of(BOOKING) });
+    const guests = () =>
+      [
+        ...element.querySelectorAll('.reservation__customer__guest .reservation__customer__edit'),
+      ].map((button) => button.querySelector('button')!);
+    const fields = () =>
+      document.querySelectorAll<HTMLInputElement>('.reservation__guest__popup input');
+    const type = async (index: number, text: string) => {
+      const field = fields()[index];
+      field.value = text;
+      field.dispatchEvent(new Event('input'));
+      await harness.fixture.whenStable();
+    };
+    const confirm = () =>
+      document.querySelector<HTMLButtonElement>('.reservation__guest__popup__confirm button')!;
+    const press = async (button: HTMLButtonElement) => {
+      button.click();
+      await harness.fixture.whenStable();
+    };
+    const add = element.querySelector<HTMLButtonElement>(
+      '.reservation__customer__guests__add button',
+    )!;
+
+    await press(add);
+    expect(confirm().disabled).toBe(true);
+    await type(0, ' Sara Blu ');
+    await type(2, 'sara');
+    expect(confirm().disabled).toBe(true);
+    await type(2, '');
+    await press(confirm());
+    expect(fields()).toHaveLength(0);
+
+    await press(guests()[0]);
+    expect([...fields()].map(({ value }) => value)).toEqual([
+      'Luca Neri',
+      '3405550101',
+      'luca@example.com',
+    ]);
+    await type(1, '3405550102');
+    await press(confirm());
+    await press(add);
+    await type(0, 'Da togliere');
+    await press(confirm());
+    await press(guests()[5]);
+    await press(saveButtons()[1]);
+
+    expect(saveReservation).toHaveBeenCalledExactlyOnceWith(
+      ID_RESERVATION,
+      expect.objectContaining({
+        guests: [
+          { ...GUEST, phone: '3405550102' },
+          { ...new ReservationGuest(), fullName: 'Sara Blu' },
+        ],
+      }),
+      3,
+    );
+  });
+
+  it('should ask before losing a guest half written', async () => {
+    const { harness, element } = await setup({ answer: of(BOOKING) });
+    const unsaved = TestBed.inject(UnsavedChangesBehaviour);
+    const popup = () => document.querySelector('.reservation__guest__popup');
+    const close = async () => {
+      document.querySelector<HTMLButtonElement>('.popup__frame__close')!.click();
+      await harness.fixture.whenStable();
+    };
+    element.querySelector<HTMLButtonElement>('.reservation__customer__guests__add button')!.click();
+    await harness.fixture.whenStable();
+    const name = document.querySelector<HTMLInputElement>('.reservation__guest__popup input')!;
+    name.value = 'Sara';
+    name.dispatchEvent(new Event('input'));
+
+    await close();
+    expect(unsaved.asking()).toBe(true);
+    unsaved.answer(false);
+    await harness.fixture.whenStable();
+    expect(popup()).not.toBeNull();
+
+    await close();
+    unsaved.answer(true);
+    await vi.waitFor(() => expect(popup()).toBeNull());
+    expect(element.querySelectorAll('.reservation__customer__guest')).toHaveLength(2);
   });
 
   it('should keep as it is an additional out of the price list, leaving it out of the save', async () => {

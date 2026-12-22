@@ -54,12 +54,78 @@
   --button-icon-size: 0.625rem;
   --button-padding: 0;
 
+  align-items: flex-start;
   gap: 0.75rem;
   margin-inline-start: auto;
+}
+
+.reservation__customer__guests__add {
+  display: flex;
+  flex-direction: column;
+}
+
+.reservation__customer__guests__count {
+  color: var(--color__layout__muted__strong);
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+.reservation__customer__guests {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  color: var(--color__main__theme__two);
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+}
+
+.reservation__customer__guests__title {
+  font-weight: 600;
+}
+
+// Lined up with each other: the last column holds the two buttons.
+.reservation__customer__guest {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) 3.5rem;
+  align-items: center;
+  gap: 0 1rem;
+  overflow-wrap: anywhere;
+}
+
+.reservation__customer__guests__header {
+  @include box.label;
+}
+
+.reservation__customer__guest__actions {
+  display: flex;
+}
+
+.reservation__customer__guests__error {
+  margin: 0;
+  color: var(--color__layout__error);
 }
 
 @media (width < 48rem) {
   .reservation__customer__fields {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  // Name, number and email one under the other, the two buttons beside the name.
+  .reservation__customer__guest {
+    grid-template-columns: minmax(0, 1fr) 3.5rem;
+    padding-block: 0.25rem;
+
+    & > :nth-child(2),
+    & > :nth-child(3) {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .reservation__customer__guests__header {
+    display: none;
+  }
+
+  .reservation__customer__guest__actions {
+    grid-area: 1 / 2;
   }
 }

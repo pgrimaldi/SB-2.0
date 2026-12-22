@@ -1,0 +1,57 @@
+@use '../../../../shared/ui/dialogs/popup' as popup;
+
+@include popup.popup(reservation__guest__popup, app-reservation-guest-popup);
+
+// Title in the middle, as in every popup; the fields from the start of the line.
+.reservation__guest__popup {
+  align-items: stretch;
+  gap: 1.5rem;
+  text-align: start;
+}
+
+.reservation__guest__popup__title {
+  margin-inline: 1.5rem;
+  text-align: center;
+}
+
+// The three fields and the button in a row, one per row on narrow screens.
+.reservation__guest__popup__fields {
+  display: grid;
+  grid-template-columns: 3fr 4fr 3fr max-content;
+  gap: 1rem;
+
+  & > * {
+    min-width: 0;
+  }
+}
+
+.reservation__guest__popup__phone {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+
+  app-filled-text-field {
+    min-width: 0;
+    flex: 1;
+  }
+}
+
+.reservation__guest__popup__prefix {
+  width: 7rem;
+  flex: none;
+}
+
+// Beside the fields, below the line of their labels.
+.reservation__guest__popup__confirm {
+  margin-top: 1.5625rem;
+}
+
+@media (width < 60rem) {
+  .reservation__guest__popup__fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .reservation__guest__popup__confirm {
+    margin-top: 0;
+  }
+}

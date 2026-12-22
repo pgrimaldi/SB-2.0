@@ -2804,7 +2804,7 @@ spenta) e 500 `server.unexpected`.
 
 ### GET `/api/booking/reservations/{id}`
 
-Dettaglio prenotazione: la prenotazione aperta dalla freccia della tabella Prenotazioni (`ReservationsService.reservation`), letta all'apertura della pagina e di nuovo con Riprova. Permesso `bookings.read`; header `ETag` con la versione, che c'è anche nel corpo (`version`). Senza il permesso `bookings.amounts` `amounts` è null; senza i permessi dei contatti i dati del cliente sono null ma l'oggetto `customer` resta; `customer` null è un utente generico. `receipts`, `entrances`, `updatedByName`, `customer.marketingConsent` e `moves` sono chiesti al backend (`Modifiche per il backend/prenotazioni/Dettaglio prenotazione - Frontend requests.md`): finché non ci sono la pagina li mostra vuoti; con i mock ci sono. `lines[].additionals[].priceListId` null è un articolo fuori listino (importato dal vecchio gestionale), in sola lettura nella pagina; è chiesto nello stesso documento (sezione 6): oggi per gli articoli di magazzino arriva il codice del magazzino.
+Dettaglio prenotazione: la prenotazione aperta dalla freccia della tabella Prenotazioni (`ReservationsService.reservation`), letta all'apertura della pagina e di nuovo con Riprova. Permesso `bookings.read`; header `ETag` con la versione, che c'è anche nel corpo (`version`). Senza il permesso `bookings.amounts` `amounts` è null; senza i permessi dei contatti i dati del cliente sono null ma l'oggetto `customer` resta; `customer` null è un utente generico. `receipts`, `entrances`, `updatedByName`, `customer.marketingConsent` e `moves` sono chiesti al backend (`Modifiche per il backend/prenotazioni/Dettaglio prenotazione - Frontend requests.md`): finché non ci sono la pagina li mostra vuoti; con i mock ci sono. `lines[].additionals[].priceListId` null è un articolo fuori listino (importato dal vecchio gestionale), in sola lettura nella pagina; è chiesto nello stesso documento (sezione 6): oggi per gli articoli di magazzino arriva il codice del magazzino. `guests` con cellulare ed email è chiesto nella sezione 16: oggi il backend dà solo i nomi (string[]), che la pagina accetta.
 
 #### Payload
 
@@ -2872,7 +2872,13 @@ Stato: 200 OK.
     "arrow_up"
   ],
   "guests": [
-    "Marta Viola"
+    {
+      "id": "5e1a7c30-2b4d-4c6e-8f9a-7b0000000601",
+      "fullName": "Marta Viola",
+      "phoneCountryCode": "+39",
+      "phone": "3405550101",
+      "email": "marta.viola@example.com"
+    }
   ],
   "lines": [
     {
@@ -3050,7 +3056,12 @@ Stato: 200 OK.
 | `noteUpdatedAt` | string (ISO 8601, UTC) \| null | `2027-07-12T13:30:00Z` |
 | `noteUpdatedBy` | string (UUID) \| null | `5e1a7c30-2b4d-4c6e-8f9a-000000000901` |
 | `customerTags` | string[] | `["pets", "arrow_up"]` |
-| `guests` | string[] | `["Marta Viola"]` |
+| `guests[]` | ReservationGuest[] (array di oggetti) | `[{"id": "5e1a7c30-2b4d-4c6e-8f9a-7b0000000601", "fullName": "Marta Viola", "phoneCountryCode": "+39", "phone": "3405550101", "email": "marta.viola@example.com"}]` |
+| `guests[].id` | string | `5e1a7c30-2b4d-4c6e-8f9a-7b0000000601` |
+| `guests[].fullName` | string | `Marta Viola` |
+| `guests[].phoneCountryCode` | string \| null | `+39` |
+| `guests[].phone` | string \| null | `3405550101` |
+| `guests[].email` | string \| null | `marta.viola@example.com` |
 | `lines[]` | ReservationLine[] (array di oggetti) | `[{"id": "5e1a7c30-2b4d-4c6e-8f9a-000000000201", "lineNumber": "1", "spotId": "5e1a7c30-2b4d-4c6e-8f9a-000000000202", "spotLabel": "A6", "spotType": "umbrella", "sectorId": "5e1a7c30-2b4d-4c6e-8f9a-000000000203", "sectorName": "Fila 1", "from": "2027-07-14", "to": "2027-07-29", "dayPart": "full_day", "seats": 1, "isArea": false, "priceListId": "5e1a7c30-2b4d-4c6e-8f9a-000000000204", "packageName": "Ombrellone e 2 lettini", "manualPrice": 380.0, "amount": 385.0, "agreementPartnerId": "5b1d2c3e-4f50-4a61-8b72-9c0d1e2f3a41", "agreementPriceListId": "5e1a7c30-2b4d-4c6e-8f9a-000000000205", "voucherPriceListId": "5e1a7c30-2b4d-4c6e-8f9a-000000000206", "additionals": [{"priceListId": "5e1a7c30-2b4d-4c6e-8f9a-000000000301", "name": "Sdraio", "quantity": 1, "dates": ["2027-07-15"], "amount": 20.0}], "enteredToday": true, "releasedDays": [{"offerId": "5e1a7c30-2b4d-4c6e-8f9a-000000000401", "date": "2027-07-20", "dayPart": "full_day", "kind": "sharing", "state": "reassigned", "excludesFromPrice": true, "takenByReservationId": "5e1a7c30-2b4d-4c6e-8f9a-000000000402"}]}]` |
 | `lines[].id` | string (UUID) | `5e1a7c30-2b4d-4c6e-8f9a-000000000201` |
 | `lines[].lineNumber` | string | `1` |
@@ -3195,6 +3206,10 @@ stata letta con solo il nuovo `discountCode` (il `value` di `discount-code-combo
 La chiama anche Aggiungi del popup "Aggiungi incremento manuale": la prenotazione come era stata letta con solo il nuovo
 `surcharge` (`label` com'era letta, `null` con il valore 0); serve anche `bookings.pricing`.
 
+`guests` è sempre la lista intera: gli ospiti con `id` sono quelli letti, quelli con `id` null sono nuovi, quelli che
+mancano si tolgono. Gli oggetti sono chiesti al backend (`Dettaglio prenotazione - Frontend requests.md`, sezione 16):
+oggi accetta solo i nomi, quindi il salvataggio con almeno un ospite dà errore.
+
 #### Payload
 
 L'id della prenotazione va nell'indirizzo, la versione nell'header `If-Match` (es. `"7"`).
@@ -3257,7 +3272,13 @@ L'id della prenotazione va nell'indirizzo, la versione nell'header `If-Match` (e
     "arrow_up"
   ],
   "guests": [
-    "Marta Viola"
+    {
+      "id": "5e1a7c30-2b4d-4c6e-8f9a-7b0000000601",
+      "fullName": "Marta Viola",
+      "phoneCountryCode": "+39",
+      "phone": "3405550101",
+      "email": "marta.viola@example.com"
+    }
   ],
   "confirmBlacklisted": false,
   "confirmCapacity": false
@@ -3303,7 +3324,12 @@ L'id della prenotazione va nell'indirizzo, la versione nell'header `If-Match` (e
 | `priceOverride` | number (decimale, 0-1.000.000) \| null | `780.0` |
 | `note` | string \| null (al massimo 4000 caratteri) | `Preferisce la prima fila. Ombrellone vicino alla doccia.` |
 | `customerTags` | string[] (al massimo 20) | `["pets", "arrow_up"]` |
-| `guests` | string[] (al massimo 50) | `["Marta Viola"]` |
+| `guests[]` | ReservationGuest[] (array di oggetti, al massimo 50) | `[{"id": "5e1a7c30-2b4d-4c6e-8f9a-7b0000000601", "fullName": "Marta Viola", "phoneCountryCode": "+39", "phone": "3405550101", "email": "marta.viola@example.com"}]` |
+| `guests[].id` | string \| null (null per un ospite nuovo) | `5e1a7c30-2b4d-4c6e-8f9a-7b0000000601` |
+| `guests[].fullName` | string (al massimo 160 caratteri) | `Marta Viola` |
+| `guests[].phoneCountryCode` | string \| null (+ facoltativo e da 1 a 6 cifre) | `+39` |
+| `guests[].phone` | string \| null (solo cifre e spazi, al massimo 32 caratteri) | `3405550101` |
+| `guests[].email` | string \| null (email, al massimo 255 caratteri) | `marta.viola@example.com` |
 | `confirmBlacklisted` | boolean | `false` |
 | `confirmCapacity` | boolean | `false` |
 

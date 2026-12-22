@@ -1343,7 +1343,15 @@ Nessun payload.
   "noteUpdatedAt": "string (ISO 8601, UTC) | null",
   "noteUpdatedBy": "string (UUID) | null",
   "customerTags": "string[]",
-  "guests": "string[]",
+  "guests": [
+    {
+      "id": "string",
+      "fullName": "string",
+      "phoneCountryCode": "string | null",
+      "phone": "string | null",
+      "email": "string | null"
+    }
+  ],
   "lines": [
     {
       "id": "string (UUID)",
@@ -1526,7 +1534,12 @@ Nessun payload.
 | `noteUpdatedAt` | string (ISO 8601, UTC) \| null |
 | `noteUpdatedBy` | string (UUID) \| null |
 | `customerTags` | string[] |
-| `guests` | string[] |
+| `guests[]` | ReservationGuest[] (array di oggetti, chiesto al backend: oggi solo i nomi, string[]) |
+| `guests[].id` | string |
+| `guests[].fullName` | string |
+| `guests[].phoneCountryCode` | string \| null |
+| `guests[].phone` | string \| null |
+| `guests[].email` | string \| null |
 | `lines[]` | ReservationLine[] (array di oggetti) |
 | `lines[].id` | string (UUID) |
 | `lines[].lineNumber` | string |
@@ -1697,7 +1710,15 @@ File (binario), non JSON.
   "priceOverride": "number (decimale, 0-1.000.000) | null",
   "note": "string | null (al massimo 4000 caratteri)",
   "customerTags": "string[] (al massimo 20)",
-  "guests": "string[] (al massimo 50)",
+  "guests": [
+    {
+      "id": "string | null (null per un ospite nuovo)",
+      "fullName": "string (al massimo 160 caratteri)",
+      "phoneCountryCode": "string | null (+ facoltativo e da 1 a 6 cifre)",
+      "phone": "string | null (solo cifre e spazi, al massimo 32 caratteri)",
+      "email": "string | null (email, al massimo 255 caratteri)"
+    }
+  ],
   "confirmBlacklisted": "boolean",
   "confirmCapacity": "boolean"
 }
@@ -1755,7 +1776,15 @@ File (binario), non JSON.
   "noteUpdatedAt": "string (ISO 8601, UTC) | null",
   "noteUpdatedBy": "string (UUID) | null",
   "customerTags": "string[]",
-  "guests": "string[]",
+  "guests": [
+    {
+      "id": "string",
+      "fullName": "string",
+      "phoneCountryCode": "string | null",
+      "phone": "string | null",
+      "email": "string | null"
+    }
+  ],
   "lines": [
     {
       "id": "string (UUID)",
@@ -1927,7 +1956,12 @@ File (binario), non JSON.
 | `priceOverride` | number (decimale, 0-1.000.000) \| null |
 | `note` | string \| null (al massimo 4000 caratteri) |
 | `customerTags` | string[] (al massimo 20) |
-| `guests` | string[] (al massimo 50) |
+| `guests[]` | ReservationGuest[] (array di oggetti, al massimo 50; chiesto al backend: oggi solo i nomi, string[]) |
+| `guests[].id` | string \| null (null per un ospite nuovo) |
+| `guests[].fullName` | string (al massimo 160 caratteri) |
+| `guests[].phoneCountryCode` | string \| null (+ facoltativo e da 1 a 6 cifre) |
+| `guests[].phone` | string \| null (solo cifre e spazi, al massimo 32 caratteri) |
+| `guests[].email` | string \| null (email, al massimo 255 caratteri) |
 | `confirmBlacklisted` | boolean |
 | `confirmCapacity` | boolean |
 
@@ -1979,7 +2013,12 @@ File (binario), non JSON.
 | `noteUpdatedAt` | string (ISO 8601, UTC) \| null |
 | `noteUpdatedBy` | string (UUID) \| null |
 | `customerTags` | string[] |
-| `guests` | string[] |
+| `guests[]` | ReservationGuest[] (array di oggetti, chiesto al backend: oggi solo i nomi, string[]) |
+| `guests[].id` | string |
+| `guests[].fullName` | string |
+| `guests[].phoneCountryCode` | string \| null |
+| `guests[].phone` | string \| null |
+| `guests[].email` | string \| null |
 | `lines[]` | ReservationLine[] (array di oggetti) |
 | `lines[].id` | string (UUID) |
 | `lines[].lineNumber` | string |

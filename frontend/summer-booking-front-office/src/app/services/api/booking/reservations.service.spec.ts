@@ -134,7 +134,16 @@ describe('ReservationsService', () => {
         amounts: null,
         group: null,
         customerTags: [],
-        guests: [],
+        guests: [
+          'Luca Neri',
+          {
+            id: 'g1',
+            fullName: 'Sara Blu',
+            phoneCountryCode: '+39',
+            phone: '3405550101',
+            email: null,
+          },
+        ],
         warnings: [],
         tables: [],
         lines: [
@@ -162,6 +171,16 @@ describe('ReservationsService', () => {
         },
       ],
       services: [{ date: '2026-07-14T00:00:00.000Z', slotStart: '14:00', slotEnd: '15:00' }],
+      guests: [
+        { id: null, fullName: 'Luca Neri', phoneCountryCode: null, phone: null, email: null },
+        {
+          id: 'g1',
+          fullName: 'Sara Blu',
+          phoneCountryCode: '+39',
+          phone: '3405550101',
+          email: null,
+        },
+      ],
       updatedByName: null,
       receipts: [],
       entrances: [],

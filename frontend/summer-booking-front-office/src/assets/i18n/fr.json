@@ -894,7 +894,19 @@
           "daily": "Journalier",
           "seasonal": "Saisonnier",
           "add_guests": "Ajouter des invités",
+          "guests": {
+            "title": "Invités ajoutés",
+            "count": "{count, plural, one {# invité ajouté} other {# invités ajoutés}}",
+            "edit": "Modifier l'invité",
+            "delete": "Supprimer l'invité"
+          },
           "customer_card": "Fiche client →"
+        },
+        "guest_popup": {
+          "add_title": "Ajouter des invités",
+          "edit_title": "Modifier l'invité",
+          "add": "Ajouter →",
+          "confirm": "Confirmer"
         },
         "spot": {
           "title": "Emplacement {{label}}",

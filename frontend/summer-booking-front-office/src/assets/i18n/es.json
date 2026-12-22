@@ -894,7 +894,19 @@
           "daily": "Diario",
           "seasonal": "Temporada",
           "add_guests": "Añadir invitados",
+          "guests": {
+            "title": "Invitados añadidos",
+            "count": "{count, plural, one {# invitado añadido} other {# invitados añadidos}}",
+            "edit": "Editar invitado",
+            "delete": "Eliminar invitado"
+          },
           "customer_card": "Ficha del cliente →"
+        },
+        "guest_popup": {
+          "add_title": "Añadir invitados",
+          "edit_title": "Editar invitado",
+          "add": "Añadir →",
+          "confirm": "Confirmar"
         },
         "spot": {
           "title": "Puesto {{label}}",

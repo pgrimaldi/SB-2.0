@@ -894,7 +894,19 @@
           "daily": "单日",
           "seasonal": "季节",
           "add_guests": "添加客人",
+          "guests": {
+            "title": "已添加的客人",
+            "count": "{count, plural, other {已添加 # 位客人}}",
+            "edit": "编辑客人",
+            "delete": "删除客人"
+          },
           "customer_card": "客户档案 →"
+        },
+        "guest_popup": {
+          "add_title": "添加客人",
+          "edit_title": "编辑客人",
+          "add": "添加 →",
+          "confirm": "确认"
         },
         "spot": {
           "title": "位置 {{label}}",

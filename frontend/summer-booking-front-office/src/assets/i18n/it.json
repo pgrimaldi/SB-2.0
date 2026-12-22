@@ -894,7 +894,19 @@
           "daily": "Giornaliero",
           "seasonal": "Stagionale",
           "add_guests": "Aggiungi ospiti",
+          "guests": {
+            "title": "Ospiti aggiunti",
+            "count": "{count, plural, one {# ospite aggiunto} other {# ospiti aggiunti}}",
+            "edit": "Modifica ospite",
+            "delete": "Elimina ospite"
+          },
           "customer_card": "Scheda cliente →"
+        },
+        "guest_popup": {
+          "add_title": "Aggiungi ospiti",
+          "edit_title": "Modifica ospite",
+          "add": "Aggiungi →",
+          "confirm": "Conferma"
         },
         "spot": {
           "title": "Postazione {{label}}",

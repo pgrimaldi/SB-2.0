@@ -894,7 +894,19 @@
           "daily": "Tagesbuchung",
           "seasonal": "Saison",
           "add_guests": "Gäste hinzufügen",
+          "guests": {
+            "title": "Hinzugefügte Gäste",
+            "count": "{count, plural, one {# Gast hinzugefügt} other {# Gäste hinzugefügt}}",
+            "edit": "Gast bearbeiten",
+            "delete": "Gast löschen"
+          },
           "customer_card": "Kundenkarte →"
+        },
+        "guest_popup": {
+          "add_title": "Gäste hinzufügen",
+          "edit_title": "Gast bearbeiten",
+          "add": "Hinzufügen →",
+          "confirm": "Bestätigen"
         },
         "spot": {
           "title": "Platz {{label}}",

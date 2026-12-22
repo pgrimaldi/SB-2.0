@@ -120,6 +120,7 @@ import { ReservationCustomerInput } from '../../../../entities/bookings/reservat
 import { ReservationDetailDraft } from '../../../../entities/bookings/reservation-detail-draft';
 import { ReservationDetailLine } from '../../../../entities/bookings/reservation-detail-line';
 import { ReservationMove } from '../../../../entities/bookings/reservation-move';
+import { ReservationGuest } from '../../../../entities/bookings/reservation-guest';
 import { ReservationSpotDraft } from '../../../../entities/bookings/reservation-spot-draft';
 import { ReservationSpotInput } from '../../../../entities/bookings/reservation-spot-input';
 import {
@@ -149,6 +150,7 @@ import { MAX_EMAIL_LENGTH } from '../../../../entities/shared/email-address';
 import { ReservationsService } from '../../../../services/api/booking/reservations.service';
 import { CatalogService } from '../../../../services/api/catalog/catalog.service';
 import { toApiProblem } from '../../../../services/api/errors/to-api-problem';
+import { onlyFieldsOf } from '../../../../services/api/only-fields-of';
 import {
   NEW_RESERVATION,
   RESERVATIONS_URL,
@@ -1341,7 +1343,7 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
       priceOverride: draft.priceOverride,
       note: trimmedText(draft.note),
       customerTags: [...draft.customerTags],
-      guests: [...reservation.guests],
+      guests: draft.guests.map((guest) => onlyFieldsOf(ReservationGuest, guest)),
       confirmBlacklisted: false,
       confirmCapacity: false,
     };
@@ -1413,6 +1415,7 @@ function draftOf(reservation: Reservation): ReservationDetailDraft {
     phoneCountryCode: customer?.phoneCountryCode ?? null,
     phone: customer?.phone ?? null,
     email: customer?.email ?? null,
+    guests: reservation.guests.map((guest) => ({ ...guest })),
     isDaily: !reservation.isSeasonal && spotDays.size === 1 && !spotDays.has(null),
     seasonal: reservation.isSeasonal === true,
     dayPart: reservation.lines.at(0)?.dayPart ?? null,

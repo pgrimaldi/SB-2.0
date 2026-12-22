@@ -1,11 +1,14 @@
 import { DayPart } from '../enums/day-part';
 import { ReservationAdjustment } from './reservation-adjustment';
 import { ReservationCustomerInput } from './reservation-customer-input';
+import { ReservationGuest } from './reservation-guest';
 import { ReservationSpotInput } from './reservation-spot-input';
 
 export const CUSTOMER_NAME_MAX_LENGTH = 200;
 export const NOTE_MAX_LENGTH = 4000;
 export const MAX_RESERVATION_PRICE = 1_000_000;
+export const MAX_GUESTS = 50;
+export const GUEST_NAME_MAX_LENGTH = 160;
 export const MIN_ADDITIONAL_QUANTITY = 1;
 export const MAX_ADDITIONAL_QUANTITY = 100;
 
@@ -22,7 +25,7 @@ export class SaveReservationRequest {
   priceOverride: number | null = null;
   note: string | null = null;
   customerTags: string[] = [];
-  guests: string[] = [];
+  guests: ReservationGuest[] = [];
   confirmBlacklisted = false;
   confirmCapacity = false;
 }

@@ -1,0 +1,48 @@
+@let key = 'management.bookings.reservation_detail';
+<ng-template #content>
+  <div class="reservation__guest__popup">
+    <h2 class="reservation__guest__popup__title">
+      {{ key + (guest() ? '.guest_popup.edit_title' : '.guest_popup.add_title') | translate }}
+    </h2>
+    <div class="reservation__guest__popup__fields">
+      <app-filled-text-field
+        autocomplete="off"
+        [label]="key + '.customer.full_name' | translate"
+        [isMandatory]="true"
+        [formField]="guestForm.fullName"
+        [error]="fullNameError()"
+      />
+      <div class="reservation__guest__popup__phone">
+        <app-filled-icon-select
+          class="reservation__guest__popup__prefix"
+          [label]="key + '.customer.phone_prefix' | translate"
+          [options]="prefixOptions()"
+          [value]="phoneCountry()"
+          (valueChange)="$event && setPhoneCountry($event)"
+        />
+        <app-filled-text-field
+          autocomplete="off"
+          [label]="key + '.customer.phone' | translate"
+          [isPhoneField]="true"
+          [formField]="guestForm.phone"
+          [error]="phoneError()"
+        />
+      </div>
+      <app-filled-text-field
+        autocomplete="off"
+        [label]="key + '.customer.email' | translate"
+        [formField]="guestForm.email"
+        [error]="emailError()"
+      />
+      <app-button
+        class="reservation__guest__popup__confirm"
+        [size]="ButtonSize.Small"
+        [isFullWidth]="true"
+        [disabled]="guestForm().invalid()"
+        (clicked)="confirm()"
+      >
+        {{ key + (guest() ? '.guest_popup.confirm' : '.guest_popup.add') | translate }}
+      </app-button>
+    </div>
+  </div>
+</ng-template>

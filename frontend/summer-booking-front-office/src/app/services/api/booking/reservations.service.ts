@@ -16,6 +16,7 @@ import { ReservationDetailLine } from '../../../entities/bookings/reservation-de
 import { ReservationDetailService } from '../../../entities/bookings/reservation-detail-service';
 import { ReservationEntrance } from '../../../entities/bookings/reservation-entrance';
 import { ReservationExtra } from '../../../entities/bookings/reservation-extra';
+import { ReservationGuest } from '../../../entities/bookings/reservation-guest';
 import { ReservationMove } from '../../../entities/bookings/reservation-move';
 import { ReservationReceipt } from '../../../entities/bookings/reservation-receipt';
 import { ReservationTable } from '../../../entities/bookings/reservation-table';
@@ -242,6 +243,13 @@ function sentReservationOf(request: SaveReservationRequest): SaveReservationRequ
   };
 }
 
+/** A guest may still come as a name alone, without the contacts. */
+function guestOf(guest: ReservationGuest | string): ReservationGuest {
+  return typeof guest === 'string'
+    ? { ...new ReservationGuest(), fullName: guest }
+    : onlyFieldsOf(ReservationGuest, guest);
+}
+
 function reservationOf(answer: Reservation): Reservation {
   const amounts = answer.amounts;
   return {
@@ -259,7 +267,7 @@ function reservationOf(answer: Reservation): Reservation {
       surcharge: amounts.surcharge && onlyFieldsOf(ReservationAdjustment, amounts.surcharge),
     },
     customerTags: [...answer.customerTags],
-    guests: [...answer.guests],
+    guests: answer.guests.map(guestOf),
     lines: answer.lines.map((line) => ({
       ...onlyFieldsOf(ReservationDetailLine, line),
       from: utcMidnightOf(line.from),

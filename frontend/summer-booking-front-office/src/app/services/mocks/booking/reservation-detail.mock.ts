@@ -3,11 +3,15 @@ import { Observable, delay, of } from 'rxjs';
 import { isEmailAddress } from '../../../components/shared/forms/validators';
 import { Reservation } from '../../../entities/bookings/reservation';
 import { ReservationAdjustment } from '../../../entities/bookings/reservation-adjustment';
+import { ReservationCustomerInput } from '../../../entities/bookings/reservation-customer-input';
 import { ReservationDetailCustomer } from '../../../entities/bookings/reservation-detail-customer';
 import { ReservationDetailLine } from '../../../entities/bookings/reservation-detail-line';
 import { ReservationDetailService } from '../../../entities/bookings/reservation-detail-service';
+import { ReservationGuest } from '../../../entities/bookings/reservation-guest';
 import {
   CUSTOMER_NAME_MAX_LENGTH,
+  GUEST_NAME_MAX_LENGTH,
+  MAX_GUESTS,
   MAX_RESERVATION_PRICE,
   NOTE_MAX_LENGTH,
   SaveReservationRequest,
@@ -70,6 +74,16 @@ const EXTRA_PRICE = 10;
 const EXTRAS = [
   { priceListId: idOf('4d', 3), name: 'Sdraio' },
   { priceListId: null, name: 'Cassaforte' },
+];
+/** Bookings have none, the first or both. */
+const GUESTS: readonly Omit<ReservationGuest, 'id'>[] = [
+  {
+    fullName: 'Irene Galli',
+    phoneCountryCode: '+39',
+    phone: '3405550101',
+    email: 'irene.galli@example.com',
+  },
+  { fullName: 'Tommaso Galli', phoneCountryCode: null, phone: null, email: null },
 ];
 /** The invented discount of the agreement: the backend has no such amount yet. */
 const AGREEMENT_DISCOUNT = -5;
@@ -331,7 +345,10 @@ function reservationOf(row: ReservationRow): Reservation {
     noteUpdatedAt: index % 2 ? null : instantOf(firstDay - 2 * DAY + 9 * HOUR),
     noteUpdatedBy: index % 2 ? null : idOf('7a', 0),
     customerTags: [[CustomerTag.Pets, CustomerTag.ArrowUp], [CustomerTag.Baby], []][index % 3],
-    guests: [],
+    guests: GUESTS.slice(0, index % 3).map((guest, item) => ({
+      ...guest,
+      id: idOf('7b', index, item),
+    })),
     lines,
     checkedInAt: isSpot ? instantOf(firstDay + 8.5 * HOUR) : null,
     checkedOutAt: isSpot && index % 2 ? instantOf(lastDay + 17 * HOUR) : null,
@@ -554,6 +571,32 @@ function currentReservationOf(row: ReservationRow): Reservation {
   return savedReservations.get(row.idBooking ?? '') ?? reservationOf(row);
 }
 
+/** The checks on the name and the contacts of the customer or of a guest. */
+function contactErrorsOf(
+  field: string,
+  contact: ReservationCustomerInput | ReservationGuest,
+  nameMaxLength: number,
+): MockFieldError[] {
+  const errors: MockFieldError[] = [];
+  if ((contact.fullName?.length ?? 0) > nameMaxLength) {
+    errors.push({
+      field: `${field}.fullName`,
+      code: ApiErrorCode.ValidationMaxLength,
+      args: { max: nameMaxLength },
+    });
+  }
+  if (contact.email != null && !isEmailAddress(contact.email)) {
+    errors.push({ field: `${field}.email`, code: ApiErrorCode.ValidationEmail });
+  }
+  if (contact.phone != null && !PHONE_DIGITS.test(contact.phone)) {
+    errors.push({ field: `${field}.phone`, code: ApiErrorCode.ValidationPhone });
+  }
+  if (contact.phoneCountryCode != null && !PHONE_PREFIX.test(contact.phoneCountryCode)) {
+    errors.push({ field: `${field}.phoneCountryCode`, code: ApiErrorCode.ValidationPhonePrefix });
+  }
+  return errors;
+}
+
 /** The checks of the backend's `SaveReservationValidator` that the page can break. */
 function saveErrorsOf(body: SaveReservationRequest): MockFieldError[] {
   const errors: MockFieldError[] = [];
@@ -561,22 +604,18 @@ function saveErrorsOf(body: SaveReservationRequest): MockFieldError[] {
   if (body.from && body.to && body.to < body.from) {
     errors.push({ field: 'to', code: ApiErrorCode.ValidationEndBeforeStart });
   }
-  if ((customer?.fullName?.length ?? 0) > CUSTOMER_NAME_MAX_LENGTH) {
-    errors.push({
-      field: 'customer.fullName',
-      code: ApiErrorCode.ValidationMaxLength,
-      args: { max: CUSTOMER_NAME_MAX_LENGTH },
-    });
+  if (customer) {
+    errors.push(...contactErrorsOf('customer', customer, CUSTOMER_NAME_MAX_LENGTH));
   }
-  if (customer?.email != null && !isEmailAddress(customer.email)) {
-    errors.push({ field: 'customer.email', code: ApiErrorCode.ValidationEmail });
+  if (body.guests.length > MAX_GUESTS) {
+    errors.push({ field: 'guests', code: ApiErrorCode.ValidationInvalid });
   }
-  if (customer?.phone != null && !PHONE_DIGITS.test(customer.phone)) {
-    errors.push({ field: 'customer.phone', code: ApiErrorCode.ValidationPhone });
-  }
-  if (customer?.phoneCountryCode != null && !PHONE_PREFIX.test(customer.phoneCountryCode)) {
-    errors.push({ field: 'customer.phoneCountryCode', code: ApiErrorCode.ValidationPhonePrefix });
-  }
+  body.guests.forEach((guest, index) => {
+    if (!guest.fullName?.trim()) {
+      errors.push({ field: `guests[${index}].fullName`, code: ApiErrorCode.ValidationRequired });
+    }
+    errors.push(...contactErrorsOf(`guests[${index}]`, guest, GUEST_NAME_MAX_LENGTH));
+  });
   body.spots.forEach((spot, index) => {
     if ((spot.priceListId === null) === (spot.agreementPriceListId === null)) {
       errors.push({ field: `spots[${index}].priceListId`, code: ApiErrorCode.ValidationRequired });
@@ -663,6 +702,10 @@ function savedOf(current: Reservation, body: SaveReservationRequest): Reservatio
     note: body.note,
     noteUpdatedAt: body.note === current.note ? current.noteUpdatedAt : now,
     customerTags: [...body.customerTags],
+    guests: body.guests.map((guest, index) => ({
+      ...guest,
+      id: guest.id ?? idOf('7c', (current.version ?? 0) + 1, index),
+    })),
     lines: current.lines.map((line, index) => {
       const spot = body.spots[index];
       return spot

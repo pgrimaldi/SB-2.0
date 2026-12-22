@@ -894,7 +894,19 @@
           "daily": "Daily",
           "seasonal": "Seasonal",
           "add_guests": "Add guests",
+          "guests": {
+            "title": "Added guests",
+            "count": "{count, plural, one {# guest added} other {# guests added}}",
+            "edit": "Edit guest",
+            "delete": "Delete guest"
+          },
           "customer_card": "Customer card →"
+        },
+        "guest_popup": {
+          "add_title": "Add guests",
+          "edit_title": "Edit guest",
+          "add": "Add →",
+          "confirm": "Confirm"
         },
         "spot": {
           "title": "Spot {{label}}",

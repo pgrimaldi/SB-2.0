@@ -9,6 +9,7 @@ import { ReservationDetailLine } from './reservation-detail-line';
 import { ReservationDetailService } from './reservation-detail-service';
 import { ReservationEntrance } from './reservation-entrance';
 import { ReservationExtra } from './reservation-extra';
+import { ReservationGuest } from './reservation-guest';
 import { ReservationMove } from './reservation-move';
 import { ReservationReceipt } from './reservation-receipt';
 import { ReservationTable } from './reservation-table';
@@ -30,7 +31,7 @@ export class Reservation {
   noteUpdatedAt: string | null = null;
   noteUpdatedBy: string | null = null;
   customerTags: string[] = [];
-  guests: string[] = [];
+  guests: ReservationGuest[] = [];
   lines: ReservationDetailLine[] = [];
   checkedInAt: string | null = null;
   checkedOutAt: string | null = null;

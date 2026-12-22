@@ -1,5 +1,6 @@
 import { DayPart } from '../enums/day-part';
 import { PaymentMode } from '../enums/payment-mode';
+import { ReservationGuest } from './reservation-guest';
 import { ReservationSpotDraft } from './reservation-spot-draft';
 
 export class ReservationDetailDraft {
@@ -9,6 +10,7 @@ export class ReservationDetailDraft {
   phoneCountryCode: string | null = null;
   phone: string | null = null;
   email: string | null = null;
+  guests: ReservationGuest[] = [];
   isDaily = false;
   seasonal = false;
   dayPart: DayPart | null = null;

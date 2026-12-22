@@ -22,8 +22,8 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
 - La pagina si apre sempre in modifica, da qualunque pagina si arrivi: campi, caselle, interruttori, tendine e icone del
   cliente sono attivi, tranne Check-in e Check-out (sempre in sola lettura) e i giorni degli articoli aggiuntivi (non
   c'è ancora un calendario a più giorni). I bottoni che aprono popup o chiamano API che la pagina non ha ancora
-  (matita, cestini, Aggiungi …, Allega file, Tessera, Aggiungi extra e acconto, i link)
-  restano spenti. L'header del gestionale resta com'è.
+  (matita del cliente, cestini delle postazioni, Aggiungi …, Allega file, Tessera, Aggiungi extra e acconto, i link)
+  restano spenti, tranne "Aggiungi ospiti". L'header del gestionale resta com'è.
 - In alto: la freccia, Check-in e Check-out, "Cosa vuoi fare?" (wrapper `app-button-menu`, un menu a tendina) e
   "Nuova prenotazione". Le due caselle (`app-readonly-checkbox`) sono sempre in sola lettura, ma con l'aspetto di
   quelle attive (bianche, spunta blu): il clic non le cambia. Mostrano `checkedInAt` e `checkedOutAt` del backend,
@@ -45,7 +45,8 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
   - Informazioni cliente (`app-reservation-customer-box`): matita, Marketing (spuntata solo con `marketingConsent`
     `granted`), Nome e cognome, Cellulare (prefisso e numero), Email; Utente generico (acceso senza `customer`),
     Giornaliero (non stagionale e con tutte le postazioni, `lines`, nello stesso giorno; servizi e tavoli non contano,
-    come sulla Mappa), Stagionale (`isSeasonal`, uno per prenotazione); "Aggiungi ospiti" e "Scheda cliente".
+    come sulla Mappa), Stagionale (`isSeasonal`, uno per prenotazione); "Aggiungi ospiti" e "Scheda cliente"; la
+    lista degli ospiti (vedi Ospiti).
   - Un riquadro per postazione (`app-reservation-spot-box`): "Postazione …" con il cestino; date, giorni, parte del
     giorno e "Configura postazioni diverse per periodo stagionale"; Convenzioni (gli hotel di
     `agreement-partner-combobox`) e Voucher; Pacchetto (per ora la tendina ha solo il pacchetto letto); gli articoli
@@ -132,6 +133,22 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
 - Errori: quelli dei campi di primo livello (nome, email, cellulare, prefisso, prezzo applicato, nota, anche
   `booking.customer_name_required`) vanno sotto il campo; gli altri in un messaggio sotto i bottoni. Con
   `booking.version_conflict` (412, o 409) la pagina rilegge la prenotazione e mostra `app-version-conflict-popup`.
+
+## Ospiti
+
+- "Aggiungi ospiti" apre `app-reservation-guest-popup`: Nome e cognome (obbligatorio, al massimo 160 caratteri),
+  Cellulare con il prefisso ed Email, con gli stessi controlli del cliente. Aggiungi mette l'ospite nella lista e chiude
+  il popup; la X con qualcosa di scritto chiede prima di perderlo.
+- Con almeno un ospite, sotto il bottone c'è quanti sono ("1 ospite aggiunto") e sotto il cliente la lista "Ospiti
+  aggiunti" con nome, cellulare ed email. La matita riapre il popup con i dati dell'ospite ("Modifica ospite",
+  Conferma), il cestino lo toglie dalla lista. Sotto 48rem i tre dati stanno uno sotto l'altro.
+- Gli ospiti sono nel form (`ReservationDetailDraft.guests`): aggiunte, modifiche e cancellazioni sono modifiche non
+  salvate e vanno al backend solo con Salva, che manda la lista intera. Per questo il cestino non chiede conferma.
+- Bottone, matite e cestini sono spenti quando lo sono i campi della pagina; il bottone anche con 50 ospiti
+  (`MAX_GUESTS`). Un errore del backend sulla lista va sotto la lista.
+- Il backend oggi tiene solo i nomi degli ospiti. Gli oggetti con cellulare ed email (`ReservationGuest`) sono chiesti
+  nella sezione 16 di `Dettaglio prenotazione - Frontend requests.md`. La lettura accetta anche i nomi soli (`guestOf`
+  in `reservations.service.ts`); il salvataggio con almeno un ospite funziona solo con i mock.
 
 ## Check-In e Check-Out
 

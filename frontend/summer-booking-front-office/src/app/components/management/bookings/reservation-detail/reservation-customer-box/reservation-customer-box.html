@@ -58,14 +58,24 @@
       {{ 'management.bookings.reservation_detail.customer.seasonal' | translate }}
     </app-checkbox>
     <div class="reservation__customer__links">
-      <app-button
-        [appearance]="ButtonAppearance.Secondary"
-        [size]="ButtonSize.Small"
-        [pathIcon]="addIcon"
-        [disabled]="true"
-      >
-        {{ 'management.bookings.reservation_detail.customer.add_guests' | translate }}
-      </app-button>
+      <div class="reservation__customer__guests__add">
+        <app-button
+          [appearance]="ButtonAppearance.Secondary"
+          [size]="ButtonSize.Small"
+          [pathIcon]="addIcon"
+          [disabled]="!canAddGuest()"
+          (clicked)="openGuest(null)"
+        >
+          {{ 'management.bookings.reservation_detail.customer.add_guests' | translate }}
+        </app-button>
+        @if (guestsShown().length; as count) {
+          <span class="reservation__customer__guests__count">
+            {{
+              'management.bookings.reservation_detail.customer.guests.count' | translate: { count }
+            }}
+          </span>
+        }
+      </div>
       <app-button
         [appearance]="ButtonAppearance.Secondary"
         [size]="ButtonSize.Small"
@@ -75,4 +85,56 @@
       </app-button>
     </div>
   </div>
+
+  @if (guestsShown().length) {
+    <div class="reservation__customer__guests">
+      <span class="reservation__customer__guests__title">
+        {{ 'management.bookings.reservation_detail.customer.guests.title' | translate }}
+      </span>
+      <div class="reservation__customer__guest reservation__customer__guests__header">
+        <span>{{ 'management.bookings.reservation_detail.customer.full_name' | translate }}</span>
+        <span>{{ 'management.bookings.reservation_detail.customer.phone' | translate }}</span>
+        <span>{{ 'management.bookings.reservation_detail.customer.email' | translate }}</span>
+      </div>
+      @for (guest of guestsShown(); track $index) {
+        <div class="reservation__customer__guest">
+          <span
+            ><bdi>{{ guest.fullName }}</bdi></span
+          >
+          <span
+            ><bdi dir="ltr">{{ guest.phone }}</bdi></span
+          >
+          <span
+            ><bdi dir="ltr">{{ guest.email }}</bdi></span
+          >
+          <span class="reservation__customer__guest__actions">
+            <app-icon-button
+              class="reservation__customer__edit"
+              [pathIcon]="editIcon"
+              [disabled]="form().guests().disabled()"
+              [label]="'management.bookings.reservation_detail.customer.guests.edit' | translate"
+              (click)="openGuest($index)"
+            />
+            <app-icon-button
+              class="reservation__customer__edit"
+              [pathIcon]="deleteIcon"
+              [disabled]="form().guests().disabled()"
+              [label]="'management.bookings.reservation_detail.customer.guests.delete' | translate"
+              (click)="removeGuest($index)"
+            />
+          </span>
+        </div>
+      }
+      @if (validationText.text(form().guests); as error) {
+        <p class="reservation__customer__guests__error">{{ error }}</p>
+      }
+    </div>
+  }
 </section>
+
+<app-reservation-guest-popup
+  [pathIcon]="closeIcon"
+  [guest]="guestToEdit()"
+  [(open)]="isGuestOpen"
+  (confirmed)="keepGuest($event)"
+/>

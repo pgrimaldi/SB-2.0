@@ -894,7 +894,19 @@
           "daily": "يومي",
           "seasonal": "موسمي",
           "add_guests": "إضافة ضيوف",
+          "guests": {
+            "title": "الضيوف المضافون",
+            "count": "{count, plural, one {ضيف واحد مضاف} two {ضيفان مضافان} few {# ضيوف مضافين} many {# ضيفًا مضافًا} other {# ضيف مضاف}}",
+            "edit": "تعديل الضيف",
+            "delete": "حذف الضيف"
+          },
           "customer_card": "بطاقة العميل ←"
+        },
+        "guest_popup": {
+          "add_title": "إضافة ضيوف",
+          "edit_title": "تعديل الضيف",
+          "add": "إضافة ←",
+          "confirm": "تأكيد"
         },
         "spot": {
           "title": "الموقع {{label}}",

@@ -13,8 +13,9 @@ prenotazione con `GET /api/booking/reservations/{id}`, che esiste già e dà qua
 (sezione 6): senza, quelle prenotazioni non si salvano o perdono articoli.
 Chiede infine la **tendina dei codici sconto** del popup "Applica codice sconto" (sezione 7), il **PDF di riepilogo
 della prenotazione** della voce "Stampa" (sezione 8), che il **prezzo di ogni postazione** segua una regola sola
-(sezione 9), la **tendina dei modelli** del popup "Invia riepilogo prenotazione" (sezione 10) e le API di **"Imposta
-modelli"**, che li crea, li modifica e li elimina (sezioni da 11 a 15).
+(sezione 9), la **tendina dei modelli** del popup "Invia riepilogo prenotazione" (sezione 10), le API di **"Imposta
+modelli"**, che li crea, li modifica e li elimina (sezioni da 11 a 15), e che gli **ospiti** abbiano anche cellulare ed
+email (sezione 16).
 
 ## Riepilogo
 
@@ -36,6 +37,7 @@ modelli"**, che li crea, li modifica e li elimina (sezioni da 11 a 15).
 | 13 | PUT | `/api/notification/templates/summary-templates/{id}` | Nuova: modifica titolo, oggetto e testo di un modello |
 | 14 | DELETE | `/api/notification/templates/summary-templates/{id}` | Nuova: elimina un modello |
 | 15 | PUT | `/api/notification/templates/default-summary-template` | Nuova: sceglie il modello predefinito, o nessuno |
+| 16 | GET, POST, PUT | `/api/booking/reservations` e `/api/booking/reservations/{id}` | `guests` è una lista di oggetti con nome, cellulare ed email, al posto di una lista di nomi |
 
 Regole comuni alle sezioni da 1 a 5, che aggiungono campi alla risposta:
 
@@ -85,6 +87,10 @@ Regole comuni alle sezioni da 1 a 5, che aggiungono campi alla risposta:
   - se correggere nei modelli importati le parole scritte male (`@pakage`, `@resttobepaid`, `@remaintobepaid`,
     `@finalbalanc`, `@phonenumbere`, `@dates`: in uno o due modelli ciascuna);
   - `MessageTemplate` ha solo il costruttore per EF (`MessageTemplate.cs:31`): servono la creazione e le modifiche.
+- Sezione 16: dove stanno cellulare ed email (per esempio nella scheda cliente collegata con `customer_id`, come per
+  gli ospiti importati, o in colonne nuove di `booking.guests`); se stanno nella scheda, cosa succede alla scheda quando
+  si cambiano i contatti di un ospite; come dare un `id` agli ospiti, che oggi non hanno un `public_id`. Il risultato
+  atteso è quello della sezione.
 - I nomi delle classi nuove li sceglie lo sviluppatore. Nomi e tipi dei campi della risposta sono fissi.
 
 L'agente chiede allo sviluppatore anche ogni altra cosa interna al backend che questo documento non fissa.
@@ -193,6 +199,20 @@ L'agente chiede allo sviluppatore anche ogni altra cosa interna al backend che q
   la legge: il modulo Notification non ha rotte (`Boot/Program.cs:167-172` registra solo quelle degli altri moduli). Nel
   database locale i modelli attivi del riepilogo prenotazione sono 59, di 25 stabilimenti: 32 per email e 27 per
   WhatsApp. Nessuno è di piattaforma (`property_id` vuoto) e nessuno stabilimento ne ha due predefiniti.
+
+- **Ospiti**: per il backend sono solo nomi. `Guests` è una lista di testi sia nella richiesta sia nella risposta
+  (`Module.Booking/Application/Dtos/ReservationDtos.cs:144` e `:257`), e la risposta dà i `FullNameSnapshot`
+  (`ReservationService.cs:661`).
+  - La tabella `booking.guests` (`Module.Booking/Domain/Entities/BookingGuest.cs`) ha già `customer_id`, la scheda
+    cliente dell'ospite con cellulare ed email: gli ospiti importati spesso ce l'hanno, ma la risposta non la legge e
+    quelli nuovi nascono senza (`BookingGuest.Create(…, null)`, `ReservationService.cs:99` e `:522`). Non ha un
+    `public_id`.
+  - Il salvataggio riconosce gli ospiti dal nome (`SyncGuests`, `:516-523`): due ospiti con lo stesso nome non si
+    distinguono, e cambiare il nome toglie l'ospite e ne crea un altro.
+  - Il nome può avere 200 caratteri per la validazione (`ReservationValidators.cs:17` e `:68`), ma la colonna
+    `full_name_snapshot` ne tiene 160.
+  - Copiano gli ospiti con il solo nome anche "Rinnova prenotazione" (`RenewalService.cs:128-129`) e
+    `ReservationRequests.StateOf` (`ReservationRequests.cs:37`).
 
 ## 1. Campo `receipts`: gli scontrini emessi
 
@@ -783,6 +803,77 @@ Quelli della sezione 12 e in più:
 
 404 `notification.template_not_found` se il modello non c'è fra quelli della lista; 401 e 403 come nella sezione 12.
 
+## 16. `guests`: gli ospiti con cellulare ed email
+
+### Cosa ci serve
+
+- In Informazioni cliente si aggiungono, si modificano e si tolgono gli ospiti della prenotazione. Ogni ospite ha nome e
+  cognome, cellulare ed email; solo il nome è obbligatorio.
+- `guests` diventa una lista di **oggetti** al posto dei nomi, uguali nella richiesta e nella risposta:
+
+| Campo | Tipo | Descrizione |
+|---|---|---|
+| `id` | string \| null | Riconosce l'ospite e resta lo stesso dopo ogni salvataggio. Nella richiesta è `null` per un ospite nuovo |
+| `fullName` | string | Nome e cognome |
+| `phoneCountryCode` | string \| null | Prefisso del cellulare, come in `customer`; `null` senza cellulare |
+| `phone` | string \| null | Cellulare |
+| `email` | string \| null | Email |
+
+- Vale per tutte le risposte che danno un `ReservationDto` e per tutte le richieste con `SaveReservationRequest`
+  (`POST /api/booking/reservations` e `PUT /api/booking/reservations/{id}`).
+- Nella risposta gli ospiti sono nell'ordine in cui sono stati aggiunti. Per quelli importati cellulare ed email sono
+  quelli della loro scheda cliente; senza scheda sono `null`.
+- Il salvataggio riceve sempre la lista intera:
+  - un ospite con `id` è quello già salvato e prende i valori della richiesta; postazione e check-in che ha in
+    `booking.guests` restano com'erano;
+  - un ospite con `id` `null` è nuovo;
+  - un ospite che non c'è più nella lista si toglie dalla prenotazione, mentre la sua eventuale scheda cliente resta.
+- Due ospiti con lo stesso nome sono due ospiti diversi.
+- Senza il permesso `customers.contacts` `phoneCountryCode`, `phone` ed `email` sono `null`, come in `customer`. Se
+  salva un utente senza quel permesso, i contatti degli ospiti con `id` restano com'erano: quei `null` non li
+  cancellano.
+- "Rinnova prenotazione" copia gli ospiti con i loro contatti. Le operazioni che rifanno la prenotazione, come "Sposta",
+  lasciano gli ospiti com'erano.
+
+### Esempio
+
+`guests` nella richiesta, con un ospite già salvato e uno nuovo; la risposta è uguale, con l'`id` anche nel secondo:
+
+```json
+{
+  "guests": [
+    {
+      "id": "8a1b2c3d-4e5f-4a6b-9c7d-8e9f0a1b2c3d",
+      "fullName": "Irene Galli",
+      "phoneCountryCode": "+39",
+      "phone": "3405550101",
+      "email": "irene.galli@example.com"
+    },
+    {
+      "id": null,
+      "fullName": "Tommaso Galli",
+      "phoneCountryCode": null,
+      "phone": null,
+      "email": null
+    }
+  ]
+}
+```
+
+### Errori
+
+400 `validation.failed`, con in `errors`:
+
+| Campo | Codice | Quando |
+|---|---|---|
+| `guests` | `validation.invalid` | Più di 50 ospiti, come oggi |
+| `guests[0].fullName` | `validation.required` | Nome mancante o di soli spazi |
+| `guests[0].fullName` | `validation.max_length` | Nome con più di 160 caratteri, con `args.max` |
+| `guests[0].email`, `.phone`, `.phoneCountryCode` | gli stessi di `customer` | Le regole di `CustomerInputValidator` |
+| `guests[0].id` | `validation.invalid` | L'ospite non è di quella prenotazione |
+
+Gli altri errori di `POST` e `PUT` restano come oggi.
+
 ## Esempio
 
 Estratto della risposta di `GET /api/booking/reservations/{id}` (i campi che non compaiono restano come oggi):
@@ -874,6 +965,10 @@ Estratto della risposta di `GET /api/booking/reservations/{id}` (i campi che non
 - "Invia riepilogo prenotazione" legge la tendina della sezione 10 a ogni apertura del popup e sceglie la prima voce. Il
   testo del messaggio per ora lo scrive il frontend ed è lo stesso con ogni modello. Finché la tendina non c'è, il
   frontend usa i suoi mock e con il backend vero mostra l'errore sotto la tendina.
+- "Aggiungi ospiti" apre un popup con nome, cellulare ed email. Gli ospiti compaiono in una lista sotto il cliente, con
+  matita e cestino, e si salvano con Salva insieme alla prenotazione: la `PUT` manda tutti gli ospiti come nella sezione
+  16. In lettura il frontend accetta anche i nomi soli di oggi; finché il backend non cambia, salvare una prenotazione
+  con almeno un ospite dà errore. Con i mock funziona già tutto.
 - "Imposta modelli", nello stesso popup, legge la lista della sezione 11 e usa le altre quattro. Tornando al messaggio
   rilegge la tendina. Senza `catalog.settings` la lista si vede ma matita, cestino, casella e form sono spenti. Finché
   le API non ci sono, il frontend usa i suoi mock e con il backend vero mostra l'errore con Riprova.
@@ -965,3 +1060,14 @@ una prenotazione di Mario Rossi sulla postazione 12 della Fila 2 dal 4 al 5 giug
     ripetuto risponde 404 `notification.template_not_found`, come con l'id di `Default` o di un altro stabilimento.
 30. Con `bookings.read` e senza `catalog.settings` la lista risponde 200 e le altre quattro 403 `auth.forbidden`; senza
     token valido tutte 401 `auth.unauthenticated`, con un token senza stabilimento 403 `notification.property_required`.
+31. `PUT /api/booking/reservations/{id}` con in `guests` "Irene Galli" (cellulare ed email) e "Tommaso Galli" (solo il
+    nome), tutti e due con `id` `null`, risponde 200 con i due ospiti in quell'ordine, ognuno con il suo `id`. La `GET`
+    dà gli stessi valori.
+32. Un altro `PUT` con lo stesso `id` e il nome "Irene Galli Rossi" cambia il nome e tiene `id`, cellulare ed email;
+    senza "Tommaso Galli" nella lista resta un ospite solo. Due ospiti "Irene Galli" senza `id` diventano due ospiti.
+33. Con un token senza `customers.contacts` la `GET` dà i contatti degli ospiti `null`; un `PUT` con quel token e gli
+    ospiti come sono stati letti non cancella i contatti, che con un token con il permesso ci sono ancora.
+34. Un ospite senza nome dà 400 `validation.failed` con `validation.required` su `guests[0].fullName`; un'email senza
+    `@` l'errore di `customer.email` su `guests[0].email`; 51 ospiti `validation.invalid` su `guests`.
+35. Una prenotazione importata con un ospite collegato a una scheda cliente ne dà cellulare ed email. Dopo "Rinnova
+    prenotazione" la prenotazione nuova ha gli stessi ospiti con gli stessi contatti.
