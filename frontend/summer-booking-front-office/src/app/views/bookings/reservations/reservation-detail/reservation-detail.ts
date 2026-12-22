@@ -77,6 +77,10 @@ import { ReservationSplitPopup } from '../../../../components/management/booking
 import { spotLabelOf } from '../../../../components/management/bookings/reservation-detail/reservation-split-popup/split-parts';
 import { ReservationSummary } from '../../../../components/management/bookings/reservation-detail/reservation-summary/reservation-summary';
 import { SpotHistoryPopup } from '../../../../components/management/bookings/spot-history-popup/spot-history-popup';
+import {
+  ChosenMapSpot,
+  MapSpotsPopup,
+} from '../../../../components/management/map-spots-popup/map-spots-popup';
 import { ReadErrorPopup } from '../../../../components/management/read-error-popup/read-error-popup';
 import { VersionConflictPopup } from '../../../../components/management/version-conflict-popup/version-conflict-popup';
 import { comparableJson, trimmedText } from '../../../../components/shared/forms/text-comparison';
@@ -108,8 +112,10 @@ import { PageSpinner } from '../../../../components/shared/ui/spinners/page-spin
 import { NO_VALUE } from '../../../../components/shared/ui/texts/no-value';
 import { SectionTitle } from '../../../../components/shared/ui/titles/section-title/section-title';
 import { Permission } from '../../../../entities/auth/permission';
+import { SpotStay } from '../../../../entities/beachmap/spot-stay';
 import { Reservation } from '../../../../entities/bookings/reservation';
 import { ReservationAdjustment } from '../../../../entities/bookings/reservation-adjustment';
+import { ReservationDetailAmounts } from '../../../../entities/bookings/reservation-detail-amounts';
 import { ReservationCustomerInput } from '../../../../entities/bookings/reservation-customer-input';
 import { ReservationDetailDraft } from '../../../../entities/bookings/reservation-detail-draft';
 import { ReservationDetailLine } from '../../../../entities/bookings/reservation-detail-line';
@@ -125,6 +131,7 @@ import {
   SaveReservationRequest,
 } from '../../../../entities/bookings/save-reservation-request';
 import { SplitReservationRequest } from '../../../../entities/bookings/split-reservation-request';
+import { DayPart } from '../../../../entities/enums/day-part';
 import { MarketingConsent } from '../../../../entities/enums/marketing-consent';
 import { ReservationDetailAction } from '../../../../entities/enums/reservation-detail-action';
 import { ReservationDetailOrigin } from '../../../../entities/enums/reservation-detail-origin';
@@ -143,9 +150,11 @@ import { ReservationsService } from '../../../../services/api/booking/reservatio
 import { CatalogService } from '../../../../services/api/catalog/catalog.service';
 import { toApiProblem } from '../../../../services/api/errors/to-api-problem';
 import {
+  NEW_RESERVATION,
   RESERVATIONS_URL,
   RESERVATION_ID_PARAM,
   RESERVATION_ORIGIN_STATE,
+  RESERVATION_SOURCE_STATE,
   reservationDetailUrl,
 } from '../../bookings-pages';
 
@@ -212,6 +221,12 @@ function originOf(state: unknown): ReservationDetailOrigin {
   );
 }
 
+/** The booking whose customer a new one starts with; none when the page is opened by its address. */
+function sourceOf(state: unknown): string | null {
+  const source = (state as Record<string, unknown> | null)?.[RESERVATION_SOURCE_STATE];
+  return typeof source === 'string' ? source : null;
+}
+
 const RENEW_FAILURE_TEXTS = 'management.bookings.reservations.renew_failure';
 const BOOKING_LABEL_TEXT = 'management.bookings.reservations.cancel.booking';
 /** Unicode first-strong isolate and its end: a name or a date keeps its order inside an Arabic line. */
@@ -245,7 +260,8 @@ function isolated(text: string): string {
 /**
  * The page of a booking, opened from the list of the bookings or from Mappa: what the booking is
  * (customer, spots, services, note) and what it costs (summary, payments, receipts, entrances). It
- * opens ready to be changed; Salva sends the whole booking as read, with the changes.
+ * opens ready to be changed; Salva sends the whole booking as read, with the changes. With
+ * `NEW_RESERVATION` in place of the id it is the page of a booking not saved yet.
  */
 @Component({
   selector: 'app-reservation-detail',
@@ -259,6 +275,7 @@ function isolated(text: string): string {
     FilledSelect,
     FilledTextarea,
     FormField,
+    MapSpotsPopup,
     MessagePopup,
     PageSpinner,
     ReadErrorPopup,
@@ -313,13 +330,16 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
   /** One per item of "Cosa vuoi fare?", in their order. */
   protected readonly actionIcons = ACTIONS.map((action) => ACTION_ICONS[action]);
 
-  private readonly origin = originOf(inject(Location).getState());
+  private readonly location = inject(Location);
+  private readonly origin = originOf(this.location.getState());
   protected readonly backUrl = BACK_URLS[this.origin];
   protected readonly leaveTexts = LEAVE_TEXTS[this.origin];
-  private readonly idReservation = toSignal(
+  private readonly idParam = toSignal(
     inject(ActivatedRoute).paramMap.pipe(map((params) => params.get(RESERVATION_ID_PARAM))),
     { initialValue: null },
   );
+  protected readonly isNew = computed(() => this.idParam() === NEW_RESERVATION);
+  private readonly idReservation = computed(() => (this.isNew() ? null : this.idParam()));
   private readonly idProperty = computed(() => this.auth.user()?.propertyId ?? null);
   private readonly isAmountsDenied = this.permissions.isDenied(Permission.BookingsAmounts);
   private readonly isWriteDenied = this.permissions.isDenied(Permission.BookingsWrite);
@@ -602,8 +622,46 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
   });
   protected readonly noteError = this.validationText.message(this.detailForm.note);
   protected readonly canSave = computed(
-    () => this.isEditable() && !this.isSaving() && !this.isActing() && this.detailForm().valid(),
+    () =>
+      this.isEditable() &&
+      !this.isNew() &&
+      !this.isSaving() &&
+      !this.isActing() &&
+      this.detailForm().valid(),
   );
+
+  /** "Nuova prenotazione": another booking for the customer of this one. */
+  protected readonly canCreate = computed(
+    () =>
+      !!this.reservation() &&
+      !this.isNew() &&
+      !this.isWriteDenied() &&
+      !this.isLoading() &&
+      !this.isSaving() &&
+      !this.isActing(),
+  );
+  /** The spot of a new booking is chosen on the map, among those free in its days. */
+  protected readonly isSpotChoiceOpen = signal(false);
+  protected readonly newSpotIds = computed(() =>
+    this.draft().spots.flatMap(({ spotId }) => spotId ?? []),
+  );
+  protected readonly newStay = computed<SpotStay | null>(() => {
+    const { spots, dayPart } = this.draft();
+    const { from, to } = spots.at(0) ?? {};
+    return this.isNew() && from && to ? { from, to, dayPart: dayPart ?? DayPart.FullDay } : null;
+  });
+  /** A new booking has nothing saved to sum up: its days are those of the form. */
+  protected readonly newSummary = computed<Reservation | null>(() => {
+    const reservation = this.reservation();
+    if (!reservation || !this.isNew()) {
+      return null;
+    }
+    const lines = reservation.lines.map((line, index) => {
+      const { from = null, to = null } = this.draft().spots.at(index) ?? {};
+      return { ...line, from, to };
+    });
+    return { ...reservation, from: lines[0].from, to: lines[0].to, lines };
+  });
 
   /** The moves of the booking under the spot they brought the days to. */
   protected readonly movesByLine = computed(() => {
@@ -651,12 +709,15 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
     effect((onCleanup) => {
       this.reloads();
       this.dataReload?.();
+      const isNew = this.isNew();
       const idReservation = this.idReservation();
       const isAmountsDenied = this.isAmountsDenied();
-      if (this.idProperty() === null || idReservation === null) {
+      if (this.idProperty() === null || (!isNew && idReservation === null)) {
         return;
       }
-      const subscription = untracked(() => this.load(idReservation, isAmountsDenied));
+      const subscription = untracked(() =>
+        idReservation === null ? this.start() : this.load(idReservation, isAmountsDenied),
+      );
       onCleanup(() => subscription.unsubscribe());
     });
     effect(() => {
@@ -901,6 +962,39 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
     return bathhouse
       ? of(bathhouse)
       : this.catalog.bathhouseConfigurationGeneral().pipe(tap((read) => this.bathhouse.set(read)));
+  }
+
+  /** An empty booking takes the place of this one, with its customer as saved. */
+  protected createReservation(): void {
+    void this.router.navigate(reservationDetailUrl(NEW_RESERVATION), {
+      state: {
+        [RESERVATION_ORIGIN_STATE]: this.origin,
+        [RESERVATION_SOURCE_STATE]: this.idReservation(),
+      },
+    });
+  }
+
+  protected chooseSpot([spot]: readonly ChosenMapSpot[]): void {
+    const { id: spotId, label: spotLabel, spotType, sectorId, sectorName, isArea } = spot;
+    this.reservation.update(
+      (reservation) =>
+        reservation && {
+          ...reservation,
+          lines: reservation.lines.map((line) => ({
+            ...line,
+            spotId,
+            spotLabel,
+            spotType,
+            sectorId,
+            sectorName,
+            isArea,
+          })),
+        },
+    );
+    this.draft.update((draft) => ({
+      ...draft,
+      spots: draft.spots.map((spotDraft) => ({ ...spotDraft, spotId })),
+    }));
   }
 
   /** Another booking takes the place of this one, which asks first about the changes not saved. */
@@ -1170,19 +1264,50 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
           this.isConflictShown.set(true);
         }
       },
-      error: (error: unknown) => {
-        this.reservation.set(null);
-        this.draft.set(this.savedDraft);
+      error: (error: unknown) => this.showReadError(error),
+    });
+  }
+
+  private showReadError(error: unknown): void {
+    this.reservation.set(null);
+    this.draft.set(this.savedDraft);
+    this.entries.set([]);
+    this.error.set(toApiProblem(error));
+    this.isLoading.set(false);
+  }
+
+  /**
+   * A new booking for today, with the customer of the booking it was opened from: the one still on
+   * the page, or read again when the page is reloaded.
+   */
+  private start(): Subscription {
+    const idSource = sourceOf(this.location.getState());
+    const shown = this.reservation();
+    const source: Observable<Reservation | null> =
+      idSource === null || shown?.id === idSource
+        ? of(idSource === null ? null : shown)
+        : this.reservations.reservation(idSource);
+    this.error.set(null);
+    this.saveError.set(null);
+    this.isLoading.set(true);
+    return source.subscribe({
+      next: (read) => {
+        const reservation = newReservationOf(read, utcDayStart(this.dateAdapter.today()));
+        this.show(reservation, {
+          ...draftOf(reservation),
+          isGeneric: read !== null && read.customer === null,
+          isDaily: false,
+        });
         this.entries.set([]);
-        this.error.set(toApiProblem(error));
         this.isLoading.set(false);
       },
+      error: (error: unknown) => this.showReadError(error),
     });
   }
 
   /** The form starts again from the booking read or saved. */
-  private show(reservation: Reservation): void {
-    this.savedDraft = draftOf(reservation);
+  private show(reservation: Reservation, draft = draftOf(reservation)): void {
+    this.savedDraft = draft;
     this.draft.set(this.savedDraft);
     this.detailForm().reset();
     this.reservation.set(reservation);
@@ -1265,6 +1390,18 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
   }
 }
 
+/** A booking not saved yet: one day, the whole of it, on a spot still to choose. */
+function newReservationOf(source: Reservation | null, day: string): Reservation {
+  return {
+    ...new Reservation(),
+    from: day,
+    to: day,
+    customer: source?.customer ?? null,
+    amounts: { ...new ReservationDetailAmounts(), total: 0, deposit: 0, balanceDue: 0 },
+    lines: [{ ...new ReservationDetailLine(), from: day, to: day, dayPart: DayPart.FullDay }],
+  };
+}
+
 function draftOf(reservation: Reservation): ReservationDetailDraft {
   const customer = reservation.customer;
   const amounts = reservation.amounts;
@@ -1280,6 +1417,7 @@ function draftOf(reservation: Reservation): ReservationDetailDraft {
     seasonal: reservation.isSeasonal === true,
     dayPart: reservation.lines.at(0)?.dayPart ?? null,
     spots: reservation.lines.map((line): ReservationSpotDraft => ({
+      spotId: line.spotId,
       from: line.from,
       to: line.to,
       priceListId: line.priceListId,

@@ -898,6 +898,7 @@
         },
         "spot": {
           "title": "Spot {{label}}",
+          "choose": "Choose spot",
           "delete": "Delete spot",
           "dates": "Dates",
           "days": "Days: {{count}}",
@@ -1214,10 +1215,6 @@
           "selected_periods_only_enabled": "Enable online bookings only in the selected periods",
           "selected_spots_only_enabled": "Enable online bookings only for the selected spots",
           "view_spots": "View spots",
-          "spots": {
-            "title": "Spots",
-            "choose": "Choose"
-          },
           "half_day_enabled": "Enable half-day booking",
           "morning": "Morning",
           "afternoon": "Afternoon",
@@ -2984,6 +2981,10 @@
           "confirm": "Save"
         }
       }
+    },
+    "map_spots_popup": {
+      "title": "Spots",
+      "choose": "Choose"
     }
   },
   "home": {

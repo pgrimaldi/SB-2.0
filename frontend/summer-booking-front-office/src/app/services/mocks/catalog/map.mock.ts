@@ -74,7 +74,14 @@ function article(
   return { variant, icons: { free: icon(free), occupied: icon(occupied) } };
 }
 
-function spot(id: string, row: number, column: number, spotType: string, label: string): MapSpot {
+function spot(
+  id: string,
+  row: number,
+  column: number,
+  spotType: string,
+  label: string,
+  sectorId: string | null = null,
+): MapSpot {
   return {
     id,
     row,
@@ -83,7 +90,7 @@ function spot(id: string, row: number, column: number, spotType: string, label: 
     columnSpan: 1,
     spotType,
     label,
-    sectorId: null,
+    sectorId,
     isArea: false,
     areaSeatCount: null,
     isAgreementOnly: false,
@@ -119,6 +126,8 @@ const BEACH_ELEMENTS: readonly MapBeachElement[] = (
   iconUrl: null,
 }));
 
+const FIRST_SECTOR = SECTORS[0].idSector;
+
 function placedSpotId(index: number): string {
   return `7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e${String(index).padStart(2, '0')}`;
 }
@@ -138,20 +147,20 @@ function placedBeachElement(
 
 /**
  * Spots already on the map, invented (row and column from 1): the grid cannot get smaller than them.
- * Umbrellas E14, B3, A2-A9 in the first row, C4-C6 and D10-D11; beach elements: a walkway down
- * column 12, plants, a lawn of 2 x 2 cells, a shower and a lifeguard.
+ * Umbrellas E14, without a sector, and in the first sector B3, A2-A9 in the first row, C4-C6 and
+ * D10-D11; beach elements: a walkway down column 12, plants, a lawn of 2 x 2 cells, a shower and a lifeguard.
  */
 let placedSpots: readonly MapSpot[] = [
   spot(placedSpotId(1), 5, 14, 'umbrella', 'E14'),
-  spot(placedSpotId(2), 2, 3, 'umbrella', 'B3'),
+  spot(placedSpotId(2), 2, 3, 'umbrella', 'B3', FIRST_SECTOR),
   ...Array.from({ length: 8 }, (_, index) =>
-    spot(placedSpotId(3 + index), 1, 2 + index, 'umbrella', `A${2 + index}`),
+    spot(placedSpotId(3 + index), 1, 2 + index, 'umbrella', `A${2 + index}`, FIRST_SECTOR),
   ),
   ...[4, 5, 6].map((column, index) =>
-    spot(placedSpotId(11 + index), 3, column, 'umbrella', `C${column}`),
+    spot(placedSpotId(11 + index), 3, column, 'umbrella', `C${column}`, FIRST_SECTOR),
   ),
   ...[10, 11].map((column, index) =>
-    spot(placedSpotId(14 + index), 4, column, 'umbrella', `D${column}`),
+    spot(placedSpotId(14 + index), 4, column, 'umbrella', `D${column}`, FIRST_SECTOR),
   ),
   ...Array.from({ length: 6 }, (_, index) =>
     placedBeachElement(16 + index, 1 + index, 12, MapBeachElementCode.Walkway1),
@@ -328,7 +337,11 @@ export const mapLayoutMock = (request: HttpRequest<unknown>): Observable<HttpEve
           body: {
             settings: settingsAnswer(),
             spots: placedSpots.map(withVersion),
-            sectors: [],
+            sectors: SECTORS.map(({ idSector, sectorName, sortOrder }) => ({
+              id: idSector,
+              name: sectorName,
+              sortOrder,
+            })),
             beachElements: BEACH_ELEMENTS.filter(({ id }) =>
               placedSpots.some(({ beachElementId }) => beachElementId === id),
             ),

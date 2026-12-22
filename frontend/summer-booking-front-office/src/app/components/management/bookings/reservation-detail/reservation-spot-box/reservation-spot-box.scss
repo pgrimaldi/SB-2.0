@@ -27,6 +27,12 @@
   overflow-wrap: anywhere;
 }
 
+.reservation__spot__choose {
+  --button-padding: 0;
+
+  margin-inline-start: auto;
+}
+
 .reservation__spot__icon__button {
   @include box.small-icon-button;
 }
@@ -112,6 +118,10 @@
 }
 
 @media (width < 48rem) {
+  .reservation__spot__header {
+    gap: 0.5rem;
+  }
+
   .reservation__spot__additional {
     grid-template-columns: minmax(0, 1fr) 5rem;
   }

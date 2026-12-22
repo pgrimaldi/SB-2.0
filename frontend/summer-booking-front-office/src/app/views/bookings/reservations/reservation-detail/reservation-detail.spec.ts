@@ -13,6 +13,7 @@ import { AuthBehaviour } from '../../../../behaviours/auth/auth.behaviour';
 import { PermissionBehaviour } from '../../../../behaviours/auth/permission.behaviour';
 import { FileDownloadBehaviour } from '../../../../behaviours/files/file-download.behaviour';
 import { Permission } from '../../../../entities/auth/permission';
+import { MapSpot } from '../../../../entities/configuration/map-spot';
 import { Reservation } from '../../../../entities/bookings/reservation';
 import { ReservationDetailAdditional } from '../../../../entities/bookings/reservation-detail-additional';
 import { ReservationDetailAmounts } from '../../../../entities/bookings/reservation-detail-amounts';
@@ -22,6 +23,7 @@ import { SaveReservationRequest } from '../../../../entities/bookings/save-reser
 import { SpotHistoryItem } from '../../../../entities/bookings/spot-history-item';
 import { AdjustmentType } from '../../../../entities/enums/adjustment-type';
 import { DayPart } from '../../../../entities/enums/day-part';
+import { SpotAvailabilityStatus } from '../../../../entities/enums/spot-availability-status';
 import { ReservationDetailOrigin } from '../../../../entities/enums/reservation-detail-origin';
 import { PaymentMode } from '../../../../entities/enums/payment-mode';
 import { PaymentStatus } from '../../../../entities/enums/payment-status';
@@ -34,10 +36,18 @@ import { RenewResult } from '../../../../entities/bookings/renew-result';
 import { ComboboxItem } from '../../../../entities/combobox/combobox-item';
 import { Page } from '../../../../entities/pagination/page';
 import { BathhouseSelectedGeneralInformation } from '../../../../entities/settings/bathhouse-configuration/bathhouse-selected-general-information';
+import { MapLayout } from '../../../../entities/settings/map-configuration/map-layout';
+import { BookingMapService } from '../../../../services/api/booking/booking-map.service';
 import { ReservationsService } from '../../../../services/api/booking/reservations.service';
 import { CatalogService } from '../../../../services/api/catalog/catalog.service';
+import { MapService } from '../../../../services/api/catalog/map.service';
 import { NotificationService } from '../../../../services/api/notification/notification.service';
-import { RESERVATIONS_URL, RESERVATION_ORIGIN_STATE } from '../../bookings-pages';
+import {
+  NEW_RESERVATION,
+  RESERVATIONS_URL,
+  RESERVATION_ORIGIN_STATE,
+  RESERVATION_SOURCE_STATE,
+} from '../../bookings-pages';
 import { ReservationDetail } from './reservation-detail';
 
 const ID_RESERVATION = 'r1';
@@ -125,6 +135,8 @@ async function entranceItemOf(
 
 describe('ReservationDetail', () => {
   const setup = async ({
+    id = ID_RESERVATION,
+    source,
     origin,
     denied = [],
     answer = of({ ...new Reservation(), id: ID_RESERVATION }),
@@ -143,6 +155,8 @@ describe('ReservationDetail', () => {
       bathhouseName: 'Bagno Riva',
     }),
   }: {
+    id?: string;
+    source?: string;
     origin?: ReservationDetailOrigin;
     denied?: Permission[];
     answer?: Observable<Reservation>;
@@ -193,6 +207,23 @@ describe('ReservationDetail', () => {
         { id: 't1', value: 'Default' },
       ]),
     );
+    const layout = vi.fn(() =>
+      of({
+        ...new MapLayout(),
+        settings: { ...new MapLayout().settings, rows: 1, columns: 2 },
+        spots: [
+          { ...new MapSpot(), id: 's1', row: 1, column: 1, label: '5', sectorId: 'f1' },
+          { ...new MapSpot(), id: 's2', row: 1, column: 2, label: '6', sectorId: 'f1' },
+        ],
+        sectors: [{ id: 'f1', name: 'Fila 1', sortOrder: 0 }],
+      }),
+    );
+    const availability = vi.fn(() =>
+      of([
+        { spotId: 's1', status: SpotAvailabilityStatus.Occupied },
+        { spotId: 's2', status: SpotAvailabilityStatus.Free },
+      ]),
+    );
     TestBed.configureTestingModule({
       providers: [
         provideTranslateService(),
@@ -225,6 +256,8 @@ describe('ReservationDetail', () => {
         },
         { provide: CatalogService, useValue: { bathhouseConfigurationGeneral } },
         { provide: NotificationService, useValue: { summaryTemplateCombobox } },
+        { provide: MapService, useValue: { layout } },
+        { provide: BookingMapService, useValue: { availability } },
         { provide: AuthBehaviour, useValue: { user: signal({ propertyId: 'p1' }) } },
         {
           provide: PermissionBehaviour,
@@ -233,8 +266,8 @@ describe('ReservationDetail', () => {
       ],
     });
     const harness = await RouterTestingHarness.create();
-    await TestBed.inject(Router).navigateByUrl(`${RESERVATIONS_URL}/${ID_RESERVATION}`, {
-      state: origin && { [RESERVATION_ORIGIN_STATE]: origin },
+    await TestBed.inject(Router).navigateByUrl(`${RESERVATIONS_URL}/${id}`, {
+      state: { [RESERVATION_ORIGIN_STATE]: origin, [RESERVATION_SOURCE_STATE]: source },
     });
     await harness.fixture.whenStable();
     const element: HTMLElement = harness.routeNativeElement!;
@@ -263,6 +296,7 @@ describe('ReservationDetail', () => {
       retry,
       saveButtons,
       chooseAction,
+      availability,
       reservation,
       paymentEntries,
       saveReservation,
@@ -324,6 +358,78 @@ describe('ReservationDetail', () => {
 
     expect(gone.element.querySelector('.reservation__detail__error')).not.toBeNull();
     expect(gone.retry()).toBeNull();
+  });
+
+  const newButton = (element: HTMLElement) =>
+    element.querySelector<HTMLButtonElement>('.reservation__detail__toolbar > app-button button')!;
+  const customerOf = (element: HTMLElement) =>
+    [
+      ...element.querySelectorAll<HTMLInputElement>(
+        '.reservation__customer__fields input:not([type="search"])',
+      ),
+    ].map(({ value }) => value);
+
+  it('should open from Nuova prenotazione an empty booking of today with the customer of this one, without reading it again, and choose its spot on the map among the free ones', async () => {
+    const { harness, element, saveButtons, reservation, availability } = await setup({
+      answer: of(BOOKING),
+    });
+    const click = async (button: HTMLButtonElement) => {
+      button.click();
+      await harness.fixture.whenStable();
+    };
+
+    await click(newButton(element));
+    expect(TestBed.inject(Location).path()).toBe(`${RESERVATIONS_URL}/${NEW_RESERVATION}`);
+    expect(reservation).toHaveBeenCalledOnce();
+    expect(customerOf(element)).toEqual(['Anna Neri', '3401112223', 'anna@example.com']);
+    expect(element.querySelector('app-reservation-payments')).toBeNull();
+    expect(element.querySelector('.reservation__detail__entrance')).toBeNull();
+    expect(newButton(element).disabled).toBe(true);
+    expect(element.querySelector<HTMLButtonElement>('app-button-menu button')!.disabled).toBe(true);
+    expect([...saveButtons()].map(({ disabled }) => disabled)).toEqual([false, true, true]);
+
+    await click(element.querySelector<HTMLButtonElement>('.reservation__spot__choose button')!);
+    expect(availability).toHaveBeenCalledExactlyOnceWith({
+      from: '2026-07-15T00:00:00.000Z',
+      to: '2026-07-15T00:00:00.000Z',
+      dayPart: DayPart.FullDay,
+    });
+    const spots = document.querySelectorAll<HTMLButtonElement>('.configuration__grid__spot');
+    expect([...spots].map(({ disabled }) => disabled)).toEqual([true, false]);
+    await click(spots[1]);
+    await click(document.querySelector<HTMLButtonElement>('.map__spots__popup__buttons button')!);
+
+    const page = harness.routeDebugElement!.componentInstance as ReservationDetail;
+    expect(page.hasUnsavedChanges()).toBe(true);
+    await click(element.querySelector<HTMLButtonElement>('.reservation__spot__choose button')!);
+    expect(document.querySelectorAll('.configuration__grid__cell__selected')).toHaveLength(1);
+  });
+
+  it('should read the customer of a new booking again when the page is reloaded, and start without one when it is opened by its address', async () => {
+    const reloaded = await setup({
+      id: NEW_RESERVATION,
+      source: ID_RESERVATION,
+      answer: of(BOOKING),
+    });
+
+    expect(reloaded.reservation).toHaveBeenCalledExactlyOnceWith(ID_RESERVATION);
+    expect(customerOf(reloaded.element)[0]).toBe('Anna Neri');
+
+    TestBed.resetTestingModule();
+    const empty = await setup({ id: NEW_RESERVATION });
+
+    expect(empty.reservation).not.toHaveBeenCalled();
+    expect(customerOf(empty.element)).toEqual(['', '', '']);
+    expect(
+      empty.element.querySelector<HTMLInputElement>('.reservation__customer__fields input')!
+        .disabled,
+    ).toBe(false);
+  });
+
+  it('should keep Nuova prenotazione off without the write permission', async () => {
+    const { element } = await setup({ answer: of(BOOKING), denied: [Permission.BookingsWrite] });
+
+    expect(newButton(element).disabled).toBe(true);
   });
 
   it('should open ready to change and save the whole booking as read, with the changes', async () => {

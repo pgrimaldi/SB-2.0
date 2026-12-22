@@ -15,16 +15,18 @@ circolare "Configurazione" dell'header, a sinistra dell'ingranaggio.
     riga (`idReservation`, `idLine` di `SpotBooking`) e l'icona della postazione (`ChosenSpotBooking`, solo la pagina
     Mappa), `(freeSpotChosen)` al clic su una postazione del menu delle libere (solo la pagina Mappa), il menu delle
     postazioni prenotate `[bookedSpotMenu]` con le sue icone `[bookedSpotMenuIcons]` e la voce scelta
-    `(bookedSpotActionChosen)` (solo la pagina Mappa) e `[showsUmbrellaSlots]`, che mostra gli ombrelloni come slot
-    (questa pagina e il popup "Vedi postazioni" di Prenotazioni online);
+    `(bookedSpotActionChosen)` (solo la pagina Mappa), `[showsUmbrellaSlots]`, che mostra gli ombrelloni come slot
+    (questa pagina e il popup "Vedi postazioni" di Prenotazioni online), e `[occupiedSpotIds]`, le postazioni con
+    l'icona di quelle occupate, sbiadite, che non si scelgono ("Scegli postazione" di una nuova prenotazione);
   - `app-configuration-panel` (`ConfigurationPanel`): il pannello laterale delle caselle scelte;
   - `app-configuration-article-tab` (`ConfigurationArticleTab`): la tab "Seleziona l'articolo" del pannello;
   - `app-configuration-beach-element-tab` (`ConfigurationBeachElementTab`): la tab "Seleziona elemento spiaggia";
   - `beach-element-icon.ts`: immagine (`beachElementIconOf`) e nome (`beachElementNameOf`) di un elemento spiaggia,
     usati da tab, pannello e reticolo;
   - `map-background.ts`: lo sfondo scelto in Configura mappa (`mapBackgroundNameOf`, `mapBackgroundImageOf`).
-- Il reticolo e lo sfondo servono anche al popup "Vedi postazioni" di Prenotazioni online (vedi
-  `prenotazioni-online.md`) e alla pagina Mappa (vedi `mappa.md`).
+- Il reticolo e lo sfondo servono anche al popup della mappa `app-map-spots-popup` ("Vedi postazioni" di Prenotazioni
+  online, vedi `prenotazioni-online.md`, e "Scegli postazione" di una nuova prenotazione, vedi
+  `dettaglio-prenotazione.md`) e alla pagina Mappa (vedi `mappa.md`).
 - Testi `management.configuration.*`.
 
 ## Permessi

@@ -2,7 +2,7 @@ import { HttpInterceptorFn } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 import { HttpMethod } from '../../entities/enums/http-method';
 import { entriesListMock } from './audit/audit.mock';
-import { mapDayMock, mapReservationsMock } from './booking/booking-map.mock';
+import { mapDayMock, mapReservationsMock, spotAvailabilityMock } from './booking/booking-map.mock';
 import { groupComboboxMock } from './booking/groups.mock';
 import {
   bookingListMock,
@@ -680,6 +680,12 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
     request.url === `${environment.apiBaseUrl}/booking/map/reservations`
   ) {
     return mapReservationsMock(request);
+  }
+  if (
+    request.method === HttpMethod.Get &&
+    request.url === `${environment.apiBaseUrl}/booking/availability`
+  ) {
+    return spotAvailabilityMock(request);
   }
   if (
     request.method === HttpMethod.Get &&

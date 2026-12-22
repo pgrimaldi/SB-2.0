@@ -45,10 +45,11 @@
               <button
                 type="button"
                 class="configuration__grid__spot"
+                [class.configuration__grid__spot__occupied]="spot.isOccupied"
                 [disabled]="
                   isBookingMap()
                     ? spot.isElement
-                    : !canChooseSpots() || (choosesSpots() && spot.isElement)
+                    : !canChooseSpots() || (choosesSpots() && (spot.isElement || spot.isOccupied))
                 "
                 (click)="spot.booking ? chooseBooking(spot.booking, spot.icon) : chooseSpot(cell)"
               >

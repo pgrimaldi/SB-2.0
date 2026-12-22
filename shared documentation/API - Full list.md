@@ -684,6 +684,46 @@ Nessun payload.
 
 ## Prenotazioni
 
+### GET `/api/booking/availability?from={from}&to={to}&dayPart={dayPart}`
+
+**Payload JSON** (query string)
+
+```json
+{
+  "from": "string (data, AAAA-MM-GG)",
+  "to": "string (data, AAAA-MM-GG)",
+  "dayPart": "string (enum DayPart)"
+}
+```
+
+**Response JSON**
+
+```json
+[
+  {
+    "spotId": "string (UUID)",
+    "status": "string (enum SpotAvailabilityStatus)",
+    "busyDays": "string[] (date, AAAA-MM-GG)"
+  }
+]
+```
+
+**Payload tabella** (query string)
+
+| Campo | Tipo |
+|---|---|
+| `from` | string (data, AAAA-MM-GG) |
+| `to` | string (data, AAAA-MM-GG) |
+| `dayPart` | string (enum DayPart) |
+
+**Response tabella**
+
+| Campo | Tipo |
+|---|---|
+| `[].spotId` | string (UUID) |
+| `[].status` | string (enum SpotAvailabilityStatus) |
+| `[].busyDays` | string[] (date, AAAA-MM-GG) |
+
 ### POST `/api/booking/reservations/booking-list`
 
 **Payload JSON**

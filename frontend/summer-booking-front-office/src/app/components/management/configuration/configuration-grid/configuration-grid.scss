@@ -76,6 +76,10 @@ $line: 1px solid var(--color__black);
   border: none;
 }
 
+.configuration__grid__spot__occupied {
+  opacity: 0.4;
+}
+
 // Square or not (a walkway is taller than wide), the whole picture fits.
 .configuration__grid__spot__icon {
   width: 2rem;

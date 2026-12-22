@@ -898,6 +898,7 @@
         },
         "spot": {
           "title": "Emplacement {{label}}",
+          "choose": "Choisir l'emplacement",
           "delete": "Supprimer l'emplacement",
           "dates": "Dates",
           "days": "Jours : {{count}}",
@@ -1214,10 +1215,6 @@
           "selected_periods_only_enabled": "Activer les réservations en ligne uniquement sur les périodes choisies",
           "selected_spots_only_enabled": "Activer les réservations en ligne uniquement pour les places choisies",
           "view_spots": "Voir les places",
-          "spots": {
-            "title": "Places",
-            "choose": "Choisir"
-          },
           "half_day_enabled": "Activer la réservation à la demi-journée",
           "morning": "Matin",
           "afternoon": "Après-midi",
@@ -2984,6 +2981,10 @@
           "confirm": "Enregistrer"
         }
       }
+    },
+    "map_spots_popup": {
+      "title": "Places",
+      "choose": "Choisir"
     }
   },
   "home": {

@@ -898,6 +898,7 @@
         },
         "spot": {
           "title": "الموقع {{label}}",
+          "choose": "اختيار الموقع",
           "delete": "حذف الموقع",
           "dates": "التواريخ",
           "days": "الأيام: {{count}}",
@@ -1214,10 +1215,6 @@
           "selected_periods_only_enabled": "تفعيل الحجز عبر الإنترنت في الفترات المحددة فقط",
           "selected_spots_only_enabled": "تفعيل الحجز عبر الإنترنت للأماكن المحددة فقط",
           "view_spots": "عرض الأماكن",
-          "spots": {
-            "title": "الأماكن",
-            "choose": "اختيار"
-          },
           "half_day_enabled": "تفعيل الحجز لنصف يوم",
           "morning": "الصباح",
           "afternoon": "بعد الظهر",
@@ -2984,6 +2981,10 @@
           "confirm": "حفظ"
         }
       }
+    },
+    "map_spots_popup": {
+      "title": "الأماكن",
+      "choose": "اختيار"
     }
   },
   "home": {

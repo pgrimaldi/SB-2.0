@@ -22,7 +22,7 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
 - La pagina si apre sempre in modifica, da qualunque pagina si arrivi: campi, caselle, interruttori, tendine e icone del
   cliente sono attivi, tranne Check-in e Check-out (sempre in sola lettura) e i giorni degli articoli aggiuntivi (non
   c'è ancora un calendario a più giorni). I bottoni che aprono popup o chiamano API che la pagina non ha ancora
-  (matita, cestini, "Nuova prenotazione", Aggiungi …, Allega file, Tessera, Aggiungi extra e acconto, i link)
+  (matita, cestini, Aggiungi …, Allega file, Tessera, Aggiungi extra e acconto, i link)
   restano spenti. L'header del gestionale resta com'è.
 - In alto: la freccia, Check-in e Check-out, "Cosa vuoi fare?" (wrapper `app-button-menu`, un menu a tendina) e
   "Nuova prenotazione". Le due caselle (`app-readonly-checkbox`) sono sempre in sola lettura, ma con l'aspetto di
@@ -71,6 +71,26 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
   `bookings.amounts`.
 - La Convenzione del Riepilogo mostra un importo finto dei mock (`agreementDiscount`, campo solo del frontend, null con
   il backend vero), in attesa di sapere cosa sia.
+
+## Nuova prenotazione
+
+- "Nuova prenotazione" apre `/bookings/reservations/new` (`NEW_RESERVATION`): la stessa pagina, vuota, per un'altra
+  prenotazione dello stesso cliente. Niente si crea al clic. Prima chiede delle modifiche non salvate, come per ogni
+  uscita. È spento senza `bookings.write`, durante una chiamata e nella pagina nuova.
+- Nello `state` della navigazione passa solo l'id della prenotazione di partenza (`RESERVATION_SOURCE_STATE`), mai i
+  dati del cliente. Nome, prefisso, cellulare ed email sono quelli salvati della prenotazione ancora aperta; con la
+  ricarica si rilegge con `GET /api/booking/reservations/{id}`. Una prenotazione senza cliente parte con Utente
+  generico; l'indirizzo aperto a mano parte senza cliente. Icone del cliente, ospiti e note non si copiano.
+- Parte con una postazione da scegliere, Dal e al di oggi, Giornata intera e gli importi a 0,00 €. Non ci sono
+  Movimenti, scontrini, Ultimo ingresso e "Ultima modifica"; "Cosa vuoi fare?" è spento. Il Riepilogo segue il form:
+  postazione («—» finché manca), giorni e nessun Pacchetto.
+- "Scegli postazione", nella testata del riquadro, apre la mappa in un popup (`app-map-spots-popup`, lo stesso di "Vedi
+  postazioni" di Prenotazioni online) con `[isSingleChoice]` e `[stay]` (Dal, al, parte del giorno). Legge insieme
+  `GET /api/catalog/map` e `GET /api/booking/availability`: si sceglie una postazione sola fra le libere e le riserve;
+  quelle occupate restano visibili, sbiadite e spente. È spento finché manca una data. La postazione scelta conta
+  come modifica non salvata.
+- Salva e Salva ed esci sono spenti: il backend vuole un pacchetto per ogni postazione, che la pagina non fa ancora
+  scegliere.
 
 ## Lettura
 
@@ -182,7 +202,8 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
 - La tendina dei modelli legge `POST /api/notification/templates/summary-template-combobox`
   (`NotificationService.summaryTemplateCombobox`, `DropdownList`) a ogni apertura del popup e parte dalla prima voce: il
   modello predefinito dello stabilimento o "Default", quello di Summer Booking. È chiesta al collega (sezione 10 di
-  `Dettaglio prenotazione - Frontend requests.md`): fino ad allora, con il backend vero, sotto c'è l'errore.
+  `Dettaglio prenotazione - Frontend requests.md`): fino ad allora, con il backend vero, sotto c'è l'errore. Il
+  modello scelto nella tendina vale solo per quel messaggio e non si salva: si salva solo il predefinito.
 - Per ora il testo è sempre quello "Default" del frontend, qualunque modello si scelga. Invia email è acceso ma il clic
   non fa ancora niente: cosa deve fare, come Stampa e Invia Whatsapp, lo decide il committente. Vedi `docs/TODO.md`.
 

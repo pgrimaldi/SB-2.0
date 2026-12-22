@@ -898,6 +898,7 @@
         },
         "spot": {
           "title": "位置 {{label}}",
+          "choose": "选择位置",
           "delete": "删除位置",
           "dates": "日期",
           "days": "天数：{{count}}",
@@ -1214,10 +1215,6 @@
           "selected_periods_only_enabled": "仅在所选期间启用在线预订",
           "selected_spots_only_enabled": "仅为所选位置启用在线预订",
           "view_spots": "查看位置",
-          "spots": {
-            "title": "位置",
-            "choose": "选择"
-          },
           "half_day_enabled": "启用半天预订",
           "morning": "上午",
           "afternoon": "下午",
@@ -2984,6 +2981,10 @@
           "confirm": "保存"
         }
       }
+    },
+    "map_spots_popup": {
+      "title": "位置",
+      "choose": "选择"
     }
   },
   "home": {

@@ -2221,6 +2221,61 @@ Stato: 200 OK.
 | `group.name` | string | `Prenotazioni estate Giulia Ferri` |
 | `group.reservationCount` | number (intero) | `3` |
 
+### GET `/api/booking/availability?from={from}&to={to}&dayPart={dayPart}`
+
+Dettaglio prenotazione: postazioni libere per una prenotazione nuova (`BookingMapService.availability`), con `bookings.read`. La chiama "Scegli postazione" di "Nuova prenotazione" (popup `app-map-spots-popup`) a ogni apertura, in parallelo con `GET /api/catalog/map`: nel popup si scelgono le postazioni `free` e `held`; le `occupied` e quelle che la risposta non ha restano visibili, sbiadite e spente.
+
+#### Payload
+
+Nessun corpo: è una GET, giorni e parte del giorno vanno nella query string.
+
+```text
+/api/booking/availability?from=2027-07-15&to=2027-07-16&dayPart=full_day
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `from` | string (data, AAAA-MM-GG) | `2027-07-15` |
+| `to` | string (data, AAAA-MM-GG) | `2027-07-16` |
+| `dayPart` | string (enum DayPart) | `full_day` |
+
+Tutti i giorni insieme possono essere al massimo 366: oltre, o con `to` prima di `from`, 422 `validation.out_of_range` con `args.maxDays`.
+
+#### Response
+
+Stato: 200 OK.
+
+```json
+[
+  {
+    "spotId": "7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e03",
+    "status": "free",
+    "busyDays": []
+  },
+  {
+    "spotId": "7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e02",
+    "status": "occupied",
+    "busyDays": [
+      "2027-07-16"
+    ]
+  },
+  {
+    "spotId": "7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e01",
+    "status": "held",
+    "busyDays": [
+      "2027-07-15",
+      "2027-07-16"
+    ]
+  }
+]
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `spotId` | string (UUID) | `7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e03` |
+| `status` | string (enum SpotAvailabilityStatus) | `free` |
+| `busyDays` | string[] (date, AAAA-MM-GG) | `[]` |
+
 ### POST `/api/booking/reservations/booking-list`
 
 Prenotazioni: elenco prenotazioni della tabella, con i soli campi della pagina. I filtri `paymentStatus`, `seasonalBooking`, `idAffiliatedHotel`, `idGroup` e `voucherBooking` sono chiesti al backend (`Modifiche per il backend/prenotazioni/Prenotazioni - Frontend requests.md`, sezione 1). `total` e `balanceDue` sono `null` senza il permesso `bookings.amounts`. Le prenotazioni annullate che non sono nel cestino restano nella tabella: `reservationStatus` `cancelled` (la colonna Stato scrive "Annullata"), `balanceDue` `null`, `paymentStatus` com'è; nel filtro `paymentStatus` (`unpaid`, `partial`, `paid`, `cancelled`) escono solo con `cancelled`; vengono dopo le pagate ordinando per `paymentStatus` e sempre in fondo per `balanceDue`; chiesto al backend (sezione 6). Senza `customers.read` `customerName` è `null` e ordinare per `customerName` dà 403 `auth.forbidden`: la colonna Cognome e nome si ordina solo con quel permesso.

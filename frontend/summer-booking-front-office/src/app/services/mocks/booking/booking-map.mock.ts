@@ -6,6 +6,8 @@ import { MapOccupant } from '../../../entities/beachmap/map-occupant';
 import { MapReleased } from '../../../entities/beachmap/map-released';
 import { BookingChannel } from '../../../entities/enums/booking-channel';
 import { DayPart } from '../../../entities/enums/day-part';
+import { SpotAvailabilityStatus } from '../../../entities/enums/spot-availability-status';
+import { ApiErrorCode } from '../../../entities/errors/api-error-codes';
 import { MapOccupantKind } from '../../../entities/enums/map-occupant-kind';
 import { PaymentStatus } from '../../../entities/enums/payment-status';
 import { ReleaseKind } from '../../../entities/enums/release-kind';
@@ -15,6 +17,7 @@ import { ReservationStatus } from '../../../entities/enums/reservation-status';
 import { isAuthorized, unauthorized } from '../auth/auth.mock';
 import { BOOKED_SPOT_IDS, mapSpotIds, mapSpotOf } from '../catalog/map.mock';
 import { RESERVATIONS } from '../database/database.mock';
+import { problem } from '../errors/problem.mock';
 import { DEMO_PROPERTY } from '../properties/properties.mock';
 import { mapReservationsOf } from './map-reservations.mock';
 
@@ -44,6 +47,8 @@ const STAYS: readonly [number, number][] = [
   [6, 1],
 ];
 const DAY_MS = 24 * 60 * 60 * 1000;
+/** As the backend: the days of a booking at most. */
+const MAX_STAY_DAYS = 366;
 /** Bookings of the list (Prenotazioni) that can be changed: "Apri prenotazione" opens them. */
 const ID_RESERVATIONS = RESERVATIONS.filter(
   ({ propertyId, reservationKind, reservationStatus }) =>
@@ -175,5 +180,49 @@ export const mapReservationsMock = (
   }
   const date = request.params.get('date') ?? new Date().toISOString().slice(0, 10);
   const body = mapReservationsOf(bookedOccupants(date));
+  return of(new HttpResponse({ status: 200, url: request.url, body })).pipe(delay(150));
+};
+
+/**
+ * `GET /api/booking/availability?from=&to=&dayPart=`: the spots of the map, the booked ones of
+ * `bookedOccupants` occupied all the days asked when their part of the day meets the one asked, E14 held,
+ * the others free. 422 `validation.out_of_range` with the days upside down or more than 366; 401 without
+ * a valid access token.
+ */
+export const spotAvailabilityMock = (
+  request: HttpRequest<unknown>,
+): Observable<HttpEvent<unknown>> => {
+  if (!isAuthorized(request)) {
+    return unauthorized(request);
+  }
+  const from = request.params.get('from') ?? '';
+  const to = request.params.get('to') ?? '';
+  const dayPart = request.params.get('dayPart') ?? DayPart.FullDay;
+  const days = Math.round((Date.parse(to) - Date.parse(from)) / DAY_MS) + 1;
+  if (!(days >= 1 && days <= MAX_STAY_DAYS)) {
+    return problem(request, 422, ApiErrorCode.ValidationOutOfRange, {
+      args: { maxDays: MAX_STAY_DAYS },
+    });
+  }
+  const daysAsked = Array.from({ length: days }, (_, index) => dayAway(from, index));
+  const occupied = new Set(
+    bookedOccupants(from)
+      .filter(
+        (occupant) =>
+          dayPart === DayPart.FullDay ||
+          occupant.dayPart === DayPart.FullDay ||
+          occupant.dayPart === dayPart,
+      )
+      .map(({ spotId }) => spotId),
+  );
+  const held = mapSpotIds().find((id) => !BOOKED_SPOT_IDS.includes(id));
+  const body = mapSpotIds().map((spotId) => {
+    const status = occupied.has(spotId)
+      ? SpotAvailabilityStatus.Occupied
+      : spotId === held
+        ? SpotAvailabilityStatus.Held
+        : SpotAvailabilityStatus.Free;
+    return { spotId, status, busyDays: status === SpotAvailabilityStatus.Free ? [] : daysAsked };
+  });
   return of(new HttpResponse({ status: 200, url: request.url, body })).pipe(delay(150));
 };

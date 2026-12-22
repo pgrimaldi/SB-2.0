@@ -898,6 +898,7 @@
         },
         "spot": {
           "title": "Postazione {{label}}",
+          "choose": "Scegli postazione",
           "delete": "Elimina postazione",
           "dates": "Date",
           "days": "Giorni: {{count}}",
@@ -1214,10 +1215,6 @@
           "selected_periods_only_enabled": "Abilita le prenotazioni online solo nei periodi selezionati",
           "selected_spots_only_enabled": "Abilita le prenotazioni online solo per le postazioni selezionate",
           "view_spots": "Vedi postazioni",
-          "spots": {
-            "title": "Postazioni",
-            "choose": "Scegli"
-          },
           "half_day_enabled": "Abilita prenotazione mezza giornata",
           "morning": "Mattina",
           "afternoon": "Pomeriggio",
@@ -2984,6 +2981,10 @@
           "confirm": "Salva"
         }
       }
+    },
+    "map_spots_popup": {
+      "title": "Postazioni",
+      "choose": "Scegli"
     }
   },
   "home": {

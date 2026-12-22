@@ -83,7 +83,7 @@ export class ReservationSummary {
     const amountOf = (value: number | null) => amount(value) ?? NO_VALUE;
     return this.reservation().lines.map((line) => ({
       id: line.id,
-      label: [line.spotLabel, line.sectorName].filter(Boolean).join(' - '),
+      label: [line.spotLabel, line.sectorName].filter(Boolean).join(' - ') || NO_VALUE,
       from: day(line.from),
       to: day(line.to),
       days: daysOf(line.from, line.to),
@@ -93,7 +93,10 @@ export class ReservationSummary {
           NO_VALUE,
         amount: line.agreementDiscount === null ? null : amountOf(line.agreementDiscount),
       },
-      package: { label: line.packageName ?? NO_VALUE, amount: amountOf(line.amount) },
+      package:
+        line.id === null
+          ? null
+          : { label: line.packageName ?? NO_VALUE, amount: amountOf(line.amount) },
       additionals: line.additionals.map((additional): SummaryRow => ({
         label: `+ ${additional.quantity ?? 1} ${additional.name ?? ''}`,
         amount: amountOf(additional.amount),

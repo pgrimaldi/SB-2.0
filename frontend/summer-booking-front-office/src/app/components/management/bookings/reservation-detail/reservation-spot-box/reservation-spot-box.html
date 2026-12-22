@@ -3,6 +3,17 @@
     <h3 class="reservation__spot__title" dir="auto">
       {{ 'management.bookings.reservation_detail.spot.title' | translate: { label: label() } }}
     </h3>
+    @if (isSpotChoosable()) {
+      <app-button
+        class="reservation__spot__choose"
+        [appearance]="ButtonAppearance.Secondary"
+        [size]="ButtonSize.Small"
+        [disabled]="spot()().disabled() || days() === null"
+        (clicked)="spotChoiceRequest.emit()"
+      >
+        {{ 'management.bookings.reservation_detail.spot.choose' | translate }}
+      </app-button>
+    }
     <app-icon-button
       class="reservation__spot__icon__button"
       [pathIcon]="deleteIcon"
@@ -70,7 +81,11 @@
         [text]="'management.bookings.reservation_detail.spot.package' | translate"
         [pathIcon]="packageIcon"
       />
-      <app-filled-select [formField]="spot().priceListId" [options]="packageOptions()" />
+      <app-filled-select
+        [placeholder]="'management.bookings.reservation_detail.summary.choose' | translate"
+        [formField]="spot().priceListId"
+        [options]="packageOptions()"
+      />
     </div>
 
     @if (line().additionals.length) {
