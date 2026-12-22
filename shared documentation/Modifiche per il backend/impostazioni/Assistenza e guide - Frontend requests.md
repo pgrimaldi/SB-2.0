@@ -41,9 +41,9 @@ l'assistenza.
    insieme alla scelta 2 di `Configurazione email - Frontend requests.md`: una sola libreria SMTP.
 4. **Se il messaggio si salva** (una tabella con la sua policy in `privacy_retention_policies`, di durata decisa dallo
    sviluppatore) e se l'email parte subito o da una coda.
-5. **Il nome dello stabilimento** nell'email: `Notification` oggi non ha un contratto per leggerlo (in
-   `Shared/Contracts/Catalog` si legge solo da `OnlineBookingRules`, `IBookingCatalog.cs:23-26`, che è di Booking).
-   Serve un modo, oppure basta l'id dello stabilimento.
+5. **Il nome dello stabilimento** nell'email: c'è già un contratto che lo dà, `IPropertyDirectory.FindManyAsync`
+   (`Shared/Contracts/Catalog/IPropertyDirectory.cs`, `PropertyCard.Name`), che oggi usano Payment e Booking. Se usarlo
+   anche da `Notification`, o se basta l'id dello stabilimento.
 
 ## Regole comuni
 

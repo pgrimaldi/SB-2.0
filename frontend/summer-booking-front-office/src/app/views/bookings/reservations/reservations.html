@@ -93,11 +93,12 @@
   [idBookings]="idBookingsToDelete()"
   [customerName]="customerNameToDelete()"
   [hasPayment]="hasPaymentToCancel()"
-  [action]="cancelBookings"
+  [bookingLabel]="bookingLabel"
   [pathIcon]="alertIcons"
   [(open)]="cancelling"
-  (cancelled)="afterDelete($event, table)"
-  (failed)="afterDeleteError(table)"
+  (cancelled)="afterDelete(table)"
+  (finished)="showDeleteFailure($event)"
+  (failed)="afterDelete(table)"
 />
 @let idRenewed = idBookingsToRenew();
 <app-confirm-popup

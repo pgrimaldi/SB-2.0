@@ -113,7 +113,8 @@
       "password_too_short": "The password is too short: at least {{min}} characters.",
       "password_too_long": "The password is too long: at most {{max}} characters.",
       "password_too_common": "This password is too common: choose a safer one.",
-      "person_name_invalid": "First and last name can't contain web addresses, @, < or >."
+      "person_name_invalid": "First and last name can't contain web addresses, @, < or >.",
+      "table_deposit_percentage_not_allowed": "The deposit for tables is set in euros, not as a percentage."
     },
     "resource": {
       "not_found": "This item no longer exists.",
@@ -132,6 +133,9 @@
       "password_invalid": "Wrong password.",
       "reservation_not_found": "One or more bookings no longer exist.",
       "refund_forbidden": "You are not allowed to refund payments and void receipts.",
+      "voucher_email_required": "The customer of one or more bookings has no email address to send the voucher to.",
+      "voucher_forbidden": "You are not allowed to generate vouchers.",
+      "voucher_already_used": "One or more bookings cannot be restored: the customer has already used the voucher.",
       "refund_requires_void_receipts": "To refund payments, the receipts must be voided too.",
       "reservation_not_in_trash": "One or more bookings are no longer in the trash.",
       "restore_window_expired": "One or more bookings can no longer be restored: they have been in the trash for more than 30 days.",
@@ -139,6 +143,8 @@
       "version_conflict": "A booking was changed in the meantime: try again.",
       "reservation_cancelled": "The booking is cancelled and cannot be changed.",
       "already_renewed": "One or more bookings have already been renewed.",
+      "split_needs_two_spots": "At least two spots are needed to split the bill.",
+      "split_shares_invalid": "The amounts of the booking have changed in the meantime: check them and try again.",
       "next_season_missing": "Set the dates of the next season first.",
       "renewal_outside_next_season": "One or more bookings, moved one year ahead, fall outside the dates of the next season.",
       "renewal_period_missing": "In the next season some days of one or more bookings have no period or no price.",
@@ -159,13 +165,21 @@
     },
     "payment": {
       "property_required": "Your account is not linked to a property: sign in with an account of the property.",
-      "reservation_not_found": "The booking no longer exists."
+      "reservation_not_found": "The booking no longer exists.",
+      "reservation_not_active": "The booking is cancelled or in the trash: a payment cannot be requested.",
+      "invalid_amount": "The amount is not valid.",
+      "online_unavailable": "Online payments are not active: connect the Stripe account first.",
+      "payment_link_over_balance": "The amount is more than what is left to pay: {balance, number, currency}.",
+      "payment_link_expiry_invalid": "The deadline is not valid: the link can last at most {{maxDays}} days.",
+      "payment_link_without_email": "The booking has no email to send the link to."
     },
     "notification": {
       "property_required": "Your account is not linked to a property: sign in with an account of the property.",
       "test_email_failed": "The test email was not sent.",
       "test_email_blocked": "Emails are blocked in this environment: the test email was not sent.",
-      "unavailable": "The email service is not responding. Please try again shortly."
+      "unavailable": "The email service is not responding. Please try again shortly.",
+      "template_not_found": "The template is no longer there: it may already have been deleted.",
+      "template_title_taken": "A template with this title already exists."
     },
     "fiscalprint": {
       "property_required": "Your account is not linked to a property: sign in with an account of the property.",
@@ -550,7 +564,8 @@
         "payment_status": {
           "unpaid": "Awaiting payment",
           "paid": "Fully paid",
-          "partial": "Partially paid"
+          "partial": "Partially paid",
+          "cancelled": "Cancelled"
         },
         "date_filter": {
           "all": "All dates",
@@ -664,8 +679,45 @@
           "existing_vouchers": "Existing vouchers and discounts",
           "no_voucher": "No voucher",
           "cancel": "Back",
-          "confirm": "Confirm"
+          "confirm": "Confirm",
+          "booking": "{{name}}, {{from}} - {{to}}",
+          "voucher_emails": {
+            "one": {
+              "title": "Where should we send the voucher?",
+              "text": "The customer has no email address. Without an address the booking is not cancelled."
+            },
+            "many": {
+              "title": "Where should we send the vouchers?",
+              "text": "These customers have no email address. Bookings left without an address are not cancelled."
+            },
+            "email": "Email"
+          },
+          "vouchers": {
+            "one": "Voucher created",
+            "many": "Vouchers created",
+            "sent": "Voucher **{{code}}** for {{amount}}, valid until {{date}}, sent to {{email}}.",
+            "not_sent": "Voucher **{{code}}** for {{amount}}, valid until {{date}}. The email to {{email}} was not sent: give the code to the customer.",
+            "close": "OK"
+          },
+          "pending_refunds": {
+            "title": "Refund to complete",
+            "one": "Give **{{amount}}** back to the customer by hand: these payments cannot be refunded automatically.",
+            "many": "Give these amounts back by hand: they cannot be refunded automatically.",
+            "total": "Give **{{amount}}** in total back to the customers by hand: these payments cannot be refunded automatically.",
+            "close": "OK"
+          }
         }
+      },
+      "spot_history": {
+        "title": "History",
+        "spot": "Spot",
+        "customer": "Full name",
+        "from": "From",
+        "to": "To",
+        "total": "Total",
+        "balance_due": "To pay",
+        "cancelled": "Cancelled",
+        "open": "Open"
       },
       "reservation_detail": {
         "back": "Go back",
@@ -678,9 +730,114 @@
           "cancel": "Cancel",
           "confirm": "Confirm"
         },
+        "booking_code_popup": {
+          "title": "Booking code",
+          "copy": "Copy",
+          "copied": "Copied",
+          "copy_failed": "Code not copied: select it and copy it by hand."
+        },
+        "payment_link_popup": {
+          "title": "Send the payment link",
+          "total": "Booking total:",
+          "balance_due": "Left to pay:",
+          "amount": "Amount to request:",
+          "valid_until": "Link valid until:",
+          "cancel_on_expiry": "Cancel the booking if not paid by the deadline",
+          "send_email": "Send email",
+          "send_whatsapp": "Send WhatsApp",
+          "no_email": "The booking has no email: write it and save to send the link.",
+          "email_not_sent": "The link was created, but the email was not sent. Please try again shortly.",
+          "sent": "The payment link has been sent.",
+          "close": "OK"
+        },
+        "send_summary_popup": {
+          "title": "Send booking summary",
+          "set_templates": "Set templates",
+          "message": {
+            "greeting": "Hi,\nwe confirm your booking at **{{name}}**",
+            "period": "From: **{{from}}** to **{{to}}**",
+            "spots": "Spot:\n**{{spots}}**",
+            "packages": "Package:\n**{{packages}}**",
+            "total": "Total: **{{amount}}**",
+            "final_balance": "Final balance: **{{amount}}**",
+            "deposit": "Deposit: {{amount}}",
+            "balance_due": "Left to pay: **{{amount}}**",
+            "contact": "For more information contact the property directly,\nthe phone number is:"
+          },
+          "unsaved": "You have unsaved changes: this shows the booking as saved.",
+          "no_phone": "The booking has no valid phone number: write it and save to send the summary on WhatsApp.",
+          "print": "Print",
+          "send_email": "Send email",
+          "send_whatsapp": "Send WhatsApp"
+        },
+        "summary_templates": {
+          "back": "Back to the message",
+          "title": "Template list",
+          "empty": "There are no templates yet.",
+          "edit": "Edit",
+          "set_default": "Set as default",
+          "template_title": "Title",
+          "subject": "Subject",
+          "body": "Text",
+          "placeholders": {
+            "customer": "Customer name: to show the customer's first and last name enter:",
+            "spots": "Spot: to show the name of the spot enter:",
+            "dates": "Dates: to show the booking dates enter:",
+            "package": "Package: to show the package chosen by the customer in the booking enter:",
+            "additional_items": "Additional items: to show the additional items chosen by the customer in the booking enter:",
+            "bar_services": "Bar services: to show the bar services chosen by the customer in the booking enter:",
+            "services": "Services: to show the services chosen by the customer in the booking enter:",
+            "hourly_services": "Hourly services: to show the hourly services chosen by the customer in the booking enter:",
+            "total": "Total: to show the total price of the booking enter:",
+            "final_balance": "Final balance: to show the amount of the final balance enter:",
+            "deposit": "Deposit: to show the amount of the deposit enter:",
+            "balance_due": "Left to pay: to show the amount left to pay enter:",
+            "property_phone": "Property phone number: to show the phone number of the property enter:"
+          },
+          "cancel": "Cancel",
+          "save": "Save",
+          "saved": {
+            "text": "Template saved successfully",
+            "close": "OK"
+          },
+          "delete": {
+            "cancel": "Cancel",
+            "confirm": "Delete",
+            "one": {
+              "title": "Delete template",
+              "text": "Do you want to delete the template {{name}}?"
+            }
+          }
+        },
+        "summary_print_popup": {
+          "title": "You have unsaved changes",
+          "text": "They will not be in the print: you will see the booking as saved.",
+          "cancel": "Cancel",
+          "confirm": "Print anyway"
+        },
+        "split_popup": {
+          "title": "Split bill",
+          "text": "The first spot stays on this booking, with the services. Each of the others gets a new booking, for the same customer. **This cannot be undone.**",
+          "unsaved": "The changes not saved yet will be lost.",
+          "mode": "How to split",
+          "proportional": "In proportion to the price",
+          "manual": "Amounts by hand",
+          "spot": "Spot",
+          "booking": "Booking",
+          "total": "Total",
+          "paid": "Already paid",
+          "total_mismatch": "The totals must add up to {{expected}}: now they are {{sum}}.",
+          "paid_mismatch": "What is already paid must add up to {{expected}}: now it is {{sum}}.",
+          "cancel": "Cancel",
+          "confirm": "Split",
+          "done_title": "Bill split",
+          "done_text": "Each spot has its own booking. To open it, search for its number in Bookings.",
+          "close": "OK"
+        },
         "code_popup": {
           "title": "Apply discount code",
           "code": "Select discount code",
+          "written_code": "Or enter the code",
           "none": "No code",
           "apply": "Apply"
         },
@@ -741,6 +898,7 @@
         },
         "spot": {
           "title": "Spot {{label}}",
+          "choose": "Choose spot",
           "delete": "Delete spot",
           "dates": "Dates",
           "days": "Days: {{count}}",
@@ -809,7 +967,12 @@
           "cash": "Cash",
           "credit_card": "Credit card",
           "bank_transfer": "Bank transfer",
-          "other": "Other"
+          "other": "Other",
+          "prepaid_card": "Prepaid card",
+          "online_card": "Online card",
+          "paypal": "PayPal",
+          "klarna": "Klarna",
+          "satispay": "Satispay"
         },
         "payments": {
           "entries": "Transactions",
@@ -832,9 +995,28 @@
           "date": "Date",
           "time": "Time",
           "cancelled": "Cancelled",
-          "no_receipts": "No receipts",
-          "print_bill": "Print bill",
-          "print_receipt": "Print receipt"
+          "no_receipts": "No receipts"
+        },
+        "print_popup": {
+          "titles": {
+            "bill": "Print bill",
+            "receipt": "Print receipt"
+          },
+          "euro": "EURO",
+          "packages": "Package",
+          "services": "Services",
+          "extras": "Extra charges",
+          "discount": "Discount",
+          "surcharge": "Surcharge",
+          "adjustment": "Price adjustment",
+          "total": "Total euro",
+          "paid": "Paid",
+          "phone": "Tel.",
+          "number": "NO.",
+          "print": "Print",
+          "send_email": "Send email",
+          "send_whatsapp": "Send WhatsApp",
+          "unsaved": "You have unsaved changes: this shows the booking as saved."
         },
         "last_entrance": "Last entrance",
         "entrance_at": "{{date}} at {{time}}",
@@ -1033,10 +1215,6 @@
           "selected_periods_only_enabled": "Enable online bookings only in the selected periods",
           "selected_spots_only_enabled": "Enable online bookings only for the selected spots",
           "view_spots": "View spots",
-          "spots": {
-            "title": "Spots",
-            "choose": "Choose"
-          },
           "half_day_enabled": "Enable half-day booking",
           "morning": "Morning",
           "afternoon": "Afternoon",
@@ -1826,13 +2004,44 @@
               "sharing_settings_updated": "Sharing settings changed",
               "sharing_credit_adjusted": "Sharing credit changed",
               "reservations_exported": "Bookings exported",
-              "entrance_added": "Entry marked"
+              "entrance_added": "Entry marked",
+              "group_payment_link_created": "Group payment link created",
+              "reservation_extra_added": "Extra added",
+              "reservation_extra_updated": "Extra changed",
+              "reservation_extra_deleted": "Extra deleted"
             },
             "payment": {
               "payment_recorded": "Payment recorded",
               "payment_voided": "Payment voided",
               "payments_refunded": "Payments refunded",
-              "payments_transferred": "Payments transferred"
+              "payments_transferred": "Payments transferred",
+              "payment_updated": "Payment changed",
+              "payments_deleted_with_reservation": "Payments deleted with the booking",
+              "transactions_exported": "Transactions exported",
+              "reminder_created": "Payment reminder added",
+              "reminder_updated": "Payment reminder changed",
+              "reminder_deleted": "Payment reminder deleted",
+              "prepaid_card_opened": "Prepaid card created",
+              "prepaid_card_topped_up": "Prepaid card topped up",
+              "prepaid_card_charged": "Prepaid card charged",
+              "prepaid_card_charge_reversed": "Prepaid card charge reversed",
+              "prepaid_card_deleted": "Prepaid card deleted",
+              "prepaid_card_sent": "Prepaid card sent",
+              "settings_saved": "Payment settings changed",
+              "stripe_account_connected": "Stripe account connected",
+              "stripe_account_disconnected": "Stripe account disconnected",
+              "online_payment_received": "Online payment received",
+              "online_payment_captured": "Online payment captured",
+              "online_payment_released": "Online payment cancelled",
+              "guarantee_hold_failed": "Card hold failed",
+              "payment_requested": "Payment requested from customer",
+              "entry_refunded": "Payment refunded",
+              "online_refund_failed": "Online refund failed",
+              "external_refund_imported": "Stripe refund recorded",
+              "payment_link_created": "Payment link created",
+              "payment_link_resent": "Payment link sent again",
+              "payment_links_deleted": "Payment link deleted",
+              "payment_link_expired": "Payment link expired"
             },
             "cash": {
               "pre_bill_printed": "Pre-bill printed",
@@ -2772,6 +2981,10 @@
           "confirm": "Save"
         }
       }
+    },
+    "map_spots_popup": {
+      "title": "Spots",
+      "choose": "Choose"
     }
   },
   "home": {

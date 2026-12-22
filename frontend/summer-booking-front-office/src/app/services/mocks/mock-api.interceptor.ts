@@ -2,7 +2,7 @@ import { HttpInterceptorFn } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 import { HttpMethod } from '../../entities/enums/http-method';
 import { entriesListMock } from './audit/audit.mock';
-import { mapDayMock, mapReservationsMock } from './booking/booking-map.mock';
+import { mapDayMock, mapReservationsMock, spotAvailabilityMock } from './booking/booking-map.mock';
 import { groupComboboxMock } from './booking/groups.mock';
 import {
   bookingListMock,
@@ -12,11 +12,15 @@ import {
 } from './booking/reservations.mock';
 import {
   checkInMock,
+  createPaymentLinkMock,
+  splitReservationMock,
   checkOutMock,
   entranceMock,
   paymentEntriesMock,
   reservationMock,
+  reservationPdfMock,
   saveReservationMock,
+  spotHistoryMock,
 } from './booking/reservation-detail.mock';
 import { loginMock, logoutMock, refreshMock } from './auth/auth.mock';
 import {
@@ -177,6 +181,14 @@ import {
   saveEmailConfigurationMock,
   sendTestEmailMock,
 } from './notification/notification.mock';
+import {
+  addSummaryTemplateMock,
+  deleteSummaryTemplateMock,
+  setDefaultSummaryTemplateMock,
+  summaryTemplateComboboxMock,
+  summaryTemplatesMock,
+  updateSummaryTemplateMock,
+} from './notification/summary-templates.mock';
 import { contactSupportMock, supportInfoMock } from './notification/support.mock';
 import {
   addPrinterMock,
@@ -208,9 +220,12 @@ const TARIFF_PERIODS_URL =
 const SECTORS_URL = /^\/catalog\/sectors(?:\/(bulk-delete|bulk-duplicate)|\/([^/]+))?$/;
 const MAP_SPOT_URL = /^\/catalog\/map\/spots\/([^/]+)$/;
 const RESERVATION_URL = /^\/booking\/reservations\/([^/]+)$/;
+const RESERVATION_PDF_URL = /^\/booking\/reservations\/([^/]+)\/pdf$/;
 const RESERVATION_CHECK_URL = /^\/booking\/reservations\/([^/]+)\/(check-in|check-out)$/;
+const RESERVATION_SPLIT_URL = /^\/booking\/reservations\/([^/]+)\/split$/;
 const RESERVATION_ENTRANCE_URL = /^\/booking\/reservations\/([^/]+)\/entrances$/;
 const PAYMENT_ENTRIES_URL = /^\/payment\/reservations\/([^/]+)\/entries$/;
+const PAYMENT_LINKS_URL = /^\/payment\/reservations\/([^/]+)\/payment-links$/;
 const INVENTORY_ITEM_URL = /^\/catalog\/inventory-items\/([^/]+)$/;
 const EDIT_WAREHOUSE_ITEM_URL = /^\/catalog\/inventory-items\/edit-warehouse-item\/([^/]+)$/;
 
@@ -381,6 +396,40 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
     request.url === `${environment.apiBaseUrl}/notification/send-test-email`
   ) {
     return sendTestEmailMock(request);
+  }
+
+  if (
+    request.method === HttpMethod.Post &&
+    request.url === `${environment.apiBaseUrl}/notification/templates/summary-template-combobox`
+  ) {
+    return summaryTemplateComboboxMock(request);
+  }
+
+  if (request.url === `${environment.apiBaseUrl}/notification/templates/summary-templates`) {
+    if (request.method === HttpMethod.Get) {
+      return summaryTemplatesMock(request);
+    }
+    if (request.method === HttpMethod.Post) {
+      return addSummaryTemplateMock(request);
+    }
+  }
+
+  if (
+    request.url.startsWith(`${environment.apiBaseUrl}/notification/templates/summary-templates/`)
+  ) {
+    if (request.method === HttpMethod.Put) {
+      return updateSummaryTemplateMock(request);
+    }
+    if (request.method === HttpMethod.Delete) {
+      return deleteSummaryTemplateMock(request);
+    }
+  }
+
+  if (
+    request.method === HttpMethod.Put &&
+    request.url === `${environment.apiBaseUrl}/notification/templates/default-summary-template`
+  ) {
+    return setDefaultSummaryTemplateMock(request);
   }
 
   if (
@@ -632,6 +681,18 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
   ) {
     return mapReservationsMock(request);
   }
+  if (
+    request.method === HttpMethod.Get &&
+    request.url === `${environment.apiBaseUrl}/booking/availability`
+  ) {
+    return spotAvailabilityMock(request);
+  }
+  if (
+    request.method === HttpMethod.Get &&
+    request.url === `${environment.apiBaseUrl}/booking/reservations`
+  ) {
+    return spotHistoryMock(request);
+  }
 
   const reservation =
     request.method === HttpMethod.Get && request.url.startsWith(environment.apiBaseUrl)
@@ -639,6 +700,13 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
       : null;
   if (reservation) {
     return reservationMock(request, decodeURIComponent(reservation[1]));
+  }
+  const printedReservation =
+    request.method === HttpMethod.Get && request.url.startsWith(environment.apiBaseUrl)
+      ? RESERVATION_PDF_URL.exec(request.url.slice(environment.apiBaseUrl.length))
+      : null;
+  if (printedReservation) {
+    return reservationPdfMock(request, decodeURIComponent(printedReservation[1]));
   }
   const checkedReservation =
     request.method === HttpMethod.Post && request.url.startsWith(environment.apiBaseUrl)
@@ -649,6 +717,13 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
     return checkedReservation[2] === 'check-in'
       ? checkInMock(request, idReservation)
       : checkOutMock(request, idReservation);
+  }
+  const splitReservation =
+    request.method === HttpMethod.Post && request.url.startsWith(environment.apiBaseUrl)
+      ? RESERVATION_SPLIT_URL.exec(request.url.slice(environment.apiBaseUrl.length))
+      : null;
+  if (splitReservation) {
+    return splitReservationMock(request, decodeURIComponent(splitReservation[1]));
   }
   const enteredReservation =
     request.method === HttpMethod.Post && request.url.startsWith(environment.apiBaseUrl)
@@ -663,6 +738,13 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
       : null;
   if (savedReservation) {
     return saveReservationMock(request, decodeURIComponent(savedReservation[1]));
+  }
+  const linkedReservation =
+    request.method === HttpMethod.Post && request.url.startsWith(environment.apiBaseUrl)
+      ? PAYMENT_LINKS_URL.exec(request.url.slice(environment.apiBaseUrl.length))
+      : null;
+  if (linkedReservation) {
+    return createPaymentLinkMock(request, decodeURIComponent(linkedReservation[1]));
   }
   const paymentEntries =
     request.method === HttpMethod.Get && request.url.startsWith(environment.apiBaseUrl)

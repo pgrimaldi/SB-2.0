@@ -684,6 +684,46 @@ Nessun payload.
 
 ## Prenotazioni
 
+### GET `/api/booking/availability?from={from}&to={to}&dayPart={dayPart}`
+
+**Payload JSON** (query string)
+
+```json
+{
+  "from": "string (data, AAAA-MM-GG)",
+  "to": "string (data, AAAA-MM-GG)",
+  "dayPart": "string (enum DayPart)"
+}
+```
+
+**Response JSON**
+
+```json
+[
+  {
+    "spotId": "string (UUID)",
+    "status": "string (enum SpotAvailabilityStatus)",
+    "busyDays": "string[] (date, AAAA-MM-GG)"
+  }
+]
+```
+
+**Payload tabella** (query string)
+
+| Campo | Tipo |
+|---|---|
+| `from` | string (data, AAAA-MM-GG) |
+| `to` | string (data, AAAA-MM-GG) |
+| `dayPart` | string (enum DayPart) |
+
+**Response tabella**
+
+| Campo | Tipo |
+|---|---|
+| `[].spotId` | string (UUID) |
+| `[].status` | string (enum SpotAvailabilityStatus) |
+| `[].busyDays` | string[] (date, AAAA-MM-GG) |
+
 ### POST `/api/booking/reservations/booking-list`
 
 **Payload JSON**
@@ -716,6 +756,7 @@ Nessun payload.
       "dateFrom": "string (ISO 8601, UTC) | null",
       "dateTo": "string (ISO 8601, UTC) | null",
       "paymentStatus": "string (enum PaymentStatus: paid, partial, unpaid)",
+      "reservationStatus": "string (enum ReservationStatus: pending, confirmed, cancelled)",
       "spotLabels": "string[] (anche vuoto)",
       "total": "number | null",
       "balanceDue": "number | null"
@@ -748,6 +789,7 @@ Nessun payload.
 | `rows[].dateFrom` | string (ISO 8601, UTC) \| null |
 | `rows[].dateTo` | string (ISO 8601, UTC) \| null |
 | `rows[].paymentStatus` | string (enum PaymentStatus: paid, partial, unpaid) |
+| `rows[].reservationStatus` | string (enum ReservationStatus: pending, confirmed, cancelled) |
 | `rows[].spotLabels` | string[] (anche vuoto) |
 | `rows[].total` | number \| null |
 | `rows[].balanceDue` | number \| null |
@@ -798,10 +840,16 @@ File (binario), non JSON.
 ```json
 {
   "ids": "string[] (UUID, da 1 a 300)",
-  "voidReceipts": "boolean (rimborso degli incassi e annullo degli scontrini; solo con isVoucher false)",
-  "isVoucher": "boolean (con true uno solo fra voucherPercentageValue e idVoucher; chiesto al backend)",
-  "voucherPercentageValue": "number o null (maggiore di 0, al massimo 100, 2 decimali; solo con isVoucher true e idVoucher null; chiesto al backend)",
-  "idVoucher": "string (UUID) o null (uno sconto di discount-combobox; solo con isVoucher true e voucherPercentageValue null; chiesto al backend)"
+  "refund": "boolean (rimborso degli incassi; sempre uguale a voidReceipts; solo senza voucher)",
+  "voidReceipts": "boolean (annullo degli scontrini; sempre uguale a refund; solo senza voucher)",
+  "voucherPercentage": "number o null (maggiore di 0, al massimo 100, 2 decimali; solo con refund false e idVoucher null)",
+  "voucherEmails": [
+    {
+      "reservationId": "string (UUID, uno di ids)",
+      "email": "string (email, al massimo 255 caratteri)"
+    }
+  ],
+  "idVoucher": "string (UUID) o null (uno sconto di discount-combobox; solo con refund false e voucherPercentage null; chiesto al backend)"
 }
 ```
 
@@ -817,9 +865,27 @@ File (binario), non JSON.
     }
   ],
   "refunded": "number (non letto)",
-  "refundPendingOnline": "number (non letto)",
+  "refundPendingOnline": "number",
   "receiptsVoided": "number (intero, non letto)",
-  "receiptsVoidPending": "number (intero, non letto)"
+  "receiptsVoidPending": "number (intero, non letto)",
+  "vouchers": [
+    {
+      "reservationId": "string (UUID)",
+      "bookingNumber": "string (non letto)",
+      "code": "string",
+      "amount": "number (€)",
+      "validUntil": "string (data, yyyy-MM-dd)",
+      "email": "string",
+      "emailSent": "boolean (false: email non partita, il codice va detto al cliente)"
+    }
+  ],
+  "refundPendingManual": "number",
+  "pendingRefunds": [
+    {
+      "reservationId": "string (UUID)",
+      "amount": "number (€)"
+    }
+  ]
 }
 ```
 
@@ -828,10 +894,13 @@ File (binario), non JSON.
 | Campo | Tipo |
 |---|---|
 | `ids` | string[] (UUID, da 1 a 300) |
-| `voidReceipts` | boolean (rimborso degli incassi e annullo degli scontrini; solo con isVoucher false) |
-| `isVoucher` | boolean (con true uno solo fra voucherPercentageValue e idVoucher; chiesto al backend) |
-| `voucherPercentageValue` | number o null (maggiore di 0, al massimo 100, 2 decimali; solo con isVoucher true e idVoucher null; chiesto al backend) |
-| `idVoucher` | string (UUID) o null (uno sconto di discount-combobox; solo con isVoucher true e voucherPercentageValue null; chiesto al backend) |
+| `refund` | boolean (rimborso degli incassi; sempre uguale a voidReceipts; solo senza voucher) |
+| `voidReceipts` | boolean (annullo degli scontrini; sempre uguale a refund; solo senza voucher) |
+| `voucherPercentage` | number o null (maggiore di 0, al massimo 100, 2 decimali; solo con refund false e idVoucher null) |
+| `voucherEmails[]` | VoucherEmail[] (array di oggetti, una voce per prenotazione) o null (nessun indirizzo da dare; solo con voucherPercentage) |
+| `voucherEmails[].reservationId` | string (UUID, uno di ids) |
+| `voucherEmails[].email` | string (email, al massimo 255 caratteri) |
+| `idVoucher` | string (UUID) o null (uno sconto di discount-combobox; solo con refund false e voucherPercentage null; chiesto al backend) |
 
 **Response tabella**
 
@@ -842,9 +911,21 @@ File (binario), non JSON.
 | `failed[].id` | string (UUID) |
 | `failed[].code` | string |
 | `refunded` | number (non letto) |
-| `refundPendingOnline` | number (non letto) |
+| `refundPendingOnline` | number |
 | `receiptsVoided` | number (intero, non letto) |
 | `receiptsVoidPending` | number (intero, non letto) |
+| `vouchers[]` | CancellationVoucher[] (array di oggetti, anche vuoto) |
+| `vouchers[].reservationId` | string (UUID) |
+| `vouchers[].bookingNumber` | string (non letto) |
+| `vouchers[].code` | string |
+| `vouchers[].amount` | number (€) |
+| `vouchers[].validUntil` | string (data, yyyy-MM-dd) |
+| `vouchers[].email` | string |
+| `vouchers[].emailSent` | boolean (false: email non partita, il codice va detto al cliente) |
+| `refundPendingManual` | number |
+| `pendingRefunds[]` | PendingRefund[] (array di oggetti, anche vuoto; nuovo, chiesto al backend) |
+| `pendingRefunds[].reservationId` | string (UUID) |
+| `pendingRefunds[].amount` | number (€) |
 
 ### POST `/api/booking/reservations/renew`
 
@@ -984,7 +1065,225 @@ Nessun payload.
 | `[].id` | string (UUID) |
 | `[].value` | string |
 
-## Dettaglio prenotazione
+### POST `/api/notification/templates/summary-template-combobox`
+
+**Payload JSON**
+
+Nessun payload.
+
+**Response JSON**
+
+```json
+[
+  {
+    "id": "string (UUID)",
+    "value": "string"
+  }
+]
+```
+
+**Payload tabella**
+
+Nessun payload.
+
+**Response tabella**
+
+| Campo | Tipo |
+|---|---|
+| `[].id` | string (UUID) |
+| `[].value` | string |
+
+### GET `/api/notification/templates/summary-templates`
+
+**Payload JSON**
+
+Nessun payload.
+
+**Response JSON**
+
+```json
+[
+  {
+    "idTemplate": "string (UUID)",
+    "title": "string",
+    "subject": "string | null",
+    "body": "string",
+    "isDefault": "boolean",
+    "version": "string"
+  }
+]
+```
+
+**Payload tabella**
+
+Nessun payload.
+
+**Response tabella**
+
+| Campo | Tipo |
+|---|---|
+| `[].idTemplate` | string (UUID) |
+| `[].title` | string |
+| `[].subject` | string \| null |
+| `[].body` | string |
+| `[].isDefault` | boolean |
+| `[].version` | string |
+
+### POST `/api/notification/templates/summary-templates`
+
+**Payload JSON**
+
+```json
+{
+  "title": "string",
+  "subject": "string",
+  "body": "string"
+}
+```
+
+**Response JSON**
+
+Nessun corpo.
+
+**Payload tabella**
+
+| Campo | Tipo |
+|---|---|
+| `title` | string |
+| `subject` | string |
+| `body` | string |
+
+**Response tabella**
+
+Nessun corpo.
+
+### PUT `/api/notification/templates/summary-templates/{id}`
+
+**Payload JSON**
+
+```json
+{
+  "title": "string",
+  "subject": "string",
+  "body": "string"
+}
+```
+
+**Response JSON**
+
+Nessun corpo.
+
+**Payload tabella**
+
+| Campo | Tipo |
+|---|---|
+| `title` | string |
+| `subject` | string |
+| `body` | string |
+
+**Response tabella**
+
+Nessun corpo.
+
+### DELETE `/api/notification/templates/summary-templates/{id}`
+
+**Payload JSON**
+
+Nessun payload.
+
+**Response JSON**
+
+Nessun corpo.
+
+**Payload tabella**
+
+Nessun payload.
+
+**Response tabella**
+
+Nessun corpo.
+
+### PUT `/api/notification/templates/default-summary-template`
+
+**Payload JSON**
+
+```json
+{
+  "idTemplate": "string (UUID) | null"
+}
+```
+
+**Response JSON**
+
+Nessun corpo.
+
+**Payload tabella**
+
+| Campo | Tipo |
+|---|---|
+| `idTemplate` | string (UUID) \| null |
+
+**Response tabella**
+
+Nessun corpo.
+
+### GET `/api/booking/reservations?spotId={spotId}&page={page}&pageSize={pageSize}&sortBy=from&sortDir=desc`
+
+**Payload JSON** (query string)
+
+```json
+{
+  "spotId": "string (UUID)",
+  "page": "number (intero)",
+  "pageSize": "number (intero)",
+  "sortBy": "string (from)",
+  "sortDir": "string (desc)"
+}
+```
+
+**Response JSON**
+
+```json
+{
+  "total": "number (intero)",
+  "items": [
+    {
+      "id": "string (UUID)",
+      "status": "string (enum ReservationStatus: pending, confirmed, cancelled)",
+      "customerName": "string | null",
+      "from": "string (data, AAAA-MM-GG) | null",
+      "to": "string (data, AAAA-MM-GG) | null",
+      "spotLabels": "string[]",
+      "total": "number (decimale) | null",
+      "balanceDue": "number (decimale) | null"
+    }
+  ]
+}
+```
+
+**Payload tabella** (query string)
+
+| Campo | Tipo |
+|---|---|
+| `spotId` | string (UUID) |
+| `page` | number (intero) |
+| `pageSize` | number (intero) |
+| `sortBy` | string (from) |
+| `sortDir` | string (desc) |
+
+**Response tabella**
+
+| Campo | Tipo |
+|---|---|
+| `total` | number (intero) |
+| `items[].id` | string (UUID) |
+| `items[].status` | string (enum ReservationStatus: pending, confirmed, cancelled) |
+| `items[].customerName` | string \| null |
+| `items[].from` | string (data, AAAA-MM-GG) \| null |
+| `items[].to` | string (data, AAAA-MM-GG) \| null |
+| `items[].spotLabels` | string[] |
+| `items[].total` | number (decimale) \| null |
+| `items[].balanceDue` | number (decimale) \| null |
 
 ### GET `/api/booking/reservations/{id}`
 
@@ -1037,7 +1336,7 @@ Nessun payload.
     "paid": "number (decimale)",
     "balanceDue": "number (decimale)",
     "creditAmount": "number (decimale)",
-    "prevalentPaymentMode": "string (enum PaymentMode: cash, credit_card, bank_transfer, other) | null",
+    "prevalentPaymentMode": "string (enum PaymentMode: cash, credit_card, bank_transfer, other, prepaid_card, online_card, paypal, klarna, satispay) | null",
     "isMarkedPaid": "boolean"
   },
   "note": "string | null",
@@ -1135,6 +1434,13 @@ Nessun payload.
       "depositDue": "number (decimale) | null"
     }
   ],
+  "extras": [
+    {
+      "id": "string (UUID)",
+      "description": "string",
+      "amount": "number (decimale)"
+    }
+  ],
   "receipts": [
     {
       "id": "string (UUID)",
@@ -1214,7 +1520,7 @@ Nessun payload.
 | `amounts.paid` | number (decimale) |
 | `amounts.balanceDue` | number (decimale) |
 | `amounts.creditAmount` | number (decimale) |
-| `amounts.prevalentPaymentMode` | string (enum PaymentMode: cash, credit_card, bank_transfer, other) \| null |
+| `amounts.prevalentPaymentMode` | string (enum PaymentMode: cash, credit_card, bank_transfer, other, prepaid_card, online_card, paypal, klarna, satispay) \| null |
 | `amounts.isMarkedPaid` | boolean |
 | `note` | string \| null |
 | `noteUpdatedAt` | string (ISO 8601, UTC) \| null |
@@ -1295,6 +1601,10 @@ Nessun payload.
 | `tables[].covers` | number (intero) |
 | `tables[].tableSeats` | number[] (interi) |
 | `tables[].depositDue` | number (decimale) \| null |
+| `extras[]` | ReservationExtra[] (array di oggetti, anche vuoto) |
+| `extras[].id` | string (UUID) |
+| `extras[].description` | string |
+| `extras[].amount` | number (decimale) |
 | `receipts[]` | ReservationReceipt[] (array di oggetti, anche vuoto; nuovo, chiesto al backend) |
 | `receipts[].id` | string (UUID) |
 | `receipts[].issuedAt` | string (ISO 8601, UTC) |
@@ -1316,6 +1626,24 @@ Nessun payload.
 | `moves[].toSectorName` | string \| null |
 | `moves[].movedAt` | string (ISO 8601, UTC) |
 | `version` | number (intero) |
+
+### GET `/api/booking/reservations/{id}/pdf`
+
+**Payload JSON**
+
+Nessun payload.
+
+**Response JSON**
+
+File (binario), non JSON.
+
+**Payload tabella**
+
+Nessun payload.
+
+**Response tabella**
+
+File (binario), non JSON.
 
 ### PUT `/api/booking/reservations/{id}`
 
@@ -1420,7 +1748,7 @@ Nessun payload.
     "paid": "number (decimale)",
     "balanceDue": "number (decimale)",
     "creditAmount": "number (decimale)",
-    "prevalentPaymentMode": "string (enum PaymentMode: cash, credit_card, bank_transfer, other) | null",
+    "prevalentPaymentMode": "string (enum PaymentMode: cash, credit_card, bank_transfer, other, prepaid_card, online_card, paypal, klarna, satispay) | null",
     "isMarkedPaid": "boolean"
   },
   "note": "string | null",
@@ -1516,6 +1844,13 @@ Nessun payload.
       "covers": "number (intero)",
       "tableSeats": "number[] (interi)",
       "depositDue": "number (decimale) | null"
+    }
+  ],
+  "extras": [
+    {
+      "id": "string (UUID)",
+      "description": "string",
+      "amount": "number (decimale)"
     }
   ],
   "receipts": [
@@ -1638,7 +1973,7 @@ Nessun payload.
 | `amounts.paid` | number (decimale) |
 | `amounts.balanceDue` | number (decimale) |
 | `amounts.creditAmount` | number (decimale) |
-| `amounts.prevalentPaymentMode` | string (enum PaymentMode: cash, credit_card, bank_transfer, other) \| null |
+| `amounts.prevalentPaymentMode` | string (enum PaymentMode: cash, credit_card, bank_transfer, other, prepaid_card, online_card, paypal, klarna, satispay) \| null |
 | `amounts.isMarkedPaid` | boolean |
 | `note` | string \| null |
 | `noteUpdatedAt` | string (ISO 8601, UTC) \| null |
@@ -1719,6 +2054,10 @@ Nessun payload.
 | `tables[].covers` | number (intero) |
 | `tables[].tableSeats` | number[] (interi) |
 | `tables[].depositDue` | number (decimale) \| null |
+| `extras[]` | ReservationExtra[] (array di oggetti, anche vuoto) |
+| `extras[].id` | string (UUID) |
+| `extras[].description` | string |
+| `extras[].amount` | number (decimale) |
 | `receipts[]` | ReservationReceipt[] (array di oggetti, anche vuoto; nuovo, chiesto al backend) |
 | `receipts[].id` | string (UUID) |
 | `receipts[].issuedAt` | string (ISO 8601, UTC) |
@@ -1801,6 +2140,85 @@ Lo stesso corpo di GET `/api/booking/reservations/{id}`.
 
 Lo stesso corpo di GET `/api/booking/reservations/{id}`.
 
+### POST `/api/booking/reservations/{id}/split`
+
+**Payload JSON**
+
+```json
+{
+  "mode": "string (enum SplitMode: proportional, manual)",
+  "shares": [
+    {
+      "spotId": "string (UUID)",
+      "total": "number (€)",
+      "paid": "number (€) | null"
+    }
+  ]
+}
+```
+
+**Response JSON**
+
+```json
+{
+  "reservations": "Reservation[] (come GET /api/booking/reservations/{id})"
+}
+```
+
+**Payload tabella**
+
+| Campo | Tipo |
+|---|---|
+| `mode` | string (enum SplitMode: proportional, manual) |
+| `shares[]` | SplitShare[] (array di oggetti, solo con manual) \| null |
+| `shares[].spotId` | string (UUID) |
+| `shares[].total` | number (€) |
+| `shares[].paid` | number (€) \| null |
+
+**Response tabella**
+
+| Campo | Tipo |
+|---|---|
+| `reservations[]` | Reservation[] (come GET `/api/booking/reservations/{id}`) |
+
+### POST `/api/payment/reservations/{id}/payment-links`
+
+**Payload JSON**
+
+```json
+{
+  "amount": "number (€)",
+  "expiresAt": "string (data e ora UTC, ISO 8601)",
+  "cancelReservationOnExpiry": "boolean",
+  "sendEmail": "boolean"
+}
+```
+
+**Response JSON**
+
+```json
+{
+  "id": "string (UUID)",
+  "lastSentAt": "string (data e ora UTC, ISO 8601) | null"
+}
+```
+
+**Payload tabella**
+
+| Campo | Tipo |
+|---|---|
+| `amount` | number (€) |
+| `expiresAt` | string (data e ora UTC, ISO 8601) |
+| `cancelReservationOnExpiry` | boolean |
+| `sendEmail` | boolean |
+
+**Response tabella**
+
+| Campo | Tipo |
+|---|---|
+| `id` | string (UUID) |
+| `lastSentAt` | string (data e ora UTC, ISO 8601) \| null |
+
 ### GET `/api/payment/reservations/{id}/entries`
 
 **Payload JSON**
@@ -1815,13 +2233,13 @@ Nessun payload.
     "id": "string (UUID)",
     "reservationId": "string (UUID) | null",
     "type": "string (enum LedgerEntryType: deposit, payment, expense, refund, adjustment)",
-    "mode": "string (enum PaymentMode: cash, credit_card, bank_transfer, other) | null",
-    "source": "string (enum LedgerSource: manual, online_gateway, payment_link, pos_ofsale, pos_teamsystem, wallet, agreement, reservation_split)",
+    "mode": "string (enum PaymentMode: cash, credit_card, bank_transfer, other, prepaid_card, online_card, paypal, klarna, satispay) | null",
+    "source": "string (enum LedgerSource: manual, online_gateway, payment_link, pos_ofsale, pos_teamsystem, wallet, agreement, reservation_split, opening_balance)",
+    "online": "boolean",
     "amount": "number (decimale, con segno)",
     "occurredAt": "string (ISO 8601, UTC)",
-    "recordedByUserId": "string (UUID) | null",
-    "reversesEntryId": "string (UUID) | null",
-    "reversedByEntryId": "string (UUID) | null"
+    "note": "string | null",
+    "recordedByUserId": "string (UUID) | null"
   }
 ]
 ```
@@ -1837,13 +2255,13 @@ Nessun payload.
 | `[].id` | string (UUID) |
 | `[].reservationId` | string (UUID) \| null |
 | `[].type` | string (enum LedgerEntryType: deposit, payment, expense, refund, adjustment) |
-| `[].mode` | string (enum PaymentMode: cash, credit_card, bank_transfer, other) \| null |
-| `[].source` | string (enum LedgerSource: manual, online_gateway, payment_link, pos_ofsale, pos_teamsystem, wallet, agreement, reservation_split) |
+| `[].mode` | string (enum PaymentMode: cash, credit_card, bank_transfer, other, prepaid_card, online_card, paypal, klarna, satispay) \| null |
+| `[].source` | string (enum LedgerSource: manual, online_gateway, payment_link, pos_ofsale, pos_teamsystem, wallet, agreement, reservation_split, opening_balance) |
+| `[].online` | boolean |
 | `[].amount` | number (decimale, con segno) |
 | `[].occurredAt` | string (ISO 8601, UTC) |
+| `[].note` | string \| null |
 | `[].recordedByUserId` | string (UUID) \| null |
-| `[].reversesEntryId` | string (UUID) \| null |
-| `[].reversedByEntryId` | string (UUID) \| null |
 
 # Magazzino
 

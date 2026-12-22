@@ -4,6 +4,7 @@ import { Observable, catchError, map } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { BookingListExportRequest } from '../../../entities/bookings/booking-list-export-request';
 import { DeleteReservationsRequest } from '../../../entities/bookings/delete-reservations-request';
+import { DeleteReservationsResult } from '../../../entities/bookings/delete-reservations-result';
 import { ReleasedDay } from '../../../entities/bookings/released-day';
 import { RenewResult } from '../../../entities/bookings/renew-result';
 import { Reservation } from '../../../entities/bookings/reservation';
@@ -14,20 +15,26 @@ import { ReservationDetailCustomer } from '../../../entities/bookings/reservatio
 import { ReservationDetailLine } from '../../../entities/bookings/reservation-detail-line';
 import { ReservationDetailService } from '../../../entities/bookings/reservation-detail-service';
 import { ReservationEntrance } from '../../../entities/bookings/reservation-entrance';
+import { ReservationExtra } from '../../../entities/bookings/reservation-extra';
 import { ReservationMove } from '../../../entities/bookings/reservation-move';
 import { ReservationReceipt } from '../../../entities/bookings/reservation-receipt';
 import { ReservationTable } from '../../../entities/bookings/reservation-table';
 import { ReservationGroup } from '../../../entities/beachmap/reservation-group';
 import { ReservationItem } from '../../../entities/bookings/reservation-item';
+import { SplitReservationRequest } from '../../../entities/bookings/split-reservation-request';
+import { SpotHistoryItem } from '../../../entities/bookings/spot-history-item';
 import { ComboboxItem } from '../../../entities/combobox/combobox-item';
 import { Page, PageRequest } from '../../../entities/pagination/page';
+import { CreatePaymentLinkRequest } from '../../../entities/payment/create-payment-link-request';
 import { LedgerEntry } from '../../../entities/payment/ledger-entry';
-import { BulkResult } from '../../../entities/shared/bulk-result';
 import { SaveReservationRequest } from '../../../entities/bookings/save-reservation-request';
 import { readBlobError } from '../errors/read-blob-error';
 import { onlyFieldsOf } from '../only-fields-of';
 import { ifMatch } from '../versions/version-headers';
 import { dayOf, timeOf, utcMidnightOf } from './booking-days';
+
+/** "Storico" starts from the latest booking, also those still to come. */
+const SPOT_HISTORY_ORDER = { sortBy: 'from', sortDir: 'desc' } as const;
 
 @Injectable({ providedIn: 'root' })
 export class ReservationsService {
@@ -48,6 +55,26 @@ export class ReservationsService {
       })
       .pipe(catchError(readBlobError));
 
+  /** "Storico": the bookings of a spot, past, current and future, without those in the trash. */
+  readonly spotHistory = (
+    idSpot: string,
+    { page, pageSize }: Pick<PageRequest, 'page' | 'pageSize'>,
+  ): Observable<Page<SpotHistoryItem>> =>
+    this.httpClient
+      .get<{ total: number; items: SpotHistoryItem[] }>(this.endpoint, {
+        params: { spotId: idSpot, page, pageSize, ...SPOT_HISTORY_ORDER },
+      })
+      .pipe(
+        map(({ total, items }) => ({
+          total,
+          rows: items.map((item) => ({
+            ...onlyFieldsOf(SpotHistoryItem, item),
+            from: utcMidnightOf(item.from),
+            to: utcMidnightOf(item.to),
+          })),
+        })),
+      );
+
   /**
    * One booking with everything its page shows: its days at UTC midnight, its times as `14:00`. The
    * fields the backend does not send yet (receipts, entrances, moves, name of the last editor,
@@ -57,6 +84,15 @@ export class ReservationsService {
     this.httpClient
       .get<Reservation>(`${this.endpoint}/${encodeURIComponent(idReservation)}`)
       .pipe(map(reservationOf));
+
+  /** "Stampa": the summary of the booking as a PDF, made by the backend in the language of the request. */
+  readonly reservationPdf = (idReservation: string): Observable<HttpResponse<Blob>> =>
+    this.httpClient
+      .get(`${this.endpoint}/${encodeURIComponent(idReservation)}/pdf`, {
+        observe: 'response',
+        responseType: 'blob',
+      })
+      .pipe(catchError(readBlobError));
 
   /**
    * Saves the whole booking with the version it was read with (`If-Match`); its days go as the
@@ -101,6 +137,36 @@ export class ReservationsService {
       })
       .pipe(map(reservationOf));
 
+  /**
+   * "Dividi conto": a booking for each spot, with the same customer. The answer is the booking itself,
+   * left with its first spot, then the new ones.
+   */
+  readonly splitReservation = (
+    idReservation: string,
+    request: SplitReservationRequest,
+  ): Observable<Reservation[]> =>
+    this.httpClient
+      .post<{ reservations: Reservation[] }>(
+        `${this.endpoint}/${encodeURIComponent(idReservation)}/split`,
+        request,
+      )
+      .pipe(map(({ reservations }) => reservations.map(reservationOf)));
+
+  /**
+   * "Invia pagamento": makes the link the customer pays with, in place of the one still open, and
+   * sends it by email. `false`: the link is there but the email did not leave.
+   */
+  readonly createPaymentLink = (
+    idReservation: string,
+    request: CreatePaymentLinkRequest,
+  ): Observable<boolean> =>
+    this.httpClient
+      .post<{ lastSentAt: string | null }>(
+        `${environment.apiBaseUrl}/payment/reservations/${encodeURIComponent(idReservation)}/payment-links`,
+        request,
+      )
+      .pipe(map(({ lastSentAt }) => lastSentAt !== null));
+
   /** The payments, deposits and refunds of a booking, for users who can see the amounts. */
   readonly paymentEntries = (idReservation: string): Observable<LedgerEntry[]> =>
     this.httpClient
@@ -113,18 +179,20 @@ export class ReservationsService {
     ids,
     refund,
     voidReceipts,
-    isVoucher,
-    voucherPercentageValue,
+    voucherPercentage,
+    voucherEmails,
     idVoucher,
-  }: DeleteReservationsRequest): Observable<BulkResult> =>
-    this.httpClient.post<BulkResult>(`${this.endpoint}/bulk-delete`, {
-      ids,
-      refund,
-      voidReceipts,
-      isVoucher,
-      voucherPercentageValue,
-      idVoucher,
-    } satisfies DeleteReservationsRequest);
+  }: DeleteReservationsRequest): Observable<DeleteReservationsResult> =>
+    this.httpClient
+      .post<DeleteReservationsResult>(`${this.endpoint}/bulk-delete`, {
+        ids,
+        refund,
+        voidReceipts,
+        voucherPercentage,
+        voucherEmails,
+        idVoucher,
+      } satisfies DeleteReservationsRequest)
+      .pipe(map((result) => ({ ...new DeleteReservationsResult(), ...result })));
 
   /** For the next season: one id for the row, all the chosen ones for the selection. */
   readonly renewReservations = (ids: readonly string[]): Observable<RenewResult> =>
@@ -222,6 +290,7 @@ function reservationOf(answer: Reservation): Reservation {
       slotEnd: timeOf(table.slotEnd),
       tableSeats: [...table.tableSeats],
     })),
+    extras: (answer.extras ?? []).map((extra) => onlyFieldsOf(ReservationExtra, extra)),
     receipts: (answer.receipts ?? []).map((receipt) => onlyFieldsOf(ReservationReceipt, receipt)),
     entrances: (answer.entrances ?? []).map((entrance) =>
       onlyFieldsOf(ReservationEntrance, entrance),

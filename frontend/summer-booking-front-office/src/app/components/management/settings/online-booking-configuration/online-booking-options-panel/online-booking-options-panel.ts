@@ -106,7 +106,7 @@ import {
   IconPickerPopupIcon,
 } from '../../../../shared/ui/dialogs/icon-picker-popup/icon-picker-popup';
 import { InfoPopup } from '../../../../shared/ui/dialogs/info-popup/info-popup';
-import { OnlineBookingSpotsPopup } from '../online-booking-spots-popup/online-booking-spots-popup';
+import { ChosenMapSpot, MapSpotsPopup } from '../../../map-spots-popup/map-spots-popup';
 import { SidePanel } from '../../../../shared/ui/dialogs/side-panel/side-panel';
 import { FormRow } from '../../../../shared/ui/forms/form-row/form-row';
 import { FormRowLabel } from '../../../../shared/ui/forms/form-row/form-row-label';
@@ -170,7 +170,7 @@ enum Answer {
     IconButton,
     IconPickerPopup,
     InfoPopup,
-    OnlineBookingSpotsPopup,
+    MapSpotsPopup,
     PeriodCalendar,
     ReadErrorPopup,
     RichTextField,
@@ -788,9 +788,9 @@ export class OnlineBookingOptionsPanel implements UnsavedChanges, OnDestroy {
     return this.loaded.surchargeType === SupplementType.None ? this.loaded.surchargeValue : null;
   }
 
-  protected chooseSpots(ids: readonly string[]): void {
+  protected chooseSpots(chosen: readonly ChosenMapSpot[]): void {
     const spots = this.draftForm.allowedSpotIds();
-    spots.value.set([...ids]);
+    spots.value.set(chosen.flatMap(({ id }) => id ?? []));
     spots.markAsTouched();
   }
 

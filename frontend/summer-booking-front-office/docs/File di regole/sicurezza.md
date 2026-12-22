@@ -189,7 +189,8 @@ esterni, dipendenze, header di sicurezza e CSP.
 
 ## Dipendenze
 
-- Si aggiungono solo se necessarie, da fonti ufficiali, e si controllano con `npm audit`.
+- Si aggiungono solo se necessarie, da fonti ufficiali, e si controllano con `npm audit`. Quelle che finiscono nel sito
+  le controlla anche la pipeline (`npm run check:dependencies`, vedi `test-e-verifiche.md`).
 - Quali librerie sono ammesse: vedi `architettura.md`.
 
 ## Header di sicurezza e CSP

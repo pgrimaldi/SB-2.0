@@ -10,8 +10,8 @@ Credenziali, chiavi AWS e secret non devono mai essere salvati nel repository o 
 push su GitHub (branch dell'ambiente)
   → CodePipeline: stage Source (CodeConnections)
   → CodePipeline: stage Build (azione AWS CodeBuild)
-      → CodeBuild esegue buildspec.yml: npm ci, verifiche (lint, chiavi di traduzione, tipi dei test,
-        test unitari),
+      → CodeBuild esegue buildspec.yml: npm ci, controllo delle librerie, verifiche (lint, chiavi di
+        traduzione, tipi dei test, test unitari),
         build dell'ambiente (dev o production),
         caricamento su S3 con intestazioni di cache, invalidazione CloudFront
   → bucket S3 privato ← CloudFront (Origin Access Control) ← browser
@@ -372,11 +372,13 @@ aws iam put-role-policy --role-name NOME_RUOLO --policy-name NOME_POLICY --polic
 
 ## 7. Cosa fa il deploy (`buildspec.yml`)
 
+Il workflow GitHub Actions `.github/workflows/frontend-ci.yml`, chiamato **Frontend CI**, esegue lo stesso controllo delle librerie e le stesse verifiche a ogni push su `dev` e `main` e a ogni pull request che tocca `frontend/`. Non pubblica e non accede ad AWS: segnala il problema sul commit, anche per DEV, dove il buildspec del template non li esegue.
+
 In DEV la build usa il buildspec del template dello stack (vedi "DEV oggi"): con una chiave Google Maps valida chiama `npm run build:codebuild`, altrimenti pubblica la build senza mappe. I passi qui sotto descrivono il `buildspec.yml` del repository.
 
 1. **install**: installa la versione di Node indicata in `.nvmrc` ed esegue `npm ci`.
 2. **pre_build**: verifica che `BUILD_CONFIGURATION` sia `dev`, `dev-mockup` o `production` e che `S3_BUCKET`, `CLOUDFRONT_DISTRIBUTION_ID` e `GOOGLE_MAPS_API_KEY_DEV` siano impostate.
-3. **build**: prima `npm run verify` (lint, controllo delle chiavi di traduzione, controllo dei tipi dei test con `tsc -p tsconfig.spec.json --noEmit`, test unitari con `ng test --no-watch`): se una verifica fallisce la build non parte e nel passo successivo non si pubblica nulla, il sito online resta quello precedente. Poi `npm run build:codebuild` controlla la chiave e avvia Angular con la configurazione scelta e il valore Maps definito in build, controllando anche i tipi dell'app e dei template. Le tre configurazioni sono ottimizzate; `dev` e `dev-mockup` usano `environment.dev.ts`, `production` usa `environment.prod.ts`. `dev-mockup` include le API mock (es. login di test); `dev` e `production` sostituiscono `src/app/services/mocks/mock-interceptors.ts` con `mock-interceptors.none.ts` (`fileReplacements` in `angular.json`): il codice dei mock, account di test compreso, non entra nei loro bundle.
+3. **build**: prima `npm run check:dependencies` (`npm audit` delle sole librerie che finiscono nel sito: fallisce con una vulnerabilità nota alta o critica), poi `npm run verify` (lint, controllo delle chiavi di traduzione, controllo dei tipi dei test con `tsc -p tsconfig.spec.json --noEmit`, test unitari con `ng test --no-watch`): se uno dei due fallisce la build non parte e nel passo successivo non si pubblica nulla, il sito online resta quello precedente. Poi `npm run build:codebuild` controlla la chiave e avvia Angular con la configurazione scelta e il valore Maps definito in build, controllando anche i tipi dell'app e dei template. Le tre configurazioni sono ottimizzate; `dev` e `dev-mockup` usano `environment.dev.ts`, `production` usa `environment.prod.ts`. `dev-mockup` include le API mock (es. login di test); `dev` e `production` sostituiscono `src/app/services/mocks/mock-interceptors.ts` con `mock-interceptors.none.ts` (`fileReplacements` in `angular.json`): il codice dei mock, account di test compreso, non entra nei loro bundle.
 4. **post_build**: se la build è fallita si ferma senza toccare il bucket e il sito online resta quello precedente. Altrimenti carica i file con intestazioni `Cache-Control` diverse, che CloudFront inoltra al browser:
    - bundle con hash nel nome (`main-*.js`, `chunk-*.js`, `polyfills-*.js`, `styles-*.css`): `public, max-age=31536000, immutable`;
    - immagini e font in `assets/`: `public, max-age=86400`, perché mantengono lo stesso nome quando vengono sostituiti;
@@ -511,6 +513,7 @@ npm ci
 ```
 
 ```bash
+npm run check:dependencies
 npm run verify
 npm run build:codebuild
 ```

@@ -3,6 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Observable } from 'rxjs';
 import { AuthBehaviour } from '../../../../behaviours/auth/auth.behaviour';
+import { COLUMN_MIN_WIDTHS } from '../../../../components/management/column-min-widths';
 import { DeleteItemsPopup } from '../../../../components/management/delete-items-popup/delete-items-popup';
 import { DuplicateItemsPopup } from '../../../../components/management/duplicate-items-popup/duplicate-items-popup';
 import { PackageAddItemPanel } from '../../../../components/management/settings/catalog/package-add-item-panel/package-add-item-panel';
@@ -84,7 +85,12 @@ export class Packages {
     { initialValue: { package_name: '' } },
   );
   protected readonly columns = computed<readonly TableColumn<PackageItem>[]>(() => [
-    { field: 'packageName', header: this.headers().package_name, sortable: true },
+    {
+      field: 'packageName',
+      header: this.headers().package_name,
+      minWidth: COLUMN_MIN_WIDTHS.itemName,
+      sortable: true,
+    },
   ]);
   protected readonly isReadOnly = inject(PermissionBehaviour).isDenied(Permission.CatalogPricing);
   protected readonly rowActions = standardRowActions<PackageItem>(

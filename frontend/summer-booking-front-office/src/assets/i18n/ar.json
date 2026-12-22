@@ -113,7 +113,8 @@
       "password_too_short": "كلمة المرور قصيرة جدًا: {{min}} أحرف على الأقل.",
       "password_too_long": "كلمة المرور طويلة جدًا: {{max}} حرفًا كحد أقصى.",
       "password_too_common": "كلمة المرور هذه شائعة جدًا: اختر كلمة أكثر أمانًا.",
-      "person_name_invalid": "لا يمكن أن يحتوي الاسم واسم العائلة على عناوين ويب أو @ أو < أو >."
+      "person_name_invalid": "لا يمكن أن يحتوي الاسم واسم العائلة على عناوين ويب أو @ أو < أو >.",
+      "table_deposit_percentage_not_allowed": "يُحدَّد عربون الطاولات باليورو وليس بنسبة مئوية."
     },
     "resource": {
       "not_found": "هذا العنصر لم يعد موجودًا.",
@@ -132,6 +133,9 @@
       "password_invalid": "كلمة المرور غير صحيحة.",
       "reservation_not_found": "حجز واحد أو أكثر لم يعد موجودًا.",
       "refund_forbidden": "ليس لديك إذن باسترداد المدفوعات وإلغاء الإيصالات.",
+      "voucher_email_required": "ليس لدى عميل حجز واحد أو أكثر عنوان بريد إلكتروني لإرسال القسيمة إليه.",
+      "voucher_forbidden": "ليس لديك إذن بإنشاء القسائم.",
+      "voucher_already_used": "لا يمكن استعادة حجز واحد أو أكثر: استخدم العميل القسيمة بالفعل.",
       "refund_requires_void_receipts": "لاسترداد المدفوعات يجب إلغاء الإيصالات أيضًا.",
       "reservation_not_in_trash": "حجز واحد أو أكثر لم يعد في سلة المهملات.",
       "restore_window_expired": "لا يمكن استعادة حجز واحد أو أكثر: مضى عليه أكثر من 30 يومًا في سلة المهملات.",
@@ -139,6 +143,8 @@
       "version_conflict": "تم تعديل أحد الحجوزات في هذه الأثناء: حاول مرة أخرى.",
       "reservation_cancelled": "الحجز ملغى ولا يمكن تعديله.",
       "already_renewed": "تم تجديد حجز واحد أو أكثر بالفعل.",
+      "split_needs_two_spots": "يلزم موقعان على الأقل لتقسيم الفاتورة.",
+      "split_shares_invalid": "تغيرت مبالغ الحجز في هذه الأثناء: تحقق منها وحاول مرة أخرى.",
       "next_season_missing": "حدد تواريخ الموسم القادم أولاً.",
       "renewal_outside_next_season": "حجز واحد أو أكثر، بعد نقله سنة واحدة، يقع خارج تواريخ الموسم القادم.",
       "renewal_period_missing": "في الموسم القادم، بعض أيام حجز واحد أو أكثر ليس لها فترة أو سعر.",
@@ -159,13 +165,21 @@
     },
     "payment": {
       "property_required": "حسابك غير مرتبط بأي منشأة: سجّل الدخول بحساب المنشأة.",
-      "reservation_not_found": "لم يعد الحجز موجودًا."
+      "reservation_not_found": "لم يعد الحجز موجودًا.",
+      "reservation_not_active": "الحجز ملغى أو في سلة المهملات: لا يمكن طلب الدفع.",
+      "invalid_amount": "المبلغ غير صالح.",
+      "online_unavailable": "المدفوعات عبر الإنترنت غير مفعّلة: اربط حساب Stripe أولًا.",
+      "payment_link_over_balance": "المبلغ يتجاوز المتبقي للدفع: {balance, number, currency}.",
+      "payment_link_expiry_invalid": "المهلة غير صالحة: يمكن أن يستمر الرابط {{maxDays}} يومًا كحد أقصى.",
+      "payment_link_without_email": "لا يوجد بريد إلكتروني للحجز لإرسال الرابط إليه."
     },
     "notification": {
       "property_required": "حسابك غير مرتبط بأي منشأة: سجّل الدخول بحساب المنشأة.",
       "test_email_failed": "لم تُرسَل رسالة الاختبار.",
       "test_email_blocked": "الرسائل محظورة في هذه البيئة: لم تُرسَل رسالة الاختبار.",
-      "unavailable": "خدمة البريد لا تستجيب. أعد المحاولة بعد قليل."
+      "unavailable": "خدمة البريد لا تستجيب. أعد المحاولة بعد قليل.",
+      "template_not_found": "القالب لم يعد موجودًا: ربما تم حذفه بالفعل.",
+      "template_title_taken": "يوجد بالفعل قالب بهذا العنوان."
     },
     "fiscalprint": {
       "property_required": "حسابك غير مرتبط بأي منشأة: سجّل الدخول بحساب المنشأة.",
@@ -550,7 +564,8 @@
         "payment_status": {
           "unpaid": "في انتظار الدفع",
           "paid": "مدفوع بالكامل",
-          "partial": "مدفوع جزئيًا"
+          "partial": "مدفوع جزئيًا",
+          "cancelled": "ملغى"
         },
         "date_filter": {
           "all": "كل التواريخ",
@@ -664,8 +679,45 @@
           "existing_vouchers": "القسائم والخصومات الحالية",
           "no_voucher": "بلا قسيمة",
           "cancel": "رجوع",
-          "confirm": "تأكيد"
+          "confirm": "تأكيد",
+          "booking": "{{name}}، {{from}} - {{to}}",
+          "voucher_emails": {
+            "one": {
+              "title": "إلى أي عنوان نرسل القسيمة؟",
+              "text": "ليس لدى العميل عنوان بريد إلكتروني. بدون عنوان لن يُلغى الحجز."
+            },
+            "many": {
+              "title": "إلى أي عناوين نرسل القسائم؟",
+              "text": "ليس لدى هؤلاء العملاء عنوان بريد إلكتروني. الحجوزات التي تبقى بدون عنوان لن تُلغى."
+            },
+            "email": "البريد الإلكتروني"
+          },
+          "vouchers": {
+            "one": "تم إنشاء القسيمة",
+            "many": "تم إنشاء القسائم",
+            "sent": "قسيمة **{{code}}** بقيمة {{amount}}، صالحة حتى {{date}}، أُرسلت إلى {{email}}.",
+            "not_sent": "قسيمة **{{code}}** بقيمة {{amount}}، صالحة حتى {{date}}. لم تُرسل الرسالة إلى {{email}}: أبلغ العميل بالرمز.",
+            "close": "حسنًا"
+          },
+          "pending_refunds": {
+            "title": "استرداد غير مكتمل",
+            "one": "أعِد **{{amount}}** إلى العميل يدويًا: لا يمكن استرداد هذه المدفوعات تلقائيًا.",
+            "many": "أعِد هذه المبالغ يدويًا: لا يمكن استردادها تلقائيًا.",
+            "total": "أعِد **{{amount}}** إجمالًا إلى العملاء يدويًا: لا يمكن استرداد هذه المدفوعات تلقائيًا.",
+            "close": "حسنًا"
+          }
         }
+      },
+      "spot_history": {
+        "title": "السجل",
+        "spot": "الموقع",
+        "customer": "الاسم الكامل",
+        "from": "من",
+        "to": "إلى",
+        "total": "الإجمالي",
+        "balance_due": "المتبقي",
+        "cancelled": "ملغى",
+        "open": "فتح"
       },
       "reservation_detail": {
         "back": "رجوع",
@@ -678,9 +730,114 @@
           "cancel": "إلغاء",
           "confirm": "تأكيد"
         },
+        "booking_code_popup": {
+          "title": "رمز الحجز",
+          "copy": "نسخ",
+          "copied": "تم النسخ",
+          "copy_failed": "لم يتم نسخ الرمز: حدده وانسخه يدويًا."
+        },
+        "payment_link_popup": {
+          "title": "إرسال رابط الدفع",
+          "total": "إجمالي الحجز:",
+          "balance_due": "المتبقي للدفع:",
+          "amount": "المبلغ المطلوب:",
+          "valid_until": "الرابط صالح حتى:",
+          "cancel_on_expiry": "إلغاء الحجز إذا لم يُدفع قبل انتهاء المهلة",
+          "send_email": "إرسال بريد",
+          "send_whatsapp": "إرسال واتساب",
+          "no_email": "لا يوجد بريد إلكتروني للحجز: اكتبه واحفظ لإرسال الرابط.",
+          "email_not_sent": "تم إنشاء الرابط، لكن البريد لم يُرسل. أعد المحاولة بعد قليل.",
+          "sent": "تم إرسال رابط الدفع.",
+          "close": "حسنًا"
+        },
+        "send_summary_popup": {
+          "title": "إرسال ملخص الحجز",
+          "set_templates": "إعداد القوالب",
+          "message": {
+            "greeting": "مرحبًا،\nنؤكد حجزك لدى **{{name}}**",
+            "period": "من: **{{from}}** إلى **{{to}}**",
+            "spots": "الموقع:\n**{{spots}}**",
+            "packages": "الباقة:\n**{{packages}}**",
+            "total": "المجموع: **{{amount}}**",
+            "final_balance": "الرصيد النهائي: **{{amount}}**",
+            "deposit": "العربون: {{amount}}",
+            "balance_due": "المتبقي للدفع: **{{amount}}**",
+            "contact": "لمزيد من المعلومات تواصل مباشرة مع المنشأة،\nرقم الهاتف هو:"
+          },
+          "unsaved": "لديك تغييرات غير محفوظة: يظهر هنا الحجز كما هو محفوظ.",
+          "no_phone": "لا يوجد رقم هاتف صالح للحجز: اكتبه واحفظ لإرسال الملخص عبر واتساب.",
+          "print": "طباعة",
+          "send_email": "إرسال بريد",
+          "send_whatsapp": "إرسال واتساب"
+        },
+        "summary_templates": {
+          "back": "العودة إلى الرسالة",
+          "title": "قائمة القوالب",
+          "empty": "لا توجد قوالب بعد.",
+          "edit": "تعديل",
+          "set_default": "تعيين كافتراضي",
+          "template_title": "العنوان",
+          "subject": "الموضوع",
+          "body": "النص",
+          "placeholders": {
+            "customer": "اسم العميل: لإظهار اسم العميل ولقبه أدخل:",
+            "spots": "الموقع: لإظهار اسم الموقع أدخل:",
+            "dates": "التواريخ: لإظهار تواريخ الحجز أدخل:",
+            "package": "الباقة: لإظهار الباقة التي اختارها العميل في الحجز أدخل:",
+            "additional_items": "العناصر الإضافية: لإظهار العناصر الإضافية التي اختارها العميل في الحجز أدخل:",
+            "bar_services": "خدمات البار: لإظهار خدمات البار التي اختارها العميل في الحجز أدخل:",
+            "services": "الخدمات: لإظهار الخدمات التي اختارها العميل في الحجز أدخل:",
+            "hourly_services": "الخدمات بالساعة: لإظهار الخدمات بالساعة التي اختارها العميل في الحجز أدخل:",
+            "total": "المجموع: لإظهار السعر الإجمالي للحجز أدخل:",
+            "final_balance": "الرصيد النهائي: لإظهار مبلغ الرصيد النهائي أدخل:",
+            "deposit": "العربون: لإظهار مبلغ العربون أدخل:",
+            "balance_due": "المتبقي للدفع: لإظهار المبلغ المتبقي للدفع أدخل:",
+            "property_phone": "رقم هاتف المنشأة: لإظهار رقم هاتف المنشأة أدخل:"
+          },
+          "cancel": "إلغاء",
+          "save": "حفظ",
+          "saved": {
+            "text": "تم حفظ القالب بنجاح",
+            "close": "حسنًا"
+          },
+          "delete": {
+            "cancel": "إلغاء",
+            "confirm": "حذف",
+            "one": {
+              "title": "حذف القالب",
+              "text": "هل تريد حذف القالب {{name}}؟"
+            }
+          }
+        },
+        "summary_print_popup": {
+          "title": "لديك تغييرات غير محفوظة",
+          "text": "لن تظهر في الطباعة: سترى الحجز كما هو محفوظ.",
+          "cancel": "إلغاء",
+          "confirm": "طباعة على أي حال"
+        },
+        "split_popup": {
+          "title": "تقسيم الفاتورة",
+          "text": "يبقى الموقع الأول في هذا الحجز مع الخدمات. ويُنشأ حجز جديد لكل موقع آخر للعميل نفسه. **لا يمكن التراجع عن ذلك.**",
+          "unsaved": "ستُفقد التغييرات التي لم تُحفظ بعد.",
+          "mode": "طريقة التقسيم",
+          "proportional": "بنسبة السعر",
+          "manual": "مبالغ يدوية",
+          "spot": "الموقع",
+          "booking": "الحجز",
+          "total": "الإجمالي",
+          "paid": "المدفوع",
+          "total_mismatch": "يجب أن يكون مجموع الإجماليات {{expected}}: وهو الآن {{sum}}.",
+          "paid_mismatch": "يجب أن يكون مجموع المدفوع {{expected}}: وهو الآن {{sum}}.",
+          "cancel": "إلغاء",
+          "confirm": "تقسيم",
+          "done_title": "تم تقسيم الفاتورة",
+          "done_text": "لكل موقع حجزه الخاص. لفتحه، ابحث عن رقمه في الحجوزات.",
+          "close": "حسنًا"
+        },
         "code_popup": {
           "title": "تطبيق رمز الخصم",
           "code": "اختر رمز الخصم",
+          "written_code": "أو اكتب الرمز",
           "none": "بدون رمز",
           "apply": "تطبيق"
         },
@@ -741,6 +898,7 @@
         },
         "spot": {
           "title": "الموقع {{label}}",
+          "choose": "اختيار الموقع",
           "delete": "حذف الموقع",
           "dates": "التواريخ",
           "days": "الأيام: {{count}}",
@@ -809,7 +967,12 @@
           "cash": "نقدًا",
           "credit_card": "بطاقة ائتمان",
           "bank_transfer": "تحويل بنكي",
-          "other": "أخرى"
+          "other": "أخرى",
+          "prepaid_card": "بطاقة مسبقة الدفع",
+          "online_card": "بطاقة عبر الإنترنت",
+          "paypal": "PayPal",
+          "klarna": "Klarna",
+          "satispay": "Satispay"
         },
         "payments": {
           "entries": "الحركات",
@@ -832,9 +995,28 @@
           "date": "التاريخ",
           "time": "الوقت",
           "cancelled": "ملغى",
-          "no_receipts": "لا توجد إيصالات",
-          "print_bill": "طباعة الفاتورة المبدئية",
-          "print_receipt": "طباعة الإيصال"
+          "no_receipts": "لا توجد إيصالات"
+        },
+        "print_popup": {
+          "titles": {
+            "bill": "طباعة الفاتورة المبدئية",
+            "receipt": "طباعة الإيصال"
+          },
+          "euro": "يورو",
+          "packages": "الباقة",
+          "services": "الخدمات",
+          "extras": "مصاريف إضافية",
+          "discount": "خصم",
+          "surcharge": "زيادة",
+          "adjustment": "تعديل السعر",
+          "total": "الإجمالي باليورو",
+          "paid": "مدفوع",
+          "phone": "هاتف",
+          "number": "رقم",
+          "print": "طباعة",
+          "send_email": "إرسال بريد",
+          "send_whatsapp": "إرسال واتساب",
+          "unsaved": "لديك تغييرات غير محفوظة: يظهر هنا الحجز كما هو محفوظ."
         },
         "last_entrance": "آخر دخول",
         "entrance_at": "{{date}} الساعة {{time}}",
@@ -1033,10 +1215,6 @@
           "selected_periods_only_enabled": "تفعيل الحجز عبر الإنترنت في الفترات المحددة فقط",
           "selected_spots_only_enabled": "تفعيل الحجز عبر الإنترنت للأماكن المحددة فقط",
           "view_spots": "عرض الأماكن",
-          "spots": {
-            "title": "الأماكن",
-            "choose": "اختيار"
-          },
           "half_day_enabled": "تفعيل الحجز لنصف يوم",
           "morning": "الصباح",
           "afternoon": "بعد الظهر",
@@ -1826,13 +2004,44 @@
               "sharing_settings_updated": "تم تعديل إعدادات Sharing",
               "sharing_credit_adjusted": "تم تعديل رصيد Sharing",
               "reservations_exported": "تم تصدير الحجوزات",
-              "entrance_added": "تم الإبلاغ عن الدخول"
+              "entrance_added": "تم الإبلاغ عن الدخول",
+              "group_payment_link_created": "تم إنشاء رابط دفع المجموعة",
+              "reservation_extra_added": "تمت إضافة خدمة إضافية",
+              "reservation_extra_updated": "تم تعديل خدمة إضافية",
+              "reservation_extra_deleted": "تم حذف خدمة إضافية"
             },
             "payment": {
               "payment_recorded": "تم تسجيل دفعة",
               "payment_voided": "تم إلغاء دفعة",
               "payments_refunded": "تم استرداد المدفوعات",
-              "payments_transferred": "تم تحويل المدفوعات"
+              "payments_transferred": "تم تحويل المدفوعات",
+              "payment_updated": "تم تعديل دفعة",
+              "payments_deleted_with_reservation": "تم حذف المدفوعات مع الحجز",
+              "transactions_exported": "تم تصدير المعاملات",
+              "reminder_created": "تمت إضافة تذكير بالدفع",
+              "reminder_updated": "تم تعديل تذكير بالدفع",
+              "reminder_deleted": "تم حذف تذكير بالدفع",
+              "prepaid_card_opened": "تم إنشاء بطاقة مسبقة الدفع",
+              "prepaid_card_topped_up": "تم شحن بطاقة مسبقة الدفع",
+              "prepaid_card_charged": "تم الخصم من بطاقة مسبقة الدفع",
+              "prepaid_card_charge_reversed": "تم إلغاء الخصم من بطاقة مسبقة الدفع",
+              "prepaid_card_deleted": "تم حذف بطاقة مسبقة الدفع",
+              "prepaid_card_sent": "تم إرسال بطاقة مسبقة الدفع",
+              "settings_saved": "تم تعديل إعدادات المدفوعات",
+              "stripe_account_connected": "تم ربط حساب Stripe",
+              "stripe_account_disconnected": "تم فصل حساب Stripe",
+              "online_payment_received": "تم استلام دفعة عبر الإنترنت",
+              "online_payment_captured": "تم تحصيل دفعة عبر الإنترنت",
+              "online_payment_released": "تم إلغاء دفعة عبر الإنترنت",
+              "guarantee_hold_failed": "فشل حجز المبلغ على البطاقة",
+              "payment_requested": "تم طلب الدفع من العميل",
+              "entry_refunded": "تم استرداد دفعة",
+              "online_refund_failed": "فشل الاسترداد عبر الإنترنت",
+              "external_refund_imported": "تم تسجيل استرداد من Stripe",
+              "payment_link_created": "تم إنشاء رابط دفع",
+              "payment_link_resent": "تمت إعادة إرسال رابط دفع",
+              "payment_links_deleted": "تم حذف رابط دفع",
+              "payment_link_expired": "انتهت صلاحية رابط دفع"
             },
             "cash": {
               "pre_bill_printed": "تمت طباعة الفاتورة المبدئية",
@@ -2772,6 +2981,10 @@
           "confirm": "حفظ"
         }
       }
+    },
+    "map_spots_popup": {
+      "title": "الأماكن",
+      "choose": "اختيار"
     }
   },
   "home": {

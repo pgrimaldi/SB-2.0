@@ -102,5 +102,29 @@
   [text]="errorMessage() ?? ''"
   [texts]="'alert' | translate"
   [pathIcon]="pathIcon()"
-  [(open)]="isErrorShown"
+  [open]="isErrorShown()"
+  (openChange)="errorShownChange($event)"
+/>
+<app-reservation-voucher-emails-popup
+  [bookings]="bookingsWithoutEmail()"
+  [pathIcon]="pathIcon()"
+  [open]="isEmailAsked()"
+  (openChange)="emailAskedChange($event)"
+  (confirmed)="sendEmails($event)"
+/>
+<app-reservation-vouchers-popup
+  [vouchers]="issuedVouchers()"
+  [bookingLabel]="bookingLabel()"
+  [pathIcon]="pathIcon()"
+  [open]="isVouchersShown()"
+  (openChange)="vouchersShownChange($event)"
+/>
+<app-reservation-pending-refunds-popup
+  [amount]="amountToGiveBack()"
+  [refunds]="result().pendingRefunds"
+  [isSingle]="idBookings().length === 1"
+  [bookingLabel]="bookingLabel()"
+  [pathIcon]="pathIcon()"
+  [open]="isPendingRefundsShown()"
+  (openChange)="pendingRefundsShownChange($event)"
 />

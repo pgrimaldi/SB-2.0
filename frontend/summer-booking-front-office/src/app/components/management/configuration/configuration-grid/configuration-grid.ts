@@ -114,6 +114,8 @@ export class ConfigurationGrid {
   readonly bookedSpotMenuIcons = input<readonly string[]>([]);
   /** Umbrellas, also in areas, shown as the slot where they stand, neither free nor occupied. */
   readonly showsUmbrellaSlots = input(false);
+  /** Spots shown with their occupied icon, faded, which cannot be chosen. */
+  readonly occupiedSpotIds = input<ReadonlySet<string>>(new Set());
   readonly disabled = input(false);
   /** Only spots are chosen, more together; beach elements, which are not booked, stay off. */
   readonly choosesSpots = input(false);
@@ -148,6 +150,7 @@ export class ConfigurationGrid {
     const bookings = new Map(this.bookings().map((booking) => [booking.spotId, booking]));
     const freeSpotDays = this.freeSpotDays();
     const showsUmbrellaSlots = this.showsUmbrellaSlots();
+    const occupiedSpotIds = this.occupiedSpotIds();
     const corners = new Map<
       number,
       {
@@ -158,6 +161,7 @@ export class ConfigurationGrid {
         isArea: boolean;
         isElement: boolean;
         isSurface: boolean;
+        isOccupied: boolean;
         booking: SpotBooking | null;
       }
     >();
@@ -181,11 +185,12 @@ export class ConfigurationGrid {
       );
       const isSpotArea = !element && isArea === true;
       const booking = (!element && !isSpotArea && id !== null && bookings.get(id)) || null;
+      const isOccupied = !element && id !== null && occupiedSpotIds.has(id);
       const isUmbrellaSlot =
         showsUmbrellaSlots && spotType !== null && UMBRELLAS.includes(spotType);
       const icon =
         (element && beachElementIconOf(element, this.origin)) ||
-        (isUmbrellaSlot ? UMBRELLA_SLOT_ICON : iconOf(spotType, icons));
+        (isUmbrellaSlot ? UMBRELLA_SLOT_ICON : iconOf(spotType, icons, isOccupied));
       corners.set((row - 1) * columns + column - 1, {
         icon,
         occupiedIcon: booking && !booking.isShared ? iconOf(spotType, icons, true) : icon,
@@ -195,6 +200,7 @@ export class ConfigurationGrid {
         isArea: isSpotArea,
         isElement: beachElementId !== null,
         isSurface: element !== undefined && isBeachElementSurface(element),
+        isOccupied,
         booking,
       });
       for (let r = row; r < row + (rowSpan ?? 1) && r <= rows; r++) {
@@ -241,7 +247,8 @@ export class ConfigurationGrid {
       this.selectedCells.set([cell]);
       return;
     }
-    if (this.spotCells().corners.get(cell)?.isElement) {
+    const spot = this.spotCells().corners.get(cell);
+    if (spot?.isElement || spot?.isOccupied) {
       return;
     }
     const cells = this.selectedCells();

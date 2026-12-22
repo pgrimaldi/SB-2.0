@@ -29,6 +29,7 @@ describe('MapService', () => {
     const layout: MapLayout = {
       settings: { ...new MapSettings(), rows: 6, columns: 16, tiltDegrees: 8 },
       spots: [],
+      sectors: [],
       beachElements: [],
     };
     let answer: MapLayout | undefined;

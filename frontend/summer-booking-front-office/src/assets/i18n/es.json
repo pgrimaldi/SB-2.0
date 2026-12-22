@@ -113,7 +113,8 @@
       "password_too_short": "La contraseña es demasiado corta: al menos {{min}} caracteres.",
       "password_too_long": "La contraseña es demasiado larga: como máximo {{max}} caracteres.",
       "password_too_common": "Esta contraseña es demasiado común: elige una más segura.",
-      "person_name_invalid": "El nombre y los apellidos no pueden contener direcciones web, @, < ni >."
+      "person_name_invalid": "El nombre y los apellidos no pueden contener direcciones web, @, < ni >.",
+      "table_deposit_percentage_not_allowed": "El depósito de las mesas se indica en euros, no en porcentaje."
     },
     "resource": {
       "not_found": "Este elemento ya no existe.",
@@ -132,6 +133,9 @@
       "password_invalid": "Contraseña incorrecta.",
       "reservation_not_found": "Una o más reservas ya no existen.",
       "refund_forbidden": "No tienes permiso para reembolsar los cobros y anular los tickets.",
+      "voucher_email_required": "El cliente de una o más reservas no tiene una dirección de correo a la que enviar el vale.",
+      "voucher_forbidden": "No tienes permiso para generar vales.",
+      "voucher_already_used": "Una o más reservas no se pueden restaurar: el cliente ya ha usado el vale.",
       "refund_requires_void_receipts": "Para reembolsar los cobros hay que anular también los tickets.",
       "reservation_not_in_trash": "Una o más reservas ya no están en la papelera.",
       "restore_window_expired": "Una o más reservas ya no se pueden restaurar: llevan más de 30 días en la papelera.",
@@ -139,6 +143,8 @@
       "version_conflict": "Mientras tanto se ha modificado una reserva: inténtalo de nuevo.",
       "reservation_cancelled": "La reserva está cancelada y no se puede modificar.",
       "already_renewed": "Una o más reservas ya se han renovado.",
+      "split_needs_two_spots": "Se necesitan al menos dos puestos para dividir la cuenta.",
+      "split_shares_invalid": "Mientras tanto, los importes de la reserva han cambiado: revísalos e inténtalo de nuevo.",
       "next_season_missing": "Configura primero las fechas de la próxima temporada.",
       "renewal_outside_next_season": "Una o más reservas, movidas un año, quedan fuera de las fechas de la próxima temporada.",
       "renewal_period_missing": "En la próxima temporada algunos días de una o más reservas no tienen periodo o precio.",
@@ -159,13 +165,21 @@
     },
     "payment": {
       "property_required": "Tu cuenta no está vinculada a ningún establecimiento: inicia sesión con una cuenta del establecimiento.",
-      "reservation_not_found": "La reserva ya no existe."
+      "reservation_not_found": "La reserva ya no existe.",
+      "reservation_not_active": "La reserva está cancelada o en la papelera: no se puede pedir un pago.",
+      "invalid_amount": "El importe no es válido.",
+      "online_unavailable": "Los pagos online no están activos: conecta primero la cuenta de Stripe.",
+      "payment_link_over_balance": "El importe supera lo que queda por pagar: {balance, number, currency}.",
+      "payment_link_expiry_invalid": "El vencimiento no es válido: el enlace puede durar como máximo {{maxDays}} días.",
+      "payment_link_without_email": "La reserva no tiene un email al que enviar el enlace."
     },
     "notification": {
       "property_required": "Tu cuenta no está vinculada a ningún establecimiento: inicia sesión con una cuenta del establecimiento.",
       "test_email_failed": "El correo de prueba no se ha enviado.",
       "test_email_blocked": "En este entorno los correos están bloqueados: el correo de prueba no se ha enviado.",
-      "unavailable": "El servicio de correo no responde. Inténtalo de nuevo en breve."
+      "unavailable": "El servicio de correo no responde. Inténtalo de nuevo en breve.",
+      "template_not_found": "El modelo ya no existe: puede que ya se haya eliminado.",
+      "template_title_taken": "Ya existe un modelo con este título."
     },
     "fiscalprint": {
       "property_required": "Tu cuenta no está vinculada a ningún establecimiento: inicia sesión con una cuenta del establecimiento.",
@@ -550,7 +564,8 @@
         "payment_status": {
           "unpaid": "Pendiente de pago",
           "paid": "Pagada totalmente",
-          "partial": "Pagada parcialmente"
+          "partial": "Pagada parcialmente",
+          "cancelled": "Cancelada"
         },
         "date_filter": {
           "all": "Todas las fechas",
@@ -664,8 +679,45 @@
           "existing_vouchers": "Vales y descuentos existentes",
           "no_voucher": "Ningún vale",
           "cancel": "Volver",
-          "confirm": "Confirmar"
+          "confirm": "Confirmar",
+          "booking": "{{name}}, {{from}} - {{to}}",
+          "voucher_emails": {
+            "one": {
+              "title": "¿A qué dirección enviamos el vale?",
+              "text": "El cliente no tiene dirección de correo. Sin una dirección, la reserva no se anula."
+            },
+            "many": {
+              "title": "¿A qué direcciones enviamos los vales?",
+              "text": "Estos clientes no tienen dirección de correo. Las reservas sin una dirección no se anulan."
+            },
+            "email": "Correo electrónico"
+          },
+          "vouchers": {
+            "one": "Vale creado",
+            "many": "Vales creados",
+            "sent": "Vale **{{code}}** de {{amount}}, válido hasta el {{date}}, enviado a {{email}}.",
+            "not_sent": "Vale **{{code}}** de {{amount}}, válido hasta el {{date}}. El correo a {{email}} no se ha enviado: comunica el código al cliente.",
+            "close": "OK"
+          },
+          "pending_refunds": {
+            "title": "Reembolso por completar",
+            "one": "Devuelve **{{amount}}** al cliente a mano: estos pagos no se pueden reembolsar automáticamente.",
+            "many": "Devuelve estos importes a mano: no se pueden reembolsar automáticamente.",
+            "total": "Devuelve **{{amount}}** en total a los clientes a mano: estos pagos no se pueden reembolsar automáticamente.",
+            "close": "OK"
+          }
         }
+      },
+      "spot_history": {
+        "title": "Historial",
+        "spot": "Puesto",
+        "customer": "Apellidos y nombre",
+        "from": "Desde",
+        "to": "Hasta",
+        "total": "Total",
+        "balance_due": "Por pagar",
+        "cancelled": "Cancelada",
+        "open": "Abrir"
       },
       "reservation_detail": {
         "back": "Volver",
@@ -678,9 +730,114 @@
           "cancel": "Cancelar",
           "confirm": "Confirmar"
         },
+        "booking_code_popup": {
+          "title": "Código de reserva",
+          "copy": "Copiar",
+          "copied": "Copiado",
+          "copy_failed": "Código no copiado: selecciónalo y cópialo a mano."
+        },
+        "payment_link_popup": {
+          "title": "Enviar el enlace de pago",
+          "total": "Total de la reserva:",
+          "balance_due": "Queda por pagar:",
+          "amount": "Importe a solicitar:",
+          "valid_until": "Enlace válido hasta el:",
+          "cancel_on_expiry": "Cancelar la reserva si no se paga a tiempo",
+          "send_email": "Enviar email",
+          "send_whatsapp": "Enviar WhatsApp",
+          "no_email": "La reserva no tiene email: escríbelo y guarda para enviar el enlace.",
+          "email_not_sent": "El enlace se ha creado, pero el email no se ha enviado. Inténtalo de nuevo en breve.",
+          "sent": "El enlace de pago se ha enviado.",
+          "close": "OK"
+        },
+        "send_summary_popup": {
+          "title": "Enviar resumen de reserva",
+          "set_templates": "Definir modelos",
+          "message": {
+            "greeting": "Hola,\nte confirmamos tu reserva en **{{name}}**",
+            "period": "Del: **{{from}}** al **{{to}}**",
+            "spots": "Puesto:\n**{{spots}}**",
+            "packages": "Paquete:\n**{{packages}}**",
+            "total": "Total: **{{amount}}**",
+            "final_balance": "Saldo final: **{{amount}}**",
+            "deposit": "Anticipo: {{amount}}",
+            "balance_due": "Queda por pagar: **{{amount}}**",
+            "contact": "Para más información contacta directamente con el establecimiento,\nel número de teléfono es:"
+          },
+          "unsaved": "Tienes cambios sin guardar: aquí ves la reserva tal como está guardada.",
+          "no_phone": "La reserva no tiene un número de teléfono válido: escríbelo y guarda para enviar el resumen por WhatsApp.",
+          "print": "Imprimir",
+          "send_email": "Enviar email",
+          "send_whatsapp": "Enviar WhatsApp"
+        },
+        "summary_templates": {
+          "back": "Volver al mensaje",
+          "title": "Lista de modelos",
+          "empty": "Todavía no hay modelos.",
+          "edit": "Editar",
+          "set_default": "Predeterminado",
+          "template_title": "Título",
+          "subject": "Asunto",
+          "body": "Texto",
+          "placeholders": {
+            "customer": "Nombre del cliente: para mostrar el nombre y los apellidos del cliente escribe:",
+            "spots": "Puesto: para mostrar el nombre del puesto escribe:",
+            "dates": "Fechas: para mostrar las fechas de la reserva escribe:",
+            "package": "Paquete: para mostrar el paquete elegido por el cliente en la reserva escribe:",
+            "additional_items": "Artículos adicionales: para mostrar los artículos adicionales elegidos por el cliente en la reserva escribe:",
+            "bar_services": "Servicios de bar: para mostrar los servicios de bar elegidos por el cliente en la reserva escribe:",
+            "services": "Servicios: para mostrar los servicios elegidos por el cliente en la reserva escribe:",
+            "hourly_services": "Servicios por horas: para mostrar los servicios por horas elegidos por el cliente en la reserva escribe:",
+            "total": "Total: para mostrar el precio total de la reserva escribe:",
+            "final_balance": "Saldo final: para mostrar el importe del saldo final escribe:",
+            "deposit": "Anticipo: para mostrar el importe del anticipo escribe:",
+            "balance_due": "Queda por pagar: para mostrar el importe que queda por pagar escribe:",
+            "property_phone": "Teléfono del establecimiento: para mostrar el número de teléfono del establecimiento escribe:"
+          },
+          "cancel": "Cancelar",
+          "save": "Guardar",
+          "saved": {
+            "text": "Modelo guardado con éxito",
+            "close": "OK"
+          },
+          "delete": {
+            "cancel": "Cancelar",
+            "confirm": "Eliminar",
+            "one": {
+              "title": "Eliminar modelo",
+              "text": "¿Quieres eliminar el modelo {{name}}?"
+            }
+          }
+        },
+        "summary_print_popup": {
+          "title": "Tienes cambios sin guardar",
+          "text": "No saldrán en la impresión: verás la reserva tal como está guardada.",
+          "cancel": "Cancelar",
+          "confirm": "Imprimir igualmente"
+        },
+        "split_popup": {
+          "title": "Dividir cuenta",
+          "text": "El primer puesto se queda en esta reserva, con los servicios. Para cada uno de los demás se crea una reserva nueva, con el mismo cliente. **No se puede deshacer.**",
+          "unsaved": "Los cambios sin guardar se perderán.",
+          "mode": "Cómo dividir",
+          "proportional": "En proporción al precio",
+          "manual": "Importes a mano",
+          "spot": "Puesto",
+          "booking": "Reserva",
+          "total": "Total",
+          "paid": "Ya pagado",
+          "total_mismatch": "Los totales deben sumar {{expected}}: ahora suman {{sum}}.",
+          "paid_mismatch": "Lo ya pagado debe sumar {{expected}}: ahora suma {{sum}}.",
+          "cancel": "Cancelar",
+          "confirm": "Dividir",
+          "done_title": "Cuenta dividida",
+          "done_text": "Cada puesto tiene su reserva. Para abrirla, busca su número en Reservas.",
+          "close": "OK"
+        },
         "code_popup": {
           "title": "Aplicar código de descuento",
           "code": "Selecciona el código de descuento",
+          "written_code": "O escribe el código",
           "none": "Ningún código",
           "apply": "Aplicar"
         },
@@ -741,6 +898,7 @@
         },
         "spot": {
           "title": "Puesto {{label}}",
+          "choose": "Elegir puesto",
           "delete": "Eliminar puesto",
           "dates": "Fechas",
           "days": "Días: {{count}}",
@@ -809,7 +967,12 @@
           "cash": "Efectivo",
           "credit_card": "Tarjeta de crédito",
           "bank_transfer": "Transferencia",
-          "other": "Otro"
+          "other": "Otro",
+          "prepaid_card": "Tarjeta prepago",
+          "online_card": "Tarjeta online",
+          "paypal": "PayPal",
+          "klarna": "Klarna",
+          "satispay": "Satispay"
         },
         "payments": {
           "entries": "Movimientos",
@@ -832,9 +995,28 @@
           "date": "Fecha",
           "time": "Hora",
           "cancelled": "Anulado",
-          "no_receipts": "Ningún tique",
-          "print_bill": "Imprimir cuenta",
-          "print_receipt": "Imprimir tique"
+          "no_receipts": "Ningún tique"
+        },
+        "print_popup": {
+          "titles": {
+            "bill": "Imprimir cuenta",
+            "receipt": "Imprimir tique"
+          },
+          "euro": "EURO",
+          "packages": "Paquete",
+          "services": "Servicios",
+          "extras": "Gastos extra",
+          "discount": "Descuento",
+          "surcharge": "Recargo",
+          "adjustment": "Ajuste de precio",
+          "total": "Total euro",
+          "paid": "Pagado",
+          "phone": "Tel.",
+          "number": "N.º",
+          "print": "Imprimir",
+          "send_email": "Enviar email",
+          "send_whatsapp": "Enviar WhatsApp",
+          "unsaved": "Tienes cambios sin guardar: aquí ves la reserva tal como está guardada."
         },
         "last_entrance": "Última entrada",
         "entrance_at": "{{date}} a las {{time}}",
@@ -1033,10 +1215,6 @@
           "selected_periods_only_enabled": "Activar las reservas online solo en los periodos seleccionados",
           "selected_spots_only_enabled": "Activar las reservas online solo para los puestos seleccionados",
           "view_spots": "Ver puestos",
-          "spots": {
-            "title": "Puestos",
-            "choose": "Elegir"
-          },
           "half_day_enabled": "Activar la reserva de medio día",
           "morning": "Mañana",
           "afternoon": "Tarde",
@@ -1826,13 +2004,44 @@
               "sharing_settings_updated": "Ajustes de Sharing modificados",
               "sharing_credit_adjusted": "Crédito de Sharing modificado",
               "reservations_exported": "Reservas exportadas",
-              "entrance_added": "Entrada registrada"
+              "entrance_added": "Entrada registrada",
+              "group_payment_link_created": "Enlace de pago del grupo creado",
+              "reservation_extra_added": "Extra añadido",
+              "reservation_extra_updated": "Extra modificado",
+              "reservation_extra_deleted": "Extra eliminado"
             },
             "payment": {
               "payment_recorded": "Pago registrado",
               "payment_voided": "Pago anulado",
               "payments_refunded": "Pagos reembolsados",
-              "payments_transferred": "Pagos transferidos"
+              "payments_transferred": "Pagos transferidos",
+              "payment_updated": "Pago modificado",
+              "payments_deleted_with_reservation": "Pagos eliminados con la reserva",
+              "transactions_exported": "Transacciones exportadas",
+              "reminder_created": "Recordatorio de pago añadido",
+              "reminder_updated": "Recordatorio de pago modificado",
+              "reminder_deleted": "Recordatorio de pago eliminado",
+              "prepaid_card_opened": "Tarjeta prepago creada",
+              "prepaid_card_topped_up": "Tarjeta prepago recargada",
+              "prepaid_card_charged": "Cargo en la tarjeta prepago",
+              "prepaid_card_charge_reversed": "Cargo en la tarjeta prepago anulado",
+              "prepaid_card_deleted": "Tarjeta prepago eliminada",
+              "prepaid_card_sent": "Tarjeta prepago enviada",
+              "settings_saved": "Ajustes de los pagos modificados",
+              "stripe_account_connected": "Cuenta de Stripe conectada",
+              "stripe_account_disconnected": "Cuenta de Stripe desconectada",
+              "online_payment_received": "Pago online recibido",
+              "online_payment_captured": "Pago online cobrado",
+              "online_payment_released": "Pago online anulado",
+              "guarantee_hold_failed": "Bloqueo en la tarjeta fallido",
+              "payment_requested": "Pago solicitado al cliente",
+              "entry_refunded": "Pago reembolsado",
+              "online_refund_failed": "Reembolso online fallido",
+              "external_refund_imported": "Reembolso de Stripe registrado",
+              "payment_link_created": "Enlace de pago creado",
+              "payment_link_resent": "Enlace de pago reenviado",
+              "payment_links_deleted": "Enlace de pago eliminado",
+              "payment_link_expired": "Enlace de pago caducado"
             },
             "cash": {
               "pre_bill_printed": "Precuenta impresa",
@@ -2772,6 +2981,10 @@
           "confirm": "Guardar"
         }
       }
+    },
+    "map_spots_popup": {
+      "title": "Puestos",
+      "choose": "Elegir"
     }
   },
   "home": {

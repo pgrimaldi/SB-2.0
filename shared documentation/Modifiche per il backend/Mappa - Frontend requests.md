@@ -35,17 +35,17 @@ Nessuna colonna nuova: una convenzione eliminata resta in `catalog.agreement_par
 
 ## Come è oggi
 
-- `GET /api/booking/map/reservations?date=&to=` (`Module.Booking/Endpoints/Endpoints.cs:409`,
+- `GET /api/booking/map/reservations?date=&to=` (`Module.Booking/Endpoints/Endpoints.cs:447`,
   `MapService.ReservationsAsync` in `Module.Booking/Application/Services/MapService.cs:88`) prende il nome della
   convenzione di ogni riga da `IBookingCatalog.ListAgreementPartnerNamesAsync` (`MapService.cs:102-105`), che legge
-  `AgreementRepository.FindPartnersAsync` (`Module.Catalog/Application/Services/BookingCatalog.cs:53-59`,
+  `AgreementRepository.FindPartnersAsync` (`Module.Catalog/Application/Services/BookingCatalog.cs:58-64`,
   `Module.Catalog/Infrastructure/Repositories/AgreementRepository.cs:38-39`).
 - Una convenzione si elimina nel cestino (`ISoftDeletable`, `DeletedAt` in
   `Module.Catalog/Domain/Entities/AgreementPartner.cs:26`) e il contesto di Catalog filtra le righe eliminate
   (`ApplySoftDeleteQueryFilter`, `Module.Catalog/Infrastructure/DbContext.cs:186`). Per una convenzione eliminata il
   nome quindi manca e `agreementPartnerName` è `null` (`MapService.cs:116`), anche se `agreementPartnerId` c'è. Lo
-  dicono anche i commenti di `ListAgreementPartnerNamesAsync` (`Shared/Contracts/Catalog/IBookingCatalog.cs:51`) e di
-  `MapReservationLineDto` (`Module.Booking/Application/Dtos/ReservationDtos.cs:266`).
+  dicono anche i commenti di `ListAgreementPartnerNamesAsync` (`Shared/Contracts/Catalog/IBookingCatalog.cs:52`) e di
+  `MapReservationLineDto` (`Module.Booking/Application/Dtos/ReservationDtos.cs:330`).
 - Le risposte delle API non hanno header di cache: nella pipeline (`Boot/Program.cs:144-153`) nessun middleware lo
   mette, e l'unico `Cache-Control` del backend è il `no-cache` degli snapshot (`SnapshotEndpoints.Respond`,
   `Module.Catalog/Endpoints/SnapshotEndpoints.cs:49-56`). Senza header il browser può salvare le risposte delle GET
@@ -96,7 +96,7 @@ Esempio di una riga con una convenzione eliminata:
   `Idempotent-Replayed`).
 
 Perché: le note delle prenotazioni (`Note` di `MapReservationDto` in `GET /api/booking/map/reservations` e di
-`ReservationDto` in `GET /api/booking/reservations/{id}`, `ReservationDtos.cs:256` e `:195`) possono contenere dati
+`ReservationDto` in `GET /api/booking/reservations/{id}`, `ReservationDtos.cs:320` e `:256`) possono contenere dati
 delicati, e il committente chiede che i dati salvati sul dispositivo si cancellino all'uscita. Il frontend tiene già le
 sue chiamate fuori dalla cache del browser (vedi "Cosa fa il frontend"); l'header le tiene fuori anche quando la
 chiamata non passa dal frontend (per esempio un indirizzo `/api` aperto direttamente nel browser), come chiede OWASP

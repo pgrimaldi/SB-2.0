@@ -1,4 +1,4 @@
-import { HttpEvent, HttpRequest, HttpResponse } from '@angular/common/http';
+import { HttpEvent, HttpHeaders, HttpRequest, HttpResponse } from '@angular/common/http';
 import { Observable, delay, of } from 'rxjs';
 import { isEmailAddress } from '../../../components/shared/forms/validators';
 import { Reservation } from '../../../entities/bookings/reservation';
@@ -25,13 +25,19 @@ import { LedgerEntryType } from '../../../entities/enums/ledger-entry-type';
 import { LedgerSource } from '../../../entities/enums/ledger-source';
 import { MarketingConsent } from '../../../entities/enums/marketing-consent';
 import { OnlineFilter } from '../../../entities/enums/online-filter';
-import { PaymentMode } from '../../../entities/enums/payment-mode';
+import { MANUAL_PAYMENT_MODES, PaymentMode } from '../../../entities/enums/payment-mode';
 import { PaymentStatus } from '../../../entities/enums/payment-status';
 import { ReservationKind } from '../../../entities/enums/reservation-kind';
 import { ReservationServiceKind } from '../../../entities/enums/reservation-service-kind';
 import { ReservationStatus } from '../../../entities/enums/reservation-status';
 import { ApiErrorCode } from '../../../entities/errors/api-error-codes';
+import { SplitReservationRequest } from '../../../entities/bookings/split-reservation-request';
+import { SpotHistoryItem } from '../../../entities/bookings/spot-history-item';
+import { SplitMode } from '../../../entities/enums/split-mode';
+import { splitPartsOf } from '../../../components/management/bookings/reservation-detail/reservation-split-popup/split-parts';
+import { CreatePaymentLinkRequest } from '../../../entities/payment/create-payment-link-request';
 import { LedgerEntry } from '../../../entities/payment/ledger-entry';
+import { DEFAULT_PAGE_SIZE } from '../../../entities/pagination/page';
 import { utcDayStart } from '../../../behaviours/dates/date-periods';
 import { ifMatchOf } from '../../api/versions/version-headers';
 import { isAuthorized, unauthorized } from '../auth/auth.mock';
@@ -40,32 +46,62 @@ import {
   RESERVATIONS,
   ReservationRow,
   UUID,
+  customerEmailOf,
   hiddenDataOf,
+  spotNumberOf,
   trashedBookings,
   typologyOf,
 } from '../database/database.mock';
 import { MockFieldError, problem } from '../errors/problem.mock';
 import { DEMO_PROPERTY } from '../properties/properties.mock';
-import { codeDiscountOf } from '../vouchers/vouchers.mock';
+import { codeDiscountOf, savedCodeOf } from '../vouchers/vouchers.mock';
 import { bookedOccupants } from './booking-map.mock';
 import { GROUPS } from './groups.mock';
-import { bookingOf, filterDataOf } from './reservations.mock';
+import { bookingOf, filterDataOf, isPaidWithoutMode, splitItems } from './reservations.mock';
 
 const DAY = 86_400_000;
+/** How long a payment link can last, as the backend. */
+const MIN_LINK_TIME = 5 * 60_000;
+const MAX_LINK_DAYS = 60;
 const HOUR = 3_600_000;
 const PACKAGE_NAME = 'Ombrellone e 2 lettini';
-const EXTRA_NAME = 'Sdraio';
+const EXTRA_PRICE = 10;
+/** The second one comes from the old management system and is not in the price list. */
+const EXTRAS = [
+  { priceListId: idOf('4d', 3), name: 'Sdraio' },
+  { priceListId: null, name: 'Cassaforte' },
+];
 /** The invented discount of the agreement: the backend has no such amount yet. */
 const AGREEMENT_DISCOUNT = -5;
 const MAX_ENTRANCES = 3;
+const CODE_LENGTH = 8;
+const CODE_CHARACTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const STAFF_NAME = 'Giulia Ferri';
 const CONSENTS = [MarketingConsent.Granted, MarketingConsent.Unknown, MarketingConsent.Withdrawn];
+/** How the bookings paid in full were paid, in turn: one every three bookings is paid. */
+const PAID_MODES = [
+  PaymentMode.OnlineCard,
+  PaymentMode.PrepaidCard,
+  PaymentMode.Paypal,
+  PaymentMode.Klarna,
+  PaymentMode.Satispay,
+  PaymentMode.CreditCard,
+];
 /** The backend's `PhoneNumber` and `PhonePrefix` rules. */
 const PHONE_DIGITS = /^[0-9 ]*$/;
 const PHONE_PREFIX = /^\+?[0-9]{1,6}$/;
 
 function idOf(prefix: string, index: number, item = 0): string {
   return `5e1a7c30-2b4d-4c6e-8f9a-${prefix}${String(index).padStart(8, '0')}${String(item).padStart(2, '0')}`;
+}
+
+/** Eight letters and digits without those easily mistaken, as `ReservationNumbers` of the backend. */
+function codeOf(index: number): string {
+  return Array.from(
+    { length: CODE_LENGTH },
+    (_, position) =>
+      CODE_CHARACTERS[(index * 13 + position * (position * 7 + 3) + 5) % CODE_CHARACTERS.length],
+  ).join('');
 }
 
 function dayOf(time: number): string {
@@ -145,14 +181,14 @@ function servicesOf(index: number, firstDay: number): ReservationDetailService[]
 
 /**
  * The spots of the list (`bookingOf`), the first for the first half of the stay and the second for
- * the rest; the package costs 25 € a day, the first spot has the deckchair added and gives the
+ * the rest; the package costs 25 € a day, the first spot has the `EXTRAS` added and gives the
  * services back, so that the total is the one of the list.
  */
 function linesOf(
   row: ReservationRow,
   index: number,
   servicesAmount: number,
-  extraAmount: number,
+  extraCount: number,
 ): ReservationDetailLine[] {
   const spotLabels = bookingOf(row).spotLabels ?? [];
   if (!row.dateFrom || !row.dateTo || !spotLabels.length) {
@@ -173,7 +209,7 @@ function linesOf(
       ...new ReservationDetailLine(),
       id: idOf('1a', index, line),
       lineNumber: String(line + 1),
-      spotId: idOf('2b', index, line),
+      spotId: idOf('2b', spotNumberOf(row), line),
       spotLabel,
       spotType: 'umbrella',
       sectorId: idOf('3c', line),
@@ -191,16 +227,13 @@ function linesOf(
       agreementDiscount: idAgreementPartner ? AGREEMENT_DISCOUNT : null,
       voucherPriceListId: hasVoucher ? idOf('4d', 2) : null,
       additionals:
-        line === 0 && extraAmount
-          ? [
-              {
-                priceListId: idOf('4d', 3),
-                name: EXTRA_NAME,
-                quantity: 1,
-                dates: [],
-                amount: extraAmount,
-              },
-            ]
+        line === 0
+          ? EXTRAS.slice(0, extraCount).map((extra) => ({
+              ...extra,
+              quantity: 1,
+              dates: [],
+              amount: EXTRA_PRICE,
+            }))
           : [],
       enteredToday: false,
       releasedDays: [],
@@ -241,7 +274,7 @@ function reservationOf(row: ReservationRow): Reservation {
         },
       ];
   const servicesAmount = round(services.reduce((sum, service) => sum + (service.amount ?? 0), 0));
-  const lines = isSpot ? linesOf(row, index, servicesAmount, (index % 3) * 10) : [];
+  const lines = isSpot ? linesOf(row, index, servicesAmount, index % 3) : [];
   const group = GROUPS.find(({ id }) => filterData[FilterField.IdGroup].includes(id));
   const entranceDays = isSpot
     ? Math.min(MAX_ENTRANCES, Math.round((lastDay - firstDay) / DAY) + 1)
@@ -252,7 +285,7 @@ function reservationOf(row: ReservationRow): Reservation {
     ...new Reservation(),
     id: row.idBooking,
     bookingNumber: hidden.bookingNumber,
-    reservationCode: `SB${number}${index * 7 + 11}`,
+    reservationCode: codeOf(index),
     status: row.reservationStatus,
     channel: filterData[FilterField.Online].includes(OnlineFilter.No)
       ? BookingChannel.Manager
@@ -264,7 +297,7 @@ function reservationOf(row: ReservationRow): Reservation {
       ? {
           id: idOf('6f', index),
           fullName: row.customerName,
-          email: `cliente${number}@example.com`,
+          email: customerEmailOf(row),
           phoneCountryCode: '+39',
           phone: `34011122${number}`,
           isBlacklisted: false,
@@ -288,8 +321,8 @@ function reservationOf(row: ReservationRow): Reservation {
       creditAmount: 0,
       prevalentPaymentMode:
         paymentStatus === PaymentStatus.Paid
-          ? PaymentMode.CreditCard
-          : paymentStatus === PaymentStatus.Partial
+          ? PAID_MODES[Math.floor(index / 3) % PAID_MODES.length]
+          : paymentStatus === PaymentStatus.Partial && !isPaidWithoutMode(row)
             ? PaymentMode.Cash
             : null,
       isMarkedPaid: paymentStatus === PaymentStatus.Paid,
@@ -371,26 +404,43 @@ function reservationOf(row: ReservationRow): Reservation {
   };
 }
 
-/** The payments of `reservationOf`: the whole total by card when paid, half of it in cash as a deposit. */
+/** What "Dividi conto" moved from a booking to the others, after the payments it had. */
+const splitEntries = new Map<string, LedgerEntry[]>();
+
+/** The payments of `reservationOf`: the whole total when paid, half of it in cash as a deposit. */
 function entriesOf(row: ReservationRow): LedgerEntry[] {
+  const split = splitEntries.get(row.idBooking ?? '');
+  if (split) {
+    return split;
+  }
   const reservation = reservationOf(row);
   const paid = reservation.amounts?.paid ?? 0;
   if (!paid) {
     return [];
   }
   const isDeposit = reservation.paymentStatus === PaymentStatus.Partial;
+  const mode = reservation.amounts?.prevalentPaymentMode ?? null;
+  const isOldManagement = mode === null;
+  const isManual = mode !== null && MANUAL_PAYMENT_MODES.includes(mode);
+  const isWallet = mode === PaymentMode.PrepaidCard;
   return [
     {
       id: idOf('aa', RESERVATIONS.indexOf(row)),
       reservationId: reservation.id,
       type: isDeposit ? LedgerEntryType.Deposit : LedgerEntryType.Payment,
-      mode: isDeposit ? PaymentMode.Cash : PaymentMode.CreditCard,
-      source: LedgerSource.Manual,
+      mode,
+      source: isOldManagement
+        ? LedgerSource.OpeningBalance
+        : isManual
+          ? LedgerSource.Manual
+          : isWallet
+            ? LedgerSource.Wallet
+            : LedgerSource.OnlineGateway,
+      online: !isOldManagement && !isManual && !isWallet,
       amount: paid,
       occurredAt: reservation.createdAt,
-      recordedByUserId: idOf('7a', 0),
-      reversesEntryId: null,
-      reversedByEntryId: null,
+      note: isOldManagement ? 'Incassi precedenti' : isDeposit ? 'Acconto alla prenotazione' : null,
+      recordedByUserId: isManual ? idOf('7a', 0) : null,
     },
   ];
 }
@@ -414,6 +464,88 @@ export const reservationMock = (
     new HttpResponse({ status: 200, url: request.url, body: currentReservationOf(row) }),
   ).pipe(delay(300));
 };
+
+/**
+ * `GET /api/booking/reservations?spotId=`: one page of the bookings of a spot, the latest first,
+ * without those in the trash; the days as the backend writes them (`2027-07-15`).
+ */
+export const spotHistoryMock = (request: HttpRequest<unknown>): Observable<HttpEvent<unknown>> => {
+  if (!isAuthorized(request)) {
+    return unauthorized(request);
+  }
+  const idSpot = request.params.get('spotId');
+  const page = Number(request.params.get('page') ?? 1);
+  const pageSize = Number(request.params.get('pageSize') ?? DEFAULT_PAGE_SIZE);
+  const found = RESERVATIONS.filter(
+    ({ propertyId, idBooking }) =>
+      propertyId === DEMO_PROPERTY.id && !trashedBookings.has(idBooking ?? ''),
+  )
+    .map(currentReservationOf)
+    .filter(({ lines }) => lines.some(({ spotId }) => spotId === idSpot))
+    .sort((first, second) => (second.from ?? '').localeCompare(first.from ?? ''));
+  const items = found
+    .slice((page - 1) * pageSize, page * pageSize)
+    .map(({ id, status, customer, from, to, lines, amounts }): SpotHistoryItem => ({
+      id,
+      status,
+      customerName: customer?.fullName ?? null,
+      from,
+      to,
+      spotLabels: [...new Set(lines.flatMap(({ spotLabel }) => spotLabel ?? []))],
+      total: amounts?.total ?? null,
+      balanceDue: amounts?.balanceDue ?? null,
+    }));
+  const body = { total: found.length, page, pageSize, items };
+  return of(new HttpResponse({ status: 200, url: request.url, body })).pipe(delay(300));
+};
+
+/**
+ * `GET /api/booking/reservations/{id}/pdf`: an invented sheet with a few data of the booking, as the
+ * requests doc asks for it. 404 `booking.reservation_not_found` for any other id.
+ */
+export const reservationPdfMock = (
+  request: HttpRequest<unknown>,
+  idReservation: string,
+): Observable<HttpEvent<unknown>> => {
+  if (!isAuthorized(request)) {
+    return unauthorized(request);
+  }
+  const row = UUID.test(idReservation) ? rowOf(idReservation) : null;
+  if (!row) {
+    return problem(request, 404, ApiErrorCode.BookingReservationNotFound);
+  }
+  const { bookingNumber, customer, from, to, lines, amounts } = currentReservationOf(row);
+  const sheet = pdfOf([
+    'Riepilogo prenotazione (dati finti)',
+    `Prenotazione ${bookingNumber}`,
+    `Cliente: ${customer?.fullName ?? '-'}`,
+    `Dal ${from} al ${to}`,
+    ...lines.map(({ spotLabel, packageName }) => `Postazione ${spotLabel}: ${packageName}`),
+    `Totale: ${amounts?.total} euro - Resta da pagare: ${amounts?.balanceDue} euro`,
+  ]);
+  const headers = new HttpHeaders({
+    'Content-Type': 'application/pdf',
+    'Content-Disposition': `attachment; filename="prenotazione-${bookingNumber}.pdf"`,
+  });
+  const body = new Blob([sheet], { type: 'application/pdf' });
+  return of(new HttpResponse({ status: 200, url: request.url, headers, body })).pipe(delay(800));
+};
+
+/** One page with a line of text under the other. */
+function pdfOf(texts: readonly string[]): string {
+  const shown = texts.map((text) => `(${text.replace(/[()\\]/g, '\\$&')}) Tj T*`).join('\n');
+  const stream = `BT /F1 12 Tf 20 TL 60 780 Td\n${shown}\nET`;
+  return [
+    '%PDF-1.4',
+    '1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj',
+    '2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj',
+    '3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>endobj',
+    `4 0 obj<</Length ${stream.length}>>stream\n${stream}\nendstream endobj`,
+    '5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj',
+    'trailer<</Root 1 0 R>>',
+    '%%EOF',
+  ].join('\n');
+}
 
 /** The bookings saved by `saveReservationMock`, in place of the ones made up from the list. */
 const savedReservations = new Map<string, Reservation>();
@@ -518,7 +650,7 @@ function savedOf(current: Reservation, body: SaveReservationRequest): Reservatio
             },
     amounts: amounts && {
       ...amounts,
-      discountCode: body.discountCode,
+      discountCode: body.discountCode && savedCodeOf(body.discountCode),
       codeDiscount,
       manualDiscount: body.manualDiscount,
       manualDiscountAmount,
@@ -652,6 +784,200 @@ export const checkOutMock = (
   request: HttpRequest<unknown>,
   idReservation: string,
 ): Observable<HttpEvent<unknown>> => checkMock(request, idReservation, true);
+
+/**
+ * `POST /api/booking/reservations/{id}/split` (`SplitReservationRequest`), as the backend: the booking
+ * keeps its first spot and the services, each other spot goes to a new booking of the table. 400 for
+ * shares not of the mode, 404 and 409 as the check-in, 422 `booking.split_needs_two_spots` and
+ * `booking.split_shares_invalid` when the shares are not one per spot or do not add up.
+ */
+export const splitReservationMock = (
+  request: HttpRequest<unknown>,
+  idReservation: string,
+): Observable<HttpEvent<unknown>> => {
+  if (!isAuthorized(request)) {
+    return unauthorized(request);
+  }
+  const { mode, shares } = (request.body ?? {}) as Partial<SplitReservationRequest>;
+  const isManual = mode === SplitMode.Manual;
+  if (isManual !== !!shares?.length) {
+    return problem(request, 400, ApiErrorCode.ValidationFailed, {
+      errors: [
+        {
+          field: 'shares',
+          code: isManual ? ApiErrorCode.ValidationRequired : ApiErrorCode.ValidationInvalid,
+        },
+      ],
+    });
+  }
+  const row = UUID.test(idReservation) ? rowOf(idReservation) : null;
+  if (!row || trashedBookings.has(idReservation)) {
+    return problem(request, 404, ApiErrorCode.BookingReservationNotFound);
+  }
+  const current = currentReservationOf(row);
+  if (current.status === ReservationStatus.Cancelled) {
+    return problem(request, 409, ApiErrorCode.BookingReservationCancelled);
+  }
+  const automatic = splitPartsOf(current);
+  if (automatic.length < 2) {
+    return problem(request, 422, ApiErrorCode.BookingSplitNeedsTwoSpots);
+  }
+  const { total, paid } = { total: current.amounts?.total ?? 0, paid: current.amounts?.paid ?? 0 };
+  const parts = automatic.map((part) => {
+    const share = shares?.find(({ spotId }) => spotId === part.spotId);
+    return { ...part, ...(share && { total: share.total, paid: share.paid ?? part.paid }) };
+  });
+  const sumOf = (field: 'total' | 'paid') =>
+    round(parts.reduce((sum, part) => sum + (part[field] ?? 0), 0));
+  if (
+    (shares && shares.length !== parts.length) ||
+    sumOf('total') !== round(total) ||
+    sumOf('paid') !== round(paid)
+  ) {
+    return problem(request, 422, ApiErrorCode.BookingSplitSharesInvalid, { args: { total, paid } });
+  }
+  const entries = entriesOf(row);
+  const [entry] = entries;
+  const transferOf = (idBooking: string | null, amount: number): LedgerEntry => ({
+    ...entry,
+    id: crypto.randomUUID(),
+    reservationId: idBooking,
+    source: LedgerSource.ReservationSplit,
+    online: false,
+    amount,
+    occurredAt: new Date().toISOString(),
+    note: null,
+    recordedByUserId: idOf('7a', 0),
+  });
+  const reservations = parts.map((part, index): Reservation => {
+    const lines = current.lines.filter(({ spotId }) => spotId === part.spotId);
+    const days = lines.flatMap(({ from, to }) => [from, to]).sort();
+    const partRow: ReservationRow = index
+      ? {
+          ...row,
+          idBooking: crypto.randomUUID(),
+          dateFrom: `${days[0]}T00:00:00.000Z`,
+          dateTo: `${days.at(-1)}T00:00:00.000Z`,
+        }
+      : row;
+    if (index) {
+      RESERVATIONS.push(partRow);
+      if (part.paid) {
+        splitEntries.set(partRow.idBooking ?? '', [transferOf(partRow.idBooking, part.paid)]);
+        entries.push(transferOf(idReservation, -part.paid));
+      }
+    }
+    const partTotal = part.total ?? 0;
+    const partPaid = part.paid ?? 0;
+    const balanceDue = round(Math.max(0, partTotal - partPaid));
+    const paymentStatus = !balanceDue
+      ? PaymentStatus.Paid
+      : partPaid
+        ? PaymentStatus.Partial
+        : PaymentStatus.Unpaid;
+    splitItems.set(partRow.idBooking ?? '', {
+      spotLabels: lines.slice(0, 1).flatMap(({ spotLabel }) => spotLabel ?? []),
+      total: partTotal,
+      balanceDue,
+      paymentStatus,
+    });
+    return {
+      ...current,
+      ...(index && {
+        id: partRow.idBooking,
+        bookingNumber: hiddenDataOf(partRow).bookingNumber,
+        reservationCode: codeOf(RESERVATIONS.indexOf(partRow)),
+        services: [],
+        receipts: [],
+        entrances: [],
+        isSplitPart: true,
+      }),
+      from: days[0],
+      to: days.at(-1) ?? null,
+      lines,
+      moves: [],
+      paymentStatus,
+      amounts: current.amounts && {
+        ...current.amounts,
+        codeDiscount: 0,
+        discountCode: null,
+        manualDiscount: null,
+        manualDiscountAmount: 0,
+        surcharge: null,
+        surchargeAmount: 0,
+        priceOverride: partTotal,
+        total: partTotal,
+        paid: partPaid,
+        deposit: Math.min(current.amounts.deposit ?? 0, partPaid),
+        balanceDue,
+        isMarkedPaid: false,
+      },
+      version: index ? 1 : (current.version ?? 0) + 1,
+    };
+  });
+  splitEntries.set(idReservation, entries);
+  reservations.forEach((reservation) => savedReservations.set(reservation.id ?? '', reservation));
+  return of(new HttpResponse({ status: 200, url: request.url, body: { reservations } })).pipe(
+    delay(800),
+  );
+};
+
+/**
+ * `POST /api/payment/reservations/{id}/payment-links`, as the backend with Stripe connected: 404
+ * `payment.reservation_not_found`, 409 `payment.reservation_not_active` for a cancelled booking, 422
+ * for an amount over what is left to pay, an expiry too near or too far and a customer without an
+ * email. Of some bookings the email does not leave (`lastSentAt` null).
+ */
+export const createPaymentLinkMock = (
+  request: HttpRequest<unknown>,
+  idReservation: string,
+): Observable<HttpEvent<unknown>> => {
+  if (!isAuthorized(request)) {
+    return unauthorized(request);
+  }
+  const row = UUID.test(idReservation) ? rowOf(idReservation) : null;
+  if (!row || trashedBookings.has(idReservation)) {
+    return problem(request, 404, ApiErrorCode.PaymentReservationNotFound);
+  }
+  const { status, amounts, customer, bookingNumber } = currentReservationOf(row);
+  if (status === ReservationStatus.Cancelled) {
+    return problem(request, 409, ApiErrorCode.PaymentReservationNotActive);
+  }
+  const { amount, expiresAt, cancelReservationOnExpiry, sendEmail } =
+    request.body as CreatePaymentLinkRequest;
+  const balance = amounts?.balanceDue ?? 0;
+  if (amount <= 0) {
+    return problem(request, 422, ApiErrorCode.PaymentInvalidAmount);
+  }
+  if (amount > balance) {
+    return problem(request, 422, ApiErrorCode.PaymentLinkOverBalance, { args: { balance } });
+  }
+  const time = Date.parse(expiresAt) - Date.now();
+  if (!(time > MIN_LINK_TIME && time <= MAX_LINK_DAYS * DAY)) {
+    return problem(request, 422, ApiErrorCode.PaymentLinkExpiryInvalid, {
+      args: { maxDays: MAX_LINK_DAYS },
+    });
+  }
+  if (sendEmail && !customer?.email) {
+    return problem(request, 422, ApiErrorCode.PaymentLinkWithoutEmail);
+  }
+  const id = crypto.randomUUID();
+  const now = new Date().toISOString();
+  const body = {
+    id,
+    reservationId: idReservation,
+    bookingNumber,
+    amount,
+    status: 'pending',
+    isDeposit: amount < balance,
+    cancelReservationOnExpiry,
+    expiresAt,
+    createdAt: now,
+    lastSentAt: sendEmail && RESERVATIONS.indexOf(row) % 5 !== 2 ? now : null,
+    url: `https://www.example.com/pay/${id}`,
+  };
+  return of(new HttpResponse({ status: 200, url: request.url, body })).pipe(delay(800));
+};
 
 /**
  * `POST /api/booking/reservations/{id}/entrances` (`{ lineId }`), as the backend: the entrance of today

@@ -22,7 +22,7 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
 - La pagina si apre sempre in modifica, da qualunque pagina si arrivi: campi, caselle, interruttori, tendine e icone del
   cliente sono attivi, tranne Check-in e Check-out (sempre in sola lettura) e i giorni degli articoli aggiuntivi (non
   c'è ancora un calendario a più giorni). I bottoni che aprono popup o chiamano API che la pagina non ha ancora
-  (matita, cestini, "Nuova prenotazione", Aggiungi …, Allega file, Tessera, Aggiungi extra e acconto, Stampa, i link)
+  (matita, cestini, Aggiungi …, Allega file, Tessera, Aggiungi extra e acconto, i link)
   restano spenti. L'header del gestionale resta com'è.
 - In alto: la freccia, Check-in e Check-out, "Cosa vuoi fare?" (wrapper `app-button-menu`, un menu a tendina) e
   "Nuova prenotazione". Le due caselle (`app-readonly-checkbox`) sono sempre in sola lettura, ma con l'aspetto di
@@ -35,10 +35,12 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
   `ReservationDetail_Payment`, `Beachmap_Print`, `GeneralIcon_Renew`, `ReservationDetail_Cancel`). Tutte le
   voci sono attive, tranne Check-In quando il check-in è già fatto, Segnala ingresso nei casi sotto, Applica sconto,
   Applica codice sconto, Aggiungi incremento, Rinnova prenotazione e Cancella prenotazione senza i permessi, Rinnova
-  prenotazione per le prenotazioni annullate o nel cestino e Cancella prenotazione per quelle già nel cestino. Per ora
-  chiamano un'API solo Check-In, Check-Out, Segnala ingresso, Applica sconto, Applica codice sconto, Aggiungi
-  incremento, Rinnova prenotazione e Cancella prenotazione: le altre chiudono soltanto il menu, finché non vengono
-  collegate, una alla volta.
+  prenotazione per le prenotazioni annullate o nel cestino e Cancella prenotazione per quelle già nel cestino. Dividi
+  conto è attivo solo con almeno due postazioni diverse (`lines[].spotId`; il backend ne vuole due, 422
+  `booking.split_needs_two_spots`), con `bookings.write` e per le prenotazioni non annullate né nel cestino. Storico è
+  attivo con almeno una postazione e con `bookings.list`. Invia pagamento è attivo con `payments.links`, se resta
+  qualcosa da pagare (`amounts.balanceDue`) e per le prenotazioni non annullate né nel cestino. Invia riepilogo
+  prenotazione e Stampa sono attive per le prenotazioni non annullate né nel cestino.
 - Colonna di sinistra:
   - Informazioni cliente (`app-reservation-customer-box`): matita, Marketing (spuntata solo con `marketingConsent`
     `granted`), Nome e cognome, Cellulare (prefisso e numero), Email; Utente generico (acceso senza `customer`),
@@ -55,7 +57,9 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
   - Riepilogo (`app-reservation-summary`): Totale giorni; una scheda per postazione (Dal, al, giorni, Convenzione,
     Pacchetto con il prezzo, aggiuntivi); le schede dei servizi per tipo; le 11 icone del cliente (accese quelle di
     `customerTags`, `CUSTOMER_TAG_ICONS` del pannello della Mappa); Prezzo applicato, Pagato e Metodo di pagamento;
-    Saldo finale, Acconto e Resta da pagare.
+    Saldo finale, Acconto e Resta da pagare. Il prezzo del pacchetto è `lines[].amount`, senza gli aggiuntivi. Le
+    prenotazioni salvate dal backend nuovo oggi li hanno dentro: è chiesto di toglierli (sezione 9 di `Dettaglio
+    prenotazione - Frontend requests.md`), e fino ad allora lì gli aggiuntivi si vedono due volte.
   - Movimenti e Riepilogo scontrini emessi (`app-reservation-payments`) con Aggiungi extra, Aggiungi acconto, Stampa
     preconto e Stampa scontrino; gli scontrini annullati sono barrati con "Annullato".
   - Ultimo ingresso con "Vedi tutti", che apre il popup degli ingressi (`app-reservation-entrances-popup`: Giorno, Ora,
@@ -67,6 +71,26 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
   `bookings.amounts`.
 - La Convenzione del Riepilogo mostra un importo finto dei mock (`agreementDiscount`, campo solo del frontend, null con
   il backend vero), in attesa di sapere cosa sia.
+
+## Nuova prenotazione
+
+- "Nuova prenotazione" apre `/bookings/reservations/new` (`NEW_RESERVATION`): la stessa pagina, vuota, per un'altra
+  prenotazione dello stesso cliente. Niente si crea al clic. Prima chiede delle modifiche non salvate, come per ogni
+  uscita. È spento senza `bookings.write`, durante una chiamata e nella pagina nuova.
+- Nello `state` della navigazione passa solo l'id della prenotazione di partenza (`RESERVATION_SOURCE_STATE`), mai i
+  dati del cliente. Nome, prefisso, cellulare ed email sono quelli salvati della prenotazione ancora aperta; con la
+  ricarica si rilegge con `GET /api/booking/reservations/{id}`. Una prenotazione senza cliente parte con Utente
+  generico; l'indirizzo aperto a mano parte senza cliente. Icone del cliente, ospiti e note non si copiano.
+- Parte con una postazione da scegliere, Dal e al di oggi, Giornata intera e gli importi a 0,00 €. Non ci sono
+  Movimenti, scontrini, Ultimo ingresso e "Ultima modifica"; "Cosa vuoi fare?" è spento. Il Riepilogo segue il form:
+  postazione («—» finché manca), giorni e nessun Pacchetto.
+- "Scegli postazione", nella testata del riquadro, apre la mappa in un popup (`app-map-spots-popup`, lo stesso di "Vedi
+  postazioni" di Prenotazioni online) con `[isSingleChoice]` e `[stay]` (Dal, al, parte del giorno). Legge insieme
+  `GET /api/catalog/map` e `GET /api/booking/availability`: si sceglie una postazione sola fra le libere e le riserve;
+  quelle occupate restano visibili, sbiadite e spente. È spento finché manca una data. La postazione scelta conta
+  come modifica non salvata.
+- Salva e Salva ed esci sono spenti: il backend vuole un pacchetto per ogni postazione, che la pagina non fa ancora
+  scegliere.
 
 ## Lettura
 
@@ -85,6 +109,10 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
 - Controlli, con l'errore sotto il campo e Salva spento finché non passano: Nome e cognome obbligatorio per un contatto
   nuovo e al massimo 200 caratteri; Cellulare e Email come negli altri form; Dal e Al obbligatori (Al non prima di Dal);
   quantità degli articoli aggiuntivi da 1 a 100; Prezzo applicato da 0 a 1.000.000; Note al massimo 4000 caratteri.
+- Un articolo aggiuntivo fuori listino (`priceListId` `null`, importato dal vecchio gestionale) si vede con nome,
+  quantità e giorni, ma la quantità è in sola lettura (`isUnlistedAdditional`) e nella PUT non va. Che il backend lo
+  tenga com'era a ogni salvataggio è chiesto nella sezione 6 di `Dettaglio prenotazione - Frontend requests.md`: oggi lo
+  toglie, e per gli articoli di magazzino manda come `priceListId` il codice del magazzino, che poi rifiuta.
 - Utente generico spegne i campi del cliente. La parte del giorno è una per tutta la prenotazione: la tendina è la
   stessa in ogni riquadro Postazione. Cambiare la struttura di Convenzioni toglie il listino della convenzione e il
   voucher letti.
@@ -94,6 +122,10 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
 - Il cliente: se nome, email e cellulare sono quelli letti va il suo `customerId`; se cambiano va senza id e il backend
   cerca il contatto per email o cellulare o ne crea uno nuovo (quello letto non cambia); con Utente generico la
   prenotazione resta senza cliente.
+- La tendina "Metodo di pagamento" ha i metodi che si scelgono a mano (`MANUAL_PAYMENT_MODES`: Contanti, Carta di
+  credito, Bonifico, Altro) e, solo se è quello letto (`prevalentPaymentMode`), uno di quelli che scrive il backend:
+  Tessera prepagata, Carta online, PayPal, Klarna o Satispay. Il backend non ha un'API con l'elenco: sono i codici
+  fissi di `PaymentModeCodes`, in `PaymentMode`, con i testi `payment_modes` usati anche da "Movimenti".
 - Pagato, Metodo di pagamento, Marketing e Giornaliero si possono cambiare ma non si salvano: la PUT non ha questi
   campi, e dopo il salvataggio tornano ai valori letti. Servizi e tavoli non si mandano (per il backend restano
   com'erano).
@@ -139,6 +171,159 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
   rilegge anche la prenotazione.
 - Spenta, come Check-In e Check-Out, senza `bookings.checkin` e per le prenotazioni nel cestino o cancellate.
 
+## Vedi codice prenotazione
+
+- Apre "Codice prenotazione" (`app-reservation-code-popup`, testi `booking_code_popup`): il codice della prenotazione
+  (`reservationCode`) in grande e il bottone Copia, che lo mette negli appunti (`Clipboard` di Angular CDK) e diventa
+  "Copiato". Se il browser non lo copia, il popup dice di selezionarlo a mano: un clic sul codice lo seleziona tutto.
+- Non chiama nessuna API: il codice arriva con la prenotazione. Lo crea il backend con la prenotazione, 8 lettere e
+  cifre casuali e uniche, e non cambia più. È diverso dal numero di prenotazione (`bookingNumber`), che è progressivo e
+  si trova con la ricerca di Prenotazioni.
+- La voce è sempre attiva, anche per le prenotazioni annullate o nel cestino.
+
+## Invia riepilogo prenotazione
+
+- Apre il popup omonimo (`app-reservation-send-summary-popup`, testi `send_summary_popup`) con il messaggio per il
+  cliente, scritto nella lingua dell'app. Non c'è un'API per il messaggio: lo compone il frontend
+  (`summaryMessageOf` in `summary-message.ts`) con la prenotazione letta e i dati dello stabilimento, gli stessi di
+  "Stampa preconto", letti una volta sola. Se la lettura fallisce compare `app-read-error-popup` con Riprova.
+- Il messaggio "Default" è quello del mockup: saluto con il nome dello stabilimento, Dal e al, postazioni, pacchetti
+  (uno per postazione), importi, telefono, nome e indirizzo dello stabilimento.
+  - Totale è il prezzo prima di sconti e incrementi (`amounts.subtotal`), Saldo finale quello dopo (`amounts.total`),
+    come nel Riepilogo della pagina. Alcune prenotazioni importate hanno `subtotal` 0: Totale è allora il saldo finale.
+  - Quello che manca non lascia righe vuote: senza postazioni, pacchetti o telefono dello stabilimento la loro parte non
+    c'è, e chi non vede gli importi (`amounts` null) ha il messaggio senza importi.
+- Vale la prenotazione salvata: con modifiche non salvate una riga lo dice.
+- Stampa usa la stampa del browser, come "Stampa preconto": sulla carta resta solo il messaggio.
+- Invia Whatsapp apre in una nuova scheda la chat del cliente (`https://wa.me/<numero>?text=…`, `whatsappUrlOf`) con il
+  messaggio già scritto e il grassetto di WhatsApp (`*…*`): lo invia il gestore. Il numero è prefisso e cellulare, solo
+  cifre; un cellulare salvato con il suo prefisso (`+` o `00`, come alcuni importati) resta com'è. Sotto le 7 o sopra le
+  15 cifre non è un numero di telefono: il bottone è spento e una riga lo dice.
+- La tendina dei modelli legge `POST /api/notification/templates/summary-template-combobox`
+  (`NotificationService.summaryTemplateCombobox`, `DropdownList`) a ogni apertura del popup e parte dalla prima voce: il
+  modello predefinito dello stabilimento o "Default", quello di Summer Booking. È chiesta al collega (sezione 10 di
+  `Dettaglio prenotazione - Frontend requests.md`): fino ad allora, con il backend vero, sotto c'è l'errore. Il
+  modello scelto nella tendina vale solo per quel messaggio e non si salva: si salva solo il predefinito.
+- Per ora il testo è sempre quello "Default" del frontend, qualunque modello si scelga. Invia email è acceso ma il clic
+  non fa ancora niente: cosa deve fare, come Stampa e Invia Whatsapp, lo decide il committente. Vedi `docs/TODO.md`.
+
+### Imposta modelli
+
+- Il bottone cambia la schermata dello stesso popup (`app-reservation-summary-templates`, testi `summary_templates`): in
+  alto la lista dei modelli dello stabilimento, sotto un form solo, per un modello nuovo o per quello della matita. La
+  sua riga è evidenziata e al posto della matita ha "Annulla" (`ReservationDetail_CancelEdit.svg`), che svuota il form;
+  intanto le altre righe non hanno la matita. La freccia torna al messaggio e rilegge la tendina.
+- Le cinque API sono in `NotificationService` (`summaryTemplates`, `addSummaryTemplate`, `updateSummaryTemplate`,
+  `deleteSummaryTemplate`, `setDefaultSummaryTemplate`), chieste al collega nelle sezioni da 11 a 15 di `Dettaglio
+  prenotazione - Frontend requests.md`: fino ad allora, con il backend vero, la lista mostra l'errore con Riprova.
+- "Default", il modello di Summer Booking, non è nella lista: non si cambia e non si elimina.
+- Titolo (160 caratteri), Oggetto (255) e Testo (4000) sono obbligatori. Il testo è semplice: le 13 parole elencate
+  sotto il campo (`SUMMARY_TEMPLATE_PLACEHOLDERS`, per esempio `@fullname`) diventano i dati della prenotazione
+  quando il messaggio si compone, e sono uguali in tutte le lingue. Ogni altra `@` resta testo.
+- Dopo Salva si resta lì: il form si svuota, la lista si rilegge e compare "Modello salvato con successo". Il titolo già
+  usato va sotto il campo; se intanto un altro utente ha cambiato il modello (`If-Match`) compare l'avviso e la lista si
+  rilegge.
+- "Imposta predefinito" si salva al clic, uno alla volta; togliendo la spunta non ce n'è nessuno e la tendina parte da
+  "Default". Se nel form c'è un altro modello, i campi si svuotano. Il cestino chiede conferma.
+- Matita, "Imposta predefinito" di un altro modello, freccia, X e Annulla chiedono prima di perdere un testo non
+  salvato. Senza `catalog.settings` la lista si vede ma non si cambia niente.
+
+## Invia pagamento
+
+- Apre "Invia il link di pagamento" (`app-reservation-payment-link-popup`, testi `payment_link_popup`), con cui il
+  gestore chiede al cliente di pagare online: `POST /api/payment/reservations/{id}/payment-links`
+  (`ReservationsService.createPaymentLink`).
+- In alto Totale prenotazione e Resta da pagare, poi:
+  - Importo da richiedere: vuoto all'apertura, obbligatorio, da 0,01 a quanto resta da pagare (scelta dell'utente, è
+    anche il massimo del backend); meno del residuo è un acconto;
+  - Link valido fino al: da oggi a 59 giorni dopo (il backend accetta 60 giorni esatti), all'apertura domani. Il
+    backend vuole un istante: parte il giorno scelto alle 23:59, nell'ora del computer;
+  - Cancella prenotazione se non pagata entro la scadenza: spento all'apertura.
+- La scadenza la gestisce tutta il backend: promemoria al cliente 12 ore prima, email quando il link è scaduto e, se
+  chiesto, prenotazione annullata, anche con un acconto già pagato. Un link nuovo annulla quello ancora aperto.
+- Invia email è spento senza un'email nella prenotazione salvata, e una riga lo dice. L'indirizzo non si manda: il
+  backend usa quello del cliente. Se il link è creato ma l'email non è partita (`lastSentAt` null) il popup resta
+  aperto e lo dice; riprovando nasce un link nuovo. Quando è partita il popup si chiude e compare il messaggio.
+- Invia Whatsapp è sempre spento: vedi `docs/TODO.md`.
+- Gli errori restano nel popup, per esempio `payment.online_unavailable` senza il conto Stripe collegato. Con 404, 409 e
+  `payment.payment_link_over_balance` la pagina rilegge la prenotazione.
+- Il link porta alla pagina di pagamento del cliente, che non è in questa app. Nei mock Stripe è collegato, e di
+  qualche prenotazione l'email non parte.
+
+## Stampa
+
+- Mostra il riepilogo della prenotazione, un PDF fatto dal backend: `GET /api/booking/reservations/{id}/pdf`
+  (`ReservationsService.reservationPdf`), chiesto al collega: cosa c'è sul foglio lo dice la sezione 8 di `Dettaglio
+  prenotazione - Frontend requests.md`. Per ora il PDF è quello finto dei mock.
+- Come "Stampa" della tabella Prenotazioni: al clic si apre una scheda vuota (`FileDownloadBehaviour.openTab`) e il PDF
+  arriva lì; se il browser blocca la scheda, il file si scarica. Intanto "Cosa vuoi fare?" ha lo spinner.
+- Il PDF è della prenotazione salvata: con modifiche non salvate prima compare una domanda (testi
+  `summary_print_popup`), con "Stampa comunque". Le modifiche restano nella pagina.
+- Se la chiamata fallisce la scheda si chiude e compare `app-alert-popup`; solo con `booking.reservation_not_found` la
+  pagina rilegge la prenotazione, perché rileggendo si perdono le modifiche non salvate.
+
+## Stampa preconto e Stampa scontrino
+
+- I due bottoni sotto "Riepilogo scontrini emessi" aprono lo stesso popup (`app-reservation-print-popup`, testi
+  `print_popup`) con il proprio titolo (`ReservationPrint`: `bill`, `receipt`). Sono spenti senza gli importi e per le
+  prenotazioni annullate o nel cestino. Non c'entrano con "Stampa" di "Cosa vuoi fare?", che stampa il riepilogo.
+- Il backend non ha un'API per nessuno dei due documenti: il foglio lo compone il frontend con quello che ha già.
+  - Nome, indirizzo, telefono ed email dello stabilimento: `GET
+    /api/catalog/property-info/bathhouse-configuration-general` (permesso `catalog.read`), letta al primo popup che la
+    mostra (questi due o "Invia riepilogo prenotazione"), con lo spinner sul bottone, e poi tenuta finché la pagina
+    resta aperta. Se fallisce compare `app-read-error-popup` con Riprova.
+  - Le righe (`printContentOf` in `print-content.ts`): Pacchetto con gli aggiuntivi (con più postazioni ogni pacchetto
+    dice la sua), Servizi e Spese extra (`extras`), ognuna solo se c'è; poi Sconto (codice e manuale), Incremento e
+    Adeguamento prezzo, quello che manca per arrivare a `amounts.total` (un prezzo applicato, un conto diviso o i totali
+    delle prenotazioni importate, che non sempre corrispondono alle righe). Così le righe fanno sempre il totale.
+  - Sotto il Totale quanto è stato pagato con ogni metodo, dai movimenti (`printPaymentsOf`), con "Pagato" per quello
+    senza metodo; senza pagamenti non c'è niente.
+  - Data e ora sono quelle dell'apertura del popup.
+- Vale la prenotazione salvata: con modifiche non salvate una riga lo dice.
+- Stampa del preconto usa la stampa del browser: gli stili `@media print` del popup lasciano sulla carta solo il foglio.
+- Lo scontrino è fiscale: finché il backend non lo sa emettere Stampa è spenta e al posto del numero c'è «—».
+- Invia email e Invia Whatsapp sono sempre spenti: vedi `docs/TODO.md`.
+
+## Dividi conto
+
+- Apre "Dividi conto" (`app-reservation-split-popup`, testi `split_popup`), che chiama
+  `POST /api/booking/reservations/{id}/split` (`ReservationsService.splitReservation`): la prima postazione resta su
+  questa prenotazione, con i servizi, e per ognuna delle altre ne nasce una nuova con lo stesso cliente. Il popup dice
+  che non si può annullare.
+- "Come dividere" ha due scelte: "In proporzione al prezzo" (`proportional`, quella iniziale) e "Importi a mano"
+  (`manual`, spento senza `bookings.pricing`). La tabella ha una riga per postazione, con Totale e Già pagato:
+  - in proporzione mostra gli importi che darà il backend, calcolati allo stesso modo (`splitPartsOf` in
+    `split-parts.ts`: il totale secondo `lines[].amount`, il già pagato secondo i totali, il resto dei centesimi
+    all'ultima);
+  - a mano i campi partono da quegli importi. Dividi si accende solo quando le somme fanno `amounts.total` e
+    `amounts.paid`; se no una riga rossa dice quanto devono fare e quanto fanno. Un campo vuoto vale 0. Senza niente di
+    pagato il Già pagato non si scrive (`paid` `null`).
+- Vale per la prenotazione salvata: con modifiche non ancora salvate il popup avvisa che andranno perse.
+- Chi non vede gli importi (senza `bookings.amounts`) divide solo in proporzione, senza la tabella degli importi.
+- Alla fine lo stesso popup diventa "Conto diviso", con numero, postazione, Totale e Già pagato di ogni prenotazione. La
+  pagina mostra quella di partenza, con la sua postazione, e rilegge i movimenti: il già pagato passato alle altre è
+  un'uscita, e nelle nuove un'entrata (`source` `reservation_split`).
+- Gli errori restano nel popup. Con 404, 409, `booking.split_needs_two_spots` e `booking.split_shares_invalid` la pagina
+  rilegge la prenotazione, e il popup riparte dai nuovi importi.
+- Nei mock le prenotazioni nuove compaiono in Prenotazioni, fino al ricaricamento della pagina.
+
+## Storico
+
+- Apre "Storico" (`app-spot-history-popup`, in `components/management/bookings/`, testi
+  `management.bookings.spot_history`): tutte le prenotazioni di una postazione, passate, in corso e future, dalla più
+  recente. Non è l'elenco delle modifiche di questa prenotazione, che stanno nei Log.
+- Con più postazioni nella prenotazione in alto c'è la tendina "Postazione", che parte dalla prima: l'API ne accetta una
+  per volta. Con una sola postazione la tendina non c'è.
+- La tabella (`app-table`, 10 righe per pagina) ha Cognome e nome, Dal, Al, Postazione, Totale e Da pagare. Date e
+  postazioni sono quelle di tutta la prenotazione; gli importi sono «—» senza `bookings.amounts`.
+- "Apri" chiude il popup e apre quella prenotazione al posto di questa, con la stessa provenienza; con modifiche non
+  salvate prima compare la domanda. Il bottone è blu e non c'è sulla riga della prenotazione già aperta
+  (`idCurrentReservation`), dove resta il suo spazio.
+- Le prenotazioni nel cestino, cioè quelle cancellate dal gestore, non ci sono. Quelle annullate dal cliente,
+  rifiutate o scadute ci sono (`status` `cancelled`): in Da pagare hanno "Annullata" al posto dell'importo, anche per
+  chi non vede gli importi. L'API non sa escluderle, perché accetta uno stato solo.
+- Se la lettura fallisce il popup lascia il posto a `app-read-error-popup`; Riprova lo riapre e rilegge.
+
 ## Applica sconto
 
 - Apre "Applica sconto manuale" (`app-reservation-manual-discount-popup`, testi `discount_popup`): Tipo di sconto
@@ -147,7 +332,7 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
   (nessun bottone ha il focus all'apertura) e Valore sconto vuoto e spento: si accende quando si sceglie il tipo.
   Applica è spento finché non c'è un tipo e il valore non è valido: da 0 (il campo non accetta numeri negativi), al
   massimo 100 in percentuale, due decimali; come importo al massimo 1.000.000, il limite del backend
-  (`ReservationValidators.cs:108`).
+  (`ReservationValidators.cs:111`).
 - È lo sconto manuale della prenotazione (`manualDiscount`): uno solo, che si sovrascrive; il valore 0 lo toglie
   (`manualDiscount: null`). Non è uno sconto del catalogo: la tabella di Sconti e voucher non lo mostra, il backend lo
   tiene nelle colonne della prenotazione. Non tocca il codice sconto, l'incremento e il Prezzo applicato; con un
@@ -169,10 +354,16 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
   il codice come `value`). L'API è chiesta al backend (`Dettaglio prenotazione - Frontend requests.md`, sezione 7):
   finché non c'è, con il backend vero sotto la tendina compare l'errore e aprendola si rilegge.
 - Sconti e voucher nel backend sono la stessa cosa (`Discount`): qui solo quelli con `RequiresCode` e attivi, perché il
-  backend applica con un codice solo quelli. Date, giorni e utilizzi del codice li controlla il salvataggio: 422
-  `pricing.discount_not_valid` o 409 `booking.discount_exhausted`, con il messaggio nel popup.
-- Parte dal codice della prenotazione (`amounts.discountCode`), che resta una voce anche se non è più attivo; senza
-  codice parte vuota e Applica è spento.
+  backend applica con un codice solo quelli, e senza i voucher dati con una cancellazione. Date, giorni e utilizzi del
+  codice li controlla il salvataggio: 422 `pricing.discount_not_valid` o 409 `booking.discount_exhausted`, con il
+  messaggio nel popup.
+- Sotto, il campo "Oppure scrivi il codice" (`app-filled-text-field` con `isCodeField`, al massimo 60 caratteri come i
+  codici di Sconti e voucher): serve per i codici che la tendina non ha, come il voucher `V-…` che un cliente ha avuto
+  con una cancellazione. Quello che si scrive vince sulla tendina, che intanto è spenta e vuota; svuotando il campo
+  torna alla scelta di prima. Si manda senza spazi ai lati; per il backend maiuscole e minuscole non contano e la
+  prenotazione tiene il codice com'è in Sconti e voucher.
+- La tendina parte dal codice della prenotazione (`amounts.discountCode`), che resta una voce anche se non è più attivo;
+  il campo parte sempre vuoto. Senza una scelta né un codice scritto Applica è spento.
 - Applica salva subito con `PUT /api/booking/reservations/{id}`, come Applica sconto: la prenotazione come era stata
   letta con solo il nuovo `discountCode` (`null` con "Nessun codice": il backend può rimettere da solo uno sconto
   automatico valido), la `version` letta, e le modifiche non ancora salvate restano nella pagina. Spinner su Applica,
@@ -187,7 +378,7 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
   `percentage`) e Valore incremento. Parte dall'incremento della prenotazione (`amounts.surcharge`); senza, nessun tipo
   scelto e Valore incremento vuoto e spento finché non si sceglie il tipo. Aggiungi è spento finché non c'è un tipo e
   il valore non è valido: da 0, al massimo 100 in percentuale, al massimo 1.000.000 come importo, due decimali (gli
-  stessi limiti del backend, `AdjustmentValidator` in `ReservationValidators.cs:101-111`).
+  stessi limiti del backend, `AdjustmentValidator` in `ReservationValidators.cs:104-114`).
 - È l'incremento della prenotazione (`surcharge`), l'opposto dello sconto manuale: uno solo, che si sovrascrive; il
   valore 0 lo toglie (`surcharge: null`). Si somma al totale e la percentuale si calcola sul subtotale, come lo sconto
   manuale (`ReservationPricing.cs:26-37`); con un Prezzo applicato il totale non cambia.
@@ -221,6 +412,9 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
   prenotazione (`paymentStatus` diverso da `unpaid`).
 - La prenotazione va nel cestino della pagina Database: annullata, con le postazioni liberate, e da lì si ripristina
   entro 30 giorni.
+- Con un voucher in percentuale, come nella tabella: se il cliente non ha un'email il popup chiede l'indirizzo (senza,
+  la prenotazione non si annulla e si resta sulla pagina), e alla fine un messaggio mostra il codice del voucher. La
+  pagina si lascia solo quando lo si chiude.
 - Appena confermato il popup si chiude e lo spinner copre la pagina. Se riesce la pagina torna a quella da cui si è
   aperta (tabella Prenotazioni o Mappa), senza chiedere delle modifiche non salvate, che vanno con la prenotazione. Se
   il backend non la sposta (per esempio `booking.reservation_not_found`) il motivo compare in "Operazione non riuscita"
@@ -235,8 +429,9 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
 - Salva, Salva ed esci e tutti i campi sono spenti senza `bookings.write`, senza `bookings.amounts` (il backend
   toglierebbe i prezzi scritti a mano, che senza quel permesso non si leggono) e per le prenotazioni nel cestino o
   cancellate. Prezzo applicato è spento senza `bookings.pricing`.
-- Check-In, Check-Out e Segnala ingresso di "Cosa vuoi fare?" sono spente senza `bookings.checkin`, Rinnova
-  prenotazione senza `bookings.move`, Cancella prenotazione senza `bookings.delete`.
+- Check-In, Check-Out e Segnala ingresso di "Cosa vuoi fare?" sono spente senza `bookings.checkin`, Storico senza
+  `bookings.list`, Invia pagamento senza `payments.links`, Rinnova prenotazione senza `bookings.move`, Cancella
+  prenotazione senza `bookings.delete`.
 - Applica sconto e Aggiungi incremento sono spente come Salva e in più senza `bookings.pricing`; Applica codice sconto
   come Salva, e la sua tendina vuole `catalog.read`.
 
@@ -254,8 +449,14 @@ In `ReservationsService` (`services/api/booking/reservations.service.ts`):
   `version` letta; risposta `Reservation`, con la nuova `version` nel corpo (nessun `ETag`).
 - `POST /api/booking/reservations/{id}/check-in` (`checkIn`) e `POST /api/booking/reservations/{id}/check-out`
   (`checkOut`): senza corpo; risposta `Reservation` con la nuova `version`.
+- `GET /api/booking/reservations/{id}/pdf` (`reservationPdf`): il PDF di "Stampa", chiesto al backend.
+- `GET /api/booking/reservations?spotId=…` (`spotHistory`): una pagina delle prenotazioni della postazione, risposta
+  `SpotHistoryItem` (`entities/bookings/spot-history-item.ts`), con i soli campi che la tabella mostra.
+- `POST /api/payment/reservations/{id}/payment-links` (`createPaymentLink`): corpo `CreatePaymentLinkRequest`
+  (`entities/payment/create-payment-link-request.ts`); della risposta il frontend legge solo se l'email è partita.
 - `GET /api/payment/reservations/{id}/entries` (`paymentEntries`): risposta `LedgerEntry[]`
-  (`entities/payment/ledger-entry.ts`).
+  (`entities/payment/ledger-entry.ts`), senza i movimenti annullati o sostituiti. La pagina non mostra ancora `online` e
+  `note`.
 - I mock sono in `services/mocks/booking/reservation-detail.mock.ts`, costruiti dalle righe della tabella Prenotazioni
   con valori inventati. La PUT dei mock tiene in memoria la prenotazione salvata e risponde come il backend: 412 con un
   `If-Match` diverso, 409 per una prenotazione cancellata, 400 con i campi non validi, 422 per un contatto nuovo senza

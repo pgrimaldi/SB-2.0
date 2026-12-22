@@ -1,16 +1,19 @@
 import { HttpEvent, HttpHeaders, HttpRequest, HttpResponse } from '@angular/common/http';
-import { Observable, delay, of } from 'rxjs';
+import { Observable, delay, map, of } from 'rxjs';
 import { TABLE_PAGE_SIZE_OPTIONS } from '../../../components/shared/ui/tables/table/table';
 import { BookingListExportRequest } from '../../../entities/bookings/booking-list-export-request';
+import { CancellationVoucher } from '../../../entities/bookings/cancellation-voucher';
 import { DeleteReservationsRequest } from '../../../entities/bookings/delete-reservations-request';
+import { DeleteReservationsResult } from '../../../entities/bookings/delete-reservations-result';
 import { RenewResult } from '../../../entities/bookings/renew-result';
+import { PendingRefund } from '../../../entities/bookings/pending-refund';
 import { ReservationItem } from '../../../entities/bookings/reservation-item';
 import {
   AgreementBookingFilter,
   BookingTypologyFilter,
-  PaymentStatusFilter,
 } from '../../../entities/database/existing-booking-filters';
 import { BookingListExportFormat } from '../../../entities/enums/booking-list-export-format';
+import { BookingPaymentFilter } from '../../../entities/enums/booking-payment-filter';
 import { ExpiringFilter } from '../../../entities/enums/expiring-filter';
 import { FilterField } from '../../../entities/enums/filter-field';
 import { OnlineFilter } from '../../../entities/enums/online-filter';
@@ -24,21 +27,25 @@ import {
   PageFilter,
   PageRequest,
 } from '../../../entities/pagination/page';
+import { BulkResult } from '../../../entities/shared/bulk-result';
 import { isAuthorized, unauthorized } from '../auth/auth.mock';
 import {
   RESERVATIONS,
   ReservationRow,
   UUID,
   bulkResult,
+  customerEmailOf,
   filterValue,
   hiddenDataOf,
   invalidIdsOf,
+  spotNumberOf,
   trashedBookings,
   typologyOf,
 } from '../database/database.mock';
 import { MockFieldError, problem } from '../errors/problem.mock';
 import { DEMO_PROPERTY } from '../properties/properties.mock';
 import { nextSeasonOf } from '../seasons/seasons.mock';
+import { addCancellationVoucher } from '../vouchers/vouchers.mock';
 import { GROUPS } from './groups.mock';
 
 const PAYMENT_STATUS_FIELD = 'paymentStatus' satisfies keyof ReservationItem;
@@ -61,7 +68,7 @@ const PAYMENT_ORDER: readonly (PaymentStatus | null)[] = [
 const PERIOD_FIELDS: readonly string[] = [FilterField.DatetimeFrom, FilterField.DatetimeTo];
 /** The other filters of `booking-list`: allowed values (`null`: UUIDs) and whether only one is taken. */
 const CHOICE_FILTERS: Record<string, { values: readonly string[] | null; isSingle: boolean }> = {
-  [FilterField.PaymentStatus]: { values: Object.values(PaymentStatusFilter), isSingle: false },
+  [FilterField.PaymentStatus]: { values: Object.values(BookingPaymentFilter), isSingle: false },
   [FilterField.SeasonalBooking]: { values: Object.values(AgreementBookingFilter), isSingle: true },
   [FilterField.IdAffiliatedHotel]: { values: null, isSingle: false },
   [FilterField.IdGroup]: { values: null, isSingle: false },
@@ -118,7 +125,10 @@ export const bookingListMock = (request: HttpRequest<unknown>): Observable<HttpE
   const found = RESERVATIONS.filter(
     (row) => row.propertyId === DEMO_PROPERTY.id && !trashedBookings.has(row.idBooking ?? ''),
   )
-    .map((row) => ({ row, item: bookingOf(row) }))
+    .map((row) => ({
+      row,
+      item: { ...bookingOf(row), ...(isCancelled(row) && { balanceDue: null }) },
+    }))
     .filter(({ row, item }) => {
       const hidden = hiddenDataOf(row);
       return (
@@ -180,10 +190,13 @@ export const exportBookingListMock = (
 };
 
 /**
- * `POST /api/booking/reservations/bulk-delete` with `{ ids, refund, voidReceipts, isVoucher,
- * voucherPercentageValue, idVoucher }`: moves the bookings to the trash of the Database page, as the
- * Prenotazioni page does it (no money moved, no receipts, no vouchers). 422
- * booking.refund_requires_void_receipts for `refund` without `voidReceipts`, as the backend.
+ * `POST /api/booking/reservations/bulk-delete` with `{ ids, refund, voidReceipts, voucherPercentage,
+ * voucherEmails, idVoucher }`: moves the bookings to the trash of the Database page (no money moved, no
+ * receipts). With `voucherPercentage` each paid booking gets a voucher in `vouchers`; one whose customer
+ * has no email and is not in `voucherEmails` stays, in `failed` with booking.voucher_email_required. Some
+ * emails do not leave (`emailSent` false). `refund` gives everything back but what was taken without a
+ * payment method, in `pendingRefunds`. 422 booking.refund_requires_void_receipts for `refund`
+ * without `voidReceipts`, as the backend.
  */
 export const deleteReservationsMock = (
   request: HttpRequest<unknown>,
@@ -191,12 +204,62 @@ export const deleteReservationsMock = (
   if (!isAuthorized(request)) {
     return unauthorized(request);
   }
-  const { refund, voidReceipts } = (request.body ?? {}) as Partial<DeleteReservationsRequest>;
+  const { refund, voidReceipts, voucherPercentage, voucherEmails } = (request.body ??
+    {}) as Partial<DeleteReservationsRequest>;
   if (refund === true && voidReceipts !== true) {
     return problem(request, 422, ApiErrorCode.BookingRefundRequiresVoidReceipts);
   }
-  return bulkResult(request, false, ApiErrorCode.BookingReservationNotFound, (id) =>
-    trashedBookings.add(id),
+  const vouchers: CancellationVoucher[] = [];
+  const pendingRefunds: PendingRefund[] = [];
+  const withoutEmail: string[] = [];
+  return bulkResult(request, false, ApiErrorCode.BookingReservationNotFound, (id) => {
+    const row = RESERVATIONS.find(({ idBooking }) => idBooking === id);
+    const booking = row && bookingOf(row);
+    if (row && voucherPercentage && booking?.paymentStatus !== PaymentStatus.Unpaid) {
+      const email =
+        voucherEmails?.find(({ reservationId }) => reservationId === id)?.email ??
+        customerEmailOf(row);
+      if (!email) {
+        withoutEmail.push(id);
+        return;
+      }
+      vouchers.push({
+        reservationId: id,
+        bookingNumber: hiddenDataOf(row).bookingNumber,
+        code: `V-${id.slice(0, 6).toUpperCase()}${id.slice(-2).toUpperCase()}`,
+        amount: Math.round((booking?.total ?? 0) * voucherPercentage) / 100,
+        validUntil: `${new Date().getFullYear()}-12-31`,
+        email,
+        emailSent: RESERVATIONS.indexOf(row) % 5 !== 2,
+      });
+    }
+    if (row && booking && refund && isPaidWithoutMode(row)) {
+      pendingRefunds.push({
+        reservationId: id,
+        amount: (booking.total ?? 0) - (booking.balanceDue ?? 0),
+      });
+    }
+    trashedBookings.add(id);
+  }).pipe(
+    map((event) => {
+      if (!(event instanceof HttpResponse) || !event.ok) {
+        return event;
+      }
+      const { succeeded, failed } = event.body as BulkResult;
+      const body: DeleteReservationsResult = {
+        succeeded: succeeded.filter((id) => !withoutEmail.includes(id)),
+        failed: [
+          ...failed,
+          ...withoutEmail.map((id) => ({ id, code: ApiErrorCode.BookingVoucherEmailRequired })),
+        ],
+        vouchers,
+        refundPendingOnline: 0,
+        refundPendingManual: pendingRefunds.reduce((sum, { amount }) => sum + (amount ?? 0), 0),
+        pendingRefunds,
+      };
+      vouchers.forEach(addCancellationVoucher);
+      return event.clone({ body });
+    }),
   );
 };
 
@@ -243,17 +306,16 @@ export const renewReservationsMock = (
       dateTo: nextYearOf(row.dateTo),
       reservationStatus: ReservationStatus.Confirmed,
     };
-    const code =
-      row.reservationStatus === ReservationStatus.Cancelled
-        ? ApiErrorCode.BookingReservationCancelled
-        : isRenewed(id)
-          ? ApiErrorCode.BookingAlreadyRenewed
-          : !renewal.dateFrom ||
-              !renewal.dateTo ||
-              renewal.dateFrom < nextSeason.from ||
-              renewal.dateTo > nextSeason.to
-            ? ApiErrorCode.BookingRenewalOutsideNextSeason
-            : null;
+    const code = isCancelled(row)
+      ? ApiErrorCode.BookingReservationCancelled
+      : isRenewed(id)
+        ? ApiErrorCode.BookingAlreadyRenewed
+        : !renewal.dateFrom ||
+            !renewal.dateTo ||
+            renewal.dateFrom < nextSeason.from ||
+            renewal.dateTo > nextSeason.to
+          ? ApiErrorCode.BookingRenewalOutsideNextSeason
+          : null;
     if (code) {
       body.failed.push({ id, code });
       continue;
@@ -285,8 +347,9 @@ function nextYearOf(day: string | null): string | null {
 }
 
 /**
- * The values of each filter a booking matches: the payment, the hotel and the seasonal pass as in the
- * Database mock, the rest invented from the row; "In scadenza" on the last day, from tomorrow in Italy.
+ * The values of each filter a booking matches: the payment (or cancelled), the hotel and the seasonal pass
+ * as in the Database mock, the rest invented from the row; "In scadenza" on the last day, from tomorrow
+ * in Italy.
  */
 export function filterDataOf(row: ReservationRow): Record<string, readonly string[]> {
   const index = RESERVATIONS.indexOf(row);
@@ -298,7 +361,9 @@ export function filterDataOf(row: ReservationRow): Record<string, readonly strin
   const tomorrow = Date.parse(DAY_FORMAT.format(new Date())) + DAY;
   const lastDay = row.dateTo ? Date.parse(row.dateTo.slice(0, 10)) : null;
   return {
-    [FilterField.PaymentStatus]: [hidden.paymentStatus],
+    [FilterField.PaymentStatus]: [
+      isCancelled(row) ? BookingPaymentFilter.Cancelled : hidden.paymentStatus,
+    ],
     [FilterField.SeasonalBooking]: yesOrNo(typologyOf(row) === BookingTypologyFilter.Seasonal),
     [FilterField.IdAffiliatedHotel]: hidden.idAgreementPartner ? [hidden.idAgreementPartner] : [],
     [FilterField.IdGroup]: index % 3 && groups.length ? [groups[index % groups.length].id] : [],
@@ -320,6 +385,18 @@ export function filterDataOf(row: ReservationRow): Record<string, readonly strin
   };
 }
 
+function isCancelled(row: ReservationRow): boolean {
+  return row.reservationStatus === ReservationStatus.Cancelled;
+}
+
+/** Some of the deposits are taken without a payment method, as in the bookings of the old management. */
+export function isPaidWithoutMode(row: ReservationRow): boolean {
+  return RESERVATIONS.indexOf(row) % 6 === 5;
+}
+
+/** The bookings of "Dividi conto", each with its spot and its part of the bill. */
+export const splitItems = new Map<string, Partial<ReservationItem>>();
+
 /** The row of the table: spots, amounts and payment invented from the booking, what is paid follows the status. */
 export function bookingOf(row: ReservationRow): ReservationItem {
   const index = RESERVATIONS.indexOf(row);
@@ -335,9 +412,10 @@ export function bookingOf(row: ReservationRow): ReservationItem {
     dateFrom: row.dateFrom,
     dateTo: row.dateTo,
     paymentStatus,
+    reservationStatus: row.reservationStatus,
     spotLabels:
       row.reservationKind === ReservationKind.Spot
-        ? [`A${index + 1}`, ...(days > 7 ? [`B${index + 1}`] : [])]
+        ? [`A${spotNumberOf(row)}`, ...(days > 7 ? [`B${spotNumberOf(row)}`] : [])]
         : [],
     total,
     balanceDue: {
@@ -345,6 +423,7 @@ export function bookingOf(row: ReservationRow): ReservationItem {
       [PaymentStatus.Partial]: total / 2,
       [PaymentStatus.Unpaid]: total,
     }[paymentStatus],
+    ...splitItems.get(row.idBooking ?? ''),
   };
 }
 
@@ -371,7 +450,9 @@ function sortValue(
 ): string | number | null {
   switch (field) {
     case PAYMENT_STATUS_FIELD:
-      return PAYMENT_ORDER.indexOf(item.paymentStatus);
+      return item.reservationStatus === ReservationStatus.Cancelled
+        ? PAYMENT_ORDER.length
+        : PAYMENT_ORDER.indexOf(item.paymentStatus);
     case SPOT_LABELS_FIELD:
       return item.spotLabels?.[0] ?? null;
     default:

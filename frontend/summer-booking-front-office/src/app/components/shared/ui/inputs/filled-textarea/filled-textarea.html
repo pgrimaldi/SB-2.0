@@ -12,6 +12,7 @@
   subscriptSizing="dynamic"
   [class.filled__textarea__invalid]="!!error()"
   [class.filled__textarea__locked]="readonly() || disabled()"
+  [class.filled__textarea__own__direction]="isAutoDirection()"
 >
   <textarea
     #field
@@ -19,6 +20,7 @@
     [required]="isMandatory()"
     [readonly]="readonly()"
     [disabled]="disabled()"
+    [attr.dir]="isAutoDirection() ? 'auto' : null"
     [id]="id"
     [rows]="rows()"
     [value]="value() ?? ''"

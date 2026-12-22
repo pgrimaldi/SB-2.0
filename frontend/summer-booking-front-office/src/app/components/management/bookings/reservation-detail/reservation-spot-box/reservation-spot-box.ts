@@ -55,6 +55,9 @@ export class ReservationSpotBox {
   readonly agreementOptions = input<readonly SelectOption[]>([]);
   readonly agreementError = input<string | null>(null);
   readonly agreementOpenRequest = output<void>();
+  /** A booking not saved yet: its spot is chosen on the map. */
+  readonly isSpotChoosable = input(false);
+  readonly spotChoiceRequest = output<void>();
 
   private readonly dateLanguage = inject(DateLanguageBehaviour);
   private readonly translateService = inject(TranslateService);

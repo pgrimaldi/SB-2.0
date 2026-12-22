@@ -30,6 +30,8 @@ export class FilledTextarea {
   readonly value = model<string | null>(null);
   readonly rows = input(3);
   readonly maxLength = input<number>();
+  /** The direction is the one of what is written, line by line, and not the one of the page. */
+  readonly isAutoDirection = input(false);
   readonly name = input<string>();
   readonly placeholder = input<string>();
   readonly error = input<string | null>();

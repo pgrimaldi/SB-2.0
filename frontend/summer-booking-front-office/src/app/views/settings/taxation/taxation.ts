@@ -16,6 +16,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Observable, Subscription, firstValueFrom, map, switchMap, tap } from 'rxjs';
 import { AuthBehaviour } from '../../../behaviours/auth/auth.behaviour';
+import { COLUMN_MIN_WIDTHS } from '../../../components/management/column-min-widths';
 import { DeleteItemsPopup } from '../../../components/management/delete-items-popup/delete-items-popup';
 import { AddPrinterItemPopup } from '../../../components/management/settings/taxation/add-printer-item-popup/add-printer-item-popup';
 import { ElectronicReceiptAccountForm } from '../../../components/management/settings/taxation/electronic-receipt-account-form/electronic-receipt-account-form';
@@ -128,9 +129,13 @@ export class Taxation implements OnDestroy {
     { initialValue: { name: '', ip: '', mode: '' } },
   );
   protected readonly printerColumns = computed<readonly TableColumn<PrinterRow>[]>(() => [
-    { field: 'printerName', header: this.printerHeaders().name },
-    { field: 'printerIP', header: this.printerHeaders().ip },
-    { field: 'printerMode', header: this.printerHeaders().mode },
+    {
+      field: 'printerName',
+      header: this.printerHeaders().name,
+      minWidth: COLUMN_MIN_WIDTHS.itemName,
+    },
+    { field: 'printerIP', header: this.printerHeaders().ip, minWidth: 9 },
+    { field: 'printerMode', header: this.printerHeaders().mode, minWidth: 8 },
   ]);
   protected readonly printerActions = standardRowActions<PrinterRow>({
     delete: (printer) => this.askDeletePrinter(printer),

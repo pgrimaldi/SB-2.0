@@ -113,7 +113,8 @@
       "password_too_short": "密码太短：至少 {{min}} 个字符。",
       "password_too_long": "密码太长：最多 {{max}} 个字符。",
       "password_too_common": "此密码过于常见：请选择更安全的密码。",
-      "person_name_invalid": "名字和姓氏不能包含网址、@、< 或 >。"
+      "person_name_invalid": "名字和姓氏不能包含网址、@、< 或 >。",
+      "table_deposit_percentage_not_allowed": "餐桌定金以欧元计，不能用百分比。"
     },
     "resource": {
       "not_found": "该项目已不存在。",
@@ -132,6 +133,9 @@
       "password_invalid": "密码不正确。",
       "reservation_not_found": "一个或多个预订已不存在。",
       "refund_forbidden": "您无权退还收款和作废收据。",
+      "voucher_email_required": "一个或多个预订的客户没有可发送代金券的电子邮箱。",
+      "voucher_forbidden": "您无权生成代金券。",
+      "voucher_already_used": "一个或多个预订无法恢复：客户已使用代金券。",
       "refund_requires_void_receipts": "退还收款时必须同时作废收据。",
       "reservation_not_in_trash": "一个或多个预订已不在回收站中。",
       "restore_window_expired": "一个或多个预订无法再恢复：它们在回收站中已超过 30 天。",
@@ -139,6 +143,8 @@
       "version_conflict": "期间有预订被修改，请重试。",
       "reservation_cancelled": "该预订已取消，无法修改。",
       "already_renewed": "一个或多个预订已经续订过。",
+      "split_needs_two_spots": "分摊账单至少需要两个位置。",
+      "split_shares_invalid": "在此期间预订金额已更改：请核对后重试。",
       "next_season_missing": "请先设置下一季节的日期。",
       "renewal_outside_next_season": "一个或多个预订顺延一年后超出了下一季节的日期。",
       "renewal_period_missing": "在下一季节中，一个或多个预订的某些日期没有时段或价格。",
@@ -159,13 +165,21 @@
     },
     "payment": {
       "property_required": "您的账户未关联任何浴场：请使用浴场的账户登录。",
-      "reservation_not_found": "该预订已不存在。"
+      "reservation_not_found": "该预订已不存在。",
+      "reservation_not_active": "该预订已取消或在回收站中：无法请求付款。",
+      "invalid_amount": "金额无效。",
+      "online_unavailable": "在线支付未启用：请先关联 Stripe 账户。",
+      "payment_link_over_balance": "金额超过待付金额：{balance, number, currency}。",
+      "payment_link_expiry_invalid": "截止日期无效：链接最长有效 {{maxDays}} 天。",
+      "payment_link_without_email": "该预订没有可发送链接的邮箱。"
     },
     "notification": {
       "property_required": "您的账户未关联任何浴场：请使用浴场的账户登录。",
       "test_email_failed": "测试邮件未发送。",
       "test_email_blocked": "此环境中邮件已被阻止：测试邮件未发送。",
-      "unavailable": "邮件服务没有响应，请稍后重试。"
+      "unavailable": "邮件服务没有响应，请稍后重试。",
+      "template_not_found": "模板已不存在：可能已被删除。",
+      "template_title_taken": "已存在同名的模板。"
     },
     "fiscalprint": {
       "property_required": "您的账户未关联任何浴场：请使用浴场的账户登录。",
@@ -550,7 +564,8 @@
         "payment_status": {
           "unpaid": "待付款",
           "paid": "已全额付款",
-          "partial": "已部分付款"
+          "partial": "已部分付款",
+          "cancelled": "已取消"
         },
         "date_filter": {
           "all": "所有日期",
@@ -664,8 +679,45 @@
           "existing_vouchers": "现有代金券和折扣",
           "no_voucher": "无代金券",
           "cancel": "返回",
-          "confirm": "确认"
+          "confirm": "确认",
+          "booking": "{{name}}，{{from}} - {{to}}",
+          "voucher_emails": {
+            "one": {
+              "title": "将代金券发送到哪个邮箱？",
+              "text": "该客户没有电子邮箱。不填写邮箱，预订将不会取消。"
+            },
+            "many": {
+              "title": "将代金券发送到哪些邮箱？",
+              "text": "这些客户没有电子邮箱。未填写邮箱的预订将不会取消。"
+            },
+            "email": "电子邮箱"
+          },
+          "vouchers": {
+            "one": "代金券已创建",
+            "many": "代金券已创建",
+            "sent": "代金券 **{{code}}**，金额 {{amount}}，有效期至 {{date}}，已发送至 {{email}}。",
+            "not_sent": "代金券 **{{code}}**，金额 {{amount}}，有效期至 {{date}}。发送至 {{email}} 的邮件未成功：请将代码告知客户。",
+            "close": "确定"
+          },
+          "pending_refunds": {
+            "title": "待完成的退款",
+            "one": "请手动向客户退还 **{{amount}}**：这些付款无法自动退款。",
+            "many": "请手动退还以下金额：它们无法自动退款。",
+            "total": "请手动向客户共退还 **{{amount}}**：这些付款无法自动退款。",
+            "close": "确定"
+          }
         }
+      },
+      "spot_history": {
+        "title": "历史记录",
+        "spot": "位置",
+        "customer": "姓名",
+        "from": "从",
+        "to": "至",
+        "total": "总额",
+        "balance_due": "待付",
+        "cancelled": "已取消",
+        "open": "打开"
       },
       "reservation_detail": {
         "back": "返回",
@@ -678,9 +730,114 @@
           "cancel": "取消",
           "confirm": "确认"
         },
+        "booking_code_popup": {
+          "title": "预订代码",
+          "copy": "复制",
+          "copied": "已复制",
+          "copy_failed": "代码未复制：请选中并手动复制。"
+        },
+        "payment_link_popup": {
+          "title": "发送付款链接",
+          "total": "预订总额：",
+          "balance_due": "待付：",
+          "amount": "请求金额：",
+          "valid_until": "链接有效期至：",
+          "cancel_on_expiry": "逾期未付则取消预订",
+          "send_email": "发送邮件",
+          "send_whatsapp": "发送 WhatsApp",
+          "no_email": "该预订没有邮箱：请填写并保存后再发送链接。",
+          "email_not_sent": "链接已创建，但邮件未发出。请稍后重试。",
+          "sent": "付款链接已发送。",
+          "close": "确定"
+        },
+        "send_summary_popup": {
+          "title": "发送预订摘要",
+          "set_templates": "设置模板",
+          "message": {
+            "greeting": "您好，\n我们确认您在 **{{name}}** 的预订",
+            "period": "从： **{{from}}** 至 **{{to}}**",
+            "spots": "位置：\n**{{spots}}**",
+            "packages": "套餐：\n**{{packages}}**",
+            "total": "总计： **{{amount}}**",
+            "final_balance": "最终余额： **{{amount}}**",
+            "deposit": "定金： {{amount}}",
+            "balance_due": "待付： **{{amount}}**",
+            "contact": "如需更多信息，请直接联系浴场，\n电话号码："
+          },
+          "unsaved": "您有未保存的更改：此处显示已保存的预订。",
+          "no_phone": "该预订没有有效的电话号码：请填写并保存后再通过 WhatsApp 发送摘要。",
+          "print": "打印",
+          "send_email": "发送邮件",
+          "send_whatsapp": "发送 WhatsApp"
+        },
+        "summary_templates": {
+          "back": "返回消息",
+          "title": "模板列表",
+          "empty": "还没有模板。",
+          "edit": "编辑",
+          "set_default": "设为默认",
+          "template_title": "标题",
+          "subject": "主题",
+          "body": "正文",
+          "placeholders": {
+            "customer": "客户姓名：要显示客户的姓名，请输入：",
+            "spots": "位置：要显示位置名称，请输入：",
+            "dates": "日期：要显示预订日期，请输入：",
+            "package": "套餐：要显示客户在预订中选择的套餐，请输入：",
+            "additional_items": "附加物品：要显示客户在预订中选择的附加物品，请输入：",
+            "bar_services": "酒吧服务：要显示客户在预订中选择的酒吧服务，请输入：",
+            "services": "服务：要显示客户在预订中选择的服务，请输入：",
+            "hourly_services": "按时服务：要显示客户在预订中选择的按时服务，请输入：",
+            "total": "总计：要显示预订的总价，请输入：",
+            "final_balance": "最终余额：要显示最终余额，请输入：",
+            "deposit": "定金：要显示定金金额，请输入：",
+            "balance_due": "待付：要显示待付金额，请输入：",
+            "property_phone": "浴场电话号码：要显示浴场的电话号码，请输入："
+          },
+          "cancel": "取消",
+          "save": "保存",
+          "saved": {
+            "text": "模板已成功保存",
+            "close": "确定"
+          },
+          "delete": {
+            "cancel": "取消",
+            "confirm": "删除",
+            "one": {
+              "title": "删除模板",
+              "text": "要删除模板 {{name}} 吗？"
+            }
+          }
+        },
+        "summary_print_popup": {
+          "title": "您有未保存的更改",
+          "text": "打印内容不包含这些更改：显示的是已保存的预订。",
+          "cancel": "取消",
+          "confirm": "仍然打印"
+        },
+        "split_popup": {
+          "title": "分摊账单",
+          "text": "第一个位置和服务保留在此预订中。其他每个位置都会生成一个新预订，客户相同。**此操作无法撤销。**",
+          "unsaved": "尚未保存的更改将会丢失。",
+          "mode": "分摊方式",
+          "proportional": "按价格比例",
+          "manual": "手动填写金额",
+          "spot": "位置",
+          "booking": "预订",
+          "total": "总计",
+          "paid": "已付",
+          "total_mismatch": "总计之和必须为 {{expected}}：目前为 {{sum}}。",
+          "paid_mismatch": "已付之和必须为 {{expected}}：目前为 {{sum}}。",
+          "cancel": "取消",
+          "confirm": "分摊",
+          "done_title": "账单已分摊",
+          "done_text": "每个位置都有自己的预订。如需打开，请在“预订”中搜索其编号。",
+          "close": "确定"
+        },
         "code_popup": {
           "title": "使用折扣代码",
           "code": "选择折扣代码",
+          "written_code": "或输入代码",
           "none": "无代码",
           "apply": "应用"
         },
@@ -741,6 +898,7 @@
         },
         "spot": {
           "title": "位置 {{label}}",
+          "choose": "选择位置",
           "delete": "删除位置",
           "dates": "日期",
           "days": "天数：{{count}}",
@@ -809,7 +967,12 @@
           "cash": "现金",
           "credit_card": "信用卡",
           "bank_transfer": "银行转账",
-          "other": "其他"
+          "other": "其他",
+          "prepaid_card": "预付卡",
+          "online_card": "在线银行卡",
+          "paypal": "PayPal",
+          "klarna": "Klarna",
+          "satispay": "Satispay"
         },
         "payments": {
           "entries": "款项",
@@ -832,9 +995,28 @@
           "date": "日期",
           "time": "时间",
           "cancelled": "已作废",
-          "no_receipts": "无收据",
-          "print_bill": "打印账单",
-          "print_receipt": "打印收据"
+          "no_receipts": "无收据"
+        },
+        "print_popup": {
+          "titles": {
+            "bill": "打印账单",
+            "receipt": "打印收据"
+          },
+          "euro": "欧元",
+          "packages": "套餐",
+          "services": "服务",
+          "extras": "额外费用",
+          "discount": "折扣",
+          "surcharge": "加价",
+          "adjustment": "价格调整",
+          "total": "总计（欧元）",
+          "paid": "已付",
+          "phone": "电话",
+          "number": "编号",
+          "print": "打印",
+          "send_email": "发送邮件",
+          "send_whatsapp": "发送 WhatsApp",
+          "unsaved": "您有未保存的更改：此处显示已保存的预订。"
         },
         "last_entrance": "最近入场",
         "entrance_at": "{{date}} {{time}}",
@@ -1033,10 +1215,6 @@
           "selected_periods_only_enabled": "仅在所选期间启用在线预订",
           "selected_spots_only_enabled": "仅为所选位置启用在线预订",
           "view_spots": "查看位置",
-          "spots": {
-            "title": "位置",
-            "choose": "选择"
-          },
           "half_day_enabled": "启用半天预订",
           "morning": "上午",
           "afternoon": "下午",
@@ -1826,13 +2004,44 @@
               "sharing_settings_updated": "已修改 Sharing 设置",
               "sharing_credit_adjusted": "已修改 Sharing 积分",
               "reservations_exported": "已导出预订",
-              "entrance_added": "已登记入场"
+              "entrance_added": "已登记入场",
+              "group_payment_link_created": "已创建分组支付链接",
+              "reservation_extra_added": "已添加额外项目",
+              "reservation_extra_updated": "已修改额外项目",
+              "reservation_extra_deleted": "已删除额外项目"
             },
             "payment": {
               "payment_recorded": "已登记付款",
               "payment_voided": "已作废付款",
               "payments_refunded": "已退还付款",
-              "payments_transferred": "已转移付款"
+              "payments_transferred": "已转移付款",
+              "payment_updated": "已修改付款",
+              "payments_deleted_with_reservation": "已随预订删除付款",
+              "transactions_exported": "已导出交易",
+              "reminder_created": "已添加付款提醒",
+              "reminder_updated": "已修改付款提醒",
+              "reminder_deleted": "已删除付款提醒",
+              "prepaid_card_opened": "已创建预付卡",
+              "prepaid_card_topped_up": "已为预付卡充值",
+              "prepaid_card_charged": "已从预付卡扣款",
+              "prepaid_card_charge_reversed": "已撤销预付卡扣款",
+              "prepaid_card_deleted": "已删除预付卡",
+              "prepaid_card_sent": "已发送预付卡",
+              "settings_saved": "已修改付款设置",
+              "stripe_account_connected": "已关联 Stripe 账户",
+              "stripe_account_disconnected": "已取消关联 Stripe 账户",
+              "online_payment_received": "已收到在线付款",
+              "online_payment_captured": "已收取在线付款",
+              "online_payment_released": "已取消在线付款",
+              "guarantee_hold_failed": "银行卡预授权失败",
+              "payment_requested": "已向客户请求付款",
+              "entry_refunded": "已退还一笔付款",
+              "online_refund_failed": "在线退款失败",
+              "external_refund_imported": "已登记 Stripe 退款",
+              "payment_link_created": "已创建支付链接",
+              "payment_link_resent": "已重新发送支付链接",
+              "payment_links_deleted": "已删除支付链接",
+              "payment_link_expired": "支付链接已过期"
             },
             "cash": {
               "pre_bill_printed": "已打印预结单",
@@ -2772,6 +2981,10 @@
           "confirm": "保存"
         }
       }
+    },
+    "map_spots_popup": {
+      "title": "位置",
+      "choose": "选择"
     }
   },
   "home": {

@@ -1,0 +1,25 @@
+@use '../../../shared/ui/dialogs/popup' as popup;
+
+@include popup.popup(reservation__vouchers__popup, app-reservation-vouchers-popup);
+
+// Many vouchers scroll inside the popup, which keeps its button in sight.
+.reservation__vouchers__popup__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  width: 100%;
+  max-height: 18rem;
+  margin: 0 0 0.5rem;
+  padding: 0;
+  overflow-y: auto;
+  color: var(--color__main__theme__two);
+  font-size: 0.875rem;
+  line-height: 1.375rem;
+  list-style: none;
+}
+
+.reservation__vouchers__popup__booking {
+  display: block;
+  color: var(--color__layout__text__soft);
+  font-weight: 600;
+}

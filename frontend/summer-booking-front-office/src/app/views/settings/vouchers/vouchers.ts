@@ -7,6 +7,7 @@ import {
   DATE_FORMATS,
   DateLanguageBehaviour,
 } from '../../../behaviours/i18n/date-language.behaviour';
+import { COLUMN_MIN_WIDTHS } from '../../../components/management/column-min-widths';
 import { DeleteItemsPopup } from '../../../components/management/delete-items-popup/delete-items-popup';
 import { DuplicateItemsPopup } from '../../../components/management/duplicate-items-popup/duplicate-items-popup';
 import { VoucherAddItemPanel } from '../../../components/management/settings/vouchers/voucher-add-item-panel/voucher-add-item-panel';
@@ -122,11 +123,31 @@ export class Vouchers {
     },
   );
   protected readonly columns = computed<readonly TableColumn<VoucherRow>[]>(() => [
-    { field: 'voucherName', header: this.headers().voucher_name, sortable: true },
-    { field: 'validFrom', header: this.headers().valid_from, sortable: true },
-    { field: 'validTo', header: this.headers().valid_to, sortable: true },
-    { field: 'discountType', header: this.headers().discount_type, sortable: true },
-    { field: 'discountValue', header: this.headers().discount_value, sortable: true },
+    {
+      field: 'voucherName',
+      header: this.headers().voucher_name,
+      minWidth: COLUMN_MIN_WIDTHS.itemName,
+      sortable: true,
+    },
+    {
+      field: 'validFrom',
+      header: this.headers().valid_from,
+      minWidth: COLUMN_MIN_WIDTHS.date,
+      sortable: true,
+    },
+    {
+      field: 'validTo',
+      header: this.headers().valid_to,
+      minWidth: COLUMN_MIN_WIDTHS.date,
+      sortable: true,
+    },
+    { field: 'discountType', header: this.headers().discount_type, minWidth: 7.5, sortable: true },
+    {
+      field: 'discountValue',
+      header: this.headers().discount_value,
+      minWidth: COLUMN_MIN_WIDTHS.amount,
+      sortable: true,
+    },
   ]);
   protected readonly isReadOnly = inject(PermissionBehaviour).isDenied(Permission.CatalogPricing);
   protected readonly rowActions = standardRowActions<VoucherRow>(

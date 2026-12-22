@@ -95,6 +95,10 @@ Regole per le chiamate al backend: servizi e mock, ambienti, contratti, date e h
   si toglie dal documento, e da `API_CONTRACTS.md`, `API_CONTRACTS.docx`, `API - Full list.md` e dalle descrizioni
   delle pagine spariscono le frasi "chiesta al backend" che la riguardano. Un documento senza richieste aperte resta
   con il titolo e la riga "Nessuna richiesta aperta.", così i link del collega continuano a funzionare.
+- A ogni consegna del collega si controllano **tutti** i documenti delle richieste, non solo quello della pagina
+  toccata, confrontandoli con il codice del backend: quali richieste sono fatte, se quello che il documento racconta
+  del backend è ancora vero, e se ogni rimando `File.cs:riga` punta ancora al codice giusto. Poi si cercano le frasi
+  "chiesto al backend" rimaste in contratti, pagine e `docs/TODO.md`.
 - All'utente si chiede solo ciò che cambia quello che il frontend manda, riceve o mostra. Le scelte interne del
   backend (dove salvare un dato, indici, valori di default delle colonne, blocchi, caricamento dei dati iniziali) le
   decide lo sviluppatore backend: il documento lo scrive in modo esplicito ("lo decide lo sviluppatore backend: l'agente

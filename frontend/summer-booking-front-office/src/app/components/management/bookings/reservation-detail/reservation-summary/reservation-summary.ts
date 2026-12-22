@@ -9,7 +9,7 @@ import { Reservation } from '../../../../../entities/bookings/reservation';
 import { ReservationDetailDraft } from '../../../../../entities/bookings/reservation-detail-draft';
 import { ReservationDetailService } from '../../../../../entities/bookings/reservation-detail-service';
 import { CustomerTag } from '../../../../../entities/enums/customer-tag';
-import { PaymentMode } from '../../../../../entities/enums/payment-mode';
+import { MANUAL_PAYMENT_MODES, PaymentMode } from '../../../../../entities/enums/payment-mode';
 import { ReservationServiceKind } from '../../../../../entities/enums/reservation-service-kind';
 import { IconButton } from '../../../../shared/ui/buttons/icon-button/icon-button';
 import { FilledNumberField } from '../../../../shared/ui/inputs/filled-number-field/filled-number-field';
@@ -83,7 +83,7 @@ export class ReservationSummary {
     const amountOf = (value: number | null) => amount(value) ?? NO_VALUE;
     return this.reservation().lines.map((line) => ({
       id: line.id,
-      label: [line.spotLabel, line.sectorName].filter(Boolean).join(' - '),
+      label: [line.spotLabel, line.sectorName].filter(Boolean).join(' - ') || NO_VALUE,
       from: day(line.from),
       to: day(line.to),
       days: daysOf(line.from, line.to),
@@ -93,7 +93,10 @@ export class ReservationSummary {
           NO_VALUE,
         amount: line.agreementDiscount === null ? null : amountOf(line.agreementDiscount),
       },
-      package: { label: line.packageName ?? NO_VALUE, amount: amountOf(line.amount) },
+      package:
+        line.id === null
+          ? null
+          : { label: line.packageName ?? NO_VALUE, amount: amountOf(line.amount) },
       additionals: line.additionals.map((additional): SummaryRow => ({
         label: `+ ${additional.quantity ?? 1} ${additional.name ?? ''}`,
         amount: amountOf(additional.amount),
@@ -127,12 +130,15 @@ export class ReservationSummary {
       isOn: this.form().customerTags().value().includes(tag),
     })),
   );
-  protected readonly paymentModeOptions = computed<readonly SelectOption<PaymentMode>[]>(() =>
-    Object.values(PaymentMode).map((mode) => ({
-      value: mode,
-      label: this.paymentModeTexts()?.[mode] ?? '',
-    })),
-  );
+  /** Those chosen by hand, and the one of the booking when the backend has written it. */
+  protected readonly paymentModeOptions = computed<readonly SelectOption<PaymentMode>[]>(() => {
+    const read = this.reservation().amounts?.prevalentPaymentMode;
+    const modes =
+      read && !MANUAL_PAYMENT_MODES.includes(read)
+        ? [...MANUAL_PAYMENT_MODES, read]
+        : MANUAL_PAYMENT_MODES;
+    return modes.map((mode) => ({ value: mode, label: this.paymentModeTexts()?.[mode] ?? '' }));
+  });
   protected readonly totals = computed(() => {
     const amounts = this.reservation().amounts;
     const amountOf = (value: number | null | undefined) =>

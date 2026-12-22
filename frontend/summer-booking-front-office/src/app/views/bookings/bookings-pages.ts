@@ -17,8 +17,12 @@ export interface BookingsPage {
 const RESERVATIONS_PATH = 'reservations';
 export const RESERVATIONS_URL = `/bookings/${RESERVATIONS_PATH}`;
 export const RESERVATION_ID_PARAM = 'idReservation';
+/** In place of the id: the page of a booking not saved yet ("Nuova prenotazione"). */
+export const NEW_RESERVATION = 'new';
 /** Key of the navigation state that tells the page of a booking who opened it (`ReservationDetailOrigin`). */
 export const RESERVATION_ORIGIN_STATE = 'reservationOrigin';
+/** Key of the navigation state with the id of the booking whose customer a new one starts with. */
+export const RESERVATION_SOURCE_STATE = 'reservationSource';
 
 /** The page of a booking, under the list of the bookings. */
 export function reservationDetailUrl(idReservation: string): string[] {

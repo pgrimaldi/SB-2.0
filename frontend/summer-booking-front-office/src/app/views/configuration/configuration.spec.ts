@@ -37,6 +37,7 @@ const LAYOUT: MapLayout = {
     },
   },
   spots: [],
+  sectors: [],
   beachElements: [],
 };
 
@@ -121,6 +122,7 @@ describe('Configuration', () => {
           { ...spot(6, BEACH_ELEMENT_SPOT_TYPE), beachElementId: 'b1' },
           { ...spot(7, MapIconSpotType.UmbrellaArea), isArea: true, areaSeatCount: 10 },
         ],
+        sectors: [],
         beachElements: [
           { id: 'b1', code: MapBeachElementCode.Shower, name: 'Doccia', iconUrl: null },
         ],

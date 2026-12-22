@@ -2200,7 +2200,7 @@ Stato: 200 OK.
 | `lines[].from` | string (data, AAAA-MM-GG) | `2027-07-01` |
 | `lines[].to` | string (data, AAAA-MM-GG) | `2027-07-31` |
 | `lines[].packageName` | string \| null | `Ombrellone e 2 lettini` |
-| `lines[].amount` | number (decimale) \| null | `465.0` |
+| `lines[].amount` | number (decimale; prezzo del pacchetto, senza gli aggiuntivi) \| null | `465.0` |
 | `lines[].agreementPartnerId` | string (UUID) \| null | `5b1d2c3e-4f50-4a61-8b72-9c0d1e2f3a41` |
 | `lines[].agreementPartnerName` | string \| null | `Hotel Miramare` |
 | `lines[].additionals[]` | ReservationAdditional[] (array di oggetti, anche vuoto) | `[{"name": "sdraio", "quantity": 1, "amount": 155.0}]` |
@@ -2221,9 +2221,64 @@ Stato: 200 OK.
 | `group.name` | string | `Prenotazioni estate Giulia Ferri` |
 | `group.reservationCount` | number (intero) | `3` |
 
+### GET `/api/booking/availability?from={from}&to={to}&dayPart={dayPart}`
+
+Dettaglio prenotazione: postazioni libere per una prenotazione nuova (`BookingMapService.availability`), con `bookings.read`. La chiama "Scegli postazione" di "Nuova prenotazione" (popup `app-map-spots-popup`) a ogni apertura, in parallelo con `GET /api/catalog/map`: nel popup si scelgono le postazioni `free` e `held`; le `occupied` e quelle che la risposta non ha restano visibili, sbiadite e spente.
+
+#### Payload
+
+Nessun corpo: è una GET, giorni e parte del giorno vanno nella query string.
+
+```text
+/api/booking/availability?from=2027-07-15&to=2027-07-16&dayPart=full_day
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `from` | string (data, AAAA-MM-GG) | `2027-07-15` |
+| `to` | string (data, AAAA-MM-GG) | `2027-07-16` |
+| `dayPart` | string (enum DayPart) | `full_day` |
+
+Tutti i giorni insieme possono essere al massimo 366: oltre, o con `to` prima di `from`, 422 `validation.out_of_range` con `args.maxDays`.
+
+#### Response
+
+Stato: 200 OK.
+
+```json
+[
+  {
+    "spotId": "7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e03",
+    "status": "free",
+    "busyDays": []
+  },
+  {
+    "spotId": "7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e02",
+    "status": "occupied",
+    "busyDays": [
+      "2027-07-16"
+    ]
+  },
+  {
+    "spotId": "7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e01",
+    "status": "held",
+    "busyDays": [
+      "2027-07-15",
+      "2027-07-16"
+    ]
+  }
+]
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `spotId` | string (UUID) | `7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e03` |
+| `status` | string (enum SpotAvailabilityStatus) | `free` |
+| `busyDays` | string[] (date, AAAA-MM-GG) | `[]` |
+
 ### POST `/api/booking/reservations/booking-list`
 
-Prenotazioni: elenco prenotazioni della tabella, con i soli campi della pagina. I filtri del popup, oltre al periodo, sono chiesti al backend (`Modifiche per il backend/prenotazioni/Prenotazioni - Frontend requests.md`, sezione 1). `total` e `balanceDue` sono `null` senza il permesso `bookings.amounts`. Senza `customers.read` `customerName` è `null` e ordinare per `customerName` dà 403 `auth.forbidden`: la colonna Cognome e nome si ordina solo con quel permesso.
+Prenotazioni: elenco prenotazioni della tabella, con i soli campi della pagina. I filtri `paymentStatus`, `seasonalBooking`, `idAffiliatedHotel`, `idGroup` e `voucherBooking` sono chiesti al backend (`Modifiche per il backend/prenotazioni/Prenotazioni - Frontend requests.md`, sezione 1). `total` e `balanceDue` sono `null` senza il permesso `bookings.amounts`. Le prenotazioni annullate che non sono nel cestino restano nella tabella: `reservationStatus` `cancelled` (la colonna Stato scrive "Annullata"), `balanceDue` `null`, `paymentStatus` com'è; nel filtro `paymentStatus` (`unpaid`, `partial`, `paid`, `cancelled`) escono solo con `cancelled`; vengono dopo le pagate ordinando per `paymentStatus` e sempre in fondo per `balanceDue`; chiesto al backend (sezione 6). Senza `customers.read` `customerName` è `null` e ordinare per `customerName` dà 403 `auth.forbidden`: la colonna Cognome e nome si ordina solo con quel permesso.
 
 #### Payload
 
@@ -2327,6 +2382,7 @@ Stato: 200 OK.
       "dateFrom": "2026-07-05T00:00:00.000Z",
       "dateTo": "2026-07-12T00:00:00.000Z",
       "paymentStatus": "partial",
+      "reservationStatus": "confirmed",
       "spotLabels": [
         "A4",
         "B4"
@@ -2340,9 +2396,10 @@ Stato: 200 OK.
       "dateFrom": "2026-07-02T00:00:00.000Z",
       "dateTo": "2026-07-02T00:00:00.000Z",
       "paymentStatus": "unpaid",
+      "reservationStatus": "cancelled",
       "spotLabels": [],
       "total": 45.0,
-      "balanceDue": 45.0
+      "balanceDue": null
     }
   ]
 }
@@ -2351,19 +2408,20 @@ Stato: 200 OK.
 | Property | Tipo | Esempio |
 |---|---|---|
 | `total` | number (intero) | `2` |
-| `rows[]` | ReservationItem[] (array di oggetti) | `[{"idBooking": "3d1e5f7a-9b2c-4d6e-8f1a-2b3c4d5e6f70", "customerName": "Mario Rossi", "dateFrom": "2026-07-05T00:00:00.000Z", "dateTo": "2026-07-12T00:00:00.000Z", "paymentStatus": "partial", "spotLabels": ["A4", "B4"], "total": 200.0, "balanceDue": 100.0}, {"idBooking": "8a2b4c6d-1e3f-4a5b-9c7d-0e1f2a3b4c5d", "customerName": "Sara Neri", "dateFrom": "2026-07-02T00:00:00.000Z", "dateTo": "2026-07-02T00:00:00.000Z", "paymentStatus": "unpaid", "spotLabels": [], "total": 45.0, "balanceDue": 45.0}]` |
+| `rows[]` | ReservationItem[] (array di oggetti) | `[{"idBooking": "3d1e5f7a-9b2c-4d6e-8f1a-2b3c4d5e6f70", "customerName": "Mario Rossi", "dateFrom": "2026-07-05T00:00:00.000Z", "dateTo": "2026-07-12T00:00:00.000Z", "paymentStatus": "partial", "reservationStatus": "confirmed", "spotLabels": ["A4", "B4"], "total": 200.0, "balanceDue": 100.0}, {"idBooking": "8a2b4c6d-1e3f-4a5b-9c7d-0e1f2a3b4c5d", "customerName": "Sara Neri", "dateFrom": "2026-07-02T00:00:00.000Z", "dateTo": "2026-07-02T00:00:00.000Z", "paymentStatus": "unpaid", "reservationStatus": "cancelled", "spotLabels": [], "total": 45.0, "balanceDue": null}]` |
 | `rows[].idBooking` | string (UUID) | `3d1e5f7a-9b2c-4d6e-8f1a-2b3c4d5e6f70` |
 | `rows[].customerName` | string \| null | `Mario Rossi` |
 | `rows[].dateFrom` | string (ISO 8601, UTC) \| null | `2026-07-05T00:00:00.000Z` |
 | `rows[].dateTo` | string (ISO 8601, UTC) \| null | `2026-07-12T00:00:00.000Z` |
 | `rows[].paymentStatus` | string (enum PaymentStatus: `paid`, `partial`, `unpaid`) | `partial` |
+| `rows[].reservationStatus` | string (enum ReservationStatus: `pending`, `confirmed`, `cancelled`) | `confirmed` |
 | `rows[].spotLabels` | string[] (anche vuoto) | `["A4", "B4"]` |
 | `rows[].total` | number \| null | `200.0` |
-| `rows[].balanceDue` | number \| null | `100.0` |
+| `rows[].balanceDue` | number \| null (anche per le annullate) | `100.0` |
 
 ### POST `/api/booking/reservations/export-booking-list`
 
-Prenotazioni: "Esporta" e "Stampa" (`ReservationsService.exportBookingList`), con la ricerca, i filtri e l'ordinamento che la tabella sta mostrando, senza pagina. "Esporta" chiede `xlsx` e salva il file; "Stampa" chiede `pdf` e lo mostra in una nuova scheda, aperta vuota al clic, dove il browser lo stampa. Il PDF ha in testa lo stabilimento e la data di stampa. I filtri del popup, oltre al periodo, sono chiesti al backend come per `booking-list` (sezione 1). Oltre 20.000 prenotazioni: 422 `booking.export_too_large` con `args.max`.
+Prenotazioni: "Esporta" e "Stampa" (`ReservationsService.exportBookingList`), con la ricerca, i filtri e l'ordinamento che la tabella sta mostrando, senza pagina. "Esporta" chiede `xlsx` e salva il file; "Stampa" chiede `pdf` e lo mostra in una nuova scheda, aperta vuota al clic, dove il browser lo stampa. Il PDF ha in testa lo stabilimento e la data di stampa. I filtri `paymentStatus`, `seasonalBooking`, `idAffiliatedHotel`, `idGroup` e `voucherBooking` sono chiesti al backend come per `booking-list` (sezione 1), e così "Annullata" al posto dello stato del pagamento e Da incassare vuoto per le annullate (sezione 6). Oltre 20.000 prenotazioni: 422 `booking.export_too_large` con `args.max`.
 
 #### Payload
 
@@ -2420,7 +2478,7 @@ Il corpo è il file (binario), non JSON.
 
 ### POST `/api/booking/reservations/bulk-delete`
 
-Prenotazioni: sposta nel cestino le prenotazioni di una riga o delle righe scelte (`ReservationsService.deleteReservations`); la chiama anche "Cancella prenotazione" di "Cosa vuoi fare?" del Dettaglio prenotazione, con il suo solo id e lo stesso popup, e se riesce la pagina torna a quella da cui si è aperta. Se almeno una ha un incasso, il popup di annullamento sceglie fra "Annulla le transazioni" (`refund` e `voidReceipts` `true`: rimborso degli incassi e annullo degli scontrini, solo con `payments.refund`) e il voucher (`isVoucher` `true`), con una percentuale (`voucherPercentageValue`) o uno sconto esistente della tendina "Voucher e sconti esistenti" (`idVoucher`), mai tutti e due; senza incassi `refund`, `voidReceipts` e `isVoucher` sono `false`, `voucherPercentageValue` e `idVoucher` `null`. `voidReceipts` al posto di `refund`, i campi del voucher e l'annullo dei link di pagamento in attesa sono chiesti al backend (`Modifiche per il backend/prenotazioni/Prenotazioni - Frontend requests.md`, sezione 4): finché non ci sono, `voidReceipts` annulla solo gli scontrini e il backend ignora il voucher. Il frontend legge solo `succeeded` e `failed`.
+Prenotazioni: sposta nel cestino le prenotazioni di una riga o delle righe scelte (`ReservationsService.deleteReservations`); la chiama anche "Cancella prenotazione" di "Cosa vuoi fare?" del Dettaglio prenotazione, con il suo solo id e lo stesso popup, e se riesce la pagina torna a quella da cui si è aperta. Se almeno una ha un incasso, il popup di annullamento sceglie fra "Annulla le transazioni" (`refund` e `voidReceipts` `true`: rimborso degli incassi e annullo degli scontrini, solo con `payments.refund`) e il voucher (anche lui solo con `payments.refund`), con una percentuale (`voucherPercentage`) o uno sconto esistente della tendina "Voucher e sconti esistenti" (`idVoucher`), mai tutti e due; senza voucher sono `null` tutti e due, senza incassi anche `refund` e `voidReceipts` sono `false`. I link di pagamento ancora da pagare delle prenotazioni si annullano sempre. `idVoucher` è chiesto al backend (`Modifiche per il backend/prenotazioni/Prenotazioni - Frontend requests.md`, sezione 4). Con `voucherPercentage`, le prenotazioni pagate di un cliente senza email restano in `failed` con `booking.voucher_email_required`: il popup chiede l'indirizzo e ripete la chiamata con le sole prenotazioni che ne hanno uno, in `voucherEmails`. Alla fine mostra i `vouchers` dati. Il frontend legge solo `succeeded`, `failed` e `vouchers`.
 
 #### Payload
 
@@ -2432,8 +2490,13 @@ Prenotazioni: sposta nel cestino le prenotazioni di una riga o delle righe scelt
   ],
   "refund": false,
   "voidReceipts": false,
-  "isVoucher": true,
-  "voucherPercentageValue": 15.5,
+  "voucherPercentage": 15.5,
+  "voucherEmails": [
+    {
+      "reservationId": "3d1e5f7a-9b2c-4d6e-8f1a-2b3c4d5e6f70",
+      "email": "mario.rossi@example.com"
+    }
+  ],
   "idVoucher": null
 }
 ```
@@ -2441,11 +2504,13 @@ Prenotazioni: sposta nel cestino le prenotazioni di una riga o delle righe scelt
 | Property | Tipo | Esempio |
 |---|---|---|
 | `ids` | string[] (UUID, da 1 a 300) | `["3d1e5f7a-9b2c-4d6e-8f1a-2b3c4d5e6f70", "7a8b9c0d-1e2f-4a3b-9c4d-5e6f7a8b9c01"]` |
-| `refund` | boolean (rimborso degli incassi; sempre uguale a `voidReceipts`; solo con `isVoucher` `false`) | `false` |
-| `voidReceipts` | boolean (annullo degli scontrini; sempre uguale a `refund`; solo con `isVoucher` `false`) | `false` |
-| `isVoucher` | boolean (con `true` uno solo fra `voucherPercentageValue` e `idVoucher`; chiesto al backend) | `true` |
-| `voucherPercentageValue` | number o null (maggiore di 0, al massimo 100, 2 decimali; solo con `isVoucher` `true` e `idVoucher` `null`; chiesto al backend) | `15.5` |
-| `idVoucher` | string (UUID) o null (uno sconto di `discount-combobox`; solo con `isVoucher` `true` e `voucherPercentageValue` `null`; chiesto al backend) | `null` |
+| `refund` | boolean (rimborso degli incassi; sempre uguale a `voidReceipts`; solo senza voucher) | `false` |
+| `voidReceipts` | boolean (annullo degli scontrini; sempre uguale a `refund`; solo senza voucher) | `false` |
+| `voucherPercentage` | number o null (maggiore di 0, al massimo 100, 2 decimali; solo con `refund` `false` e `idVoucher` `null`) | `15.5` |
+| `voucherEmails[]` | VoucherEmail[] (array di oggetti, una voce per prenotazione) o null (nessun indirizzo da dare; solo con `voucherPercentage`) | `[{"reservationId": "3d1e5f7a-9b2c-4d6e-8f1a-2b3c4d5e6f70", "email": "mario.rossi@example.com"}]` |
+| `voucherEmails[].reservationId` | string (UUID, uno di `ids`) | `3d1e5f7a-9b2c-4d6e-8f1a-2b3c4d5e6f70` |
+| `voucherEmails[].email` | string (email, al massimo 255 caratteri) | `mario.rossi@example.com` |
+| `idVoucher` | string (UUID) o null (uno sconto di `discount-combobox`; solo con `refund` `false` e `voucherPercentage` `null`; chiesto al backend) | `null` |
 
 #### Response
 
@@ -2465,7 +2530,20 @@ Stato: 200 OK.
   "refunded": 0,
   "refundPendingOnline": 0,
   "receiptsVoided": 0,
-  "receiptsVoidPending": 0
+  "receiptsVoidPending": 0,
+  "vouchers": [
+    {
+      "reservationId": "3d1e5f7a-9b2c-4d6e-8f1a-2b3c4d5e6f70",
+      "bookingNumber": "2026-000123",
+      "code": "V-FUT449PW",
+      "amount": 4.5,
+      "validUntil": "2026-12-31",
+      "email": "mario.rossi@example.com",
+      "emailSent": true
+    }
+  ],
+  "refundPendingManual": 0,
+  "pendingRefunds": []
 }
 ```
 
@@ -2476,9 +2554,21 @@ Stato: 200 OK.
 | `failed[].id` | string (UUID) | `7a8b9c0d-1e2f-4a3b-9c4d-5e6f7a8b9c01` |
 | `failed[].code` | string | `booking.reservation_not_found` |
 | `refunded` | number (non letto) | `0` |
-| `refundPendingOnline` | number (non letto) | `0` |
+| `refundPendingOnline` | number (€; incassi online che Stripe non può rimborsare, da restituire a mano) | `0` |
 | `receiptsVoided` | number (intero, non letto) | `0` |
 | `receiptsVoidPending` | number (intero, non letto) | `0` |
+| `vouchers[]` | CancellationVoucher[] (array di oggetti, anche vuoto) | `[{"reservationId": "3d1e5f7a-9b2c-4d6e-8f1a-2b3c4d5e6f70", "bookingNumber": "2026-000123", "code": "V-FUT449PW", "amount": 4.5, "validUntil": "2026-12-31", "email": "mario.rossi@example.com", "emailSent": true}]` |
+| `vouchers[].reservationId` | string (UUID) | `3d1e5f7a-9b2c-4d6e-8f1a-2b3c4d5e6f70` |
+| `vouchers[].bookingNumber` | string (non letto) | `2026-000123` |
+| `vouchers[].code` | string | `V-FUT449PW` |
+| `vouchers[].amount` | number (€) | `4.5` |
+| `vouchers[].validUntil` | string (data, `yyyy-MM-dd`) | `2026-12-31` |
+| `vouchers[].email` | string | `mario.rossi@example.com` |
+| `vouchers[].emailSent` | boolean (`false`: email non partita, il codice va detto al cliente) | `true` |
+| `refundPendingManual` | number (€; incassi registrati senza metodo, da restituire a mano) | `0` |
+| `pendingRefunds[]` | PendingRefund[] (array di oggetti, anche vuoto; quanto resta da restituire a mano di ogni prenotazione; nuovo, chiesto al backend) | `[{"reservationId": "3d1e5f7a-9b2c-4d6e-8f1a-2b3c4d5e6f70", "amount": 410}]` |
+| `pendingRefunds[].reservationId` | string (UUID) | `3d1e5f7a-9b2c-4d6e-8f1a-2b3c4d5e6f70` |
+| `pendingRefunds[].amount` | number (€) | `410` |
 
 ### POST `/api/booking/reservations/renew`
 
@@ -2537,7 +2627,7 @@ Stato: 200 OK.
 
 ### POST `/api/booking/groups/group-combobox`
 
-Prenotazioni: gruppi dello stabilimento per la tendina "Gruppo" del popup Filtri (`ReservationsService.groupCombobox`), letta a ogni apertura del popup; se la chiamata fallisce, sotto la tendina compare l'errore e aprendola si rilegge. API chiesta al backend (`Modifiche per il backend/prenotazioni/Prenotazioni - Frontend requests.md`, sezione 3): finché non c'è, sotto la tendina compare l'errore. Permesso `bookings.read`; ordinati per nome.
+Prenotazioni: gruppi dello stabilimento per la tendina "Gruppo" del popup Filtri (`ReservationsService.groupCombobox`), letta a ogni apertura del popup; se la chiamata fallisce, sotto la tendina compare l'errore e aprendola si rilegge. Permesso `bookings.read`; ordinati per nome.
 
 #### Payload
 
@@ -2571,7 +2661,7 @@ Stato: 200 OK.
 
 ### POST `/api/catalog/discounts/discount-combobox`
 
-Prenotazioni: sconti e voucher di Impostazioni → Sconti e voucher per la tendina "Voucher e sconti esistenti" del popup del cestino (`ReservationsService.discountCombobox`), letta a ogni apertura del popup con un incasso; se la chiamata fallisce, sotto la tendina compare l'errore e aprendola si rilegge. L'`id` scelto va in `idVoucher` di `bulk-delete`. API chiesta al backend (`Modifiche per il backend/prenotazioni/Prenotazioni - Frontend requests.md`, sezione 5): finché non c'è, sotto la tendina compare l'errore. Permesso `catalog.read`; il nome, o il codice se non c'è, ordinati per nome.
+Prenotazioni: sconti e voucher di Impostazioni → Sconti e voucher per la tendina "Voucher e sconti esistenti" del popup del cestino (`ReservationsService.discountCombobox`), letta a ogni apertura del popup con un incasso; se la chiamata fallisce, sotto la tendina compare l'errore e aprendola si rilegge. L'`id` scelto va in `idVoucher` di `bulk-delete`. API chiesta al backend (`Modifiche per il backend/prenotazioni/Prenotazioni - Frontend requests.md`, sezione 5): finché non c'è, sotto la tendina compare l'errore. Permesso `catalog.read`; il nome, o il codice se non c'è, ordinati per nome; senza i voucher dati con una cancellazione.
 
 #### Payload
 
@@ -2607,7 +2697,7 @@ compare l'errore e aprendola si rilegge. La prima voce, "Nessun codice", la aggi
 prenotazione è una voce anche se non è più attivo. Il `value` scelto va in `discountCode` della PUT della prenotazione.
 API chiesta al backend (`Modifiche per il backend/prenotazioni/Dettaglio prenotazione - Frontend requests.md`, sezione
 7): finché non c'è, sotto la tendina compare l'errore. Permesso `catalog.read`; solo gli sconti attivi con un codice da
-digitare, ordinati per codice.
+digitare, senza i voucher dati con una cancellazione, ordinati per codice.
 
 #### Payload
 
@@ -2635,9 +2725,86 @@ Stato: 200 OK.
 | `id` | string (UUID) | `5d8e2a10-4c3b-4a9f-8e2d-1b0c9a8f7e14` |
 | `value` | string (il codice) | `ESTATE10` |
 
+### GET `/api/booking/reservations?spotId={spotId}&page={page}&pageSize={pageSize}&sortBy=from&sortDir=desc`
+
+Dettaglio prenotazione: "Storico" di "Cosa vuoi fare?" (`ReservationsService.spotHistory`), dal popup
+`app-spot-history-popup`. Una pagina delle prenotazioni di una postazione, passate, in corso e future, dalla più
+recente. Quelle nel cestino non ci sono; quelle annullate senza passare dal cestino (dal cliente, rifiutate, scadute)
+sì, e il popup scrive "Annullata" al posto di `balanceDue`. Permesso `bookings.list`.
+
+#### Payload
+
+Nessun corpo: è una GET, i valori vanno nella query string e lo stabilimento viene dal token.
+
+```text
+/api/booking/reservations?spotId=7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e02&page=1&pageSize=10&sortBy=from&sortDir=desc
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `spotId` | string (UUID; `lines[].spotId`) | `7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e02` |
+| `page` | number (intero, da 1) | `1` |
+| `pageSize` | number (intero) | `10` |
+| `sortBy` | string (sempre `from`, il primo giorno) | `from` |
+| `sortDir` | string (sempre `desc`) | `desc` |
+
+#### Response
+
+Stato: 200 OK. Il backend manda anche altri campi della prenotazione, che il frontend non legge.
+
+```json
+{
+  "total": 2,
+  "page": 1,
+  "pageSize": 10,
+  "items": [
+    {
+      "id": "5e1a7c30-2b4d-4c6e-8f9a-000000000006",
+      "status": "confirmed",
+      "customerName": "Paolo Viola",
+      "from": "2027-07-14",
+      "to": "2027-08-14",
+      "spotLabels": [
+        "A1",
+        "B1"
+      ],
+      "total": 820.0,
+      "balanceDue": 410.0
+    },
+    {
+      "id": "5e1a7c30-2b4d-4c6e-8f9a-000000000001",
+      "status": "cancelled",
+      "customerName": "Gianni Riva",
+      "from": "2027-06-01",
+      "to": "2027-06-30",
+      "spotLabels": [
+        "A1"
+      ],
+      "total": 750.0,
+      "balanceDue": 750.0
+    }
+  ]
+}
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `total` | number (prenotazioni di tutte le pagine) | `2` |
+| `items[].id` | string (UUID) | `5e1a7c30-2b4d-4c6e-8f9a-000000000006` |
+| `items[].status` | string (enum ReservationStatus: pending, confirmed, cancelled) | `confirmed` |
+| `items[].customerName` | string \| null | `Paolo Viola` |
+| `items[].from` | string (data, AAAA-MM-GG) \| null | `2027-07-14` |
+| `items[].to` | string (data, AAAA-MM-GG) \| null | `2027-08-14` |
+| `items[].spotLabels` | string[] (tutte le postazioni della prenotazione) | `["A1", "B1"]` |
+| `items[].total` | number (€) \| null senza `bookings.amounts` | `820.0` |
+| `items[].balanceDue` | number (€) \| null senza `bookings.amounts` | `410.0` |
+
+Errori (in `app-read-error-popup`, al posto del popup): 403 `auth.forbidden` senza `bookings.list` (la voce è già
+spenta) e 500 `server.unexpected`.
+
 ### GET `/api/booking/reservations/{id}`
 
-Dettaglio prenotazione: la prenotazione aperta dalla freccia della tabella Prenotazioni (`ReservationsService.reservation`), letta all'apertura della pagina e di nuovo con Riprova. Permesso `bookings.read`; header `ETag` con la versione, che c'è anche nel corpo (`version`). Senza il permesso `bookings.amounts` `amounts` è null; senza i permessi dei contatti i dati del cliente sono null ma l'oggetto `customer` resta; `customer` null è un utente generico. `receipts`, `entrances`, `updatedByName`, `customer.marketingConsent` e `moves` sono chiesti al backend (`Modifiche per il backend/prenotazioni/Dettaglio prenotazione - Frontend requests.md`): finché non ci sono la pagina li mostra vuoti; con i mock ci sono.
+Dettaglio prenotazione: la prenotazione aperta dalla freccia della tabella Prenotazioni (`ReservationsService.reservation`), letta all'apertura della pagina e di nuovo con Riprova. Permesso `bookings.read`; header `ETag` con la versione, che c'è anche nel corpo (`version`). Senza il permesso `bookings.amounts` `amounts` è null; senza i permessi dei contatti i dati del cliente sono null ma l'oggetto `customer` resta; `customer` null è un utente generico. `receipts`, `entrances`, `updatedByName`, `customer.marketingConsent` e `moves` sono chiesti al backend (`Modifiche per il backend/prenotazioni/Dettaglio prenotazione - Frontend requests.md`): finché non ci sono la pagina li mostra vuoti; con i mock ci sono. `lines[].additionals[].priceListId` null è un articolo fuori listino (importato dal vecchio gestionale), in sola lettura nella pagina; è chiesto nello stesso documento (sezione 6): oggi per gli articoli di magazzino arriva il codice del magazzino.
 
 #### Payload
 
@@ -2655,7 +2822,7 @@ Stato: 200 OK.
 {
   "id": "5e1a7c30-2b4d-4c6e-8f9a-000000000001",
   "bookingNumber": "LDM-0042",
-  "reservationCode": "K7P2QX",
+  "reservationCode": "K7P2QXMN",
   "status": "confirmed",
   "cancellationReason": "customer",
   "channel": "manager",
@@ -2803,6 +2970,7 @@ Stato: 200 OK.
       "depositDue": 20.0
     }
   ],
+  "extras": [],
   "receipts": [
     {
       "id": "5e1a7c30-2b4d-4c6e-8f9a-000000000701",
@@ -2840,7 +3008,7 @@ Stato: 200 OK.
 |---|---|---|
 | `id` | string (UUID) | `5e1a7c30-2b4d-4c6e-8f9a-000000000001` |
 | `bookingNumber` | string | `LDM-0042` |
-| `reservationCode` | string | `K7P2QX` |
+| `reservationCode` | string | `K7P2QXMN` |
 | `status` | string (enum ReservationStatus: pending, confirmed, cancelled) | `confirmed` |
 | `cancellationReason` | string (enum CancellationReason) \| null | `customer` |
 | `channel` | string (enum BookingChannel: customer, manager) | `manager` |
@@ -2876,7 +3044,7 @@ Stato: 200 OK.
 | `amounts.paid` | number (decimale) | `390.0` |
 | `amounts.balanceDue` | number (decimale) | `390.0` |
 | `amounts.creditAmount` | number (decimale) | `15.0` |
-| `amounts.prevalentPaymentMode` | string (enum PaymentMode: cash, credit_card, bank_transfer, other) \| null | `cash` |
+| `amounts.prevalentPaymentMode` | string (enum PaymentMode: cash, credit_card, bank_transfer, other, prepaid_card, online_card, paypal, klarna, satispay) \| null | `cash` |
 | `amounts.isMarkedPaid` | boolean | `false` |
 | `note` | string \| null | `Preferisce la prima fila.` |
 | `noteUpdatedAt` | string (ISO 8601, UTC) \| null | `2027-07-12T13:30:00Z` |
@@ -2899,7 +3067,7 @@ Stato: 200 OK.
 | `lines[].priceListId` | string (UUID) \| null | `5e1a7c30-2b4d-4c6e-8f9a-000000000204` |
 | `lines[].packageName` | string \| null | `Ombrellone e 2 lettini` |
 | `lines[].manualPrice` | number (decimale) \| null | `380.0` |
-| `lines[].amount` | number (decimale) \| null | `385.0` |
+| `lines[].amount` | number (decimale; prezzo del pacchetto, senza gli aggiuntivi) \| null | `385.0` |
 | `lines[].agreementPartnerId` | string (UUID) \| null | `5b1d2c3e-4f50-4a61-8b72-9c0d1e2f3a41` |
 | `lines[].agreementPriceListId` | string (UUID) \| null | `5e1a7c30-2b4d-4c6e-8f9a-000000000205` |
 | `lines[].voucherPriceListId` | string (UUID) \| null | `5e1a7c30-2b4d-4c6e-8f9a-000000000206` |
@@ -2957,6 +3125,10 @@ Stato: 200 OK.
 | `tables[].covers` | number (intero) | `4` |
 | `tables[].tableSeats` | number[] (interi) | `[4]` |
 | `tables[].depositDue` | number (decimale) \| null | `20.0` |
+| `extras[]` | ReservationExtra[] (array di oggetti, anche vuoto: le spese extra, già comprese in `amounts.total`) | `[]` |
+| `extras[].id` | string (UUID) | `5e1a7c30-2b4d-4c6e-8f9a-000000000651` |
+| `extras[].description` | string | `Telo mare` |
+| `extras[].amount` | number (decimale) | `10.0` |
 | `receipts[]` | ReservationReceipt[] (array di oggetti, anche vuoto; nuovo, chiesto al backend) | `[{"id": "5e1a7c30-2b4d-4c6e-8f9a-000000000701", "issuedAt": "2027-07-14T11:12:00Z", "amount": 390.0, "isCancelled": false}]` |
 | `receipts[].id` | string (UUID) | `5e1a7c30-2b4d-4c6e-8f9a-000000000701` |
 | `receipts[].issuedAt` | string (ISO 8601, UTC) | `2027-07-14T11:12:00Z` |
@@ -2979,16 +3151,47 @@ Stato: 200 OK.
 | `moves[].movedAt` | string (ISO 8601, UTC) | `2027-07-13T17:40:00Z` |
 | `version` | number (intero) | `7` |
 
+### GET `/api/booking/reservations/{id}/pdf`
+
+Dettaglio prenotazione: "Stampa" di "Cosa vuoi fare?" (`ReservationsService.reservationPdf`). Il riepilogo della
+prenotazione in PDF, nella lingua della richiesta, che il frontend mostra in una scheda nuova. Permesso `bookings.read`.
+API chiesta al backend (`Modifiche per il backend/prenotazioni/Dettaglio prenotazione - Frontend requests.md`, sezione
+8, con il contenuto del foglio): finché non c'è, il frontend usa i mock.
+
+#### Payload
+
+Nessun corpo: l'id della prenotazione va nell'indirizzo e lo stabilimento viene dal token.
+
+```text
+/api/booking/reservations/5e1a7c30-2b4d-4c6e-8f9a-000000000001/pdf
+```
+
+#### Response
+
+Stato: 200 OK.
+
+Il corpo è il file (binario), non JSON.
+
+| Header | Esempio |
+|---|---|
+| `Content-Type` | `application/pdf` |
+| `Content-Disposition` | `attachment; filename="prenotazione-LDM-0042.pdf"` |
+
+Errori (in `app-alert-popup`): 403 `auth.forbidden` senza `bookings.read`; 404 `booking.reservation_not_found`, dopo il
+quale la pagina rilegge la prenotazione; 500 `server.unexpected`.
+
 ### PUT `/api/booking/reservations/{id}`
 
 Dettaglio prenotazione: Salva e Salva ed esci (`ReservationsService.saveReservation`). Permesso `bookings.write`. Il
 corpo è sempre tutta la prenotazione letta, con le modifiche dell'utente e il resto com'era; `services` e `tables` non
-ci sono (per il backend assenti vuol dire invariati). Header `If-Match` con la `version` letta: se la prenotazione è
+ci sono (per il backend assenti vuol dire invariati). Non ci sono nemmeno gli articoli aggiuntivi fuori listino, letti con
+`priceListId` null: che il backend li tenga com'erano è chiesto in `Dettaglio prenotazione - Frontend requests.md`
+(sezione 6), oggi li toglie. Header `If-Match` con la `version` letta: se la prenotazione è
 cambiata dopo la lettura il backend risponde 412 `booking.version_conflict`. Il backend non manda l'header `ETag`: la
 nuova versione è nel corpo. La chiama anche Applica del popup "Applica sconto manuale": la prenotazione come era stata
 letta con solo il nuovo `manualDiscount` (`null` con il valore 0), senza le modifiche non ancora salvate della pagina;
 serve anche `bookings.pricing`. La chiama anche Applica del popup "Applica codice sconto": la prenotazione come era
-stata letta con solo il nuovo `discountCode` (il `value` di `discount-code-combobox`, `null` con "Nessun codice").
+stata letta con solo il nuovo `discountCode` (il `value` di `discount-code-combobox` o il codice scritto a mano, `null` con "Nessun codice").
 La chiama anche Aggiungi del popup "Aggiungi incremento manuale": la prenotazione come era stata letta con solo il nuovo
 `surcharge` (`label` com'era letta, `null` con il valore 0); serve anche `bookings.pricing`.
 
@@ -3180,9 +3383,128 @@ Stato: 200 OK: lo stesso corpo di GET `/api/booking/reservations/{id}`, con `ent
 e 409 `booking.reservation_cancelled`, dopo i quali la Mappa rilegge il giorno; 422 `booking.day_not_in_reservation`
 (oggi non è fra i giorni della riga); 403 `auth.forbidden` senza `bookings.checkin`.
 
+### POST `/api/booking/reservations/{id}/split`
+
+Dettaglio prenotazione: "Dividi conto" di "Cosa vuoi fare?" (`ReservationsService.splitReservation`), dal popup
+`app-reservation-split-popup`. Fa di una prenotazione con almeno due postazioni una prenotazione per ogni postazione:
+la prima postazione resta su quella di partenza, con i servizi, le altre passano a prenotazioni nuove con lo stesso
+cliente. Totale e già pagato si dividono fra le postazioni. Non si può annullare. Permesso `bookings.write`; con
+`mode` `manual` anche `bookings.pricing`. Vale per la prenotazione salvata: le modifiche della pagina non ancora
+salvate si perdono, e il popup lo dice.
+
+#### Payload
+
+L'id della prenotazione va nell'indirizzo. In proporzione al prezzo delle postazioni (`lines[].amount`):
+
+```json
+{
+  "mode": "proportional",
+  "shares": null
+}
+```
+
+Con gli importi scritti a mano, una voce per ogni postazione della prenotazione, una volta sola:
+
+```json
+{
+  "mode": "manual",
+  "shares": [
+    {
+      "spotId": "7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e02",
+      "total": 500.0,
+      "paid": 410.0
+    },
+    {
+      "spotId": "7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e03",
+      "total": 320.0,
+      "paid": 0.0
+    }
+  ]
+}
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `mode` | string (enum SplitMode: proportional, manual) | `manual` |
+| `shares[]` | SplitShare[] (array di oggetti; solo con `mode` `manual`) \| null | `null` |
+| `shares[].spotId` | string (UUID; `lines[].spotId`) | `7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e02` |
+| `shares[].total` | number (€, da 0, 2 decimali; la somma deve fare `amounts.total`) | `500.0` |
+| `shares[].paid` | number (€, da 0, 2 decimali; la somma deve fare `amounts.paid`) \| null (per tutte, senza niente di pagato) | `410.0` |
+
+#### Response
+
+Stato: 200 OK.
+
+```json
+{
+  "reservations": []
+}
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `reservations[]` | Reservation[] (lo stesso corpo di GET `/api/booking/reservations/{id}`: prima quella di partenza, poi le nuove, almeno due) | `[]` |
+
+Errori (nel popup): 400 `validation.failed` su `mode` o `shares`; 403 `auth.forbidden` senza `bookings.write` e
+`booking.pricing_forbidden` per gli importi a mano senza `bookings.pricing` (il bottone è già spento); 404
+`booking.reservation_not_found`, 409 `booking.reservation_cancelled`, 422 `booking.split_needs_two_spots` e
+`booking.split_shares_invalid` (`args.total` e `args.paid`: le somme non tornano perché gli importi sono cambiati nel
+frattempo), dopo i quali la pagina rilegge la prenotazione.
+
+### POST `/api/payment/reservations/{id}/payment-links`
+
+Dettaglio prenotazione: "Invia pagamento" di "Cosa vuoi fare?" (`ReservationsService.createPaymentLink`), dal popup
+`app-reservation-payment-link-popup`. Crea il link con cui il cliente paga online e lo manda per email all'indirizzo
+del cliente. Un link nuovo annulla quello ancora aperto della stessa prenotazione. Promemoria, scadenza e annullo della
+prenotazione li gestisce il backend. Permesso `payments.links`; serve il conto Stripe collegato.
+
+#### Payload
+
+L'id della prenotazione va nell'indirizzo.
+
+```json
+{
+  "amount": 200.5,
+  "expiresAt": "2027-07-02T21:59:00.000Z",
+  "cancelReservationOnExpiry": true,
+  "sendEmail": true
+}
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `amount` | number (€, maggiore di 0 e al massimo `amounts.balanceDue`, 2 decimali; meno del residuo è un acconto) | `200.5` |
+| `expiresAt` | string (data e ora UTC, ISO 8601; al massimo fra 60 giorni) | `2027-07-02T21:59:00.000Z` |
+| `cancelReservationOnExpiry` | boolean (non pagato in tempo, la prenotazione si annulla) | `true` |
+| `sendEmail` | boolean (sempre `true`) | `true` |
+
+Il backend accetta anche `email`, `language` e `atBookingCreation`, che questa pagina non manda: valgono l'email e la
+lingua del cliente, e il link non è nato con la prenotazione.
+
+#### Response
+
+Stato: 200 OK. Il backend manda anche gli altri dati del link, che il frontend non legge.
+
+```json
+{
+  "id": "6f2b8d41-3c5e-4a7f-9b1d-2e4f6a8c0b13",
+  "lastSentAt": "2027-07-01T10:00:00Z"
+}
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `lastSentAt` | string (data e ora UTC, ISO 8601) \| null: l'email non è partita | `2027-07-01T10:00:00Z` |
+
+Errori (nel popup): 400 `validation.failed` su `amount`; 403 `auth.forbidden` senza `payments.links` (la voce è già
+spenta); 404 `payment.reservation_not_found`, 409 `payment.reservation_not_active` (annullata o nel cestino) e 422
+`payment.payment_link_over_balance` (`args.balance`), dopo i quali la pagina rilegge la prenotazione; 422
+`payment.invalid_amount`, `payment.payment_link_expiry_invalid` (`args.maxDays`), `payment.payment_link_without_email` e
+`payment.online_unavailable` (conto Stripe non collegato o pagamenti online spenti).
+
 ### GET `/api/payment/reservations/{id}/entries`
 
-Dettaglio prenotazione: i movimenti della prenotazione (pagamenti, acconti, spese, rimborsi, rettifiche) per il riquadro "Movimenti" (`ReservationsService.paymentEntries`), letti insieme alla prenotazione. Permesso `bookings.amounts`: chi non l'ha non la chiama e il riquadro resta vuoto. `amount` è con segno (negativo per rimborsi e storni).
+Dettaglio prenotazione: i movimenti della prenotazione (pagamenti, acconti, spese, rimborsi, rettifiche) per il riquadro "Movimenti" (`ReservationsService.paymentEntries`), letti insieme alla prenotazione. Quelli annullati o sostituiti, e i loro storni, non ci sono. Permesso `bookings.amounts`: chi non l'ha non la chiama e il riquadro resta vuoto. `amount` è con segno (negativo per i rimborsi).
 
 #### Payload
 
@@ -3204,11 +3526,11 @@ Stato: 200 OK.
     "type": "deposit",
     "mode": "cash",
     "source": "manual",
+    "online": false,
     "amount": 390.0,
     "occurredAt": "2027-07-14T11:10:00Z",
-    "recordedByUserId": "5e1a7c30-2b4d-4c6e-8f9a-000000000901",
-    "reversesEntryId": "5e1a7c30-2b4d-4c6e-8f9a-000000001002",
-    "reversedByEntryId": "5e1a7c30-2b4d-4c6e-8f9a-000000001003"
+    "note": "Acconto alla prenotazione",
+    "recordedByUserId": "5e1a7c30-2b4d-4c6e-8f9a-000000000901"
   }
 ]
 ```
@@ -3218,13 +3540,13 @@ Stato: 200 OK.
 | `id` | string (UUID) | `5e1a7c30-2b4d-4c6e-8f9a-000000001001` |
 | `reservationId` | string (UUID) \| null | `5e1a7c30-2b4d-4c6e-8f9a-000000000001` |
 | `type` | string (enum LedgerEntryType: deposit, payment, expense, refund, adjustment) | `deposit` |
-| `mode` | string (enum PaymentMode: cash, credit_card, bank_transfer, other) \| null | `cash` |
-| `source` | string (enum LedgerSource: manual, online_gateway, payment_link, pos_ofsale, pos_teamsystem, wallet, agreement, reservation_split) | `manual` |
+| `mode` | string (enum PaymentMode: cash, credit_card, bank_transfer, other, prepaid_card, online_card, paypal, klarna, satispay) \| null | `cash` |
+| `source` | string (enum LedgerSource: manual, online_gateway, payment_link, pos_ofsale, pos_teamsystem, wallet, agreement, reservation_split, opening_balance) | `manual` |
+| `online` | boolean (pagato sul sito o con un link di pagamento) | `false` |
 | `amount` | number (decimale, con segno) | `390.0` |
 | `occurredAt` | string (ISO 8601, UTC) | `2027-07-14T11:10:00Z` |
+| `note` | string \| null | `Acconto alla prenotazione` |
 | `recordedByUserId` | string (UUID) \| null | `5e1a7c30-2b4d-4c6e-8f9a-000000000901` |
-| `reversesEntryId` | string (UUID) \| null | `5e1a7c30-2b4d-4c6e-8f9a-000000001002` |
-| `reversedByEntryId` | string (UUID) \| null | `5e1a7c30-2b4d-4c6e-8f9a-000000001003` |
 
 ## /catalog
 
@@ -11334,6 +11656,183 @@ Configurazione email: salvataggio.
 | `verifyCertificate` | boolean | `true` |
 | `testRecipients` | string[] (email di al massimo 320 caratteri, al massimo 10, anche vuoto) | `["prova@lido-demo.example"]` |
 | `isActive` | boolean | `true` |
+
+#### Response
+
+Stato: 204 No Content (nessun corpo).
+
+Nessun corpo.
+
+### POST `/api/notification/templates/summary-template-combobox`
+
+Dettaglio prenotazione: i modelli per la tendina del popup "Invia riepilogo prenotazione"
+(`NotificationService.summaryTemplateCombobox`), letta a ogni apertura del popup; se la chiamata fallisce, sotto la
+tendina compare l'errore e aprendola si rilegge. La prima voce è quella scelta all'apertura: il modello predefinito
+dello stabilimento se c'è, altrimenti "Default", quello di Summer Booking; poi gli altri per titolo. API chiesta al backend
+(`Modifiche per il backend/prenotazioni/Dettaglio prenotazione - Frontend requests.md`, sezione 10): finché non c'è,
+sotto la tendina compare l'errore. Permesso `bookings.read`; solo i modelli attivi del riepilogo prenotazione.
+
+#### Payload
+
+Nessun corpo né parametri: lo stabilimento viene dal token.
+
+#### Response
+
+Stato: 200 OK.
+
+```json
+[
+  {
+    "id": "6a4f1c30-2d5b-4e7a-9c1d-3e5f7a9b1c01",
+    "value": "Default"
+  },
+  {
+    "id": "6a4f1c30-2d5b-4e7a-9c1d-3e5f7a9b1c03",
+    "value": "Preventivo"
+  }
+]
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `id` | string (UUID) | `6a4f1c30-2d5b-4e7a-9c1d-3e5f7a9b1c01` |
+| `value` | string (il titolo del modello) | `Default` |
+
+### GET `/api/notification/templates/summary-templates`
+
+Dettaglio prenotazione: lista dei modelli di "Imposta modelli" (`NotificationService.summaryTemplates`). Serve a
+"Imposta modelli" del popup "Invia riepilogo prenotazione" (app-reservation-summary-templates): si legge quando la
+schermata si apre e dopo ogni salvataggio o eliminazione. La matita riempie il form con la riga, senza altre chiamate.
+Se la lettura fallisce compare l'errore con Riprova. Solo i modelli dello stabilimento, per titolo e senza paginazione:
+"Default", quello di Summer Booking, non c'è. API chiesta al backend (Dettaglio prenotazione - Frontend requests.md,
+sezione 11).
+
+#### Payload
+
+Nessun corpo né parametri: lo stabilimento viene dal token.
+
+#### Response
+
+Stato: 200 OK.
+
+```json
+[
+  {
+    "idTemplate": "6a4f1c30-2d5b-4e7a-9c1d-3e5f7a9b1c03",
+    "title": "Preventivo",
+    "subject": "Il tuo preventivo",
+    "body": "Ciao @fullname,\necco il preventivo.\n\n@date\n\nTotale: @total",
+    "isDefault": true,
+    "version": "q1n0c5Vb2Zr8x7Kt"
+  }
+]
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `idTemplate` | string (UUID) | `6a4f1c30-2d5b-4e7a-9c1d-3e5f7a9b1c03` |
+| `title` | string | `Preventivo` |
+| `subject` | string \| null | `Il tuo preventivo` |
+| `body` | string | `Ciao @fullname,\necco il preventivo.\n\n@date\n\nTotale: @total` |
+| `isDefault` | boolean | `true` |
+| `version` | string | `q1n0c5Vb2Zr8x7Kt` |
+
+### POST `/api/notification/templates/summary-templates`
+
+Dettaglio prenotazione: nuovo modello (`NotificationService.addSummaryTemplate`). La chiama Salva di "Imposta modelli"
+per un modello nuovo. Salva è spento finché manca un campo; durante la chiamata ha lo spinner e il form è in sola
+lettura. Se riesce il form si svuota, la lista si rilegge e compare "Modello salvato con successo"; un errore va sotto
+il suo campo o sopra i bottoni. Il frontend non legge il corpo della risposta. API chiesta al backend (Dettaglio
+prenotazione - Frontend requests.md, sezione 12).
+
+#### Payload
+
+```json
+{
+  "title": "Riepilogo 2",
+  "subject": "La tua prenotazione è confermata",
+  "body": "Ciao @fullname,\n\nLa tua prenotazione è confermata.\n\n@date"
+}
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `title` | string | `Riepilogo 2` |
+| `subject` | string | `La tua prenotazione è confermata` |
+| `body` | string | `Ciao @fullname,\n\nLa tua prenotazione è confermata.\n\n@date` |
+
+#### Response
+
+Stato: 201 Created.
+
+Nessun corpo.
+
+### PUT `/api/notification/templates/summary-templates/{id}`
+
+Dettaglio prenotazione: modifica di un modello (`NotificationService.updateSummaryTemplate`). La chiama Salva di
+"Imposta modelli" dopo la matita di una riga: manda sempre titolo, oggetto e testo. Il predefinito non cambia. Controllo
+di versione: il frontend manda nell'header If-Match la version della riga; dopo il salvataggio rilegge la lista. API
+chiesta al backend (Dettaglio prenotazione - Frontend requests.md, sezione 13).
+
+#### Payload
+
+```json
+{
+  "title": "Riepilogo 2",
+  "subject": "La tua prenotazione è confermata",
+  "body": "Ciao @fullname,\n\nLa tua prenotazione è confermata.\n\n@date"
+}
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `title` | string | `Riepilogo 2` |
+| `subject` | string | `La tua prenotazione è confermata` |
+| `body` | string | `Ciao @fullname,\n\nLa tua prenotazione è confermata.\n\n@date` |
+
+#### Response
+
+Stato: 204 No Content (nessun corpo).
+
+Nessun corpo.
+
+### DELETE `/api/notification/templates/summary-templates/{id}`
+
+Dettaglio prenotazione: elimina modello (`NotificationService.deleteSummaryTemplate`). Il cestino di una riga di
+"Imposta modelli" apre la conferma "Vuoi eliminare il modello …?" (app-delete-items-popup); con Elimina parte la
+chiamata, con lo spinner a pagina intera, poi la lista si rilegge. Se il modello era aperto nel form, il form si svuota.
+Un errore va nel popup "Operazione non riuscita". Si elimina anche il modello predefinito: lo stabilimento resta senza.
+API chiesta al backend (Dettaglio prenotazione - Frontend requests.md, sezione 14).
+
+#### Payload
+
+Nessun corpo: l'id del modello va nell'indirizzo e lo stabilimento viene dal token.
+
+#### Response
+
+Stato: 204 No Content (nessun corpo).
+
+Nessun corpo.
+
+### PUT `/api/notification/templates/default-summary-template`
+
+Dettaglio prenotazione: modello predefinito (`NotificationService.setDefaultSummaryTemplate`). La casella "Imposta
+predefinito" di una riga di "Imposta modelli": si salva al clic, con lo spinner a pagina intera. Se fallisce la spunta
+torna com'era e l'errore va nel popup "Operazione non riuscita". Uno solo per stabilimento. Togliendo la spunta non ce
+n'è nessuno e la tendina del popup parte da "Default". API chiesta al backend (Dettaglio prenotazione - Frontend
+requests.md, sezione 15).
+
+#### Payload
+
+```json
+{
+  "idTemplate": "6a4f1c30-2d5b-4e7a-9c1d-3e5f7a9b1c03"
+}
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `idTemplate` | string (UUID) \| null | `6a4f1c30-2d5b-4e7a-9c1d-3e5f7a9b1c03` |
 
 #### Response
 

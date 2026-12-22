@@ -1,0 +1,69 @@
+name: Frontend CI
+
+# Controlli e test del frontend a ogni push e pull request che lo tocca. Non pubblica niente.
+on:
+  push:
+    branches: [dev, main]
+    paths:
+      - "frontend/**"
+      - ".github/workflows/frontend-ci.yml"
+  pull_request:
+    paths:
+      - "frontend/**"
+      - ".github/workflows/frontend-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: frontend-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+    working-directory: frontend/summer-booking-front-office
+
+jobs:
+  # Librerie che finiscono nel sito con una vulnerabilita' nota alta o critica. Legge solo il package-lock.json.
+  dependencies:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Node
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: frontend/summer-booking-front-office/.nvmrc
+          package-manager-cache: false
+
+      - name: Librerie con vulnerabilita' note
+        run: npm run check:dependencies
+
+  # Lint, chiavi di traduzione, tipi dei test e test unitari.
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Node
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: frontend/summer-booking-front-office/.nvmrc
+          cache: npm
+          cache-dependency-path: frontend/summer-booking-front-office/package-lock.json
+
+      - name: Installazione
+        run: npm ci
+
+      - name: Verifica
+        run: npm run verify

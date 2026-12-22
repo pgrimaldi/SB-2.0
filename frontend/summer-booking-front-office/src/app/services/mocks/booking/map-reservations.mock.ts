@@ -82,6 +82,7 @@ export function mapReservationsOf(occupants: readonly MapOccupant[]): MapReserva
     const spot = mapSpotOf(occupant.spotId);
     const days = daysOf(occupant.from, occupant.to);
     const [packageName, dailyPrice] = PACKAGES[index % PACKAGES.length];
+    const additionalPrice = index % 2 === 0 ? 5 : 0;
     const [agreement] = AFFILIATED_HOTELS;
     const line: ReservationLine = {
       ...new ReservationLine(),
@@ -95,7 +96,9 @@ export function mapReservationsOf(occupants: readonly MapOccupant[]): MapReserva
       amount: dailyPrice * days,
       agreementPartnerId: index === 2 ? agreement.id : index === 3 ? idOf('4d', index) : null,
       agreementPartnerName: index === 2 ? agreement.value : null,
-      additionals: index % 2 === 0 ? [{ name: 'sdraio', quantity: 1, amount: 5 * days }] : [],
+      additionals: additionalPrice
+        ? [{ name: 'sdraio', quantity: 1, amount: additionalPrice * days }]
+        : [],
     };
     const lines: ReservationLine[] =
       index === 0

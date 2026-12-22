@@ -16,13 +16,11 @@
         {{ 'management.bookings.reservation_detail.check_out' | translate }}
       </app-readonly-checkbox>
       <app-button-menu
-        class="reservation__detail__outlined"
-        [appearance]="ButtonAppearance.Light"
         [size]="ButtonSize.Small"
         [items]="actionItems()"
         [pathIcon]="actionIcons"
-        [disabled]="!reservation() || isLoading() || isSaving()"
-        [isLoading]="isActing()"
+        [disabled]="!reservation() || isNew() || isLoading() || isSaving()"
+        [isLoading]="isActing() || isSummaryLoading() || isSendSummaryLoading()"
         (chosen)="act($event)"
       >
         {{ 'management.bookings.reservation_detail.actions' | translate }}
@@ -33,7 +31,8 @@
       [appearance]="ButtonAppearance.Light"
       [size]="ButtonSize.Small"
       [pathIcon]="addIcon"
-      [disabled]="true"
+      [disabled]="!canCreate()"
+      (clicked)="createReservation()"
     >
       {{ 'management.bookings.reservation_detail.new_booking' | translate }}
     </app-button>
@@ -62,7 +61,9 @@
             [moves]="movesByLine().get(line.id ?? '') ?? []"
             [agreementOptions]="agreementOptions()"
             [agreementError]="agreementPartners.loadError()"
+            [isSpotChoosable]="isNew()"
             (agreementOpenRequest)="agreementPartners.retry()"
+            (spotChoiceRequest)="isSpotChoiceOpen.set(true)"
           />
         }
         <section class="reservation__detail__box reservation__detail__add">
@@ -110,32 +111,40 @@
 
       <aside class="reservation__detail__side">
         <app-reservation-summary
-          [reservation]="reservation"
+          [reservation]="newSummary() ?? reservation"
           [form]="detailForm"
           [agreementOptions]="agreementOptions()"
         />
-        <app-reservation-payments [entries]="entries()" [receipts]="reservation.receipts" />
-        <section class="reservation__detail__box reservation__detail__entrance">
-          <span class="reservation__detail__label">
-            {{ 'management.bookings.reservation_detail.last_entrance' | translate }}
-          </span>
-          <span>
-            @if (lastEntrance(); as lastEntrance) {
-              {{ 'management.bookings.reservation_detail.entrance_at' | translate: lastEntrance }}
-            } @else {
-              {{ 'management.bookings.reservation_detail.no_entrances' | translate }}
-            }
-          </span>
-          <app-button
-            class="reservation__detail__link"
-            [appearance]="ButtonAppearance.Secondary"
-            [size]="ButtonSize.Small"
-            [disabled]="!reservation.entrances.length"
-            (clicked)="isEntrancesOpen.set(true)"
-          >
-            {{ 'management.bookings.reservation_detail.all_entrances' | translate }}
-          </app-button>
-        </section>
+        @if (!isNew()) {
+          <app-reservation-payments
+            [entries]="entries()"
+            [receipts]="reservation.receipts"
+            [canPrint]="canPrint()"
+            [loadingPrint]="loadingPrint()"
+            (printRequested)="openPrint($event)"
+          />
+          <section class="reservation__detail__box reservation__detail__entrance">
+            <span class="reservation__detail__label">
+              {{ 'management.bookings.reservation_detail.last_entrance' | translate }}
+            </span>
+            <span>
+              @if (lastEntrance(); as lastEntrance) {
+                {{ 'management.bookings.reservation_detail.entrance_at' | translate: lastEntrance }}
+              } @else {
+                {{ 'management.bookings.reservation_detail.no_entrances' | translate }}
+              }
+            </span>
+            <app-button
+              class="reservation__detail__link"
+              [appearance]="ButtonAppearance.Secondary"
+              [size]="ButtonSize.Small"
+              [disabled]="!reservation.entrances.length"
+              (clicked)="isEntrancesOpen.set(true)"
+            >
+              {{ 'management.bookings.reservation_detail.all_entrances' | translate }}
+            </app-button>
+          </section>
+        }
         <div class="reservation__detail__links">
           <app-button
             [appearance]="ButtonAppearance.Secondary"
@@ -245,6 +254,34 @@
     [(value)]="idEntranceChoice"
   />
 </app-confirm-popup>
+<app-confirm-popup
+  [title]="'management.bookings.reservation_detail.summary_print_popup.title' | translate"
+  [text]="'management.bookings.reservation_detail.summary_print_popup.text' | translate"
+  [texts]="'management.bookings.reservation_detail.summary_print_popup' | translate"
+  [pathIcon]="closeIcon"
+  [(open)]="isSummaryAsked"
+  (confirmed)="printSummary()"
+/>
+<app-reservation-code-popup
+  [pathIcon]="closeIcon"
+  [code]="reservation()?.reservationCode ?? null"
+  [(open)]="isBookingCodeShown"
+/>
+<app-reservation-payment-link-popup
+  [pathIcon]="closeIcon"
+  [reservation]="reservation()"
+  [isLoading]="isActing()"
+  [error]="paymentLinkErrorMessage()"
+  [isEmailNotSent]="isPaymentEmailNotSent()"
+  [(open)]="isPaymentLinkAsked"
+  (emailRequested)="sendPaymentLink($event)"
+/>
+<app-centered-message-popup
+  [pathIcon]="closeIcon"
+  [text]="'management.bookings.reservation_detail.payment_link_popup.sent' | translate"
+  [texts]="'management.bookings.reservation_detail.payment_link_popup' | translate"
+  [(open)]="isPaymentLinkSent"
+/>
 <app-reservation-discount-code-popup
   [pathIcon]="closeIcon"
   [discountCode]="reservation()?.amounts?.discountCode ?? null"
@@ -269,6 +306,50 @@
   [(open)]="isSurchargeAsked"
   (applied)="addSurcharge($event)"
 />
+<app-reservation-split-popup
+  [pathIcon]="closeIcon"
+  [reservation]="reservation()"
+  [splitReservations]="splitReservations()"
+  [canChangePrices]="canChangePrices()"
+  [hasUnsavedChanges]="hasUnsavedChanges()"
+  [isLoading]="isActing()"
+  [error]="splitErrorMessage()"
+  [(open)]="isSplitAsked"
+  (confirmed)="split($event)"
+/>
+<app-reservation-print-popup
+  [pathIcon]="closeIcon"
+  [kind]="print()"
+  [reservation]="reservation()"
+  [entries]="entries()"
+  [bathhouse]="bathhouse()"
+  [hasUnsavedChanges]="hasUnsavedChanges()"
+  [(open)]="isPrintShown"
+/>
+<app-read-error-popup
+  [pathIcon]="closeIcon"
+  [(problem)]="printProblem"
+  (retry)="openPrint(print())"
+/>
+<app-reservation-send-summary-popup
+  [pathIcon]="closeIcon"
+  [reservation]="reservation()"
+  [bathhouse]="bathhouse()"
+  [hasUnsavedChanges]="hasUnsavedChanges()"
+  [(open)]="isSendSummaryShown"
+/>
+<app-read-error-popup
+  [pathIcon]="closeIcon"
+  [(problem)]="sendSummaryProblem"
+  (retry)="openSendSummary()"
+/>
+<app-spot-history-popup
+  [pathIcon]="closeIcon"
+  [spots]="historySpots()"
+  [idCurrentReservation]="reservation()?.id ?? null"
+  [(open)]="isHistoryShown"
+  (opened)="openReservation($event)"
+/>
 <app-alert-popup
   [title]="'alert.error_title' | translate"
   [text]="actionErrorMessage() ?? ''"
@@ -280,10 +361,10 @@
   [idBookings]="idBookingsToCancel()"
   [customerName]="reservation()?.customer?.fullName ?? noValue"
   [hasPayment]="hasPaymentToCancel()"
-  [action]="cancelBooking"
+  [bookingLabel]="bookingLabel"
   [pathIcon]="alertIcons"
   [(open)]="isCancelAsked"
-  (cancelled)="afterCancel()"
+  (finished)="afterCancel($event)"
   (failed)="afterCancelError()"
 />
 <app-confirm-popup
@@ -306,5 +387,13 @@
   [texts]="'management.bookings.reservations.renew_failure' | translate"
   [pathIcon]="failureIcons"
   [(open)]="isRenewFailureShown"
+/>
+<app-map-spots-popup
+  [pathIcon]="closeIcon"
+  [spotIds]="newSpotIds()"
+  [isSingleChoice]="true"
+  [stay]="newStay()"
+  [(open)]="isSpotChoiceOpen"
+  (chosen)="chooseSpot($event)"
 />
 <app-page-spinner [isLoading]="isLoading() || isRenewing()" />

@@ -18,6 +18,7 @@ export class ReservationDetailLine {
   priceListId: string | null = null;
   packageName: string | null = null;
   manualPrice: number | null = null;
+  /** The price of the package, without the additionals. */
   amount: number | null = null;
   agreementPartnerId: string | null = null;
   agreementPriceListId: string | null = null;

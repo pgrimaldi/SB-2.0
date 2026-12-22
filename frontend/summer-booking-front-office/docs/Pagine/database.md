@@ -97,10 +97,11 @@ Rotta `/settings/database`, vista `views/settings/database/` (`Database`). Il Ce
   primo motivo compare in "Operazione non riuscita" (`showFailure`), la selezione si svuota e la tabella si ricarica. Lo
   stesso quando la chiamata stessa fallisce, anche a metà: nessuna riga resta scelta. Motivi:
   `booking.reservation_not_found`, `booking.reservation_not_in_trash`, `booking.restore_window_expired` (più di 30
-  giorni nel cestino), `booking.spot_unavailable` (postazione non più libera).
+  giorni nel cestino), `booking.spot_unavailable` (postazione non più libera), `booking.voucher_already_used` (il
+  cliente ha già usato il voucher ricevuto al posto del rimborso).
 - Il backend accetta al massimo 300 prenotazioni per volta (`MAX_BOOKING_IDS`): con più righe scelte i tre bottoni sono
   spenti e sopra la tabella compare "Puoi scegliere al massimo 300 prenotazioni per volta.".
-- Nei mock Tommaso Ruggine, nel cestino, non si ripristina (più di 30 giorni).
+- Nei mock, nel cestino, non si ripristinano Tommaso Ruggine (più di 30 giorni) e Silvia Senape (voucher già usato).
 
 ## Cestino
 

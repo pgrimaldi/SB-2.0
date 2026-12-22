@@ -56,6 +56,13 @@ export interface TableColumn<T> {
    * Widths never depend on the rows shown.
    */
   width?: number;
+  /**
+   * Least width, in em of the text of the header, for a column whose values must be read whole: when
+   * the columns have no more room, the rows scroll sideways.
+   */
+  minWidth?: number;
+  /** Values read from left to right in every language, e.g. phone numbers; the alignment stays. */
+  isLeftToRight?: boolean;
   /** Sorted by the server (see `TablePageRequest`). */
   sortable?: boolean;
 }
@@ -484,7 +491,8 @@ export class Table<T, P extends object> implements OnDestroy {
   }
 
   /**
-   * Widths of the columns that give every header its room, or null when the shares already do:
+   * Widths of the columns that give every header its room, and every `minWidth` its own, or null when
+   * the shares already do:
    * `width` columns take their percentage of the table, the others share equally what is left after
    * them and after the columns of the checkboxes and of the row buttons. A column without room keeps
    * just its room; the others share what is left by their shares, and the table grows (scrolling)
@@ -507,9 +515,7 @@ export class Table<T, P extends object> implements OnDestroy {
     const fixed = headers
       .filter((_, index) => index < first || index >= first + columns.length)
       .reduce((sum, header) => sum + header.getBoundingClientRect().width, 0);
-    const rooms = columns.map((column, index) =>
-      this.headerRoom(headers[first + index], column.header, !!column.sortable),
-    );
+    const rooms = columns.map((column, index) => this.columnRoom(headers[first + index], column));
     const shared = 1 - columns.reduce((sum, column) => sum + (column.width ?? 0), 0) / 100;
     const sharing = columns.filter((column) => !column.width).length;
     const shares = columns.map((column) => (column.width ? column.width / 100 : shared / sharing));
@@ -540,7 +546,10 @@ export class Table<T, P extends object> implements OnDestroy {
     }
   }
 
-  private headerRoom(header: HTMLElement, title: string, sortable: boolean): number {
+  private columnRoom(
+    header: HTMLElement,
+    { header: title, sortable, minWidth = 0 }: TableColumn<T>,
+  ): number {
     const style = getComputedStyle(header);
     const container = header.querySelector<HTMLElement>('.mat-sort-header-container');
     const arrow = sortable ? header.querySelector<HTMLElement>('.mat-sort-header-arrow') : null;
@@ -553,13 +562,14 @@ export class Table<T, P extends object> implements OnDestroy {
         px(getComputedStyle(arrow).marginLeft) +
         px(getComputedStyle(arrow).marginRight)
       : 0;
-    return (
+    return Math.max(
+      minWidth * px(style.fontSize),
       this.textWidth(title, style) +
-      arrowRoom +
-      containerPadding +
-      px(style.paddingLeft) +
-      px(style.paddingRight) +
-      1 // rounding of the browser
+        arrowRoom +
+        containerPadding +
+        px(style.paddingLeft) +
+        px(style.paddingRight) +
+        1, // rounding of the browser
     );
   }
 

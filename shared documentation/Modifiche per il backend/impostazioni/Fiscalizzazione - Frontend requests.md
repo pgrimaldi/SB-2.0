@@ -61,7 +61,7 @@ Sono tutte API nuove.
   `…property_required`, 403 `fiskaly.not_enabled` (sezioni 5, 6 e 7), 400 sulle sole regole del corpo, poi gli altri
   errori nell'ordine della tabella della sezione: è l'ordine comune di tutte le API (2.12 di
   `Informazioni per il frontend/Impostazioni - Risposte del backend.md`). Di `PropertyOf`
-  (`Module.Payment/Endpoints/Endpoints.cs:52`) si copia solo il 403.
+  (`Module.Payment/Endpoints/Endpoints.cs:251`) si copia solo il 403.
 - **Valori che non si leggono**: un id che non è un UUID, un numero che non entra in un intero a 32 bit o un tipo
   sbagliato non arrivano ai validatori: in Development 400 `validation.failed` senza `errors[]`
   (`BadHttpRequestException` in `ProblemDetailsWriter.cs`), negli altri ambienti 400 senza corpo (`Boot/Program.cs` non
@@ -90,7 +90,7 @@ Sono tutte API nuove.
 - **Registro**: classi `AuditActionCodes.FiscalPrint` (`Module` `fiscalprint`, `Targets.Printer` `printer`) e
   `AuditActionCodes.Fiskaly` (`Module` `fiskaly`, `Targets.Account` `account`), con le loro voci in `All` scritte come
   `new(codice, AuditCategory.Operator, <Classe>.Module)`: l'helper `Operator(...)` mette il modulo `identity`
-  (`Shared/Contracts/Audit/AuditActionCodes.cs:418`), e una voce con un modulo non previsto da `SourceModule`
+  (`Shared/Contracts/Audit/AuditActionCodes.cs:494`), e una voce con un modulo non previsto da `SourceModule`
   (`Module.Audit/Domain/Enums/SourceModule.cs`: `fiscalprint`, non `fiscal_print`) si scarta
   (`Module.Audit/Application/Services/AuditEntryRecordedHandler.cs:30-35`). Servono i testi `Action_…` nei 7
   `AuditExport*.resx`. Le voci si scrivono con `IAuditTrail` dopo il salvataggio, come `ReservationPayments`, con

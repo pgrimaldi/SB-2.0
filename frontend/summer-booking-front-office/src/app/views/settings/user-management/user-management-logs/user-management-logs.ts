@@ -23,6 +23,7 @@ import {
 import { ErrorTextBehaviour } from '../../../../behaviours/errors/error-text.behaviour';
 import { FileDownloadBehaviour } from '../../../../behaviours/files/file-download.behaviour';
 import { DateLanguageBehaviour } from '../../../../behaviours/i18n/date-language.behaviour';
+import { COLUMN_MIN_WIDTHS } from '../../../../components/management/column-min-widths';
 import {
   Button,
   ButtonAppearance,
@@ -256,12 +257,24 @@ export class UserManagementLogs {
       },
     },
   );
+  /** The action is as wide as the longest one of the 7 languages. */
   protected readonly columns = computed<readonly TableColumn<AuditEntryRow>[]>(() => [
     { field: 'bookingNumber', header: this.headers().booking_number, sortable: true },
-    { field: 'actorName', header: this.headers().full_name, sortable: true },
+    {
+      field: 'actorName',
+      header: this.headers().full_name,
+      minWidth: COLUMN_MIN_WIDTHS.name,
+      sortable: true,
+    },
     { field: 'spotLabel', header: this.headers().spot, sortable: true },
-    { field: 'actionCode', header: this.headers().action, width: 24 },
-    { field: 'occurredAt', header: this.headers().occurred_at, width: 18, sortable: true },
+    { field: 'actionCode', header: this.headers().action, width: 24, minWidth: 30 },
+    {
+      field: 'occurredAt',
+      header: this.headers().occurred_at,
+      width: 18,
+      minWidth: COLUMN_MIN_WIDTHS.dateTime,
+      sortable: true,
+    },
   ]);
 
   constructor() {

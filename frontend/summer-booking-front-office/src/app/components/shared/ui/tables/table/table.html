@@ -143,7 +143,11 @@
           {{ column.header }}
         </th>
         <td *matCellDef="let row" mat-cell class="table__cell" [style.text-align]="align">
-          {{ row[column.field] }}
+          @if (column.isLeftToRight) {
+            <bdi dir="ltr">{{ row[column.field] }}</bdi>
+          } @else {
+            {{ row[column.field] }}
+          }
         </td>
       </ng-container>
     }

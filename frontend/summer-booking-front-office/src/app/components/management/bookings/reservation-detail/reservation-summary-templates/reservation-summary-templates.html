@@ -1,0 +1,143 @@
+<div class="reservation__summary__templates">
+  <app-icon-button
+    class="reservation__summary__templates__back"
+    [pathIcon]="backIcon"
+    [label]="key + '.back' | translate"
+    [disabled]="isSaving()"
+    (click)="goBack()"
+  />
+  <div class="reservation__summary__templates__body">
+    <h2 class="reservation__summary__templates__title">{{ key + '.title' | translate }}</h2>
+    @if (templates.loadError(); as loadError) {
+      <div class="reservation__summary__templates__failure">
+        <p class="reservation__summary__templates__error">{{ loadError }}</p>
+        <app-button [size]="ButtonSize.Small" (clicked)="templates.retry()">
+          {{ 'table.load_error.retry' | translate }}
+        </app-button>
+      </div>
+    } @else if (!templates.isRead()) {
+      <app-spinner class="reservation__summary__templates__spinner" [diameter]="24" />
+    } @else {
+      <ul class="reservation__summary__templates__list">
+        @for (template of templates.items(); track template.idTemplate) {
+          @let isEdited = template.idTemplate === original().idTemplate;
+          <li
+            class="reservation__summary__templates__item"
+            [class.reservation__summary__templates__edited]="isEdited"
+          >
+            <span class="reservation__summary__templates__name">{{ template.title }}</span>
+            <div class="reservation__summary__templates__actions">
+              @if (isEdited || !original().idTemplate) {
+                <app-icon-button
+                  class="reservation__summary__templates__icon"
+                  [pathIcon]="isEdited ? cancelEditIcon : editIcon"
+                  [label]="key + (isEdited ? '.cancel' : '.edit') | translate"
+                  [disabled]="isReadOnly() || isSaving()"
+                  (click)="isEdited ? cancel() : edit(template)"
+                />
+              }
+              <app-icon-button
+                class="reservation__summary__templates__icon"
+                [pathIcon]="deleteIcon"
+                [label]="key + '.delete.confirm' | translate"
+                [disabled]="isReadOnly() || isSaving()"
+                (click)="askDelete(template)"
+              />
+              <app-checkbox
+                [checked]="template.idTemplate === idDefault()"
+                [hasLabelBefore]="true"
+                [disabled]="isReadOnly() || isSaving()"
+                (checkedChange)="setDefault(template, $event)"
+              >
+                {{ key + '.set_default' | translate }}
+              </app-checkbox>
+            </div>
+          </li>
+        } @empty {
+          <li>{{ key + '.empty' | translate }}</li>
+        }
+      </ul>
+    }
+    <div #fields class="reservation__summary__templates__fields">
+      <app-filled-text-field
+        autocomplete="off"
+        [label]="key + '.template_title' | translate"
+        [isMandatory]="true"
+        [formField]="templateForm.title"
+        [error]="titleError()"
+      />
+      <app-filled-text-field
+        autocomplete="off"
+        [label]="key + '.subject' | translate"
+        [isMandatory]="true"
+        [isAutoDirection]="true"
+        [formField]="templateForm.subject"
+        [error]="subjectError()"
+      />
+      <app-filled-textarea
+        [label]="key + '.body' | translate"
+        [isMandatory]="true"
+        [isAutoDirection]="true"
+        [rows]="10"
+        [formField]="templateForm.body"
+        [error]="bodyError()"
+      />
+    </div>
+    <ul class="reservation__summary__templates__placeholders">
+      @for (placeholder of placeholders; track placeholder.name) {
+        <li>
+          {{ key + '.placeholders.' + placeholder.name | translate }}
+          <strong dir="ltr">{{ placeholder.word }}</strong>
+        </li>
+      }
+    </ul>
+    @if (saveErrorMessage(); as saveErrorMessage) {
+      <p class="reservation__summary__templates__error">{{ saveErrorMessage }}</p>
+    }
+    <div class="reservation__summary__templates__buttons" appRowOrStack>
+      <app-button
+        [appearance]="ButtonAppearance.Light"
+        [size]="ButtonSize.Small"
+        [isFullWidth]="true"
+        [disabled]="isSaving() || !canCancel()"
+        (clicked)="cancel()"
+      >
+        {{ key + '.cancel' | translate }}
+      </app-button>
+      <app-button
+        [size]="ButtonSize.Small"
+        [isFullWidth]="true"
+        [disabled]="!canSave()"
+        [isLoading]="isSaving()"
+        (clicked)="save()"
+      >
+        {{ key + '.save' | translate }}
+      </app-button>
+    </div>
+  </div>
+</div>
+<app-delete-items-popup
+  [pathIcon]="pathIcon()"
+  [translationKey]="key + '.delete'"
+  [idItems]="idTemplatesToDelete()"
+  [itemName]="templateToDelete()?.title ?? null"
+  [action]="deleteTemplate"
+  [(open)]="isDeleteAsked"
+  (deleted)="afterDelete()"
+  (failed)="afterDeleteError($event)"
+/>
+<app-alert-popup
+  [title]="'alert.error_title' | translate"
+  [text]="defaultErrorMessage() ?? ''"
+  [texts]="'alert' | translate"
+  [pathIcon]="pathIcon()"
+  [(open)]="isDefaultErrorShown"
+/>
+<app-centered-message-popup
+  [pathIcon]="pathIcon()"
+  [text]="key + '.saved.text' | translate"
+  [texts]="key + '.saved' | translate"
+  [(open)]="isSaved"
+/>
+<app-version-conflict-popup [pathIcon]="pathIcon()" [(open)]="isConflictShown" />
+<app-page-spinner [isLoading]="isSettingDefault()" />

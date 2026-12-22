@@ -64,10 +64,11 @@ backend).
   spenta. Spegnendo un'opzione letta accesa i suoi valori si svuotano; riportandola spenta com'era tornano quelli letti.
 - "Solo per le postazioni selezionate" acceso vuole almeno una postazione in `allowedSpotIds`: senza, sotto la riga
   compare "Scegli almeno una postazione." e Salva è spento (il backend rifiuterebbe ogni prenotazione online).
-- "Vedi postazioni", acceso con quell'interruttore, apre `app-online-booking-spots-popup`
-  (`online-booking-configuration/online-booking-spots-popup/`): la mappa com'è ora, letta a ogni apertura con
-  `GET /api/catalog/map` (`MapService.layout`), con lo sfondo di Configura mappa (`mapBackgroundImageOf`) e il reticolo
-  della pagina Configurazione (`app-configuration-grid` con `[choosesSpots]` e `[showsUmbrellaSlots]`: aree, articoli,
+- "Vedi postazioni", acceso con quell'interruttore, apre `app-map-spots-popup`
+  (`components/management/map-spots-popup/`, usato anche da "Scegli postazione" di una nuova prenotazione, vedi
+  `dettaglio-prenotazione.md`): la mappa com'è ora, letta a ogni apertura con `GET /api/catalog/map`
+  (`MapService.layout`), con lo sfondo di Configura mappa (`mapBackgroundImageOf`) e il reticolo della pagina
+  Configurazione (`app-configuration-grid` con `[choosesSpots]` e `[showsUmbrellaSlots]`: aree, articoli,
   elementi spiaggia e numeri/nomi come lì, anche l'ombrellone come slot). Il reticolo scorre dentro il popup quando è
   più grande. Durante la lettura c'è lo spinner; se fallisce, il messaggio e Riprova (con 403 senza Riprova, la lettura
   vuole `catalog.read`).
@@ -140,5 +141,5 @@ Lo stabilimento lo prende il backend dal token.
   sola stringa, o `null`.
 - `POST /api/catalog/sectors/sector-combobox` (`SectorService.sectorCombobox`): la tendina Fila/settore.
 
-Sono le API del backend, con i suoi nomi. Il collegamento del conto Stripe (`POST /api/payment/connect-stripe`) è
-chiesto in `shared documentation/Modifiche per il backend/impostazioni/Prenotazioni online - Frontend requests.md`.
+Sono le API del backend, con i suoi nomi. Per collegare il conto Stripe il backend ha `stripe-connect-state` e
+`connect-stripe` (`/api/payment`), che la pagina non chiama ancora: vedi "Collegamento Stripe" in `docs/TODO.md`.

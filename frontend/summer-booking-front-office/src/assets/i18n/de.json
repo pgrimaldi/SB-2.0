@@ -113,7 +113,8 @@
       "password_too_short": "Das Passwort ist zu kurz: mindestens {{min}} Zeichen.",
       "password_too_long": "Das Passwort ist zu lang: höchstens {{max}} Zeichen.",
       "password_too_common": "Dieses Passwort ist zu häufig: Wähle ein sichereres.",
-      "person_name_invalid": "Vor- und Nachname dürfen keine Webadressen, @, < oder > enthalten."
+      "person_name_invalid": "Vor- und Nachname dürfen keine Webadressen, @, < oder > enthalten.",
+      "table_deposit_percentage_not_allowed": "Die Anzahlung für Tische wird in Euro angegeben, nicht in Prozent."
     },
     "resource": {
       "not_found": "Dieser Eintrag existiert nicht mehr.",
@@ -132,6 +133,9 @@
       "password_invalid": "Falsches Passwort.",
       "reservation_not_found": "Eine oder mehrere Buchungen gibt es nicht mehr.",
       "refund_forbidden": "Du darfst keine Zahlungen erstatten und keine Kassenbelege stornieren.",
+      "voucher_email_required": "Die E-Mail-Adresse für den Gutschein fehlt bei einer oder mehreren Buchungen.",
+      "voucher_forbidden": "Du darfst keine Gutscheine erstellen.",
+      "voucher_already_used": "Eine oder mehrere Buchungen bleiben im Papierkorb: Gutschein schon eingelöst.",
       "refund_requires_void_receipts": "Um Zahlungen zu erstatten, müssen auch die Kassenbelege storniert werden.",
       "reservation_not_in_trash": "Eine oder mehrere Buchungen sind nicht mehr im Papierkorb.",
       "restore_window_expired": "Eine oder mehrere Buchungen können nicht mehr wiederhergestellt werden: Sie sind seit mehr als 30 Tagen im Papierkorb.",
@@ -139,6 +143,8 @@
       "version_conflict": "Eine Buchung wurde inzwischen geändert: Versuche es noch einmal.",
       "reservation_cancelled": "Die Buchung ist storniert und kann nicht geändert werden.",
       "already_renewed": "Eine oder mehrere Buchungen wurden schon erneuert.",
+      "split_needs_two_spots": "Zum Teilen der Rechnung sind mindestens zwei Plätze nötig.",
+      "split_shares_invalid": "Inzwischen haben sich die Beträge der Buchung geändert: Prüfe sie und versuche es erneut.",
       "next_season_missing": "Lege zuerst die Daten der nächsten Saison fest.",
       "renewal_outside_next_season": "Eine oder mehrere Buchungen liegen, um ein Jahr verschoben, außerhalb der Daten der nächsten Saison.",
       "renewal_period_missing": "In der nächsten Saison haben einige Tage einer oder mehrerer Buchungen keinen Zeitraum oder keinen Preis.",
@@ -159,13 +165,21 @@
     },
     "payment": {
       "property_required": "Dein Konto ist mit keinem Strandbad verbunden: Melde dich mit einem Konto des Strandbads an.",
-      "reservation_not_found": "Die Buchung existiert nicht mehr."
+      "reservation_not_found": "Die Buchung existiert nicht mehr.",
+      "reservation_not_active": "Die Buchung ist storniert oder im Papierkorb: Eine Zahlung kann nicht angefordert werden.",
+      "invalid_amount": "Der Betrag ist ungültig.",
+      "online_unavailable": "Online-Zahlungen sind nicht aktiv: Verbinde zuerst das Stripe-Konto.",
+      "payment_link_over_balance": "Der Betrag übersteigt den noch zu zahlenden Betrag: {balance, number, currency}.",
+      "payment_link_expiry_invalid": "Die Frist ist ungültig: Der Link kann höchstens {{maxDays}} Tage gelten.",
+      "payment_link_without_email": "Die Buchung hat keine E-Mail, an die der Link gesendet werden kann."
     },
     "notification": {
       "property_required": "Dein Konto ist mit keinem Strandbad verbunden: Melde dich mit einem Konto des Strandbads an.",
       "test_email_failed": "Die Test-E-Mail wurde nicht gesendet.",
       "test_email_blocked": "In dieser Umgebung sind E-Mails gesperrt: Die Test-E-Mail wurde nicht gesendet.",
-      "unavailable": "Der E-Mail-Dienst antwortet nicht. Bitte versuche es in Kürze erneut."
+      "unavailable": "Der E-Mail-Dienst antwortet nicht. Bitte versuche es in Kürze erneut.",
+      "template_not_found": "Die Vorlage ist nicht mehr vorhanden: Sie wurde vielleicht schon gelöscht.",
+      "template_title_taken": "Eine Vorlage mit diesem Titel existiert bereits."
     },
     "fiscalprint": {
       "property_required": "Dein Konto ist mit keinem Strandbad verbunden: Melde dich mit einem Konto des Strandbads an.",
@@ -550,7 +564,8 @@
         "payment_status": {
           "unpaid": "Zahlung ausstehend",
           "paid": "Vollständig bezahlt",
-          "partial": "Teilweise bezahlt"
+          "partial": "Teilweise bezahlt",
+          "cancelled": "Storniert"
         },
         "date_filter": {
           "all": "Alle Daten",
@@ -664,8 +679,45 @@
           "existing_vouchers": "Vorhandene Gutscheine und Rabatte",
           "no_voucher": "Kein Gutschein",
           "cancel": "Zurück",
-          "confirm": "Bestätigen"
+          "confirm": "Bestätigen",
+          "booking": "{{name}}, {{from}} - {{to}}",
+          "voucher_emails": {
+            "one": {
+              "title": "Wohin senden wir den Gutschein?",
+              "text": "Der Kunde hat keine E-Mail-Adresse. Ohne Adresse wird die Buchung nicht storniert."
+            },
+            "many": {
+              "title": "Wohin senden wir die Gutscheine?",
+              "text": "Diese Kunden haben keine E-Mail-Adresse. Buchungen ohne Adresse werden nicht storniert."
+            },
+            "email": "E-Mail"
+          },
+          "vouchers": {
+            "one": "Gutschein erstellt",
+            "many": "Gutscheine erstellt",
+            "sent": "Gutschein **{{code}}** über {{amount}}, gültig bis {{date}}, gesendet an {{email}}.",
+            "not_sent": "Gutschein **{{code}}** über {{amount}}, gültig bis {{date}}. Versand an {{email}} fehlgeschlagen: Teile dem Kunden den Code mit.",
+            "close": "OK"
+          },
+          "pending_refunds": {
+            "title": "Erstattung abschließen",
+            "one": "Gib dem Kunden **{{amount}}** selbst zurück: Diese Zahlungen können nicht automatisch erstattet werden.",
+            "many": "Gib diese Beträge selbst zurück: Sie können nicht automatisch erstattet werden.",
+            "total": "Gib den Kunden insgesamt **{{amount}}** selbst zurück: Diese Zahlungen können nicht automatisch erstattet werden.",
+            "close": "OK"
+          }
         }
+      },
+      "spot_history": {
+        "title": "Verlauf",
+        "spot": "Platz",
+        "customer": "Name",
+        "from": "Von",
+        "to": "Bis",
+        "total": "Gesamt",
+        "balance_due": "Offen",
+        "cancelled": "Storniert",
+        "open": "Öffnen"
       },
       "reservation_detail": {
         "back": "Zurück",
@@ -678,9 +730,114 @@
           "cancel": "Abbrechen",
           "confirm": "Bestätigen"
         },
+        "booking_code_popup": {
+          "title": "Buchungscode",
+          "copy": "Kopieren",
+          "copied": "Kopiert",
+          "copy_failed": "Code nicht kopiert: Markiere ihn und kopiere ihn von Hand."
+        },
+        "payment_link_popup": {
+          "title": "Zahlungslink senden",
+          "total": "Buchungssumme:",
+          "balance_due": "Noch zu zahlen:",
+          "amount": "Geforderter Betrag:",
+          "valid_until": "Link gültig bis:",
+          "cancel_on_expiry": "Buchung stornieren, wenn nicht rechtzeitig bezahlt",
+          "send_email": "E-Mail senden",
+          "send_whatsapp": "WhatsApp senden",
+          "no_email": "Die Buchung hat keine E-Mail: Trage sie ein und speichere, um den Link zu senden.",
+          "email_not_sent": "Der Link wurde erstellt, aber die E-Mail wurde nicht gesendet. Versuche es in Kürze erneut.",
+          "sent": "Der Zahlungslink wurde gesendet.",
+          "close": "OK"
+        },
+        "send_summary_popup": {
+          "title": "Buchungsübersicht senden",
+          "set_templates": "Vorlagen anlegen",
+          "message": {
+            "greeting": "Hallo,\nwir bestätigen dir deine Buchung bei **{{name}}**",
+            "period": "Vom: **{{from}}** bis **{{to}}**",
+            "spots": "Platz:\n**{{spots}}**",
+            "packages": "Paket:\n**{{packages}}**",
+            "total": "Summe: **{{amount}}**",
+            "final_balance": "Endsaldo: **{{amount}}**",
+            "deposit": "Anzahlung: {{amount}}",
+            "balance_due": "Noch zu zahlen: **{{amount}}**",
+            "contact": "Für weitere Informationen wende dich direkt an das Strandbad,\ndie Telefonnummer ist:"
+          },
+          "unsaved": "Du hast nicht gespeicherte Änderungen: Hier siehst du die gespeicherte Buchung.",
+          "no_phone": "Die Buchung hat keine gültige Telefonnummer: Trage sie ein und speichere, um die Übersicht über WhatsApp zu senden.",
+          "print": "Drucken",
+          "send_email": "E-Mail senden",
+          "send_whatsapp": "WhatsApp senden"
+        },
+        "summary_templates": {
+          "back": "Zurück zur Nachricht",
+          "title": "Vorlagenliste",
+          "empty": "Es gibt noch keine Vorlagen.",
+          "edit": "Bearbeiten",
+          "set_default": "Als Standard",
+          "template_title": "Titel",
+          "subject": "Betreff",
+          "body": "Text",
+          "placeholders": {
+            "customer": "Kundenname: Um Vor- und Nachnamen des Kunden anzuzeigen, eingeben:",
+            "spots": "Platz: Um den Namen des Platzes anzuzeigen, eingeben:",
+            "dates": "Daten: Um die Daten der Buchung anzuzeigen, eingeben:",
+            "package": "Paket: Um das vom Kunden in der Buchung gewählte Paket anzuzeigen, eingeben:",
+            "additional_items": "Zusatzartikel: Um die vom Kunden in der Buchung gewählten Zusatzartikel anzuzeigen, eingeben:",
+            "bar_services": "Barleistungen: Um die vom Kunden in der Buchung gewählten Barleistungen anzuzeigen, eingeben:",
+            "services": "Leistungen: Um die vom Kunden in der Buchung gewählten Leistungen anzuzeigen, eingeben:",
+            "hourly_services": "Stundenleistungen: Um die vom Kunden in der Buchung gewählten Stundenleistungen anzuzeigen, eingeben:",
+            "total": "Summe: Um den Gesamtpreis der Buchung anzuzeigen, eingeben:",
+            "final_balance": "Endsaldo: Um den Betrag des Endsaldos anzuzeigen, eingeben:",
+            "deposit": "Anzahlung: Um den Betrag der Anzahlung anzuzeigen, eingeben:",
+            "balance_due": "Noch zu zahlen: Um den noch zu zahlenden Betrag anzuzeigen, eingeben:",
+            "property_phone": "Telefonnummer des Strandbads: Um die Telefonnummer des Strandbads anzuzeigen, eingeben:"
+          },
+          "cancel": "Abbrechen",
+          "save": "Speichern",
+          "saved": {
+            "text": "Vorlage erfolgreich gespeichert",
+            "close": "OK"
+          },
+          "delete": {
+            "cancel": "Abbrechen",
+            "confirm": "Löschen",
+            "one": {
+              "title": "Vorlage löschen",
+              "text": "Möchtest du die Vorlage {{name}} löschen?"
+            }
+          }
+        },
+        "summary_print_popup": {
+          "title": "Nicht gespeicherte Änderungen",
+          "text": "Sie erscheinen nicht im Ausdruck: Du siehst die gespeicherte Buchung.",
+          "cancel": "Abbrechen",
+          "confirm": "Trotzdem drucken"
+        },
+        "split_popup": {
+          "title": "Rechnung teilen",
+          "text": "Der erste Platz bleibt in dieser Buchung, mit den Leistungen. Für jeden weiteren entsteht eine neue Buchung mit demselben Kunden. **Das lässt sich nicht rückgängig machen.**",
+          "unsaved": "Nicht gespeicherte Änderungen gehen verloren.",
+          "mode": "Wie teilen",
+          "proportional": "Anteilig nach Preis",
+          "manual": "Beträge von Hand",
+          "spot": "Platz",
+          "booking": "Buchung",
+          "total": "Gesamt",
+          "paid": "Schon bezahlt",
+          "total_mismatch": "Die Summe muss {{expected}} ergeben: Jetzt sind es {{sum}}.",
+          "paid_mismatch": "Schon bezahlt muss {{expected}} ergeben: Jetzt sind es {{sum}}.",
+          "cancel": "Abbrechen",
+          "confirm": "Teilen",
+          "done_title": "Rechnung geteilt",
+          "done_text": "Jeder Platz hat seine eigene Buchung. Zum Öffnen suche ihre Nummer unter Buchungen.",
+          "close": "OK"
+        },
         "code_popup": {
           "title": "Rabattcode anwenden",
           "code": "Rabattcode auswählen",
+          "written_code": "Oder Code eingeben",
           "none": "Kein Code",
           "apply": "Anwenden"
         },
@@ -741,6 +898,7 @@
         },
         "spot": {
           "title": "Platz {{label}}",
+          "choose": "Platz auswählen",
           "delete": "Platz löschen",
           "dates": "Daten",
           "days": "Tage: {{count}}",
@@ -809,7 +967,12 @@
           "cash": "Bar",
           "credit_card": "Kreditkarte",
           "bank_transfer": "Überweisung",
-          "other": "Sonstiges"
+          "other": "Sonstiges",
+          "prepaid_card": "Prepaid-Karte",
+          "online_card": "Karte online",
+          "paypal": "PayPal",
+          "klarna": "Klarna",
+          "satispay": "Satispay"
         },
         "payments": {
           "entries": "Bewegungen",
@@ -832,9 +995,28 @@
           "date": "Datum",
           "time": "Uhrzeit",
           "cancelled": "Storniert",
-          "no_receipts": "Keine Belege",
-          "print_bill": "Rechnung drucken",
-          "print_receipt": "Beleg drucken"
+          "no_receipts": "Keine Belege"
+        },
+        "print_popup": {
+          "titles": {
+            "bill": "Rechnung drucken",
+            "receipt": "Beleg drucken"
+          },
+          "euro": "EURO",
+          "packages": "Paket",
+          "services": "Leistungen",
+          "extras": "Zusatzkosten",
+          "discount": "Rabatt",
+          "surcharge": "Aufschlag",
+          "adjustment": "Preisanpassung",
+          "total": "Summe Euro",
+          "paid": "Bezahlt",
+          "phone": "Tel.",
+          "number": "NR.",
+          "print": "Drucken",
+          "send_email": "E-Mail senden",
+          "send_whatsapp": "WhatsApp senden",
+          "unsaved": "Du hast nicht gespeicherte Änderungen: Hier siehst du die gespeicherte Buchung."
         },
         "last_entrance": "Letzter Eintritt",
         "entrance_at": "{{date}} um {{time}}",
@@ -1033,10 +1215,6 @@
           "selected_periods_only_enabled": "Online-Buchungen nur in den gewählten Zeiträumen aktivieren",
           "selected_spots_only_enabled": "Online-Buchungen nur für die gewählten Plätze aktivieren",
           "view_spots": "Plätze anzeigen",
-          "spots": {
-            "title": "Plätze",
-            "choose": "Auswählen"
-          },
           "half_day_enabled": "Halbtagesbuchung aktivieren",
           "morning": "Vormittag",
           "afternoon": "Nachmittag",
@@ -1826,13 +2004,44 @@
               "sharing_settings_updated": "Sharing-Einstellungen geändert",
               "sharing_credit_adjusted": "Sharing-Guthaben geändert",
               "reservations_exported": "Buchungen exportiert",
-              "entrance_added": "Eintritt gemeldet"
+              "entrance_added": "Eintritt gemeldet",
+              "group_payment_link_created": "Zahlungslink der Gruppe erstellt",
+              "reservation_extra_added": "Extra hinzugefügt",
+              "reservation_extra_updated": "Extra geändert",
+              "reservation_extra_deleted": "Extra gelöscht"
             },
             "payment": {
               "payment_recorded": "Zahlung erfasst",
               "payment_voided": "Zahlung storniert",
               "payments_refunded": "Zahlungen erstattet",
-              "payments_transferred": "Zahlungen übertragen"
+              "payments_transferred": "Zahlungen übertragen",
+              "payment_updated": "Zahlung geändert",
+              "payments_deleted_with_reservation": "Zahlungen mit der Buchung gelöscht",
+              "transactions_exported": "Transaktionen exportiert",
+              "reminder_created": "Zahlungserinnerung hinzugefügt",
+              "reminder_updated": "Zahlungserinnerung geändert",
+              "reminder_deleted": "Zahlungserinnerung gelöscht",
+              "prepaid_card_opened": "Prepaid-Karte erstellt",
+              "prepaid_card_topped_up": "Prepaid-Karte aufgeladen",
+              "prepaid_card_charged": "Prepaid-Karte belastet",
+              "prepaid_card_charge_reversed": "Prepaid-Belastung storniert",
+              "prepaid_card_deleted": "Prepaid-Karte gelöscht",
+              "prepaid_card_sent": "Prepaid-Karte gesendet",
+              "settings_saved": "Zahlungseinstellungen geändert",
+              "stripe_account_connected": "Stripe-Konto verbunden",
+              "stripe_account_disconnected": "Stripe-Konto getrennt",
+              "online_payment_received": "Online-Zahlung erhalten",
+              "online_payment_captured": "Online-Zahlung eingezogen",
+              "online_payment_released": "Online-Zahlung storniert",
+              "guarantee_hold_failed": "Kartenreservierung fehlgeschlagen",
+              "payment_requested": "Zahlung beim Kunden angefordert",
+              "entry_refunded": "Zahlung erstattet",
+              "online_refund_failed": "Online-Erstattung fehlgeschlagen",
+              "external_refund_imported": "Stripe-Erstattung erfasst",
+              "payment_link_created": "Zahlungslink erstellt",
+              "payment_link_resent": "Zahlungslink erneut gesendet",
+              "payment_links_deleted": "Zahlungslink gelöscht",
+              "payment_link_expired": "Zahlungslink abgelaufen"
             },
             "cash": {
               "pre_bill_printed": "Zwischenrechnung gedruckt",
@@ -2772,6 +2981,10 @@
           "confirm": "Speichern"
         }
       }
+    },
+    "map_spots_popup": {
+      "title": "Plätze",
+      "choose": "Auswählen"
     }
   },
   "home": {

@@ -5,10 +5,19 @@
     <app-filled-select
       [label]="key + '.code' | translate"
       [options]="options()"
-      [disabled]="isLoading()"
+      [disabled]="isLoading() || writtenCode() !== null"
       [error]="codes.loadError()"
-      [(value)]="choice"
+      [value]="writtenCode() === null ? choice() : null"
+      (valueChange)="choice.set($event)"
       (openRequest)="codes.retry()"
+    />
+    <app-filled-text-field
+      [label]="key + '.written_code' | translate"
+      [isCodeField]="true"
+      [maxLength]="maxCodeLength"
+      [disabled]="isLoading()"
+      autocomplete="off"
+      [(value)]="codeText"
     />
     @if (error(); as error) {
       <p class="reservation__discount__code__popup__error">{{ error }}</p>

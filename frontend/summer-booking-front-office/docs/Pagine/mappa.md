@@ -234,8 +234,9 @@ Rotta `/beachmap` · vista `views/beachmap/` (`Beachmap`, `app-beachmap`). È la
 - Poi, in ordine: "Cosa vuoi fare?" (bordo blu), "Apri prenotazione →", il cliente (`customer.fullName`, «—» se manca)
   con "Scheda cliente →", "Segnala ingresso" (bordo blu); un riquadro per ogni riga della prenotazione (`lines`), con
   Dal / al e il calendario, le Convenzioni in un campo in sola lettura, "Postazione: 91" e il Pacchetto con gli articoli
-  aggiunti ("+ 1 sdraio"); un riquadro per ogni tipo di servizio che ha righe (Servizi bar; Servizi, anche quelli a
-  prezzo automatico; Servizi orari con durata e fascia, come "1h - 14:00 / 15:00"), con il giorno sotto ogni servizio;
+  aggiunti ("+ 1 sdraio"; `lines[].amount` è il prezzo del pacchetto senza di loro); un riquadro per ogni tipo di
+  servizio che ha righe (Servizi bar; Servizi, anche quelli a prezzo automatico; Servizi orari con durata e fascia, come
+  "1h - 14:00 / 15:00"), con il giorno sotto ogni servizio;
   le note (in sola lettura) con sotto, a fine riga, "Ultima modifica: 02/06/2026, ore 15:30, Luca Verdi"
   (`noteUpdatedAt`, nel fuso del browser, e `noteUpdatedByName`); fra due linee Saldo finale (`total`), Acconto
   (`deposit`) e Resta da pagare (`balanceDue`); il Gruppo con il nome e sotto il numero di prenotazioni; dopo una linea

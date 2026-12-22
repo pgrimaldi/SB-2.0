@@ -23,6 +23,7 @@ import { BulkResult } from '../../../entities/shared/bulk-result';
 import { isAuthorized, isMockPassword, unauthorized } from '../auth/auth.mock';
 import { MockFieldError, problem } from '../errors/problem.mock';
 import { DEMO_PROPERTY } from '../properties/properties.mock';
+import { removeCancellationVoucher } from '../vouchers/vouchers.mock';
 
 export type ReservationRow = Omit<ExistingBookingItem, 'isTrashed'> & { propertyId: number };
 
@@ -243,6 +244,14 @@ export const trashedBookings = new Set<string>([
 /** In the trash for more than 30 days: it cannot be restored. */
 const EXPIRED_BOOKING = '0b6f1c2e-3a4d-4e5f-8a9b-1c2d3e4f5a19';
 
+/** Cancelled with a voucher that the customer has already used: it cannot be restored. */
+const USED_VOUCHER_BOOKING = '0b6f1c2e-3a4d-4e5f-8a9b-1c2d3e4f5a18';
+
+const RESTORE_FAILURES: Partial<Record<string, ApiErrorCode>> = {
+  [EXPIRED_BOOKING]: ApiErrorCode.BookingRestoreWindowExpired,
+  [USED_VOUCHER_BOOKING]: ApiErrorCode.BookingVoucherAlreadyUsed,
+};
+
 const RESERVATION_KIND_FIELD = 'reservationKind' satisfies keyof ExistingBookingItem;
 const RESERVATION_STATUS_FIELD = 'reservationStatus' satisfies keyof ExistingBookingItem;
 const SORT_FIELDS = [
@@ -431,9 +440,10 @@ export const restoreBookingItemMock = (
   request: HttpRequest<unknown>,
 ): Observable<HttpEvent<unknown>> =>
   isAuthorized(request)
-    ? bulkResult(request, true, ApiErrorCode.BookingReservationNotInTrash, (id) =>
-        trashedBookings.delete(id),
-      )
+    ? bulkResult(request, true, ApiErrorCode.BookingReservationNotInTrash, (id) => {
+        trashedBookings.delete(id);
+        removeCancellationVoucher(id);
+      })
     : unauthorized(request);
 
 /** `POST /api/booking/trash/purge` with `{ ids }`: deletes the bookings in the trash for good. */
@@ -492,8 +502,8 @@ export function bulkResult(
     );
     const code = !isKnown
       ? missing
-      : request.url.endsWith('/restore') && id === EXPIRED_BOOKING
-        ? ApiErrorCode.BookingRestoreWindowExpired
+      : request.url.endsWith('/restore')
+        ? RESTORE_FAILURES[id]
         : null;
     if (code) {
       body.failed.push({ id, code });
@@ -537,6 +547,20 @@ function sortValue(
 }
 
 /** What the table does not show but the search and the filters look at: invented from the row. */
+export function customerEmailOf(row: ReservationRow): string | null {
+  const index = RESERVATIONS.indexOf(row);
+  return row.customerName && index % 5 !== 1
+    ? `cliente${String(index + 1).padStart(2, '0')}@example.com`
+    : null;
+}
+
+/** Several bookings have the same spots, so that "Storico" has something to show. */
+const SPOT_QUANTITY = 5;
+
+export function spotNumberOf(row: ReservationRow): number {
+  return (RESERVATIONS.indexOf(row) % SPOT_QUANTITY) + 1;
+}
+
 export function hiddenDataOf(row: ReservationRow): {
   bookingNumber: string;
   texts: (string | null)[];
@@ -549,9 +573,9 @@ export function hiddenDataOf(row: ReservationRow): {
   return {
     bookingNumber: `2026-00${number}`,
     texts: [
-      row.customerName ? `cliente${number}@example.com` : null,
+      customerEmailOf(row),
       row.customerName ? `34011122${number}` : null,
-      row.reservationKind === ReservationKind.Spot ? `A${index + 1}` : null,
+      row.reservationKind === ReservationKind.Spot ? `A${spotNumberOf(row)}` : null,
     ],
     idAgreementPartner:
       AFFILIATED_HOTELS.find(({ value }) => value === row.agreementName)?.id ?? null,

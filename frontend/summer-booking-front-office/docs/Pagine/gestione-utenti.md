@@ -109,6 +109,8 @@ Rotta `/settings/user-management`, vista `views/settings/user-management/` (`Use
   il backend ordina per codice, e i nomi tradotti sembrerebbero in disordine.
   Azione è il codice del backend tradotto con `management.settings.user_management.logs.actions.<modulo>.<azione>`, o il
   codice stesso se manca la traduzione.
+- Nome completo, Azione e Data e ora hanno una larghezza minima (`minWidth`): ogni azione si legge intera, su una riga,
+  in tutte e 7 le lingue. Sotto i 1280px di larghezza, sul telefono e sul tablet, la tabella scorre di lato.
 - La ricerca accetta al massimo 100 caratteri, come in tutte le tabelle e come il backend del registro.
 
 ### Periodo
@@ -137,7 +139,7 @@ Rotta `/settings/user-management`, vista `views/settings/user-management/` (`Use
 - `app-audit-log-filters-popup` (`components/management/settings/user-management/audit-log-filters-popup/`), copia di
   quello del Database: Azione e Utente a scelta multipla, Annulla / Applica. Largo 48rem, Azione più larga di Utente.
   Annulla e la X chiedono prima di perdere le scelte cambiate.
-- Le azioni sono le 151 del catalogo `AUDIT_ACTIONS`
+- Le azioni sono le 182 del catalogo `AUDIT_ACTIONS`
   (`components/management/settings/user-management/audit-actions.ts`): i codici che il backend scrive nel registro dello
   stabilimento (`AuditActionCodes`, categorie operatore e sicurezza: `identity.*`, `catalog.*`, `booking.*`,
   `payment.*`, `audit.*`), con un'icona `UserManagement_Action<Nome>.svg` o `GeneralIcon_CalendarFilled.svg` scelta per

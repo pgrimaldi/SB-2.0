@@ -4,6 +4,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Observable, map, switchMap } from 'rxjs';
 import { AuthBehaviour } from '../../../../behaviours/auth/auth.behaviour';
 import { DateLanguageBehaviour } from '../../../../behaviours/i18n/date-language.behaviour';
+import { COLUMN_MIN_WIDTHS } from '../../../../components/management/column-min-widths';
 import { DeleteItemsPopup } from '../../../../components/management/delete-items-popup/delete-items-popup';
 import { BarServiceAddItemPanel } from '../../../../components/management/settings/services/bar-service-add-item-panel/bar-service-add-item-panel';
 import { BarServiceEditItemPanel } from '../../../../components/management/settings/services/bar-service-edit-item-panel/bar-service-edit-item-panel';
@@ -128,9 +129,19 @@ export class ServicesBar {
     { initialValue: { service: '', category: '', price: '' } },
   );
   protected readonly columns = computed<readonly TableColumn<BarServiceRow>[]>(() => [
-    { field: 'serviceName', header: this.headers().service, sortable: true },
-    { field: 'category', header: this.headers().category, sortable: true },
-    { field: 'price', header: this.headers().price, sortable: true },
+    {
+      field: 'serviceName',
+      header: this.headers().service,
+      minWidth: COLUMN_MIN_WIDTHS.itemName,
+      sortable: true,
+    },
+    { field: 'category', header: this.headers().category, minWidth: 9, sortable: true },
+    {
+      field: 'price',
+      header: this.headers().price,
+      minWidth: COLUMN_MIN_WIDTHS.amount,
+      sortable: true,
+    },
   ]);
   protected readonly isReadOnly = inject(PermissionBehaviour).isDenied(Permission.CatalogSettings);
   protected readonly rowActions = standardRowActions<BarServiceRow>(

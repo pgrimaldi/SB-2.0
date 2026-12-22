@@ -13,6 +13,8 @@ import { ReservationCustomer } from '../../../entities/beachmap/reservation-cust
 import { ReservationGroup } from '../../../entities/beachmap/reservation-group';
 import { ReservationLine } from '../../../entities/beachmap/reservation-line';
 import { ReservationService } from '../../../entities/beachmap/reservation-service';
+import { SpotAvailability } from '../../../entities/beachmap/spot-availability';
+import { SpotStay } from '../../../entities/beachmap/spot-stay';
 import { onlyFieldsOf } from '../only-fields-of';
 import { dayOf, timeOf, utcMidnightOf } from './booking-days';
 
@@ -33,6 +35,14 @@ export class BookingMapService {
       this.httpClient.get<MapReservation[]>(`${this.endpoint}/reservations`, options),
     ]).pipe(map(([answer, reservations]) => mapDayOf(answer, reservations)));
   };
+
+  /** Which spots are free in all the days asked (at most 366), in that part of the day. */
+  readonly availability = ({ from, to, dayPart }: SpotStay): Observable<SpotAvailability[]> =>
+    this.httpClient
+      .get<SpotAvailability[]>(`${environment.apiBaseUrl}/booking/availability`, {
+        params: { from: dayOf(from), to: dayOf(to), dayPart },
+      })
+      .pipe(map((answers) => answers.map((answer) => onlyFieldsOf(SpotAvailability, answer))));
 }
 
 function mapDayOf(

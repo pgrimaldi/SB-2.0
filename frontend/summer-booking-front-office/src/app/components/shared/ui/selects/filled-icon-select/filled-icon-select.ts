@@ -15,7 +15,10 @@ import { SelectOption } from '../select/select';
 
 export interface IconSelectOption<K extends string = string> extends SelectOption<K> {
   icon: string;
-  /** After the name in the list, and alone with the icon in the closed select (e.g. `+39`). */
+  /**
+   * After the name in the list, and alone with the icon in the closed select (e.g. `+39`): read from
+   * left to right in every language.
+   */
   shortLabel: string;
 }
 

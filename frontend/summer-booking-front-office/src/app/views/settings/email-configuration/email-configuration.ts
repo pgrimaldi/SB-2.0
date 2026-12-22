@@ -185,7 +185,7 @@ export class EmailConfiguration implements UnsavedChanges, OnDestroy {
 
   protected readonly maskedFields = EMAIL_CONFIGURATION_MASKED_FIELDS;
   protected readonly fieldKeys = EMAIL_CONFIGURATION_FIELD_KEYS;
-  protected readonly sendTestIcon = ['/assets/images/EmailConfiguration_MailSend.svg'] as const;
+  protected readonly sendTestIcon = ['/assets/images/GeneralIcon_MailSend.svg'] as const;
   protected readonly resetIcon = ['/assets/images/GeneralIcon_DeleteWhite.svg'] as const;
   protected readonly closeIcon = ['/assets/images/GeneralIcon_Close.svg'] as const;
   /** [content shown, content hidden]: the eye icons (Eye_close once open, Eye_start at first). */

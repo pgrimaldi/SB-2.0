@@ -1,7 +1,9 @@
-import { HttpErrorResponse } from '@angular/common/http';
+import { Clipboard } from '@angular/cdk/clipboard';
+import { HttpErrorResponse, HttpResponse } from '@angular/common/http';
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MATERIAL_ANIMATIONS, provideNativeDateAdapter } from '@angular/material/core';
+import { Location } from '@angular/common';
 import { provideLocationMocks } from '@angular/common/testing';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -9,20 +11,43 @@ import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { Observable, of, throwError } from 'rxjs';
 import { AuthBehaviour } from '../../../../behaviours/auth/auth.behaviour';
 import { PermissionBehaviour } from '../../../../behaviours/auth/permission.behaviour';
+import { FileDownloadBehaviour } from '../../../../behaviours/files/file-download.behaviour';
 import { Permission } from '../../../../entities/auth/permission';
+import { MapSpot } from '../../../../entities/configuration/map-spot';
 import { Reservation } from '../../../../entities/bookings/reservation';
+import { ReservationDetailAdditional } from '../../../../entities/bookings/reservation-detail-additional';
 import { ReservationDetailAmounts } from '../../../../entities/bookings/reservation-detail-amounts';
 import { ReservationDetailCustomer } from '../../../../entities/bookings/reservation-detail-customer';
 import { ReservationDetailLine } from '../../../../entities/bookings/reservation-detail-line';
 import { SaveReservationRequest } from '../../../../entities/bookings/save-reservation-request';
+import { SpotHistoryItem } from '../../../../entities/bookings/spot-history-item';
 import { AdjustmentType } from '../../../../entities/enums/adjustment-type';
 import { DayPart } from '../../../../entities/enums/day-part';
+import { SpotAvailabilityStatus } from '../../../../entities/enums/spot-availability-status';
 import { ReservationDetailOrigin } from '../../../../entities/enums/reservation-detail-origin';
+import { PaymentMode } from '../../../../entities/enums/payment-mode';
+import { PaymentStatus } from '../../../../entities/enums/payment-status';
 import { ReservationStatus } from '../../../../entities/enums/reservation-status';
+import { SplitMode } from '../../../../entities/enums/split-mode';
 import { ApiErrorCode } from '../../../../entities/errors/api-error-codes';
+import { CancellationVoucher } from '../../../../entities/bookings/cancellation-voucher';
+import { DeleteReservationsResult } from '../../../../entities/bookings/delete-reservations-result';
 import { RenewResult } from '../../../../entities/bookings/renew-result';
+import { ComboboxItem } from '../../../../entities/combobox/combobox-item';
+import { Page } from '../../../../entities/pagination/page';
+import { BathhouseSelectedGeneralInformation } from '../../../../entities/settings/bathhouse-configuration/bathhouse-selected-general-information';
+import { MapLayout } from '../../../../entities/settings/map-configuration/map-layout';
+import { BookingMapService } from '../../../../services/api/booking/booking-map.service';
 import { ReservationsService } from '../../../../services/api/booking/reservations.service';
-import { RESERVATIONS_URL, RESERVATION_ORIGIN_STATE } from '../../bookings-pages';
+import { CatalogService } from '../../../../services/api/catalog/catalog.service';
+import { MapService } from '../../../../services/api/catalog/map.service';
+import { NotificationService } from '../../../../services/api/notification/notification.service';
+import {
+  NEW_RESERVATION,
+  RESERVATIONS_URL,
+  RESERVATION_ORIGIN_STATE,
+  RESERVATION_SOURCE_STATE,
+} from '../../bookings-pages';
 import { ReservationDetail } from './reservation-detail';
 
 const ID_RESERVATION = 'r1';
@@ -44,7 +69,7 @@ const BOOKING: Reservation = {
     phoneCountryCode: '+39',
     phone: '3401112223',
   },
-  amounts: { ...new ReservationDetailAmounts(), subtotal: 150, total: 150 },
+  amounts: { ...new ReservationDetailAmounts(), subtotal: 150, total: 150, balanceDue: 150 },
   lines: [
     {
       ...new ReservationDetailLine(),
@@ -64,8 +89,14 @@ const BOOKING: Reservation = {
 @Component({ template: '' })
 class ReservationsPage {}
 
-/** The items of "Cosa vuoi fare?" after Check-In and Check-Out, always on. */
-const OTHER_ACTIONS_ON = Array<boolean>(12).fill(false);
+/** The place of "Dividi conto" in "Cosa vuoi fare?": off for `BOOKING`, which has one spot. */
+const SPLIT_BILL = 6;
+const HISTORY = 11;
+const PRINT = 10;
+const SEND_PAYMENT = 5;
+const SEND_SUMMARY = 4;
+/** The items of "Cosa vuoi fare?" after Check-In and Check-Out: all on, but "Dividi conto". */
+const OTHER_ACTIONS_ON = Array.from({ length: 12 }, (_, index) => index + 2 === SPLIT_BILL);
 
 const refusal = (status: number, code: string) =>
   throwError(() => new HttpErrorResponse({ status, error: { status, code } }));
@@ -104,6 +135,8 @@ async function entranceItemOf(
 
 describe('ReservationDetail', () => {
   const setup = async ({
+    id = ID_RESERVATION,
+    source,
     origin,
     denied = [],
     answer = of({ ...new Reservation(), id: ID_RESERVATION }),
@@ -114,7 +147,16 @@ describe('ReservationDetail', () => {
       ...BOOKING,
       lines: BOOKING.lines.map((line) => ({ ...line, enteredToday: true })),
     }),
+    splitAnswer = of([BOOKING]),
+    historyAnswer = of({ total: 0, rows: [] }),
+    linkAnswer = of(true),
+    bathhouseAnswer = of({
+      ...new BathhouseSelectedGeneralInformation(),
+      bathhouseName: 'Bagno Riva',
+    }),
   }: {
+    id?: string;
+    source?: string;
     origin?: ReservationDetailOrigin;
     denied?: Permission[];
     answer?: Observable<Reservation>;
@@ -122,6 +164,10 @@ describe('ReservationDetail', () => {
     checkInAnswer?: Observable<Reservation>;
     checkOutAnswer?: Observable<Reservation>;
     entranceAnswer?: Observable<Reservation>;
+    splitAnswer?: Observable<Reservation[]>;
+    historyAnswer?: Observable<Page<SpotHistoryItem>>;
+    linkAnswer?: Observable<boolean>;
+    bathhouseAnswer?: Observable<BathhouseSelectedGeneralInformation>;
   } = {}) => {
     // Today among the days of BOOKING.
     vi.useFakeTimers({ toFake: ['Date'] });
@@ -145,7 +191,39 @@ describe('ReservationDetail', () => {
         failed: [],
       }),
     );
-    const deleteReservations = vi.fn(() => of({ succeeded: [ID_RESERVATION], failed: [] }));
+    const deleteReservations = vi.fn((): Observable<DeleteReservationsResult> =>
+      of({ ...new DeleteReservationsResult(), succeeded: [ID_RESERVATION] }),
+    );
+    const splitReservation = vi.fn(() => splitAnswer);
+    const spotHistory = vi.fn(() => historyAnswer);
+    const createPaymentLink = vi.fn(() => linkAnswer);
+    const reservationPdf = vi.fn((): Observable<HttpResponse<Blob>> =>
+      of(new HttpResponse<Blob>()),
+    );
+    const bathhouseConfigurationGeneral = vi.fn(() => bathhouseAnswer);
+    const summaryTemplateCombobox = vi.fn((): Observable<ComboboxItem[]> =>
+      of([
+        { id: 't2', value: 'Preventivo' },
+        { id: 't1', value: 'Default' },
+      ]),
+    );
+    const layout = vi.fn(() =>
+      of({
+        ...new MapLayout(),
+        settings: { ...new MapLayout().settings, rows: 1, columns: 2 },
+        spots: [
+          { ...new MapSpot(), id: 's1', row: 1, column: 1, label: '5', sectorId: 'f1' },
+          { ...new MapSpot(), id: 's2', row: 1, column: 2, label: '6', sectorId: 'f1' },
+        ],
+        sectors: [{ id: 'f1', name: 'Fila 1', sortOrder: 0 }],
+      }),
+    );
+    const availability = vi.fn(() =>
+      of([
+        { spotId: 's1', status: SpotAvailabilityStatus.Occupied },
+        { spotId: 's2', status: SpotAvailabilityStatus.Free },
+      ]),
+    );
     TestBed.configureTestingModule({
       providers: [
         provideTranslateService(),
@@ -167,10 +245,19 @@ describe('ReservationDetail', () => {
             reportEntrance,
             renewReservations,
             deleteReservations,
+            splitReservation,
+            spotHistory,
+            createPaymentLink,
+            reservationPdf,
             agreementPartnerCombobox: () => of([]),
+            discountCombobox: () => of([]),
             discountCodeCombobox: () => of([{ id: 'd1', value: 'PROMO10' }]),
           },
         },
+        { provide: CatalogService, useValue: { bathhouseConfigurationGeneral } },
+        { provide: NotificationService, useValue: { summaryTemplateCombobox } },
+        { provide: MapService, useValue: { layout } },
+        { provide: BookingMapService, useValue: { availability } },
         { provide: AuthBehaviour, useValue: { user: signal({ propertyId: 'p1' }) } },
         {
           provide: PermissionBehaviour,
@@ -179,8 +266,8 @@ describe('ReservationDetail', () => {
       ],
     });
     const harness = await RouterTestingHarness.create();
-    await TestBed.inject(Router).navigateByUrl(`${RESERVATIONS_URL}/${ID_RESERVATION}`, {
-      state: origin && { [RESERVATION_ORIGIN_STATE]: origin },
+    await TestBed.inject(Router).navigateByUrl(`${RESERVATIONS_URL}/${id}`, {
+      state: { [RESERVATION_ORIGIN_STATE]: origin, [RESERVATION_SOURCE_STATE]: source },
     });
     await harness.fixture.whenStable();
     const element: HTMLElement = harness.routeNativeElement!;
@@ -209,6 +296,7 @@ describe('ReservationDetail', () => {
       retry,
       saveButtons,
       chooseAction,
+      availability,
       reservation,
       paymentEntries,
       saveReservation,
@@ -217,6 +305,12 @@ describe('ReservationDetail', () => {
       reportEntrance,
       renewReservations,
       deleteReservations,
+      splitReservation,
+      spotHistory,
+      createPaymentLink,
+      reservationPdf,
+      bathhouseConfigurationGeneral,
+      summaryTemplateCombobox,
     };
   };
 
@@ -264,6 +358,78 @@ describe('ReservationDetail', () => {
 
     expect(gone.element.querySelector('.reservation__detail__error')).not.toBeNull();
     expect(gone.retry()).toBeNull();
+  });
+
+  const newButton = (element: HTMLElement) =>
+    element.querySelector<HTMLButtonElement>('.reservation__detail__toolbar > app-button button')!;
+  const customerOf = (element: HTMLElement) =>
+    [
+      ...element.querySelectorAll<HTMLInputElement>(
+        '.reservation__customer__fields input:not([type="search"])',
+      ),
+    ].map(({ value }) => value);
+
+  it('should open from Nuova prenotazione an empty booking of today with the customer of this one, without reading it again, and choose its spot on the map among the free ones', async () => {
+    const { harness, element, saveButtons, reservation, availability } = await setup({
+      answer: of(BOOKING),
+    });
+    const click = async (button: HTMLButtonElement) => {
+      button.click();
+      await harness.fixture.whenStable();
+    };
+
+    await click(newButton(element));
+    expect(TestBed.inject(Location).path()).toBe(`${RESERVATIONS_URL}/${NEW_RESERVATION}`);
+    expect(reservation).toHaveBeenCalledOnce();
+    expect(customerOf(element)).toEqual(['Anna Neri', '3401112223', 'anna@example.com']);
+    expect(element.querySelector('app-reservation-payments')).toBeNull();
+    expect(element.querySelector('.reservation__detail__entrance')).toBeNull();
+    expect(newButton(element).disabled).toBe(true);
+    expect(element.querySelector<HTMLButtonElement>('app-button-menu button')!.disabled).toBe(true);
+    expect([...saveButtons()].map(({ disabled }) => disabled)).toEqual([false, true, true]);
+
+    await click(element.querySelector<HTMLButtonElement>('.reservation__spot__choose button')!);
+    expect(availability).toHaveBeenCalledExactlyOnceWith({
+      from: '2026-07-15T00:00:00.000Z',
+      to: '2026-07-15T00:00:00.000Z',
+      dayPart: DayPart.FullDay,
+    });
+    const spots = document.querySelectorAll<HTMLButtonElement>('.configuration__grid__spot');
+    expect([...spots].map(({ disabled }) => disabled)).toEqual([true, false]);
+    await click(spots[1]);
+    await click(document.querySelector<HTMLButtonElement>('.map__spots__popup__buttons button')!);
+
+    const page = harness.routeDebugElement!.componentInstance as ReservationDetail;
+    expect(page.hasUnsavedChanges()).toBe(true);
+    await click(element.querySelector<HTMLButtonElement>('.reservation__spot__choose button')!);
+    expect(document.querySelectorAll('.configuration__grid__cell__selected')).toHaveLength(1);
+  });
+
+  it('should read the customer of a new booking again when the page is reloaded, and start without one when it is opened by its address', async () => {
+    const reloaded = await setup({
+      id: NEW_RESERVATION,
+      source: ID_RESERVATION,
+      answer: of(BOOKING),
+    });
+
+    expect(reloaded.reservation).toHaveBeenCalledExactlyOnceWith(ID_RESERVATION);
+    expect(customerOf(reloaded.element)[0]).toBe('Anna Neri');
+
+    TestBed.resetTestingModule();
+    const empty = await setup({ id: NEW_RESERVATION });
+
+    expect(empty.reservation).not.toHaveBeenCalled();
+    expect(customerOf(empty.element)).toEqual(['', '', '']);
+    expect(
+      empty.element.querySelector<HTMLInputElement>('.reservation__customer__fields input')!
+        .disabled,
+    ).toBe(false);
+  });
+
+  it('should keep Nuova prenotazione off without the write permission', async () => {
+    const { element } = await setup({ answer: of(BOOKING), denied: [Permission.BookingsWrite] });
+
+    expect(newButton(element).disabled).toBe(true);
   });
 
   it('should open ready to change and save the whole booking as read, with the changes', async () => {
@@ -322,6 +488,34 @@ describe('ReservationDetail', () => {
     expect(harness.routeDebugElement!.componentInstance.hasUnsavedChanges()).toBe(false);
   });
 
+  it('should keep as it is an additional out of the price list, leaving it out of the save', async () => {
+    const listed = { ...new ReservationDetailAdditional(), priceListId: 'a1', quantity: 1 };
+    const unlisted = { ...new ReservationDetailAdditional(), quantity: 1 };
+    const { harness, element, saveButtons, saveReservation } = await setup({
+      answer: of({
+        ...BOOKING,
+        lines: BOOKING.lines.map((line) => ({ ...line, additionals: [unlisted, listed] })),
+      }),
+    });
+    const [unlistedQuantity, listedQuantity] = element.querySelectorAll<HTMLInputElement>(
+      '.reservation__spot__quantity input',
+    );
+    expect([unlistedQuantity.disabled, listedQuantity.disabled]).toEqual([true, false]);
+
+    listedQuantity.value = '2';
+    listedQuantity.dispatchEvent(new Event('input'));
+    await harness.fixture.whenStable();
+    saveButtons()[1].click();
+    await harness.fixture.whenStable();
+
+    const additionals = [{ priceListId: 'a1', quantity: 2, dates: [] }];
+    expect(saveReservation).toHaveBeenCalledExactlyOnceWith(
+      ID_RESERVATION,
+      expect.objectContaining({ spots: [expect.objectContaining({ additionals })] }),
+      BOOKING.version,
+    );
+  });
+
   it('should switch on Giornaliero when all the spots are on one day, also with a table on another', async () => {
     const day = '2026-07-14T00:00:00.000Z';
     const { element } = await setup({
@@ -338,6 +532,23 @@ describe('ReservationDetail', () => {
 
     expect(daily?.querySelector('[role="switch"]')?.getAttribute('aria-checked')).toBe('true');
   });
+
+  it.each([
+    { mode: PaymentMode.Cash, quantity: 4 },
+    { mode: PaymentMode.OnlineCard, quantity: 5 },
+  ])(
+    'should offer the payment methods chosen by hand, and the one written by the backend only when it is the one of the booking: $quantity with $mode',
+    async ({ mode, quantity }) => {
+      const { harness, element } = await setup({
+        answer: of({ ...BOOKING, amounts: { ...BOOKING.amounts!, prevalentPaymentMode: mode } }),
+      });
+      element.querySelector<HTMLElement>('.reservation__summary__mode mat-select')!.click();
+      await harness.fixture.whenStable();
+
+      expect(document.querySelectorAll('mat-option')).toHaveLength(quantity);
+      expect(document.querySelectorAll('mat-option.mdc-list-item--selected')).toHaveLength(1);
+    },
+  );
 
   it('should go back to the page that opened it after Salva ed esci', async () => {
     const { harness, saveButtons, saveReservation } = await setup({ answer: of(BOOKING) });
@@ -545,6 +756,30 @@ describe('ReservationDetail', () => {
     );
   });
 
+  it('should show the code of the booking from Vedi codice prenotazione and copy it, saying so, or how to copy it by hand', async () => {
+    const { harness, chooseAction } = await setup({
+      answer: of({ ...BOOKING, reservationCode: 'K7P2QXMN' }),
+    });
+    const copy = vi.spyOn(TestBed.inject(Clipboard), 'copy').mockReturnValueOnce(false);
+    const popup = () => document.querySelector<HTMLElement>('.reservation__code__popup')!;
+    const press = async () => {
+      popup().querySelector<HTMLButtonElement>('button')!.click();
+      await harness.fixture.whenStable();
+    };
+    const key = 'management.bookings.reservation_detail.booking_code_popup';
+
+    await chooseAction(3);
+    expect(popup().querySelector('.reservation__code__popup__code')?.textContent).toBe('K7P2QXMN');
+    await press();
+    expect(popup().textContent).toContain(`${key}.copy_failed`);
+    copy.mockReturnValueOnce(true);
+    await press();
+
+    expect(copy).toHaveBeenLastCalledWith('K7P2QXMN');
+    expect(popup().textContent).not.toContain(`${key}.copy_failed`);
+    expect(popup().querySelector('button')?.textContent?.trim()).toBe(`${key}.copied`);
+  });
+
   it('should save from Applica codice sconto only the new code on the booking as read, starting from its code and removing it with Nessun codice', async () => {
     const { harness, chooseAction, saveReservation } = await setup({
       answer: of({ ...BOOKING, amounts: { ...BOOKING.amounts!, discountCode: 'ESTATE10' } }),
@@ -571,6 +806,41 @@ describe('ReservationDetail', () => {
     expect(saveReservation).toHaveBeenCalledWith(
       ID_RESERVATION,
       expect.objectContaining({ discountCode: null, note: 'Prima fila' }),
+      3,
+    );
+  });
+
+  it('should save from Applica codice sconto the code written by hand, without the spaces around it, in place of the choice of the dropdown', async () => {
+    const { harness, chooseAction, saveReservation } = await setup({
+      answer: of({ ...BOOKING, amounts: { ...BOOKING.amounts!, discountCode: 'ESTATE10' } }),
+    });
+    const popup = () => document.querySelector<HTMLElement>('.reservation__discount__code__popup')!;
+    const isDropdownOff = () =>
+      popup().querySelector('mat-select')?.getAttribute('aria-disabled') === 'true';
+    const chosen = () => popup().querySelector('.mat-mdc-select-value')?.textContent?.trim();
+    const write = async (text: string) => {
+      const field = popup().querySelector<HTMLInputElement>('input')!;
+      field.value = text;
+      field.dispatchEvent(new Event('input'));
+      await harness.fixture.whenStable();
+    };
+
+    await chooseAction(7);
+    await write(' V-7KMN2PQR ');
+    expect(isDropdownOff()).toBe(true);
+    expect(chosen()).toBe('');
+    await write('   ');
+    expect(isDropdownOff()).toBe(false);
+    expect(chosen()).toBe('ESTATE10');
+    await write(' V-7KMN2PQR ');
+    popup()
+      .querySelector<HTMLButtonElement>('.reservation__discount__code__popup__buttons button')!
+      .click();
+    await harness.fixture.whenStable();
+
+    expect(saveReservation).toHaveBeenCalledWith(
+      ID_RESERVATION,
+      expect.objectContaining({ discountCode: 'V-7KMN2PQR', note: 'Prima fila' }),
       3,
     );
   });
@@ -663,6 +933,65 @@ describe('ReservationDetail', () => {
     expect(TestBed.inject(Router).url).toBe(RESERVATIONS_URL);
   });
 
+  it('should stay on the booking left without the email of the voucher, and leave only once the voucher is read', async () => {
+    const { harness, chooseAction, deleteReservations } = await setup({ answer: of(BOOKING) });
+    const press = async (selector: string, index: number) => {
+      [...document.querySelectorAll<HTMLButtonElement>(selector)].at(index)!.click();
+      await harness.fixture.whenStable();
+    };
+    deleteReservations.mockReturnValueOnce(
+      of({
+        ...new DeleteReservationsResult(),
+        failed: [{ id: ID_RESERVATION, code: ApiErrorCode.BookingVoucherEmailRequired }],
+      }),
+    );
+    await chooseAction(13);
+    await press('.reservation__cancel__popup__buttons button', -1);
+    await press('.reservation__voucher__emails__popup__buttons button', 0);
+    expect(TestBed.inject(Router).url).toBe(`${RESERVATIONS_URL}/${ID_RESERVATION}`);
+    expect(document.querySelector('.alert__popup')).toBeNull();
+
+    deleteReservations.mockReturnValueOnce(
+      of({
+        ...new DeleteReservationsResult(),
+        succeeded: [ID_RESERVATION],
+        vouchers: [{ ...new CancellationVoucher(), reservationId: ID_RESERVATION, code: 'V-1' }],
+      }),
+    );
+    await chooseAction(13);
+    await press('.reservation__cancel__popup__buttons button', -1);
+    expect(TestBed.inject(Router).url).toBe(`${RESERVATIONS_URL}/${ID_RESERVATION}`);
+    await press('.reservation__vouchers__popup button', -1);
+    expect(TestBed.inject(Router).url).toBe(RESERVATIONS_URL);
+  });
+
+  it('should cancel a paid booking without a refund nor a voucher for who lacks the refund permission', async () => {
+    const { harness, chooseAction, deleteReservations } = await setup({
+      answer: of({ ...BOOKING, paymentStatus: PaymentStatus.Partial }),
+      denied: [Permission.PaymentsRefund],
+    });
+
+    await chooseAction(13);
+    const popup = document.querySelector<HTMLElement>('.reservation__cancel__popup')!;
+    popup
+      .querySelectorAll<HTMLInputElement>('input[type="checkbox"]')
+      .forEach((checkbox) => checkbox.click());
+    await harness.fixture.whenStable();
+    [...popup.querySelectorAll<HTMLButtonElement>('.reservation__cancel__popup__buttons button')]
+      .at(-1)!
+      .click();
+    await harness.fixture.whenStable();
+
+    expect(deleteReservations).toHaveBeenCalledExactlyOnceWith({
+      ids: [ID_RESERVATION],
+      refund: false,
+      voidReceipts: false,
+      voucherPercentage: null,
+      voucherEmails: null,
+      idVoucher: null,
+    });
+  });
+
   it('should keep Rinnova prenotazione and Cancella prenotazione off without their permission', async () => {
     const { chooseAction } = await setup({
       answer: of(BOOKING),
@@ -671,6 +1000,447 @@ describe('ReservationDetail', () => {
 
     const disabled = await chooseAction(null);
     expect([disabled[12], disabled[13]]).toEqual([true, true]);
+  });
+
+  it.each([
+    { booking: 'two spots', spots: ['s1', 's2'], denied: [], isOff: false },
+    { booking: 'one spot in two periods', spots: ['s1', 's1'], denied: [], isOff: true },
+    {
+      booking: 'two spots, without the write permission',
+      spots: ['s1', 's2'],
+      denied: [Permission.BookingsWrite],
+      isOff: true,
+    },
+  ])('should offer Dividi conto only with at least two spots: $booking', async (example) => {
+    const { chooseAction } = await setup({
+      answer: of({
+        ...BOOKING,
+        lines: example.spots.map((spotId, index) => ({
+          ...BOOKING.lines[0],
+          id: `l${index}`,
+          spotId,
+        })),
+      }),
+      denied: example.denied,
+    });
+
+    expect((await chooseAction(null))[SPLIT_BILL]).toBe(example.isOff);
+  });
+
+  /** Prices 200 and 100, so two thirds and one third; 310 to pay with the services, 100 paid. */
+  const TWO_SPOTS: Reservation = {
+    ...BOOKING,
+    amounts: { ...BOOKING.amounts!, total: 310, paid: 100 },
+    lines: [
+      { ...BOOKING.lines[0], amount: 200 },
+      { ...BOOKING.lines[0], id: 'l2', spotId: 's2', amount: 100 },
+    ],
+  };
+  const splitPopup = () => document.querySelector<HTMLElement>('.reservation__split__popup')!;
+  const splitFields = () => [...splitPopup().querySelectorAll<HTMLInputElement>('input')];
+  const splitButton = () =>
+    [
+      ...splitPopup().querySelectorAll<HTMLButtonElement>(
+        '.reservation__split__popup__buttons button',
+      ),
+    ].at(-1)!;
+
+  it('should split the bill in proportion, with the parts the backend gives each spot, then show the bookings made and read the payments again', async () => {
+    const { harness, chooseAction, splitReservation, paymentEntries } = await setup({
+      answer: of(TWO_SPOTS),
+      splitAnswer: of([
+        { ...TWO_SPOTS, bookingNumber: 'LDM-0042', lines: [TWO_SPOTS.lines[0]] },
+        { ...TWO_SPOTS, id: 'r2', bookingNumber: 'LDM-0043', lines: [TWO_SPOTS.lines[1]] },
+      ]),
+    });
+
+    await chooseAction(SPLIT_BILL);
+    expect(splitFields()).toHaveLength(0);
+    for (const amount of ['206,67', '66,67', '103,33', '33,33']) {
+      expect(splitPopup().textContent).toContain(amount);
+    }
+    splitButton().click();
+    await harness.fixture.whenStable();
+
+    expect(splitReservation).toHaveBeenCalledExactlyOnceWith(ID_RESERVATION, {
+      mode: SplitMode.Proportional,
+      shares: null,
+    });
+    expect(
+      [...splitPopup().querySelectorAll('strong')].map(({ textContent }) => textContent),
+    ).toEqual(['LDM-0042', 'LDM-0043']);
+    expect(paymentEntries).toHaveBeenCalledTimes(2);
+  });
+
+  it('should split the bill with the amounts written by hand only when they add up', async () => {
+    const { harness, chooseAction, splitReservation } = await setup({ answer: of(TWO_SPOTS) });
+    const write = async (index: number, value: string) => {
+      const field = splitFields()[index];
+      field.value = value;
+      field.dispatchEvent(new Event('input'));
+      await harness.fixture.whenStable();
+    };
+
+    await chooseAction(SPLIT_BILL);
+    splitPopup()
+      .querySelectorAll<HTMLButtonElement>('.reservation__split__popup__choices button')[1]
+      .click();
+    await harness.fixture.whenStable();
+    await write(0, '300');
+    expect(splitButton().disabled).toBe(true);
+    await write(2, '10');
+    expect(splitButton().disabled).toBe(false);
+    await write(1, '100');
+    expect(splitButton().disabled).toBe(true);
+    await write(3, '');
+    splitButton().click();
+    await harness.fixture.whenStable();
+
+    expect(splitReservation).toHaveBeenCalledExactlyOnceWith(ID_RESERVATION, {
+      mode: SplitMode.Manual,
+      shares: [
+        { spotId: 's1', total: 300, paid: 100 },
+        { spotId: 's2', total: 10, paid: 0 },
+      ],
+    });
+  });
+
+  it('should keep the amounts by hand off without the pricing permission and read the booking again when they changed meanwhile', async () => {
+    const { harness, chooseAction, reservation } = await setup({
+      answer: of(TWO_SPOTS),
+      denied: [Permission.BookingsPricing],
+      splitAnswer: refusal(422, ApiErrorCode.BookingSplitSharesInvalid),
+    });
+
+    await chooseAction(SPLIT_BILL);
+    expect(
+      [
+        ...splitPopup().querySelectorAll<HTMLButtonElement>(
+          '.reservation__split__popup__choices button',
+        ),
+      ].map(({ disabled }) => disabled),
+    ).toEqual([false, true]);
+    splitButton().click();
+    await harness.fixture.whenStable();
+
+    expect(splitPopup().querySelector('.reservation__split__popup__error')).not.toBeNull();
+    expect(reservation).toHaveBeenCalledTimes(2);
+  });
+
+  const historyPopup = () => document.querySelector<HTMLElement>('.spot__history__popup');
+  const HISTORY_PAGE: Page<SpotHistoryItem> = {
+    total: 2,
+    rows: [
+      {
+        ...new SpotHistoryItem(),
+        id: 'r2',
+        status: ReservationStatus.Cancelled,
+        balanceDue: 50,
+      },
+      { ...new SpotHistoryItem(), id: ID_RESERVATION, balanceDue: 150 },
+    ],
+  };
+
+  it('should show the bookings of the first spot from Storico, then those of the spot chosen, and open one in place of this', async () => {
+    const { harness, chooseAction, reservation, spotHistory } = await setup({
+      answer: of(TWO_SPOTS),
+      origin: ReservationDetailOrigin.Beachmap,
+      historyAnswer: of(HISTORY_PAGE),
+    });
+
+    await chooseAction(HISTORY);
+    expect(spotHistory).toHaveBeenLastCalledWith('s1', { page: 1, pageSize: 10 });
+    expect(historyPopup()!.querySelectorAll('tbody tr').length).toBe(2);
+
+    historyPopup()!.querySelector<HTMLElement>('.mat-mdc-select-trigger')!.click();
+    await harness.fixture.whenStable();
+    document.querySelectorAll<HTMLElement>('mat-option')[1].click();
+    await harness.fixture.whenStable();
+    expect(spotHistory).toHaveBeenLastCalledWith('s2', { page: 1, pageSize: 10 });
+
+    historyPopup()!.querySelector<HTMLButtonElement>('tbody button')!.click();
+    await harness.fixture.whenStable();
+    expect(historyPopup()).toBeNull();
+    expect(reservation).toHaveBeenLastCalledWith('r2');
+    expect(TestBed.inject(Location).getState()).toMatchObject({
+      [RESERVATION_ORIGIN_STATE]: ReservationDetailOrigin.Beachmap,
+    });
+  });
+
+  it('should say in Storico that a booking is cancelled in place of its amount due, and offer Apri only on the other bookings', async () => {
+    const { chooseAction } = await setup({
+      answer: of(BOOKING),
+      historyAnswer: of(HISTORY_PAGE),
+    });
+    const translate = TestBed.inject(TranslateService);
+    translate.setTranslation('it', {
+      management: { bookings: { spot_history: { cancelled: 'Annullata' } } },
+    });
+    translate.use('it');
+
+    await chooseAction(HISTORY);
+    const rows = [...historyPopup()!.querySelectorAll('tbody tr')];
+    expect(rows.map((row) => row.querySelectorAll('td')[5].textContent?.trim())).toEqual([
+      'Annullata',
+      expect.stringMatching(/^150,00/),
+    ]);
+    expect(
+      rows.map((row) => row.querySelector('button')!.classList.contains('table__action__hidden')),
+    ).toEqual([false, true]);
+  });
+
+  it('should show the error of Storico in place of its list and read it again with Riprova', async () => {
+    const { harness, chooseAction, spotHistory } = await setup({
+      answer: of(BOOKING),
+      historyAnswer: refusal(500, ApiErrorCode.ServerUnexpected),
+    });
+
+    await chooseAction(HISTORY);
+    expect(historyPopup()).toBeNull();
+    spotHistory.mockReturnValue(of(HISTORY_PAGE));
+    [...document.querySelectorAll<HTMLButtonElement>('.table__error__popup button')]
+      .at(-1)!
+      .click();
+    await harness.fixture.whenStable();
+    expect(historyPopup()!.querySelectorAll('tbody tr').length).toBe(2);
+    expect(historyPopup()!.querySelector('mat-select')).toBeNull();
+  });
+
+  it.each([
+    { reason: 'without a spot', booking: { ...BOOKING, lines: [] }, denied: [] },
+    { reason: 'without the list permission', booking: BOOKING, denied: [Permission.BookingsList] },
+  ])('should keep Storico off $reason', async ({ booking, denied }) => {
+    const { chooseAction } = await setup({ answer: of(booking), denied });
+
+    expect((await chooseAction(null))[HISTORY]).toBe(true);
+  });
+
+  const linkPopup = () => document.querySelector<HTMLElement>('.reservation__payment__link__popup');
+  const linkButtons = () => [
+    ...linkPopup()!.querySelectorAll<HTMLButtonElement>(
+      '.reservation__payment__link__popup__buttons button',
+    ),
+  ];
+  const writeAmount = async (harness: RouterTestingHarness, amount: string) => {
+    const field = linkPopup()!.querySelector<HTMLInputElement>('app-filled-number-field input')!;
+    field.value = amount;
+    field.dispatchEvent(new Event('input'));
+    await harness.fixture.whenStable();
+  };
+
+  it('should send the payment link until the end of tomorrow, for at most what is left to pay, with WhatsApp off', async () => {
+    const { harness, chooseAction, createPaymentLink } = await setup({
+      answer: of({ ...BOOKING, amounts: { ...BOOKING.amounts!, paid: 100, balanceDue: 50 } }),
+    });
+
+    await chooseAction(SEND_PAYMENT);
+    expect(linkButtons().map(({ disabled }) => disabled)).toEqual([true, true]);
+    await writeAmount(harness, '50.01');
+    expect(linkButtons()[0].disabled).toBe(true);
+    await writeAmount(harness, '50');
+    expect(linkButtons().map(({ disabled }) => disabled)).toEqual([false, true]);
+    linkPopup()!.querySelector<HTMLButtonElement>('app-toggle button')!.click();
+    linkButtons()[0].click();
+    await harness.fixture.whenStable();
+
+    expect(createPaymentLink).toHaveBeenCalledExactlyOnceWith(ID_RESERVATION, {
+      amount: 50,
+      expiresAt: new Date(2026, 6, 16, 23, 59).toISOString(),
+      cancelReservationOnExpiry: true,
+      sendEmail: true,
+    });
+    expect(linkPopup()).toBeNull();
+    expect(document.querySelector('.centered__message__popup')).not.toBeNull();
+  });
+
+  it('should keep the payment link open when its email did not leave, to send it again', async () => {
+    const { harness, chooseAction, createPaymentLink } = await setup({
+      answer: of(BOOKING),
+      linkAnswer: of(false),
+    });
+
+    await chooseAction(SEND_PAYMENT);
+    await writeAmount(harness, '20');
+    linkButtons()[0].click();
+    await harness.fixture.whenStable();
+    expect(linkPopup()!.querySelectorAll('.reservation__payment__link__popup__error').length).toBe(
+      1,
+    );
+    linkButtons()[0].click();
+    await harness.fixture.whenStable();
+    expect(createPaymentLink).toHaveBeenCalledTimes(2);
+  });
+
+  it('should read the booking again when less is left to pay than the payment link asks', async () => {
+    const { harness, chooseAction, reservation } = await setup({
+      answer: of(BOOKING),
+      linkAnswer: refusal(422, ApiErrorCode.PaymentLinkOverBalance),
+    });
+
+    await chooseAction(SEND_PAYMENT);
+    await writeAmount(harness, '150');
+    linkButtons()[0].click();
+    await harness.fixture.whenStable();
+    expect(linkPopup()!.querySelector('.reservation__payment__link__popup__error')).not.toBeNull();
+    expect(reservation).toHaveBeenCalledTimes(2);
+  });
+
+  it('should not send the payment link of a booking without an email', async () => {
+    const { harness, chooseAction } = await setup({
+      answer: of({ ...BOOKING, customer: { ...BOOKING.customer!, email: null } }),
+    });
+
+    await chooseAction(SEND_PAYMENT);
+    await writeAmount(harness, '50');
+    expect(linkButtons()[0].disabled).toBe(true);
+    expect(linkPopup()!.querySelector('.reservation__payment__link__popup__note')).not.toBeNull();
+  });
+
+  it.each([
+    {
+      reason: 'with nothing left to pay',
+      booking: { ...BOOKING, amounts: { ...BOOKING.amounts!, balanceDue: 0 } },
+      denied: [],
+    },
+    {
+      reason: 'when it is cancelled',
+      booking: { ...BOOKING, status: ReservationStatus.Cancelled },
+      denied: [],
+    },
+    { reason: 'without its permission', booking: BOOKING, denied: [Permission.PaymentsLinks] },
+  ])('should keep Invia pagamento off $reason', async ({ booking, denied }) => {
+    const { chooseAction } = await setup({ answer: of(booking), denied });
+
+    expect((await chooseAction(null))[SEND_PAYMENT]).toBe(true);
+  });
+
+  it('should show from Stampa the summary of the booking in a new tab, asking first with changes not saved, and close the tab when it fails', async () => {
+    const show = vi.spyOn(FileDownloadBehaviour.prototype, 'show').mockReturnValue();
+    const tab = { close: vi.fn() } as unknown as Window;
+    vi.spyOn(FileDownloadBehaviour.prototype, 'openTab').mockReturnValue(tab);
+    const { harness, element, chooseAction, reservationPdf } = await setup({ answer: of(BOOKING) });
+
+    await chooseAction(PRINT);
+    expect(reservationPdf).toHaveBeenCalledExactlyOnceWith(ID_RESERVATION);
+    expect(show).toHaveBeenCalledExactlyOnceWith(expect.any(HttpResponse), tab);
+
+    const note = element.querySelector('textarea')!;
+    note.value = 'Seconda fila';
+    note.dispatchEvent(new Event('input'));
+    await harness.fixture.whenStable();
+    await chooseAction(PRINT);
+    expect(reservationPdf).toHaveBeenCalledOnce();
+    // A 404 that does not say the booking is gone, e.g. a route not there yet: the changes stay.
+    reservationPdf.mockReturnValue(refusal(404, ApiErrorCode.ServerUnexpected));
+    [...document.querySelectorAll<HTMLButtonElement>('.confirm__popup button')].at(-1)!.click();
+    await harness.fixture.whenStable();
+    expect(reservationPdf).toHaveBeenCalledTimes(2);
+    expect(tab.close).toHaveBeenCalledOnce();
+    expect(document.querySelector('.alert__popup')).not.toBeNull();
+    expect(note.value).toBe('Seconda fila');
+  });
+
+  it('should open the summary in WhatsApp, and read the property again with Riprova', async () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    const { harness, chooseAction, bathhouseConfigurationGeneral } = await setup({
+      answer: of(BOOKING),
+    });
+    bathhouseConfigurationGeneral.mockReturnValueOnce(refusal(500, ApiErrorCode.ServerUnexpected));
+
+    await chooseAction(SEND_SUMMARY);
+    expect(document.querySelector('.reservation__send__summary__popup')).toBeNull();
+    [...document.querySelectorAll<HTMLButtonElement>('.table__error__popup button')]
+      .at(-1)!
+      .click();
+    await harness.fixture.whenStable();
+    const [, , whatsapp] = document.querySelectorAll<HTMLButtonElement>(
+      '.reservation__send__summary__popup__buttons button',
+    );
+    whatsapp.click();
+    expect(open).toHaveBeenCalledExactlyOnceWith(
+      expect.stringMatching(/^https:\/\/wa\.me\/393401112223\?text=.*Bagno%20Riva/),
+      '_blank',
+      'noopener,noreferrer',
+    );
+  });
+
+  it('should choose the first template of the property, and read them again after an error when the dropdown is opened', async () => {
+    const { harness, chooseAction, summaryTemplateCombobox } = await setup({ answer: of(BOOKING) });
+    const select = () =>
+      document.querySelector<HTMLElement>('.reservation__send__summary__popup app-filled-select')!;
+    summaryTemplateCombobox.mockReturnValueOnce(refusal(500, ApiErrorCode.ServerUnexpected));
+
+    await chooseAction(SEND_SUMMARY);
+    expect(select().querySelector('.filled__select__error')).not.toBeNull();
+    select().querySelector<HTMLElement>('mat-select')!.click();
+    await harness.fixture.whenStable();
+    expect(select().querySelector('.filled__select__error')).toBeNull();
+    expect(select().querySelector('.mat-mdc-select-value')!.textContent!.trim()).toBe('Preventivo');
+    expect(summaryTemplateCombobox).toHaveBeenCalledTimes(2);
+  });
+
+  const printPopup = () => document.querySelector<HTMLElement>('.reservation__print__popup');
+  const printButtons = (element: HTMLElement) =>
+    element.querySelectorAll<HTMLButtonElement>(
+      '.reservation__payments__actions:last-child button',
+    );
+  const sheetButtons = () =>
+    [
+      ...printPopup()!.querySelectorAll<HTMLButtonElement>(
+        '.reservation__print__popup__buttons button',
+      ),
+    ].map(({ disabled }) => disabled);
+
+  it('should print the bill with the data of the property, read once, and show the receipt without printing it', async () => {
+    const print = vi.spyOn(window, 'print').mockImplementation(() => undefined);
+    const { harness, element, bathhouseConfigurationGeneral } = await setup({
+      answer: of(BOOKING),
+    });
+
+    printButtons(element)[0].click();
+    await harness.fixture.whenStable();
+    expect(printPopup()!.textContent).toContain('Bagno Riva');
+    expect(sheetButtons()).toEqual([false, true, true]);
+    printPopup()!
+      .querySelector<HTMLButtonElement>('.reservation__print__popup__buttons button')!
+      .click();
+    expect(print).toHaveBeenCalledOnce();
+
+    document.querySelector<HTMLButtonElement>('.popup__frame__close')!.click();
+    await harness.fixture.whenStable();
+    printButtons(element)[1].click();
+    await harness.fixture.whenStable();
+    expect(sheetButtons()).toEqual([true, true, true]);
+    expect(bathhouseConfigurationGeneral).toHaveBeenCalledOnce();
+  });
+
+  it('should say why the data of the property could not be read and read them again with Riprova', async () => {
+    const { harness, element, bathhouseConfigurationGeneral } = await setup({
+      answer: of(BOOKING),
+      bathhouseAnswer: refusal(500, ApiErrorCode.ServerUnexpected),
+    });
+
+    printButtons(element)[0].click();
+    await harness.fixture.whenStable();
+    expect(printPopup()).toBeNull();
+    bathhouseConfigurationGeneral.mockReturnValue(of(new BathhouseSelectedGeneralInformation()));
+    [...document.querySelectorAll<HTMLButtonElement>('.table__error__popup button')]
+      .at(-1)!
+      .click();
+    await harness.fixture.whenStable();
+    expect(printPopup()).not.toBeNull();
+  });
+
+  it.each([
+    { reason: 'without the amounts', booking: { ...BOOKING, amounts: null } },
+    {
+      reason: 'when it is cancelled',
+      booking: { ...BOOKING, status: ReservationStatus.Cancelled },
+    },
+  ])('should not print a booking $reason', async ({ booking }) => {
+    const { element } = await setup({ answer: of(booking) });
+
+    expect([...printButtons(element)].map(({ disabled }) => disabled)).toEqual([true, true]);
   });
 
   it('should keep check-in and check-out off without their permission', async () => {

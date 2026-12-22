@@ -94,8 +94,9 @@ Rotta `/settings/bathhouse-configuration/1` … `/3`, vista `views/settings/bath
   un'unica griglia di sei colonne (`display: contents`), senza ripetere il markup.
 - Dopo un salvataggio riuscito la tab e la cache tengono i valori come li salva il backend: testi senza spazi ai lati e
   un testo vuoto `null`.
-- I campi che il backend restituisce `null` restano vuoti, come un form da compilare. I mock partono con tutti i campi
-  `null`, tranne `isFreeCancellation` (`false`, Cancellazione "Nessuna") e `petPolicy` (`on_request`).
+- I campi che il backend restituisce `null` restano vuoti, come un form da compilare. I mock partono con nome,
+  indirizzo, telefono ed email inventati, che compaiono anche in "Stampa preconto" e "Stampa scontrino", e gli altri
+  campi `null`, tranne `isFreeCancellation` (`false`, Cancellazione "Nessuna") e `petPolicy` (`on_request`).
 
 ## Tab 2 – Servizi
 

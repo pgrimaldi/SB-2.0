@@ -100,10 +100,15 @@
 </section>
 
 <div class="reservation__payments__actions">
-  <app-button [appearance]="ButtonAppearance.Light" [size]="ButtonSize.Small" [disabled]="true">
-    {{ 'management.bookings.reservation_detail.payments.print_bill' | translate }}
-  </app-button>
-  <app-button [appearance]="ButtonAppearance.Light" [size]="ButtonSize.Small" [disabled]="true">
-    {{ 'management.bookings.reservation_detail.payments.print_receipt' | translate }}
-  </app-button>
+  @for (print of prints; track print) {
+    <app-button
+      [appearance]="ButtonAppearance.Light"
+      [size]="ButtonSize.Small"
+      [disabled]="!canPrint() || (loadingPrint() !== null && loadingPrint() !== print)"
+      [isLoading]="loadingPrint() === print"
+      (clicked)="printRequested.emit(print)"
+    >
+      {{ 'management.bookings.reservation_detail.print_popup.titles.' + print | translate }}
+    </app-button>
+  }
 </div>

@@ -1,0 +1,87 @@
+@use '../../../../shared/ui/dialogs/popup' as popup;
+
+@include popup.popup(reservation__split__popup, app-reservation-split-popup);
+
+// Title in the middle, as in every popup; the rest from the start of the line.
+.reservation__split__popup {
+  align-items: stretch;
+  text-align: start;
+}
+
+.reservation__split__popup__title {
+  margin-inline: 1.5rem;
+  text-align: center;
+}
+
+.reservation__split__popup__text {
+  margin-bottom: 0;
+}
+
+// As the labels of the fields.
+.reservation__split__popup__label {
+  color: var(--color__layout__text__soft);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1rem;
+}
+
+.reservation__split__popup__mode {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+// The two ways side by side, as wide as each other; one under the other on phones.
+.reservation__split__popup__choices {
+  --button-padding: 1rem;
+
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+// Many spots scroll inside the popup, which keeps its buttons in sight.
+.reservation__split__popup__table {
+  display: grid;
+  grid-auto-rows: minmax(1.75rem, auto);
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  max-height: 18rem;
+  overflow-y: auto;
+  color: var(--color__main__theme__two);
+  font-size: 0.875rem;
+  line-height: 1.375rem;
+}
+
+.reservation__split__popup__table__amounts {
+  grid-template-columns: minmax(min-content, 1fr) repeat(2, minmax(0, 7.5rem));
+}
+
+.reservation__split__popup__spot {
+  display: flex;
+  flex-direction: column;
+}
+
+.reservation__split__popup__error {
+  margin: 0;
+  color: var(--color__layout__error);
+  font-size: 0.875rem;
+  line-height: 1.375rem;
+}
+
+.reservation__split__popup__buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-top: 0.5rem;
+}
+
+.reservation__split__popup__done {
+  align-self: center;
+}
+
+@media (width < 30rem) {
+  .reservation__split__popup__choices {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

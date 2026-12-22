@@ -780,7 +780,17 @@ const SERVICES: readonly {
   },
 ];
 
-let generalInformation = new BathhouseGeneralInformation();
+/** Invented; they are also at the top of "Stampa preconto" and "Stampa scontrino". */
+let generalInformation: BathhouseGeneralInformation = {
+  ...new BathhouseGeneralInformation(),
+  bathhouseName: 'Bagno Riva',
+  address: 'Via della riva, 1',
+  postalCode: '20002',
+  city: 'Rimini',
+  province: 'RN',
+  phone: '3331111111',
+  email: 'bagnoriva@example.com',
+};
 
 /** Hours before the arrival of the cancellation fees saved on the property, which no page shows. */
 let cancellationPenaltyHours: readonly number[] = [48, 72];
@@ -788,10 +798,10 @@ let idOfferedServices = new Set<number>();
 
 /**
  * `GET /api/catalog/property-info/bathhouse-configuration-general`: the general information of the
- * property of the token, for the tab "Informazioni generali"; all empty until saved, a form to fill
- * in, except `isFreeCancellation` false and `petPolicy` OnRequest, as the backend for a bathhouse
- * without a card. 401 without a valid access token. The version covers all of it, what the save of
- * the tab writes.
+ * property of the token, for the tab "Informazioni generali": name, address and contacts, the rest
+ * empty until saved, except `isFreeCancellation` false and `petPolicy` OnRequest, as the backend for a
+ * bathhouse without a card. 401 without a valid access token. The version covers all of it, what the
+ * save of the tab writes.
  */
 export const bathhouseConfigurationGeneralMock = (
   request: HttpRequest<unknown>,
@@ -4178,7 +4188,7 @@ function withTimeSlotsInOrder(day: TableServiceAvailabilityDay): TableServiceAva
 
 /**
  * The choices among the values of their enums; the tables or the seats, as chosen; the quantities in
- * their limits; with a deposit, its percentage or its amount; the availabilities with their days.
+ * their limits; with a deposit, its amount in euros; the availabilities with their days.
  */
 function tableServiceErrors(body: CreateTableServiceBody): MockFieldError[] {
   const errors: MockFieldError[] = [];
@@ -4236,20 +4246,13 @@ function tableServiceErrors(body: CreateTableServiceBody): MockFieldError[] {
     add('availabilities', ApiErrorCode.ValidationInvalid);
   }
   if (body.bookingPayment === TableServiceBookingPayment.Deposit) {
-    const deposit = body.depositPercentage;
-    if (body.depositAmount != null && deposit != null) {
-      add('depositAmount', ApiErrorCode.ValidationInvalid);
-    } else if (body.depositAmount != null && body.depositAmount <= 0) {
-      add('depositAmount', ApiErrorCode.ValidationOutOfRange);
+    if (body.depositPercentage != null) {
+      add('depositPercentage', ApiErrorCode.ValidationTableDepositPercentageNotAllowed);
     }
-    if (deposit == null && body.depositAmount == null) {
-      add('depositPercentage', ApiErrorCode.ValidationRequired);
-    } else if (deposit != null && !(deposit > 0 && deposit <= 100)) {
-      errors.push({
-        field: 'depositPercentage',
-        code: ApiErrorCode.ValidationOutOfRange,
-        args: { from: 0, to: 100 },
-      });
+    if (body.depositAmount == null) {
+      add('depositAmount', ApiErrorCode.ValidationRequired);
+    } else if (body.depositAmount <= 0) {
+      add('depositAmount', ApiErrorCode.ValidationOutOfRange);
     }
   }
   (body.availabilities ?? []).forEach(({ dateFrom, dateTo, days }, index) => {

@@ -9,8 +9,10 @@ import { MapReservation } from '../../../entities/beachmap/map-reservation';
 import { ReservationAdditional } from '../../../entities/beachmap/reservation-additional';
 import { ReservationLine } from '../../../entities/beachmap/reservation-line';
 import { ReservationService } from '../../../entities/beachmap/reservation-service';
+import { SpotAvailability } from '../../../entities/beachmap/spot-availability';
 import { DayPart } from '../../../entities/enums/day-part';
 import { HttpMethod } from '../../../entities/enums/http-method';
+import { SpotAvailabilityStatus } from '../../../entities/enums/spot-availability-status';
 import { MapOccupantKind } from '../../../entities/enums/map-occupant-kind';
 import { BookingMapService } from './booking-map.service';
 
@@ -131,5 +133,30 @@ describe('BookingMapService', () => {
       },
       { ...new MapDay(), date: '2027-07-16T00:00:00.000Z' },
     ]);
+  });
+
+  it('should ask which spots are free with the days alone and give back only the known fields', () => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    const controller = TestBed.inject(HttpTestingController);
+    let answer: SpotAvailability[] | undefined;
+
+    TestBed.inject(BookingMapService)
+      .availability({
+        from: '2027-07-15T00:00:00.000Z',
+        to: '2027-07-17T00:00:00.000Z',
+        dayPart: DayPart.Afternoon,
+      })
+      .subscribe((read) => (answer = read));
+
+    const call = controller.expectOne(
+      ({ method, url }) =>
+        method === HttpMethod.Get && url === `${environment.apiBaseUrl}/booking/availability`,
+    );
+    expect(call.request.params.toString()).toBe('from=2027-07-15&to=2027-07-17&dayPart=afternoon');
+    call.flush([{ spotId: 's1', status: 'occupied', busyDays: ['2027-07-16'] }]);
+    controller.verify();
+    expect(answer).toEqual([{ spotId: 's1', status: SpotAvailabilityStatus.Occupied }]);
   });
 });

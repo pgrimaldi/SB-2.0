@@ -14,7 +14,13 @@ della consegna.
   della build: se fallisce non si pubblica nulla.
 - Altri comandi standard: `npm run build:dev`, `npm run build:prod` quando pertinente, `npm run test:ci`,
   `npm run lint` (le regole del lint: vedi `architettura.md`).
-- `npm audit` non è nella verifica: è un punto ancora da decidere.
+- `npm run check:dependencies` (`npm audit --omit=dev --audit-level=high`) controlla le librerie che finiscono nel sito:
+  fallisce se una ha una vulnerabilità nota alta o critica. La pipeline (`buildspec.yml`) lo esegue prima di
+  `npm run verify`, e se fallisce non si pubblica nulla. Gli strumenti di sviluppo non bloccano: si guardano con
+  `npm audit`. Se fallisce si aggiorna la libreria seguendo `architettura.md`, "Dipendenze".
+- Su GitHub il workflow **Frontend CI** (`.github/workflows/frontend-ci.yml`) esegue `check:dependencies` e `verify` a
+  ogni push su `dev` e `main` e a ogni pull request che tocca `frontend/`. Segnala l'errore sul commit, non pubblica e
+  non blocca le pubblicazioni. I test girano su Linux e in UTC: quelli sulle date non dipendono dal fuso del computer.
 
 ## Cosa si testa
 
@@ -23,6 +29,18 @@ della consegna.
   propri di Material. La grafica si controlla a mano durante lo sviluppo e, una volta pulita, non si ritesta.
 - Niente test ripetuti: un comportamento si prova in un solo test.
 - I test di una pagina si scrivono quando la pagina è finita.
+
+## Prova nel browser
+
+- Ogni funzionalità aggiunta o cambiata si prova **sempre** anche nel browser, oltre ai test automatici: un test verde
+  o la lettura del codice non bastano.
+- Si provano tutti i suoi casi, non solo quello riuscito: gli errori del backend (per esempio il rinnovo senza le date
+  della prossima stagione), i dati che mancano, i permessi, una o più righe scelte.
+- Se i dati dei mock non arrivano a un caso, ci si arriva dall'app (per esempio rinnovando due volte la stessa
+  prenotazione), passando da una pagina all'altra con i link: ricaricare rimette i mock com'erano. Se dall'app non si
+  può, si finge la risposta dalla console del browser, senza cambiare i file.
+- Un caso non provato nel browser si dichiara nel resoconto, con il motivo.
+- Come si fa (porta, sessione finta, misure, lingue, pulizia): vedi `CLAUDE.md`, "Verifica nel browser".
 
 ## Test indipendenti fra loro
 
