@@ -18,6 +18,7 @@ della pagina Database (Impostazioni → Database) ha la sua `reservation-list`, 
 | 1 | POST | `/api/booking/reservations/booking-list`, `/api/booking/reservations/export-booking-list` | I cinque filtri del popup Filtri che mancano: `paymentStatus`, `seasonalBooking`, `idAffiliatedHotel`, `idGroup` e `voucherBooking` |
 | 4 | POST | `/api/booking/reservations/bulk-delete` | Un campo in più nella richiesta, `idVoucher`: il voucher scelto fra quelli esistenti, al posto di `voucherPercentage`. Uno in più nella risposta, `pendingRefunds`: quanto resta da restituire a mano di ogni prenotazione |
 | 5 | POST | `/api/catalog/discounts/discount-combobox` | Nuova: gli sconti e i voucher della pagina Sconti e voucher, senza quelli dati con le cancellazioni, per la tendina del voucher nel popup del cestino |
+| 6 | POST | `/api/booking/reservations/booking-list`, `/api/booking/reservations/export-booking-list` | Le prenotazioni annullate: un campo in più nella riga, `reservationStatus`, `balanceDue` `null`, il loro posto negli ordinamenti, il valore `cancelled` del filtro `paymentStatus`, "Annullata" nel file |
 
 ## Scelte che l'agente chiede allo sviluppatore
 
@@ -27,6 +28,9 @@ della pagina Database (Impostazioni → Database) ha la sua `reservation-list`, 
   e con `voucherEmails` per chi non ha l'indirizzo), cosa c'è per lui in `vouchers` della risposta e se
   `DELETE /api/booking/reservations/{id}` (`Endpoints.cs:338`) deve avere `idVoucher` li decide lo sviluppatore. Il
   frontend usa solo `bulk-delete` e mostra il messaggio del `code` di ogni errore.
+- Per la sezione 6: `ReservationTableFilter` e `FilterTable` servono sia `booking-list` sia `reservation-list`. Come far
+  valere solo per `booking-list` il valore `cancelled` del filtro `paymentStatus` e la regola degli altri tre lo decide
+  lo sviluppatore; `reservation-list` resta com'è.
 
 L'agente chiede allo sviluppatore anche ogni altra cosa interna al backend che questo documento non fissa.
 
@@ -93,23 +97,28 @@ L'agente chiede allo sviluppatore anche ogni altra cosa interna al backend che q
 
 | Campo | Tipo | Regola |
 |---|---|---|
-| `filters` | array | Oltre a quelli di oggi, `paymentStatus`, `seasonalBooking`, `idAffiliatedHotel`, `idGroup` e `voucherBooking`, ognuno al massimo una volta e senza valori ripetuti. Un solo valore per `seasonalBooking` e `voucherBooking`, `yes` o `no`; da uno a tre per `paymentStatus`: `unpaid`, `partial` e/o `paid`; uno o più UUID per `idAffiliatedHotel` e `idGroup` (regole qui sotto). I filtri valgono tutti insieme, e insieme al periodo e alla ricerca |
+| `filters` | array | Oltre a quelli di oggi, `paymentStatus`, `seasonalBooking`, `idAffiliatedHotel`, `idGroup` e `voucherBooking`, ognuno al massimo una volta e senza valori ripetuti. Un solo valore per `seasonalBooking` e `voucherBooking`, `yes` o `no`; da uno a quattro per `paymentStatus`: `unpaid`, `partial`, `paid` e/o `cancelled`; uno o più UUID per `idAffiliatedHotel` e `idGroup` (regole qui sotto). I filtri valgono tutti insieme, e insieme al periodo e alla ricerca |
 
-Il filtro `paymentStatus` è la tendina "Stato pagamento" del popup Filtri, a più scelte. Ogni prenotazione ha uno solo
-dei tre stati, con la stessa regola del campo `paymentStatus` della risposta (`PaymentStatusOf`,
+Il filtro `paymentStatus` è la tendina "Stato pagamento" del popup Filtri, a più scelte, con le stesse voci della
+colonna Stato. `cancelled` tiene le prenotazioni annullate, qualunque sia il pagamento (sezione 6). Gli altri tre
+tengono solo le non annullate, con la stessa regola del campo `paymentStatus` della risposta (`PaymentStatusOf`,
 `Module.Booking/Application/Services/ReservationService.cs:549-550`) e del filtro `paymentStatus` di `reservation-list`
-(`ReservationRepository.cs:521-529`). Con più valori la lista ha le prenotazioni di ognuno; senza il filtro, o con
-tutti e tre i valori, ha tutte le prenotazioni.
+(`ReservationRepository.cs:521-529`). Ogni prenotazione ha così uno solo dei quattro valori. Con più valori la lista ha
+le prenotazioni di ognuno; senza il filtro, o con tutti e quattro i valori, ha tutte le prenotazioni.
 
 | Valore | Voce della tendina | Prenotazioni |
 |---|---|---|
-| `unpaid` | In attesa di pagamento | Niente pagato e totale maggiore di 0 |
-| `partial` | Pagato parzialmente | Qualcosa pagato e ancora qualcosa da incassare |
-| `paid` | Pagato totalmente | Niente da incassare, comprese quelle con totale 0 |
+| `unpaid` | In attesa di pagamento | Non annullate, niente pagato e totale maggiore di 0 |
+| `partial` | Pagato parzialmente | Non annullate, qualcosa pagato e ancora qualcosa da incassare |
+| `paid` | Pagato totalmente | Non annullate, niente da incassare, comprese quelle con totale 0 |
+| `cancelled` | Annullata | Annullate (`Status` `Cancelled`), pagate o no |
 
-I valori sono quelli che il frontend ha nell'enum `PaymentStatusFilter`, gli stessi di `reservation-list`
-(`PaymentStatuses`, `Module.Booking/Domain/BookingCodes.cs:53-60`). Un valore diverso da questi tre o ripetuto dà 400
-`validation.invalid` su `filters`.
+I valori sono quelli che il frontend ha nell'enum `BookingPaymentFilter`: i tre di `reservation-list`
+(`PaymentStatuses`, `Module.Booking/Domain/BookingCodes.cs:53-60`) più `cancelled`, che vale solo per `booking-list` ed
+`export-booking-list`. Oggi `ReservationTableFilters.AreValid` controlla i filtri delle due tabelle e del cestino con lo
+stesso elenco, `PaymentStatuses.All` (`ReservationValidators.cs:447`), che serve anche a `GET /api/booking/reservations`
+(`ReservationValidators.cs:29`): queste altre API devono continuare a rifiutare `cancelled`. Un valore diverso da questi
+quattro o ripetuto dà 400 `validation.invalid` su `filters`.
 
 Il filtro `seasonalBooking` è la tendina "Prenotazioni stagionali" del popup Filtri, a scelta singola: `yes` tiene le
 prenotazioni stagionali (`Reservation.HasSeasonalPass` `true`, `Reservation.cs:31`), `no` le altre, comprese quelle di
@@ -289,6 +298,106 @@ Nell'ordine comune (punto 2.12):
 | 403 | `catalog.property_required` | Token senza stabilimento (`CurrentProperty.cs:23`) |
 | 404 | `catalog.property_not_found` | Lo stabilimento del token non c'è più (`CurrentProperty.cs:34`) |
 
+## 6. Prenotazioni annullate in `booking-list` ed `export-booking-list`
+
+### Com'è oggi
+
+- Una prenotazione annullata dal gestore va nel cestino e dalla tabella sparisce. Le altre annullate restano nella
+  tabella: `FilterTable` parte da `_db.Reservations` (`ReservationRepository.cs:465-470`), che esclude solo quelle con
+  `DeletedAt`. Sono quelle passate da `Reservation.Cancel` (`Reservation.cs:193-206`): annullate dal cliente
+  (`CustomerArea.cs:205`), rifiutate, scadute o non pagate (`OnlineBookingService.cs:329`, `:361`, `:441`, `:458` e
+  `:476`), annullate perché la postazione è stata tolta dalla mappa (`MapResetHandler.cs:50`). Più quelle importate già
+  annullate dal vecchio gestionale.
+- La riga non lo dice: `BookingListRowDto` (`ReservationDtos.cs:178-180`) ha lo stato del pagamento ma non quello della
+  prenotazione, che `reservation-list` ha già in `reservationStatus` (`ReservationRowDto`,
+  `ReservationDtos.cs:168-170`).
+- Il gestore le vede quindi "In attesa di pagamento", con un importo da incassare: per esempio una prenotazione
+  annullata da 1.800 € mai pagata ha `paymentStatus` `unpaid` e `balanceDue` 1800, ed esce così anche nei file di
+  "Esporta" e "Stampa".
+
+### Cosa ci serve
+
+- Le annullate **restano nella tabella** e si riconoscono: la colonna Stato scrive "Annullata" al posto dello stato del
+  pagamento e Da incassare resta vuota.
+- `reservationStatus`: campo nuovo in ogni riga di `booking-list`, con lo stesso nome e gli stessi valori di
+  `reservation-list` (`Codes.Of(r.Status)`, come in `ReservationService.cs:247`).
+- `balanceDue` `null` per le annullate: non c'è niente da incassare. Il totale resta. La riga nasce in
+  `BookingListService.Row` (`BookingListService.cs:113-121`), usata sia dalla tabella (`:58`) sia dal file (`:82`).
+- `paymentStatus` resta com'è, **anche per le annullate**: dice quanto è stato pagato, e il popup del cestino lo usa per
+  proporre il rimborso o il voucher.
+- **Filtro** `paymentStatus` (sezione 1): segue quello che si legge nella colonna Stato. Un'annullata esce solo con il
+  valore nuovo `cancelled`, mai con `unpaid`, `partial` o `paid`. La regola vale solo per `booking-list` ed
+  `export-booking-list`: `reservation-list`, che ha lo stesso filtro e la sua colonna con lo stato della prenotazione,
+  resta com'è.
+- **Ordinamento** per `paymentStatus` (`SortTable`, `ReservationRepository.cs:584-586`): da pagare, in parte, pagate,
+  annullate; in ordine decrescente il contrario, con le annullate per prime.
+- **Ordinamento** per `balanceDue` (`ReservationRepository.cs:591`): le annullate in fondo in tutte e due le direzioni,
+  come i valori mancanti delle altre colonne.
+- **File** di `export-booking-list` (`Module.Booking/Infrastructure/Infras/BookingListExportWriter.cs:33-37`): nella
+  colonna dello stato del pagamento le annullate hanno "Annullata" nella lingua della richiesta, e Da incassare è una
+  cella vuota. Serve un testo nuovo nei sette `Module.Booking/Resources/BookingListExport*.resx`, con le parole della
+  tabella:
+
+| Lingua | Testo |
+|---|---|
+| it | Annullata |
+| en | Cancelled |
+| fr | Annulée |
+| es | Cancelada |
+| de | Storniert |
+| zh | 已取消 |
+| ar | ملغى |
+
+- Il resto non cambia: ricerca, periodo e gli altri filtri trovano le annullate come oggi, e le prenotazioni del cestino
+  restano fuori dalla tabella.
+
+### Richiesta
+
+Quella di oggi, con i filtri della sezione 1.
+
+### Risposta
+
+```json
+{
+  "total": 2,
+  "rows": [
+    {
+      "idBooking": "3d1e5f7a-9b2c-4d6e-8f1a-2b3c4d5e6f70",
+      "customerName": "Mario Rossi",
+      "dateFrom": "2026-07-05T00:00:00.000Z",
+      "dateTo": "2026-07-12T00:00:00.000Z",
+      "paymentStatus": "partial",
+      "reservationStatus": "confirmed",
+      "spotLabels": ["A4", "B4"],
+      "total": 200.0,
+      "balanceDue": 100.0
+    },
+    {
+      "idBooking": "8a2b4c6d-1e3f-4a5b-9c7d-0e1f2a3b4c5d",
+      "customerName": "Sara Neri",
+      "dateFrom": "2026-07-15T00:00:00.000Z",
+      "dateTo": "2026-07-15T00:00:00.000Z",
+      "paymentStatus": "unpaid",
+      "reservationStatus": "cancelled",
+      "spotLabels": ["A7"],
+      "total": 45.0,
+      "balanceDue": null
+    }
+  ]
+}
+```
+
+| Campo | Tipo | Regola |
+|---|---|---|
+| `reservationStatus` | string, mai `null` | Nuovo. `pending`, `confirmed` o `cancelled` (`ReservationStatus`, `Module.Booking/Domain/Enums/ReservationStatus.cs:7-12`), lo stato della prenotazione |
+| `balanceDue` | number o `null` | `null` anche per le annullate, oltre che senza `bookings.amounts` |
+
+Gli altri campi restano come oggi.
+
+### Errori
+
+Quelli di oggi: nessuno in più.
+
 ## API esistenti usate così come sono
 
 - `POST /api/catalog/agreement-partners/agreement-partner-combobox` (`AgreementEndpoints.cs:30-33`, permesso
@@ -302,10 +411,14 @@ Nell'ordine comune (punto 2.12):
 
 ## Cosa fa il frontend
 
-- Il cestino guarda lo Stato delle prenotazioni scelte: se almeno una è `paid` o `partial` mostra il popup della sezione
-  4, con "Annulla le transazioni" e "Genera voucher" spente per chi non ha `payments.refund`; se no lo stesso popup,
-  senza caselle, chiede solo la conferma e manda `refund` e `voidReceipts` `false`, `voucherPercentage`,
-  `voucherEmails` e `idVoucher` `null`. Dopo la risposta rilegge la tabella e mostra il primo motivo di `failed`.
+- Nella colonna Stato scrive "Annullata" se `reservationStatus` è `cancelled`, altrimenti lo stato del pagamento; in Da
+  incassare mostra «—» quando `balanceDue` è `null`. Finché manca la sezione 6, le annullate compaiono ancora con lo
+  stato del pagamento e il loro importo.
+- Il cestino guarda `paymentStatus` delle prenotazioni scelte, anche annullate: se almeno una è `paid` o `partial`
+  mostra il popup della sezione 4, con "Annulla le transazioni" e "Genera voucher" spente per chi non ha
+  `payments.refund`; se no lo stesso popup, senza caselle, chiede solo la conferma e manda `refund` e `voidReceipts`
+  `false`, `voucherPercentage`, `voucherEmails` e `idVoucher` `null`. Dopo la risposta rilegge la tabella e mostra il
+  primo motivo di `failed`.
 - Per le prenotazioni in `failed` con `booking.voucher_email_required` chiede l'indirizzo e richiama `bulk-delete` con
   le sole prenotazioni che ne hanno uno, in `ids` e in `voucherEmails`. Alla fine mostra i `vouchers` delle risposte:
   `code`, `amount`, `validUntil`, `email` e, se `emailSent` è `false`, l'invito a comunicare il codice al cliente.
@@ -364,3 +477,15 @@ Con un token che ha `bookings.list`, `bookings.amounts` e `customers.read`:
     `mode` `null`), una con 30 € in contanti e una senza incassi, `bulk-delete` con `refund` e `voidReceipts` `true` dà
     `refunded` 30, `refundPendingManual` 50 e in `pendingRefunds` la sola voce della prima, con `amount` 50. Le stesse
     prenotazioni con `refund` `false` danno `pendingRefunds` `[]`.
+11. Con quattro prenotazioni fuori dal cestino, una da pagare, una pagata in parte, una pagata tutta e una annullata dal
+    cliente di totale 45 e senza incassi, `booking-list` senza filtri le dà tutte e quattro: l'annullata ha
+    `reservationStatus` `cancelled`, `paymentStatus` `unpaid`, `total` 45 e `balanceDue` `null`; le altre
+    `reservationStatus` `confirmed` e il loro `balanceDue`.
+12. Con le stesse quattro, `paymentStatus` `["cancelled"]` dà solo l'annullata, `["unpaid"]` solo quella da pagare,
+    `["unpaid", "cancelled"]` tutte e due, `["unpaid", "partial", "paid"]` le tre non annullate e tutti e quattro i
+    valori tutte e quattro. `reservation-list` con `paymentStatus` `["unpaid"]` dà ancora anche l'annullata e con
+    `["cancelled"]` dà 400 `validation.failed` con `validation.invalid` su `filters`.
+13. Con le stesse quattro, `sortField` `paymentStatus` in ordine crescente mette l'annullata per ultima e in ordine
+    decrescente per prima; `sortField` `balanceDue` la mette per ultima in tutte e due le direzioni.
+14. `export-booking-list` con le stesse quattro dà nella riga dell'annullata "Annullata" nella colonna dello stato del
+    pagamento e la cella di Da incassare vuota, in `xlsx`, `csv` e `pdf`; con `Accept-Language` `en` c'è "Cancelled".

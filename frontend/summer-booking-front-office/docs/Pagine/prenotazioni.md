@@ -14,9 +14,9 @@ Rotta `/bookings/reservations`, prima pagina della sezione Prenotazioni (vedi "S
   il cestino bianco (`GeneralIcon_DeleteWhite.svg`) dopo il testo: apre il Cestino della pagina Database
   (`/settings/database/trash`) dicendogli che arriva da qui (`TRASH_ORIGIN_STATE`, `TrashOrigin.Reservations`), così la
   sua freccia riporta a Prenotazioni. Sempre visibile, spento senza `bookings.delete`, il permesso del Cestino.
-- Colonne: Cognome e nome, Dal, al, Stato (del pagamento), Postazione, Totale, Da incassare. Si ordinano tutte;
-  Totale e Da incassare solo con `bookings.amounts`. Cognome e nome e Stato hanno più spazio (18% ciascuna),
-  perché "In attesa di pagamento" stia intero a 1280px.
+- Colonne: Cognome e nome, Dal, al, Stato (del pagamento, o "Annullata"), Postazione, Totale, Da incassare. Si
+  ordinano tutte; Totale e Da incassare solo con `bookings.amounts`. Cognome e nome e Stato hanno più spazio (18%
+  ciascuna), perché "In attesa di pagamento" stia intero a 1280px.
 - Bottoni di ogni riga: il cestino (`standardRowActions`); "Rinnova prenotazione" (`GeneralIcon_Renew.svg`, le due
   frecce circolari, la stessa icona della voce del menu del dettaglio), vedi «Rinnovo»; la freccia "Apri
   prenotazione", che apre la pagina della prenotazione (`docs/Pagine/dettaglio-prenotazione.md`) con la provenienza
@@ -31,6 +31,13 @@ Rotta `/bookings/reservations`, prima pagina della sezione Prenotazioni (vedi "S
   parzialmente", `unpaid` "In attesa di pagamento"). Dove il backend non manda un valore mostra «—» (`NO_VALUE`): il
   nome che il ruolo non può vedere, gli importi senza il permesso `bookings.amounts`, una prenotazione senza postazioni.
   Più postazioni si scrivono separate da virgola.
+- Le prenotazioni annullate che non sono nel cestino (annullate dal cliente, rifiutate, scadute, importate già
+  annullate) restano nella tabella: quando `reservationStatus` è `cancelled` Stato scrive "Annullata"
+  (`management.bookings.reservations.payment_status.cancelled`) al posto dello stato del pagamento e Da incassare «—»
+  (`balanceDue` `null`).
+  Ordinando per Stato vengono dopo le pagate, per Da incassare sempre in fondo. `paymentStatus` c'è anche per loro: il
+  popup del cestino lo usa per proporre il rimborso o il voucher. Sono dati chiesti al backend (sezione 6 del documento
+  delle richieste).
 - Errore di caricamento in `app-read-error-popup`: il messaggio del `code`, con Riprova tranne per 404 e 403.
 
 ## Permessi
@@ -59,11 +66,11 @@ Rotta `/bookings/reservations`, prima pagina della sezione Prenotazioni (vedi "S
 - Prenotazioni stagionali, In scadenza, Prenotazioni con voucher e Tipologia prenotazioni sono a scelta singola con la
   stessa tendina a spunte delle altre: spuntando una voce si toglie quella di prima, togliendo la spunta non resta
   nessuna scelta (`singleTick` del popup) e la lista ha tutte le prenotazioni.
-- Stato pagamento ha le voci dell'enum `PaymentStatusFilter` (lo stesso della tendina di Database): In attesa di
-  pagamento, Pagato totalmente, Pagato parzialmente, con i testi della colonna Stato
-  (`management.bookings.reservations.payment_status`). Il filtro è chiesto al backend in `booking-list` (sezione 1 del
-  documento delle richieste): campo `paymentStatus`, uno o più valori (`unpaid`, `partial`, `paid`), con la regola
-  della colonna Stato.
+- Stato pagamento ha le voci dell'enum `BookingPaymentFilter` (`entities/enums/booking-payment-filter.ts`; la tendina di
+  Database ha le sue, senza Annullata): In attesa di pagamento, Pagato totalmente, Pagato parzialmente e Annullata, con
+  i testi della colonna Stato (`management.bookings.reservations.payment_status`). Il filtro è chiesto al backend in
+  `booking-list` (sezione 1 del documento delle richieste): campo `paymentStatus`, uno o più valori (`unpaid`,
+  `partial`, `paid`, `cancelled`), con la regola della colonna Stato: le annullate escono solo con `cancelled`.
 - Prenotazioni stagionali ha Sì e No: l'enum `AgreementBookingFilter` (lo stesso di "Prenotazioni con convenzioni" di
   Database), con i testi `management.bookings.reservations.filters.yes_no`. Il filtro è chiesto al backend in
   `booking-list`: campo `seasonalBooking`, un solo valore; Sì = prenotazioni stagionali, No = le altre.
@@ -114,8 +121,8 @@ Rotta `/bookings/reservations`, prima pagina della sezione Prenotazioni (vedi "S
 - Il cestino di una riga e quello delle righe scelte chiamano la stessa API, con gli id. Prima chiedono conferma con
   `app-reservation-cancel-popup` (`components/management/bookings/reservation-cancel-popup/`): "Vuoi annullare la
   prenotazione?" o "Vuoi annullare le prenotazioni?", Annulla e Conferma. Con più di 300 righe scelte compare l'avviso
-  e non si chiama l'API. Il testo dipende dallo Stato delle prenotazioni scelte, ricordato dalle pagine lette.
-- Se nessuna ha un incasso (tutte "In attesa di pagamento"): il testo dice che si annullano anche le richieste di
+  e non si chiama l'API. Il testo dipende dal `paymentStatus` delle prenotazioni scelte, ricordato dalle pagine lette.
+- Se nessuna ha un incasso (tutte `unpaid`): il testo dice che si annullano anche le richieste di
   pagamento in attesa e che le prenotazioni si ripristinano dal cestino per 30 giorni, poi l'azione è irreversibile
   (lo dicono anche i testi con un incasso), senza caselle. Vanno nel cestino della pagina Database con
   `refund` e `voidReceipts` `false`, `voucherPercentage`, `voucherEmails` e `idVoucher` `null`.
@@ -214,7 +221,8 @@ backend dal token):
   (`shared documentation/Modifiche per il backend/prenotazioni/Prenotazioni - Frontend requests.md`, sezione 1): finché
   non ci sono, con il backend vero uno di questi filtri fa comparire l'errore di caricamento della tabella. Il mock è
   in `services/mocks/booking/reservations.mock.ts` e applica tutti i filtri del popup, con valori inventati per gruppi,
-  online e voucher.
+  online e voucher. Sono chiesti anche `reservationStatus` e le regole delle annullate (sezione 6): finché non ci sono,
+  con il backend vero le annullate compaiono con lo stato del pagamento e l'importo da incassare.
 - `POST /api/booking/reservations/export-booking-list` (`exportBookingList`): corpo `BookingListExportRequest`
   (`entities/bookings/booking-list-export-request.ts`: i campi di `PageRequest` senza pagina, più `format`), risposta
   il file (`HttpResponse<Blob>`, come le altre API che restituiscono un file). Il mock dà un file vuoto del formato

@@ -14,6 +14,7 @@ import { PermissionBehaviour } from '../../../../behaviours/auth/permission.beha
 import { FileDownloadBehaviour } from '../../../../behaviours/files/file-download.behaviour';
 import { Permission } from '../../../../entities/auth/permission';
 import { Reservation } from '../../../../entities/bookings/reservation';
+import { ReservationDetailAdditional } from '../../../../entities/bookings/reservation-detail-additional';
 import { ReservationDetailAmounts } from '../../../../entities/bookings/reservation-detail-amounts';
 import { ReservationDetailCustomer } from '../../../../entities/bookings/reservation-detail-customer';
 import { ReservationDetailLine } from '../../../../entities/bookings/reservation-detail-line';
@@ -368,6 +369,34 @@ describe('ReservationDetail', () => {
       3,
     );
     expect(harness.routeDebugElement!.componentInstance.hasUnsavedChanges()).toBe(false);
+  });
+
+  it('should keep as it is an additional out of the price list, leaving it out of the save', async () => {
+    const listed = { ...new ReservationDetailAdditional(), priceListId: 'a1', quantity: 1 };
+    const unlisted = { ...new ReservationDetailAdditional(), quantity: 1 };
+    const { harness, element, saveButtons, saveReservation } = await setup({
+      answer: of({
+        ...BOOKING,
+        lines: BOOKING.lines.map((line) => ({ ...line, additionals: [unlisted, listed] })),
+      }),
+    });
+    const [unlistedQuantity, listedQuantity] = element.querySelectorAll<HTMLInputElement>(
+      '.reservation__spot__quantity input',
+    );
+    expect([unlistedQuantity.disabled, listedQuantity.disabled]).toEqual([true, false]);
+
+    listedQuantity.value = '2';
+    listedQuantity.dispatchEvent(new Event('input'));
+    await harness.fixture.whenStable();
+    saveButtons()[1].click();
+    await harness.fixture.whenStable();
+
+    const additionals = [{ priceListId: 'a1', quantity: 2, dates: [] }];
+    expect(saveReservation).toHaveBeenCalledExactlyOnceWith(
+      ID_RESERVATION,
+      expect.objectContaining({ spots: [expect.objectContaining({ additionals })] }),
+      BOOKING.version,
+    );
   });
 
   it('should switch on Giornaliero when all the spots are on one day, also with a table on another', async () => {

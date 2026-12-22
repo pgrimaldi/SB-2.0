@@ -562,7 +562,8 @@
         "payment_status": {
           "unpaid": "In attesa di pagamento",
           "paid": "Pagato totalmente",
-          "partial": "Pagato parzialmente"
+          "partial": "Pagato parzialmente",
+          "cancelled": "Annullata"
         },
         "date_filter": {
           "all": "Tutte le date",

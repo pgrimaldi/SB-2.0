@@ -562,7 +562,8 @@
         "payment_status": {
           "unpaid": "待付款",
           "paid": "已全额付款",
-          "partial": "已部分付款"
+          "partial": "已部分付款",
+          "cancelled": "已取消"
         },
         "date_filter": {
           "all": "所有日期",

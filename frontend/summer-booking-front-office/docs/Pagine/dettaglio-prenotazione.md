@@ -90,6 +90,10 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
 - Controlli, con l'errore sotto il campo e Salva spento finché non passano: Nome e cognome obbligatorio per un contatto
   nuovo e al massimo 200 caratteri; Cellulare e Email come negli altri form; Dal e Al obbligatori (Al non prima di Dal);
   quantità degli articoli aggiuntivi da 1 a 100; Prezzo applicato da 0 a 1.000.000; Note al massimo 4000 caratteri.
+- Un articolo aggiuntivo fuori listino (`priceListId` `null`, importato dal vecchio gestionale) si vede con nome,
+  quantità e giorni, ma la quantità è in sola lettura (`isUnlistedAdditional`) e nella PUT non va. Che il backend lo
+  tenga com'era a ogni salvataggio è chiesto nella sezione 6 di `Dettaglio prenotazione - Frontend requests.md`: oggi lo
+  toglie, e per gli articoli di magazzino manda come `priceListId` il codice del magazzino, che poi rifiuta.
 - Utente generico spegne i campi del cliente. La parte del giorno è una per tutta la prenotazione: la tendina è la
   stessa in ogni riquadro Postazione. Cambiare la struttura di Convenzioni toglie il listino della convenzione e il
   voucher letti.

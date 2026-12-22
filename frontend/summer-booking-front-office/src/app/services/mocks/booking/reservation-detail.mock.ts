@@ -65,7 +65,12 @@ const MIN_LINK_TIME = 5 * 60_000;
 const MAX_LINK_DAYS = 60;
 const HOUR = 3_600_000;
 const PACKAGE_NAME = 'Ombrellone e 2 lettini';
-const EXTRA_NAME = 'Sdraio';
+const EXTRA_PRICE = 10;
+/** The second one comes from the old management system and is not in the price list. */
+const EXTRAS = [
+  { priceListId: idOf('4d', 3), name: 'Sdraio' },
+  { priceListId: null, name: 'Cassaforte' },
+];
 /** The invented discount of the agreement: the backend has no such amount yet. */
 const AGREEMENT_DISCOUNT = -5;
 const MAX_ENTRANCES = 3;
@@ -176,14 +181,14 @@ function servicesOf(index: number, firstDay: number): ReservationDetailService[]
 
 /**
  * The spots of the list (`bookingOf`), the first for the first half of the stay and the second for
- * the rest; the package costs 25 € a day, the first spot has the deckchair added and gives the
+ * the rest; the package costs 25 € a day, the first spot has the `EXTRAS` added and gives the
  * services back, so that the total is the one of the list.
  */
 function linesOf(
   row: ReservationRow,
   index: number,
   servicesAmount: number,
-  extraAmount: number,
+  extraCount: number,
 ): ReservationDetailLine[] {
   const spotLabels = bookingOf(row).spotLabels ?? [];
   if (!row.dateFrom || !row.dateTo || !spotLabels.length) {
@@ -222,16 +227,13 @@ function linesOf(
       agreementDiscount: idAgreementPartner ? AGREEMENT_DISCOUNT : null,
       voucherPriceListId: hasVoucher ? idOf('4d', 2) : null,
       additionals:
-        line === 0 && extraAmount
-          ? [
-              {
-                priceListId: idOf('4d', 3),
-                name: EXTRA_NAME,
-                quantity: 1,
-                dates: [],
-                amount: extraAmount,
-              },
-            ]
+        line === 0
+          ? EXTRAS.slice(0, extraCount).map((extra) => ({
+              ...extra,
+              quantity: 1,
+              dates: [],
+              amount: EXTRA_PRICE,
+            }))
           : [],
       enteredToday: false,
       releasedDays: [],
@@ -272,7 +274,7 @@ function reservationOf(row: ReservationRow): Reservation {
         },
       ];
   const servicesAmount = round(services.reduce((sum, service) => sum + (service.amount ?? 0), 0));
-  const lines = isSpot ? linesOf(row, index, servicesAmount, (index % 3) * 10) : [];
+  const lines = isSpot ? linesOf(row, index, servicesAmount, index % 3) : [];
   const group = GROUPS.find(({ id }) => filterData[FilterField.IdGroup].includes(id));
   const entranceDays = isSpot
     ? Math.min(MAX_ENTRANCES, Math.round((lastDay - firstDay) / DAY) + 1)

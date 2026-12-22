@@ -580,6 +580,7 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
       required(spot.from);
       required(spot.to);
       applyEach(spot.additionalQuantities, (quantity) => {
+        disabled(quantity, ({ pathKeys }) => this.isUnlistedAdditional(pathKeys()));
         required(quantity);
         min(quantity, MIN_ADDITIONAL_QUANTITY);
         max(quantity, MAX_ADDITIONAL_QUANTITY);
@@ -1200,6 +1201,12 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
       ...this.contactOf(draft),
       isGeneric: draft.isGeneric,
     };
+  }
+
+  /** Where the quantity is: `spots`, the spot, `additionalQuantities`, the additional. */
+  private isUnlistedAdditional([, spot, , additional]: readonly string[]): boolean {
+    const line = this.reservation()?.lines[Number(spot)];
+    return line?.additionals[Number(additional)]?.priceListId === null;
   }
 
   private isSameContact(draft: ReservationDetailDraft): boolean {

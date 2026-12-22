@@ -9,7 +9,8 @@ aggiuntivi, servizi, note, riepilogo degli importi, movimenti, scontrini emessi,
 freccia "Apri prenotazione" di ogni riga della tabella Prenotazioni (`/bookings/reservations`) e dalla Mappa. Legge la
 prenotazione con `GET /api/booking/reservations/{id}`, che esiste già e dà quasi tutto: questo documento chiede i
 **cinque dati che mancano**, tutti nella stessa risposta, così la pagina si apre con una chiamata sola. Chiede anche il
-**pacchetto delle righe importate** dal vecchio gestionale (sezione 6): senza, quelle prenotazioni non si salvano.
+**pacchetto delle righe importate** dal vecchio gestionale e che i loro **articoli aggiuntivi** restino quando si salva
+(sezione 6): senza, quelle prenotazioni non si salvano o perdono articoli.
 Chiede infine la **tendina dei codici sconto** del popup "Applica codice sconto" (sezione 7), il **PDF di riepilogo
 della prenotazione** della voce "Stampa" (sezione 8) e che il **prezzo di ogni postazione** segua una regola sola
 (sezione 9).
@@ -24,6 +25,7 @@ della prenotazione** della voce "Stampa" (sezione 8) e che il **prezzo di ogni p
 | 4 | GET | `/api/booking/reservations/{id}` | Un campo in più in `customer`, `marketingConsent`: il consenso del cliente alle comunicazioni marketing |
 | 5 | GET | `/api/booking/reservations/{id}` | Un campo in più, `moves`: gli spostamenti fatti con "Sposta" |
 | 6 | Dati | `booking.lines.price_list_id` | Il pacchetto delle righe importate dal vecchio gestionale, oggi vuoto: così `lines[].priceListId` non è `null` e la prenotazione si salva |
+| 6 | Dati, GET, PUT | `booking.line_additional_items` e `/api/booking/reservations/{id}` | Gli articoli aggiuntivi importati: collegati alla voce di listino quando c'è, altrimenti restano com'erano a ogni salvataggio, con `priceListId` `null` nella risposta |
 | 7 | POST | `/api/catalog/discounts/discount-code-combobox` | Nuova: i codici degli sconti attivi con codice, senza i voucher dati con le cancellazioni, per la tendina di "Applica codice sconto" |
 | 8 | GET | `/api/booking/reservations/{id}/pdf` | Nuova: il riepilogo di una prenotazione in PDF, per "Stampa" di "Cosa vuoi fare?" |
 | 9 | Dati | `booking.lines.line_price` | Sempre senza gli articoli aggiuntivi, come dice la sua definizione: oggi le prenotazioni salvate dal backend nuovo li hanno dentro |
@@ -54,6 +56,13 @@ Regole comuni alle sezioni da 1 a 5, che aggiungono campi alla risposta:
   stabilimento, `catalog.pricing_price_lists` con `kind` `package`), se con una migration o con uno script da eseguire
   una volta, e cosa fare con le righe che non si collegano (nome che non c'è più o di più pacchetti). Il risultato
   atteso è quello della sezione.
+- Sezione 6, articoli aggiuntivi:
+  - come il database distingue gli articoli fuori listino (per esempio con `item_source`, che c'è già);
+  - a quale riga legare gli articoli senza postazione quando la prenotazione ne ha più di una (182 articoli) o nessuna
+    (8 articoli);
+  - quando "Sposta" divide una postazione in più periodi, su quale periodo resta un articolo fuori listino;
+  - cosa succede ai giorni (`dates`) di un articolo fuori listino che non sono più fra quelli della postazione;
+  - se il codice sconto si calcola anche sul loro prezzo.
 - Sezione 8: come disegnare il foglio, perché `PdfReportWriter` oggi sa fare solo tabelle; da dove Booking legge
   indirizzo e contatti dello stabilimento, che oggi non riceve da Catalog; se la stampa va nel registro attività, come
   l'esportazione della tabella Prenotazioni. Il risultato atteso è quello della sezione.
@@ -119,6 +128,33 @@ L'agente chiede allo sviluppatore anche ogni altra cosa interna al backend che q
     (`Module.Booking/Application/Services/ReservationRequests.cs:24-25`) e non passa dalla validazione: per una riga
     importata senza convenzione il preventivo non riceve né pacchetto né listino della convenzione e legge
     `AgreementPriceListId!.Value` vuoto (`QuoteService.cs:197`). Dal codice ne viene un errore del server.
+- **Articoli aggiuntivi importati**: ogni riga di `booking.line_additional_items` ha `item_source` (`price_list` o
+  `inventory`) e `catalog_item_id`, che secondo `item_source` è il `public_id` di una voce di listino o di un articolo
+  di magazzino, oppure è vuoto
+  (`Module.Booking/Infrastructure/Configurations/BookingLineAdditionalItemConfiguration.cs:34-42`). Con il pacchetto
+  collegato, il salvataggio si fermerebbe o perderebbe articoli in questi casi:
+  - **Articoli di magazzino** (`inventory` con il codice): la risposta dà il loro codice come
+    `lines[].additionals[].priceListId`, senza guardare `item_source`
+    (`Module.Booking/Application/Services/ReservationService.cs:638-639`). Rimandato con la PUT, il preventivo lo cerca
+    fra le voci di listino, non lo trova e risponde 404 `pricing.price_list_not_found`
+    (`Module.Catalog/Application/Services/QuoteService.cs:230-234`).
+  - **Articoli senza codice**: `spots[].additionals[].priceListId` è obbligatorio
+    (`Module.Booking/Application/Dtos/ReservationDtos.cs:104`), quindi non si possono rimandare. Il salvataggio toglie
+    tutti gli articoli e riscrive solo quelli della richiesta
+    (`Module.Booking/Application/Services/ReservationWriter.cs:178-179` e `:201-204`): questi si perdono.
+  - **Articoli senza postazione** (`booking_line_id` vuoto): la risposta non li dà, perché prende solo quelli delle
+    righe (`ReservationService.cs:638`), e il salvataggio li toglie come sopra.
+  - **Articoli di listino che il preventivo rifiuta su quella postazione**: legati ad altri pacchetti, 422
+    `pricing.additional_not_linked` (`QuoteService.cs:240-244`), oppure su una postazione con il listino di una
+    convenzione, dove si cercano solo fra le voci della convenzione, 404 `pricing.price_list_not_found`
+    (`QuoteService.cs:234`).
+  - Le stesse righe si riscrivono anche fuori dalla PUT, sempre con `ReservationWriter.ApplyAsync`: "Sposta", scambio di
+    postazioni (`ReservationService.cs:166-176`, `:288-290` e `:313-320`), giorni ceduti (`SharingService.cs:338-339`)
+    e "Dividi conto" (`SplitService.cs:83-90`). Prendono gli articoli da `ReservationRequests.InputOf`, che lascia fuori
+    quelli senza codice (`ReservationRequests.cs:21-23`). "Rinnova prenotazione" manda al preventivo anche quelli di
+    magazzino (`RenewalService.cs:117-121`).
+  - I consumi di magazzino delle righe si tolgono e si rifanno con le voci di listino (`ReservationWriter.cs:232-238`,
+    `InventoryPlanner.cs:31-55`): quelli di un articolo di magazzino non si rifarebbero.
 
 - **Prezzo delle postazioni**: `lines[].amount` è `BookingLine.LinePrice` (`ReservationService.cs:634`), la colonna
   `booking.lines.line_price`. La sua definizione dice "prezzo bloccato della riga (pacchetto), al netto degli articoli
@@ -234,9 +270,9 @@ L'agente chiede allo sviluppatore anche ogni altra cosa interna al backend che q
 | `moves[].toSectorName` | string \| null | Il settore di arrivo, come `sectorName` delle righe |
 | `moves[].movedAt` | string (ISO 8601, UTC) | Quando è stato fatto lo spostamento |
 
-## 6. Il pacchetto delle righe importate
+## 6. Il pacchetto e gli articoli aggiuntivi delle righe importate
 
-### Cosa ci serve
+### Cosa ci serve: il pacchetto
 
 - Ogni riga attiva di `booking.lines` con `package_name_snapshot` ha in `price_list_id` il `public_id` del pacchetto
   dello stabilimento a cui si riferisce. Così `GET /api/booking/reservations/{id}` dà `lines[].priceListId` e la
@@ -248,8 +284,96 @@ L'agente chiede allo sviluppatore anche ogni altra cosa interna al backend che q
 - Una prova fatta sul database locale, solo in lettura: confrontando il nome del pacchetto (senza spazi ai lati e senza
   differenze fra maiuscole e minuscole) con i pacchetti non cancellati dello stesso stabilimento, 256.368 righe trovano
   un solo pacchetto, 18.691 nessuno e 7.888 più di uno. Il modo di collegarle resta una scelta dello sviluppatore.
-- Con questi dati la pagina mostra il pacchetto nella tendina "Pacchetto" di ogni postazione e Salva funziona anche
-  sulle prenotazioni importate.
+- Con questi dati la pagina mostra il pacchetto nella tendina "Pacchetto" di ogni postazione.
+
+### Cosa ci serve: gli articoli aggiuntivi
+
+Una prenotazione importata, salvata com'è stata letta, tiene tutti i suoi articoli aggiuntivi. Ogni articolo attivo è in
+uno di questi due casi:
+
+- **Di listino**: il suo nome (`name_snapshot`, senza spazi ai lati e senza differenze fra maiuscole e minuscole) è
+  quello di una sola voce non cancellata dello stesso stabilimento in `catalog.pricing_price_lists` con `kind`
+  `additional`, e il preventivo accetta quella voce sulla sua postazione. Ha `item_source` `price_list` e in
+  `catalog_item_id` il `public_id` della voce. Quelli già collegati a una voce che il preventivo accetta restano come
+  sono.
+- **Fuori listino**: tutti gli altri. Restano com'erano, anche dopo i salvataggi.
+
+Nel collegarli cambiano solo `item_source` e `catalog_item_id`: nome, quantità, giorni e prezzo restano come sono. Gli
+articoli senza postazione si legano a una riga della loro prenotazione, così si vedono nella pagina e non si perdono.
+
+Regole delle API:
+
+- `GET /api/booking/reservations/{id}`: `lines[].additionals[].priceListId` è il `public_id` della voce per gli articoli
+  di listino e **`null` per quelli fuori listino**, mai il codice dell'articolo di magazzino. Gli altri campi (`name`,
+  `quantity`, `dates`, `amount`) sono come oggi. Vale per tutte le risposte che danno un `ReservationDto`.
+- `PUT /api/booking/reservations/{id}`: la richiesta non cambia. Il frontend manda in `spots[].additionals` solo gli
+  articoli con `priceListId`; quelli fuori listino li tiene il backend da solo, come fa già con i servizi che la
+  richiesta non ha.
+- Un articolo fuori listino resta sulla sua postazione (`spotId`), con lo stesso nome, quantità e prezzo, anche se
+  cambiano date, pacchetto o convenzione. Se la postazione si toglie dalla prenotazione, si toglie con lei.
+- Il suo prezzo (`line_total`) resta dentro `amounts.subtotal` e `amounts.total`, sommato alle voci del preventivo.
+- I suoi consumi di magazzino restano quelli che erano.
+- Le stesse regole valgono per "Sposta", lo scambio di postazioni, i giorni ceduti e "Dividi conto": ogni articolo fuori
+  listino c'è **una volta sola**, sulla sua postazione o su quella che la sostituisce.
+- "Rinnova prenotazione" copia solo gli articoli di listino, come fa già oggi con quelli senza codice: la prenotazione
+  nuova si calcola con il listino della nuova stagione.
+- Le prenotazioni create dal gestionale nuovo hanno solo articoli di listino: per loro non cambia niente.
+
+Una prova fatta sul database locale, solo in lettura, sulle prenotazioni non annullate e fuori dal cestino. Un articolo
+può essere in più righe della tabella:
+
+| Articoli importati | Articoli | Prenotazioni |
+|---|---|---|
+| Di magazzino, con lo stesso nome di una sola voce di listino | 11.090 | 9.505 |
+| Di magazzino, senza una voce di listino con lo stesso nome | 3.035 | 2.567 |
+| Senza codice (nessuno ha una voce di listino con lo stesso nome) | 265 | 224 |
+| Senza postazione (`booking_line_id` vuoto) | 911 | 789 |
+| Legati nel listino ad altri pacchetti, non a quello della loro postazione | 76 | 58 |
+| Su una postazione con il listino di una convenzione | 28 | 15 |
+
+### Esempio
+
+`GET /api/booking/reservations/{id}` di una prenotazione importata con una sdraio, che è nel listino, e una cassaforte,
+che non c'è (solo i campi che servono):
+
+```json
+{
+  "lines": [
+    {
+      "spotId": "5e1a7c30-2b4d-4c6e-8f9a-000000000202",
+      "priceListId": "5e1a7c30-2b4d-4c6e-8f9a-000000000204",
+      "packageName": "Ombrellone e 2 lettini",
+      "additionals": [
+        {
+          "priceListId": "5e1a7c30-2b4d-4c6e-8f9a-000000000301",
+          "name": "Sdraio",
+          "quantity": 1,
+          "dates": [],
+          "amount": 10.0
+        },
+        { "priceListId": null, "name": "Cassaforte", "quantity": 1, "dates": [], "amount": 10.0 }
+      ]
+    }
+  ]
+}
+```
+
+La stessa prenotazione salvata con due sdraio, `PUT /api/booking/reservations/{id}`. La cassaforte non è nella richiesta
+e nella risposta c'è ancora, uguale a prima:
+
+```json
+{
+  "spots": [
+    {
+      "spotId": "5e1a7c30-2b4d-4c6e-8f9a-000000000202",
+      "priceListId": "5e1a7c30-2b4d-4c6e-8f9a-000000000204",
+      "additionals": [
+        { "priceListId": "5e1a7c30-2b4d-4c6e-8f9a-000000000301", "quantity": 2, "dates": [] }
+      ]
+    }
+  ]
+}
+```
 
 ## 7. POST `/api/catalog/discounts/discount-code-combobox`
 
@@ -450,6 +574,9 @@ Estratto della risposta di `GET /api/booking/reservations/{id}` (i campi che non
   `PUT /api/booking/reservations/{id}` con tutta la prenotazione letta e le modifiche dell'utente.
 - La tendina "Pacchetto" mostra il pacchetto letto (`lines[].priceListId`, con il nome `packageName`). Con
   `priceListId` `null` è vuota e Salva rimanda `null`: l'errore del backend compare nel messaggio sotto i bottoni.
+- Gli articoli aggiuntivi si vedono tutti, con nome, quantità e giorni. La quantità si cambia solo per quelli con
+  `priceListId`; quelli con `priceListId` `null` sono in sola lettura e non vanno nella PUT (sezione 6). È già così: il
+  frontend non deve cambiare altro.
 - Dei campi di questo documento usa: `receipts` per "Riepilogo scontrini emessi" (gli annullati barrati), `entrances`
   per "Ultimo ingresso" e il popup "Vedi tutti", `updatedByName` per "Ultima modifica", `customer.marketingConsent` per
   la casella Marketing (spuntata solo con `granted`) e `moves` per "Spostamenti effettuati". Finché non ci sono li
@@ -515,3 +642,15 @@ una prenotazione di Mario Rossi sulla postazione 12 della Fila 2 dal 4 al 5 giug
 16. Dopo `PUT /api/booking/reservations/{id}` di una prenotazione con il pacchetto da 385 € e una sdraio da 20 €,
     `lines[0].amount` è 385, `lines[0].additionals[0].amount` è 20 e `amounts.subtotal` è 405, come prima della
     modifica. Una prenotazione importata ha gli stessi `lines[].amount` di prima.
+17. `GET /api/booking/reservations/{id}` di una prenotazione importata con una "Sdraio" di magazzino, che ha una voce di
+    listino con lo stesso nome, e una "Cassaforte" di magazzino, che non ce l'ha: `priceListId` è il `public_id` della
+    voce per la prima e `null` per la seconda. Nome, quantità, giorni e prezzo di tutte e due sono come prima.
+18. `PUT /api/booking/reservations/{id}` con quella prenotazione come è stata letta e in `additionals` solo la "Sdraio"
+    risponde 200, non 404 `pricing.price_list_not_found`. La "Cassaforte" c'è ancora, con lo stesso prezzo, che è anche
+    in `amounts.subtotal`, e i suoi consumi di magazzino sono quelli di prima.
+19. Lo stesso `PUT` con altre date o un altro pacchetto per quella postazione lascia la "Cassaforte" com'era; senza
+    quella postazione in `spots`, l'articolo non c'è più.
+20. Dopo `POST /api/booking/reservations/{id}/move` su alcuni giorni di quella postazione la "Cassaforte" c'è una volta
+    sola. Con "Dividi conto" va nella prenotazione della sua postazione; "Rinnova prenotazione" copia solo la "Sdraio".
+21. Una prenotazione importata con un articolo senza postazione lo mostra in `lines[].additionals`, e dopo un
+    salvataggio l'articolo c'è ancora.

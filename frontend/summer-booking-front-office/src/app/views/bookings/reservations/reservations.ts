@@ -55,9 +55,11 @@ import { Permission } from '../../../entities/auth/permission';
 import { ReservationFilters } from '../../../entities/bookings/reservation-filters';
 import { ReservationItem } from '../../../entities/bookings/reservation-item';
 import { BookingListExportFormat } from '../../../entities/enums/booking-list-export-format';
+import { BookingPaymentFilter } from '../../../entities/enums/booking-payment-filter';
 import { FilterField } from '../../../entities/enums/filter-field';
 import { PaymentStatus } from '../../../entities/enums/payment-status';
 import { ReservationDetailOrigin } from '../../../entities/enums/reservation-detail-origin';
+import { ReservationStatus } from '../../../entities/enums/reservation-status';
 import { TrashOrigin } from '../../../entities/enums/trash-origin';
 import { ApiErrorCode } from '../../../entities/errors/api-error-codes';
 import { ApiProblem } from '../../../entities/errors/api-problem';
@@ -79,7 +81,7 @@ interface ReservationsTexts {
     total: string;
     balance_due: string;
   };
-  payment_status: Record<PaymentStatus, string>;
+  payment_status: Record<BookingPaymentFilter, string>;
   date_filter: {
     all: string;
     today: string;
@@ -589,14 +591,16 @@ function toRow(
 ): ReservationRow {
   const amountOf = (amount: number | null | undefined) =>
     typeof amount === 'number' ? price.format(amount) : NO_VALUE;
+  const status =
+    item.reservationStatus === ReservationStatus.Cancelled
+      ? texts.payment_status.cancelled
+      : item.paymentStatus && (texts.payment_status[item.paymentStatus] ?? item.paymentStatus);
   return {
     idBooking: item.idBooking,
     customerName: item.customerName ?? NO_VALUE,
     dateFrom: item.dateFrom ? day.format(new Date(item.dateFrom)) : null,
     dateTo: item.dateTo ? day.format(new Date(item.dateTo)) : null,
-    paymentStatus: item.paymentStatus
-      ? (texts.payment_status[item.paymentStatus] ?? item.paymentStatus)
-      : NO_VALUE,
+    paymentStatus: status ?? NO_VALUE,
     spotLabels: item.spotLabels?.length ? item.spotLabels.join(SPOT_SEPARATOR) : NO_VALUE,
     total: amountOf(item.total),
     balanceDue: amountOf(item.balanceDue),

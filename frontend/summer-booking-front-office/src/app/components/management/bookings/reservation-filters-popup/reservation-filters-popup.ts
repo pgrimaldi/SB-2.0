@@ -27,13 +27,11 @@ import {
   UnsavedChangesBehaviour,
 } from '../../../../behaviours/forms/unsaved-changes.behaviour';
 import { ReservationFilters } from '../../../../entities/bookings/reservation-filters';
+import { BookingPaymentFilter } from '../../../../entities/enums/booking-payment-filter';
 import { ExpiringFilter } from '../../../../entities/enums/expiring-filter';
 import { OnlineFilter } from '../../../../entities/enums/online-filter';
 import { ReservationKind } from '../../../../entities/enums/reservation-kind';
-import {
-  AgreementBookingFilter,
-  PaymentStatusFilter,
-} from '../../../../entities/database/existing-booking-filters';
+import { AgreementBookingFilter } from '../../../../entities/database/existing-booking-filters';
 import { ReservationsService } from '../../../../services/api/booking/reservations.service';
 import { Button, ButtonAppearance, ButtonSize } from '../../../shared/ui/buttons/button/button';
 import { BasePopup } from '../../../shared/ui/dialogs/base-popup/base-popup';
@@ -68,9 +66,9 @@ export class ReservationFiltersPopup extends BasePopup implements UnsavedChanges
     ) as Observable<FilterOptionTexts>,
   );
   protected readonly paymentStatusOptions = computed(() =>
-    filterOptionsOf(Object.values(PaymentStatusFilter), this.paymentStatusTexts()),
+    filterOptionsOf(Object.values(BookingPaymentFilter), this.paymentStatusTexts()),
   );
-  protected readonly paymentStatusChoice = signal<readonly PaymentStatusFilter[]>([]);
+  protected readonly paymentStatusChoice = signal<readonly BookingPaymentFilter[]>([]);
   private readonly yesNoTexts = toSignal(
     this.translateService.stream(
       'management.bookings.reservations.filters.yes_no',

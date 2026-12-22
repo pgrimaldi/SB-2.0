@@ -2223,7 +2223,7 @@ Stato: 200 OK.
 
 ### POST `/api/booking/reservations/booking-list`
 
-Prenotazioni: elenco prenotazioni della tabella, con i soli campi della pagina. I filtri `paymentStatus`, `seasonalBooking`, `idAffiliatedHotel`, `idGroup` e `voucherBooking` sono chiesti al backend (`Modifiche per il backend/prenotazioni/Prenotazioni - Frontend requests.md`, sezione 1). `total` e `balanceDue` sono `null` senza il permesso `bookings.amounts`. Senza `customers.read` `customerName` è `null` e ordinare per `customerName` dà 403 `auth.forbidden`: la colonna Cognome e nome si ordina solo con quel permesso.
+Prenotazioni: elenco prenotazioni della tabella, con i soli campi della pagina. I filtri `paymentStatus`, `seasonalBooking`, `idAffiliatedHotel`, `idGroup` e `voucherBooking` sono chiesti al backend (`Modifiche per il backend/prenotazioni/Prenotazioni - Frontend requests.md`, sezione 1). `total` e `balanceDue` sono `null` senza il permesso `bookings.amounts`. Le prenotazioni annullate che non sono nel cestino restano nella tabella: `reservationStatus` `cancelled` (la colonna Stato scrive "Annullata"), `balanceDue` `null`, `paymentStatus` com'è; nel filtro `paymentStatus` (`unpaid`, `partial`, `paid`, `cancelled`) escono solo con `cancelled`; vengono dopo le pagate ordinando per `paymentStatus` e sempre in fondo per `balanceDue`; chiesto al backend (sezione 6). Senza `customers.read` `customerName` è `null` e ordinare per `customerName` dà 403 `auth.forbidden`: la colonna Cognome e nome si ordina solo con quel permesso.
 
 #### Payload
 
@@ -2327,6 +2327,7 @@ Stato: 200 OK.
       "dateFrom": "2026-07-05T00:00:00.000Z",
       "dateTo": "2026-07-12T00:00:00.000Z",
       "paymentStatus": "partial",
+      "reservationStatus": "confirmed",
       "spotLabels": [
         "A4",
         "B4"
@@ -2340,9 +2341,10 @@ Stato: 200 OK.
       "dateFrom": "2026-07-02T00:00:00.000Z",
       "dateTo": "2026-07-02T00:00:00.000Z",
       "paymentStatus": "unpaid",
+      "reservationStatus": "cancelled",
       "spotLabels": [],
       "total": 45.0,
-      "balanceDue": 45.0
+      "balanceDue": null
     }
   ]
 }
@@ -2351,19 +2353,20 @@ Stato: 200 OK.
 | Property | Tipo | Esempio |
 |---|---|---|
 | `total` | number (intero) | `2` |
-| `rows[]` | ReservationItem[] (array di oggetti) | `[{"idBooking": "3d1e5f7a-9b2c-4d6e-8f1a-2b3c4d5e6f70", "customerName": "Mario Rossi", "dateFrom": "2026-07-05T00:00:00.000Z", "dateTo": "2026-07-12T00:00:00.000Z", "paymentStatus": "partial", "spotLabels": ["A4", "B4"], "total": 200.0, "balanceDue": 100.0}, {"idBooking": "8a2b4c6d-1e3f-4a5b-9c7d-0e1f2a3b4c5d", "customerName": "Sara Neri", "dateFrom": "2026-07-02T00:00:00.000Z", "dateTo": "2026-07-02T00:00:00.000Z", "paymentStatus": "unpaid", "spotLabels": [], "total": 45.0, "balanceDue": 45.0}]` |
+| `rows[]` | ReservationItem[] (array di oggetti) | `[{"idBooking": "3d1e5f7a-9b2c-4d6e-8f1a-2b3c4d5e6f70", "customerName": "Mario Rossi", "dateFrom": "2026-07-05T00:00:00.000Z", "dateTo": "2026-07-12T00:00:00.000Z", "paymentStatus": "partial", "reservationStatus": "confirmed", "spotLabels": ["A4", "B4"], "total": 200.0, "balanceDue": 100.0}, {"idBooking": "8a2b4c6d-1e3f-4a5b-9c7d-0e1f2a3b4c5d", "customerName": "Sara Neri", "dateFrom": "2026-07-02T00:00:00.000Z", "dateTo": "2026-07-02T00:00:00.000Z", "paymentStatus": "unpaid", "reservationStatus": "cancelled", "spotLabels": [], "total": 45.0, "balanceDue": null}]` |
 | `rows[].idBooking` | string (UUID) | `3d1e5f7a-9b2c-4d6e-8f1a-2b3c4d5e6f70` |
 | `rows[].customerName` | string \| null | `Mario Rossi` |
 | `rows[].dateFrom` | string (ISO 8601, UTC) \| null | `2026-07-05T00:00:00.000Z` |
 | `rows[].dateTo` | string (ISO 8601, UTC) \| null | `2026-07-12T00:00:00.000Z` |
 | `rows[].paymentStatus` | string (enum PaymentStatus: `paid`, `partial`, `unpaid`) | `partial` |
+| `rows[].reservationStatus` | string (enum ReservationStatus: `pending`, `confirmed`, `cancelled`) | `confirmed` |
 | `rows[].spotLabels` | string[] (anche vuoto) | `["A4", "B4"]` |
 | `rows[].total` | number \| null | `200.0` |
-| `rows[].balanceDue` | number \| null | `100.0` |
+| `rows[].balanceDue` | number \| null (anche per le annullate) | `100.0` |
 
 ### POST `/api/booking/reservations/export-booking-list`
 
-Prenotazioni: "Esporta" e "Stampa" (`ReservationsService.exportBookingList`), con la ricerca, i filtri e l'ordinamento che la tabella sta mostrando, senza pagina. "Esporta" chiede `xlsx` e salva il file; "Stampa" chiede `pdf` e lo mostra in una nuova scheda, aperta vuota al clic, dove il browser lo stampa. Il PDF ha in testa lo stabilimento e la data di stampa. I filtri `paymentStatus`, `seasonalBooking`, `idAffiliatedHotel`, `idGroup` e `voucherBooking` sono chiesti al backend come per `booking-list` (sezione 1). Oltre 20.000 prenotazioni: 422 `booking.export_too_large` con `args.max`.
+Prenotazioni: "Esporta" e "Stampa" (`ReservationsService.exportBookingList`), con la ricerca, i filtri e l'ordinamento che la tabella sta mostrando, senza pagina. "Esporta" chiede `xlsx` e salva il file; "Stampa" chiede `pdf` e lo mostra in una nuova scheda, aperta vuota al clic, dove il browser lo stampa. Il PDF ha in testa lo stabilimento e la data di stampa. I filtri `paymentStatus`, `seasonalBooking`, `idAffiliatedHotel`, `idGroup` e `voucherBooking` sono chiesti al backend come per `booking-list` (sezione 1), e così "Annullata" al posto dello stato del pagamento e Da incassare vuoto per le annullate (sezione 6). Oltre 20.000 prenotazioni: 422 `booking.export_too_large` con `args.max`.
 
 #### Payload
 
@@ -2746,7 +2749,7 @@ spenta) e 500 `server.unexpected`.
 
 ### GET `/api/booking/reservations/{id}`
 
-Dettaglio prenotazione: la prenotazione aperta dalla freccia della tabella Prenotazioni (`ReservationsService.reservation`), letta all'apertura della pagina e di nuovo con Riprova. Permesso `bookings.read`; header `ETag` con la versione, che c'è anche nel corpo (`version`). Senza il permesso `bookings.amounts` `amounts` è null; senza i permessi dei contatti i dati del cliente sono null ma l'oggetto `customer` resta; `customer` null è un utente generico. `receipts`, `entrances`, `updatedByName`, `customer.marketingConsent` e `moves` sono chiesti al backend (`Modifiche per il backend/prenotazioni/Dettaglio prenotazione - Frontend requests.md`): finché non ci sono la pagina li mostra vuoti; con i mock ci sono.
+Dettaglio prenotazione: la prenotazione aperta dalla freccia della tabella Prenotazioni (`ReservationsService.reservation`), letta all'apertura della pagina e di nuovo con Riprova. Permesso `bookings.read`; header `ETag` con la versione, che c'è anche nel corpo (`version`). Senza il permesso `bookings.amounts` `amounts` è null; senza i permessi dei contatti i dati del cliente sono null ma l'oggetto `customer` resta; `customer` null è un utente generico. `receipts`, `entrances`, `updatedByName`, `customer.marketingConsent` e `moves` sono chiesti al backend (`Modifiche per il backend/prenotazioni/Dettaglio prenotazione - Frontend requests.md`): finché non ci sono la pagina li mostra vuoti; con i mock ci sono. `lines[].additionals[].priceListId` null è un articolo fuori listino (importato dal vecchio gestionale), in sola lettura nella pagina; è chiesto nello stesso documento (sezione 6): oggi per gli articoli di magazzino arriva il codice del magazzino.
 
 #### Payload
 
@@ -3126,7 +3129,9 @@ quale la pagina rilegge la prenotazione; 500 `server.unexpected`.
 
 Dettaglio prenotazione: Salva e Salva ed esci (`ReservationsService.saveReservation`). Permesso `bookings.write`. Il
 corpo è sempre tutta la prenotazione letta, con le modifiche dell'utente e il resto com'era; `services` e `tables` non
-ci sono (per il backend assenti vuol dire invariati). Header `If-Match` con la `version` letta: se la prenotazione è
+ci sono (per il backend assenti vuol dire invariati). Non ci sono nemmeno gli articoli aggiuntivi fuori listino, letti con
+`priceListId` null: che il backend li tenga com'erano è chiesto in `Dettaglio prenotazione - Frontend requests.md`
+(sezione 6), oggi li toglie. Header `If-Match` con la `version` letta: se la prenotazione è
 cambiata dopo la lettura il backend risponde 412 `booking.version_conflict`. Il backend non manda l'header `ETag`: la
 nuova versione è nel corpo. La chiama anche Applica del popup "Applica sconto manuale": la prenotazione come era stata
 letta con solo il nuovo `manualDiscount` (`null` con il valore 0), senza le modifiche non ancora salvate della pagina;

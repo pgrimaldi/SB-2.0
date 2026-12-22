@@ -716,6 +716,7 @@ Nessun payload.
       "dateFrom": "string (ISO 8601, UTC) | null",
       "dateTo": "string (ISO 8601, UTC) | null",
       "paymentStatus": "string (enum PaymentStatus: paid, partial, unpaid)",
+      "reservationStatus": "string (enum ReservationStatus: pending, confirmed, cancelled)",
       "spotLabels": "string[] (anche vuoto)",
       "total": "number | null",
       "balanceDue": "number | null"
@@ -748,6 +749,7 @@ Nessun payload.
 | `rows[].dateFrom` | string (ISO 8601, UTC) \| null |
 | `rows[].dateTo` | string (ISO 8601, UTC) \| null |
 | `rows[].paymentStatus` | string (enum PaymentStatus: paid, partial, unpaid) |
+| `rows[].reservationStatus` | string (enum ReservationStatus: pending, confirmed, cancelled) |
 | `rows[].spotLabels` | string[] (anche vuoto) |
 | `rows[].total` | number \| null |
 | `rows[].balanceDue` | number \| null |

@@ -11,9 +11,9 @@ import { ReservationItem } from '../../../entities/bookings/reservation-item';
 import {
   AgreementBookingFilter,
   BookingTypologyFilter,
-  PaymentStatusFilter,
 } from '../../../entities/database/existing-booking-filters';
 import { BookingListExportFormat } from '../../../entities/enums/booking-list-export-format';
+import { BookingPaymentFilter } from '../../../entities/enums/booking-payment-filter';
 import { ExpiringFilter } from '../../../entities/enums/expiring-filter';
 import { FilterField } from '../../../entities/enums/filter-field';
 import { OnlineFilter } from '../../../entities/enums/online-filter';
@@ -68,7 +68,7 @@ const PAYMENT_ORDER: readonly (PaymentStatus | null)[] = [
 const PERIOD_FIELDS: readonly string[] = [FilterField.DatetimeFrom, FilterField.DatetimeTo];
 /** The other filters of `booking-list`: allowed values (`null`: UUIDs) and whether only one is taken. */
 const CHOICE_FILTERS: Record<string, { values: readonly string[] | null; isSingle: boolean }> = {
-  [FilterField.PaymentStatus]: { values: Object.values(PaymentStatusFilter), isSingle: false },
+  [FilterField.PaymentStatus]: { values: Object.values(BookingPaymentFilter), isSingle: false },
   [FilterField.SeasonalBooking]: { values: Object.values(AgreementBookingFilter), isSingle: true },
   [FilterField.IdAffiliatedHotel]: { values: null, isSingle: false },
   [FilterField.IdGroup]: { values: null, isSingle: false },
@@ -125,7 +125,10 @@ export const bookingListMock = (request: HttpRequest<unknown>): Observable<HttpE
   const found = RESERVATIONS.filter(
     (row) => row.propertyId === DEMO_PROPERTY.id && !trashedBookings.has(row.idBooking ?? ''),
   )
-    .map((row) => ({ row, item: bookingOf(row) }))
+    .map((row) => ({
+      row,
+      item: { ...bookingOf(row), ...(isCancelled(row) && { balanceDue: null }) },
+    }))
     .filter(({ row, item }) => {
       const hidden = hiddenDataOf(row);
       return (
@@ -303,17 +306,16 @@ export const renewReservationsMock = (
       dateTo: nextYearOf(row.dateTo),
       reservationStatus: ReservationStatus.Confirmed,
     };
-    const code =
-      row.reservationStatus === ReservationStatus.Cancelled
-        ? ApiErrorCode.BookingReservationCancelled
-        : isRenewed(id)
-          ? ApiErrorCode.BookingAlreadyRenewed
-          : !renewal.dateFrom ||
-              !renewal.dateTo ||
-              renewal.dateFrom < nextSeason.from ||
-              renewal.dateTo > nextSeason.to
-            ? ApiErrorCode.BookingRenewalOutsideNextSeason
-            : null;
+    const code = isCancelled(row)
+      ? ApiErrorCode.BookingReservationCancelled
+      : isRenewed(id)
+        ? ApiErrorCode.BookingAlreadyRenewed
+        : !renewal.dateFrom ||
+            !renewal.dateTo ||
+            renewal.dateFrom < nextSeason.from ||
+            renewal.dateTo > nextSeason.to
+          ? ApiErrorCode.BookingRenewalOutsideNextSeason
+          : null;
     if (code) {
       body.failed.push({ id, code });
       continue;
@@ -345,8 +347,9 @@ function nextYearOf(day: string | null): string | null {
 }
 
 /**
- * The values of each filter a booking matches: the payment, the hotel and the seasonal pass as in the
- * Database mock, the rest invented from the row; "In scadenza" on the last day, from tomorrow in Italy.
+ * The values of each filter a booking matches: the payment (or cancelled), the hotel and the seasonal pass
+ * as in the Database mock, the rest invented from the row; "In scadenza" on the last day, from tomorrow
+ * in Italy.
  */
 export function filterDataOf(row: ReservationRow): Record<string, readonly string[]> {
   const index = RESERVATIONS.indexOf(row);
@@ -358,7 +361,9 @@ export function filterDataOf(row: ReservationRow): Record<string, readonly strin
   const tomorrow = Date.parse(DAY_FORMAT.format(new Date())) + DAY;
   const lastDay = row.dateTo ? Date.parse(row.dateTo.slice(0, 10)) : null;
   return {
-    [FilterField.PaymentStatus]: [hidden.paymentStatus],
+    [FilterField.PaymentStatus]: [
+      isCancelled(row) ? BookingPaymentFilter.Cancelled : hidden.paymentStatus,
+    ],
     [FilterField.SeasonalBooking]: yesOrNo(typologyOf(row) === BookingTypologyFilter.Seasonal),
     [FilterField.IdAffiliatedHotel]: hidden.idAgreementPartner ? [hidden.idAgreementPartner] : [],
     [FilterField.IdGroup]: index % 3 && groups.length ? [groups[index % groups.length].id] : [],
@@ -378,6 +383,10 @@ export function filterDataOf(row: ReservationRow): Record<string, readonly strin
     [FilterField.VoucherBooking]: yesOrNo(index % 4 === 1),
     [FilterField.ReservationKind]: row.reservationKind ? [row.reservationKind] : [],
   };
+}
+
+function isCancelled(row: ReservationRow): boolean {
+  return row.reservationStatus === ReservationStatus.Cancelled;
 }
 
 /** Some of the deposits are taken without a payment method, as in the bookings of the old management. */
@@ -403,6 +412,7 @@ export function bookingOf(row: ReservationRow): ReservationItem {
     dateFrom: row.dateFrom,
     dateTo: row.dateTo,
     paymentStatus,
+    reservationStatus: row.reservationStatus,
     spotLabels:
       row.reservationKind === ReservationKind.Spot
         ? [`A${spotNumberOf(row)}`, ...(days > 7 ? [`B${spotNumberOf(row)}`] : [])]
@@ -440,7 +450,9 @@ function sortValue(
 ): string | number | null {
   switch (field) {
     case PAYMENT_STATUS_FIELD:
-      return PAYMENT_ORDER.indexOf(item.paymentStatus);
+      return item.reservationStatus === ReservationStatus.Cancelled
+        ? PAYMENT_ORDER.length
+        : PAYMENT_ORDER.indexOf(item.paymentStatus);
     case SPOT_LABELS_FIELD:
       return item.spotLabels?.[0] ?? null;
     default:
