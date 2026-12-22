@@ -35,11 +35,15 @@
             }
           </div>
         }
-        @if (shown.adjustment; as adjustment) {
-          <span class="reservation__print__popup__row">
-            <span>{{ key + (shown.isDiscount ? '.discount' : '.surcharge') | translate }}</span>
-            <span>{{ adjustment }}</span>
-          </span>
+        @if (shown.changes.length) {
+          <div class="reservation__print__popup__section">
+            @for (change of shown.changes; track change.name) {
+              <span class="reservation__print__popup__row">
+                <span>{{ key + '.' + change.name | translate }}</span>
+                <span>{{ change.amount }}</span>
+              </span>
+            }
+          </div>
         }
         <div class="reservation__print__popup__section">
           <span class="reservation__print__popup__row reservation__print__popup__total">

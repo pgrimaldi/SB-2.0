@@ -176,8 +176,8 @@ function servicesOf(index: number, firstDay: number): ReservationDetailService[]
 
 /**
  * The spots of the list (`bookingOf`), the first for the first half of the stay and the second for
- * the rest; the package costs 25 € a day, the first spot has the deckchair added (in its price, as
- * in the backend) and gives the services back, so that the total is the one of the list.
+ * the rest; the package costs 25 € a day, the first spot has the deckchair added and gives the
+ * services back, so that the total is the one of the list.
  */
 function linesOf(
   row: ReservationRow,
@@ -216,7 +216,7 @@ function linesOf(
       isArea: false,
       priceListId: idOf('4d', 0),
       packageName: PACKAGE_NAME,
-      amount: round(days * 25 + (line === 0 ? extraAmount - servicesAmount : 0)),
+      amount: round(days * 25 - (line === 0 ? servicesAmount : 0)),
       agreementPartnerId: idAgreementPartner,
       agreementPriceListId: idAgreementPartner ? idOf('4d', 1) : null,
       agreementDiscount: idAgreementPartner ? AGREEMENT_DISCOUNT : null,

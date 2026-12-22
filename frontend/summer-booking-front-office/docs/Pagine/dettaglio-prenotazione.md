@@ -58,8 +58,9 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
   - Riepilogo (`app-reservation-summary`): Totale giorni; una scheda per postazione (Dal, al, giorni, Convenzione,
     Pacchetto con il prezzo, aggiuntivi); le schede dei servizi per tipo; le 11 icone del cliente (accese quelle di
     `customerTags`, `CUSTOMER_TAG_ICONS` del pannello della Mappa); Prezzo applicato, Pagato e Metodo di pagamento;
-    Saldo finale, Acconto e Resta da pagare. Il prezzo del pacchetto è senza gli aggiuntivi (`packageAmountOf`): nel
-    backend `lines[].amount` li comprende.
+    Saldo finale, Acconto e Resta da pagare. Il prezzo del pacchetto è `lines[].amount`, senza gli aggiuntivi. Le
+    prenotazioni salvate dal backend nuovo oggi li hanno dentro: è chiesto di toglierli (sezione 9 di `Dettaglio
+    prenotazione - Frontend requests.md`), e fino ad allora lì gli aggiuntivi si vedono due volte.
   - Movimenti e Riepilogo scontrini emessi (`app-reservation-payments`) con Aggiungi extra, Aggiungi acconto, Stampa
     preconto e Stampa scontrino; gli scontrini annullati sono barrati con "Annullato".
   - Ultimo ingresso con "Vedi tutti", che apre il popup degli ingressi (`app-reservation-entrances-popup`: Giorno, Ora,
@@ -188,7 +189,8 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
   arriva lì; se il browser blocca la scheda, il file si scarica. Intanto "Cosa vuoi fare?" ha lo spinner.
 - Il PDF è della prenotazione salvata: con modifiche non salvate prima compare una domanda (testi
   `summary_print_popup`), con "Stampa comunque". Le modifiche restano nella pagina.
-- Se la chiamata fallisce la scheda si chiude e compare `app-alert-popup`; con un 404 la pagina rilegge la prenotazione.
+- Se la chiamata fallisce la scheda si chiude e compare `app-alert-popup`; solo con `booking.reservation_not_found` la
+  pagina rilegge la prenotazione, perché rileggendo si perdono le modifiche non salvate.
 
 ## Stampa preconto e Stampa scontrino
 
@@ -201,8 +203,9 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
     con lo spinner sul bottone, e poi tenuta finché la pagina resta aperta. Se fallisce compare `app-read-error-popup`
     con Riprova.
   - Le righe (`printContentOf` in `print-content.ts`): Pacchetto con gli aggiuntivi (con più postazioni ogni pacchetto
-    dice la sua), Servizi e Spese extra (`extras`), ognuna solo se c'è; poi Sconto o Incremento, cioè la differenza con
-    `amounts.total` (sconti, incremento e prezzo applicato insieme), così le righe fanno sempre il totale.
+    dice la sua), Servizi e Spese extra (`extras`), ognuna solo se c'è; poi Sconto (codice e manuale), Incremento e
+    Adeguamento prezzo, quello che manca per arrivare a `amounts.total` (un prezzo applicato, un conto diviso o i totali
+    delle prenotazioni importate, che non sempre corrispondono alle righe). Così le righe fanno sempre il totale.
   - Sotto il Totale quanto è stato pagato con ogni metodo, dai movimenti (`printPaymentsOf`), con "Pagato" per quello
     senza metodo; senza pagamenti non c'è niente.
   - Data e ora sono quelle dell'apertura del popup.

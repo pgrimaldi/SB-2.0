@@ -1064,7 +1064,7 @@ describe('Beachmap', () => {
               id: 'l2',
               spotLabel: 'A1',
               agreementPartnerName: 'Hotel Miramare',
-              amount: 76.1,
+              amount: 61.1,
               additionals: [{ name: 'sdraio', quantity: 1, amount: 15 }],
             },
           ],
@@ -1088,7 +1088,6 @@ describe('Beachmap', () => {
     expect(agreements()).toEqual(['-', 'Hotel Miramare']);
     expect(map.style.getPropertyValue('--beachmap-panel-width')).toBe('max(25vw, 24rem)');
     expect(textOf('.booking__panel__title')).toBe('Fila 4 - A1');
-    // The price of the spot has its additionals in it.
     expect(
       [
         ...document.querySelectorAll(

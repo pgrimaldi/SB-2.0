@@ -93,7 +93,7 @@ export function mapReservationsOf(occupants: readonly MapOccupant[]): MapReserva
       from: occupant.from,
       to: occupant.to,
       packageName,
-      amount: (dailyPrice + additionalPrice) * days,
+      amount: dailyPrice * days,
       agreementPartnerId: index === 2 ? agreement.id : index === 3 ? idOf('4d', index) : null,
       agreementPartnerName: index === 2 ? agreement.value : null,
       additionals: additionalPrice
@@ -118,7 +118,10 @@ export function mapReservationsOf(occupants: readonly MapOccupant[]): MapReserva
         : [line];
     const services = servicesOf(index, occupant.from, occupant.to);
     const total = sumOf([
-      ...lines.map(({ amount }) => amount),
+      ...lines.flatMap(({ amount, additionals }) => [
+        amount,
+        ...additionals.map((additional) => additional.amount),
+      ]),
       ...services.map(({ amount }) => amount),
     ]);
     const balanceDue =

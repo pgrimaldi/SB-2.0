@@ -19,7 +19,6 @@ import { NO_VALUE } from '../../../../shared/ui/texts/no-value';
 import { SectionTitle } from '../../../../shared/ui/titles/section-title/section-title';
 import { Toggle } from '../../../../shared/ui/toggles/toggle/toggle';
 import { CUSTOMER_TAG_ICONS } from '../../../beachmap/booking-panel/booking-panel';
-import { packageAmountOf } from '../package-amount';
 import { daysOf, reservationFormatsOf } from '../reservation-formats';
 
 /** A row of a box: what, its price and, for the services, the day. */
@@ -94,7 +93,7 @@ export class ReservationSummary {
           NO_VALUE,
         amount: line.agreementDiscount === null ? null : amountOf(line.agreementDiscount),
       },
-      package: { label: line.packageName ?? NO_VALUE, amount: amountOf(packageAmountOf(line)) },
+      package: { label: line.packageName ?? NO_VALUE, amount: amountOf(line.amount) },
       additionals: line.additionals.map((additional): SummaryRow => ({
         label: `+ ${additional.quantity ?? 1} ${additional.name ?? ''}`,
         amount: amountOf(additional.amount),

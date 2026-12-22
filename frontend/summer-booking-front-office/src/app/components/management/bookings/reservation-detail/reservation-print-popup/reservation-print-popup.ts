@@ -23,6 +23,7 @@ import { reservationFormatsOf } from '../reservation-formats';
 import { PrintRow, printContentOf, printPaymentsOf } from './print-content';
 
 const SECTIONS = ['packages', 'services', 'extras'] as const;
+const CHANGES = ['discount', 'surcharge', 'adjustment'] as const;
 
 /**
  * "Stampa preconto" and "Stampa scontrino": the bill of the booking as saved, with the data of the
@@ -77,8 +78,10 @@ export class ReservationPrintPopup extends BasePopup {
       sections: SECTIONS.map((name) => ({ name, rows: content[name].map(rowOf) })).filter(
         ({ rows }) => rows.length,
       ),
-      isDiscount: content.adjustment < 0,
-      adjustment: content.adjustment ? this.amountOf(content.adjustment) : null,
+      changes: CHANGES.filter((name) => content[name]).map((name) => ({
+        name,
+        amount: this.amountOf(content[name]),
+      })),
       total: this.amountOf(content.total),
     };
   });

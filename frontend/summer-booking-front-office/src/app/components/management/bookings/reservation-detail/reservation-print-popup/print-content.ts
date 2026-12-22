@@ -1,7 +1,6 @@
 import { Reservation } from '../../../../../entities/bookings/reservation';
 import { PaymentMode } from '../../../../../entities/enums/payment-mode';
 import { LedgerEntry } from '../../../../../entities/payment/ledger-entry';
-import { packageAmountOf } from '../package-amount';
 
 export interface PrintRow {
   label: string;
@@ -12,10 +11,10 @@ export interface PrintContent {
   packages: PrintRow[];
   services: PrintRow[];
   extras: PrintRow[];
-  /**
-   * What the discounts take off (below 0) or the surcharges and an applied price add: with it the
-   * rows add up to the total.
-   */
+  /** The code and the manual discount, below 0. */
+  discount: number;
+  surcharge: number;
+  /** What is left up to the total, e.g. for an applied price: with it the rows add up. */
   adjustment: number;
   total: number;
 }
@@ -34,7 +33,7 @@ export function printContentOf(reservation: Reservation): PrintContent {
       label: [line.packageName, hasManySpots && line.spotLabel && `(${line.spotLabel})`]
         .filter(Boolean)
         .join(' '),
-      amount: packageAmountOf(line) ?? 0,
+      amount: line.amount ?? 0,
     },
     ...line.additionals.map(({ name, quantity, amount }) => quantityRow(name, quantity, amount)),
   ]);
@@ -45,12 +44,22 @@ export function printContentOf(reservation: Reservation): PrintContent {
     label: description ?? '',
     amount: amount ?? 0,
   }));
-  const total = reservation.amounts?.total ?? 0;
+  const { amounts } = reservation;
+  const total = amounts?.total ?? 0;
+  const discount = -sumOf([amounts?.codeDiscount ?? 0, amounts?.manualDiscountAmount ?? 0]) || 0;
+  const surcharge = amounts?.surchargeAmount ?? 0;
   return {
     packages,
     services,
     extras,
-    adjustment: sumOf([total, ...[...packages, ...services, ...extras].map((row) => -row.amount)]),
+    discount,
+    surcharge,
+    adjustment: sumOf([
+      total,
+      -discount,
+      -surcharge,
+      ...[...packages, ...services, ...extras].map(({ amount }) => -amount),
+    ]),
     total,
   };
 }

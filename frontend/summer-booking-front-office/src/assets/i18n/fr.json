@@ -945,6 +945,7 @@
           "extras": "Frais supplémentaires",
           "discount": "Remise",
           "surcharge": "Supplément",
+          "adjustment": "Ajustement du prix",
           "total": "Total euro",
           "paid": "Payé",
           "phone": "Tél.",

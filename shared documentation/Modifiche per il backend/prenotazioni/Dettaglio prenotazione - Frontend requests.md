@@ -10,8 +10,9 @@ freccia "Apri prenotazione" di ogni riga della tabella Prenotazioni (`/bookings/
 prenotazione con `GET /api/booking/reservations/{id}`, che esiste già e dà quasi tutto: questo documento chiede i
 **cinque dati che mancano**, tutti nella stessa risposta, così la pagina si apre con una chiamata sola. Chiede anche il
 **pacchetto delle righe importate** dal vecchio gestionale (sezione 6): senza, quelle prenotazioni non si salvano.
-Chiede infine la **tendina dei codici sconto** del popup "Applica codice sconto" (sezione 7) e il **PDF di riepilogo
-della prenotazione** della voce "Stampa" (sezione 8).
+Chiede infine la **tendina dei codici sconto** del popup "Applica codice sconto" (sezione 7), il **PDF di riepilogo
+della prenotazione** della voce "Stampa" (sezione 8) e che il **prezzo di ogni postazione** segua una regola sola
+(sezione 9).
 
 ## Riepilogo
 
@@ -25,6 +26,7 @@ della prenotazione** della voce "Stampa" (sezione 8).
 | 6 | Dati | `booking.lines.price_list_id` | Il pacchetto delle righe importate dal vecchio gestionale, oggi vuoto: così `lines[].priceListId` non è `null` e la prenotazione si salva |
 | 7 | POST | `/api/catalog/discounts/discount-code-combobox` | Nuova: i codici degli sconti attivi con codice, senza i voucher dati con le cancellazioni, per la tendina di "Applica codice sconto" |
 | 8 | GET | `/api/booking/reservations/{id}/pdf` | Nuova: il riepilogo di una prenotazione in PDF, per "Stampa" di "Cosa vuoi fare?" |
+| 9 | Dati | `booking.lines.line_price` | Sempre senza gli articoli aggiuntivi, come dice la sua definizione: oggi le prenotazioni salvate dal backend nuovo li hanno dentro |
 
 Regole comuni alle sezioni da 1 a 5, che aggiungono campi alla risposta:
 
@@ -55,6 +57,8 @@ Regole comuni alle sezioni da 1 a 5, che aggiungono campi alla risposta:
 - Sezione 8: come disegnare il foglio, perché `PdfReportWriter` oggi sa fare solo tabelle; da dove Booking legge
   indirizzo e contatti dello stabilimento, che oggi non riceve da Catalog; se la stampa va nel registro attività, come
   l'esportazione della tabella Prenotazioni. Il risultato atteso è quello della sezione.
+- Sezione 9: come sistemare chi oggi usa `LinePrice` come prezzo di tutta la postazione, e le righe già salvate con gli
+  aggiuntivi dentro. Il risultato atteso è quello della sezione.
 - I nomi delle classi nuove li sceglie lo sviluppatore. Nomi e tipi dei campi della risposta sono fissi.
 
 L'agente chiede allo sviluppatore anche ogni altra cosa interna al backend che questo documento non fissa.
@@ -116,6 +120,14 @@ L'agente chiede allo sviluppatore anche ogni altra cosa interna al backend che q
     importata senza convenzione il preventivo non riceve né pacchetto né listino della convenzione e legge
     `AgreementPriceListId!.Value` vuoto (`QuoteService.cs:197`). Dal codice ne viene un errore del server.
 
+- **Prezzo delle postazioni**: `lines[].amount` è `BookingLine.LinePrice` (`ReservationService.cs:634`), la colonna
+  `booking.lines.line_price`. La sua definizione dice "prezzo bloccato della riga (pacchetto), al netto degli articoli
+  aggiuntivi" (`Module.Booking/Infrastructure/Configurations/BookingLineConfiguration.cs:125` e la scheda
+  `shared documentation/backend/analisi-post/db/booking/booking_lines.md:224`), ma oggi ci sono due regole:
+  - le prenotazioni importate la rispettano: per esempio su DEV una prenotazione da 39 € ha la riga da 15 € e tre
+    aggiuntivi da 10, 10 e 4 €;
+  - quelle salvate dal backend nuovo no: `ReservationWriter` scrive in `LinePrice` la somma di tutte le voci della
+    postazione, aggiuntivi compresi (`Module.Booking/Application/Services/ReservationWriter.cs:200` e `:445`).
 - **PDF**: il backend ne fa già in Booking e in Payment, tutti elenchi: la tabella Prenotazioni
   (`BookingListExportWriter`, `Module.Booking/Infrastructure/Infras/BookingListExportWriter.cs:40`) e le prenotazioni
   senza postazione, con `GET /api/booking/map/orphans/pdf` (`Module.Booking/Endpoints/Endpoints.cs:264`,
@@ -321,14 +333,14 @@ L'agente chiede allo sviluppatore anche ogni altra cosa interna al backend che q
 | Servizi | Per ogni servizio: nome, quantità, giorno, orario, prezzo | `services[]` |
 | Tavoli | Per ogni tavolo: nome, giorno, orario, coperti | `tables[]` |
 | Spese extra | Per ogni extra: descrizione e importo | `extras[]` |
-| Importi | "Sconto" o "Incremento", Totale, Pagato, Resta da pagare | `amounts` |
+| Importi | "Sconto", "Incremento" e "Adeguamento prezzo", Totale, Pagato, Resta da pagare | `amounts` |
 | In fondo | Data e ora di stampa, in ora italiana | Come nel PDF della tabella Prenotazioni |
 
-- **Il prezzo del pacchetto è senza gli aggiuntivi**: `lines[].amount` li comprende (`ReservationWriter.cs:200` e
-  `:445`), quindi si tolgono gli `additionals[].amount` della riga. Così ogni prezzo compare una volta sola.
-- **"Sconto" o "Incremento"** è una riga sola: la differenza fra `amounts.total` e la somma di pacchetti, aggiuntivi,
-  servizi ed extra. Negativa è "Sconto", positiva "Incremento", zero non compare. Comprende sconti, incremento e prezzo
-  applicato, così le righe fanno sempre il Totale. È lo stesso calcolo di "Stampa preconto" del frontend.
+- Il prezzo del pacchetto è `lines[].amount`, senza gli aggiuntivi (sezione 9), che hanno la loro riga.
+- Le differenze con il Totale sono al massimo tre righe, ognuna solo se non è zero: "Sconto" (`codeDiscount` e
+  `manualDiscountAmount`, con il segno meno), "Incremento" (`surchargeAmount`) e "Adeguamento prezzo", quello che manca
+  per arrivare a `amounts.total`, per esempio con un prezzo applicato. Così le righe fanno sempre il Totale. È lo stesso
+  calcolo di "Stampa preconto" del frontend.
 - Senza `bookings.amounts` non c'è nessun prezzo e la parte Importi non compare. Il nome del cliente segue i permessi di
   chi stampa, come nella lettura della prenotazione.
 - **Non ci sono** le note, le icone informative, gli ospiti, i contatti del cliente e i movimenti: il foglio può finire
@@ -351,6 +363,22 @@ esempio `prenotazione-LDM-0042.pdf`.
 | 403 | `auth.forbidden` | Senza `bookings.read` |
 | 403 | `booking.property_required` | Token senza stabilimento |
 | 404 | `booking.reservation_not_found` | La prenotazione non c'è, è di un altro stabilimento o non è visibile a chi ha le postazioni limitate |
+
+## 9. Il prezzo delle postazioni senza gli aggiuntivi
+
+### Cosa ci serve
+
+- `lines[].amount` è **sempre il prezzo del pacchetto senza gli articoli aggiuntivi**, che hanno il loro prezzo in
+  `lines[].additionals[].amount`. Vale per tutte le prenotazioni: importate, create e salvate dal backend nuovo.
+- Vale lo stesso per `lines[].amount` di `GET /api/booking/map/reservations`, che dà lo stesso valore
+  (`Module.Booking/Application/Services/MapService.cs:115`).
+- Cambia solo cosa c'è in `LinePrice`: `amounts.subtotal`, `amounts.total` e gli altri importi restano gli stessi.
+- Due punti oggi usano `LinePrice` come prezzo di tutta la postazione e vanno controllati: il subtotale dopo "Dividi
+  conto" (`Module.Booking/Domain/Entities/Reservation.cs:248`) e le quote di "Dividi conto"
+  (`Module.Booking/Application/Services/SplitService.cs:71`).
+- Perché serve: la pagina, il pannello della Mappa e i fogli da stampare mostrano il pacchetto e sotto ogni aggiuntivo.
+  Con gli aggiuntivi anche dentro il prezzo della postazione il cliente li vede due volte: 405 € di pacchetto e 20 € di
+  sdraio, con un totale di 405 €.
 
 ## Esempio
 
@@ -476,11 +504,14 @@ una prenotazione di Mario Rossi sulla postazione 12 della Fila 2 dal 4 al 5 giug
     `auth.unauthenticated`.
 12. Il `value` di una voce mandato come `discountCode` nella `PUT` di una prenotazione nelle date del codice la salva
     con quello sconto (`amounts.discountCode` e `amounts.codeDiscount`).
-13. `GET /api/booking/reservations/{id}/pdf` della prenotazione di Mario Rossi, con una sdraio aggiunta da 20 € e la
-    riga della postazione da 405 €, risponde 200 con un PDF chiamato `prenotazione-<numero>.pdf`: il pacchetto è a 385
-    €, la sdraio a 20 €, e le righe sommano al Totale. Con uno sconto manuale c'è una riga "Sconto" e il Totale è
-    quello di `amounts.total`. La nota della prenotazione non c'è.
+13. `GET /api/booking/reservations/{id}/pdf` della prenotazione di Mario Rossi, con il pacchetto da 385 € e una sdraio
+    aggiunta da 20 €, risponde 200 con un PDF chiamato `prenotazione-<numero>.pdf`: il pacchetto è a 385 €, la sdraio
+    a 20 € e le righe sommano al Totale. Con uno sconto manuale c'è una riga "Sconto", con un prezzo applicato una
+    riga "Adeguamento prezzo", e il Totale è quello di `amounts.total`. La nota della prenotazione non c'è.
 14. Lo stesso PDF con `Accept-Language` `en` è in inglese e con `ar` va da destra a sinistra; con un token senza
     `bookings.amounts` non ha nessun prezzo.
 15. Con l'id di una prenotazione di un altro stabilimento risponde 404 `booking.reservation_not_found`, senza
     `bookings.read` 403 `auth.forbidden`, senza token valido 401 `auth.unauthenticated`.
+16. Dopo `PUT /api/booking/reservations/{id}` di una prenotazione con il pacchetto da 385 € e una sdraio da 20 €,
+    `lines[0].amount` è 385, `lines[0].additionals[0].amount` è 20 e `amounts.subtotal` è 405, come prima della
+    modifica. Una prenotazione importata ha gli stessi `lines[].amount` di prima.

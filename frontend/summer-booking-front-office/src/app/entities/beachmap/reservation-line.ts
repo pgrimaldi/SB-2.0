@@ -10,7 +10,7 @@ export class ReservationLine {
   from: string | null = null;
   to: string | null = null;
   packageName: string | null = null;
-  /** The price of the spot, its additionals included; only for users who can see the amounts. */
+  /** The price of the package, without the additionals; only for users who can see the amounts. */
   amount: number | null = null;
   agreementPartnerId: string | null = null;
   /** The name of the agreement partner, `null` without agreement. */

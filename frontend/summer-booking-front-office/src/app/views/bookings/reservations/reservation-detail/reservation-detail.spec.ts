@@ -1184,7 +1184,8 @@ describe('ReservationDetail', () => {
     await harness.fixture.whenStable();
     await chooseAction(PRINT);
     expect(reservationPdf).toHaveBeenCalledOnce();
-    reservationPdf.mockReturnValue(refusal(500, ApiErrorCode.ServerUnexpected));
+    // A 404 that does not say the booking is gone, e.g. a route not there yet: the changes stay.
+    reservationPdf.mockReturnValue(refusal(404, ApiErrorCode.ServerUnexpected));
     [...document.querySelectorAll<HTMLButtonElement>('.confirm__popup button')].at(-1)!.click();
     await harness.fixture.whenStable();
     expect(reservationPdf).toHaveBeenCalledTimes(2);

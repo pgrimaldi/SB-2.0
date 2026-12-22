@@ -15,7 +15,7 @@ describe('printContentOf', () => {
       {
         ...new ReservationDetailLine(),
         packageName: 'Ombrellone e 2 lettini',
-        amount: 100.3,
+        amount: 80.2,
         additionals: [
           { ...new ReservationDetailAdditional(), name: 'Sdraio', quantity: 2, amount: 20.1 },
         ],
@@ -25,7 +25,7 @@ describe('printContentOf', () => {
     extras: [{ id: 'x1', description: 'Telo', amount: 10 }],
   });
 
-  it('should take the additionals out of the price of the package and leave nothing over', () => {
+  it('should list packages, additionals, services and extras and leave nothing over', () => {
     expect(printContentOf(booking(111.4))).toEqual({
       packages: [
         { label: 'Ombrellone e 2 lettini', amount: 80.2 },
@@ -33,6 +33,8 @@ describe('printContentOf', () => {
       ],
       services: [{ label: '1 Caffè', amount: 1.1 }],
       extras: [{ label: 'Telo', amount: 10 }],
+      discount: 0,
+      surcharge: 0,
       adjustment: 0,
       total: 111.4,
     });
@@ -48,11 +50,21 @@ describe('printContentOf', () => {
     expect(packages.map(({ label }) => label)).toEqual(['Ombrellone (A1)', 'Ombrellone (B1)']);
   });
 
-  it.each([
-    { total: 90, adjustment: -21.4 },
-    { total: 120, adjustment: 8.6 },
-  ])('should add up to a total of $total', ({ total, adjustment }) => {
-    expect(printContentOf(booking(total)).adjustment).toBe(adjustment);
+  it('should tell the discounts and the surcharge from what an applied price changes', () => {
+    const { discount, surcharge, adjustment } = printContentOf({
+      ...booking(0),
+      amounts: {
+        ...new ReservationDetailAmounts(),
+        codeDiscount: 10.1,
+        manualDiscountAmount: 5,
+        surchargeAmount: 8,
+        priceOverride: 90,
+        total: 90,
+      },
+    });
+
+    // 111.40 of rows, 15.10 off and 8 more: 104.30, not the 90 applied.
+    expect([discount, surcharge, adjustment]).toEqual([-15.1, 8, -14.3]);
   });
 });
 

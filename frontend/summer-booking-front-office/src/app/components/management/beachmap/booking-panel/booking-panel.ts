@@ -26,7 +26,6 @@ import { FilledTextField } from '../../../shared/ui/inputs/filled-text-field/fil
 import { FilledTextarea } from '../../../shared/ui/inputs/filled-textarea/filled-textarea';
 import { NO_VALUE } from '../../../shared/ui/texts/no-value';
 import { SectionTitle } from '../../../shared/ui/titles/section-title/section-title';
-import { packageAmountOf } from '../../bookings/reservation-detail/package-amount';
 
 /** Width of the panel, as a percentage of the page, and the least one: the map leaves it this room. */
 export const BOOKING_PANEL_WIDTH_PERCENT = 25;
@@ -147,7 +146,7 @@ export class BookingPanel {
       package: [
         {
           label: reservationLine.packageName ?? '',
-          amount: amountOf(packageAmountOf(reservationLine)),
+          amount: amountOf(reservationLine.amount),
           date: null,
           slot: null,
           isExtra: false,

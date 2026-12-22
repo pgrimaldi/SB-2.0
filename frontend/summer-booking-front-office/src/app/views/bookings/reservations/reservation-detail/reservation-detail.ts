@@ -838,7 +838,8 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
       tab?.close();
       this.actionError.set(problem);
       this.isActionErrorShown.set(true);
-      if (problem.status === HttpStatusCode.NotFound) {
+      // Not on any 404: reading the booking again loses the changes not saved.
+      if (problem.code === ApiErrorCode.BookingReservationNotFound) {
         this.reload();
       }
     } finally {

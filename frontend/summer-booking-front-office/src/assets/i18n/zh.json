@@ -945,6 +945,7 @@
           "extras": "额外费用",
           "discount": "折扣",
           "surcharge": "加价",
+          "adjustment": "价格调整",
           "total": "总计（欧元）",
           "paid": "已付",
           "phone": "电话",

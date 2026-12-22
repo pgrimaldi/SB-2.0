@@ -2134,7 +2134,7 @@ Stato: 200 OK.
         "from": "2027-07-01",
         "to": "2027-07-31",
         "packageName": "Ombrellone e 2 lettini",
-        "amount": 620.0,
+        "amount": 465.0,
         "agreementPartnerId": "5b1d2c3e-4f50-4a61-8b72-9c0d1e2f3a41",
         "agreementPartnerName": "Hotel Miramare",
         "additionals": [
@@ -2192,7 +2192,7 @@ Stato: 200 OK.
 | `noteUpdatedAt` | string (data e ora UTC, ISO 8601) \| null | `2027-07-14T14:30:00Z` |
 | `noteUpdatedByName` | string \| null | `Luca Verdi` |
 | `customerTags` | string[] (anche vuoto) | `["pets", "arrow_up"]` |
-| `lines[]` | ReservationLine[] (array di oggetti) | `[{"id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5b00", "spotId": "7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e02", "spotLabel": "91", "sectorName": "Fila 4", "from": "2027-07-01", "to": "2027-07-31", "packageName": "Ombrellone e 2 lettini", "amount": 620.0, "agreementPartnerId": "5b1d2c3e-4f50-4a61-8b72-9c0d1e2f3a41", "agreementPartnerName": "Hotel Miramare", "additionals": [{"name": "sdraio", "quantity": 1, "amount": 155.0}]}]` |
+| `lines[]` | ReservationLine[] (array di oggetti) | `[{"id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5b00", "spotId": "7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e02", "spotLabel": "91", "sectorName": "Fila 4", "from": "2027-07-01", "to": "2027-07-31", "packageName": "Ombrellone e 2 lettini", "amount": 465.0, "agreementPartnerId": "5b1d2c3e-4f50-4a61-8b72-9c0d1e2f3a41", "agreementPartnerName": "Hotel Miramare", "additionals": [{"name": "sdraio", "quantity": 1, "amount": 155.0}]}]` |
 | `lines[].id` | string (UUID) | `9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5b00` |
 | `lines[].spotId` | string (UUID) \| null | `7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e02` |
 | `lines[].spotLabel` | string \| null | `91` |
@@ -2200,7 +2200,7 @@ Stato: 200 OK.
 | `lines[].from` | string (data, AAAA-MM-GG) | `2027-07-01` |
 | `lines[].to` | string (data, AAAA-MM-GG) | `2027-07-31` |
 | `lines[].packageName` | string \| null | `Ombrellone e 2 lettini` |
-| `lines[].amount` | number (decimale; prezzo della postazione, aggiuntivi compresi) \| null | `620.0` |
+| `lines[].amount` | number (decimale; prezzo del pacchetto, senza gli aggiuntivi) \| null | `465.0` |
 | `lines[].agreementPartnerId` | string (UUID) \| null | `5b1d2c3e-4f50-4a61-8b72-9c0d1e2f3a41` |
 | `lines[].agreementPartnerName` | string \| null | `Hotel Miramare` |
 | `lines[].additionals[]` | ReservationAdditional[] (array di oggetti, anche vuoto) | `[{"name": "sdraio", "quantity": 1, "amount": 155.0}]` |
@@ -3009,7 +3009,7 @@ Stato: 200 OK.
 | `lines[].priceListId` | string (UUID) \| null | `5e1a7c30-2b4d-4c6e-8f9a-000000000204` |
 | `lines[].packageName` | string \| null | `Ombrellone e 2 lettini` |
 | `lines[].manualPrice` | number (decimale) \| null | `380.0` |
-| `lines[].amount` | number (decimale; prezzo della postazione, aggiuntivi compresi) \| null | `385.0` |
+| `lines[].amount` | number (decimale; prezzo del pacchetto, senza gli aggiuntivi) \| null | `385.0` |
 | `lines[].agreementPartnerId` | string (UUID) \| null | `5b1d2c3e-4f50-4a61-8b72-9c0d1e2f3a41` |
 | `lines[].agreementPriceListId` | string (UUID) \| null | `5e1a7c30-2b4d-4c6e-8f9a-000000000205` |
 | `lines[].voucherPriceListId` | string (UUID) \| null | `5e1a7c30-2b4d-4c6e-8f9a-000000000206` |
