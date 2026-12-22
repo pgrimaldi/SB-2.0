@@ -14,6 +14,7 @@ public static class CatalogConstraintErrors
 		["uq_catalog_inventory_items_property_name"] = new(409, CatalogErrors.InventoryNameTaken),
 		["ck_catalog_inventory_items_low_stock_threshold"] = new(422, CatalogErrors.InventoryThresholdAboveQuantity),
 		["uq_catalog_map_sectors_property_name"] = new(409, CatalogErrors.SectorNameTaken),
+		["uq_catalog_map_icons_code"] = new(409, CatalogErrors.MapIconCodeTaken),
 		// Due primi salvataggi delle opzioni dei servizi con la stessa versione: il secondo trova la riga già creata.
 		["uq_catalog_property_service_booking_settings_property"] = new(409, Shared.Contracts.Errors.CommonErrorCodes.VersionConflict),
 		["uq_catalog_property_online_booking_settings_property"] = new(409, Shared.Contracts.Errors.CommonErrorCodes.VersionConflict),

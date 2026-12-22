@@ -50,6 +50,12 @@ public enum TransactionalEmailKind
 
 	/// <summary>Prenotazione eliminata dal gestore con un voucher al posto del rimborso: codice, importo e validità.</summary>
 	CancellationVoucher = 20,
+
+	/// <summary>
+	/// Prenotazione eliminata dal gestore con uno sconto esistente al posto del rimborso: codice, valore dello sconto e, se c'è,
+	/// l'ultimo giorno di validità.
+	/// </summary>
+	CancellationDiscountCode = 21,
 }
 
 /// <summary>Nomi dei segnaposto dei modelli di email, condivisi fra chi invia e i modelli.</summary>
@@ -78,6 +84,9 @@ public static class EmailPlaceholders
 
 	/// <summary>Numero della tessera prepagata.</summary>
 	public const string CardNumber = "cardNumber";
+
+	/// <summary>Valore di uno sconto già formattato da chi invia (per esempio «10%» o «15,00 EUR»).</summary>
+	public const string DiscountValue = "discountValue";
 
 	/// <summary>«true» se con la scadenza del link la prenotazione si annulla.</summary>
 	public const string CancelsReservation = "cancelsReservation";

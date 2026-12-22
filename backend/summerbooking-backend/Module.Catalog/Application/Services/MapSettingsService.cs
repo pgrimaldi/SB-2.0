@@ -25,11 +25,16 @@ public sealed class MapSettingsService
 	private readonly CatalogAudit _audit;
 	private readonly MapProjection _projection;
 	private readonly SaveMapSettingsRequestValidator _validator;
+	private readonly UpdateMapBackgroundRequestValidator _backgroundValidator;
+	private readonly UpdateMapConfigurationRequestValidator _configurationValidator;
 
 	public MapSettingsService(
 		IMapRepository map, IMediaAssetRepository media, IPropertyFileStorage images, IUnitOfWork unitOfWork, CurrentProperty property, ICurrentUser user,
-		CatalogAudit audit, MapProjection projection, SaveMapSettingsRequestValidator validator)
+		CatalogAudit audit, MapProjection projection, SaveMapSettingsRequestValidator validator,
+		UpdateMapBackgroundRequestValidator backgroundValidator, UpdateMapConfigurationRequestValidator configurationValidator)
 	{
+		_backgroundValidator = backgroundValidator;
+		_configurationValidator = configurationValidator;
 		_map = map;
 		_media = media;
 		_images = images;
@@ -60,16 +65,8 @@ public sealed class MapSettingsService
 		_validator.EnsureValid(request);
 		var propertyId = await _property.IdAsync(ct);
 		await using var tx = await _unitOfWork.BeginTransactionAsync(ct);
-		var layout = await LockedLayoutAsync(propertyId, expectedVersion, ct);
-
-		// Ridurre il reticolo non elimina postazioni: per quello ci sono l'eliminazione di righe e colonne.
-		var spots = await _map.ListSpotsAsync(propertyId, ct);
-		if (spots.Any(s => s.GridRow + s.RowSpan - 1 > request.Rows || s.GridColumn + s.ColumnSpan - 1 > request.Columns))
-			throw DomainException.Conflict(CatalogErrors.MapSpotsOutsideGrid, new Dictionary<string, object?>
-			{
-				["rows"] = spots.Max(s => s.GridRow + s.RowSpan - 1),
-				["columns"] = spots.Max(s => s.GridColumn + s.ColumnSpan - 1),
-			});
+		var layout = await LockedLayoutAsync(propertyId, expectedVersion, MapProjection.ConfigurationVersion, ct);
+		await EnsureSpotsInsideAsync(propertyId, request.Rows, request.Columns, ct);
 
 		layout.SetGrid(request.Rows, request.Columns, request.TiltDegrees);
 		layout.SetResetMode(request.ResetDeletesBookings);
@@ -88,6 +85,78 @@ public sealed class MapSettingsService
 			["resetDeletesBookings"] = request.ResetDeletesBookings,
 		}, ct);
 		return await ReloadedSettingsAsync(propertyId, ct);
+	}
+
+	/// <summary>
+	/// Sfondo scelto per nome fra quelli del catalogo: quello caricato dal gestore, se c'era, non si usa più. Reticolo,
+	/// colore e icone non cambiano. Controllo della versione dello sfondo e scrittura stanno sotto il lock dello
+	/// stabilimento.
+	/// </summary>
+	/// <param name="expectedVersion"><see cref="MapSettingsDto.BackgroundVersion"/> letta; null se manca <c>If-Match</c>.</param>
+	/// <returns>La nuova versione dello sfondo.</returns>
+	public async Task<string> UpdateBackgroundAsync(UpdateMapBackgroundRequest request, string? expectedVersion, CancellationToken ct = default)
+	{
+		var propertyId = await _property.IdAsync(ct);
+		_backgroundValidator.EnsureValid(request);
+		var required = RequiredVersion(expectedVersion);
+		var name = request.BackgroundName!.Trim();
+
+		await using var tx = await _unitOfWork.BeginTransactionAsync(ct);
+		var layout = await LockedLayoutAsync(propertyId, required, MapProjection.BackgroundVersion, ct);
+		var icon = (await NamedIconsAsync([name], ct))[name];
+		layout.SetBackground(icon.MediaAssetId, false, layout.BackgroundColor);
+
+		await _unitOfWork.SaveChangesAsync(ct);
+		await tx.CommitAsync(ct);
+		await RecordAsync(AuditActionCodes.Catalog.MapBackgroundUpdated, new Dictionary<string, object?> { ["name"] = name }, ct);
+		return MapProjection.BackgroundVersion(layout);
+	}
+
+	/// <summary>
+	/// Riquadro «Imposta reticolo» in una transazione: reticolo, inclinazione e tutte le icone per nome (null toglie
+	/// l'icona scelta). Sfondo, colore e modo di reimpostazione non cambiano.
+	/// </summary>
+	/// <param name="expectedVersion"><see cref="MapSettingsDto.ConfigurationVersion"/> letta; null se manca <c>If-Match</c>.</param>
+	/// <returns>La nuova versione della configurazione.</returns>
+	public async Task<string> UpdateConfigurationAsync(UpdateMapConfigurationRequest request, string? expectedVersion, CancellationToken ct = default)
+	{
+		var propertyId = await _property.IdAsync(ct);
+		_configurationValidator.EnsureValid(request);
+		var required = RequiredVersion(expectedVersion);
+		var rows = (short)request.RowQuantity!.Value;
+		var columns = (short)request.MaxRowItemQuantity!.Value;
+		var tilt = (short)request.TiltDegrees!.Value;
+		var umbrella = request.UmbrellaIcons!;
+		var articles = request.CustomArticleIcons!;
+
+		await using var tx = await _unitOfWork.BeginTransactionAsync(ct);
+		var layout = await LockedLayoutAsync(propertyId, required, MapProjection.ConfigurationVersion, ct);
+		await EnsureSpotsInsideAsync(propertyId, rows, columns, ct);
+
+		var names = new[] { umbrella.FreeIcon, umbrella.OccupiedIcon }
+			.Concat(articles.SelectMany(a => new[] { a.FreeIcon, a.OccupiedIcon }))
+			.Select(MapIconCodes.Normalize).OfType<string>().Distinct().ToList();
+		var icons = await NamedIconsAsync(names, ct);
+		long? Asset(string? name) => MapIconCodes.Normalize(name) is { } code ? icons[code].MediaAssetId : null;
+
+		layout.SetGrid(rows, columns, tilt);
+		layout.SetUmbrellaIcons(Asset(umbrella.FreeIcon), Asset(umbrella.OccupiedIcon));
+		foreach (var article in articles)
+		{
+			layout.SetSpecialIcon(article.Variant, MapIconState.Free, Asset(article.FreeIcon));
+			layout.SetSpecialIcon(article.Variant, MapIconState.Occupied, Asset(article.OccupiedIcon));
+		}
+
+		await _unitOfWork.SaveChangesAsync(ct);
+		await tx.CommitAsync(ct);
+		await RecordAsync(AuditActionCodes.Catalog.MapSettingsUpdated, new Dictionary<string, object?>
+		{
+			["rows"] = rows,
+			["columns"] = columns,
+			["tiltDegrees"] = tilt,
+		}, ct);
+		await RecordAsync(AuditActionCodes.Catalog.MapIconsUpdated, new Dictionary<string, object?> { ["article"] = "all" }, ct);
+		return MapProjection.ConfigurationVersion(layout);
 	}
 
 	/// <summary>Sfondo caricato dal gestore: sostituisce quello del catalogo.</summary>
@@ -122,7 +191,7 @@ public sealed class MapSettingsService
 	{
 		var propertyId = await _property.IdAsync(ct);
 		await using var tx = await _unitOfWork.BeginTransactionAsync(ct);
-		var layout = await LockedLayoutAsync(propertyId, expectedVersion, ct);
+		var layout = await LockedLayoutAsync(propertyId, expectedVersion, MapProjection.ConfigurationVersion, ct);
 		var (free, occupied) = await PairAsync(request, ct);
 		layout.SetUmbrellaIcons(free, occupied);
 		return await SaveIconsAsync(layout, tx, "umbrella", ct);
@@ -135,7 +204,7 @@ public sealed class MapSettingsService
 			throw DomainException.NotFound(CatalogErrors.MapIconNotFound);
 		var propertyId = await _property.IdAsync(ct);
 		await using var tx = await _unitOfWork.BeginTransactionAsync(ct);
-		var layout = await LockedLayoutAsync(propertyId, expectedVersion, ct);
+		var layout = await LockedLayoutAsync(propertyId, expectedVersion, MapProjection.ConfigurationVersion, ct);
 		var (free, occupied) = await PairAsync(request, ct);
 		layout.SetSpecialIcon(variant, MapIconState.Free, free);
 		layout.SetSpecialIcon(variant, MapIconState.Occupied, occupied);
@@ -151,7 +220,7 @@ public sealed class MapSettingsService
 		var icons = await _map.ListIconsAsync(code, ct);
 		var refs = await _media.FindRefsAsync(icons.Select(i => i.MediaAssetId).Distinct().ToList(), ct);
 		return icons.Select(i => new MapIconDto(
-				i.PublicId, Codes.Of(i.Category!.Code), Codes.Of(i.Type), i.Name, _projection.Url(refs.GetValueOrDefault(i.MediaAssetId)), i.IsDefault))
+				i.PublicId, Codes.Of(i.Category!.Code), Codes.Of(i.Type), i.Name, i.Code, _projection.Url(refs.GetValueOrDefault(i.MediaAssetId)), i.IsDefault))
 			.ToList();
 	}
 
@@ -164,19 +233,48 @@ public sealed class MapSettingsService
 			.ToList();
 	}
 
-	/// <summary>Mappa dello stabilimento sotto lock, con il controllo della versione della configurazione.</summary>
-	private async Task<MapLayout> LockedLayoutAsync(long propertyId, string? expectedVersion, CancellationToken ct)
+	/// <summary>Mappa dello stabilimento sotto lock, con il controllo della versione dei dati che il salvataggio scrive.</summary>
+	/// <param name="version">Versione da confrontare: dello sfondo o della configurazione.</param>
+	private async Task<MapLayout> LockedLayoutAsync(long propertyId, string? expectedVersion, Func<MapLayout?, string> version, CancellationToken ct)
 	{
 		await _map.LockPropertyAsync(propertyId, ct);
 		var layout = await _map.FindLayoutAsync(propertyId, ct);
 		if (expectedVersion is not null)
-			VersionTag.EnsureMatches(MapProjection.ConfigurationVersion(layout), expectedVersion);
+			VersionTag.EnsureMatches(version(layout), expectedVersion);
 		if (layout is null)
 		{
 			layout = MapLayout.Create(propertyId, _user.UserId);
 			_map.AddLayout(layout);
 		}
 		return layout;
+	}
+
+	private static string RequiredVersion(string? expectedVersion)
+		=> expectedVersion ?? throw DomainException.PreconditionRequired(CommonErrorCodes.PreconditionRequired);
+
+	/// <summary>Ridurre il reticolo non elimina postazioni: per quello ci sono l'eliminazione di righe e colonne.</summary>
+	private async Task EnsureSpotsInsideAsync(long propertyId, short rows, short columns, CancellationToken ct)
+	{
+		var spots = await _map.ListSpotsAsync(propertyId, ct);
+		if (spots.Any(s => s.GridRow + s.RowSpan - 1 > rows || s.GridColumn + s.ColumnSpan - 1 > columns))
+			throw DomainException.Conflict(CatalogErrors.MapSpotsOutsideGrid, new Dictionary<string, object?>
+			{
+				["rows"] = spots.Max(s => s.GridRow + s.RowSpan - 1),
+				["columns"] = spots.Max(s => s.GridColumn + s.ColumnSpan - 1),
+			});
+	}
+
+	/// <summary>
+	/// Voci del catalogo per nome. Lo stato della voce non conta: lo stesso nome vale come icona libera e occupata. Un
+	/// nome valido senza voce vuol dire che le immagini del catalogo non sono state caricate in questo ambiente.
+	/// </summary>
+	private async Task<IReadOnlyDictionary<string, MapIcon>> NamedIconsAsync(IReadOnlyCollection<string> names, CancellationToken ct)
+	{
+		var icons = (await _map.ListIconsByCodeAsync(names, ct)).ToDictionary(i => i.Code!, StringComparer.Ordinal);
+		var missing = names.FirstOrDefault(n => !icons.TryGetValue(n, out var icon) || icon.Category?.Code != MapIconCodes.CategoryOf(n));
+		if (missing is not null)
+			throw DomainException.Unprocessable(CatalogErrors.MapIconNotFound, new Dictionary<string, object?> { ["name"] = missing });
+		return icons;
 	}
 
 	private async Task<MapSettingsDto> SaveIconsAsync(MapLayout layout, ICatalogTransaction tx, string article, CancellationToken ct)

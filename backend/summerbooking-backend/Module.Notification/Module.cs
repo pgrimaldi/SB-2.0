@@ -24,6 +24,8 @@ public static class Module
 		services.AddSingleton<IValidateOptions<OutboundOptions>, OutboundOptionsValidator>();
 		services.AddSingleton<OutboundGuard>();
 		services.AddSingleton<ITransactionalEmailSender, SmtpTransactionalEmailSender>();
+		services.AddScoped<Application.Abstractions.IMarketingContactRepository, Infrastructure.Repositories.MarketingContactRepository>();
+		services.AddScoped<IMarketingConsents, Application.Services.MarketingConsents>();
 		services.AddScoped<Shared.Contracts.Events.IIntegrationEventHandler<Shared.Contracts.Booking.BookingActivity>, Application.Services.BookingActivityHandler>();
 		services.AddScoped<Shared.Contracts.Events.IIntegrationEventHandler<Shared.Contracts.Payment.PaymentActivity>, Application.Services.PaymentActivityHandler>();
 		return services;

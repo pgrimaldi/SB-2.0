@@ -55,6 +55,16 @@ public static class DiscountTableFields
 /// <param name="DiscountType">percentage o fixed.</param>
 public sealed record VoucherRowDto(Guid IdVoucher, string VoucherName, DateTime? ValidFrom, DateTime? ValidTo, string DiscountType, decimal DiscountValue);
 
+/// <summary>
+/// Voce della tendina degli sconti da dare come voucher nell'eliminazione delle prenotazioni, con gli utilizzi: chi dà lo
+/// sconto a più prenotazioni di quanti utilizzi restano lo sa prima di confermare.
+/// </summary>
+/// <param name="Value">Nome, o codice se il nome manca.</param>
+/// <param name="MaxUses">Utilizzi massimi; null senza limite.</param>
+/// <param name="UsedCount">Utilizzi già fatti.</param>
+/// <param name="RemainingUses">Utilizzi rimasti; null senza limite.</param>
+public sealed record DiscountVoucherComboboxItem(Guid Id, string Value, int? MaxUses, int UsedCount, int? RemainingUses);
+
 /// <summary>Sconti su cui agisce un'operazione in blocco della pagina.</summary>
 public sealed record VoucherIdsRequest(IReadOnlyList<Guid>? IdVouchers);
 

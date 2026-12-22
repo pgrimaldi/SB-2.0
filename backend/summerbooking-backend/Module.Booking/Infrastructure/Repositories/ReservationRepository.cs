@@ -182,6 +182,23 @@ public sealed class ReservationRepository : IReservationRepository
 	public async Task<IReadOnlyList<BookingEntrance>> ListEntrancesAsync(Guid propertyId, DateOnly from, DateOnly to, CancellationToken ct = default)
 		=> await _db.BookingEntrances.Where(e => e.PropertyId == propertyId && e.EntryDate >= from && e.EntryDate <= to).ToListAsync(ct);
 
+	/// <summary>Senza i filtri delle cancellazioni logiche: le righe rifatte restano con i loro ingressi.</summary>
+	public async Task<IReadOnlyList<ReservationEntranceRow>> ListAllEntrancesAsync(IReadOnlyCollection<long> reservationIds, CancellationToken ct = default)
+		=> reservationIds.Count == 0
+			? []
+			: await _db.BookingEntrances.IgnoreQueryFilters().AsNoTracking()
+				.Where(e => reservationIds.Contains(e.BookingLine.ReservationId))
+				.Select(e => new ReservationEntranceRow(e.BookingLine.ReservationId, e.EnteredAt, e.BookingLine.SpotLabelSnapshot, e.BookingLine.SectorLabelSnapshot))
+				.ToListAsync(ct);
+
+	public async Task<IReadOnlyList<ReservationMove>> ListMovesAsync(IReadOnlyCollection<long> reservationIds, CancellationToken ct = default)
+		=> reservationIds.Count == 0
+			? []
+			: await _db.ReservationMoves.AsNoTracking().Where(m => reservationIds.Contains(m.ReservationId)).OrderBy(m => m.MovedAt).ThenBy(m => m.Id)
+				.ToListAsync(ct);
+
+	public void AddMove(ReservationMove move) => _db.ReservationMoves.Add(move);
+
 	public async Task<string> NextBookingNumberAsync(Guid propertyId, string prefix, CancellationToken ct = default)
 	{
 		// Riga del contatore creata alla prima prenotazione; l'incremento è atomico anche con richieste contemporanee.
@@ -209,12 +226,22 @@ public sealed class ReservationRepository : IReservationRepository
 
 	public void RemoveLine(BookingLine line) => _db.BookingLines.Remove(line);
 
-	public void RemoveChildren(Reservation reservation, BookingLine? onlyLine = null)
+	public void RemoveChildren(Reservation reservation, IReadOnlySet<long> keepLineIds, bool keepDiscounts)
 	{
-		_db.BookingLineAdditionalItems.RemoveRange(reservation.AdditionalItems.Where(a => onlyLine is null || a.BookingLineId == onlyLine.Id));
-		_db.BookingAgreementLines.RemoveRange(reservation.AgreementLines.Where(a => onlyLine is null || a.BookingLineId == onlyLine.Id));
-		if (onlyLine is null)
-			_db.BookingDiscounts.RemoveRange(reservation.Discounts);
+		foreach (var item in reservation.AdditionalItems.Where(a => a.BookingLineId is { } line && !keepLineIds.Contains(line)).ToList())
+		{
+			_db.BookingLineAdditionalItems.Remove(item);
+			reservation.AdditionalItems.Remove(item);
+		}
+		foreach (var agreement in reservation.AgreementLines.Where(a => a.BookingLineId is not { } line || !keepLineIds.Contains(line)).ToList())
+		{
+			_db.BookingAgreementLines.Remove(agreement);
+			reservation.AgreementLines.Remove(agreement);
+		}
+		if (keepDiscounts)
+			return;
+		_db.BookingDiscounts.RemoveRange(reservation.Discounts);
+		reservation.Discounts.Clear();
 	}
 
 	public void Trash(Reservation reservation, DateTime now) => _db.Entry(reservation).Property(r => r.DeletedAt).CurrentValue = now;
@@ -482,6 +509,18 @@ public sealed class ReservationRepository : IReservationRepository
 			query = query.Where(r => r.StayTo != null && r.StayTo <= endsTo);
 		if (f.Kind is { } kind)
 			query = query.Where(r => r.Kind == kind);
+		if (f.Seasonal is { } seasonalOnly)
+			query = query.Where(r => r.HasSeasonalPass == seasonalOnly);
+		if (f.GroupIds is { Count: > 0 } groupIds)
+		{
+			var propertyId = f.PropertyId;
+			query = query.Where(r => _db.BookingGroups.Any(g => g.PropertyId == propertyId && groupIds.Contains(g.PublicId)
+				&& g.Members.Any(m => m.DeletedAt == null && m.ReservationId == r.Id)));
+		}
+		if (f.HasEnteredCode is { } entered)
+			query = entered
+				? query.Where(r => r.Discounts.Any(d => d.DeletedAt == null && d.Origin == DiscountOrigin.CodeEntered))
+				: query.Where(r => !r.Discounts.Any(d => d.DeletedAt == null && d.Origin == DiscountOrigin.CodeEntered));
 		if (f.Online is { Count: > 0 } online)
 		{
 			var site = online.Contains(OnlineFilters.Yes);

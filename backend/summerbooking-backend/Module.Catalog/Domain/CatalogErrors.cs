@@ -64,6 +64,8 @@ public static class CatalogErrors
 	public const string ImportPriceInvalid = "pricing.import_price_invalid";
 	public const string DiscountNotFound = "pricing.discount_not_found";
 	public const string DiscountCodeTaken = "pricing.discount_code_taken";
+	/// <summary>Sconto che non si può dare come voucher: senza codice, disattivato, scaduto o esaurito.</summary>
+	public const string DiscountNotUsable = "pricing.discount_not_usable";
 	public const string DiscountMaxUsesBelowUsed = "pricing.discount_max_uses_below_used";
 	public const string DiscountPeriodsOverlap = "pricing.discount_periods_overlap";
 
@@ -76,6 +78,7 @@ public static class CatalogErrors
 	public const string MapIconIsDefault = "map.icon_is_default";
 	public const string MapIconDefaultRequired = "map.icon_default_required";
 	public const string MapIconCategoryNotFound = "map.icon_category_not_found";
+	public const string MapIconCodeTaken = "map.icon_code_taken";
 	public const string MapBeachElementInUse = "map.beach_element_in_use";
 
 	public const string QuoteOnlineUnavailable = "pricing.online_booking_unavailable";

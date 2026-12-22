@@ -92,8 +92,8 @@ public static class RolePermissions
 		Grant(Permissions.PaymentsRead, CashRoles);
 		Grant(Permissions.PaymentsReminders, RoleCodes.SuperAdmin, RoleCodes.Admin, RoleCodes.Manager);
 		Grant(Permissions.PaymentsSettings, SettingsRoles);
-		// Collegamento del conto Stripe: solo titolare e amministratore.
-		Grant(Permissions.PaymentsStripe, RoleCodes.SuperAdmin, RoleCodes.Admin);
+		// Collegamento del conto Stripe: solo il titolare, è una configurazione che si fa una volta.
+		Grant(Permissions.PaymentsStripe, RoleCodes.SuperAdmin);
 		// Link di pagamento e «Richiedi pagamento»: chi incassa.
 		Grant(Permissions.PaymentsLinks, CashRoles);
 		// Tessere prepagate: ricarica e addebito da chi incassa; apertura, eliminazione e invio da chi risponde della cassa.

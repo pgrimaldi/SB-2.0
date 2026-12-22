@@ -129,6 +129,10 @@ public sealed class SmtpTransactionalEmailSender : ITransactionalEmailSender
 		string Cancels(bool english) => V("cancelsReservation") != "true" ? string.Empty
 			: english ? "\n\nIf you do not pay in time, the booking will be cancelled." : "\n\nSe non paghi in tempo, la prenotazione sarà annullata.";
 
+		// ultimo giorno di validità di uno sconto, se ne ha uno
+		string Until(bool english) => V("expiresAt") is not { Length: > 0 } day ? string.Empty
+			: english ? $", for bookings with days up to {day}" : $", per prenotazioni con i giorni fino al {day}";
+
 		return email.Kind switch
 		{
 			TransactionalEmailKind.PasswordReset => en
@@ -194,6 +198,9 @@ public sealed class SmtpTransactionalEmailSender : ITransactionalEmailSender
 			TransactionalEmailKind.CancellationVoucher => en
 				? ($"Your voucher - {V("propertyName")}", $"{Hello("Hi")}\n\nyour booking {V("bookingNumber")} at {V("propertyName")} ({V("dates")}) has been cancelled. Instead of a refund the beach club gives you a voucher of {V("amount")} EUR.\n\nVoucher code: {V("code")}\n\nYou can use it once, at the beach club or online, for bookings with days up to {V("expiresAt")}.")
 				: ($"Il tuo voucher - {V("propertyName")}", $"{Hello("Ciao")}\n\nla tua prenotazione {V("bookingNumber")} presso {V("propertyName")} ({V("dates")}) è stata annullata. Al posto del rimborso lo stabilimento ti dà un voucher di {V("amount")} EUR.\n\nCodice del voucher: {V("code")}\n\nPuoi usarlo una volta, allo stabilimento o online, per prenotazioni con i giorni fino al {V("expiresAt")}."),
+			TransactionalEmailKind.CancellationDiscountCode => en
+				? ($"Your discount code - {V("propertyName")}", $"{Hello("Hi")}\n\nyour booking {V("bookingNumber")} at {V("propertyName")} ({V("dates")}) has been cancelled. Instead of a refund the beach club gives you a discount of {V("discountValue")}.\n\nDiscount code: {V("code")}\n\nYou can use it at the beach club or online{Until(true)}.")
+				: ($"Il tuo codice sconto - {V("propertyName")}", $"{Hello("Ciao")}\n\nla tua prenotazione {V("bookingNumber")} presso {V("propertyName")} ({V("dates")}) è stata annullata. Al posto del rimborso lo stabilimento ti dà uno sconto di {V("discountValue")}.\n\nCodice sconto: {V("code")}\n\nPuoi usarlo allo stabilimento o online{Until(false)}."),
 			_ => throw new ArgumentOutOfRangeException(nameof(email), email.Kind, null),
 		};
 	}

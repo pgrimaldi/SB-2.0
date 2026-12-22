@@ -101,6 +101,13 @@ public sealed class PlatformRepository : IPlatformRepository
 
 	public void RemoveBeachElement(MapBeachElement element) => _db.MapBeachElements.Remove(element);
 
+	public async Task<IReadOnlyList<ServiceTypeIcon>> ListServiceIconsAsync(ServiceSaleKind? type, CancellationToken ct = default)
+		=> await _db.ServiceTypeIcons.AsNoTracking().Where(i => type == null || i.Type == type)
+			.OrderBy(i => i.Type).ThenBy(i => i.Name).ThenBy(i => i.Id).ToListAsync(ct);
+
+	public Task<ServiceTypeIcon?> FindServiceIconAsync(Guid publicId, CancellationToken ct = default)
+		=> _db.ServiceTypeIcons.FirstOrDefaultAsync(i => i.PublicId == publicId, ct);
+
 	public async Task<IReadOnlyList<ShowcaseBadge>> ListBadgesAsync(CancellationToken ct = default)
 		=> await _db.ShowcaseBadges.AsNoTracking().Include(b => b.Translations).OrderBy(b => b.SortOrder).ThenBy(b => b.Name).ToListAsync(ct);
 

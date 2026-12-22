@@ -4,7 +4,6 @@ using BuildingBlocks.Infrastructure.Retention;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Module.Fiskaly.Domain.Enums;
 using Npgsql;
 using Shared.Infrastructure;
 
@@ -26,33 +25,8 @@ public static class ModulePersistenceRegistration
 
 		var dataSourceBuilder = new NpgsqlDataSourceBuilder(ModuleConnectionStrings.Resolve(configuration));
 
-		// Mappatura degli enum nativi PostgreSQL del modulo (dataSourceBuilder.MapEnum<TEnum>("fiskaly...."))
-		// va qui, in coppia con le modelBuilder.HasPostgresEnum<TEnum> di DbContext.OnModelCreating
-		// (stessa lista di DesignTimeDbContextFactory).
-		dataSourceBuilder.MapEnum<FiscalSetupLevel>("fiskaly.fiscal_setup_level");
-		dataSourceBuilder.MapEnum<FiskalyOrgState>("fiskaly.org_state");
-		dataSourceBuilder.MapEnum<FiskalyEntityState>("fiskaly.entity_state");
-		dataSourceBuilder.MapEnum<FiskalyEntityMode>("fiskaly.entity_mode");
-		dataSourceBuilder.MapEnum<FiskalySystemType>("fiskaly.system_type");
-		dataSourceBuilder.MapEnum<FiskalyMediaOrigin>("fiskaly.media_origin");
-		dataSourceBuilder.MapEnum<FiskalyMediaKind>("fiskaly.media_kind");
-		dataSourceBuilder.MapEnum<ReceiptKind>("fiskaly.receipt_kind");
-		dataSourceBuilder.MapEnum<ReceiptSource>("fiskaly.receipt_source");
-		dataSourceBuilder.MapEnum<ReceiptRecordState>("fiskaly.receipt_record_state");
-		dataSourceBuilder.MapEnum<RecordMode>("fiskaly.record_mode");
-		dataSourceBuilder.MapEnum<FiskalyPaymentMode>("fiskaly.payment_mode");
-		dataSourceBuilder.MapEnum<LanguageCode>("fiskaly.language_code");
-		dataSourceBuilder.MapEnum<LineItemType>("fiskaly.line_item_type");
-		dataSourceBuilder.MapEnum<FiskalyEntryType>("fiskaly.entry_type");
-		dataSourceBuilder.MapEnum<FiskalyEntryCategory>("fiskaly.entry_category");
-		dataSourceBuilder.MapEnum<FiskalyVatKind>("fiskaly.vat_kind");
-		dataSourceBuilder.MapEnum<ReceiptLogStep>("fiskaly.receipt_log_step");
-		dataSourceBuilder.MapEnum<LogResult>("fiskaly.log_result");
-		dataSourceBuilder.MapEnum<FiskalyRecordState>("fiskaly.fiskaly_record_state");
-		dataSourceBuilder.MapEnum<FiskalyPaymentType>("fiskaly.payment_type");
-		dataSourceBuilder.MapEnum<CardKind>("fiskaly.card_kind");
-		dataSourceBuilder.MapEnum<VoucherKind>("fiskaly.voucher_kind");
-		dataSourceBuilder.MapEnum<OutstandingConcept>("fiskaly.outstanding_concept");
+		// Enum nativi: elenco unico in FiskalyEnumMappings, applicato qui e nelle opzioni EF sotto.
+		FiskalyEnumMappings.Apply(dataSourceBuilder);
 
 		// Tetto del pool di questo modulo, regolabile per ambiente: vedi ModuleConnectionStrings.
 		ModuleConnectionStrings.ApplyModulePoolLimit(dataSourceBuilder, configuration, DbContext.Schema, MaxPoolSize);
@@ -60,7 +34,7 @@ public static class ModulePersistenceRegistration
 		var dataSource = dataSourceBuilder.Build();
 
 		services.AddDbContext<DbContext>((_, optionsBuilder) =>
-			optionsBuilder.UseNpgsql(dataSource, npgsql => npgsql.MigrationsHistoryTable(ModuleConnectionStrings.MigrationsHistoryTable, DbContext.Schema))
+			optionsBuilder.UseNpgsql(dataSource, npgsql => FiskalyEnumMappings.Apply(npgsql).MigrationsHistoryTable(ModuleConnectionStrings.MigrationsHistoryTable, DbContext.Schema))
 			.UseSnakeCaseNamingConvention());
 
 		// Eventi verso gli altri moduli: outbox nello schema del modulo, salvata con le sue transazioni.

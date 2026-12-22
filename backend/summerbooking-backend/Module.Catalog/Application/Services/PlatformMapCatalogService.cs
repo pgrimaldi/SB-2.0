@@ -12,8 +12,9 @@ using Shared.Utils;
 namespace Module.Catalog.Application.Services;
 
 /// <summary>
-/// Systemadmin: catalogo delle icone della mappa ed elementi spiaggia. Le mappe restano collegate al catalogo: cambiando
-/// l'immagine di un'icona cambia su tutte; eliminandola, le mappe che la usano passano all'icona predefinita.
+/// Systemadmin: catalogo delle icone della mappa, elementi spiaggia e immagini delle icone dei servizi. Le mappe restano
+/// collegate al catalogo: cambiando l'immagine di un'icona cambia su tutte; eliminandola, le mappe che la usano passano
+/// all'icona predefinita.
 /// </summary>
 public sealed class PlatformMapCatalogService
 {
@@ -51,14 +52,23 @@ public sealed class PlatformMapCatalogService
 	}
 
 	/// <summary>Nuova icona del catalogo; se è la prima della categoria e dello stato diventa la predefinita.</summary>
-	public async Task<AdminMapIconDto> CreateIconAsync(string category, string state, string name, UploadedFile file, CancellationToken ct = default)
+	/// <param name="code">
+	/// Nome fisso con cui il gestionale la sceglie (es. <c>Umbrella1</c>): uno di quelli previsti, nella sua categoria, e non
+	/// già usato da un'altra voce; null = voce senza nome.
+	/// </param>
+	public async Task<AdminMapIconDto> CreateIconAsync(string category, string state, string name, string? code, UploadedFile file, CancellationToken ct = default)
 	{
 		if (string.IsNullOrWhiteSpace(name) || name.Trim().Length > MapIcon.NameMaxLength || !Codes.TryParse<MapIconState>(state, out var type))
 			throw new ValidationFailedException(string.IsNullOrWhiteSpace(name) ? "name" : "state", ValidationErrorCodes.Invalid);
-		var categoryRow = (Codes.TryParse<MapIconCategoryCode>(category, out var code) ? await _repository.FindIconCategoryAsync(code, ct) : null)
+		var categoryRow = (Codes.TryParse<MapIconCategoryCode>(category, out var categoryCode) ? await _repository.FindIconCategoryAsync(categoryCode, ct) : null)
 			?? throw DomainException.NotFound(CatalogErrors.MapIconCategoryNotFound);
+		code = string.IsNullOrWhiteSpace(code) ? null : MapIconCodes.Normalize(code);
+		if (code is not null && (!MapIconCodes.IsKnown(code) || MapIconCodes.CategoryOf(code) != categoryCode))
+			throw new ValidationFailedException("code", ValidationErrorCodes.Invalid);
+		if (code is not null && (await _repository.ListIconsAsync(null, ct)).Any(i => i.Code == code))
+			throw DomainException.Conflict(CatalogErrors.MapIconCodeTaken, new Dictionary<string, object?> { ["code"] = code });
 		var asset = await UploadAsync(file, ct);
-		var icon = MapIcon.Create(categoryRow.Id, type, name, asset.Id);
+		var icon = MapIcon.Create(categoryRow.Id, type, name, asset.Id, code);
 		if ((await _repository.ListDefaultIconsAsync(categoryRow.Id, type, ct)).Count == 0)
 			icon.SetDefault(true);
 		_repository.AddIcon(icon);
@@ -120,7 +130,7 @@ public sealed class PlatformMapCatalogService
 		var elements = await _repository.ListBeachElementsAsync(ct);
 		var usages = await _repository.CountBeachElementUsagesAsync(ct);
 		var urls = await _media.UrlsAsync(elements.Select(e => e.MediaAssetId), ct);
-		return elements.Select(e => new AdminBeachElementDto(e.PublicId, e.Name, urls.UrlOf(e.MediaAssetId), e.SortOrder, e.IsActive, usages.GetValueOrDefault(e.Id))).ToList();
+		return elements.Select(e => new AdminBeachElementDto(e.PublicId, e.Code, e.Name, urls.UrlOf(e.MediaAssetId), e.SortOrder, e.IsActive, usages.GetValueOrDefault(e.Id))).ToList();
 	}
 
 	public async Task<AdminBeachElementDto> CreateBeachElementAsync(UpdateBeachElementRequest request, UploadedFile? file, CancellationToken ct = default)
@@ -169,6 +179,28 @@ public sealed class PlatformMapCatalogService
 			metadata: new Dictionary<string, object?> { ["name"] = element.Name }, ct: ct);
 	}
 
+	/// <param name="type">bar, normal, hourly; null = tutti.</param>
+	public async Task<IReadOnlyList<AdminServiceIconDto>> ListServiceIconsAsync(string? type, CancellationToken ct = default)
+	{
+		ServiceSaleKind? kind = null;
+		if (!string.IsNullOrEmpty(type))
+			kind = Codes.TryParse<ServiceSaleKind>(type, out var parsed) ? parsed : throw new ValidationFailedException("type", ValidationErrorCodes.Invalid);
+		var icons = await _repository.ListServiceIconsAsync(kind, ct);
+		var urls = await _media.UrlsAsync(icons.Select(i => i.IconAssetId), ct);
+		return icons.Select(i => ToDto(i, urls)).ToList();
+	}
+
+	/// <summary>Immagine di un'icona dei servizi, per il sito pubblico e l'app: nome, codice e stato restano.</summary>
+	public async Task<AdminServiceIconDto> ReplaceServiceIconImageAsync(Guid id, UploadedFile file, CancellationToken ct = default)
+	{
+		var icon = await _repository.FindServiceIconAsync(id, ct) ?? throw DomainException.NotFound(CatalogErrors.ServiceIconNotFound);
+		var asset = await UploadAsync(file, ct);
+		icon.ReplaceImage(asset.Id);
+		await _unitOfWork.SaveChangesAsync(ct);
+		await RecordAsync(AuditActionCodes.Catalog.PlatformServiceIconSaved, AuditActionCodes.Catalog.Targets.ServiceIcon, icon.PublicId, icon.Name, ct);
+		return ToDto(icon, await _media.UrlsAsync([icon.IconAssetId], ct));
+	}
+
 	private async Task<MediaAsset> UploadAsync(UploadedFile file, CancellationToken ct)
 	{
 		UploadRules.EnsureImage(file.ContentType, file.Length);
@@ -195,7 +227,10 @@ public sealed class PlatformMapCatalogService
 		=> await _repository.FindBeachElementAsync(id, ct) ?? throw DomainException.NotFound(CatalogErrors.MapBeachElementNotFound);
 
 	private static AdminMapIconDto ToDto(MapIcon i, IReadOnlyDictionary<long, string?> urls)
-		=> new(i.PublicId, Codes.Of(i.Category!.Code), Codes.Of(i.Type), i.Name, urls.UrlOf(i.MediaAssetId), i.IsActive, i.IsDefault);
+		=> new(i.PublicId, Codes.Of(i.Category!.Code), Codes.Of(i.Type), i.Name, i.Code, urls.UrlOf(i.MediaAssetId), i.IsActive, i.IsDefault);
+
+	private static AdminServiceIconDto ToDto(ServiceTypeIcon i, IReadOnlyDictionary<long, string?> urls)
+		=> new(i.PublicId, Codes.Of(i.Type), i.Name, i.Code, urls.UrlOf(i.IconAssetId), i.IsActive);
 
 	private Task RecordAsync(string actionCode, string target, Guid id, string name, CancellationToken ct)
 		=> _audit.RecordPlatformAsync(actionCode, target, id, metadata: new Dictionary<string, object?> { ["name"] = name }, ct: ct);

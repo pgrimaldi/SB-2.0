@@ -130,6 +130,12 @@ public sealed class BookingLineConfiguration : IEntityTypeConfiguration<BookingL
 			.HasDefaultValue(false)
 			.HasComment("La riga fa parte di una prenotazione split-location.");
 
+		builder.Property(x => x.IsPriceLocked)
+			.HasColumnName("is_price_locked")
+			.IsRequired()
+			.HasDefaultValue(false)
+			.HasComment("Prezzo già concordato (righe venute dal vecchio gestionale): finché la riga resta uguale (postazione, date, fascia, posti, pacchetto, convenzioni e aggiuntivi) tiene line_price e gli importi dei suoi aggiuntivi; cambiandola vale il listino e il blocco si toglie.");
+
 		builder.Property(x => x.IsArea)
 			.HasColumnName("is_area")
 			.IsRequired()

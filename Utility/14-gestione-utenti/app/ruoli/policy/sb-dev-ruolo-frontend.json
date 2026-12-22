@@ -30,6 +30,18 @@
       "Effect": "Allow",
       "Action": ["logs:GetLogEvents", "logs:FilterLogEvents", "logs:DescribeLogStreams"],
       "Resource": "arn:aws:logs:{{Region}}:{{Account}}:log-group:/aws/codebuild/{{Output:FrontendBuildProject}}:*"
+    },
+    {
+      "Sid": "ElencoSegretiPerLaConsole",
+      "Effect": "Allow",
+      "Action": ["secretsmanager:ListSecrets"],
+      "Resource": "*"
+    },
+    {
+      "Sid": "ChiaveGoogleMaps",
+      "Effect": "Allow",
+      "Action": ["secretsmanager:DescribeSecret", "secretsmanager:PutSecretValue"],
+      "Resource": "arn:aws:secretsmanager:{{Region}}:{{Account}}:secret:summerbooking/dev/frontend/google-maps-*"
     }
   ]
 }

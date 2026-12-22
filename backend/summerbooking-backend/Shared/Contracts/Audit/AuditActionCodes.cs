@@ -93,6 +93,7 @@ public static class AuditActionCodes
 			public const string Revenue = "revenue";
 			public const string MapIcon = "map_icon";
 			public const string BeachElement = "beach_element";
+			public const string ServiceIcon = "service_icon";
 			public const string Badge = "badge";
 			public const string Region = "region";
 			public const string Showcase = "showcase";
@@ -166,6 +167,7 @@ public static class AuditActionCodes
 		public const string PlatformMapIconDeleted = "catalog.platform_map_icon_deleted";
 		public const string PlatformBeachElementSaved = "catalog.platform_beach_element_saved";
 		public const string PlatformBeachElementDeleted = "catalog.platform_beach_element_deleted";
+		public const string PlatformServiceIconSaved = "catalog.platform_service_icon_saved";
 		public const string PlatformBadgeSaved = "catalog.platform_badge_saved";
 		public const string PlatformBadgeDeleted = "catalog.platform_badge_deleted";
 		public const string PlatformRegionSaved = "catalog.platform_region_saved";

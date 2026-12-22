@@ -23,4 +23,7 @@ public sealed class ServiceTypeIcon : IAuditable, ISoftDeletable
 	public DateTime? DeletedAt { get; private set; }
 
 	private ServiceTypeIcon() { }
+
+	/// <summary>Immagine dell'icona per il sito pubblico e l'app; il gestionale disegna le sue dal codice.</summary>
+	public void ReplaceImage(long assetId) => IconAssetId = assetId;
 }

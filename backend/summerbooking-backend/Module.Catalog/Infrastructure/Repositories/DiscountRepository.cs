@@ -94,6 +94,19 @@ public sealed class DiscountRepository : IDiscountRepository
 		return _db.Discounts.AnyAsync(d => d.PropertyId == propertyId && d.Code.Trim().ToUpper() == upper && d.Id != exceptId, ct);
 	}
 
+	public async Task<IReadOnlyList<Discount>> ListActiveWithCodeByNameAsync(long propertyId, CancellationToken ct = default)
+		=> await _db.Discounts.Include(d => d.ValidityWindows).AsNoTracking()
+			.Where(d => d.PropertyId == propertyId && d.RequiresCode && d.IsActive && d.Code != "")
+			.OrderBy(d => EF.Functions.Collate(d.Name ?? d.Code, NaturalSort.Collation)).ThenBy(d => d.Id)
+			.AsSplitQuery().ToListAsync(ct);
+
+	public async Task<IReadOnlyList<(Guid PublicId, string Code)>> ListActiveCodesAsync(long propertyId, CancellationToken ct = default)
+		=> (await _db.Discounts.AsNoTracking()
+			.Where(d => d.PropertyId == propertyId && d.RequiresCode && d.IsActive && d.Code != "")
+			.OrderBy(d => EF.Functions.Collate(d.Code, NaturalSort.Collation)).ThenBy(d => d.Id)
+			.Select(d => new { d.PublicId, d.Code }).ToListAsync(ct))
+			.Select(d => (d.PublicId, d.Code)).ToList();
+
 	public async Task<IReadOnlyList<Discount>> ListIssuedForReservationAsync(long propertyId, Guid reservationId, CancellationToken ct = default)
 		=> await WithChildren().Where(d => d.PropertyId == propertyId && d.IssuedForReservationId == reservationId).ToListAsync(ct);
 

@@ -393,6 +393,9 @@
   <data name="Action_catalog_platform_beach_element_saved" xml:space="preserve">
     <value>تم حفظ عنصر الشاطئ</value>
   </data>
+  <data name="Action_catalog_platform_service_icon_saved" xml:space="preserve">
+    <value>تم حفظ أيقونة الخدمة</value>
+  </data>
   <data name="Action_catalog_platform_beach_element_deleted" xml:space="preserve">
     <value>تم حذف عنصر الشاطئ</value>
   </data>

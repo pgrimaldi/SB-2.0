@@ -46,18 +46,21 @@ public sealed class MapProjection
 
 		var defaults = await _map.ListDefaultIconsAsync(ct);
 		var refs = await _media.FindRefsAsync(assetIds.Concat(defaults.Select(d => d.MediaAssetId)).Distinct().ToList(), ct);
+		// Più voci con la stessa immagine: vale quella con il nome, perché il gestionale riconosce sfondi e icone dal nome.
 		var iconsByAsset = (await _map.ListIconsByAssetAsync(assetIds, ct))
-			.GroupBy(i => i.MediaAssetId).ToDictionary(g => g.Key, g => g.First());
+			.GroupBy(i => i.MediaAssetId).ToDictionary(g => g.Key, g => g.OrderBy(i => i.Code is null).ThenBy(i => i.Id).First());
 
 		MapIconRefDto Slot(long? assetId, MapIconState state)
 		{
 			if (assetId is { } id)
 			{
+				// Un'icona scelta senza nome non è mai «nessuna icona»: il gestionale la mostra come icona da sostituire.
 				var icon = iconsByAsset.GetValueOrDefault(id);
-				return new MapIconRefDto(icon?.PublicId, _urls.Resolve(refs.GetValueOrDefault(id)), icon?.IsDefault ?? false);
+				var name = icon?.Code;
+				return new MapIconRefDto(icon?.PublicId, name, _urls.Resolve(refs.GetValueOrDefault(id)), name is not null && icon!.IsDefault);
 			}
 			var fallback = defaults.FirstOrDefault(d => d.Category?.Code == MapIconCategoryCode.Umbrella && d.Type == state);
-			return new MapIconRefDto(fallback?.PublicId, fallback is null ? null : _urls.Resolve(refs.GetValueOrDefault(fallback.MediaAssetId)), true);
+			return new MapIconRefDto(fallback?.PublicId, null, fallback is null ? null : _urls.Resolve(refs.GetValueOrDefault(fallback.MediaAssetId)), true);
 		}
 
 		MapIconPairDto Pair(long? free, long? occupied) => new(Slot(free, MapIconState.Free), Slot(occupied, MapIconState.Occupied));
@@ -70,9 +73,10 @@ public sealed class MapProjection
 
 		MapBackgroundDto? background = null;
 		if (layout?.TemplateAssetId is { } templateId)
-			background = new MapBackgroundDto(
-				layout.IsCustomTemplate ? null : iconsByAsset.GetValueOrDefault(templateId)?.PublicId,
-				_urls.Resolve(refs.GetValueOrDefault(templateId)), layout.IsCustomTemplate);
+		{
+			var icon = layout.IsCustomTemplate ? null : iconsByAsset.GetValueOrDefault(templateId);
+			background = new MapBackgroundDto(icon?.PublicId, icon?.Code, _urls.Resolve(refs.GetValueOrDefault(templateId)), layout.IsCustomTemplate);
+		}
 
 		return new MapSettingsDto(
 			layout?.GridRows ?? 0, layout?.GridColumns ?? 0, layout?.TiltDegrees ?? 0, layout?.BackgroundColor, background,

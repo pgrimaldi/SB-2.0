@@ -109,8 +109,6 @@ public sealed class ReservationWriter
 			segments.Add(new Segment(spot, input.From ?? request.From, input.To ?? request.To, input));
 		}
 		EnsureNoSelfOverlap(segments);
-		// servizi: assenti = invariati (spostamenti, scambi, ricalcoli), lista vuota = tolti
-		var services = request.Services is null ? null : await _services.ResolveAsync(reservation.PropertyId, request, ct);
 
 		var existing = reservation.Lines.Where(l => l.DeletedAt is null).ToList();
 		if (!options.FixedTotal)
@@ -155,14 +153,33 @@ public sealed class ReservationWriter
 		foreach (var seg in toCreate)
 			manualPrices[seg] = ManualPriceFor(seg, null);
 
-		// Preventivo di Catalog, per gruppi di postazioni con le stesse date.
 		var excluded = await _sharing.ExcludedDaysAsync(reservation, ct);
+
+		// Righe con il prezzo già concordato rimaste uguali: tengono importo, aggiuntivi e convenzioni, e nel preventivo
+		// entrano con il loro importo (conta per lo sconto). Se tutto resta uguale (righe, codice sconto, servizi) il prezzo non
+		// si rifà: nemmeno sconti e servizi passano dal listino di oggi.
+		var agreed = new Dictionary<Segment, decimal>(ReferenceEqualityComparer.Instance);
+		if (!options.NextSeason && !options.Online)
+			foreach (var (line, seg) in kept)
+				if (KeepsAgreedPrice(reservation, line, seg, request, excluded))
+					agreed[seg] = line.LinePrice + reservation.AdditionalItems.Where(a => a.BookingLineId == line.Id).Sum(a => a.LineTotal);
+		var frozen = existing.Count > 0 && toCreate.Count == 0 && unmatched.Count == 0 && agreed.Count == kept.Count
+			&& SameEnteredCode(reservation, request.DiscountCode) && SameServices(reservation, request);
+		foreach (var seg in segments.Where(s => !agreed.ContainsKey(s) && s.Input.PriceListId is null && s.Input.AgreementPriceListId is null))
+			throw DomainException.Unprocessable(BookingErrors.PackageRequired, new Dictionary<string, object?> { ["spotId"] = seg.Spot.Id, ["label"] = seg.Spot.Label });
+
+		// servizi: assenti = invariati (spostamenti, scambi, ricalcoli, prezzo concordato), lista vuota = tolti
+		var services = request.Services is null || frozen ? null : await _services.ResolveAsync(reservation.PropertyId, request, ct);
+
+		// Preventivo di Catalog, per gruppi di postazioni con le stesse date.
 		var previousDiscount = reservation.Discounts.Where(d => d.DeletedAt is null).Select(d => d.DiscountId).FirstOrDefault(d => d is not null);
 		var appliedPriceLists = existing.Where(l => l.PriceListId is not null).Select(l => l.PriceListId!.Value)
 			.Concat(reservation.Lines.SelectMany(l => l.AdditionalItems).Where(a => a.DeletedAt is null && a.CatalogItemId is not null).Select(a => a.CatalogItemId!.Value))
 			.Distinct().ToList();
-		var quoted = await QuoteAsync(segments, manualPrices, request, period, options, excluded, services, reservation.PropertyId, previousDiscount,
-			appliedPriceLists, ct);
+		var quoted = frozen
+			? new Quoted()
+			: await QuoteAsync(segments, manualPrices, agreed, request, period, options, excluded, services, reservation.PropertyId, previousDiscount,
+				appliedPriceLists, ct);
 
 		// Righe tolte: si cancellano con i loro consumi.
 		var removedIds = unmatched.Select(l => l.Id).ToList();
@@ -175,10 +192,8 @@ public sealed class ReservationWriter
 			_reservations.RemoveLine(line);
 			reservation.Lines.Remove(line);
 		}
-		_reservations.RemoveChildren(reservation);
-		reservation.AdditionalItems.Clear();
-		reservation.AgreementLines.Clear();
-		reservation.Discounts.Clear();
+		var keptChildren = kept.Where(k => agreed.ContainsKey(k.Segment)).Select(k => k.Line.Id).ToHashSet();
+		_reservations.RemoveChildren(reservation, keptChildren, keepDiscounts: frozen);
 
 		var ordinal = reservation.Lines.Count == 0 ? 0 : reservation.Lines.Count;
 		var created = new List<BookingLine>();
@@ -196,6 +211,12 @@ public sealed class ReservationWriter
 
 		foreach (var (line, seg) in live)
 		{
+			if (agreed.ContainsKey(seg))
+			{
+				plan.Add(line);
+				continue;
+			}
+			line.UnlockPrice();
 			line.ChangePackage(seg.Input.PriceListId, quoted.PackageNames.GetValueOrDefault(seg) ?? line.PackageNameSnapshot, manualPrices[seg]);
 			line.SetPrice(quoted.Amounts.GetValueOrDefault(seg));
 			foreach (var add in seg.Input.Additionals ?? [])
@@ -241,16 +262,30 @@ public sealed class ReservationWriter
 		var lowItems = lowStock ? itemNeeds.Select(n => n.Name).Distinct().ToList() : [];
 		if (services is null)
 			subtotal += reservation.ServiceLines.Where(s => s.DeletedAt is null).Sum(s => s.LineTotal);
+		// gli aggiuntivi senza riga (solo dal vecchio gestionale) restano con il loro importo
+		subtotal += reservation.AdditionalItems.Where(a => a.BookingLineId is null && a.BookingLine is null).Sum(a => a.LineTotal);
 		reservation.SetStay(plan, reservation.ServiceLines.Where(s => s.DeletedAt is null && s.ServiceDate is not null).Select(s => s.ServiceDate!.Value)
 			.Concat(reservation.TableLines.Where(t => t.DeletedAt is null).Select(t => t.ServiceDate)).ToList());
 
-		if (quoted.Discount is { } d)
-			reservation.Discounts.Add(BookingDiscount.Applied(reservation, d.Id, d.Code, !string.IsNullOrWhiteSpace(request.DiscountCode),
-				d.Type == "percentage" ? DiscountType.Percentage : DiscountType.Fixed, d.Value, d.Amount));
+		if (frozen)
+		{
+			// prezzo concordato: restano subtotale, sconti e totale; cambiano solo se l'operatore cambia sconto manuale, incremento
+			// o prezzo applicato, sul subtotale di prima
+			if (!SamePricing(reservation, request))
+				reservation.ApplyPricing(ReservationPricing.Compute(
+					reservation.Subtotal, reservation.Discounts.Where(x => x.DeletedAt is null).Sum(x => x.AppliedAmount), Adjustment(request.ManualDiscount),
+					Adjustment(request.Surcharge), request.PriceOverride, false, recalculated: false));
+		}
+		else
+		{
+			if (quoted.Discount is { } d)
+				reservation.Discounts.Add(BookingDiscount.Applied(reservation, d.Id, d.Code, !string.IsNullOrWhiteSpace(request.DiscountCode),
+					d.Type == "percentage" ? DiscountType.Percentage : DiscountType.Fixed, d.Value, d.Amount));
 
-		reservation.ApplyPricing(ReservationPricing.Compute(
-			subtotal, quoted.Discount?.Amount ?? 0m, Adjustment(request.ManualDiscount), Adjustment(request.Surcharge), request.PriceOverride,
-			manualPrices.Values.Any(v => v is not null) || (request.Services ?? []).Any(s => s.ManualPrice is not null), recalculated: existing.Count > 0));
+			reservation.ApplyPricing(ReservationPricing.Compute(
+				subtotal, quoted.Discount?.Amount ?? 0m, Adjustment(request.ManualDiscount), Adjustment(request.Surcharge), request.PriceOverride,
+				manualPrices.Values.Any(v => v is not null) || (request.Services ?? []).Any(s => s.ManualPrice is not null), recalculated: existing.Count > 0));
+		}
 
 		// Disponibilità delle righe nuove: postazioni esclusive libere, aree con posti; le riserve si tolgono.
 		var holdsToConvert = await CheckAvailabilityAsync(reservation, created, live.ToDictionary(x => x.Line, x => x.Segment, (IEqualityComparer<BookingLine>)ReferenceEqualityComparer.Instance), period, freedIds, options.Online, ct);
@@ -260,8 +295,8 @@ public sealed class ReservationWriter
 			kept.ToDictionary(k => k.Line.Id, k => SpotKinds.ResourceTypeOf(k.Segment.Spot.SpotType)))
 		{
 			CreatedServiceLines = serviceLines, Hold = options.Hold, HoldUntil = options.HoldUntil, ItemNeeds = itemNeeds, LowStockItems = lowItems,
-			RedeemDiscountId = quoted.Discount?.Id is { } newId && newId != previousDiscount ? newId : null,
-			ReleaseDiscountId = previousDiscount is { } oldId && oldId != quoted.Discount?.Id ? oldId : null,
+			RedeemDiscountId = !frozen && quoted.Discount?.Id is { } newId && newId != previousDiscount ? newId : null,
+			ReleaseDiscountId = !frozen && previousDiscount is { } oldId && oldId != quoted.Discount?.Id ? oldId : null,
 		};
 		foreach (var (line, seg) in live.Where(x => created.Contains(x.Line)))
 			result.CreatedTypes[line] = SpotKinds.ResourceTypeOf(seg.Spot.SpotType);
@@ -394,6 +429,70 @@ public sealed class ReservationWriter
 		return true;
 	}
 
+	/// <summary>
+	/// La riga con il prezzo concordato resta com'era: stessa postazione, date, fascia e posti (già confrontati), stesso
+	/// pacchetto (anche nessuno), nessun prezzo a mano, stesse convenzioni, stessi aggiuntivi, stessa stagionalità e nessun
+	/// giorno tolto dal prezzo (sharing).
+	/// </summary>
+	private static bool KeepsAgreedPrice(
+		Reservation reservation, BookingLine line, Segment seg, SaveReservationRequest request, IReadOnlySet<(Guid SpotId, DateOnly Day)> excluded)
+	{
+		var input = seg.Input;
+		if (!line.IsPriceLocked || input.ManualPrice is not null || line.ManualPrice is not null || input.PriceListId != line.PriceListId
+			|| request.Seasonal != reservation.HasSeasonalPass || excluded.Any(e => e.SpotId == seg.Spot.Id && line.Covers(e.Day)))
+			return false;
+		var agreements = reservation.AgreementLines.Where(a => a.BookingLineId == line.Id).ToList();
+		var regular = agreements.FirstOrDefault(a => a.ListType == AgreementLineType.Regular);
+		var voucher = agreements.FirstOrDefault(a => a.ListType == AgreementLineType.Voucher);
+		if (input.AgreementPriceListId != regular?.AgreementPriceListId || input.VoucherPriceListId != voucher?.AgreementPriceListId
+			|| input.AgreementPartnerId != (regular ?? voucher)?.AgreementPartnerId)
+			return false;
+		// gli aggiuntivi senza articolo di listino non si possono rimandare: restano con la riga
+		static string Key(Guid id, short quantity, IEnumerable<DateOnly> dates) => $"{id}|{quantity}|{string.Join(',', dates.Distinct().Order())}";
+		var stored = reservation.AdditionalItems.Where(a => a.BookingLineId == line.Id && a.CatalogItemId is not null)
+			.Select(a => Key(a.CatalogItemId!.Value, a.Quantity, a.Dates)).Order(StringComparer.Ordinal).ToList();
+		var sent = (input.Additionals ?? []).Select(a => Key(a.PriceListId, a.Quantity, a.Dates ?? [])).Order(StringComparer.Ordinal).ToList();
+		return stored.SequenceEqual(sent, StringComparer.Ordinal);
+	}
+
+	/// <summary>Lo stesso codice sconto digitato di prima (o nessuno, come prima).</summary>
+	private static bool SameEnteredCode(Reservation reservation, string? code)
+	{
+		var stored = reservation.Discounts.FirstOrDefault(d => d.DeletedAt is null && d.Origin == DiscountOrigin.CodeEntered)?.CodeSnapshot;
+		return string.Equals(string.IsNullOrWhiteSpace(code) ? null : code.Trim(), stored?.Trim(), StringComparison.OrdinalIgnoreCase);
+	}
+
+	/// <summary>Servizi non mandati, o mandati uguali a quelli salvati (servizio, variante, giorno, quantità, fascia, postazione, importo).</summary>
+	private static bool SameServices(Reservation reservation, SaveReservationRequest request)
+	{
+		if (request.Services is not { } services)
+			return true;
+		var available = reservation.ServiceLines.Where(l => l.DeletedAt is null).ToList();
+		if (available.Count != services.Count)
+			return false;
+		foreach (var s in services)
+		{
+			var line = available.FirstOrDefault(l =>
+			{
+				var slot = l.TimeSlots.FirstOrDefault(t => t.DeletedAt is null);
+				return (s.LineId is null || l.PublicId == s.LineId) && l.SaleItemId == s.ServiceId && l.Quantity == s.Quantity
+					&& l.ServiceDate == (s.Date ?? request.From) && string.Equals(l.VariantLabel ?? "", s.Variant?.Trim() ?? "", StringComparison.Ordinal)
+					&& slot?.TimeSlotId == s.TimeSlotId && slot?.SlotStart == s.StartTime && l.BookingLine?.SpotId == s.SpotId
+					&& (s.ManualPrice is null || s.ManualPrice == l.LineTotal);
+			});
+			if (line is null)
+				return false;
+			available.Remove(line);
+		}
+		return true;
+	}
+
+	/// <summary>Sconto manuale, incremento e prezzo applicato uguali a quelli salvati.</summary>
+	private static bool SamePricing(Reservation reservation, SaveReservationRequest request)
+		=> request.PriceOverride == reservation.PriceOverride
+			&& SameAdjustment(request.ManualDiscount, reservation.ManualDiscountType, reservation.ManualDiscountValue, null, withLabel: false)
+			&& SameAdjustment(request.Surcharge, reservation.SurchargeType, reservation.SurchargeValue, reservation.SurchargeLabel, withLabel: true);
+
 	private sealed class Quoted
 	{
 		public Dictionary<Segment, decimal> Amounts { get; } = new(ReferenceEqualityComparer.Instance);
@@ -414,8 +513,10 @@ public sealed class ReservationWriter
 	/// Prenotazione continua che passa da una postazione all'altra: il pacchetto si prezza come un periodo unico,
 	/// proporzionato fra i tratti secondo il prezzo della fila di ciascuno (vedi <see cref="ContinuousPriceAsync"/>).
 	/// </summary>
+	/// <param name="agreed">Righe con il prezzo concordato: entrano con il loro importo, senza pacchetto né aggiuntivi da prezzare.</param>
 	private async Task<Quoted> QuoteAsync(
-		List<Segment> segments, Dictionary<Segment, decimal?> manualPrices, SaveReservationRequest request, DayPeriod period, WriteOptions options,
+		List<Segment> segments, Dictionary<Segment, decimal?> manualPrices, IReadOnlyDictionary<Segment, decimal> agreed, SaveReservationRequest request,
+		DayPeriod period, WriteOptions options,
 		IReadOnlySet<(Guid SpotId, DateOnly Day)> excluded, IReadOnlyList<ResolvedService>? services, Guid propertyId, Guid? redeemedDiscountId,
 		IReadOnlyList<Guid> appliedPriceLists, CancellationToken ct)
 	{
@@ -431,9 +532,11 @@ public sealed class ReservationWriter
 		{
 			var quoteRequest = new PriceQuoteRequest(
 				groupFrom, groupTo, SpotKinds.CodeOf(period), request.Seasonal,
-				list.Select(s => new PriceQuoteSpot(s.Spot.Id, s.Input.PriceListId, s.Input.AgreementPriceListId, s.Input.VoucherPriceListId,
-					excluded.Where(e => e.SpotId == s.Spot.Id && e.Day >= s.From && e.Day <= s.To).Select(e => e.Day).Order().ToList() is { Count: > 0 } days ? days : null,
-					manualPrices[s], s.Input.Additionals?.Select(a => new PriceQuoteAdditional(a.PriceListId, a.Quantity, a.Dates)).ToList())).ToList(),
+				list.Select(s => agreed.TryGetValue(s, out var agreedAmount)
+					? new PriceQuoteSpot(s.Spot.Id, null, null, null, null, agreedAmount, null)
+					: new PriceQuoteSpot(s.Spot.Id, s.Input.PriceListId, s.Input.AgreementPriceListId, s.Input.VoucherPriceListId,
+						excluded.Where(e => e.SpotId == s.Spot.Id && e.Day >= s.From && e.Day <= s.To).Select(e => e.Day).Order().ToList() is { Count: > 0 } days ? days : null,
+						manualPrices[s], s.Input.Additionals?.Select(a => new PriceQuoteAdditional(a.PriceListId, a.Quantity, a.Dates)).ToList())).ToList(),
 				first ? request.DiscountCode : null, nextSeason, first ? serviceRequests : null, redeemedDiscountId, appliedPriceLists);
 			var quote = options.Online ? await _quotes.QuoteOnlineAsync(propertyId, quoteRequest, ct) : await _quotes.QuoteAsync(quoteRequest, ct);
 			if (first)
@@ -461,8 +564,10 @@ public sealed class ReservationWriter
 			result.Warnings.AddRange(quote.Warnings.Where(w => !result.Warnings.Contains(w)));
 			first = false;
 		}
-		await ContinuousPriceAsync(result, segments, manualPrices, request, period, options, propertyId, appliedPriceLists, ct);
-		await CumulativeBlocksAsync(result, segments, manualPrices, request, period, options, propertyId, ct);
+		// le catene di prezzo (continuo, cumulativo) valgono solo fra le righe da prezzare
+		var priced = segments.Where(s => !agreed.ContainsKey(s)).ToList();
+		await ContinuousPriceAsync(result, priced, manualPrices, request, period, options, propertyId, appliedPriceLists, ct);
+		await CumulativeBlocksAsync(result, priced, manualPrices, request, period, options, propertyId, ct);
 		return result;
 	}
 

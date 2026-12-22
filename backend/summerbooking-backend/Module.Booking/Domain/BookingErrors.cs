@@ -12,6 +12,8 @@ public static class BookingErrors
 	public const string SpotNotBookable = "booking.spot_not_bookable";
 	public const string SpotNotAllowed = "booking.spot_not_allowed";
 	public const string SpotUnavailable = "booking.spot_unavailable";
+	/// <summary>Una postazione da prezzare senza pacchetto né listino della convenzione (per esempio una riga importata cambiata).</summary>
+	public const string PackageRequired = "booking.package_required";
 	public const string AreaFull = "booking.area_full";
 	public const string CustomerNotFound = "booking.customer_not_found";
 	public const string CustomerNameRequired = "booking.customer_name_required";

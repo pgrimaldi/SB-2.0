@@ -38,6 +38,11 @@ public sealed class AgreementRepository : IAgreementRepository
 	public async Task<IReadOnlyList<AgreementPartner>> FindPartnersAsync(long propertyId, IReadOnlyCollection<Guid> publicIds, CancellationToken ct = default)
 		=> await _db.AgreementPartners.Where(p => p.PropertyId == propertyId && publicIds.Contains(p.PublicId)).ToListAsync(ct);
 
+	public async Task<IReadOnlyDictionary<Guid, string>> ListPartnerNamesAsync(long propertyId, IReadOnlyCollection<Guid> publicIds, CancellationToken ct = default)
+		=> await _db.AgreementPartners.IgnoreQueryFilters().AsNoTracking()
+			.Where(p => p.PropertyId == propertyId && publicIds.Contains(p.PublicId))
+			.ToDictionaryAsync(p => p.PublicId, p => p.Name, ct);
+
 	public async Task<IReadOnlyDictionary<long, IReadOnlySet<AgreementListType>>> ListTypesAsync(IReadOnlyCollection<long> partnerIds, CancellationToken ct = default)
 		=> (await _db.AgreementPriceLists.AsNoTracking().Where(l => partnerIds.Contains(l.PartnerId)).Select(l => new { l.PartnerId, l.ListType }).Distinct().ToListAsync(ct))
 			.GroupBy(x => x.PartnerId).ToDictionary(g => g.Key, g => (IReadOnlySet<AgreementListType>)g.Select(x => x.ListType).ToHashSet());

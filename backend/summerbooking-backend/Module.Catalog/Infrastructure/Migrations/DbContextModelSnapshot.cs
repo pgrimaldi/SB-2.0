@@ -3046,6 +3046,12 @@ namespace Module.Catalog.Infrastructure.Migrations
                         .HasColumnName("category_id")
                         .HasComment("Categoria dell'icona (catalog.map_icon_categories).");
 
+                    b.Property<string>("Code")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("code")
+                        .HasComment("Nome fisso con cui il gestionale sceglie sfondo e icone; NULL = voce senza nome, scelta solo per id.");
+
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("timestamp with time zone")
@@ -3103,6 +3109,11 @@ namespace Module.Catalog.Infrastructure.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_catalog_map_icons");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("uq_catalog_map_icons_code")
+                        .HasFilter("code IS NOT NULL AND deleted_at IS NULL");
 
                     b.HasIndex("MediaAssetId")
                         .HasDatabaseName("ix_catalog_map_icons_media_asset");

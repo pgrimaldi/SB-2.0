@@ -69,9 +69,11 @@ public sealed class TrashService
 	/// «Elimina» dalla pagina Prenotazioni: una scelta sola per tutta la selezione. Con il rimborso si rimborsano gli
 	/// incassi (uscita di cassa con lo stesso metodo; quelli online con carta restano da rimborsare a mano) e l'annullo
 	/// degli scontrini è obbligatorio. Gli scontrini si annullano in Fiskaly; quelli che non si possono annullare restano
-	/// contati in <c>ReceiptsVoidPending</c>. Al posto del rimborso il voucher: alle prenotazioni con un incasso un codice
-	/// sconto di una percentuale del prezzo, valido fino al 31 dicembre, mandato per email al cliente (o all'indirizzo dato
-	/// dal gestore, obbligatorio se il cliente non ha l'email).
+	/// contati in <c>ReceiptsVoidPending</c>. Al posto del rimborso il voucher, mandato per email al cliente (o all'indirizzo
+	/// dato dal gestore, obbligatorio se il cliente non ha l'email): un codice sconto nuovo di una percentuale del prezzo,
+	/// valido fino al 31 dicembre, per le prenotazioni con un incasso; oppure il codice di uno sconto esistente, che non
+	/// cambia, per le prenotazioni scelte dal gestore (senza scelta, quelle con un incasso). Uno sconto esistente che il
+	/// cliente non può usare blocca tutta la richiesta prima che una prenotazione vada nel cestino.
 	/// </summary>
 	public async Task<DeleteResultDto> DeleteAsync(DeleteReservationsRequest request, CancellationToken ct = default)
 	{
@@ -86,15 +88,17 @@ public sealed class TrashService
 			throw DomainException.Forbidden(BookingErrors.DeletePaymentsForbidden);
 		if (request.DeletePayments && request.Refund)
 			throw DomainException.Unprocessable(BookingErrors.DeletePaymentsWithRefund);
-		if (request.VoucherPercentage is not null && !_scope.CanRefund)
+		if (request.IsVoucher && !_scope.CanRefund)
 			throw DomainException.Forbidden(BookingErrors.VoucherForbidden);
+		var propertyId = _scope.PropertyId;
+		var existing = request.IsVoucher && request.IdVoucher is { } discountId ? await _vouchers.RequireUsableAsync(propertyId, discountId, ct) : null;
+		var recipients = request.VoucherReservationIds?.ToHashSet();
 		var voucherEmails = (request.VoucherEmails ?? []).ToDictionary(e => e.ReservationId, e => e.Email.Trim());
 		var today = _scope.Today;
 		var voucherUntil = new DateOnly(today.Year, 12, 31);
 		var vouchers = new List<DeletedReservationVoucherDto>();
 		string? propertyName = null;
 
-		var propertyId = _scope.PropertyId;
 		var succeeded = new List<Guid>();
 		var failed = new List<BulkFailure>();
 		decimal refunded = 0, pending = 0, pendingManual = 0;
@@ -112,10 +116,11 @@ public sealed class TrashService
 				continue;
 			}
 			var paid = reservation.Paid;
-			var voucherAmount = request.VoucherPercentage is { } percent && paid > 0
+			var voucherAmount = request.IsVoucher && request.VoucherPercentageValue is { } percent && paid > 0
 				? decimal.Round(reservation.Total * percent / 100m, 2, MidpointRounding.AwayFromZero) : 0m;
+			var getsExisting = existing is not null && (recipients?.Contains(id) ?? paid > 0);
 			string? voucherEmail = null;
-			if (voucherAmount > 0)
+			if (voucherAmount > 0 || getsExisting)
 			{
 				voucherEmail = voucherEmails.GetValueOrDefault(id) ?? await _messages.CustomerEmailAsync(reservation, ct);
 				if (voucherEmail is null)
@@ -148,20 +153,31 @@ public sealed class TrashService
 					receiptsPending++;
 			}
 			await tx.CommitAsync(ct);
-			var emailSent = false;
-			if (voucher is not null)
+			bool? emailSent = null;
+			if (voucher is not null || getsExisting)
 			{
 				propertyName ??= (await _properties.FindManyAsync([propertyId], ct)).GetValueOrDefault(propertyId)?.Name ?? "";
-				emailSent = await _messages.TrySendVoucherAsync(reservation, propertyName, voucherEmail!, voucher, ct);
-				vouchers.Add(new DeletedReservationVoucherDto(id, reservation.BookingNumber, voucher.Code, voucher.Amount, voucher.ValidUntil, voucherEmail!, emailSent));
+				if (voucher is not null)
+				{
+					emailSent = await _messages.TrySendVoucherAsync(reservation, propertyName, voucherEmail!, voucher, ct);
+					vouchers.Add(new DeletedReservationVoucherDto(id, reservation.BookingNumber, voucher.Code, voucher.Amount, voucher.ValidUntil,
+						voucherEmail!, emailSent.Value, voucher.Id, DiscountTypeCodes.Fixed));
+				}
+				else
+				{
+					emailSent = await _messages.TrySendDiscountCodeAsync(reservation, propertyName, voucherEmail!, existing!, ct);
+					vouchers.Add(new DeletedReservationVoucherDto(id, reservation.BookingNumber, existing!.Code, existing.Value, existing.ValidUntil,
+						voucherEmail!, emailSent.Value, existing.Id, existing.Type));
+				}
 			}
 			await _audit.RecordAsync(AuditActionCodes.Booking.ReservationTrashed, reservation, new Dictionary<string, object?>
 			{
 				["refund"] = request.Refund, ["voidReceipts"] = request.VoidReceipts, ["receiptsVoided"] = receipts?.Voided ?? 0,
 				["receiptsVoidPending"] = receipts is { } rv && (!rv.Available || rv.Pending > 0), ["refunded"] = refund?.Refunded ?? 0,
 				["refundPendingOnline"] = refund?.PendingOnline ?? 0, ["total"] = reservation.Total, ["paid"] = paid,
-				["paymentsDeleted"] = paymentsDeleted, ["voucherPercentage"] = request.VoucherPercentage, ["voucherCode"] = voucher?.Code,
-				["voucherAmount"] = voucher?.Amount, ["voucherEmailSent"] = voucher is null ? null : emailSent,
+				["paymentsDeleted"] = paymentsDeleted, ["voucherPercentage"] = request.VoucherPercentageValue,
+				["voucherCode"] = voucher?.Code ?? (getsExisting ? existing!.Code : null), ["voucherAmount"] = voucher?.Amount,
+				["voucherDiscountId"] = getsExisting ? existing!.Id : null, ["voucherEmailSent"] = emailSent,
 			}, ct: ct);
 			succeeded.Add(id);
 		}

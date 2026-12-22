@@ -8,7 +8,10 @@ using Module.Booking.Domain.Enums;
 using Shared.Contracts.Audit;
 using Shared.Contracts.Catalog;
 using Shared.Contracts.Errors;
+using Shared.Contracts.FiscalPrint;
+using Shared.Contracts.Fiskaly;
 using Shared.Contracts.Identity;
+using Shared.Contracts.Notification;
 using Shared.Contracts.Payment;
 using Shared.Dtos;
 using Shared.Utils;
@@ -45,6 +48,9 @@ public sealed class ReservationService
 	private readonly ReservationSearch _search;
 	private readonly IUserDirectory _users;
 	private readonly IExtraRepository _extras;
+	private readonly IReservationReceipts _receipts;
+	private readonly IPrintedReceipts _printedReceipts;
+	private readonly IMarketingConsents _consents;
 
 	public ReservationService(
 		IReservationRepository reservations, ReservationWriter writer, SpotDirectory spots, ReservationNumbers numbers, IBookingGroupRepository groups,
@@ -53,8 +59,11 @@ public sealed class ReservationService
 		SaveReservationValidator saveValidator, MoveReservationValidator moveValidator, RecordPaymentValidator paymentValidator,
 		MarkPaidValidator markPaidValidator, ReservationQueryValidator queryValidator, SwapReservationsValidator swapValidator, SharingLedger sharing,
 		IResaleRepository resale, ServiceWriter serviceWriter, ReservationTableQueryValidator tableValidator, ReservationSearch search,
-		IUserDirectory users, IExtraRepository extras)
+		IUserDirectory users, IExtraRepository extras, IReservationReceipts receipts, IPrintedReceipts printedReceipts, IMarketingConsents consents)
 	{
+		_receipts = receipts;
+		_printedReceipts = printedReceipts;
+		_consents = consents;
 		_users = users;
 		_extras = extras;
 		_search = search;
@@ -176,6 +185,8 @@ public sealed class ReservationService
 		var request2 = ReservationRequests.StateOf(reservation, spots);
 		var plan = await _writer.ApplyAsync(reservation, request2, ct);
 		reservation.Touch(_scope.UserId);
+		var arrival = plan.LiveLines.First(l => l.SpotId == request.ToSpotId && l.StartDate == from);
+		_reservations.AddMove(ReservationMove.Record(reservation, line, arrival, from, to, _scope.UtcNow, _scope.UserId));
 		await SaveWithConsumptionsAsync(reservation, plan, ct);
 		await _audit.RecordAsync(AuditActionCodes.Booking.ReservationMoved, reservation, new Dictionary<string, object?>
 		{
@@ -582,7 +593,8 @@ public sealed class ReservationService
 	private sealed record DetailData(
 		IReadOnlyDictionary<Guid, CustomerCard> Cards, IReadOnlySet<long> EnteredToday, ILookup<long, ResaleOffer> Offers,
 		IReadOnlyDictionary<long, GroupInfo> Groups, IReadOnlyDictionary<Guid, BookableService> Services,
-		IReadOnlyDictionary<Guid, UserSummary> Authors, ILookup<long, BookingExtra> Extras);
+		IReadOnlyDictionary<Guid, UserSummary> Authors, ILookup<long, BookingExtra> Extras, ILookup<Guid, ReservationReceiptDto> Receipts,
+		ILookup<long, ReservationEntranceRow> Entrances, ILookup<long, ReservationMove> Moves, IReadOnlyDictionary<Guid, string> Consents);
 
 	private async Task<DetailData> DetailDataAsync(IReadOnlyList<Reservation> reservations, CancellationToken ct)
 	{
@@ -598,12 +610,48 @@ public sealed class ReservationService
 		IReadOnlyDictionary<Guid, BookableService> services = withServices is null
 			? new Dictionary<Guid, BookableService>()
 			: await _serviceWriter.ServicesAsync(withServices.PropertyId, ct);
-		var authorIds = reservations.Where(r => r.NoteUpdatedByUserId is not null).Select(r => r.NoteUpdatedByUserId!.Value).Distinct().ToList();
+		var authorIds = reservations.SelectMany(r => new[] { r.NoteUpdatedByUserId, r.UpdatedByUserId }).Where(id => id is not null)
+			.Select(id => id!.Value).Distinct().ToList();
 		IReadOnlyDictionary<Guid, UserSummary> authors = authorIds.Count == 0
 			? new Dictionary<Guid, UserSummary>()
 			: await _users.FindManyAsync(authorIds, ct);
 		IReadOnlyList<BookingExtra> extras = _scope.CanSeeAmounts ? await _extras.ListAsync(saved, ct) : [];
-		return new DetailData(cards, entered, offers.ToLookup(o => o.SourceReservationId), groups, services, authors, extras.ToLookup(e => e.ReservationId));
+		return new DetailData(cards, entered, offers.ToLookup(o => o.SourceReservationId), groups, services, authors, extras.ToLookup(e => e.ReservationId),
+			await ReceiptsAsync(reservations, ct), (await _reservations.ListAllEntrancesAsync(saved, ct)).ToLookup(e => e.ReservationId),
+			(await _reservations.ListMovesAsync(saved, ct)).ToLookup(m => m.ReservationId), await ConsentsAsync(reservations, cards, ct));
+	}
+
+	/// <summary>Scontrini fiscali emessi, elettronici e stampati sul registratore, per prenotazione; gli importi solo a chi li vede.</summary>
+	private async Task<ILookup<Guid, ReservationReceiptDto>> ReceiptsAsync(IReadOnlyList<Reservation> reservations, CancellationToken ct)
+	{
+		var amounts = _scope.CanSeeAmounts;
+		var all = new List<(Guid ReservationId, ReservationReceiptDto Receipt)>();
+		foreach (var group in reservations.Where(r => r.Id != 0).GroupBy(r => r.PropertyId))
+		{
+			var ids = group.Select(r => r.PublicId).Distinct().ToList();
+			all.AddRange((await _receipts.ListIssuedAsync(group.Key, ids, ct))
+				.Select(r => (r.ReservationId, new ReservationReceiptDto(r.Id, r.IssuedAt, amounts ? r.Amount : null, r.IsCancelled))));
+			all.AddRange((await _printedReceipts.ListAsync(group.Key, ids, ct))
+				.Select(r => (r.ReservationId, new ReservationReceiptDto(r.Id, r.PrintedAt, amounts ? r.Amount : null, false))));
+		}
+		return all.OrderByDescending(r => r.Receipt.IssuedAt).ThenBy(r => r.Receipt.Id).ToLookup(r => r.ReservationId, r => r.Receipt);
+	}
+
+	/// <summary>Consenso marketing dei clienti, solo per chi vede i loro contatti.</summary>
+	private async Task<IReadOnlyDictionary<Guid, string>> ConsentsAsync(
+		IReadOnlyList<Reservation> reservations, IReadOnlyDictionary<Guid, CustomerCard> cards, CancellationToken ct)
+	{
+		if (!_scope.CanSeeCustomerContacts)
+			return new Dictionary<Guid, string>();
+		var result = new Dictionary<Guid, string>();
+		foreach (var group in reservations.Where(r => r.CustomerId is not null).GroupBy(r => r.PropertyId))
+		{
+			var queries = group.Select(r => r.CustomerId!.Value).Distinct()
+				.Select(id => new MarketingConsentQuery(id, cards.GetValueOrDefault(id)?.Email)).ToList();
+			foreach (var (customer, consent) in await _consents.FindAsync(group.Key, queries, ct))
+				result[customer] = consent;
+		}
+		return result;
 	}
 
 	/// <summary>
@@ -611,8 +659,12 @@ public sealed class ReservationService
 	/// dalla scheda cliente, già filtrata per chi non vede i clienti, e mai dall'account, che può mostrare la sua email.
 	/// </summary>
 	private static string? NoteAuthorName(Reservation r, CustomerCard? card, IReadOnlyDictionary<Guid, UserSummary> authors)
+		=> AuthorName(r.NoteUpdatedByUserId, r, card, authors);
+
+	/// <summary>Nome dell'utente indicato, con la stessa regola dell'autore delle note.</summary>
+	private static string? AuthorName(Guid? userId, Reservation r, CustomerCard? card, IReadOnlyDictionary<Guid, UserSummary> authors)
 	{
-		if (r.NoteUpdatedByUserId is not { } id || !authors.TryGetValue(id, out var author))
+		if (userId is not { } id || !authors.TryGetValue(id, out var author))
 			return null;
 		if (author.IsCustomer)
 			return id == r.OperatorUserId ? card?.FullName : null;
@@ -647,7 +699,8 @@ public sealed class ReservationService
 		return new ReservationDto(
 			r.PublicId, r.BookingNumber, r.ReservationCode, Codes.Of(r.Status), r.CancellationReason is { } reason ? Codes.Of(reason) : null,
 			Codes.Of(r.Channel), r.HasSeasonalPass, r.StayFrom, r.StayTo,
-			card is null ? null : new ReservationCustomerDto(card.Id, card.FullName, card.Email, card.PhoneCountryCode, card.Phone, card.IsBlacklisted),
+			card is null ? null : new ReservationCustomerDto(card.Id, card.FullName, card.Email, card.PhoneCountryCode, card.Phone, card.IsBlacklisted,
+				data.Consents.GetValueOrDefault(card.Id)),
 			PaymentStatusOf(r),
 			amounts
 				? new ReservationAmountsDto(
@@ -659,13 +712,18 @@ public sealed class ReservationService
 				: null,
 			r.Note, r.NoteUpdatedAt, r.NoteUpdatedByUserId, NoteAuthorName(r, card, data.Authors), r.CustomerTags,
 			r.Guests.Select(g => g.FullNameSnapshot).ToList(), lines,
-			r.CheckedInAt, r.CheckedOutAt, r.IsTrashed, r.DeletedAt, r.CreatedAt, r.OperatorUserId, r.UpdatedAt, warnings,
+			r.CheckedInAt, r.CheckedOutAt, r.IsTrashed, r.DeletedAt, r.CreatedAt, r.OperatorUserId, r.UpdatedAt,
+			AuthorName(r.UpdatedByUserId, r, card, data.Authors), warnings,
 			group is null ? null : new ReservationGroupDto(group.PublicId, group.Name, group.ReservationCount),
 			r.RenewedFromReservationId is not null, r.SplitFromReservationId is not null, Codes.Of(r.Kind),
 			ServicesOf(r, data.Services, amounts),
 			r.TableLines.Where(t => t.DeletedAt is null).OrderBy(t => t.ServiceDate).ThenBy(t => t.SlotStart).Select(t => new ReservationTableDto(
 				t.PublicId, t.TableServiceId, t.TableServiceNameSnapshot, t.ServiceDate, t.SlotStart, t.SlotEnd, t.Covers, t.TableSeats,
 				amounts ? t.DepositDue : null)).ToList(), r.Version,
-			r.Id == 0 ? [] : data.Extras[r.Id].Select(ExtraService.ToDto).ToList());
+			r.Id == 0 ? [] : data.Extras[r.Id].Select(ExtraService.ToDto).ToList(),
+			data.Receipts[r.PublicId].ToList(),
+			data.Entrances[r.Id].OrderByDescending(e => e.EnteredAt).Select(e => new ReservationEntranceDto(e.EnteredAt, e.SpotLabel, e.SectorName)).ToList(),
+			data.Moves[r.Id].Select(m => new ReservationMoveDto(
+				m.PublicId, m.FromDate, m.ToDate, m.FromSpotId, m.FromSpotLabel, m.FromSectorName, m.ToSpotId, m.ToSpotLabel, m.ToSectorName, m.MovedAt)).ToList());
 	}
 }

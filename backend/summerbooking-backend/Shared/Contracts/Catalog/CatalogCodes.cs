@@ -66,3 +66,10 @@ public static class TableServiceCodes
 	public const string DepositPercentage = "percentage";
 	public const string DepositAmount = "amount";
 }
+
+/// <summary>Tipi degli sconti nei contratti fra moduli.</summary>
+public static class DiscountTypeCodes
+{
+	public const string Percentage = "percentage";
+	public const string Fixed = "fixed";
+}

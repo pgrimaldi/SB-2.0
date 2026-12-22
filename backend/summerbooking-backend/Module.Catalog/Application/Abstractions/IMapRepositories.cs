@@ -20,6 +20,8 @@ public interface IMapRepository
 	Task<IReadOnlyList<MapIcon>> ListIconsAsync(MapIconCategoryCode? category, CancellationToken ct = default);
 	Task<MapIcon?> FindIconAsync(Guid publicId, CancellationToken ct = default);
 	Task<IReadOnlyList<MapIcon>> ListIconsByAssetAsync(IReadOnlyCollection<long> mediaAssetIds, CancellationToken ct = default);
+	/// <summary>Icone attive del catalogo con quei nomi fissi, con la categoria.</summary>
+	Task<IReadOnlyList<MapIcon>> ListIconsByCodeAsync(IReadOnlyCollection<string> codes, CancellationToken ct = default);
 	Task<IReadOnlyList<MapIcon>> ListDefaultIconsAsync(CancellationToken ct = default);
 
 	Task<IReadOnlyList<MapBeachElement>> ListBeachElementsAsync(bool activeOnly, CancellationToken ct = default);

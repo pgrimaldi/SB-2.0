@@ -36,6 +36,11 @@ public interface IPlatformRepository
 	void AddBeachElement(MapBeachElement element);
 	void RemoveBeachElement(MapBeachElement element);
 
+	/// <summary>Icone dei servizi, anche disattivate; null = di tutti i tipi.</summary>
+	Task<IReadOnlyList<ServiceTypeIcon>> ListServiceIconsAsync(ServiceSaleKind? type, CancellationToken ct = default);
+	/// <summary>Tracciata.</summary>
+	Task<ServiceTypeIcon?> FindServiceIconAsync(Guid publicId, CancellationToken ct = default);
+
 	Task<IReadOnlyList<ShowcaseBadge>> ListBadgesAsync(CancellationToken ct = default);
 	Task<ShowcaseBadge?> FindBadgeAsync(Guid publicId, CancellationToken ct = default);
 	void AddBadge(ShowcaseBadge badge);

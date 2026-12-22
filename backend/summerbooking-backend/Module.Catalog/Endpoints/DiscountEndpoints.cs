@@ -54,6 +54,14 @@ internal static class DiscountEndpoints
 			.Produces<TablePage<VoucherRowDto>>()
 			.RequireAuthorization(read);
 
+		discounts.MapPost("/discount-combobox", async (DiscountsService service, CancellationToken ct) => Results.Ok(await service.VoucherComboboxAsync(ct)))
+			.Produces<IReadOnlyList<DiscountVoucherComboboxItem>>()
+			.RequireAuthorization(read);
+
+		discounts.MapPost("/discount-code-combobox", async (DiscountsService service, CancellationToken ct) => Results.Ok(await service.CodeComboboxAsync(ct)))
+			.Produces<IReadOnlyList<ComboboxItem>>()
+			.RequireAuthorization(read);
+
 		discounts.MapGet("/get-selected-item", async (string? idVoucher, HttpContext http, DiscountsService service, CancellationToken ct) =>
 		{
 			var voucher = await service.GetSelectedAsync(idVoucher, ct);

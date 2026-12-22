@@ -64,6 +64,20 @@ public sealed class BookingMessages
 		return _email.TrySendAsync(new TransactionalEmail(TransactionalEmailKind.CancellationVoucher, email, SupportedLanguages.Code(_language.Language), values), ct);
 	}
 
+	/// <summary>Sconto esistente dato al posto del rimborso, all'indirizzo scelto da chi chiama. False se l'invio non è riuscito.</summary>
+	public Task<bool> TrySendDiscountCodeAsync(
+		Reservation reservation, string propertyName, string email, ExistingDiscountVoucher discount, CancellationToken ct = default)
+	{
+		var values = Values(reservation, propertyName, reservation.Total);
+		values[EmailPlaceholders.Code] = discount.Code;
+		values[EmailPlaceholders.DiscountValue] = discount.Type == DiscountTypeCodes.Percentage
+			? $"{discount.Value.ToString("0.##", It)}%"
+			: $"{discount.Value.ToString("0.00", It)} EUR";
+		if (discount.ValidUntil is { } until)
+			values[EmailPlaceholders.ExpiresAt] = until.ToString("dd/MM/yyyy", It);
+		return _email.TrySendAsync(new TransactionalEmail(TransactionalEmailKind.CancellationDiscountCode, email, SupportedLanguages.Code(_language.Language), values), ct);
+	}
+
 	private static readonly CultureInfo It = CultureInfo.GetCultureInfo("it-IT");
 
 	private static Dictionary<string, string> Values(Reservation reservation, string propertyName, decimal amount) => new()

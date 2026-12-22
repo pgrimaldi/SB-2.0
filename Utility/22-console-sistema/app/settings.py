@@ -124,6 +124,22 @@ class BackupSettings:
 
 
 @dataclass
+class CatalogImagesSettings:
+    cartella: str = ""
+    api_locale: str = "http://localhost:5197"
+    email: str = ""
+
+    def folder(self, repository: RepositorySettings) -> Path:
+        """Cartella delle immagini: quella configurata o quella della documentazione condivisa del repository."""
+        if self.cartella:
+            return _abs(self.cartella)
+        if not repository.percorso:
+            raise ValueError("catalogo_immagini.cartella vuota e repository.percorso non impostato: "
+                             "non so dove sono le immagini")
+        return Path(repository.percorso) / "shared documentation" / "Modifiche per il backend"
+
+
+@dataclass
 class EnvSettings:
     """Configurazione di UN ambiente, con la parte comune gia' unita."""
     name: str = "dev"
@@ -216,6 +232,7 @@ class Settings:
     repository: RepositorySettings = field(default_factory=RepositorySettings)
     locale_pg: LocalDbSettings = field(default_factory=LocalDbSettings)
     backup: BackupSettings = field(default_factory=BackupSettings)
+    catalogo_immagini: CatalogImagesSettings = field(default_factory=CatalogImagesSettings)
     ambienti: dict[str, dict] = field(default_factory=dict)
     scan: dict = field(default_factory=dict)
     log_dir: str = "logs"
@@ -280,11 +297,12 @@ def load_settings(path: Path | None = None) -> Settings:
             shutil.copyfile(DEFAULT_SETTINGS_PATH, path)
     data = json.loads(Path(path).read_text(encoding="utf-8"))
     s = _pick(Settings, {k: v for k, v in data.items()
-                         if k not in ("aws", "repository", "locale_pg", "backup", "ambienti", "scan")})
+                         if k not in ("aws", "repository", "locale_pg", "backup", "catalogo_immagini", "ambienti", "scan")})
     s.aws = _pick(AwsSettings, data.get("aws"))
     s.repository = _pick(RepositorySettings, data.get("repository"))
     s.locale_pg = _pick(LocalDbSettings, data.get("locale_pg"))
     s.backup = _pick(BackupSettings, data.get("backup"))
+    s.catalogo_immagini = _pick(CatalogImagesSettings, data.get("catalogo_immagini"))
     s.ambienti = {k: v for k, v in (data.get("ambienti") or {}).items() if not k.startswith("_")}
     s.scan = data.get("scan") or {}
     s.path = Path(path)

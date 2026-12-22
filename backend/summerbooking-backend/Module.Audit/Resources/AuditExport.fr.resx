@@ -393,6 +393,9 @@
   <data name="Action_catalog_platform_beach_element_saved" xml:space="preserve">
     <value>Élément de plage enregistré</value>
   </data>
+  <data name="Action_catalog_platform_service_icon_saved" xml:space="preserve">
+    <value>Icône de service enregistrée</value>
+  </data>
   <data name="Action_catalog_platform_beach_element_deleted" xml:space="preserve">
     <value>Élément de plage supprimé</value>
   </data>

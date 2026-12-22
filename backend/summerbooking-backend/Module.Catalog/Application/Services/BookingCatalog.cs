@@ -60,7 +60,7 @@ public sealed class BookingCatalog : IBookingCatalog, IQuoteCalculator, IBooking
 	{
 		if (partnerIds.Count == 0 || await _properties.FindIdAsync(propertyId, ct) is not { } id)
 			return new Dictionary<Guid, string>();
-		return (await _agreements.FindPartnersAsync(id, partnerIds, ct)).ToDictionary(p => p.PublicId, p => p.Name);
+		return await _agreements.ListPartnerNamesAsync(id, partnerIds, ct);
 	}
 
 	public async Task<IReadOnlyList<BookableService>> ListServicesAsync(Guid propertyId, CancellationToken ct = default)

@@ -16,7 +16,7 @@ public sealed class CustomerRenamedHandler : IIntegrationEventHandler<CustomerRe
 		=> _reservations.RenameCustomerAsync(@event.PropertyId, @event.CustomerId, @event.FullName, ct);
 }
 
-/// <summary>Il nome di una convenzione è cambiato in Catalog (o è stata eliminata): si aggiorna la copia nelle prenotazioni.</summary>
+/// <summary>Il nome di una convenzione è cambiato in Catalog: si aggiorna la copia nelle prenotazioni (una convenzione eliminata tiene il suo).</summary>
 public sealed class AgreementPartnerRenamedHandler : IIntegrationEventHandler<AgreementPartnerRenamed>
 {
 	private readonly IReservationRepository _reservations;

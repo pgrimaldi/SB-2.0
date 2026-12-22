@@ -44,8 +44,18 @@ public static class BookingListFields
 	public const string Expiring = "expiring";
 	public const string Online = "online";
 	public const string ReservationKind = ReservationTableFields.ReservationKind;
+	/// <summary>«Prenotazioni stagionali»: <c>yes</c> o <c>no</c>.</summary>
+	public const string SeasonalBooking = "seasonalBooking";
+	/// <summary>«Gruppo»: id dei gruppi, alternativi.</summary>
+	public const string IdGroup = "idGroup";
+	/// <summary>«Prenotazioni con voucher»: <c>yes</c> o <c>no</c>, un codice di Sconti e voucher digitato nella prenotazione.</summary>
+	public const string VoucherBooking = "voucherBooking";
 
-	public static readonly string[] Filters = [ReservationTableFields.DatetimeFrom, ReservationTableFields.DatetimeTo, Expiring, Online, ReservationKind];
+	public static readonly string[] Filters =
+	[
+		ReservationTableFields.DatetimeFrom, ReservationTableFields.DatetimeTo, Expiring, Online, ReservationKind, ReservationTableFields.PaymentStatus,
+		SeasonalBooking, ReservationTableFields.IdAffiliatedHotel, IdGroup, VoucherBooking,
+	];
 }
 
 /// <summary>«In scadenza»: l'ultimo giorno cade fra domani e oggi più questi giorni.</summary>
@@ -164,7 +174,7 @@ public sealed record MarkPaidRequest(string? Mode);
 
 /// <summary>Riga delle tabelle Database e Cestino.</summary>
 /// <param name="DateFrom">Primo giorno, a mezzanotte UTC; null senza date.</param>
-/// <param name="AgreementName">Convenzione mostrata; null senza convenzione o se è stata eliminata.</param>
+/// <param name="AgreementName">Convenzione mostrata, anche se è stata eliminata; null senza convenzione.</param>
 public sealed record ReservationRowDto(
 	Guid IdBooking, string? CustomerName, string ReservationKind, DateTime? DateFrom, DateTime? DateTo, string? AgreementName,
 	string ReservationStatus, bool IsTrashed);
@@ -189,9 +199,18 @@ public sealed record BookingListExportRequest(
 /// Senza rimborso: eliminare anche gli incassi (spariscono da «Transazioni» e restano nel registro, nessun denaro si muove,
 /// nemmeno per i pagamenti online). Con il rimborso non vale: incassi e rimborsi restano.
 /// </param>
-/// <param name="VoucherPercentage">
-/// Al posto del rimborso: alle prenotazioni con un incasso un voucher di questa percentuale del prezzo, mandato per email al
-/// cliente. Null = nessun voucher.
+/// <param name="IsVoucher">
+/// Al posto del rimborso un voucher, mandato per email al cliente: con <paramref name="VoucherPercentageValue"/> o con
+/// <paramref name="IdVoucher"/>, uno solo dei due. Niente rimborso, niente annullo degli scontrini, niente incassi eliminati.
+/// </param>
+/// <param name="VoucherPercentageValue">
+/// Voucher nuovo per le prenotazioni con un incasso: questa percentuale del prezzo, monouso, valido per tutto fino al 31
+/// dicembre.
+/// </param>
+/// <param name="IdVoucher">Sconto esistente da dare come voucher (id di <c>discount-combobox</c>): resta com'è, al cliente arriva il codice.</param>
+/// <param name="VoucherReservationIds">
+/// Con <paramref name="IdVoucher"/>: le prenotazioni (fra <paramref name="Ids"/>) i cui clienti ricevono il codice, scelte dal
+/// gestore; le altre vanno nel cestino senza voucher. Null = tutte quelle con un incasso.
 /// </param>
 /// <param name="VoucherEmails">Indirizzo del voucher per le prenotazioni il cui cliente non ha l'email (o per mandarlo altrove).</param>
 /// <param name="RefundMode">
@@ -199,14 +218,21 @@ public sealed record BookingListExportRequest(
 /// gestionale): cash, credit_card, bank_transfer, other. Senza, quella parte resta da restituire a mano.
 /// </param>
 public sealed record DeleteReservationsRequest(
-	IReadOnlyList<Guid> Ids, bool Refund, bool VoidReceipts, bool DeletePayments = false, decimal? VoucherPercentage = null,
-	IReadOnlyList<VoucherEmailInput>? VoucherEmails = null, string? RefundMode = null);
+	IReadOnlyList<Guid> Ids, bool Refund, bool VoidReceipts, bool DeletePayments = false, bool IsVoucher = false, decimal? VoucherPercentageValue = null,
+	Guid? IdVoucher = null, IReadOnlyList<Guid>? VoucherReservationIds = null, IReadOnlyList<VoucherEmailInput>? VoucherEmails = null,
+	string? RefundMode = null);
 
 public sealed record VoucherEmailInput(Guid ReservationId, string Email);
 
 /// <summary>Voucher dato al posto del rimborso: il codice è anche nell'email al cliente.</summary>
+/// <param name="VoucherId">Lo sconto: quello creato o quello esistente scelto.</param>
+/// <param name="DiscountType"><c>fixed</c> per il voucher creato; per uno sconto esistente il suo tipo (<c>percentage</c> o <c>fixed</c>).</param>
+/// <param name="Amount">Importo del voucher creato, o valore dello sconto esistente (percentuale o importo).</param>
+/// <param name="ValidUntil">Ultimo giorno di validità; null per uno sconto esistente senza periodi.</param>
 /// <param name="EmailSent">False se l'invio non è riuscito: il gestore comunica il codice al cliente.</param>
-public sealed record DeletedReservationVoucherDto(Guid ReservationId, string BookingNumber, string Code, decimal Amount, DateOnly ValidUntil, string Email, bool EmailSent);
+public sealed record DeletedReservationVoucherDto(
+	Guid ReservationId, string BookingNumber, string Code, decimal Amount, DateOnly? ValidUntil, string Email, bool EmailSent, Guid VoucherId,
+	string DiscountType);
 
 public sealed record CleanupMoveRequest(IReadOnlyList<Guid> Ids, string Password);
 
@@ -233,7 +259,27 @@ public sealed record ReservationTableDto(
 
 public sealed record ReservationAdditionalDto(Guid? PriceListId, string Name, short Quantity, IReadOnlyList<DateOnly> Dates, decimal? Amount);
 
-public sealed record ReservationCustomerDto(Guid Id, string? FullName, string? Email, string? PhoneCountryCode, string? Phone, bool IsBlacklisted);
+/// <param name="MarketingConsent">
+/// Consenso alle comunicazioni marketing: <c>unknown</c>, <c>granted</c> o <c>withdrawn</c>; null se il cliente non è fra i
+/// contatti marketing dello stabilimento o per chi non vede i contatti del cliente.
+/// </param>
+public sealed record ReservationCustomerDto(
+	Guid Id, string? FullName, string? Email, string? PhoneCountryCode, string? Phone, bool IsBlacklisted, string? MarketingConsent);
+
+/// <summary>Uno scontrino fiscale emesso per la prenotazione: elettronico (Fiskaly) o stampato sul registratore RT.</summary>
+/// <param name="Amount">Null per chi non vede gli importi e quando il registratore non l'ha dato.</param>
+/// <param name="IsCancelled">Annullato (o con l'annullo in corso); sempre false per quelli stampati, che il registratore non annulla.</param>
+public sealed record ReservationReceiptDto(Guid Id, DateTime IssuedAt, decimal? Amount, bool IsCancelled);
+
+/// <summary>Un ingresso segnato, con la postazione e il settore della sua riga (anche di una riga poi tolta o rifatta).</summary>
+public sealed record ReservationEntranceDto(DateTime EnteredAt, string? SpotLabel, string? SectorName);
+
+/// <summary>Uno spostamento fatto con «Sposta», con i nomi del momento.</summary>
+/// <param name="From">Primo giorno spostato.</param>
+/// <param name="To">Ultimo giorno spostato.</param>
+public sealed record ReservationMoveDto(
+	Guid Id, DateOnly From, DateOnly To, Guid FromSpotId, string? FromSpotLabel, string? FromSectorName, Guid ToSpotId, string? ToSpotLabel,
+	string? ToSectorName, DateTime MovedAt);
 
 /// <summary>Importi: assenti per chi non vede i prezzi (bagnino).</summary>
 /// <param name="Total">Dovuto: prezzo (o <paramref name="PriceOverride"/>) più <paramref name="ExtrasTotal"/>.</param>
@@ -251,14 +297,22 @@ public sealed record ReservationAmountsDto(
 /// Chi ha cambiato le note per ultimo: nome dell'operatore (o la sua email, se non ha un nome); per un cliente che le ha
 /// scritte online il nome della scheda cliente, solo a chi vede i clienti. Null senza autore o se l'account non c'è più.
 /// </param>
+/// <param name="UpdatedByName">
+/// Chi ha modificato la prenotazione per ultimo: nome e cognome dell'account, altrimenti la sua email. Null senza utente o se
+/// l'account non c'è più.
+/// </param>
+/// <param name="Receipts">Scontrini fiscali emessi, anche se poi annullati, dal più recente.</param>
+/// <param name="Entrances">Ingressi segnati, anche delle righe tolte o rifatte, dal più recente.</param>
+/// <param name="Moves">Spostamenti fatti con «Sposta», dal più vecchio.</param>
 public sealed record ReservationDto(
 	Guid Id, string BookingNumber, string ReservationCode, string Status, string? CancellationReason, string Channel, bool IsSeasonal,
 	DateOnly? From, DateOnly? To, ReservationCustomerDto? Customer, string PaymentStatus, ReservationAmountsDto? Amounts, string? Note,
 	DateTime? NoteUpdatedAt, Guid? NoteUpdatedBy, string? NoteUpdatedByName, IReadOnlyList<string> CustomerTags, IReadOnlyList<string> Guests,
 	IReadOnlyList<ReservationLineDto> Lines, DateTime? CheckedInAt, DateTime? CheckedOutAt, bool IsTrashed, DateTime? TrashedAt,
-	DateTime CreatedAt, Guid? CreatedBy, DateTime UpdatedAt, IReadOnlyList<string> Warnings, ReservationGroupDto? Group, bool IsRenewal,
-	bool IsSplitPart, string Kind, IReadOnlyList<ReservationServiceDto> Services, IReadOnlyList<ReservationTableDto> Tables, uint Version,
-	IReadOnlyList<ReservationExtraDto> Extras);
+	DateTime CreatedAt, Guid? CreatedBy, DateTime UpdatedAt, string? UpdatedByName, IReadOnlyList<string> Warnings, ReservationGroupDto? Group,
+	bool IsRenewal, bool IsSplitPart, string Kind, IReadOnlyList<ReservationServiceDto> Services, IReadOnlyList<ReservationTableDto> Tables,
+	uint Version, IReadOnlyList<ReservationExtraDto> Extras, IReadOnlyList<ReservationReceiptDto> Receipts,
+	IReadOnlyList<ReservationEntranceDto> Entrances, IReadOnlyList<ReservationMoveDto> Moves);
 
 /// <summary>Una prenotazione negli elenchi (pagina Prenotazioni, Database, Cestino).</summary>
 public sealed record ReservationSummaryDto(
@@ -327,7 +381,7 @@ public sealed record MapReservationCustomerDto(Guid Id, string? FullName);
 public sealed record MapReservationAmountsDto(decimal Total, decimal Deposit, decimal BalanceDue);
 
 /// <summary>Una riga della prenotazione, anche di altre postazioni o di altri giorni.</summary>
-/// <param name="AgreementPartnerName">Nome della convenzione; null senza convenzione o se è stata eliminata.</param>
+/// <param name="AgreementPartnerName">Nome della convenzione, anche se è stata eliminata; null senza convenzione.</param>
 public sealed record MapReservationLineDto(
 	Guid Id, Guid? SpotId, string? SpotLabel, string? SectorName, DateOnly From, DateOnly To, string? PackageName, decimal? Amount,
 	Guid? AgreementPartnerId, string? AgreementPartnerName, IReadOnlyList<MapReservationAdditionalDto> Additionals);

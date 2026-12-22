@@ -112,14 +112,13 @@ public sealed class AgreementsService
 	private Task PublishRenamedAsync(Guid partnerId, string? name, CancellationToken ct)
 		=> _events.PublishAsync(new AgreementPartnerRenamed(Guid.CreateVersion7(), _clock.UtcNow, _property.PublicId, partnerId, name), ct);
 
-	/// <summary>La struttura e i suoi listini; le prenotazioni già fatte restano a Booking.</summary>
+	/// <summary>La struttura e i suoi listini; le prenotazioni già fatte restano a Booking, con il nome della struttura.</summary>
 	public async Task DeletePartnerAsync(Guid id, CancellationToken ct = default)
 	{
 		var partner = await LoadPartnerAsync(id, ct);
 		await RemovePartnerAsync(partner, ct);
 		await _unitOfWork.SaveChangesAsync(ct);
 		await RecordPartnerAsync(AuditActionCodes.Catalog.AgreementPartnerDeleted, partner, ct);
-		await PublishRenamedAsync(partner.PublicId, null, ct);
 	}
 
 	public async Task<BulkResult> DeletePartnersAsync(BulkIdsRequest request, CancellationToken ct = default)
@@ -131,10 +130,7 @@ public sealed class AgreementsService
 			await RemovePartnerAsync(partner, ct);
 		await _unitOfWork.SaveChangesAsync(ct);
 		foreach (var partner in found)
-		{
 			await RecordPartnerAsync(AuditActionCodes.Catalog.AgreementPartnerDeleted, partner, ct);
-			await PublishRenamedAsync(partner.PublicId, null, ct);
-		}
 		return Bulk(ids, found.Select(p => p.PublicId).ToHashSet(), CatalogErrors.AgreementPartnerNotFound);
 	}
 

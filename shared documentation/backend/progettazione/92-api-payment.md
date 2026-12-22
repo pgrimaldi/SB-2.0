@@ -47,7 +47,7 @@
 | `payments.read` | come `payments.record` | «Transazioni» ed export |
 | `payments.reminders` | superadmin, admin, manager | scadenziario |
 | `payments.settings` | superadmin, admin, user1 | impostazioni dei pagamenti |
-| `payments.stripe` | superadmin, admin | collegare e scollegare il conto Stripe (mai da una sessione impersonata) |
+| `payments.stripe` | superadmin | collegare e scollegare il conto Stripe: solo il titolare, è una configurazione che si fa una volta (mai da una sessione impersonata) |
 | `payments.links` | come `payments.record` | link di pagamento, «Richieste di pagamento», «Richiedi pagamento» |
 | `wallet.use` | come `payments.record` | elenco e dettaglio tessere, ricarica, addebito, annullo di un addebito |
 | `wallet.manage` | superadmin, admin, user1, manager | aprire, eliminare e mandare una tessera |

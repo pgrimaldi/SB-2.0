@@ -43,6 +43,12 @@ public sealed class MapRepository : IMapRepository
 			: await _db.MapIcons.AsNoTracking().Where(i => mediaAssetIds.Contains(i.MediaAssetId))
 				.OrderByDescending(i => i.IsActive).ThenBy(i => i.Id).ToListAsync(ct);
 
+	public async Task<IReadOnlyList<MapIcon>> ListIconsByCodeAsync(IReadOnlyCollection<string> codes, CancellationToken ct = default)
+		=> codes.Count == 0
+			? []
+			: await _db.MapIcons.AsNoTracking().Include(i => i.Category)
+				.Where(i => i.IsActive && i.Code != null && codes.Contains(i.Code)).ToListAsync(ct);
+
 	public async Task<IReadOnlyList<MapIcon>> ListDefaultIconsAsync(CancellationToken ct = default)
 		=> await _db.MapIcons.AsNoTracking().Include(i => i.Category).Where(i => i.IsDefault && i.IsActive).ToListAsync(ct);
 

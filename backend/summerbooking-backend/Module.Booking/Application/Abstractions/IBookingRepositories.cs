@@ -81,13 +81,19 @@ public sealed record ReservationFilter(
 /// <param name="EndsFrom">Ultimo giorno da questo in poi («In scadenza»).</param>
 /// <param name="EndsTo">Ultimo giorno fino a questo («In scadenza»).</param>
 /// <param name="Online">Valori di <c>OnlineFilters</c>, alternativi; vuoto = tutte.</param>
+/// <param name="Seasonal">Solo le stagionali (true) o solo le altre (false); null = tutte.</param>
+/// <param name="GroupIds">Prenotazioni in uno di questi gruppi; vuoto = tutte.</param>
+/// <param name="HasEnteredCode">Con (true) o senza (false) un codice sconto digitato; null = tutte.</param>
 public sealed record ReservationTableFilter(
 	Guid PropertyId, bool Trashed, string? Search, IReadOnlyCollection<Guid> SearchCustomerIds, bool SearchCustomerNames,
 	IReadOnlyCollection<Guid> SearchSpotIds, DateOnly? From, DateOnly? To,
 	IReadOnlyCollection<string> Typologies, bool? HasAgreement, IReadOnlyCollection<Guid> AgreementPartnerIds,
 	IReadOnlyCollection<string> PaymentStatuses, IReadOnlySet<Guid>? VisibleSpotIds, string? SortField, bool Descending, int Page, int PageSize,
 	bool WithLines = false, DateOnly? EndsFrom = null, DateOnly? EndsTo = null, IReadOnlyCollection<string>? Online = null,
-	ReservationKind? Kind = null);
+	ReservationKind? Kind = null, bool? Seasonal = null, IReadOnlyCollection<Guid>? GroupIds = null, bool? HasEnteredCode = null);
+
+/// <summary>Un ingresso con la postazione e il settore della sua riga.</summary>
+public sealed record ReservationEntranceRow(long ReservationId, DateTime EnteredAt, string? SpotLabel, string? SectorName);
 
 /// <summary>Persistenza dell'aggregato Prenotazione e dei suoi consumi.</summary>
 public interface IReservationRepository
@@ -126,6 +132,14 @@ public interface IReservationRepository
 	/// <summary>Ingressi segnalati nei giorni dell'intervallo.</summary>
 	Task<IReadOnlyList<BookingEntrance>> ListEntrancesAsync(Guid propertyId, DateOnly from, DateOnly to, CancellationToken ct = default);
 
+	/// <summary>Tutti gli ingressi delle prenotazioni, anche quelli delle righe tolte o rifatte da un salvataggio.</summary>
+	Task<IReadOnlyList<ReservationEntranceRow>> ListAllEntrancesAsync(IReadOnlyCollection<long> reservationIds, CancellationToken ct = default);
+
+	/// <summary>Spostamenti delle prenotazioni, dal più vecchio.</summary>
+	Task<IReadOnlyList<ReservationMove>> ListMovesAsync(IReadOnlyCollection<long> reservationIds, CancellationToken ct = default);
+
+	void AddMove(ReservationMove move);
+
 	Task<string> NextBookingNumberAsync(Guid propertyId, string prefix, CancellationToken ct = default);
 
 	Task<bool> ReservationCodeExistsAsync(string code, CancellationToken ct = default);
@@ -140,7 +154,11 @@ public interface IReservationRepository
 
 	void RemoveLine(BookingLine line);
 
-	void RemoveChildren(Reservation reservation, BookingLine? onlyLine = null);
+	/// <summary>
+	/// Toglie aggiuntivi e convenzioni delle righe, tranne quelli delle righe in <paramref name="keepLineIds"/>, e gli sconti se
+	/// non si tengono. Gli aggiuntivi senza riga (solo dal vecchio gestionale, non si cambiano dal gestionale) restano.
+	/// </summary>
+	void RemoveChildren(Reservation reservation, IReadOnlySet<long> keepLineIds, bool keepDiscounts);
 
 	/// <summary>Nel cestino: cancellazione logica della sola testata (righe, aggiuntivi e ospiti restano com'erano).</summary>
 	void Trash(Reservation reservation, DateTime now);

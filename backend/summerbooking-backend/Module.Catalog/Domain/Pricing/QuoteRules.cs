@@ -74,6 +74,15 @@ public static class DiscountRules
 		return touched.All(w => w.AllowsTime(time));
 	}
 
+	/// <summary>
+	/// Si può dare al cliente come voucher (eliminazione di una prenotazione): ha un codice da digitare, è attivo, ha ancora
+	/// utilizzi e la sua validità non è già finita. Senza periodi non ha una fine.
+	/// </summary>
+	public static bool IsUsableAsVoucher(Discount d, DateOnly today)
+		=> d.RequiresCode && !string.IsNullOrWhiteSpace(d.Code) && d.IsActive
+			&& !(d.MaxUses is { } max && d.UsedCount >= max)
+			&& (d.ValidityWindows.Count == 0 || d.ValidityWindows.Max(w => w.EndsOn) >= today);
+
 	public static decimal Amount(Discount d, IReadOnlyList<DiscountableLine> lines)
 	{
 		var sectors = d.RestrictedSectors.Select(s => s.SectorId).ToHashSet();

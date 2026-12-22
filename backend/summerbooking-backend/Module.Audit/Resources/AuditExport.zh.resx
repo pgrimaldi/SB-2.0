@@ -393,6 +393,9 @@
   <data name="Action_catalog_platform_beach_element_saved" xml:space="preserve">
     <value>海滩元素已保存</value>
   </data>
+  <data name="Action_catalog_platform_service_icon_saved" xml:space="preserve">
+    <value>服务图标已保存</value>
+  </data>
   <data name="Action_catalog_platform_beach_element_deleted" xml:space="preserve">
     <value>海滩元素已删除</value>
   </data>

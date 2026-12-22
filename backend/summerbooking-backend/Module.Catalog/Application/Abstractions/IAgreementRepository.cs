@@ -11,6 +11,8 @@ public interface IAgreementRepository
 	Task<IReadOnlyList<AgreementPartner>> ListAllPartnersAsync(long propertyId, CancellationToken ct = default);
 	Task<AgreementPartner?> FindPartnerAsync(long propertyId, Guid publicId, CancellationToken ct = default);
 	Task<IReadOnlyList<AgreementPartner>> FindPartnersAsync(long propertyId, IReadOnlyCollection<Guid> publicIds, CancellationToken ct = default);
+	/// <summary>Nomi delle strutture, anche eliminate, per id.</summary>
+	Task<IReadOnlyDictionary<Guid, string>> ListPartnerNamesAsync(long propertyId, IReadOnlyCollection<Guid> publicIds, CancellationToken ct = default);
 	/// <summary>Tipi di listino (regular, voucher) presenti per ogni struttura.</summary>
 	Task<IReadOnlyDictionary<long, IReadOnlySet<AgreementListType>>> ListTypesAsync(IReadOnlyCollection<long> partnerIds, CancellationToken ct = default);
 	void AddPartner(AgreementPartner partner);

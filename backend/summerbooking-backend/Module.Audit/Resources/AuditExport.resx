@@ -393,6 +393,9 @@
   <data name="Action_catalog_platform_beach_element_saved" xml:space="preserve">
     <value>Elemento spiaggia salvato</value>
   </data>
+  <data name="Action_catalog_platform_service_icon_saved" xml:space="preserve">
+    <value>Icona dei servizi salvata</value>
+  </data>
   <data name="Action_catalog_platform_beach_element_deleted" xml:space="preserve">
     <value>Elemento spiaggia eliminato</value>
   </data>

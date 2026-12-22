@@ -32,6 +32,11 @@ public sealed class BookingLine : IAuditable, ISoftDeletable
 	public short Quantity { get; private set; }
 	public decimal LinePrice { get; private set; }
 	public bool IsSplit { get; private set; }
+	/// <summary>
+	/// Prezzo già concordato (righe venute dal vecchio gestionale): finché la riga resta uguale tiene il suo importo e quello
+	/// dei suoi aggiuntivi, invece di quello del listino di oggi.
+	/// </summary>
+	public bool IsPriceLocked { get; private set; }
 	public bool IsArea { get; private set; }
 	public Guid? AreaResourceId { get; private set; }
 	public short? AreaSeatCount { get; private set; }
@@ -134,6 +139,9 @@ public sealed class BookingLine : IAuditable, ISoftDeletable
 	public void Relink(SpotSnapshot spot) => PlaceOn(spot, Quantity);
 
 	public void SetPrice(decimal amount) => LinePrice = amount;
+
+	/// <summary>La riga è cambiata: da qui in poi vale il listino.</summary>
+	public void UnlockPrice() => IsPriceLocked = false;
 
 	/// <summary>Postazione della riga, prenotabile o area.</summary>
 	public Guid? SpotId => IsArea ? AreaResourceId : ResourceId;
