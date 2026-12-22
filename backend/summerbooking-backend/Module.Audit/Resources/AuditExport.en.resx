@@ -393,6 +393,9 @@
   <data name="Action_catalog_platform_beach_element_saved" xml:space="preserve">
     <value>Beach element saved</value>
   </data>
+  <data name="Action_catalog_platform_service_icon_saved" xml:space="preserve">
+    <value>Service icon saved</value>
+  </data>
   <data name="Action_catalog_platform_beach_element_deleted" xml:space="preserve">
     <value>Beach element deleted</value>
   </data>

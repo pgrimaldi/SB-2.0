@@ -143,6 +143,7 @@ namespace Boot
 
 			app.UseMiddleware<ForwardedHeaderTranslation>();
 			app.UseForwardedHeaders();
+			app.UseMiddleware<ApiNoStoreCache>();
 			app.UseExceptionHandler();
 			app.UseHttpsRedirection();
 

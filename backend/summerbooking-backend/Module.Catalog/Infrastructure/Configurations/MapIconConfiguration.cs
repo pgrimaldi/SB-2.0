@@ -32,6 +32,16 @@ public sealed class MapIconConfiguration : IEntityTypeConfiguration<MapIcon>
 			.IsRequired()
 			.HasComment("Nome descrittivo mostrato nel selettore del gestionale.");
 
+		builder.Property(x => x.Code)
+			.HasColumnName("code")
+			.HasMaxLength(40)
+			.HasComment("Nome fisso con cui il gestionale sceglie sfondo e icone; NULL = voce senza nome, scelta solo per id.");
+
+		builder.HasIndex(x => x.Code)
+			.IsUnique()
+			.HasFilter("code IS NOT NULL AND deleted_at IS NULL")
+			.HasDatabaseName("uq_catalog_map_icons_code");
+
 		builder.Property(x => x.MediaAssetId)
 			.HasColumnName("media_asset_id")
 			.IsRequired()

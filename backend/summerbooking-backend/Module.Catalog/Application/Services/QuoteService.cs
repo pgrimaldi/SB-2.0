@@ -192,6 +192,16 @@ public sealed class QuoteService
 			if (channel == QuoteChannel.Online && spot.ManualPrice is not null)
 				throw DomainException.Unprocessable(CatalogErrors.QuoteManualPriceNotAllowed);
 
+			// Dal gestionale, una postazione senza pacchetto con il solo prezzo già concordato (righe venute dal vecchio
+			// gestionale): l'importo resta quello e conta per lo sconto come un pacchetto della sua fila.
+			if (spot.PriceListId is null && spot.AgreementPriceListId is null && spot.ManualPrice is { } agreed)
+			{
+				var agreedLine = new Line(QuoteLineKinds.Package, null, spot.SpotId, sectorPublic, "", 1, null, null);
+				agreedLine.Set(agreed, PriceRules.Manual);
+				lines.Add(agreedLine);
+				continue;
+			}
+
 			var package = spot.PriceListId is { } pid
 				? PricingSource.From(lists.GetValueOrDefault(pid) ?? throw DomainException.NotFound(CatalogErrors.PriceListNotFound), reducedSeasons)
 				: PricingSource.From(agreementLists.GetValueOrDefault(spot.AgreementPriceListId!.Value) ?? throw DomainException.NotFound(CatalogErrors.PriceListNotFound), methods);

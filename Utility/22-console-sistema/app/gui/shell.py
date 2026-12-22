@@ -124,7 +124,7 @@ class App(tk.Tk):
         self.nb.pack(fill="both", expand=False, padx=10, pady=4)
         for cls in (tab_env.StatusTab, tab_infra.InfraTab, tab_env.DeployTab, tab_data.BackupTab, tab_env.DatabaseTab,
                     tab_dbadmin.DbAdminTab, tab_data.FilesTab, tab_data.ArchivesTab, tab_tools.LogsTab,
-                    tab_tools.ScanTab, tab_tools.CostsTab, tab_tools.RolesTab):
+                    tab_tools.ScanTab, tab_tools.CostsTab, tab_tools.CatalogImagesTab, tab_tools.RolesTab):
             tab = cls(self, self.nb)
             self.tabs.append(tab)
             self.nb.add(tab.frame, text=f" {tab.title} ")

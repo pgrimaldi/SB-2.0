@@ -22,6 +22,9 @@
 - **Verbi**: `POST` crea (201 con la risorsa), `PUT` sostituisce la risorsa intera, `DELETE` elimina (204,
   cancellazione logica).
 - **Audit**: le modifiche del gestionale finiscono nel registro (categoria `operator`, codici `catalog.*`).
+- **Cache**: ogni risposta sotto `/api` (anche errori e file scaricati) ha `Cache-Control: no-store`, scritto da un
+  middleware di `Boot`; fanno eccezione gli snapshot e `GET /public/media-origins`, che tengono `no-cache` + `ETag`
+  (sezione «Snapshot di configurazione»).
 
 ## Permessi
 
@@ -44,7 +47,7 @@ controlli di licenza (PROMEMORIA-85-1).
 |---|---|---|
 | `GET /lookups/countries` | nessuno (anche anonimo) | `[{ code, name }]`: codice ISO e nome tradotto |
 | `GET /lookups/amenity-categories` | nessuno (anche anonimo) | `[{ code, amenities: [{ code, name, iconUrl }] }]`, le 6 categorie con le dotazioni |
-| `GET /lookups/service-icons?type=` | `catalog.read` | icone dei servizi `[{ id, type, name, iconUrl }]`, `type` = `bar`, `normal`, `hourly` |
+| `GET /lookups/service-icons?type=` | `catalog.read` | icone dei servizi `[{ id, type, name, iconUrl, code }]`, `type` = `bar`, `normal`, `hourly` |
 | `GET /lookups/calculation-methods` | `catalog.read` | `proportional`, `daily`, `daily_with_weekend`, `logarithmic` |
 | `GET /lookups/vat-options` | `catalog.read` | aliquote del Paese dello stabilimento: `{ countryCode, rates, exemptNatures, defaultExemptNature }` |
 
@@ -268,6 +271,8 @@ Impostazioni › Sconti e voucher. Lettura `catalog.read`, modifiche `catalog.pr
 | `GET /discounts` | `search` (codice o nome); `sortBy` = `code` (default), `value` |
 | `GET /discounts/{id}` · `POST` · `PUT /{id}` · `DELETE /{id}` | |
 | `POST /discounts/bulk-delete` | esito parziale |
+| `POST /discounts/discount-combobox` | tendina «Voucher e sconti esistenti» del cestino delle prenotazioni: `[{ id, value, maxUses, usedCount, remainingUses }]` (`value` = nome, altrimenti codice; `maxUses` e `remainingUses` `null` senza limite) dei soli sconti che si possono dare come voucher: con il codice, attivi, con utilizzi rimasti, con l'ultimo periodo non già finito (senza periodi non scadono). Per nome in ordine naturale, poi id. La stessa regola (`DiscountRules.IsUsableAsVoucher`) vale per `idVoucher` di `bulk-delete` (422 `pricing.discount_not_usable`) |
+| `POST /discounts/discount-code-combobox` | tendina di «Applica codice sconto» del dettaglio prenotazione: `[{ id, value }]` con `value` = codice, degli sconti con il codice e attivi (date, giorni, canale e utilizzi li controlla il salvataggio della prenotazione), per codice in ordine naturale, poi id |
 
 - `DiscountDto`: `{ id, code, name, requiresCode, type, value, scope, serviceCategories, sectorIds, channel, maxUses,
   usedCount, isActive, periods, weekdays, timeRanges }`.
@@ -297,7 +302,8 @@ Strutture convenzionate (hotel, campeggi…) con i loro listini e voucher. Perme
 | `GET /agreement-reports?partnerId=&status=` · `GET /{id}` · `POST /{id}/cancel` | report |
 
 - `AgreementPartnerDto`: `{ id, name, city, postalCode, province, streetName, streetNumber, phone, email, note,
-  hasPriceList, hasVoucher }`. Eliminando una struttura si eliminano i suoi listini.
+  hasPriceList, hasVoucher }`. Eliminando una struttura si eliminano i suoi listini; le prenotazioni fatte con lei
+  tengono il suo nome (Booking lo legge anche delle strutture eliminate: `IBookingCatalog.ListAgreementPartnerNamesAsync`).
 - `AgreementPriceListDto`: come la voce di listino (`items`, `includedServiceIds`, `packageLinks`, `calculationMethod`,
   `monthlySetting`, `weekendSetting`, `allowsPublicHolidays`, `holidayDates`, `isCumulative`, `vatRate`/`vatNature`,
   `sectorPrices`, `periodPrices` per fila e periodo) più `partnerId`, `listType`, `minBookingDays` e
@@ -356,10 +362,11 @@ nella sezione Revenue.
 | `POST /admin/properties/{id}/trash` · `POST /{id}/restore` · `DELETE /{id}` | cestino, ripristino, eliminazione definitiva (solo dal cestino) |
 | `PUT /admin/properties/{id}/region` | `{ regionId }`; `null` torna all'assegnazione automatica |
 | `PUT /admin/properties/{id}/badges` | `{ badgeIds }`, al più 10 |
-| `GET /admin/map-icons?category=` · `POST` (multipart `file`, `category`, `state`, `name`) | catalogo delle icone della mappa |
+| `GET /admin/map-icons?category=` · `POST` (multipart `file`, `category`, `state`, `name`, `code` facoltativo) | catalogo delle icone della mappa, `{ id, category, state, name, code, url, isActive, isDefault }` |
 | `PUT /admin/map-icons/{id}` · `PUT /{id}/image` (multipart) · `DELETE /{id}` | `{ name, isActive, isDefault }` |
-| `GET /admin/beach-elements` · `POST` (multipart `name`, `sortOrder`, `isActive`, `file` facoltativo) | elementi spiaggia |
+| `GET /admin/beach-elements` · `POST` (multipart `name`, `sortOrder`, `isActive`, `file` facoltativo) | elementi spiaggia, `{ id, code, name, iconUrl, sortOrder, isActive, usageCount }` |
 | `PUT /admin/beach-elements/{id}` · `PUT /{id}/image` (multipart) · `DELETE /{id}` | `{ name, sortOrder, isActive }` |
+| `GET /admin/service-icons?type=` · `PUT /admin/service-icons/{id}/image` (multipart `file`) | icone dei servizi `{ id, type, name, code, iconUrl, isActive }`, anche disattivate; l'immagine serve a sito pubblico e app (il gestionale disegna le sue dal `code`); nome, codice e stato non cambiano |
 | `GET /admin/badges` · `POST` · `PUT /{id}` · `DELETE /{id}` | `{ name, color, sortOrder, translations }` |
 | `GET /admin/regions` · `POST` · `PUT /{id}` · `DELETE /{id}` | `{ countryCode, name, sortOrder, translations }` |
 | `GET /admin/showcase/{section}` · `PUT` | `section` = `featured` («In evidenza»), `popular` («Più frequentati»); `PUT { propertyIds }` in ordine, al più 50 |
@@ -489,6 +496,10 @@ Il prezzo di una prenotazione lo calcola il backend (il legacy lo faceva nel bro
   quelli e fino al massimo indicato; il pacchetto limita il totale degli aggiuntivi.
 - **Convenzioni**: `agreementPriceListId` usa il listino della struttura convenzionata; `voucherPriceListId` sottrae il
   prezzo del voucher dal pacchetto, fino a 0.
+- **Prezzo concordato senza pacchetto** (solo gestionale): una postazione senza `priceListId` né `agreementPriceListId`
+  ma con `manualPrice` (e senza voucher né aggiuntivi) vale quell'importo, come pacchetto della sua fila (conta per lo
+  sconto). Lo usa Booking per le righe venute dal vecchio gestionale che restano uguali; online il prezzo a mano resta
+  rifiutato (422 `pricing.manual_price_not_allowed`).
 - **Servizi**: prezzo (per periodo, se il servizio lo prevede), più la variante, o il prezzo della fascia per i servizi
   orari, per quantità. Si aggiungono i **prezzi automatici** validi (periodi, giorni, fasce orarie, file), una volta per
   ordine o per ogni servizio.
@@ -606,12 +617,14 @@ Impostazioni › Configura mappa e schermata Configurazione mappa. Lettura `cata
 |---|---|
 | `GET /map` | `{ settings, spots, sectors, beachElements }`: tutto ciò che serve a disegnare la mappa (file `[{ id, name, sortOrder }]` ed elementi spiaggia usati `[{ id, name, iconUrl }]`) |
 | `GET /map/settings` | solo le impostazioni |
+| `PUT /map/update-background` | «Imposta sfondo»: `{ backgroundName }`, uno sfondo del catalogo per nome; `If-Match` = `backgroundVersion`; 204 con la nuova versione in `ETag` |
+| `PUT /map/update-configuration` | «Imposta reticolo»: `{ rowQuantity, maxRowItemQuantity, tiltDegrees, umbrellaIcons: { freeIcon, occupiedIcon }, customArticleIcons: [{ variant, freeIcon, occupiedIcon }] }`, icone per nome; `If-Match` = `configurationVersion`; 204 con la nuova versione in `ETag` |
 | `PUT /map/settings` | `{ rows, columns, tiltDegrees, backgroundColor, backgroundIconId, resetDeletesBookings }`; crea il layout se manca |
 | `POST /map/background` | multipart, campo `file`: sfondo caricato (png, jpeg, webp, massimo 5 MB) |
 | `DELETE /map/background` | nessuno sfondo |
 | `PUT /map/icons/umbrella` | `{ freeIconId, occupiedIconId }`; null = icona predefinita |
 | `PUT /map/icons/custom-articles/{variant}` | stesso corpo, `variant` da 1 a 8 |
-| `GET /map/icon-catalog?category=` | icone attive del catalogo: `template` (sfondi), `umbrella`, `tent`, `sunbed`, `cabin` |
+| `GET /map/icon-catalog?category=` | icone attive del catalogo `{ id, category, state, name, code, url, isDefault }`: `template` (sfondi), `umbrella`, `tent`, `sunbed`, `cabin` |
 | `GET /map/beach-elements` | elementi spiaggia attivi `[{ id, name, iconUrl }]` |
 | `POST /map/spots` | riempie le caselle selezionate (201 con le postazioni create) |
 | `PUT /map/spots/{id}` | `{ label, sectorId, areaSeatCount, isAgreementOnly }` |
@@ -625,9 +638,33 @@ Impostazioni › Configura mappa e schermata Configurazione mappa. Lettura `cata
 Le operazioni su righe, colonne e reset rispondono con la mappa intera (`{ settings, spots }`).
 
 **Impostazioni** (`MapSettingsDto`): `rows` (file, massimo 50), `columns` (articoli per fila, massimo 80),
-`tiltDegrees` (da −45 a 45), `backgroundColor` (`#RRGGBB`), `background: { iconId, url, isCustom }`,
+`tiltDegrees` (da −45 a 45), `backgroundColor` (`#RRGGBB`), `background: { iconId, name, url, isCustom }`,
 `icons: { umbrella: { free, occupied }, customArticles: [{ variant, icons: { free, occupied } }] }` con ogni icona
-`{ iconId, url, isDefault }`, `resetDeletesBookings`.
+`{ iconId, name, url, isDefault }`, `resetDeletesBookings`, `backgroundVersion`, `configurationVersion`.
+
+**Sfondi e icone per nome** (Configura mappa del gestionale): il gestionale ha le sue immagini e sceglie sfondi e icone
+con un nome fisso; il backend tiene un catalogo con lo stesso nome come `code` della voce (`catalog.map_icons.code`,
+unico) e l'immagine per sito pubblico, app e snapshot.
+
+- Nomi: sfondi `BackgroundBeach`, `BackgroundBoardwalk` (categoria `template`); ombrelloni `Umbrella1`, `Umbrella2`;
+  postazioni miste `MixedSpot1`…`MixedSpot19`; libere `FreeSpot1`…`FreeSpot14`; occupate `OccupiedSpot1`…`OccupiedSpot50`
+  (categoria `umbrella`). Si confrontano come sono scritti, senza spazi ai lati.
+- Colonne: ombrellone libero `Umbrella1`/`Umbrella2`, ombrellone occupato solo `MixedSpot1`; articolo personalizzato
+  libero una mista o una libera, occupato una mista o un'occupata; `null` = nessuna icona. Lo stato della voce del
+  catalogo non conta (nessun `map.icon_not_allowed` da queste due API).
+- `name` nelle risposte: il nome della voce scelta; `null` per lo sfondo caricato dal gestore, per una voce senza nome
+  (scelta con le API per id) e per un'icona non scelta. Con `name` null, `isDefault` true = non scelta (in `iconId` e
+  `url` c'è la predefinita), false = scelta senza nome.
+- `update-background`: lo sfondo caricato non si usa più (il file resta); reticolo, colore e icone non cambiano;
+  registro `catalog.map_background_updated` con `name`.
+- `update-configuration`: tutto o niente; sfondo, colore e `resetDeletesBookings` non cambiano; registro
+  `catalog.map_settings_updated` (`rows`, `columns`, `tiltDegrees`) e `catalog.map_icons_updated`.
+- Ordine dei controlli: stabilimento (403/404), validazione (400 `validation.failed`, un errore per campo:
+  `backgroundName`; `rowQuantity`, `maxRowItemQuantity`, `tiltDegrees`, `umbrellaIcons`, `customArticleIcons`),
+  `If-Match` (428 `resource.precondition_required`, 409 `resource.version_conflict`), poi 409
+  `map.spots_outside_grid`. Controllo e salvataggio stanno sotto il lock dello stabilimento.
+- Un nome valido senza voce nel catalogo dà 422 `map.icon_not_found` con `args: { name }`: succede solo se le immagini
+  non sono state caricate in quell'ambiente (utility 22, linguetta «Catalogo»).
 
 - Ridurre `rows`/`columns` sotto l'ultima postazione dà 409 `map.spots_outside_grid` con `args: { rows, columns }`
   (dimensioni minime): per togliere contenuto si eliminano righe o colonne.
@@ -702,6 +739,7 @@ sinistra; `row`/`column` sono l'angolo in alto a sinistra.
 | 404 | `catalog.badge_not_found` · `catalog.region_not_found` | badge o regione inesistente |
 | 409 | `catalog.region_name_taken` | regione con lo stesso nome nello stesso Paese |
 | 404 | `map.icon_category_not_found` | categoria di icone inesistente |
+| 409 | `map.icon_code_taken` | nome (`code`) già usato da un'altra voce del catalogo (`args: { code }`) |
 | 409 | `map.icon_is_default` | l'icona predefinita non si elimina: prima se ne sceglie un'altra |
 | 422 | `map.icon_default_required` | serve sempre un'icona predefinita per categoria e stato |
 | 409 | `map.beach_element_in_use` | elemento usato sulle mappe (`args: { usageCount }`): si può disattivare |
@@ -733,6 +771,7 @@ sinistra; `row`/`column` sono l'angolo in alto a sinistra.
 | 422 | `map.selection_not_rectangular` | elemento spiaggia su una selezione non rettangolare |
 | 422 | `map.beach_element_not_editable` | modifica di un elemento spiaggia |
 | 404 | `map.icon_not_found` | icona inesistente o disattivata; articolo personalizzato fuori da 1–8 |
+| 422 | `map.icon_not_found` | `update-background`/`update-configuration`: nome senza voce nel catalogo (`args: { name }`) |
 | 422 | `map.icon_not_allowed` | icona di un'altra categoria o stato (`args: { category, state }`) |
 | 404 | `map.beach_element_not_found` | elemento spiaggia inesistente o disattivato |
 | 422 | `map.invalid_image` | file non immagine o troppo grande (`args: { maxBytes, contentTypes }`) |

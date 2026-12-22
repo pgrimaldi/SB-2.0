@@ -965,6 +965,13 @@ namespace Module.Booking.Infrastructure.Migrations
                         .HasColumnName("is_area")
                         .HasComment("Prenotazione ad area a capienza (senza postazione puntuale); se true resource_id è NULL.");
 
+                    b.Property<bool>("IsPriceLocked")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_price_locked")
+                        .HasComment("Prezzo già concordato (righe venute dal vecchio gestionale): finché la riga resta uguale (postazione, date, fascia, posti, pacchetto, convenzioni e aggiuntivi) tiene line_price e gli importi dei suoi aggiuntivi; cambiandola vale il listino e il blocco si toglie.");
+
                     b.Property<bool>("IsSplit")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
@@ -2640,6 +2647,116 @@ namespace Module.Booking.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Module.Booking.Domain.Entities.ReservationMove", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()")
+                        .HasComment("Creazione della riga.");
+
+                    b.Property<DateOnly>("FromDate")
+                        .HasColumnType("date")
+                        .HasColumnName("from_date")
+                        .HasComment("Primo giorno spostato.");
+
+                    b.Property<string>("FromSectorName")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("from_sector_name")
+                        .HasComment("Nome del settore di partenza al momento dello spostamento.");
+
+                    b.Property<Guid>("FromSpotId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("from_spot_id")
+                        .HasComment("public_id di catalog.map_spots della postazione di partenza, copiato — nessuna FK cross-schema.");
+
+                    b.Property<string>("FromSpotLabel")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("from_spot_label")
+                        .HasComment("Nome della postazione di partenza al momento dello spostamento.");
+
+                    b.Property<DateTime>("MovedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("moved_at")
+                        .HasComment("Quando è stato fatto lo spostamento.");
+
+                    b.Property<Guid?>("MovedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("moved_by_user_id")
+                        .HasComment("public_id di identity.access_users, copiato dal token — chi ha spostato.");
+
+                    b.Property<Guid>("PropertyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("property_id")
+                        .HasComment("public_id di catalog.properties, copiato — nessuna FK cross-schema; discriminatore tenant.");
+
+                    b.Property<Guid>("PublicId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("public_id")
+                        .HasComment("Id dello spostamento nelle API.");
+
+                    b.Property<long>("ReservationId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("reservation_id")
+                        .HasComment("Prenotazione spostata.");
+
+                    b.Property<DateOnly>("ToDate")
+                        .HasColumnType("date")
+                        .HasColumnName("to_date")
+                        .HasComment("Ultimo giorno spostato.");
+
+                    b.Property<string>("ToSectorName")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("to_sector_name")
+                        .HasComment("Nome del settore di arrivo al momento dello spostamento.");
+
+                    b.Property<Guid>("ToSpotId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("to_spot_id")
+                        .HasComment("public_id di catalog.map_spots della postazione di arrivo, copiato — nessuna FK cross-schema.");
+
+                    b.Property<string>("ToSpotLabel")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("to_spot_label")
+                        .HasComment("Nome della postazione di arrivo al momento dello spostamento.");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasDefaultValueSql("now()")
+                        .HasComment("Ultima modifica della riga.");
+
+                    b.HasKey("Id")
+                        .HasName("pk_booking_reservation_moves");
+
+                    b.HasIndex("PublicId")
+                        .IsUnique()
+                        .HasDatabaseName("uq_booking_reservation_moves_public_id");
+
+                    b.HasIndex("ReservationId", "MovedAt")
+                        .HasDatabaseName("ix_booking_reservation_moves_reservation_moved_at");
+
+                    b.ToTable("reservation_moves", "booking", t =>
+                        {
+                            t.HasComment("Spostamenti fatti con «Sposta»: giorni spostati, postazione di partenza e di arrivo con i nomi del momento. Storico: non cambia con la prenotazione.");
+
+                            t.HasCheckConstraint("ck_booking_reservation_moves_dates", "to_date >= from_date");
+                        });
+                });
+
             modelBuilder.Entity("Module.Booking.Domain.Entities.ResourceAvailabilityDaily", b =>
                 {
                     b.Property<long>("Id")
@@ -3329,6 +3446,18 @@ namespace Module.Booking.Infrastructure.Migrations
                         .HasForeignKey("SplitFromReservationId")
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_booking_reservations_split_from");
+                });
+
+            modelBuilder.Entity("Module.Booking.Domain.Entities.ReservationMove", b =>
+                {
+                    b.HasOne("Module.Booking.Domain.Entities.Reservation", "Reservation")
+                        .WithMany()
+                        .HasForeignKey("ReservationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_booking_reservation_moves_reservation");
+
+                    b.Navigation("Reservation");
                 });
 
             modelBuilder.Entity("Module.Booking.Domain.Entities.SpotHold", b =>

@@ -26,7 +26,9 @@ public sealed class QuoteRequestValidator : AbstractValidator<QuoteRequest>
 		RuleFor(x => x.DiscountCode).MaximumLength(100);
 		RuleForEach(x => x.Spots).ChildRules(spot =>
 		{
-			spot.RuleFor(s => s).Must(s => (s.PriceListId is null) != (s.AgreementPriceListId is null))
+			// senza pacchetto basta il prezzo deciso dall'operatore (solo dal gestionale: online il prezzo a mano è rifiutato)
+			spot.RuleFor(s => s).Must(s => (s.PriceListId is null) != (s.AgreementPriceListId is null)
+					|| s.PriceListId is null && s.AgreementPriceListId is null && s.ManualPrice is not null && s.VoucherPriceListId is null && s.Additionals is not { Count: > 0 })
 				.WithErrorCode(ValidationErrorCodes.Required).OverridePropertyName("priceListId");
 			spot.RuleFor(s => s).Must(s => s.SpotId is not null || s.SectorId is not null).WithErrorCode(ValidationErrorCodes.Required).OverridePropertyName("spotId");
 			spot.RuleFor(s => s.ManualPrice).GreaterThanOrEqualTo(0m).LessThanOrEqualTo(1_000_000m).When(s => s.ManualPrice is not null);

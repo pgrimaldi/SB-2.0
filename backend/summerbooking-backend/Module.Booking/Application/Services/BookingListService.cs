@@ -93,11 +93,13 @@ public sealed class BookingListService
 		IReadOnlyList<Guid> spotIds = search is null ? [] : await _search.SpotIdsAsync(search, null, ct);
 		var today = _scope.Today;
 		int? expiringDays = ReservationTableFilters.Value(filters, BookingListFields.Expiring) is { } expiring ? ExpiringFilters.Days[expiring] : null;
+		static bool? YesNo(string? value) => value is null ? null : value == ReservationTableFields.Yes;
 		return new ReservationTableFilter(
 			propertyId, false, search, customerIds, _search.ByCustomerName, spotIds,
 			ReservationTableFilters.Day(ReservationTableFilters.Value(filters, ReservationTableFields.DatetimeFrom)),
 			ReservationTableFilters.Day(ReservationTableFilters.Value(filters, ReservationTableFields.DatetimeTo)),
-			[], null, [], [], await _spots.RestrictedSpotIdsAsync(ct),
+			[], null, ReservationTableFilters.Values(filters, ReservationTableFields.IdAffiliatedHotel).Select(Guid.Parse).ToList(),
+			ReservationTableFilters.Values(filters, ReservationTableFields.PaymentStatus), await _spots.RestrictedSpotIdsAsync(ct),
 			string.IsNullOrEmpty(sortField) ? null : sortField, descending, page, pageSize, WithLines: true,
 			EndsFrom: expiringDays is null ? null : today.AddDays(1), EndsTo: expiringDays is { } days ? today.AddDays(days) : null,
 			Online: ReservationTableFilters.Values(filters, BookingListFields.Online),
@@ -106,7 +108,10 @@ public sealed class BookingListService
 				ReservationKindFilters.Spot => ReservationKind.Spot,
 				ReservationKindFilters.Service => ReservationKind.Service,
 				_ => null,
-			});
+			},
+			Seasonal: YesNo(ReservationTableFilters.Value(filters, BookingListFields.SeasonalBooking)),
+			GroupIds: ReservationTableFilters.Values(filters, BookingListFields.IdGroup).Select(Guid.Parse).ToList(),
+			HasEnteredCode: YesNo(ReservationTableFilters.Value(filters, BookingListFields.VoucherBooking)));
 	}
 
 	/// <summary>Le postazioni senza nome non si mostrano: una prenotazione di soli servizi ha l'elenco vuoto.</summary>

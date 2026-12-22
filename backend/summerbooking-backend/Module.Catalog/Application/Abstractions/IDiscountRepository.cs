@@ -27,6 +27,10 @@ public interface IDiscountRepository
 	Task LockAsync(long propertyId, Guid publicId, CancellationToken ct = default);
 	Task<(IReadOnlyList<string> Codes, IReadOnlyList<string> Names)> ListCodesAndNamesAsync(long propertyId, CancellationToken ct = default);
 	Task<bool> CodeExistsAsync(long propertyId, string code, long? exceptId, CancellationToken ct = default);
+	/// <summary>Sconti con il codice e attivi, con i periodi, per nome (o codice) in ordine naturale e poi per id.</summary>
+	Task<IReadOnlyList<Discount>> ListActiveWithCodeByNameAsync(long propertyId, CancellationToken ct = default);
+	/// <summary>Id e codice degli sconti con il codice e attivi, per codice in ordine naturale e poi per id.</summary>
+	Task<IReadOnlyList<(Guid PublicId, string Code)>> ListActiveCodesAsync(long propertyId, CancellationToken ct = default);
 	/// <summary>Voucher dati al posto del rimborso per la prenotazione, non eliminati.</summary>
 	Task<IReadOnlyList<Discount>> ListIssuedForReservationAsync(long propertyId, Guid reservationId, CancellationToken ct = default);
 	void Add(Discount discount);

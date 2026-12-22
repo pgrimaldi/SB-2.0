@@ -55,12 +55,12 @@ postazioni sia le posizioni del vecchio gestionale (`R2C17` = fila 2, colonna 17
 | Metodo e percorso | Permesso | Note |
 |---|---|---|
 | `GET /reservations` | `bookings.list` | elenco: `from`, `to` (prenotazioni che toccano l'intervallo), `status`, `paymentStatus`, `channel`, `agreementPartnerId`, `seasonal`, `spotId` (storico di una postazione), `search` (numero, nome, email o telefono del cliente, nome della postazione); `sortBy` = `from`, `bookingNumber`, `total`, `balanceDue`, `createdAt` |
-| `POST /reservations/booking-list` · `POST /reservations/export-booking-list` | `bookings.list` | tabella e file della pagina «Prenotazioni» (richiesta standard delle tabelle). Filtri: `datetimeFrom`, `datetimeTo`; `expiring` (`next_day`, `next_three_days`, `next_seven_days`, `next_fifteen_days`: ultimo giorno fra domani e oggi + N, oggi in Italia); `online` (uno o più fra `yes` = dal sito, `no` = dal gestionale senza link nato con la prenotazione, `payment_link` = dal gestionale con il link nato con la prenotazione, colonna `created_with_payment_link`); `reservationKind` (`spot` o `service`) |
+| `POST /reservations/booking-list` · `POST /reservations/export-booking-list` | `bookings.list` | tabella e file della pagina «Prenotazioni» (richiesta standard delle tabelle). Filtri: `datetimeFrom`, `datetimeTo`; `expiring` (`next_day`, `next_three_days`, `next_seven_days`, `next_fifteen_days`: ultimo giorno fra domani e oggi + N, oggi in Italia); `online` (uno o più fra `yes` = dal sito, `no` = dal gestionale senza link nato con la prenotazione, `payment_link` = dal gestionale con il link nato con la prenotazione, colonna `created_with_payment_link`); `reservationKind` (`spot` o `service`); `paymentStatus` (uno o più fra `unpaid`, `partial`, `paid`, come la colonna); `seasonalBooking` (`yes`/`no`: `has_seasonal_pass`); `idAffiliatedHotel` (uno o più id delle strutture convenzionate, nella testata o in una riga di convenzione viva, come `reservation-list`); `idGroup` (uno o più id di `group-combobox`, legame vivo in `group_members`); `voucherBooking` (`yes`/`no`: almeno uno sconto vivo con `origin = code_entered`). Ogni filtro una volta sola e senza valori ripetuti, altrimenti 400 `validation.invalid` su `filters`; un id che non è dello stabilimento non dà errore e non trova niente |
 | `GET /reservations/{id}` | `bookings.read` | dettaglio (anche nel cestino) |
 | `POST /reservations` | `bookings.write` | `{ reservation, paidWith }` → 201 |
 | `PUT /reservations/{id}` | `bookings.write` | stato completo della prenotazione (stesso corpo di `reservation`) |
 | `POST /reservations/{id}/move` | `bookings.move` | `{ lineId, toSpotId, from?, to? }` |
-| `DELETE /reservations/{id}?refund=&voidReceipts=&deletePayments=&voucherPercentage=&voucherEmail=` · `POST /reservations/bulk-delete` | `bookings.delete` | nel cestino; `{ ids, refund, voidReceipts, deletePayments, voucherPercentage, voucherEmails }` |
+| `DELETE /reservations/{id}?refund=&voidReceipts=&deletePayments=&isVoucher=&voucherPercentageValue=&idVoucher=&voucherEmail=` · `POST /reservations/bulk-delete` | `bookings.delete` | nel cestino; `{ ids, refund, voidReceipts, deletePayments, isVoucher, voucherPercentageValue, idVoucher, voucherReservationIds, voucherEmails, refundMode }` |
 | `POST /reservations/{id}/payments` | `payments.record` | `{ amount, mode, isDeposit, confirmOverBalance }` |
 | `POST /reservations/{id}/mark-paid` · `DELETE` | `payments.record` | spunta «Pagato»: `{ mode }` |
 | `POST /reservations/{id}/check-in` · `DELETE` · `POST /reservations/{id}/check-out` | `bookings.checkin` | |
@@ -74,7 +74,9 @@ priceOverride, note, customerTags, guests, confirmBlacklisted }`.
   (utente generico, nessun contatto). Obbligatorio alla creazione; nella modifica `null` = invariato.
 - Cliente in blacklist: 409 `booking.customer_blacklisted`; si prenota rimandando con `confirmBlacklisted: true`.
 - `spots[]`: `{ spotId, from?, to?, priceListId | agreementPriceListId, agreementPartnerId, voucherPriceListId,
-  manualPrice, seats, additionals: [{ priceListId, quantity, dates }] }`. Senza date valgono quelle della prenotazione;
+  manualPrice, seats, additionals: [{ priceListId, quantity, dates }] }`. Tutti e due i listini: 400 `validation.required`
+  su `priceListId`. Nessuno dei due vale solo per una riga con il prezzo concordato che resta uguale (vedi «Righe dal
+  vecchio gestionale»); per ogni altra postazione 422 `booking.package_required` con `args.spotId` e `args.label`. Senza date valgono quelle della prenotazione;
   con date proprie (dentro quelle della prenotazione) la prenotazione passa da una postazione all'altra. `seats` solo
   per le aree. Convenzione per postazione e tratto: `agreementPartnerId` con il suo listino o voucher.
 - `manualDiscount`, `surcharge`: `{ type: percentage | amount, value, label }`; l'incremento è uno solo, con etichetta.
@@ -85,6 +87,18 @@ priceOverride, note, customerTags, guests, confirmBlacklisted }`.
 
 **Modifica**: le postazioni con stessa postazione, date, fascia e posti restano (con i loro consumi e ingressi); le
 altre si rifanno. Il prezzo si ricalcola con il listino di oggi, la differenza si applica da sola.
+
+**Righe dal vecchio gestionale (prezzo concordato)**: il legacy salvava solo il nome del pacchetto. Le righe travasate
+hanno `is_price_locked = true` e, se nello stabilimento c'è un solo pacchetto con quel nome, il suo `price_list_id`
+(script `scripts_riconcilia_pacchetti.py` della utility di migrazione e stessa regola nel travaso). Una riga bloccata che
+resta uguale (stessa postazione, date, fascia, posti, pacchetto anche nessuno, nessun prezzo a mano, stesse convenzioni,
+stessi aggiuntivi, stessa stagionalità, nessun giorno tolto dal prezzo con lo sharing) tiene `line_price`, il pacchetto,
+gli aggiuntivi e le convenzioni; nel preventivo entra con il suo importo (prezzo della riga più i suoi aggiuntivi), che
+conta per lo sconto. Se tutto resta uguale (righe, codice sconto, servizi) il prezzo non si rifà affatto: subtotale,
+sconti e totale restano; cambiano solo con sconto manuale, incremento o prezzo applicato, sul subtotale di prima. Una
+riga cambiata perde il blocco e vale il listino (serve il pacchetto, altrimenti 422 `booking.package_required`). Gli
+aggiuntivi senza riga (solo dal vecchio gestionale) restano e contano nel subtotale. Sposta, scambio e dividi conto
+rifanno le righe toccate: valgono il listino.
 
 **Spostamento**: una riga (postazione) su un'altra postazione, anche solo per alcuni giorni: la riga si spezza in tre
 tratti al massimo; il resto della prenotazione non cambia. Giorni fuori dalla riga: 422 `booking.move_outside_line`.
@@ -97,8 +111,25 @@ hanno vincolo. Lo stesso controllo lo fa il database (vincolo di esclusione), pe
 
 **Risposta** (`ReservationDto`): `{ id, bookingNumber, reservationCode, status (pending, confirmed, cancelled),
 cancellationReason, channel, isSeasonal, from, to, customer, paymentStatus, amounts, note, noteUpdatedAt, noteUpdatedBy,
-customerTags, guests, lines, checkedInAt, checkedOutAt, isTrashed, trashedAt, createdAt, createdBy, updatedAt, warnings,
-group, isRenewal, isSplitPart }`.
+customerTags, guests, lines, checkedInAt, checkedOutAt, isTrashed, trashedAt, createdAt, createdBy, updatedAt, updatedByName,
+warnings, group, isRenewal, isSplitPart, kind, services, tables, version, extras, receipts, entrances, moves }`.
+- `customer`: `{ id, fullName, email, phoneCountryCode, phone, isBlacklisted, marketingConsent }`. `marketingConsent`
+  (`unknown`, `granted`, `withdrawn`) viene da Notification (`IMarketingConsents`): il contatto marketing dello
+  stabilimento con la stessa scheda cliente o, in mancanza, la stessa email; `null` se il cliente non è fra i contatti o
+  per chi non ha `customers.contacts`.
+- `updatedByName`: chi ha modificato per ultimo (`updated_by_user_id`), con la regola di `noteUpdatedByName` (nome e
+  cognome dell'account, altrimenti l'email; per un cliente online il nome della scheda); `null` senza utente o se
+  l'account non c'è più.
+- `receipts[]`: `{ id, issuedAt, amount, isCancelled }`, dal più recente. Gli scontrini fiscali di Fiskaly
+  (`IReservationReceipts.ListIssuedAsync`: `completed`, `cancelled`, `cancellation_intention_created`,
+  `cancellation_transaction_failed`, con `signed_at`; `isCancelled` anche per quelli in annullo) e quelli stampati sul
+  registratore RT di FiscalPrint (`IPrintedReceipts`, `isCancelled` sempre false). `amount` `null` senza
+  `bookings.amounts` o se il registratore non l'ha dato.
+- `entrances[]`: `{ enteredAt, spotLabel, sectorName }`, dal più recente: tutti gli ingressi, anche delle righe tolte o
+  rifatte da un salvataggio.
+- `moves[]`: `{ id, from, to, fromSpotId, fromSpotLabel, fromSectorName, toSpotId, toSpotLabel, toSectorName, movedAt }`,
+  dal più vecchio: uno per ogni `POST /reservations/{id}/move` riuscito, nella tabella `booking.reservation_moves`. Gli
+  spostamenti fatti prima della tabella si vedono solo nel registro.
 - `group`: `{ id, name, reservationCount }` se la prenotazione è in un gruppo, altrimenti `null`.
 - `paymentStatus`: `paid` (totale 0 o pagato ≥ totale), `unpaid` (nulla pagato), `partial`.
 - `amounts`: `{ subtotal, codeDiscount, discountCode, manualDiscount, manualDiscountAmount, surcharge, surchargeAmount,
@@ -130,6 +161,7 @@ riga: 422 `booking.day_not_in_reservation`. Togliere un ingresso va nel registro
 | Metodo e percorso | Permesso | Note |
 |---|---|---|
 | `GET /map?date=` | `bookings.read` | chi occupa le postazioni nel giorno (oggi senza `date`) |
+| `GET /map/reservations?date=&to=` | `bookings.read` | pannello della mappa: il dettaglio breve delle prenotazioni dei giorni chiesti; `lines[].agreementPartnerName` è il nome della convenzione anche se è stata eliminata (come `agreementName` di `reservation-list`) |
 | `GET /planner?from=&to=` | `bookings.planner` | righe e riserve, al massimo 62 giorni |
 | `GET /availability?from=&to=&dayPart=&excludeReservationId=` | `bookings.read` | per ogni postazione prenotabile `{ spotId, status, busyDays }`; `status` = `free` · `held` (occupata solo da riserve: si può prenotare, le riserve si tolgono) · `occupied`; per le aree `busyDays` sono i giorni pieni |
 | `POST /holds` | `bookings.write` | `{ spotIds, from, to, dayPart }`, oppure `{ segments: [{ spotId, from, to }], dayPart }` (ricerca smart: ognuna con il suo periodo) → 201 con le riserve |
@@ -386,17 +418,31 @@ riga: 422 `booking.day_not_in_reservation`. Togliere un ingresso va nel registro
   si registra, va in `refundPendingManual` e il gestore riceve l'avviso in campanella (`refund_manual_required`).
   Risposta `{ succeeded, failed, refunded, refundPendingOnline, receiptsVoided, receiptsVoidPending, vouchers,
   refundPendingManual }`.
-- **Voucher al posto del rimborso**: `voucherPercentage` (> 0, ≤ 100, al massimo 2 decimali; non con `refund` né con
-  `deletePayments`, altrimenti 400 `validation.invalid`). Serve `payments.refund` (403 `booking.voucher_forbidden`). Per
-  ogni prenotazione con un incasso nasce in Catalog un codice sconto (`ICancellationVouchers`): importo fisso pari alla
-  percentuale del **prezzo** (`total`, arrotondato al centesimo), un solo utilizzo, con il codice, dal gestionale e
-  online, valido per le prenotazioni con i giorni da oggi al **31 dicembre** dell'anno in corso; ha in
-  `issued_for_reservation_public_id` la prenotazione da cui nasce e compare in Impostazioni › Sconti e voucher. L'email
-  (`CancellationVoucher`, it/en) va al cliente (scheda cliente, altrimenti contatto online) o all'indirizzo di
-  `voucherEmails: [{ reservationId, email }]`, che vince; senza nessuno dei due la prenotazione non si elimina e va in
-  `failed` con `booking.voucher_email_required`. Senza incassi: nessun voucher. Nell'esito `vouchers[]`: `{ reservationId,
-  bookingNumber, code, amount, validUntil, email, emailSent }`. `DELETE /reservations/{id}` accetta `voucherPercentage`
-  e `voucherEmail` in query.
+- **Voucher al posto del rimborso**: `isVoucher: true` con uno solo fra `voucherPercentageValue` e `idVoucher`; niente
+  rimborso, niente annullo degli scontrini, niente incassi eliminati. 400 `validation.invalid` su `isVoucher` (senza
+  nessuno dei due, o con `refund`, `voidReceipts` o `deletePayments`), su `voucherPercentageValue` (0 o meno, oltre 100,
+  più di 2 decimali, con `isVoucher` false o insieme a `idVoucher`), su `idVoucher` (con `isVoucher` false o insieme alla
+  percentuale), su `voucherReservationIds` (senza `idVoucher`, vuoto, con doppioni o con id che non sono in `ids`). Serve
+  `payments.refund` (403 `booking.voucher_forbidden`).
+  - Con `voucherPercentageValue`: per ogni prenotazione con un incasso nasce in Catalog un codice sconto
+    (`ICancellationVouchers.IssueAsync`): importo fisso pari alla percentuale del **prezzo** (`total`, arrotondato al
+    centesimo), un solo utilizzo, valido per tutto, dal gestionale e online, per le prenotazioni con i giorni da oggi al
+    **31 dicembre** dell'anno in corso; ha in `issued_for_reservation_public_id` la prenotazione da cui nasce e compare in
+    Impostazioni › Sconti e voucher. Email `CancellationVoucher` (it/en). Senza incassi: nessun voucher.
+  - Con `idVoucher` (id di `POST /api/catalog/discounts/discount-combobox`): lo sconto non cambia mai. Prima di mettere
+    qualcosa nel cestino si controlla (`ICancellationVouchers.RequireUsableAsync`): 404 `pricing.discount_not_found` se
+    non è dello stabilimento o è eliminato, 422 `pricing.discount_not_usable` se il cliente non lo può usare (senza
+    codice, disattivato, scaduto o esaurito); in tutti e due i casi nessuna prenotazione va nel cestino. Il codice va ai
+    clienti delle prenotazioni di `voucherReservationIds` (scelte dal gestore; senza, quelle con un incasso); le altre
+    vanno nel cestino senza voucher. Email `CancellationDiscountCode` (it/en: codice, valore dello sconto, ultimo giorno
+    di validità se c'è). Se le prenotazioni scelte sono più degli utilizzi rimasti l'avviso lo dà il front (la tendina dà
+    `maxUses`, `usedCount`, `remainingUses`).
+  - L'email va al cliente (scheda cliente, altrimenti contatto online) o all'indirizzo di
+    `voucherEmails: [{ reservationId, email }]`, che vince; senza nessuno dei due la prenotazione non si elimina e va in
+    `failed` con `booking.voucher_email_required`. Nell'esito `vouchers[]`: `{ reservationId, bookingNumber, code, amount,
+    validUntil, email, emailSent, voucherId, discountType }` (`amount` è il valore dello sconto esistente, percentuale o
+    importo secondo `discountType`; `validUntil` `null` per uno sconto esistente senza periodi). `DELETE
+    /reservations/{id}` accetta `isVoucher`, `voucherPercentageValue`, `idVoucher` e `voucherEmail` in query.
 - **Link di pagamento**: mettendo una prenotazione nel cestino (Elimina e «Cancella dati») i suoi link ancora da pagare
   si annullano e i pagamenti online aperti si chiudono (`IOnlineCardPayments.CancelCheckoutAsync`, anche le carte
   bloccate a garanzia). Al ripristino non tornano.

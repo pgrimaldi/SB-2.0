@@ -21,13 +21,21 @@ public sealed record SetPropertyRegionRequest(Guid? RegionId);
 public sealed record SetPropertyBadgesRequest(IReadOnlyList<Guid> BadgeIds);
 
 /// <param name="State">occupied, free.</param>
-public sealed record AdminMapIconDto(Guid Id, string Category, string State, string Name, string? Url, bool IsActive, bool IsDefault);
+/// <param name="Code">Nome fisso con cui il gestionale sceglie sfondo e icone (es. <c>Umbrella1</c>); null per le voci senza nome.</param>
+public sealed record AdminMapIconDto(Guid Id, string Category, string State, string Name, string? Code, string? Url, bool IsActive, bool IsDefault);
 
 /// <summary>Una sola icona predefinita per categoria e stato: la nuova predefinita sostituisce la precedente.</summary>
 public sealed record UpdateMapIconRequest(string Name, bool IsActive, bool IsDefault);
 
+/// <param name="Code">Codice fisso degli elementi di base (es. <c>shower</c>); null per quelli aggiunti dal systemadmin.</param>
 /// <param name="UsageCount">Postazioni che lo usano sulle mappe.</param>
-public sealed record AdminBeachElementDto(Guid Id, string Name, string? IconUrl, short SortOrder, bool IsActive, int UsageCount);
+public sealed record AdminBeachElementDto(Guid Id, string? Code, string Name, string? IconUrl, short SortOrder, bool IsActive, int UsageCount);
+
+/// <summary>Icona dei servizi per il systemadmin.</summary>
+/// <param name="Type">bar, normal, hourly.</param>
+/// <param name="Code">Codice fisso con cui il gestionale sceglie l'icona; null = non selezionabile per codice.</param>
+/// <param name="IconUrl">null finché l'immagine non è caricata.</param>
+public sealed record AdminServiceIconDto(Guid Id, string Type, string Name, string? Code, string? IconUrl, bool IsActive);
 
 public sealed record UpdateBeachElementRequest(string Name, short SortOrder, bool IsActive);
 

@@ -52,6 +52,7 @@ public sealed class DbContext : Microsoft.EntityFrameworkCore.DbContext
 	public DbSet<ProcessedCommand> ProcessedCommands => Set<ProcessedCommand>();
 	public DbSet<BookingAttachment> BookingAttachments => Set<BookingAttachment>();
 	public DbSet<BookingExtra> BookingExtras => Set<BookingExtra>();
+	public DbSet<ReservationMove> ReservationMoves => Set<ReservationMove>();
 
 	protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
 	{

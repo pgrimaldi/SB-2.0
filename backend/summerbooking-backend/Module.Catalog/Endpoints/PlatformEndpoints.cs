@@ -47,10 +47,12 @@ internal static class PlatformEndpoints
 		var icons = admin.MapGroup("/map-icons");
 		icons.MapGet("/", async (string? category, PlatformMapCatalogService service, CancellationToken ct) => Results.Ok(await service.ListIconsAsync(category, ct)))
 			.Produces<IReadOnlyList<AdminMapIconDto>>();
-		icons.MapPost("/", async ([FromForm] string category, [FromForm] string state, [FromForm] string name, IFormFile file, PlatformMapCatalogService service, CancellationToken ct) =>
+		// code facoltativo: il nome fisso con cui il gestionale sceglie sfondo e icone (es. Umbrella1)
+		icons.MapPost("/", async ([FromForm] string category, [FromForm] string state, [FromForm] string name, [FromForm] string? code, IFormFile file,
+			PlatformMapCatalogService service, CancellationToken ct) =>
 		{
 			await using var content = file.OpenReadStream();
-			var created = await service.CreateIconAsync(category, state, name, Upload(file, content), ct);
+			var created = await service.CreateIconAsync(category, state, name, code, Upload(file, content), ct);
 			return Results.Created($"/api/catalog/admin/map-icons/{created.Id}", created);
 		})
 			.Produces<AdminMapIconDto>(StatusCodes.Status201Created)
@@ -98,6 +100,17 @@ internal static class PlatformEndpoints
 			await service.DeleteBeachElementAsync(id, ct);
 			return Results.NoContent();
 		});
+
+		var serviceIcons = admin.MapGroup("/service-icons");
+		serviceIcons.MapGet("/", async (string? type, PlatformMapCatalogService service, CancellationToken ct) => Results.Ok(await service.ListServiceIconsAsync(type, ct)))
+			.Produces<IReadOnlyList<AdminServiceIconDto>>();
+		serviceIcons.MapPut("/{id:guid}/image", async (Guid id, IFormFile file, PlatformMapCatalogService service, CancellationToken ct) =>
+		{
+			await using var content = file.OpenReadStream();
+			return Results.Ok(await service.ReplaceServiceIconImageAsync(id, Upload(file, content), ct));
+		})
+			.Produces<AdminServiceIconDto>()
+			.DisableAntiforgery();
 
 		var badges = admin.MapGroup("/badges");
 		badges.MapGet("/", async (PlatformShowcaseService service, CancellationToken ct) => Results.Ok(await service.ListBadgesAsync(ct)))

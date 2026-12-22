@@ -72,7 +72,9 @@ public sealed class SaveReservationValidator : AbstractValidator<SaveReservation
 		RuleFor(x => x.Customer!).SetValidator(new CustomerInputValidator()).When(x => x.Customer is not null);
 		RuleForEach(x => x.Spots).ChildRules(spot =>
 		{
-			spot.RuleFor(s => s).Must(s => (s.PriceListId is null) != (s.AgreementPriceListId is null))
+			// pacchetto o listino della convenzione, non tutti e due; senza nessuno dei due vale solo per una riga con il prezzo
+			// concordato che resta uguale (lo controlla il salvataggio: booking.package_required)
+			spot.RuleFor(s => s).Must(s => s.PriceListId is null || s.AgreementPriceListId is null)
 				.WithErrorCode(ValidationErrorCodes.Required).OverridePropertyName("priceListId");
 			spot.RuleFor(s => s).Must(s => s.AgreementPriceListId is null && s.VoucherPriceListId is null || s.AgreementPartnerId is not null)
 				.WithErrorCode(ValidationErrorCodes.Required).OverridePropertyName("agreementPartnerId");
@@ -155,15 +157,25 @@ public sealed class DeleteReservationsValidator : AbstractValidator<DeleteReserv
 	{
 		RuleFor(x => x.Ids).NotEmpty().Must(i => i.Count <= BulkIdsRequest.MaxIds)
 				.WithErrorCode(ValidationErrorCodes.MaxItems).WithState(_ => BookingRules.MaxItemsArgs(BulkIdsRequest.MaxIds));
-		// il voucher è al posto del rimborso e degli incassi eliminati: con l'uno o con gli altri la richiesta non ha senso
-		RuleFor(x => x.VoucherPercentage)
-			.Must((x, p) => p is not { } value || value > 0 && value <= 100 && decimal.Round(value, 2) == value && !x.Refund && !x.DeletePayments)
+		// il voucher è al posto del rimborso, dell'annullo degli scontrini e degli incassi eliminati, con uno solo fra
+		// percentuale e sconto esistente
+		RuleFor(x => x.IsVoucher)
+			.Must((x, voucher) => !voucher || !x.Refund && !x.VoidReceipts && !x.DeletePayments && (x.VoucherPercentageValue is not null || x.IdVoucher is not null))
+			.WithErrorCode(ValidationErrorCodes.Invalid);
+		RuleFor(x => x.VoucherPercentageValue)
+			.Must((x, p) => p is not { } value || x.IsVoucher && x.IdVoucher is null && value > 0 && value <= 100 && decimal.Round(value, 2) == value)
+			.WithErrorCode(ValidationErrorCodes.Invalid);
+		RuleFor(x => x.IdVoucher)
+			.Must((x, id) => id is null || x.IsVoucher && x.VoucherPercentageValue is null && id != Guid.Empty)
+			.WithErrorCode(ValidationErrorCodes.Invalid);
+		RuleFor(x => x.VoucherReservationIds)
+			.Must((x, ids) => ids is null || x.IdVoucher is not null && ids.Count > 0 && ids.Distinct().Count() == ids.Count && ids.All(x.Ids.Contains))
 			.WithErrorCode(ValidationErrorCodes.Invalid);
 		RuleFor(x => x.RefundMode)
 			.Must((x, mode) => mode is null || x.Refund && Shared.Contracts.Payment.PaymentModeCodes.Manual.Contains(mode))
 			.WithErrorCode(ValidationErrorCodes.Invalid);
 		RuleFor(x => x.VoucherEmails)
-			.Must((x, emails) => emails is null || x.VoucherPercentage is not null && emails.Count <= x.Ids.Count
+			.Must((x, emails) => emails is null || x.IsVoucher && emails.Count <= x.Ids.Count
 				&& emails.Select(e => e.ReservationId).Distinct().Count() == emails.Count && emails.All(e => x.Ids.Contains(e.ReservationId)))
 			.WithErrorCode(ValidationErrorCodes.Invalid);
 		RuleForEach(x => x.VoucherEmails).ChildRules(e => e.RuleFor(v => v.Email).NotEmpty().OptionalEmail());
@@ -395,12 +407,13 @@ public sealed class ReservationTableQueryValidator : TableQueryValidator
 	}
 }
 
-/// <summary>Tabella della pagina Prenotazioni: periodo, «In scadenza», «Online» e «Tipologia prenotazioni», ognuno una volta sola.</summary>
+/// <summary>Tabella della pagina Prenotazioni: periodo e tendine del popup Filtri, ognuno una volta sola e senza valori ripetuti.</summary>
 public sealed class BookingListQueryValidator : TableQueryValidator
 {
 	public BookingListQueryValidator() : base(BookingListFields.Sortable, BookingListFields.Filters)
 	{
-		RuleFor(x => x.Filters).Must(ReservationTableFilters.AreValid).WithErrorCode(ValidationErrorCodes.Invalid)
+		RuleFor(x => x.Filters).Must(f => ReservationTableFilters.AreValid(f) && ReservationTableFilters.NoRepeatedValues(f))
+			.WithErrorCode(ValidationErrorCodes.Invalid)
 			.When(x => BookingListExportValidator.AreKnown(x.Filters));
 		RuleFor(x => x.Filters).Must(ReservationTableFilters.EndNotBeforeStart).WithErrorCode(ValidationErrorCodes.EndBeforeStart)
 			.When(x => BookingListExportValidator.AreKnown(x.Filters) && ReservationTableFilters.AreValid(x.Filters));
@@ -417,14 +430,15 @@ public sealed class BookingListExportValidator : AbstractValidator<BookingListEx
 		RuleFor(x => x.SortDirection).NotNull().WithErrorCode(ValidationErrorCodes.Invalid)
 			.Must(d => TableSortDirections.All.Contains(d)).WithErrorCode(ValidationErrorCodes.Invalid);
 		RuleFor(x => x.Filters).Must(AreKnown).WithErrorCode(ValidationErrorCodes.Invalid);
-		RuleFor(x => x.Filters).Must(ReservationTableFilters.AreValid).WithErrorCode(ValidationErrorCodes.Invalid)
+		RuleFor(x => x.Filters).Must(f => ReservationTableFilters.AreValid(f) && ReservationTableFilters.NoRepeatedValues(f))
+			.WithErrorCode(ValidationErrorCodes.Invalid)
 			.When(x => AreKnown(x.Filters));
 		RuleFor(x => x.Filters).Must(ReservationTableFilters.EndNotBeforeStart).WithErrorCode(ValidationErrorCodes.EndBeforeStart)
 			.When(x => AreKnown(x.Filters) && ReservationTableFilters.AreValid(x.Filters));
 		RuleFor(x => x.Format).Must(f => f is null || BookingListExportFormats.All.Contains(f)).WithErrorCode(ValidationErrorCodes.Invalid);
 	}
 
-	/// <summary>Solo i filtri del periodo, ognuno con i suoi valori.</summary>
+	/// <summary>Solo i filtri della pagina, ognuno con i suoi valori.</summary>
 	public static bool AreKnown(IReadOnlyList<TableFilter>? filters)
 		=> filters is null || filters.All(f => f is not null && BookingListFields.Filters.Contains(f.Field) && f.Value is not null);
 }
@@ -448,9 +462,16 @@ public static class ReservationTableFilters
 			BookingListFields.Expiring => f.Value.Count == 1 && ExpiringFilters.Days.ContainsKey(f.Value[0]),
 			BookingListFields.Online => f.Value.Distinct().Count() == f.Value.Count && f.Value.All(OnlineFilters.All.Contains),
 			BookingListFields.ReservationKind => f.Value.Count == 1 && ReservationKindFilters.All.Contains(f.Value[0]),
+			BookingListFields.SeasonalBooking or BookingListFields.VoucherBooking
+				=> f.Value.Count == 1 && f.Value[0] is ReservationTableFields.Yes or ReservationTableFields.No,
+			BookingListFields.IdGroup => f.Value.All(v => Guid.TryParse(v, out _)),
 			_ => false,
 		});
 	}
+
+	/// <summary>Nessun filtro con lo stesso valore due volte (la pagina Prenotazioni li manda senza doppioni).</summary>
+	public static bool NoRepeatedValues(IReadOnlyList<TableFilter>? filters)
+		=> filters is null || filters.All(f => f.Value.Distinct().Count() == f.Value.Count);
 
 	public static bool EndNotBeforeStart(IReadOnlyList<TableFilter>? filters)
 		=> Day(Value(filters, ReservationTableFields.DatetimeFrom)) is not { } from

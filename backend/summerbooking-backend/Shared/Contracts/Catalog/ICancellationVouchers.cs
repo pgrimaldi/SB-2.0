@@ -3,6 +3,11 @@ namespace Shared.Contracts.Catalog;
 /// <summary>Voucher dato al cliente al posto del rimborso: codice da usare una volta, importo, validità sui giorni prenotati.</summary>
 public sealed record CancellationVoucher(Guid Id, string Code, decimal Amount, DateOnly ValidFrom, DateOnly ValidUntil);
 
+/// <summary>Sconto esistente dato come voucher: il backend non lo cambia, al cliente arriva il codice.</summary>
+/// <param name="Type"><c>percentage</c> o <c>fixed</c>.</param>
+/// <param name="ValidUntil">Ultimo giorno dei periodi di validità; null senza periodi.</param>
+public sealed record ExistingDiscountVoucher(Guid Id, string Code, string? Name, string Type, decimal Value, DateOnly? ValidUntil);
+
 public enum CancellationVoucherRevoke
 {
 	/// <summary>La prenotazione non aveva voucher.</summary>
@@ -23,6 +28,13 @@ public interface ICancellationVouchers
 	Task<CancellationVoucher> IssueAsync(
 		Guid propertyId, Guid reservationId, string bookingNumber, decimal amount, DateOnly validFrom, DateOnly validUntil, Guid? userId,
 		CancellationToken ct = default);
+
+	/// <summary>
+	/// Uno sconto dello stabilimento da dare come voucher, così com'è: 404 <c>pricing.discount_not_found</c> se non c'è (o è
+	/// eliminato), 422 <c>pricing.discount_not_usable</c> se il cliente non lo può usare (senza codice, disattivato, scaduto o
+	/// esaurito).
+	/// </summary>
+	Task<ExistingDiscountVoucher> RequireUsableAsync(Guid propertyId, Guid discountId, CancellationToken ct = default);
 
 	/// <summary>True se la prenotazione ha un voucher già usato.</summary>
 	Task<bool> IsUsedAsync(Guid propertyId, Guid reservationId, CancellationToken ct = default);

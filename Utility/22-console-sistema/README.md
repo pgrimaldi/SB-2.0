@@ -28,6 +28,7 @@ se un nome di risorsa non contiene il nome del suo ambiente o se l'account non �
 | Log | Ricerca nei gruppi di log dell'ambiente, esportazione | `log`, `backend`, `infrastruttura` |
 | Scansione | Fotografia dell'intero account (come la 12) | `infrastruttura` |
 | Costi | Cost Explorer: mese in corso e precedente per servizio | `costi` |
+| Catalogo | Immagini del catalogo (sfondi e icone della mappa, elementi spiaggia, icone dei servizi) caricate con le API da systemadmin: piano, caricamento, verifica | sempre visibile; backend locale senza ruoli, backend dell'ambiente: `backend` |
 | Ruoli | Funzioni abilitate e gruppi dell'utente | sempre visibile |
 
 I ruoli dell'ambiente sono i gruppi `sb-<ambiente>-ruolo-<nome>`, quelli dell'account `sb-ruolo-<nome>`.
@@ -161,6 +162,28 @@ di connessione: sono quelli da dare a chi deve solo consultare il DB. Dopo «Cre
 **Rimuovi…** chiude le sue sessioni, toglie i permessi e l'utente, e mette il segreto in cancellazione
 (recuperabile per 7 giorni).
 
+### Catalogo
+
+Carica nel catalogo del backend le immagini preparate dal frontend, che stanno in
+`shared documentation/Modifiche per il backend/` del repository (o in `catalogo_immagini.cartella`):
+
+| Cartella | Destinazione | API |
+|---|---|---|
+| `Icone mappa` (87) | voce del catalogo della mappa con `code` = nome del file (`Umbrella1`, `MixedSpot3`, `BackgroundBeach`…): creata se manca, altrimenti nuova immagine | `POST /api/catalog/admin/map-icons`, `PUT …/map-icons/{id}/image` |
+| `Icone elementi spiaggia` (10) | elemento spiaggia con `code` = nome del file | `PUT /api/catalog/admin/beach-elements/{id}/image` |
+| `Icone bar e servizi` (26) | `Services_Bar<code>` sull'icona dei bar, `Services_Standard<code>` su quelle dei servizi e dei servizi orari | `PUT /api/catalog/admin/service-icons/{id}/image` |
+
+La destinazione è il **backend locale** (`catalogo_immagini.api_locale`, nessuna chiamata ad AWS) o il **backend
+dell'ambiente** scelto (output `ApiUrl` dello stack; in produzione al passaggio al nuovo sistema, con la conferma
+scritta). Si entra con un utente **systemadmin** del backend di destinazione: password (e codice della verifica in due
+passaggi, se chiesto) si chiedono ogni volta e non si salvano; il token resta in memoria fino al cambio di ambiente.
+
+**Piano** elenca voce per voce cosa farebbe (crea, sostituisci, salta, manca) senza scrivere niente; con «Solo le voci
+senza immagine» salta quelle che ne hanno già una, altrimenti ricarica tutto (anche le immagini arrivate dal vecchio
+gestionale diventano quelle dei file). **Carica…** esegue il piano e poi la verifica; **Verifica** rilegge gli elenchi
+(ogni file ha la sua voce con un indirizzo) e, se scelto, apre ogni indirizzo: un indirizzo che non si apre è un avviso.
+Ricaricare non fa danni: le voci restano le stesse, cambia solo il file.
+
 ### Altre linguette
 
 Stato e orario, Database e la parte «Connessione e porte» di Gestione DB funzionano come nella utility 20 (vedi il suo README e
@@ -188,7 +211,14 @@ run_headless.py --db-lettura-crea --si
 run_headless.py --db-query-pronta "Retention: ultime corse" --csv data\r.csv
 run_headless.py --db-apri-tutti --si
 run_headless.py --db-snapshot-crea --si
+run_headless.py --immagini-catalogo --destinazione locale --email admin@esempio.it
+run_headless.py --immagini-catalogo --destinazione locale --email admin@esempio.it --si
+run_headless.py --immagini-catalogo --ambiente dev --solo-mancanti --si
+run_headless.py --immagini-verifica --destinazione locale --token-stdin < token.txt
 ```
+
+Le immagini del catalogo con `--destinazione locale` non leggono profilo e ruoli AWS. La password si chiede (o arriva
+con `--password-stdin`); `--token-stdin` usa un token di accesso già ottenuto.
 
 Corrispondenze con la 23: `--chi` → `--ruoli`, `--stato` → `--stato`/`--infra-elenco`, `--commit` →
 `--commit-elenco`, `--rev` → `--commit`, `--infra-anteprima`/`--infra-applica` uguali.

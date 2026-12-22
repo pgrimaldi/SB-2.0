@@ -18,10 +18,16 @@ public sealed record MapSettingsDto(
 	MapIconsDto Icons, bool ResetDeletesBookings, string BackgroundVersion, string ConfigurationVersion);
 
 /// <param name="IconId">Sfondo del catalogo; null se caricato dal gestore.</param>
-public sealed record MapBackgroundDto(Guid? IconId, string? Url, bool IsCustom);
+/// <param name="Name">Nome fisso dello sfondo del catalogo (es. <c>BackgroundBeach</c>); null se caricato dal gestore o senza nome.</param>
+public sealed record MapBackgroundDto(Guid? IconId, string? Name, string? Url, bool IsCustom);
 
 /// <param name="IconId">Icona del catalogo scelta; null = predefinita o caricata nel vecchio gestionale.</param>
-public sealed record MapIconRefDto(Guid? IconId, string? Url, bool IsDefault);
+/// <param name="Name">Nome fisso dell'icona scelta (es. <c>Umbrella1</c>); null se non è scelta o se la voce non ha un nome.</param>
+/// <param name="IsDefault">
+/// Con <paramref name="Name"/> null distingue i due casi: true = nessuna icona scelta (in <paramref name="IconId"/> e
+/// <paramref name="Url"/> c'è la predefinita), false = icona scelta senza nome.
+/// </param>
+public sealed record MapIconRefDto(Guid? IconId, string? Name, string? Url, bool IsDefault);
 
 public sealed record MapIconPairDto(MapIconRefDto Free, MapIconRefDto Occupied);
 
@@ -50,6 +56,27 @@ public sealed record SaveMapSettingsRequest(
 
 /// <summary>Icone di un articolo nei due stati; null = icona predefinita.</summary>
 public sealed record SaveMapIconPairRequest(Guid? FreeIconId, Guid? OccupiedIconId);
+
+/// <summary>Sfondo scelto per nome fra quelli del catalogo.</summary>
+/// <param name="BackgroundName">Uno dei nomi degli sfondi (es. <c>BackgroundBeach</c>).</param>
+public sealed record UpdateMapBackgroundRequest(string? BackgroundName);
+
+/// <summary>Icone Libero e Occupato di un articolo, per nome; null = nessuna icona scelta.</summary>
+public sealed record MapIconNamesDto(string? FreeIcon, string? OccupiedIcon);
+
+/// <param name="Variant">Articolo personalizzato, da 1 a 8.</param>
+public sealed record CustomArticleIconNamesDto(short Variant, string? FreeIcon, string? OccupiedIcon);
+
+/// <summary>
+/// Riquadro «Imposta reticolo» intero: file, articoli per fila, inclinazione e icone per nome di ombrellone e degli 8
+/// articoli personalizzati. Sfondo, colore e modo di reimpostazione non cambiano.
+/// </summary>
+/// <param name="RowQuantity">Numero di file.</param>
+/// <param name="MaxRowItemQuantity">Numero massimo di articoli per fila.</param>
+/// <param name="CustomArticleIcons">Esattamente una voce per ogni articolo personalizzato.</param>
+public sealed record UpdateMapConfigurationRequest(
+	int? RowQuantity, int? MaxRowItemQuantity, int? TiltDegrees, MapIconNamesDto? UmbrellaIcons,
+	IReadOnlyList<CustomArticleIconNamesDto>? CustomArticleIcons);
 
 public sealed record MapCellDto(short Row, short Column);
 
@@ -84,7 +111,8 @@ public sealed record PlaceMapSpotsRequest(IReadOnlyList<MapSpotPlacementDto> Ite
 /// <param name="At">Posizione della nuova riga o colonna, da 1 a quante ce ne sono più una.</param>
 public sealed record InsertMapLineRequest(short At);
 
-public sealed record MapIconDto(Guid Id, string Category, string State, string Name, string? Url, bool IsDefault);
+/// <param name="Code">Nome fisso con cui il gestionale sceglie sfondo e icone; null per le voci senza nome.</param>
+public sealed record MapIconDto(Guid Id, string Category, string State, string Name, string? Code, string? Url, bool IsDefault);
 
 /// <param name="Code">Codice fisso degli elementi di base (es. <c>shower</c>); null per quelli aggiunti dal systemadmin.</param>
 public sealed record MapBeachElementDto(Guid Id, string? Code, string Name, string? IconUrl);

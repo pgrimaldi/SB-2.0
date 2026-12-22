@@ -301,3 +301,23 @@ Catalog (2026-10); non hanno ancora punti nel codice.
     esattamente con il mese di inizio; altrimenti si paga lo scaglione di 14 giorni più i giorni restanti.
   - **7 giorni a cavallo fra due periodi tariffari non hanno il prezzo settimanale**: ogni periodo si calcola da sé.
   - Se il committente li considera errori, si correggono nel motore e nei casi del test.
+
+### PROMEMORIA-85-25 — Una sola migration iniziale per modulo
+
+- **Situazione**: dopo il consolidamento del 2026-10-06 ([42-migration.md §10](42-migration.md)) ogni modulo ha
+  ricominciato ad accumulare migration incrementali, scritte durante lo sviluppo.
+- **Cosa fare**: **prima di creare il database di produzione** riscrivere tutte le migration di ogni modulo in una
+  sola `InitialCreate`, con la stessa procedura del §10. Gli oggetti che il modello EF non genera (estensioni, EXCLUDE,
+  partizioni, seed) vanno riportati a mano in fondo all'`Up`, e prima si salva una copia delle migration rimosse.
+- **Come verificarlo**: catena applicata su un database usa-e-getta, poi `pg_dump --schema-only` identico a quello di
+  sviluppo, poi un ciclo completo ETL + file + retention senza errori.
+
+### PROMEMORIA-85-26 — Accendere le politiche di retention
+
+- **Situazione**: un database nuovo nasce con tutte le policy di `privacy_retention_policies` in prova
+  (`is_dry_run_only = true`): le migration non ne accendono nessuna, ed è voluto
+  ([81-retention-motore.md](81-retention-motore.md)).
+- **Cosa fare**: in produzione, dopo la migrazione finale dei dati, eseguire `retention` in prova, leggere il report e
+  accendere le policy con `retention-enable` (mai con un `UPDATE` a mano). Poi la prima corsa reale con `--apply`.
+- **Come verificarlo**: `retention-enable --list` mostra tutte le policy previste accese, e una seconda corsa trova
+  0 righe.

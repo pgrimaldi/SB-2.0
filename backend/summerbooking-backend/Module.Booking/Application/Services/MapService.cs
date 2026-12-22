@@ -99,7 +99,7 @@ public sealed class MapService
 		var details = await _reservationService.ToDtosAsync(reservations, ct);
 		var partnerIds = details.SelectMany(d => d.Lines).Where(l => l.AgreementPartnerId is not null).Select(l => l.AgreementPartnerId!.Value)
 			.Distinct().ToList();
-		// le convenzioni eliminate mancano: il nome è null, come nella tabella delle prenotazioni
+		// anche le convenzioni eliminate hanno il nome, come nella tabella delle prenotazioni
 		IReadOnlyDictionary<Guid, string> partners = partnerIds.Count == 0
 			? new Dictionary<Guid, string>()
 			: await _catalog.ListAgreementPartnerNamesAsync(propertyId, partnerIds, ct);

@@ -336,10 +336,10 @@ public static class Endpoints
 			.RequireAuthorization(Policy(Permissions.BookingsMove));
 
 		group.MapDelete("/{id:guid}", async (
-				Guid id, bool? refund, bool? voidReceipts, bool? deletePayments, decimal? voucherPercentage, string? voucherEmail, string? refundMode,
-				TrashService service, CancellationToken ct)
+				Guid id, bool? refund, bool? voidReceipts, bool? deletePayments, bool? isVoucher, decimal? voucherPercentageValue, Guid? idVoucher,
+				string? voucherEmail, string? refundMode, TrashService service, CancellationToken ct)
 			=> Results.Ok(await service.DeleteAsync(new DeleteReservationsRequest(
-				[id], refund ?? false, voidReceipts ?? false, deletePayments ?? false, voucherPercentage,
+				[id], refund ?? false, voidReceipts ?? false, deletePayments ?? false, isVoucher ?? false, voucherPercentageValue, idVoucher, null,
 				string.IsNullOrWhiteSpace(voucherEmail) ? null : [new VoucherEmailInput(id, voucherEmail)], refundMode), ct)))
 			.Produces<DeleteResultDto>()
 			.RequireAuthorization(Policy(Permissions.BookingsDelete));

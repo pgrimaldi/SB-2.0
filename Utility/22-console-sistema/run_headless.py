@@ -48,8 +48,15 @@ Esempi (da questa cartella; --ambiente vale dev se omesso):
   .venv\\Scripts\\python.exe run_headless.py --log /summerbooking/dev/api --minuti 120 --testo ERROR
   .venv\\Scripts\\python.exe run_headless.py --scan --regions eu-south-1 --skip ecr_images,lambda_code
   .venv\\Scripts\\python.exe run_headless.py --costi
+  .venv\\Scripts\\python.exe run_headless.py --immagini-catalogo --destinazione locale --email admin@esempio.it
+  .venv\\Scripts\\python.exe run_headless.py --immagini-catalogo --destinazione locale --email admin@esempio.it --si
+  .venv\\Scripts\\python.exe run_headless.py --immagini-catalogo --ambiente dev --solo-mancanti --si
+  .venv\\Scripts\\python.exe run_headless.py --immagini-verifica --destinazione locale --token-stdin < token.txt
 
 Ogni comando richiede il ruolo che lo abilita nella GUI (gruppi IAM della utility 14): senza, esce con 1.
+Le immagini del catalogo con --destinazione locale non toccano AWS: niente profilo ne' ruoli, solo
+l'utente systemadmin del backend locale. La password si chiede (o arriva con --password-stdin);
+--token-stdin usa invece un token di accesso gia' ottenuto.
 Le scritture senza --si escono con 1 e dicono cosa avrebbero fatto. In produzione si scrive comunque
 --si: la conferma scritta col nome dello stack e' della sola GUI.
 Codice di uscita 0 = fatto (anche con avvisi), 1 = errore, rifiuto o interruzione.
@@ -65,6 +72,7 @@ from pathlib import Path
 from app import roles as R
 from app.env import archives as A
 from app.env import backup as B
+from app.env import catalogimages as CI
 from app.env import costs as C
 from app.env import dbadmin as M
 from app.env import infra as I
@@ -73,7 +81,7 @@ from app.env import logs as L
 from app.env import operations as O
 from app.env import plan as P
 from app.env import s3files as S
-from app.env.awsutil import Aws, Cancelled, OperationError
+from app.env.awsutil import Aws, Cancelled, OperationError, stack_info
 from app.env.power import apply_now, env_status, read_plan
 from app.env.repo import Repo, commit_from_tag
 from app.logging_setup import setup_logging
@@ -213,6 +221,17 @@ def main() -> int:
     g.add_argument("--only")
     g.add_argument("--skip")
     g.add_argument("--costi", action="store_true")
+    g = ap.add_argument_group("immagini del catalogo (API da systemadmin del backend)")
+    g.add_argument("--immagini-catalogo", action="store_true",
+                   help="piano del caricamento; con --si carica e poi verifica")
+    g.add_argument("--immagini-verifica", action="store_true", help="solo la verifica")
+    g.add_argument("--destinazione", choices=("locale", "ambiente"), default="ambiente",
+                   help="locale = backend sul PC (catalogo_immagini.api_locale), ambiente = ApiUrl dello stack")
+    g.add_argument("--email", help="utente systemadmin (default: catalogo_immagini.email)")
+    g.add_argument("--password-stdin", action="store_true", help="legge la password da stdin")
+    g.add_argument("--token-stdin", action="store_true", help="legge da stdin un token di accesso gia' ottenuto")
+    g.add_argument("--solo-mancanti", action="store_true", help="salta le voci che hanno gia' un'immagine")
+    g.add_argument("--senza-indirizzi", action="store_true", help="la verifica non apre gli indirizzi delle immagini")
     a = ap.parse_args()
 
     try:
@@ -228,6 +247,14 @@ def main() -> int:
         pass
     print(f"Log: {log_file}\nAmbiente: {env.name} (stack {env.stack})")
     cancel = threading.Event()
+    if (a.immagini_catalogo or a.immagini_verifica) and a.destinazione == "locale":
+        try:
+            _catalog_images(a, settings, settings.catalogo_immagini.api_locale, cancel)
+        except Exception as exc:  # noqa: BLE001
+            print(f"ESITO: errore - {type(exc).__name__}: {exc}")
+            return 1
+        print("ESITO: completato")
+        return 0
     try:
         aws = Aws(env)
         me = R.detect(aws)
@@ -529,6 +556,10 @@ def main() -> int:
                 raise Cancelled() from exc
             print(f"Scansione: {path}")
 
+        if a.immagini_catalogo or a.immagini_verifica:
+            need("immagini_catalogo")
+            _catalog_images(a, settings, stack_info(aws).need("ApiUrl")[0], cancel)
+
         if a.costi:
             need("costi")
             rows, unit, periods = C.monthly_by_service(aws)
@@ -543,6 +574,44 @@ def main() -> int:
         return 1
     print("ESITO: completato")
     return 0
+
+
+def _catalog_images(a, settings, base_url: str, cancel: threading.Event) -> None:
+    """Piano, caricamento e verifica delle immagini del catalogo sul backend di base_url."""
+    cfg = settings.catalogo_immagini
+    root = CI.source_folder(cfg.folder(settings.repository))
+    if a.token_stdin:
+        token = sys.stdin.readline().strip()
+    else:
+        email = a.email or cfg.email
+        if not email:
+            raise OperationError("Serve l'utente systemadmin: --email o catalogo_immagini.email")
+        password = sys.stdin.readline().rstrip("\r\n") if a.password_stdin else getpass.getpass(f"Password di {email}: ")
+        token = CI.login(base_url, email, password, lambda prompt: input(prompt + ": "))
+    api = CI.Api(base_url, token)
+    print(f"Backend: {base_url}\nImmagini: {root}")
+    if a.immagini_catalogo:
+        plan = CI.build_plan(api, root, a.solo_mancanti, progress)
+        for item in plan.items:
+            print(f"  {item.action:12} {item.group:9} {item.key:28} {item.file.name}{f'  ({item.note})' if item.note else ''}")
+        print(plan.summary())
+        if not a.si:
+            print("Non eseguito senza --si: caricamento delle immagini")
+            return
+        done, errors = CI.apply_plan(api, plan, cancel, progress)
+        print(f"Caricate: {done}")
+        for e in errors:
+            print(f"  ERRORE {e}")
+        if errors:
+            raise OperationError(f"{len(errors)} immagini non caricate")
+    errors, warnings = CI.verify(api, root, not a.senza_indirizzi, progress)
+    for w in warnings:
+        print(f"  AVVISO {w}")
+    for e in errors:
+        print(f"  ERRORE {e}")
+    print(f"Verifica: {len(errors)} errori, {len(warnings)} avvisi")
+    if errors:
+        raise OperationError("verifica non superata")
 
 
 if __name__ == "__main__":

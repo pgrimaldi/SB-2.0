@@ -1,16 +1,18 @@
-"""Linguette di supporto: log, scansione dell'infrastruttura, costi, ruoli."""
+"""Linguette di supporto: log, scansione dell'infrastruttura, costi, ruoli, immagini del catalogo."""
 from __future__ import annotations
 
 import logging
 import tkinter as tk
 from datetime import datetime
-from tkinter import messagebox, ttk
+from tkinter import messagebox, simpledialog, ttk
 from tkinter.scrolledtext import ScrolledText
 
 from app import roles as R
+from app.env import catalogimages as CI
 from app.env import costs as C
+from app.env import operations as O
 from app.env import logs as L
-from app.env.awsutil import Cancelled
+from app.env.awsutil import Cancelled, OperationError, stack_info
 from app.gui.shell import Tab
 from app.logging_setup import LOGGER_NAME
 from app.scan import awsutil as scan_aws
@@ -262,3 +264,172 @@ class RolesTab(Tab):
     def on_env_changed(self) -> None:
         if self.app.identity:
             self.on_identity()
+
+
+# ==================================================================== immagini del catalogo
+
+class CatalogImagesTab(Tab):
+    """Sfondi e icone della mappa, elementi spiaggia e icone dei servizi, caricati con le API da systemadmin.
+
+    La destinazione locale non usa AWS: la linguetta si vede sempre e i suoi pulsanti per il backend locale non
+    chiedono ruoli; per il backend dell'ambiente serve la funzione `immagini_catalogo`.
+    """
+    title = "Catalogo"
+    features = ("immagini_catalogo",)
+    LOCAL, ENV = "locale", "ambiente"
+
+    def build(self, tab: ttk.Frame) -> None:
+        cfg = self.app.settings.catalogo_immagini
+        self._plan: CI.Plan | None = None
+        self._tokens: dict[str, str] = {}
+        ttk.Label(tab, text="Immagini del catalogo preparate dal frontend (Icone mappa, Icone elementi spiaggia, Icone bar "
+                            "e servizi), caricate con le API da systemadmin del backend. Serve un utente systemadmin "
+                            "del backend di destinazione: la password si chiede e non si salva.",
+                  foreground="#666", wraplength=1300, justify="left").pack(anchor="w")
+        r = ttk.Frame(tab)
+        r.pack(fill="x", pady=(6, 0))
+        ttk.Label(r, text="Destinazione:").pack(side="left")
+        self.dest = tk.StringVar(value=self.LOCAL)
+        ttk.Radiobutton(r, text=f"backend locale ({cfg.api_locale})", value=self.LOCAL, variable=self.dest,
+                        command=self._dest_changed).pack(side="left", padx=4)
+        self.env_radio = ttk.Radiobutton(r, value=self.ENV, variable=self.dest, command=self._dest_changed)
+        self.env_radio.pack(side="left", padx=4)
+        ttk.Label(r, text="Utente systemadmin:").pack(side="left", padx=(16, 2))
+        self.email = tk.StringVar(value=cfg.email)
+        ttk.Entry(r, textvariable=self.email, width=34).pack(side="left")
+        o = ttk.Frame(tab)
+        o.pack(fill="x", pady=(4, 0))
+        self.only_missing = tk.BooleanVar(value=False)
+        ttk.Checkbutton(o, text="Solo le voci senza immagine", variable=self.only_missing,
+                        command=self._invalidate).pack(side="left")
+        self.open_urls = tk.BooleanVar(value=True)
+        ttk.Checkbutton(o, text="La verifica apre gli indirizzi delle immagini", variable=self.open_urls).pack(
+            side="left", padx=12)
+        b = ttk.Frame(tab)
+        b.pack(fill="x", pady=(6, 0))
+        self.buttons = [
+            ttk.Button(b, text="Piano", command=self.do_plan),
+            ttk.Button(b, text="Carica…", command=self.do_apply),
+            ttk.Button(b, text="Verifica", command=self.do_verify),
+        ]
+        for btn in self.buttons:
+            btn.pack(side="left", padx=(0, 6))
+        self.summary = tk.StringVar(value="")
+        ttk.Label(b, textvariable=self.summary).pack(side="left", padx=10)
+        cols = (("azione", 90), ("gruppo", 80), ("voce", 220), ("file", 260), ("note", 420))
+        self.tree = ttk.Treeview(tab, columns=[c for c, _ in cols], show="headings", height=12)
+        for c, w in cols:
+            self.tree.heading(c, text=c)
+            self.tree.column(c, width=w, stretch=c == "note")
+        for tag, color in (("crea", "#e6f0fb"), ("sostituisci", "#e3f5e1"), ("salta", "#eeeeee"), ("manca", "#fde2e2")):
+            self.tree.tag_configure(tag, background=color)
+        self.tree.pack(fill="both", expand=True, pady=(6, 0))
+        self._dest_changed(refresh=False)
+
+    def visible(self) -> bool:
+        return True
+
+    def _usable(self) -> bool:
+        return self.dest.get() == self.LOCAL or self.app.allowed("immagini_catalogo")
+
+    def refresh_state(self, busy: bool) -> None:
+        super().refresh_state(busy)
+        for i, btn in enumerate(self.buttons):
+            ok = not busy and self._usable() and (i != 1 or self._plan is not None)
+            btn.state(["!disabled"] if ok else ["disabled"])
+
+    def on_env_changed(self) -> None:
+        self._tokens.clear()
+        self._dest_changed()
+
+    def _dest_changed(self, refresh: bool = True) -> None:
+        self.env_radio.configure(text=f"backend dell'ambiente {self.env.name} (ApiUrl dello stack {self.env.stack})")
+        self._invalidate(refresh)
+
+    def _invalidate(self, refresh: bool = True) -> None:
+        self._plan = None
+        self.tree.delete(*self.tree.get_children())
+        self.summary.set("")
+        if refresh:
+            self.app._refresh_buttons()
+
+    def _base_url(self, ctx) -> str:
+        if self.dest.get() == self.LOCAL:
+            return self.app.settings.catalogo_immagini.api_locale
+        return stack_info(ctx.aws).need("ApiUrl")[0]
+
+    def _api(self, ctx) -> CI.Api:
+        base = self._base_url(ctx)
+        token = self._tokens.get(base)
+        if token is None:
+            email = self.email.get().strip()
+            if not email:
+                raise OperationError("Scrivere l'utente systemadmin del backend di destinazione")
+            password = self.app.call_main(lambda: simpledialog.askstring(
+                "Accesso al backend", f"Password di {email}\n({base})", show="•", parent=self.app))
+            if not password:
+                raise Cancelled()
+            token = CI.login(base, email, password, lambda prompt: self.app.call_main(
+                lambda: simpledialog.askstring("Verifica in due passaggi", prompt, parent=self.app)))
+            self._tokens[base] = token
+        return CI.Api(base, token)
+
+    def _root(self):
+        return CI.source_folder(self.app.settings.catalogo_immagini.folder(self.app.settings.repository))
+
+    def do_plan(self) -> None:
+        only_missing = self.only_missing.get()
+
+        def job(ctx):
+            plan = CI.build_plan(self._api(ctx), self._root(), only_missing, ctx.progress)
+
+            def show():
+                self._plan = plan
+                self.tree.delete(*self.tree.get_children())
+                for item in plan.items:
+                    self.tree.insert("", "end", tags=(item.action,),
+                                     values=(item.action, item.group, item.key, item.file.name, item.note))
+                self.summary.set(f"{plan.base_url}: {plan.summary()}")
+                self.app._refresh_buttons()
+
+            self.app.render(show)
+
+        self.app.run("Immagini del catalogo: piano", job, quiet=True, clear_steps=False)
+
+    def do_apply(self) -> None:
+        plan = self._plan
+        if plan is None:
+            return
+        where = "backend locale" if self.dest.get() == self.LOCAL else f"ambiente {self.env.name}"
+        text = f"Destinazione: {where} ({plan.base_url})\n{plan.summary()}\n\nProcedere con il caricamento?"
+        if not (messagebox.askyesno("Immagini del catalogo", text, parent=self.app) if self.dest.get() == self.LOCAL
+                else self.app.confirm_write("Immagini del catalogo", text)):
+            return
+        open_urls = self.open_urls.get()
+
+        def job(ctx):
+            api = self._api(ctx)
+            root = self._root()
+            with ctx.phase("immagini", "Caricamento delle immagini"):
+                done, errors = CI.apply_plan(api, plan, ctx.cancel, ctx.progress)
+                ctx.step("immagini", "Caricamento delle immagini", O.KO if errors else O.OK,
+                         f"{done} caricate, {len(errors)} errori")
+            with ctx.phase("verifica", "Verifica"):
+                bad, warnings = CI.verify(api, root, open_urls, ctx.progress)
+                ctx.step("verifica", "Verifica", O.KO if bad else (O.WARN if warnings else O.OK),
+                         f"{len(bad)} errori, {len(warnings)} avvisi")
+            self.app.render(self._invalidate)
+            lines = errors + bad + warnings
+            return f"{done} immagini caricate.\n" + ("\n".join(lines[:30]) if lines else "Verifica superata.")
+
+        self.app.run("Immagini del catalogo: caricamento", job)
+
+    def do_verify(self) -> None:
+        open_urls = self.open_urls.get()
+
+        def job(ctx):
+            bad, warnings = CI.verify(self._api(ctx), self._root(), open_urls, ctx.progress)
+            lines = bad + warnings
+            return (f"{len(bad)} errori, {len(warnings)} avvisi.\n" + "\n".join(lines[:30])) if lines else "Verifica superata."
+
+        self.app.run("Immagini del catalogo: verifica", job)

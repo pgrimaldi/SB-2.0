@@ -49,6 +49,7 @@ FEATURES: dict[str, Feature] = {f.key: f for f in (
     Feature("log", "Log del backend", ("log", "backend"), ("infrastruttura",)),
     Feature("scan", "Scansione dell'infrastruttura", (), ("infrastruttura",)),
     Feature("costi", "Costi dell'account", (), ("costi",)),
+    Feature("immagini_catalogo", "Immagini del catalogo: caricamento con le API da systemadmin", ("backend",)),
 )}
 
 

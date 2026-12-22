@@ -34,6 +34,13 @@
   },
   "_backup_note": "Valori proposti nella linguetta Backup. formato custom = pg_dump -Fc (si ripristina con pg_restore, compressione interna 0-9); sql = testo SQL, compresso in .sql.gz se compressione > 0. Il dump lo fa il task Fargate dbloader dentro la VPC (dal PC le sessioni lunghe verso RDS cadono), lo appoggia nel bucket di build sotto prefisso_s3 e la utility lo scarica in cartella/<ambiente>/. tieni_su_s3 = non cancellare la copia nel bucket dopo lo scarico.",
 
+  "catalogo_immagini": {
+    "cartella": "",
+    "api_locale": "http://localhost:5197",
+    "email": ""
+  },
+  "_catalogo_immagini_note": "Caricamento delle immagini del catalogo (sfondi e icone della mappa, elementi spiaggia, icone dei servizi) con le API da systemadmin, linguetta Catalogo o --immagini-catalogo. cartella = quella con le sottocartelle 'Icone mappa', 'Icone elementi spiaggia' e 'Icone bar e servizi'; vuota = 'shared documentation/Modifiche per il backend' dentro repository.percorso. api_locale = indirizzo del backend avviato sul PC (destinazione locale); per gli ambienti si usa l'output ApiUrl dello stack. email = utente systemadmin proposto; la password si chiede ogni volta e non si salva.",
+
   "ambienti": {
     "dev": {
       "descrizione": "Ambiente di test sb-dev",

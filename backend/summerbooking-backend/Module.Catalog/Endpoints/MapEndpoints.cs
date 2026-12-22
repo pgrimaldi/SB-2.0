@@ -36,6 +36,23 @@ internal static class MapEndpoints
 			.Produces<MapSettingsDto>()
 			.RequireAuthorization(write);
 
+		// Salvataggi di «Imposta sfondo» e «Imposta reticolo» con i nomi del catalogo: 204 con la nuova versione in ETag.
+		map.MapPut("/update-background", async (UpdateMapBackgroundRequest request, HttpContext http, MapSettingsService service, CancellationToken ct) =>
+		{
+			VersionHeaders.SetETag(http.Response, await service.UpdateBackgroundAsync(request, VersionHeaders.OptionalIfMatch(http.Request), ct));
+			return Results.NoContent();
+		})
+			.Produces(StatusCodes.Status204NoContent)
+			.RequireAuthorization(write);
+
+		map.MapPut("/update-configuration", async (UpdateMapConfigurationRequest request, HttpContext http, MapSettingsService service, CancellationToken ct) =>
+		{
+			VersionHeaders.SetETag(http.Response, await service.UpdateConfigurationAsync(request, VersionHeaders.OptionalIfMatch(http.Request), ct));
+			return Results.NoContent();
+		})
+			.Produces(StatusCodes.Status204NoContent)
+			.RequireAuthorization(write);
+
 		map.MapPost("/background", async (IFormFile file, MapSettingsService service, CancellationToken ct) =>
 		{
 			await using var content = file.OpenReadStream();

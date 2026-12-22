@@ -7,9 +7,12 @@ using Module.Catalog.Application.Validators;
 using Module.Catalog.Domain;
 using Module.Catalog.Domain.Entities;
 using Module.Catalog.Domain.Enums;
+using Module.Catalog.Domain.Pricing;
 using Shared.Contracts.Audit;
 using Shared.Contracts.Errors;
 using Shared.Dtos;
+using Shared.Infrastructure;
+using Shared.Localization;
 using Shared.Security;
 using Shared.Utils;
 
@@ -37,12 +40,15 @@ public sealed class DiscountsService
 	private readonly DiscountTableQueryValidator _tableValidator;
 	private readonly SaveVoucherRequestValidator _voucherValidator;
 	private readonly VoucherIdsRequestValidator _idsValidator;
+	private readonly IDateTimeProvider _clock;
 
 	public DiscountsService(
 		IDiscountRepository repository, ISectorRepository sectors, IUnitOfWork unitOfWork, CurrentProperty property, ICurrentUser user,
 		CatalogAudit audit, DiscountQueryValidator queryValidator, SaveDiscountRequestValidator validator, BulkIdsRequestValidator bulkValidator,
-		DiscountTableQueryValidator tableValidator, SaveVoucherRequestValidator voucherValidator, VoucherIdsRequestValidator idsValidator)
+		DiscountTableQueryValidator tableValidator, SaveVoucherRequestValidator voucherValidator, VoucherIdsRequestValidator idsValidator,
+		IDateTimeProvider clock)
 	{
+		_clock = clock;
 		_repository = repository;
 		_sectors = sectors;
 		_unitOfWork = unitOfWork;
@@ -143,6 +149,28 @@ public sealed class DiscountsService
 		return new TablePage<VoucherRowDto>(total, rows.Select(r => new VoucherRowDto(
 			r.PublicId, r.Name, UtcDay(r.ValidFrom), UtcDay(r.ValidTo), Codes.Of(r.Type), r.Value)).ToList());
 	}
+
+	/// <summary>
+	/// Tendina degli sconti da dare come voucher nell'eliminazione delle prenotazioni: solo quelli che il cliente può usare
+	/// (con il codice, attivi, con utilizzi rimasti e non scaduti), per nome in ordine naturale.
+	/// </summary>
+	public async Task<IReadOnlyList<DiscountVoucherComboboxItem>> VoucherComboboxAsync(CancellationToken ct = default)
+	{
+		var propertyId = await _property.IdAsync(ct);
+		var today = DateOnly.FromDateTime(ItalianTime.FromUtc(_clock.UtcNow));
+		return (await _repository.ListActiveWithCodeByNameAsync(propertyId, ct))
+			.Where(d => DiscountRules.IsUsableAsVoucher(d, today))
+			.Select(d => new DiscountVoucherComboboxItem(d.PublicId, d.Name ?? d.Code, d.MaxUses, d.UsedCount,
+				d.MaxUses is { } max ? Math.Max(0, max - d.UsedCount) : null))
+			.ToList();
+	}
+
+	/// <summary>
+	/// Tendina di «Applica codice sconto»: i codici degli sconti attivi, per codice in ordine naturale. Date, giorni, canale
+	/// e utilizzi rimasti li controlla il salvataggio della prenotazione.
+	/// </summary>
+	public async Task<IReadOnlyList<ComboboxItem>> CodeComboboxAsync(CancellationToken ct = default)
+		=> (await _repository.ListActiveCodesAsync(await _property.IdAsync(ct), ct)).Select(d => new ComboboxItem(d.PublicId, d.Code)).ToList();
 
 	/// <summary>Lettura del popup di modifica, con la versione da rimandare nel salvataggio.</summary>
 	public async Task<VoucherDto> GetSelectedAsync(string? idVoucher, CancellationToken ct = default)
