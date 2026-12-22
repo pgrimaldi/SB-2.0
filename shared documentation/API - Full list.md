@@ -1025,7 +1025,167 @@ Nessun payload.
 | `[].id` | string (UUID) |
 | `[].value` | string |
 
-## Dettaglio prenotazione
+### POST `/api/notification/templates/summary-template-combobox`
+
+**Payload JSON**
+
+Nessun payload.
+
+**Response JSON**
+
+```json
+[
+  {
+    "id": "string (UUID)",
+    "value": "string"
+  }
+]
+```
+
+**Payload tabella**
+
+Nessun payload.
+
+**Response tabella**
+
+| Campo | Tipo |
+|---|---|
+| `[].id` | string (UUID) |
+| `[].value` | string |
+
+### GET `/api/notification/templates/summary-templates`
+
+**Payload JSON**
+
+Nessun payload.
+
+**Response JSON**
+
+```json
+[
+  {
+    "idTemplate": "string (UUID)",
+    "title": "string",
+    "subject": "string | null",
+    "body": "string",
+    "isDefault": "boolean",
+    "version": "string"
+  }
+]
+```
+
+**Payload tabella**
+
+Nessun payload.
+
+**Response tabella**
+
+| Campo | Tipo |
+|---|---|
+| `[].idTemplate` | string (UUID) |
+| `[].title` | string |
+| `[].subject` | string \| null |
+| `[].body` | string |
+| `[].isDefault` | boolean |
+| `[].version` | string |
+
+### POST `/api/notification/templates/summary-templates`
+
+**Payload JSON**
+
+```json
+{
+  "title": "string",
+  "subject": "string",
+  "body": "string"
+}
+```
+
+**Response JSON**
+
+Nessun corpo.
+
+**Payload tabella**
+
+| Campo | Tipo |
+|---|---|
+| `title` | string |
+| `subject` | string |
+| `body` | string |
+
+**Response tabella**
+
+Nessun corpo.
+
+### PUT `/api/notification/templates/summary-templates/{id}`
+
+**Payload JSON**
+
+```json
+{
+  "title": "string",
+  "subject": "string",
+  "body": "string"
+}
+```
+
+**Response JSON**
+
+Nessun corpo.
+
+**Payload tabella**
+
+| Campo | Tipo |
+|---|---|
+| `title` | string |
+| `subject` | string |
+| `body` | string |
+
+**Response tabella**
+
+Nessun corpo.
+
+### DELETE `/api/notification/templates/summary-templates/{id}`
+
+**Payload JSON**
+
+Nessun payload.
+
+**Response JSON**
+
+Nessun corpo.
+
+**Payload tabella**
+
+Nessun payload.
+
+**Response tabella**
+
+Nessun corpo.
+
+### PUT `/api/notification/templates/default-summary-template`
+
+**Payload JSON**
+
+```json
+{
+  "idTemplate": "string (UUID) | null"
+}
+```
+
+**Response JSON**
+
+Nessun corpo.
+
+**Payload tabella**
+
+| Campo | Tipo |
+|---|---|
+| `idTemplate` | string (UUID) \| null |
+
+**Response tabella**
+
+Nessun corpo.
 
 ### GET `/api/booking/reservations?spotId={spotId}&page={page}&pageSize={pageSize}&sortBy=from&sortDir=desc`
 

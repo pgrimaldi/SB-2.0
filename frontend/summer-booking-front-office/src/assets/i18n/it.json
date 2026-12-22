@@ -177,7 +177,9 @@
       "property_required": "Il tuo account non è collegato a uno stabilimento: accedi con un account dello stabilimento.",
       "test_email_failed": "L'email di test non è partita.",
       "test_email_blocked": "In questo ambiente le email sono bloccate: l'email di test non è partita.",
-      "unavailable": "Il servizio email non risponde. Riprova tra poco."
+      "unavailable": "Il servizio email non risponde. Riprova tra poco.",
+      "template_not_found": "Il modello non c'è più: forse è già stato eliminato.",
+      "template_title_taken": "Esiste già un modello con questo titolo."
     },
     "fiscalprint": {
       "property_required": "Il tuo account non è collegato a uno stabilimento: accedi con un account dello stabilimento.",
@@ -747,6 +749,65 @@
           "email_not_sent": "Il link è stato creato, ma l'email non è partita. Riprova tra poco.",
           "sent": "Il link di pagamento è stato inviato.",
           "close": "Ok"
+        },
+        "send_summary_popup": {
+          "title": "Invia riepilogo prenotazione",
+          "set_templates": "Imposta modelli",
+          "message": {
+            "greeting": "Ciao,\nti confermiamo la tua prenotazione presso **{{name}}**",
+            "period": "Dal: **{{from}}** al **{{to}}**",
+            "spots": "Postazione:\n**{{spots}}**",
+            "packages": "Pacchetto:\n**{{packages}}**",
+            "total": "Totale: **{{amount}}**",
+            "final_balance": "Saldo finale: **{{amount}}**",
+            "deposit": "Acconto: {{amount}}",
+            "balance_due": "Resta da pagare: **{{amount}}**",
+            "contact": "Per maggiori informazioni contatta direttamente la struttura,\nil numero di telefono è:"
+          },
+          "unsaved": "Hai modifiche non salvate: qui vedi la prenotazione com'è salvata.",
+          "no_phone": "La prenotazione non ha un numero di telefono valido: scrivilo e salva per inviare il riepilogo su Whatsapp.",
+          "print": "Stampa",
+          "send_email": "Invia email",
+          "send_whatsapp": "Invia Whatsapp"
+        },
+        "summary_templates": {
+          "back": "Torna al messaggio",
+          "title": "Lista modelli",
+          "empty": "Non ci sono ancora modelli.",
+          "edit": "Modifica",
+          "set_default": "Imposta predefinito",
+          "template_title": "Titolo",
+          "subject": "Oggetto",
+          "body": "Testo",
+          "placeholders": {
+            "customer": "Nome cliente: per far comparire il nome e il cognome del cliente inserire:",
+            "spots": "Postazione: per far comparire il nome della postazione inserire:",
+            "dates": "Date: per far comparire le date della prenotazione inserire:",
+            "package": "Pacchetto: per far comparire il pacchetto scelto dal cliente nella prenotazione inserire:",
+            "additional_items": "Articoli aggiuntivi: per far comparire gli articoli aggiuntivi scelti dal cliente nella prenotazione inserire:",
+            "bar_services": "Servizi bar: per far comparire i servizi bar scelti dal cliente nella prenotazione inserire:",
+            "services": "Servizi: per far comparire i servizi scelti dal cliente nella prenotazione inserire:",
+            "hourly_services": "Servizi orari: per far comparire i servizi orari scelti dal cliente nella prenotazione inserire:",
+            "total": "Totale: per far comparire il prezzo totale della prenotazione inserire:",
+            "final_balance": "Saldo finale: per far comparire l'importo del saldo finale inserire:",
+            "deposit": "Acconto: per far comparire l'importo dell'acconto inserire:",
+            "balance_due": "Resto da pagare: per far comparire l'importo del resto da pagare inserire:",
+            "property_phone": "Numero di telefono stabilimento: per far comparire il numero di telefono dello stabilimento inserire:"
+          },
+          "cancel": "Annulla",
+          "save": "Salva",
+          "saved": {
+            "text": "Modello salvato con successo",
+            "close": "Ok"
+          },
+          "delete": {
+            "cancel": "Annulla",
+            "confirm": "Elimina",
+            "one": {
+              "title": "Elimina modello",
+              "text": "Vuoi eliminare il modello {{name}}?"
+            }
+          }
         },
         "summary_print_popup": {
           "title": "Hai modifiche non salvate",

@@ -1,0 +1,120 @@
+@use '../../../../shared/ui/dialogs/popup' as popup;
+
+@include popup.popup(reservation__send__summary__popup, app-reservation-send-summary-popup);
+
+.reservation__send__summary__popup {
+  --button-border-color: var(--color__main__theme__one);
+
+  // On a lower screen the popup scrolls.
+  max-height: calc(100vh - 2rem);
+  align-items: stretch;
+  gap: 1rem;
+  overflow-y: auto;
+  padding-top: 1rem;
+  color: var(--color__main__theme__one);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  text-align: start;
+}
+
+.reservation__send__summary__popup > * {
+  flex: none;
+}
+
+.reservation__send__summary__popup__title {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.reservation__send__summary__popup__templates {
+  // As high as the dropdown, whose error goes under it.
+  --button-height: 1.625rem;
+  --button-padding: 1rem;
+
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.reservation__send__summary__popup__template {
+  min-width: 0;
+  flex: 0 1 12rem;
+}
+
+.reservation__send__summary__popup__note {
+  margin: 0;
+  color: var(--color__layout__error);
+}
+
+.reservation__send__summary__popup__message {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding: 1rem;
+  border-radius: 0.5rem;
+  background-color: var(--color__tertiary__theme);
+  overflow-wrap: anywhere;
+  // The message keeps its line breaks.
+  white-space: pre-line;
+
+  p {
+    margin: 0;
+  }
+}
+
+// On the right in one row, at the width of their texts, or one under the other.
+.reservation__send__summary__popup__buttons {
+  --button-height: 1.875rem;
+  --button-icon-size: 1rem;
+  --button-padding: 1.5rem;
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(3, max-content);
+  gap: 0.5rem;
+
+  & > :first-child {
+    grid-column: 2;
+  }
+
+  &[data-stacked] {
+    grid-template-columns: minmax(0, 1fr);
+
+    & > :first-child {
+      grid-column: auto;
+    }
+  }
+}
+
+// On paper only the message: the page, the frame of the popup and its buttons are left out.
+@media print {
+  body:has(.reservation__send__summary__popup) {
+    & > :not(.cdk-overlay-container),
+    .cdk-overlay-backdrop,
+    .popup__frame__close,
+    .reservation__send__summary__popup > :not(.reservation__send__summary__popup__message) {
+      display: none !important;
+    }
+
+    .cdk-overlay-container,
+    .cdk-global-overlay-wrapper,
+    .cdk-overlay-popover,
+    .cdk-overlay-pane {
+      position: static !important;
+      display: block !important;
+      width: auto !important;
+      max-width: none !important;
+      height: auto !important;
+    }
+
+    .mdc-dialog__surface {
+      box-shadow: none !important;
+    }
+
+    .reservation__send__summary__popup {
+      max-height: none;
+      overflow: visible;
+      color: var(--color__black);
+    }
+  }
+}

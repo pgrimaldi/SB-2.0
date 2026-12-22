@@ -104,6 +104,8 @@ export enum ApiErrorCode {
   NotificationTestEmailFailed = 'notification.test_email_failed',
   NotificationTestEmailBlocked = 'notification.test_email_blocked',
   NotificationUnavailable = 'notification.unavailable',
+  NotificationTemplateNotFound = 'notification.template_not_found',
+  NotificationTemplateTitleTaken = 'notification.template_title_taken',
   FiscalPrintPropertyRequired = 'fiscalprint.property_required',
   FiscalPrintPrinterNotFound = 'fiscalprint.printer_not_found',
   FiskalyPropertyRequired = 'fiskaly.property_required',

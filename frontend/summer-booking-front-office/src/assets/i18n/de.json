@@ -177,7 +177,9 @@
       "property_required": "Dein Konto ist mit keinem Strandbad verbunden: Melde dich mit einem Konto des Strandbads an.",
       "test_email_failed": "Die Test-E-Mail wurde nicht gesendet.",
       "test_email_blocked": "In dieser Umgebung sind E-Mails gesperrt: Die Test-E-Mail wurde nicht gesendet.",
-      "unavailable": "Der E-Mail-Dienst antwortet nicht. Bitte versuche es in Kürze erneut."
+      "unavailable": "Der E-Mail-Dienst antwortet nicht. Bitte versuche es in Kürze erneut.",
+      "template_not_found": "Die Vorlage ist nicht mehr vorhanden: Sie wurde vielleicht schon gelöscht.",
+      "template_title_taken": "Eine Vorlage mit diesem Titel existiert bereits."
     },
     "fiscalprint": {
       "property_required": "Dein Konto ist mit keinem Strandbad verbunden: Melde dich mit einem Konto des Strandbads an.",
@@ -747,6 +749,65 @@
           "email_not_sent": "Der Link wurde erstellt, aber die E-Mail wurde nicht gesendet. Versuche es in Kürze erneut.",
           "sent": "Der Zahlungslink wurde gesendet.",
           "close": "OK"
+        },
+        "send_summary_popup": {
+          "title": "Buchungsübersicht senden",
+          "set_templates": "Vorlagen anlegen",
+          "message": {
+            "greeting": "Hallo,\nwir bestätigen dir deine Buchung bei **{{name}}**",
+            "period": "Vom: **{{from}}** bis **{{to}}**",
+            "spots": "Platz:\n**{{spots}}**",
+            "packages": "Paket:\n**{{packages}}**",
+            "total": "Summe: **{{amount}}**",
+            "final_balance": "Endsaldo: **{{amount}}**",
+            "deposit": "Anzahlung: {{amount}}",
+            "balance_due": "Noch zu zahlen: **{{amount}}**",
+            "contact": "Für weitere Informationen wende dich direkt an das Strandbad,\ndie Telefonnummer ist:"
+          },
+          "unsaved": "Du hast nicht gespeicherte Änderungen: Hier siehst du die gespeicherte Buchung.",
+          "no_phone": "Die Buchung hat keine gültige Telefonnummer: Trage sie ein und speichere, um die Übersicht über WhatsApp zu senden.",
+          "print": "Drucken",
+          "send_email": "E-Mail senden",
+          "send_whatsapp": "WhatsApp senden"
+        },
+        "summary_templates": {
+          "back": "Zurück zur Nachricht",
+          "title": "Vorlagenliste",
+          "empty": "Es gibt noch keine Vorlagen.",
+          "edit": "Bearbeiten",
+          "set_default": "Als Standard",
+          "template_title": "Titel",
+          "subject": "Betreff",
+          "body": "Text",
+          "placeholders": {
+            "customer": "Kundenname: Um Vor- und Nachnamen des Kunden anzuzeigen, eingeben:",
+            "spots": "Platz: Um den Namen des Platzes anzuzeigen, eingeben:",
+            "dates": "Daten: Um die Daten der Buchung anzuzeigen, eingeben:",
+            "package": "Paket: Um das vom Kunden in der Buchung gewählte Paket anzuzeigen, eingeben:",
+            "additional_items": "Zusatzartikel: Um die vom Kunden in der Buchung gewählten Zusatzartikel anzuzeigen, eingeben:",
+            "bar_services": "Barleistungen: Um die vom Kunden in der Buchung gewählten Barleistungen anzuzeigen, eingeben:",
+            "services": "Leistungen: Um die vom Kunden in der Buchung gewählten Leistungen anzuzeigen, eingeben:",
+            "hourly_services": "Stundenleistungen: Um die vom Kunden in der Buchung gewählten Stundenleistungen anzuzeigen, eingeben:",
+            "total": "Summe: Um den Gesamtpreis der Buchung anzuzeigen, eingeben:",
+            "final_balance": "Endsaldo: Um den Betrag des Endsaldos anzuzeigen, eingeben:",
+            "deposit": "Anzahlung: Um den Betrag der Anzahlung anzuzeigen, eingeben:",
+            "balance_due": "Noch zu zahlen: Um den noch zu zahlenden Betrag anzuzeigen, eingeben:",
+            "property_phone": "Telefonnummer des Strandbads: Um die Telefonnummer des Strandbads anzuzeigen, eingeben:"
+          },
+          "cancel": "Abbrechen",
+          "save": "Speichern",
+          "saved": {
+            "text": "Vorlage erfolgreich gespeichert",
+            "close": "OK"
+          },
+          "delete": {
+            "cancel": "Abbrechen",
+            "confirm": "Löschen",
+            "one": {
+              "title": "Vorlage löschen",
+              "text": "Möchtest du die Vorlage {{name}} löschen?"
+            }
+          }
         },
         "summary_print_popup": {
           "title": "Nicht gespeicherte Änderungen",

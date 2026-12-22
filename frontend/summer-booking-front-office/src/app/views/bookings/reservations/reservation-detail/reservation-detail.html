@@ -20,7 +20,7 @@
         [items]="actionItems()"
         [pathIcon]="actionIcons"
         [disabled]="!reservation() || isLoading() || isSaving()"
-        [isLoading]="isActing() || isSummaryLoading()"
+        [isLoading]="isActing() || isSummaryLoading() || isSendSummaryLoading()"
         (chosen)="act($event)"
       >
         {{ 'management.bookings.reservation_detail.actions' | translate }}
@@ -325,6 +325,18 @@
   [pathIcon]="closeIcon"
   [(problem)]="printProblem"
   (retry)="openPrint(print())"
+/>
+<app-reservation-send-summary-popup
+  [pathIcon]="closeIcon"
+  [reservation]="reservation()"
+  [bathhouse]="bathhouse()"
+  [hasUnsavedChanges]="hasUnsavedChanges()"
+  [(open)]="isSendSummaryShown"
+/>
+<app-read-error-popup
+  [pathIcon]="closeIcon"
+  [(problem)]="sendSummaryProblem"
+  (retry)="openSendSummary()"
 />
 <app-spot-history-popup
   [pathIcon]="closeIcon"

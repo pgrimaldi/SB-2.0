@@ -181,6 +181,14 @@ import {
   saveEmailConfigurationMock,
   sendTestEmailMock,
 } from './notification/notification.mock';
+import {
+  addSummaryTemplateMock,
+  deleteSummaryTemplateMock,
+  setDefaultSummaryTemplateMock,
+  summaryTemplateComboboxMock,
+  summaryTemplatesMock,
+  updateSummaryTemplateMock,
+} from './notification/summary-templates.mock';
 import { contactSupportMock, supportInfoMock } from './notification/support.mock';
 import {
   addPrinterMock,
@@ -388,6 +396,40 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
     request.url === `${environment.apiBaseUrl}/notification/send-test-email`
   ) {
     return sendTestEmailMock(request);
+  }
+
+  if (
+    request.method === HttpMethod.Post &&
+    request.url === `${environment.apiBaseUrl}/notification/templates/summary-template-combobox`
+  ) {
+    return summaryTemplateComboboxMock(request);
+  }
+
+  if (request.url === `${environment.apiBaseUrl}/notification/templates/summary-templates`) {
+    if (request.method === HttpMethod.Get) {
+      return summaryTemplatesMock(request);
+    }
+    if (request.method === HttpMethod.Post) {
+      return addSummaryTemplateMock(request);
+    }
+  }
+
+  if (
+    request.url.startsWith(`${environment.apiBaseUrl}/notification/templates/summary-templates/`)
+  ) {
+    if (request.method === HttpMethod.Put) {
+      return updateSummaryTemplateMock(request);
+    }
+    if (request.method === HttpMethod.Delete) {
+      return deleteSummaryTemplateMock(request);
+    }
+  }
+
+  if (
+    request.method === HttpMethod.Put &&
+    request.url === `${environment.apiBaseUrl}/notification/templates/default-summary-template`
+  ) {
+    return setDefaultSummaryTemplateMock(request);
   }
 
   if (

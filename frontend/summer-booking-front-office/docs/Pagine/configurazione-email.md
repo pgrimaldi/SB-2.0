@@ -25,7 +25,7 @@ Rotta `/settings/email-configuration`, vista `views/settings/email-configuration
   del backend).
 - I destinatari si scrivono in un campo solo, separati da virgole (anche punto e virgola, spazi, a capo e i segni cinesi
   e arabi): la pagina li manda come elenco, ognuno una volta sola (senza distinguere maiuscole e minuscole).
-- Sotto, a destra, "Invia email test" e "Reset" (blu come Salva, icone bianche `EmailConfiguration_MailSend.svg` e
+- Sotto, a destra, "Invia email test" e "Reset" (blu come Salva, icone bianche `GeneralIcon_MailSend.svg` e
   `GeneralIcon_DeleteWhite.svg`) e "Salva", della misura del mockup.
 - Il resto è più grande del mockup: colonna fino a 64rem, titoli 0.875rem, spiegazioni 0.8125rem, campi alti 2.25rem con
   testo 0.875rem (variabili `--filled-field-*`).

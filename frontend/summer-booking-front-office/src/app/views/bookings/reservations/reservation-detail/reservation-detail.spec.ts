@@ -31,10 +31,12 @@ import { ApiErrorCode } from '../../../../entities/errors/api-error-codes';
 import { CancellationVoucher } from '../../../../entities/bookings/cancellation-voucher';
 import { DeleteReservationsResult } from '../../../../entities/bookings/delete-reservations-result';
 import { RenewResult } from '../../../../entities/bookings/renew-result';
+import { ComboboxItem } from '../../../../entities/combobox/combobox-item';
 import { Page } from '../../../../entities/pagination/page';
 import { BathhouseSelectedGeneralInformation } from '../../../../entities/settings/bathhouse-configuration/bathhouse-selected-general-information';
 import { ReservationsService } from '../../../../services/api/booking/reservations.service';
 import { CatalogService } from '../../../../services/api/catalog/catalog.service';
+import { NotificationService } from '../../../../services/api/notification/notification.service';
 import { RESERVATIONS_URL, RESERVATION_ORIGIN_STATE } from '../../bookings-pages';
 import { ReservationDetail } from './reservation-detail';
 
@@ -82,6 +84,7 @@ const SPLIT_BILL = 6;
 const HISTORY = 11;
 const PRINT = 10;
 const SEND_PAYMENT = 5;
+const SEND_SUMMARY = 4;
 /** The items of "Cosa vuoi fare?" after Check-In and Check-Out: all on, but "Dividi conto". */
 const OTHER_ACTIONS_ON = Array.from({ length: 12 }, (_, index) => index + 2 === SPLIT_BILL);
 
@@ -184,6 +187,12 @@ describe('ReservationDetail', () => {
       of(new HttpResponse<Blob>()),
     );
     const bathhouseConfigurationGeneral = vi.fn(() => bathhouseAnswer);
+    const summaryTemplateCombobox = vi.fn((): Observable<ComboboxItem[]> =>
+      of([
+        { id: 't2', value: 'Preventivo' },
+        { id: 't1', value: 'Default' },
+      ]),
+    );
     TestBed.configureTestingModule({
       providers: [
         provideTranslateService(),
@@ -215,6 +224,7 @@ describe('ReservationDetail', () => {
           },
         },
         { provide: CatalogService, useValue: { bathhouseConfigurationGeneral } },
+        { provide: NotificationService, useValue: { summaryTemplateCombobox } },
         { provide: AuthBehaviour, useValue: { user: signal({ propertyId: 'p1' }) } },
         {
           provide: PermissionBehaviour,
@@ -266,6 +276,7 @@ describe('ReservationDetail', () => {
       createPaymentLink,
       reservationPdf,
       bathhouseConfigurationGeneral,
+      summaryTemplateCombobox,
     };
   };
 
@@ -1221,6 +1232,45 @@ describe('ReservationDetail', () => {
     expect(tab.close).toHaveBeenCalledOnce();
     expect(document.querySelector('.alert__popup')).not.toBeNull();
     expect(note.value).toBe('Seconda fila');
+  });
+
+  it('should open the summary in WhatsApp, and read the property again with Riprova', async () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    const { harness, chooseAction, bathhouseConfigurationGeneral } = await setup({
+      answer: of(BOOKING),
+    });
+    bathhouseConfigurationGeneral.mockReturnValueOnce(refusal(500, ApiErrorCode.ServerUnexpected));
+
+    await chooseAction(SEND_SUMMARY);
+    expect(document.querySelector('.reservation__send__summary__popup')).toBeNull();
+    [...document.querySelectorAll<HTMLButtonElement>('.table__error__popup button')]
+      .at(-1)!
+      .click();
+    await harness.fixture.whenStable();
+    const [, , whatsapp] = document.querySelectorAll<HTMLButtonElement>(
+      '.reservation__send__summary__popup__buttons button',
+    );
+    whatsapp.click();
+    expect(open).toHaveBeenCalledExactlyOnceWith(
+      expect.stringMatching(/^https:\/\/wa\.me\/393401112223\?text=.*Bagno%20Riva/),
+      '_blank',
+      'noopener,noreferrer',
+    );
+  });
+
+  it('should choose the first template of the property, and read them again after an error when the dropdown is opened', async () => {
+    const { harness, chooseAction, summaryTemplateCombobox } = await setup({ answer: of(BOOKING) });
+    const select = () =>
+      document.querySelector<HTMLElement>('.reservation__send__summary__popup app-filled-select')!;
+    summaryTemplateCombobox.mockReturnValueOnce(refusal(500, ApiErrorCode.ServerUnexpected));
+
+    await chooseAction(SEND_SUMMARY);
+    expect(select().querySelector('.filled__select__error')).not.toBeNull();
+    select().querySelector<HTMLElement>('mat-select')!.click();
+    await harness.fixture.whenStable();
+    expect(select().querySelector('.filled__select__error')).toBeNull();
+    expect(select().querySelector('.mat-mdc-select-value')!.textContent!.trim()).toBe('Preventivo');
+    expect(summaryTemplateCombobox).toHaveBeenCalledTimes(2);
   });
 
   const printPopup = () => document.querySelector<HTMLElement>('.reservation__print__popup');

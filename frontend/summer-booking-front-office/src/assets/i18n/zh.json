@@ -177,7 +177,9 @@
       "property_required": "您的账户未关联任何浴场：请使用浴场的账户登录。",
       "test_email_failed": "测试邮件未发送。",
       "test_email_blocked": "此环境中邮件已被阻止：测试邮件未发送。",
-      "unavailable": "邮件服务没有响应，请稍后重试。"
+      "unavailable": "邮件服务没有响应，请稍后重试。",
+      "template_not_found": "模板已不存在：可能已被删除。",
+      "template_title_taken": "已存在同名的模板。"
     },
     "fiscalprint": {
       "property_required": "您的账户未关联任何浴场：请使用浴场的账户登录。",
@@ -747,6 +749,65 @@
           "email_not_sent": "链接已创建，但邮件未发出。请稍后重试。",
           "sent": "付款链接已发送。",
           "close": "确定"
+        },
+        "send_summary_popup": {
+          "title": "发送预订摘要",
+          "set_templates": "设置模板",
+          "message": {
+            "greeting": "您好，\n我们确认您在 **{{name}}** 的预订",
+            "period": "从： **{{from}}** 至 **{{to}}**",
+            "spots": "位置：\n**{{spots}}**",
+            "packages": "套餐：\n**{{packages}}**",
+            "total": "总计： **{{amount}}**",
+            "final_balance": "最终余额： **{{amount}}**",
+            "deposit": "定金： {{amount}}",
+            "balance_due": "待付： **{{amount}}**",
+            "contact": "如需更多信息，请直接联系浴场，\n电话号码："
+          },
+          "unsaved": "您有未保存的更改：此处显示已保存的预订。",
+          "no_phone": "该预订没有有效的电话号码：请填写并保存后再通过 WhatsApp 发送摘要。",
+          "print": "打印",
+          "send_email": "发送邮件",
+          "send_whatsapp": "发送 WhatsApp"
+        },
+        "summary_templates": {
+          "back": "返回消息",
+          "title": "模板列表",
+          "empty": "还没有模板。",
+          "edit": "编辑",
+          "set_default": "设为默认",
+          "template_title": "标题",
+          "subject": "主题",
+          "body": "正文",
+          "placeholders": {
+            "customer": "客户姓名：要显示客户的姓名，请输入：",
+            "spots": "位置：要显示位置名称，请输入：",
+            "dates": "日期：要显示预订日期，请输入：",
+            "package": "套餐：要显示客户在预订中选择的套餐，请输入：",
+            "additional_items": "附加物品：要显示客户在预订中选择的附加物品，请输入：",
+            "bar_services": "酒吧服务：要显示客户在预订中选择的酒吧服务，请输入：",
+            "services": "服务：要显示客户在预订中选择的服务，请输入：",
+            "hourly_services": "按时服务：要显示客户在预订中选择的按时服务，请输入：",
+            "total": "总计：要显示预订的总价，请输入：",
+            "final_balance": "最终余额：要显示最终余额，请输入：",
+            "deposit": "定金：要显示定金金额，请输入：",
+            "balance_due": "待付：要显示待付金额，请输入：",
+            "property_phone": "浴场电话号码：要显示浴场的电话号码，请输入："
+          },
+          "cancel": "取消",
+          "save": "保存",
+          "saved": {
+            "text": "模板已成功保存",
+            "close": "确定"
+          },
+          "delete": {
+            "cancel": "取消",
+            "confirm": "删除",
+            "one": {
+              "title": "删除模板",
+              "text": "要删除模板 {{name}} 吗？"
+            }
+          }
         },
         "summary_print_popup": {
           "title": "您有未保存的更改",

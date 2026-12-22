@@ -177,7 +177,9 @@
       "property_required": "Votre compte n'est lié à aucun établissement : connectez-vous avec un compte de l'établissement.",
       "test_email_failed": "L'e-mail de test n'est pas parti.",
       "test_email_blocked": "Les e-mails sont bloqués dans cet environnement : l'e-mail de test n'est pas parti.",
-      "unavailable": "Le service e-mail ne répond pas. Réessayez dans quelques instants."
+      "unavailable": "Le service e-mail ne répond pas. Réessayez dans quelques instants.",
+      "template_not_found": "Le modèle n'existe plus : il a peut-être déjà été supprimé.",
+      "template_title_taken": "Un modèle avec ce titre existe déjà."
     },
     "fiscalprint": {
       "property_required": "Votre compte n'est lié à aucun établissement : connectez-vous avec un compte de l'établissement.",
@@ -747,6 +749,65 @@
           "email_not_sent": "Le lien a été créé, mais l'e-mail n'est pas parti. Réessayez dans quelques instants.",
           "sent": "Le lien de paiement a été envoyé.",
           "close": "OK"
+        },
+        "send_summary_popup": {
+          "title": "Envoyer le récapitulatif",
+          "set_templates": "Définir modèles",
+          "message": {
+            "greeting": "Bonjour,\nnous vous confirmons votre réservation chez **{{name}}**",
+            "period": "Du : **{{from}}** au **{{to}}**",
+            "spots": "Emplacement :\n**{{spots}}**",
+            "packages": "Forfait :\n**{{packages}}**",
+            "total": "Total : **{{amount}}**",
+            "final_balance": "Solde final : **{{amount}}**",
+            "deposit": "Acompte : {{amount}}",
+            "balance_due": "Reste à payer : **{{amount}}**",
+            "contact": "Pour plus d'informations, contactez directement l'établissement,\nle numéro de téléphone est :"
+          },
+          "unsaved": "Vous avez des modifications non enregistrées : voici la réservation telle qu'enregistrée.",
+          "no_phone": "La réservation n'a pas de numéro de téléphone valide : saisissez-le et enregistrez pour envoyer le récapitulatif sur WhatsApp.",
+          "print": "Imprimer",
+          "send_email": "Envoyer e-mail",
+          "send_whatsapp": "Envoyer WhatsApp"
+        },
+        "summary_templates": {
+          "back": "Retour au message",
+          "title": "Liste des modèles",
+          "empty": "Il n'y a pas encore de modèles.",
+          "edit": "Modifier",
+          "set_default": "Par défaut",
+          "template_title": "Titre",
+          "subject": "Objet",
+          "body": "Texte",
+          "placeholders": {
+            "customer": "Nom du client : pour afficher le nom et le prénom du client, saisir :",
+            "spots": "Emplacement : pour afficher le nom de l'emplacement, saisir :",
+            "dates": "Dates : pour afficher les dates de la réservation, saisir :",
+            "package": "Forfait : pour afficher le forfait choisi par le client dans la réservation, saisir :",
+            "additional_items": "Articles supplémentaires : pour afficher les articles supplémentaires choisis par le client dans la réservation, saisir :",
+            "bar_services": "Services bar : pour afficher les services bar choisis par le client dans la réservation, saisir :",
+            "services": "Services : pour afficher les services choisis par le client dans la réservation, saisir :",
+            "hourly_services": "Services horaires : pour afficher les services horaires choisis par le client dans la réservation, saisir :",
+            "total": "Total : pour afficher le prix total de la réservation, saisir :",
+            "final_balance": "Solde final : pour afficher le montant du solde final, saisir :",
+            "deposit": "Acompte : pour afficher le montant de l'acompte, saisir :",
+            "balance_due": "Reste à payer : pour afficher le montant restant à payer, saisir :",
+            "property_phone": "Téléphone de l'établissement : pour afficher le numéro de téléphone de l'établissement, saisir :"
+          },
+          "cancel": "Annuler",
+          "save": "Enregistrer",
+          "saved": {
+            "text": "Modèle enregistré avec succès",
+            "close": "OK"
+          },
+          "delete": {
+            "cancel": "Annuler",
+            "confirm": "Supprimer",
+            "one": {
+              "title": "Supprimer le modèle",
+              "text": "Voulez-vous supprimer le modèle {{name}} ?"
+            }
+          }
         },
         "summary_print_popup": {
           "title": "Modifications non enregistrées",

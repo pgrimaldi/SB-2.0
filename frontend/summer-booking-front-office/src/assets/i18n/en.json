@@ -177,7 +177,9 @@
       "property_required": "Your account is not linked to a property: sign in with an account of the property.",
       "test_email_failed": "The test email was not sent.",
       "test_email_blocked": "Emails are blocked in this environment: the test email was not sent.",
-      "unavailable": "The email service is not responding. Please try again shortly."
+      "unavailable": "The email service is not responding. Please try again shortly.",
+      "template_not_found": "The template is no longer there: it may already have been deleted.",
+      "template_title_taken": "A template with this title already exists."
     },
     "fiscalprint": {
       "property_required": "Your account is not linked to a property: sign in with an account of the property.",
@@ -747,6 +749,65 @@
           "email_not_sent": "The link was created, but the email was not sent. Please try again shortly.",
           "sent": "The payment link has been sent.",
           "close": "OK"
+        },
+        "send_summary_popup": {
+          "title": "Send booking summary",
+          "set_templates": "Set templates",
+          "message": {
+            "greeting": "Hi,\nwe confirm your booking at **{{name}}**",
+            "period": "From: **{{from}}** to **{{to}}**",
+            "spots": "Spot:\n**{{spots}}**",
+            "packages": "Package:\n**{{packages}}**",
+            "total": "Total: **{{amount}}**",
+            "final_balance": "Final balance: **{{amount}}**",
+            "deposit": "Deposit: {{amount}}",
+            "balance_due": "Left to pay: **{{amount}}**",
+            "contact": "For more information contact the property directly,\nthe phone number is:"
+          },
+          "unsaved": "You have unsaved changes: this shows the booking as saved.",
+          "no_phone": "The booking has no valid phone number: write it and save to send the summary on WhatsApp.",
+          "print": "Print",
+          "send_email": "Send email",
+          "send_whatsapp": "Send WhatsApp"
+        },
+        "summary_templates": {
+          "back": "Back to the message",
+          "title": "Template list",
+          "empty": "There are no templates yet.",
+          "edit": "Edit",
+          "set_default": "Set as default",
+          "template_title": "Title",
+          "subject": "Subject",
+          "body": "Text",
+          "placeholders": {
+            "customer": "Customer name: to show the customer's first and last name enter:",
+            "spots": "Spot: to show the name of the spot enter:",
+            "dates": "Dates: to show the booking dates enter:",
+            "package": "Package: to show the package chosen by the customer in the booking enter:",
+            "additional_items": "Additional items: to show the additional items chosen by the customer in the booking enter:",
+            "bar_services": "Bar services: to show the bar services chosen by the customer in the booking enter:",
+            "services": "Services: to show the services chosen by the customer in the booking enter:",
+            "hourly_services": "Hourly services: to show the hourly services chosen by the customer in the booking enter:",
+            "total": "Total: to show the total price of the booking enter:",
+            "final_balance": "Final balance: to show the amount of the final balance enter:",
+            "deposit": "Deposit: to show the amount of the deposit enter:",
+            "balance_due": "Left to pay: to show the amount left to pay enter:",
+            "property_phone": "Property phone number: to show the phone number of the property enter:"
+          },
+          "cancel": "Cancel",
+          "save": "Save",
+          "saved": {
+            "text": "Template saved successfully",
+            "close": "OK"
+          },
+          "delete": {
+            "cancel": "Cancel",
+            "confirm": "Delete",
+            "one": {
+              "title": "Delete template",
+              "text": "Do you want to delete the template {{name}}?"
+            }
+          }
         },
         "summary_print_popup": {
           "title": "You have unsaved changes",

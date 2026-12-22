@@ -10,3 +10,8 @@
 textarea {
   resize: vertical;
 }
+
+// The content has its own direction, its side the one of the other fields.
+:host-context([dir='rtl']) .filled__textarea__own__direction textarea {
+  text-align: right;
+}

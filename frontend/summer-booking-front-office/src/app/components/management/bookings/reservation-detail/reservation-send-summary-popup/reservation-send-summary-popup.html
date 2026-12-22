@@ -1,0 +1,72 @@
+<ng-template #content>
+  @if (isSettingTemplates()) {
+    <app-reservation-summary-templates [pathIcon]="pathIcon()" (back)="showMessage()" />
+  } @else {
+    <div class="reservation__send__summary__popup">
+      <h2 class="reservation__send__summary__popup__title">{{ key + '.title' | translate }}</h2>
+      <div class="reservation__send__summary__popup__templates">
+        <app-filled-select
+          class="reservation__send__summary__popup__template"
+          [options]="templateOptions()"
+          [error]="templates.loadError()"
+          [(value)]="idTemplate"
+          (openRequest)="templates.retry()"
+        />
+        <app-button
+          [appearance]="ButtonAppearance.Light"
+          [size]="ButtonSize.Small"
+          (clicked)="isSettingTemplates.set(true)"
+        >
+          {{ key + '.set_templates' | translate }}
+        </app-button>
+      </div>
+      @if (hasUnsavedChanges()) {
+        <p class="reservation__send__summary__popup__note">{{ key + '.unsaved' | translate }}</p>
+      }
+      @if (message(); as message) {
+        <div class="reservation__send__summary__popup__message">
+          <p>
+            @for (part of bookingParts(); track $index) {
+              @if (part.isBold) {
+                <strong>{{ part.text }}</strong>
+              } @else {
+                <span>{{ part.text }}</span>
+              }
+            }
+          </p>
+          @if (message.contact; as contact) {
+            <p>
+              {{ contact }} <bdi dir="ltr">{{ message.phone }}</bdi>
+            </p>
+          }
+          <p>{{ message.signature }}</p>
+        </div>
+      }
+      @if (!whatsappUrl()) {
+        <p class="reservation__send__summary__popup__note">{{ key + '.no_phone' | translate }}</p>
+      }
+      <div class="reservation__send__summary__popup__buttons" appRowOrStack>
+        <app-button
+          [appearance]="ButtonAppearance.Light"
+          [size]="ButtonSize.Small"
+          [isFullWidth]="true"
+          (clicked)="print()"
+        >
+          {{ key + '.print' | translate }}
+        </app-button>
+        <app-button [size]="ButtonSize.Small" [isFullWidth]="true" [pathIcon]="emailIcon">
+          {{ key + '.send_email' | translate }}
+        </app-button>
+        <app-button
+          [size]="ButtonSize.Small"
+          [isFullWidth]="true"
+          [pathIcon]="whatsappIcon"
+          [disabled]="!whatsappUrl()"
+          (clicked)="sendWhatsapp()"
+        >
+          {{ key + '.send_whatsapp' | translate }}
+        </app-button>
+      </div>
+    </div>
+  }
+</ng-template>

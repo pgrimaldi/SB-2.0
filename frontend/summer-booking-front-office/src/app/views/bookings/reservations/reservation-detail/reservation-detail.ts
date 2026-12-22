@@ -72,6 +72,7 @@ import {
   ReservationSpotBox,
 } from '../../../../components/management/bookings/reservation-detail/reservation-spot-box/reservation-spot-box';
 import { ReservationPrintPopup } from '../../../../components/management/bookings/reservation-detail/reservation-print-popup/reservation-print-popup';
+import { ReservationSendSummaryPopup } from '../../../../components/management/bookings/reservation-detail/reservation-send-summary-popup/reservation-send-summary-popup';
 import { ReservationSplitPopup } from '../../../../components/management/bookings/reservation-detail/reservation-split-popup/reservation-split-popup';
 import { spotLabelOf } from '../../../../components/management/bookings/reservation-detail/reservation-split-popup/split-parts';
 import { ReservationSummary } from '../../../../components/management/bookings/reservation-detail/reservation-summary/reservation-summary';
@@ -273,6 +274,7 @@ function isolated(text: string): string {
     ReservationPaymentLinkPopup,
     ReservationPayments,
     ReservationPrintPopup,
+    ReservationSendSummaryPopup,
     ReservationSpotBox,
     ReservationSummary,
     RouterLink,
@@ -365,7 +367,7 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
   /** "Stampa": the summary is of the booking as saved, so with changes not saved it asks first. */
   protected readonly isSummaryAsked = signal(false);
   protected readonly isSummaryLoading = signal(false);
-  /** "Stampa preconto" and "Stampa scontrino": the data of the property are read with the first one. */
+  /** "Stampa preconto" and "Stampa scontrino", with the data of the property. */
   protected readonly canPrint = computed(() => {
     const reservation = this.reservation();
     return (
@@ -380,6 +382,11 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
   protected readonly loadingPrint = signal<ReservationPrint | null>(null);
   protected readonly printProblem = signal<ApiProblem | null>(null);
   private printing?: Subscription;
+  /** "Invia riepilogo prenotazione": the message for the customer, with the data of the property. */
+  protected readonly isSendSummaryShown = signal(false);
+  protected readonly isSendSummaryLoading = signal(false);
+  protected readonly sendSummaryProblem = signal<ApiProblem | null>(null);
+  private sendingSummary?: Subscription;
   /** "Storico": the bookings of the spots of this one, one spot at a time. */
   protected readonly isHistoryShown = signal(false);
   protected readonly historySpots = computed<readonly SelectOption[]>(() => {
@@ -392,8 +399,9 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
     return [...spots].map(([value, label]) => ({ value, label }));
   });
   /**
-   * All on: "Stampa" not for a booking cancelled or in the trash; check-in only until it is done; check-in and check-out with `bookings.checkin`; the renewal
-   * with `bookings.move`, not for a booking cancelled or in the trash; "Dividi conto", one booking for
+   * All on: "Invia riepilogo prenotazione" and "Stampa" not for a booking cancelled or in the trash;
+   * check-in only until it is done; check-in and check-out with `bookings.checkin`; the renewal with
+   * `bookings.move`, not for a booking cancelled or in the trash; "Dividi conto", one booking for
    * each spot, with `bookings.write` and at least two spots; "Storico" with `bookings.list` and a spot;
    * "Invia pagamento" with `payments.links` and something left to pay; "Cancella prenotazione" with
    * `bookings.delete`, not for a booking already in the trash.
@@ -424,7 +432,8 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
             : action === ReservationDetailAction.ApplyDiscount ||
                 action === ReservationDetailAction.AddSurcharge
               ? !this.canChangePrices()
-              : action === ReservationDetailAction.Print
+              : action === ReservationDetailAction.Print ||
+                  action === ReservationDetailAction.SendSummary
                 ? isGone
                 : action === ReservationDetailAction.ApplyDiscountCode
                   ? !this.isEditable()
@@ -660,6 +669,7 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
   ngOnDestroy(): void {
     this.acting?.unsubscribe();
     this.printing?.unsubscribe();
+    this.sendingSummary?.unsubscribe();
     this.unsaved.unwatch(this);
     this.agreementPartners.destroy();
   }
@@ -748,6 +758,8 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
       this.isEntranceAsked.set(true);
     } else if (action === ReservationDetailAction.ShowCode) {
       this.isBookingCodeShown.set(true);
+    } else if (action === ReservationDetailAction.SendSummary) {
+      this.openSendSummary();
     } else if (action === ReservationDetailAction.SendPayment) {
       this.paymentLinkError.set(null);
       this.isPaymentEmailNotSent.set(false);
@@ -853,15 +865,10 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
       return;
     }
     this.print.set(print);
-    if (this.bathhouse()) {
-      this.isPrintShown.set(true);
-      return;
-    }
     this.loadingPrint.set(print);
-    this.printing = this.catalog.bathhouseConfigurationGeneral().subscribe({
-      next: (bathhouse) => {
+    this.printing = this.readBathhouse().subscribe({
+      next: () => {
         this.loadingPrint.set(null);
-        this.bathhouse.set(bathhouse);
         this.isPrintShown.set(true);
       },
       error: (error: unknown) => {
@@ -869,6 +876,31 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
         this.printProblem.set(toApiProblem(error));
       },
     });
+  }
+
+  protected openSendSummary(): void {
+    if (this.isSendSummaryLoading()) {
+      return;
+    }
+    this.isSendSummaryLoading.set(true);
+    this.sendingSummary = this.readBathhouse().subscribe({
+      next: () => {
+        this.isSendSummaryLoading.set(false);
+        this.isSendSummaryShown.set(true);
+      },
+      error: (error: unknown) => {
+        this.isSendSummaryLoading.set(false);
+        this.sendSummaryProblem.set(toApiProblem(error));
+      },
+    });
+  }
+
+  /** The data of the property, read with the first popup that shows them. */
+  private readBathhouse(): Observable<BathhouseGeneralInformation> {
+    const bathhouse = this.bathhouse();
+    return bathhouse
+      ? of(bathhouse)
+      : this.catalog.bathhouseConfigurationGeneral().pipe(tap((read) => this.bathhouse.set(read)));
   }
 
   /** Another booking takes the place of this one, which asks first about the changes not saved. */

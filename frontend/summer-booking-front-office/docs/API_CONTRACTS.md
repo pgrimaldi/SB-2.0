@@ -11608,6 +11608,183 @@ Stato: 204 No Content (nessun corpo).
 
 Nessun corpo.
 
+### POST `/api/notification/templates/summary-template-combobox`
+
+Dettaglio prenotazione: i modelli per la tendina del popup "Invia riepilogo prenotazione"
+(`NotificationService.summaryTemplateCombobox`), letta a ogni apertura del popup; se la chiamata fallisce, sotto la
+tendina compare l'errore e aprendola si rilegge. La prima voce è quella scelta all'apertura: il modello predefinito
+dello stabilimento se c'è, altrimenti "Default", quello di Summer Booking; poi gli altri per titolo. API chiesta al backend
+(`Modifiche per il backend/prenotazioni/Dettaglio prenotazione - Frontend requests.md`, sezione 10): finché non c'è,
+sotto la tendina compare l'errore. Permesso `bookings.read`; solo i modelli attivi del riepilogo prenotazione.
+
+#### Payload
+
+Nessun corpo né parametri: lo stabilimento viene dal token.
+
+#### Response
+
+Stato: 200 OK.
+
+```json
+[
+  {
+    "id": "6a4f1c30-2d5b-4e7a-9c1d-3e5f7a9b1c01",
+    "value": "Default"
+  },
+  {
+    "id": "6a4f1c30-2d5b-4e7a-9c1d-3e5f7a9b1c03",
+    "value": "Preventivo"
+  }
+]
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `id` | string (UUID) | `6a4f1c30-2d5b-4e7a-9c1d-3e5f7a9b1c01` |
+| `value` | string (il titolo del modello) | `Default` |
+
+### GET `/api/notification/templates/summary-templates`
+
+Dettaglio prenotazione: lista dei modelli di "Imposta modelli" (`NotificationService.summaryTemplates`). Serve a
+"Imposta modelli" del popup "Invia riepilogo prenotazione" (app-reservation-summary-templates): si legge quando la
+schermata si apre e dopo ogni salvataggio o eliminazione. La matita riempie il form con la riga, senza altre chiamate.
+Se la lettura fallisce compare l'errore con Riprova. Solo i modelli dello stabilimento, per titolo e senza paginazione:
+"Default", quello di Summer Booking, non c'è. API chiesta al backend (Dettaglio prenotazione - Frontend requests.md,
+sezione 11).
+
+#### Payload
+
+Nessun corpo né parametri: lo stabilimento viene dal token.
+
+#### Response
+
+Stato: 200 OK.
+
+```json
+[
+  {
+    "idTemplate": "6a4f1c30-2d5b-4e7a-9c1d-3e5f7a9b1c03",
+    "title": "Preventivo",
+    "subject": "Il tuo preventivo",
+    "body": "Ciao @fullname,\necco il preventivo.\n\n@date\n\nTotale: @total",
+    "isDefault": true,
+    "version": "q1n0c5Vb2Zr8x7Kt"
+  }
+]
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `idTemplate` | string (UUID) | `6a4f1c30-2d5b-4e7a-9c1d-3e5f7a9b1c03` |
+| `title` | string | `Preventivo` |
+| `subject` | string \| null | `Il tuo preventivo` |
+| `body` | string | `Ciao @fullname,\necco il preventivo.\n\n@date\n\nTotale: @total` |
+| `isDefault` | boolean | `true` |
+| `version` | string | `q1n0c5Vb2Zr8x7Kt` |
+
+### POST `/api/notification/templates/summary-templates`
+
+Dettaglio prenotazione: nuovo modello (`NotificationService.addSummaryTemplate`). La chiama Salva di "Imposta modelli"
+per un modello nuovo. Salva è spento finché manca un campo; durante la chiamata ha lo spinner e il form è in sola
+lettura. Se riesce il form si svuota, la lista si rilegge e compare "Modello salvato con successo"; un errore va sotto
+il suo campo o sopra i bottoni. Il frontend non legge il corpo della risposta. API chiesta al backend (Dettaglio
+prenotazione - Frontend requests.md, sezione 12).
+
+#### Payload
+
+```json
+{
+  "title": "Riepilogo 2",
+  "subject": "La tua prenotazione è confermata",
+  "body": "Ciao @fullname,\n\nLa tua prenotazione è confermata.\n\n@date"
+}
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `title` | string | `Riepilogo 2` |
+| `subject` | string | `La tua prenotazione è confermata` |
+| `body` | string | `Ciao @fullname,\n\nLa tua prenotazione è confermata.\n\n@date` |
+
+#### Response
+
+Stato: 201 Created.
+
+Nessun corpo.
+
+### PUT `/api/notification/templates/summary-templates/{id}`
+
+Dettaglio prenotazione: modifica di un modello (`NotificationService.updateSummaryTemplate`). La chiama Salva di
+"Imposta modelli" dopo la matita di una riga: manda sempre titolo, oggetto e testo. Il predefinito non cambia. Controllo
+di versione: il frontend manda nell'header If-Match la version della riga; dopo il salvataggio rilegge la lista. API
+chiesta al backend (Dettaglio prenotazione - Frontend requests.md, sezione 13).
+
+#### Payload
+
+```json
+{
+  "title": "Riepilogo 2",
+  "subject": "La tua prenotazione è confermata",
+  "body": "Ciao @fullname,\n\nLa tua prenotazione è confermata.\n\n@date"
+}
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `title` | string | `Riepilogo 2` |
+| `subject` | string | `La tua prenotazione è confermata` |
+| `body` | string | `Ciao @fullname,\n\nLa tua prenotazione è confermata.\n\n@date` |
+
+#### Response
+
+Stato: 204 No Content (nessun corpo).
+
+Nessun corpo.
+
+### DELETE `/api/notification/templates/summary-templates/{id}`
+
+Dettaglio prenotazione: elimina modello (`NotificationService.deleteSummaryTemplate`). Il cestino di una riga di
+"Imposta modelli" apre la conferma "Vuoi eliminare il modello …?" (app-delete-items-popup); con Elimina parte la
+chiamata, con lo spinner a pagina intera, poi la lista si rilegge. Se il modello era aperto nel form, il form si svuota.
+Un errore va nel popup "Operazione non riuscita". Si elimina anche il modello predefinito: lo stabilimento resta senza.
+API chiesta al backend (Dettaglio prenotazione - Frontend requests.md, sezione 14).
+
+#### Payload
+
+Nessun corpo: l'id del modello va nell'indirizzo e lo stabilimento viene dal token.
+
+#### Response
+
+Stato: 204 No Content (nessun corpo).
+
+Nessun corpo.
+
+### PUT `/api/notification/templates/default-summary-template`
+
+Dettaglio prenotazione: modello predefinito (`NotificationService.setDefaultSummaryTemplate`). La casella "Imposta
+predefinito" di una riga di "Imposta modelli": si salva al clic, con lo spinner a pagina intera. Se fallisce la spunta
+torna com'era e l'errore va nel popup "Operazione non riuscita". Uno solo per stabilimento. Togliendo la spunta non ce
+n'è nessuno e la tendina del popup parte da "Default". API chiesta al backend (Dettaglio prenotazione - Frontend
+requests.md, sezione 15).
+
+#### Payload
+
+```json
+{
+  "idTemplate": "6a4f1c30-2d5b-4e7a-9c1d-3e5f7a9b1c03"
+}
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `idTemplate` | string (UUID) \| null | `6a4f1c30-2d5b-4e7a-9c1d-3e5f7a9b1c03` |
+
+#### Response
+
+Stato: 204 No Content (nessun corpo).
+
+Nessun corpo.
+
 ### GET `/api/notification/support/info`
 
 Assistenza: contatti e orari.

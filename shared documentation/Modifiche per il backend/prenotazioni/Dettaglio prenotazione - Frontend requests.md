@@ -12,8 +12,9 @@ prenotazione con `GET /api/booking/reservations/{id}`, che esiste già e dà qua
 **pacchetto delle righe importate** dal vecchio gestionale e che i loro **articoli aggiuntivi** restino quando si salva
 (sezione 6): senza, quelle prenotazioni non si salvano o perdono articoli.
 Chiede infine la **tendina dei codici sconto** del popup "Applica codice sconto" (sezione 7), il **PDF di riepilogo
-della prenotazione** della voce "Stampa" (sezione 8) e che il **prezzo di ogni postazione** segua una regola sola
-(sezione 9).
+della prenotazione** della voce "Stampa" (sezione 8), che il **prezzo di ogni postazione** segua una regola sola
+(sezione 9), la **tendina dei modelli** del popup "Invia riepilogo prenotazione" (sezione 10) e le API di **"Imposta
+modelli"**, che li crea, li modifica e li elimina (sezioni da 11 a 15).
 
 ## Riepilogo
 
@@ -29,6 +30,12 @@ della prenotazione** della voce "Stampa" (sezione 8) e che il **prezzo di ogni p
 | 7 | POST | `/api/catalog/discounts/discount-code-combobox` | Nuova: i codici degli sconti attivi con codice, senza i voucher dati con le cancellazioni, per la tendina di "Applica codice sconto" |
 | 8 | GET | `/api/booking/reservations/{id}/pdf` | Nuova: il riepilogo di una prenotazione in PDF, per "Stampa" di "Cosa vuoi fare?" |
 | 9 | Dati | `booking.lines.line_price` | Sempre senza gli articoli aggiuntivi, come dice la sua definizione: oggi le prenotazioni salvate dal backend nuovo li hanno dentro |
+| 10 | POST | `/api/notification/templates/summary-template-combobox` | Nuova: i modelli del riepilogo prenotazione, per la tendina di "Invia riepilogo prenotazione" |
+| 11 | GET | `/api/notification/templates/summary-templates` | Nuova: la lista dei modelli dello stabilimento, per "Imposta modelli" |
+| 12 | POST | `/api/notification/templates/summary-templates` | Nuova: crea un modello |
+| 13 | PUT | `/api/notification/templates/summary-templates/{id}` | Nuova: modifica titolo, oggetto e testo di un modello |
+| 14 | DELETE | `/api/notification/templates/summary-templates/{id}` | Nuova: elimina un modello |
+| 15 | PUT | `/api/notification/templates/default-summary-template` | Nuova: sceglie il modello predefinito, o nessuno |
 
 Regole comuni alle sezioni da 1 a 5, che aggiungono campi alla risposta:
 
@@ -68,6 +75,16 @@ Regole comuni alle sezioni da 1 a 5, che aggiungono campi alla risposta:
   l'esportazione della tabella Prenotazioni. Il risultato atteso è quello della sezione.
 - Sezione 9: come sistemare chi oggi usa `LinePrice` come prezzo di tutta la postazione, e le righe già salvate con gli
   aggiuntivi dentro. Il risultato atteso è quello della sezione.
+- Sezione 10: come aggiungere il modello di piattaforma "Default", che oggi nel database non c'è (per esempio con una
+  migration), e cosa scrivere intanto nel suo `body`, che è obbligatorio: la tendina non lo usa.
+- Sezioni da 11 a 15:
+  - come chiamare i segnaposto `{{ … }}` delle 13 parole e quando metterli al posto delle parole nei testi importati
+    (per esempio una volta con uno script, o a ogni lettura);
+  - cosa fare di `@row`, il settore o la fila (12 modelli importati nel database locale), e di `@QRcode` (9), che fra
+    le 13 parole non ci sono: finché non si decide restano nel testo come sono;
+  - se correggere nei modelli importati le parole scritte male (`@pakage`, `@resttobepaid`, `@remaintobepaid`,
+    `@finalbalanc`, `@phonenumbere`, `@dates`: in uno o due modelli ciascuna);
+  - `MessageTemplate` ha solo il costruttore per EF (`MessageTemplate.cs:31`): servono la creazione e le modifiche.
 - I nomi delle classi nuove li sceglie lo sviluppatore. Nomi e tipi dei campi della risposta sono fissi.
 
 L'agente chiede allo sviluppatore anche ogni altra cosa interna al backend che questo documento non fissa.
@@ -171,6 +188,11 @@ L'agente chiede allo sviluppatore anche ogni altra cosa interna al backend che q
   `PdfReportWriter.Write` (`BuildingBlocks.Infrastructure/Export/PdfReportWriter.cs:31`), che riceve una sola tabella
   con titolo e righe sotto il titolo (`PdfTableReport`, `:15`), con i testi di `Module.Booking/Resources` nelle sette
   lingue. Nessuna API dà il PDF di una prenotazione sola.
+- **Modelli dei messaggi**: la tabella c'è, `notification.templates` (`MessageTemplate`,
+  `Module.Notification/Domain/Entities/MessageTemplate.cs`), con quelli importati dal vecchio gestionale, ma nessuna API
+  la legge: il modulo Notification non ha rotte (`Boot/Program.cs:167-172` registra solo quelle degli altri moduli). Nel
+  database locale i modelli attivi del riepilogo prenotazione sono 59, di 25 stabilimenti: 32 per email e 27 per
+  WhatsApp. Nessuno è di piattaforma (`property_id` vuoto) e nessuno stabilimento ne ha due predefiniti.
 
 ## 1. Campo `receipts`: gli scontrini emessi
 
@@ -443,8 +465,7 @@ e nella risposta c'è ancora, uguale a prima:
   `GET /api/booking/reservations/{id}` (`Module.Booking/Endpoints/Endpoints.cs:311-318`), che risponde con il riepilogo
   della prenotazione in PDF. Trova le stesse prenotazioni di quella lettura (`ReservationService.GetAsync`,
   `Module.Booking/Application/Services/ReservationService.cs:187-193`, anche per chi ha le postazioni limitate).
-- È la voce "Stampa" di "Cosa vuoi fare?": il gestore stampa il foglio o lo dà al cliente. Lo stesso foglio servirà per
-  "Invia riepilogo prenotazione", che chiederemo a parte.
+- È la voce "Stampa" di "Cosa vuoi fare?": il gestore stampa il foglio o lo dà al cliente.
 - Un foglio A4 verticale, nella lingua della richiesta (`IRequestLanguage`) come il PDF della tabella Prenotazioni, da
   destra a sinistra in arabo; giorni come `dd/MM/yyyy` e importi con due decimali, come in quel PDF.
 - Il contenuto, in quest'ordine. Un dato che manca si salta, con la sua etichetta; una parte senza righe non compare.
@@ -503,6 +524,264 @@ esempio `prenotazione-LDM-0042.pdf`.
 - Perché serve: la pagina, il pannello della Mappa e i fogli da stampare mostrano il pacchetto e sotto ogni aggiuntivo.
   Con gli aggiuntivi anche dentro il prezzo della postazione il cliente li vede due volte: 405 € di pacchetto e 20 € di
   sdraio, con un totale di 405 €.
+
+## 10. POST `/api/notification/templates/summary-template-combobox`
+
+### Cosa ci serve
+
+- La tendina del popup "Invia riepilogo prenotazione" (voce di "Cosa vuoi fare?" della pagina): il gestore sceglie con
+  quale modello scrivere il messaggio al cliente. Risponde con `ComboboxItem` (`Shared/Dtos/TableQuery.cs:41`), senza
+  corpo né paginazione, come le altre tendine del backend.
+- Il permesso è `bookings.read` (`Shared/Security/Permissions.cs:24`), quello della pagina, come
+  `POST /api/booking/groups/group-combobox` (`Module.Booking/Endpoints/Endpoints.cs:81-83`). Lo stabilimento è quello
+  del token: il frontend non lo manda mai.
+- È una rotta del modulo Notification, che oggi non ne ha. Quello che serve al modulo prima della sua prima API (enum
+  nelle opzioni EF, progetto, struttura, `NotificationErrors`) è in "Prima di tutto" di
+  `impostazioni/Configurazione email - Frontend requests.md`: va fatto qui se non c'è ancora. Senza gli enum nelle
+  opzioni EF anche la lettura dei modelli darebbe 500.
+- Le voci sono i modelli con `TemplateKind` `ReservationSummary` e `IsActive` `true`
+  (`Module.Notification/Domain/Entities/MessageTemplate.cs:15` e `:22`), non eliminati (il filtro globale,
+  `Module.Notification/Infrastructure/DbContext.cs:112`):
+  - quelli dello **stabilimento del token**, di qualunque canale: il popup ha un messaggio solo per email, WhatsApp e
+    stampa;
+  - quello **di piattaforma** (`PropertyId` `null`, `:14`), con titolo `Default`: è il messaggio di Summer Booking,
+    uguale per tutti gli stabilimenti. Oggi non c'è e va aggiunto, così la tendina ha una voce anche per chi non ha
+    modelli suoi.
+- In quest'ordine:
+  1. il modello **predefinito** dello stabilimento (`IsDefault`, `:23`), se c'è. L'indice ne permette uno per canale: se
+     fossero di più, qui va quello modificato per ultimo e gli altri stanno al punto 3;
+  2. `Default`;
+  3. gli altri per titolo, con l'ordinamento naturale (`NaturalSort.Collation`,
+     `BuildingBlocks.Infrastructure/Persistence/NaturalSort.cs:9`), e poi per id.
+- La **prima voce** è quella che il popup sceglie all'apertura: per questo l'ordine conta e non serve un campo in più.
+
+### Richiesta
+
+`POST /api/notification/templates/summary-template-combobox` senza corpo e senza parametri.
+
+### Risposta
+
+200 con un array, senza un oggetto che lo contiene. Uno stabilimento senza modelli suoi ha solo `Default`.
+
+```json
+[
+  { "id": "6a4f1c30-2d5b-4e7a-9c1d-3e5f7a9b1c01", "value": "Default" },
+  { "id": "6a4f1c30-2d5b-4e7a-9c1d-3e5f7a9b1c02", "value": "Codice prenotazione" },
+  { "id": "6a4f1c30-2d5b-4e7a-9c1d-3e5f7a9b1c03", "value": "Preventivo" },
+  { "id": "6a4f1c30-2d5b-4e7a-9c1d-3e5f7a9b1c04", "value": "Riepilogo 1" }
+]
+```
+
+| Campo | Tipo | Regola |
+|---|---|---|
+| `id` | string (UUID) | `PublicId` del modello |
+| `value` | string | Il titolo (`Title`) così come è salvato, uguale in tutte le lingue; al massimo 160 caratteri |
+
+### Errori
+
+| Stato | Codice | Quando |
+|---|---|---|
+| 401 | `auth.unauthenticated` | Senza token valido |
+| 403 | `auth.forbidden` | Senza `bookings.read` |
+| 403 | `notification.property_required` | Token senza stabilimento |
+
+## 11. GET `/api/notification/templates/summary-templates`
+
+### Cosa ci serve
+
+- "Imposta modelli" del popup "Invia riepilogo prenotazione": la lista dei modelli dello stabilimento, con sotto un
+  form solo per crearne uno o modificarne uno della lista. Le API sono cinque, dalla sezione 11 alla 15. Il frontend
+  rilegge la lista dopo ogni salvataggio ed eliminazione.
+- Queste regole valgono per **tutte e cinque**:
+  - i modelli sono gli stessi della tendina (sezione 10): `TemplateKind` `ReservationSummary`, `IsActive` `true`, non
+    eliminati, di qualunque canale e lingua, ma **solo quelli dello stabilimento del token**. `Default`, il modello di
+    piattaforma, non c'è nella lista e nessuno lo cambia: con il suo id la risposta è 404, come per il modello di un
+    altro stabilimento;
+  - lo stabilimento è quello del token: il frontend non lo manda mai;
+  - la lettura vuole `bookings.read`, come la tendina; le altre quattro `catalog.settings`
+    (`Shared/Security/Permissions.cs:18`), come `Configurazione email`: il modello vale per tutto lo stabilimento;
+  - come le altre scritture del backend, vanno nel registro attività.
+- **Le parole che diventano dati.** Nel testo e nell'oggetto il gestore scrive queste 13 parole; nel messaggio spedito
+  al loro posto ci sarà il dato della prenotazione. Sono **fisse e in inglese, uguali in tutte le lingue dell'app**: non
+  si traducono mai. Sono quelle del vecchio gestionale, più due nuove:
+
+| Parola | Dato | Nei modelli importati |
+|---|---|---|
+| `@fullname` | Nome e cognome del cliente | sì |
+| `@location` | Le postazioni | sì |
+| `@date` | Le date della prenotazione | sì |
+| `@package` | I pacchetti | sì |
+| `@additionalitems` | Gli articoli aggiuntivi | sì |
+| `@barservices` | I servizi bar | nuova |
+| `@additionalservices` | I servizi | sì |
+| `@hourlyservices` | I servizi orari | nuova |
+| `@total` | Il prezzo totale | sì |
+| `@finalbalance` | Il saldo finale | sì |
+| `@deposit` | L'acconto | sì |
+| `@remainstobepaid` | Quanto resta da pagare | sì |
+| `@phonenumber` | Il telefono dello stabilimento | sì |
+
+- Nelle API ci sono sempre queste parole, in lettura e in scrittura. Nel database vanno i segnaposto `{{ … }}` del
+  progetto (`MessageTemplateConfiguration.cs:76`): li traduce il backend nei due sensi e tiene allineato
+  `PlaceholderKeysUsed` (`:86`). `PlaceholderKey` (`Module.Notification/Domain/Enums/PlaceholderKey.cs:8-17`) oggi ha 7
+  valori e non copre tutte e 13 le parole.
+  - Una parola vale solo se è intera: dopo non c'è una lettera o una cifra (`@dates` resta testo) e prima non c'è una
+    lettera o una cifra (`info@location.it` resta testo), a meno che lì finisca un'altra parola dell'elenco: alcuni
+    modelli importati le scrivono attaccate, per esempio `@additionalitems@additionalservices`.
+  - Maiuscole e minuscole non contano: `@Date` vale `@date`, e si rilegge `@date`.
+  - Ogni altra `@` è testo normale e resta com'è, senza errori.
+  - Per il resto un testo salvato e riletto è uguale a quello scritto, a capo compresi, tolti gli spazi all'inizio e
+    alla fine.
+- Il testo è semplice, senza HTML: il frontend lo mostra e lo rimanda come testo.
+
+### Richiesta
+
+`GET /api/notification/templates/summary-templates` senza parametri.
+
+### Risposta
+
+200 con un array, senza paginazione, per titolo con l'ordinamento naturale (`NaturalSort.Collation`) e poi per id. Senza
+modelli è `[]`.
+
+```json
+[
+  {
+    "idTemplate": "6a4f1c30-2d5b-4e7a-9c1d-3e5f7a9b1c03",
+    "title": "Preventivo",
+    "subject": "Il tuo preventivo",
+    "body": "Ciao @fullname,\necco il preventivo.\n\n@date\n\nTotale: @total",
+    "isDefault": true,
+    "version": "q1n0c5Vb2Zr8x7Kt"
+  }
+]
+```
+
+| Campo | Tipo | Regola |
+|---|---|---|
+| `idTemplate` | string (UUID) | `PublicId` del modello |
+| `title` | string | Il titolo, al massimo 160 caratteri |
+| `subject` | string o `null` | L'oggetto dell'email, al massimo 255 caratteri. `null` solo nei modelli importati che non ce l'hanno (18 su 59 nel database locale) |
+| `body` | string | Il testo, con le parole della tabella |
+| `isDefault` | boolean | `true` per il modello predefinito, al massimo uno |
+| `version` | string | Versione da rimandare in `If-Match` (sezione 13): solo di `title`, `subject` e `body` (`VersionTag.FromHash`), così cambiare il predefinito non la cambia |
+
+### Errori
+
+| Stato | Codice | Quando |
+|---|---|---|
+| 401 | `auth.unauthenticated` | Senza token valido |
+| 403 | `auth.forbidden` | Senza `bookings.read` |
+| 403 | `notification.property_required` | Token senza stabilimento |
+
+## 12. POST `/api/notification/templates/summary-templates`
+
+### Cosa ci serve
+
+- "Salva" di un modello nuovo. Nasce attivo, non predefinito, con `Channel` `Any`, perché lo stesso modello vale per
+  email, WhatsApp e stampa, e con la lingua di default della colonna.
+- Il titolo è unico fra i modelli della lista, di qualunque canale e lingua, senza distinguere maiuscole e minuscole né
+  gli spazi ai lati: la tendina mostra solo il titolo.
+
+### Richiesta
+
+```json
+{
+  "title": "Riepilogo 2",
+  "subject": "La tua prenotazione è confermata",
+  "body": "Ciao @fullname,\n\nLa tua prenotazione è confermata.\n\n@date"
+}
+```
+
+| Campo | Tipo | Regola |
+|---|---|---|
+| `title` | string | Obbligatorio, al massimo 160 caratteri |
+| `subject` | string | Obbligatorio, al massimo 255 caratteri: il modello serve anche per l'email |
+| `body` | string | Obbligatorio, al massimo 4000 caratteri (il più lungo di oggi ne ha 1785) |
+
+### Risposta
+
+201. Il frontend non legge il corpo.
+
+### Errori
+
+| Stato | Codice | Quando |
+|---|---|---|
+| 400 | `validation.failed` con `errors[]` | `validation.required` o `validation.max_length` (con `max`) su `title`, `subject`, `body` |
+| 409 | `notification.template_title_taken` (nuovo) | C'è già un modello con quel titolo |
+| 401 | `auth.unauthenticated` | Senza token valido |
+| 403 | `auth.forbidden` | Senza `catalog.settings` |
+| 403 | `notification.property_required` | Token senza stabilimento |
+
+## 13. PUT `/api/notification/templates/summary-templates/{id}`
+
+### Cosa ci serve
+
+- "Salva" di un modello aperto con la matita: cambia `title`, `subject` e `body`. Canale, lingua, allegati e predefinito
+  restano com'erano.
+- La versione letta va nell'header `If-Match` (`VersionHeaders.RequiredIfMatch`,
+  `BuildingBlocks.Infrastructure/Http/VersionHeaders.cs:13`).
+- Due stabilimenti hanno, nel database locale, due modelli importati con lo stesso titolo (uno per canale): il titolo si
+  controlla solo se è cambiato, altrimenti quei modelli non si potrebbero più salvare.
+
+### Richiesta
+
+La stessa della sezione 12, con l'header `If-Match: "q1n0c5Vb2Zr8x7Kt"`.
+
+### Risposta
+
+204 senza corpo.
+
+### Errori
+
+Quelli della sezione 12 e in più:
+
+| Stato | Codice | Quando |
+|---|---|---|
+| 404 | `notification.template_not_found` (nuovo) | Il modello non c'è fra quelli della lista |
+| 409 | `resource.version_conflict` | Nel frattempo i testi del modello sono cambiati |
+| 428 | `resource.precondition_required` | Senza `If-Match` |
+
+## 14. DELETE `/api/notification/templates/summary-templates/{id}`
+
+### Cosa ci serve
+
+- Il cestino della riga, dopo la conferma. L'eliminazione è logica (`DeletedAt`), come vuole la tabella.
+- Si elimina anche il modello predefinito e anche l'ultimo rimasto: lo stabilimento resta senza predefinito e la tendina
+  parte da `Default`.
+
+### Risposta
+
+204 senza corpo.
+
+### Errori
+
+404 `notification.template_not_found` se il modello non c'è fra quelli della lista; 401 e 403 come nella sezione 12.
+
+## 15. PUT `/api/notification/templates/default-summary-template`
+
+### Cosa ci serve
+
+- La casella "Imposta predefinito" di ogni riga, salvata al clic. Il predefinito è **uno solo per stabilimento**, di
+  qualunque canale: nella stessa transazione il nuovo diventa predefinito e tutti gli altri modelli del riepilogo non lo
+  sono più.
+- Con `idTemplate` `null` nessun modello è predefinito: il gestore ha tolto la spunta e la tendina parte da `Default`.
+  È voluto. La scheda della tabella dice il contrario ("non si può togliere l'ultimo default",
+  `shared documentation/backend/analisi-post/db/notification/notification_templates.md`, `is_default`), regola presa dai
+  report delle convenzioni: per il riepilogo prenotazione non vale.
+
+### Richiesta
+
+```json
+{ "idTemplate": "6a4f1c30-2d5b-4e7a-9c1d-3e5f7a9b1c03" }
+```
+
+### Risposta
+
+204 senza corpo, anche se il modello era già predefinito.
+
+### Errori
+
+404 `notification.template_not_found` se il modello non c'è fra quelli della lista; 401 e 403 come nella sezione 12.
 
 ## Esempio
 
@@ -592,6 +871,12 @@ Estratto della risposta di `GET /api/booking/reservations/{id}` (i campi che non
 - "Stampa" di "Cosa vuoi fare?" chiama la rotta della sezione 8 e mostra il PDF in una scheda nuova del browser, come
   "Stampa" della tabella Prenotazioni. La voce è spenta per le prenotazioni annullate o nel cestino. Finché la rotta non
   c'è, il frontend usa un PDF finto dei suoi mock e con il backend vero mostra l'errore.
+- "Invia riepilogo prenotazione" legge la tendina della sezione 10 a ogni apertura del popup e sceglie la prima voce. Il
+  testo del messaggio per ora lo scrive il frontend ed è lo stesso con ogni modello. Finché la tendina non c'è, il
+  frontend usa i suoi mock e con il backend vero mostra l'errore sotto la tendina.
+- "Imposta modelli", nello stesso popup, legge la lista della sezione 11 e usa le altre quattro. Tornando al messaggio
+  rilegge la tendina. Senza `catalog.settings` la lista si vede ma matita, cestino, casella e form sono spenti. Finché
+  le API non ci sono, il frontend usa i suoi mock e con il backend vero mostra l'errore con Riprova.
 
 ## Verifica
 
@@ -654,3 +939,29 @@ una prenotazione di Mario Rossi sulla postazione 12 della Fila 2 dal 4 al 5 giug
     sola. Con "Dividi conto" va nella prenotazione della sua postazione; "Rinnova prenotazione" copia solo la "Sdraio".
 21. Una prenotazione importata con un articolo senza postazione lo mostra in `lines[].additionals`, e dopo un
     salvataggio l'articolo c'è ancora.
+22. Con i modelli attivi del riepilogo "Riepilogo 1" (email), "Preventivo" (WhatsApp) e "Codice prenotazione" (email),
+    nessuno predefinito, `POST /api/notification/templates/summary-template-combobox` dà quattro `{ id, value }`:
+    `Default`, `Codice prenotazione`, `Preventivo`, `Riepilogo 1`. Con "Preventivo" predefinito l'ordine è
+    `Preventivo`, `Default`, `Codice prenotazione`, `Riepilogo 1`.
+23. Nella stessa tendina non ci sono mai i modelli non attivi, eliminati, di un altro tipo o di un altro stabilimento.
+    Uno stabilimento senza modelli riceve solo `Default`.
+24. Senza `bookings.read` la tendina dei modelli risponde 403 `auth.forbidden`, senza token valido 401
+    `auth.unauthenticated`, con un token senza stabilimento 403 `notification.property_required`.
+25. Con gli stessi tre modelli `GET /api/notification/templates/summary-templates` ne dà tre, nell'ordine `Codice
+    prenotazione`, `Preventivo`, `Riepilogo 1`, senza `Default` e senza quelli di un altro stabilimento, di un altro
+    tipo o eliminati. Un modello importato con `Ciao @fullname, @date` ha
+    lo stesso `body`.
+26. `POST` con `body` `Ciao @fullname,\n@barservices @additionalservices\nScrivi a info@lido.it` risponde 201 e la
+    lista ridà lo stesso testo. Lo stesso `POST` con `title` ` RIEPILOGO 1 ` risponde 409
+    `notification.template_title_taken`; senza `subject` 400 `validation.failed` con `validation.required` su
+    `subject`; con 161 caratteri in `title` `validation.max_length` con `max` 160.
+27. `PUT` di "Preventivo" con la sua versione e un testo nuovo risponde 204; ripetuto con la versione vecchia 409
+    `resource.version_conflict`, senza `If-Match` 428 `resource.precondition_required`. Dopo aver cambiato il
+    predefinito la versione letta prima vale ancora.
+28. `PUT /api/notification/templates/default-summary-template` con "Preventivo" (WhatsApp) e poi con "Riepilogo 1"
+    (email) lascia `isDefault` `true` solo su "Riepilogo 1", che è anche la prima voce della tendina. Con `idTemplate`
+    `null` nessuno è predefinito e la tendina parte da `Default`.
+29. `DELETE` di "Riepilogo 1" risponde 204, anche se è il predefinito, e il modello sparisce da lista e tendina;
+    ripetuto risponde 404 `notification.template_not_found`, come con l'id di `Default` o di un altro stabilimento.
+30. Con `bookings.read` e senza `catalog.settings` la lista risponde 200 e le altre quattro 403 `auth.forbidden`; senza
+    token valido tutte 401 `auth.unauthenticated`, con un token senza stabilimento 403 `notification.property_required`.

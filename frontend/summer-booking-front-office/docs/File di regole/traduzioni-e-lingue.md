@@ -70,6 +70,17 @@ Regole per i testi tradotti, le 7 lingue, l'arabo da destra a sinistra, le chiav
   `app-filled-number-field` applica `dir="ltr"` solo all'input, che in arabo resta allineato a destra come gli altri
   campi.
 
+## Parole fisse riconosciute dal backend
+
+- Una parola che l'utente scrive in un testo e che il backend riconosce (es. `@fullname` nei modelli del riepilogo
+  prenotazione) è una costante, in **inglese** e uguale in tutte le lingue: non si traduce e non sta nei file delle
+  traduzioni. Si traduce solo la spiegazione accanto.
+- Le parole stanno in un solo punto del codice (es. `SUMMARY_TEMPLATE_PLACEHOLDERS`) e identiche nella richiesta al
+  backend.
+- Dove si mostrano hanno `dir="ltr"`. Il campo in cui si scrivono usa `[isAutoDirection]="true"` di
+  `app-filled-text-field` e `app-filled-textarea`: il verso è quello di ciò che si scrive, così in arabo si legge
+  `@date` e non `date@`. Dentro una frase in arabo la `@` resta dal lato da cui si comincia a leggere, a destra.
+
 ## Chiavi di traduzione
 
 - Tutte minuscole, annidate per significato (`home.hero.title`), con le parole composte separate da `_` (`full_day`,

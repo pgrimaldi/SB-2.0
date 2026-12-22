@@ -39,9 +39,8 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
   conto è attivo solo con almeno due postazioni diverse (`lines[].spotId`; il backend ne vuole due, 422
   `booking.split_needs_two_spots`), con `bookings.write` e per le prenotazioni non annullate né nel cestino. Storico è
   attivo con almeno una postazione e con `bookings.list`. Invia pagamento è attivo con `payments.links`, se resta
-  qualcosa da pagare (`amounts.balanceDue`) e per le prenotazioni non annullate né nel cestino. Stampa è attiva per
-  le prenotazioni non annullate né nel cestino. Invia riepilogo prenotazione per ora chiude soltanto il menu, finché non
-  viene collegata.
+  qualcosa da pagare (`amounts.balanceDue`) e per le prenotazioni non annullate né nel cestino. Invia riepilogo
+  prenotazione e Stampa sono attive per le prenotazioni non annullate né nel cestino.
 - Colonna di sinistra:
   - Informazioni cliente (`app-reservation-customer-box`): matita, Marketing (spuntata solo con `marketingConsent`
     `granted`), Nome e cognome, Cellulare (prefisso e numero), Email; Utente generico (acceso senza `customer`),
@@ -162,6 +161,52 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
   si trova con la ricerca di Prenotazioni.
 - La voce è sempre attiva, anche per le prenotazioni annullate o nel cestino.
 
+## Invia riepilogo prenotazione
+
+- Apre il popup omonimo (`app-reservation-send-summary-popup`, testi `send_summary_popup`) con il messaggio per il
+  cliente, scritto nella lingua dell'app. Non c'è un'API per il messaggio: lo compone il frontend
+  (`summaryMessageOf` in `summary-message.ts`) con la prenotazione letta e i dati dello stabilimento, gli stessi di
+  "Stampa preconto", letti una volta sola. Se la lettura fallisce compare `app-read-error-popup` con Riprova.
+- Il messaggio "Default" è quello del mockup: saluto con il nome dello stabilimento, Dal e al, postazioni, pacchetti
+  (uno per postazione), importi, telefono, nome e indirizzo dello stabilimento.
+  - Totale è il prezzo prima di sconti e incrementi (`amounts.subtotal`), Saldo finale quello dopo (`amounts.total`),
+    come nel Riepilogo della pagina. Alcune prenotazioni importate hanno `subtotal` 0: Totale è allora il saldo finale.
+  - Quello che manca non lascia righe vuote: senza postazioni, pacchetti o telefono dello stabilimento la loro parte non
+    c'è, e chi non vede gli importi (`amounts` null) ha il messaggio senza importi.
+- Vale la prenotazione salvata: con modifiche non salvate una riga lo dice.
+- Stampa usa la stampa del browser, come "Stampa preconto": sulla carta resta solo il messaggio.
+- Invia Whatsapp apre in una nuova scheda la chat del cliente (`https://wa.me/<numero>?text=…`, `whatsappUrlOf`) con il
+  messaggio già scritto e il grassetto di WhatsApp (`*…*`): lo invia il gestore. Il numero è prefisso e cellulare, solo
+  cifre; un cellulare salvato con il suo prefisso (`+` o `00`, come alcuni importati) resta com'è. Sotto le 7 o sopra le
+  15 cifre non è un numero di telefono: il bottone è spento e una riga lo dice.
+- La tendina dei modelli legge `POST /api/notification/templates/summary-template-combobox`
+  (`NotificationService.summaryTemplateCombobox`, `DropdownList`) a ogni apertura del popup e parte dalla prima voce: il
+  modello predefinito dello stabilimento o "Default", quello di Summer Booking. È chiesta al collega (sezione 10 di
+  `Dettaglio prenotazione - Frontend requests.md`): fino ad allora, con il backend vero, sotto c'è l'errore.
+- Per ora il testo è sempre quello "Default" del frontend, qualunque modello si scelga. Invia email è acceso ma il clic
+  non fa ancora niente: cosa deve fare, come Stampa e Invia Whatsapp, lo decide il committente. Vedi `docs/TODO.md`.
+
+### Imposta modelli
+
+- Il bottone cambia la schermata dello stesso popup (`app-reservation-summary-templates`, testi `summary_templates`): in
+  alto la lista dei modelli dello stabilimento, sotto un form solo, per un modello nuovo o per quello della matita. La
+  sua riga è evidenziata e al posto della matita ha "Annulla" (`ReservationDetail_CancelEdit.svg`), che svuota il form;
+  intanto le altre righe non hanno la matita. La freccia torna al messaggio e rilegge la tendina.
+- Le cinque API sono in `NotificationService` (`summaryTemplates`, `addSummaryTemplate`, `updateSummaryTemplate`,
+  `deleteSummaryTemplate`, `setDefaultSummaryTemplate`), chieste al collega nelle sezioni da 11 a 15 di `Dettaglio
+  prenotazione - Frontend requests.md`: fino ad allora, con il backend vero, la lista mostra l'errore con Riprova.
+- "Default", il modello di Summer Booking, non è nella lista: non si cambia e non si elimina.
+- Titolo (160 caratteri), Oggetto (255) e Testo (4000) sono obbligatori. Il testo è semplice: le 13 parole elencate
+  sotto il campo (`SUMMARY_TEMPLATE_PLACEHOLDERS`, per esempio `@fullname`) diventano i dati della prenotazione
+  quando il messaggio si compone, e sono uguali in tutte le lingue. Ogni altra `@` resta testo.
+- Dopo Salva si resta lì: il form si svuota, la lista si rilegge e compare "Modello salvato con successo". Il titolo già
+  usato va sotto il campo; se intanto un altro utente ha cambiato il modello (`If-Match`) compare l'avviso e la lista si
+  rilegge.
+- "Imposta predefinito" si salva al clic, uno alla volta; togliendo la spunta non ce n'è nessuno e la tendina parte da
+  "Default". Se nel form c'è un altro modello, i campi si svuotano. Il cestino chiede conferma.
+- Matita, "Imposta predefinito" di un altro modello, freccia, X e Annulla chiedono prima di perdere un testo non
+  salvato. Senza `catalog.settings` la lista si vede ma non si cambia niente.
+
 ## Invia pagamento
 
 - Apre "Invia il link di pagamento" (`app-reservation-payment-link-popup`, testi `payment_link_popup`), con cui il
@@ -203,9 +248,9 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
   prenotazioni annullate o nel cestino. Non c'entrano con "Stampa" di "Cosa vuoi fare?", che stampa il riepilogo.
 - Il backend non ha un'API per nessuno dei due documenti: il foglio lo compone il frontend con quello che ha già.
   - Nome, indirizzo, telefono ed email dello stabilimento: `GET
-    /api/catalog/property-info/bathhouse-configuration-general` (permesso `catalog.read`), letta al primo dei due popup,
-    con lo spinner sul bottone, e poi tenuta finché la pagina resta aperta. Se fallisce compare `app-read-error-popup`
-    con Riprova.
+    /api/catalog/property-info/bathhouse-configuration-general` (permesso `catalog.read`), letta al primo popup che la
+    mostra (questi due o "Invia riepilogo prenotazione"), con lo spinner sul bottone, e poi tenuta finché la pagina
+    resta aperta. Se fallisce compare `app-read-error-popup` con Riprova.
   - Le righe (`printContentOf` in `print-content.ts`): Pacchetto con gli aggiuntivi (con più postazioni ogni pacchetto
     dice la sua), Servizi e Spese extra (`extras`), ognuna solo se c'è; poi Sconto (codice e manuale), Incremento e
     Adeguamento prezzo, quello che manca per arrivare a `amounts.total` (un prezzo applicato, un conto diviso o i totali

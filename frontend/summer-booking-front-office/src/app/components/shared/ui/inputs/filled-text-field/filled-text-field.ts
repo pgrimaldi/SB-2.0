@@ -41,6 +41,8 @@ export class FilledTextField {
   readonly isCodeField = input(false);
   /** Digits only, e.g. a code sent by email: numeric keypad on phones and left-to-right content. */
   readonly isDigitsField = input(false);
+  /** The direction is the one of what is written, and not the one of the page. */
+  readonly isAutoDirection = input(false);
   readonly name = input<string>();
   readonly placeholder = input<string>();
   /** Browser autofill hint, e.g. `given-name`, `email`, `tel`. */

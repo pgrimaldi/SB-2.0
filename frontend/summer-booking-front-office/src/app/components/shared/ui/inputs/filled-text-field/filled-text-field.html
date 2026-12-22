@@ -15,7 +15,7 @@
   subscriptSizing="dynamic"
   [class.filled__text__field__invalid]="!!error()"
   [class.filled__text__field__locked]="readonly() || disabled()"
-  [class.filled__text__field__left__to__right]="isPhoneField() || isCodeField()"
+  [class.filled__text__field__own__direction]="isPhoneField() || isCodeField() || isAutoDirection()"
 >
   <!-- One @if around the span alone, or Material would not place it before the text. -->
   @if (icons().list[2]; as icon) {
@@ -34,7 +34,9 @@
     [readonly]="readonly()"
     [disabled]="disabled()"
     [type]="inputType()"
-    [attr.dir]="isPhoneField() || isCodeField() || isDigitsField() ? 'ltr' : null"
+    [attr.dir]="
+      isPhoneField() || isCodeField() || isDigitsField() ? 'ltr' : isAutoDirection() ? 'auto' : null
+    "
     [attr.inputmode]="isDigitsField() ? 'numeric' : null"
     [id]="id"
     [value]="value() ?? ''"
