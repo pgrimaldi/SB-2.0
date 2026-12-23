@@ -2,6 +2,9 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { environment } from '../../../../environments/environment';
+import { QuoteRequest } from '../../../entities/bookings/quote-request';
+import { QuoteSpotRequest } from '../../../entities/bookings/quote-spot-request';
+import { QuoteLineKind } from '../../../entities/enums/quote-line-kind';
 import { HttpMethod } from '../../../entities/enums/http-method';
 import { Page, PageRequest } from '../../../entities/pagination/page';
 import { AdditionalItem } from '../../../entities/settings/catalog/additional-item';
@@ -99,6 +102,47 @@ describe('PriceListService', () => {
     expect(call.request.body).toBeNull();
     call.flush([{ id: 'k1', value: 'Ombrellone e 2 lettini' }]);
     expect(answer).toEqual([{ id: 'k1', value: 'Ombrellone e 2 lettini' }]);
+    controller.verify();
+  });
+
+  it('should ask the price of the spots of a booking with the days as the backend writes them', () => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    const priceLists = TestBed.inject(PriceListService);
+    const controller = TestBed.inject(HttpTestingController);
+    const FROM = '2026-07-14T00:00:00.000Z';
+    const line = { kind: QuoteLineKind.Package, refId: 'p1', spotId: 's1', amount: 90 };
+    let answer: unknown;
+
+    priceLists
+      .quote({
+        ...new QuoteRequest(),
+        from: FROM,
+        to: FROM,
+        spots: [
+          {
+            ...new QuoteSpotRequest(),
+            absences: [FROM],
+            additionals: [{ priceListId: 'a1', quantity: 2, dates: [FROM] }],
+          },
+        ],
+      })
+      .subscribe((read) => (answer = read));
+
+    const call = controller.expectOne(`${environment.apiBaseUrl}/catalog/quotes`);
+    expect(call.request.body).toMatchObject({
+      from: '2026-07-14',
+      to: '2026-07-14',
+      spots: [{ absences: ['2026-07-14'], additionals: [{ dates: ['2026-07-14'] }] }],
+    });
+    call.flush({
+      lines: [{ ...line, description: 'Ombrellone' }],
+      subtotal: 90,
+      discount: { code: 'ESTATE', amount: 9 },
+      total: 81,
+    });
+    expect(answer).toEqual({ lines: [line], subtotal: 90, discountAmount: 9 });
     controller.verify();
   });
 

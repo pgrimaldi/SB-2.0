@@ -47,9 +47,11 @@ describe('ReservationsService', () => {
         ids: ['b1', 'b2'],
         refund: false,
         voidReceipts: false,
-        voucherPercentage: 10,
-        voucherEmails: null,
+        isVoucher: true,
+        voucherPercentageValue: 10,
         idVoucher: null,
+        voucherReservationIds: null,
+        voucherEmails: null,
       })
       .subscribe();
 
@@ -58,9 +60,11 @@ describe('ReservationsService', () => {
       ids: ['b1', 'b2'],
       refund: false,
       voidReceipts: false,
-      voucherPercentage: 10,
-      voucherEmails: null,
+      isVoucher: true,
+      voucherPercentageValue: 10,
       idVoucher: null,
+      voucherReservationIds: null,
+      voucherEmails: null,
     });
     controller.verify();
   });

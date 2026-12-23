@@ -81,11 +81,21 @@
         [text]="'management.bookings.reservation_detail.spot.package' | translate"
         [pathIcon]="packageIcon"
       />
-      <app-filled-select
-        [placeholder]="'management.bookings.reservation_detail.summary.choose' | translate"
-        [formField]="spot().priceListId"
-        [options]="packageOptions()"
-      />
+      @if (isAgreementPackage()) {
+        <app-filled-text-field
+          [readonly]="true"
+          [isAutoDirection]="true"
+          [value]="line().packageName"
+        />
+      } @else {
+        <app-filled-select
+          [placeholder]="'management.bookings.reservation_detail.summary.choose' | translate"
+          [formField]="spot().priceListId"
+          [options]="packageChoices()"
+          [error]="packageError()"
+          (openRequest)="packageOpenRequest.emit()"
+        />
+      }
     </div>
 
     @if (line().additionals.length) {

@@ -10,6 +10,7 @@ import { AuthBehaviour, STRIPE_CONNECT_STATE_KEY } from '../../../behaviours/aut
 import { PermissionBehaviour } from '../../../behaviours/auth/permission.behaviour';
 import { OnlineBookingOptionsPanel } from '../../../components/management/settings/online-booking-configuration/online-booking-options-panel/online-booking-options-panel';
 import { OnlineBookingServicesOptionsPopup } from '../../../components/management/settings/online-booking-configuration/online-booking-services-options-popup/online-booking-services-options-popup';
+import { Permission } from '../../../entities/auth/permission';
 import { ApiErrorCode } from '../../../entities/errors/api-error-codes';
 import { OnlineSettingsService } from '../../../services/api/catalog/online-settings.service';
 import { PaymentService } from '../../../services/api/payment/payment.service';
@@ -18,7 +19,7 @@ import { OnlineBookingConfiguration } from './online-booking-configuration';
 describe('OnlineBookingConfiguration', () => {
   const setup = async (
     propertySlug: () => Observable<string | null> = () => of('lido-demo'),
-    isReadOnly = false,
+    denied: readonly Permission[] = [],
   ) => {
     const copy = vi.fn(() => true);
     const stripeInformation = vi.fn(() => of('acct_1'));
@@ -31,7 +32,10 @@ describe('OnlineBookingConfiguration', () => {
         { provide: AuthBehaviour, useValue: { user: signal({ propertyId: 'p1' }) } },
         { provide: OnlineSettingsService, useValue: { propertySlug } },
         { provide: PaymentService, useValue: { stripeInformation } },
-        { provide: PermissionBehaviour, useValue: { isDenied: () => signal(isReadOnly) } },
+        {
+          provide: PermissionBehaviour,
+          useValue: { isDenied: (permission: Permission) => signal(denied.includes(permission)) },
+        },
         { provide: Clipboard, useValue: { copy } },
       ],
     });
@@ -109,8 +113,19 @@ describe('OnlineBookingConfiguration', () => {
     expect(page['isStripeBlocked']()).toBe(true);
   });
 
+  it('should let only who has the permission of Stripe connect the account', async () => {
+    const isOff = ({ fixture }: Awaited<ReturnType<typeof setup>>) =>
+      (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
+        '.online__booking__configuration__stripe button',
+      )!.disabled;
+    expect(isOff(await setup(undefined, [Permission.PaymentsStripe]))).toBe(true);
+
+    TestBed.resetTestingModule();
+    expect(isOff(await setup())).toBe(false);
+  });
+
   it('should read the Stripe account only for who may change the page, without notices for the others', async () => {
-    const reader = await setup(undefined, true);
+    const reader = await setup(undefined, [Permission.CatalogSettings]);
     expect(reader.stripeInformation).not.toHaveBeenCalled();
     expect(reader.page['isStripeConnected']()).toBe(true);
 

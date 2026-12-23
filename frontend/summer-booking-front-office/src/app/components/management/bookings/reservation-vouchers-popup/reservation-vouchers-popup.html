@@ -5,16 +5,14 @@
       {{ (rows().length === 1 ? key + '.one' : key + '.many') | translate }}
     </h2>
     <ul class="reservation__vouchers__popup__list">
-      @for (voucher of rows(); track voucher.code) {
+      @for (voucher of rows(); track voucher.reservationId) {
         <li>
           @if (rows().length > 1) {
             <span class="reservation__vouchers__popup__booking">{{ voucher.label }}</span>
           }
           <span>
             @for (
-              part of partsOf(
-                (voucher.emailSent ? key + '.sent' : key + '.not_sent') | translate: voucher.params
-              );
+              part of partsOf(key + '.' + voucher.text | translate: voucher.params);
               track $index
             ) {
               @if (part.isBold) {

@@ -9,7 +9,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import {
   FormField,
   MAX_LENGTH,
@@ -31,6 +31,7 @@ import { DateAdapter } from '@angular/material/core';
 import {
   Observable,
   Subscription,
+  catchError,
   concatMap,
   firstValueFrom,
   forkJoin,
@@ -38,7 +39,9 @@ import {
   last,
   map,
   of,
+  switchMap,
   tap,
+  timer,
 } from 'rxjs';
 import { AuthBehaviour } from '../../../../behaviours/auth/auth.behaviour';
 import { PermissionBehaviour } from '../../../../behaviours/auth/permission.behaviour';
@@ -64,12 +67,18 @@ import { ReservationDiscountCodePopup } from '../../../../components/management/
 import { ReservationManualDiscountPopup } from '../../../../components/management/bookings/reservation-detail/reservation-manual-discount-popup/reservation-manual-discount-popup';
 import { ReservationSurchargePopup } from '../../../../components/management/bookings/reservation-detail/reservation-surcharge-popup/reservation-surcharge-popup';
 import { ReservationEntrancesPopup } from '../../../../components/management/bookings/reservation-detail/reservation-entrances-popup/reservation-entrances-popup';
+import {
+  EstimateState,
+  estimatedReservationOf,
+  priceChangeOf,
+} from '../../../../components/management/bookings/reservation-detail/reservation-estimate';
 import { reservationFormatsOf } from '../../../../components/management/bookings/reservation-detail/reservation-formats';
 import { ReservationPaymentLinkPopup } from '../../../../components/management/bookings/reservation-detail/reservation-payment-link-popup/reservation-payment-link-popup';
 import { ReservationPayments } from '../../../../components/management/bookings/reservation-detail/reservation-payments/reservation-payments';
 import {
   NO_AGREEMENT,
   ReservationSpotBox,
+  agreementPriceListOf,
 } from '../../../../components/management/bookings/reservation-detail/reservation-spot-box/reservation-spot-box';
 import { ReservationPrintPopup } from '../../../../components/management/bookings/reservation-detail/reservation-print-popup/reservation-print-popup';
 import { ReservationSendSummaryPopup } from '../../../../components/management/bookings/reservation-detail/reservation-send-summary-popup/reservation-send-summary-popup';
@@ -83,7 +92,11 @@ import {
 } from '../../../../components/management/map-spots-popup/map-spots-popup';
 import { ReadErrorPopup } from '../../../../components/management/read-error-popup/read-error-popup';
 import { VersionConflictPopup } from '../../../../components/management/version-conflict-popup/version-conflict-popup';
-import { comparableJson, trimmedText } from '../../../../components/shared/forms/text-comparison';
+import {
+  comparableJson,
+  sameText,
+  trimmedText,
+} from '../../../../components/shared/forms/text-comparison';
 import {
   emailAddress,
   phoneNumber,
@@ -113,6 +126,8 @@ import { NO_VALUE } from '../../../../components/shared/ui/texts/no-value';
 import { SectionTitle } from '../../../../components/shared/ui/titles/section-title/section-title';
 import { Permission } from '../../../../entities/auth/permission';
 import { SpotStay } from '../../../../entities/beachmap/spot-stay';
+import { Quote } from '../../../../entities/bookings/quote';
+import { QuoteRequest } from '../../../../entities/bookings/quote-request';
 import { Reservation } from '../../../../entities/bookings/reservation';
 import { ReservationAdjustment } from '../../../../entities/bookings/reservation-adjustment';
 import { ReservationDetailAmounts } from '../../../../entities/bookings/reservation-detail-amounts';
@@ -148,6 +163,7 @@ import { PHONE_MAX_LENGTH } from '../../../../entities/settings/user-management/
 import { BulkResult } from '../../../../entities/shared/bulk-result';
 import { MAX_EMAIL_LENGTH } from '../../../../entities/shared/email-address';
 import { ReservationsService } from '../../../../services/api/booking/reservations.service';
+import { PriceListService } from '../../../../services/api/catalog/price-list.service';
 import { CatalogService } from '../../../../services/api/catalog/catalog.service';
 import { toApiProblem } from '../../../../services/api/errors/to-api-problem';
 import { onlyFieldsOf } from '../../../../services/api/only-fields-of';
@@ -210,6 +226,17 @@ const LEAVE_TEXTS: Readonly<
     saveAndLeave: 'management.bookings.reservation_detail.save_and_back_to_map',
   },
 };
+
+/** The prices are asked when the changes stop for this long. */
+export const QUOTE_DEBOUNCE = 400;
+/**
+ * The quote refuses a discount code used up, also by this very booking, which Salva would accept; and
+ * who saves a booking may not be allowed to read the price list.
+ */
+const NO_ESTIMATE_CODES: readonly string[] = [
+  ApiErrorCode.PricingDiscountNotValid,
+  ApiErrorCode.AuthForbidden,
+];
 
 /** The errors of the customer come named as in the request (`customer.email`). */
 const CUSTOMER_FIELD = /^customer\./;
@@ -311,6 +338,7 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
   private readonly router = inject(Router);
   private readonly reservations = inject(ReservationsService);
   private readonly catalog = inject(CatalogService);
+  private readonly priceLists = inject(PriceListService);
   private readonly fileDownload = inject(FileDownloadBehaviour);
   private readonly errorText = inject(ErrorTextBehaviour);
   private readonly validationText = inject(ValidationTextBehaviour);
@@ -369,6 +397,13 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
   );
   protected readonly agreementOptions = computed<readonly SelectOption[]>(() =>
     this.agreementPartners.items().map((partner) => ({ value: partner.id, label: partner.value })),
+  );
+  protected readonly packages = new DropdownList(
+    () => this.priceLists.packageCombobox(),
+    this.errorText,
+  );
+  protected readonly packageOptions = computed<readonly SelectOption[]>(() =>
+    this.packages.items().map((item) => ({ value: item.id, label: item.value })),
   );
 
   /** Check-in or check-out on its way: the spinner on "Cosa vuoi fare?", the form and Salva wait. */
@@ -536,9 +571,9 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
     return idReservation === null ? [] : [idReservation];
   });
   /** With something paid the popup offers the refund or a voucher. */
-  protected readonly hasPaymentToCancel = computed(() => {
+  protected readonly idPaidBookingsToCancel = computed(() => {
     const paymentStatus = this.reservation()?.paymentStatus;
-    return !!paymentStatus && paymentStatus !== PaymentStatus.Unpaid;
+    return paymentStatus && paymentStatus !== PaymentStatus.Unpaid ? this.idBookingsToCancel() : [];
   });
   /** [X, warning]. */
   protected readonly alertIcons = [
@@ -652,18 +687,84 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
     const { from, to } = spots.at(0) ?? {};
     return this.isNew() && from && to ? { from, to, dayPart: dayPart ?? DayPart.FullDay } : null;
   });
-  /** A new booking has nothing saved to sum up: its days are those of the form. */
-  protected readonly newSummary = computed<Reservation | null>(() => {
+  private readonly priceChange = computed(() => {
     const reservation = this.reservation();
-    if (!reservation || !this.isNew()) {
-      return null;
-    }
-    const lines = reservation.lines.map((line, index) => {
-      const { from = null, to = null } = this.draft().spots.at(index) ?? {};
-      return { ...line, from, to };
-    });
-    return { ...reservation, from: lines[0].from, to: lines[0].to, lines };
+    return (
+      reservation &&
+      priceChangeOf(
+        reservation,
+        this.requestOf(reservation, draftOf(reservation)),
+        this.requestOf(reservation, this.draft()),
+      )
+    );
   });
+  /** Only what changes the price asks for it again. */
+  private readonly quoteRequests = computed<readonly QuoteRequest[]>(
+    () =>
+      (!this.isAmountsDenied() &&
+        this.detailForm.spots().valid() &&
+        this.priceChange()?.requests) ||
+      [],
+    { equal: (one, other) => comparableJson(one) === comparableJson(other) },
+  );
+  private readonly quotesRead = toSignal(
+    toObservable(this.quoteRequests).pipe(
+      switchMap((requests) =>
+        requests.length
+          ? timer(QUOTE_DEBOUNCE).pipe(
+              switchMap(() => this.quotesOf(requests)),
+              map((quotes) => ({ requests, quotes, problem: null })),
+              catchError((error: unknown) =>
+                of({ requests, quotes: null, problem: toApiProblem(error) }),
+              ),
+            )
+          : of(null),
+      ),
+    ),
+    { initialValue: null },
+  );
+  /** The answer to what the form asks now; `null` while it is on its way. */
+  private readonly quoteAnswer = computed(() => {
+    const read = this.quotesRead();
+    return read?.requests === this.quoteRequests() ? read : null;
+  });
+  /** The booking with the changes of the form and what they would cost, before Salva. */
+  protected readonly summary = computed(() => {
+    const reservation = this.reservation();
+    const priceChange = this.priceChange();
+    return (
+      reservation &&
+      priceChange &&
+      estimatedReservationOf(
+        reservation,
+        { ...priceChange, requests: this.quoteRequests() },
+        this.quoteAnswer()?.quotes ?? null,
+        this.packageOptions(),
+      )
+    );
+  });
+  protected readonly estimate = computed<EstimateState | null>(() => {
+    if (!this.quoteRequests().length) {
+      const priceChange = this.priceChange();
+      return !this.isAmountsDenied() &&
+        priceChange?.isUncertain &&
+        !priceChange.repriced.includes(true)
+        ? EstimateState.Unavailable
+        : null;
+    }
+    const answer = this.quoteAnswer();
+    return !answer
+      ? EstimateState.Pending
+      : answer.quotes
+        ? EstimateState.Ready
+        : EstimateState.Unavailable;
+  });
+  protected readonly estimateErrorMessage = this.errorText.message(
+    computed(() => {
+      const problem = this.quoteAnswer()?.problem ?? null;
+      return problem && this.isKnownAfterSave(problem) ? null : problem;
+    }),
+  );
 
   /** The moves of the booking under the spot they brought the days to. */
   protected readonly movesByLine = computed(() => {
@@ -724,7 +825,10 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
     });
     effect(() => {
       if (this.idProperty() !== null) {
-        untracked(() => this.agreementPartners.load());
+        untracked(() => {
+          this.agreementPartners.load();
+          this.packages.load();
+        });
       }
     });
   }
@@ -735,6 +839,7 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
     this.sendingSummary?.unsubscribe();
     this.unsaved.unwatch(this);
     this.agreementPartners.destroy();
+    this.packages.destroy();
   }
 
   hasUnsavedChanges(): boolean {
@@ -1315,6 +1420,36 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
     this.reservation.set(reservation);
   }
 
+  /** The answers to `requests`, also for their errors; none when only Salva knows the price. */
+  private quotesOf(requests: readonly QuoteRequest[]): Observable<Quote[] | null> {
+    const { repeatedPackages: packages = [], isUncertain = false } = this.priceChange() ?? {};
+    return forkJoin([
+      forkJoin(requests.map((request) => this.priceLists.quote(request))),
+      packages.length
+        ? forkJoin(packages.map((id) => this.priceLists.selectedPackage(id)))
+        : of([]),
+    ]).pipe(
+      map(([quotes, read]) =>
+        isUncertain || read.some(({ isCumulative }) => isCumulative) ? null : quotes,
+      ),
+    );
+  }
+
+  /** Salva also accepts the online only packages and additionals the booking already has. */
+  private isKnownAfterSave({ code, args }: ApiProblem): boolean {
+    if (code !== ApiErrorCode.PricingPackageOnlineOnly) {
+      return NO_ESTIMATE_CODES.includes(code);
+    }
+    const kept = this.reservation()?.lines.map(({ priceListId }) => priceListId) ?? [];
+    const chosen = this.priceChange()?.after.spots.filter(
+      ({ priceListId }) => !kept.includes(priceListId),
+    );
+    const refused = String(args?.['priceListName'] ?? '');
+    return !chosen?.some(({ priceListId }) =>
+      sameText(this.packageOptions().find(({ value }) => value === priceListId)?.label, refused),
+    );
+  }
+
   /**
    * The whole booking as read, with the changes of the form. Check-in, check-out, Pagato, payment
    * method, marketing consent and Giornaliero are not in this request; services and tables are left
@@ -1446,7 +1581,7 @@ function spotInputOf(
 ): ReservationSpotInput {
   const agreementPartnerId = spot.agreementPartnerId || null;
   const isSamePartner = agreementPartnerId === line.agreementPartnerId;
-  const agreementPriceListId = isSamePartner ? line.agreementPriceListId : null;
+  const agreementPriceListId = agreementPriceListOf(line, agreementPartnerId);
   return {
     spotId: line.spotId,
     from: spot.from,

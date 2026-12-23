@@ -15,6 +15,8 @@ import { PermissionBehaviour } from '../../../../behaviours/auth/permission.beha
 import { FileDownloadBehaviour } from '../../../../behaviours/files/file-download.behaviour';
 import { Permission } from '../../../../entities/auth/permission';
 import { MapSpot } from '../../../../entities/configuration/map-spot';
+import { Quote } from '../../../../entities/bookings/quote';
+import { QuoteRequest } from '../../../../entities/bookings/quote-request';
 import { Reservation } from '../../../../entities/bookings/reservation';
 import { ReservationDetailAdditional } from '../../../../entities/bookings/reservation-detail-additional';
 import { ReservationDetailAmounts } from '../../../../entities/bookings/reservation-detail-amounts';
@@ -30,6 +32,7 @@ import { ReservationDetailOrigin } from '../../../../entities/enums/reservation-
 import { PaymentMode } from '../../../../entities/enums/payment-mode';
 import { PaymentStatus } from '../../../../entities/enums/payment-status';
 import { ReservationStatus } from '../../../../entities/enums/reservation-status';
+import { QuoteLineKind } from '../../../../entities/enums/quote-line-kind';
 import { SplitMode } from '../../../../entities/enums/split-mode';
 import { ApiErrorCode } from '../../../../entities/errors/api-error-codes';
 import { CancellationVoucher } from '../../../../entities/bookings/cancellation-voucher';
@@ -43,6 +46,8 @@ import { BookingMapService } from '../../../../services/api/booking/booking-map.
 import { ReservationsService } from '../../../../services/api/booking/reservations.service';
 import { CatalogService } from '../../../../services/api/catalog/catalog.service';
 import { MapService } from '../../../../services/api/catalog/map.service';
+import { PackageSelectedItem } from '../../../../entities/settings/catalog/package-selected-item';
+import { PriceListService } from '../../../../services/api/catalog/price-list.service';
 import { NotificationService } from '../../../../services/api/notification/notification.service';
 import {
   NEW_RESERVATION,
@@ -50,7 +55,7 @@ import {
   RESERVATION_ORIGIN_STATE,
   RESERVATION_SOURCE_STATE,
 } from '../../bookings-pages';
-import { ReservationDetail } from './reservation-detail';
+import { QUOTE_DEBOUNCE, ReservationDetail } from './reservation-detail';
 
 const ID_RESERVATION = 'r1';
 const FROM = '2026-07-14T00:00:00.000Z';
@@ -108,8 +113,8 @@ const SEND_SUMMARY = 4;
 /** The items of "Cosa vuoi fare?" after Check-In and Check-Out: all on, but "Dividi conto". */
 const OTHER_ACTIONS_ON = Array.from({ length: 12 }, (_, index) => index + 2 === SPLIT_BILL);
 
-const refusal = (status: number, code: string) =>
-  throwError(() => new HttpErrorResponse({ status, error: { status, code } }));
+const refusal = (status: number, code: string, args = {}) =>
+  throwError(() => new HttpErrorResponse({ status, error: { status, code, args } }));
 
 /** The texts of "Segnala ingresso" and "Ingresso segnalato" in the menu. */
 async function showMenuTexts(harness: RouterTestingHarness): Promise<void> {
@@ -164,6 +169,10 @@ describe('ReservationDetail', () => {
       ...new BathhouseSelectedGeneralInformation(),
       bathhouseName: 'Bagno Riva',
     }),
+    packagesAnswer = of([
+      { id: 'p2', value: 'Gazebo' },
+      { id: 'p3', value: 'Lettino singolo' },
+    ]),
   }: {
     id?: string;
     source?: string;
@@ -178,6 +187,7 @@ describe('ReservationDetail', () => {
     historyAnswer?: Observable<Page<SpotHistoryItem>>;
     linkAnswer?: Observable<boolean>;
     bathhouseAnswer?: Observable<BathhouseSelectedGeneralInformation>;
+    packagesAnswer?: Observable<ComboboxItem[]>;
   } = {}) => {
     // Today among the days of BOOKING.
     vi.useFakeTimers({ toFake: ['Date'] });
@@ -211,6 +221,22 @@ describe('ReservationDetail', () => {
       of(new HttpResponse<Blob>()),
     );
     const bathhouseConfigurationGeneral = vi.fn(() => bathhouseAnswer);
+    const packageCombobox = vi.fn((): Observable<ComboboxItem[]> => packagesAnswer);
+    const quote = vi.fn(({ spots }: QuoteRequest): Observable<Quote> =>
+      of({
+        lines: spots.map(({ spotId, priceListId }) => ({
+          kind: QuoteLineKind.Package,
+          refId: priceListId,
+          spotId,
+          amount: 210,
+        })),
+        subtotal: 210,
+        discountAmount: null,
+      }),
+    );
+    const selectedPackage = vi.fn((): Observable<PackageSelectedItem> =>
+      of(new PackageSelectedItem()),
+    );
     const summaryTemplateCombobox = vi.fn((): Observable<ComboboxItem[]> =>
       of([
         { id: 't2', value: 'Preventivo' },
@@ -265,6 +291,7 @@ describe('ReservationDetail', () => {
           },
         },
         { provide: CatalogService, useValue: { bathhouseConfigurationGeneral } },
+        { provide: PriceListService, useValue: { packageCombobox, quote, selectedPackage } },
         { provide: NotificationService, useValue: { summaryTemplateCombobox } },
         { provide: MapService, useValue: { layout } },
         { provide: BookingMapService, useValue: { availability } },
@@ -320,6 +347,9 @@ describe('ReservationDetail', () => {
       createPaymentLink,
       reservationPdf,
       bathhouseConfigurationGeneral,
+      packageCombobox,
+      quote,
+      selectedPackage,
       summaryTemplateCombobox,
     };
   };
@@ -607,6 +637,215 @@ describe('ReservationDetail', () => {
     expect(saveReservation).toHaveBeenCalledExactlyOnceWith(
       ID_RESERVATION,
       expect.objectContaining({ spots: [expect.objectContaining({ additionals })] }),
+      BOOKING.version,
+    );
+  });
+
+  const packageGroup = (element: HTMLElement) =>
+    element.querySelectorAll<HTMLElement>('app-reservation-spot-box .reservation__spot__group')[2];
+  /** Opens the dropdown of the package, reads its options and chooses the one at `index`. */
+  const choosePackage = async (
+    { harness, element }: { harness: RouterTestingHarness; element: HTMLElement },
+    index: number,
+  ) => {
+    packageGroup(element).querySelector<HTMLElement>('mat-select')!.click();
+    await harness.fixture.whenStable();
+    const options = [...document.querySelectorAll<HTMLElement>('mat-option')];
+    const labels = options.map((option) => option.textContent!.trim());
+    options.at(index)?.click();
+    await harness.fixture.whenStable();
+    return labels;
+  };
+
+  it('should save the package chosen among those of the property and the one as read, also when it is no longer there', async () => {
+    const page = await setup({
+      answer: of({
+        ...BOOKING,
+        lines: BOOKING.lines.map((line) => ({ ...line, packageName: 'Ombrellone' })),
+      }),
+    });
+
+    expect(await choosePackage(page, 2)).toEqual(['Ombrellone', 'Gazebo', 'Lettino singolo']);
+    page.saveButtons()[1].click();
+    await page.harness.fixture.whenStable();
+
+    expect(page.saveReservation).toHaveBeenCalledExactlyOnceWith(
+      ID_RESERVATION,
+      expect.objectContaining({ spots: [expect.objectContaining({ priceListId: 'p3' })] }),
+      BOOKING.version,
+    );
+  });
+
+  it('should read the packages again after an error when their dropdown is opened, keeping the one of the booking', async () => {
+    const page = await setup({
+      answer: of(BOOKING),
+      packagesAnswer: refusal(500, ApiErrorCode.ServerUnexpected),
+    });
+    const error = () => packageGroup(page.element).querySelector('.filled__select__error');
+    expect(error()).not.toBeNull();
+
+    page.packageCombobox.mockReturnValueOnce(of([{ id: 'p1', value: 'Ombrellone' }]));
+    expect(await choosePackage(page, 0)).toHaveLength(1);
+    expect(error()).toBeNull();
+    expect(page.harness.routeDebugElement!.componentInstance.hasUnsavedChanges()).toBe(false);
+  });
+
+  /** The amounts of the summary: the package of the spot, then the total and what is left to pay. */
+  const summaryAmounts = (element: HTMLElement) =>
+    [
+      ...element.querySelectorAll(
+        '.reservation__summary__pill, .reservation__summary__card:last-child .reservation__summary__amount',
+      ),
+    ].map((amount) => amount.textContent!.trim().replace(/\s/g, ' '));
+  const estimateNote = (element: HTMLElement) =>
+    element.querySelector(
+      '.reservation__summary__card:last-child > :first-child:not(:has(.reservation__summary__amount))',
+    );
+  /** Makes the changes of `change` and lets the wait for the quote pass. */
+  const changeAndWait = async (harness: RouterTestingHarness, change: () => Promise<unknown>) => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+    vi.setSystemTime(new Date(2026, 6, 15, 10, 0));
+    await change();
+    vi.advanceTimersByTime(QUOTE_DEBOUNCE);
+    await harness.fixture.whenStable();
+  };
+
+  it('should show the price of the changes before Salva, asking it once they stop, and the one read again when they are undone', async () => {
+    const page = await setup({
+      answer: of({ ...BOOKING, lines: BOOKING.lines.map((line) => ({ ...line, amount: 150 })) }),
+    });
+    const { harness, element, quote } = page;
+    expect(summaryAmounts(element)).toEqual(['150,00 €', '150,00 €', '—', '150,00 €']);
+    expect(estimateNote(element)).toBeNull();
+
+    await changeAndWait(harness, async () => {
+      await choosePackage(page, 1);
+      expect(summaryAmounts(element)).toEqual(['—', '—', '—', '—']);
+      expect(estimateNote(element)!.querySelector('app-spinner')).not.toBeNull();
+      expect(quote).not.toHaveBeenCalled();
+      await choosePackage(page, 2);
+    });
+
+    expect(quote).toHaveBeenCalledOnce();
+    expect(quote.mock.lastCall![0].spots[0].priceListId).toBe('p3');
+    expect(summaryAmounts(element)).toEqual(['210,00 €', '210,00 €', '—', '210,00 €']);
+    expect(estimateNote(element)!.querySelector('app-spinner')).toBeNull();
+
+    await changeAndWait(harness, () => choosePackage(page, 0));
+    expect(summaryAmounts(element)).toEqual(['150,00 €', '150,00 €', '—', '150,00 €']);
+    expect(estimateNote(element)).toBeNull();
+    expect(quote).toHaveBeenCalledOnce();
+  });
+
+  it('should say in the summary why the price of the changes is not known, but not of a discount code that Salva may accept', async () => {
+    const page = await setup({ answer: of(BOOKING) });
+    const { harness, element, quote } = page;
+    const error = () => element.querySelector('.reservation__summary__error');
+
+    quote.mockReturnValueOnce(refusal(422, ApiErrorCode.PricingPackageNotForSector));
+    await changeAndWait(harness, () => choosePackage(page, 1));
+    expect(error()).not.toBeNull();
+    expect(summaryAmounts(element)).toEqual(['—', '—', '—', '—']);
+    expect(page.saveButtons()[1].disabled).toBe(false);
+
+    quote.mockReturnValueOnce(refusal(422, ApiErrorCode.PricingDiscountNotValid));
+    await changeAndWait(harness, () => choosePackage(page, 2));
+    expect(error()).toBeNull();
+    expect(estimateNote(element)!.textContent).toContain('price_after_save');
+  });
+
+  it('should refuse in the summary an online only package just chosen, not one the booking already has', async () => {
+    const page = await setup({ answer: of(BOOKING) });
+    const { harness, element, quote } = page;
+    const error = () => element.querySelector('.reservation__summary__error');
+    const onlineOnly = (priceListName: string) =>
+      refusal(422, ApiErrorCode.PricingPackageOnlineOnly, { priceListName });
+
+    quote.mockReturnValueOnce(onlineOnly('Gazebo'));
+    await changeAndWait(harness, () => choosePackage(page, 1));
+    expect(error()).not.toBeNull();
+
+    quote.mockReturnValueOnce(onlineOnly('Lettino sul sito'));
+    await changeAndWait(harness, () => choosePackage(page, 2));
+    expect(error()).toBeNull();
+    expect(estimateNote(element)!.textContent).toContain('price_after_save');
+  });
+
+  it('should leave to Salva the price when a spot with a package does not change, but say at once why a package is refused', async () => {
+    const [line] = BOOKING.lines;
+    const page = await setup({
+      answer: of({ ...BOOKING, lines: [line, { ...line, id: 'l2', spotId: 's2' }] }),
+    });
+    const { harness, element, quote } = page;
+
+    await changeAndWait(harness, () => choosePackage(page, 1));
+    expect(summaryAmounts(element).at(-1)).toBe('—');
+    expect(estimateNote(element)!.textContent).toContain('price_after_save');
+
+    quote.mockReturnValueOnce(refusal(422, ApiErrorCode.PricingPackageNotForSector));
+    await changeAndWait(harness, () => choosePackage(page, 2));
+    expect(element.querySelector('.reservation__summary__error')).not.toBeNull();
+  });
+
+  it('should leave to Salva the price of a cumulative package on a spot booked again after some days', async () => {
+    const [line] = BOOKING.lines;
+    const later = (date: string) => new Date(Date.parse(date) + 30 * 86_400_000).toISOString();
+    const page = await setup({
+      answer: of({
+        ...BOOKING,
+        lines: [line, { ...line, id: 'l2', from: later(FROM), to: later(TO) }],
+      }),
+    });
+    const { harness, element, quote, selectedPackage } = page;
+    const boxes = [...element.querySelectorAll<HTMLElement>('app-reservation-spot-box')];
+    const chooseInAll = async (index: number) => {
+      for (const box of boxes) {
+        await choosePackage({ harness, element: box }, index);
+      }
+    };
+
+    await changeAndWait(harness, () => chooseInAll(1));
+    expect(selectedPackage).toHaveBeenCalledExactlyOnceWith('p2');
+    expect(quote).toHaveBeenCalledTimes(2);
+    expect(estimateNote(element)!.textContent).toContain('estimated_price');
+
+    selectedPackage.mockReturnValueOnce(of({ ...new PackageSelectedItem(), isCumulative: true }));
+    await changeAndWait(harness, () => chooseInAll(2));
+    expect(estimateNote(element)!.textContent).toContain('price_after_save');
+    expect(summaryAmounts(element).at(-1)).toBe('—');
+  });
+
+  it('should show as read only the package of an agreement, and ask one of the property when the agreement is removed', async () => {
+    const page = await setup({
+      answer: of({
+        ...BOOKING,
+        lines: BOOKING.lines.map((line) => ({
+          ...line,
+          priceListId: null,
+          packageName: 'Pacchetto hotel',
+          agreementPartnerId: 'h1',
+          agreementPriceListId: 'a1',
+        })),
+      }),
+    });
+    expect(packageGroup(page.element).querySelector('mat-select')).toBeNull();
+    expect(packageGroup(page.element).querySelector('input')!.value).toBe('Pacchetto hotel');
+
+    page.element
+      .querySelectorAll<HTMLElement>('app-reservation-spot-box .reservation__spot__group')[1]
+      .querySelector<HTMLElement>('mat-select')!
+      .click();
+    await page.harness.fixture.whenStable();
+    document.querySelector<HTMLElement>('mat-option')!.click();
+    await page.harness.fixture.whenStable();
+    expect(await choosePackage(page, 0)).toEqual(['Gazebo', 'Lettino singolo']);
+    page.saveButtons()[1].click();
+    await page.harness.fixture.whenStable();
+
+    const spot = { priceListId: 'p2', agreementPartnerId: null, agreementPriceListId: null };
+    expect(page.saveReservation).toHaveBeenCalledExactlyOnceWith(
+      ID_RESERVATION,
+      expect.objectContaining({ spots: [expect.objectContaining(spot)] }),
       BOOKING.version,
     );
   });
@@ -1081,9 +1320,11 @@ describe('ReservationDetail', () => {
       ids: [ID_RESERVATION],
       refund: false,
       voidReceipts: false,
-      voucherPercentage: null,
-      voucherEmails: null,
+      isVoucher: false,
+      voucherPercentageValue: null,
       idVoucher: null,
+      voucherReservationIds: null,
+      voucherEmails: null,
     });
   });
 

@@ -2,6 +2,9 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { environment } from '../../../../environments/environment';
+import { Quote } from '../../../entities/bookings/quote';
+import { QuoteLine } from '../../../entities/bookings/quote-line';
+import { QuoteRequest } from '../../../entities/bookings/quote-request';
 import { ComboboxItem } from '../../../entities/combobox/combobox-item';
 import { AdditionalItem } from '../../../entities/settings/catalog/additional-item';
 import { AdditionalItemAddItemRequest } from '../../../entities/settings/catalog/additional-item-add-item-request';
@@ -17,6 +20,7 @@ import { PackageSelectedItem } from '../../../entities/settings/catalog/package-
 import { PackageSectorPrice } from '../../../entities/settings/catalog/package-sector-price';
 import { PackageTranslation } from '../../../entities/settings/catalog/package-translation';
 import { Page, PageRequest } from '../../../entities/pagination/page';
+import { dayOf } from '../booking/booking-days';
 import { onlyFieldsOf } from '../only-fields-of';
 import { ifMatch, versionOf } from '../versions/version-headers';
 
@@ -41,6 +45,21 @@ export class PriceListService {
   /** Every package of the property, in its order: `id` is the idPackage, `value` the name. */
   readonly packageCombobox = (): Observable<ComboboxItem[]> =>
     this.httpClient.post<ComboboxItem[]>(`${this.endpoint}/price-lists/package-combobox`, null);
+
+  /** What the spots of a booking cost in a stretch of days: nothing is saved. */
+  readonly quote = (request: QuoteRequest): Observable<Quote> =>
+    this.httpClient
+      .post<Omit<Quote, 'discountAmount'> & { discount: { amount: number } | null }>(
+        `${this.endpoint}/quotes`,
+        sentQuoteOf(request),
+      )
+      .pipe(
+        map(({ lines, subtotal, discount }) => ({
+          lines: lines.map((line) => onlyFieldsOf(QuoteLine, line)),
+          subtotal,
+          discountAmount: discount?.amount ?? null,
+        })),
+      );
 
   readonly additionalItemList = (request: PageRequest): Observable<Page<AdditionalItem>> =>
     this.httpClient.post<Page<AdditionalItem>>(
@@ -174,6 +193,23 @@ function packageBody(request: PackageAddItemRequest): PackageAddItemRequest {
     intermediatePrices: request.intermediatePrices.map((price) =>
       onlyFieldsOf(PackageIntermediatePrice, price),
     ),
+  };
+}
+
+/** The days as the backend writes them. */
+function sentQuoteOf(request: QuoteRequest): QuoteRequest {
+  return {
+    ...request,
+    from: request.from && dayOf(request.from),
+    to: request.to && dayOf(request.to),
+    spots: request.spots.map((spot) => ({
+      ...spot,
+      absences: spot.absences.map(dayOf),
+      additionals: spot.additionals.map((additional) => ({
+        ...additional,
+        dates: additional.dates.map(dayOf),
+      })),
+    })),
   };
 }
 

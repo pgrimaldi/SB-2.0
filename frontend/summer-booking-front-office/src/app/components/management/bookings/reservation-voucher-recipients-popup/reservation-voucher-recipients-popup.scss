@@ -1,0 +1,37 @@
+@use '../../../shared/ui/dialogs/popup' as popup;
+
+@include popup.popup(
+  reservation__voucher__recipients__popup,
+  app-reservation-voucher-recipients-popup
+);
+
+// Title in the middle, as in every popup; text and choices from the start of the line.
+.reservation__voucher__recipients__popup {
+  align-items: stretch;
+  text-align: start;
+}
+
+.reservation__voucher__recipients__popup__title {
+  margin-inline: 1.5rem;
+  text-align: center;
+}
+
+// Many bookings scroll inside the popup, which keeps its buttons in sight.
+.reservation__voucher__recipients__popup__choices {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  max-height: 18rem;
+  overflow-y: auto;
+}
+
+.reservation__voucher__recipients__popup__warning {
+  color: var(--color__layout__error);
+}
+
+.reservation__voucher__recipients__popup__buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-top: 0.75rem;
+}

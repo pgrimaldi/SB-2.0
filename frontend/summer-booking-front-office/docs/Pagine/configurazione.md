@@ -78,9 +78,7 @@ circolare "Configurazione" dell'header, a sinistra dell'ingranaggio.
   personalizzati (`custom_articleN` → `customArticles` con `variant` N, una postazione mista, `MapMixedSpotIcon`, o
   libera, `MapFreeSpotIcon`); i codici sono l'enum `MapIconSpotType` (`entities/enums/`), con i valori del backend. Gli
   altri articoli non hanno un'icona nel backend e, come un nome che il frontend non conosce o che manca, mostrano per
-  ora `MapConfiguration_MixedSpot6.svg`. Il backend non manda ancora il nome delle icone (chiesto nella sezione 3 di
-  `impostazioni/Configura mappa - Frontend requests.md`): con il backend vero ogni postazione che non è un ombrellone ha
-  MixedSpot6.
+  ora `MapConfiguration_MixedSpot6.svg`.
 - Un'area (e il Ticket) riempie la sua casella con quattro icone piccole del suo articolo, in due righe da due, nello
   spazio di un'icona, con il numero/nome sotto (`configuration__grid__spot__area`). La mappa riconosce un'area da
   `isArea` della postazione. Le icone di area lettini, area cabine, area parcheggi e Ticket non ci sono ancora: finché
@@ -260,9 +258,8 @@ circolare "Configurazione" dell'header, a sinistra dell'ingranaggio.
   l'icona del frontend per il `code` (`beachElementIconOf`, `components/management/configuration/beach-element-icon.ts`,
   codici nell'enum `MapBeachElementCode`): sette svg `assets/images/Configuration_<Nome>.svg` (Walkway1, Walkway2,
   Walkway3, Lawn, Shower, Lifeguard, Plant), disegnati in vettoriale. Gli elementi senza icona del frontend usano
-  `iconUrl` del backend (solo se https o del nostro dominio); un elemento senza nessuna immagine non si mostra (oggi
-  Bar, Ingresso e Torretta, le cui immagini sono chieste nella sezione 1 di
-  `Configurazione Mappa - Frontend requests.md`).
+  `iconUrl` del backend (solo se https o del nostro dominio), per esempio Bar, Ingresso e Torretta; un elemento senza
+  nessuna immagine non si mostra.
 - Se ne sceglie uno alla volta, solo dopo Modifica: il riquadro scelto ha il bordo e il nome blu, un secondo clic lo
   toglie. Prima di Modifica i riquadri sono spenti e grigi (bordo e nome grigi, sfondo grigio chiaro, immagine in bianco
   e nero), come gli altri campi bloccati. Sceglierlo mette `spotType` `beach_element` (`BEACH_ELEMENT_SPOT_TYPE`) e

@@ -575,6 +575,25 @@ function savedPackageName({ translations, defaultLanguage }: CreatePackageBody):
   );
 }
 
+export function packageIdNamed(name: string): string | null {
+  return packagesOfProperty().find(({ packageName }) => packageName === name)?.idPackage ?? null;
+}
+
+/** What the save of a booking asks of a package: limited to some sectors with none, it is not sold. */
+export function packageToBook(
+  idPackage: string,
+  language: string,
+): { name: string | null; isSold: boolean } | null {
+  const row = packagesOfProperty().find((item) => item.idPackage === idPackage);
+  const details = PACKAGE_DETAILS.get(idPackage);
+  return row
+    ? {
+        name: packageNameIn(row, language),
+        isSold: !details?.isSectorRestricted || details.idSectors.length > 0,
+      }
+    : null;
+}
+
 type CreatePackageBody = Partial<PackageAddItemRequest> & { idFirstSector?: unknown };
 
 /**

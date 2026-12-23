@@ -16,9 +16,11 @@ import { FilledNumberField } from '../../../../shared/ui/inputs/filled-number-fi
 import { FilledSelect } from '../../../../shared/ui/selects/filled-select/filled-select';
 import { SelectOption } from '../../../../shared/ui/selects/select/select';
 import { NO_VALUE } from '../../../../shared/ui/texts/no-value';
+import { Spinner } from '../../../../shared/ui/spinners/spinner/spinner';
 import { SectionTitle } from '../../../../shared/ui/titles/section-title/section-title';
 import { Toggle } from '../../../../shared/ui/toggles/toggle/toggle';
 import { CUSTOMER_TAG_ICONS } from '../../../beachmap/booking-panel/booking-panel';
+import { EstimateState } from '../reservation-estimate';
 import { daysOf, reservationFormatsOf } from '../reservation-formats';
 
 /** A row of a box: what, its price and, for the services, the day. */
@@ -50,6 +52,7 @@ const SERVICE_BOXES: readonly { title: string; kinds: readonly ReservationServic
     FormField,
     IconButton,
     SectionTitle,
+    Spinner,
     Toggle,
     TranslatePipe,
   ],
@@ -62,10 +65,15 @@ export class ReservationSummary {
   readonly form = input.required<FieldTree<ReservationDetailDraft>>();
   /** The agreement partners of the property, for the names of the agreements of the spots. */
   readonly agreementOptions = input<readonly SelectOption[]>([]);
+  /** The prices are those of the changes not saved yet, or why there are none. */
+  readonly estimate = input<EstimateState | null>(null);
+  readonly estimateError = input<string | null>(null);
 
   private readonly dateLanguage = inject(DateLanguageBehaviour);
   private readonly translateService = inject(TranslateService);
   protected readonly validationText = inject(ValidationTextBehaviour);
+
+  protected readonly EstimateState = EstimateState;
 
   protected readonly summaryIcon = ['/assets/images/Beachmap_Note.svg'] as const;
   private readonly formats = computed(() => reservationFormatsOf(this.dateLanguage.locale()));
@@ -94,7 +102,7 @@ export class ReservationSummary {
         amount: line.agreementDiscount === null ? null : amountOf(line.agreementDiscount),
       },
       package:
-        line.id === null
+        line.id === null && line.packageName === null
           ? null
           : { label: line.packageName ?? NO_VALUE, amount: amountOf(line.amount) },
       additionals: line.additionals.map((additional): SummaryRow => ({

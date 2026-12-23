@@ -157,6 +157,7 @@
       "spot_not_found": "A spot of the booking is no longer on the map.",
       "spot_not_bookable": "Spot {{label}} cannot be booked.",
       "spot_not_allowed": "You cannot book one of the spots.",
+      "package_required": "Spot {{label}} has no package: choose one to continue.",
       "pricing_forbidden": "You are not allowed to change prices.",
       "service_capacity_exceeded": "Some services or items exceed what is available.",
       "area_full": "Area {{label}} does not have enough places.",
@@ -200,7 +201,7 @@
       "spot_not_found": "A spot or area of the map is no longer there: it may already have been deleted.",
       "spots_outside_grid": "Some spots are outside these sizes: at least {{rows}} rows and {{columns}} items per row are needed.",
       "invalid_image": "The image must be PNG, JPEG or WebP and no larger than 5 MB.",
-      "icon_not_found": "The icon is no longer there: choose another one.",
+      "icon_not_found": "A chosen image is not available: choose another one.",
       "cell_outside_grid": "The cell is outside the grid: the rows or the items per row may have changed.",
       "cell_occupied": "The cell is already taken: the map has been updated.",
       "label_taken": "The number/name {{label}} is already used by another spot.",
@@ -257,7 +258,8 @@
       "not_an_additional": "An additional item is no longer among the additional items.",
       "additional_not_linked": "An additional item is not linked to the package.",
       "too_many_additionals": "Too many additional items: at most {{max}}.",
-      "discount_not_valid": "The discount code is not valid for this booking."
+      "discount_not_valid": "The discount code is not valid for this booking.",
+      "discount_not_usable": "This discount cannot be given as a voucher: it must have a code, be active, not expired and have uses left."
     },
     "inventory": {
       "item_not_found": "The item is no longer there: it may already have been deleted.",
@@ -681,6 +683,11 @@
           "cancel": "Back",
           "confirm": "Confirm",
           "booking": "{{name}}, {{from}} - {{to}}",
+          "voucher_recipients": {
+            "title": "Who gets the discount?",
+            "text": "The chosen customers receive the code by email, the other bookings are cancelled without a discount. Those who have paid are already chosen.",
+            "few_uses": "The discount has {uses, plural, one {# use} other {# uses}} left and you chose {customers, plural, one {# customer} other {# customers}}: once the uses run out, the others cannot use it."
+          },
           "voucher_emails": {
             "one": {
               "title": "Where should we send the voucher?",
@@ -693,10 +700,12 @@
             "email": "Email"
           },
           "vouchers": {
-            "one": "Voucher created",
-            "many": "Vouchers created",
+            "one": "Voucher assigned",
+            "many": "Vouchers assigned",
             "sent": "Voucher **{{code}}** for {{amount}}, valid until {{date}}, sent to {{email}}.",
+            "sent_no_end": "Voucher **{{code}}** for {{amount}}, sent to {{email}}.",
             "not_sent": "Voucher **{{code}}** for {{amount}}, valid until {{date}}. The email to {{email}} was not sent: give the code to the customer.",
+            "not_sent_no_end": "Voucher **{{code}}** for {{amount}}. The email to {{email}} was not sent: give the code to the customer.",
             "close": "OK"
           },
           "pending_refunds": {
@@ -958,6 +967,8 @@
           "paid": "Paid",
           "payment_mode": "Payment method",
           "choose": "Select",
+          "estimated_price": "Estimated price",
+          "price_after_save": "The price appears after Save",
           "total": "Final balance",
           "deposit": "Deposit",
           "balance_due": "Left to pay",

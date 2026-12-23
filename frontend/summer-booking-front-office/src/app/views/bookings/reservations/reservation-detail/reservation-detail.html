@@ -61,8 +61,11 @@
             [moves]="movesByLine().get(line.id ?? '') ?? []"
             [agreementOptions]="agreementOptions()"
             [agreementError]="agreementPartners.loadError()"
+            [packageOptions]="packageOptions()"
+            [packageError]="packages.loadError()"
             [isSpotChoosable]="isNew()"
             (agreementOpenRequest)="agreementPartners.retry()"
+            (packageOpenRequest)="packages.retry()"
             (spotChoiceRequest)="isSpotChoiceOpen.set(true)"
           />
         }
@@ -111,9 +114,11 @@
 
       <aside class="reservation__detail__side">
         <app-reservation-summary
-          [reservation]="newSummary() ?? reservation"
+          [reservation]="summary() ?? reservation"
           [form]="detailForm"
           [agreementOptions]="agreementOptions()"
+          [estimate]="estimate()"
+          [estimateError]="estimateErrorMessage()"
         />
         @if (!isNew()) {
           <app-reservation-payments
@@ -360,7 +365,7 @@
 <app-reservation-cancel-popup
   [idBookings]="idBookingsToCancel()"
   [customerName]="reservation()?.customer?.fullName ?? noValue"
-  [hasPayment]="hasPaymentToCancel()"
+  [idPaidBookings]="idPaidBookingsToCancel()"
   [bookingLabel]="bookingLabel"
   [pathIcon]="alertIcons"
   [(open)]="isCancelAsked"

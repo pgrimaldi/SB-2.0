@@ -842,14 +842,16 @@ File (binario), non JSON.
   "ids": "string[] (UUID, da 1 a 300)",
   "refund": "boolean (rimborso degli incassi; sempre uguale a voidReceipts; solo senza voucher)",
   "voidReceipts": "boolean (annullo degli scontrini; sempre uguale a refund; solo senza voucher)",
-  "voucherPercentage": "number o null (maggiore di 0, al massimo 100, 2 decimali; solo con refund false e idVoucher null)",
+  "isVoucher": "boolean (un voucher al posto del rimborso; solo con refund e voidReceipts false)",
+  "voucherPercentageValue": "number o null (maggiore di 0, al massimo 100, 2 decimali; solo con isVoucher true e idVoucher null)",
   "voucherEmails": [
     {
       "reservationId": "string (UUID, uno di ids)",
       "email": "string (email, al massimo 255 caratteri)"
     }
   ],
-  "idVoucher": "string (UUID) o null (uno sconto di discount-combobox; solo con refund false e voucherPercentage null; chiesto al backend)"
+  "idVoucher": "string (UUID) o null (uno sconto di discount-combobox; solo con isVoucher true e voucherPercentageValue null)",
+  "voucherReservationIds": "string[] (UUID, alcuni di ids: chi riceve lo sconto; solo con idVoucher e più prenotazioni) o null"
 }
 ```
 
@@ -873,10 +875,12 @@ File (binario), non JSON.
       "reservationId": "string (UUID)",
       "bookingNumber": "string (non letto)",
       "code": "string",
-      "amount": "number (€)",
-      "validUntil": "string (data, yyyy-MM-dd)",
+      "amount": "number (€ o percentuale, come dice discountType)",
+      "validUntil": "string (data, yyyy-MM-dd) | null",
       "email": "string",
-      "emailSent": "boolean (false: email non partita, il codice va detto al cliente)"
+      "emailSent": "boolean (false: email non partita, il codice va detto al cliente)",
+      "voucherId": "string (UUID, non letto)",
+      "discountType": "string (enum DiscountType: percentage, fixed)"
     }
   ],
   "refundPendingManual": "number",
@@ -896,11 +900,13 @@ File (binario), non JSON.
 | `ids` | string[] (UUID, da 1 a 300) |
 | `refund` | boolean (rimborso degli incassi; sempre uguale a voidReceipts; solo senza voucher) |
 | `voidReceipts` | boolean (annullo degli scontrini; sempre uguale a refund; solo senza voucher) |
-| `voucherPercentage` | number o null (maggiore di 0, al massimo 100, 2 decimali; solo con refund false e idVoucher null) |
-| `voucherEmails[]` | VoucherEmail[] (array di oggetti, una voce per prenotazione) o null (nessun indirizzo da dare; solo con voucherPercentage) |
+| `isVoucher` | boolean (un voucher al posto del rimborso; solo con refund e voidReceipts false) |
+| `voucherPercentageValue` | number o null (maggiore di 0, al massimo 100, 2 decimali; solo con isVoucher true e idVoucher null) |
+| `voucherEmails[]` | VoucherEmail[] (array di oggetti, una voce per prenotazione) o null (nessun indirizzo da dare; solo con isVoucher true) |
 | `voucherEmails[].reservationId` | string (UUID, uno di ids) |
 | `voucherEmails[].email` | string (email, al massimo 255 caratteri) |
-| `idVoucher` | string (UUID) o null (uno sconto di discount-combobox; solo con refund false e voucherPercentage null; chiesto al backend) |
+| `idVoucher` | string (UUID) o null (uno sconto di discount-combobox; solo con isVoucher true e voucherPercentageValue null) |
+| `voucherReservationIds` | string[] (UUID, alcuni di ids: chi riceve lo sconto; solo con idVoucher e più prenotazioni) o null |
 
 **Response tabella**
 
@@ -918,10 +924,12 @@ File (binario), non JSON.
 | `vouchers[].reservationId` | string (UUID) |
 | `vouchers[].bookingNumber` | string (non letto) |
 | `vouchers[].code` | string |
-| `vouchers[].amount` | number (€) |
-| `vouchers[].validUntil` | string (data, yyyy-MM-dd) |
+| `vouchers[].amount` | number (€ o percentuale, come dice discountType) |
+| `vouchers[].validUntil` | string (data, yyyy-MM-dd) \| null |
 | `vouchers[].email` | string |
 | `vouchers[].emailSent` | boolean (false: email non partita, il codice va detto al cliente) |
+| `vouchers[].voucherId` | string (UUID, non letto) |
+| `vouchers[].discountType` | string (enum DiscountType: percentage, fixed) |
 | `refundPendingManual` | number |
 | `pendingRefunds[]` | PendingRefund[] (array di oggetti, anche vuoto; nuovo, chiesto al backend) |
 | `pendingRefunds[].reservationId` | string (UUID) |
@@ -1019,7 +1027,10 @@ Nessun payload.
 [
   {
     "id": "string (UUID)",
-    "value": "string"
+    "value": "string",
+    "maxUses": "number (intero) | null (non letto)",
+    "usedCount": "number (intero, non letto)",
+    "remainingUses": "number (intero) | null"
   }
 ]
 ```
@@ -1034,6 +1045,9 @@ Nessun payload.
 |---|---|
 | `[].id` | string (UUID) |
 | `[].value` | string |
+| `[].maxUses` | number (intero) \| null (non letto) |
+| `[].usedCount` | number (intero, non letto) |
+| `[].remainingUses` | number (intero) \| null |
 
 ## Dettaglio prenotazione
 
@@ -1311,7 +1325,7 @@ Nessun payload.
     "phoneCountryCode": "string | null",
     "phone": "string | null",
     "isBlacklisted": "boolean",
-    "marketingConsent": "string (enum MarketingConsentStatus: unknown, granted, withdrawn) | null (nuovo, chiesto al backend)"
+    "marketingConsent": "string (enum MarketingConsentStatus: unknown, granted, withdrawn) | null"
   },
   "paymentStatus": "string (enum PaymentStatus: paid, partial, unpaid)",
   "amounts": {
@@ -1403,7 +1417,7 @@ Nessun payload.
   "createdAt": "string (ISO 8601, UTC)",
   "createdBy": "string (UUID) | null",
   "updatedAt": "string (ISO 8601, UTC)",
-  "updatedByName": "string | null (nuovo, chiesto al backend)",
+  "updatedByName": "string | null",
   "warnings": "string[]",
   "group": {
     "id": "string (UUID)",
@@ -1506,7 +1520,7 @@ Nessun payload.
 | `customer.phoneCountryCode` | string \| null |
 | `customer.phone` | string \| null |
 | `customer.isBlacklisted` | boolean |
-| `customer.marketingConsent` | string (enum MarketingConsentStatus: unknown, granted, withdrawn) \| null (nuovo, chiesto al backend) |
+| `customer.marketingConsent` | string (enum MarketingConsentStatus: unknown, granted, withdrawn) \| null |
 | `paymentStatus` | string (enum PaymentStatus: paid, partial, unpaid) |
 | `amounts` | ReservationAmounts (oggetto) \| null |
 | `amounts.subtotal` | number (decimale) |
@@ -1582,7 +1596,7 @@ Nessun payload.
 | `createdAt` | string (ISO 8601, UTC) |
 | `createdBy` | string (UUID) \| null |
 | `updatedAt` | string (ISO 8601, UTC) |
-| `updatedByName` | string \| null (nuovo, chiesto al backend) |
+| `updatedByName` | string \| null |
 | `warnings` | string[] |
 | `group` | ReservationGroup (oggetto) \| null |
 | `group.id` | string (UUID) |
@@ -1618,16 +1632,16 @@ Nessun payload.
 | `extras[].id` | string (UUID) |
 | `extras[].description` | string |
 | `extras[].amount` | number (decimale) |
-| `receipts[]` | ReservationReceipt[] (array di oggetti, anche vuoto; nuovo, chiesto al backend) |
+| `receipts[]` | ReservationReceipt[] (array di oggetti, anche vuoto) |
 | `receipts[].id` | string (UUID) |
 | `receipts[].issuedAt` | string (ISO 8601, UTC) |
 | `receipts[].amount` | number (decimale) \| null |
 | `receipts[].isCancelled` | boolean |
-| `entrances[]` | ReservationEntrance[] (array di oggetti, anche vuoto; nuovo, chiesto al backend) |
+| `entrances[]` | ReservationEntrance[] (array di oggetti, anche vuoto) |
 | `entrances[].enteredAt` | string (ISO 8601, UTC) |
 | `entrances[].spotLabel` | string \| null |
 | `entrances[].sectorName` | string \| null |
-| `moves[]` | ReservationMove[] (array di oggetti, anche vuoto; nuovo, chiesto al backend) |
+| `moves[]` | ReservationMove[] (array di oggetti, anche vuoto) |
 | `moves[].id` | string (UUID) |
 | `moves[].from` | string (data, AAAA-MM-GG) |
 | `moves[].to` | string (data, AAAA-MM-GG) |
@@ -1744,7 +1758,7 @@ File (binario), non JSON.
     "phoneCountryCode": "string | null",
     "phone": "string | null",
     "isBlacklisted": "boolean",
-    "marketingConsent": "string (enum MarketingConsentStatus: unknown, granted, withdrawn) | null (nuovo, chiesto al backend)"
+    "marketingConsent": "string (enum MarketingConsentStatus: unknown, granted, withdrawn) | null"
   },
   "paymentStatus": "string (enum PaymentStatus: paid, partial, unpaid)",
   "amounts": {
@@ -1836,7 +1850,7 @@ File (binario), non JSON.
   "createdAt": "string (ISO 8601, UTC)",
   "createdBy": "string (UUID) | null",
   "updatedAt": "string (ISO 8601, UTC)",
-  "updatedByName": "string | null (nuovo, chiesto al backend)",
+  "updatedByName": "string | null",
   "warnings": "string[]",
   "group": {
     "id": "string (UUID)",
@@ -1985,7 +1999,7 @@ File (binario), non JSON.
 | `customer.phoneCountryCode` | string \| null |
 | `customer.phone` | string \| null |
 | `customer.isBlacklisted` | boolean |
-| `customer.marketingConsent` | string (enum MarketingConsentStatus: unknown, granted, withdrawn) \| null (nuovo, chiesto al backend) |
+| `customer.marketingConsent` | string (enum MarketingConsentStatus: unknown, granted, withdrawn) \| null |
 | `paymentStatus` | string (enum PaymentStatus: paid, partial, unpaid) |
 | `amounts` | ReservationAmounts (oggetto) \| null |
 | `amounts.subtotal` | number (decimale) |
@@ -2061,7 +2075,7 @@ File (binario), non JSON.
 | `createdAt` | string (ISO 8601, UTC) |
 | `createdBy` | string (UUID) \| null |
 | `updatedAt` | string (ISO 8601, UTC) |
-| `updatedByName` | string \| null (nuovo, chiesto al backend) |
+| `updatedByName` | string \| null |
 | `warnings` | string[] |
 | `group` | ReservationGroup (oggetto) \| null |
 | `group.id` | string (UUID) |
@@ -2097,16 +2111,16 @@ File (binario), non JSON.
 | `extras[].id` | string (UUID) |
 | `extras[].description` | string |
 | `extras[].amount` | number (decimale) |
-| `receipts[]` | ReservationReceipt[] (array di oggetti, anche vuoto; nuovo, chiesto al backend) |
+| `receipts[]` | ReservationReceipt[] (array di oggetti, anche vuoto) |
 | `receipts[].id` | string (UUID) |
 | `receipts[].issuedAt` | string (ISO 8601, UTC) |
 | `receipts[].amount` | number (decimale) \| null |
 | `receipts[].isCancelled` | boolean |
-| `entrances[]` | ReservationEntrance[] (array di oggetti, anche vuoto; nuovo, chiesto al backend) |
+| `entrances[]` | ReservationEntrance[] (array di oggetti, anche vuoto) |
 | `entrances[].enteredAt` | string (ISO 8601, UTC) |
 | `entrances[].spotLabel` | string \| null |
 | `entrances[].sectorName` | string \| null |
-| `moves[]` | ReservationMove[] (array di oggetti, anche vuoto; nuovo, chiesto al backend) |
+| `moves[]` | ReservationMove[] (array di oggetti, anche vuoto) |
 | `moves[].id` | string (UUID) |
 | `moves[].from` | string (data, AAAA-MM-GG) |
 | `moves[].to` | string (data, AAAA-MM-GG) |
@@ -5927,6 +5941,90 @@ Nessun payload.
 |---|---|
 | `[].id` | string (UUID) |
 | `[].value` | string |
+
+### POST `/api/catalog/quotes`
+
+**Payload JSON**
+
+```json
+{
+  "from": "string (data, AAAA-MM-GG)",
+  "to": "string (data, AAAA-MM-GG)",
+  "dayPart": "string (enum DayPart)",
+  "seasonal": "boolean",
+  "spots": [
+    {
+      "spotId": "string (UUID)",
+      "priceListId": "string (UUID) | null",
+      "agreementPriceListId": "string (UUID) | null",
+      "voucherPriceListId": "string (UUID) | null",
+      "absences": ["string (data, AAAA-MM-GG)"],
+      "manualPrice": "number (decimale, €) | null",
+      "additionals": [
+        {
+          "priceListId": "string (UUID)",
+          "quantity": "number (intero)",
+          "dates": ["string (data, AAAA-MM-GG)"]
+        }
+      ]
+    }
+  ],
+  "discountCode": "string | null"
+}
+```
+
+**Response JSON**
+
+```json
+{
+  "lines": [
+    {
+      "kind": "string (enum QuoteLineKind)",
+      "refId": "string (UUID) | null",
+      "spotId": "string (UUID) | null",
+      "amount": "number (decimale, €)"
+    }
+  ],
+  "subtotal": "number (decimale, €)",
+  "discount": {
+    "amount": "number (decimale, €)"
+  }
+}
+```
+
+**Payload tabella**
+
+| Campo | Tipo |
+|---|---|
+| `from` | string (data, AAAA-MM-GG) |
+| `to` | string (data, AAAA-MM-GG) |
+| `dayPart` | string (enum DayPart) |
+| `seasonal` | boolean |
+| `spots[]` | QuoteSpotRequest[] (array di oggetti) |
+| `spots[].spotId` | string (UUID) |
+| `spots[].priceListId` | string (UUID) \| null |
+| `spots[].agreementPriceListId` | string (UUID) \| null |
+| `spots[].voucherPriceListId` | string (UUID) \| null |
+| `spots[].absences` | string[] (date AAAA-MM-GG) |
+| `spots[].manualPrice` | number (decimale, €) \| null |
+| `spots[].additionals[]` | ReservationAdditionalInput[] (array di oggetti) |
+| `spots[].additionals[].priceListId` | string (UUID) |
+| `spots[].additionals[].quantity` | number (intero) |
+| `spots[].additionals[].dates` | string[] (date AAAA-MM-GG) |
+| `discountCode` | string \| null |
+
+**Response tabella**
+
+| Campo | Tipo |
+|---|---|
+| `lines[]` | QuoteLine[] (array di oggetti) |
+| `lines[].kind` | string (enum QuoteLineKind) |
+| `lines[].refId` | string (UUID) \| null |
+| `lines[].spotId` | string (UUID) \| null |
+| `lines[].amount` | number (decimale, €) |
+| `subtotal` | number (decimale, €) |
+| `discount` | object \| null |
+| `discount.amount` | number (decimale, €) |
 
 ### POST `/api/catalog/price-lists/create-package`
 

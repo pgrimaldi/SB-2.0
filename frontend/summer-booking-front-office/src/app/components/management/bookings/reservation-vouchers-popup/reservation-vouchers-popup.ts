@@ -10,11 +10,16 @@ import { MatDialogConfig } from '@angular/material/dialog';
 import { TranslatePipe } from '@ngx-translate/core';
 import { DateLanguageBehaviour } from '../../../../behaviours/i18n/date-language.behaviour';
 import { CancellationVoucher } from '../../../../entities/bookings/cancellation-voucher';
+import { DiscountType } from '../../../../entities/enums/discount-type';
 import { Button } from '../../../shared/ui/buttons/button/button';
 import { BasePopup } from '../../../shared/ui/dialogs/base-popup/base-popup';
 import { TextPart, boldParts } from '../../../shared/ui/texts/bold-text';
 import { NO_VALUE } from '../../../shared/ui/texts/no-value';
 import { reservationFormatsOf } from '../reservation-detail/reservation-formats';
+
+/** The keys of the texts: with the last day of the voucher, and without for one that has no end. */
+const SENT_TEXTS = ['sent', 'sent_no_end'] as const;
+const NOT_SENT_TEXTS = ['not_sent', 'not_sent_no_end'] as const;
 
 /** The vouchers given in place of the refund, with the code to tell the customer when the email did not leave. */
 @Component({
@@ -34,18 +39,30 @@ export class ReservationVouchersPopup extends BasePopup {
   private readonly dateLanguage = inject(DateLanguageBehaviour);
 
   protected readonly rows = computed(() => {
-    const formats = reservationFormatsOf(this.dateLanguage.locale());
-    return this.vouchers().map(({ reservationId, code, amount, validUntil, email, emailSent }) => ({
-      code,
-      label: reservationId ? this.bookingLabel()(reservationId) : NO_VALUE,
-      emailSent,
-      params: {
-        code: code ?? NO_VALUE,
-        amount: formats.amount(amount) ?? NO_VALUE,
-        date: formats.day(validUntil) ?? NO_VALUE,
-        email: email ?? NO_VALUE,
-      },
-    }));
+    const locale = this.dateLanguage.locale();
+    const formats = reservationFormatsOf(locale);
+    const percentage = new Intl.NumberFormat(locale, {
+      style: 'percent',
+      maximumFractionDigits: 2,
+    });
+    return this.vouchers().map((voucher) => {
+      const { reservationId, code, amount, validUntil, email } = voucher;
+      const value =
+        amount !== null && voucher.discountType === DiscountType.Percentage
+          ? percentage.format(amount / 100)
+          : formats.amount(amount);
+      return {
+        reservationId,
+        label: reservationId ? this.bookingLabel()(reservationId) : NO_VALUE,
+        text: (voucher.emailSent ? SENT_TEXTS : NOT_SENT_TEXTS)[validUntil ? 0 : 1],
+        params: {
+          code: code ?? NO_VALUE,
+          amount: value ?? NO_VALUE,
+          date: formats.day(validUntil) ?? NO_VALUE,
+          email: email ?? NO_VALUE,
+        },
+      };
+    });
   });
 
   protected partsOf(text: string): TextPart[] {

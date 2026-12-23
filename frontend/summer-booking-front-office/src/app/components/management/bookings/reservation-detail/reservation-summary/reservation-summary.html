@@ -139,6 +139,22 @@
   </section>
 
   <section class="reservation__summary__card">
+    @if (estimateError(); as error) {
+      <span class="reservation__summary__error">{{ error }}</span>
+    } @else if (estimate(); as state) {
+      <div class="reservation__summary__row reservation__summary__soft">
+        <span>
+          {{
+            'management.bookings.reservation_detail.summary.' +
+              (state === EstimateState.Unavailable ? 'price_after_save' : 'estimated_price')
+              | translate
+          }}
+        </span>
+        @if (state === EstimateState.Pending) {
+          <app-spinner />
+        }
+      </div>
+    }
     <div class="reservation__summary__row">
       <span class="reservation__summary__label">
         {{ 'management.bookings.reservation_detail.summary.total' | translate }}

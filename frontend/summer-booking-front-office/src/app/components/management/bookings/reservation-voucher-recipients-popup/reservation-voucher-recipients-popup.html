@@ -1,0 +1,38 @@
+@let cancelKey = 'management.bookings.reservations.cancel';
+@let key = cancelKey + '.voucher_recipients';
+<ng-template #content>
+  <div class="reservation__voucher__recipients__popup">
+    <h2 class="reservation__voucher__recipients__popup__title">{{ key + '.title' | translate }}</h2>
+    <p class="reservation__voucher__recipients__popup__text">{{ key + '.text' | translate }}</p>
+    <div class="reservation__voucher__recipients__popup__choices">
+      @for (recipient of recipientsForm.recipients; track recipient) {
+        <app-checkbox [formField]="recipient.isChosen">{{
+          recipient.label().value()
+        }}</app-checkbox>
+      }
+    </div>
+    @if (usesWarning(); as warning) {
+      <p class="reservation__voucher__recipients__popup__warning">
+        {{ key + '.few_uses' | translate: warning }}
+      </p>
+    }
+    <div class="reservation__voucher__recipients__popup__buttons">
+      <app-button
+        [appearance]="ButtonAppearance.Light"
+        [size]="ButtonSize.Small"
+        [isFullWidth]="true"
+        (clicked)="close()"
+      >
+        {{ cancelKey + '.cancel' | translate }}
+      </app-button>
+      <app-button
+        [size]="ButtonSize.Small"
+        [isFullWidth]="true"
+        [disabled]="isConfirmDisabled()"
+        (clicked)="confirm()"
+      >
+        {{ cancelKey + '.confirm' | translate }}
+      </app-button>
+    </div>
+  </div>
+</ng-template>

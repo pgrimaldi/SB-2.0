@@ -19,8 +19,8 @@ l'assistenza.
 
 ## Prima di tutto
 
-- **Il modulo `Notification` non ha ancora endpoint**: il progetto, i validatori, gli enum nelle opzioni EF, il gruppo
-  `/api/notification` e i codici `notification.property_required` e `notification.unavailable` sono già chiesti in
+- **Il modulo `Notification` non ha ancora endpoint**: il progetto, i validatori, il gruppo `/api/notification` e i
+  codici `notification.property_required` e `notification.unavailable` sono già chiesti in
   `Configurazione email - Frontend requests.md` ("Prima di tutto" e "Regole comuni"). Quello che c'è già si riusa.
 - **Altre richieste simili, da non usare qui**: `EstablishmentClaimRequest` (`notification`) è la rivendicazione di uno
   stabilimento dal sito pubblico, `POST /api/catalog/property-registrations` è il form pubblico "Registra la tua
@@ -149,7 +149,7 @@ Risposta: **204** senza corpo.
 - **Troppi messaggi**: 5 chiamate ogni 10 minuti **per utente** (`sub` del token), anche quelle non valide, poi 429
   `auth.too_many_attempts`. Non si usa `RateLimitPolicies.PublicForms`, che conta per indirizzo IP
   (`Boot/Web/SecuritySetup.cs:122-125`): gli utenti di uno stabilimento hanno spesso lo stesso. Serve una policy propria
-  in `SecuritySetup.cs` (`UseRateLimiter` viene dopo `UseAuthentication`, `Boot/Program.cs:151-153`: l'utente c'è già),
+  in `SecuritySetup.cs` (`UseRateLimiter` viene dopo `UseAuthentication`, `Boot/Program.cs:152-154`: l'utente c'è già),
   con il numero in configurazione come `Security:PublicForms:PermitPer10Minutes`. Un limite in memoria, che conta per
   ogni istanza (PROMEMORIA-85-9), va bene.
 

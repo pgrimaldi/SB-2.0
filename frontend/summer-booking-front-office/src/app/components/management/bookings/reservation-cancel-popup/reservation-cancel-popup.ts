@@ -46,6 +46,10 @@ import {
   BookingWithoutEmail,
   ReservationVoucherEmailsPopup,
 } from '../reservation-voucher-emails-popup/reservation-voucher-emails-popup';
+import {
+  ReservationVoucherRecipientsPopup,
+  VoucherRecipient,
+} from '../reservation-voucher-recipients-popup/reservation-voucher-recipients-popup';
 import { ReservationVouchersPopup } from '../reservation-vouchers-popup/reservation-vouchers-popup';
 
 interface CancelChoice {
@@ -72,9 +76,10 @@ function isWithoutEmail({ code }: BulkFailure): boolean {
 }
 
 /**
- * Bookings into the trash; with something paid, also the refund or a voucher. The backend leaves out
- * the vouchers of the customers without an email: the popup asks the address and sends those again. At
- * the end it shows the vouchers given, or what the refund leaves to give back by hand.
+ * Bookings into the trash; with something paid, also the refund or a voucher. An existing discount for
+ * more bookings asks first who gets it. The backend leaves out the vouchers of the customers without an
+ * email: the popup asks the address and sends those again. At the end it shows the vouchers given, or
+ * what the refund leaves to give back by hand.
  */
 @Component({
   selector: 'app-reservation-cancel-popup',
@@ -90,6 +95,7 @@ function isWithoutEmail({ code }: BulkFailure): boolean {
     PageSpinner,
     ReservationPendingRefundsPopup,
     ReservationVoucherEmailsPopup,
+    ReservationVoucherRecipientsPopup,
     ReservationVouchersPopup,
     TranslatePipe,
   ],
@@ -102,7 +108,8 @@ function isWithoutEmail({ code }: BulkFailure): boolean {
 export class ReservationCancelPopup extends BasePopup {
   readonly idBookings = input<readonly string[]>([]);
   readonly customerName = input<string | null>(null);
-  readonly hasPayment = input(false);
+  /** Those of `idBookings` with something paid: only with them the refund and the voucher. */
+  readonly idPaidBookings = input<readonly string[]>([]);
   /** A booking as the page shows it: name and dates. */
   readonly bookingLabel = input.required<(idBooking: string) => string>();
   /** The bookings that could go are in the trash: the page reads them again. */
@@ -111,6 +118,7 @@ export class ReservationCancelPopup extends BasePopup {
   readonly finished = output<BulkResult>();
   readonly failed = output<ApiProblem>();
 
+  protected readonly hasPayment = computed(() => this.idPaidBookings().length > 0);
   private readonly auth = inject(AuthBehaviour);
   private readonly reservations = inject(ReservationsService);
   private readonly translateService = inject(TranslateService);
@@ -176,6 +184,18 @@ export class ReservationCancelPopup extends BasePopup {
   /** Of all the calls of this cancellation. */
   protected readonly result = signal(NO_RESULT);
   private request: DeleteReservationsRequest | null = null;
+  protected readonly isRecipientsAsked = signal(false);
+  protected readonly recipients = computed<VoucherRecipient[]>(() =>
+    this.idBookings().map((idBooking) => ({
+      idBooking,
+      label: this.bookingLabel()(idBooking),
+      isChosen: this.idPaidBookings().includes(idBooking),
+    })),
+  );
+  protected readonly remainingUses = computed(
+    () =>
+      this.vouchers.items().find(({ id }) => id === this.choice().idVoucher)?.remainingUses ?? null,
+  );
   protected readonly isEmailAsked = signal(false);
   protected readonly bookingsWithoutEmail = computed<BookingWithoutEmail[]>(() =>
     this.result()
@@ -234,22 +254,38 @@ export class ReservationCancelPopup extends BasePopup {
       ids,
       refund: isRefund,
       voidReceipts: isRefund,
-      voucherPercentage: isVoucher ? voucherPercentage : null,
-      voucherEmails: null,
+      isVoucher,
+      voucherPercentageValue: isVoucher ? voucherPercentage : null,
       idVoucher: isVoucher && idVoucher !== NO_VOUCHER ? idVoucher : null,
+      voucherReservationIds: null,
+      voucherEmails: null,
     };
     this.close();
     this.result.set(NO_RESULT);
-    this.send(request);
+    if (request.idVoucher && ids.length > 1) {
+      this.request = request;
+      this.isRecipientsAsked.set(true);
+    } else {
+      this.send(request);
+    }
+  }
+
+  protected giveDiscountTo(voucherReservationIds: string[]): void {
+    this.isRecipientsAsked.set(false);
+    if (this.request) {
+      this.send({ ...this.request, voucherReservationIds });
+    }
   }
 
   /** The bookings with an address, again with the same voucher. */
   protected sendEmails(voucherEmails: VoucherEmail[]): void {
     this.isEmailAsked.set(false);
     if (this.request) {
+      const ids = voucherEmails.flatMap(({ reservationId }) => reservationId ?? []);
       this.send({
         ...this.request,
-        ids: voucherEmails.flatMap(({ reservationId }) => reservationId ?? []),
+        ids,
+        voucherReservationIds: this.request.voucherReservationIds && ids,
         voucherEmails,
       });
     }

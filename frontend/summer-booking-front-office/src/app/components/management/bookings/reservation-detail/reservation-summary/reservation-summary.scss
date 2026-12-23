@@ -34,6 +34,10 @@
   color: var(--color__layout__text__soft);
 }
 
+.reservation__summary__error {
+  color: var(--color__layout__error);
+}
+
 .reservation__summary__dates,
 .reservation__summary__row {
   display: flex;

@@ -157,6 +157,7 @@
       "spot_not_found": "Una postazione della prenotazione non è più sulla mappa.",
       "spot_not_bookable": "La postazione {{label}} non si può prenotare.",
       "spot_not_allowed": "Non puoi prenotare una delle postazioni.",
+      "package_required": "La postazione {{label}} non ha un pacchetto: sceglilo per continuare.",
       "pricing_forbidden": "Non hai il permesso di cambiare i prezzi.",
       "service_capacity_exceeded": "Alcuni servizi o articoli superano la disponibilità.",
       "area_full": "L'area {{label}} non ha abbastanza posti.",
@@ -200,7 +201,7 @@
       "spot_not_found": "Una postazione o un'area della mappa non c'è più: forse è già stata eliminata.",
       "spots_outside_grid": "Ci sono postazioni fuori da queste misure: servono almeno {{rows}} file e {{columns}} articoli per fila.",
       "invalid_image": "L'immagine deve essere PNG, JPEG o WebP e non superare i 5 MB.",
-      "icon_not_found": "L'icona non c'è più: scegline un'altra.",
+      "icon_not_found": "Un'immagine scelta non è disponibile: scegline un'altra.",
       "cell_outside_grid": "La casella è fuori dal reticolo: forse le file o gli articoli per fila sono cambiati.",
       "cell_occupied": "La casella è già occupata: la mappa è stata aggiornata.",
       "label_taken": "Il numero/nome {{label}} è già usato da un'altra postazione.",
@@ -257,7 +258,8 @@
       "not_an_additional": "Un articolo aggiuntivo non è più tra gli aggiuntivi.",
       "additional_not_linked": "Un articolo aggiuntivo non è collegato al pacchetto.",
       "too_many_additionals": "Troppi articoli aggiuntivi: al massimo {{max}}.",
-      "discount_not_valid": "Il codice sconto non vale per questa prenotazione."
+      "discount_not_valid": "Il codice sconto non vale per questa prenotazione.",
+      "discount_not_usable": "Questo sconto non si può dare come voucher: deve avere un codice, essere attivo, non scaduto e con utilizzi rimasti."
     },
     "inventory": {
       "item_not_found": "L'articolo non c'è più: forse è già stato eliminato.",
@@ -681,6 +683,11 @@
           "cancel": "Annulla",
           "confirm": "Conferma",
           "booking": "{{name}}, {{from}} - {{to}}",
+          "voucher_recipients": {
+            "title": "A chi mandiamo lo sconto?",
+            "text": "I clienti scelti ricevono il codice per email, le altre prenotazioni si annullano senza sconto. Sono già scelti quelli che hanno pagato.",
+            "few_uses": "Lo sconto ha ancora {uses, plural, one {# utilizzo} other {# utilizzi}} e hai scelto {customers, plural, one {# cliente} other {# clienti}}: finiti gli utilizzi, gli altri non potranno usarlo."
+          },
           "voucher_emails": {
             "one": {
               "title": "A quale indirizzo mandiamo il voucher?",
@@ -693,10 +700,12 @@
             "email": "Email"
           },
           "vouchers": {
-            "one": "Voucher creato",
-            "many": "Voucher creati",
+            "one": "Voucher assegnato",
+            "many": "Voucher assegnati",
             "sent": "Voucher **{{code}}** da {{amount}}, valido fino al {{date}}, inviato a {{email}}.",
+            "sent_no_end": "Voucher **{{code}}** da {{amount}}, inviato a {{email}}.",
             "not_sent": "Voucher **{{code}}** da {{amount}}, valido fino al {{date}}. L'email a {{email}} non è partita: comunica il codice al cliente.",
+            "not_sent_no_end": "Voucher **{{code}}** da {{amount}}. L'email a {{email}} non è partita: comunica il codice al cliente.",
             "close": "Ok"
           },
           "pending_refunds": {
@@ -958,6 +967,8 @@
           "paid": "Pagato",
           "payment_mode": "Metodo di pagamento",
           "choose": "Seleziona",
+          "estimated_price": "Prezzo stimato",
+          "price_after_save": "Il prezzo si vede dopo Salva",
           "total": "Saldo finale",
           "deposit": "Acconto",
           "balance_due": "Resta da pagare",

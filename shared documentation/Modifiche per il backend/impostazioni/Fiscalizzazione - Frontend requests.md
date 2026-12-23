@@ -25,11 +25,11 @@ Sono tutte API nuove.
 ## Prima di tutto
 
 - **Enum nelle opzioni EF** (`PROMEMORIA-85-8` di `85-promemoria.md`, da chiudere prima della prima API di ogni modulo):
-  in `Module.FiscalPrint` e `Module.Fiskaly` `MapEnum` sta solo sul data source (`ModulePersistenceRegistration.cs`,
+  in `Module.FiscalPrint` `MapEnum` sta solo sul data source (`ModulePersistenceRegistration.cs`,
   `DesignTimeDbContextFactory.cs`), non in `UseNpgsql`. EF tratta gli enum come interi (`Property<int>("Mode")` nello
-  snapshot) e ogni lettura o scrittura di `PrinterConfig` e `FiskalyAccount` darebbe 500. Servono
-  `FiscalPrintEnumMappings` e `FiskalyEnumMappings` come `Module.Payment/Infrastructure/Infras/PaymentEnumMappings.cs`,
-  usati nel data source e in `UseNpgsql`, a runtime e a design-time. Non ne nasce nessuna migration.
+  snapshot) e ogni lettura o scrittura di `PrinterConfig` darebbe 500. Serve `FiscalPrintEnumMappings` come
+  `Module.Fiskaly/Infrastructure/Infras/FiskalyEnumMappings.cs`, usato nel data source e in `UseNpgsql`, a runtime e a
+  design-time. Non ne nasce nessuna migration. `Module.Fiskaly` ce l'ha già.
 - **Progetti**: `Module.FiscalPrint.csproj` e `Module.Fiskaly.csproj` non hanno
   `FrameworkReference Microsoft.AspNetCore.App`, FluentValidation 12.1.1 e il riferimento a
   `BuildingBlocks.Application`, come li ha `Module.Catalog`. Valgono le regole di `ArchitectureTests`
@@ -42,12 +42,12 @@ Sono tutte API nuove.
 ## Regole comuni
 
 - **Moduli**: `Module.FiscalPrint` (schema `fiscalprint`) per le stampanti e `Module.Fiskaly` (schema `fiskaly`) per lo
-  scontrino elettronico. Oggi hanno dominio e persistenza, ma nessun endpoint (`Module.FiscalPrint/Module.cs`,
-  `Module.Fiskaly/Module.cs`, con i commenti da aggiornare); Fiskaly ha anche `InactiveReservationReceipts`, che non
-  cambia.
+  scontrino elettronico. Oggi hanno dominio, persistenza e la lettura degli scontrini per Booking (`PrintedReceipts` e
+  `ReservationReceipts`, che non cambiano), ma nessun endpoint (`Module.FiscalPrint/Module.cs`,
+  `Module.Fiskaly/Module.cs`, con i commenti da aggiornare).
 - **Rotte**: gruppi `/api/fiscalprint` e `/api/fiskaly`, con i `GroupName` che `Boot/Program.cs` ha già fra gli
   `ApiDocs` (`fiscalprint`, `fiskaly`, `Boot/Program.cs:35-36`), registrati con `MapFiscalPrintEndpoints` e
-  `MapFiskalyEndpoints` accanto a `app.MapPaymentEndpoints()` (`Boot/Program.cs:172`).
+  `MapFiskalyEndpoints` accanto a `app.MapPaymentEndpoints()` (`Boot/Program.cs:173`).
 - **Stabilimento**: lo prende dal token (`ICurrentUser.PropertyId`): nessuna richiesta lo contiene. Ogni API legge e
   cambia solo i dati di quello stabilimento. Token senza stabilimento: 403 `fiscalprint.property_required` o
   `fiskaly.property_required` (nuovi, come `payment.property_required`). Che lo stabilimento esista ancora non si

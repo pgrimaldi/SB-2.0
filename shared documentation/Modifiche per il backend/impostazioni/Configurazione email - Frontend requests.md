@@ -21,12 +21,6 @@ Sono tutte API nuove.
 
 ## Prima di tutto
 
-- **Enum nelle opzioni EF** (`PROMEMORIA-85-8` di `85-promemoria.md`, da chiudere prima della prima API di ogni modulo):
-  in `Module.Notification` `MapEnum` sta solo sul data source (`ModulePersistenceRegistration.cs`,
-  `DesignTimeDbContextFactory.cs`), non in `UseNpgsql`. EF tratta gli enum come interi e ogni lettura o scrittura di
-  `EmailChannelSettings` darebbe 500. Serve `NotificationEnumMappings` come
-  `Module.Payment/Infrastructure/Infras/PaymentEnumMappings.cs`, usato nel data source e in `UseNpgsql`, a runtime e a
-  design-time. Non ne nasce nessuna migration.
 - **Progetto**: `Module.Notification.csproj` non ha `FrameworkReference Microsoft.AspNetCore.App`, FluentValidation
   12.1.1 e il riferimento a `BuildingBlocks.Application`, come li ha `Module.Catalog` (con il `FrameworkReference` i due
   pacchetti `Microsoft.Extensions.*` che ha oggi possono diventare superflui). I validatori si registrano come in
@@ -86,15 +80,16 @@ Sono tutte API nuove.
 ## Regole comuni
 
 - **Modulo**: `Module.Notification` (schema `notification`), tabella `notification.email_channel_settings`. Oggi il
-  modulo ha dominio, persistenza, l'invio delle email di servizio, `OutboundGuard`, `BookingActivityHandler` e
-  `PaymentActivityHandler`, ma nessun endpoint. `OutboundGuard` sta in `Infrastructure/Outbound`: dall'Application si
-  usa con una porta.
+  modulo ha dominio, persistenza (con gli enum in `NotificationEnumMappings`), l'invio delle email di servizio,
+  `OutboundGuard`, `BookingActivityHandler`, `PaymentActivityHandler` e la lettura dei consensi marketing per Booking
+  (`MarketingConsents`), ma nessun endpoint. `OutboundGuard` sta in `Infrastructure/Outbound`: dall'Application si usa
+  con una porta.
 - **Integrazioni esterne** (`35-integrazioni-esterne.md`): contratto in `Application/Abstractions`, client SMTP in
   `Infrastructure/ExternalApi`, checklist della sezione 7, server mai contattato dai test. La prova non si ritenta da
   sola (non è idempotente) e non passa dall'outbox, perché risponde con l'esito.
 - **Rotte**: gruppo `/api/notification`, con il `GroupName` che `Boot/Program.cs` ha già fra gli `ApiDocs`
   (`notification`, `Boot/Program.cs:37`), registrato con `MapNotificationEndpoints` accanto a
-  `app.MapPaymentEndpoints()` (`Boot/Program.cs:172`).
+  `app.MapPaymentEndpoints()` (`Boot/Program.cs:173`).
 - **Stabilimento**: lo prende dal token (`ICurrentUser.PropertyId`): nessuna richiesta lo contiene. Ogni API legge e
   cambia solo la riga di quello stabilimento. Token senza stabilimento: 403 `notification.property_required` (nuovo,
   come `payment.property_required`). Che lo stabilimento esista ancora non si controlla, come in `Module.Payment`:
@@ -273,7 +268,7 @@ Con i campi ancora in sola lettura la pagina manda i valori letti, se c'è una c
   frontend conosce già. Contano tutti i tentativi, anche quelli non validi. Oggi i limiti (`RateLimitPolicies`,
   `Shared/Security/AuthConstants.cs:16-32`) contano per indirizzo IP, `OnlineBooking` anche per lo stabilimento della
   rotta: nessuno per lo stabilimento del token, che qui serve, dal claim del token. `UseRateLimiter`
-  (`Boot/Program.cs:153`) viene prima dell'endpoint, quindi il 429 arriva prima del corpo; se invece il limite sta nel
+  (`Boot/Program.cs:154`) viene prima dell'endpoint, quindi il 429 arriva prima del corpo; se invece il limite sta nel
   servizio deve venire prima di ogni DNS. Quante prove lo decide lo sviluppatore.
 - **Tempo massimo** totale (DNS, connessione, TLS, autenticazione e invio): lo decide lo sviluppatore, al di sotto di
   quello del proxy. DNS, segreto e invio non stanno dentro una transazione del database.
@@ -389,8 +384,8 @@ e 5.8), con un **codice di errore unico per tutte le API**: `resource.version_co
 attuale nel corpo.
 
 **Non è quello che Booking ha già per le prenotazioni** (`Module.Booking/Endpoints/Endpoints.cs:280-282`,
-`Module.Booking/Application/Services/ReservationService.cs:125-127`,
-`Module.Booking/Infrastructure/Repositories/ReservationRepository.cs:609-612`): lì l'`If-Match` è un numero, se manca o
+`Module.Booking/Application/Services/ReservationService.cs:135-136`,
+`Module.Booking/Infrastructure/Repositories/ReservationRepository.cs:648-651`): lì l'`If-Match` è un numero, se manca o
 non si legge non si controlla niente, e il conflitto è 412 o 409 `booking.version_conflict`. Qui valgono le regole
 sotto: con un altro stato o un altro codice la pagina non rileggerebbe i dati.
 

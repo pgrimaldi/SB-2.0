@@ -157,6 +157,7 @@
       "spot_not_found": "Ein Platz der Buchung ist nicht mehr auf der Karte.",
       "spot_not_bookable": "Der Platz {{label}} kann nicht gebucht werden.",
       "spot_not_allowed": "Du kannst einen der Plätze nicht buchen.",
+      "package_required": "Der Platz {{label}} hat kein Paket: Wähle eines, um fortzufahren.",
       "pricing_forbidden": "Du darfst die Preise nicht ändern.",
       "service_capacity_exceeded": "Einige Leistungen oder Artikel übersteigen die Verfügbarkeit.",
       "area_full": "Der Bereich {{label}} hat nicht genug Plätze.",
@@ -200,7 +201,7 @@
       "spot_not_found": "Ein Platz oder Bereich der Karte ist nicht mehr vorhanden: Er wurde vielleicht schon gelöscht.",
       "spots_outside_grid": "Einige Plätze liegen außerhalb dieser Größe: Es braucht mindestens {{rows}} Reihen und {{columns}} Artikel pro Reihe.",
       "invalid_image": "Das Bild muss PNG, JPEG oder WebP sein und darf höchstens 5 MB groß sein.",
-      "icon_not_found": "Das Symbol ist nicht mehr vorhanden: Wähle ein anderes.",
+      "icon_not_found": "Ein gewähltes Bild ist nicht verfügbar: Wähle ein anderes.",
       "cell_outside_grid": "Das Feld liegt außerhalb des Rasters: Reihen oder Artikel pro Reihe haben sich vielleicht geändert.",
       "cell_occupied": "Das Feld ist bereits belegt: Die Karte wurde aktualisiert.",
       "label_taken": "Die Nummer/der Name {{label}} wird bereits von einem anderen Platz verwendet.",
@@ -257,7 +258,8 @@
       "not_an_additional": "Ein Zusatzartikel gehört nicht mehr zu den Zusatzartikeln.",
       "additional_not_linked": "Ein Zusatzartikel ist nicht mit dem Paket verknüpft.",
       "too_many_additionals": "Zu viele Zusatzartikel: höchstens {{max}}.",
-      "discount_not_valid": "Der Rabattcode gilt nicht für diese Buchung."
+      "discount_not_valid": "Der Rabattcode gilt nicht für diese Buchung.",
+      "discount_not_usable": "Dieser Rabatt kann nicht als Gutschein vergeben werden: Er braucht einen Code, muss aktiv und nicht abgelaufen sein und noch Nutzungen übrig haben."
     },
     "inventory": {
       "item_not_found": "Der Artikel ist nicht mehr vorhanden: Er wurde vielleicht schon gelöscht.",
@@ -681,6 +683,11 @@
           "cancel": "Zurück",
           "confirm": "Bestätigen",
           "booking": "{{name}}, {{from}} - {{to}}",
+          "voucher_recipients": {
+            "title": "Wer erhält den Rabatt?",
+            "text": "Die gewählten Kunden erhalten den Code per E-Mail, die anderen Buchungen werden ohne Rabatt storniert. Wer bezahlt hat, ist bereits gewählt.",
+            "few_uses": "Der Rabatt ist noch {uses, plural, one {# Mal} other {# Mal}} einlösbar und du hast {customers, plural, one {# Kunden} other {# Kunden}} gewählt: Danach können ihn die anderen nicht mehr nutzen."
+          },
           "voucher_emails": {
             "one": {
               "title": "Wohin senden wir den Gutschein?",
@@ -693,10 +700,12 @@
             "email": "E-Mail"
           },
           "vouchers": {
-            "one": "Gutschein erstellt",
-            "many": "Gutscheine erstellt",
+            "one": "Gutschein vergeben",
+            "many": "Gutscheine vergeben",
             "sent": "Gutschein **{{code}}** über {{amount}}, gültig bis {{date}}, gesendet an {{email}}.",
+            "sent_no_end": "Gutschein **{{code}}** über {{amount}}, gesendet an {{email}}.",
             "not_sent": "Gutschein **{{code}}** über {{amount}}, gültig bis {{date}}. Versand an {{email}} fehlgeschlagen: Teile dem Kunden den Code mit.",
+            "not_sent_no_end": "Gutschein **{{code}}** über {{amount}}. Versand an {{email}} fehlgeschlagen: Teile dem Kunden den Code mit.",
             "close": "OK"
           },
           "pending_refunds": {
@@ -958,6 +967,8 @@
           "paid": "Bezahlt",
           "payment_mode": "Zahlungsart",
           "choose": "Auswählen",
+          "estimated_price": "Geschätzter Preis",
+          "price_after_save": "Der Preis erscheint nach dem Speichern",
           "total": "Endsaldo",
           "deposit": "Anzahlung",
           "balance_due": "Noch zu zahlen",

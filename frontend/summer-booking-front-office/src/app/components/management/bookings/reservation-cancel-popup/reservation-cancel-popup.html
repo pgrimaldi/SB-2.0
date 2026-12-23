@@ -105,6 +105,13 @@
   [open]="isErrorShown()"
   (openChange)="errorShownChange($event)"
 />
+<app-reservation-voucher-recipients-popup
+  [recipients]="recipients()"
+  [remainingUses]="remainingUses()"
+  [pathIcon]="pathIcon()"
+  [(open)]="isRecipientsAsked"
+  (confirmed)="giveDiscountTo($event)"
+/>
 <app-reservation-voucher-emails-popup
   [bookings]="bookingsWithoutEmail()"
   [pathIcon]="pathIcon()"

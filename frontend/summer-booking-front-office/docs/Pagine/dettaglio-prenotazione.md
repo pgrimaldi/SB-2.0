@@ -49,8 +49,8 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
     lista degli ospiti (vedi Ospiti).
   - Un riquadro per postazione (`app-reservation-spot-box`): "Postazione …" con il cestino; date, giorni, parte del
     giorno e "Configura postazioni diverse per periodo stagionale"; Convenzioni (gli hotel di
-    `agreement-partner-combobox`) e Voucher; Pacchetto (per ora la tendina ha solo il pacchetto letto); gli articoli
-    aggiuntivi della postazione con quantità e giorni; Aggiungi postazione, Aggiungi assenze programmate,
+    `agreement-partner-combobox`) e Voucher; Pacchetto (vedi Pacchetto); gli articoli aggiuntivi della postazione con
+    quantità e giorni; Aggiungi postazione, Aggiungi assenze programmate,
     Prenotazione ripetuta e Sposta prenotazione; "Spostamenti effettuati" (i `moves` che arrivano su quella
     postazione nei suoi giorni) con il cestino.
   - Aggiungi (Servizi bar, Servizi, Servizi orari) e Note.
@@ -84,14 +84,13 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
   generico; l'indirizzo aperto a mano parte senza cliente. Icone del cliente, ospiti e note non si copiano.
 - Parte con una postazione da scegliere, Dal e al di oggi, Giornata intera e gli importi a 0,00 €. Non ci sono
   Movimenti, scontrini, Ultimo ingresso e "Ultima modifica"; "Cosa vuoi fare?" è spento. Il Riepilogo segue il form:
-  postazione («—» finché manca), giorni e nessun Pacchetto.
+  postazione («—» finché manca), giorni e il Pacchetto con il suo prezzo stimato (vedi Prezzo stimato).
 - "Scegli postazione", nella testata del riquadro, apre la mappa in un popup (`app-map-spots-popup`, lo stesso di "Vedi
   postazioni" di Prenotazioni online) con `[isSingleChoice]` e `[stay]` (Dal, al, parte del giorno). Legge insieme
   `GET /api/catalog/map` e `GET /api/booking/availability`: si sceglie una postazione sola fra le libere e le riserve;
   quelle occupate restano visibili, sbiadite e spente. È spento finché manca una data. La postazione scelta conta
   come modifica non salvata.
-- Salva e Salva ed esci sono spenti: il backend vuole un pacchetto per ogni postazione, che la pagina non fa ancora
-  scegliere.
+- Salva e Salva ed esci sono spenti: quello che manca per salvarla è in `docs/TODO.md`.
 
 ## Lettura
 
@@ -99,8 +98,8 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
   `bookings.amounts` non legge i movimenti. Rilegge anche con `DATA_RELOAD`.
 - Se la lettura fallisce, sotto la barra in alto compaiono il messaggio del `code` e Riprova, tranne per 404 e 403 (come
   Sharing).
-- La tendina Convenzioni legge `agreement-partner-combobox` (`DropdownList`: errore sotto il campo, si rilegge
-  aprendola).
+- La tendina Convenzioni legge `agreement-partner-combobox` e la tendina Pacchetto `package-combobox`, una volta sola
+  per tutte le postazioni (`DropdownList`: errore sotto il campo, si rilegge aprendola).
 
 ## Modifica e salvataggio
 
@@ -113,7 +112,10 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
 - Un articolo aggiuntivo fuori listino (`priceListId` `null`, importato dal vecchio gestionale) si vede con nome,
   quantità e giorni, ma la quantità è in sola lettura (`isUnlistedAdditional`) e nella PUT non va. Che il backend lo
   tenga com'era a ogni salvataggio è chiesto nella sezione 6 di `Dettaglio prenotazione - Frontend requests.md`: oggi lo
-  toglie, e per gli articoli di magazzino manda come `priceListId` il codice del magazzino, che poi rifiuta.
+  toglie quando la sua postazione cambia, e per gli articoli di magazzino manda come `priceListId` il codice del
+  magazzino, che poi rifiuta.
+- Una postazione importata che non cambia tiene il prezzo di prima, anche se si salva altro. Una che cambia prende il
+  listino di oggi e vuole un pacchetto (vedi Pacchetto).
 - Utente generico spegne i campi del cliente. La parte del giorno è una per tutta la prenotazione: la tendina è la
   stessa in ogni riquadro Postazione. Cambiare la struttura di Convenzioni toglie il listino della convenzione e il
   voucher letti.
@@ -149,6 +151,55 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
 - Il backend oggi tiene solo i nomi degli ospiti. Gli oggetti con cellulare ed email (`ReservationGuest`) sono chiesti
   nella sezione 16 di `Dettaglio prenotazione - Frontend requests.md`. La lettura accetta anche i nomi soli (`guestOf`
   in `reservations.service.ts`); il salvataggio con almeno un ospite funziona solo con i mock.
+
+## Pacchetto
+
+- La tendina di ogni riquadro Postazione ha tutti i pacchetti dello stabilimento (`PriceListService.packageCombobox`,
+  la stessa API di Listino), più quello letto se non c'è più. La scelta va in `spots[].priceListId` con Salva; nome e
+  prezzo nel Riepilogo cambiano subito (vedi Prezzo stimato).
+- L'elenco non dice in quali settori vale un pacchetto né se si vende solo online. Scegliendone uno che non vale, il
+  messaggio di `pricing.package_not_for_sector` o `pricing.package_online_only` compare subito nel Riepilogo, e con
+  Salva sotto i bottoni, senza cambiare niente. Una tendina con i soli pacchetti validi è chiesta nella sezione 17 di
+  `Dettaglio prenotazione - Frontend requests.md`.
+- Una postazione importata senza pacchetto (`priceListId` `null`) mostra "Seleziona"; il nome di prima resta nel
+  Riepilogo. Se la postazione cambia e il pacchetto manca, sotto i bottoni il messaggio di `booking.package_required` ne
+  dice il nome. Scegliendo un pacchetto si perde il prezzo concordato e vale il listino di oggi.
+- Con il listino di una convenzione (`agreementPriceListOf`) il pacchetto è quello della convenzione: si vede in sola
+  lettura e in `priceListId` va `null`. Cambiando o togliendo la convenzione torna la tendina, da scegliere.
+
+## Prezzo stimato
+
+- Quando cambia qualcosa che conta per il prezzo (pacchetto, giorni, parte del giorno, Stagionale, convenzione, voucher,
+  quantità degli aggiuntivi), il Riepilogo mostra il prezzo nuovo prima di Salva: lo chiede al backend con il
+  preventivo, `POST /api/catalog/quotes`, che non salva niente. Vale anche per la nuova prenotazione.
+- Parte 400 ms dopo l'ultima modifica (`QUOTE_DEBOUNCE`). Finché arriva la risposta i prezzi sono «—» con lo spinner;
+  poi nella scheda dei totali, sopra Saldo finale, c'è "Prezzo stimato". Con Salva la scritta va via e valgono gli
+  importi della risposta.
+- Un errore del preventivo compare in rosso nello stesso posto, con i prezzi «—». Salva resta acceso.
+- Il prezzo si mostra solo quando è di sicuro quello che farebbe Salva. Negli altri casi i prezzi sono «—» con la
+  scritta "Il prezzo si vede dopo Salva":
+  - una postazione con un pacchetto non cambia mentre ne cambia un'altra (`isUncertain`): il backend al salvataggio
+    ricalcola con il listino di oggi anche quella, tranne le righe importate con il prezzo concordato
+    (`is_price_locked`), e la lettura non dice quali sono. Vale lo stesso togliendo il Prezzo applicato;
+  - la stessa postazione è prenotata in più periodi separati con un pacchetto cumulativo (`repeatedPackages`; lo dice
+    `get-package`);
+  - un codice sconto che il preventivo non accetta (`pricing.discount_not_valid`, per esempio un voucher già usato da
+    questa prenotazione) o un pacchetto solo online che la prenotazione ha già (`pricing.package_online_only`): Salva li
+    accetta. Per un pacchetto solo online appena scelto c'è invece l'errore;
+  - manca il permesso `catalog.read`.
+- Un'API che dà il prezzo esatto di Salva senza salvare, per mostrarlo sempre, è chiesta nella sezione 18 di
+  `Dettaglio prenotazione - Frontend requests.md`.
+- Se manca il pacchetto o una data il preventivo non parte e il prezzo resta «—». Senza `bookings.amounts` non parte
+  mai. Scrivendo il Prezzo applicato, Saldo finale e Resta da pagare cambiano senza chiedere niente al backend.
+- `reservation-estimate.ts` fa come il salvataggio del backend (`ReservationWriter`): un preventivo per ogni gruppo di
+  postazioni con gli stessi giorni, il codice sconto solo nel primo; una postazione importata senza pacchetto che non
+  cambia tiene il suo prezzo (`manualPrice`); servizi, extra, sconto manuale e incremento li somma il frontend, perché
+  nel preventivo non ci sono. I giorni liberati con il ricalcolo del prezzo vanno in `absences`.
+- Chi passa da una postazione all'altra senza giorni in mezzo, con lo stesso pacchetto, paga il prezzo del soggiorno
+  intero (`stay`): c'è un preventivo in più per ogni postazione, su tutti i giorni, e ognuna ne prende la parte dei suoi
+  giorni.
+- Conta sugli articoli fuori listino che restano con il loro prezzo (sezione 6 di `Dettaglio prenotazione - Frontend
+  requests.md`).
 
 ## Check-In e Check-Out
 
@@ -321,7 +372,8 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
   pagina mostra quella di partenza, con la sua postazione, e rilegge i movimenti: il già pagato passato alle altre è
   un'uscita, e nelle nuove un'entrata (`source` `reservation_split`).
 - Gli errori restano nel popup. Con 404, 409, `booking.split_needs_two_spots` e `booking.split_shares_invalid` la pagina
-  rilegge la prenotazione, e il popup riparte dai nuovi importi.
+  rilegge la prenotazione, e il popup riparte dai nuovi importi. La divisione rifà le righe con il listino: con una
+  postazione importata senza pacchetto il messaggio di `booking.package_required` ne dice il nome e niente cambia.
 - Nei mock le prenotazioni nuove compaiono in Prenotazioni, fino al ricaricamento della pagina.
 
 ## Storico
@@ -368,11 +420,11 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
   (`app-filled-select`, "Seleziona codice sconto") con prima "Nessun codice" e poi i codici degli sconti attivi con un
   codice da digitare di Sconti e voucher, letti a ogni apertura con
   `POST /api/catalog/discounts/discount-code-combobox` (`ReservationsService.discountCodeCombobox`, `{ id, value }` con
-  il codice come `value`). L'API è chiesta al backend (`Dettaglio prenotazione - Frontend requests.md`, sezione 7):
-  finché non c'è, con il backend vero sotto la tendina compare l'errore e aprendola si rilegge.
+  il codice come `value`). Se la lettura fallisce sotto la tendina compare l'errore e aprendola si rilegge.
 - Sconti e voucher nel backend sono la stessa cosa (`Discount`): qui solo quelli con `RequiresCode` e attivi, perché il
-  backend applica con un codice solo quelli, e senza i voucher dati con una cancellazione. Date, giorni e utilizzi del
-  codice li controlla il salvataggio: 422 `pricing.discount_not_valid` o 409 `booking.discount_exhausted`, con il
+  backend applica con un codice solo quelli. I voucher dati con una cancellazione oggi ci sono ancora: toglierli è
+  chiesto nella sezione 7 di `Dettaglio prenotazione - Frontend requests.md`. Date, giorni e utilizzi del codice li
+  controlla il salvataggio: 422 `pricing.discount_not_valid` o 409 `booking.discount_exhausted`, con il
   messaggio nel popup.
 - Sotto, il campo "Oppure scrivi il codice" (`app-filled-text-field` con `isCodeField`, al massimo 60 caratteri come i
   codici di Sconti e voucher): serve per i codici che la tendina non ha, come il voucher `V-…` che un cliente ha avuto
@@ -458,15 +510,18 @@ In `ReservationsService` (`services/api/booking/reservations.service.ts`):
 
 - `GET /api/booking/reservations/{id}` (`reservation`): risposta `Reservation` (`entities/bookings/reservation.ts`); il
   frontend tiene i giorni a mezzanotte UTC e le ore senza i secondi. Il backend trova anche le prenotazioni nel cestino.
-  `receipts`, `entrances`, `updatedByName`, `customer.marketingConsent` e `moves` sono chiesti al backend (`shared
-  documentation/Modifiche per il backend/prenotazioni/Dettaglio prenotazione - Frontend requests.md`): finché non ci
-  sono, la pagina li mostra vuoti.
+  `moves` ha solo gli spostamenti fatti con il backend nuovo; `customer.marketingConsent` è `null` anche per un cliente
+  che non è fra i contatti marketing (la casella Marketing resta spenta).
 - `PUT /api/booking/reservations/{id}` (`saveReservation`): corpo `SaveReservationRequest`
   (`entities/bookings/save-reservation-request.ts`), con i giorni come `AAAA-MM-GG` e l'header `If-Match` con la
   `version` letta; risposta `Reservation`, con la nuova `version` nel corpo (nessun `ETag`).
 - `POST /api/booking/reservations/{id}/check-in` (`checkIn`) e `POST /api/booking/reservations/{id}/check-out`
   (`checkOut`): senza corpo; risposta `Reservation` con la nuova `version`.
 - `GET /api/booking/reservations/{id}/pdf` (`reservationPdf`): il PDF di "Stampa", chiesto al backend.
+- `POST /api/catalog/quotes` (`PriceListService.quote`): il prezzo stimato; corpo `QuoteRequest`, risposta `Quote`
+  (`entities/bookings/quote-request.ts` e `quote.ts`), con i soli campi che la pagina usa. Vuole `catalog.read`.
+- `GET /api/catalog/price-lists/get-package` (`PriceListService.selectedPackage`): solo per sapere se un pacchetto
+  prenotato in più periodi separati è cumulativo (`isCumulative`).
 - `GET /api/booking/reservations?spotId=…` (`spotHistory`): una pagina delle prenotazioni della postazione, risposta
   `SpotHistoryItem` (`entities/bookings/spot-history-item.ts`), con i soli campi che la tabella mostra.
 - `POST /api/payment/reservations/{id}/payment-links` (`createPaymentLink`): corpo `CreatePaymentLinkRequest`

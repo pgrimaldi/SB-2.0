@@ -1,6 +1,8 @@
 import { HttpEvent, HttpHeaders, HttpRequest, HttpResponse } from '@angular/common/http';
 import { Observable, delay, of } from 'rxjs';
 import { isEmailAddress } from '../../../components/shared/forms/validators';
+import { QuoteLine } from '../../../entities/bookings/quote-line';
+import { QuoteRequest } from '../../../entities/bookings/quote-request';
 import { Reservation } from '../../../entities/bookings/reservation';
 import { ReservationAdjustment } from '../../../entities/bookings/reservation-adjustment';
 import { ReservationCustomerInput } from '../../../entities/bookings/reservation-customer-input';
@@ -31,6 +33,7 @@ import { MarketingConsent } from '../../../entities/enums/marketing-consent';
 import { OnlineFilter } from '../../../entities/enums/online-filter';
 import { MANUAL_PAYMENT_MODES, PaymentMode } from '../../../entities/enums/payment-mode';
 import { PaymentStatus } from '../../../entities/enums/payment-status';
+import { QuoteLineKind } from '../../../entities/enums/quote-line-kind';
 import { ReservationKind } from '../../../entities/enums/reservation-kind';
 import { ReservationServiceKind } from '../../../entities/enums/reservation-service-kind';
 import { ReservationStatus } from '../../../entities/enums/reservation-status';
@@ -38,6 +41,7 @@ import { ApiErrorCode } from '../../../entities/errors/api-error-codes';
 import { SplitReservationRequest } from '../../../entities/bookings/split-reservation-request';
 import { SpotHistoryItem } from '../../../entities/bookings/spot-history-item';
 import { SplitMode } from '../../../entities/enums/split-mode';
+import { daysOf } from '../../../components/management/bookings/reservation-detail/reservation-formats';
 import { splitPartsOf } from '../../../components/management/bookings/reservation-detail/reservation-split-popup/split-parts';
 import { CreatePaymentLinkRequest } from '../../../entities/payment/create-payment-link-request';
 import { LedgerEntry } from '../../../entities/payment/ledger-entry';
@@ -56,12 +60,22 @@ import {
   trashedBookings,
   typologyOf,
 } from '../database/database.mock';
+import { packageIdNamed, packageToBook } from '../catalog/price-lists.mock';
+import { languageOf } from '../catalog/service-tables.mock';
 import { MockFieldError, problem } from '../errors/problem.mock';
 import { DEMO_PROPERTY } from '../properties/properties.mock';
 import { codeDiscountOf, savedCodeOf } from '../vouchers/vouchers.mock';
 import { bookedOccupants } from './booking-map.mock';
 import { GROUPS } from './groups.mock';
-import { bookingOf, filterDataOf, isPaidWithoutMode, splitItems } from './reservations.mock';
+import {
+  EXTRA_PRICE,
+  bookingOf,
+  dayPartOf,
+  filterDataOf,
+  isPaidWithoutMode,
+  packagePriceOf,
+  splitItems,
+} from './reservations.mock';
 
 const DAY = 86_400_000;
 /** How long a payment link can last, as the backend. */
@@ -69,7 +83,6 @@ const MIN_LINK_TIME = 5 * 60_000;
 const MAX_LINK_DAYS = 60;
 const HOUR = 3_600_000;
 const PACKAGE_NAME = 'Ombrellone e 2 lettini';
-const EXTRA_PRICE = 10;
 /** The second one comes from the old management system and is not in the price list. */
 const EXTRAS = [
   { priceListId: idOf('4d', 3), name: 'Sdraio' },
@@ -159,7 +172,7 @@ function agreementPartnerOf(row: ReservationRow): string | null {
     : null;
 }
 
-/** A coffee and a croissant, two hot showers or a pedal boat, on the first day. */
+/** A coffee and a croissant, two hot showers or a pedal boat, on the first day (`SERVICES_PRICES`). */
 function servicesOf(index: number, firstDay: number): ReservationDetailService[] {
   const service = (
     item: number,
@@ -195,15 +208,9 @@ function servicesOf(index: number, firstDay: number): ReservationDetailService[]
 
 /**
  * The spots of the list (`bookingOf`), the first for the first half of the stay and the second for
- * the rest; the package costs 25 € a day, the first spot has the `EXTRAS` added and gives the
- * services back, so that the total is the one of the list.
+ * the rest; the first spot has the `EXTRAS` added.
  */
-function linesOf(
-  row: ReservationRow,
-  index: number,
-  servicesAmount: number,
-  extraCount: number,
-): ReservationDetailLine[] {
+function linesOf(row: ReservationRow, index: number, extraCount: number): ReservationDetailLine[] {
   const spotLabels = bookingOf(row).spotLabels ?? [];
   if (!row.dateFrom || !row.dateTo || !spotLabels.length) {
     return [];
@@ -215,6 +222,8 @@ function linesOf(
   const hasVoucher = filterDataOf(row)[FilterField.VoucherBooking].includes(
     AgreementBookingFilter.Yes,
   );
+  // Some come from the old management system with a package that is no longer in the price list.
+  const isPackageKnown = index % 7 !== 0;
   return spotLabels.map((spotLabel, line): ReservationDetailLine => {
     const from = line === 0 ? first : middle + DAY;
     const to = line === 0 && spotLabels.length > 1 ? middle : last;
@@ -230,12 +239,12 @@ function linesOf(
       sectorName: `Fila ${line + 1}`,
       from: dayOf(from),
       to: dayOf(to),
-      dayPart: index % 5 === 2 ? DayPart.Morning : DayPart.FullDay,
+      dayPart: dayPartOf(row),
       seats: 2,
       isArea: false,
-      priceListId: idOf('4d', 0),
+      priceListId: isPackageKnown && !idAgreementPartner ? packageIdNamed(PACKAGE_NAME) : null,
       packageName: PACKAGE_NAME,
-      amount: round(days * 25 - (line === 0 ? servicesAmount : 0)),
+      amount: packagePriceOf(days, dayPartOf(row)),
       agreementPartnerId: idAgreementPartner,
       agreementPriceListId: idAgreementPartner ? idOf('4d', 1) : null,
       agreementDiscount: idAgreementPartner ? AGREEMENT_DISCOUNT : null,
@@ -287,8 +296,7 @@ function reservationOf(row: ReservationRow): Reservation {
           amount: total,
         },
       ];
-  const servicesAmount = round(services.reduce((sum, service) => sum + (service.amount ?? 0), 0));
-  const lines = isSpot ? linesOf(row, index, servicesAmount, index % 3) : [];
+  const lines = isSpot ? linesOf(row, index, index % 3) : [];
   const group = GROUPS.find(({ id }) => filterData[FilterField.IdGroup].includes(id));
   const entranceDays = isSpot
     ? Math.min(MAX_ENTRANCES, Math.round((lastDay - firstDay) / DAY) + 1)
@@ -617,7 +625,7 @@ function saveErrorsOf(body: SaveReservationRequest): MockFieldError[] {
     errors.push(...contactErrorsOf(`guests[${index}]`, guest, GUEST_NAME_MAX_LENGTH));
   });
   body.spots.forEach((spot, index) => {
-    if ((spot.priceListId === null) === (spot.agreementPriceListId === null)) {
+    if (spot.priceListId !== null && spot.agreementPriceListId !== null) {
       errors.push({ field: `spots[${index}].priceListId`, code: ApiErrorCode.ValidationRequired });
     }
     if (
@@ -643,21 +651,131 @@ function saveErrorsOf(body: SaveReservationRequest): MockFieldError[] {
   return errors;
 }
 
+function packageAmountOf(
+  priceListId: string | null,
+  from: string | null,
+  to: string | null,
+  dayPart: DayPart | null,
+): number {
+  const isOther = priceListId !== null && priceListId !== packageIdNamed(PACKAGE_NAME);
+  return packagePriceOf(daysOf(from, to) ?? 0, dayPart, isOther);
+}
+
+/**
+ * `POST /api/catalog/quotes`, with the same prices as the save: 404 `pricing.price_list_not_found` for
+ * a package that is gone, 422 `pricing.package_not_for_sector` for one sold in no sector and
+ * `pricing.discount_not_valid` for a wrong code; 401 without a valid access token.
+ */
+export const quoteMock = (request: HttpRequest<unknown>): Observable<HttpEvent<unknown>> => {
+  if (!isAuthorized(request)) {
+    return unauthorized(request);
+  }
+  const { from, to, dayPart, spots, discountCode } = request.body as QuoteRequest;
+  const chosen = spots.flatMap(({ priceListId }) =>
+    priceListId ? [packageToBook(priceListId, languageOf(request))] : [],
+  );
+  if (chosen.includes(null)) {
+    return problem(request, 404, ApiErrorCode.PricingPriceListNotFound);
+  }
+  if (chosen.some((item) => item?.isSold === false)) {
+    return problem(request, 422, ApiErrorCode.PricingPackageNotForSector);
+  }
+  const lines = spots.flatMap((spot): QuoteLine[] => [
+    {
+      kind: QuoteLineKind.Package,
+      refId: spot.priceListId ?? spot.agreementPriceListId,
+      spotId: spot.spotId,
+      amount: spot.manualPrice ?? packageAmountOf(spot.priceListId, from, to, dayPart),
+    },
+    ...spot.additionals.map(({ priceListId, quantity }) => ({
+      kind: QuoteLineKind.Additional,
+      refId: priceListId,
+      spotId: spot.spotId,
+      amount: (quantity ?? 1) * EXTRA_PRICE,
+    })),
+  ]);
+  const subtotal = round(lines.reduce((sum, { amount }) => sum + (amount ?? 0), 0));
+  const discount = discountCode ? codeDiscountOf(discountCode, subtotal) : 0;
+  if (discount === null) {
+    return problem(request, 422, ApiErrorCode.PricingDiscountNotValid);
+  }
+  const body = { lines, subtotal, discount: discountCode ? { amount: discount } : null };
+  return of(new HttpResponse({ status: 200, url: request.url, body })).pipe(delay(300));
+};
+
+/** The first spot without a package that changes: the price agreed for it stays only while it is the same. */
+function lineWithoutPackageOf(
+  current: Reservation,
+  body: SaveReservationRequest,
+): ReservationDetailLine | undefined {
+  return current.lines.find((line, index) => {
+    const spot = body.spots.at(index);
+    return (
+      spot?.priceListId === null &&
+      spot.agreementPriceListId === null &&
+      !(
+        line.priceListId === null &&
+        spot.from === line.from &&
+        spot.to === line.to &&
+        spot.manualPrice === null &&
+        spot.agreementPartnerId === line.agreementPartnerId &&
+        spot.voucherPriceListId === line.voucherPriceListId &&
+        (body.dayPart ?? DayPart.FullDay) === line.dayPart &&
+        body.seasonal === current.isSeasonal &&
+        line.additionals.every(
+          ({ priceListId, quantity }) =>
+            priceListId === null ||
+            spot.additionals.some(
+              (additional) =>
+                additional.priceListId === priceListId && additional.quantity === quantity,
+            ),
+        )
+      )
+    );
+  });
+}
+
 /**
  * `current` with what the request changes: customer (the same by its id, otherwise a new contact),
- * days, part of the day, agreement, voucher and additionals of each spot in the order of the lines,
- * seasonal, price applied, note and icons; a new version, edited now.
+ * days, part of the day, package, agreement, voucher and additionals of each spot in the order of the
+ * lines, seasonal, price applied, note and icons; a new version, edited now.
  */
-function savedOf(current: Reservation, body: SaveReservationRequest): Reservation {
+function savedOf(
+  current: Reservation,
+  body: SaveReservationRequest,
+  language: string,
+): Reservation {
   const customer = body.customer;
   const now = new Date().toISOString();
   const amounts = current.amounts;
-  const subtotal = amounts?.subtotal ?? 0;
-  const codeDiscount = !body.discountCode
-    ? 0
-    : body.discountCode === amounts?.discountCode
-      ? (amounts.codeDiscount ?? 0)
-      : (codeDiscountOf(body.discountCode, subtotal) ?? 0);
+  const lines = current.lines.map((line, index) => {
+    const spot = body.spots.at(index);
+    if (!spot || (!spot.priceListId && !spot.agreementPriceListId)) {
+      return line;
+    }
+    return {
+      ...line,
+      packageName: spot.priceListId
+        ? (packageToBook(spot.priceListId, language)?.name ?? null)
+        : line.packageName,
+      amount: packageAmountOf(spot.priceListId, spot.from, spot.to, body.dayPart),
+      additionals: line.additionals.map((additional) => {
+        const quantity =
+          spot.additionals.find(({ priceListId }) => priceListId === additional.priceListId)
+            ?.quantity ?? additional.quantity;
+        return { ...additional, quantity, amount: (quantity ?? 1) * EXTRA_PRICE };
+      }),
+    };
+  });
+  const spotsAmount = lines
+    .flatMap((line) => [line, ...line.additionals])
+    .reduce((sum, { amount }) => sum + (amount ?? 0), 0);
+  const subtotal = round(
+    current.services.reduce((sum, { amount }) => sum + (amount ?? 0), spotsAmount),
+  );
+  const codeDiscount = body.discountCode
+    ? (codeDiscountOf(body.discountCode, spotsAmount) ?? 0)
+    : 0;
   const manualDiscountAmount = Math.min(
     amountOf(body.manualDiscount, subtotal),
     Math.max(0, subtotal - codeDiscount),
@@ -689,6 +807,7 @@ function savedOf(current: Reservation, body: SaveReservationRequest): Reservatio
             },
     amounts: amounts && {
       ...amounts,
+      subtotal,
       discountCode: body.discountCode && savedCodeOf(body.discountCode),
       codeDiscount,
       manualDiscount: body.manualDiscount,
@@ -706,7 +825,7 @@ function savedOf(current: Reservation, body: SaveReservationRequest): Reservatio
       ...guest,
       id: guest.id ?? idOf('7c', (current.version ?? 0) + 1, index),
     })),
-    lines: current.lines.map((line, index) => {
+    lines: lines.map((line, index) => {
       const spot = body.spots[index];
       return spot
         ? {
@@ -714,17 +833,11 @@ function savedOf(current: Reservation, body: SaveReservationRequest): Reservatio
             from: spot.from,
             to: spot.to,
             dayPart: body.dayPart ?? DayPart.FullDay,
-            priceListId: spot.priceListId ?? line.priceListId,
+            priceListId: spot.priceListId,
             agreementPartnerId: spot.agreementPartnerId,
             agreementPriceListId: spot.agreementPriceListId,
             agreementDiscount: spot.agreementPartnerId ? AGREEMENT_DISCOUNT : null,
             voucherPriceListId: spot.voucherPriceListId,
-            additionals: line.additionals.map((additional) => ({
-              ...additional,
-              quantity:
-                spot.additionals.find(({ priceListId }) => priceListId === additional.priceListId)
-                  ?.quantity ?? additional.quantity,
-            })),
           }
         : line;
     }),
@@ -739,7 +852,9 @@ function savedOf(current: Reservation, body: SaveReservationRequest): Reservatio
  * reloaded, as the backend: 404 `booking.reservation_not_found` for any other id or one in the trash,
  * 409 `booking.reservation_cancelled` for a cancelled one, 412 `booking.version_conflict` when
  * `If-Match` is not its version, 400 `validation.failed` with the errors of the fields, 422
- * `booking.customer_name_required` for a new contact without a name; 401 without a valid access token.
+ * `booking.customer_name_required` for a new contact without a name, `booking.package_required` for
+ * a changed spot without a package and `pricing.package_not_for_sector` for a new package sold in no
+ * sector, 404 `pricing.price_list_not_found` for one that is gone; 401 without a valid access token.
  */
 export const saveReservationMock = (
   request: HttpRequest<unknown>,
@@ -771,6 +886,26 @@ export const saveReservationMock = (
   if (customer && !customer.isGeneric && !customer.customerId && !customer.fullName?.trim()) {
     return problem(request, 422, ApiErrorCode.BookingCustomerNameRequired);
   }
+  const lineWithoutPackage = lineWithoutPackageOf(current, body);
+  if (lineWithoutPackage) {
+    const { spotId, spotLabel } = lineWithoutPackage;
+    return problem(request, 422, ApiErrorCode.BookingPackageRequired, {
+      args: { spotId: spotId ?? '', label: spotLabel ?? '' },
+    });
+  }
+  const language = languageOf(request);
+  for (const [index, { priceListId }] of body.spots.entries()) {
+    if (priceListId === null || priceListId === current.lines.at(index)?.priceListId) {
+      continue;
+    }
+    const chosen = packageToBook(priceListId, language);
+    if (!chosen) {
+      return problem(request, 404, ApiErrorCode.PricingPriceListNotFound);
+    }
+    if (!chosen.isSold) {
+      return problem(request, 422, ApiErrorCode.PricingPackageNotForSector);
+    }
+  }
   const amounts = current.amounts;
   if (
     amounts &&
@@ -780,7 +915,7 @@ export const saveReservationMock = (
   ) {
     return problem(request, 422, ApiErrorCode.PricingDiscountNotValid);
   }
-  const saved = savedOf(current, body);
+  const saved = savedOf(current, body, language);
   savedReservations.set(idReservation, saved);
   return of(new HttpResponse({ status: 200, url: request.url, body: saved })).pipe(delay(600));
 };

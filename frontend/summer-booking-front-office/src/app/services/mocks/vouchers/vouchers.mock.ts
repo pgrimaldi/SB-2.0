@@ -2,6 +2,7 @@ import { HttpEvent, HttpRequest, HttpResponse } from '@angular/common/http';
 import { Observable, delay, of } from 'rxjs';
 import { CancellationVoucher } from '../../../entities/bookings/cancellation-voucher';
 import { ComboboxItem } from '../../../entities/combobox/combobox-item';
+import { DiscountVoucherComboboxItem } from '../../../entities/combobox/discount-voucher-combobox-item';
 import { DiscountScope } from '../../../entities/enums/discount-scope';
 import { DiscountServiceCategory } from '../../../entities/enums/discount-service-category';
 import { DiscountType } from '../../../entities/enums/discount-type';
@@ -175,6 +176,29 @@ const VOUCHERS: VoucherRow[] = [
     isEnabled: false,
     usedQuantity: 0,
   },
+  {
+    propertyId: 1,
+    idVoucher: '6d1e2f3a-4b5c-4d6e-8f7a-9b0c1d2e3f07',
+    voucherName: 'Prossima estate',
+    voucherCode: 'ESTATE2027',
+    isCodeRequired: true,
+    validityPeriods: [
+      {
+        validFrom: '2027-06-01T00:00:00.000Z',
+        validTo: '2027-08-31T00:00:00.000Z',
+        daysOfWeek: [1, 2, 3, 4, 5, 6, 7],
+        timeSlots: [],
+      },
+    ],
+    discountType: DiscountType.Percentage,
+    discountValue: 12.5,
+    discountScope: DiscountScope.All,
+    serviceCategories: [],
+    idSectors: [],
+    maxUseQuantity: 50,
+    isEnabled: true,
+    usedQuantity: 49,
+  },
 ];
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -223,8 +247,9 @@ export const voucherListMock = (request: HttpRequest<unknown>): Observable<HttpE
 };
 
 /**
- * `POST /api/catalog/discounts/discount-combobox`: every discount and voucher of the property of the
- * token but those given with a cancellation, named as in the table, by name.
+ * `POST /api/catalog/discounts/discount-combobox`: the discounts of the property of the token that a
+ * customer can still use (see `isUsable`), named as in the table, by name; those given with a
+ * cancellation are left out, as the requests doc asks.
  */
 export const discountComboboxMock = (
   request: HttpRequest<unknown>,
@@ -232,11 +257,15 @@ export const discountComboboxMock = (
   if (!isAuthorized(request)) {
     return unauthorized(request);
   }
-  const items: ComboboxItem[] = vouchersOfProperty()
-    .filter(({ idCancelledBooking }) => !idCancelledBooking)
-    .map(listItemOf)
-    .sort((first, second) => naturalOrder(first.voucherName, second.voucherName))
-    .map(({ idVoucher, voucherName }) => ({ id: idVoucher ?? '', value: voucherName ?? '' }));
+  const items: DiscountVoucherComboboxItem[] = vouchersOfProperty()
+    .filter((voucher) => !voucher.idCancelledBooking && isUsable(voucher))
+    .map((voucher) => ({
+      id: voucher.idVoucher ?? '',
+      value: listItemOf(voucher).voucherName ?? '',
+      remainingUses:
+        voucher.maxUseQuantity === null ? null : voucher.maxUseQuantity - voucher.usedQuantity,
+    }))
+    .sort((first, second) => naturalOrder(first.value, second.value));
   return of(new HttpResponse({ status: 200, url: request.url, body: items })).pipe(delay(150));
 };
 
@@ -358,6 +387,39 @@ export function voucherQuantityOfSector(idSector: string | null): number {
   return vouchersOfProperty().filter(
     ({ idSectors }) => idSector !== null && idSectors.includes(idSector),
   ).length;
+}
+
+/** With a code, active, with uses left and not past its last day: what a cancellation can give. */
+function isUsable(voucher: VoucherRow): boolean {
+  const { isCodeRequired, isEnabled, maxUseQuantity, usedQuantity } = voucher;
+  const { validTo } = listItemOf(voucher);
+  return (
+    isCodeRequired &&
+    isEnabled &&
+    (maxUseQuantity === null || usedQuantity < maxUseQuantity) &&
+    (validTo === null || validTo.slice(0, 10) >= new Date().toISOString().slice(0, 10))
+  );
+}
+
+/** The existing discount of a cancellation, or the code of the error of the backend. */
+export function discountToGive(
+  idVoucher: string,
+):
+  | Omit<CancellationVoucher, 'reservationId' | 'bookingNumber' | 'email' | 'emailSent'>
+  | ApiErrorCode {
+  const voucher = voucherOf(idVoucher);
+  if (!voucher) {
+    return ApiErrorCode.PricingDiscountNotFound;
+  }
+  const { voucherCode, discountType, discountValue } = voucher;
+  return isUsable(voucher)
+    ? {
+        code: voucherCode,
+        discountType,
+        amount: discountValue,
+        validUntil: listItemOf(voucher).validTo?.slice(0, 10) ?? null,
+      }
+    : ApiErrorCode.PricingDiscountNotUsable;
 }
 
 /** The voucher of a cancelled booking among the discounts, once and from today, as the backend adds it. */

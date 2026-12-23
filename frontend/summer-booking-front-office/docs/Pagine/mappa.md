@@ -241,11 +241,10 @@ Rotta `/beachmap` · vista `views/beachmap/` (`Beachmap`, `app-beachmap`). È la
   (`noteUpdatedAt`, nel fuso del browser, e `noteUpdatedByName`); fra due linee Saldo finale (`total`), Acconto
   (`deposit`) e Resta da pagare (`balanceDue`); il Gruppo con il nome e sotto il numero di prenotazioni; dopo una linea
   le icone informative. Importi in euro e date scritti con `Intl` nella lingua scelta.
-- Il nome della convenzione è `agreementPartnerName` della riga; senza convenzione c'è "-". Per una convenzione
-  eliminata (`agreementPartnerId` senza `agreementPartnerName`: il backend oggi non ne manda il nome, chiesto nella
-  sezione 1 di `Mappa - Frontend requests.md`) c'è "Convenzione eliminata"
+- Il nome della convenzione è `agreementPartnerName` della riga, che il backend manda anche per una convenzione
+  eliminata; senza convenzione c'è "-". Se c'è solo `agreementPartnerId`, senza il nome, c'è "Convenzione eliminata"
   (`management.beachmap.booking_panel.deleted_agreement`, `isAgreementDeleted`); il riquadro ha comunque l'etichetta
-  "Hotel". Nei mock la quarta prenotazione ha una convenzione eliminata.
+  "Hotel". Nei mock la quarta prenotazione ha una convenzione eliminata, con il suo nome.
 - Le icone informative sono l'enum `CustomerTag` (`entities/enums/`), dal nome del disegno (animali, carrozzina,
   bambino, fumatore, lucchetto, punto interrogativo, punto esclamativo, spunta, croce, freccia in su, auto; icone
   dell'utente `beach_booking_dog`, `_disabled`, `_baby`, `_smoking`, `_lock`, `_question`, `_exclamation`, `_check`,

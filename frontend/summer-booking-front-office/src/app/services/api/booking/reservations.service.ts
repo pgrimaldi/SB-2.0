@@ -25,6 +25,7 @@ import { ReservationItem } from '../../../entities/bookings/reservation-item';
 import { SplitReservationRequest } from '../../../entities/bookings/split-reservation-request';
 import { SpotHistoryItem } from '../../../entities/bookings/spot-history-item';
 import { ComboboxItem } from '../../../entities/combobox/combobox-item';
+import { DiscountVoucherComboboxItem } from '../../../entities/combobox/discount-voucher-combobox-item';
 import { Page, PageRequest } from '../../../entities/pagination/page';
 import { CreatePaymentLinkRequest } from '../../../entities/payment/create-payment-link-request';
 import { LedgerEntry } from '../../../entities/payment/ledger-entry';
@@ -77,9 +78,8 @@ export class ReservationsService {
       );
 
   /**
-   * One booking with everything its page shows: its days at UTC midnight, its times as `14:00`. The
-   * fields the backend does not send yet (receipts, entrances, moves, name of the last editor,
-   * marketing consent) are empty.
+   * One booking with everything its page shows: its days at UTC midnight, its times as `14:00`. What
+   * the answer leaves out is empty.
    */
   readonly reservation = (idReservation: string): Observable<Reservation> =>
     this.httpClient
@@ -180,18 +180,22 @@ export class ReservationsService {
     ids,
     refund,
     voidReceipts,
-    voucherPercentage,
-    voucherEmails,
+    isVoucher,
+    voucherPercentageValue,
     idVoucher,
+    voucherReservationIds,
+    voucherEmails,
   }: DeleteReservationsRequest): Observable<DeleteReservationsResult> =>
     this.httpClient
       .post<DeleteReservationsResult>(`${this.endpoint}/bulk-delete`, {
         ids,
         refund,
         voidReceipts,
-        voucherPercentage,
-        voucherEmails,
+        isVoucher,
+        voucherPercentageValue,
         idVoucher,
+        voucherReservationIds,
+        voucherEmails,
       } satisfies DeleteReservationsRequest)
       .pipe(map((result) => ({ ...new DeleteReservationsResult(), ...result })));
 
@@ -211,8 +215,9 @@ export class ReservationsService {
       null,
     );
 
-  readonly discountCombobox = (): Observable<ComboboxItem[]> =>
-    this.httpClient.post<ComboboxItem[]>(
+  /** The discounts a customer can still use: with a code, active, not expired and with uses left. */
+  readonly discountCombobox = (): Observable<DiscountVoucherComboboxItem[]> =>
+    this.httpClient.post<DiscountVoucherComboboxItem[]>(
       `${environment.apiBaseUrl}/catalog/discounts/discount-combobox`,
       null,
     );

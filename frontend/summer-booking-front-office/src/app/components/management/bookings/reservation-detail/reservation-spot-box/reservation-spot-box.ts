@@ -24,6 +24,16 @@ import { daysOf, reservationFormatsOf } from '../reservation-formats';
 /** The empty choice of the agreements: the spot has none. */
 export const NO_AGREEMENT = '';
 
+/** The price list of the agreement as read: it stays only with the same partner. */
+export function agreementPriceListOf(
+  line: ReservationDetailLine,
+  agreementPartnerId: string | null,
+): string | null {
+  return (agreementPartnerId || null) === line.agreementPartnerId
+    ? line.agreementPriceListId
+    : null;
+}
+
 /**
  * One spot of the booking for a stretch of days in the form of the page, with the moves that brought
  * days onto it; the part of the day is one for the whole booking, as the backend keeps it.
@@ -55,6 +65,10 @@ export class ReservationSpotBox {
   readonly agreementOptions = input<readonly SelectOption[]>([]);
   readonly agreementError = input<string | null>(null);
   readonly agreementOpenRequest = output<void>();
+  /** The packages of the property, with the text of a failed read for under the field. */
+  readonly packageOptions = input<readonly SelectOption[]>([]);
+  readonly packageError = input<string | null>(null);
+  readonly packageOpenRequest = output<void>();
   /** A booking not saved yet: its spot is chosen on the map. */
   readonly isSpotChoosable = input(false);
   readonly spotChoiceRequest = output<void>();
@@ -102,9 +116,17 @@ export class ReservationSpotBox {
     { value: NO_AGREEMENT, label: this.noAgreementText() },
     ...this.agreementOptions(),
   ]);
-  protected readonly packageOptions = computed<readonly SelectOption[]>(() => {
+  /** The package of an agreement comes from its price list and is not among those of the property. */
+  protected readonly isAgreementPackage = computed(
+    () => agreementPriceListOf(this.line(), this.spot().agreementPartnerId().value()) !== null,
+  );
+  /** With the package as read, also when the property no longer has it. */
+  protected readonly packageChoices = computed<readonly SelectOption[]>(() => {
     const { priceListId, packageName } = this.line();
-    return priceListId ? [{ value: priceListId, label: packageName ?? '' }] : [];
+    const options = this.packageOptions();
+    return !priceListId || options.some(({ value }) => value === priceListId)
+      ? options
+      : [{ value: priceListId, label: packageName ?? '' }, ...options];
   });
   protected readonly movesShown = computed(() =>
     this.moves().map((move) => ({

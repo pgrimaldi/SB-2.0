@@ -13,7 +13,9 @@ import {
   BookingTypologyFilter,
 } from '../../../entities/database/existing-booking-filters';
 import { BookingListExportFormat } from '../../../entities/enums/booking-list-export-format';
+import { DayPart } from '../../../entities/enums/day-part';
 import { BookingPaymentFilter } from '../../../entities/enums/booking-payment-filter';
+import { DiscountType } from '../../../entities/enums/discount-type';
 import { ExpiringFilter } from '../../../entities/enums/expiring-filter';
 import { FilterField } from '../../../entities/enums/filter-field';
 import { OnlineFilter } from '../../../entities/enums/online-filter';
@@ -45,7 +47,7 @@ import {
 import { MockFieldError, problem } from '../errors/problem.mock';
 import { DEMO_PROPERTY } from '../properties/properties.mock';
 import { nextSeasonOf } from '../seasons/seasons.mock';
-import { addCancellationVoucher } from '../vouchers/vouchers.mock';
+import { addCancellationVoucher, discountToGive } from '../vouchers/vouchers.mock';
 import { GROUPS } from './groups.mock';
 
 const PAYMENT_STATUS_FIELD = 'paymentStatus' satisfies keyof ReservationItem;
@@ -190,13 +192,15 @@ export const exportBookingListMock = (
 };
 
 /**
- * `POST /api/booking/reservations/bulk-delete` with `{ ids, refund, voidReceipts, voucherPercentage,
- * voucherEmails, idVoucher }`: moves the bookings to the trash of the Database page (no money moved, no
- * receipts). With `voucherPercentage` each paid booking gets a voucher in `vouchers`; one whose customer
- * has no email and is not in `voucherEmails` stays, in `failed` with booking.voucher_email_required. Some
+ * `POST /api/booking/reservations/bulk-delete` (`DeleteReservationsRequest`): moves the bookings to the
+ * trash of the Database page (no money moved, no receipts). With `isVoucher` each paid booking gets a
+ * voucher of `voucherPercentageValue` or the discount `idVoucher`, in `vouchers`; `voucherReservationIds`
+ * chooses who gets the discount, paid or not. One whose customer has no email and is not in
+ * `voucherEmails` stays, in `failed` with booking.voucher_email_required. Some
  * emails do not leave (`emailSent` false). `refund` gives everything back but what was taken without a
- * payment method, in `pendingRefunds`. 422 booking.refund_requires_void_receipts for `refund`
- * without `voidReceipts`, as the backend.
+ * payment method, in `pendingRefunds`. As the backend: 422 booking.refund_requires_void_receipts for
+ * `refund` without `voidReceipts`, 400 for a voucher with a refund or without exactly one of percentage
+ * and discount, 404 pricing.discount_not_found, 422 pricing.discount_not_usable.
  */
 export const deleteReservationsMock = (
   request: HttpRequest<unknown>,
@@ -204,10 +208,53 @@ export const deleteReservationsMock = (
   if (!isAuthorized(request)) {
     return unauthorized(request);
   }
-  const { refund, voidReceipts, voucherPercentage, voucherEmails } = (request.body ??
-    {}) as Partial<DeleteReservationsRequest>;
+  const {
+    ids,
+    refund,
+    voidReceipts,
+    isVoucher,
+    voucherPercentageValue,
+    idVoucher,
+    voucherReservationIds,
+    voucherEmails,
+  } = (request.body ?? {}) as Partial<DeleteReservationsRequest>;
+  const percentage = voucherPercentageValue ?? null;
+  if (isVoucher && (refund || voidReceipts || (percentage === null) === !idVoucher)) {
+    return problem(request, 400, ApiErrorCode.ValidationFailed, {
+      errors: [{ field: 'isVoucher', code: ApiErrorCode.ValidationInvalid }],
+    });
+  }
+  if (!isVoucher && (percentage !== null || idVoucher)) {
+    return problem(request, 400, ApiErrorCode.ValidationFailed, {
+      errors: [
+        {
+          field: idVoucher ? 'idVoucher' : 'voucherPercentageValue',
+          code: ApiErrorCode.ValidationInvalid,
+        },
+      ],
+    });
+  }
+  if (
+    voucherReservationIds &&
+    (!idVoucher ||
+      !voucherReservationIds.length ||
+      new Set(voucherReservationIds).size !== voucherReservationIds.length ||
+      voucherReservationIds.some((id) => !ids?.includes(id)))
+  ) {
+    return problem(request, 400, ApiErrorCode.ValidationFailed, {
+      errors: [{ field: 'voucherReservationIds', code: ApiErrorCode.ValidationInvalid }],
+    });
+  }
   if (refund === true && voidReceipts !== true) {
     return problem(request, 422, ApiErrorCode.BookingRefundRequiresVoidReceipts);
+  }
+  const discount = idVoucher ? discountToGive(idVoucher) : null;
+  if (typeof discount === 'string') {
+    return problem(
+      request,
+      discount === ApiErrorCode.PricingDiscountNotFound ? 404 : 422,
+      discount,
+    );
   }
   const vouchers: CancellationVoucher[] = [];
   const pendingRefunds: PendingRefund[] = [];
@@ -215,7 +262,9 @@ export const deleteReservationsMock = (
   return bulkResult(request, false, ApiErrorCode.BookingReservationNotFound, (id) => {
     const row = RESERVATIONS.find(({ idBooking }) => idBooking === id);
     const booking = row && bookingOf(row);
-    if (row && voucherPercentage && booking?.paymentStatus !== PaymentStatus.Unpaid) {
+    const isRecipient =
+      voucherReservationIds?.includes(id) ?? booking?.paymentStatus !== PaymentStatus.Unpaid;
+    if (row && isVoucher && isRecipient) {
       const email =
         voucherEmails?.find(({ reservationId }) => reservationId === id)?.email ??
         customerEmailOf(row);
@@ -226,9 +275,12 @@ export const deleteReservationsMock = (
       vouchers.push({
         reservationId: id,
         bookingNumber: hiddenDataOf(row).bookingNumber,
-        code: `V-${id.slice(0, 6).toUpperCase()}${id.slice(-2).toUpperCase()}`,
-        amount: Math.round((booking?.total ?? 0) * voucherPercentage) / 100,
-        validUntil: `${new Date().getFullYear()}-12-31`,
+        ...(discount ?? {
+          code: `V-${id.slice(0, 6).toUpperCase()}${id.slice(-2).toUpperCase()}`,
+          discountType: DiscountType.Fixed,
+          amount: Math.round((booking?.total ?? 0) * (percentage ?? 0)) / 100,
+          validUntil: `${new Date().getFullYear()}-12-31`,
+        }),
         email,
         emailSent: RESERVATIONS.indexOf(row) % 5 !== 2,
       });
@@ -257,7 +309,9 @@ export const deleteReservationsMock = (
         refundPendingManual: pendingRefunds.reduce((sum, { amount }) => sum + (amount ?? 0), 0),
         pendingRefunds,
       };
-      vouchers.forEach(addCancellationVoucher);
+      if (!discount) {
+        vouchers.forEach(addCancellationVoucher);
+      }
       return event.clone({ body });
     }),
   );
@@ -397,6 +451,23 @@ export function isPaidWithoutMode(row: ReservationRow): boolean {
 /** The bookings of "Dividi conto", each with its spot and its part of the bill. */
 export const splitItems = new Map<string, Partial<ReservationItem>>();
 
+/** What the invented services of a booking on a spot cost, in turn. */
+export const SERVICES_PRICES = [2.9, 2, 15];
+export const EXTRA_PRICE = 10;
+/** A day of the package of the invented bookings and of any other one; half of it for half a day. */
+const PACKAGE_PRICE = 25;
+const OTHER_PACKAGE_PRICE = 30;
+
+/** One booking every five is for the morning. */
+export function dayPartOf(row: ReservationRow): DayPart {
+  return RESERVATIONS.indexOf(row) % 5 === 2 ? DayPart.Morning : DayPart.FullDay;
+}
+
+export function packagePriceOf(days: number, dayPart: DayPart | null, isOther = false): number {
+  const price = days * (isOther ? OTHER_PACKAGE_PRICE : PACKAGE_PRICE);
+  return dayPart === DayPart.Morning || dayPart === DayPart.Afternoon ? price / 2 : price;
+}
+
 /** The row of the table: spots, amounts and payment invented from the booking, what is paid follows the status. */
 export function bookingOf(row: ReservationRow): ReservationItem {
   const index = RESERVATIONS.indexOf(row);
@@ -405,7 +476,10 @@ export function bookingOf(row: ReservationRow): ReservationItem {
     row.dateFrom && row.dateTo
       ? Math.round((Date.parse(row.dateTo) - Date.parse(row.dateFrom)) / DAY) + 1
       : 1;
-  const total = days * 25 + (index % 3) * 10;
+  const total =
+    packagePriceOf(days, dayPartOf(row)) +
+    (index % 3) * EXTRA_PRICE +
+    (row.reservationKind === ReservationKind.Spot ? SERVICES_PRICES[index % 3] : 0);
   return {
     idBooking: row.idBooking,
     customerName: row.customerName,
@@ -420,7 +494,7 @@ export function bookingOf(row: ReservationRow): ReservationItem {
     total,
     balanceDue: {
       [PaymentStatus.Paid]: 0,
-      [PaymentStatus.Partial]: total / 2,
+      [PaymentStatus.Partial]: Math.round(total * 50) / 100,
       [PaymentStatus.Unpaid]: total,
     }[paymentStatus],
     ...splitItems.get(row.idBooking ?? ''),

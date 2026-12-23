@@ -10,9 +10,7 @@ Rotta `/settings/map-configuration` · vista `views/settings/map-configuration/`
   - "Imposta sfondo" (`app-map-background-panel`);
   - "Imposta reticolo" (`app-map-grid-panel`).
 - I due pannelli sono in `components/management/settings/map-configuration/`.
-- Le API che il backend deve ancora creare o cambiare sono in
-  `shared documentation/Modifiche per il backend/impostazioni/Configura mappa - Frontend requests.md`; in locale
-  rispondono i mock (`services/mocks/catalog/map.mock.ts`).
+- In locale rispondono i mock (`services/mocks/catalog/map.mock.ts`).
 - In fondo alla pagina, fuori dai riquadri e allineato alla fine, il bottone rosso "Reimposta mappa".
 - Testi `management.settings.map_configuration.*`.
 

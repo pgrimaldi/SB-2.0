@@ -157,6 +157,7 @@
       "spot_not_found": "预订中的一个位置已不在地图上。",
       "spot_not_bookable": "位置 {{label}} 无法预订。",
       "spot_not_allowed": "你无法预订其中一个位置。",
+      "package_required": "位置 {{label}} 没有套餐：请选择一个以继续。",
       "pricing_forbidden": "你无权修改价格。",
       "service_capacity_exceeded": "部分服务或物品超出可用数量。",
       "area_full": "区域 {{label}} 的位置不足。",
@@ -200,7 +201,7 @@
       "spot_not_found": "地图上的某个位置或区域已不存在：可能已被删除。",
       "spots_outside_grid": "有位置超出这些尺寸：至少需要 {{rows}} 排，每排 {{columns}} 个物品。",
       "invalid_image": "图片必须是 PNG、JPEG 或 WebP 格式，且不超过 5 MB。",
-      "icon_not_found": "图标已不存在：请选择其他图标。",
+      "icon_not_found": "所选图片不可用：请选择其他图片。",
       "cell_outside_grid": "该格子不在网格内：排数或每排物品数可能已更改。",
       "cell_occupied": "该格子已被占用：地图已更新。",
       "label_taken": "编号/名称 {{label}} 已被另一个位置使用。",
@@ -257,7 +258,8 @@
       "not_an_additional": "某个附加物品已不在附加物品中。",
       "additional_not_linked": "某个附加物品未关联到该套餐。",
       "too_many_additionals": "附加物品过多：最多 {{max}} 个。",
-      "discount_not_valid": "该折扣码不适用于此预订。"
+      "discount_not_valid": "该折扣码不适用于此预订。",
+      "discount_not_usable": "此折扣不能作为代金券发放：必须有代码、已启用、未过期且仍有剩余使用次数。"
     },
     "inventory": {
       "item_not_found": "物品已不存在：可能已被删除。",
@@ -681,6 +683,11 @@
           "cancel": "返回",
           "confirm": "确认",
           "booking": "{{name}}，{{from}} - {{to}}",
+          "voucher_recipients": {
+            "title": "将折扣发送给谁？",
+            "text": "所选客户将通过电子邮件收到代码，其他预订将直接取消，不提供折扣。已付款的客户已默认选中。",
+            "few_uses": "该折扣还可使用{uses, plural, other {#次}}，而您选择了{customers, plural, other {#位客户}}：次数用完后，其他客户将无法使用。"
+          },
           "voucher_emails": {
             "one": {
               "title": "将代金券发送到哪个邮箱？",
@@ -693,10 +700,12 @@
             "email": "电子邮箱"
           },
           "vouchers": {
-            "one": "代金券已创建",
-            "many": "代金券已创建",
-            "sent": "代金券 **{{code}}**，金额 {{amount}}，有效期至 {{date}}，已发送至 {{email}}。",
-            "not_sent": "代金券 **{{code}}**，金额 {{amount}}，有效期至 {{date}}。发送至 {{email}} 的邮件未成功：请将代码告知客户。",
+            "one": "代金券已发放",
+            "many": "代金券已发放",
+            "sent": "代金券 **{{code}}**，优惠 {{amount}}，有效期至 {{date}}，已发送至 {{email}}。",
+            "sent_no_end": "代金券 **{{code}}**，优惠 {{amount}}，已发送至 {{email}}。",
+            "not_sent": "代金券 **{{code}}**，优惠 {{amount}}，有效期至 {{date}}。发送至 {{email}} 的邮件未成功：请将代码告知客户。",
+            "not_sent_no_end": "代金券 **{{code}}**，优惠 {{amount}}。发送至 {{email}} 的邮件未成功：请将代码告知客户。",
             "close": "确定"
           },
           "pending_refunds": {
@@ -958,6 +967,8 @@
           "paid": "已付",
           "payment_mode": "付款方式",
           "choose": "选择",
+          "estimated_price": "预估价格",
+          "price_after_save": "保存后显示价格",
           "total": "最终余额",
           "deposit": "定金",
           "balance_due": "待付",

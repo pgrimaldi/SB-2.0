@@ -157,6 +157,7 @@
       "spot_not_found": "Un emplacement de la réservation n'est plus sur le plan.",
       "spot_not_bookable": "L'emplacement {{label}} ne peut pas être réservé.",
       "spot_not_allowed": "Vous ne pouvez pas réserver l'un des emplacements.",
+      "package_required": "L'emplacement {{label}} n'a pas de forfait : choisissez-en un pour continuer.",
       "pricing_forbidden": "Vous n'êtes pas autorisé à modifier les prix.",
       "service_capacity_exceeded": "Certains services ou articles dépassent la disponibilité.",
       "area_full": "La zone {{label}} n'a pas assez de places.",
@@ -200,7 +201,7 @@
       "spot_not_found": "Une place ou une zone de la carte n'existe plus : elle a peut-être déjà été supprimée.",
       "spots_outside_grid": "Des emplacements sont hors de ces dimensions : il faut au moins {{rows}} rangées et {{columns}} articles par rangée.",
       "invalid_image": "L'image doit être au format PNG, JPEG ou WebP et ne pas dépasser 5 Mo.",
-      "icon_not_found": "L'icône n'existe plus : choisissez-en une autre.",
+      "icon_not_found": "Une image choisie n'est pas disponible : choisissez-en une autre.",
       "cell_outside_grid": "La case est hors de la grille : les rangées ou les articles par rangée ont peut-être changé.",
       "cell_occupied": "La case est déjà occupée : la carte a été mise à jour.",
       "label_taken": "Le numéro/nom {{label}} est déjà utilisé par un autre emplacement.",
@@ -257,7 +258,8 @@
       "not_an_additional": "Un article supplémentaire ne fait plus partie des suppléments.",
       "additional_not_linked": "Un article supplémentaire n'est pas lié au forfait.",
       "too_many_additionals": "Trop d'articles supplémentaires : {{max}} au maximum.",
-      "discount_not_valid": "Le code de réduction n'est pas valable pour cette réservation."
+      "discount_not_valid": "Le code de réduction n'est pas valable pour cette réservation.",
+      "discount_not_usable": "Cette remise ne peut pas être donnée comme bon : elle doit avoir un code, être active, non expirée et avoir des utilisations restantes."
     },
     "inventory": {
       "item_not_found": "L'article n'existe plus : il a peut-être déjà été supprimé.",
@@ -681,6 +683,11 @@
           "cancel": "Retour",
           "confirm": "Confirmer",
           "booking": "{{name}}, {{from}} - {{to}}",
+          "voucher_recipients": {
+            "title": "À qui envoyer la remise ?",
+            "text": "Les clients choisis reçoivent le code par e-mail, les autres réservations sont annulées sans remise. Ceux qui ont payé sont déjà choisis.",
+            "few_uses": "Il reste {uses, plural, one {# utilisation} other {# utilisations}} et vous avez choisi {customers, plural, one {# client} other {# clients}} : une fois les utilisations épuisées, les autres ne pourront pas s'en servir."
+          },
           "voucher_emails": {
             "one": {
               "title": "À quelle adresse envoyer le bon ?",
@@ -693,10 +700,12 @@
             "email": "E-mail"
           },
           "vouchers": {
-            "one": "Bon créé",
-            "many": "Bons créés",
+            "one": "Bon attribué",
+            "many": "Bons attribués",
             "sent": "Bon **{{code}}** de {{amount}}, valable jusqu'au {{date}}, envoyé à {{email}}.",
+            "sent_no_end": "Bon **{{code}}** de {{amount}}, envoyé à {{email}}.",
             "not_sent": "Bon **{{code}}** de {{amount}}, valable jusqu'au {{date}}. L'envoi à {{email}} a échoué : communiquez le code au client.",
+            "not_sent_no_end": "Bon **{{code}}** de {{amount}}. L'envoi à {{email}} a échoué : communiquez le code au client.",
             "close": "OK"
           },
           "pending_refunds": {
@@ -958,6 +967,8 @@
           "paid": "Payé",
           "payment_mode": "Mode de paiement",
           "choose": "Sélectionner",
+          "estimated_price": "Prix estimé",
+          "price_after_save": "Le prix s'affiche après Enregistrer",
           "total": "Solde final",
           "deposit": "Acompte",
           "balance_due": "Reste à payer",

@@ -188,7 +188,7 @@ export class Reservations {
   protected readonly maxItems = MAX_BULK_ITEMS;
   protected readonly isTooManyShown = signal(false);
   protected readonly cancelling = signal(false);
-  protected readonly hasPaymentToCancel = signal(false);
+  protected readonly idPaidBookingsToCancel = signal<readonly string[]>([]);
   /** Of the pages read so far: the bookings with something paid are cancelled with a refund or a voucher. */
   private readonly idPaidBookings = new Set<string>();
   protected readonly idBookingsToDelete = signal<readonly string[]>([]);
@@ -429,8 +429,8 @@ export class Reservations {
     }
     this.idBookingsToDelete.set(idBookings.map(String));
     this.customerNameToDelete.set(customerName);
-    this.hasPaymentToCancel.set(
-      idBookings.some((idBooking) => this.idPaidBookings.has(String(idBooking))),
+    this.idPaidBookingsToCancel.set(
+      idBookings.map(String).filter((idBooking) => this.idPaidBookings.has(idBooking)),
     );
     this.cancelling.set(true);
   }

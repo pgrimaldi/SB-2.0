@@ -92,7 +92,7 @@
 <app-reservation-cancel-popup
   [idBookings]="idBookingsToDelete()"
   [customerName]="customerNameToDelete()"
-  [hasPayment]="hasPaymentToCancel()"
+  [idPaidBookings]="idPaidBookingsToCancel()"
   [bookingLabel]="bookingLabel"
   [pathIcon]="alertIcons"
   [(open)]="cancelling"

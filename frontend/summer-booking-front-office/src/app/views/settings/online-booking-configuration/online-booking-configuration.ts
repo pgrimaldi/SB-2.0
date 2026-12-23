@@ -50,7 +50,10 @@ const PUBLIC_PROPERTY_URL = 'https://summerbooking.it/property-details';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OnlineBookingConfiguration {
-  protected readonly isReadOnly = inject(PermissionBehaviour).isDenied(Permission.CatalogSettings);
+  private readonly permissions = inject(PermissionBehaviour);
+  protected readonly isReadOnly = this.permissions.isDenied(Permission.CatalogSettings);
+  /** Only the owner connects the Stripe account. */
+  protected readonly isStripeDenied = this.permissions.isDenied(Permission.PaymentsStripe);
   private readonly auth = inject(AuthBehaviour);
   private readonly clipboard = inject(Clipboard);
   private readonly dataReload = inject(DATA_RELOAD, { optional: true });

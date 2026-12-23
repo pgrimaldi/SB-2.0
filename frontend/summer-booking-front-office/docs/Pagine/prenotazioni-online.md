@@ -12,16 +12,17 @@ Rotta `/settings/online-booking-configuration`, vista `views/settings/online-boo
   - "Codice iframe per il tuo sito web": il codice e "Copia codice".
 - "Configura il tuo account Stripe" porta a Stripe Connect nella stessa scheda, con uno `state` casuale tenuto in
   `sessionStorage` (`STRIPE_CONNECT_STATE_KEY` = `sb.stripe-connect-state`, tolto alla fine della sessione); la pagina
-  di ritorno non c'è ancora. Senza `stripeClientId` o `stripeConnectReturnUrl` nell'environment il bottone è spento; se
-  il browser non lascia scrivere in `sessionStorage` compare l'avviso `stripe.blocked`.
+  di ritorno non c'è ancora. Il bottone è spento senza `payments.stripe`, che ha solo il titolare, e senza
+  `stripeClientId` o `stripeConnectReturnUrl` nell'environment; se il browser non lascia scrivere in `sessionStorage`
+  compare l'avviso `stripe.blocked`.
 - Il conto Stripe collegato si legge all'apertura (`stripeAccountId`), solo con `catalog.settings`, e la pagina passa a
   pannello e popup `isStripeConnected`; se la lettura fallisce vale come senza conto. In sola lettura non si legge,
   `isStripeConnected` è vero e non ci sono avvisi su Stripe.
 
 ## Permessi
 
-- Lettura con `catalog.read`. Senza `catalog.settings` sono spenti Salva del pannello e del popup e "Configura il tuo
-  account Stripe", e il conto Stripe non si legge (niente avvisi su Stripe). Vedi "Permessi" in
+- Lettura con `catalog.read`. Senza `catalog.settings` sono spenti Salva del pannello e del popup, e il conto Stripe
+  non si legge (niente avvisi su Stripe). "Configura il tuo account Stripe" vuole `payments.stripe`. Vedi "Permessi" in
   `routing-e-autenticazione.md`.
 
 ## Popup "Opzioni prenotazioni online servizi"

@@ -18,6 +18,7 @@ import {
   entranceMock,
   paymentEntriesMock,
   reservationMock,
+  quoteMock,
   reservationPdfMock,
   saveReservationMock,
   spotHistoryMock,
@@ -1355,6 +1356,13 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
       `${environment.apiBaseUrl}/catalog/price-lists/duplicate-additional-services-article-item`
   ) {
     return duplicateAdditionalItemsMock(request);
+  }
+
+  if (
+    request.method === HttpMethod.Post &&
+    request.url === `${environment.apiBaseUrl}/catalog/quotes`
+  ) {
+    return quoteMock(request);
   }
 
   if (
