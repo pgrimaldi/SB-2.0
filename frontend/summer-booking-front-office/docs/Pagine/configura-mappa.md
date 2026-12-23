@@ -107,7 +107,8 @@ Rotta `/settings/map-configuration` · vista `views/settings/map-configuration/`
 - Sotto, la riga con "Icone elementi" (stesso aspetto delle etichette dei campi, allineata al bordo delle righe;
   sul telefono da sola sopra Libero e Occupato) e le intestazioni Libero e Occupato.
 - Poi le righe bordate Ombrellone e Articolo personalizzato 1-8, con i bottoni "Seleziona icona" per Libero e
-  Occupato (sul telefono il nome sopra e i due bottoni sotto), spenti in sola lettura.
+  Occupato (sul telefono il nome sopra e i due bottoni sotto), spenti in sola lettura. Sotto i 30rem i bottoni hanno
+  margini più stretti, perché stiano affiancati a 360px in tutte le lingue anche con l'icona scelta.
 - Un errore del backend su `umbrellaIcons` compare sotto la riga Ombrellone, uno su `customArticleIcons` sotto le
   righe degli articoli personalizzati (`management.settings.map_configuration.grid.icons.invalid.*`); Salva resta
   spento finché non si sceglie un'altra icona della riga.

@@ -1,10 +1,12 @@
-<aside class="bookings__menu">
+<aside #menu class="bookings__menu" (window:resize)="onResize(menu)">
   <nav class="bookings__menu__links">
     @for (link of links(); track link.route) {
       <a
+        #item
         class="bookings__menu__item"
         routerLinkActive="bookings__menu__item__active"
         [routerLink]="link.route"
+        (isActiveChange)="$event && showItem(menu, item)"
       >
         <span [appI18nText]="link.label"></span>
       </a>

@@ -43,6 +43,7 @@ import { WarehouseSettingItem } from '../../../../../entities/warehouse/warehous
 import { toApiProblem } from '../../../../../services/api/errors/to-api-problem';
 import { WarehouseService } from '../../../../../services/api/warehouse/warehouse.service';
 import { comparableJson } from '../../../../shared/forms/text-comparison';
+import { RowOrStack } from '../../../../shared/layout/row-or-stack/row-or-stack';
 import { Button, ButtonAppearance, ButtonSize } from '../../../../shared/ui/buttons/button/button';
 import { BasePopup } from '../../../../shared/ui/dialogs/base-popup/base-popup';
 import { ConfirmPopup } from '../../../../shared/ui/dialogs/confirm-popup/confirm-popup';
@@ -62,6 +63,7 @@ import { VersionConflictPopup } from '../../../version-conflict-popup/version-co
     FilledSelect,
     FormField,
     ReadErrorPopup,
+    RowOrStack,
     Toggle,
     TranslatePipe,
     VersionConflictPopup,

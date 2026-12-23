@@ -68,6 +68,10 @@ ol {
   justify-content: space-between;
   border-color: transparent;
   background: #e2ecf8;
+
+  @media (width < 48rem) {
+    --button-padding: 1.5rem;
+  }
 }
 
 .online__booking__configuration__iframe {
@@ -109,6 +113,7 @@ ol {
 }
 
 .online__booking__configuration__step {
+  flex-wrap: nowrap;
   gap: 0.75rem;
 }
 

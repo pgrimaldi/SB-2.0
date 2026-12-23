@@ -44,6 +44,7 @@ import { greaterThan } from '../../../../shared/forms/validators';
 import { MAX_WAREHOUSE_QUANTITY } from '../../../../../entities/warehouse/warehouse-limits';
 import { Button, ButtonAppearance, ButtonSize } from '../../../../shared/ui/buttons/button/button';
 import { comparableJson } from '../../../../shared/forms/text-comparison';
+import { RowOrStack } from '../../../../shared/layout/row-or-stack/row-or-stack';
 import { BasePopup } from '../../../../shared/ui/dialogs/base-popup/base-popup';
 import { FilledNumberField } from '../../../../shared/ui/inputs/filled-number-field/filled-number-field';
 import { FilledSelect } from '../../../../shared/ui/selects/filled-select/filled-select';
@@ -52,7 +53,7 @@ import { Toggle } from '../../../../shared/ui/toggles/toggle/toggle';
 
 @Component({
   selector: 'app-form-warehouse-add-item-popup',
-  imports: [Button, FilledNumberField, FilledSelect, FormField, Toggle, TranslatePipe],
+  imports: [Button, FilledNumberField, FilledSelect, FormField, RowOrStack, Toggle, TranslatePipe],
   templateUrl: './form-warehouse-add-item-popup.html',
   styleUrl: './form-warehouse-add-item-popup.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

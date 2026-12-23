@@ -102,6 +102,28 @@
   }
 }
 
+// On phones the two buttons of a row stay side by side also with their icon.
+@media (width < 30rem) {
+  .map__grid__panel__icons {
+    --button-padding: 0.375rem;
+  }
+
+  .map__grid__panel__icons__head,
+  .map__grid__panel__icons__row {
+    column-gap: 0.5rem;
+    padding-inline: 0.5rem;
+  }
+
+  .map__grid__panel__icons__head .map__grid__panel__label {
+    margin-inline-start: -0.5625rem;
+  }
+
+  // Higher, off the text of the button.
+  .map__grid__panel__icon__empty {
+    inset-block-start: -0.75rem;
+  }
+}
+
 .map__grid__panel__error,
 .map__grid__panel__icon__error,
 .map__grid__panel__icons__error {

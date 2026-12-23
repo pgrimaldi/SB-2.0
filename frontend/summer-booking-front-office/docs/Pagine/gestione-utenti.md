@@ -54,7 +54,8 @@ Rotta `/settings/user-management`, vista `views/settings/user-management/` (`Use
     di `PhonePrefix`, l'Italia prima e già scelta, poi in ordine di nome nella lingua dell'app. Scrive in
     `phoneCountryCode` il prefisso senza `+` (es. `39`), mandato solo se c'è il numero;
   - Cellulare (`phone`): solo cifre e spazi, al massimo 32 caratteri, con la casella "Abilita" accanto
-    (`phoneIsContact`). Le caselle "Abilita" restano sulla riga del campo anche con l'errore sotto il campo;
+    (`phoneIsContact`). Le caselle "Abilita" restano sulla riga del campo anche con l'errore sotto il campo. Sotto i
+    30rem il Prefisso ha una riga sua, sopra Cellulare e la sua casella;
   - Password (obbligatoria), nascosta con l'occhietto (`autocomplete="new-password"`), al massimo 128 caratteri
     (`PASSWORD_MAX_LENGTH`, come il backend: il campo non accetta caratteri oltre);
   - Tipo di account (`role`, obbligatorio con l'asterisco, `required`): i ruoli che il backend permette di assegnare dal

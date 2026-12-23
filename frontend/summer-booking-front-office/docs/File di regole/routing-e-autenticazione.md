@@ -108,7 +108,7 @@ pannello.
   `<router-outlet />`.
 - L'elenco delle pagine è uno solo: `SETTINGS_PAGES` in `views/settings/settings-pages.ts` (percorso sotto `/settings`
   e chiave di traduzione `management.settings.menu.*`). Da lì vengono sia le voci del pannello sia le route figlie di
-  `settings`.
+  `settings`. `/settings` (l'ingranaggio) apre la prima, o la prima che l'utente può leggere (`settingsPageGuard`).
 - Ogni pagina sta in `views/settings/<pagina>/`. Una voce senza componente ha già la sua route, che mostra il
   contenuto vuoto; quando la pagina esiste si aggiunge alla sua voce:
   - `loadComponent` per una pagina semplice;
@@ -134,6 +134,8 @@ pannello.
   (`--color__tertiary__theme`).
 - Sotto i 64rem (tablet e telefono) il pannello è una striscia sopra la pagina che scorre in orizzontale; ogni testo è
   centrato nello spazio riservato alla sua traduzione più lunga, come le etichette della barra in basso.
+- Quando si apre una pagina, anche dopo un aggiornamento, il pannello scorre da solo fino a portare la sua voce al
+  centro (`isActiveChange` di `routerLinkActive`). Lo rifà quando cambia la sua larghezza, es. girando il tablet.
 
 ## Sezione Prenotazioni
 

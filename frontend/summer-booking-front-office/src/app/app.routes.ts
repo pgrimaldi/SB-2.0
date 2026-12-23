@@ -90,25 +90,28 @@ export const routes: Routes = [
           ),
       },
       // Every menu page has its route already; a page not built yet (no `loadComponent` in
-      // SETTINGS_PAGES) gets an empty one.
+      // SETTINGS_PAGES) gets an empty one. The section opens on its first page.
       {
         path: 'settings',
         loadComponent: () =>
           import('./views/settings/settings').then((component) => component.Settings),
-        children: SETTINGS_PAGES.flatMap(
-          ({ path, readPermission, loadComponent, loadChildren, subPages = [] }) => [
-            {
-              path,
-              canActivate: readPermission ? [settingsPageGuard(readPermission)] : [],
-              ...(loadChildren
-                ? { loadChildren }
-                : loadComponent
-                  ? { loadComponent, canDeactivate: [unsavedChangesGuard] }
-                  : { children: [] }),
-            },
-            ...subPages.map((subPage) => ({ ...subPage, canDeactivate: [unsavedChangesGuard] })),
-          ],
-        ),
+        children: [
+          { path: '', pathMatch: 'full', redirectTo: SETTINGS_PAGES[0].path },
+          ...SETTINGS_PAGES.flatMap(
+            ({ path, readPermission, loadComponent, loadChildren, subPages = [] }) => [
+              {
+                path,
+                canActivate: readPermission ? [settingsPageGuard(readPermission)] : [],
+                ...(loadChildren
+                  ? { loadChildren }
+                  : loadComponent
+                    ? { loadComponent, canDeactivate: [unsavedChangesGuard] }
+                    : { children: [] }),
+              },
+              ...subPages.map((subPage) => ({ ...subPage, canDeactivate: [unsavedChangesGuard] })),
+            ],
+          ),
+        ],
       },
     ],
   },

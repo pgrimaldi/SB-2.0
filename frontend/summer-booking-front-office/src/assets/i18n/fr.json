@@ -2633,7 +2633,7 @@
             "occupied": "Occupé",
             "umbrella": "Parasol",
             "custom_article": "Article personnalisé {{number}}",
-            "select": "Choisir une icône",
+            "select": "Choisir l'icône",
             "invalid": {
               "umbrella": "Les icônes du parasol ne sont pas valides : choisissez-en d'autres et enregistrez à nouveau.",
               "custom_articles": "Les icônes des articles personnalisés ne sont pas valides : choisissez-en d'autres et enregistrez à nouveau."

@@ -45,9 +45,13 @@ app-form-warehouse-add-item-popup {
   --button-border-color: var(--color__layout__text__soft);
 
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1rem;
+  grid-template-columns: repeat(2, minmax(max-content, 1fr));
+  gap: 0.75rem 1rem;
   margin-top: 1.625rem;
+
+  &[data-stacked] {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .form__warehouse__add__item__popup__error {

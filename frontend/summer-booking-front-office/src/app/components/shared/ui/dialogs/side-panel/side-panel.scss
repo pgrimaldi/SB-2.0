@@ -27,3 +27,16 @@
     display: contents;
   }
 }
+
+// On phones, one under the other when a text is wider than half of the row.
+@media (width < 48rem) {
+  .side__panel__buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1rem;
+
+    app-button {
+      flex: 1 1 calc(50% - 0.5rem);
+    }
+  }
+}

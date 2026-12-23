@@ -60,7 +60,8 @@ Regole per HTML e SCSS: nomi delle classi, dimensione dei file, stili condivisi,
 - Una riga di bottoni resta elegante e simmetrica in ogni lingua: tutti sulla stessa riga quando ci stanno, altrimenti
   tutti uno sotto l'altro con la stessa larghezza, mai una riga spezzata (es. due sopra e uno sotto). Lo misura la
   direttiva `appRowOrStack` (`components/shared/layout/row-or-stack/`), che mette `data-stacked` alla riga quando non
-  ci stanno; lo stile della riga disegna i due casi. Niente larghezze fisse per decidere: le traduzioni cambiano.
+  ci stanno; lo stile della riga disegna i due casi. Niente larghezze fisse per decidere: le traduzioni cambiano. I
+  bottoni in fondo a `app-side-panel` lo fanno da soli sui telefoni.
 - Spaziature uniformi: sezioni dello stesso tipo (es. i set di card `home__information`, gli intermezzi
   `home__intermezzo` come il booster e `home__growth`) condividono le stesse regole di margine e padding, anche quando
   il riferimento è incoerente.
