@@ -411,6 +411,11 @@ export class Reservations {
       : NO_VALUE;
   };
 
+  protected clearFilters(): void {
+    this.reservationFilters.set(new ReservationFilters());
+    this.dateRange.set(null);
+  }
+
   /** The trash of the Database page, which goes back here with its arrow. */
   protected openTrash(): void {
     void this.router.navigateByUrl(DATABASE_TRASH_URL, {

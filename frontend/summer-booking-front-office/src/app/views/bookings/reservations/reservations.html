@@ -37,6 +37,16 @@
     >
       {{ 'management.bookings.reservations.filters.button' | translate }}
     </button>
+    @if (filters().length || table.currentRequest()?.search) {
+      <app-button
+        appTableHeadingAction
+        class="reservations__clear"
+        [size]="ButtonSize.Small"
+        (clicked)="clearFilters(); table.clearSearch()"
+      >
+        {{ 'management.bookings.reservations.filters.clear' | translate }}
+      </app-button>
+    }
     <app-button
       appTableHeadingAction
       class="reservations__trash"

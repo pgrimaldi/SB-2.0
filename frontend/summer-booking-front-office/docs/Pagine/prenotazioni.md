@@ -103,6 +103,9 @@ Rotta `/bookings/reservations`, prima pagina della sezione Prenotazioni (vedi "S
   rilegge solo se le scelte sono cambiate rispetto ai filtri applicati; se sono le stesse, il popup si chiude e basta.
 - Riaprendo il popup si ritrovano i filtri applicati. "Annulla", la X ed Esc chiudono senza cambiare nulla; con scelte
   cambiate e non applicate chiedono prima, come ogni form (`UnsavedChanges`).
+- "Azzera filtri" (`app-button` blu, alto quanto gli altri) compare subito dopo "Filtri" con almeno un filtro, un
+  periodo o una ricerca, e li toglie tutti insieme con un solo caricamento da pagina 1. Lo spazio lo prende dalla
+  ricerca, che si stringe fino a 8rem, così a 1280px i bottoni restano su una riga in ogni lingua.
 - "Esporta" e "Stampa" chiamano `export-booking-list` con quello che la tabella sta mostrando (`search`, `filters`,
   `sortField`, `sortDirection` da `currentRequest()` della tabella, senza pagina) e il formato: `xlsx` per "Esporta",
   `pdf` per "Stampa" (`BookingListExportFormat`). Un file alla volta: il bottone premuto mostra lo spinner e l'altro è
@@ -219,7 +222,8 @@ Rotta `/bookings/reservations`, prima pagina della sezione Prenotazioni (vedi "S
 
 - Sotto 48rem la pagina ha solo 1rem sopra il titolo; sotto il titolo tre righe intere: periodo (si allarga) con Filtri,
   la ricerca (si allarga) con "Vai al cestino" (margini interni di 1rem, perché ci stia in ogni lingua), "Esporta" e
-  "Stampa" a metà ciascuno.
+  "Stampa" a metà ciascuno. Con "Azzera filtri" il periodo ha una riga sua e sotto stanno "Filtri" e "Azzera filtri" a
+  metà ciascuno.
 
 ## API
 

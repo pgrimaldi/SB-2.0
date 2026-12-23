@@ -9,6 +9,7 @@ import { Observable, of, throwError } from 'rxjs';
 import { AuthBehaviour } from '../../../behaviours/auth/auth.behaviour';
 import { FileDownloadBehaviour } from '../../../behaviours/files/file-download.behaviour';
 import { ReservationFiltersPopup } from '../../../components/management/bookings/reservation-filters-popup/reservation-filters-popup';
+import { SearchField } from '../../../components/shared/ui/inputs/search-field/search-field';
 import { CancellationVoucher } from '../../../entities/bookings/cancellation-voucher';
 import { DeleteReservationsResult } from '../../../entities/bookings/delete-reservations-result';
 import { RenewResult } from '../../../entities/bookings/renew-result';
@@ -109,6 +110,36 @@ describe('Reservations', () => {
 
     await applyFilters(choices);
     expect(bookingList).toHaveBeenCalledTimes(1);
+  });
+
+  it('should remove period, filters and search together with "Azzera filtri", reading the table once', async () => {
+    const { fixture, page, bookingList } = await setup({ succeeded: [], failed: [] });
+    const clear = () =>
+      fixture.nativeElement.querySelector(
+        '.reservations__clear button',
+      ) as HTMLButtonElement | null;
+    expect(clear()).toBeNull();
+
+    const day = new Date(2026, 6, 1);
+    page['dateRange'].set({ start: day, end: day });
+    page['reservationFilters'].update((filters) => ({
+      ...filters,
+      paymentStatuses: [BookingPaymentFilter.Paid],
+    }));
+    const search = fixture.debugElement.query(By.directive(SearchField))
+      .componentInstance as SearchField;
+    search.searched.emit('Rossi');
+    await fixture.whenStable();
+    expect(bookingList).toHaveBeenLastCalledWith(expect.objectContaining({ search: 'Rossi' }));
+    bookingList.mockClear();
+
+    clear()?.click();
+    await fixture.whenStable();
+    expect(bookingList).toHaveBeenCalledTimes(1);
+    expect(bookingList).toHaveBeenCalledWith(
+      expect.objectContaining({ search: '', filters: [], page: 1 }),
+    );
+    expect(clear()).toBeNull();
   });
 
   it('should save "Esporta" and show "Stampa" in a tab opened at the click, with what the table shows, closing the tab on an error', async () => {

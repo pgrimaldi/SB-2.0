@@ -584,6 +584,7 @@
           "choose": "请选择",
           "cancel": "取消",
           "apply": "应用",
+          "clear": "清除筛选",
           "yes_no": {
             "yes": "是",
             "no": "否"

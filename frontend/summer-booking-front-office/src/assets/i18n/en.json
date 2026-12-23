@@ -584,6 +584,7 @@
           "choose": "Select",
           "cancel": "Cancel",
           "apply": "Apply",
+          "clear": "Clear filters",
           "yes_no": {
             "yes": "Yes",
             "no": "No"

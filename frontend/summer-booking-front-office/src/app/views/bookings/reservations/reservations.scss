@@ -11,7 +11,14 @@
   --search-field-width: 16rem;
 }
 
-// Off until its popup is there.
+// Azzera filtri takes its room from the search, so the buttons stay on their row.
+@media (width >= 48rem) {
+  .reservations:has(.reservations__clear) ::ng-deep .table__search {
+    flex: 1 1 8rem;
+    max-width: var(--search-field-width);
+  }
+}
+
 .reservations__filters {
   display: inline-flex;
   align-items: center;
@@ -27,13 +34,23 @@
   cursor: pointer;
 }
 
-// Vai al cestino right after the search (blue, the trash after the text), Esporta and Stampa at the
-// end of the row.
+.reservations__clear,
 .reservations__export,
 .reservations__print,
 .reservations__trash {
   --button-height: var(--date-range-select-height, 1.625rem);
   --button-text-size: var(--date-range-select-text-size, 0.75rem);
+}
+
+.reservations__clear {
+  --button-padding: 1rem;
+}
+
+// Vai al cestino right after the search (blue, the trash after the text), Esporta and Stampa at the
+// end of the row.
+.reservations__export,
+.reservations__print,
+.reservations__trash {
   --button-padding: 2rem;
   --button-border-color: var(--color__main__theme__one);
 
@@ -51,7 +68,8 @@
 }
 
 // Phone: under the title one row for the period with Filtri, one for the search with Vai al cestino
-// and one for Esporta with Stampa (half each).
+// and one for Esporta with Stampa (half each). With Azzera filtri the period has a row of its own,
+// over Filtri and Azzera filtri (half each).
 @media (width < 48rem) {
   .reservations {
     padding-top: 1rem;
@@ -62,6 +80,23 @@
 
     flex: 1 1 60%;
     min-width: 0;
+  }
+
+  .reservations:has(.reservations__clear) {
+    app-date-range-select {
+      flex-basis: 100%;
+    }
+
+    .reservations__filters,
+    .reservations__clear {
+      box-sizing: border-box;
+      flex: 1 1 calc(50% - 0.375rem);
+      justify-content: center;
+    }
+  }
+
+  .reservations__clear ::ng-deep button {
+    width: 100%;
   }
 
   .reservations ::ng-deep .table__search {

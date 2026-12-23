@@ -584,6 +584,7 @@
           "choose": "Seleccionar",
           "cancel": "Cancelar",
           "apply": "Aplicar",
+          "clear": "Borrar filtros",
           "yes_no": {
             "yes": "Sí",
             "no": "No"
