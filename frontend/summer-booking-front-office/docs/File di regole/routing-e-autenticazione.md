@@ -66,6 +66,8 @@ pannello.
 - `Layout` mostra `app-management-header` e `app-management-menu` (`components/management/`) e le pagine (es.
   `views/beachmap/`, `views/warehouse/`) nel suo `<router-outlet />`: le pagine non ripetono header e menu.
 - Ogni pagina del gestionale ha il suo `<main>`.
+- Il titolo della scheda del browser è "Summer Booking" in tutto il gestionale: lo scrive `Layout` quando si apre,
+  perché la home dell'hub e la pagina non trovata scrivono il loro.
 - Menu: sui computer (mouse o trackpad) è sempre la colonna di icone a sinistra, qualunque sia la risoluzione o il
   ridimensionamento dello schermo, con la finestra larga almeno 768px; la colonna c'è anche sugli schermi touch in
   orizzontale larghi almeno 1280px (1280×720 compreso). Sugli altri schermi touch (tablet e smartphone in verticale o

@@ -1,5 +1,6 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { NUMBER_LOCALE } from '../../data/number-locale';
 import { FilledNumberField } from './filled-number-field';
 
 @Component({
@@ -147,5 +148,20 @@ describe('FilledNumberField', () => {
     host.threshold.set(null);
     await fixture.whenStable();
     expect(input.value).toBe('');
+  });
+
+  it('should write a number given from outside as its language does, keeping what is typed', async () => {
+    TestBed.configureTestingModule({
+      providers: [{ provide: NUMBER_LOCALE, useValue: signal('it-IT') }],
+    });
+    const { fixture, host, input, type } = await setup(true);
+
+    host.threshold.set(1234.5);
+    await fixture.whenStable();
+    expect(input.value).toBe('1234,5');
+
+    await type('7.25');
+    expect(input.value).toBe('7.25');
+    expect(host.threshold()).toBe(7.25);
   });
 });

@@ -16,6 +16,7 @@ import { DATE_FORMATS, DateLanguageBehaviour } from './behaviours/i18n/date-lang
 import { AuthBehaviour } from './behaviours/auth/auth.behaviour';
 import { LanguageBehaviour } from './behaviours/i18n/language.behaviour';
 import { DATA_RELOAD } from './components/shared/ui/data/data-reload';
+import { NUMBER_LOCALE } from './components/shared/ui/data/number-locale';
 import { MessageFormatCompiler } from './components/shared/i18n/message-format';
 import { Language } from './entities/shared/language';
 import { authInterceptor } from './services/api/auth.interceptor';
@@ -32,6 +33,8 @@ export const appConfig: ApplicationConfig = {
     provideRouter(routes, withRouterConfig({ canceledNavigationResolution: 'computed' })),
     // The server may answer with translated data (Accept-Language): a new language loads it again.
     { provide: DATA_RELOAD, useFactory: () => inject(LanguageBehaviour).current },
+    // Number fields write the decimals as the tables do.
+    { provide: NUMBER_LOCALE, useFactory: () => inject(DateLanguageBehaviour).locale },
     // With fetch the answers of our API can stay out of the browser cache (`noStoreInterceptor`).
     provideHttpClient(
       withFetch(),

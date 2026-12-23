@@ -33,8 +33,8 @@ e i wrapper delle librerie ammesse.
 - Esempi: `forms` ha `app-form-row` (righe "etichetta a sinistra, controlli a destra"), `maps` `app-location-map`,
   `tabs` `app-tab-nav` (tab che navigano fra rotte figlie), `uploads` `app-file-drop-zone`, `radios`
   `app-radio-group`.
-- Cartelle di supporto della libreria: `data` (`DATA_RELOAD`: la libreria definisce il contratto, l'app lo riempie in
-  `app.config.ts`), `icons`, `texts` e `theme`.
+- Cartelle di supporto della libreria: `data` (`DATA_RELOAD` e `NUMBER_LOCALE`: la libreria definisce il contratto,
+  l'app lo riempie in `app.config.ts`), `icons`, `texts` e `theme`.
 - Il codice comune a più wrapper della stessa famiglia sta una volta sola, a livello di famiglia (es.
   `inputs/_field.scss`, `dialogs/_popup.scss`, `cards/_card-surface.scss`).
 - Una variante di un elemento con una struttura diversa è un nuovo wrapper fratello nella stessa famiglia, non una

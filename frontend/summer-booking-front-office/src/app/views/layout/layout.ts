@@ -4,14 +4,18 @@ import {
   ElementRef,
   OnDestroy,
   afterNextRender,
+  inject,
   signal,
   viewChild,
 } from '@angular/core';
+import { Title } from '@angular/platform-browser';
 import { RouterOutlet } from '@angular/router';
 import { ManagementFiltersBehaviour } from '../../behaviours/management/management-filters.behaviour';
 import { ManagementHeader } from '../../components/management/header/management-header';
 import { ManagementMenu } from '../../components/management/menu/management-menu';
 import { UnsavedChangesPopup } from '../../components/management/unsaved-changes-popup/unsaved-changes-popup';
+
+const MANAGEMENT_TITLE = 'Summer Booking';
 
 /**
  * Gives the pages the real height of the header in `--layout-header-height`: one row on computers,
@@ -28,6 +32,7 @@ import { UnsavedChangesPopup } from '../../components/management/unsaved-changes
   host: { '[style.--layout-header-height]': 'headerHeight()' },
 })
 export class Layout implements OnDestroy {
+  private readonly title = inject(Title);
   private readonly header = viewChild.required<ManagementHeader, ElementRef<HTMLElement>>(
     ManagementHeader,
     { read: ElementRef },
@@ -38,6 +43,8 @@ export class Layout implements OnDestroy {
   private observer?: ResizeObserver;
 
   constructor() {
+    // The public pages leave their own title in the browser tab.
+    this.title.setTitle(MANAGEMENT_TITLE);
     afterNextRender(() => {
       const header = this.header().nativeElement;
       this.measure(header);

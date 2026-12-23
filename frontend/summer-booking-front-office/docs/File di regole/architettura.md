@@ -108,8 +108,8 @@ classi e commenti.
   - `tables/`: `standardRowActions`, i bottoni di riga standard (vedi `tabelle.md`).
 - `components/shared/ui/<famiglia>/`: i wrapper dei componenti UI, pensati per una futura libreria esportabile. Le loro
   regole: vedi `componenti-e-wrapper.md`.
-- `DATA_RELOAD` sta nella libreria, in `components/shared/ui/data/`: la libreria definisce il contratto, l'app lo
-  riempie in `app.config.ts`.
+- `DATA_RELOAD` e `NUMBER_LOCALE` stanno nella libreria, in `components/shared/ui/data/`: la libreria definisce il
+  contratto, l'app lo riempie in `app.config.ts`.
 - `components/i18n/`: strumenti di traduzione dell'app che dipendono da ngx-translate, fuori dalla libreria (es.
   `appI18nText`): vedi `traduzioni-e-lingue.md`.
 - `entities/<dominio>/`: modelli ed entità del dominio.

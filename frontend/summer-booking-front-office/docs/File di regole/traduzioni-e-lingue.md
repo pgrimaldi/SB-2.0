@@ -119,6 +119,13 @@ Regole per i testi tradotti, le 7 lingue, l'arabo da destra a sinistra, le chiav
 - Un istante ISO 8601 (`2026-08-01T10:00:00Z`) si mostra nel fuso dell'utente, un giorno (`2026-08-01`) così com'è.
 - Un argomento mancante resta scritto com'è (`{count}`); un messaggio non valido resta testo.
 
+## Numeri con i decimali nei campi
+
+- `app-filled-number-field` scrive il separatore dei decimali come le tabelle (`7,5` in italiano, `7.5` in inglese): il
+  locale gli arriva da `NUMBER_LOCALE` (`components/shared/ui/data/number-locale.ts`), che in `app.config.ts` è quello di
+  `DateLanguageBehaviour`.
+- Mentre si scrive valgono sia la virgola sia il punto, in ogni lingua; al backend va sempre il numero.
+
 ## Stesso layout in tutte le lingue
 
 - **Requisito obbligatorio**: allineamenti e dimensioni identici in tutte le lingue.

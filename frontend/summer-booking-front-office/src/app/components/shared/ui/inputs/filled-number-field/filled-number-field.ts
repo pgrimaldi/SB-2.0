@@ -3,6 +3,7 @@ import {
   Component,
   computed,
   effect,
+  inject,
   input,
   linkedSignal,
   model,
@@ -14,6 +15,7 @@ import { ErrorStateMatcher } from '@angular/material/core';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInput, MatInputModule } from '@angular/material/input';
+import { NUMBER_LOCALE } from '../../data/number-locale';
 import { resolveIcons } from '../../icons/icons';
 
 let nextId = 0;
@@ -73,6 +75,7 @@ export class FilledNumberField {
   protected readonly errorMatcher: ErrorStateMatcher = { isErrorState: () => !!this.error() };
   protected readonly id = `filled-number-field-${nextId++}`;
   private readonly matInput = viewChild.required(MatInput);
+  private readonly numberLocale = inject(NUMBER_LOCALE, { optional: true });
   protected readonly icons = computed(() => resolveIcons(this.matIcon(), this.pathIcon()));
   protected readonly visible = signal(false);
   protected readonly inputType = computed(() =>
@@ -89,12 +92,14 @@ export class FilledNumberField {
   );
   /**
    * Text in the field. It stays as typed while it means the same number (e.g. "3," while typing
-   * "3,5"); a number given from outside is written again.
+   * "3,5"); a number given from outside is written again, with the separator of `NUMBER_LOCALE`.
    */
   protected readonly text = linkedSignal<number | null, string>({
     source: this.value,
     computation: (value, previous) =>
-      previous && toNumber(previous.value) === value ? previous.value : (value?.toString() ?? ''),
+      previous && toNumber(previous.value) === value
+        ? previous.value
+        : toText(value, this.numberLocale?.()),
   });
 
   /** Drops what is not allowed without moving the cursor. */
@@ -161,6 +166,16 @@ function leadingZeros(text: string): number {
     zeros++;
   }
   return zeros;
+}
+
+function toText(value: number | null, locale: string | undefined): string {
+  const text = value?.toString() ?? '';
+  return locale ? text.replace('.', decimalSeparator(locale)) : text;
+}
+
+function decimalSeparator(locale: string): string {
+  const parts = new Intl.NumberFormat(locale).formatToParts(0.5);
+  return parts.find(({ type }) => type === 'decimal')?.value ?? '.';
 }
 
 /** Empty text, a lone separator or a lone minus is `null`. */
