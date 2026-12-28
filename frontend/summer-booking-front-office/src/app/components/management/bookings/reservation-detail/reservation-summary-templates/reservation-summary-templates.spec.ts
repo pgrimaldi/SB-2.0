@@ -6,6 +6,7 @@ import { provideTranslateService } from '@ngx-translate/core';
 import { Observable, asyncScheduler, observeOn, of, throwError } from 'rxjs';
 import { AuthBehaviour } from '../../../../../behaviours/auth/auth.behaviour';
 import { PermissionBehaviour } from '../../../../../behaviours/auth/permission.behaviour';
+import { ReservationDetailBehaviour } from '../../../../../behaviours/bookings/reservation-detail.behaviour';
 import { UnsavedChangesBehaviour } from '../../../../../behaviours/forms/unsaved-changes.behaviour';
 import { SummaryTemplate } from '../../../../../entities/bookings/summary-template';
 import { ApiErrorCode } from '../../../../../entities/errors/api-error-codes';
@@ -59,6 +60,10 @@ describe('ReservationSummaryTemplates', () => {
         { provide: NotificationService, useValue: notifications },
         { provide: AuthBehaviour, useValue: { user: signal({ propertyId: 'p1' }) } },
         { provide: PermissionBehaviour, useValue: { isDenied: () => signal(isReadOnly) } },
+        {
+          provide: ReservationDetailBehaviour,
+          useValue: { reservation: signal(null), hasUnsavedChanges: signal(false) },
+        },
       ],
     });
     const fixture = TestBed.createComponent(SendSummaryPopupHost);

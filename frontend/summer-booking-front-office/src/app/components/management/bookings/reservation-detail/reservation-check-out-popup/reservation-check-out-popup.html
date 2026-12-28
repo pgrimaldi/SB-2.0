@@ -1,0 +1,12 @@
+@let key = 'management.bookings.reservation_detail.check_out_popup';
+<app-confirm-popup
+  [title]="key + '.title' | translate"
+  [text]="key + '.text' | translate"
+  [texts]="key | translate"
+  [danger]="true"
+  [pathIcon]="pathIcon()"
+  [isLoading]="isLoading()"
+  [error]="errorMessage()"
+  [(open)]="open"
+  (confirmed)="checkOut()"
+/>

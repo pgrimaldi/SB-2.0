@@ -26,11 +26,9 @@
         [form]="draftForm"
         [mainLanguage]="mainLanguage()"
         [isReadonly]="isLocked()"
-        [imagePreviewUrl]="imagePreviewUrl()"
-        [imageError]="imageRemovalMessage()"
-        (iconChosen)="chooseIcon($event)"
-        (imageChosen)="chooseImage($event)"
-        (imageRemoveRequest)="removeImage()"
+        [(image)]="image"
+        [idService]="idStandardService()"
+        (imageFailed)="failed.emit($event)"
       />
     } @else if (selectedTab() === PanelTab.Prices) {
       <app-general-service-prices-tab
@@ -86,14 +84,4 @@
 </app-side-panel>
 <app-read-error-popup [pathIcon]="pathIcon()" [(problem)]="readError" (retry)="retryRead()" />
 <app-version-conflict-popup [pathIcon]="pathIcon()" [(open)]="isConflictShown" />
-<app-service-image-error-popup [pathIcon]="pathIcon()" [(problem)]="imageError" />
-<app-confirm-popup
-  [pathIcon]="pathIcon()"
-  [title]="'management.settings.services.form.image.delete.title' | translate"
-  [text]="'management.settings.services.form.image.delete.text' | translate"
-  [texts]="'management.settings.services.form.image.delete' | translate"
-  [danger]="true"
-  [(open)]="isImageDeletionAsked"
-  (confirmed)="confirmImageDeletion()"
-/>
-<app-page-spinner [isLoading]="isRemovingImage()" />
+<app-service-image-upload [pathIcon]="pathIcon()" />

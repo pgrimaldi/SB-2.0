@@ -5,18 +5,21 @@ import {
   computed,
   effect,
   inject,
-  input,
-  output,
   signal,
   untracked,
 } from '@angular/core';
 import { FormField, disabled, form } from '@angular/forms/signals';
 import { MatDialogConfig } from '@angular/material/dialog';
 import { TranslatePipe } from '@ngx-translate/core';
+import { map, tap } from 'rxjs';
+import { ReservationDetailBehaviour } from '../../../../../behaviours/bookings/reservation-detail.behaviour';
+import { ErrorTextBehaviour } from '../../../../../behaviours/errors/error-text.behaviour';
 import { DateLanguageBehaviour } from '../../../../../behaviours/i18n/date-language.behaviour';
 import { Reservation } from '../../../../../entities/bookings/reservation';
-import { SplitReservationRequest } from '../../../../../entities/bookings/split-reservation-request';
 import { SplitMode } from '../../../../../entities/enums/split-mode';
+import { ApiErrorCode } from '../../../../../entities/errors/api-error-codes';
+import { ApiProblem } from '../../../../../entities/errors/api-problem';
+import { ReservationsService } from '../../../../../services/api/booking/reservations.service';
 import { Button, ButtonAppearance, ButtonSize } from '../../../../shared/ui/buttons/button/button';
 import { BasePopup } from '../../../../shared/ui/dialogs/base-popup/base-popup';
 import { FilledNumberField } from '../../../../shared/ui/inputs/filled-number-field/filled-number-field';
@@ -31,9 +34,10 @@ interface SplitDraft {
 }
 
 /**
- * "Dividi conto": a booking for each spot. In proportion the amounts are those the backend gives each
- * spot; written by hand they start from them and must add up to the total and to what is paid. The
- * page splits the booking; the popup then shows the bookings it became.
+ * "Dividi conto": a booking for each spot, this one left with the first; the changes not saved are
+ * lost, as it says. In proportion the amounts are those the backend gives each spot; written by hand
+ * they start from them and must add up to the total and to what is paid. Then it shows the bookings
+ * this one became.
  */
 @Component({
   selector: 'app-reservation-split-popup',
@@ -45,16 +49,9 @@ interface SplitDraft {
   encapsulation: ViewEncapsulation.None,
 })
 export class ReservationSplitPopup extends BasePopup {
-  readonly reservation = input<Reservation | null>(null);
-  /** The bookings after the split, this one first; none before it. */
-  readonly splitReservations = input<readonly Reservation[]>([]);
-  readonly canChangePrices = input(false);
-  /** The page has changes not saved yet, which the split loses. */
-  readonly hasUnsavedChanges = input(false);
-  readonly isLoading = input(false);
-  readonly error = input<string | null>();
-  readonly confirmed = output<SplitReservationRequest>();
-
+  private readonly booking = inject(ReservationDetailBehaviour);
+  private readonly reservations = inject(ReservationsService);
+  private readonly errorText = inject(ErrorTextBehaviour);
   private readonly dateLanguage = inject(DateLanguageBehaviour);
   private readonly formats = computed(() => reservationFormatsOf(this.dateLanguage.locale()));
 
@@ -62,6 +59,14 @@ export class ReservationSplitPopup extends BasePopup {
   protected readonly ButtonSize = ButtonSize;
   protected readonly SplitMode = SplitMode;
   protected readonly modes = [SplitMode.Proportional, SplitMode.Manual] as const;
+  protected readonly canChangePrices = this.booking.canChangePrices;
+  protected readonly hasUnsavedChanges = this.booking.hasUnsavedChanges;
+  protected readonly isLoading = this.booking.isActing;
+  private readonly error = signal<ApiProblem | null>(null);
+  protected readonly errorMessage = this.errorText.message(this.error);
+  private readonly reservation = this.booking.reservation;
+  /** The bookings after the split, this one first; none before it. */
+  private readonly splitReservations = signal<readonly Reservation[]>([]);
   protected readonly parts = computed(() => {
     const reservation = this.reservation();
     return reservation ? splitPartsOf(reservation) : [];
@@ -111,6 +116,12 @@ export class ReservationSplitPopup extends BasePopup {
   constructor() {
     super();
     effect(() => this.setClosable(!this.isLoading()));
+    effect(() => {
+      if (this.open()) {
+        this.error.set(null);
+        this.splitReservations.set([]);
+      }
+    });
     // Also when the booking is read again with the popup open: other amounts to divide.
     effect(() => {
       const parts = this.parts();
@@ -140,7 +151,7 @@ export class ReservationSplitPopup extends BasePopup {
       return;
     }
     const { mode, shares } = this.draft();
-    this.confirmed.emit({
+    const request = {
       mode,
       shares:
         mode === SplitMode.Manual
@@ -150,7 +161,30 @@ export class ReservationSplitPopup extends BasePopup {
               paid: this.hasPaid() ? (shares[index].paid ?? 0) : null,
             }))
           : null,
-    });
+    };
+    this.error.set(null);
+    this.booking.run(
+      (idReservation) =>
+        this.reservations.splitReservation(idReservation, request).pipe(
+          tap((reservations) => {
+            this.splitReservations.set(reservations);
+            this.booking.discardChanges();
+          }),
+          map(([reservation]) => reservation),
+        ),
+      // The payments follow the spots: they are read again.
+      () => this.booking.reload(),
+      (problem) => {
+        this.error.set(problem);
+        // The amounts are no longer the ones divided.
+        if (
+          problem.code === ApiErrorCode.BookingSplitSharesInvalid ||
+          problem.code === ApiErrorCode.BookingSplitNeedsTwoSpots
+        ) {
+          this.booking.reload();
+        }
+      },
+    );
   }
 
   protected partsOf(text: string): TextPart[] {

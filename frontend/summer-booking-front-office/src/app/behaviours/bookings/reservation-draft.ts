@@ -1,0 +1,56 @@
+import { Reservation } from '../../entities/bookings/reservation';
+import { ReservationDetailAmounts } from '../../entities/bookings/reservation-detail-amounts';
+import { ReservationDetailDraft } from '../../entities/bookings/reservation-detail-draft';
+import { ReservationDetailLine } from '../../entities/bookings/reservation-detail-line';
+import { ReservationSpotDraft } from '../../entities/bookings/reservation-spot-draft';
+import { DayPart } from '../../entities/enums/day-part';
+import { MarketingConsent } from '../../entities/enums/marketing-consent';
+
+/** The empty choice of the agreements: the spot has none. */
+export const NO_AGREEMENT = '';
+
+/** A booking not saved yet: one day, the whole of it, on a spot still to choose. */
+export function newReservationOf(source: Reservation | null, day: string): Reservation {
+  return {
+    ...new Reservation(),
+    from: day,
+    to: day,
+    customer: source?.customer ?? null,
+    amounts: { ...new ReservationDetailAmounts(), total: 0, deposit: 0, balanceDue: 0 },
+    lines: [{ ...new ReservationDetailLine(), from: day, to: day, dayPart: DayPart.FullDay }],
+  };
+}
+
+/** The form of the page of a booking, as the booking was read. */
+export function draftOf(reservation: Reservation): ReservationDetailDraft {
+  const customer = reservation.customer;
+  const amounts = reservation.amounts;
+  const spotDays = new Set(reservation.lines.flatMap(({ from, to }) => [from, to]));
+  return {
+    hasMarketingConsent: customer?.marketingConsent === MarketingConsent.Granted,
+    isGeneric: customer === null,
+    fullName: customer?.fullName ?? null,
+    phoneCountryCode: customer?.phoneCountryCode ?? null,
+    phone: customer?.phone ?? null,
+    email: customer?.email ?? null,
+    guests: reservation.guests.map((guest) => ({ ...guest })),
+    isDaily: !reservation.isSeasonal && spotDays.size === 1 && !spotDays.has(null),
+    seasonal: reservation.isSeasonal === true,
+    dayPart: reservation.lines.at(0)?.dayPart ?? null,
+    spots: reservation.lines.map((line): ReservationSpotDraft => ({
+      spotId: line.spotId,
+      from: line.from,
+      to: line.to,
+      priceListId: line.priceListId,
+      agreementPartnerId: line.agreementPartnerId ?? NO_AGREEMENT,
+      hasVoucher: line.voucherPriceListId !== null,
+      additionalQuantities: line.additionals.map(({ quantity }) => quantity),
+      isRemoved: false,
+    })),
+    customerTags: [...reservation.customerTags],
+    priceOverride: amounts?.priceOverride ?? null,
+    isMarkedPaid: amounts?.isMarkedPaid === true,
+    paymentMode: amounts?.prevalentPaymentMode ?? null,
+    note: reservation.note,
+  };
+}

@@ -11,6 +11,7 @@ import {
   output,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { PermissionBehaviour } from '../../../../../behaviours/auth/permission.behaviour';
 import { Permission } from '../../../../../entities/auth/permission';
@@ -59,10 +60,8 @@ import { CatalogService } from '../../../../../services/api/catalog/catalog.serv
 import { toApiProblem } from '../../../../../services/api/errors/to-api-problem';
 import { requiredText } from '../../../../shared/forms/validators';
 import { Button, ButtonAppearance, ButtonSize } from '../../../../shared/ui/buttons/button/button';
-import { ConfirmPopup } from '../../../../shared/ui/dialogs/confirm-popup/confirm-popup';
 import { SidePanel } from '../../../../shared/ui/dialogs/side-panel/side-panel';
 import { SidePanelButtons } from '../../../../shared/ui/dialogs/side-panel/side-panel-buttons';
-import { PageSpinner } from '../../../../shared/ui/spinners/page-spinner/page-spinner';
 import { TabGroup, TabGroupTab } from '../../../../shared/ui/tabs/tab-group/tab-group';
 import { AutomaticPriceGeneralInfoTab } from '../automatic-price-general-info-tab/automatic-price-general-info-tab';
 import { AutomaticPricePricesValidityTab } from '../automatic-price-prices-validity-tab/automatic-price-prices-validity-tab';
@@ -73,7 +72,8 @@ import {
   otherTranslationRules,
   withExistingServices,
 } from '../service-form-rules';
-import { ServiceImageErrorPopup } from '../service-image-error-popup/service-image-error-popup';
+import { ServiceImageUpload } from '../shared/service-image-upload/service-image-upload';
+import { ServiceImageOwner, noServiceImage } from '../shared/services-images/service-image';
 import { SERVICE_LANGUAGES } from '../shared/services-translations/services-translations';
 import { ReadErrorPopup } from '../../../read-error-popup/read-error-popup';
 import { VersionConflictPopup } from '../../../version-conflict-popup/version-conflict-popup';
@@ -118,10 +118,8 @@ const ICONS: readonly (BarServiceIcon | StandardServiceIcon)[] = [
     AutomaticPriceGeneralInfoTab,
     AutomaticPricePricesValidityTab,
     Button,
-    ConfirmPopup,
-    PageSpinner,
     ReadErrorPopup,
-    ServiceImageErrorPopup,
+    ServiceImageUpload,
     SidePanel,
     SidePanelButtons,
     TabGroup,
@@ -160,11 +158,7 @@ export class AutomaticPriceEditItemPanel implements UnsavedChanges, OnDestroy {
   /** Modifica pressed: the fields of the tab can be changed, until Annulla or Salva. */
   protected readonly isEditing = signal(false);
   protected readonly isSaving = signal(false);
-  protected readonly isRemovingImage = signal(false);
-  protected readonly isImageDeletionAsked = signal(false);
-  protected readonly isLocked = computed(
-    () => !this.isEditing() || this.isSaving() || this.isRemovingImage(),
-  );
+  protected readonly isLocked = computed(() => !this.isEditing() || this.isSaving());
   private readonly texts = toSignal(
     this.translateService.stream(
       'management.settings.services.form',
@@ -223,20 +217,10 @@ export class AutomaticPriceEditItemPanel implements UnsavedChanges, OnDestroy {
       !this.loadedTabs().has(this.selectedTab()) ||
       this.draftForm().invalid(),
   );
-  /** The image chosen from the computer, instead of an icon of the list. */
-  private readonly image = signal<File | null>(null);
-  private readonly chosenImageUrl = signal<string | null>(null);
-  /** The icon read when it is not one of the list: sent back as read until another is chosen. */
-  private readonly otherIcon = signal<string | null>(null);
-  /** The image the automatic price has, until an icon or another image is chosen. */
-  private readonly savedImageUrl = signal<string | null>(null);
-  protected readonly imagePreviewUrl = computed(
-    () => this.chosenImageUrl() ?? (this.draft().icon === null ? this.savedImageUrl() : null),
-  );
+  protected readonly image = signal(noServiceImage());
+  protected readonly imageOwner = ServiceImageOwner.AutomaticPrice;
+  private readonly imageUpload = viewChild.required(ServiceImageUpload);
   private readonly error = signal<ApiProblem | null>(null);
-  protected readonly imageError = signal<ApiProblem | null>(null);
-  private readonly imageRemovalError = signal<ApiProblem | null>(null);
-  protected readonly imageRemovalMessage = this.errorText.message(this.imageRemovalError);
   protected readonly readError = signal<ApiProblem | null>(null);
   protected readonly isConflictShown = signal(false);
   private readonly tabErrors = signal<ReadonlyMap<PanelTab, ApiProblem>>(new Map());
@@ -251,7 +235,6 @@ export class AutomaticPriceEditItemPanel implements UnsavedChanges, OnDestroy {
   private readonly loadings = new Map<PanelTab, Subscription>();
   /** Changed by someone else: the user is told once the tab has been read again. */
   private isConflictPending = false;
-  private imageRemoval?: Subscription;
 
   constructor() {
     this.unsaved.watch(this);
@@ -267,59 +250,13 @@ export class AutomaticPriceEditItemPanel implements UnsavedChanges, OnDestroy {
   hasUnsavedChanges(): boolean {
     return (
       this.open() &&
-      (this.image() !== null ||
+      (this.image().file !== null ||
         comparableAutomaticPrice(this.draft()) !== comparableAutomaticPrice(this.pristine()))
     );
   }
 
   protected isLoading(tab: PanelTab): boolean {
     return this.loadingTabs().has(tab);
-  }
-
-  protected chooseIcon(icon: BarServiceIcon | StandardServiceIcon): void {
-    this.draftForm.icon().value.set(icon);
-    this.imageRemovalError.set(null);
-    this.setImage(null);
-  }
-
-  protected chooseImage(image: File): void {
-    this.draftForm.icon().value.set(null);
-    this.imageRemovalError.set(null);
-    this.setImage(image);
-  }
-
-  /** The X of the image: one not saved yet just goes away, the saved one once confirmed. */
-  protected removeImage(): void {
-    if (this.isLocked()) {
-      return;
-    }
-    if (this.image()) {
-      this.setImage(null);
-      this.draftForm.icon().value.set(this.pristine().icon);
-    } else {
-      this.isImageDeletionAsked.set(true);
-    }
-  }
-
-  protected confirmImageDeletion(): void {
-    this.isImageDeletionAsked.set(false);
-    const idAutomaticPrice = this.idAutomaticPrice();
-    if (this.isLocked() || !idAutomaticPrice) {
-      return;
-    }
-    this.imageRemovalError.set(null);
-    this.isRemovingImage.set(true);
-    this.imageRemoval = this.catalog
-      .deleteAutomaticPriceImage(idAutomaticPrice)
-      .pipe(finalize(() => this.isRemovingImage.set(false)))
-      .subscribe({
-        next: () => this.savedImageUrl.set(null),
-        error: (error: unknown) => {
-          const problem = toApiProblem(error);
-          this.imageRemovalError.set(problem);
-          this.failed.emit(problem);
-        },
-      });
   }
 
   protected startEdit(): void {
@@ -344,8 +281,7 @@ export class AutomaticPriceEditItemPanel implements UnsavedChanges, OnDestroy {
     const pristine = structuredClone(this.pristine());
     this.draft.update((draft) => ({ ...draft, ...pick(pristine, tab) }));
     if (tab === PanelTab.GeneralInfo) {
-      this.setImage(null);
-      this.imageRemovalError.set(null);
+      this.image.update((image) => ({ ...image, file: null }));
     }
     clearApiFieldErrors(this.draftForm);
     this.draftForm().reset();
@@ -391,11 +327,10 @@ export class AutomaticPriceEditItemPanel implements UnsavedChanges, OnDestroy {
       this.error.set(null);
       try {
         await firstValueFrom(this.update(tab, idAutomaticPrice));
-        const imageError = await this.uploadImage(idAutomaticPrice);
+        await this.imageUpload().upload(idAutomaticPrice, this.image());
         this.isSaving.set(false);
         this.open.set(false);
         this.updated.emit();
-        this.imageError.set(imageError);
       } catch (error: unknown) {
         const problem = toApiProblem(error);
         this.failed.emit(problem);
@@ -512,8 +447,8 @@ export class AutomaticPriceEditItemPanel implements UnsavedChanges, OnDestroy {
         Object.assign(new AutomaticPriceUpdateGeneralRequest(), {
           idAutomaticPrice,
           ...pick(draft, tab),
-          // The upload itself takes the icon away: without it, the icon stays.
-          icon: draft.icon ?? (this.image() ? this.pristine().icon : null) ?? this.otherIcon(),
+          // Also with an image to upload, which takes the icon away by itself.
+          icon: draft.icon ?? this.image().savedIcon,
         }),
         version,
       );
@@ -525,20 +460,6 @@ export class AutomaticPriceEditItemPanel implements UnsavedChanges, OnDestroy {
       }),
       version,
     );
-  }
-
-  /** The image goes after the data of its tab, which stay saved also without it. */
-  private async uploadImage(idAutomaticPrice: string): Promise<ApiProblem | null> {
-    const image = this.image();
-    if (!image) {
-      return null;
-    }
-    try {
-      await firstValueFrom(this.catalog.uploadAutomaticPriceImage(idAutomaticPrice, image));
-      return null;
-    } catch (error: unknown) {
-      return toApiProblem(error);
-    }
   }
 
   protected retryRead(): void {
@@ -569,12 +490,7 @@ export class AutomaticPriceEditItemPanel implements UnsavedChanges, OnDestroy {
     this.pristine.set(newDraft());
     this.draftForm().reset();
     this.services.set(null);
-    this.setImage(null);
-    this.savedImageUrl.set(null);
-    this.otherIcon.set(null);
-    this.imageRemoval?.unsubscribe();
-    this.imageRemovalError.set(null);
-    this.isImageDeletionAsked.set(false);
+    this.image.set(noServiceImage());
     this.selectedTab.set(PanelTab.GeneralInfo);
     this.tabIndex.set(PanelTab.GeneralInfo);
     this.loadTab(PanelTab.GeneralInfo);
@@ -583,9 +499,8 @@ export class AutomaticPriceEditItemPanel implements UnsavedChanges, OnDestroy {
   /** Name and description in every language, also those the API leaves out (empty). */
   private setGeneralInfo(info: AutomaticPriceSelectedGeneralInfo): void {
     this.versions.set(PanelTab.GeneralInfo, info.version);
-    this.savedImageUrl.set(info.imageUrl);
+    this.image.set({ file: null, savedUrl: info.imageUrl, savedIcon: info.icon });
     const icon = ICONS.find((value) => value === info.icon) ?? null;
-    this.otherIcon.set(icon ? null : info.icon);
     this.applyLoaded({
       defaultLanguage: info.defaultLanguage,
       translations: SERVICE_LANGUAGES.map((language) => {
@@ -669,20 +584,9 @@ export class AutomaticPriceEditItemPanel implements UnsavedChanges, OnDestroy {
     });
   }
 
-  private setImage(image: File | null): void {
-    const chosenImageUrl = this.chosenImageUrl();
-    if (chosenImageUrl) {
-      URL.revokeObjectURL(chosenImageUrl);
-    }
-    this.image.set(image);
-    this.chosenImageUrl.set(image ? URL.createObjectURL(image) : null);
-  }
-
   ngOnDestroy(): void {
     this.unsaved.unwatch(this);
     this.stopLoadings();
-    this.imageRemoval?.unsubscribe();
-    this.setImage(null);
   }
 }
 

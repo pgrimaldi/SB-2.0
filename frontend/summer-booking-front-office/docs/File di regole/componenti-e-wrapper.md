@@ -87,8 +87,11 @@ e i wrapper delle librerie ammesse.
 - La X fa come Esc (chiede prima, se il popup chiede prima di chiudere) e si spegne con `isCloseDisabled()`.
 - Eccezione: il popup di login dell'hub (`components/hub/login/login-dialog.ts`) non estende `BasePopup` e disegna la
   sua X.
-- Ogni form in popup o pannello è un componente dedicato, che la pagina usa come `<app-… [(open)]="…" />`: vedi
-  `architettura.md`. Chiusura con modifiche non salvate: vedi `form-e-validazioni.md`.
+- Ogni form in popup o pannello è un componente dedicato, che la pagina usa come `<app-… [(open)]="…" />`, con dentro
+  tutta la sua logica: vedi `architettura.md`.
+- Un popup che legge dei dati prima di aprirsi, o che deve agire nel clic (es. una scheda nuova del browser), ha un
+  metodo pubblico `start()` e un segnale `isLoading`, che la pagina usa per lo spinner del bottone.
+- Chiusura con modifiche non salvate: vedi `form-e-validazioni.md`.
 
 ## Bottoni
 

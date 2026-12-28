@@ -1,13 +1,14 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  OnInit,
   computed,
   inject,
   input,
   model,
   signal,
 } from '@angular/core';
-import { FieldTree, FormField } from '@angular/forms/signals';
+import { FieldTree, FormField, MAX_LENGTH, form, metadata, required } from '@angular/forms/signals';
 import { TranslatePipe } from '@ngx-translate/core';
 import {
   DATE_FORMATS,
@@ -15,9 +16,13 @@ import {
 } from '../../../../../behaviours/i18n/date-language.behaviour';
 import { ValidationTextBehaviour } from '../../../../../behaviours/validation/validation-text.behaviour';
 import { ComboboxItem } from '../../../../../entities/combobox/combobox-item';
-import { PackageReducedSeasonalPrice } from '../../../../../entities/settings/catalog/package-reduced-seasonal-price';
+import {
+  MAX_REDUCED_SEASONAL_PRICE_NAME_LENGTH,
+  PackageReducedSeasonalPrice,
+} from '../../../../../entities/settings/catalog/package-reduced-seasonal-price';
 import { PackageSectorPrice } from '../../../../../entities/settings/catalog/package-sector-price';
-import { OVERLAP_KIND } from '../../../../shared/forms/validators';
+import { comparableJson } from '../../../../shared/forms/text-comparison';
+import { OVERLAP_KIND, noOverlap, requiredText } from '../../../../shared/forms/validators';
 import { Button, ButtonAppearance, ButtonSize } from '../../../../shared/ui/buttons/button/button';
 import { IconButton } from '../../../../shared/ui/buttons/icon-button/icon-button';
 import { ConfirmPopup } from '../../../../shared/ui/dialogs/confirm-popup/confirm-popup';
@@ -28,6 +33,13 @@ import { FilledTextField } from '../../../../shared/ui/inputs/filled-text-field/
 import { PriceField } from '../price-field';
 
 const PRICE_LIST_KEY = 'management.settings.catalog.price_list';
+
+/** What is typed in the box: the panel keeps it, so that it outlives the tab. */
+export interface ReducedPriceBox {
+  /** The position of a row to change it, the end of the list to add one; null while closed. */
+  index: number | null;
+  price: PackageReducedSeasonalPrice;
+}
 
 @Component({
   selector: 'app-package-reduced-price',
@@ -46,15 +58,9 @@ const PRICE_LIST_KEY = 'management.settings.catalog.price_list';
   styleUrl: './package-reduced-price.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class PackageReducedPrice {
+export class PackageReducedPrice implements OnInit {
   readonly reducedSeasonalPrices = input.required<FieldTree<PackageReducedSeasonalPrice[]>>();
-  /** The fields of the box, kept by the panel so that they outlive the tab. */
-  readonly draftForm = input.required<FieldTree<PackageReducedSeasonalPrice>>();
-  /**
-   * Where the box writes: the position of a row to change it, the end of the list to add one; null
-   * while closed.
-   */
-  readonly editedIndex = model.required<number | null>();
+  readonly box = model<ReducedPriceBox>(closedReducedPriceBox());
   /** The sectors of the property: a row each in every section, as in Prezzi stagionali. */
   readonly sectors = input<readonly ComboboxItem[]>([]);
   /** Whether the sectors have been read: until then a price cannot be added, as it would have no rows. */
@@ -83,10 +89,10 @@ export class PackageReducedPrice {
   private readonly sectorNames = computed(
     () => new Map(this.sectors().map(({ id, value }) => [id, value])),
   );
-  protected readonly isOpen = computed(() => this.editedIndex() !== null);
+  protected readonly isOpen = computed(() => this.box().index !== null);
   /** The reduced price whose bin was pressed, until the popup is answered. */
   protected readonly deletingIndex = signal<number | null>(null);
-  protected readonly isAdding = computed(() => (this.editedIndex() ?? 0) >= this.rows().length);
+  protected readonly isAdding = computed(() => (this.box().index ?? 0) >= this.rows().length);
   /** An error of the whole list (e.g. from the backend), under it. */
   protected readonly error = computed(() => this.validationText.text(this.reducedSeasonalPrices()));
   /** The package is only to look at (or being saved). */
@@ -95,14 +101,26 @@ export class PackageReducedPrice {
   );
   /** The days of the other reduced prices: they cannot be chosen in the box. */
   protected readonly otherPeriods = computed(() =>
-    this.rows().filter((_, index) => index !== this.editedIndex()),
+    this.rows().filter((_, index) => index !== this.box().index),
   );
+  protected readonly boxForm = form(this.box, ({ price }) => {
+    required(price.startsOn);
+    required(price.endsOn);
+    requiredText(price.reducedSeasonalPriceName);
+    metadata(
+      price.reducedSeasonalPriceName,
+      MAX_LENGTH,
+      () => MAX_REDUCED_SEASONAL_PRICE_NAME_LENGTH,
+    );
+    noOverlap(price, () => this.otherPeriods());
+  });
   /** Al stops the day before the next reduced price. */
   protected readonly endsOnMax = computed(() =>
-    lastFreeDay(this.draftForm().startsOn().value(), this.otherPeriods()),
+    lastFreeDay(this.box().price.startsOn, this.otherPeriods()),
   );
   protected readonly isOverlapping = computed(() =>
-    this.draftForm()()
+    this.boxForm
+      .price()
       .errors()
       .some(({ kind }) => kind === OVERLAP_KIND),
   );
@@ -113,6 +131,13 @@ export class PackageReducedPrice {
         timeZone: 'UTC',
       }),
   );
+
+  /** Back on the tab with something typed in the box: what is wrong shows at once. */
+  ngOnInit(): void {
+    if (isReducedPriceTyped(this.box(), this.rows())) {
+      this.boxForm().markAsTouched();
+    }
+  }
 
   protected day(date: string | null): string {
     return date ? this.dayFormat().format(new Date(date)) : '';
@@ -136,15 +161,15 @@ export class PackageReducedPrice {
   }
 
   protected close(): void {
-    this.editedIndex.set(null);
+    this.box.set(closedReducedPriceBox());
   }
 
   protected save(): void {
-    const editedIndex = this.editedIndex();
+    const { index: editedIndex, price: typedPrice } = this.box();
     if (editedIndex === null) {
       return;
     }
-    const price = { ...this.draftForm()().value() };
+    const price = { ...typedPrice };
     if (this.isAdding()) {
       price.sectorPrices = this.sectors().map(({ id }) =>
         Object.assign(new PackageSectorPrice(), { idSector: id }),
@@ -156,7 +181,7 @@ export class PackageReducedPrice {
         : [...rows, price]
       ).sort(byDateFrom),
     );
-    this.editedIndex.set(null);
+    this.close();
   }
 
   protected confirmDelete(): void {
@@ -177,10 +202,24 @@ export class PackageReducedPrice {
   }
 
   private openBox(index: number, price: PackageReducedSeasonalPrice): void {
-    this.draftForm()().value.set(structuredClone(price));
-    this.draftForm()().reset();
-    this.editedIndex.set(index);
+    this.box.set({ index, price: structuredClone(price) });
+    this.boxForm().reset();
   }
+}
+
+export function closedReducedPriceBox(): ReducedPriceBox {
+  return { index: null, price: new PackageReducedSeasonalPrice() };
+}
+
+/** The open box differs from what it showed when opened: empty, or the row being edited. */
+export function isReducedPriceTyped(
+  { index, price }: ReducedPriceBox,
+  rows: readonly PackageReducedSeasonalPrice[],
+): boolean {
+  return (
+    index !== null &&
+    comparableJson(price) !== comparableJson(rows[index] ?? new PackageReducedSeasonalPrice())
+  );
 }
 
 /**

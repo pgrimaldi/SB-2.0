@@ -10,6 +10,7 @@ import {
   output,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import {
@@ -34,8 +35,6 @@ import { LanguageBehaviour } from '../../../../../behaviours/i18n/language.behav
 import { apiFieldErrorsOrGeneral } from '../../../../../behaviours/validation/api-field-errors';
 import { ApiErrorCode } from '../../../../../entities/errors/api-error-codes';
 import { ApiProblem } from '../../../../../entities/errors/api-problem';
-import { BarServiceIcon } from '../../../../../entities/enums/bar-service-icon';
-import { StandardServiceIcon } from '../../../../../entities/enums/standard-service-icon';
 import { AutomaticPriceAddItemRequest } from '../../../../../entities/settings/services/automatic-price-add-item-request';
 import { AutomaticPriceServices } from '../../../../../entities/settings/services/automatic-price-services';
 import {
@@ -61,7 +60,8 @@ import {
   otherTranslationRules,
   withExistingServices,
 } from '../service-form-rules';
-import { ServiceImageErrorPopup } from '../service-image-error-popup/service-image-error-popup';
+import { ServiceImageUpload } from '../shared/service-image-upload/service-image-upload';
+import { ServiceImageOwner, noServiceImage } from '../shared/services-images/service-image';
 import { SERVICE_LANGUAGES } from '../shared/services-translations/services-translations';
 
 interface ServiceFormTexts {
@@ -88,7 +88,7 @@ const GENERAL_INFO_FIELDS: readonly string[] = [
   imports: [
     AutomaticPriceGeneralInfoTab,
     AutomaticPricePricesValidityTab,
-    ServiceImageErrorPopup,
+    ServiceImageUpload,
     SidePanel,
     TabGroup,
     TranslatePipe,
@@ -157,11 +157,10 @@ export class AutomaticPriceAddItemPanel implements UnsavedChanges, OnDestroy {
   protected readonly isSaveDisabled = computed(
     () => this.isFetching() || this.draftForm().invalid(),
   );
-  /** The image chosen from the computer, instead of an icon of the list. */
-  private readonly image = signal<File | null>(null);
-  protected readonly imagePreviewUrl = signal<string | null>(null);
+  protected readonly image = signal(noServiceImage());
+  protected readonly imageOwner = ServiceImageOwner.AutomaticPrice;
+  private readonly imageUpload = viewChild.required(ServiceImageUpload);
   private readonly error = signal<ApiProblem | null>(null);
-  protected readonly imageError = signal<ApiProblem | null>(null);
   protected readonly errorMessage = this.errorText.message(this.error);
   private fetching?: Subscription;
 
@@ -177,23 +176,8 @@ export class AutomaticPriceAddItemPanel implements UnsavedChanges, OnDestroy {
   hasUnsavedChanges(): boolean {
     return (
       this.open() &&
-      (this.image() !== null || comparableAutomaticPrice(this.draft()) !== this.pristine())
+      (this.image().file !== null || comparableAutomaticPrice(this.draft()) !== this.pristine())
     );
-  }
-
-  protected chooseIcon(icon: BarServiceIcon | StandardServiceIcon): void {
-    this.draftForm.icon().value.set(icon);
-    this.setImage(null);
-  }
-
-  protected chooseImage(image: File): void {
-    this.draftForm.icon().value.set(null);
-    this.setImage(image);
-  }
-
-  /** The image is not saved yet: it just goes away. */
-  protected removeImage(): void {
-    this.setImage(null);
   }
 
   protected save(): void {
@@ -211,11 +195,10 @@ export class AutomaticPriceAddItemPanel implements UnsavedChanges, OnDestroy {
             defaultLanguage: this.mainLanguage(),
           }),
         );
-        const imageError = await this.uploadImage(idAutomaticPrice);
+        await this.imageUpload().upload(idAutomaticPrice, this.image());
         this.isSaving.set(false);
         this.open.set(false);
         this.created.emit();
-        this.imageError.set(imageError);
       } catch (error: unknown) {
         const problem = toApiProblem(error);
         this.showTabOf(problem);
@@ -246,20 +229,6 @@ export class AutomaticPriceAddItemPanel implements UnsavedChanges, OnDestroy {
     }
   }
 
-  /** The image goes after the automatic price, which stays saved also without it. */
-  private async uploadImage(idAutomaticPrice: string): Promise<ApiProblem | null> {
-    const image = this.image();
-    if (!image) {
-      return null;
-    }
-    try {
-      await firstValueFrom(this.catalog.uploadAutomaticPriceImage(idAutomaticPrice, image));
-      return null;
-    } catch (error: unknown) {
-      return toApiProblem(error);
-    }
-  }
-
   /** The tab of the first wrong field, where its error shows. */
   private showTabOf(problem: ApiProblem): void {
     const fields = serviceErrorFields(problem);
@@ -278,7 +247,7 @@ export class AutomaticPriceAddItemPanel implements UnsavedChanges, OnDestroy {
     this.pristine.set(comparableAutomaticPrice(newDraft()));
     this.draftForm().reset();
     this.services.set(null);
-    this.setImage(null);
+    this.image.set(noServiceImage());
     this.selectedTab.set(PanelTab.GeneralInfo);
     this.fetchServices();
   }
@@ -309,15 +278,6 @@ export class AutomaticPriceAddItemPanel implements UnsavedChanges, OnDestroy {
       });
   }
 
-  private setImage(image: File | null): void {
-    const previewUrl = this.imagePreviewUrl();
-    if (previewUrl) {
-      URL.revokeObjectURL(previewUrl);
-    }
-    this.image.set(image);
-    this.imagePreviewUrl.set(image ? URL.createObjectURL(image) : null);
-  }
-
   /** The VAT the form starts from, unless one is written already. */
   private setStartVatRate(rate: number | null): void {
     this.startVatRate = rate;
@@ -329,7 +289,6 @@ export class AutomaticPriceAddItemPanel implements UnsavedChanges, OnDestroy {
   ngOnDestroy(): void {
     this.unsaved.unwatch(this);
     this.fetching?.unsubscribe();
-    this.setImage(null);
   }
 }
 

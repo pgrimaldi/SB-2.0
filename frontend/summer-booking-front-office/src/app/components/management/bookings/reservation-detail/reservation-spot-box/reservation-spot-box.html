@@ -9,7 +9,7 @@
         [appearance]="ButtonAppearance.Secondary"
         [size]="ButtonSize.Small"
         [disabled]="spot()().disabled() || days() === null"
-        (clicked)="spotChoiceRequest.emit()"
+        (clicked)="isSpotChoiceOpen.set(true)"
       >
         {{ 'management.bookings.reservation_detail.spot.choose' | translate }}
       </app-button>
@@ -19,7 +19,7 @@
       [pathIcon]="deleteIcon"
       [disabled]="!isRemovable() || spot()().disabled()"
       [label]="'management.bookings.reservation_detail.spot.delete' | translate"
-      (click)="removeRequest.emit()"
+      (click)="remove()"
     />
   </div>
 
@@ -69,8 +69,8 @@
       <app-filled-select
         [formField]="spot().agreementPartnerId"
         [options]="agreementChoices()"
-        [error]="agreementError()"
-        (openRequest)="agreementOpenRequest.emit()"
+        [error]="agreementPartners.loadError()"
+        (openRequest)="agreementPartners.retry()"
       />
       <app-toggle [formField]="spot().hasVoucher">
         {{ 'management.bookings.reservation_detail.spot.voucher' | translate }}
@@ -93,8 +93,8 @@
           [placeholder]="'management.bookings.reservation_detail.summary.choose' | translate"
           [formField]="spot().priceListId"
           [options]="packageChoices()"
-          [error]="packageError()"
-          (openRequest)="packageOpenRequest.emit()"
+          [error]="packages.loadError()"
+          (openRequest)="packages.retry()"
         />
       }
     </div>
@@ -131,7 +131,7 @@
         [size]="ButtonSize.Small"
         [pathIcon]="addIcon"
         [disabled]="!canAddAbsences() || spot()().disabled()"
-        (clicked)="absencesRequest.emit()"
+        (clicked)="isAbsencesOpen.set(true)"
       >
         {{ 'management.bookings.reservation_detail.spot.add_absences' | translate }}
       </app-button>
@@ -189,3 +189,19 @@
     }
   </div>
 </section>
+
+<app-reservation-absences-popup
+  [pathIcon]="closeIcon"
+  [line]="absencesLine()"
+  [(open)]="isAbsencesOpen"
+/>
+@if (isSpotChoosable()) {
+  <app-map-spots-popup
+    [pathIcon]="closeIcon"
+    [spotIds]="chosenSpotIds()"
+    [isSingleChoice]="true"
+    [stay]="stay()"
+    [(open)]="isSpotChoiceOpen"
+    (chosen)="chooseSpot($event)"
+  />
+}

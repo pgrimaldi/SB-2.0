@@ -52,13 +52,14 @@ import { MapService } from '../../../../services/api/catalog/map.service';
 import { PackageSelectedItem } from '../../../../entities/settings/catalog/package-selected-item';
 import { PriceListService } from '../../../../services/api/catalog/price-list.service';
 import { NotificationService } from '../../../../services/api/notification/notification.service';
+import { QUOTE_DEBOUNCE } from '../../../../components/management/bookings/reservation-detail/reservation-summary/reservation-summary';
 import {
   NEW_RESERVATION,
   RESERVATIONS_URL,
   RESERVATION_ORIGIN_STATE,
   RESERVATION_SOURCE_STATE,
 } from '../../bookings-pages';
-import { QUOTE_DEBOUNCE, ReservationDetail } from './reservation-detail';
+import { ReservationDetail } from './reservation-detail';
 
 const ID_RESERVATION = 'r1';
 const FROM = '2026-07-14T00:00:00.000Z';
@@ -1895,7 +1896,7 @@ describe('ReservationDetail', () => {
   const printPopup = () => document.querySelector<HTMLElement>('.reservation__print__popup');
   const printButtons = (element: HTMLElement) =>
     element.querySelectorAll<HTMLButtonElement>(
-      '.reservation__payments__actions:last-child button',
+      '.reservation__payments__actions:last-of-type button',
     );
   const sheetButtons = () =>
     [

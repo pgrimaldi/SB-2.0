@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { signal } from '@angular/core';
+import { getDebugNode, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MATERIAL_ANIMATIONS, provideNativeDateAdapter } from '@angular/material/core';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
@@ -16,6 +16,7 @@ import { AutomaticPriceUpdateGeneralRequest } from '../../../../../entities/sett
 import { Language } from '../../../../../entities/shared/language';
 import { CatalogService } from '../../../../../services/api/catalog/catalog.service';
 import { SectorService } from '../../../../../services/api/catalog/sector.service';
+import { ServicesImages } from '../shared/services-images/services-images';
 import { AutomaticPriceEditItemPanel } from './automatic-price-edit-item-panel';
 
 const IMAGE = new File(['image'], 'coperto.png', { type: 'image/png' });
@@ -122,6 +123,8 @@ describe('AutomaticPriceEditItemPanel', () => {
     fixture.componentRef.setInput('idAutomaticPrice', 's5');
     fixture.componentRef.setInput('open', true);
     await fixture.whenStable();
+    const images = (): ServicesImages =>
+      getDebugNode(document.querySelector('app-services-images'))?.componentInstance;
     const save = async () => {
       panel['save']();
       await new Promise((resolve) => setTimeout(resolve));
@@ -130,6 +133,7 @@ describe('AutomaticPriceEditItemPanel', () => {
     return {
       fixture,
       panel,
+      images,
       save,
       updateAutomaticPriceGeneral,
       updateAutomaticPricePricesValidity,
@@ -223,67 +227,47 @@ describe('AutomaticPriceEditItemPanel', () => {
     expect(errors()).toHaveLength(1);
   });
 
-  it('should show the image of the automatic price until an icon or another image is chosen', async () => {
-    const { panel } = await setup();
+  it('should show the image of the automatic price again after Annulla', async () => {
+    const { fixture, panel, images } = await setup();
 
-    expect(panel['imagePreviewUrl']()).toBe(SAVED_IMAGE_URL);
+    expect(images()['previewUrl']()).toBe(SAVED_IMAGE_URL);
     panel['startEdit']();
-    panel['chooseIcon'](StandardServiceIcon.Shower);
-    expect(panel['imagePreviewUrl']()).toBeNull();
-    panel['chooseImage'](IMAGE);
-    expect(panel['imagePreviewUrl']()).toBe('blob:image');
+    images()['chooseImage']([IMAGE]);
+    await fixture.whenStable();
+    expect(images()['previewUrl']()).toBe('blob:image');
+    expect(panel.hasUnsavedChanges()).toBe(true);
     panel['cancelEdit']();
-    expect(panel['imagePreviewUrl']()).toBe(SAVED_IMAGE_URL);
+    await fixture.whenStable();
+    expect(images()['previewUrl']()).toBe(SAVED_IMAGE_URL);
   });
 
   it('should keep the icon in the data when an image is chosen: its upload takes it away', async () => {
-    const { panel, save, updateAutomaticPriceGeneral } = await setup({
+    const { panel, images, save, updateAutomaticPriceGeneral } = await setup({
       generalInfo: { icon: StandardServiceIcon.Shower, imageUrl: null },
     });
 
     panel['startEdit']();
-    panel['chooseImage'](IMAGE);
+    images()['chooseImage']([IMAGE]);
     expect(panel['draftForm'].icon().value()).toBeNull();
     await save();
     expect(updateAutomaticPriceGeneral.mock.calls[0][0].icon).toBe(StandardServiceIcon.Shower);
   });
 
-  it('should take away an image not saved yet without asking, back to the icon read', async () => {
+  it('should delete the saved image of the automatic price and stay in Modifica', async () => {
     const deleteAutomaticPriceImage = vi.fn((): Observable<void> => of(undefined));
-    const { panel } = await setup({
-      deleteAutomaticPriceImage,
-      generalInfo: { icon: StandardServiceIcon.Shower, imageUrl: null },
-    });
+    const { fixture, panel, images } = await setup({ deleteAutomaticPriceImage });
 
     panel['startEdit']();
-    panel['chooseImage'](IMAGE);
-    panel['removeImage']();
-    expect(panel['imagePreviewUrl']()).toBeNull();
-    expect(panel['draftForm'].icon().value()).toBe(StandardServiceIcon.Shower);
-    expect(panel.hasUnsavedChanges()).toBe(false);
-    expect(panel['isImageDeletionAsked']()).toBe(false);
-    expect(deleteAutomaticPriceImage).not.toHaveBeenCalled();
-  });
-
-  it('should delete the saved image only once confirmed, only in Modifica', async () => {
-    const deleteAutomaticPriceImage = vi.fn((): Observable<void> => of(undefined));
-    const { panel } = await setup({ deleteAutomaticPriceImage });
-
-    panel['removeImage']();
-    expect(panel['isImageDeletionAsked']()).toBe(false);
-    panel['startEdit']();
-    panel['removeImage']();
-    expect(panel['isImageDeletionAsked']()).toBe(true);
-    expect(deleteAutomaticPriceImage).not.toHaveBeenCalled();
-
-    panel['confirmImageDeletion']();
+    await fixture.whenStable();
+    images()['remove']();
+    images()['confirmDeletion']();
     expect(deleteAutomaticPriceImage).toHaveBeenCalledExactlyOnceWith('s5');
-    expect(panel['imagePreviewUrl']()).toBeNull();
+    expect(panel['image']().savedUrl).toBeNull();
     expect(panel['isEditing']()).toBe(true);
   });
 
-  it('should keep the image and say why when it cannot be deleted', async () => {
-    const { fixture, panel } = await setup({
+  it('should tell the page when the saved image cannot be deleted', async () => {
+    const { fixture, panel, images } = await setup({
       deleteAutomaticPriceImage: vi.fn(() =>
         throwError(
           () =>
@@ -298,22 +282,20 @@ describe('AutomaticPriceEditItemPanel', () => {
     panel.failed.subscribe(({ code }) => failures.push(code));
 
     panel['startEdit']();
-    panel['removeImage']();
-    panel['confirmImageDeletion']();
     await fixture.whenStable();
-    expect(panel['imagePreviewUrl']()).toBe(SAVED_IMAGE_URL);
-    expect(panel['imageRemovalMessage']()).toBe('error.unknown');
+    images()['remove']();
+    images()['confirmDeletion']();
     expect(failures).toEqual([ApiErrorCode.ServiceAutomaticPriceNotFound]);
   });
 
   it('should upload the image chosen after the data of its tab', async () => {
     const uploadAutomaticPriceImage = vi.fn((): Observable<void> => of(undefined));
-    const { panel, save, updateAutomaticPriceGeneral, updated } = await setup({
+    const { panel, images, save, updateAutomaticPriceGeneral, updated } = await setup({
       uploadAutomaticPriceImage,
     });
 
     panel['startEdit']();
-    panel['chooseImage'](IMAGE);
+    images()['chooseImage']([IMAGE]);
     await save();
 
     expect(updateAutomaticPriceGeneral).toHaveBeenCalledTimes(1);
@@ -326,7 +308,7 @@ describe('AutomaticPriceEditItemPanel', () => {
   });
 
   it('should close and say it when the data are saved but the image is refused', async () => {
-    const { panel, save, updated } = await setup({
+    const { panel, images, save, updated } = await setup({
       uploadAutomaticPriceImage: vi.fn(() =>
         throwError(
           () =>
@@ -339,16 +321,16 @@ describe('AutomaticPriceEditItemPanel', () => {
     });
 
     panel['startEdit']();
-    panel['chooseImage'](IMAGE);
+    images()['chooseImage']([IMAGE]);
     await save();
 
     expect(panel.open()).toBe(false);
     expect(updated()).toBe(1);
-    expect(panel['imageError']()?.code).toBe(ApiErrorCode.CatalogInvalidImage);
+    expect(document.querySelector('.table__error__popup')).not.toBeNull();
   });
 
   it('should send back an icon that is not one of the list, until one is chosen', async () => {
-    const { panel, save, updateAutomaticPriceGeneral } = await setup({
+    const { panel, images, save, updateAutomaticPriceGeneral } = await setup({
       generalInfo: { icon: 'Wifi', imageUrl: null },
     });
 
@@ -360,7 +342,7 @@ describe('AutomaticPriceEditItemPanel', () => {
     panel.open.set(true);
     await new Promise((resolve) => setTimeout(resolve));
     panel['startEdit']();
-    panel['chooseIcon'](StandardServiceIcon.Pool);
+    images()['chooseIcon'](StandardServiceIcon.Pool);
     await save();
     expect(updateAutomaticPriceGeneral.mock.calls[1][0].icon).toBe(StandardServiceIcon.Pool);
   });

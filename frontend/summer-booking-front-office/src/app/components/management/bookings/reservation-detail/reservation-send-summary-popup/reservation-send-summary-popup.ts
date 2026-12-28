@@ -6,22 +6,23 @@ import {
   computed,
   effect,
   inject,
-  input,
   signal,
   untracked,
   viewChild,
 } from '@angular/core';
 import { MatDialogConfig } from '@angular/material/dialog';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { EMPTY } from 'rxjs';
+import { EMPTY, Subscription } from 'rxjs';
 import { AuthBehaviour } from '../../../../../behaviours/auth/auth.behaviour';
+import { ReservationDetailBehaviour } from '../../../../../behaviours/bookings/reservation-detail.behaviour';
 import { ErrorTextBehaviour } from '../../../../../behaviours/errors/error-text.behaviour';
 import { DropdownList } from '../../../../../behaviours/forms/dropdown-list';
 import { UnsavedChangesBehaviour } from '../../../../../behaviours/forms/unsaved-changes.behaviour';
 import { DateLanguageBehaviour } from '../../../../../behaviours/i18n/date-language.behaviour';
-import { Reservation } from '../../../../../entities/bookings/reservation';
 import { ComboboxItem } from '../../../../../entities/combobox/combobox-item';
+import { ApiProblem } from '../../../../../entities/errors/api-problem';
 import { BathhouseGeneralInformation } from '../../../../../entities/settings/bathhouse-configuration/bathhouse-general-information';
+import { toApiProblem } from '../../../../../services/api/errors/to-api-problem';
 import { NotificationService } from '../../../../../services/api/notification/notification.service';
 import { RowOrStack } from '../../../../shared/layout/row-or-stack/row-or-stack';
 import { Button, ButtonAppearance, ButtonSize } from '../../../../shared/ui/buttons/button/button';
@@ -29,6 +30,7 @@ import { BasePopup } from '../../../../shared/ui/dialogs/base-popup/base-popup';
 import { FilledSelect } from '../../../../shared/ui/selects/filled-select/filled-select';
 import { SelectOption } from '../../../../shared/ui/selects/select/select';
 import { boldParts } from '../../../../shared/ui/texts/bold-text';
+import { ReadErrorPopup } from '../../../read-error-popup/read-error-popup';
 import { reservationFormatsOf } from '../reservation-formats';
 import { ReservationSummaryTemplates } from '../reservation-summary-templates/reservation-summary-templates';
 import { summaryMessageOf, whatsappUrlOf } from './summary-message';
@@ -45,7 +47,14 @@ const NEW_TAB_FEATURES = 'noopener,noreferrer';
  */
 @Component({
   selector: 'app-reservation-send-summary-popup',
-  imports: [Button, FilledSelect, ReservationSummaryTemplates, RowOrStack, TranslatePipe],
+  imports: [
+    Button,
+    FilledSelect,
+    ReadErrorPopup,
+    ReservationSummaryTemplates,
+    RowOrStack,
+    TranslatePipe,
+  ],
   templateUrl: './reservation-send-summary-popup.html',
   styleUrl: './reservation-send-summary-popup.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -53,11 +62,7 @@ const NEW_TAB_FEATURES = 'noopener,noreferrer';
   encapsulation: ViewEncapsulation.None,
 })
 export class ReservationSendSummaryPopup extends BasePopup {
-  readonly reservation = input<Reservation | null>(null);
-  readonly bathhouse = input<BathhouseGeneralInformation | null>(null);
-  /** The page has changes not saved yet, which are not in the message. */
-  readonly hasUnsavedChanges = input(false);
-
+  private readonly booking = inject(ReservationDetailBehaviour);
   private readonly window = inject(DOCUMENT).defaultView;
   private readonly auth = inject(AuthBehaviour);
   private readonly notifications = inject(NotificationService);
@@ -72,6 +77,13 @@ export class ReservationSendSummaryPopup extends BasePopup {
   protected readonly key = KEY;
   protected readonly emailIcon = ['/assets/images/GeneralIcon_MailSend.svg'] as const;
   protected readonly whatsappIcon = ['/assets/images/ReservationDetail_Whatsapp.svg'] as const;
+  /** The data of the property are being read: the popup opens after them. */
+  readonly isLoading = signal(false);
+  protected readonly loadProblem = signal<ApiProblem | null>(null);
+  private loading?: Subscription;
+  private readonly bathhouse = signal<BathhouseGeneralInformation | null>(null);
+  private readonly reservation = this.booking.reservation;
+  protected readonly hasUnsavedChanges = this.booking.hasUnsavedChanges;
   protected readonly isSettingTemplates = signal(false);
   private readonly templatesView = viewChild(ReservationSummaryTemplates);
   protected readonly idTemplate = signal<string | null>(null);
@@ -109,6 +121,25 @@ export class ReservationSendSummaryPopup extends BasePopup {
       if (this.open()) {
         untracked(() => this.showMessage());
       }
+    });
+  }
+
+  /** Opens once the data of the property are read. */
+  start(): void {
+    if (this.isLoading()) {
+      return;
+    }
+    this.isLoading.set(true);
+    this.loading = this.booking.bathhouse.subscribe({
+      next: (bathhouse) => {
+        this.isLoading.set(false);
+        this.bathhouse.set(bathhouse);
+        this.open.set(true);
+      },
+      error: (error: unknown) => {
+        this.isLoading.set(false);
+        this.loadProblem.set(toApiProblem(error));
+      },
     });
   }
 
@@ -150,6 +181,7 @@ export class ReservationSendSummaryPopup extends BasePopup {
   }
 
   override ngOnDestroy(): void {
+    this.loading?.unsubscribe();
     this.templates.destroy();
     super.ngOnDestroy();
   }

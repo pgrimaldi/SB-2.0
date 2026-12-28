@@ -10,6 +10,7 @@ import {
   output,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import {
@@ -37,7 +38,6 @@ import { LanguageBehaviour } from '../../../../../behaviours/i18n/language.behav
 import { apiFieldErrorsOrGeneral } from '../../../../../behaviours/validation/api-field-errors';
 import { ApiErrorCode } from '../../../../../entities/errors/api-error-codes';
 import { ApiProblem } from '../../../../../entities/errors/api-problem';
-import { StandardServiceIcon } from '../../../../../entities/enums/standard-service-icon';
 import { SeasonPeriodItem } from '../../../../../entities/settings/seasons/season-period-item';
 import { StandardServiceAddItemRequest } from '../../../../../entities/settings/services/standard-service-add-item-request';
 import { ServicePeriodPrice } from '../../../../../entities/settings/services/service-period-price';
@@ -62,7 +62,8 @@ import {
 } from '../service-field-errors';
 import { otherTranslationRules, serviceBookingOptionRules } from '../service-form-rules';
 import { GeneralServiceGeneralInfoTab } from '../general-service-general-info-tab/general-service-general-info-tab';
-import { ServiceImageErrorPopup } from '../service-image-error-popup/service-image-error-popup';
+import { ServiceImageUpload } from '../shared/service-image-upload/service-image-upload';
+import { noServiceImage } from '../shared/services-images/service-image';
 import { SERVICE_LANGUAGES } from '../shared/services-translations/services-translations';
 import { comparableJson } from '../../../../shared/forms/text-comparison';
 
@@ -101,7 +102,7 @@ const TAB_FIELDS: Readonly<Record<PanelTab, readonly (keyof StandardServiceAddIt
     GeneralServiceBookingsTab,
     GeneralServiceGeneralInfoTab,
     GeneralServicePricesTab,
-    ServiceImageErrorPopup,
+    ServiceImageUpload,
     SidePanel,
     TabGroup,
     TranslatePipe,
@@ -177,11 +178,9 @@ export class GeneralServiceAddItemPanel implements UnsavedChanges, OnDestroy {
   protected readonly isSaveDisabled = computed(
     () => this.isFetching() || this.draftForm().invalid(),
   );
-  /** The image chosen from the computer, instead of an icon of the list. */
-  private readonly image = signal<File | null>(null);
-  protected readonly imagePreviewUrl = signal<string | null>(null);
+  protected readonly image = signal(noServiceImage());
+  private readonly imageUpload = viewChild.required(ServiceImageUpload);
   private readonly error = signal<ApiProblem | null>(null);
-  protected readonly imageError = signal<ApiProblem | null>(null);
   protected readonly errorMessage = this.errorText.message(this.error);
   private fetching?: Subscription;
 
@@ -196,23 +195,9 @@ export class GeneralServiceAddItemPanel implements UnsavedChanges, OnDestroy {
 
   hasUnsavedChanges(): boolean {
     return (
-      this.open() && (this.image() !== null || comparableJson(this.draft()) !== this.pristine())
+      this.open() &&
+      (this.image().file !== null || comparableJson(this.draft()) !== this.pristine())
     );
-  }
-
-  protected chooseIcon(icon: StandardServiceIcon): void {
-    this.draftForm.icon().value.set(icon);
-    this.setImage(null);
-  }
-
-  protected chooseImage(image: File): void {
-    this.draftForm.icon().value.set(null);
-    this.setImage(image);
-  }
-
-  /** The image is not saved yet: it just goes away. */
-  protected removeImage(): void {
-    this.setImage(null);
   }
 
   protected save(): void {
@@ -230,11 +215,10 @@ export class GeneralServiceAddItemPanel implements UnsavedChanges, OnDestroy {
             defaultLanguage: this.mainLanguage(),
           }),
         );
-        const imageError = await this.uploadImage(idStandardService);
+        await this.imageUpload().upload(idStandardService, this.image());
         this.isSaving.set(false);
         this.open.set(false);
         this.created.emit();
-        this.imageError.set(imageError);
       } catch (error: unknown) {
         const problem = toApiProblem(error);
         this.showTabOf(problem);
@@ -265,20 +249,6 @@ export class GeneralServiceAddItemPanel implements UnsavedChanges, OnDestroy {
     }
   }
 
-  /** The image goes after the service, which stays saved also without it. */
-  private async uploadImage(idStandardService: string): Promise<ApiProblem | null> {
-    const image = this.image();
-    if (!image) {
-      return null;
-    }
-    try {
-      await firstValueFrom(this.catalog.uploadServiceImage(idStandardService, image));
-      return null;
-    } catch (error: unknown) {
-      return toApiProblem(error);
-    }
-  }
-
   /** The tab of the first wrong field, where its error shows. */
   private showTabOf(problem: ApiProblem): void {
     const fields = serviceErrorFields(problem);
@@ -296,7 +266,7 @@ export class GeneralServiceAddItemPanel implements UnsavedChanges, OnDestroy {
     this.draftForm().reset();
     this.setPeriods([]);
     this.arePeriodsLoaded.set(false);
-    this.setImage(null);
+    this.image.set(noServiceImage());
     this.selectedTab.set(PanelTab.GeneralInfo);
     this.fetchPeriods();
   }
@@ -338,15 +308,6 @@ export class GeneralServiceAddItemPanel implements UnsavedChanges, OnDestroy {
     );
   }
 
-  private setImage(image: File | null): void {
-    const previewUrl = this.imagePreviewUrl();
-    if (previewUrl) {
-      URL.revokeObjectURL(previewUrl);
-    }
-    this.image.set(image);
-    this.imagePreviewUrl.set(image ? URL.createObjectURL(image) : null);
-  }
-
   /** The VAT the form starts from, unless one is written already. */
   private setStartVatRate(rate: number | null): void {
     this.startVatRate = rate;
@@ -358,7 +319,6 @@ export class GeneralServiceAddItemPanel implements UnsavedChanges, OnDestroy {
   ngOnDestroy(): void {
     this.unsaved.unwatch(this);
     this.fetching?.unsubscribe();
-    this.setImage(null);
   }
 }
 

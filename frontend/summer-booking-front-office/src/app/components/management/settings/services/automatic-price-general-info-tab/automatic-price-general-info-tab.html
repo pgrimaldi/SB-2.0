@@ -2,12 +2,10 @@
 
 <app-services-images
   [icons]="icons"
-  [chosenIcon]="form().icon().value()"
-  [imagePreviewUrl]="imagePreviewUrl()"
+  [icon]="form().icon"
+  [(image)]="image"
+  [owner]="imageOwner"
+  [idService]="idAutomaticPrice()"
   [isReadonly]="isReadonly()"
-  [error]="imageError() ?? validationText.text(form().icon)"
-  [isImageRemovable]="true"
-  (iconChosen)="iconChosen.emit($event)"
-  (imageChosen)="imageChosen.emit($event)"
-  (imageRemoveRequest)="imageRemoveRequest.emit()"
+  (failed)="imageFailed.emit($event)"
 />

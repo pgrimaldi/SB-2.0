@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { signal } from '@angular/core';
+import { getDebugNode, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MATERIAL_ANIMATIONS, provideNativeDateAdapter } from '@angular/material/core';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
@@ -20,6 +20,7 @@ import { Language } from '../../../../../entities/shared/language';
 import { CatalogService } from '../../../../../services/api/catalog/catalog.service';
 import { SectorService } from '../../../../../services/api/catalog/sector.service';
 import { SeasonService } from '../../../../../services/api/seasons/season.service';
+import { ServicesImages } from '../shared/services-images/services-images';
 import { BarServiceEditItemPanel } from './bar-service-edit-item-panel';
 
 const IMAGE = new File(['image'], 'pizza.png', { type: 'image/png' });
@@ -123,6 +124,8 @@ describe('BarServiceEditItemPanel', () => {
     fixture.componentRef.setInput('idBarService', 'b5');
     fixture.componentRef.setInput('open', true);
     await fixture.whenStable();
+    const images = (): ServicesImages =>
+      getDebugNode(document.querySelector('app-services-images'))?.componentInstance;
     const save = async () => {
       panel['save']();
       await new Promise((resolve) => setTimeout(resolve));
@@ -131,6 +134,7 @@ describe('BarServiceEditItemPanel', () => {
     return {
       fixture,
       panel,
+      images,
       save,
       updateBarServiceGeneral,
       updateBarServicePrices,
@@ -143,67 +147,47 @@ describe('BarServiceEditItemPanel', () => {
     document.querySelectorAll('.cdk-overlay-container').forEach((overlay) => overlay.remove()),
   );
 
-  it('should show the image of the service until an icon or another image is chosen', async () => {
-    const { panel } = await setup();
+  it('should show the image of the service again after Annulla', async () => {
+    const { fixture, panel, images } = await setup();
 
-    expect(panel['imagePreviewUrl']()).toBe(SAVED_IMAGE_URL);
+    expect(images()['previewUrl']()).toBe(SAVED_IMAGE_URL);
     panel['startEdit']();
-    panel['chooseIcon'](BarServiceIcon.Coffee);
-    expect(panel['imagePreviewUrl']()).toBeNull();
-    panel['chooseImage'](IMAGE);
-    expect(panel['imagePreviewUrl']()).toBe('blob:image');
+    images()['chooseImage']([IMAGE]);
+    await fixture.whenStable();
+    expect(images()['previewUrl']()).toBe('blob:image');
+    expect(panel.hasUnsavedChanges()).toBe(true);
     panel['cancelEdit']();
-    expect(panel['imagePreviewUrl']()).toBe(SAVED_IMAGE_URL);
+    await fixture.whenStable();
+    expect(images()['previewUrl']()).toBe(SAVED_IMAGE_URL);
   });
 
   it('should keep the icon in the data when an image is chosen: its upload takes it away', async () => {
-    const { panel, save, updateBarServiceGeneral } = await setup({
+    const { panel, images, save, updateBarServiceGeneral } = await setup({
       generalInfo: { icon: BarServiceIcon.Coffee, imageUrl: null },
     });
 
     panel['startEdit']();
-    panel['chooseImage'](IMAGE);
+    images()['chooseImage']([IMAGE]);
     expect(panel['draftForm'].icon().value()).toBeNull();
     await save();
     expect(updateBarServiceGeneral.mock.calls[0][0].icon).toBe(BarServiceIcon.Coffee);
   });
 
-  it('should take away an image not saved yet without asking, back to the icon read', async () => {
+  it('should delete the saved image of the service and stay in Modifica', async () => {
     const deleteServiceImage = vi.fn((): Observable<void> => of(undefined));
-    const { panel } = await setup({
-      deleteServiceImage,
-      generalInfo: { icon: BarServiceIcon.Coffee, imageUrl: null },
-    });
+    const { fixture, panel, images } = await setup({ deleteServiceImage });
 
     panel['startEdit']();
-    panel['chooseImage'](IMAGE);
-    panel['removeImage']();
-    expect(panel['imagePreviewUrl']()).toBeNull();
-    expect(panel['draftForm'].icon().value()).toBe(BarServiceIcon.Coffee);
-    expect(panel.hasUnsavedChanges()).toBe(false);
-    expect(panel['isImageDeletionAsked']()).toBe(false);
-    expect(deleteServiceImage).not.toHaveBeenCalled();
-  });
-
-  it('should delete the saved image only once confirmed, only in Modifica', async () => {
-    const deleteServiceImage = vi.fn((): Observable<void> => of(undefined));
-    const { panel } = await setup({ deleteServiceImage });
-
-    panel['removeImage']();
-    expect(panel['isImageDeletionAsked']()).toBe(false);
-    panel['startEdit']();
-    panel['removeImage']();
-    expect(panel['isImageDeletionAsked']()).toBe(true);
-    expect(deleteServiceImage).not.toHaveBeenCalled();
-
-    panel['confirmImageDeletion']();
+    await fixture.whenStable();
+    images()['remove']();
+    images()['confirmDeletion']();
     expect(deleteServiceImage).toHaveBeenCalledExactlyOnceWith('b5');
-    expect(panel['imagePreviewUrl']()).toBeNull();
+    expect(panel['image']().savedUrl).toBeNull();
     expect(panel['isEditing']()).toBe(true);
   });
 
-  it('should keep the image and say why when it cannot be deleted', async () => {
-    const { fixture, panel } = await setup({
+  it('should tell the page when the saved image cannot be deleted', async () => {
+    const { fixture, panel, images } = await setup({
       deleteServiceImage: vi.fn(() =>
         throwError(
           () =>
@@ -218,20 +202,20 @@ describe('BarServiceEditItemPanel', () => {
     panel.failed.subscribe(({ code }) => failures.push(code));
 
     panel['startEdit']();
-    panel['removeImage']();
-    panel['confirmImageDeletion']();
     await fixture.whenStable();
-    expect(panel['imagePreviewUrl']()).toBe(SAVED_IMAGE_URL);
-    expect(panel['imageRemovalMessage']()).toBe('error.unknown');
+    images()['remove']();
+    images()['confirmDeletion']();
     expect(failures).toEqual([ApiErrorCode.ServiceNotFound]);
   });
 
   it('should upload the image chosen after the data of its tab', async () => {
     const uploadServiceImage = vi.fn((): Observable<void> => of(undefined));
-    const { panel, save, updateBarServiceGeneral, updated } = await setup({ uploadServiceImage });
+    const { panel, images, save, updateBarServiceGeneral, updated } = await setup({
+      uploadServiceImage,
+    });
 
     panel['startEdit']();
-    panel['chooseImage'](IMAGE);
+    images()['chooseImage']([IMAGE]);
     await save();
 
     expect(updateBarServiceGeneral).toHaveBeenCalledTimes(1);
@@ -244,7 +228,7 @@ describe('BarServiceEditItemPanel', () => {
   });
 
   it('should close and say it when the data are saved but the image is refused', async () => {
-    const { panel, save, updated } = await setup({
+    const { panel, images, save, updated } = await setup({
       uploadServiceImage: vi.fn(() =>
         throwError(
           () =>
@@ -257,16 +241,16 @@ describe('BarServiceEditItemPanel', () => {
     });
 
     panel['startEdit']();
-    panel['chooseImage'](IMAGE);
+    images()['chooseImage']([IMAGE]);
     await save();
 
     expect(panel.open()).toBe(false);
     expect(updated()).toBe(1);
-    expect(panel['imageError']()?.code).toBe(ApiErrorCode.CatalogInvalidImage);
+    expect(document.querySelector('.table__error__popup')).not.toBeNull();
   });
 
   it('should send back an icon that is not one of the list, until one is chosen', async () => {
-    const { panel, save, updateBarServiceGeneral } = await setup({
+    const { panel, images, save, updateBarServiceGeneral } = await setup({
       generalInfo: { icon: 'Watermelon', imageUrl: null },
     });
 
@@ -278,7 +262,7 @@ describe('BarServiceEditItemPanel', () => {
     panel.open.set(true);
     await new Promise((resolve) => setTimeout(resolve));
     panel['startEdit']();
-    panel['chooseIcon'](BarServiceIcon.Cake);
+    images()['chooseIcon'](BarServiceIcon.Cake);
     await save();
     expect(updateBarServiceGeneral.mock.calls[1][0].icon).toBe(BarServiceIcon.Cake);
   });

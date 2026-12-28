@@ -1,0 +1,16 @@
+@let key = 'management.bookings.reservation_detail.summary_print_popup';
+<app-confirm-popup
+  [title]="key + '.title' | translate"
+  [text]="key + '.text' | translate"
+  [texts]="key | translate"
+  [pathIcon]="pathIcon()"
+  [(open)]="isAsked"
+  (confirmed)="print()"
+/>
+<app-alert-popup
+  [title]="'alert.error_title' | translate"
+  [text]="errorMessage() ?? ''"
+  [texts]="'alert' | translate"
+  [pathIcon]="pathIcon()"
+  [(open)]="isErrorShown"
+/>

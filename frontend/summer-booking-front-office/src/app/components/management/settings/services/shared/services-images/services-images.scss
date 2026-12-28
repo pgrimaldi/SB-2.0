@@ -9,6 +9,12 @@
   box-shadow: 0 0 0.25rem var(--color__layout__shadow__light);
 }
 
+// Without a box of their own they take no room in the column.
+app-confirm-popup,
+app-page-spinner {
+  display: contents;
+}
+
 // Same look as the labels of the fields.
 .services__images__label {
   color: var(--color__layout__text__soft);

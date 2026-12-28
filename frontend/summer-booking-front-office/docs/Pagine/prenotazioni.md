@@ -193,10 +193,11 @@ Rotta `/bookings/reservations`, prima pagina della sezione Prenotazioni (vedi "S
 
 ## Rinnovo
 
-- "Rinnova prenotazione" di una riga e "Rinnova selezione" chiamano la stessa API, con gli id. Prima chiedono conferma
-  con `app-confirm-popup`: "Vuoi rinnovare per la stagione successiva?" per una prenotazione, "Vuoi rinnovare le N
-  prenotazioni per la stagione successiva?" per le righe scelte, No e Sì
-  (`management.bookings.reservations.renew_popup`). Con più di 300 righe scelte compare l'avviso e non si chiama l'API.
+- "Rinnova prenotazione" di una riga e "Rinnova selezione" aprono lo stesso componente (`app-reservation-renew-popup`,
+  lo stesso del Dettaglio prenotazione), che chiede, chiama l'API con gli id e mostra com'è andata: "Vuoi rinnovare per
+  la stagione successiva?" per una prenotazione, "Vuoi rinnovare le N prenotazioni per la stagione successiva?" per le
+  righe scelte, No e Sì (`management.bookings.reservations.renew_popup`). Con più di 300 righe scelte compare l'avviso e
+  non si chiama l'API.
 - Il backend crea per ognuna una prenotazione nuova, confermata e da pagare, con le stesse postazioni un anno dopo
   (le stagionali: tutta la stagione successiva) e il prezzo del listino di oggi sui periodi della stagione successiva.
   Restano pacchetti, articoli aggiuntivi (non quelli per giorni scelti), convenzioni e ospiti; non passano note,

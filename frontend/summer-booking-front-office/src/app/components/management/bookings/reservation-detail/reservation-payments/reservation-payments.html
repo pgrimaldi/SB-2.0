@@ -104,11 +104,15 @@
     <app-button
       [appearance]="ButtonAppearance.Light"
       [size]="ButtonSize.Small"
-      [disabled]="!canPrint() || (loadingPrint() !== null && loadingPrint() !== print)"
-      [isLoading]="loadingPrint() === print"
-      (clicked)="printRequested.emit(print)"
+      [disabled]="
+        !canPrint() || (printPopup.loadingKind() !== null && printPopup.loadingKind() !== print)
+      "
+      [isLoading]="printPopup.loadingKind() === print"
+      (clicked)="printPopup.start(print)"
     >
       {{ 'management.bookings.reservation_detail.print_popup.titles.' + print | translate }}
     </app-button>
   }
 </div>
+
+<app-reservation-print-popup #printPopup [pathIcon]="closeIcon" [entries]="entries()" />

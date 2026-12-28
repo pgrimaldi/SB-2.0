@@ -17,6 +17,20 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
   al posto di "Salva ed esci" (`LEAVE_TEXTS`, testi `management.bookings.reservation_detail.back_to_map` e
   `save_and_back_to_map`); fanno le stesse cose.
 
+## Com'è divisa
+
+- La pagina (`ReservationDetail`) legge la prenotazione, tiene il form con i suoi controlli e Salva, e gestisce le
+  uscite. Tutto il resto è nei componenti, ognuno con la sua chiamata, il suo spinner e i suoi errori.
+- `ReservationDetailBehaviour` (`behaviours/bookings/reservation-detail.behaviour.ts`), fornito dalla pagina, tiene solo
+  quello che è comune: la prenotazione aperta, le modifiche non salvate, una chiamata alla volta, la rilettura dopo un
+  404 o un 409, le tendine Convenzioni e Pacchetto, i dati dello stabilimento. Accanto, `reservation-draft.ts` crea il
+  form dalla lettura e `reservation-request.ts` il corpo della PUT.
+- `app-reservation-actions` è "Cosa vuoi fare?": le voci, quando sono spente e i popup delle azioni, uno per componente.
+- `app-reservation-spot-box` (con le assenze e la mappa), `app-reservation-summary` (con il prezzo stimato),
+  `app-reservation-payments` (con le stampe) e `app-reservation-last-entrance` (con tutti gli ingressi) sono i riquadri.
+- Rinnovo e cancellazione sono gli stessi componenti della tabella Prenotazioni (`app-reservation-renew-popup`,
+  `app-reservation-cancel-popup`).
+
 ## Struttura
 
 - La pagina si apre sempre in modifica, da qualunque pagina si arrivi: campi, caselle, interruttori, tendine e icone del
@@ -66,8 +80,8 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
     prenotazione - Frontend requests.md`), e fino ad allora lì gli aggiuntivi si vedono due volte.
   - Movimenti e Riepilogo scontrini emessi (`app-reservation-payments`) con Aggiungi extra, Aggiungi acconto, Stampa
     preconto e Stampa scontrino; gli scontrini annullati sono barrati con "Annullato".
-  - Ultimo ingresso con "Vedi tutti", che apre il popup degli ingressi (`app-reservation-entrances-popup`: Giorno, Ora,
-    Postazione); spento senza ingressi.
+  - Ultimo ingresso (`app-reservation-last-entrance`) con "Vedi tutti", che apre il popup degli ingressi
+    (`app-reservation-entrances-popup`: Giorno, Ora, Postazione); spento senza ingressi.
   - Allega file, Tessera, Esci senza salvare, Salva, Salva ed esci e "Ultima modifica" (giorno, ora e `updatedByName`).
 - Sotto 64rem le due colonne stanno una sotto l'altra; sotto 48rem i campi del cliente e i bottoni di Aggiungi vanno uno
   per riga.
@@ -512,8 +526,8 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
 ## Rinnova prenotazione
 
 - Come "Rinnova prenotazione" di una riga della tabella Prenotazioni (`docs/Pagine/prenotazioni.md`, «Rinnovo»), con gli
-  stessi popup e gli stessi testi (`management.bookings.reservations`): chiede "Vuoi rinnovare per la stagione
-  successiva?" (`app-confirm-popup`, No e Sì) e solo con Sì chiama `POST /api/booking/reservations/renew` con l'id di
+  stesso componente (`app-reservation-renew-popup`, testi `management.bookings.reservations`): chiede "Vuoi rinnovare
+  per la stagione successiva?" (No e Sì) e solo con Sì chiama `POST /api/booking/reservations/renew` con l'id di
   questa prenotazione (`renewReservations`).
 - Appena confermato il popup si chiude e lo spinner copre la pagina. Se il backend la rinnova compare "Rinnovo della
   prenotazione effettuato con successo" (`app-centered-message-popup`, Ok); se no "Impossibile effettuare il rinnovo
@@ -537,8 +551,8 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
   pagina si lascia solo quando lo si chiude.
 - Appena confermato il popup si chiude e lo spinner copre la pagina. Se riesce la pagina torna a quella da cui si è
   aperta (tabella Prenotazioni o Mappa), senza chiedere delle modifiche non salvate, che vanno con la prenotazione. Se
-  il backend non la sposta (per esempio `booking.reservation_not_found`) il motivo compare in "Operazione non riuscita"
-  e la pagina rilegge la prenotazione; se fallisce la chiamata il popup mostra l'errore e la pagina la rilegge.
+  il backend non la sposta (per esempio `booking.reservation_not_found`) o la chiamata fallisce, il popup mostra il
+  motivo in "Operazione non riuscita" e la pagina rilegge la prenotazione.
 - Spenta senza `bookings.delete` e per le prenotazioni già nel cestino; quelle annullate si possono spostare nel
   cestino.
 

@@ -1,0 +1,18 @@
+@let key = 'management.bookings.reservation_detail.entrance_popup';
+<app-confirm-popup
+  [title]="key + '.title' | translate"
+  [texts]="key | translate"
+  [pathIcon]="pathIcon()"
+  [isLoading]="isLoading()"
+  [error]="errorMessage()"
+  [(open)]="open"
+  (confirmed)="report()"
+>
+  <app-filled-select
+    class="reservation__report__entrance__spot"
+    [label]="key + '.spot' | translate"
+    [options]="options()"
+    [disabled]="isLoading()"
+    [(value)]="idChoice"
+  />
+</app-confirm-popup>

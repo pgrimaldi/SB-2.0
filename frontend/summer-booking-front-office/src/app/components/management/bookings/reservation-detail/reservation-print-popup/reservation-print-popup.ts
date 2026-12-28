@@ -11,14 +11,18 @@ import {
 } from '@angular/core';
 import { MatDialogConfig } from '@angular/material/dialog';
 import { TranslatePipe } from '@ngx-translate/core';
+import { Subscription } from 'rxjs';
+import { ReservationDetailBehaviour } from '../../../../../behaviours/bookings/reservation-detail.behaviour';
 import { DateLanguageBehaviour } from '../../../../../behaviours/i18n/date-language.behaviour';
-import { Reservation } from '../../../../../entities/bookings/reservation';
 import { ReservationPrint } from '../../../../../entities/enums/reservation-print';
+import { ApiProblem } from '../../../../../entities/errors/api-problem';
 import { LedgerEntry } from '../../../../../entities/payment/ledger-entry';
 import { BathhouseGeneralInformation } from '../../../../../entities/settings/bathhouse-configuration/bathhouse-general-information';
+import { toApiProblem } from '../../../../../services/api/errors/to-api-problem';
 import { Button, ButtonAppearance, ButtonSize } from '../../../../shared/ui/buttons/button/button';
 import { BasePopup } from '../../../../shared/ui/dialogs/base-popup/base-popup';
 import { NO_VALUE } from '../../../../shared/ui/texts/no-value';
+import { ReadErrorPopup } from '../../../read-error-popup/read-error-popup';
 import { reservationFormatsOf } from '../reservation-formats';
 import { PrintRow, printContentOf, printPaymentsOf } from './print-content';
 
@@ -32,7 +36,7 @@ const CHANGES = ['discount', 'surcharge', 'adjustment'] as const;
  */
 @Component({
   selector: 'app-reservation-print-popup',
-  imports: [Button, TranslatePipe],
+  imports: [Button, ReadErrorPopup, TranslatePipe],
   templateUrl: './reservation-print-popup.html',
   styleUrl: './reservation-print-popup.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -40,13 +44,9 @@ const CHANGES = ['discount', 'surcharge', 'adjustment'] as const;
   encapsulation: ViewEncapsulation.None,
 })
 export class ReservationPrintPopup extends BasePopup {
-  readonly kind = input<ReservationPrint>(ReservationPrint.Bill);
-  readonly reservation = input<Reservation | null>(null);
   readonly entries = input<readonly LedgerEntry[]>([]);
-  readonly bathhouse = input<BathhouseGeneralInformation | null>(null);
-  /** The page has changes not saved yet, which are not printed. */
-  readonly hasUnsavedChanges = input(false);
 
+  private readonly booking = inject(ReservationDetailBehaviour);
   private readonly window = inject(DOCUMENT).defaultView;
   private readonly dateLanguage = inject(DateLanguageBehaviour);
   private readonly formats = computed(() => reservationFormatsOf(this.dateLanguage.locale()));
@@ -61,6 +61,13 @@ export class ReservationPrintPopup extends BasePopup {
   protected readonly ButtonAppearance = ButtonAppearance;
   protected readonly ButtonSize = ButtonSize;
   protected readonly noValue = NO_VALUE;
+  protected readonly kind = signal(ReservationPrint.Bill);
+  /** The one asked while the data of the property are read. */
+  readonly loadingKind = signal<ReservationPrint | null>(null);
+  protected readonly loadProblem = signal<ApiProblem | null>(null);
+  private loading?: Subscription;
+  protected readonly bathhouse = signal<BathhouseGeneralInformation | null>(null);
+  protected readonly hasUnsavedChanges = this.booking.hasUnsavedChanges;
   protected readonly isReceipt = computed(() => this.kind() === ReservationPrint.Receipt);
   protected readonly place = computed(() => {
     const { postalCode, city, province } = this.bathhouse() ?? new BathhouseGeneralInformation();
@@ -68,7 +75,7 @@ export class ReservationPrintPopup extends BasePopup {
     return [postalCode, town].filter(Boolean).join(' - ');
   });
   protected readonly shown = computed(() => {
-    const reservation = this.reservation();
+    const reservation = this.booking.reservation();
     if (!reservation) {
       return null;
     }
@@ -104,12 +111,37 @@ export class ReservationPrintPopup extends BasePopup {
     });
   }
 
+  /** Opens once the data of the property are read. */
+  start(kind: ReservationPrint): void {
+    if (this.loadingKind() !== null) {
+      return;
+    }
+    this.kind.set(kind);
+    this.loadingKind.set(kind);
+    this.loading = this.booking.bathhouse.subscribe({
+      next: (bathhouse) => {
+        this.loadingKind.set(null);
+        this.bathhouse.set(bathhouse);
+        this.open.set(true);
+      },
+      error: (error: unknown) => {
+        this.loadingKind.set(null);
+        this.loadProblem.set(toApiProblem(error));
+      },
+    });
+  }
+
   protected print(): void {
     this.window?.print();
   }
 
   private amountOf(amount: number): string {
     return this.amountFormat().format(amount);
+  }
+
+  override ngOnDestroy(): void {
+    this.loading?.unsubscribe();
+    super.ngOnDestroy();
   }
 
   protected dialogConfig(): MatDialogConfig {

@@ -1,0 +1,4 @@
+// The popups are shown in an overlay: they take no place under the button.
+:host {
+  display: grid;
+}

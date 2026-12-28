@@ -184,8 +184,10 @@ Rotta `/settings/catalog` · vista `views/settings/catalog/` (`Catalog`, `app-ca
 
 ### Prezzi stagionali ridotti (solo pacchetti)
 
-- I pannelli dei pacchetti mettono nello `<ng-content />` `app-package-reduced-price`: quanti prezzi ridotti si
-  vogliono (`reducedSeasonalPrices`, tipo `PackageReducedSeasonalPrice[]`).
+- I due pannelli dei pacchetti, aggiungi e modifica, mettono nello `<ng-content />` lo stesso
+  `app-package-reduced-price`: quanti prezzi ridotti si vogliono (`reducedSeasonalPrices`, tipo
+  `PackageReducedSeasonalPrice[]`). Il modulo del riquadro, i suoi controlli, l'ordine e il cestino sono nel
+  componente.
 - Il bottone "Prezzo stagionale ridotto" (spento finché i settori non sono letti) apre un riquadro con Dal, Al
   (`startsOn`, `endsOn`) e Nome obbligatori (Nome al massimo 120 caratteri, `MAX_REDUCED_SEASONAL_PRICE_NAME_LENGTH`,
   come il backend).
@@ -204,8 +206,10 @@ Rotta `/settings/catalog` · vista `views/settings/catalog/` (`Catalog`, `app-ca
 - Le sezioni sono sempre in ordine di Dal: dopo ogni Aggiungi o Salva del riquadro e alla lettura del pacchetto
   nel pannello di modifica.
 - Finché il riquadro è aperto il bottone "Prezzo stagionale ridotto", le matite e i cestini sono spenti.
-- Il riquadro e la sezione che sta modificando (`editedIndex`: posizione del prezzo ridotto, fine della lista per
-  uno nuovo, null da chiuso) li tiene il pannello: restano cambiando tab e contano per le modifiche non salvate.
+- Il pannello tiene solo il valore del riquadro (`box`, tipo `ReducedPriceBox`: quello che è scritto e la posizione
+  del prezzo ridotto, fine della lista per uno nuovo, null da chiuso), perché resti cambiando tab: con il riquadro
+  aperto il salvataggio è spento, e quello che è scritto conta per le modifiche non salvate (`isReducedPriceTyped`).
+  Tornando sul tab gli errori di quello che è scritto si vedono subito.
 
 ### Tendine e casella
 

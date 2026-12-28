@@ -19,7 +19,6 @@ import {
   applyWhen,
   form,
   metadata,
-  required,
   submit,
 } from '@angular/forms/signals';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -54,10 +53,6 @@ import {
 } from '../../../../../entities/settings/catalog/package-add-item-request';
 import { PackageArticle } from '../../../../../entities/settings/catalog/package-article';
 import { PackagePeriodPrice } from '../../../../../entities/settings/catalog/package-period-price';
-import {
-  MAX_REDUCED_SEASONAL_PRICE_NAME_LENGTH,
-  PackageReducedSeasonalPrice,
-} from '../../../../../entities/settings/catalog/package-reduced-seasonal-price';
 import { PackageSectorPrice } from '../../../../../entities/settings/catalog/package-sector-price';
 import {
   MAX_PACKAGE_NAME_LENGTH,
@@ -68,14 +63,18 @@ import { PriceListService } from '../../../../../services/api/catalog/price-list
 import { SectorService } from '../../../../../services/api/catalog/sector.service';
 import { toApiProblem } from '../../../../../services/api/errors/to-api-problem';
 import { SeasonService } from '../../../../../services/api/seasons/season.service';
-import { noOverlap, requiredText } from '../../../../shared/forms/validators';
+import { requiredText } from '../../../../shared/forms/validators';
 import { SidePanel } from '../../../../shared/ui/dialogs/side-panel/side-panel';
 import { TabGroup, TabGroupTab } from '../../../../shared/ui/tabs/tab-group/tab-group';
 import { SERVICE_LANGUAGES } from '../../services/shared/services-translations/services-translations';
 import { orderedItems, withExistingItems } from '../package-items';
 import { PackageGeneralInfoTab } from '../package-general-info-tab/package-general-info-tab';
 import { PanelTab, panelTabOf } from '../package-panel-tabs';
-import { PackageReducedPrice } from '../package-reduced-price/package-reduced-price';
+import {
+  PackageReducedPrice,
+  closedReducedPriceBox,
+  isReducedPriceTyped,
+} from '../package-reduced-price/package-reduced-price';
 import {
   intermediatePricesOf,
   maxPrices,
@@ -158,23 +157,9 @@ export class PackageAddItemPanel implements UnsavedChanges, OnDestroy {
     maxPrices(path.intermediatePrices, intermediatePricesOf);
     maxPrices(path.reducedSeasonalPrices, reducedPricesOf);
   });
-  private readonly reducedSeasonalPrice = signal(new PackageReducedSeasonalPrice());
-  protected readonly reducedSeasonalPriceForm = form(this.reducedSeasonalPrice, (path) => {
-    required(path.startsOn);
-    required(path.endsOn);
-    requiredText(path.reducedSeasonalPriceName);
-    metadata(
-      path.reducedSeasonalPriceName,
-      MAX_LENGTH,
-      () => MAX_REDUCED_SEASONAL_PRICE_NAME_LENGTH,
-    );
-    noOverlap(path, () =>
-      this.draft().reducedSeasonalPrices.filter(
-        (_, index) => index !== this.reducedSeasonalPriceIndex(),
-      ),
-    );
-  });
-  protected readonly reducedSeasonalPriceIndex = signal<number | null>(null);
+  protected readonly reducedPriceBox = signal(closedReducedPriceBox());
+  /** Its values are not in the package yet. */
+  private readonly isReducedPriceBoxOpen = computed(() => this.reducedPriceBox().index !== null);
   /** The form with nothing typed: with an empty price for every row once the rows are read. */
   private readonly pristine = signal(comparableJson(newDraft()));
   protected readonly sectors = signal<readonly ComboboxItem[]>([]);
@@ -203,14 +188,13 @@ export class PackageAddItemPanel implements UnsavedChanges, OnDestroy {
   protected readonly isSaving = signal(false);
   /** The VAT the package starts from is read at the opening, whatever tab is shown. */
   private readonly isReadingVatRate = signal(false);
-  /** Also while the reduced seasonal price box is open: its values are not in the package yet. */
   protected readonly isSaveDisabled = computed(
     () =>
       this.isReadingVatRate() ||
       this.isFetching() ||
       this.isFetchingArticles() ||
       this.draftForm().invalid() ||
-      this.reducedSeasonalPriceIndex() !== null,
+      this.isReducedPriceBoxOpen(),
   );
   private readonly error = signal<ApiProblem | null>(null);
   private readonly articlesError = signal<ApiProblem | null>(null);
@@ -248,22 +232,13 @@ export class PackageAddItemPanel implements UnsavedChanges, OnDestroy {
   hasUnsavedChanges(): boolean {
     return (
       this.open() &&
-      (comparableJson(this.draft()) !== this.pristine() || this.isReducedSeasonalPriceTyped())
+      (comparableJson(this.draft()) !== this.pristine() ||
+        isReducedPriceTyped(this.reducedPriceBox(), this.draft().reducedSeasonalPrices))
     );
   }
 
-  /** The open box differs from what it showed when opened: empty, or the row being edited. */
-  private isReducedSeasonalPriceTyped(): boolean {
-    const index = this.reducedSeasonalPriceIndex();
-    if (index === null) {
-      return false;
-    }
-    const shown = this.draft().reducedSeasonalPrices[index] ?? new PackageReducedSeasonalPrice();
-    return comparableJson(this.reducedSeasonalPrice()) !== comparableJson(shown);
-  }
-
   protected save(): void {
-    if (this.isSaving() || this.reducedSeasonalPriceIndex() !== null) {
+    if (this.isSaving() || this.isReducedPriceBoxOpen()) {
       return;
     }
 
@@ -354,9 +329,7 @@ export class PackageAddItemPanel implements UnsavedChanges, OnDestroy {
     this.draft.set(newDraft());
     this.draftForm().reset();
     this.pristine.set(comparableJson(newDraft()));
-    this.reducedSeasonalPrice.set(new PackageReducedSeasonalPrice());
-    this.reducedSeasonalPriceForm().reset();
-    this.reducedSeasonalPriceIndex.set(null);
+    this.reducedPriceBox.set(closedReducedPriceBox());
     this.fetchingArticles?.unsubscribe();
     this.isFetchingArticles.set(false);
     this.articles.set([]);

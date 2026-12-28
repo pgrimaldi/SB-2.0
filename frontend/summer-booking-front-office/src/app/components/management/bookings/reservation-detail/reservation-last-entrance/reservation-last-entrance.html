@@ -1,0 +1,26 @@
+<section class="reservation__last__entrance">
+  <span class="reservation__last__entrance__label">
+    {{ 'management.bookings.reservation_detail.last_entrance' | translate }}
+  </span>
+  <span>
+    @if (lastEntrance(); as lastEntrance) {
+      {{ 'management.bookings.reservation_detail.entrance_at' | translate: lastEntrance }}
+    } @else {
+      {{ 'management.bookings.reservation_detail.no_entrances' | translate }}
+    }
+  </span>
+  <app-button
+    class="reservation__last__entrance__all"
+    [appearance]="ButtonAppearance.Secondary"
+    [size]="ButtonSize.Small"
+    [disabled]="!entrances().length"
+    (clicked)="isAllShown.set(true)"
+  >
+    {{ 'management.bookings.reservation_detail.all_entrances' | translate }}
+  </app-button>
+</section>
+<app-reservation-entrances-popup
+  [pathIcon]="closeIcon"
+  [entrances]="entrances()"
+  [(open)]="isAllShown"
+/>

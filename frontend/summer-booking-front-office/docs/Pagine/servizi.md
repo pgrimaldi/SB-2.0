@@ -96,12 +96,17 @@ Rotta `/settings/services` · vista `views/settings/services/` (`Services`, `app
     lingue nei riquadri "Altre lingue", sull'elenco `translations` del form; nello stesso file `SERVICE_LANGUAGES`. Se
     la lingua principale non è quella dell'utente le etichette dicono quale è ("Nome Inglese", "Descrizione Inglese");
   - `app-services-highlighted`: "Metti in evidenza" con la sua (i), sul campo `isHighlighted`;
-  - `app-services-images`: sezione Immagine servizio; riceve l'array delle icone (`ServicesImagesIcon`, valore e
-    immagine), l'icona scelta, l'anteprima dell'immagine caricata e `isReadonly`; emette `iconChosen` e
-    `imageChosen`; generico sul tipo del valore; il riquadro di caricamento accetta solo png, jpeg e webp fino a 5 MB,
-    come il backend (`IMAGE_UPLOAD_TYPES`, `MAX_IMAGE_UPLOAD_MEGABYTES`): un file più grande non passa e sotto il
-    riquadro compare "Il file supera i 5 MB"; un file vuoto non passa (`isUploadable`) e compare il messaggio di
-    `catalog.invalid_image`, come lo darebbe il backend; l'input `error` mostra lì sotto un errore dell'icona;
+  - `app-services-images`: sezione Immagine servizio, con dentro tutta la sua logica: scelta dell'icona o del file,
+    anteprima, X con la conferma, eliminazione dell'immagine salvata, spinner ed errori. Riceve l'array delle icone
+    (`ServicesImagesIcon`, valore e immagine), il campo `icon` del form (il suo errore compare sotto il riquadro),
+    `idService`, `isReadonly` e il valore `image` (`ServiceImage`: file scelto, immagine e icona salvate), che tiene il
+    pannello perché resti cambiando tab; emette `failed` se l'eliminazione non riesce, così la pagina rilegge la
+    tabella. `owner` (`ServiceImageOwner`) dice se è di un servizio o di un prezzo automatico, che hanno API diverse. Il
+    riquadro di caricamento accetta solo png, jpeg e webp fino a 5 MB, come il backend (`IMAGE_UPLOAD_TYPES`,
+    `MAX_IMAGE_UPLOAD_MEGABYTES`): un file più grande non passa e sotto il riquadro compare "Il file supera i 5 MB"; un
+    file vuoto non passa (`isUploadable`) e compare il messaggio di `catalog.invalid_image`, come lo darebbe il backend;
+  - `app-service-image-upload`: carica il file scelto dopo il Salva del pannello (`upload(id, image)`) e, se il backend
+    lo rifiuta, mostra il popup. Sta fuori dalle tab, perché si può salvare anche da un'altra;
   - `app-services-popup-alternatives`: sezione Varianti, sull'elenco `variants` del form; nome e sovrapprezzo
     (`price`) di ogni variante sono obbligatori (asterisco); il nome ha al massimo 100 caratteri, quanti ne prende
     Booking (Catalog ne salverebbe 120), e non può ripetere quello di una variante prima, senza contare maiuscole e
@@ -273,13 +278,13 @@ Rotta `/settings/services` · vista `views/settings/services/` (`Services`, `app
 - L'immagine scelta dal computer parte con Salva, dopo i dati: `POST /api/catalog/services/{id}/image`
   (`CatalogService.uploadServiceImage`, multipart, campo `file`), nell'aggiunta con l'id della risposta, nella modifica
   dopo il Salva di Info Generali. Il Salva manda l'icona com'era: la toglie il caricamento, così se fallisce resta.
-- Se il caricamento fallisce il servizio resta salvato: il pannello si chiude, la tabella si ricarica e compare
-  `app-service-image-error-popup` ("Immagine non caricata", con il messaggio del `code` e Chiudi).
+- Se il caricamento fallisce il servizio resta salvato: il pannello si chiude, la tabella si ricarica e
+  `app-service-image-upload` mostra il popup "Immagine non caricata", con il messaggio del `code` e Chiudi.
 - In modifica il riquadro mostra l'immagine che il servizio ha già (`imageUrl` di
   `get-bar-service-general-info`), finché non si sceglie un'icona o un'altra immagine; Annulla la rimette.
-- La X sull'immagine (`isImageRemovable` e `imageRemoveRequest` di `app-services-images`): un'immagine non ancora
-  salvata si toglie senza chiedere (in Modifica torna l'icona di prima, nell'aggiunta nessuna); quella salvata, in
-  Modifica, si elimina subito dopo la conferma (`app-confirm-popup`, `DELETE /api/catalog/services/{id}/image`,
+- La X sull'immagine: un'immagine non ancora salvata si toglie senza chiedere (in Modifica torna l'icona di prima,
+  nell'aggiunta nessuna); quella salvata, in Modifica, si elimina subito dopo la conferma (`app-confirm-popup`,
+  `DELETE /api/catalog/services/{id}/image`,
   `CatalogService.deleteServiceImage`), con lo spinner a pagina intera e l'errore sotto l'immagine. In sola lettura la X
   è spenta.
 
@@ -350,8 +355,8 @@ Rotta `/settings/services` · vista `views/settings/services/` (`Services`, `app
 - Salvataggi (`POST /api/catalog/services/…`): `update-bar-service-general` (`BarServiceUpdateGeneralRequest`),
   `update-bar-service-prices` (`BarServiceUpdatePricesRequest`), `update-bar-service-booking`
   (`BarServiceUpdateBookingRequest`, l'elenco intero delle opzioni).
-- Un'icona salvata fuori dalle 22 non si vede nella griglia: il suo nome resta in `otherIcon` e torna con il Salva di
-  Info Generali, finché non si sceglie un'icona o un'immagine.
+- Un'icona salvata fuori dalle 22 non si vede nella griglia: il suo nome resta in `savedIcon` di `image` e torna con il
+  Salva di Info Generali, finché non si sceglie un'altra icona.
 - In sola lettura: campi `readonly` dei Signal Forms (interruttori e tendina dei settori `disabled`) e, con l'input
   `isReadonly` delle tre tab, spenti icone, caricamento immagine, aggiungi/togli varianti e opzioni.
 
@@ -371,7 +376,7 @@ Rotta `/settings/services` · vista `views/settings/services/` (`Services`, `app
 - Il form ha anche `price`, `vatRate`, `isPeriodPricingEnabled`, `periodPrices`, `idSectors`,
   `isOnlinePurchaseEnabled` e `bookingOptions`.
 - Obbligatori, limiti, errori del backend e immagine come in Servizi Bar (prezzo obbligatorio, nome nelle lingue con una
-  descrizione, X e caricamento dell'immagine, `app-service-image-error-popup`).
+  descrizione, X e caricamento dell'immagine).
 - Nella modifica (bar, servizi standard e servizi orari), Salva della tab Prezzi rimanda anche i prezzi per periodo (e
   per i servizi orari le disponibilità) letti per periodi che la tab non mostra, es. non più nella stagione corrente
   (`hiddenPeriodPrices`, `hiddenPeriodAvailabilities`): niente di quello che è stato letto si perde.

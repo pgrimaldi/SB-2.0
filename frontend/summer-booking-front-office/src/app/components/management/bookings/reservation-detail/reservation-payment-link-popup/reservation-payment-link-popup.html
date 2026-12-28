@@ -41,7 +41,7 @@
         {{ key + '.email_not_sent' | translate }}
       </p>
     }
-    @if (error(); as error) {
+    @if (errorMessage(); as error) {
       <p class="reservation__payment__link__popup__error">{{ error }}</p>
     }
     <div class="reservation__payment__link__popup__buttons">
@@ -60,3 +60,9 @@
     </div>
   </div>
 </ng-template>
+<app-centered-message-popup
+  [pathIcon]="pathIcon()"
+  [text]="key + '.sent' | translate"
+  [texts]="key | translate"
+  [(open)]="isSent"
+/>

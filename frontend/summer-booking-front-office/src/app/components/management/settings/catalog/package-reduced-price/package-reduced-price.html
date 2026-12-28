@@ -10,7 +10,7 @@
 </app-button>
 
 @if (isOpen()) {
-  @let draft = draftForm();
+  @let draft = boxForm.price;
   <div class="package__reduced__price__box">
     <app-icon-button
       class="package__reduced__price__close"
@@ -78,7 +78,7 @@
 }
 
 @for (reduced of reducedSeasonalPrices(); track reduced; let index = $index) {
-  @if (index !== editedIndex()) {
+  @if (index !== box().index) {
     @let price = reduced().value();
     <app-expansion-panel
       #section

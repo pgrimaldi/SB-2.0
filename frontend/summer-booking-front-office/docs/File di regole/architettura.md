@@ -118,6 +118,28 @@ classi e commenti.
 - `behaviours/<dominio>/`: logica e stato del dominio non legati a un template (es. `behaviours/auth/auth.behaviour.ts`
   → `AuthBehaviour`, la sessione dell'utente).
 
+## La logica sta nel suo componente
+
+Vale sempre, per ogni componente di dominio (tutto quello che sta in `components/` fuori da `components/shared/ui/`).
+
+- Un componente contiene **tutta** la sua logica: quando si apre, i dati che legge, la chiamata all'API, lo spinner, gli
+  errori, le domande di conferma, i messaggi di riuscita, quando i suoi bottoni sono spenti.
+- Il padre lo mette nella pagina, gli passa i dati che ha già e riceve solo il risultato che gli serve (es. "ricarica la
+  tabella", "apri questa prenotazione").
+- Il segno dell'errore: un componente di dominio con input come `isLoading`, `error` o `canDoSomething` e un output
+  `confirmed`, e nel padre la chiamata all'API. La stessa logica copiata in due padri è lo stesso errore.
+- I wrapper di `components/shared/ui/` sono l'eccezione: non conoscono API né traduzioni, quindi ricevono tutto da chi
+  li usa. Un popup che raccoglie solo dei valori (es. i filtri, un ospite) li restituisce, perché la chiamata non è
+  sua.
+- Quello che serve a più figli (i dati letti una volta sola, il blocco di una chiamata alla volta) sta in un behaviour
+  fornito dalla pagina (`providers` del componente, senza `providedIn: 'root'`) che i figli prendono con `inject`: es.
+  `behaviours/bookings/reservation-detail.behaviour.ts` per il Dettaglio prenotazione. Nel behaviour va solo quello che
+  è davvero comune.
+- Un'azione usata da due pagine è un componente solo, con dentro la chiamata e i messaggi: es.
+  `app-reservation-renew-popup` e `app-reservation-cancel-popup`, usati dalla tabella Prenotazioni e dal Dettaglio.
+- Una pagina tiene la lettura dei suoi dati, il suo form con Salva e la navigazione. Se cresce azione dopo azione, si
+  divide prima di andare avanti.
+
 ## Livelli
 
 - Le cartelle seguono i livelli di Clean: `entities/` è il dominio, `services/api/` l'infrastruttura (HTTP, interceptor,

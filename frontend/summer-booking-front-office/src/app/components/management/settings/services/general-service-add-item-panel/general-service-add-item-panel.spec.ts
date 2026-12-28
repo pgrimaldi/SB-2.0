@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { signal } from '@angular/core';
+import { getDebugNode, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MATERIAL_ANIMATIONS, provideNativeDateAdapter } from '@angular/material/core';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
@@ -12,6 +12,7 @@ import { Language } from '../../../../../entities/shared/language';
 import { CatalogService } from '../../../../../services/api/catalog/catalog.service';
 import { SectorService } from '../../../../../services/api/catalog/sector.service';
 import { SeasonService } from '../../../../../services/api/seasons/season.service';
+import { ServicesImages } from '../shared/services-images/services-images';
 import { GeneralServiceAddItemPanel } from './general-service-add-item-panel';
 
 const IMAGE = new File(['image'], 'doccia.png', { type: 'image/png' });
@@ -68,6 +69,8 @@ describe('GeneralServiceAddItemPanel', () => {
     panel.created.subscribe(() => created++);
     fixture.componentRef.setInput('open', true);
     await fixture.whenStable();
+    const images = (): ServicesImages =>
+      getDebugNode(document.querySelector('app-services-images'))?.componentInstance;
     const save = async () => {
       panel['save']();
       await new Promise((resolve) => setTimeout(resolve));
@@ -80,7 +83,7 @@ describe('GeneralServiceAddItemPanel', () => {
       form.price().value.set(1);
       await fixture.whenStable();
     };
-    return { fixture, panel, form, fill, save, created: () => created };
+    return { fixture, panel, images, form, fill, save, created: () => created };
   };
 
   afterEach(() =>
@@ -116,20 +119,20 @@ describe('GeneralServiceAddItemPanel', () => {
 
   it('should upload the image chosen to the service just created', async () => {
     const uploadServiceImage = vi.fn((): Observable<void> => of(undefined));
-    const { panel, fill, save, created } = await setup({ uploadServiceImage });
+    const { panel, images, fill, save, created } = await setup({ uploadServiceImage });
 
     await fill();
-    panel['chooseImage'](IMAGE);
+    images()['chooseImage']([IMAGE]);
     await save();
 
     expect(uploadServiceImage).toHaveBeenCalledExactlyOnceWith('s9', IMAGE);
     expect(panel.open()).toBe(false);
     expect(created()).toBe(1);
-    expect(panel['imageError']()).toBeNull();
+    expect(document.querySelector('.table__error__popup')).toBeNull();
   });
 
   it('should close and say it when the service is created but its image is refused', async () => {
-    const { panel, fill, save, created } = await setup({
+    const { panel, images, fill, save, created } = await setup({
       uploadServiceImage: vi.fn(() =>
         throwError(
           () =>
@@ -142,12 +145,11 @@ describe('GeneralServiceAddItemPanel', () => {
     });
 
     await fill();
-    panel['chooseImage'](IMAGE);
+    images()['chooseImage']([IMAGE]);
     await save();
 
     expect(panel.open()).toBe(false);
     expect(created()).toBe(1);
-    expect(panel['imageError']()?.code).toBe(ApiErrorCode.CatalogInvalidImage);
     expect(document.querySelector('.table__error__popup')).not.toBeNull();
   });
 

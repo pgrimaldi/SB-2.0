@@ -1,10 +1,11 @@
-import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, model, output } from '@angular/core';
 import { FieldTree } from '@angular/forms/signals';
-import { ValidationTextBehaviour } from '../../../../../behaviours/validation/validation-text.behaviour';
 import { BarServiceIcon } from '../../../../../entities/enums/bar-service-icon';
 import { StandardServiceIcon } from '../../../../../entities/enums/standard-service-icon';
+import { ApiProblem } from '../../../../../entities/errors/api-problem';
 import { AutomaticPriceAddItemRequest } from '../../../../../entities/settings/services/automatic-price-add-item-request';
 import { Language } from '../../../../../entities/shared/language';
+import { ServiceImage, ServiceImageOwner } from '../shared/services-images/service-image';
 import { ServicesImages, ServicesImagesIcon } from '../shared/services-images/services-images';
 import { ServicesTranslations } from '../shared/services-translations/services-translations';
 
@@ -21,15 +22,13 @@ export class AutomaticPriceGeneralInfoTab {
   readonly mainLanguage = input.required<Language>();
   /** Only to look at: the buttons that change the data (icons, image) are off. */
   readonly isReadonly = input(false);
-  readonly imagePreviewUrl = input<string | null>(null);
-  readonly imageError = input<string | null>(null);
-  readonly iconChosen = output<BarServiceIcon | StandardServiceIcon>();
-  readonly imageChosen = output<File>();
-  readonly imageRemoveRequest = output<void>();
+  readonly image = model.required<ServiceImage>();
+  /** The automatic price whose saved image can be deleted; null while adding one. */
+  readonly idAutomaticPrice = input<string | null>(null);
+  readonly imageFailed = output<ApiProblem>();
 
-  protected readonly validationText = inject(ValidationTextBehaviour);
-
-  protected readonly icons: readonly ServicesImagesIcon<BarServiceIcon | StandardServiceIcon>[] = [
+  protected readonly imageOwner = ServiceImageOwner.AutomaticPrice;
+  protected readonly icons: readonly ServicesImagesIcon[] = [
     ...Object.values(BarServiceIcon).map((value) => ({
       value,
       url: `/assets/images/Services_Bar${value}.png`,

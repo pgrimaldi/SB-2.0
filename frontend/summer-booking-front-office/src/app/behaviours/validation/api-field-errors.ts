@@ -60,6 +60,12 @@ export function apiFieldErrorsOrGeneral<TModel extends object>(
   return errors;
 }
 
+/** The problem with the code of its first field error, where there is no field to show it under. */
+export function firstFieldProblemOf(problem: ApiProblem): ApiProblem {
+  const [fieldError] = problem.errors ?? [];
+  return fieldError ? { ...problem, code: fieldError.code, args: fieldError.args } : problem;
+}
+
 /**
  * Takes away the errors of the backend under the fields of `form`, e.g. with Annulla: Angular drops
  * them only when the value of their field changes, and `reset()` keeps them.

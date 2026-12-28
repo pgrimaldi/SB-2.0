@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  model,
+  output,
+} from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FieldTree, FormField } from '@angular/forms/signals';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -6,11 +14,13 @@ import { Observable } from 'rxjs';
 import { ValidationTextBehaviour } from '../../../../../behaviours/validation/validation-text.behaviour';
 import { BarServiceCategory } from '../../../../../entities/enums/bar-service-category';
 import { BarServiceIcon } from '../../../../../entities/enums/bar-service-icon';
+import { ApiProblem } from '../../../../../entities/errors/api-problem';
 import { BarServiceAddItemRequest } from '../../../../../entities/settings/services/bar-service-add-item-request';
 import { Language } from '../../../../../entities/shared/language';
 import { FilledSelect } from '../../../../shared/ui/selects/filled-select/filled-select';
 import { SelectOption } from '../../../../shared/ui/selects/select/select';
 import { ServicesHighlighted } from '../shared/services-highlighted/services-highlighted';
+import { ServiceImage } from '../shared/services-images/service-image';
 import { ServicesImages, ServicesImagesIcon } from '../shared/services-images/services-images';
 import { ServicesTranslations } from '../shared/services-translations/services-translations';
 
@@ -66,19 +76,18 @@ export class ServiceGeneralInfoTab {
   readonly mainLanguage = input.required<Language>();
   /** Only to look at: the buttons that change the data (icons, image, add, remove) are off. */
   readonly isReadonly = input(false);
-  readonly imagePreviewUrl = input<string | null>(null);
-  readonly imageError = input<string | null>(null);
-  readonly iconChosen = output<BarServiceIcon>();
-  readonly imageChosen = output<File>();
-  readonly imageRemoveRequest = output<void>();
+  readonly image = model.required<ServiceImage>();
+  /** The service whose saved image can be deleted; null while adding one. */
+  readonly idService = input<string | null>(null);
+  readonly imageFailed = output<ApiProblem>();
 
   private readonly translateService = inject(TranslateService);
   protected readonly validationText = inject(ValidationTextBehaviour);
 
   /** Every icon a bar service can have, as shown in the grid. */
-  protected readonly icons: readonly ServicesImagesIcon<BarServiceIcon>[] = Object.values(
-    BarServiceIcon,
-  ).map((value) => ({ value, url: `/assets/images/Services_Bar${value}.png` }));
+  protected readonly icons: readonly ServicesImagesIcon[] = Object.values(BarServiceIcon).map(
+    (value) => ({ value, url: `/assets/images/Services_Bar${value}.png` }),
+  );
   private readonly categoryTexts = toSignal(
     this.translateService.stream(
       'management.settings.services.bar_services.categories',

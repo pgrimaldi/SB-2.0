@@ -9,7 +9,7 @@
       [label]="key + '.absences_popup.day' | translate"
       [pathIcon]="calendarIcon"
       [minDate]="firstDay()"
-      [maxDate]="line()?.to ?? null"
+      [maxDate]="line().to"
       [disabledPeriods]="takenDays()"
       [disabled]="isLoading()"
       [value]="day()"
@@ -58,14 +58,18 @@
                 [pathIcon]="deleteIcon"
                 [disabled]="isLoading() || released.isTaken"
                 [label]="key + '.absences_popup.remove' | translate"
-                (click)="withdrawRequest.emit(released.day)"
+                (click)="askWithdraw(released.day)"
               />
             </li>
           }
         </ul>
       </section>
     }
-    @if (error(); as error) {
+    @if (isSaveFirstShown()) {
+      <p class="reservation__absences__popup__error">
+        {{ key + '.absences_popup.save_first' | translate }}
+      </p>
+    } @else if (errorMessage(); as error) {
       <p class="reservation__absences__popup__error">{{ error }}</p>
     }
     <div class="reservation__absences__popup__buttons" appRowOrStack>
@@ -101,3 +105,18 @@
     </div>
   </div>
 </ng-template>
+@let withdrawKey = key + '.absences_popup.withdraw';
+<app-confirm-popup
+  [title]="withdrawKey + '.title' | translate"
+  [text]="
+    withdrawKey + (dayToWithdraw()?.excludesFromPrice ? '.price_text' : '.text')
+      | translate: { day: formats().day(dayToWithdraw()?.date ?? null) }
+  "
+  [texts]="withdrawKey | translate"
+  [danger]="true"
+  [pathIcon]="pathIcon()"
+  [isLoading]="isLoading()"
+  [error]="withdrawErrorMessage()"
+  [(open)]="isWithdrawAsked"
+  (confirmed)="withdraw()"
+/>

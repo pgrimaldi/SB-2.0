@@ -80,3 +80,8 @@
     --button-border-color: var(--color__main__theme__one);
   }
 }
+
+// Shown in an overlay: its place here would add a gap.
+app-reservation-print-popup {
+  display: none;
+}

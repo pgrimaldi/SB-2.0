@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { signal } from '@angular/core';
+import { getDebugNode, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MATERIAL_ANIMATIONS, provideNativeDateAdapter } from '@angular/material/core';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
@@ -15,6 +15,7 @@ import { AutomaticPriceValidityPeriod } from '../../../../../entities/settings/s
 import { Language } from '../../../../../entities/shared/language';
 import { CatalogService } from '../../../../../services/api/catalog/catalog.service';
 import { SectorService } from '../../../../../services/api/catalog/sector.service';
+import { ServicesImages } from '../shared/services-images/services-images';
 import { AutomaticPriceAddItemPanel } from './automatic-price-add-item-panel';
 
 const IMAGE = new File(['image'], 'coperto.png', { type: 'image/png' });
@@ -81,6 +82,8 @@ describe('AutomaticPriceAddItemPanel', () => {
     panel.created.subscribe(() => created++);
     fixture.componentRef.setInput('open', true);
     await fixture.whenStable();
+    const images = (): ServicesImages =>
+      getDebugNode(document.querySelector('app-services-images'))?.componentInstance;
     const save = async () => {
       panel['save']();
       await new Promise((resolve) => setTimeout(resolve));
@@ -94,7 +97,16 @@ describe('AutomaticPriceAddItemPanel', () => {
       form.idBarServices().value.set(['b1']);
       await fixture.whenStable();
     };
-    return { fixture, panel, form, fill, save, createAutomaticPrice, created: () => created };
+    return {
+      fixture,
+      panel,
+      images,
+      form,
+      fill,
+      save,
+      createAutomaticPrice,
+      created: () => created,
+    };
   };
 
   afterEach(() =>
@@ -201,20 +213,20 @@ describe('AutomaticPriceAddItemPanel', () => {
 
   it('should upload the image chosen to the automatic price just created', async () => {
     const uploadAutomaticPriceImage = vi.fn((): Observable<void> => of(undefined));
-    const { panel, fill, save, created } = await setup({ uploadAutomaticPriceImage });
+    const { panel, images, fill, save, created } = await setup({ uploadAutomaticPriceImage });
 
     await fill();
-    panel['chooseImage'](IMAGE);
+    images()['chooseImage']([IMAGE]);
     await save();
 
     expect(uploadAutomaticPriceImage).toHaveBeenCalledExactlyOnceWith('s9', IMAGE);
     expect(panel.open()).toBe(false);
     expect(created()).toBe(1);
-    expect(panel['imageError']()).toBeNull();
+    expect(document.querySelector('.table__error__popup')).toBeNull();
   });
 
   it('should close and say it when the automatic price is created but its image is refused', async () => {
-    const { panel, fill, save, created } = await setup({
+    const { panel, images, fill, save, created } = await setup({
       uploadAutomaticPriceImage: vi.fn(() =>
         throwError(
           () =>
@@ -227,12 +239,11 @@ describe('AutomaticPriceAddItemPanel', () => {
     });
 
     await fill();
-    panel['chooseImage'](IMAGE);
+    images()['chooseImage']([IMAGE]);
     await save();
 
     expect(panel.open()).toBe(false);
     expect(created()).toBe(1);
-    expect(panel['imageError']()?.code).toBe(ApiErrorCode.CatalogInvalidImage);
     expect(document.querySelector('.table__error__popup')).not.toBeNull();
   });
 });

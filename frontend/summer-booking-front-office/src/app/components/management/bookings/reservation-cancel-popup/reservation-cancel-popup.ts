@@ -19,6 +19,7 @@ import { AuthBehaviour } from '../../../../behaviours/auth/auth.behaviour';
 import { PermissionBehaviour } from '../../../../behaviours/auth/permission.behaviour';
 import { ErrorTextBehaviour } from '../../../../behaviours/errors/error-text.behaviour';
 import { DropdownList } from '../../../../behaviours/forms/dropdown-list';
+import { firstFieldProblemOf } from '../../../../behaviours/validation/api-field-errors';
 import { ValidationTextBehaviour } from '../../../../behaviours/validation/validation-text.behaviour';
 import { Permission } from '../../../../entities/auth/permission';
 import { DeleteReservationsRequest } from '../../../../entities/bookings/delete-reservations-request';
@@ -41,6 +42,8 @@ import { FilledSelect } from '../../../shared/ui/selects/filled-select/filled-se
 import { SelectOption } from '../../../shared/ui/selects/select/select';
 import { PageSpinner } from '../../../shared/ui/spinners/page-spinner/page-spinner';
 import { TextPart, boldParts } from '../../../shared/ui/texts/bold-text';
+import { NO_VALUE } from '../../../shared/ui/texts/no-value';
+import { BookingLabel, bookingLabelParams } from '../booking-label';
 import { ReservationPendingRefundsPopup } from '../reservation-pending-refunds-popup/reservation-pending-refunds-popup';
 import {
   BookingWithoutEmail,
@@ -60,6 +63,7 @@ interface CancelChoice {
 }
 
 const MAX_PERCENTAGE = 100;
+const BOOKING_LABEL_TEXT = 'management.bookings.reservations.cancel.booking';
 /** "Nessun voucher", the first option of the existing vouchers. */
 const NO_VOUCHER = '';
 const EMPTY_CHOICE: CancelChoice = {
@@ -110,8 +114,8 @@ export class ReservationCancelPopup extends BasePopup {
   readonly customerName = input<string | null>(null);
   /** Those of `idBookings` with something paid: only with them the refund and the voucher. */
   readonly idPaidBookings = input<readonly string[]>([]);
-  /** A booking as the page shows it: name and dates. */
-  readonly bookingLabel = input.required<(idBooking: string) => string>();
+  /** `null` for a booking the page has not read. */
+  readonly labelOf = input.required<(idBooking: string) => BookingLabel | null>();
   /** The bookings that could go are in the trash: the page reads them again. */
   readonly cancelled = output<void>();
   /** Nothing left to answer or to read. `failed` without the bookings the user left without an email. */
@@ -188,7 +192,7 @@ export class ReservationCancelPopup extends BasePopup {
   protected readonly recipients = computed<VoucherRecipient[]>(() =>
     this.idBookings().map((idBooking) => ({
       idBooking,
-      label: this.bookingLabel()(idBooking),
+      label: this.bookingLabel(idBooking),
       isChosen: this.idPaidBookings().includes(idBooking),
     })),
   );
@@ -200,7 +204,7 @@ export class ReservationCancelPopup extends BasePopup {
   protected readonly bookingsWithoutEmail = computed<BookingWithoutEmail[]>(() =>
     this.result()
       .failed.filter(isWithoutEmail)
-      .map(({ id }) => ({ idBooking: id, label: this.bookingLabel()(id) })),
+      .map(({ id }) => ({ idBooking: id, label: this.bookingLabel(id) })),
   );
   protected readonly isVouchersShown = signal(false);
   protected readonly issuedVouchers = computed(() => this.result().vouchers);
@@ -234,6 +238,14 @@ export class ReservationCancelPopup extends BasePopup {
       }
     });
   }
+
+  /** Name and dates. */
+  protected readonly bookingLabel = (idBooking: string): string => {
+    const label = this.labelOf()(idBooking);
+    return label
+      ? (this.translateService.instant(BOOKING_LABEL_TEXT, bookingLabelParams(label)) as string)
+      : NO_VALUE;
+  };
 
   protected partsOf(text: string): TextPart[] {
     return boldParts(text);
@@ -299,10 +311,10 @@ export class ReservationCancelPopup extends BasePopup {
     }
   }
 
-  /** After an error the vouchers already given are still to be read. */
+  /** After a call that failed the vouchers already given are still to be read. */
   protected errorShownChange(isShown: boolean): void {
     this.isErrorShown.set(isShown);
-    if (!isShown && this.issuedVouchers().length) {
+    if (!isShown && this.request && this.issuedVouchers().length) {
       this.isVouchersShown.set(true);
     }
   }
@@ -341,13 +353,9 @@ export class ReservationCancelPopup extends BasePopup {
         }
       },
       error: (error: unknown) => {
-        const problem = toApiProblem(error);
-        const [fieldError] = problem.errors ?? [];
+        const problem = firstFieldProblemOf(toApiProblem(error));
         this.isLoading.set(false);
-        this.error.set(
-          fieldError ? { ...problem, code: fieldError.code, args: fieldError.args } : problem,
-        );
-        this.isErrorShown.set(true);
+        this.showError(problem);
         this.failed.emit(problem);
       },
     });
@@ -364,12 +372,20 @@ export class ReservationCancelPopup extends BasePopup {
     }
   }
 
+  /** The first reason why some of the bookings stayed as they were. */
   private finish(): void {
     const { succeeded, failed } = this.result();
-    this.finished.emit({
-      succeeded,
-      failed: failed.filter((failure) => !isWithoutEmail(failure)),
-    });
+    const refused = failed.filter((failure) => !isWithoutEmail(failure));
+    this.request = null;
+    if (refused.length) {
+      this.showError({ status: 0, code: refused[0].code });
+    }
+    this.finished.emit({ succeeded, failed: refused });
+  }
+
+  private showError(problem: ApiProblem): void {
+    this.error.set(problem);
+    this.isErrorShown.set(true);
   }
 
   override ngOnDestroy(): void {

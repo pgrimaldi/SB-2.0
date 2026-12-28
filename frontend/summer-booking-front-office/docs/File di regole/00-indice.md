@@ -13,6 +13,9 @@ descrizioni delle pagine in `docs/Pagine/`.
   collegamento (rotte, campi, risposte, codici di errore), non come lavora dentro.
 - Ogni elemento grafico passa da un wrapper in `components/shared/ui/`; prima Angular Material, poi un componente
   custom.
+- La logica di un componente sta **sempre** nel componente (apertura, chiamata all'API, spinner, errori, messaggi): il
+  padre lo mette nella pagina, gli passa i dati e riceve il risultato. Vedi `architettura.md`, «La logica sta nel suo
+  componente».
 - Una modifica si allinea ovunque nello stesso passo: entità, servizi, mock, test (solo API e casi d'uso), le 7 lingue,
   i documenti (contratti delle API, catalogo dei wrapper, questi file di regole, `docs/TODO.md`, i documenti di
   richieste al backend).

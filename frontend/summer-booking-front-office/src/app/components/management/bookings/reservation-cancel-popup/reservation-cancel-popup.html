@@ -121,7 +121,7 @@
 />
 <app-reservation-vouchers-popup
   [vouchers]="issuedVouchers()"
-  [bookingLabel]="bookingLabel()"
+  [bookingLabel]="bookingLabel"
   [pathIcon]="pathIcon()"
   [open]="isVouchersShown()"
   (openChange)="vouchersShownChange($event)"
@@ -130,7 +130,7 @@
   [amount]="amountToGiveBack()"
   [refunds]="result().pendingRefunds"
   [isSingle]="idBookings().length === 1"
-  [bookingLabel]="bookingLabel()"
+  [bookingLabel]="bookingLabel"
   [pathIcon]="pathIcon()"
   [open]="isPendingRefundsShown()"
   (openChange)="pendingRefundsShownChange($event)"

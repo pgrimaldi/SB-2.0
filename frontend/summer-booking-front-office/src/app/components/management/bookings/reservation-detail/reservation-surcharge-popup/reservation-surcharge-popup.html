@@ -27,7 +27,7 @@
       [formField]="surchargeForm.value"
       [error]="valueError()"
     />
-    @if (error(); as error) {
+    @if (errorMessage(); as error) {
       <p class="reservation__surcharge__popup__error">{{ error }}</p>
     }
     <div class="reservation__surcharge__popup__buttons">

@@ -17,18 +17,11 @@
       </app-readonly-checkbox>
     </div>
     <div class="reservation__detail__buttons">
-      <app-button-menu
+      <app-reservation-actions
         class="reservation__detail__actions"
-        [size]="ButtonSize.Small"
-        [isFullWidth]="true"
-        [items]="actionItems()"
-        [pathIcon]="actionIcons"
-        [disabled]="!reservation() || isNew() || isLoading() || isSaving()"
-        [isLoading]="isActing() || isSummaryLoading() || isSendSummaryLoading()"
-        (chosen)="act($event)"
-      >
-        {{ 'management.bookings.reservation_detail.actions' | translate }}
-      </app-button-menu>
+        (openRequest)="openReservation($event)"
+        (cancelled)="leaveCancelled()"
+      />
       <app-button
         class="reservation__detail__outlined"
         [appearance]="ButtonAppearance.Light"
@@ -80,19 +73,6 @@
               [line]="line"
               [spot]="detailForm.spots[$index]"
               [dayPart]="detailForm.dayPart"
-              [moves]="movesByLine().get(line.id ?? '') ?? []"
-              [agreementOptions]="agreementOptions()"
-              [agreementError]="agreementPartners.loadError()"
-              [packageOptions]="packageOptions()"
-              [packageError]="packages.loadError()"
-              [isSpotChoosable]="isNew()"
-              [isRemovable]="canRemoveSpots()"
-              (agreementOpenRequest)="agreementPartners.retry()"
-              (packageOpenRequest)="packages.retry()"
-              (spotChoiceRequest)="isSpotChoiceOpen.set(true)"
-              (removeRequest)="removeSpot($index)"
-              [canAddAbsences]="canAddAbsences()[$index]"
-              (absencesRequest)="openAbsences(line)"
             />
           }
         }
@@ -140,42 +120,10 @@
       </div>
 
       <aside class="reservation__detail__side">
-        <app-reservation-summary
-          [reservation]="summary() ?? reservation"
-          [form]="detailForm"
-          [agreementOptions]="agreementOptions()"
-          [estimate]="estimate()"
-          [estimateError]="estimateErrorMessage()"
-        />
+        <app-reservation-summary [form]="detailForm" />
         @if (!isNew()) {
-          <app-reservation-payments
-            [entries]="entries()"
-            [receipts]="reservation.receipts"
-            [canPrint]="canPrint()"
-            [loadingPrint]="loadingPrint()"
-            (printRequested)="openPrint($event)"
-          />
-          <section class="reservation__detail__box reservation__detail__entrance">
-            <span class="reservation__detail__label">
-              {{ 'management.bookings.reservation_detail.last_entrance' | translate }}
-            </span>
-            <span>
-              @if (lastEntrance(); as lastEntrance) {
-                {{ 'management.bookings.reservation_detail.entrance_at' | translate: lastEntrance }}
-              } @else {
-                {{ 'management.bookings.reservation_detail.no_entrances' | translate }}
-              }
-            </span>
-            <app-button
-              class="reservation__detail__link"
-              [appearance]="ButtonAppearance.Secondary"
-              [size]="ButtonSize.Small"
-              [disabled]="!reservation.entrances.length"
-              (clicked)="isEntrancesOpen.set(true)"
-            >
-              {{ 'management.bookings.reservation_detail.all_entrances' | translate }}
-            </app-button>
-          </section>
+          <app-reservation-payments [entries]="entries()" />
+          <app-reservation-last-entrance />
         }
         <div class="reservation__detail__links">
           <app-button
@@ -242,12 +190,6 @@
         }
       </aside>
     </div>
-
-    <app-reservation-entrances-popup
-      [pathIcon]="closeIcon"
-      [entrances]="reservation.entrances"
-      [(open)]="isEntrancesOpen"
-    />
   }
 </main>
 <app-message-popup
@@ -258,203 +200,4 @@
   [(open)]="saved"
 />
 <app-version-conflict-popup [pathIcon]="closeIcon" [(open)]="isConflictShown" />
-<app-confirm-popup
-  [title]="'management.bookings.reservation_detail.check_out_popup.title' | translate"
-  [text]="'management.bookings.reservation_detail.check_out_popup.text' | translate"
-  [texts]="'management.bookings.reservation_detail.check_out_popup' | translate"
-  [danger]="true"
-  [pathIcon]="closeIcon"
-  [isLoading]="isActing()"
-  [error]="checkOutErrorMessage()"
-  [(open)]="isCheckOutAsked"
-  (confirmed)="checkOut()"
-/>
-<app-confirm-popup
-  [title]="'management.bookings.reservation_detail.entrance_popup.title' | translate"
-  [texts]="'management.bookings.reservation_detail.entrance_popup' | translate"
-  [pathIcon]="closeIcon"
-  [isLoading]="isActing()"
-  [error]="entranceErrorMessage()"
-  [(open)]="isEntranceAsked"
-  (confirmed)="reportEntrance()"
->
-  <app-filled-select
-    class="reservation__detail__entrance__spot"
-    [label]="'management.bookings.reservation_detail.entrance_popup.spot' | translate"
-    [options]="entranceOptions()"
-    [disabled]="isActing()"
-    [(value)]="idEntranceChoice"
-  />
-</app-confirm-popup>
-<app-confirm-popup
-  [title]="'management.bookings.reservation_detail.summary_print_popup.title' | translate"
-  [text]="'management.bookings.reservation_detail.summary_print_popup.text' | translate"
-  [texts]="'management.bookings.reservation_detail.summary_print_popup' | translate"
-  [pathIcon]="closeIcon"
-  [(open)]="isSummaryAsked"
-  (confirmed)="printSummary()"
-/>
-<app-reservation-code-popup
-  [pathIcon]="closeIcon"
-  [code]="reservation()?.reservationCode ?? null"
-  [(open)]="isBookingCodeShown"
-/>
-<app-reservation-payment-link-popup
-  [pathIcon]="closeIcon"
-  [reservation]="reservation()"
-  [isLoading]="isActing()"
-  [error]="paymentLinkErrorMessage()"
-  [isEmailNotSent]="isPaymentEmailNotSent()"
-  [(open)]="isPaymentLinkAsked"
-  (emailRequested)="sendPaymentLink($event)"
-/>
-<app-centered-message-popup
-  [pathIcon]="closeIcon"
-  [text]="'management.bookings.reservation_detail.payment_link_popup.sent' | translate"
-  [texts]="'management.bookings.reservation_detail.payment_link_popup' | translate"
-  [(open)]="isPaymentLinkSent"
-/>
-<app-reservation-discount-code-popup
-  [pathIcon]="closeIcon"
-  [discountCode]="reservation()?.amounts?.discountCode ?? null"
-  [isLoading]="isActing()"
-  [error]="codeErrorMessage()"
-  [(open)]="isCodeAsked"
-  (applied)="applyDiscountCode($event)"
-/>
-<app-reservation-manual-discount-popup
-  [pathIcon]="closeIcon"
-  [discount]="reservation()?.amounts?.manualDiscount ?? null"
-  [isLoading]="isActing()"
-  [error]="discountErrorMessage()"
-  [(open)]="isDiscountAsked"
-  (applied)="applyDiscount($event)"
-/>
-<app-reservation-surcharge-popup
-  [pathIcon]="closeIcon"
-  [surcharge]="reservation()?.amounts?.surcharge ?? null"
-  [isLoading]="isActing()"
-  [error]="surchargeErrorMessage()"
-  [(open)]="isSurchargeAsked"
-  (applied)="addSurcharge($event)"
-/>
-<app-reservation-absences-popup
-  [pathIcon]="closeIcon"
-  [line]="absencesLine()"
-  [isLoading]="isActing()"
-  [error]="
-    isSaveFirstShown()
-      ? ('management.bookings.reservation_detail.absences_popup.save_first' | translate)
-      : absencesErrorMessage()
-  "
-  [(open)]="isAbsencesAsked"
-  (confirmed)="addAbsences($event)"
-  (withdrawRequest)="askWithdraw($event)"
-/>
-<app-confirm-popup
-  [title]="'management.bookings.reservation_detail.absences_popup.withdraw.title' | translate"
-  [text]="
-    (dayToWithdraw()?.excludesFromPrice
-      ? 'management.bookings.reservation_detail.absences_popup.withdraw.price_text'
-      : 'management.bookings.reservation_detail.absences_popup.withdraw.text'
-    ) | translate: { day: dayToWithdrawText() }
-  "
-  [texts]="'management.bookings.reservation_detail.absences_popup.withdraw' | translate"
-  [danger]="true"
-  [pathIcon]="closeIcon"
-  [isLoading]="isActing()"
-  [error]="withdrawErrorMessage()"
-  [(open)]="isWithdrawAsked"
-  (confirmed)="withdrawDay()"
-/>
-<app-reservation-split-popup
-  [pathIcon]="closeIcon"
-  [reservation]="reservation()"
-  [splitReservations]="splitReservations()"
-  [canChangePrices]="canChangePrices()"
-  [hasUnsavedChanges]="hasUnsavedChanges()"
-  [isLoading]="isActing()"
-  [error]="splitErrorMessage()"
-  [(open)]="isSplitAsked"
-  (confirmed)="split($event)"
-/>
-<app-reservation-print-popup
-  [pathIcon]="closeIcon"
-  [kind]="print()"
-  [reservation]="reservation()"
-  [entries]="entries()"
-  [bathhouse]="bathhouse()"
-  [hasUnsavedChanges]="hasUnsavedChanges()"
-  [(open)]="isPrintShown"
-/>
-<app-read-error-popup
-  [pathIcon]="closeIcon"
-  [(problem)]="printProblem"
-  (retry)="openPrint(print())"
-/>
-<app-reservation-send-summary-popup
-  [pathIcon]="closeIcon"
-  [reservation]="reservation()"
-  [bathhouse]="bathhouse()"
-  [hasUnsavedChanges]="hasUnsavedChanges()"
-  [(open)]="isSendSummaryShown"
-/>
-<app-read-error-popup
-  [pathIcon]="closeIcon"
-  [(problem)]="sendSummaryProblem"
-  (retry)="openSendSummary()"
-/>
-<app-spot-history-popup
-  [pathIcon]="closeIcon"
-  [spots]="historySpots()"
-  [idCurrentReservation]="reservation()?.id ?? null"
-  [(open)]="isHistoryShown"
-  (opened)="openReservation($event)"
-/>
-<app-alert-popup
-  [title]="'alert.error_title' | translate"
-  [text]="actionErrorMessage() ?? ''"
-  [texts]="'alert' | translate"
-  [pathIcon]="closeIcon"
-  [(open)]="isActionErrorShown"
-/>
-<app-reservation-cancel-popup
-  [idBookings]="idBookingsToCancel()"
-  [customerName]="reservation()?.customer?.fullName ?? noValue"
-  [idPaidBookings]="idPaidBookingsToCancel()"
-  [bookingLabel]="bookingLabel"
-  [pathIcon]="alertIcons"
-  [(open)]="isCancelAsked"
-  (finished)="afterCancel($event)"
-  (failed)="afterCancelError()"
-/>
-<app-confirm-popup
-  [title]="'management.bookings.reservations.renew_popup.one' | translate"
-  [texts]="'management.bookings.reservations.renew_popup' | translate"
-  [pathIcon]="closeIcon"
-  [(open)]="isRenewAsked"
-  (confirmed)="renew()"
-/>
-<app-centered-message-popup
-  [pathIcon]="closeIcon"
-  [text]="'management.bookings.reservations.renewed.one' | translate"
-  [texts]="'management.bookings.reservations.renewed' | translate"
-  [(open)]="isRenewedShown"
-/>
-<app-failure-popup
-  [title]="'management.bookings.reservations.renew_failure.one' | translate"
-  [text]="renewProblemMessage()"
-  [lines]="renewFailureLines()"
-  [texts]="'management.bookings.reservations.renew_failure' | translate"
-  [pathIcon]="failureIcons"
-  [(open)]="isRenewFailureShown"
-/>
-<app-map-spots-popup
-  [pathIcon]="closeIcon"
-  [spotIds]="newSpotIds()"
-  [isSingleChoice]="true"
-  [stay]="newStay()"
-  [(open)]="isSpotChoiceOpen"
-  (chosen)="chooseSpot($event)"
-/>
-<app-page-spinner [isLoading]="isLoading() || isRenewing()" />
+<app-page-spinner [isLoading]="isLoading()" />

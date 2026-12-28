@@ -31,8 +31,7 @@
       >
         <app-package-reduced-price
           [reducedSeasonalPrices]="draftForm.reducedSeasonalPrices"
-          [draftForm]="reducedSeasonalPriceForm"
-          [(editedIndex)]="reducedSeasonalPriceIndex"
+          [(box)]="reducedPriceBox"
           [sectors]="sectors()"
           [isLoaded]="isPriceListLoaded()"
         />

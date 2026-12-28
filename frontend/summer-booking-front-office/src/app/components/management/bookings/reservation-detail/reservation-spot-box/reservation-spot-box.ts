@@ -1,13 +1,18 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FieldTree, FormField } from '@angular/forms/signals';
+import { DateAdapter } from '@angular/material/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Observable } from 'rxjs';
+import { ReservationDetailBehaviour } from '../../../../../behaviours/bookings/reservation-detail.behaviour';
+import { NO_AGREEMENT } from '../../../../../behaviours/bookings/reservation-draft';
+import { agreementPriceListOf } from '../../../../../behaviours/bookings/reservation-request';
+import { utcDayStart } from '../../../../../behaviours/dates/date-periods';
 import { DateLanguageBehaviour } from '../../../../../behaviours/i18n/date-language.behaviour';
 import { ValidationTextBehaviour } from '../../../../../behaviours/validation/validation-text.behaviour';
+import { SpotStay } from '../../../../../entities/beachmap/spot-stay';
 import { ReservationDetailAdditional } from '../../../../../entities/bookings/reservation-detail-additional';
 import { ReservationDetailLine } from '../../../../../entities/bookings/reservation-detail-line';
-import { ReservationMove } from '../../../../../entities/bookings/reservation-move';
 import { ReservationSpotDraft } from '../../../../../entities/bookings/reservation-spot-draft';
 import { DayPart } from '../../../../../entities/enums/day-part';
 import { RowOrStack } from '../../../../shared/layout/row-or-stack/row-or-stack';
@@ -20,20 +25,9 @@ import { FilledSelect } from '../../../../shared/ui/selects/filled-select/filled
 import { SelectOption } from '../../../../shared/ui/selects/select/select';
 import { SectionTitle } from '../../../../shared/ui/titles/section-title/section-title';
 import { Toggle } from '../../../../shared/ui/toggles/toggle/toggle';
+import { ChosenMapSpot, MapSpotsPopup } from '../../../map-spots-popup/map-spots-popup';
+import { ReservationAbsencesPopup } from '../reservation-absences-popup/reservation-absences-popup';
 import { daysOf, reservationFormatsOf } from '../reservation-formats';
-
-/** The empty choice of the agreements: the spot has none. */
-export const NO_AGREEMENT = '';
-
-/** The price list of the agreement as read: it stays only with the same partner. */
-export function agreementPriceListOf(
-  line: ReservationDetailLine,
-  agreementPartnerId: string | null,
-): string | null {
-  return (agreementPartnerId || null) === line.agreementPartnerId
-    ? line.agreementPriceListId
-    : null;
-}
 
 /**
  * One spot of the booking for a stretch of days in the form of the page, with the moves that brought
@@ -49,6 +43,8 @@ export function agreementPriceListOf(
     FilledTextField,
     FormField,
     IconButton,
+    MapSpotsPopup,
+    ReservationAbsencesPopup,
     RowOrStack,
     SectionTitle,
     Toggle,
@@ -62,31 +58,16 @@ export class ReservationSpotBox {
   readonly line = input.required<ReservationDetailLine>();
   readonly spot = input.required<FieldTree<ReservationSpotDraft>>();
   readonly dayPart = input.required<FieldTree<DayPart | null>>();
-  readonly moves = input<readonly ReservationMove[]>([]);
-  /** The agreement partners of the property, with the text of a failed read for under the field. */
-  readonly agreementOptions = input<readonly SelectOption[]>([]);
-  readonly agreementError = input<string | null>(null);
-  readonly agreementOpenRequest = output<void>();
-  /** The packages of the property, with the text of a failed read for under the field. */
-  readonly packageOptions = input<readonly SelectOption[]>([]);
-  readonly packageError = input<string | null>(null);
-  readonly packageOpenRequest = output<void>();
-  /** A booking not saved yet: its spot is chosen on the map. */
-  readonly isSpotChoosable = input(false);
-  readonly spotChoiceRequest = output<void>();
-  /** Not the only spot left: a booking keeps at least one. */
-  readonly isRemovable = input(false);
-  readonly removeRequest = output<void>();
-  /** The spot still has days to give away. */
-  readonly canAddAbsences = input(false);
-  readonly absencesRequest = output<void>();
 
+  private readonly booking = inject(ReservationDetailBehaviour);
+  private readonly dateAdapter = inject<DateAdapter<Date>>(DateAdapter);
   private readonly dateLanguage = inject(DateLanguageBehaviour);
   private readonly translateService = inject(TranslateService);
   protected readonly validationText = inject(ValidationTextBehaviour);
 
   protected readonly ButtonAppearance = ButtonAppearance;
   protected readonly ButtonSize = ButtonSize;
+  protected readonly closeIcon = ['/assets/images/GeneralIcon_Close.svg'] as const;
   protected readonly deleteIcon = ['/assets/images/GeneralIcon_Delete.svg'] as const;
   protected readonly calendarIcon = ['/assets/images/GeneralIcon_Calendar.svg'] as const;
   protected readonly agreementIcon = ['/assets/images/Beachmap_Agreement.svg'] as const;
@@ -120,9 +101,11 @@ export class ReservationSpotBox {
       label: this.dayPartTexts()?.[dayPart] ?? '',
     })),
   );
+  protected readonly agreementPartners = this.booking.agreementPartners;
+  protected readonly packages = this.booking.packages;
   protected readonly agreementChoices = computed<readonly SelectOption[]>(() => [
     { value: NO_AGREEMENT, label: this.noAgreementText() },
-    ...this.agreementOptions(),
+    ...this.booking.agreementOptions(),
   ]);
   /** The package of an agreement comes from its price list and is not among those of the property. */
   protected readonly isAgreementPackage = computed(
@@ -131,19 +114,80 @@ export class ReservationSpotBox {
   /** With the package as read, also when the property no longer has it. */
   protected readonly packageChoices = computed<readonly SelectOption[]>(() => {
     const { priceListId, packageName } = this.line();
-    const options = this.packageOptions();
+    const options = this.booking.packageOptions();
     return !priceListId || options.some(({ value }) => value === priceListId)
       ? options
       : [{ value: priceListId, label: packageName ?? '' }, ...options];
   });
-  protected readonly movesShown = computed(() =>
-    this.moves().map((move) => ({
-      id: move.id,
-      from: this.formats().day(move.from),
-      to: this.formats().day(move.to),
-      spotLabel: move.fromSpotLabel,
-    })),
+  /** The moves of the booking that brought here the days of this spot. */
+  protected readonly movesShown = computed(() => {
+    const { spotId, from, to } = this.line();
+    return (this.booking.reservation()?.moves ?? [])
+      .filter(
+        (move) =>
+          move.toSpotId === spotId &&
+          !!from &&
+          !!to &&
+          !!move.from &&
+          from <= move.from &&
+          move.from <= to,
+      )
+      .map((move) => ({
+        id: move.id,
+        from: this.formats().day(move.from),
+        to: this.formats().day(move.to),
+        spotLabel: move.fromSpotLabel,
+      }));
+  });
+
+  /** The spot of a new booking is chosen on the map, among those free in its days. */
+  protected readonly isSpotChoosable = this.booking.isNew;
+  protected readonly isSpotChoiceOpen = signal(false);
+  protected readonly chosenSpotIds = computed(() => {
+    const spotId = this.spot().spotId().value();
+    return spotId === null ? [] : [spotId];
+  });
+  protected readonly stay = computed<SpotStay | null>(() => {
+    const from = this.spot().from().value();
+    const to = this.spot().to().value();
+    return from && to ? { from, to, dayPart: this.dayPart()().value() ?? DayPart.FullDay } : null;
+  });
+  /** The last spot stays: without it the booking is to cancel. */
+  protected readonly isRemovable = computed(
+    () => this.booking.draft().spots.filter(({ isRemoved }) => !isRemoved).length > 1,
   );
+
+  protected readonly isAbsencesOpen = signal(false);
+  /** The days of a new booking are only in the form. */
+  protected readonly absencesLine = computed(() => {
+    const line = this.line();
+    return this.booking.isNew()
+      ? { ...line, from: this.spot().from().value(), to: this.spot().to().value() }
+      : line;
+  });
+  /** From today on, and never on an area, whose seats are not given away. */
+  protected readonly canAddAbsences = computed(() => {
+    const { spotId, isArea, to } = this.absencesLine();
+    const today = utcDayStart(this.dateAdapter.today());
+    return spotId !== null && !isArea && to !== null && to >= today;
+  });
+
+  protected chooseSpot([spot]: readonly ChosenMapSpot[]): void {
+    const { id: spotId, label: spotLabel, spotType, sectorId, sectorName, isArea } = spot;
+    const chosen = { spotId, spotLabel, spotType, sectorId, sectorName, isArea };
+    this.booking.change((reservation) => ({
+      ...reservation,
+      lines: reservation.lines.map((line) =>
+        line === this.line() ? { ...line, ...chosen } : line,
+      ),
+    }));
+    this.spot().spotId().value.set(spotId);
+  }
+
+  /** Only Salva takes the spot away from the booking. */
+  protected remove(): void {
+    this.spot().isRemoved().value.set(true);
+  }
 
   /** The days of an article bought only for some of them; none: all the stay of the spot. */
   protected datesOf({ dates }: ReservationDetailAdditional): string {

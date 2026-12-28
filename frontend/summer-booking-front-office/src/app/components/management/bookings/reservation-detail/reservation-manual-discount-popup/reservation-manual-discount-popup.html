@@ -29,7 +29,7 @@
       [formField]="discountForm.value"
       [error]="valueError()"
     />
-    @if (error(); as error) {
+    @if (errorMessage(); as error) {
       <p class="reservation__manual__discount__popup__error">{{ error }}</p>
     }
     <div class="reservation__manual__discount__popup__buttons">

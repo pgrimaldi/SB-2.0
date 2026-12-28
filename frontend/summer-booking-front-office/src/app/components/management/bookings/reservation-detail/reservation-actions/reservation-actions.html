@@ -1,0 +1,89 @@
+<app-button-menu
+  [size]="ButtonSize.Small"
+  [isFullWidth]="true"
+  [items]="items()"
+  [pathIcon]="actionIcons"
+  [disabled]="isDisabled()"
+  [isLoading]="isActing() || summaryPrint.isLoading() || sendSummaryPopup.isLoading()"
+  (chosen)="act($event)"
+>
+  {{ 'management.bookings.reservation_detail.actions' | translate }}
+</app-button-menu>
+
+<app-reservation-check-out-popup
+  [pathIcon]="closeIcon"
+  [open]="opened() === ReservationDetailAction.CheckOut"
+  (openChange)="show(ReservationDetailAction.CheckOut, $event)"
+/>
+<app-reservation-report-entrance-popup
+  [pathIcon]="closeIcon"
+  [open]="opened() === ReservationDetailAction.ReportEntrance"
+  (openChange)="show(ReservationDetailAction.ReportEntrance, $event)"
+/>
+<app-reservation-code-popup
+  [pathIcon]="closeIcon"
+  [code]="reservation()?.reservationCode ?? null"
+  [open]="opened() === ReservationDetailAction.ShowCode"
+  (openChange)="show(ReservationDetailAction.ShowCode, $event)"
+/>
+<app-reservation-send-summary-popup #sendSummaryPopup [pathIcon]="closeIcon" />
+<app-reservation-payment-link-popup
+  [pathIcon]="closeIcon"
+  [open]="opened() === ReservationDetailAction.SendPayment"
+  (openChange)="show(ReservationDetailAction.SendPayment, $event)"
+/>
+<app-reservation-split-popup
+  [pathIcon]="closeIcon"
+  [open]="opened() === ReservationDetailAction.SplitBill"
+  (openChange)="show(ReservationDetailAction.SplitBill, $event)"
+/>
+<app-reservation-discount-code-popup
+  [pathIcon]="closeIcon"
+  [open]="opened() === ReservationDetailAction.ApplyDiscountCode"
+  (openChange)="show(ReservationDetailAction.ApplyDiscountCode, $event)"
+/>
+<app-reservation-manual-discount-popup
+  [pathIcon]="closeIcon"
+  [open]="opened() === ReservationDetailAction.ApplyDiscount"
+  (openChange)="show(ReservationDetailAction.ApplyDiscount, $event)"
+/>
+<app-reservation-surcharge-popup
+  [pathIcon]="closeIcon"
+  [open]="opened() === ReservationDetailAction.AddSurcharge"
+  (openChange)="show(ReservationDetailAction.AddSurcharge, $event)"
+/>
+<app-reservation-summary-print #summaryPrint [pathIcon]="closeIcon" />
+<app-spot-history-popup
+  [pathIcon]="closeIcon"
+  [spots]="spots()"
+  [idCurrentReservation]="reservation()?.id ?? null"
+  [open]="opened() === ReservationDetailAction.History"
+  (openChange)="show(ReservationDetailAction.History, $event)"
+  (opened)="openReservation($event)"
+/>
+<app-reservation-renew-popup
+  [pathIcon]="closeIcon"
+  [idBookings]="idBookings()"
+  [labelOf]="labelOf"
+  [open]="opened() === ReservationDetailAction.Renew"
+  (openChange)="show(ReservationDetailAction.Renew, $event)"
+  (finished)="afterRenew($event)"
+/>
+<app-reservation-cancel-popup
+  [idBookings]="idBookings()"
+  [customerName]="customerName()"
+  [idPaidBookings]="idPaidBookings()"
+  [labelOf]="labelOf"
+  [pathIcon]="alertIcons"
+  [open]="opened() === ReservationDetailAction.Cancel"
+  (openChange)="show(ReservationDetailAction.Cancel, $event)"
+  (finished)="afterCancel($event)"
+  (failed)="afterCancelError()"
+/>
+<app-alert-popup
+  [title]="'alert.error_title' | translate"
+  [text]="errorMessage() ?? ''"
+  [texts]="'alert' | translate"
+  [pathIcon]="closeIcon"
+  [(open)]="isErrorShown"
+/>

@@ -19,7 +19,7 @@
       autocomplete="off"
       [(value)]="codeText"
     />
-    @if (error(); as error) {
+    @if (errorMessage(); as error) {
       <p class="reservation__discount__code__popup__error">{{ error }}</p>
     }
     <div class="reservation__discount__code__popup__buttons">

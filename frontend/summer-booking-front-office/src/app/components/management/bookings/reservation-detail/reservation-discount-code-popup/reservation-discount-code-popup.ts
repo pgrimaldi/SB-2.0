@@ -5,8 +5,6 @@ import {
   computed,
   effect,
   inject,
-  input,
-  output,
   signal,
   untracked,
 } from '@angular/core';
@@ -15,8 +13,10 @@ import { MatDialogConfig } from '@angular/material/dialog';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { EMPTY } from 'rxjs';
 import { AuthBehaviour } from '../../../../../behaviours/auth/auth.behaviour';
+import { ReservationDetailBehaviour } from '../../../../../behaviours/bookings/reservation-detail.behaviour';
 import { ErrorTextBehaviour } from '../../../../../behaviours/errors/error-text.behaviour';
 import { DropdownList } from '../../../../../behaviours/forms/dropdown-list';
+import { ApiProblem } from '../../../../../entities/errors/api-problem';
 import { MAX_VOUCHER_CODE_LENGTH } from '../../../../../entities/settings/vouchers/voucher-add-item-request';
 import { ReservationsService } from '../../../../../services/api/booking/reservations.service';
 import { Button, ButtonSize } from '../../../../shared/ui/buttons/button/button';
@@ -31,7 +31,7 @@ const NO_CODE = '';
 /**
  * "Applica codice sconto": the discount code of the booking, among the active discounts with a code
  * of Sconti e voucher, starting from the one it has, or written by hand, as the voucher given with a
- * cancellation, which is not in the dropdown. The page saves it.
+ * cancellation, which is not in the dropdown. Saved at once, on the booking as read.
  */
 @Component({
   selector: 'app-reservation-discount-code-popup',
@@ -43,18 +43,19 @@ const NO_CODE = '';
   encapsulation: ViewEncapsulation.None,
 })
 export class ReservationDiscountCodePopup extends BasePopup {
-  readonly discountCode = input<string | null>(null);
-  readonly isLoading = input(false);
-  readonly error = input<string | null>();
-  /** The code to save; `null` with "Nessun codice". */
-  readonly applied = output<string | null>();
-
+  private readonly booking = inject(ReservationDetailBehaviour);
   private readonly auth = inject(AuthBehaviour);
   private readonly reservations = inject(ReservationsService);
   private readonly translateService = inject(TranslateService);
   private readonly errorText = inject(ErrorTextBehaviour);
 
   protected readonly ButtonSize = ButtonSize;
+  protected readonly isLoading = this.booking.isActing;
+  private readonly error = signal<ApiProblem | null>(null);
+  protected readonly errorMessage = this.errorText.message(this.error);
+  private readonly discountCode = computed(
+    () => this.booking.reservation()?.amounts?.discountCode ?? null,
+  );
   protected readonly maxCodeLength = MAX_VOUCHER_CODE_LENGTH;
   protected readonly codes = new DropdownList(
     () => (this.auth.user()?.propertyId ? this.reservations.discountCodeCombobox() : EMPTY),
@@ -90,6 +91,7 @@ export class ReservationDiscountCodePopup extends BasePopup {
     effect(() => {
       if (this.open()) {
         untracked(() => {
+          this.error.set(null);
           this.choice.set(this.discountCode());
           this.codeText.set(null);
           this.codes.clear();
@@ -104,7 +106,12 @@ export class ReservationDiscountCodePopup extends BasePopup {
     if (this.isApplyDisabled() || code === null) {
       return;
     }
-    this.applied.emit(code === NO_CODE ? null : code);
+    this.error.set(null);
+    this.booking.saveAsRead(
+      { discountCode: code === NO_CODE ? null : code },
+      () => this.close(),
+      (problem) => this.error.set(problem),
+    );
   }
 
   protected override isCloseDisabled(): boolean {

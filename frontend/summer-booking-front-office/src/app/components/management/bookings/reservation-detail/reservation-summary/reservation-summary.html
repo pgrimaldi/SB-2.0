@@ -139,7 +139,7 @@
   </section>
 
   <section class="reservation__summary__card">
-    @if (estimateError(); as error) {
+    @if (estimateErrorMessage(); as error) {
       <span class="reservation__summary__error">{{ error }}</span>
     } @else if (estimate(); as state) {
       <div class="reservation__summary__row reservation__summary__soft">

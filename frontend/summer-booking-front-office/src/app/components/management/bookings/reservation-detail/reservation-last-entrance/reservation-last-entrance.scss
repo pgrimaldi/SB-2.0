@@ -1,0 +1,23 @@
+@use '../reservation-box' as box;
+
+:host {
+  display: block;
+}
+
+.reservation__last__entrance {
+  @include box.box;
+
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  padding: 0.75rem 1rem;
+}
+
+.reservation__last__entrance__label {
+  @include box.label;
+}
+
+.reservation__last__entrance__all {
+  --button-padding: 0;
+}

@@ -7,14 +7,15 @@ import {
   effect,
   inject,
   input,
-  output,
   signal,
   untracked,
 } from '@angular/core';
 import { DateAdapter } from '@angular/material/core';
 import { MatDialogConfig } from '@angular/material/dialog';
 import { TranslatePipe } from '@ngx-translate/core';
+import { ReservationDetailBehaviour } from '../../../../../behaviours/bookings/reservation-detail.behaviour';
 import { utcDayStart } from '../../../../../behaviours/dates/date-periods';
+import { ErrorTextBehaviour } from '../../../../../behaviours/errors/error-text.behaviour';
 import {
   UnsavedChanges,
   UnsavedChangesBehaviour,
@@ -24,31 +25,29 @@ import { ReleasedDay } from '../../../../../entities/bookings/released-day';
 import { ReservationDetailLine } from '../../../../../entities/bookings/reservation-detail-line';
 import { ReleaseKind } from '../../../../../entities/enums/release-kind';
 import { ResaleOfferState } from '../../../../../entities/enums/resale-offer-state';
+import { ApiProblem } from '../../../../../entities/errors/api-problem';
+import { ReservationsService } from '../../../../../services/api/booking/reservations.service';
 import { RowOrStack } from '../../../../shared/layout/row-or-stack/row-or-stack';
 import { Button, ButtonAppearance, ButtonSize } from '../../../../shared/ui/buttons/button/button';
 import { IconButton } from '../../../../shared/ui/buttons/icon-button/icon-button';
 import { BasePopup } from '../../../../shared/ui/dialogs/base-popup/base-popup';
+import { ConfirmPopup } from '../../../../shared/ui/dialogs/confirm-popup/confirm-popup';
 import {
   FilledDateField,
   FilledDateFieldPeriod,
 } from '../../../../shared/ui/inputs/filled-date-field/filled-date-field';
 import { reservationFormatsOf } from '../reservation-formats';
 
-export interface ScheduledAbsences {
-  dates: string[];
-  recalculatePrice: boolean;
-}
-
 const KINDS = [ReleaseKind.Sharing, ReleaseKind.Absence] as const;
 
 /**
  * "Aggiungi assenze programmate": the days when the customer leaves a spot free, chosen one at a time
  * from today on and confirmed together. Under them the days already given away, as Sharing or as
- * absences: the bin gives a day back, unless another customer has taken it. The page saves and asks.
+ * absences: the bin gives a day back, once confirmed, unless another customer has taken it.
  */
 @Component({
   selector: 'app-reservation-absences-popup',
-  imports: [Button, FilledDateField, IconButton, RowOrStack, TranslatePipe],
+  imports: [Button, ConfirmPopup, FilledDateField, IconButton, RowOrStack, TranslatePipe],
   templateUrl: './reservation-absences-popup.html',
   styleUrl: './reservation-absences-popup.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -56,13 +55,12 @@ const KINDS = [ReleaseKind.Sharing, ReleaseKind.Absence] as const;
   encapsulation: ViewEncapsulation.None,
 })
 export class ReservationAbsencesPopup extends BasePopup implements UnsavedChanges, OnDestroy {
-  /** The spot as saved. */
-  readonly line = input<ReservationDetailLine | null>(null);
-  readonly isLoading = input(false);
-  readonly error = input<string | null>();
-  readonly confirmed = output<ScheduledAbsences>();
-  readonly withdrawRequest = output<ReleasedDay>();
+  /** The spot as saved; that of a new booking has the days of the form. */
+  readonly line = input.required<ReservationDetailLine>();
 
+  private readonly booking = inject(ReservationDetailBehaviour);
+  private readonly reservations = inject(ReservationsService);
+  private readonly errorText = inject(ErrorTextBehaviour);
   private readonly unsaved = inject(UnsavedChangesBehaviour);
   private readonly dateLanguage = inject(DateLanguageBehaviour);
   private readonly dateAdapter = inject<DateAdapter<Date>>(DateAdapter);
@@ -72,13 +70,18 @@ export class ReservationAbsencesPopup extends BasePopup implements UnsavedChange
   protected readonly calendarIcon = ['/assets/images/GeneralIcon_Calendar.svg'] as const;
   protected readonly deleteIcon = ['/assets/images/GeneralIcon_Delete.svg'] as const;
 
+  protected readonly isLoading = this.booking.isActing;
+  private readonly error = signal<ApiProblem | null>(null);
+  protected readonly errorMessage = this.errorText.message(this.error);
+  /** A new booking has no id to add the absences to. */
+  protected readonly isSaveFirstShown = signal(false);
   protected readonly formats = computed(() => reservationFormatsOf(this.dateLanguage.locale()));
   /** The day in the field, the last one chosen. */
   protected readonly day = signal<string | null>(null);
   private readonly chosenDays = signal<readonly string[]>([]);
   /** The days with nothing left to give: given away already, or freed by the check-out. */
   private readonly goneDates = computed(() => {
-    const { releasedDays = [], freedDates = [] } = this.line() ?? {};
+    const { releasedDays, freedDates } = this.line();
     return [...releasedDays.flatMap(({ date }) => date ?? []), ...freedDates];
   });
   /** Without the days gone in the meantime. */
@@ -86,7 +89,7 @@ export class ReservationAbsencesPopup extends BasePopup implements UnsavedChange
     this.chosenDays().filter((day) => !this.goneDates().includes(day)),
   );
   protected readonly firstDay = computed(() => {
-    const from = this.line()?.from ?? null;
+    const { from } = this.line();
     const today = utcDayStart(this.dateAdapter.today());
     return from !== null && from > today ? from : today;
   });
@@ -96,18 +99,22 @@ export class ReservationAbsencesPopup extends BasePopup implements UnsavedChange
   protected readonly releasedGroups = computed(() =>
     KINDS.map((kind) => ({
       kind,
-      days: (this.line()?.releasedDays ?? [])
-        .filter((day) => day.kind === kind)
+      days: this.line()
+        .releasedDays.filter((day) => day.kind === kind)
         .map((day) => ({
           day,
           isTaken: day.state === ResaleOfferState.Reassigned,
-          dayPart: day.dayPart === this.line()?.dayPart ? null : day.dayPart,
+          dayPart: day.dayPart === this.line().dayPart ? null : day.dayPart,
         })),
     })).filter(({ days }) => days.length > 0),
   );
   /** The button pressed, for its spinner. */
   protected readonly recalculates = signal<boolean | null>(null);
   protected readonly isConfirmDisabled = computed(() => !this.days().length || this.isLoading());
+  protected readonly isWithdrawAsked = signal(false);
+  protected readonly dayToWithdraw = signal<ReleasedDay | null>(null);
+  private readonly withdrawError = signal<ApiProblem | null>(null);
+  protected readonly withdrawErrorMessage = this.errorText.message(this.withdrawError);
 
   constructor() {
     super();
@@ -115,6 +122,8 @@ export class ReservationAbsencesPopup extends BasePopup implements UnsavedChange
     effect(() => {
       if (this.open()) {
         untracked(() => {
+          this.error.set(null);
+          this.isSaveFirstShown.set(false);
           this.day.set(null);
           this.chosenDays.set([]);
         });
@@ -150,7 +159,38 @@ export class ReservationAbsencesPopup extends BasePopup implements UnsavedChange
       return;
     }
     this.recalculates.set(recalculatePrice);
-    this.confirmed.emit({ dates: this.days(), recalculatePrice });
+    this.error.set(null);
+    this.isSaveFirstShown.set(this.booking.isNew());
+    this.booking.run(
+      (idReservation) =>
+        this.reservations.releaseDays(idReservation, {
+          kind: ReleaseKind.Absence,
+          lineId: this.line().id,
+          dates: this.days(),
+          recalculatePrice,
+        }),
+      () => this.close(),
+      (problem) => this.error.set(problem),
+    );
+  }
+
+  protected askWithdraw(day: ReleasedDay): void {
+    this.error.set(null);
+    this.withdrawError.set(null);
+    this.dayToWithdraw.set(day);
+    this.isWithdrawAsked.set(true);
+  }
+
+  protected withdraw(): void {
+    const idOffer = this.dayToWithdraw()?.offerId;
+    if (!idOffer) {
+      return;
+    }
+    this.booking.run(
+      (idReservation) => this.reservations.withdrawReleasedDays(idReservation, [idOffer]),
+      () => this.isWithdrawAsked.set(false),
+      (problem) => this.withdrawError.set(problem),
+    );
   }
 
   protected async leave(): Promise<void> {

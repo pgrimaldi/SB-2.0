@@ -21,6 +21,8 @@
 }
 
 .reservation__detail__links {
+  --button-padding: 0;
+
   flex-wrap: wrap;
   justify-content: space-between;
 }
@@ -145,23 +147,6 @@
   flex: 1 1 12rem;
 }
 
-.reservation__detail__entrance {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.25rem;
-  padding: 0.75rem 1rem;
-}
-
-.reservation__detail__label {
-  @include box.label;
-}
-
-.reservation__detail__links,
-.reservation__detail__link {
-  --button-padding: 0;
-}
-
 .reservation__detail__save {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -190,11 +175,4 @@
   .reservation__detail__add__buttons {
     grid-template-columns: minmax(0, 1fr);
   }
-}
-
-// The question of "Segnala ingresso" centres its content: the field takes the whole width.
-.reservation__detail__entrance__spot {
-  align-self: stretch;
-  margin-bottom: 0.5rem;
-  text-align: start;
 }

@@ -1,10 +1,11 @@
-import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, model, output } from '@angular/core';
 import { FieldTree } from '@angular/forms/signals';
-import { ValidationTextBehaviour } from '../../../../../behaviours/validation/validation-text.behaviour';
 import { StandardServiceIcon } from '../../../../../entities/enums/standard-service-icon';
+import { ApiProblem } from '../../../../../entities/errors/api-problem';
 import { StandardServiceAddItemRequest } from '../../../../../entities/settings/services/standard-service-add-item-request';
 import { Language } from '../../../../../entities/shared/language';
 import { ServicesHighlighted } from '../shared/services-highlighted/services-highlighted';
+import { ServiceImage } from '../shared/services-images/service-image';
 import { ServicesImages, ServicesImagesIcon } from '../shared/services-images/services-images';
 import { ServicesTranslations } from '../shared/services-translations/services-translations';
 
@@ -21,16 +22,13 @@ export class GeneralServiceGeneralInfoTab {
   readonly mainLanguage = input.required<Language>();
   /** Only to look at: the buttons that change the data (icons, image) are off. */
   readonly isReadonly = input(false);
-  readonly imagePreviewUrl = input<string | null>(null);
-  readonly imageError = input<string | null>(null);
-  readonly iconChosen = output<StandardServiceIcon>();
-  readonly imageChosen = output<File>();
-  readonly imageRemoveRequest = output<void>();
-
-  protected readonly validationText = inject(ValidationTextBehaviour);
+  readonly image = model.required<ServiceImage>();
+  /** The service whose saved image can be deleted; null while adding one. */
+  readonly idService = input<string | null>(null);
+  readonly imageFailed = output<ApiProblem>();
 
   /** Every icon a service can have, as shown in the grid. */
-  protected readonly icons: readonly ServicesImagesIcon<StandardServiceIcon>[] = Object.values(
-    StandardServiceIcon,
-  ).map((value) => ({ value, url: `/assets/images/Services_Standard${value}.png` }));
+  protected readonly icons: readonly ServicesImagesIcon[] = Object.values(StandardServiceIcon).map(
+    (value) => ({ value, url: `/assets/images/Services_Standard${value}.png` }),
+  );
 }

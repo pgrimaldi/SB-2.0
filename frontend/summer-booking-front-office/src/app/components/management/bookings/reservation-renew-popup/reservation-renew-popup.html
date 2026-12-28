@@ -1,0 +1,31 @@
+@let key = 'management.bookings.reservations';
+@let count = idBookings().length;
+<app-confirm-popup
+  [title]="
+    count === 1
+      ? (key + '.renew_popup.one' | translate)
+      : (key + '.renew_popup.many' | translate: { count })
+  "
+  [texts]="key + '.renew_popup' | translate"
+  [pathIcon]="pathIcon()"
+  [(open)]="open"
+  (confirmed)="renew()"
+/>
+<app-page-spinner [isLoading]="isRenewing()" />
+<app-failure-popup
+  [title]="
+    key + ((failureLines().length || count) === 1 ? '.renew_failure.one' : '.renew_failure.many')
+      | translate
+  "
+  [text]="problemMessage() ?? countText()"
+  [lines]="failureLines()"
+  [texts]="key + '.renew_failure' | translate"
+  [pathIcon]="failureIcons"
+  [(open)]="isFailureShown"
+/>
+<app-centered-message-popup
+  [pathIcon]="pathIcon()"
+  [text]="key + (renewedCount() === 1 ? '.renewed.one' : '.renewed.many') | translate"
+  [texts]="key + '.renewed' | translate"
+  [(open)]="isRenewedShown"
+/>
