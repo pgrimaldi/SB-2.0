@@ -69,6 +69,8 @@ export class ReservationAbsencesPopup extends BasePopup implements UnsavedChange
   protected readonly ButtonSize = ButtonSize;
   protected readonly calendarIcon = ['/assets/images/GeneralIcon_Calendar.svg'] as const;
   protected readonly deleteIcon = ['/assets/images/GeneralIcon_Delete.svg'] as const;
+  protected readonly recalculateIcon = ['/assets/images/ReservationDetail_EuroWhite.svg'] as const;
+  protected readonly keepPriceIcon = ['/assets/images/ReservationDetail_EuroOffWhite.svg'] as const;
 
   protected readonly isLoading = this.booking.isActing;
   private readonly error = signal<ApiProblem | null>(null);

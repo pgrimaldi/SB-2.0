@@ -1,6 +1,7 @@
 import { HttpEvent, HttpRequest, HttpResponse } from '@angular/common/http';
 import { Observable, delay, from, of, switchMap } from 'rxjs';
 import { TABLE_PAGE_SIZE_OPTIONS } from '../../../components/shared/ui/tables/table/table';
+import { utcDayStart } from '../../../behaviours/dates/date-periods';
 import { ComboboxItem } from '../../../entities/combobox/combobox-item';
 import {
   AgreementBookingFilter,
@@ -26,6 +27,13 @@ import { DEMO_PROPERTY } from '../properties/properties.mock';
 import { removeCancellationVoucher } from '../vouchers/vouchers.mock';
 
 export type ReservationRow = Omit<ExistingBookingItem, 'isTrashed'> & { propertyId: number };
+
+const DAY = 86_400_000;
+
+/** For a booking always in progress, whatever day it is. */
+function dayFromToday(days: number): string {
+  return new Date(Date.parse(utcDayStart(new Date())) + days * DAY).toISOString();
+}
 
 /**
  * Rows of `booking.reservations` with the customer and agreement names already joined: same
@@ -233,6 +241,16 @@ export const RESERVATIONS: ReservationRow[] = [
     agreementName: null,
     reservationStatus: ReservationStatus.Confirmed,
   },
+  {
+    propertyId: 1,
+    idBooking: '0b6f1c2e-3a4d-4e5f-8a9b-1c2d3e4f5a21',
+    customerName: 'Nora Pervinca',
+    reservationKind: ReservationKind.Spot,
+    dateFrom: dayFromToday(-3),
+    dateTo: dayFromToday(10),
+    agreementName: null,
+    reservationStatus: ReservationStatus.Confirmed,
+  },
 ];
 
 /** Hotels with an agreement with the property: invented names and ids. */
@@ -288,7 +306,6 @@ const FILTER_VALUES: Partial<Record<FilterField, readonly string[]>> = {
   [FilterField.PaymentStatus]: Object.values(PaymentStatusFilter),
 };
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const DAY = 86_400_000;
 
 /**
  * `POST /api/booking/reservations/reservation-list`: one page of the bookings of the property of the token

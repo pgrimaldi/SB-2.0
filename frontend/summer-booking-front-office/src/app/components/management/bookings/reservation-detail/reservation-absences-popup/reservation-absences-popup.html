@@ -83,9 +83,9 @@
         {{ key + '.absences_popup.cancel' | translate }}
       </app-button>
       <app-button
-        [appearance]="ButtonAppearance.Light"
         [size]="ButtonSize.Small"
         [isFullWidth]="true"
+        [pathIcon]="recalculateIcon"
         [isLoading]="isLoading() && recalculates() === true"
         [disabled]="isConfirmDisabled()"
         (clicked)="confirm(true)"
@@ -93,9 +93,9 @@
         {{ key + '.absences_popup.recalculate' | translate }}
       </app-button>
       <app-button
-        [appearance]="ButtonAppearance.Light"
         [size]="ButtonSize.Small"
         [isFullWidth]="true"
+        [pathIcon]="keepPriceIcon"
         [isLoading]="isLoading() && recalculates() === false"
         [disabled]="isConfirmDisabled()"
         (clicked)="confirm(false)"

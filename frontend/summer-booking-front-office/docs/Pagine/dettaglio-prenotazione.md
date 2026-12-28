@@ -281,7 +281,8 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
 - Sotto, i giorni già liberati (`releasedDays` della riga): "Sharing" (`kind` `sharing`) e "Assenze programmate"
   (`absence`), ognuno solo se ha giorni. Il backend dà `sharing` quando in Impostazioni › Sharing è attiva "Imposta
   assenze programmate come Sharing". Un giorno liberato solo per una parte della giornata la mostra sotto la data.
-- I tre bottoni sono tutti in una riga o tutti in colonna (`appRowOrStack`):
+- I tre bottoni sono tutti in una riga o tutti in colonna (`appRowOrStack`); le due conferme sono blu, con l'icona
+  dell'euro la prima e dell'euro barrato la seconda (`ReservationDetail_EuroWhite.svg`, `…_EuroOffWhite.svg`):
   - Annulla chiude, e con giorni scelti chiede prima, come la X;
   - Conferma e ricalcola prezzo toglie i giorni dal prezzo: il backend ricalcola la prenotazione con il listino di oggi;
   - Conferma e non ricalcolare il prezzo lascia il prezzo com'è.
@@ -601,4 +602,5 @@ In `ReservationsService` (`services/api/booking/reservations.service.ts`):
   con valori inventati. La PUT dei mock tiene in memoria la prenotazione salvata e risponde come il backend: 412 con un
   `If-Match` diverso, 409 per una prenotazione cancellata, 400 con i campi non validi, 422 per un contatto nuovo senza
   nome. Check-in e check-out dei mock aggiornano la stessa prenotazione in memoria, con 404 per una prenotazione che non
-  c'è o è nel cestino e 409 per una cancellata.
+  c'è o è nel cestino e 409 per una cancellata. Nora Pervinca è sempre in corso (da tre giorni fa a dieci giorni da
+  oggi), con due postazioni e metà da pagare: serve a provare le azioni che dipendono da oggi, come assenze e ingressi.
