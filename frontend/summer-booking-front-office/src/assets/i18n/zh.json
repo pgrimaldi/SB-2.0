@@ -894,7 +894,6 @@
         "new_booking": "新预订",
         "customer": {
           "title": "客户信息",
-          "edit": "编辑客户",
           "marketing": "营销",
           "full_name": "姓名",
           "phone": "手机",

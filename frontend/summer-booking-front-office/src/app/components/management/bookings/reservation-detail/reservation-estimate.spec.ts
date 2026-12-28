@@ -280,6 +280,37 @@ describe('reservation estimate', () => {
     expect(totalWith(BOOKING, 200, null)).toMatchObject({ total: null, balanceDue: null });
   });
 
+  it('should make the total of the spots left when one is taken away, but not when they have a package', () => {
+    const without = (index: number) =>
+      priceChangeOf(
+        BOOKING,
+        BEFORE,
+        { ...BEFORE, from: day(16), spots: BEFORE.spots.filter((_, item) => item !== index) },
+        BEFORE.spots.map((_, item) => item === index),
+      );
+    const change = without(0);
+    const quotes = [quoteOf([{ kind: QuoteLineKind.Package, spotId: 's2', amount: 125 }], 10)];
+
+    expect(change.requests).toHaveLength(1);
+    expect(change.requests[0]).toMatchObject({
+      from: day(16),
+      discountCode: 'ESTATE',
+      spots: [{ spotId: 's2', manualPrice: 125 }],
+    });
+    // 125 + 15 of services - 10, and 5 of extras.
+    expect(estimatedReservationOf(BOOKING, change, quotes, PACKAGES)).toMatchObject({
+      from: day(16),
+      lines: [BOOKING.lines[1]],
+      amounts: { total: 135, balanceDue: 35 },
+    });
+
+    expect(without(1)).toMatchObject({ requests: [], isUncertain: true });
+    expect(estimatedReservationOf(BOOKING, without(1), null, PACKAGES)).toMatchObject({
+      lines: [BOOKING.lines[0]],
+      amounts: { total: null, balanceDue: null },
+    });
+  });
+
   it('should not be sure of the price when a spot that does not change has a package', () => {
     const isUncertain = (change: Partial<SaveReservationRequest>, before = BEFORE) =>
       priceChangeOf(BOOKING, before, { ...BEFORE, ...change }).isUncertain;

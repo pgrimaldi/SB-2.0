@@ -30,10 +30,12 @@
   height: var(--filled-field-line-height, 1.125rem);
 }
 
+// On the top of the line: on the baseline the icon would make the field taller than the others.
 .filled__icon__select__trigger {
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
+  vertical-align: top;
 }
 
 .filled__icon__select__icon {

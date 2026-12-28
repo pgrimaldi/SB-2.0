@@ -1,5 +1,5 @@
 <main class="reservation__detail">
-  <div class="reservation__detail__toolbar">
+  <div class="reservation__detail__toolbar" appRowOrStack>
     <a
       class="reservation__detail__back"
       [routerLink]="backUrl"
@@ -15,8 +15,12 @@
       <app-readonly-checkbox [checked]="!!reservation()?.checkedOutAt" [hasLabelBefore]="true">
         {{ 'management.bookings.reservation_detail.check_out' | translate }}
       </app-readonly-checkbox>
+    </div>
+    <div class="reservation__detail__buttons">
       <app-button-menu
+        class="reservation__detail__actions"
         [size]="ButtonSize.Small"
+        [isFullWidth]="true"
         [items]="actionItems()"
         [pathIcon]="actionIcons"
         [disabled]="!reservation() || isNew() || isLoading() || isSaving()"
@@ -25,17 +29,18 @@
       >
         {{ 'management.bookings.reservation_detail.actions' | translate }}
       </app-button-menu>
+      <app-button
+        class="reservation__detail__outlined"
+        [appearance]="ButtonAppearance.Light"
+        [size]="ButtonSize.Small"
+        [isFullWidth]="true"
+        [pathIcon]="addIcon"
+        [disabled]="!canCreate()"
+        (clicked)="createReservation()"
+      >
+        {{ 'management.bookings.reservation_detail.new_booking' | translate }}
+      </app-button>
     </div>
-    <app-button
-      class="reservation__detail__outlined"
-      [appearance]="ButtonAppearance.Light"
-      [size]="ButtonSize.Small"
-      [pathIcon]="addIcon"
-      [disabled]="!canCreate()"
-      (clicked)="createReservation()"
-    >
-      {{ 'management.bookings.reservation_detail.new_booking' | translate }}
-    </app-button>
   </div>
 
   @if (errorMessage(); as errorMessage) {
@@ -54,20 +59,24 @@
       <div class="reservation__detail__main">
         <app-reservation-customer-box [form]="detailForm" />
         @for (line of reservation.lines; track line.id) {
-          <app-reservation-spot-box
-            [line]="line"
-            [spot]="detailForm.spots[$index]"
-            [dayPart]="detailForm.dayPart"
-            [moves]="movesByLine().get(line.id ?? '') ?? []"
-            [agreementOptions]="agreementOptions()"
-            [agreementError]="agreementPartners.loadError()"
-            [packageOptions]="packageOptions()"
-            [packageError]="packages.loadError()"
-            [isSpotChoosable]="isNew()"
-            (agreementOpenRequest)="agreementPartners.retry()"
-            (packageOpenRequest)="packages.retry()"
-            (spotChoiceRequest)="isSpotChoiceOpen.set(true)"
-          />
+          @if (!detailForm.spots[$index]().hidden()) {
+            <app-reservation-spot-box
+              [line]="line"
+              [spot]="detailForm.spots[$index]"
+              [dayPart]="detailForm.dayPart"
+              [moves]="movesByLine().get(line.id ?? '') ?? []"
+              [agreementOptions]="agreementOptions()"
+              [agreementError]="agreementPartners.loadError()"
+              [packageOptions]="packageOptions()"
+              [packageError]="packages.loadError()"
+              [isSpotChoosable]="isNew()"
+              [isRemovable]="canRemoveSpots()"
+              (agreementOpenRequest)="agreementPartners.retry()"
+              (packageOpenRequest)="packages.retry()"
+              (spotChoiceRequest)="isSpotChoiceOpen.set(true)"
+              (removeRequest)="removeSpot($index)"
+            />
+          }
         }
         <section class="reservation__detail__box reservation__detail__add">
           <app-section-title

@@ -26,6 +26,9 @@ export interface PriceChange {
   /** What Salva would send without the changes of the form, and with them. */
   before: SaveReservationRequest;
   after: SaveReservationRequest;
+  /** The spots left, in the order of `after.spots`. */
+  lines: readonly ReservationDetailLine[];
+  isSpotRemoved: boolean;
   /**
    * The spots whose price changes with the form: those that change and, with another part of the day
    * or Stagionale, all of them.
@@ -62,26 +65,40 @@ interface PackageSpot {
   priceListId: string;
 }
 
+/** `removed`: which spots of the booking are no longer in `after`. */
 export function priceChangeOf(
-  { id, lines }: Reservation,
+  reservation: Reservation,
   before: SaveReservationRequest,
   after: SaveReservationRequest,
+  removed: readonly boolean[] = [],
 ): PriceChange {
+  const isLeft = (_: unknown, index: number) => !removed[index];
+  const lines = reservation.lines.filter(isLeft);
+  const spotsBefore = before.spots.filter(isLeft);
+  const isSpotRemoved = removed.includes(true);
   const isAllRepriced =
-    id === null || before.dayPart !== after.dayPart || before.seasonal !== after.seasonal;
+    reservation.id === null ||
+    before.dayPart !== after.dayPart ||
+    before.seasonal !== after.seasonal;
   const spots = after.spots.map((spot, index) => ({
     spot,
     line: lines[index],
-    isRepriced: isAllRepriced || comparableJson(spot) !== comparableJson(before.spots[index]),
+    isRepriced: isAllRepriced || comparableJson(spot) !== comparableJson(spotsBefore[index]),
   }));
-  const isRecalculated =
-    spots.some(({ isRepriced }) => isRepriced) ||
-    (before.priceOverride !== null && after.priceOverride === null);
+  const isAnyRepriced = spots.some(({ isRepriced }) => isRepriced);
+  const isUncertain =
+    (isAnyRepriced ||
+      isSpotRemoved ||
+      (before.priceOverride !== null && after.priceOverride === null)) &&
+    spots.some(
+      ({ spot, isRepriced }) =>
+        !isRepriced && (spot.priceListId !== null || spot.agreementPriceListId !== null),
+    );
   const requests = new Map<string, QuoteRequest>();
   let stay: readonly PackageSpot[] = [];
   let repeatedPackages: readonly string[] = [];
   if (
-    spots.some(({ isRepriced }) => isRepriced) &&
+    (isAnyRepriced || (isSpotRemoved && !isUncertain)) &&
     spots.every(({ spot, isRepriced }) => isPriceable(spot, isRepriced))
   ) {
     const byDay = [...spots].sort((one, other) =>
@@ -124,16 +141,13 @@ export function priceChangeOf(
   return {
     before,
     after,
+    lines,
+    isSpotRemoved,
     repriced: spots.map(({ isRepriced }) => isRepriced),
     requests: [...requests.values(), ...stayRequests],
     stay: stay.map(({ index }) => index),
     repeatedPackages,
-    isUncertain:
-      isRecalculated &&
-      spots.some(
-        ({ spot, isRepriced }) =>
-          !isRepriced && (spot.priceListId !== null || spot.agreementPriceListId !== null),
-      ),
+    isUncertain,
   };
 }
 
@@ -147,21 +161,20 @@ export function estimatedReservationOf(
   answers: readonly Quote[] | null,
   packageOptions: readonly SelectOption[],
 ): Reservation {
-  const { before, after, repriced, requests, isUncertain } = priceChange;
+  const { before, after, repriced, requests, isSpotRemoved, isUncertain } = priceChange;
   const { amounts } = reservation;
-  const isRepriced = repriced.includes(true);
-  if (!isRepriced && after.priceOverride === before.priceOverride) {
+  const isPriceChanged = isSpotRemoved || repriced.includes(true);
+  if (!isPriceChanged && after.priceOverride === before.priceOverride) {
     return reservation;
   }
   const quotes = answers && stretchQuotesOf(priceChange, answers);
-  const lines = reservation.lines.map((line, index) =>
+  const lines = priceChange.lines.map((line, index) =>
     repriced[index]
       ? estimatedLineOf(line, after.spots[index], requests, quotes, packageOptions)
       : line,
   );
   const total =
-    after.priceOverride ??
-    (isUncertain ? null : computedTotalOf(reservation, after, repriced, quotes));
+    after.priceOverride ?? (isUncertain ? null : computedTotalOf(reservation, priceChange, quotes));
   const isStillToFill = reservation.id === null && total === null && !requests.length;
   const extras = sumOf(reservation.extras);
   const fullTotal = total === null ? null : cents(total + extras) / 100;
@@ -324,14 +337,13 @@ function estimatedLineOf(
  * surcharge. The services and the additionals out of the price list are not in the quotes.
  */
 function computedTotalOf(
-  { amounts, lines, services }: Reservation,
-  { manualDiscount, surcharge }: SaveReservationRequest,
-  repriced: readonly boolean[],
+  { amounts, services }: Reservation,
+  { after: { manualDiscount, surcharge }, lines, repriced, isSpotRemoved }: PriceChange,
   quotes: readonly Quote[] | null,
 ): number | null {
   let subtotal = amounts?.subtotal ?? 0;
   let codeDiscount = amounts?.codeDiscount ?? 0;
-  if (repriced.includes(true)) {
+  if (isSpotRemoved || repriced.includes(true)) {
     if (!quotes?.length) {
       return null;
     }

@@ -32,6 +32,7 @@ export class ButtonMenu {
   readonly items = input.required<readonly ButtonMenuItem[]>();
   readonly appearance = input(ButtonAppearance.Primary);
   readonly size = input(ButtonSize.Medium);
+  readonly isFullWidth = input(false);
   readonly disabled = input(false);
   /** The spinner in the button while the chosen action runs: the menu does not open meanwhile. */
   readonly isLoading = input(false);

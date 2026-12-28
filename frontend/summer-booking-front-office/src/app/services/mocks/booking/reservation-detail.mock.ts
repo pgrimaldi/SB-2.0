@@ -703,6 +703,19 @@ export const quoteMock = (request: HttpRequest<unknown>): Observable<HttpEvent<u
   return of(new HttpResponse({ status: 200, url: request.url, body })).pipe(delay(300));
 };
 
+/** The lines of the spots of the request, in its order: the others are taken away from the booking. */
+function linesLeftOf(
+  lines: readonly ReservationDetailLine[],
+  { spots }: SaveReservationRequest,
+): ReservationDetailLine[] {
+  const left = [...lines];
+  return spots.flatMap((spot) => {
+    const same = left.filter(({ spotId }) => spotId === spot.spotId);
+    const line = same.find(({ from, to }) => from === spot.from && to === spot.to) ?? same.at(0);
+    return line ? left.splice(left.indexOf(line), 1) : [];
+  });
+}
+
 /** The first spot without a package that changes: the price agreed for it stays only while it is the same. */
 function lineWithoutPackageOf(
   current: Reservation,
@@ -867,17 +880,18 @@ export const saveReservationMock = (
   if (!row || trashedBookings.has(idReservation)) {
     return problem(request, 404, ApiErrorCode.BookingReservationNotFound);
   }
-  const current = currentReservationOf(row);
-  if (current.status === ReservationStatus.Cancelled) {
+  const read = currentReservationOf(row);
+  if (read.status === ReservationStatus.Cancelled) {
     return problem(request, 409, ApiErrorCode.BookingReservationCancelled);
   }
   const expected = ifMatchOf(request.headers);
-  if (expected !== null && expected !== String(current.version)) {
+  if (expected !== null && expected !== String(read.version)) {
     return problem(request, 412, ApiErrorCode.BookingVersionConflict, {
-      args: { version: current.version ?? 0 },
+      args: { version: read.version ?? 0 },
     });
   }
   const body = request.body as SaveReservationRequest;
+  const current = { ...read, lines: linesLeftOf(read.lines, body) };
   const errors = saveErrorsOf(body);
   if (errors.length) {
     return problem(request, 400, ApiErrorCode.ValidationFailed, { errors });

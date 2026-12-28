@@ -3224,6 +3224,9 @@ stata letta con solo il nuovo `discountCode` (il `value` di `discount-code-combo
 La chiama anche Aggiungi del popup "Aggiungi incremento manuale": la prenotazione come era stata letta con solo il nuovo
 `surcharge` (`label` com'era letta, `null` con il valore 0); serve anche `bookings.pricing`.
 
+`spots` ha le postazioni che restano: quelle che mancano il backend le toglie dalla prenotazione. La pagina ne lascia
+sempre almeno una.
+
 `guests` è sempre la lista intera: gli ospiti con `id` sono quelli letti, quelli con `id` null sono nuovi, quelli che
 mancano si tolgono. Gli oggetti sono chiesti al backend (`Dettaglio prenotazione - Frontend requests.md`, sezione 16):
 oggi accetta solo i nomi, quindi il salvataggio con almeno un ospite dà errore.

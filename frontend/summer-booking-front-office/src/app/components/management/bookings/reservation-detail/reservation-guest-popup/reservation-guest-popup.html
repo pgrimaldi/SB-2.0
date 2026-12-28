@@ -12,27 +12,25 @@
         [formField]="guestForm.fullName"
         [error]="fullNameError()"
       />
-      <div class="reservation__guest__popup__phone">
-        <app-filled-icon-select
-          class="reservation__guest__popup__prefix"
-          [label]="key + '.customer.phone_prefix' | translate"
-          [options]="prefixOptions()"
-          [value]="phoneCountry()"
-          (valueChange)="$event && setPhoneCountry($event)"
-        />
-        <app-filled-text-field
-          autocomplete="off"
-          [label]="key + '.customer.phone' | translate"
-          [isPhoneField]="true"
-          [formField]="guestForm.phone"
-          [error]="phoneError()"
-        />
-      </div>
       <app-filled-text-field
         autocomplete="off"
         [label]="key + '.customer.email' | translate"
         [formField]="guestForm.email"
         [error]="emailError()"
+      />
+      <app-filled-icon-select
+        class="reservation__guest__popup__prefix"
+        [label]="key + '.customer.phone_prefix' | translate"
+        [options]="prefixOptions()"
+        [value]="phoneCountry()"
+        (valueChange)="$event && setPhoneCountry($event)"
+      />
+      <app-filled-text-field
+        autocomplete="off"
+        [label]="key + '.customer.phone' | translate"
+        [isPhoneField]="true"
+        [formField]="guestForm.phone"
+        [error]="phoneError()"
       />
       <app-button
         class="reservation__guest__popup__confirm"

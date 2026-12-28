@@ -3,13 +3,6 @@
     [text]="'management.bookings.reservation_detail.customer.title' | translate"
     [pathIcon]="customerIcon"
   >
-    <app-icon-button
-      appSectionTitleAside
-      class="reservation__customer__edit"
-      [pathIcon]="editIcon"
-      [disabled]="true"
-      [label]="'management.bookings.reservation_detail.customer.edit' | translate"
-    />
     <app-checkbox [formField]="form().hasMarketingConsent" [hasLabelBefore]="true">
       {{ 'management.bookings.reservation_detail.customer.marketing' | translate }}
     </app-checkbox>

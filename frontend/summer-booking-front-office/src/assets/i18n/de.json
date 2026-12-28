@@ -894,7 +894,6 @@
         "new_booking": "Neue Buchung",
         "customer": {
           "title": "Kundendaten",
-          "edit": "Kunde bearbeiten",
           "marketing": "Marketing",
           "full_name": "Vor- und Nachname",
           "phone": "Handy",
@@ -948,9 +947,9 @@
         },
         "add": {
           "title": "Hinzufügen",
-          "bar_services": "Barleistungen",
+          "bar_services": "Von der Bar",
           "services": "Leistungen",
-          "hourly_services": "Stundenleistungen"
+          "hourly_services": "Pro Stunde"
         },
         "note": "Notizen",
         "summary": {
@@ -1014,7 +1013,7 @@
           "edit_entry": "Bewegung bearbeiten",
           "no_entries": "Keine Bewegungen",
           "add_extra": "Extra hinzufügen",
-          "add_deposit": "Anzahlung hinzufügen",
+          "add_deposit": "Neue Anzahlung",
           "receipts": "Ausgestellte Belege",
           "date": "Datum",
           "time": "Uhrzeit",
@@ -1048,7 +1047,7 @@
         "all_entrances": "Alle ansehen →",
         "attach_file": "Datei anhängen",
         "card": "Karte →",
-        "leave": "Ohne Speichern verlassen",
+        "leave": "Verlassen",
         "back_to_map": "Zurück zur Karte",
         "save": "Speichern",
         "save_and_leave": "Speichern und verlassen",

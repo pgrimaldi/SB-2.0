@@ -894,7 +894,6 @@
         "new_booking": "New booking",
         "customer": {
           "title": "Customer information",
-          "edit": "Edit customer",
           "marketing": "Marketing",
           "full_name": "Full name",
           "phone": "Mobile",
@@ -950,7 +949,7 @@
           "title": "Add",
           "bar_services": "Bar services",
           "services": "Services",
-          "hourly_services": "Hourly services"
+          "hourly_services": "Hourly"
         },
         "note": "Notes",
         "summary": {
@@ -1048,7 +1047,7 @@
         "all_entrances": "See all →",
         "attach_file": "Attach file",
         "card": "Card →",
-        "leave": "Leave without saving",
+        "leave": "Leave",
         "back_to_map": "Back to map",
         "save": "Save",
         "save_and_leave": "Save and leave",

@@ -76,8 +76,11 @@
 
 .reservation__spot__link {
   --button-padding: 0;
+  --button-height: auto;
+  --button-white-space: normal;
 
   align-self: flex-start;
+  min-height: 1.75rem;
 }
 
 // Name, quantity and days of an article added to the package.
@@ -132,5 +135,12 @@
 
   .reservation__spot__move {
     grid-template-columns: minmax(0, 1fr) auto;
+  }
+}
+
+// The narrowest phones: no room beside the text of the actions.
+@media (width < 22.5rem) {
+  .reservation__spot__actions {
+    --button-padding: 0;
   }
 }

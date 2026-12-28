@@ -894,7 +894,6 @@
         "new_booking": "Nueva reserva",
         "customer": {
           "title": "Información del cliente",
-          "edit": "Editar cliente",
           "marketing": "Marketing",
           "full_name": "Nombre y apellidos",
           "phone": "Móvil",
@@ -932,7 +931,7 @@
           "additionals": "Artículos/servicios adicionales",
           "some_days": "Elegir solo algunos días",
           "add_spot": "Añadir puesto",
-          "add_absences": "Añadir ausencias programadas",
+          "add_absences": "Ausencias programadas",
           "repeat": "Reserva repetida",
           "move": "Mover reserva",
           "moves": "Cambios realizados",
@@ -948,9 +947,9 @@
         },
         "add": {
           "title": "Añadir",
-          "bar_services": "Servicios de bar",
+          "bar_services": "Bar",
           "services": "Servicios",
-          "hourly_services": "Servicios por horas"
+          "hourly_services": "Por horas"
         },
         "note": "Notas",
         "summary": {

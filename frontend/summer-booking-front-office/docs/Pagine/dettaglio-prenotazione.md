@@ -22,12 +22,13 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
 - La pagina si apre sempre in modifica, da qualunque pagina si arrivi: campi, caselle, interruttori, tendine e icone del
   cliente sono attivi, tranne Check-in e Check-out (sempre in sola lettura) e i giorni degli articoli aggiuntivi (non
   c'è ancora un calendario a più giorni). I bottoni che aprono popup o chiamano API che la pagina non ha ancora
-  (matita del cliente, cestini delle postazioni, Aggiungi …, Allega file, Tessera, Aggiungi extra e acconto, i link)
-  restano spenti, tranne "Aggiungi ospiti". L'header del gestionale resta com'è.
-- In alto: la freccia, Check-in e Check-out, "Cosa vuoi fare?" (wrapper `app-button-menu`, un menu a tendina) e
-  "Nuova prenotazione". Le due caselle (`app-readonly-checkbox`) sono sempre in sola lettura, ma con l'aspetto di
-  quelle attive (bianche, spunta blu): il clic non le cambia. Mostrano `checkedInAt` e `checkedOutAt` del backend,
-  non sono nel form e cambiano solo con Check-In e Check-Out di "Cosa vuoi fare?".
+  (cestino degli "Spostamenti effettuati", Aggiungi …, Allega file, Tessera, Aggiungi extra e acconto, i link) restano
+  spenti, tranne "Aggiungi ospiti". L'header del gestionale resta com'è.
+- In alto: la freccia, Check-in e Check-out, "Cosa vuoi fare?" (wrapper `app-button-menu`, un menu a tendina) e "Nuova
+  prenotazione". Quando non stanno tutti in una riga (`appRowOrStack`) i due bottoni vanno sotto, larghi uguali:
+  affiancati, o uno per riga sul telefono. Le due caselle (`app-readonly-checkbox`) sono sempre in sola lettura, ma con
+  l'aspetto di quelle attive (bianche, spunta blu): il clic non le cambia. Mostrano `checkedInAt` e `checkedOutAt` del
+  backend, non sono nel form e cambiano solo con Check-In e Check-Out di "Cosa vuoi fare?".
 - Le voci di "Cosa vuoi fare?", in ordine (enum `ReservationDetailAction`, testi `actions_menu`): Check-In,
   Check-Out, Segnala ingresso, Vedi codice prenotazione, Invia riepilogo prenotazione, Invia pagamento, Dividi conto,
   Applica codice sconto, Applica sconto, Aggiungi incremento, Stampa, Storico, Rinnova prenotazione, Cancella
@@ -42,17 +43,17 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
   qualcosa da pagare (`amounts.balanceDue`) e per le prenotazioni non annullate né nel cestino. Invia riepilogo
   prenotazione e Stampa sono attive per le prenotazioni non annullate né nel cestino.
 - Colonna di sinistra:
-  - Informazioni cliente (`app-reservation-customer-box`): matita, Marketing (spuntata solo con `marketingConsent`
+  - Informazioni cliente (`app-reservation-customer-box`): Marketing (spuntata solo con `marketingConsent`
     `granted`), Nome e cognome, Cellulare (prefisso e numero), Email; Utente generico (acceso senza `customer`),
     Giornaliero (non stagionale e con tutte le postazioni, `lines`, nello stesso giorno; servizi e tavoli non contano,
     come sulla Mappa), Stagionale (`isSeasonal`, uno per prenotazione); "Aggiungi ospiti" e "Scheda cliente"; la
-    lista degli ospiti (vedi Ospiti).
-  - Un riquadro per postazione (`app-reservation-spot-box`): "Postazione …" con il cestino; date, giorni, parte del
-    giorno e "Configura postazioni diverse per periodo stagionale"; Convenzioni (gli hotel di
-    `agreement-partner-combobox`) e Voucher; Pacchetto (vedi Pacchetto); gli articoli aggiuntivi della postazione con
-    quantità e giorni; Aggiungi postazione, Aggiungi assenze programmate,
-    Prenotazione ripetuta e Sposta prenotazione; "Spostamenti effettuati" (i `moves` che arrivano su quella
-    postazione nei suoi giorni) con il cestino.
+    lista degli ospiti (vedi Ospiti). I campi stanno in una riga; se il riquadro è più stretto di 42rem sono due righe,
+    come nel popup degli ospiti: Nome e cognome ed Email, sotto Prefisso e Cellulare. Sul telefono uno per riga.
+  - Un riquadro per postazione (`app-reservation-spot-box`): "Postazione …" con il cestino (vedi Togliere una
+    postazione); date, giorni, parte del giorno e "Configura postazioni diverse per periodo stagionale"; Convenzioni
+    (gli hotel di `agreement-partner-combobox`) e Voucher; Pacchetto (vedi Pacchetto); gli articoli aggiuntivi della
+    postazione con quantità e giorni; Aggiungi postazione, Aggiungi assenze programmate, Prenotazione ripetuta e Sposta
+    prenotazione; "Spostamenti effettuati" (i `moves` che arrivano su quella postazione nei suoi giorni) con il cestino.
   - Aggiungi (Servizi bar, Servizi, Servizi orari) e Note.
 - Colonna di destra (18rem):
   - Riepilogo (`app-reservation-summary`): Totale giorni; una scheda per postazione (Dal, al, giorni, Convenzione,
@@ -138,9 +139,10 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
 
 ## Ospiti
 
-- "Aggiungi ospiti" apre `app-reservation-guest-popup`: Nome e cognome (obbligatorio, al massimo 160 caratteri),
-  Cellulare con il prefisso ed Email, con gli stessi controlli del cliente. Aggiungi mette l'ospite nella lista e chiude
-  il popup; la X con qualcosa di scritto chiede prima di perderlo.
+- "Aggiungi ospiti" apre `app-reservation-guest-popup` (32rem): sopra Nome e cognome (obbligatorio, al massimo 160
+  caratteri) ed Email, sotto Prefisso e Cellulare, con gli stessi controlli del cliente, e in fondo a destra il bottone.
+  Sotto 30rem ogni campo ha la sua riga, solo il Prefisso resta accanto al Cellulare. Aggiungi mette l'ospite nella
+  lista e chiude il popup; la X con qualcosa di scritto chiede prima di perderlo.
 - Con almeno un ospite, sotto il bottone c'è quanti sono ("1 ospite aggiunto") e sotto il cliente la lista "Ospiti
   aggiunti" con nome, cellulare ed email. La matita riapre il popup con i dati dell'ospite ("Modifica ospite",
   Conferma), il cestino lo toglie dalla lista. Sotto 48rem i tre dati stanno uno sotto l'altro.
@@ -151,6 +153,19 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
 - Il backend oggi tiene solo i nomi degli ospiti. Gli oggetti con cellulare ed email (`ReservationGuest`) sono chiesti
   nella sezione 16 di `Dettaglio prenotazione - Frontend requests.md`. La lettura accetta anche i nomi soli (`guestOf`
   in `reservations.service.ts`); il salvataggio con almeno un ospite funziona solo con i mock.
+
+## Togliere una postazione
+
+- Il cestino di "Postazione …" toglie il riquadro dalla pagina e la postazione dal Riepilogo, con date, giorni e prezzo
+  di quelle rimaste (vedi Prezzo stimato). È una modifica non salvata: per questo non chiede conferma.
+- La postazione si toglie davvero solo con Salva, che non la manda più in `spots`: il backend la libera e toglie i suoi
+  articoli aggiuntivi. Servizi e tavoli restano. Quanto pagato in più non viene rimborsato: "Resta da pagare" va sotto
+  zero.
+- Nel form resta al suo posto con `isRemoved` (`ReservationSpotDraft`), perché `spots` segue l'ordine di `lines`; il suo
+  campo è nascosto (`hidden`), quindi i suoi errori non bloccano Salva. Le azioni di "Cosa vuoi fare?" lavorano sulla
+  prenotazione salvata, che ha ancora la postazione.
+- Con una sola postazione rimasta il cestino è spento: per togliere anche quella c'è Cancella prenotazione. È spento
+  anche quando lo sono i campi della pagina.
 
 ## Pacchetto
 
@@ -170,16 +185,16 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
 ## Prezzo stimato
 
 - Quando cambia qualcosa che conta per il prezzo (pacchetto, giorni, parte del giorno, Stagionale, convenzione, voucher,
-  quantità degli aggiuntivi), il Riepilogo mostra il prezzo nuovo prima di Salva: lo chiede al backend con il
-  preventivo, `POST /api/catalog/quotes`, che non salva niente. Vale anche per la nuova prenotazione.
+  quantità degli aggiuntivi, una postazione tolta), il Riepilogo mostra il prezzo nuovo prima di Salva: lo chiede al
+  backend con il preventivo, `POST /api/catalog/quotes`, che non salva niente. Vale anche per la nuova prenotazione.
 - Parte 400 ms dopo l'ultima modifica (`QUOTE_DEBOUNCE`). Finché arriva la risposta i prezzi sono «—» con lo spinner;
   poi nella scheda dei totali, sopra Saldo finale, c'è "Prezzo stimato". Con Salva la scritta va via e valgono gli
   importi della risposta.
 - Un errore del preventivo compare in rosso nello stesso posto, con i prezzi «—». Salva resta acceso.
 - Il prezzo si mostra solo quando è di sicuro quello che farebbe Salva. Negli altri casi i prezzi sono «—» con la
   scritta "Il prezzo si vede dopo Salva":
-  - una postazione con un pacchetto non cambia mentre ne cambia un'altra (`isUncertain`): il backend al salvataggio
-    ricalcola con il listino di oggi anche quella, tranne le righe importate con il prezzo concordato
+  - una postazione con un pacchetto non cambia mentre ne cambia o se ne toglie un'altra (`isUncertain`): il backend al
+    salvataggio ricalcola con il listino di oggi anche quella, tranne le righe importate con il prezzo concordato
     (`is_price_locked`), e la lettura non dice quali sono. Vale lo stesso togliendo il Prezzo applicato;
   - la stessa postazione è prenotata in più periodi separati con un pacchetto cumulativo (`repeatedPackages`; lo dice
     `get-package`);

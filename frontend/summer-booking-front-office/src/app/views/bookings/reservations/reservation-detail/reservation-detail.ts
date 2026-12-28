@@ -18,6 +18,7 @@ import {
   applyWhen,
   disabled,
   form,
+  hidden,
   max,
   metadata,
   min,
@@ -102,6 +103,7 @@ import {
   phoneNumber,
   requiredText,
 } from '../../../../components/shared/forms/validators';
+import { RowOrStack } from '../../../../components/shared/layout/row-or-stack/row-or-stack';
 import {
   Button,
   ButtonAppearance,
@@ -324,6 +326,7 @@ function isolated(text: string): string {
     ReservationSpotBox,
     ReservationSummary,
     RouterLink,
+    RowOrStack,
     SectionTitle,
     SpotHistoryPopup,
     TranslatePipe,
@@ -643,6 +646,7 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
     emailAddress(path.email);
     metadata(path.email, MAX_LENGTH, () => MAX_EMAIL_LENGTH);
     applyEach(path.spots, (spot) => {
+      hidden(spot, { when: ({ value }) => value().isRemoved });
       required(spot.from);
       required(spot.to);
       applyEach(spot.additionalQuantities, (quantity) => {
@@ -677,6 +681,10 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
       !this.isSaving() &&
       !this.isActing(),
   );
+  /** The last spot stays: without it the booking is to cancel. */
+  protected readonly canRemoveSpots = computed(
+    () => this.draft().spots.filter(({ isRemoved }) => !isRemoved).length > 1,
+  );
   /** The spot of a new booking is chosen on the map, among those free in its days. */
   protected readonly isSpotChoiceOpen = signal(false);
   protected readonly newSpotIds = computed(() =>
@@ -689,12 +697,14 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
   });
   private readonly priceChange = computed(() => {
     const reservation = this.reservation();
+    const draft = this.draft();
     return (
       reservation &&
       priceChangeOf(
         reservation,
         this.requestOf(reservation, draftOf(reservation)),
-        this.requestOf(reservation, this.draft()),
+        this.requestOf(reservation, draft),
+        draft.spots.map(({ isRemoved }) => isRemoved),
       )
     );
   });
@@ -1104,6 +1114,16 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
     }));
   }
 
+  /** Only Salva takes the spot away from the booking. */
+  protected removeSpot(removed: number): void {
+    this.draft.update((draft) => ({
+      ...draft,
+      spots: draft.spots.map((spot, index) =>
+        index === removed ? { ...spot, isRemoved: true } : spot,
+      ),
+    }));
+  }
+
   /** Another booking takes the place of this one, which asks first about the changes not saved. */
   protected openReservation(idReservation: string): void {
     this.isHistoryShown.set(false);
@@ -1459,7 +1479,9 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
     reservation: Reservation,
     draft: ReservationDetailDraft,
   ): SaveReservationRequest {
-    const spots = reservation.lines.map((line, index) => spotInputOf(line, draft.spots[index]));
+    const spots = reservation.lines.flatMap((line, index) =>
+      draft.spots[index].isRemoved ? [] : spotInputOf(line, draft.spots[index]),
+    );
     const days = spots
       .flatMap(({ from, to }) => [from, to])
       .filter((day): day is string => day !== null)
@@ -1562,6 +1584,7 @@ function draftOf(reservation: Reservation): ReservationDetailDraft {
       agreementPartnerId: line.agreementPartnerId ?? NO_AGREEMENT,
       hasVoucher: line.voucherPriceListId !== null,
       additionalQuantities: line.additionals.map(({ quantity }) => quantity),
+      isRemoved: false,
     })),
     customerTags: [...reservation.customerTags],
     priceOverride: amounts?.priceOverride ?? null,

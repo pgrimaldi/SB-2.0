@@ -401,7 +401,7 @@ describe('ReservationDetail', () => {
   });
 
   const newButton = (element: HTMLElement) =>
-    element.querySelector<HTMLButtonElement>('.reservation__detail__toolbar > app-button button')!;
+    element.querySelector<HTMLButtonElement>('.reservation__detail__buttons > app-button button')!;
   const customerOf = (element: HTMLElement) =>
     [
       ...element.querySelectorAll<HTMLInputElement>(
@@ -555,19 +555,19 @@ describe('ReservationDetail', () => {
     await press(add);
     expect(confirm().disabled).toBe(true);
     await type(0, ' Sara Blu ');
-    await type(2, 'sara');
+    await type(1, 'sara');
     expect(confirm().disabled).toBe(true);
-    await type(2, '');
+    await type(1, '');
     await press(confirm());
     expect(fields()).toHaveLength(0);
 
     await press(guests()[0]);
     expect([...fields()].map(({ value }) => value)).toEqual([
       'Luca Neri',
-      '3405550101',
       'luca@example.com',
+      '3405550101',
     ]);
-    await type(1, '3405550102');
+    await type(2, '3405550102');
     await press(confirm());
     await press(add);
     await type(0, 'Da togliere');
@@ -583,6 +583,35 @@ describe('ReservationDetail', () => {
           { ...new ReservationGuest(), fullName: 'Sara Blu' },
         ],
       }),
+      3,
+    );
+  });
+
+  it('should take a spot away from the booking only with Salva, and never the last one', async () => {
+    const [line] = BOOKING.lines;
+    const from = '2026-07-16T00:00:00.000Z';
+    const { harness, element, saveButtons, saveReservation } = await setup({
+      answer: of({ ...BOOKING, lines: [line, { ...line, id: 'l2', spotId: 's2', from }] }),
+    });
+    const bins = () => [
+      ...element.querySelectorAll<HTMLButtonElement>(
+        '.reservation__spot__header app-icon-button button',
+      ),
+    ];
+    expect(bins().map(({ disabled }) => disabled)).toEqual([false, false]);
+
+    bins()[0].click();
+    await harness.fixture.whenStable();
+    expect(bins().map(({ disabled }) => disabled)).toEqual([true]);
+    expect(element.querySelectorAll('.reservation__summary__dates')).toHaveLength(1);
+    expect(harness.routeDebugElement!.componentInstance.hasUnsavedChanges()).toBe(true);
+    expect(saveReservation).not.toHaveBeenCalled();
+
+    saveButtons()[1].click();
+    await harness.fixture.whenStable();
+    expect(saveReservation).toHaveBeenCalledExactlyOnceWith(
+      ID_RESERVATION,
+      expect.objectContaining({ from, to: TO, spots: [expect.objectContaining({ spotId: 's2' })] }),
       3,
     );
   });

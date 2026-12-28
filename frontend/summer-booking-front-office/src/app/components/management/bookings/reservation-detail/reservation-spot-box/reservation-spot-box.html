@@ -17,8 +17,9 @@
     <app-icon-button
       class="reservation__spot__icon__button"
       [pathIcon]="deleteIcon"
-      [disabled]="true"
+      [disabled]="!isRemovable() || spot()().disabled()"
       [label]="'management.bookings.reservation_detail.spot.delete' | translate"
+      (click)="removeRequest.emit()"
     />
   </div>
 

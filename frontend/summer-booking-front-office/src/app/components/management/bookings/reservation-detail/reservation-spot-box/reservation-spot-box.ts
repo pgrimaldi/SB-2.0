@@ -72,6 +72,9 @@ export class ReservationSpotBox {
   /** A booking not saved yet: its spot is chosen on the map. */
   readonly isSpotChoosable = input(false);
   readonly spotChoiceRequest = output<void>();
+  /** Not the only spot left: a booking keeps at least one. */
+  readonly isRemovable = input(false);
+  readonly removeRequest = output<void>();
 
   private readonly dateLanguage = inject(DateLanguageBehaviour);
   private readonly translateService = inject(TranslateService);

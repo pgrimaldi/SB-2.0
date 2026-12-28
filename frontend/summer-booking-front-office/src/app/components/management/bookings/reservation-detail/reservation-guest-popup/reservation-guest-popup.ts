@@ -118,7 +118,7 @@ export class ReservationGuestPopup extends BasePopup implements UnsavedChanges, 
 
   protected dialogConfig(): MatDialogConfig {
     return {
-      width: 'min(64rem, 90vw)',
+      width: 'min(32rem, 90vw)',
       maxWidth: 'none',
       panelClass: 'reservation__guest__popup__panel',
       disableClose: true,

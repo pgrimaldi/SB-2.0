@@ -894,7 +894,6 @@
         "new_booking": "Nuova prenotazione",
         "customer": {
           "title": "Informazioni cliente",
-          "edit": "Modifica cliente",
           "marketing": "Marketing",
           "full_name": "Nome e cognome",
           "phone": "Cellulare",

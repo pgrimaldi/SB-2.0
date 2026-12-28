@@ -894,7 +894,6 @@
         "new_booking": "Nouvelle réservation",
         "customer": {
           "title": "Informations client",
-          "edit": "Modifier le client",
           "marketing": "Marketing",
           "full_name": "Nom et prénom",
           "phone": "Portable",
@@ -932,7 +931,7 @@
           "additionals": "Articles/services supplémentaires",
           "some_days": "Choisir seulement certains jours",
           "add_spot": "Ajouter un emplacement",
-          "add_absences": "Ajouter des absences prévues",
+          "add_absences": "Absences prévues",
           "repeat": "Réservation répétée",
           "move": "Déplacer la réservation",
           "moves": "Déplacements effectués",
@@ -950,7 +949,7 @@
           "title": "Ajouter",
           "bar_services": "Services bar",
           "services": "Services",
-          "hourly_services": "Services horaires"
+          "hourly_services": "À l'heure"
         },
         "note": "Notes",
         "summary": {
@@ -1014,7 +1013,7 @@
           "edit_entry": "Modifier le mouvement",
           "no_entries": "Aucun mouvement",
           "add_extra": "Ajouter un extra",
-          "add_deposit": "Ajouter un acompte",
+          "add_deposit": "Nouvel acompte",
           "receipts": "Tickets émis",
           "date": "Date",
           "time": "Heure",
@@ -1048,7 +1047,7 @@
         "all_entrances": "Voir tout →",
         "attach_file": "Joindre un fichier",
         "card": "Carte →",
-        "leave": "Quitter sans enregistrer",
+        "leave": "Quitter",
         "back_to_map": "Retour à la carte",
         "save": "Enregistrer",
         "save_and_leave": "Enregistrer et quitter",

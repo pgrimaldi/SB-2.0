@@ -2,6 +2,7 @@
 
 :host {
   display: block;
+  container-type: inline-size;
 }
 
 .reservation__customer {
@@ -103,6 +104,28 @@
 .reservation__customer__guests__error {
   margin: 0;
   color: var(--color__layout__error);
+}
+
+// Where the number would not fit beside its prefix: name and email, under them prefix and mobile.
+@media (width >= 48rem) {
+  @container (width < 42rem) {
+    .reservation__customer__fields {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .reservation__customer__phone {
+      display: contents;
+
+      & > * {
+        grid-row: 2;
+      }
+    }
+
+    .reservation__customer__prefix {
+      width: auto;
+      margin-inline-end: 0;
+    }
+  }
 }
 
 @media (width < 48rem) {

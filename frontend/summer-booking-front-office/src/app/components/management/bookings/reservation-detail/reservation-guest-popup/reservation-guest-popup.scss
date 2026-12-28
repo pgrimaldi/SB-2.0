@@ -14,44 +14,25 @@
   text-align: center;
 }
 
-// The three fields and the button in a row, one per row on narrow screens.
+// Name and email, under them prefix and mobile, then the button at the end.
 .reservation__guest__popup__fields {
   display: grid;
-  grid-template-columns: 3fr 4fr 3fr max-content;
-  gap: 1rem;
-
-  & > * {
-    min-width: 0;
-  }
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.125rem 1rem;
 }
 
-.reservation__guest__popup__phone {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.5rem;
-
-  app-filled-text-field {
-    min-width: 0;
-    flex: 1;
-  }
-}
-
-.reservation__guest__popup__prefix {
-  width: 7rem;
-  flex: none;
-}
-
-// Beside the fields, below the line of their labels.
 .reservation__guest__popup__confirm {
-  margin-top: 1.5625rem;
+  grid-column: 2;
+  margin-top: 0.5rem;
 }
 
-@media (width < 60rem) {
+// On phones one per row, only the prefix stays beside the mobile.
+@media (width < 30rem) {
   .reservation__guest__popup__fields {
-    grid-template-columns: minmax(0, 1fr);
-  }
+    grid-template-columns: 7rem minmax(0, 1fr);
 
-  .reservation__guest__popup__confirm {
-    margin-top: 0;
+    & > :not(.reservation__guest__popup__prefix, .reservation__guest__popup__prefix + *) {
+      grid-column: 1 / -1;
+    }
   }
 }

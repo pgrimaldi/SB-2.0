@@ -16,14 +16,54 @@
 .reservation__detail__checks,
 .reservation__detail__links {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem 1.5rem;
 }
 
-.reservation__detail__toolbar,
 .reservation__detail__links {
+  flex-wrap: wrap;
   justify-content: space-between;
+}
+
+// One row, the two boxes and "Cosa vuoi fare?" in the middle. When it does not fit (`appRowOrStack`)
+// the two buttons go under the rest, as wide as each other: side by side or one per row.
+.reservation__detail__toolbar {
+  &:not([data-stacked]) {
+    white-space: nowrap;
+
+    & > * {
+      flex: none;
+    }
+
+    .reservation__detail__buttons {
+      display: contents;
+
+      & > * {
+        flex: none;
+        width: auto;
+      }
+    }
+
+    .reservation__detail__checks {
+      margin-inline-start: auto;
+    }
+
+    .reservation__detail__actions {
+      margin-inline-end: auto;
+    }
+  }
+
+  &[data-stacked],
+  &[data-stacked] .reservation__detail__checks {
+    flex-wrap: wrap;
+  }
+
+  &[data-stacked] .reservation__detail__buttons {
+    display: grid;
+    flex: 1 0 100%;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    gap: 0.75rem;
+  }
 }
 
 .reservation__detail__back {
