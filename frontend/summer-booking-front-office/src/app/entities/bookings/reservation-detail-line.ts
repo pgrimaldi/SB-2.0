@@ -27,4 +27,6 @@ export class ReservationDetailLine {
   additionals: ReservationDetailAdditional[] = [];
   enteredToday: boolean | null = null;
   releasedDays: ReleasedDay[] = [];
+  /** The days from today that the check-out has freed, without the released ones. */
+  freedDates: string[] = [];
 }

@@ -28,6 +28,11 @@ let settings: SharingSaveInformationRequest = {
   cardTopUpAmount: 0,
 };
 
+/** The scheduled absences are put on sale as Sharing. */
+export function areAbsencesSharing(): boolean {
+  return settings.isEnabled && settings.absencesAsSharing;
+}
+
 /**
  * `GET /api/booking/sharing/settings`: the sharing settings of the property and their version. 401
  * without a valid access token.

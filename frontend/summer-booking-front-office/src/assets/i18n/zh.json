@@ -151,6 +151,10 @@
       "renewal_package_missing": "一个或多个预订的套餐已不在价目表中。",
       "line_not_found": "该位置已不属于此预订。",
       "day_not_in_reservation": "该日期不在预订的日期范围内。",
+      "day_not_releasable": "已过去或已空闲的日期无法释放。",
+      "day_already_released": "{day, date, medium} 已经释放。",
+      "offer_not_found": "该日期已不在释放的日期中。",
+      "offer_already_taken": "{day, date, medium} 已被其他客户预订。",
       "customer_not_found": "该客户已不存在。",
       "customer_blacklisted": "该客户在黑名单中。",
       "customer_name_required": "请输入客户姓名。",
@@ -866,6 +870,25 @@
           "percentage": "百分比附加费",
           "value": "附加费金额",
           "apply": "添加"
+        },
+        "absences_popup": {
+          "day": "日期",
+          "chosen": "已选日期",
+          "sharing": "Sharing",
+          "absence": "计划缺席",
+          "taken": "已被其他客户预订",
+          "remove": "移除日期",
+          "cancel": "取消",
+          "recalculate": "确认并重新计算价格",
+          "keep_price": "确认但不重新计算价格",
+          "save_first": "请先保存预订，然后再添加缺席日期。",
+          "withdraw": {
+            "title": "要移除这一天吗？",
+            "text": "{{day}} 将归还给客户，价格不变。",
+            "price_text": "{{day}} 将归还给客户，预订价格将重新计算。",
+            "cancel": "取消",
+            "confirm": "移除"
+          }
         },
         "entrance_popup": {
           "title": "登记入场",

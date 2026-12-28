@@ -223,6 +223,16 @@ export const RESERVATIONS: ReservationRow[] = [
     agreementName: null,
     reservationStatus: ReservationStatus.Cancelled,
   },
+  {
+    propertyId: 1,
+    idBooking: '0b6f1c2e-3a4d-4e5f-8a9b-1c2d3e4f5a20',
+    customerName: 'Ugo Salvia',
+    reservationKind: ReservationKind.Spot,
+    dateFrom: '2027-07-12T00:00:00.000Z',
+    dateTo: '2027-07-25T00:00:00.000Z',
+    agreementName: null,
+    reservationStatus: ReservationStatus.Confirmed,
+  },
 ];
 
 /** Hotels with an agreement with the property: invented names and ids. */

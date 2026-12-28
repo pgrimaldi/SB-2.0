@@ -58,6 +58,22 @@
     <div class="reservation__detail__columns">
       <div class="reservation__detail__main">
         <app-reservation-customer-box [form]="detailForm" />
+        <section class="reservation__detail__box reservation__detail__add">
+          <app-section-title
+            [text]="'management.bookings.reservation_detail.add.title' | translate"
+            [pathIcon]="spotsIcon"
+          />
+          <app-button
+            class="reservation__detail__outlined reservation__detail__add__spot"
+            [appearance]="ButtonAppearance.Light"
+            [size]="ButtonSize.Small"
+            [isFullWidth]="true"
+            [pathIcon]="addIcon"
+            [disabled]="true"
+          >
+            {{ 'management.bookings.reservation_detail.spot.add_spot' | translate }}
+          </app-button>
+        </section>
         @for (line of reservation.lines; track line.id) {
           @if (!detailForm.spots[$index]().hidden()) {
             <app-reservation-spot-box
@@ -75,6 +91,8 @@
               (packageOpenRequest)="packages.retry()"
               (spotChoiceRequest)="isSpotChoiceOpen.set(true)"
               (removeRequest)="removeSpot($index)"
+              [canAddAbsences]="canAddAbsences()[$index]"
+              (absencesRequest)="openAbsences(line)"
             />
           }
         }
@@ -319,6 +337,35 @@
   [error]="surchargeErrorMessage()"
   [(open)]="isSurchargeAsked"
   (applied)="addSurcharge($event)"
+/>
+<app-reservation-absences-popup
+  [pathIcon]="closeIcon"
+  [line]="absencesLine()"
+  [isLoading]="isActing()"
+  [error]="
+    isSaveFirstShown()
+      ? ('management.bookings.reservation_detail.absences_popup.save_first' | translate)
+      : absencesErrorMessage()
+  "
+  [(open)]="isAbsencesAsked"
+  (confirmed)="addAbsences($event)"
+  (withdrawRequest)="askWithdraw($event)"
+/>
+<app-confirm-popup
+  [title]="'management.bookings.reservation_detail.absences_popup.withdraw.title' | translate"
+  [text]="
+    (dayToWithdraw()?.excludesFromPrice
+      ? 'management.bookings.reservation_detail.absences_popup.withdraw.price_text'
+      : 'management.bookings.reservation_detail.absences_popup.withdraw.text'
+    ) | translate: { day: dayToWithdrawText() }
+  "
+  [texts]="'management.bookings.reservation_detail.absences_popup.withdraw' | translate"
+  [danger]="true"
+  [pathIcon]="closeIcon"
+  [isLoading]="isActing()"
+  [error]="withdrawErrorMessage()"
+  [(open)]="isWithdrawAsked"
+  (confirmed)="withdrawDay()"
 />
 <app-reservation-split-popup
   [pathIcon]="closeIcon"

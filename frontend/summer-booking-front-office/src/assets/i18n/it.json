@@ -151,6 +151,10 @@
       "renewal_package_missing": "Il pacchetto di una o più prenotazioni non è più nel listino.",
       "line_not_found": "La postazione non fa più parte della prenotazione.",
       "day_not_in_reservation": "Il giorno non è fra i giorni della prenotazione.",
+      "day_not_releasable": "Non si possono liberare giorni passati o già liberi.",
+      "day_already_released": "Il {day, date, medium} è già stato liberato.",
+      "offer_not_found": "Il giorno non è più fra quelli liberati.",
+      "offer_already_taken": "Il {day, date, medium} è già stato preso da un altro cliente.",
       "customer_not_found": "Il cliente non esiste più.",
       "customer_blacklisted": "Il cliente è nella blacklist.",
       "customer_name_required": "Scrivi il nome del cliente.",
@@ -866,6 +870,25 @@
           "percentage": "Incremento in percentuale",
           "value": "Valore incremento",
           "apply": "Aggiungi"
+        },
+        "absences_popup": {
+          "day": "Giorno",
+          "chosen": "Giorni scelti",
+          "sharing": "Sharing",
+          "absence": "Assenze programmate",
+          "taken": "Preso da un altro cliente",
+          "remove": "Togli il giorno",
+          "cancel": "Annulla",
+          "recalculate": "Conferma e ricalcola prezzo",
+          "keep_price": "Conferma e non ricalcolare il prezzo",
+          "save_first": "Salva prima la prenotazione, poi aggiungi le assenze.",
+          "withdraw": {
+            "title": "Vuoi togliere questo giorno?",
+            "text": "Il {{day}} torna al cliente. Il prezzo non cambia.",
+            "price_text": "Il {{day}} torna al cliente e il prezzo della prenotazione viene ricalcolato.",
+            "cancel": "Annulla",
+            "confirm": "Togli"
+          }
         },
         "entrance_popup": {
           "title": "Segnala ingresso",

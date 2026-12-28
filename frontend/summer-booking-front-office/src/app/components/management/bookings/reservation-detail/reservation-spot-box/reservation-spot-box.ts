@@ -10,6 +10,7 @@ import { ReservationDetailLine } from '../../../../../entities/bookings/reservat
 import { ReservationMove } from '../../../../../entities/bookings/reservation-move';
 import { ReservationSpotDraft } from '../../../../../entities/bookings/reservation-spot-draft';
 import { DayPart } from '../../../../../entities/enums/day-part';
+import { RowOrStack } from '../../../../shared/layout/row-or-stack/row-or-stack';
 import { Button, ButtonAppearance, ButtonSize } from '../../../../shared/ui/buttons/button/button';
 import { IconButton } from '../../../../shared/ui/buttons/icon-button/icon-button';
 import { FilledDateField } from '../../../../shared/ui/inputs/filled-date-field/filled-date-field';
@@ -48,6 +49,7 @@ export function agreementPriceListOf(
     FilledTextField,
     FormField,
     IconButton,
+    RowOrStack,
     SectionTitle,
     Toggle,
     TranslatePipe,
@@ -75,6 +77,9 @@ export class ReservationSpotBox {
   /** Not the only spot left: a booking keeps at least one. */
   readonly isRemovable = input(false);
   readonly removeRequest = output<void>();
+  /** The spot still has days to give away. */
+  readonly canAddAbsences = input(false);
+  readonly absencesRequest = output<void>();
 
   private readonly dateLanguage = inject(DateLanguageBehaviour);
   private readonly translateService = inject(TranslateService);

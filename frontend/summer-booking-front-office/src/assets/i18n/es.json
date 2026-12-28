@@ -151,6 +151,10 @@
       "renewal_package_missing": "El paquete de una o más reservas ya no está en la lista de precios.",
       "line_not_found": "El puesto ya no forma parte de la reserva.",
       "day_not_in_reservation": "El día no está entre los días de la reserva.",
+      "day_not_releasable": "No se pueden liberar días pasados o ya libres.",
+      "day_already_released": "El {day, date, medium} ya se ha liberado.",
+      "offer_not_found": "El día ya no está entre los liberados.",
+      "offer_already_taken": "El {day, date, medium} ya lo ha ocupado otro cliente.",
       "customer_not_found": "El cliente ya no existe.",
       "customer_blacklisted": "El cliente está en la lista negra.",
       "customer_name_required": "Escribe el nombre del cliente.",
@@ -866,6 +870,25 @@
           "percentage": "Recargo porcentual",
           "value": "Valor del recargo",
           "apply": "Añadir"
+        },
+        "absences_popup": {
+          "day": "Día",
+          "chosen": "Días elegidos",
+          "sharing": "Sharing",
+          "absence": "Ausencias programadas",
+          "taken": "Ocupado por otro cliente",
+          "remove": "Quitar el día",
+          "cancel": "Cancelar",
+          "recalculate": "Confirmar y recalcular el precio",
+          "keep_price": "Confirmar sin recalcular el precio",
+          "save_first": "Guarda primero la reserva y luego añade las ausencias.",
+          "withdraw": {
+            "title": "¿Quieres quitar este día?",
+            "text": "El {{day}} vuelve al cliente. El precio no cambia.",
+            "price_text": "El {{day}} vuelve al cliente y se recalcula el precio de la reserva.",
+            "cancel": "Cancelar",
+            "confirm": "Quitar"
+          }
         },
         "entrance_popup": {
           "title": "Registrar entrada",

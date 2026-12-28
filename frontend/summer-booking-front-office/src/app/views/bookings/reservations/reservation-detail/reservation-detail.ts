@@ -61,6 +61,10 @@ import {
   apiFieldErrorsOrGeneral,
 } from '../../../../behaviours/validation/api-field-errors';
 import { ValidationTextBehaviour } from '../../../../behaviours/validation/validation-text.behaviour';
+import {
+  ReservationAbsencesPopup,
+  ScheduledAbsences,
+} from '../../../../components/management/bookings/reservation-detail/reservation-absences-popup/reservation-absences-popup';
 import { ReservationCancelPopup } from '../../../../components/management/bookings/reservation-cancel-popup/reservation-cancel-popup';
 import { ReservationCustomerBox } from '../../../../components/management/bookings/reservation-detail/reservation-customer-box/reservation-customer-box';
 import { ReservationCodePopup } from '../../../../components/management/bookings/reservation-detail/reservation-code-popup/reservation-code-popup';
@@ -130,6 +134,7 @@ import { Permission } from '../../../../entities/auth/permission';
 import { SpotStay } from '../../../../entities/beachmap/spot-stay';
 import { Quote } from '../../../../entities/bookings/quote';
 import { QuoteRequest } from '../../../../entities/bookings/quote-request';
+import { ReleasedDay } from '../../../../entities/bookings/released-day';
 import { Reservation } from '../../../../entities/bookings/reservation';
 import { ReservationAdjustment } from '../../../../entities/bookings/reservation-adjustment';
 import { ReservationDetailAmounts } from '../../../../entities/bookings/reservation-detail-amounts';
@@ -154,6 +159,7 @@ import { MarketingConsent } from '../../../../entities/enums/marketing-consent';
 import { ReservationDetailAction } from '../../../../entities/enums/reservation-detail-action';
 import { ReservationDetailOrigin } from '../../../../entities/enums/reservation-detail-origin';
 import { PaymentStatus } from '../../../../entities/enums/payment-status';
+import { ReleaseKind } from '../../../../entities/enums/release-kind';
 import { ReservationPrint } from '../../../../entities/enums/reservation-print';
 import { ReservationStatus } from '../../../../entities/enums/reservation-status';
 import { ApiErrorCode } from '../../../../entities/errors/api-error-codes';
@@ -311,6 +317,7 @@ function isolated(text: string): string {
     PageSpinner,
     ReadErrorPopup,
     ReadonlyCheckbox,
+    ReservationAbsencesPopup,
     ReservationCancelPopup,
     ReservationCustomerBox,
     ReservationCodePopup,
@@ -358,6 +365,7 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
   protected readonly backIcon = '/assets/images/GeneralIcon_Previous.svg';
   protected readonly closeIcon = ['/assets/images/GeneralIcon_Close.svg'] as const;
   protected readonly addIcon = ['/assets/images/GeneralIcon_AddBlue.svg'] as const;
+  protected readonly spotsIcon = ['/assets/images/Beachmap_Package.svg'] as const;
   protected readonly servicesIcon = ['/assets/images/Beachmap_Services.svg'] as const;
   protected readonly attachIcon = ['/assets/images/UserManagement_ActionAttachment.svg'] as const;
   /** One per item of "Cosa vuoi fare?", in their order. */
@@ -554,6 +562,40 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
   protected readonly isSurchargeAsked = signal(false);
   private readonly surchargeError = signal<ApiProblem | null>(null);
   protected readonly surchargeErrorMessage = this.errorText.message(this.surchargeError);
+  /**
+   * "Aggiungi assenze programmate" of a spot: saved at once, on its days from today; never on an area,
+   * whose seats are not given away. The days of a new booking are only in the form.
+   */
+  private readonly absenceLines = computed(() => {
+    const lines = this.reservation()?.lines ?? [];
+    const { spots } = this.draft();
+    return this.isNew()
+      ? lines.map((line, index) => ({ ...line, from: spots[index].from, to: spots[index].to }))
+      : lines;
+  });
+  protected readonly canAddAbsences = computed(() => {
+    const today = utcDayStart(this.dateAdapter.today());
+    return this.absenceLines().map(
+      ({ spotId, isArea, to }) => spotId !== null && !isArea && to !== null && to >= today,
+    );
+  });
+  protected readonly isAbsencesAsked = signal(false);
+  private readonly idAbsencesLine = signal<string | null>(null);
+  protected readonly absencesLine = computed(
+    () => this.absenceLines().find(({ id }) => id === this.idAbsencesLine()) ?? null,
+  );
+  private readonly absencesError = signal<ApiProblem | null>(null);
+  /** A new booking has no id to add the absences to. */
+  protected readonly isSaveFirstShown = signal(false);
+  protected readonly absencesErrorMessage = this.errorText.message(this.absencesError);
+  /** The bin on a day already given away: it asks first. */
+  protected readonly isWithdrawAsked = signal(false);
+  protected readonly dayToWithdraw = signal<ReleasedDay | null>(null);
+  protected readonly dayToWithdrawText = computed(() =>
+    reservationFormatsOf(this.dateLanguage.locale()).day(this.dayToWithdraw()?.date ?? null),
+  );
+  private readonly withdrawError = signal<ApiProblem | null>(null);
+  protected readonly withdrawErrorMessage = this.errorText.message(this.withdrawError);
   /** "Rinnova prenotazione": asks, then says how it went; the booking itself does not change. */
   protected readonly isRenewAsked = signal(false);
   protected readonly isRenewing = signal(false);
@@ -1323,6 +1365,48 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
         ),
       (problem) => this.entranceError.set(problem),
       () => this.isEntranceAsked.set(false),
+    );
+  }
+
+  protected openAbsences(line: ReservationDetailLine): void {
+    this.absencesError.set(null);
+    this.isSaveFirstShown.set(false);
+    this.idAbsencesLine.set(line.id);
+    this.isAbsencesAsked.set(true);
+  }
+
+  protected addAbsences(absences: ScheduledAbsences): void {
+    const lineId = this.idAbsencesLine();
+    this.isSaveFirstShown.set(this.isNew());
+    this.absencesError.set(null);
+    this.run(
+      (idReservation) =>
+        this.reservations.releaseDays(idReservation, {
+          kind: ReleaseKind.Absence,
+          lineId,
+          ...absences,
+        }),
+      (problem) => this.absencesError.set(problem),
+      () => this.isAbsencesAsked.set(false),
+    );
+  }
+
+  protected askWithdraw(day: ReleasedDay): void {
+    this.absencesError.set(null);
+    this.withdrawError.set(null);
+    this.dayToWithdraw.set(day);
+    this.isWithdrawAsked.set(true);
+  }
+
+  protected withdrawDay(): void {
+    const idOffer = this.dayToWithdraw()?.offerId;
+    if (!idOffer) {
+      return;
+    }
+    this.run(
+      (idReservation) => this.reservations.withdrawReleasedDays(idReservation, [idOffer]),
+      (problem) => this.withdrawError.set(problem),
+      () => this.isWithdrawAsked.set(false),
     );
   }
 

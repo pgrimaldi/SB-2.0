@@ -1,0 +1,103 @@
+@let key = 'management.bookings.reservation_detail';
+<ng-template #content>
+  <div class="reservation__absences__popup">
+    <h2 class="reservation__absences__popup__title">
+      {{ key + '.spot.add_absences' | translate }}
+    </h2>
+    <app-filled-date-field
+      class="reservation__absences__popup__field"
+      [label]="key + '.absences_popup.day' | translate"
+      [pathIcon]="calendarIcon"
+      [minDate]="firstDay()"
+      [maxDate]="line()?.to ?? null"
+      [disabledPeriods]="takenDays()"
+      [disabled]="isLoading()"
+      [value]="day()"
+      (valueChange)="addDay($event)"
+    />
+    @if (days().length) {
+      <section>
+        <h3 class="reservation__absences__popup__subtitle">
+          {{ key + '.absences_popup.chosen' | translate }}
+        </h3>
+        <ul class="reservation__absences__popup__days">
+          @for (day of days(); track day) {
+            <li class="reservation__absences__popup__day">
+              <span>{{ formats().day(day) }}</span>
+              <app-icon-button
+                class="reservation__absences__popup__remove"
+                [pathIcon]="deleteIcon"
+                [disabled]="isLoading()"
+                [label]="key + '.absences_popup.remove' | translate"
+                (click)="removeDay(day)"
+              />
+            </li>
+          }
+        </ul>
+      </section>
+    }
+    @for (group of releasedGroups(); track group.kind) {
+      <section>
+        <h3 class="reservation__absences__popup__subtitle">
+          {{ key + '.absences_popup.' + group.kind | translate }}
+        </h3>
+        <ul class="reservation__absences__popup__days">
+          @for (released of group.days; track released.day.offerId) {
+            <li class="reservation__absences__popup__day">
+              <span>
+                {{ formats().day(released.day.date) }}
+                @if (released.dayPart; as dayPart) {
+                  <small>{{ key + '.spot.day_part.' + dayPart | translate }}</small>
+                }
+                @if (released.isTaken) {
+                  <small>{{ key + '.absences_popup.taken' | translate }}</small>
+                }
+              </span>
+              <app-icon-button
+                class="reservation__absences__popup__remove"
+                [pathIcon]="deleteIcon"
+                [disabled]="isLoading() || released.isTaken"
+                [label]="key + '.absences_popup.remove' | translate"
+                (click)="withdrawRequest.emit(released.day)"
+              />
+            </li>
+          }
+        </ul>
+      </section>
+    }
+    @if (error(); as error) {
+      <p class="reservation__absences__popup__error">{{ error }}</p>
+    }
+    <div class="reservation__absences__popup__buttons" appRowOrStack>
+      <app-button
+        [appearance]="ButtonAppearance.Light"
+        [size]="ButtonSize.Small"
+        [isFullWidth]="true"
+        [disabled]="isLoading()"
+        (clicked)="leave()"
+      >
+        {{ key + '.absences_popup.cancel' | translate }}
+      </app-button>
+      <app-button
+        [appearance]="ButtonAppearance.Light"
+        [size]="ButtonSize.Small"
+        [isFullWidth]="true"
+        [isLoading]="isLoading() && recalculates() === true"
+        [disabled]="isConfirmDisabled()"
+        (clicked)="confirm(true)"
+      >
+        {{ key + '.absences_popup.recalculate' | translate }}
+      </app-button>
+      <app-button
+        [appearance]="ButtonAppearance.Light"
+        [size]="ButtonSize.Small"
+        [isFullWidth]="true"
+        [isLoading]="isLoading() && recalculates() === false"
+        [disabled]="isConfirmDisabled()"
+        (clicked)="confirm(false)"
+      >
+        {{ key + '.absences_popup.keep_price' | translate }}
+      </app-button>
+    </div>
+  </div>
+</ng-template>

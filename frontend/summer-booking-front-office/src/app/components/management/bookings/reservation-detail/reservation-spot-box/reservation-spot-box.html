@@ -125,20 +125,13 @@
       </div>
     }
 
-    <div class="reservation__spot__actions">
+    <div class="reservation__spot__actions" appRowOrStack>
       <app-button
         [appearance]="ButtonAppearance.Secondary"
         [size]="ButtonSize.Small"
         [pathIcon]="addIcon"
-        [disabled]="true"
-      >
-        {{ 'management.bookings.reservation_detail.spot.add_spot' | translate }}
-      </app-button>
-      <app-button
-        [appearance]="ButtonAppearance.Secondary"
-        [size]="ButtonSize.Small"
-        [pathIcon]="addIcon"
-        [disabled]="true"
+        [disabled]="!canAddAbsences() || spot()().disabled()"
+        (clicked)="absencesRequest.emit()"
       >
         {{ 'management.bookings.reservation_detail.spot.add_absences' | translate }}
       </app-button>

@@ -151,6 +151,10 @@
       "renewal_package_missing": "باقة حجز واحد أو أكثر لم تعد موجودة في قائمة الأسعار.",
       "line_not_found": "لم يعد المكان جزءًا من الحجز.",
       "day_not_in_reservation": "هذا اليوم ليس من أيام الحجز.",
+      "day_not_releasable": "لا يمكن تحرير أيام مضت أو متاحة بالفعل.",
+      "day_already_released": "تم تحرير يوم {day, date, medium} بالفعل.",
+      "offer_not_found": "لم يعد هذا اليوم ضمن الأيام المحررة.",
+      "offer_already_taken": "تم حجز يوم {day, date, medium} بالفعل من عميل آخر.",
       "customer_not_found": "العميل لم يعد موجودًا.",
       "customer_blacklisted": "العميل مدرج في القائمة السوداء.",
       "customer_name_required": "اكتب اسم العميل.",
@@ -866,6 +870,25 @@
           "percentage": "زيادة بالنسبة المئوية",
           "value": "قيمة الزيادة",
           "apply": "إضافة"
+        },
+        "absences_popup": {
+          "day": "اليوم",
+          "chosen": "الأيام المختارة",
+          "sharing": "Sharing",
+          "absence": "الغيابات المجدولة",
+          "taken": "حجزه عميل آخر",
+          "remove": "إزالة اليوم",
+          "cancel": "إلغاء",
+          "recalculate": "تأكيد وإعادة حساب السعر",
+          "keep_price": "تأكيد دون إعادة حساب السعر",
+          "save_first": "احفظ الحجز أولاً، ثم أضف الغيابات.",
+          "withdraw": {
+            "title": "هل تريد إزالة هذا اليوم؟",
+            "text": "سيعود يوم ⁨{{day}}⁩ إلى العميل. لن يتغير السعر.",
+            "price_text": "سيعود يوم ⁨{{day}}⁩ إلى العميل وسيُعاد حساب سعر الحجز.",
+            "cancel": "إلغاء",
+            "confirm": "إزالة"
+          }
         },
         "entrance_popup": {
           "title": "الإبلاغ عن الدخول",

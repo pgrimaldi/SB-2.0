@@ -5,6 +5,7 @@ import { environment } from '../../../../environments/environment';
 import { BookingListExportRequest } from '../../../entities/bookings/booking-list-export-request';
 import { DeleteReservationsRequest } from '../../../entities/bookings/delete-reservations-request';
 import { DeleteReservationsResult } from '../../../entities/bookings/delete-reservations-result';
+import { ReleaseDaysRequest } from '../../../entities/bookings/release-days-request';
 import { ReleasedDay } from '../../../entities/bookings/released-day';
 import { RenewResult } from '../../../entities/bookings/renew-result';
 import { Reservation } from '../../../entities/bookings/reservation';
@@ -136,6 +137,30 @@ export class ReservationsService {
       .post<Reservation>(`${this.endpoint}/${encodeURIComponent(idReservation)}/entrances`, {
         lineId: idLine,
       })
+      .pipe(map(reservationOf));
+
+  /** "Aggiungi assenze programmate": the days of a spot when the customer is not there. */
+  readonly releaseDays = (
+    idReservation: string,
+    request: ReleaseDaysRequest,
+  ): Observable<Reservation> =>
+    this.httpClient
+      .post<Reservation>(`${this.endpoint}/${encodeURIComponent(idReservation)}/released-days`, {
+        ...request,
+        dates: request.dates.map(dayOf),
+      } satisfies ReleaseDaysRequest)
+      .pipe(map(reservationOf));
+
+  /** The days go back to the customer; those taken off the bill are paid again. */
+  readonly withdrawReleasedDays = (
+    idReservation: string,
+    offerIds: readonly string[],
+  ): Observable<Reservation> =>
+    this.httpClient
+      .post<Reservation>(
+        `${this.endpoint}/${encodeURIComponent(idReservation)}/released-days/withdraw`,
+        { offerIds },
+      )
       .pipe(map(reservationOf));
 
   /**
@@ -286,6 +311,7 @@ function reservationOf(answer: Reservation): Reservation {
         ...onlyFieldsOf(ReleasedDay, day),
         date: utcMidnightOf(day.date),
       })),
+      freedDates: (line.freedDates ?? []).map((date) => utcMidnightOf(date) ?? date),
     })),
     updatedByName: answer.updatedByName ?? null,
     warnings: [...answer.warnings],

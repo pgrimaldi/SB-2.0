@@ -151,6 +151,10 @@
       "renewal_package_missing": "Le forfait d'une ou plusieurs réservations n'est plus dans la liste de prix.",
       "line_not_found": "L'emplacement ne fait plus partie de la réservation.",
       "day_not_in_reservation": "Ce jour ne fait pas partie des jours de la réservation.",
+      "day_not_releasable": "Les jours passés ou déjà libres ne peuvent pas être libérés.",
+      "day_already_released": "Le {day, date, medium} a déjà été libéré.",
+      "offer_not_found": "Ce jour ne fait plus partie des jours libérés.",
+      "offer_already_taken": "Le {day, date, medium} a déjà été pris par un autre client.",
       "customer_not_found": "Le client n'existe plus.",
       "customer_blacklisted": "Le client figure sur la liste noire.",
       "customer_name_required": "Saisissez le nom du client.",
@@ -866,6 +870,25 @@
           "percentage": "Supplément en pourcentage",
           "value": "Valeur du supplément",
           "apply": "Ajouter"
+        },
+        "absences_popup": {
+          "day": "Jour",
+          "chosen": "Jours choisis",
+          "sharing": "Sharing",
+          "absence": "Absences prévues",
+          "taken": "Pris par un autre client",
+          "remove": "Retirer le jour",
+          "cancel": "Annuler",
+          "recalculate": "Confirmer et recalculer le prix",
+          "keep_price": "Confirmer sans recalculer le prix",
+          "save_first": "Enregistrez d'abord la réservation, puis ajoutez les absences.",
+          "withdraw": {
+            "title": "Voulez-vous retirer ce jour ?",
+            "text": "Le {{day}} revient au client. Le prix ne change pas.",
+            "price_text": "Le {{day}} revient au client et le prix de la réservation est recalculé.",
+            "cancel": "Annuler",
+            "confirm": "Retirer"
+          }
         },
         "entrance_popup": {
           "title": "Signaler l'entrée",

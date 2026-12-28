@@ -26,6 +26,7 @@ prenotazione con `GET /api/booking/reservations/{id}` e la salva con `PUT /api/b
 | 16 | GET, POST, PUT | `/api/booking/reservations` e `/api/booking/reservations/{id}` | `guests` è una lista di oggetti con nome, cellulare ed email, al posto di una lista di nomi |
 | 17 | POST | `/api/catalog/price-lists/spot-package-combobox` | Nuova: i pacchetti per la tendina "Pacchetto" di una postazione, ognuno con le file in cui vale |
 | 18 | POST | `/api/booking/reservations/{id}/price-preview` e `/api/booking/reservations/price-preview` | Nuove: il prezzo esatto che avrebbe la prenotazione con Salva, senza salvare |
+| 19 | Risposta | `/api/booking/reservations/{id}` e le altre rotte che danno un `ReservationDto` | Campo nuovo `lines[].freedDates`: i giorni della postazione già liberi dopo il check-out |
 
 ## Scelte che l'agente chiede allo sviluppatore
 
@@ -61,6 +62,9 @@ prenotazione con `GET /api/booking/reservations/{id}` e la salva con `PUT /api/b
 - Sezione 18: come riusare il calcolo del salvataggio senza scrivere niente. Oggi `ReservationWriter.ApplyAsync` calcola
   il prezzo e intanto cambia la prenotazione caricata (righe, articoli, giorni ceduti), prima di `SaveAsync`. Il
   risultato atteso è quello della sezione.
+- Sezione 19: se leggere i consumi solo quando la prenotazione ha il check-out, per non aggiungere una lettura alle
+  altre, o sempre. Conta per le prenotazioni importate: se qualche loro giorno non ha un consumo in
+  `booking.resource_consumptions`, `POST …/released-days` lo rifiuta anche senza check-out.
 - I nomi delle classi nuove li sceglie lo sviluppatore. Nomi e tipi dei campi della risposta sono fissi.
 
 L'agente chiede allo sviluppatore anche ogni altra cosa interna al backend che questo documento non fissa.
@@ -154,6 +158,12 @@ L'agente chiede allo sviluppatore anche ogni altra cosa interna al backend che q
     (`CumulativeBlocksAsync`, `:623`);
   - i pacchetti solo online e il codice sconto che la prenotazione ha già (`appliedPriceLists` e `previousDiscount`,
     `:175-178`), che il preventivo chiamato dal frontend rifiuta.
+- **Giorni liberi dopo il check-out**: il check-out libera i consumi della prenotazione da oggi in poi (`CheckOutAsync`,
+  `Module.Booking/Application/Services/ReservationService.cs:413-429`), ma la risposta non dice quali giorni sono
+  liberi. Chi prova a metterli fra le assenze programmate riceve 422 `booking.day_not_releasable` da `POST
+  /api/booking/reservations/{id}/released-days` (`Module.Booking/Application/Services/SharingService.cs:137-141`).
+  `checkedOutAt` non basta a saperlo: se dopo il check-out si cambia la postazione, il salvataggio rifà la riga e i suoi
+  giorni tornano occupati (`ReservationWriter.cs:330` e `:352-354`), mentre `checkedOutAt` resta.
 
 ## 6. Gli articoli aggiuntivi delle righe importate
 
@@ -845,6 +855,59 @@ Gli stessi codici del salvataggio, con gli stessi `args`, per tutto quello che r
 | 422 | `pricing.additional_not_linked`, `pricing.not_an_additional`, `pricing.too_many_additionals` | Un articolo aggiuntivo che non vale con quel pacchetto, o troppi |
 | 422 | `pricing.discount_not_valid` | Il codice sconto non vale |
 
+## 19. `lines[].freedDates`: i giorni già liberi di una postazione
+
+### Cosa ci serve
+
+- Il popup "Aggiungi assenze programmate" fa scegliere i giorni di una postazione da un calendario. I giorni che il
+  backend rifiuta perché sono già liberi devono essere spenti nel calendario, invece di dare l'errore dopo Conferma.
+- Ogni riga di `lines` ha un campo nuovo, `freedDates`: i giorni della riga, da oggi (`_scope.Today`) a `to`, in cui la
+  prenotazione non occupa più la postazione. Sono quelli che `ReleaseAsync` rifiuta perché non trova un consumo non
+  liberato (`SharingService.cs:134-141`).
+- I giorni che sono già in `releasedDays` non si ripetono in `freedDates`.
+- I giorni sono in ordine di data, senza doppioni. La lista è `[]` quando non ce ne sono: senza check-out, per una riga
+  rifatta dopo il check-out, per un'area. È `[]` anche per una prenotazione annullata o nel cestino, dove le assenze non
+  si aggiungono.
+- Vale per tutte le risposte che danno un `ReservationDto`, compresa quella di `POST
+  /api/booking/reservations/{id}/check-out`. Non è un campo delle richieste.
+- Costa una lettura in più: `ListLineConsumptionsAsync`
+  (`Module.Booking/Infrastructure/Repositories/ReservationRepository.cs:146-151`) c'è già e usa l'indice
+  `ix_booking_resource_consumptions_source`. `DetailDataAsync` (`ReservationService.cs:599`) è il punto dove il
+  dettaglio legge gli altri dati fuori dalla prenotazione, una volta per tutte le prenotazioni da mostrare.
+- Regole ed errori di `POST …/released-days` restano come oggi.
+
+### Esempio
+
+Una postazione prenotata dal 12 al 18 luglio, con il check-out fatto il 15 e un'assenza già aggiunta per il 17:
+
+```json
+{
+  "lines": [
+    {
+      "id": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5b00",
+      "from": "2027-07-12",
+      "to": "2027-07-18",
+      "releasedDays": [
+        {
+          "offerId": "5e1a7c30-2b4d-4c6e-8f9a-000000000401",
+          "date": "2027-07-17",
+          "dayPart": "full_day",
+          "kind": "absence",
+          "state": "available",
+          "excludesFromPrice": false,
+          "takenByReservationId": null
+        }
+      ],
+      "freedDates": ["2027-07-15", "2027-07-16", "2027-07-18"]
+    }
+  ]
+}
+```
+
+| Campo | Tipo | Regola |
+|---|---|---|
+| `freedDates` | string[] (AAAA-MM-GG) | Mai `null` |
+
 ## API esistenti usate così come sono
 
 - `GET /api/payment/reservations/{reservationId}/entries` (`Module.Payment/Endpoints/Endpoints.cs:47-50`, permesso
@@ -889,6 +952,10 @@ Gli stessi codici del salvataggio, con gli stessi `args`, per tutto quello che r
   matita e cestino, e si salvano con Salva insieme alla prenotazione: la `PUT` manda tutti gli ospiti come nella sezione
   16. In lettura il frontend accetta anche i nomi soli di oggi; finché il backend non cambia, salvare una prenotazione
   con almeno un ospite dà errore. Con i mock funziona già tutto.
+- "Aggiungi assenze programmate" di ogni postazione salva i giorni scelti con `POST
+  /api/booking/reservations/{id}/released-days`. Nel calendario sono spenti i giorni di `releasedDays` e quelli di
+  `freedDates` (sezione 19). Finché `freedDates` non c'è, dopo il check-out i giorni si possono scegliere e il popup
+  mostra il messaggio di `booking.day_not_releasable`. Con i mock funziona già tutto.
 - "Imposta modelli", nello stesso popup, legge la lista della sezione 11 e usa le altre quattro. Tornando al messaggio
   rilegge la tendina. Senza `catalog.settings` la lista si vede ma matita, cestino, casella e form sono spenti. Finché
   le API non ci sono, il frontend usa i suoi mock e con il backend vero mostra l'errore con Riprova.
@@ -989,3 +1056,11 @@ Con un token che ha `bookings.read`, `bookings.amounts`, `customers.read` e `cus
 33. Senza `bookings.write` o senza `bookings.amounts` risponde 403 `auth.forbidden`; con l'id di una prenotazione di un
     altro stabilimento 404 `booking.reservation_not_found`; con una postazione che cambia senza pacchetto 422
     `booking.package_required`.
+34. Una prenotazione con la postazione A5 da ieri a fra cinque giorni, senza check-out, ha `lines[0].freedDates` `[]`.
+    Dopo `POST /api/booking/reservations/{id}/check-out` la risposta e la `GET` danno i giorni da oggi all'ultimo
+    compreso; ieri non c'è.
+35. `POST …/released-days` con uno di quei giorni risponde 422 `booking.day_not_releasable`, come oggi. Un giorno messo
+    fra le assenze prima del check-out resta solo in `releasedDays`.
+36. Dopo il check-out una `PUT` che allunga A5 di un giorno dà `freedDates` `[]`, e `POST …/released-days` accetta quei
+    giorni. Con due postazioni, se ne cambia una sola, `freedDates` si svuota solo per quella.
+37. Dopo `DELETE /api/booking/reservations/{id}/check-in`, che toglie anche il check-out, `freedDates` è `[]`.

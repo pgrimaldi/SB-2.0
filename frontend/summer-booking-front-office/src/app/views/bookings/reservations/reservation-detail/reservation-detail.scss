@@ -140,6 +140,11 @@
   gap: 1rem;
 }
 
+// Beside the title, under it where the text would not fit.
+.reservation__detail__add__spot {
+  flex: 1 1 12rem;
+}
+
 .reservation__detail__entrance {
   display: flex;
   flex-direction: column;

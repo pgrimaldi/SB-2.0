@@ -95,13 +95,23 @@
   overflow-wrap: anywhere;
 }
 
+// The three actions side by side, or all one under the other (`appRowOrStack`).
 .reservation__spot__actions {
   --button-icon-size: 0.75rem;
+  --button-padding: 0;
 
   display: flex;
-  flex-wrap: wrap;
   justify-content: space-between;
   gap: 0.5rem 1rem;
+
+  & > * {
+    flex: none;
+  }
+
+  &[data-stacked] {
+    flex-direction: column;
+    align-items: flex-start;
+  }
 }
 
 .reservation__spot__moves {
@@ -135,12 +145,5 @@
 
   .reservation__spot__move {
     grid-template-columns: minmax(0, 1fr) auto;
-  }
-}
-
-// The narrowest phones: no room beside the text of the actions.
-@media (width < 22.5rem) {
-  .reservation__spot__actions {
-    --button-padding: 0;
   }
 }

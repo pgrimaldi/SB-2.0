@@ -1,0 +1,83 @@
+@use '../../../../shared/ui/dialogs/popup' as popup;
+@use '../reservation-box' as box;
+
+@include popup.popup(reservation__absences__popup, app-reservation-absences-popup);
+
+// Title in the middle, as in every popup; the rest from the start of the line.
+.reservation__absences__popup {
+  align-items: stretch;
+  gap: 1.25rem;
+  text-align: start;
+}
+
+.reservation__absences__popup__title {
+  margin-inline: 1.5rem;
+  text-align: center;
+}
+
+.reservation__absences__popup__field {
+  width: min(12rem, 100%);
+}
+
+.reservation__absences__popup__subtitle {
+  margin: 0 0 0.5rem;
+  color: var(--color__main__theme__one);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.375rem;
+}
+
+.reservation__absences__popup__days {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: 0.5rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reservation__absences__popup__day {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  color: var(--color__main__theme__two);
+  font-size: 0.875rem;
+  line-height: 1.375rem;
+
+  small {
+    display: block;
+    color: var(--color__layout__text__soft);
+    font-size: 0.75rem;
+    line-height: 1rem;
+  }
+}
+
+.reservation__absences__popup__remove {
+  @include box.small-icon-button;
+}
+
+.reservation__absences__popup__error {
+  margin: 0;
+  color: var(--color__layout__error);
+  font-size: 0.875rem;
+  line-height: 1.375rem;
+}
+
+.reservation__absences__popup__buttons {
+  --button-border-color: var(--color__main__theme__one);
+  --button-padding: 1rem;
+
+  display: grid;
+  grid-template-columns: repeat(3, minmax(max-content, 1fr));
+  gap: 0.75rem;
+
+  &[data-stacked] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  // The longest text stays whole, on one line, on the smallest phones too.
+  @media (width < 22.5rem) {
+    --button-text-size: 0.8125rem;
+    --button-padding: 0.5rem;
+  }
+}

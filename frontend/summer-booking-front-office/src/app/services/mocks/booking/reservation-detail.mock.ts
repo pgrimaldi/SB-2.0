@@ -3,6 +3,8 @@ import { Observable, delay, of } from 'rxjs';
 import { isEmailAddress } from '../../../components/shared/forms/validators';
 import { QuoteLine } from '../../../entities/bookings/quote-line';
 import { QuoteRequest } from '../../../entities/bookings/quote-request';
+import { ReleaseDaysRequest } from '../../../entities/bookings/release-days-request';
+import { ReleasedDay } from '../../../entities/bookings/released-day';
 import { Reservation } from '../../../entities/bookings/reservation';
 import { ReservationAdjustment } from '../../../entities/bookings/reservation-adjustment';
 import { ReservationCustomerInput } from '../../../entities/bookings/reservation-customer-input';
@@ -34,9 +36,11 @@ import { OnlineFilter } from '../../../entities/enums/online-filter';
 import { MANUAL_PAYMENT_MODES, PaymentMode } from '../../../entities/enums/payment-mode';
 import { PaymentStatus } from '../../../entities/enums/payment-status';
 import { QuoteLineKind } from '../../../entities/enums/quote-line-kind';
+import { ReleaseKind } from '../../../entities/enums/release-kind';
 import { ReservationKind } from '../../../entities/enums/reservation-kind';
 import { ReservationServiceKind } from '../../../entities/enums/reservation-service-kind';
 import { ReservationStatus } from '../../../entities/enums/reservation-status';
+import { ResaleOfferState } from '../../../entities/enums/resale-offer-state';
 import { ApiErrorCode } from '../../../entities/errors/api-error-codes';
 import { SplitReservationRequest } from '../../../entities/bookings/split-reservation-request';
 import { SpotHistoryItem } from '../../../entities/bookings/spot-history-item';
@@ -64,6 +68,7 @@ import { packageIdNamed, packageToBook } from '../catalog/price-lists.mock';
 import { languageOf } from '../catalog/service-tables.mock';
 import { MockFieldError, problem } from '../errors/problem.mock';
 import { DEMO_PROPERTY } from '../properties/properties.mock';
+import { areAbsencesSharing } from '../sharing/sharing.mock';
 import { codeDiscountOf, savedCodeOf } from '../vouchers/vouchers.mock';
 import { bookedOccupants } from './booking-map.mock';
 import { GROUPS } from './groups.mock';
@@ -139,6 +144,11 @@ function instantOf(time: number): string {
   return new Date(time).toISOString();
 }
 
+/** The day of today in Italy's calendar, as the days of the bookings. */
+function todayOf(): string {
+  return dayOf(Date.parse(utcDayStart(new Date())));
+}
+
 function round(amount: number): number {
   return Math.round(amount * 100) / 100;
 }
@@ -151,6 +161,13 @@ function amountOf(adjustment: ReservationAdjustment | null, subtotal: number): n
   return adjustment.type === AdjustmentType.Percentage
     ? round((subtotal * adjustment.value) / 100)
     : adjustment.value;
+}
+
+function isSpotStarted(row: ReservationRow, today: number): boolean {
+  return (
+    row.reservationKind === ReservationKind.Spot &&
+    (row.dateFrom === null || Date.parse(row.dateFrom) <= today)
+  );
 }
 
 function rowOf(idReservation: string): ReservationRow | null {
@@ -259,9 +276,33 @@ function linesOf(row: ReservationRow, index: number, extraCount: number): Reserv
             }))
           : [],
       enteredToday: false,
-      releasedDays: [],
+      releasedDays: line === 0 ? releasedDaysOf(index, from, to) : [],
     };
   });
+}
+
+/** On some bookings, two days of the first spot given away: the second one is taken by another booking. */
+function releasedDaysOf(index: number, firstDay: number, lastDay: number): ReleasedDay[] {
+  if (index % 5 !== 4) {
+    return [];
+  }
+  return [firstDay + DAY, firstDay + 2 * DAY]
+    .filter((day) => day <= lastDay)
+    .map((day, item) => ({
+      ...new ReleasedDay(),
+      offerId: idOf('0f', index, item),
+      date: dayOf(day),
+      dayPart: DayPart.FullDay,
+      kind: absenceKindOf(),
+      state: item ? ResaleOfferState.Reassigned : ResaleOfferState.Available,
+      excludesFromPrice: false,
+      takenByReservationId: item ? RESERVATIONS[0].idBooking : null,
+    }));
+}
+
+/** As the backend: "Imposta assenze programmate come Sharing" makes the absences come back as Sharing. */
+function absenceKindOf(): ReleaseKind {
+  return areAbsencesSharing() ? ReleaseKind.Sharing : ReleaseKind.Absence;
 }
 
 /**
@@ -277,6 +318,10 @@ function reservationOf(row: ReservationRow): Reservation {
   const number = String(index + 1).padStart(2, '0');
   const firstDay = row.dateFrom ? Date.parse(row.dateFrom) : Date.parse('2026-06-01');
   const lastDay = row.dateTo ? Date.parse(row.dateTo) : firstDay;
+  // A booking still to come was made, paid and changed before today.
+  const today = Date.parse(todayOf());
+  const lastWorkDay = Math.min(firstDay, today);
+  const isStarted = isSpotStarted(row, today);
   const isTrashed = !!row.idBooking && trashedBookings.has(row.idBooking);
   const total = item.total ?? 0;
   const paid = round(total - (item.balanceDue ?? 0));
@@ -298,7 +343,7 @@ function reservationOf(row: ReservationRow): Reservation {
       ];
   const lines = isSpot ? linesOf(row, index, index % 3) : [];
   const group = GROUPS.find(({ id }) => filterData[FilterField.IdGroup].includes(id));
-  const entranceDays = isSpot
+  const entranceDays = isStarted
     ? Math.min(MAX_ENTRANCES, Math.round((lastDay - firstDay) / DAY) + 1)
     : 0;
   const lastLine = lines.at(-1);
@@ -350,7 +395,7 @@ function reservationOf(row: ReservationRow): Reservation {
       isMarkedPaid: paymentStatus === PaymentStatus.Paid,
     },
     note: index % 2 ? null : 'Preferisce la prima fila.',
-    noteUpdatedAt: index % 2 ? null : instantOf(firstDay - 2 * DAY + 9 * HOUR),
+    noteUpdatedAt: index % 2 ? null : instantOf(lastWorkDay - 2 * DAY + 9 * HOUR),
     noteUpdatedBy: index % 2 ? null : idOf('7a', 0),
     customerTags: [[CustomerTag.Pets, CustomerTag.ArrowUp], [CustomerTag.Baby], []][index % 3],
     guests: GUESTS.slice(0, index % 3).map((guest, item) => ({
@@ -358,13 +403,13 @@ function reservationOf(row: ReservationRow): Reservation {
       id: idOf('7b', index, item),
     })),
     lines,
-    checkedInAt: isSpot ? instantOf(firstDay + 8.5 * HOUR) : null,
-    checkedOutAt: isSpot && index % 2 ? instantOf(lastDay + 17 * HOUR) : null,
+    checkedInAt: isStarted ? instantOf(firstDay + 8.5 * HOUR) : null,
+    checkedOutAt: isStarted && index % 2 ? instantOf(lastDay + 17 * HOUR) : null,
     isTrashed,
     trashedAt: isTrashed ? instantOf(lastDay + 3 * DAY + 9 * HOUR) : null,
-    createdAt: instantOf(firstDay - 20 * DAY + 10 * HOUR),
+    createdAt: instantOf(lastWorkDay - 20 * DAY + 10 * HOUR),
     createdBy: idOf('7a', 0),
-    updatedAt: instantOf(firstDay - 2 * DAY + 13.5 * HOUR),
+    updatedAt: instantOf(lastWorkDay - 2 * DAY + 13.5 * HOUR),
     updatedByName: index % 4 === 3 ? null : STAFF_NAME,
     warnings: [],
     group: group
@@ -383,7 +428,7 @@ function reservationOf(row: ReservationRow): Reservation {
       ? [
           {
             id: idOf('8b', index, 1),
-            issuedAt: instantOf(firstDay + 11 * HOUR + 12 * 60_000),
+            issuedAt: instantOf(Math.min(firstDay, today - DAY) + 11 * HOUR + 12 * 60_000),
             amount: paid,
             isCancelled: false,
           },
@@ -421,7 +466,7 @@ function reservationOf(row: ReservationRow): Reservation {
               toSpotId: lastLine.spotId,
               toSpotLabel: lastLine.spotLabel,
               toSectorName: lastLine.sectorName,
-              movedAt: instantOf(firstDay - DAY + 15 * HOUR),
+              movedAt: instantOf(lastWorkDay - DAY + 15 * HOUR),
             },
           ]
         : [],
@@ -656,9 +701,14 @@ function packageAmountOf(
   from: string | null,
   to: string | null,
   dayPart: DayPart | null,
+  unpaidDays: number,
 ): number {
   const isOther = priceListId !== null && priceListId !== packageIdNamed(PACKAGE_NAME);
-  return packagePriceOf(daysOf(from, to) ?? 0, dayPart, isOther);
+  return packagePriceOf(Math.max(0, (daysOf(from, to) ?? 0) - unpaidDays), dayPart, isOther);
+}
+
+function unpaidDaysOf(releasedDays: readonly ReleasedDay[]): number {
+  return releasedDays.filter(({ excludesFromPrice }) => excludesFromPrice).length;
 }
 
 /**
@@ -685,7 +735,9 @@ export const quoteMock = (request: HttpRequest<unknown>): Observable<HttpEvent<u
       kind: QuoteLineKind.Package,
       refId: spot.priceListId ?? spot.agreementPriceListId,
       spotId: spot.spotId,
-      amount: spot.manualPrice ?? packageAmountOf(spot.priceListId, from, to, dayPart),
+      amount:
+        spot.manualPrice ??
+        packageAmountOf(spot.priceListId, from, to, dayPart, spot.absences.length),
     },
     ...spot.additionals.map(({ priceListId, quantity }) => ({
       kind: QuoteLineKind.Additional,
@@ -766,12 +818,27 @@ function savedOf(
     if (!spot || (!spot.priceListId && !spot.agreementPriceListId)) {
       return line;
     }
+    // A spot with other days or another part of the day is made again: the absences not taken are lost
+    // and the days freed by the check-out are taken again.
+    const isKept =
+      spot.from === line.from &&
+      spot.to === line.to &&
+      (body.dayPart ?? DayPart.FullDay) === line.dayPart;
+    const releasedDays = isKept ? line.releasedDays : [];
     return {
       ...line,
+      releasedDays,
+      freedDates: isKept ? line.freedDates : [],
       packageName: spot.priceListId
         ? (packageToBook(spot.priceListId, language)?.name ?? null)
         : line.packageName,
-      amount: packageAmountOf(spot.priceListId, spot.from, spot.to, body.dayPart),
+      amount: packageAmountOf(
+        spot.priceListId,
+        spot.from,
+        spot.to,
+        body.dayPart,
+        unpaidDaysOf(releasedDays),
+      ),
       additionals: line.additionals.map((additional) => {
         const quantity =
           spot.additionals.find(({ priceListId }) => priceListId === additional.priceListId)
@@ -934,9 +1001,21 @@ export const saveReservationMock = (
   return of(new HttpResponse({ status: 200, url: request.url, body: saved })).pipe(delay(600));
 };
 
+/** The days from today that the check-out frees, without those given away already. */
+function freedDatesOf({ from, to, isArea, releasedDays }: ReservationDetailLine): string[] {
+  const released = releasedDays.map(({ date }) => date);
+  const dates: string[] = [];
+  const first = Math.max(Date.parse(String(from)), Date.parse(todayOf()));
+  for (let day = first; !isArea && day <= Date.parse(String(to)); day += DAY) {
+    dates.push(dayOf(day));
+  }
+  return dates.filter((date) => !released.includes(date));
+}
+
 /**
  * `POST /api/booking/reservations/{id}/check-in` and `/check-out`, as the backend: the check-in keeps its
- * first time, the check-out sets the check-in too when it is missing; a new version. 404
+ * first time, the check-out sets the check-in too when it is missing and frees the days from today
+ * (`freedDates`, requested); a new version. 404
  * `booking.reservation_not_found` for a booking not there or in the trash, 409
  * `booking.reservation_cancelled` for a cancelled one; 401 without a valid access token.
  */
@@ -961,6 +1040,9 @@ function checkMock(
     ...current,
     checkedInAt: current.checkedInAt ?? now,
     checkedOutAt: isCheckOut ? now : current.checkedOutAt,
+    lines: isCheckOut
+      ? current.lines.map((line) => ({ ...line, freedDates: freedDatesOf(line) }))
+      : current.lines,
     version: (current.version ?? 0) + 1,
   };
   savedReservations.set(idReservation, checked);
@@ -1194,7 +1276,7 @@ export const entranceMock = (
     return problem(request, 409, ApiErrorCode.BookingReservationCancelled);
   }
   const idLine = (request.body as { lineId?: unknown } | null)?.lineId;
-  const today = utcDayStart(new Date()).slice(0, 10);
+  const today = todayOf();
   const line = current.lines.find(({ id }) => id === idLine);
   const isMapLine = bookedOccupants(today).some(
     ({ reservationId, lineId }) => reservationId === idReservation && lineId === idLine,
@@ -1213,6 +1295,186 @@ export const entranceMock = (
   };
   savedReservations.set(idReservation, entered);
   return of(new HttpResponse({ status: 200, url: request.url, body: entered })).pipe(delay(400));
+};
+
+/**
+ * The booking priced again with today's price list, without the days given away with "ricalcola prezzo":
+ * the discounts and the price by hand stay. The spot without a package that stops it, if any.
+ */
+function repricedOf(current: Reservation): Reservation | ReservationDetailLine {
+  const unpriced = current.lines.find((line) => !line.priceListId && !line.agreementPriceListId);
+  if (unpriced) {
+    return unpriced;
+  }
+  const lines = current.lines.map((line) => ({
+    ...line,
+    amount: packageAmountOf(
+      line.priceListId,
+      line.from,
+      line.to,
+      line.dayPart,
+      unpaidDaysOf(line.releasedDays),
+    ),
+  }));
+  const amounts = current.amounts;
+  if (!amounts) {
+    return { ...current, lines };
+  }
+  const priceOf = (all: readonly ReservationDetailLine[]) =>
+    all.reduce((sum, { amount }) => sum + (amount ?? 0), 0);
+  const change = priceOf(lines) - priceOf(current.lines);
+  const total = amounts.priceOverride ?? Math.max(0, round((amounts.total ?? 0) + change));
+  return {
+    ...current,
+    lines,
+    amounts: {
+      ...amounts,
+      subtotal: round((amounts.subtotal ?? 0) + change),
+      total,
+      balanceDue: round(total - (amounts.paid ?? 0)),
+    },
+  };
+}
+
+/** The booking with the released days of its spots changed, priced again only when `isRepriced`. */
+function releasedAnswer(
+  request: HttpRequest<unknown>,
+  idReservation: string,
+  current: Reservation,
+  lines: ReservationDetailLine[],
+  isRepriced: boolean,
+): Observable<HttpEvent<unknown>> {
+  const changed = { ...current, lines, version: (current.version ?? 0) + 1 };
+  const answer = isRepriced ? repricedOf(changed) : changed;
+  if (!('lines' in answer)) {
+    return problem(request, 422, ApiErrorCode.BookingPackageRequired, {
+      args: { spotId: answer.spotId ?? '', label: answer.spotLabel ?? '' },
+    });
+  }
+  savedReservations.set(idReservation, answer);
+  return of(new HttpResponse({ status: 200, url: request.url, body: answer })).pipe(delay(500));
+}
+
+/**
+ * `POST /api/booking/reservations/{id}/released-days` (`ReleaseDaysRequest`), as the backend: the days
+ * of a spot go back on sale. 400 without days, 404 and 409 as the check-in, 404
+ * `booking.line_not_found` for a spot not of the booking, 422 `booking.day_not_releasable` for an area
+ * or a day already gone, `booking.day_not_in_reservation` for a day not of the spot and
+ * `booking.package_required` when the price of a spot without a package is asked again, 409
+ * `booking.day_already_released`.
+ */
+export const releaseDaysMock = (
+  request: HttpRequest<unknown>,
+  idReservation: string,
+): Observable<HttpEvent<unknown>> => {
+  if (!isAuthorized(request)) {
+    return unauthorized(request);
+  }
+  const { lineId, dates, recalculatePrice } = request.body as ReleaseDaysRequest;
+  if (!dates.length) {
+    return problem(request, 400, ApiErrorCode.ValidationFailed, {
+      errors: [{ field: 'dates', code: ApiErrorCode.ValidationRequired }],
+    });
+  }
+  const row = UUID.test(idReservation) ? rowOf(idReservation) : null;
+  if (!row || trashedBookings.has(idReservation)) {
+    return problem(request, 404, ApiErrorCode.BookingReservationNotFound);
+  }
+  const current = currentReservationOf(row);
+  if (current.status === ReservationStatus.Cancelled) {
+    return problem(request, 409, ApiErrorCode.BookingReservationCancelled);
+  }
+  const line = current.lines.find(({ id }) => id === lineId);
+  if (!line) {
+    return problem(request, 404, ApiErrorCode.BookingLineNotFound);
+  }
+  if (line.isArea || line.spotId === null) {
+    return problem(request, 422, ApiErrorCode.BookingDayNotReleasable);
+  }
+  const days = [...new Set(dates)].sort();
+  const today = todayOf();
+  for (const day of days) {
+    if (day < String(line.from) || day > String(line.to)) {
+      return problem(request, 422, ApiErrorCode.BookingDayNotInReservation, { args: { day } });
+    }
+    if (day < today) {
+      return problem(request, 422, ApiErrorCode.BookingDayNotReleasable, { args: { day } });
+    }
+  }
+  const released = days.find((day) => line.releasedDays.some(({ date }) => date === day));
+  if (released) {
+    return problem(request, 409, ApiErrorCode.BookingDayAlreadyReleased, {
+      args: { day: released },
+    });
+  }
+  const freed = days.find((day) => line.freedDates.includes(day));
+  if (freed) {
+    return problem(request, 422, ApiErrorCode.BookingDayNotReleasable, { args: { day: freed } });
+  }
+  const releasedDays = [
+    ...line.releasedDays,
+    ...days.map((date) => ({
+      ...new ReleasedDay(),
+      offerId: crypto.randomUUID(),
+      date,
+      dayPart: line.dayPart,
+      kind: absenceKindOf(),
+      state: ResaleOfferState.Available,
+      excludesFromPrice: recalculatePrice,
+    })),
+  ].sort((first, second) => String(first.date).localeCompare(String(second.date)));
+  return releasedAnswer(
+    request,
+    idReservation,
+    current,
+    current.lines.map((other) => (other === line ? { ...line, releasedDays } : other)),
+    recalculatePrice,
+  );
+};
+
+/**
+ * `POST /api/booking/reservations/{id}/released-days/withdraw` (`{ offerIds }`), as the backend: the
+ * days go back to the customer, those taken off the bill are paid again. 404 and 409 as the check-in,
+ * 404 `booking.offer_not_found` for a day not of the booking, 409 `booking.offer_already_taken` for one
+ * taken by another booking.
+ */
+export const withdrawReleasedDaysMock = (
+  request: HttpRequest<unknown>,
+  idReservation: string,
+): Observable<HttpEvent<unknown>> => {
+  if (!isAuthorized(request)) {
+    return unauthorized(request);
+  }
+  const row = UUID.test(idReservation) ? rowOf(idReservation) : null;
+  if (!row || trashedBookings.has(idReservation)) {
+    return problem(request, 404, ApiErrorCode.BookingReservationNotFound);
+  }
+  const current = currentReservationOf(row);
+  if (current.status === ReservationStatus.Cancelled) {
+    return problem(request, 409, ApiErrorCode.BookingReservationCancelled);
+  }
+  const { offerIds } = request.body as { offerIds: readonly string[] };
+  const isAsked = ({ offerId }: ReleasedDay) => offerId !== null && offerIds.includes(offerId);
+  const asked = current.lines.flatMap(({ releasedDays }) => releasedDays.filter(isAsked));
+  if (!asked.length || asked.length !== new Set(offerIds).size) {
+    return problem(request, 404, ApiErrorCode.BookingOfferNotFound);
+  }
+  const taken = asked.find(({ state }) => state === ResaleOfferState.Reassigned);
+  if (taken) {
+    return problem(request, 409, ApiErrorCode.BookingOfferAlreadyTaken, {
+      args: { offerId: taken.offerId ?? '', day: taken.date ?? '' },
+    });
+  }
+  return releasedAnswer(
+    request,
+    idReservation,
+    current,
+    current.lines.map((line) => ({
+      ...line,
+      releasedDays: line.releasedDays.filter((day) => !isAsked(day)),
+    })),
+    unpaidDaysOf(asked) > 0,
+  );
 };
 
 /**

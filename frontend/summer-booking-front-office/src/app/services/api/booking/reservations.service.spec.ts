@@ -3,7 +3,9 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { environment } from '../../../../environments/environment';
 import { BookingListExportRequest } from '../../../entities/bookings/booking-list-export-request';
+import { ReleasedDay } from '../../../entities/bookings/released-day';
 import { Reservation } from '../../../entities/bookings/reservation';
+import { ReservationDetailLine } from '../../../entities/bookings/reservation-detail-line';
 import { SaveReservationRequest } from '../../../entities/bookings/save-reservation-request';
 import { SplitReservationRequest } from '../../../entities/bookings/split-reservation-request';
 import { SpotHistoryItem } from '../../../entities/bookings/spot-history-item';
@@ -11,6 +13,7 @@ import { CreatePaymentLinkRequest } from '../../../entities/payment/create-payme
 import { LedgerEntry } from '../../../entities/payment/ledger-entry';
 import { BookingListExportFormat } from '../../../entities/enums/booking-list-export-format';
 import { HttpMethod } from '../../../entities/enums/http-method';
+import { ReleaseKind } from '../../../entities/enums/release-kind';
 import { ReservationStatus } from '../../../entities/enums/reservation-status';
 import { SplitMode } from '../../../entities/enums/split-mode';
 import { Page, PageRequest } from '../../../entities/pagination/page';
@@ -157,7 +160,9 @@ describe('ReservationsService', () => {
             to: '2026-07-29',
             additionals: [{ name: 'Sdraio', dates: ['2026-07-15'] }],
             releasedDays: [],
+            freedDates: ['2026-07-28'],
           },
+          { id: 'l2', additionals: [], releasedDays: [] },
         ],
         services: [{ id: 's1', date: '2026-07-14', slotStart: '14:00:00', slotEnd: '15:00:00' }],
         version: 3,
@@ -172,7 +177,9 @@ describe('ReservationsService', () => {
           from: '2026-07-14T00:00:00.000Z',
           agreementDiscount: null,
           additionals: [{ dates: ['2026-07-15T00:00:00.000Z'] }],
+          freedDates: ['2026-07-28T00:00:00.000Z'],
         },
+        { freedDates: [] },
       ],
       services: [{ date: '2026-07-14T00:00:00.000Z', slotStart: '14:00', slotEnd: '15:00' }],
       guests: [
@@ -233,6 +240,51 @@ describe('ReservationsService', () => {
     });
     expect(call.request.body).toEqual({ lineId: 'l1' });
     call.flush({ ...new Reservation(), id: 'r1' });
+    controller.verify();
+  });
+
+  it('should give away the days of a spot as the backend keeps them and take one back with only its offer', () => {
+    const { reservations, controller } = setup();
+    const answers: Reservation[] = [];
+    reservations
+      .releaseDays('r1', {
+        kind: ReleaseKind.Absence,
+        lineId: 'l1',
+        dates: ['2027-07-15T00:00:00.000Z', '2027-07-16T00:00:00.000Z'],
+        recalculatePrice: true,
+      })
+      .subscribe((answer) => answers.push(answer));
+
+    const release = controller.expectOne({
+      method: HttpMethod.Post,
+      url: `${environment.apiBaseUrl}/booking/reservations/r1/released-days`,
+    });
+    expect(release.request.body).toEqual({
+      kind: 'absence',
+      lineId: 'l1',
+      dates: ['2027-07-15', '2027-07-16'],
+      recalculatePrice: true,
+    });
+    release.flush({
+      ...new Reservation(),
+      id: 'r1',
+      lines: [
+        {
+          ...new ReservationDetailLine(),
+          id: 'l1',
+          releasedDays: [{ ...new ReleasedDay(), offerId: 'o1', date: '2027-07-15' }],
+        },
+      ],
+    });
+    expect(answers[0].lines[0].releasedDays[0].date).toBe('2027-07-15T00:00:00.000Z');
+
+    reservations.withdrawReleasedDays('r1', ['o1']).subscribe();
+    const withdraw = controller.expectOne({
+      method: HttpMethod.Post,
+      url: `${environment.apiBaseUrl}/booking/reservations/r1/released-days/withdraw`,
+    });
+    expect(withdraw.request.body).toEqual({ offerIds: ['o1'] });
+    withdraw.flush({ ...new Reservation(), id: 'r1' });
     controller.verify();
   });
 

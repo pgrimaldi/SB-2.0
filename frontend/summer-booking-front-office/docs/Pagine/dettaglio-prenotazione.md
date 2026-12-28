@@ -47,13 +47,15 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
     `granted`), Nome e cognome, Cellulare (prefisso e numero), Email; Utente generico (acceso senza `customer`),
     Giornaliero (non stagionale e con tutte le postazioni, `lines`, nello stesso giorno; servizi e tavoli non contano,
     come sulla Mappa), Stagionale (`isSeasonal`, uno per prenotazione); "Aggiungi ospiti" e "Scheda cliente"; la
-    lista degli ospiti (vedi Ospiti). I campi stanno in una riga; se il riquadro è più stretto di 42rem sono due righe,
+    lista degli ospiti (vedi Ospiti). I campi stanno in una riga; se il riquadro è più stretto di 44rem sono due righe,
     come nel popup degli ospiti: Nome e cognome ed Email, sotto Prefisso e Cellulare. Sul telefono uno per riga.
+  - Aggiungi, con il solo bottone Aggiungi postazione: accanto al titolo, sotto dove non ci sta.
   - Un riquadro per postazione (`app-reservation-spot-box`): "Postazione …" con il cestino (vedi Togliere una
     postazione); date, giorni, parte del giorno e "Configura postazioni diverse per periodo stagionale"; Convenzioni
     (gli hotel di `agreement-partner-combobox`) e Voucher; Pacchetto (vedi Pacchetto); gli articoli aggiuntivi della
-    postazione con quantità e giorni; Aggiungi postazione, Aggiungi assenze programmate, Prenotazione ripetuta e Sposta
-    prenotazione; "Spostamenti effettuati" (i `moves` che arrivano su quella postazione nei suoi giorni) con il cestino.
+    postazione con quantità e giorni; Aggiungi assenze programmate (vedi sotto), Prenotazione ripetuta e Sposta
+    prenotazione, tutti in una riga o tutti uno sotto l'altro (`appRowOrStack`); "Spostamenti effettuati" (i `moves` che
+    arrivano su quella postazione nei suoi giorni) con il cestino.
   - Aggiungi (Servizi bar, Servizi, Servizi orari) e Note.
 - Colonna di destra (18rem):
   - Riepilogo (`app-reservation-summary`): Totale giorni; una scheda per postazione (Dal, al, giorni, Convenzione,
@@ -253,6 +255,40 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
   risposta (le modifiche non ancora salvate restano). Un errore resta nella domanda; con un 404 o un 409 la pagina
   rilegge anche la prenotazione.
 - Spenta, come Check-In e Check-Out, senza `bookings.checkin` e per le prenotazioni nel cestino o cancellate.
+
+## Aggiungi assenze programmate
+
+- Il bottone di ogni postazione apre il popup con lo stesso titolo (`app-reservation-absences-popup`, testi
+  `absences_popup`): i giorni in cui il cliente non viene, che tornano in vendita. Vale per la postazione com'è salvata:
+  le date cambiate e non ancora salvate non contano.
+- Giorno (`app-filled-date-field`): da oggi all'ultimo giorno della postazione. Sono spenti i giorni già scelti, quelli
+  già liberati e quelli liberati dal check-out (`freedDates` della riga). Se ne sceglie uno alla volta e finisce in
+  "Giorni scelti", dove il cestino lo toglie senza domande.
+- Sotto, i giorni già liberati (`releasedDays` della riga): "Sharing" (`kind` `sharing`) e "Assenze programmate"
+  (`absence`), ognuno solo se ha giorni. Il backend dà `sharing` quando in Impostazioni › Sharing è attiva "Imposta
+  assenze programmate come Sharing". Un giorno liberato solo per una parte della giornata la mostra sotto la data.
+- I tre bottoni sono tutti in una riga o tutti in colonna (`appRowOrStack`):
+  - Annulla chiude, e con giorni scelti chiede prima, come la X;
+  - Conferma e ricalcola prezzo toglie i giorni dal prezzo: il backend ricalcola la prenotazione con il listino di oggi;
+  - Conferma e non ricalcolare il prezzo lascia il prezzo com'è.
+- Conferma salva subito tutti i giorni scelti, separata da Salva: `POST …/released-days` con `kind` `absence`, la riga
+  (`lineId`), i giorni e `recalculatePrice`. Poi il popup si chiude e la pagina mostra la prenotazione della risposta;
+  le modifiche non ancora salvate restano.
+- Il cestino di un giorno già liberato chiede conferma (`app-confirm-popup`, Togli rosso) e lo toglie subito: `POST
+  …/released-days/withdraw` con il suo `offerId`. La domanda dice se il prezzo viene ricalcolato (`excludesFromPrice`) o
+  non cambia. Il popup resta aperto con l'elenco aggiornato. Se il giorno è già di un altro cliente (`state`
+  `reassigned`) il cestino è spento e sotto la data c'è "Preso da un altro cliente".
+- Gli errori restano nel popup o nella domanda; con un 404 o un 409 la pagina rilegge anche la prenotazione. Ricalcolare
+  una prenotazione importata con una postazione senza pacchetto è rifiutato (`booking.package_required`): prima si
+  sceglie il pacchetto e si salva.
+- Se poi si cambiano date o parte del giorno di una postazione, con Salva il backend toglie le sue assenze non ancora
+  prese da altri.
+- Il bottone è spento per le aree, per una postazione finita prima di oggi e quando sono spenti i campi della pagina.
+  Dopo il check-out resta acceso, con i giorni da oggi in poi spenti nel calendario: `freedDates` è chiesto al collega
+  nella sezione 19 di `Dettaglio prenotazione - Frontend requests.md`. Finché non c'è, quei giorni si possono scegliere
+  e il backend li rifiuta (`booking.day_not_releasable`).
+- Nella pagina nuova il bottone si accende quando la postazione è scelta e il Giorno segue le date del form. La
+  prenotazione non ha ancora un id, quindi Conferma non chiama l'API e il popup dice di salvarla prima (`save_first`).
 
 ## Vedi codice prenotazione
 
@@ -532,6 +568,9 @@ In `ReservationsService` (`services/api/booking/reservations.service.ts`):
   `version` letta; risposta `Reservation`, con la nuova `version` nel corpo (nessun `ETag`).
 - `POST /api/booking/reservations/{id}/check-in` (`checkIn`) e `POST /api/booking/reservations/{id}/check-out`
   (`checkOut`): senza corpo; risposta `Reservation` con la nuova `version`.
+- `POST /api/booking/reservations/{id}/released-days` (`releaseDays`): corpo `ReleaseDaysRequest`
+  (`entities/bookings/release-days-request.ts`), con i giorni come `AAAA-MM-GG`; `POST …/released-days/withdraw`
+  (`withdrawReleasedDays`): corpo `{ offerIds }`. Risposta `Reservation`.
 - `GET /api/booking/reservations/{id}/pdf` (`reservationPdf`): il PDF di "Stampa", chiesto al backend.
 - `POST /api/catalog/quotes` (`PriceListService.quote`): il prezzo stimato; corpo `QuoteRequest`, risposta `Quote`
   (`entities/bookings/quote-request.ts` e `quote.ts`), con i soli campi che la pagina usa. Vuole `catalog.read`.

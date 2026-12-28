@@ -151,6 +151,10 @@
       "renewal_package_missing": "Das Paket einer oder mehrerer Buchungen ist nicht mehr in der Preisliste.",
       "line_not_found": "Der Platz gehört nicht mehr zur Buchung.",
       "day_not_in_reservation": "Der Tag gehört nicht zu den Tagen der Buchung.",
+      "day_not_releasable": "Vergangene oder bereits freie Tage können nicht freigegeben werden.",
+      "day_already_released": "Der {day, date, medium} wurde bereits freigegeben.",
+      "offer_not_found": "Der Tag gehört nicht mehr zu den freigegebenen Tagen.",
+      "offer_already_taken": "Der {day, date, medium} wurde bereits von einem anderen Kunden gebucht.",
       "customer_not_found": "Der Kunde existiert nicht mehr.",
       "customer_blacklisted": "Der Kunde steht auf der schwarzen Liste.",
       "customer_name_required": "Gib den Namen des Kunden ein.",
@@ -866,6 +870,25 @@
           "percentage": "Prozentualer Aufschlag",
           "value": "Aufschlagswert",
           "apply": "Hinzufügen"
+        },
+        "absences_popup": {
+          "day": "Tag",
+          "chosen": "Gewählte Tage",
+          "sharing": "Sharing",
+          "absence": "Geplante Abwesenheiten",
+          "taken": "Von anderem Kunden gebucht",
+          "remove": "Tag entfernen",
+          "cancel": "Abbrechen",
+          "recalculate": "Bestätigen, Preis neu berechnen",
+          "keep_price": "Bestätigen, Preis beibehalten",
+          "save_first": "Speichere zuerst die Buchung und füge dann die Abwesenheiten hinzu.",
+          "withdraw": {
+            "title": "Möchten Sie diesen Tag entfernen?",
+            "text": "Der {{day}} geht an den Kunden zurück. Der Preis ändert sich nicht.",
+            "price_text": "Der {{day}} geht an den Kunden zurück und der Preis der Buchung wird neu berechnet.",
+            "cancel": "Abbrechen",
+            "confirm": "Entfernen"
+          }
         },
         "entrance_popup": {
           "title": "Eintritt melden",

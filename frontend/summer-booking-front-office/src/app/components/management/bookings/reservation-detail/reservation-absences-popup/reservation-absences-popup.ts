@@ -1,0 +1,186 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnDestroy,
+  ViewEncapsulation,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  untracked,
+} from '@angular/core';
+import { DateAdapter } from '@angular/material/core';
+import { MatDialogConfig } from '@angular/material/dialog';
+import { TranslatePipe } from '@ngx-translate/core';
+import { utcDayStart } from '../../../../../behaviours/dates/date-periods';
+import {
+  UnsavedChanges,
+  UnsavedChangesBehaviour,
+} from '../../../../../behaviours/forms/unsaved-changes.behaviour';
+import { DateLanguageBehaviour } from '../../../../../behaviours/i18n/date-language.behaviour';
+import { ReleasedDay } from '../../../../../entities/bookings/released-day';
+import { ReservationDetailLine } from '../../../../../entities/bookings/reservation-detail-line';
+import { ReleaseKind } from '../../../../../entities/enums/release-kind';
+import { ResaleOfferState } from '../../../../../entities/enums/resale-offer-state';
+import { RowOrStack } from '../../../../shared/layout/row-or-stack/row-or-stack';
+import { Button, ButtonAppearance, ButtonSize } from '../../../../shared/ui/buttons/button/button';
+import { IconButton } from '../../../../shared/ui/buttons/icon-button/icon-button';
+import { BasePopup } from '../../../../shared/ui/dialogs/base-popup/base-popup';
+import {
+  FilledDateField,
+  FilledDateFieldPeriod,
+} from '../../../../shared/ui/inputs/filled-date-field/filled-date-field';
+import { reservationFormatsOf } from '../reservation-formats';
+
+export interface ScheduledAbsences {
+  dates: string[];
+  recalculatePrice: boolean;
+}
+
+const KINDS = [ReleaseKind.Sharing, ReleaseKind.Absence] as const;
+
+/**
+ * "Aggiungi assenze programmate": the days when the customer leaves a spot free, chosen one at a time
+ * from today on and confirmed together. Under them the days already given away, as Sharing or as
+ * absences: the bin gives a day back, unless another customer has taken it. The page saves and asks.
+ */
+@Component({
+  selector: 'app-reservation-absences-popup',
+  imports: [Button, FilledDateField, IconButton, RowOrStack, TranslatePipe],
+  templateUrl: './reservation-absences-popup.html',
+  styleUrl: './reservation-absences-popup.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  // The popup is rendered by Material in an overlay outside this component.
+  encapsulation: ViewEncapsulation.None,
+})
+export class ReservationAbsencesPopup extends BasePopup implements UnsavedChanges, OnDestroy {
+  /** The spot as saved. */
+  readonly line = input<ReservationDetailLine | null>(null);
+  readonly isLoading = input(false);
+  readonly error = input<string | null>();
+  readonly confirmed = output<ScheduledAbsences>();
+  readonly withdrawRequest = output<ReleasedDay>();
+
+  private readonly unsaved = inject(UnsavedChangesBehaviour);
+  private readonly dateLanguage = inject(DateLanguageBehaviour);
+  private readonly dateAdapter = inject<DateAdapter<Date>>(DateAdapter);
+
+  protected readonly ButtonAppearance = ButtonAppearance;
+  protected readonly ButtonSize = ButtonSize;
+  protected readonly calendarIcon = ['/assets/images/GeneralIcon_Calendar.svg'] as const;
+  protected readonly deleteIcon = ['/assets/images/GeneralIcon_Delete.svg'] as const;
+
+  protected readonly formats = computed(() => reservationFormatsOf(this.dateLanguage.locale()));
+  /** The day in the field, the last one chosen. */
+  protected readonly day = signal<string | null>(null);
+  private readonly chosenDays = signal<readonly string[]>([]);
+  /** The days with nothing left to give: given away already, or freed by the check-out. */
+  private readonly goneDates = computed(() => {
+    const { releasedDays = [], freedDates = [] } = this.line() ?? {};
+    return [...releasedDays.flatMap(({ date }) => date ?? []), ...freedDates];
+  });
+  /** Without the days gone in the meantime. */
+  protected readonly days = computed(() =>
+    this.chosenDays().filter((day) => !this.goneDates().includes(day)),
+  );
+  protected readonly firstDay = computed(() => {
+    const from = this.line()?.from ?? null;
+    const today = utcDayStart(this.dateAdapter.today());
+    return from !== null && from > today ? from : today;
+  });
+  protected readonly takenDays = computed<readonly FilledDateFieldPeriod[]>(() =>
+    [...this.goneDates(), ...this.chosenDays()].map((day) => ({ startsOn: day, endsOn: day })),
+  );
+  protected readonly releasedGroups = computed(() =>
+    KINDS.map((kind) => ({
+      kind,
+      days: (this.line()?.releasedDays ?? [])
+        .filter((day) => day.kind === kind)
+        .map((day) => ({
+          day,
+          isTaken: day.state === ResaleOfferState.Reassigned,
+          dayPart: day.dayPart === this.line()?.dayPart ? null : day.dayPart,
+        })),
+    })).filter(({ days }) => days.length > 0),
+  );
+  /** The button pressed, for its spinner. */
+  protected readonly recalculates = signal<boolean | null>(null);
+  protected readonly isConfirmDisabled = computed(() => !this.days().length || this.isLoading());
+
+  constructor() {
+    super();
+    this.unsaved.watch(this);
+    effect(() => {
+      if (this.open()) {
+        untracked(() => {
+          this.day.set(null);
+          this.chosenDays.set([]);
+        });
+      }
+    });
+    effect(() => {
+      if (!this.isLoading()) {
+        this.recalculates.set(null);
+      }
+    });
+  }
+
+  hasUnsavedChanges(): boolean {
+    return this.open() && this.days().length > 0;
+  }
+
+  protected addDay(day: string | null): void {
+    this.day.set(day);
+    if (day !== null) {
+      this.chosenDays.update((days) => [...new Set([...days, day])].sort());
+    }
+  }
+
+  protected removeDay(removed: string): void {
+    this.chosenDays.update((days) => days.filter((day) => day !== removed));
+    if (this.day() === removed) {
+      this.day.set(null);
+    }
+  }
+
+  protected confirm(recalculatePrice: boolean): void {
+    if (this.isConfirmDisabled()) {
+      return;
+    }
+    this.recalculates.set(recalculatePrice);
+    this.confirmed.emit({ dates: this.days(), recalculatePrice });
+  }
+
+  protected async leave(): Promise<void> {
+    if (await this.unsaved.confirmDiscard(this)) {
+      this.close();
+    }
+  }
+
+  protected override closeRequested(): void {
+    if (!this.isLoading()) {
+      void this.leave();
+    }
+  }
+
+  protected override isCloseDisabled(): boolean {
+    return this.isLoading();
+  }
+
+  protected dialogConfig(): MatDialogConfig {
+    return {
+      width: 'min(46rem, 90vw)',
+      maxWidth: 'none',
+      panelClass: 'reservation__absences__popup__panel',
+      disableClose: true,
+      autoFocus: 'dialog',
+    };
+  }
+
+  override ngOnDestroy(): void {
+    this.unsaved.unwatch(this);
+    super.ngOnDestroy();
+  }
+}

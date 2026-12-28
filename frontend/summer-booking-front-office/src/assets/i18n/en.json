@@ -151,6 +151,10 @@
       "renewal_package_missing": "The package of one or more bookings is no longer in the price list.",
       "line_not_found": "The spot is no longer part of the booking.",
       "day_not_in_reservation": "The day is not one of the days of the booking.",
+      "day_not_releasable": "Days that are past or already free cannot be released.",
+      "day_already_released": "{day, date, medium} has already been released.",
+      "offer_not_found": "The day is no longer among the released ones.",
+      "offer_already_taken": "{day, date, medium} has already been taken by another customer.",
       "customer_not_found": "The customer no longer exists.",
       "customer_blacklisted": "The customer is on the blacklist.",
       "customer_name_required": "Enter the customer's name.",
@@ -866,6 +870,25 @@
           "percentage": "Percentage surcharge",
           "value": "Surcharge value",
           "apply": "Add"
+        },
+        "absences_popup": {
+          "day": "Day",
+          "chosen": "Chosen days",
+          "sharing": "Sharing",
+          "absence": "Planned absences",
+          "taken": "Taken by another customer",
+          "remove": "Remove the day",
+          "cancel": "Cancel",
+          "recalculate": "Confirm and recalculate price",
+          "keep_price": "Confirm and keep the price",
+          "save_first": "Save the booking first, then add the absences.",
+          "withdraw": {
+            "title": "Do you want to remove this day?",
+            "text": "{{day}} goes back to the customer. The price does not change.",
+            "price_text": "{{day}} goes back to the customer and the price of the booking is recalculated.",
+            "cancel": "Cancel",
+            "confirm": "Remove"
+          }
         },
         "entrance_popup": {
           "title": "Mark entry",

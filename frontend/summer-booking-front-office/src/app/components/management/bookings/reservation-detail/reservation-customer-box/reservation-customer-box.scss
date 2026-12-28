@@ -25,10 +25,10 @@
   @include box.small-icon-button;
 }
 
-// Three fields in a row, one per row on the phone.
+// Three fields in a row, one per row on the phone. The middle one holds the prefix too.
 .reservation__customer__fields {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr);
   gap: 1rem;
 }
 
@@ -108,7 +108,7 @@
 
 // Where the number would not fit beside its prefix: name and email, under them prefix and mobile.
 @media (width >= 48rem) {
-  @container (width < 42rem) {
+  @container (width < 44rem) {
     .reservation__customer__fields {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }

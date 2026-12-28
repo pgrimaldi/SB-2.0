@@ -2940,7 +2940,8 @@ Stato: 200 OK.
           "excludesFromPrice": true,
           "takenByReservationId": "5e1a7c30-2b4d-4c6e-8f9a-000000000402"
         }
-      ]
+      ],
+      "freedDates": []
     }
   ],
   "checkedInAt": "2027-07-14T08:05:00Z",
@@ -3114,6 +3115,7 @@ Stato: 200 OK.
 | `lines[].releasedDays[].state` | string (enum ResaleOfferState: available, reassigned, withdrawn) | `reassigned` |
 | `lines[].releasedDays[].excludesFromPrice` | boolean | `true` |
 | `lines[].releasedDays[].takenByReservationId` | string (UUID) \| null | `5e1a7c30-2b4d-4c6e-8f9a-000000000402` |
+| `lines[].freedDates[]` | string[] (date, AAAA-MM-GG, anche vuoto; i giorni da oggi in poi già liberati dal check-out, senza quelli di `releasedDays`; chiesto al backend, `Dettaglio prenotazione - Frontend requests.md`, sezione 19) | `["2027-07-28", "2027-07-29"]` |
 | `checkedInAt` | string (ISO 8601, UTC) \| null | `2027-07-14T08:05:00Z` |
 | `checkedOutAt` | string (ISO 8601, UTC) \| null | `2027-08-14T18:10:00Z` |
 | `isTrashed` | boolean | `false` |
@@ -3429,6 +3431,74 @@ Stato: 200 OK: lo stesso corpo di GET `/api/booking/reservations/{id}`, con `ent
 `version` non cambia. Errori (in `app-alert-popup`): 404 `booking.reservation_not_found`, 404 `booking.line_not_found`
 e 409 `booking.reservation_cancelled`, dopo i quali la Mappa rilegge il giorno; 422 `booking.day_not_in_reservation`
 (oggi non è fra i giorni della riga); 403 `auth.forbidden` senza `bookings.checkin`.
+
+### POST `/api/booking/reservations/{id}/released-days`
+
+Dettaglio prenotazione: "Conferma e ricalcola prezzo" e "Conferma e non ricalcolare il prezzo" del popup "Aggiungi
+assenze programmate" di una postazione (`ReservationsService.releaseDays`). Permesso `bookings.write`. I giorni in cui
+il cliente non viene tornano in vendita; salva subito, separata da Salva. Con "Imposta assenze programmate come Sharing"
+attiva nelle impostazioni Sharing i giorni tornano nella lettura con `kind` `sharing`, altrimenti `absence`.
+
+#### Payload
+
+L'id della prenotazione va nell'indirizzo. Si liberano solo giorni interi: `dayPart`, che il backend accetta, non si
+manda.
+
+```json
+{
+  "kind": "absence",
+  "lineId": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5b00",
+  "dates": ["2027-07-15", "2027-07-16"],
+  "recalculatePrice": true
+}
+```
+
+| Property | Tipo | Esempio |
+| --- | --- | --- |
+| `kind` | string (enum ReleaseKind: sharing, absence), qui sempre `absence` | `absence` |
+| `lineId` | string (UUID), la riga della postazione (`lines[].id`) | `9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5b00` |
+| `dates` | string[] (AAAA-MM-GG), da 1 a 366 giorni | `["2027-07-15", "2027-07-16"]` |
+| `recalculatePrice` | boolean: i giorni si tolgono dal prezzo, ricalcolato con il listino di oggi | `true` |
+
+#### Response
+
+Stato: 200 OK: lo stesso corpo di GET `/api/booking/reservations/{id}`, con i nuovi giorni in `lines[].releasedDays` e
+gli importi ricalcolati se chiesto; la `version` della risposta è quella da mandare con Salva. Errori (nel popup): 404
+`booking.reservation_not_found`, 404 `booking.line_not_found`, 409 `booking.reservation_cancelled` e 409
+`booking.day_already_released` (`args.day`), dopo i quali la pagina rilegge la prenotazione; 422
+`booking.day_not_in_reservation` (`args.day`); 422 `booking.day_not_releasable` (`args.day`: giorno passato o già
+libero; senza `args` per un'area); 422 `booking.package_required` (`args.label`: solo con `recalculatePrice`, una
+postazione importata non ha un pacchetto); 400 `validation.failed` senza giorni; 403 `auth.forbidden` senza
+`bookings.write`.
+
+### POST `/api/booking/reservations/{id}/released-days/withdraw`
+
+Dettaglio prenotazione: cestino di un giorno già liberato nel popup "Aggiungi assenze programmate", dopo la conferma
+(`ReservationsService.withdrawReleasedDays`). Permesso `bookings.write`. Il giorno torna al cliente; se era stato tolto
+dal prezzo (`excludesFromPrice`) la prenotazione si ricalcola con il listino di oggi. Il cestino è spento per un giorno
+già preso da un altro cliente (`state` `reassigned`).
+
+#### Payload
+
+L'id della prenotazione va nell'indirizzo; il frontend manda un giorno alla volta.
+
+```json
+{
+  "offerIds": ["5e1a7c30-2b4d-4c6e-8f9a-000000000401"]
+}
+```
+
+| Property | Tipo | Esempio |
+| --- | --- | --- |
+| `offerIds` | string[] (UUID), gli `offerId` di `lines[].releasedDays` | `["5e1a7c30-2b4d-4c6e-8f9a-000000000401"]` |
+
+#### Response
+
+Stato: 200 OK: lo stesso corpo di GET `/api/booking/reservations/{id}`, senza quel giorno; la `version` della risposta è
+quella da mandare con Salva. Errori (nella domanda): 404 `booking.reservation_not_found`, 404 `booking.offer_not_found`,
+409 `booking.reservation_cancelled` e 409 `booking.offer_already_taken` (`args.day`, `args.offerId`), dopo i quali la
+pagina rilegge la prenotazione; 422 `booking.package_required` (`args.label`) quando il prezzo va ricalcolato e una
+postazione importata non ha un pacchetto; 403 `auth.forbidden` senza `bookings.write`.
 
 ### POST `/api/booking/reservations/{id}/split`
 
