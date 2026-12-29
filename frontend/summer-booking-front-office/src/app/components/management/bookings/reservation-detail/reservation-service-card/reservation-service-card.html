@@ -1,0 +1,30 @@
+@let key = 'management.bookings.reservation_detail.add';
+<img class="reservation__service__card__image" [src]="image()" width="32" height="32" alt="" />
+<div class="reservation__service__card__texts">
+  <span class="reservation__service__card__name" dir="auto">{{ service().serviceName }}</span>
+  @if (service().description; as description) {
+    <span dir="auto">{{ description }}</span>
+  }
+</div>
+<span class="reservation__service__card__price">
+  {{ service().variants.length ? (key + '.price_from' | translate: { price: price() }) : price() }}
+</span>
+<div class="reservation__service__card__actions" appRowOrStack>
+  <app-button
+    [appearance]="ButtonAppearance.Secondary"
+    [size]="ButtonSize.Small"
+    [pathIcon]="addIcon"
+    [disabled]="disabled()"
+    (clicked)="added.emit()"
+  >
+    {{ key + '.add' | translate }}
+  </app-button>
+  <app-button
+    [appearance]="ButtonAppearance.Secondary"
+    [size]="ButtonSize.Small"
+    [pathIcon]="addIcon"
+    [disabled]="true"
+  >
+    {{ key + '.pay_with_card' | translate }}
+  </app-button>
+</div>

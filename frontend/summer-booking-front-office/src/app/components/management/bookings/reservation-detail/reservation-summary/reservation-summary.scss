@@ -52,6 +52,20 @@
   flex-direction: column;
 }
 
+// Quantity, name with the day under it, and price.
+.reservation__summary__service {
+  gap: 0.5rem;
+
+  .reservation__summary__item {
+    flex: 1;
+    gap: 0.125rem;
+  }
+}
+
+.reservation__summary__day {
+  width: 6rem;
+}
+
 .reservation__summary__name {
   min-width: 0;
   font-weight: 600;

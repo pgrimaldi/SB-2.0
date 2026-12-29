@@ -165,6 +165,8 @@
       "package_required": "La postazione {{label}} non ha un pacchetto: sceglilo per continuare.",
       "pricing_forbidden": "Non hai il permesso di cambiare i prezzi.",
       "service_capacity_exceeded": "Alcuni servizi o articoli superano la disponibilità.",
+      "service_not_found": "Un servizio della prenotazione non esiste più. Toglilo e riprova.",
+      "service_spot_not_in_reservation": "Un servizio è legato a una postazione che non è più nella prenotazione.",
       "area_full": "L'area {{label}} non ha abbastanza posti.",
       "discount_exhausted": "Il codice sconto non ha più utilizzi disponibili.",
       "export_too_large": "Si possono esportare o stampare al massimo {max, number, integer} prenotazioni alla volta: restringi il periodo, la ricerca o i filtri e riprova.",
@@ -270,7 +272,9 @@
       "additional_not_linked": "Un articolo aggiuntivo non è collegato al pacchetto.",
       "too_many_additionals": "Troppi articoli aggiuntivi: al massimo {{max}}.",
       "discount_not_valid": "Il codice sconto non vale per questa prenotazione.",
-      "discount_not_usable": "Questo sconto non si può dare come voucher: deve avere un codice, essere attivo, non scaduto e con utilizzi rimasti."
+      "discount_not_usable": "Questo sconto non si può dare come voucher: deve avere un codice, essere attivo, non scaduto e con utilizzi rimasti.",
+      "variant_not_found": "La variante scelta non esiste più. Togli il servizio e scegline un'altra.",
+      "time_slot_not_found": "La durata scelta per il servizio non esiste più."
     },
     "inventory": {
       "item_not_found": "L'articolo non c'è più: forse è già stato eliminato.",
@@ -921,6 +925,15 @@
           "back": "Indietro",
           "confirm": "Sposta",
           "unsaved": "Le modifiche non ancora salvate andranno perse.",
+          "ask": {
+            "title": "Sei sicuro di voler effettuare lo spostamento?",
+            "cancel": "No",
+            "confirm": "Sì"
+          },
+          "moved": {
+            "text": "La postazione è stata spostata con successo.",
+            "close": "Chiudi"
+          },
           "failure": {
             "title": "Questi giorni non sono stati spostati",
             "others_moved": "Gli altri giorni scelti sono stati spostati.",
@@ -1030,7 +1043,39 @@
           "title": "Aggiungi",
           "bar_services": "Servizi bar",
           "services": "Servizi",
-          "hourly_services": "Servizi orari"
+          "hourly_services": "Servizi orari",
+          "price_from": "da {{price}}",
+          "add": "Aggiungi",
+          "pay_with_card": "Paga con tessera",
+          "fixed": "In questa prenotazione i servizi non si possono aggiungere né cambiare: qualcuno potrebbe andare perso.",
+          "no_bar_services": "Non ci sono servizi bar. Si creano in Impostazioni, Servizi."
+        },
+        "quantity": {
+          "less": "Uno in meno",
+          "more": "Uno in più"
+        },
+        "variants_popup": {
+          "title": "Scegli tra le varianti",
+          "none": "Nessuna variante",
+          "confirm": "Conferma"
+        },
+        "limits_popup": {
+          "title": "Alcuni limiti sono superati. Vuoi salvare lo stesso?",
+          "cancel": "Annulla",
+          "confirm": "Salva lo stesso",
+          "rules": {
+            "not_available": "in questo giorno non è disponibile.",
+            "outside_hours": "l'orario è fuori da quello del servizio.",
+            "slot_not_aligned": "l'orario non corrisponde a una fascia del servizio.",
+            "max_per_day": "massimo al giorno {{limit}}, con questa prenotazione {{requested}}.",
+            "max_per_hour": "massimo all'ora {{limit}}, con questa prenotazione {{requested}}.",
+            "max_per_slot": "massimo per fascia {{limit}}, con questa prenotazione {{requested}}.",
+            "min_items": "minimo per prenotazione {{limit}}, in questa {{requested}}.",
+            "max_items": "massimo per prenotazione {{limit}}, in questa {{requested}}.",
+            "interval": "tra un ordine e l'altro dello stesso cliente devono passare {{limit}} minuti, ne sono passati {{requested}}.",
+            "inventory": "disponibili {{limit}}, con questa prenotazione ne servono {{requested}}.",
+            "other": "supera un limite."
+          }
         },
         "note": "Note",
         "summary": {
@@ -3271,7 +3316,11 @@
     "bookings": {
       "spots": {
         "overlap": "In questi giorni la postazione è già nella prenotazione.",
+        "missing": "Per poter salvare è necessario aggiungere almeno una postazione.",
         "max_days": "Una prenotazione può durare al massimo {{max}} giorni."
+      },
+      "services": {
+        "outside_stay": "Scegli un giorno della prenotazione."
       }
     },
     "vouchers": {

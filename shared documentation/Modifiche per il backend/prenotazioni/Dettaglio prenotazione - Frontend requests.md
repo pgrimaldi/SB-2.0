@@ -29,6 +29,10 @@ prenotazione con `GET /api/booking/reservations/{id}` e la salva con `PUT /api/b
 | 19 | Risposta | `/api/booking/reservations/{id}` e le altre rotte che danno un `ReservationDto` | Campo nuovo `lines[].freedDates`: i giorni della postazione già liberi dopo il check-out |
 | 20 | POST | `/api/booking/reservations/{id}/move` e `/api/booking/reservations/{id}/swap` | Un articolo comprato solo per certi giorni resta sui periodi che hanno quei giorni: oggi passa anche agli altri, per tutti i loro giorni, e la prenotazione costa di più |
 | 21 | GET, POST, PUT | `/api/booking/reservations` e `/api/booking/reservations/{id}` | Il consenso marketing del cliente si salva con la prenotazione (`customer.marketingConsent`), e la risposta dice quando non si può ridare (`customer.isMarketingConsentLocked`) |
+| 22 | POST | `/api/catalog/services/reservation-bar-service-list` | Nuova: i servizi bar da aggiungere a una prenotazione, con immagine, descrizione, varianti e il prezzo di un giorno |
+| 23 | GET, PUT | `/api/booking/reservations/{id}` | Un servizio rimandato senza cambiamenti resta com'era, anche se non è più nelle Impostazioni; la risposta dà il suo tipo vero e non `automatic_price` |
+| 24 | POST | `/api/catalog/services/reservation-standard-service-list` | Nuova: i servizi da aggiungere a una prenotazione, con immagine, descrizione e il prezzo di un giorno |
+| 25 | POST | `/api/catalog/services/reservation-hourly-service-list` | Nuova: i servizi orari da aggiungere a una prenotazione, con immagine, descrizione e, per un giorno, gli orari e le durate con il loro prezzo |
 
 ## Scelte che l'agente chiede allo sviluppatore
 
@@ -78,6 +82,13 @@ prenotazione con `GET /api/booking/reservations/{id}` e la salva con `PUT /api/b
   - `MarketingContact` e `MarketingSuppression` hanno solo il costruttore per EF: servono la creazione e le modifiche;
   - come far valere di nuovo una disiscrizione già annullata: l'indice unico di `marketing_suppressions` su
     stabilimento, indirizzo e canale conta anche le righe eliminate (`MarketingSuppressionConfiguration.cs:75-77`).
+- Sezioni 22, 24 e 25: dove mettere il calcolo del prezzo di un servizio in un giorno, che oggi sta dentro
+  `QuoteService.PriceServicesAsync`, perché le liste e il preventivo diano sempre lo stesso prezzo.
+- Sezione 23:
+  - come riconoscere la riga di un prezzo automatico anche quando quel prezzo è stato poi eliminato: oggi in
+    `booking.service_lines` nessun campo lo dice, c'è solo `sale_item_id`;
+  - se il codice sconto si calcola anche sul prezzo dei servizi che restano com'erano. Oggi si calcola sul loro prezzo
+    di listino, anche quando la riga ne tiene un altro.
 - I nomi delle classi nuove li sceglie lo sviluppatore. Nomi e tipi dei campi della risposta sono fissi.
 
 L'agente chiede allo sviluppatore anche ogni altra cosa interna al backend che questo documento non fissa.
@@ -191,6 +202,38 @@ L'agente chiede allo sviluppatore anche ogni altra cosa interna al backend che q
   (`Module.Notification/Application/Services/MarketingConsents.cs:17-33`) e non `marketing_suppressions`, dove stanno
   le disiscrizioni. Nel database locale i 7.181 contatti sono tutti `unknown`; 17 hanno un'email fra le 434
   disiscrizioni importate, tutte con motivo `unsubscribe_link` e senza stabilimento, e la pagina non lo può sapere.
+- **Servizi bar da aggiungere**: `POST /api/catalog/services/bar-service-list`
+  (`Module.Catalog/Endpoints/ServicePanelEndpoints.cs:25`, `ServicePanelsService.BarTableAsync`,
+  `Module.Catalog/Application/Services/ServicePanelsService.cs:76-80`) è la tabella delle Impostazioni: dà id, nome,
+  categoria e prezzo base, una pagina alla volta. Immagine, descrizione e varianti si leggono solo un servizio alla
+  volta (`get-bar-service-general-info` e `get-bar-service-prices`). Il prezzo che la prenotazione paga può essere un
+  altro: con i prezzi per periodo vale quello del periodo del giorno (`QuoteService.cs:402-405`).
+- **Servizi e servizi orari da aggiungere**: `standard-service-list` e `hourly-service-list`
+  (`ServicePanelEndpoints.cs:27-30`, `ServicePanelsService.cs:82-92`) sono le tabelle delle Impostazioni, una pagina
+  alla volta. La prima dà id, nome e prezzo base, la seconda solo id e nome. Immagine e descrizione si leggono un
+  servizio alla volta. Orari e durate di un servizio orario sono divisi in due rotte, per tutti i periodi insieme:
+  `get-hourly-service-prices` e `get-hourly-service-booking-options`. Nel database locale uno stabilimento ha al massimo
+  30 servizi e 13 servizi orari. Categoria e varianti le hanno solo i servizi bar.
+- **Servizi che non cambiano**: quando `services` cambia, anche solo per un servizio in più, il salvataggio toglie tutte
+  le righe dei servizi e le rifà con quelli ricevuti (`Module.Booking/Application/Services/ServiceWriter.cs:84-94`).
+  Ognuno si cerca di nuovo in Catalog, anche con `lineId` e `manualPrice`, quindi alcuni non si possono rimandare:
+  - un servizio eliminato dalle Impostazioni dà 404 `booking.service_not_found` (`ServiceWriter.cs:54-55`).
+    L'eliminazione non guarda se è in una prenotazione
+    (`Module.Catalog/Application/Services/ServiceItemsService.cs:199-204`);
+  - una riga importata senza `sale_item_id` non ha un `serviceId` da mandare, e nella richiesta è obbligatorio
+    (`ServiceInput`, `ReservationDtos.cs:137-139`);
+  - un servizio orario importato non ha `time_slot_id` e dà 422 `validation.required` (`ServiceWriter.cs:60-61`);
+  - una variante eliminata o rinominata dà 404 `pricing.variant_not_found` (`QuoteService.cs:414-419`).
+
+  Nel database locale, su 8.382 prenotazioni con servizi, 1.844 ne hanno almeno uno senza `sale_item_id` (335 righe) o
+  orario senza `time_slot_id` (1.588 righe); altre righe di servizi bar, 111 in 97 prenotazioni, hanno una variante che
+  il servizio non ha. In più la `GET` dà `kind` `automatic_price` a ogni riga il cui servizio non è in Catalog
+  (`ServicesOf`, `ReservationService.cs:568`): la pagina non distingue un servizio eliminato da un prezzo automatico,
+  che non va rimandato. È stato controllato nel codice, non con una prova.
+
+  Una prenotazione di soli servizi con una di queste righe oggi non si salva per niente, nemmeno per cambiare la nota: i
+  servizi non si possono rimandare, e senza postazioni né servizi la `PUT` dà 400 (`ReservationValidators.cs:44-45`).
+  Nel database locale sono 1.280 su 6.199.
 
 ## 6. Gli articoli aggiuntivi delle righe importate
 
@@ -789,7 +832,8 @@ Gli altri errori di `POST` e `PUT` restano come oggi.
 ### Richiesta
 
 I campi della `PUT` che contano per il prezzo, con gli stessi nomi, tipi e regole. Cliente, nota, etichette, ospiti e
-conferme non si mandano. Senza `services` e `tables` quelli della prenotazione restano com'erano, come nella `PUT`.
+conferme non si mandano. `services` è come nella `PUT`: tutti i servizi quando cambiano, altrimenti `null`; senza
+`services` e `tables` quelli della prenotazione restano com'erano.
 
 ```json
 {
@@ -826,7 +870,20 @@ conferme non si mandano. Senza `services` e `tables` quelli della prenotazione r
   "discountCode": null,
   "manualDiscount": null,
   "surcharge": null,
-  "priceOverride": null
+  "priceOverride": null,
+  "services": [
+    {
+      "serviceId": "8a2c4e6f-1b3d-4f5a-9c7e-2d4f6a8b0c02",
+      "quantity": 2,
+      "variant": "Crema",
+      "date": "2026-08-10",
+      "timeSlotId": null,
+      "startTime": null,
+      "manualPrice": null,
+      "spotId": null,
+      "lineId": null
+    }
+  ]
 }
 ```
 
@@ -834,8 +891,8 @@ La prima rotta non vuole `If-Match`: calcola sulla prenotazione com'è salvata i
 
 ### Risposta
 
-200 con il prezzo. Nell'esempio il pacchetto costa 300 € per i sei giorni, la sdraio 20 € e il cliente ha già pagato
-100 €.
+200 con il prezzo. Nell'esempio il pacchetto costa 300 € per i sei giorni, la sdraio 20 €, i due croissant alla crema
+3,20 € con un prezzo automatico "Servizio al tavolo" da 1 €, e il cliente ha già pagato 100 €.
 
 ```json
 {
@@ -846,8 +903,10 @@ La prima rotta non vuole `If-Match`: calcola sulla prenotazione com'è salvata i
     },
     { "amount": 100.0, "additionals": [] }
   ],
-  "total": 320.0,
-  "balanceDue": 220.0
+  "services": [{ "amount": 3.2 }],
+  "automaticPrices": [{ "name": "Servizio al tavolo", "quantity": 1, "amount": 1.0 }],
+  "total": 324.2,
+  "balanceDue": 224.2
 }
 ```
 
@@ -856,6 +915,8 @@ La prima rotta non vuole `If-Match`: calcola sulla prenotazione com'è salvata i
 | `lines` | object[] | Una voce per ogni postazione di `spots`, nello stesso ordine |
 | `lines[].amount` | number | Il prezzo della postazione senza gli articoli aggiuntivi, come nella sezione 9 |
 | `lines[].additionals` | object[] | Il prezzo di ogni articolo mandato in `spots[].additionals`. Quelli fuori listino non ci sono, ma contano in `total` |
+| `services` | object[] | Il prezzo di ogni servizio mandato in `services`, nello stesso ordine; `[]` se non si mandano |
+| `automaticPrices` | object[] | I prezzi automatici che il salvataggio aggiungerebbe per quei servizi; `[]` se `services` non si manda |
 | `total` | number | Come `amounts.total`: con sconti, incremento, prezzo applicato, servizi ed extra |
 | `balanceDue` | number | Come `amounts.balanceDue`: `total` meno quello già pagato. Per una prenotazione nuova è uguale a `total` |
 
@@ -874,6 +935,7 @@ Gli stessi codici del salvataggio, con gli stessi `args`, per tutto quello che r
 | 404 | `booking.reservation_not_found` | La prenotazione non c'è, è nel cestino, è di un altro stabilimento o non è visibile a chi ha le postazioni limitate |
 | 404 | `booking.spot_not_found` | Una postazione che non c'è |
 | 404 | `pricing.price_list_not_found`, `pricing.voucher_not_found` | Un pacchetto, un articolo o un voucher che non c'è |
+| 404 | `booking.service_not_found`, `pricing.variant_not_found` | Un servizio o una sua variante che non c'è |
 | 409 | `booking.reservation_cancelled` | La prenotazione è annullata |
 | 422 | `booking.package_required` | Una postazione che cambia senza pacchetto |
 | 422 | `booking.spot_not_bookable` | Una postazione che non si prenota |
@@ -1059,6 +1121,429 @@ dati della richiesta:
 
 Gli altri errori di `POST` e `PUT` restano come oggi.
 
+## 22. POST `/api/catalog/services/reservation-bar-service-list`
+
+### Cosa ci serve
+
+- "Servizi bar" di "Aggiungi", nel Dettaglio prenotazione, mostra una scheda per ogni servizio bar: immagine, nome,
+  descrizione, prezzo e varianti. Serve una lista sola con tutto, per non chiamare due rotte per ogni servizio.
+- Permesso `catalog.read`, senza paginazione (nel database locale uno stabilimento ne ha al massimo 71). Lo
+  stabilimento è quello del token: il frontend non lo manda mai.
+- Ci sono tutti i servizi bar dello stabilimento non eliminati, anche quelli che non si comprano online: chi gestisce
+  la prenotazione può aggiungerli. Limiti e giorni di disponibilità li controlla il salvataggio, come oggi.
+- **Regola principale**: `price` è lo stesso che darebbe `POST /api/catalog/quotes` per quel servizio in quel giorno,
+  quantità 1 e senza variante. Con i prezzi per periodo vale quello del periodo del giorno, altrimenti il prezzo base
+  (`QuoteService.cs:402-405`). Il prezzo di una variante si somma.
+- Ordine: il nome nella lingua di `Accept-Language`, come in `bar-service-list` senza `sortField`. Il frontend li
+  divide per categoria e tiene l'ordine ricevuto.
+- `bar-service-list` resta com'è: è della pagina Servizi delle Impostazioni.
+
+### Richiesta
+
+```json
+{ "date": "2026-08-10" }
+```
+
+| Campo | Tipo | Regola |
+|---|---|---|
+| `date` | string (`YYYY-MM-DD`) | Obbligatorio: il giorno del servizio, da cui dipende il prezzo |
+
+### Risposta
+
+200 con un array, senza un oggetto che lo contiene; vuoto se lo stabilimento non ha servizi bar.
+
+```json
+[
+  {
+    "idBarService": "8a2c4e6f-1b3d-4f5a-9c7e-2d4f6a8b0c01",
+    "serviceName": "Caffè",
+    "description": "Espresso in tazzina.",
+    "category": "bar",
+    "price": 1.1,
+    "icon": "Coffee",
+    "imageUrl": null,
+    "variants": []
+  },
+  {
+    "idBarService": "8a2c4e6f-1b3d-4f5a-9c7e-2d4f6a8b0c02",
+    "serviceName": "Croissant",
+    "description": null,
+    "category": "desserts",
+    "price": 1.4,
+    "icon": null,
+    "imageUrl": "https://media.example.com/services/croissant.webp",
+    "variants": [
+      { "variantName": "Crema", "price": 0.2 },
+      { "variantName": "Integrale", "price": 0 }
+    ]
+  }
+]
+```
+
+| Campo | Tipo | Regola |
+|---|---|---|
+| `idBarService` | string (UUID) | `PublicId` del servizio: va in `services[].serviceId` della prenotazione |
+| `serviceName` | string | Il nome nella lingua di `Accept-Language`, altrimenti quello della lingua principale |
+| `description` | string \| null | Come il nome |
+| `category` | string \| null | Gli stessi codici di `bar-service-list`; `null` se il servizio non ne ha una |
+| `price` | number | Il prezzo di `date`, senza varianti |
+| `icon` | string \| null | Come in `get-bar-service-general-info` |
+| `imageUrl` | string \| null | Come in `get-bar-service-general-info` |
+| `variants` | object[] | Nell'ordine delle Impostazioni; `[]` se non ne ha |
+| `variants[].variantName` | string | Il nome della variante: va in `services[].variant` |
+| `variants[].price` | number | Quanto costa in più rispetto a `price`; 0 se niente |
+
+### Errori
+
+| Stato | Codice | Quando |
+|---|---|---|
+| 400 | `validation.failed` | Manca `date`: in `errors` `validation.required` su `date` |
+| 401 | `auth.unauthenticated` | Senza token valido |
+| 403 | `auth.forbidden` | Senza `catalog.read` |
+| 403 | `catalog.property_required` | Token senza stabilimento |
+
+## 23. `services`: i servizi che non cambiano restano com'erano
+
+### Cosa ci serve
+
+Nella `PUT` una voce di `services` con `lineId` e gli stessi valori che dà la `GET` è un servizio **che non cambia**: la
+sua riga resta nel database così com'è, con nome, variante, prezzo, IVA, giorno, orario e consumi di prima. Non si cerca
+in Catalog, quindi si salva anche quando il servizio, la variante o la durata non ci sono più.
+
+- **Quando non cambia**: la riga di `lineId` è della prenotazione e ha gli stessi `serviceId`, `variant`, `quantity`,
+  `date`, `timeSlotId` e `startTime` (lo `slotStart` della `GET`), con `manualPrice` `null` o uguale ad `amount`.
+  `SameServices` (`ReservationWriter.cs:466-488`) confronta già questi valori, ma su tutta la lista insieme.
+- **Postazione**: se cambia solo `spotId` la riga resta e cambia solo il suo legame con la postazione. Succede quando la
+  postazione del servizio si toglie dalla prenotazione: il frontend manda `spotId` `null`.
+- **`serviceId`** può essere `null`, ma solo per una riga che non ha un servizio e che non cambia.
+- **`startTime`** può esserci senza `timeSlotId`, ma solo per una riga che non cambia: è il caso dei servizi orari
+  importati.
+- Un servizio che cambia, o nuovo, si cerca in Catalog e prende il suo prezzo come oggi. Uno che manca dalla lista si
+  toglie, come oggi. `services` `null` lascia tutto com'era, come oggi.
+- **Prezzo**: chi non cambia conta in `amounts.subtotal` e `amounts.total` con il prezzo che ha già, anche per chi salva
+  senza `bookings.pricing`.
+- **Prezzi automatici**: si rifanno come oggi, su tutti i servizi mandati che sono ancora in Catalog.
+- **Limiti**: i servizi che non cambiano e sono ancora in Catalog contano come oggi; per gli altri non c'è niente da
+  controllare.
+- Lo stesso vale per `services` nelle rotte `price-preview` della sezione 18.
+
+Nella `GET`, e in tutte le risposte che danno un `ReservationDto`, `services[].kind` è `automatic_price` **solo** per le
+righe dei prezzi automatici. Per tutte le altre è il tipo della riga (`bar`, `normal`, `hourly`), anche quando il
+servizio non è più in Catalog o `serviceId` è `null`. Gli altri campi non cambiano.
+
+### Esempio
+
+La prenotazione ha un "Aperitivo" da 16 €, poi eliminato dalle Impostazioni, e un "Pedalò" importato da 10 €. In
+`services` la `GET` dà:
+
+```json
+[
+  {
+    "id": "6d1f3a5c-7e9b-4c2d-8f4a-0b1c2d3e4f01",
+    "serviceId": "8a2c4e6f-1b3d-4f5a-9c7e-2d4f6a8b0c09",
+    "kind": "bar",
+    "name": "Aperitivo",
+    "variant": null,
+    "quantity": 2,
+    "date": "2026-08-10",
+    "slotStart": null,
+    "slotEnd": null,
+    "timeSlotId": null,
+    "amount": 16.0,
+    "spotId": null
+  },
+  {
+    "id": "6d1f3a5c-7e9b-4c2d-8f4a-0b1c2d3e4f02",
+    "serviceId": null,
+    "kind": "hourly",
+    "name": "Pedalò",
+    "variant": null,
+    "quantity": 1,
+    "date": "2026-08-11",
+    "slotStart": "10:00:00",
+    "slotEnd": "11:00:00",
+    "timeSlotId": null,
+    "amount": 10.0,
+    "spotId": null
+  }
+]
+```
+
+Oggi `kind` è `automatic_price` per tutti e due. Il gestore aggiunge un "Caffè" da 1,10 € e la `PUT` manda in
+`services`:
+
+```json
+[
+  {
+    "serviceId": "8a2c4e6f-1b3d-4f5a-9c7e-2d4f6a8b0c09",
+    "quantity": 2,
+    "variant": null,
+    "date": "2026-08-10",
+    "timeSlotId": null,
+    "startTime": null,
+    "manualPrice": 16.0,
+    "spotId": null,
+    "lineId": "6d1f3a5c-7e9b-4c2d-8f4a-0b1c2d3e4f01"
+  },
+  {
+    "serviceId": null,
+    "quantity": 1,
+    "variant": null,
+    "date": "2026-08-11",
+    "timeSlotId": null,
+    "startTime": "10:00:00",
+    "manualPrice": 10.0,
+    "spotId": null,
+    "lineId": "6d1f3a5c-7e9b-4c2d-8f4a-0b1c2d3e4f02"
+  },
+  {
+    "serviceId": "8a2c4e6f-1b3d-4f5a-9c7e-2d4f6a8b0c01",
+    "quantity": 1,
+    "variant": null,
+    "date": "2026-08-10",
+    "timeSlotId": null,
+    "startTime": null,
+    "manualPrice": null,
+    "spotId": null,
+    "lineId": null
+  }
+]
+```
+
+La prenotazione ha i due servizi di prima, con gli stessi `id` e gli stessi prezzi, e il "Caffè": in tutto 27,10 € di
+servizi.
+
+### Errori
+
+| Stato | Codice | Quando |
+|---|---|---|
+| 400 | `validation.failed` | `serviceId` `null` o `startTime` senza `timeSlotId` in una voce senza `lineId`: in `errors` `validation.required` su `services[n].serviceId` o `services[n].startTime` |
+| 404 | `booking.service_not_found` | Come oggi, per un servizio nuovo o cambiato che non è in Catalog |
+| 404 | `pricing.variant_not_found` | Come oggi, per un servizio nuovo o cambiato con una variante che non c'è |
+| 422 | `validation.required` | `serviceId` `null` in una voce con `lineId` che cambia, o con una `lineId` che non è della prenotazione: `args.field` è `serviceId`. Per un servizio orario senza `timeSlotId` che cambia, come oggi, `args.field` è `timeSlotId` |
+
+## 24. POST `/api/catalog/services/reservation-standard-service-list`
+
+### Cosa ci serve
+
+- "Servizi" di "Aggiungi", nel Dettaglio prenotazione, mostra una scheda per ogni servizio: immagine, nome, descrizione
+  e prezzo. Una chiamata sola dà tutto.
+- Valgono le regole della sezione 22: permesso `catalog.read`, stabilimento del token, nessuna paginazione, tutti i
+  servizi non eliminati anche se non si comprano online, ordine per nome nella lingua di `Accept-Language`.
+- Sono i servizi con `kind` `normal`, quelli di `standard-service-list`.
+- **Regola principale**: `price` è lo stesso che darebbe `POST /api/catalog/quotes` per quel servizio in quel giorno,
+  quantità 1. Con i prezzi per periodo vale quello del periodo del giorno, altrimenti il prezzo base
+  (`QuoteService.cs:402-405`).
+- `category` e `variants` non ci sono: nelle Impostazioni le hanno solo i servizi bar.
+- `standard-service-list` resta com'è: è della pagina Servizi delle Impostazioni.
+
+### Richiesta
+
+```json
+{ "date": "2026-08-10" }
+```
+
+| Campo | Tipo | Regola |
+|---|---|---|
+| `date` | string (`YYYY-MM-DD`) | Obbligatorio: il giorno del servizio, da cui dipende il prezzo |
+
+### Risposta
+
+200 con un array, senza un oggetto che lo contiene; vuoto se lo stabilimento non ha servizi.
+
+```json
+[
+  {
+    "idStandardService": "8a2c4e6f-1b3d-4f5a-9c7e-2d4f6a8b0d01",
+    "serviceName": "Doccia calda",
+    "description": "Acqua calda nelle docce dello stabilimento.",
+    "price": 1.0,
+    "icon": "Shower",
+    "imageUrl": null
+  },
+  {
+    "idStandardService": "8a2c4e6f-1b3d-4f5a-9c7e-2d4f6a8b0d02",
+    "serviceName": "Telo mare",
+    "description": null,
+    "price": 5.0,
+    "icon": null,
+    "imageUrl": "https://media.example.com/services/telo-mare.webp"
+  }
+]
+```
+
+| Campo | Tipo | Regola |
+|---|---|---|
+| `idStandardService` | string (UUID) | `PublicId` del servizio: va in `services[].serviceId` della prenotazione |
+| `serviceName` | string | Il nome nella lingua di `Accept-Language`, altrimenti quello della lingua principale |
+| `description` | string \| null | Come il nome |
+| `price` | number | Il prezzo di `date` |
+| `icon` | string \| null | Come in `get-standard-service-general-info` |
+| `imageUrl` | string \| null | Come in `get-standard-service-general-info` |
+
+### Errori
+
+| Stato | Codice | Quando |
+|---|---|---|
+| 400 | `validation.failed` | Manca `date`: in `errors` `validation.required` su `date` |
+| 401 | `auth.unauthenticated` | Senza token valido |
+| 403 | `auth.forbidden` | Senza `catalog.read` |
+| 403 | `catalog.property_required` | Token senza stabilimento |
+
+## 25. POST `/api/catalog/services/reservation-hourly-service-list`
+
+### Cosa ci serve
+
+- "Servizi orari" di "Aggiungi" mostra una scheda per ogni servizio orario: immagine, nome, descrizione, durate con il
+  prezzo. Il gestore sceglie la durata e l'ora di inizio, che il salvataggio vuole tutte e due (`timeSlotId` e
+  `startTime`). Una chiamata sola dà tutto quello che serve per quel giorno.
+- Valgono le regole della sezione 22: permesso `catalog.read`, stabilimento del token, nessuna paginazione, tutti i
+  servizi non eliminati anche se non si comprano online, ordine per nome nella lingua di `Accept-Language`.
+- Sono i servizi con `kind` `hourly`, quelli di `hourly-service-list`.
+- **`availabilities`** ha solo le disponibilità che valgono in `date`, nell'ordine delle Impostazioni:
+  - se un'opzione di prenotazione copre il giorno (`startsOn` ed `endsOn`) e ha disponibilità sue, valgono quelle;
+  - altrimenti valgono quelle della tab Prezzi: con i prezzi per periodo attivi quelle del periodo tariffario del giorno
+    (`TariffCalendar.Resolve`), senza quelle che non hanno un periodo;
+  - di queste restano quelle senza giorni della settimana o con il giorno della settimana di `date`.
+- Un servizio che in `date` non si può prenotare c'è lo stesso, con `availabilities` `[]`. Una disponibilità senza
+  nessuna durata da mostrare non c'è.
+- **Orario**: `startTime` ed `endTime` sono quelli della disponibilità. Se l'opzione di prenotazione che copre il giorno
+  ha gli orari del gestionale (`managementFrom`, `managementTo`), l'orario si restringe a quelli.
+- **`timeSlots`** ha le durate attive (`isActive`) che entrano nell'orario, dalla più corta, anche quella
+  personalizzata.
+- **`price`** è lo stesso che darebbe `POST /api/catalog/quotes` per quella durata in quel giorno, quantità 1: il prezzo
+  della durata, e quello del servizio se la durata non ne ha uno (`QuoteService.cs:401-409`).
+- **`startTimes`**: con gli orari fissi (`hasFixedTimeSlots`) sono tutte le ore di inizio possibili per quella durata,
+  una dopo l'altra a partire dall'inizio della disponibilità, che finiscono entro `endTime` e non prima di `startTime`.
+  È la regola che controlla il salvataggio (`ServiceWriter.cs:189-191`). Senza orari fissi è `null`: si può iniziare a
+  qualunque ora, purché il servizio stia dentro `startTime` ed `endTime`.
+- I posti già presi non contano: il massimo per fascia lo controlla il salvataggio, come oggi.
+- `hourly-service-list` resta com'è: è della pagina Servizi delle Impostazioni.
+
+### Richiesta
+
+```json
+{ "date": "2026-08-10" }
+```
+
+| Campo | Tipo | Regola |
+|---|---|---|
+| `date` | string (`YYYY-MM-DD`) | Obbligatorio: il giorno del servizio, da cui dipendono orari, durate e prezzi |
+
+### Risposta
+
+200 con un array, senza un oggetto che lo contiene; vuoto se lo stabilimento non ha servizi orari. Nell'esempio il
+10/08/2026 è un lunedì: il campo ha orari fissi e due disponibilità, il pedalò si prende a qualunque ora, il sup si
+prenota solo il sabato e la domenica.
+
+```json
+[
+  {
+    "idHourlyService": "8a2c4e6f-1b3d-4f5a-9c7e-2d4f6a8b0e01",
+    "serviceName": "Campo da beach volley",
+    "description": "Rete e pallone compresi.",
+    "icon": null,
+    "imageUrl": "https://media.example.com/services/beach-volley.webp",
+    "availabilities": [
+      {
+        "startTime": "09:00:00",
+        "endTime": "12:00:00",
+        "timeSlots": [
+          {
+            "idTimeSlot": "3f5b7d9e-2a4c-4e6f-8b1d-0c2e4a6f8b01",
+            "durationMinutes": 60,
+            "price": 20.0,
+            "startTimes": ["09:00:00", "10:00:00", "11:00:00"]
+          }
+        ]
+      },
+      {
+        "startTime": "17:00:00",
+        "endTime": "20:00:00",
+        "timeSlots": [
+          {
+            "idTimeSlot": "3f5b7d9e-2a4c-4e6f-8b1d-0c2e4a6f8b02",
+            "durationMinutes": 60,
+            "price": 30.0,
+            "startTimes": ["17:00:00", "18:00:00", "19:00:00"]
+          },
+          {
+            "idTimeSlot": "3f5b7d9e-2a4c-4e6f-8b1d-0c2e4a6f8b03",
+            "durationMinutes": 90,
+            "price": 40.0,
+            "startTimes": ["17:00:00", "18:30:00"]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "idHourlyService": "8a2c4e6f-1b3d-4f5a-9c7e-2d4f6a8b0e02",
+    "serviceName": "Pedalò",
+    "description": null,
+    "icon": "Sailing",
+    "imageUrl": null,
+    "availabilities": [
+      {
+        "startTime": "09:00:00",
+        "endTime": "18:00:00",
+        "timeSlots": [
+          {
+            "idTimeSlot": "3f5b7d9e-2a4c-4e6f-8b1d-0c2e4a6f8b04",
+            "durationMinutes": 30,
+            "price": 10.0,
+            "startTimes": null
+          },
+          {
+            "idTimeSlot": "3f5b7d9e-2a4c-4e6f-8b1d-0c2e4a6f8b05",
+            "durationMinutes": 60,
+            "price": 15.0,
+            "startTimes": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "idHourlyService": "8a2c4e6f-1b3d-4f5a-9c7e-2d4f6a8b0e03",
+    "serviceName": "Sup",
+    "description": "Tavola da stand up paddle con pagaia.",
+    "icon": "Surfing",
+    "imageUrl": null,
+    "availabilities": []
+  }
+]
+```
+
+| Campo | Tipo | Regola |
+|---|---|---|
+| `idHourlyService` | string (UUID) | `PublicId` del servizio: va in `services[].serviceId` della prenotazione |
+| `serviceName` | string | Il nome nella lingua di `Accept-Language`, altrimenti quello della lingua principale |
+| `description` | string \| null | Come il nome |
+| `icon` | string \| null | Come in `get-hourly-service-general-info` |
+| `imageUrl` | string \| null | Come in `get-hourly-service-general-info` |
+| `availabilities` | object[] | Le disponibilità di `date`; `[]` se quel giorno il servizio non si può prenotare |
+| `availabilities[].startTime` | string (`HH:mm:ss`) \| null | Da che ora si può prenotare; `null` se le Impostazioni non hanno un inizio |
+| `availabilities[].endTime` | string (`HH:mm:ss`) \| null | L'ora entro cui il servizio finisce; `null` se le Impostazioni non hanno una fine |
+| `availabilities[].timeSlots` | object[] | Le durate che si possono scegliere, almeno una |
+| `timeSlots[].idTimeSlot` | string (UUID) | `PublicId` della durata: va in `services[].timeSlotId` della prenotazione |
+| `timeSlots[].durationMinutes` | number | I minuti della durata |
+| `timeSlots[].price` | number | Il prezzo di quella durata in `date` |
+| `timeSlots[].startTimes` | string[] (`HH:mm:ss`) \| null | Le ore di inizio possibili con gli orari fissi; `null` se l'ora è libera. Quella scelta va in `services[].startTime` |
+
+Gli orari hanno il formato di `slotStart` e `startTime` della prenotazione. Con gli orari fissi e senza `startTime`
+nelle Impostazioni `startTimes` è `null`, perché il salvataggio non ha un'ora da cui contare; senza `endTime` l'ultima
+ora di inizio è quella che finisce entro la mezzanotte.
+
+### Errori
+
+| Stato | Codice | Quando |
+|---|---|---|
+| 400 | `validation.failed` | Manca `date`: in `errors` `validation.required` su `date` |
+| 401 | `auth.unauthenticated` | Senza token valido |
+| 403 | `auth.forbidden` | Senza `catalog.read` |
+| 403 | `catalog.property_required` | Token senza stabilimento |
+
 ## API esistenti usate così come sono
 
 - `GET /api/payment/reservations/{reservationId}/entries` (`Module.Payment/Endpoints/Endpoints.cs:47-50`, permesso
@@ -1088,6 +1573,21 @@ Gli altri errori di `POST` e `PUT` restano come oggi.
 - Gli articoli aggiuntivi si vedono tutti, con nome, quantità e giorni. La quantità si cambia solo per quelli con
   `priceListId`; quelli con `priceListId` `null` sono in sola lettura e non vanno nella PUT (sezione 6). È già così: il
   frontend non deve cambiare altro.
+- "Servizi bar" di "Aggiungi" legge la lista della sezione 22 quando si apre, con il giorno di oggi o il primo della
+  prenotazione. I servizi scelti compaiono nel Riepilogo, dove si cambiano quantità e giorno, e si salvano con Salva: la
+  `PUT` manda in `services` tutti i servizi della prenotazione, `null` se non cambiano. Uno rimasto com'era va con
+  `lineId` e il suo prezzo in `manualPrice`. Con 409 `booking.service_capacity_exceeded` la pagina mostra i limiti
+  superati e, se il gestore conferma, ripete la `PUT` con `confirmCapacity` `true`. Finché la lista non c'è, il frontend
+  usa i suoi mock e con il backend vero mostra l'errore con Riprova.
+- "Servizi" e "Servizi orari" di "Aggiungi" oggi sono spenti. Faranno lo stesso con le liste delle sezioni 24 e 25. Un
+  servizio orario si aggiunge scegliendo durata e ora di inizio, che la `PUT` manda in `timeSlotId` e `startTime`; se il
+  gestore ne cambia il giorno, il frontend rilegge la lista di quel giorno.
+- Se la prenotazione ha un servizio con `serviceId` `null`, orario con `timeSlotId` `null` o con `kind`
+  `automatic_price`, oggi la pagina non fa aggiungere né cambiare i servizi e manda `services` `null`, perché qualcuno
+  andrebbe perso. Succede anche con un prezzo automatico vero, che non si distingue da un servizio eliminato. Con la
+  sezione 23 toglie il blocco, rimanda anche questi, con `startTime` uguale a `slotStart`, e lascia in sola lettura la
+  quantità di quelli con `serviceId` `null`. Se la prenotazione è di soli servizi, fino ad allora Salva è spento finché
+  non si aggiunge una postazione.
 - "Applica codice sconto" legge la tendina della sezione 7 a ogni apertura del popup: prima voce "Nessun codice", poi
   i codici; parte dal codice della prenotazione (`amounts.discountCode`). Un codice che la tendina non ha, come un
   voucher dato con una cancellazione, si scrive nel campo sotto e va anche lui in `discountCode`. Applica salva subito
@@ -1199,13 +1699,14 @@ Con un token che ha `bookings.read`, `bookings.amounts`, `customers.read` e `cus
 28. Senza `catalog.read` la tendina dei pacchetti risponde 403 `auth.forbidden`, senza token valido 401
     `auth.unauthenticated`, con un token senza stabilimento 403 `catalog.property_required`.
 29. `POST /api/booking/reservations/{id}/price-preview` e subito dopo la `PUT` con gli stessi valori danno lo stesso
-    `total`, lo stesso `balanceDue` e gli stessi prezzi di postazioni e articoli. Vale per una prenotazione:
+    `total`, lo stesso `balanceDue` e gli stessi prezzi di postazioni, articoli e servizi. Vale per una prenotazione:
     - creata dal backend nuovo con due postazioni, cambiando il pacchetto di una sola dopo un cambio di listino;
     - importata con il prezzo concordato, cambiando una postazione su due;
     - che passa da una postazione all'altra con lo stesso pacchetto, senza giorni in mezzo;
     - con la stessa postazione in due periodi separati e un pacchetto cumulativo;
     - con un pacchetto solo online, un codice sconto già al massimo degli utilizzi o giorni ceduti con il ricalcolo del
       prezzo;
+    - con un servizio bar aggiunto e uno rimandato com'era, e un prezzo automatico su quei servizi;
     - con servizi, extra, sconto manuale, incremento e prezzo applicato.
 30. Dopo dieci `price-preview` la `GET` della prenotazione è identica a prima, con la stessa versione; gli utilizzi del
     codice sconto, le riserve, i consumi di magazzino e il registro attività non cambiano.
@@ -1248,3 +1749,41 @@ Con un token che ha `bookings.read`, `bookings.amounts`, `customers.read` e `cus
 46. `granted` per un cliente senza email dà 400 `validation.failed` con `validation.required` su `customer.email`; un
     altro testo `validation.invalid` su `customer.marketingConsent`. Quando il salvataggio non riesce, per esempio con
     409 `booking.spot_unavailable`, il consenso resta com'era.
+47. Con "Caffè" (1,10 €), "Croissant" (1,40 €, varianti "Crema" +0,20 € e "Integrale" +0 €) e "Pizza", che ha i prezzi
+    per periodo attivi (3 € di base, 4 € in alta stagione), `POST /api/catalog/services/reservation-bar-service-list`
+    con un giorno di alta stagione dà i tre servizi in ordine di nome, con "Pizza" a 4 €; con un giorno di un altro
+    periodo "Pizza" è a 3 €. `POST /api/catalog/quotes` con un servizio, quantità 1 e lo stesso giorno dà gli stessi
+    prezzi, e 1,60 € per il "Croissant" con "Crema".
+48. Nella stessa lista c'è anche un servizio bar che non si compra online; non ci sono i servizi e i servizi orari,
+    quelli eliminati e quelli di un altro stabilimento. Con `Accept-Language` `en` nome e descrizione sono in inglese
+    dove la traduzione c'è, altrimenti nella lingua principale. Un'immagine caricata è in `imageUrl`, come in
+    `get-bar-service-general-info`.
+49. Senza `date` la lista risponde 400 `validation.failed`, senza `catalog.read` 403 `auth.forbidden`, senza token
+    valido 401 `auth.unauthenticated`, con un token senza stabilimento 403 `catalog.property_required`.
+50. In una prenotazione con un servizio bar poi eliminato dalle Impostazioni, uno importato senza `sale_item_id`, uno
+    orario importato senza `time_slot_id` e uno con una variante poi eliminata, la `GET` dà per ognuno il suo `kind`
+    (`bar`, `normal` o `hourly`). La `PUT` che li rimanda com'erano e aggiunge un "Caffè" risponde 200: i quattro
+    servizi hanno lo stesso `id`, nome, prezzo, giorno e orario di prima, e `amounts.subtotal` cresce solo del "Caffè".
+51. Nella stessa prenotazione la `PUT` senza uno dei quattro lo toglie e lascia gli altri. Con quantità 3 al servizio
+    eliminato risponde 404 `booking.service_not_found`, e con quantità 3 a quello senza `serviceId` 422
+    `validation.required` con `args.field` `serviceId`: in tutti e due i casi non cambia niente.
+52. Un servizio legato a una postazione e poi eliminato dalle Impostazioni resta quando la `PUT` toglie quella
+    postazione e lo manda con `spotId` `null`: stesso `id` e stesso prezzo, `spotId` `null` nella risposta.
+53. Con un prezzo automatico "Coperto" su un servizio della prenotazione, la `GET` dà `automatic_price` solo per la riga
+    "Coperto", e dopo una `PUT` che aggiunge un altro servizio il "Coperto" c'è una volta sola.
+54. Con "Doccia calda" (1 €) e "Telo mare", che ha i prezzi per periodo attivi (4 € di base, 5 € in alta stagione),
+    `POST /api/catalog/services/reservation-standard-service-list` con un giorno di alta stagione li dà in ordine di
+    nome, con "Telo mare" a 5 €; con un giorno di un altro periodo è a 4 €. `POST /api/catalog/quotes` con lo stesso
+    servizio, giorno e quantità 1 dà gli stessi prezzi.
+55. Con i tre servizi orari dell'esempio, `POST /api/catalog/services/reservation-hourly-service-list` con un lunedì dà
+    la risposta della sezione 25; con un sabato anche "Sup" ha una disponibilità. Una durata spenta non c'è, e una
+    durata attiva senza prezzo ha il prezzo del servizio. `POST /api/catalog/quotes` con `timeSlotId` e lo stesso giorno
+    dà gli stessi prezzi.
+56. Con un servizio orario che ha i prezzi per periodo attivi, la lista dà gli orari, le durate e i prezzi del periodo
+    del giorno. Con un'opzione di prenotazione che copre il giorno e ha una disponibilità sua, dà solo quella; con una
+    senza disponibilità e con gli orari del gestionale dalle 10 alle 16, dà quelle della tab Prezzi dalle 10 alle 16.
+57. Le due liste hanno anche i servizi che non si comprano online, ognuna solo quelli del suo tipo, e non quelli
+    eliminati o di un altro stabilimento. Lingua, immagini ed errori sono come nelle prove 48 e 49.
+58. Una durata e un'ora di `startTimes`, o un'ora libera dentro `startTime` ed `endTime`, mandate in `timeSlotId` e
+    `startTime` nella `PUT` di una prenotazione si salvano, e la risposta le dà in `services[]` con `slotStart` e
+    `slotEnd`.

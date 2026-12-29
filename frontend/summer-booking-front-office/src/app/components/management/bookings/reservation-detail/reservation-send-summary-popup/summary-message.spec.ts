@@ -38,6 +38,7 @@ describe('summary message', () => {
     localDay: (day) => day,
     time: (time) => time,
     amount: (amount) => `${amount} €`,
+    signedAmount: (amount) => `+${amount} €`,
   };
   const messageOf = (reservation: Reservation, property = bathhouse) =>
     summaryMessageOf(

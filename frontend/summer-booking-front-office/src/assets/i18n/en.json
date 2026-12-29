@@ -165,6 +165,8 @@
       "package_required": "Spot {{label}} has no package: choose one to continue.",
       "pricing_forbidden": "You are not allowed to change prices.",
       "service_capacity_exceeded": "Some services or items exceed what is available.",
+      "service_not_found": "A service of the booking no longer exists. Remove it and try again.",
+      "service_spot_not_in_reservation": "A service is linked to a spot that is no longer in the booking.",
       "area_full": "Area {{label}} does not have enough places.",
       "discount_exhausted": "The discount code has no uses left.",
       "export_too_large": "At most {max, number, integer} bookings can be exported or printed at a time: narrow the period, the search or the filters and try again.",
@@ -270,7 +272,9 @@
       "additional_not_linked": "An additional item is not linked to the package.",
       "too_many_additionals": "Too many additional items: at most {{max}}.",
       "discount_not_valid": "The discount code is not valid for this booking.",
-      "discount_not_usable": "This discount cannot be given as a voucher: it must have a code, be active, not expired and have uses left."
+      "discount_not_usable": "This discount cannot be given as a voucher: it must have a code, be active, not expired and have uses left.",
+      "variant_not_found": "The chosen variant no longer exists. Remove the service and choose another one.",
+      "time_slot_not_found": "The duration chosen for the service no longer exists."
     },
     "inventory": {
       "item_not_found": "The item is no longer there: it may already have been deleted.",
@@ -921,6 +925,15 @@
           "back": "Back",
           "confirm": "Move",
           "unsaved": "The changes not saved yet will be lost.",
+          "ask": {
+            "title": "Are you sure you want to make this move?",
+            "cancel": "No",
+            "confirm": "Yes"
+          },
+          "moved": {
+            "text": "The spot has been moved successfully.",
+            "close": "Close"
+          },
           "failure": {
             "title": "These days have not been moved",
             "others_moved": "The other chosen days have been moved.",
@@ -1030,7 +1043,39 @@
           "title": "Add",
           "bar_services": "Bar services",
           "services": "Services",
-          "hourly_services": "Hourly"
+          "hourly_services": "Hourly",
+          "price_from": "from {{price}}",
+          "add": "Add",
+          "pay_with_card": "Pay with prepaid card",
+          "fixed": "The services of this booking cannot be added or changed: some of them could be lost.",
+          "no_bar_services": "There are no bar services. They are created in Settings, Services."
+        },
+        "quantity": {
+          "less": "One less",
+          "more": "One more"
+        },
+        "variants_popup": {
+          "title": "Choose from the variants",
+          "none": "No variant",
+          "confirm": "Confirm"
+        },
+        "limits_popup": {
+          "title": "Some limits are exceeded. Do you want to save anyway?",
+          "cancel": "Cancel",
+          "confirm": "Save anyway",
+          "rules": {
+            "not_available": "not available on this day.",
+            "outside_hours": "the time is outside the hours of the service.",
+            "slot_not_aligned": "the time does not match a slot of the service.",
+            "max_per_day": "maximum per day {{limit}}, with this booking {{requested}}.",
+            "max_per_hour": "maximum per hour {{limit}}, with this booking {{requested}}.",
+            "max_per_slot": "maximum per slot {{limit}}, with this booking {{requested}}.",
+            "min_items": "minimum per booking {{limit}}, in this one {{requested}}.",
+            "max_items": "maximum per booking {{limit}}, in this one {{requested}}.",
+            "interval": "{{limit}} minutes must pass between two orders of the same customer, {{requested}} have passed.",
+            "inventory": "{{limit}} available, {{requested}} needed with this booking.",
+            "other": "exceeds a limit."
+          }
         },
         "note": "Notes",
         "summary": {
@@ -3271,7 +3316,11 @@
     "bookings": {
       "spots": {
         "overlap": "This spot is already in the booking on these days.",
+        "missing": "To save, you need to add at least one spot.",
         "max_days": "A booking can last at most {{max}} days."
+      },
+      "services": {
+        "outside_stay": "Choose a day of the booking."
       }
     },
     "vouchers": {

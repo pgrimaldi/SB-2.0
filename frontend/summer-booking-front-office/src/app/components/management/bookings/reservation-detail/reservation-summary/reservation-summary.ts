@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  untracked,
+} from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FieldTree, FormField } from '@angular/forms/signals';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -13,6 +21,7 @@ import { Quote } from '../../../../../entities/bookings/quote';
 import { QuoteRequest } from '../../../../../entities/bookings/quote-request';
 import { ReservationDetailDraft } from '../../../../../entities/bookings/reservation-detail-draft';
 import { ReservationDetailService } from '../../../../../entities/bookings/reservation-detail-service';
+import { MAX_SERVICE_QUANTITY } from '../../../../../entities/bookings/save-reservation-request';
 import { CustomerTag } from '../../../../../entities/enums/customer-tag';
 import { ReservationServiceKind } from '../../../../../entities/enums/reservation-service-kind';
 import { ApiErrorCode } from '../../../../../entities/errors/api-error-codes';
@@ -21,14 +30,21 @@ import { PriceListService } from '../../../../../services/api/catalog/price-list
 import { toApiProblem } from '../../../../../services/api/errors/to-api-problem';
 import { comparableJson, sameText } from '../../../../shared/forms/text-comparison';
 import { IconButton } from '../../../../shared/ui/buttons/icon-button/icon-button';
+import { FilledDateField } from '../../../../shared/ui/inputs/filled-date-field/filled-date-field';
 import { FilledNumberField } from '../../../../shared/ui/inputs/filled-number-field/filled-number-field';
 import { FilledTextField } from '../../../../shared/ui/inputs/filled-text-field/filled-text-field';
+import { QuantityStepper } from '../../../../shared/ui/inputs/quantity-stepper/quantity-stepper';
 import { NO_VALUE } from '../../../../shared/ui/texts/no-value';
 import { Spinner } from '../../../../shared/ui/spinners/spinner/spinner';
 import { SectionTitle } from '../../../../shared/ui/titles/section-title/section-title';
 import { CUSTOMER_TAG_ICONS } from '../../../beachmap/booking-panel/booking-panel';
 import { ReservationPaidToggle } from '../reservation-paid-toggle/reservation-paid-toggle';
-import { EstimateState, estimatedReservationOf, priceChangeOf } from '../reservation-estimate';
+import {
+  EstimateState,
+  estimatedReservationOf,
+  isTotalKnown,
+  priceChangeOf,
+} from '../reservation-estimate';
 import { daysOf, reservationFormatsOf } from '../reservation-formats';
 
 /** A row of a box: what, its price and, for the services, the day. */
@@ -36,6 +52,17 @@ interface SummaryRow {
   label: string;
   amount: string;
   date: string | null;
+}
+
+/** A service of the booking; `change` when the form changes it, with its place there. */
+interface ServiceRow extends SummaryRow {
+  change: {
+    index: number;
+    quantity: number;
+    minQuantity: number;
+    minDate: string | null;
+    maxDate: string | null;
+  } | null;
 }
 
 /** The services of the booking by kind, each kind in its box, in this order. */
@@ -67,10 +94,12 @@ const NO_ESTIMATE_CODES: readonly string[] = [
 @Component({
   selector: 'app-reservation-summary',
   imports: [
+    FilledDateField,
     FilledNumberField,
     FilledTextField,
     FormField,
     IconButton,
+    QuantityStepper,
     ReservationPaidToggle,
     SectionTitle,
     Spinner,
@@ -93,8 +122,13 @@ export class ReservationSummary {
   );
 
   protected readonly EstimateState = EstimateState;
+  protected readonly maxQuantity = MAX_SERVICE_QUANTITY;
 
   protected readonly summaryIcon = ['/assets/images/Beachmap_Note.svg'] as const;
+  protected readonly quantityIcons = [
+    '/assets/images/GeneralIcon_RemoveBlue.svg',
+    '/assets/images/GeneralIcon_AddBlue.svg',
+  ] as const;
   private readonly formats = computed(() => reservationFormatsOf(this.dateLanguage.locale()));
 
   private readonly priceChange = computed(() => {
@@ -109,13 +143,17 @@ export class ReservationSummary {
         draft.spots
           .filter(({ isRemoved }) => !isRemoved)
           .map(({ line }) => this.booking.lines()[line]),
+        draft.services,
       )
     );
   });
   /** Only what changes the price asks for it again. */
   private readonly quoteRequests = computed<readonly QuoteRequest[]>(
     () =>
-      (!this.isAmountsDenied() && this.form().spots().valid() && this.priceChange()?.requests) ||
+      (!this.isAmountsDenied() &&
+        this.form().spots().valid() &&
+        this.form().services().valid() &&
+        this.priceChange()?.requests) ||
       [],
     { equal: (one, other) => comparableJson(one) === comparableJson(other) },
   );
@@ -125,9 +163,14 @@ export class ReservationSummary {
         requests.length
           ? timer(QUOTE_DEBOUNCE).pipe(
               switchMap(() => this.quotesOf(requests)),
-              map((quotes) => ({ requests, quotes, problem: null })),
+              map((answer) => ({ requests, ...answer, problem: null })),
               catchError((error: unknown) =>
-                of({ requests, quotes: null, problem: toApiProblem(error) }),
+                of({
+                  requests,
+                  quotes: null,
+                  hasCumulative: false,
+                  problem: toApiProblem(error),
+                }),
               ),
             )
           : of(null),
@@ -139,6 +182,16 @@ export class ReservationSummary {
   private readonly quoteAnswer = computed(() => {
     const read = this.quotesRead();
     return read?.requests === this.quoteRequests() ? read : null;
+  });
+  /** Whether the answer tells the total: not when only Salva knows what the spots will cost. */
+  private readonly isKnown = computed(() => {
+    const priceChange = this.priceChange();
+    const answer = this.quoteAnswer();
+    return (
+      priceChange !== null &&
+      answer?.hasCumulative !== true &&
+      isTotalKnown(priceChange, answer?.quotes ?? null)
+    );
   });
   protected readonly estimate = computed<EstimateState | null>(() => {
     if (!this.quoteRequests().length) {
@@ -152,7 +205,7 @@ export class ReservationSummary {
     const answer = this.quoteAnswer();
     return !answer
       ? EstimateState.Pending
-      : answer.quotes
+      : answer.quotes && this.isKnown()
         ? EstimateState.Ready
         : EstimateState.Unavailable;
   });
@@ -174,6 +227,7 @@ export class ReservationSummary {
         { ...priceChange, requests: this.quoteRequests() },
         this.quoteAnswer()?.quotes ?? null,
         this.booking.packageOptions(),
+        this.isKnown(),
       )
     );
   });
@@ -208,21 +262,30 @@ export class ReservationSummary {
   });
   protected readonly serviceBoxes = computed(() => {
     const { day, amount } = this.formats();
-    const rowOf = (service: ReservationDetailService): SummaryRow => ({
-      label:
-        service.kind === ReservationServiceKind.Hourly
-          ? [service.name, service.slotStart && `${service.slotStart} - ${service.slotEnd}`]
-              .filter(Boolean)
-              .join(' ')
-          : `${service.quantity ?? 1} ${service.name ?? ''}`,
-      amount: amount(service.amount) ?? NO_VALUE,
-      date: day(service.date),
-    });
+    const services = this.reservation()?.services ?? [];
+    const inForm = services.filter(({ kind }) => kind !== ReservationServiceKind.AutomaticPrice);
+    const canChange = this.booking.isEditable() && !this.booking.areServicesFixed();
+    const rowOf = (service: ReservationDetailService): ServiceRow => {
+      const change =
+        canChange && service.kind === ReservationServiceKind.Bar
+          ? this.changeOf(service, inForm.indexOf(service))
+          : null;
+      const quantity = change ? '' : `${service.quantity ?? 1} `;
+      return {
+        label:
+          service.kind === ReservationServiceKind.Hourly
+            ? [service.name, service.slotStart && `${service.slotStart} - ${service.slotEnd}`]
+                .filter(Boolean)
+                .join(' ')
+            : `${quantity}${service.name ?? ''}`,
+        amount: amount(service.amount) ?? NO_VALUE,
+        date: day(service.date),
+        change,
+      };
+    };
     return SERVICE_BOXES.map(({ title, kinds }) => ({
       title,
-      rows: (this.reservation()?.services ?? [])
-        .filter(({ kind }) => kind !== null && kinds.includes(kind))
-        .map(rowOf),
+      rows: services.filter(({ kind }) => kind !== null && kinds.includes(kind)).map(rowOf),
     })).filter(({ rows }) => rows.length);
   });
   protected readonly tags = computed(() =>
@@ -247,6 +310,28 @@ export class ReservationSummary {
     };
   });
 
+  constructor() {
+    // The day of a service can become wrong when the ones of the booking change, with no one on it.
+    effect(() => {
+      for (const { date } of this.form().services) {
+        if (date().errors().length) {
+          untracked(() => date().markAsTouched());
+        }
+      }
+    });
+  }
+
+  /** At zero the service goes away. The booking changes with Salva. */
+  protected changeQuantity(index: number, quantity: number): void {
+    const services = this.form().services();
+    services.value.update((booked) =>
+      quantity
+        ? booked.map((service, other) => (other === index ? { ...service, quantity } : service))
+        : booked.filter((_, other) => other !== index),
+    );
+    services.markAsDirty();
+  }
+
   protected toggleTag(tag: CustomerTag): void {
     const tags = this.form().customerTags();
     if (tags.disabled()) {
@@ -258,18 +343,35 @@ export class ReservationSummary {
     tags.markAsDirty();
   }
 
-  /** The answers to `requests`, also for their errors; none when only Salva knows the price. */
-  private quotesOf(requests: readonly QuoteRequest[]): Observable<Quote[] | null> {
-    const { repeatedPackages: packages = [], isUncertain = false } = this.priceChange() ?? {};
+  /** The backend takes no booking without spots nor services: the last one stays. */
+  private changeOf({ quantity, date }: ReservationDetailService, index: number) {
+    const { from, to } = this.booking.stay();
+    const isLast = !this.booking.spotsLeft().length && this.booking.draft().services.length === 1;
+    return {
+      index,
+      quantity: quantity ?? 1,
+      minQuantity: isLast ? 1 : 0,
+      // The field empties a day out of its limits: one already there stays, with its error.
+      minDate: from && date && date < from ? date : from,
+      maxDate: to && date && date > to ? date : to,
+    };
+  }
+
+  /** The answers to `requests`, and whether a package booked again after some days is cumulative. */
+  private quotesOf(
+    requests: readonly QuoteRequest[],
+  ): Observable<{ quotes: Quote[]; hasCumulative: boolean }> {
+    const packages = this.priceChange()?.repeatedPackages ?? [];
     return forkJoin([
       forkJoin(requests.map((request) => this.priceLists.quote(request))),
       packages.length
         ? forkJoin(packages.map((id) => this.priceLists.selectedPackage(id)))
         : of([]),
     ]).pipe(
-      map(([quotes, read]) =>
-        isUncertain || read.some(({ isCumulative }) => isCumulative) ? null : quotes,
-      ),
+      map(([quotes, read]) => ({
+        quotes,
+        hasCumulative: read.some(({ isCumulative }) => isCumulative === true),
+      })),
     );
   }
 

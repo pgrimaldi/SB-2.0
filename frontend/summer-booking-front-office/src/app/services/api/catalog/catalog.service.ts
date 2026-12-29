@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { environment } from '../../../../environments/environment';
+import { ReservationBarServiceItem } from '../../../entities/bookings/reservation-bar-service-item';
 import { VatOptions } from '../../../entities/shared/vat-options';
 import { Country } from '../../../entities/shared/country';
 import { Page, PageRequest } from '../../../entities/pagination/page';
@@ -65,6 +66,7 @@ import { TableServiceTableGroup } from '../../../entities/settings/services/tabl
 import { TableServiceTimeSlot } from '../../../entities/settings/services/table-service-time-slot';
 import { TableServiceUpdateAvailabilityBookingsRequest } from '../../../entities/settings/services/table-service-update-availability-bookings-request';
 import { TableServiceUpdateGeneralRequest } from '../../../entities/settings/services/table-service-update-general-request';
+import { dayOf } from '../booking/booking-days';
 import { onlyFieldsOf } from '../only-fields-of';
 import { ifMatch, versionOf } from '../versions/version-headers';
 
@@ -211,6 +213,21 @@ export class CatalogService {
       `${this.endpoint}/services/bar-service-list`,
       request,
     );
+
+  /** The bar services to add to a booking, all of them, with what they cost on `day`. */
+  readonly reservationBarServiceList = (day: string): Observable<ReservationBarServiceItem[]> =>
+    this.httpClient
+      .post<ReservationBarServiceItem[]>(`${this.endpoint}/services/reservation-bar-service-list`, {
+        date: dayOf(day),
+      })
+      .pipe(
+        map((services) =>
+          services.map((service) => ({
+            ...onlyFieldsOf(ReservationBarServiceItem, service),
+            variants: service.variants.map((variant) => onlyFieldsOf(ServiceVariant, variant)),
+          })),
+        ),
+      );
 
   /** The Info Generali tab of a bar service, for the edit panel. */
   readonly barServiceGeneralInfo = (

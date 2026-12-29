@@ -1,4 +1,5 @@
 import { DayPart } from '../enums/day-part';
+import { ReservationDetailService } from './reservation-detail-service';
 import { ReservationGuest } from './reservation-guest';
 import { ReservationSpotDraft } from './reservation-spot-draft';
 
@@ -15,6 +16,8 @@ export class ReservationDetailDraft {
   seasonal = false;
   dayPart: DayPart | null = null;
   spots: ReservationSpotDraft[] = [];
+  /** Without the automatic prices, which the backend makes from the others. */
+  services: ReservationDetailService[] = [];
   customerTags: string[] = [];
   priceOverride: number | null = null;
   note: string | null = null;

@@ -23,7 +23,7 @@
           [disabled]="isMoving()"
           [occupiedSpotIds]="occupiedSpotIds()"
           [partlyFreeSpotIds]="partlyFreeSpotIds()"
-          [currentSpot]="{ spotId: line().spotId, text: key + '.current' | translate }"
+          [currentSpot]="{ spotId: lineToMove().spotId, text: key + '.current' | translate }"
           [selectedCells]="selectedCells()"
           (selectedCellsChange)="select($event)"
         />
@@ -40,11 +40,12 @@
           (overlayKeydown)="daysKeyPressed($event)"
         >
           <app-reservation-move-days
-            [line]="line()"
+            [line]="lineToMove()"
             [toSpotId]="selected.spotId"
             [busyDays]="selected.busyDays"
             (closeRequest)="select([])"
             (moved)="close()"
+            (notMoved)="stayOn($event)"
           />
         </ng-template>
       }

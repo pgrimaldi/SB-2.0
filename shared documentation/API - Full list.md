@@ -1734,6 +1734,19 @@ File (binario), non JSON.
       "email": "string | null (email, al massimo 255 caratteri)"
     }
   ],
+  "services": [
+    {
+      "serviceId": "string (UUID)",
+      "quantity": "number (intero, 1-500)",
+      "variant": "string | null (al massimo 100 caratteri)",
+      "date": "string (data, AAAA-MM-GG)",
+      "timeSlotId": "string (UUID) | null",
+      "startTime": "string (ora, HH:mm:ss) | null",
+      "manualPrice": "number (decimale) | null",
+      "spotId": "string (UUID) | null",
+      "lineId": "string (UUID) | null"
+    }
+  ],
   "confirmBlacklisted": "boolean",
   "confirmCapacity": "boolean"
 }
@@ -1977,6 +1990,16 @@ File (binario), non JSON.
 | `guests[].phoneCountryCode` | string \| null (+ facoltativo e da 1 a 6 cifre) |
 | `guests[].phone` | string \| null (solo cifre e spazi, al massimo 32 caratteri) |
 | `guests[].email` | string \| null (email, al massimo 255 caratteri) |
+| `services[]` | ReservationServiceInput[] \| null (array di oggetti, al massimo 200) |
+| `services[].serviceId` | string (UUID) |
+| `services[].quantity` | number (intero, 1-500) |
+| `services[].variant` | string \| null (al massimo 100 caratteri) |
+| `services[].date` | string (data, AAAA-MM-GG) |
+| `services[].timeSlotId` | string (UUID) \| null |
+| `services[].startTime` | string (ora, HH:mm:ss) \| null |
+| `services[].manualPrice` | number (decimale) \| null |
+| `services[].spotId` | string (UUID) \| null |
+| `services[].lineId` | string (UUID) \| null |
 | `confirmBlacklisted` | boolean |
 | `confirmCapacity` | boolean |
 
@@ -6012,6 +6035,15 @@ Nessun payload.
       ]
     }
   ],
+  "services": [
+    {
+      "serviceId": "string (UUID)",
+      "quantity": "number (intero)",
+      "variant": "string | null",
+      "date": "string (data, AAAA-MM-GG)",
+      "timeSlotId": "string (UUID) | null"
+    }
+  ],
   "discountCode": "string | null"
 }
 ```
@@ -6025,6 +6057,8 @@ Nessun payload.
       "kind": "string (enum QuoteLineKind)",
       "refId": "string (UUID) | null",
       "spotId": "string (UUID) | null",
+      "description": "string | null",
+      "quantity": "number (intero)",
       "amount": "number (decimale, €)"
     }
   ],
@@ -6054,6 +6088,12 @@ Nessun payload.
 | `spots[].additionals[].priceListId` | string (UUID) |
 | `spots[].additionals[].quantity` | number (intero) |
 | `spots[].additionals[].dates` | string[] (date AAAA-MM-GG) |
+| `services[]` | QuoteServiceRequest[] (array di oggetti) |
+| `services[].serviceId` | string (UUID) |
+| `services[].quantity` | number (intero) |
+| `services[].variant` | string \| null |
+| `services[].date` | string (data, AAAA-MM-GG) |
+| `services[].timeSlotId` | string (UUID) \| null |
 | `discountCode` | string \| null |
 
 **Response tabella**
@@ -6064,6 +6104,8 @@ Nessun payload.
 | `lines[].kind` | string (enum QuoteLineKind) |
 | `lines[].refId` | string (UUID) \| null |
 | `lines[].spotId` | string (UUID) \| null |
+| `lines[].description` | string \| null |
+| `lines[].quantity` | number (intero) |
 | `lines[].amount` | number (decimale, €) |
 | `subtotal` | number (decimale, €) |
 | `discount` | object \| null |
@@ -7150,6 +7192,59 @@ Nessun payload.
 | `[].ranges[].endsOn` | string (data, AAAA-MM-GG) |
 | `[].continuesPeriodKey` | number (intero) \| null |
 | `[].version` | string |
+
+### POST `/api/catalog/services/reservation-bar-service-list`
+
+**Payload JSON**
+
+```json
+{
+  "date": "string (data, AAAA-MM-GG)"
+}
+```
+
+**Response JSON**
+
+```json
+[
+  {
+    "idBarService": "string (UUID)",
+    "serviceName": "string",
+    "description": "string | null",
+    "category": "string (enum BarServiceCategory) | null",
+    "price": "number (decimale, €)",
+    "icon": "string | null",
+    "imageUrl": "string (URL) | null",
+    "variants": [
+      {
+        "variantName": "string",
+        "price": "number (decimale, €)"
+      }
+    ]
+  }
+]
+```
+
+**Payload tabella**
+
+| Campo | Tipo |
+|---|---|
+| `date` | string (data, AAAA-MM-GG) |
+
+**Response tabella**
+
+| Campo | Tipo |
+|---|---|
+| `[].idBarService` | string (UUID) |
+| `[].serviceName` | string |
+| `[].description` | string \| null |
+| `[].category` | string (enum BarServiceCategory) \| null |
+| `[].price` | number (decimale, €) |
+| `[].icon` | string \| null |
+| `[].imageUrl` | string (URL) \| null |
+| `[].variants[]` | ServiceVariant[] (array di oggetti) |
+| `[].variants[].variantName` | string |
+| `[].variants[].price` | number (decimale, €) |
 
 ### POST `/api/catalog/services/create-bar-service`
 

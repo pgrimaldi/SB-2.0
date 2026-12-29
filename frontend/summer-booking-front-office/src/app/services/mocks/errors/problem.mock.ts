@@ -4,6 +4,7 @@ import { ApiErrorCode } from '../../../entities/errors/api-error-codes';
 import {
   ApiFieldError,
   ApiProblemArgs,
+  ApiServiceLimit,
   ApiSpotConflict,
 } from '../../../entities/errors/api-problem';
 
@@ -29,11 +30,18 @@ export interface MockFieldError<TField extends string = string> extends ApiField
   readonly code: ApiErrorCode;
 }
 
+/** A limit as the backend sends it. */
+export type MockServiceLimit = Omit<ApiServiceLimit, 'day'> & { serviceId: string; date: string };
+
 export interface MockProblemDetails {
   args?: Readonly<
     Record<
       string,
-      ApiProblemArgs[string] | readonly string[] | readonly number[] | readonly ApiSpotConflict[]
+      | ApiProblemArgs[string]
+      | readonly string[]
+      | readonly number[]
+      | readonly ApiSpotConflict[]
+      | readonly MockServiceLimit[]
     >
   >;
   errors?: readonly MockFieldError[];

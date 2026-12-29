@@ -4,18 +4,20 @@ import { ReservationCustomerInput } from '../../entities/bookings/reservation-cu
 import { ReservationDetailCustomer } from '../../entities/bookings/reservation-detail-customer';
 import { ReservationDetailDraft } from '../../entities/bookings/reservation-detail-draft';
 import { ReservationDetailLine } from '../../entities/bookings/reservation-detail-line';
+import { ReservationDetailService } from '../../entities/bookings/reservation-detail-service';
 import { ReservationGuest } from '../../entities/bookings/reservation-guest';
+import { ReservationServiceInput } from '../../entities/bookings/reservation-service-input';
 import { ReservationSpotDraft } from '../../entities/bookings/reservation-spot-draft';
 import { ReservationSpotInput } from '../../entities/bookings/reservation-spot-input';
 import { SaveReservationRequest } from '../../entities/bookings/save-reservation-request';
 import { onlyFieldsOf } from '../../services/api/only-fields-of';
 import { PhonePrefixBehaviour } from '../i18n/phone-prefix.behaviour';
+import { bookedServicesOf, canSendServices, isServiceAsRead } from './reservation-draft';
 
 /**
  * The whole booking as read, with the changes of the form; `lines` are those the spots of the form
- * refer to. Check-in, check-out, Pagato, payment
- * method, marketing consent and Giornaliero are not in this request; services and tables are left
- * out, which for the backend means unchanged.
+ * refer to. Check-in, check-out, Pagato, payment method, marketing consent and Giornaliero are not in
+ * this request; the tables are left out, which for the backend means unchanged.
  */
 export function saveRequestOf(
   reservation: Reservation,
@@ -26,8 +28,11 @@ export function saveRequestOf(
   const spots = draft.spots
     .filter(({ isRemoved }) => !isRemoved)
     .map((spot) => spotInputOf(lines[spot.line], spot));
-  const days = spots
-    .flatMap(({ from, to }) => [from, to])
+  const services = serviceInputsOf(reservation, draft, spots);
+  const days = [
+    ...(spots.length ? spots : [reservation]).flatMap(({ from, to }) => [from, to]),
+    ...(services ?? []).map(({ date }) => date),
+  ]
     .filter((day): day is string => day !== null)
     .sort();
   const amounts = reservation.amounts;
@@ -45,6 +50,7 @@ export function saveRequestOf(
     note: trimmedText(draft.note),
     customerTags: [...draft.customerTags],
     guests: draft.guests.map((guest) => onlyFieldsOf(ReservationGuest, guest)),
+    services,
     confirmBlacklisted: false,
     confirmCapacity: false,
   };
@@ -71,6 +77,41 @@ export function agreementPriceListOf(
   return (agreementPartnerId || null) === line.agreementPartnerId
     ? line.agreementPriceListId
     : null;
+}
+
+/**
+ * None while they are the ones read, except in a booking of services alone, which the backend refuses
+ * without them. A service that does not change keeps what it costs.
+ */
+function serviceInputsOf(
+  reservation: Reservation,
+  { services }: ReservationDetailDraft,
+  spots: readonly ReservationSpotInput[],
+): ReservationServiceInput[] | null {
+  const booked = bookedServicesOf(reservation);
+  const isUnchanged = comparableJson(services) === comparableJson(booked);
+  return !canSendServices(reservation) || (isUnchanged && (spots.length || !services.length))
+    ? null
+    : services.map((service) => serviceInputOf(service, booked, spots));
+}
+
+function serviceInputOf(
+  service: ReservationDetailService,
+  booked: readonly ReservationDetailService[],
+  spots: readonly ReservationSpotInput[],
+): ReservationServiceInput {
+  const { id, serviceId, quantity, variant, date, timeSlotId, spotId } = service;
+  return {
+    serviceId,
+    quantity,
+    variant,
+    date,
+    timeSlotId,
+    startTime: timeSlotId && service.slotStart,
+    manualPrice: isServiceAsRead(service, booked) ? service.amount : null,
+    spotId: spots.some((spot) => spot.spotId === spotId) ? spotId : null,
+    lineId: id,
+  };
 }
 
 /** The same contact by its id while its details are the ones read; otherwise found or made from them. */

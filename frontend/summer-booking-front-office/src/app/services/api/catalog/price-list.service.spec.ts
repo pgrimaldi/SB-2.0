@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { environment } from '../../../../environments/environment';
 import { QuoteRequest } from '../../../entities/bookings/quote-request';
+import { QuoteServiceRequest } from '../../../entities/bookings/quote-service-request';
 import { QuoteSpotRequest } from '../../../entities/bookings/quote-spot-request';
 import { QuoteLineKind } from '../../../entities/enums/quote-line-kind';
 import { HttpMethod } from '../../../entities/enums/http-method';
@@ -127,6 +128,7 @@ describe('PriceListService', () => {
             additionals: [{ priceListId: 'a1', quantity: 2, dates: [FROM] }],
           },
         ],
+        services: [{ ...new QuoteServiceRequest(), serviceId: 'b1', quantity: 1, date: FROM }],
       })
       .subscribe((read) => (answer = read));
 
@@ -135,9 +137,10 @@ describe('PriceListService', () => {
       from: '2026-07-14',
       to: '2026-07-14',
       spots: [{ absences: ['2026-07-14'], additionals: [{ dates: ['2026-07-14'] }] }],
+      services: [{ serviceId: 'b1', quantity: 1, date: '2026-07-14' }],
     });
     call.flush({
-      lines: [{ ...line, description: 'Ombrellone' }],
+      lines: [{ ...line, vatRate: 22 }],
       subtotal: 90,
       discount: { code: 'ESTATE', amount: 9 },
       total: 81,

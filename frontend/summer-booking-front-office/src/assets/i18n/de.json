@@ -165,6 +165,8 @@
       "package_required": "Der Platz {{label}} hat kein Paket: Wähle eines, um fortzufahren.",
       "pricing_forbidden": "Du darfst die Preise nicht ändern.",
       "service_capacity_exceeded": "Einige Leistungen oder Artikel übersteigen die Verfügbarkeit.",
+      "service_not_found": "Eine Leistung der Buchung gibt es nicht mehr. Entferne sie und versuche es erneut.",
+      "service_spot_not_in_reservation": "Eine Leistung gehört zu einem Platz, der nicht mehr in der Buchung ist.",
       "area_full": "Der Bereich {{label}} hat nicht genug Plätze.",
       "discount_exhausted": "Der Rabattcode hat keine Nutzungen mehr.",
       "export_too_large": "Höchstens {max, number, integer} Buchungen können auf einmal exportiert oder gedruckt werden: Schränke den Zeitraum, die Suche oder die Filter ein und versuche es erneut.",
@@ -270,7 +272,9 @@
       "additional_not_linked": "Ein Zusatzartikel ist nicht mit dem Paket verknüpft.",
       "too_many_additionals": "Zu viele Zusatzartikel: höchstens {{max}}.",
       "discount_not_valid": "Der Rabattcode gilt nicht für diese Buchung.",
-      "discount_not_usable": "Dieser Rabatt kann nicht als Gutschein vergeben werden: Er braucht einen Code, muss aktiv und nicht abgelaufen sein und noch Nutzungen übrig haben."
+      "discount_not_usable": "Dieser Rabatt kann nicht als Gutschein vergeben werden: Er braucht einen Code, muss aktiv und nicht abgelaufen sein und noch Nutzungen übrig haben.",
+      "variant_not_found": "Die gewählte Variante gibt es nicht mehr. Entferne die Leistung und wähle eine andere.",
+      "time_slot_not_found": "Die gewählte Dauer der Leistung gibt es nicht mehr."
     },
     "inventory": {
       "item_not_found": "Der Artikel ist nicht mehr vorhanden: Er wurde vielleicht schon gelöscht.",
@@ -921,6 +925,15 @@
           "back": "Zurück",
           "confirm": "Verschieben",
           "unsaved": "Nicht gespeicherte Änderungen gehen verloren.",
+          "ask": {
+            "title": "Möchtest du die Verschiebung wirklich durchführen?",
+            "cancel": "Nein",
+            "confirm": "Ja"
+          },
+          "moved": {
+            "text": "Der Platz wurde erfolgreich verschoben.",
+            "close": "Schließen"
+          },
           "failure": {
             "title": "Diese Tage wurden nicht verschoben",
             "others_moved": "Die anderen gewählten Tage wurden verschoben.",
@@ -1030,7 +1043,39 @@
           "title": "Hinzufügen",
           "bar_services": "Von der Bar",
           "services": "Leistungen",
-          "hourly_services": "Pro Stunde"
+          "hourly_services": "Pro Stunde",
+          "price_from": "ab {{price}}",
+          "add": "Hinzufügen",
+          "pay_with_card": "Mit Prepaid-Karte zahlen",
+          "fixed": "In dieser Buchung können Leistungen weder hinzugefügt noch geändert werden: Einige könnten verloren gehen.",
+          "no_bar_services": "Es gibt keine Barleistungen. Sie werden unter Einstellungen, Leistungen angelegt."
+        },
+        "quantity": {
+          "less": "Eins weniger",
+          "more": "Eins mehr"
+        },
+        "variants_popup": {
+          "title": "Varianten auswählen",
+          "none": "Keine Variante",
+          "confirm": "Bestätigen"
+        },
+        "limits_popup": {
+          "title": "Einige Grenzen sind überschritten. Trotzdem speichern?",
+          "cancel": "Abbrechen",
+          "confirm": "Trotzdem speichern",
+          "rules": {
+            "not_available": "an diesem Tag nicht verfügbar.",
+            "outside_hours": "die Uhrzeit liegt außerhalb der Zeiten der Leistung.",
+            "slot_not_aligned": "die Uhrzeit passt zu keinem Zeitfenster der Leistung.",
+            "max_per_day": "höchstens {{limit}} pro Tag, mit dieser Buchung {{requested}}.",
+            "max_per_hour": "höchstens {{limit}} pro Stunde, mit dieser Buchung {{requested}}.",
+            "max_per_slot": "höchstens {{limit}} pro Zeitfenster, mit dieser Buchung {{requested}}.",
+            "min_items": "mindestens {{limit}} pro Buchung, in dieser {{requested}}.",
+            "max_items": "höchstens {{limit}} pro Buchung, in dieser {{requested}}.",
+            "interval": "zwischen zwei Bestellungen desselben Kunden müssen {{limit}} Minuten liegen, vergangen sind {{requested}}.",
+            "inventory": "{{limit}} verfügbar, mit dieser Buchung werden {{requested}} benötigt.",
+            "other": "überschreitet eine Grenze."
+          }
         },
         "note": "Notizen",
         "summary": {
@@ -3271,7 +3316,11 @@
     "bookings": {
       "spots": {
         "overlap": "An diesen Tagen ist der Platz bereits in der Buchung.",
+        "missing": "Zum Speichern muss mindestens ein Platz hinzugefügt werden.",
         "max_days": "Eine Buchung kann höchstens {{max}} Tage dauern."
+      },
+      "services": {
+        "outside_stay": "Wähle einen Tag der Buchung."
       }
     },
     "vouchers": {

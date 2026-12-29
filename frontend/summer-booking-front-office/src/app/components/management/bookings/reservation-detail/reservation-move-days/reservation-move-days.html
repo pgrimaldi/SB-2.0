@@ -51,7 +51,7 @@
         class="reservation__move__days__choice"
         type="button"
         [disabled]="choice.isOff || isLoading()"
-        (click)="move(choice.value, choice.days)"
+        (click)="asked.set({ choice: choice.value, days: choice.days })"
       >
         <span class="reservation__move__days__choice__text">
           <strong>{{ key + '.choices.' + choice.value | translate }}</strong>
@@ -75,6 +75,21 @@
     <p class="reservation__move__days__text">{{ key + '.unsaved' | translate }}</p>
   }
 </div>
+<app-confirm-popup
+  [title]="key + '.ask.title' | translate"
+  [texts]="key + '.ask' | translate"
+  [pathIcon]="closeIcon"
+  [open]="asked() !== null"
+  (openChange)="cancel()"
+  (confirmed)="move()"
+/>
+<app-centered-message-popup
+  [pathIcon]="closeIcon"
+  [text]="key + '.moved.text' | translate"
+  [texts]="key + '.moved' | translate"
+  [open]="isMovedShown()"
+  (openChange)="closeMoved()"
+/>
 <app-failure-popup
   [title]="key + '.failure.title' | translate"
   [text]="isPartlyMoved() ? (key + '.failure.others_moved' | translate) : null"

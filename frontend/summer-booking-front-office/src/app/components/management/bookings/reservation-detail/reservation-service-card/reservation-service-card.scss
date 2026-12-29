@@ -1,0 +1,72 @@
+@use '../reservation-box' as box;
+
+// Image, texts and price on a row, under them the buttons at the bottom of the card.
+:host {
+  @include box.box;
+
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-rows: 1fr auto;
+  align-items: start;
+  gap: 0.75rem 0.5rem;
+  padding: 0.5rem;
+  padding-inline-start: 0.75rem;
+}
+
+:host(.reservation__service__card__added)::before {
+  position: absolute;
+  inset-block: -0.0625rem;
+  inset-inline-start: -0.0625rem;
+  width: 0.25rem;
+  border-end-start-radius: 0.25rem;
+  border-start-start-radius: 0.25rem;
+  background: var(--color__main__theme__one);
+  content: '';
+}
+
+.reservation__service__card__image {
+  border-radius: 0.25rem;
+  object-fit: cover;
+}
+
+.reservation__service__card__texts {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.reservation__service__card__name,
+.reservation__service__card__price {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.125rem;
+}
+
+.reservation__service__card__price {
+  white-space: nowrap;
+}
+
+.reservation__service__card__actions {
+  --button-text-size: 0.75rem;
+  --button-icon-size: 0.625rem;
+  --button-min-width: 0;
+  --button-padding: 0.25rem;
+
+  display: flex;
+  grid-column: 1 / -1;
+  justify-content: space-between;
+  margin-inline: -0.25rem;
+
+  & > * {
+    flex: none;
+  }
+
+  &[data-stacked] {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

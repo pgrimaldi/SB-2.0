@@ -3216,8 +3216,8 @@ quale la pagina rilegge la prenotazione; 500 `server.unexpected`.
 ### PUT `/api/booking/reservations/{id}`
 
 Dettaglio prenotazione: Salva e Salva ed esci (`ReservationsService.saveReservation`). Permesso `bookings.write`. Il
-corpo è sempre tutta la prenotazione letta, con le modifiche dell'utente e il resto com'era; `services` e `tables` non
-ci sono (per il backend assenti vuol dire invariati). Non ci sono nemmeno gli articoli aggiuntivi fuori listino, letti con
+corpo è sempre tutta la prenotazione letta, con le modifiche dell'utente e il resto com'era; `tables` non
+c'è (per il backend assente vuol dire invariato). Non ci sono nemmeno gli articoli aggiuntivi fuori listino, letti con
 `priceListId` null: che il backend li tenga com'erano è chiesto in `Dettaglio prenotazione - Frontend requests.md`
 (sezione 6), oggi li toglie quando la loro postazione cambia. Le postazioni importate che non cambiano tengono il prezzo
 di prima; una che cambia e non ha un pacchetto (`priceListId` null) dà 422 `booking.package_required`. Un pacchetto che non vale per il settore della postazione dà 422 `pricing.package_not_for_sector`, uno solo online 422 `pricing.package_online_only`. Header `If-Match` con la `version` letta: se la prenotazione è
@@ -3236,6 +3236,19 @@ Una postazione nuova o cambiata che in quei giorni è di un'altra prenotazione d
 `args.conflicts`: un oggetto `{ spotId, label, day }` per ogni giorno occupato (es. `{ "spotId":
 "5e1a7c30-2b4d-4c6e-8f9a-000000000202", "label": "B1", "day": "2027-07-20" }`), al massimo 50. `args` manca se la
 postazione viene occupata proprio durante il salvataggio.
+
+`services` è null quando i servizi non cambiano (per il backend invariati), tranne in una prenotazione senza postazioni,
+che il backend non accetta senza servizi. Altrimenti è la lista intera, perché il backend riscrive tutti i servizi con
+quelli che riceve: uno rimasto com'era va con `lineId` e `manualPrice` (quello che costa già), uno nuovo o cambiato con
+`manualPrice` null. I prezzi automatici non vanno: li rifà il backend. Se la prenotazione ha un servizio con `serviceId`
+null, orario senza `timeSlotId` o con `kind` `automatic_price` (così arrivano anche quelli tolti dalle impostazioni), la
+pagina non li fa cambiare e manda null. `from` e `to` comprendono anche i giorni dei servizi.
+
+Se i servizi superano i limiti delle impostazioni e `confirmCapacity` è `false`, 409 `booking.service_capacity_exceeded`
+con `args.violations`: un oggetto `{ serviceId, name, date, rule, limit, requested }` per ogni limite (es. `{
+"serviceId": "8a2c4e6f-1b3d-4f5a-9c7e-2d4f6a8b0c01", "name": "Caffè", "date": "2027-07-15", "rule": "max_items",
+"limit": 4, "requested": 6 }`). La pagina li elenca e, con "Salva lo stesso", ripete la chiamata con `confirmCapacity`
+`true`. Un servizio che non c'è più dà 404 `booking.service_not_found`, una variante 404 `pricing.variant_not_found`.
 
 `guests` è sempre la lista intera: gli ospiti con `id` sono quelli letti, quelli con `id` null sono nuovi, quelli che
 mancano si tolgono. Gli oggetti sono chiesti al backend (`Dettaglio prenotazione - Frontend requests.md`, sezione 16):
@@ -3311,6 +3324,19 @@ L'id della prenotazione va nell'indirizzo, la versione nell'header `If-Match` (e
       "email": "marta.viola@example.com"
     }
   ],
+  "services": [
+    {
+      "serviceId": "8a2c4e6f-1b3d-4f5a-9c7e-2d4f6a8b0c02",
+      "quantity": 2,
+      "variant": "Crema",
+      "date": "2027-07-15",
+      "timeSlotId": null,
+      "startTime": null,
+      "manualPrice": null,
+      "spotId": null,
+      "lineId": null
+    }
+  ],
   "confirmBlacklisted": false,
   "confirmCapacity": false
 }
@@ -3361,6 +3387,16 @@ L'id della prenotazione va nell'indirizzo, la versione nell'header `If-Match` (e
 | `guests[].phoneCountryCode` | string \| null (+ facoltativo e da 1 a 6 cifre) | `+39` |
 | `guests[].phone` | string \| null (solo cifre e spazi, al massimo 32 caratteri) | `3405550101` |
 | `guests[].email` | string \| null (email, al massimo 255 caratteri) | `marta.viola@example.com` |
+| `services[]` | ReservationServiceInput[] \| null (array di oggetti, al massimo 200; null = invariati) | `[{"serviceId": "8a2c4e6f-1b3d-4f5a-9c7e-2d4f6a8b0c02", "quantity": 2, "variant": "Crema", "date": "2027-07-15", "timeSlotId": null, "startTime": null, "manualPrice": null, "spotId": null, "lineId": null}]` |
+| `services[].serviceId` | string (UUID) | `8a2c4e6f-1b3d-4f5a-9c7e-2d4f6a8b0c02` |
+| `services[].quantity` | number (intero, 1-500) | `2` |
+| `services[].variant` | string \| null (il nome della variante, al massimo 100 caratteri) | `Crema` |
+| `services[].date` | string (data, AAAA-MM-GG, da `from` a `to`) | `2027-07-15` |
+| `services[].timeSlotId` | string (UUID) \| null (la durata di un servizio orario) | `null` |
+| `services[].startTime` | string (ora, HH:mm:ss) \| null (sempre insieme a timeSlotId) | `null` |
+| `services[].manualPrice` | number (decimale, 0-1.000.000) \| null (solo per un servizio rimasto com'era) | `null` |
+| `services[].spotId` | string (UUID) \| null (una postazione di `spots`) | `null` |
+| `services[].lineId` | string (UUID) \| null (`services[].id` letto; null per un servizio nuovo) | `null` |
 | `confirmBlacklisted` | boolean | `false` |
 | `confirmCapacity` | boolean | `false` |
 
@@ -5043,6 +5079,64 @@ Stato: 200 OK.
 | `rows[].serviceName` | string \| null | `Acqua naturale 1L` |
 | `rows[].category` | string (enum BarServiceCategory) \| null | `drinks` |
 | `rows[].price` | number (decimale, €) \| null | `1.2` |
+
+### POST `/api/catalog/services/reservation-bar-service-list`
+
+Dettaglio prenotazione: le schede di Servizi bar in "Aggiungi" (`CatalogService.reservationBarServiceList`), lette alla prima apertura e di nuovo se cambia il giorno in cui il servizio si aggiungerebbe (oggi, o il primo giorno della prenotazione). Permesso `catalog.read`. È chiesta al backend in `Dettaglio prenotazione - Frontend requests.md` (sezione 22): oggi risponde solo il mock. Se la chiamata fallisce, al posto delle schede compaiono il messaggio e Riprova.
+
+#### Payload
+
+```json
+{
+  "date": "2027-07-15"
+}
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `date` | string (data, AAAA-MM-GG) | `2027-07-15` |
+
+#### Response
+
+Stato: 200 OK. Un array con tutti i servizi bar dello stabilimento, senza paginazione.
+
+```json
+[
+  {
+    "idBarService": "8a2c4e6f-1b3d-4f5a-9c7e-2d4f6a8b0c02",
+    "serviceName": "Croissant",
+    "description": "Sfogliato, preparato ogni mattina.",
+    "category": "desserts",
+    "price": 1.4,
+    "icon": "Croissant",
+    "imageUrl": null,
+    "variants": [
+      {
+        "variantName": "Crema",
+        "price": 0.2
+      },
+      {
+        "variantName": "Integrale",
+        "price": 0
+      }
+    ]
+  }
+]
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `[]` | ReservationBarServiceItem[] (array di oggetti, anche vuoto) | `[…]` |
+| `[].idBarService` | string (UUID) | `8a2c4e6f-1b3d-4f5a-9c7e-2d4f6a8b0c02` |
+| `[].serviceName` | string | `Croissant` |
+| `[].description` | string \| null | `Sfogliato, preparato ogni mattina.` |
+| `[].category` | string (enum BarServiceCategory) \| null | `desserts` |
+| `[].price` | number (decimale, €; di quel giorno, senza varianti) | `1.4` |
+| `[].icon` | string \| null | `Croissant` |
+| `[].imageUrl` | string (URL) \| null | `null` |
+| `[].variants[]` | ServiceVariant[] (array di oggetti, anche vuoto) | `[{"variantName": "Crema", "price": 0.2}, {"variantName": "Integrale", "price": 0}]` |
+| `[].variants[].variantName` | string | `Crema` |
+| `[].variants[].price` | number (decimale, €; in più rispetto a `price`) | `0.2` |
 
 ### POST `/api/catalog/services/create-bar-service`
 
@@ -11118,7 +11212,7 @@ Stato: 200 OK.
 
 ### POST `/api/catalog/quotes`
 
-Dettaglio prenotazione e Nuova prenotazione: il prezzo stimato nel Riepilogo, prima di Salva (`PriceListService.quote`). Parte a ogni modifica che conta per il prezzo, dopo 400 ms, una chiamata per ogni gruppo di postazioni con gli stessi giorni, più una su tutti i giorni per ogni postazione di chi cambia postazione con lo stesso pacchetto; non salva niente. Permesso `catalog.read`. Un errore (`pricing.package_not_for_sector`, `pricing.package_online_only`, `pricing.additional_not_linked`, `pricing.price_list_not_found`, …) compare nel Riepilogo; con `pricing.discount_not_valid`, senza permesso o quando il prezzo di Salva non è certo c'è "Il prezzo si vede dopo Salva".
+Dettaglio prenotazione e Nuova prenotazione: il prezzo stimato nel Riepilogo, prima di Salva (`PriceListService.quote`). Parte a ogni modifica che conta per il prezzo, dopo 400 ms, una chiamata per ogni gruppo di postazioni con gli stessi giorni, più una su tutti i giorni per ogni postazione di chi cambia postazione con lo stesso pacchetto; non salva niente. I servizi vanno, tutti, solo nella prima chiamata e solo quando cambiano. Permesso `catalog.read`. Un errore (`pricing.package_not_for_sector`, `pricing.package_online_only`, `pricing.additional_not_linked`, `pricing.price_list_not_found`, …) compare nel Riepilogo; con `pricing.discount_not_valid`, senza permesso o quando il prezzo di Salva non è certo c'è "Il prezzo si vede dopo Salva".
 
 #### Payload
 
@@ -11145,6 +11239,15 @@ Dettaglio prenotazione e Nuova prenotazione: il prezzo stimato nel Riepilogo, pr
       ]
     }
   ],
+  "services": [
+    {
+      "serviceId": "8a2c4e6f-1b3d-4f5a-9c7e-2d4f6a8b0c02",
+      "quantity": 2,
+      "variant": "Crema",
+      "date": "2027-07-02",
+      "timeSlotId": null
+    }
+  ],
   "discountCode": "ESTATE10"
 }
 ```
@@ -11165,6 +11268,12 @@ Dettaglio prenotazione e Nuova prenotazione: il prezzo stimato nel Riepilogo, pr
 | `spots[].additionals[].priceListId` | string (UUID) | `8d3f1b20-6a4c-4b7e-9f10-2e3d4c5b6b01` |
 | `spots[].additionals[].quantity` | number (intero, da 1 a 100) | `2` |
 | `spots[].additionals[].dates` | string[] (date AAAA-MM-GG; vuoto = tutti i giorni) | `[]` |
+| `services` | QuoteServiceRequest[] (array di oggetti, anche vuoto) | `[…]` |
+| `services[].serviceId` | string (UUID) | `8a2c4e6f-1b3d-4f5a-9c7e-2d4f6a8b0c02` |
+| `services[].quantity` | number (intero, da 1 a 500) | `2` |
+| `services[].variant` | string \| null | `Crema` |
+| `services[].date` | string (data, AAAA-MM-GG) | `2027-07-02` |
+| `services[].timeSlotId` | string (UUID) \| null | `null` |
 | `discountCode` | string \| null (solo nella prima chiamata) | `ESTATE10` |
 
 #### Response
@@ -11178,18 +11287,30 @@ Stato: 200 OK. La risposta ha anche altri campi, che il frontend non legge.
       "kind": "package",
       "refId": "8d3f1b20-6a4c-4b7e-9f10-2e3d4c5b6a01",
       "spotId": "7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e02",
+      "description": "Ombrellone e 2 lettini",
+      "quantity": 1,
       "amount": 120.0
     },
     {
       "kind": "additional",
       "refId": "8d3f1b20-6a4c-4b7e-9f10-2e3d4c5b6b01",
       "spotId": "7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e02",
+      "description": "Sdraio",
+      "quantity": 2,
       "amount": 40.0
+    },
+    {
+      "kind": "service",
+      "refId": "8a2c4e6f-1b3d-4f5a-9c7e-2d4f6a8b0c02",
+      "spotId": null,
+      "description": "Croissant (Crema)",
+      "quantity": 2,
+      "amount": 3.2
     }
   ],
-  "subtotal": 160.0,
+  "subtotal": 163.2,
   "discount": {
-    "amount": 16.0
+    "amount": 16.32
   }
 }
 ```
@@ -11197,13 +11318,15 @@ Stato: 200 OK. La risposta ha anche altri campi, che il frontend non legge.
 | Property | Tipo | Esempio |
 |---|---|---|
 | `lines` | QuoteLine[] (array di oggetti) | `[…]` |
-| `lines[].kind` | string (enum QuoteLineKind: package, additional, voucher) | `package` |
-| `lines[].refId` | string (UUID) \| null (la voce di listino) | `8d3f1b20-6a4c-4b7e-9f10-2e3d4c5b6a01` |
+| `lines[].kind` | string (enum QuoteLineKind: package, additional, voucher, service, automatic_price; i servizi nell'ordine della richiesta, poi i prezzi automatici) | `package` |
+| `lines[].refId` | string (UUID) \| null (la voce di listino, il servizio o il prezzo automatico) | `8d3f1b20-6a4c-4b7e-9f10-2e3d4c5b6a01` |
 | `lines[].spotId` | string (UUID) \| null | `7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e02` |
+| `lines[].description` | string \| null | `Ombrellone e 2 lettini` |
+| `lines[].quantity` | number (intero) | `1` |
 | `lines[].amount` | number (decimale, €; negativo per il voucher) | `120.0` |
-| `subtotal` | number (decimale, €) | `160.0` |
+| `subtotal` | number (decimale, €) | `163.2` |
 | `discount` | object \| null (senza sconto) | `{…}` |
-| `discount.amount` | number (decimale, €) | `16.0` |
+| `discount.amount` | number (decimale, €) | `16.32` |
 
 ### POST `/api/catalog/price-lists/create-additional-services-article-item`
 

@@ -1,0 +1,15 @@
+<app-icon-button
+  [label]="texts()?.less"
+  [matIcon]="lessIcon().mat"
+  [pathIcon]="lessIcon().path"
+  [disabled]="disabled() || value() <= min()"
+  (click)="change(-1)"
+/>
+<span class="quantity__stepper__value">{{ value() }}</span>
+<app-icon-button
+  [label]="texts()?.more"
+  [matIcon]="moreIcon().mat"
+  [pathIcon]="moreIcon().path"
+  [disabled]="disabled() || value() >= max()"
+  (click)="change(1)"
+/>

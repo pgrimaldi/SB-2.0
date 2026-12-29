@@ -210,6 +210,10 @@ function sentQuoteOf(request: QuoteRequest): QuoteRequest {
         dates: additional.dates.map(dayOf),
       })),
     })),
+    services: request.services.map((service) => ({
+      ...service,
+      date: service.date && dayOf(service.date),
+    })),
   };
 }
 

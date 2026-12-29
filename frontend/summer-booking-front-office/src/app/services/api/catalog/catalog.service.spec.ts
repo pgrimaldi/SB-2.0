@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
+import { ReservationBarServiceItem } from '../../../entities/bookings/reservation-bar-service-item';
 import { BarServiceCategory } from '../../../entities/enums/bar-service-category';
 import { BarServiceIcon } from '../../../entities/enums/bar-service-icon';
 import { HttpMethod } from '../../../entities/enums/http-method';
@@ -298,6 +299,34 @@ describe('CatalogService', () => {
       latitude: 44.063812,
       longitude: 12.580143,
     });
+    controller.verify();
+  });
+
+  it('should ask for the bar services to add to a booking with what they cost on a day, only their fields', () => {
+    const { catalog, controller } = setup();
+    const service: ReservationBarServiceItem = {
+      idBarService: 'b1',
+      serviceName: 'Croissant',
+      description: null,
+      category: BarServiceCategory.Desserts,
+      price: 1.4,
+      icon: BarServiceIcon.Croissant,
+      imageUrl: null,
+      variants: [{ variantName: 'Crema', price: 0.2 }],
+    };
+    let services: ReservationBarServiceItem[] | undefined;
+
+    catalog
+      .reservationBarServiceList('2026-07-14T00:00:00.000Z')
+      .subscribe((answer) => (services = answer));
+
+    const call = controller.expectOne({
+      method: HttpMethod.Post,
+      url: `${environment.apiBaseUrl}/catalog/services/reservation-bar-service-list`,
+    });
+    expect(call.request.body).toEqual({ date: '2026-07-14' });
+    call.flush([{ ...service, vatRate: 10, variants: [{ ...service.variants[0], id: 'v1' }] }]);
+    expect(services).toEqual([service]);
     controller.verify();
   });
 

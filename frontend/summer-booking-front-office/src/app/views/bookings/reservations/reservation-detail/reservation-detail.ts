@@ -61,7 +61,9 @@ import {
   reservationFormatsOf,
 } from '../../../../components/management/bookings/reservation-detail/reservation-formats';
 import { ReservationLastEntrance } from '../../../../components/management/bookings/reservation-detail/reservation-last-entrance/reservation-last-entrance';
+import { ReservationLimitsPopup } from '../../../../components/management/bookings/reservation-detail/reservation-limits-popup/reservation-limits-popup';
 import { ReservationPayments } from '../../../../components/management/bookings/reservation-detail/reservation-payments/reservation-payments';
+import { ReservationServices } from '../../../../components/management/bookings/reservation-detail/reservation-services/reservation-services';
 import { ReservationSpotBox } from '../../../../components/management/bookings/reservation-detail/reservation-spot-box/reservation-spot-box';
 import { ReservationSummary } from '../../../../components/management/bookings/reservation-detail/reservation-summary/reservation-summary';
 import { VersionConflictPopup } from '../../../../components/management/version-conflict-popup/version-conflict-popup';
@@ -97,7 +99,7 @@ import {
 } from '../../../../entities/bookings/save-reservation-request';
 import { ReservationDetailOrigin } from '../../../../entities/enums/reservation-detail-origin';
 import { ApiErrorCode } from '../../../../entities/errors/api-error-codes';
-import { ApiProblem } from '../../../../entities/errors/api-problem';
+import { ApiProblem, ApiServiceLimit } from '../../../../entities/errors/api-problem';
 import { PHONE_MAX_LENGTH } from '../../../../entities/settings/user-management/create-user-request';
 import { MAX_EMAIL_LENGTH } from '../../../../entities/shared/email-address';
 import { ReservationsService } from '../../../../services/api/booking/reservations.service';
@@ -132,6 +134,8 @@ const LEAVE_TEXTS: Readonly<
 /** Two periods of the same spot with a day in common: the backend refuses them. */
 const SPOT_OVERLAP_KIND = 'bookings.spots.overlap';
 const MAX_DAYS_KIND = 'bookings.spots.max_days';
+const SPOT_MISSING_KIND = 'bookings.spots.missing';
+const SERVICE_DAY_KIND = 'bookings.services.outside_stay';
 
 /** The errors of the customer come named as in the request (`customer.email`). */
 const CUSTOMER_FIELD = /^customer\./;
@@ -139,6 +143,7 @@ const CUSTOMER_FIELD = /^customer\./;
 /** Fields with no place for their error under them: it goes to the general message. */
 const HIDDEN_FIELDS: readonly (keyof ReservationDetailDraft)[] = [
   'spots',
+  'services',
   'dayPart',
   'seasonal',
   'customerTags',
@@ -182,7 +187,9 @@ function sourceOf(state: unknown): string | null {
     ReservationAddSpotPopup,
     ReservationCustomerBox,
     ReservationLastEntrance,
+    ReservationLimitsPopup,
     ReservationPayments,
+    ReservationServices,
     ReservationSpotBox,
     ReservationSummary,
     RouterLink,
@@ -217,7 +224,6 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
   protected readonly closeIcon = ['/assets/images/GeneralIcon_Close.svg'] as const;
   protected readonly addIcon = ['/assets/images/GeneralIcon_AddBlue.svg'] as const;
   protected readonly spotsIcon = ['/assets/images/Beachmap_Package.svg'] as const;
-  protected readonly servicesIcon = ['/assets/images/Beachmap_Services.svg'] as const;
   protected readonly attachIcon = ['/assets/images/UserManagement_ActionAttachment.svg'] as const;
 
   private readonly origin = originOf(this.location.getState());
@@ -250,6 +256,9 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
   protected readonly leavesAfterSave = signal(false);
   protected readonly saved = signal(false);
   protected readonly isConflictShown = signal(false);
+  /** The limits that Salva goes past, to confirm. */
+  protected readonly limits = signal<readonly ApiServiceLimit[]>([]);
+  protected readonly areLimitsShown = signal(false);
   private readonly saveError = signal<ApiProblem | null>(null);
   protected readonly saveErrorMessage = this.errorText.message(this.saveError);
   protected readonly busySpots = computed(() =>
@@ -279,6 +288,9 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
     phoneNumber(path.phone, PHONE_MAX_LENGTH);
     emailAddress(path.email);
     metadata(path.email, MAX_LENGTH, () => MAX_EMAIL_LENGTH);
+    validate(path.spots, () =>
+      this.booking.isSpotMissing() ? { kind: SPOT_MISSING_KIND } : undefined,
+    );
     applyEach(path.spots, (spot) => {
       hidden(spot, { when: ({ value }) => value().isRemoved });
       required(spot.spotId, { when: () => this.isNew() });
@@ -301,12 +313,21 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
         max(quantity, MAX_ADDITIONAL_QUANTITY);
       });
     });
+    disabled(path.services, () => this.booking.areServicesFixed());
+    applyEach(path.services, (service) => {
+      validate(service.date, ({ valueOf }) =>
+        this.booking.isServiceOutsideStay(valueOf(service))
+          ? { kind: SERVICE_DAY_KIND }
+          : undefined,
+      );
+    });
     disabled(path.priceOverride, () => this.isPricingDenied());
     min(path.priceOverride, 0);
     max(path.priceOverride, MAX_RESERVATION_PRICE);
     metadata(path.note, MAX_LENGTH, () => NOTE_MAX_LENGTH);
   });
   protected readonly noteError = this.validationText.message(this.detailForm.note);
+  protected readonly spotsError = this.validationText.message(this.detailForm.spots);
   protected readonly canSave = computed(
     () =>
       this.booking.isEditable() &&
@@ -364,7 +385,7 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
       this.booking.savedDraft();
       untracked(() => {
         this.detailForm().reset();
-        this.showDateErrorsAsRead();
+        this.showErrorsAsRead();
       });
     });
   }
@@ -387,7 +408,8 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
     this.leave();
   }
 
-  protected save(andLeave: boolean): void {
+  /** `confirmCapacity`: also past the limits of the services and of the stock. */
+  protected save(andLeave: boolean, confirmCapacity = false): void {
     const reservation = this.reservation();
     const idReservation = this.booking.idReservation();
     if (!this.canSave() || !reservation || idReservation === null) {
@@ -401,7 +423,10 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
         const saved = await firstValueFrom(
           this.reservations.saveReservation(
             idReservation,
-            this.booking.requestOf(reservation, this.booking.draft()),
+            {
+              ...this.booking.requestOf(reservation, this.booking.draft()),
+              confirmCapacity,
+            },
             reservation.version,
           ),
         );
@@ -416,6 +441,11 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
         if (isVersionConflict(problem)) {
           this.booking.discardChanges();
           this.booking.reloadAfterConflict();
+          return undefined;
+        }
+        if (problem.code === ApiErrorCode.BookingServiceCapacityExceeded && problem.limits) {
+          this.limits.set(problem.limits);
+          this.areLimitsShown.set(true);
           return undefined;
         }
         if (problem.code === ApiErrorCode.BookingCustomerNameRequired) {
@@ -527,7 +557,11 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
   }
 
   /** Errors that keep Salva off since the reading, with no field changed yet. */
-  private showDateErrorsAsRead(): void {
+  private showErrorsAsRead(): void {
+    const spots = this.detailForm.spots();
+    if (spots.errors().length) {
+      spots.markAsTouched({ skipDescendants: true });
+    }
     for (const { to } of this.detailForm.spots) {
       if (to().errors().length) {
         to().markAsTouched();

@@ -7,11 +7,13 @@ import { ReservationDetailAmounts } from '../../../../entities/bookings/reservat
 import { ReservationDetailLine } from '../../../../entities/bookings/reservation-detail-line';
 import { ReservationDetailService } from '../../../../entities/bookings/reservation-detail-service';
 import { ReservationExtra } from '../../../../entities/bookings/reservation-extra';
+import { ReservationServiceInput } from '../../../../entities/bookings/reservation-service-input';
 import { ReservationSpotInput } from '../../../../entities/bookings/reservation-spot-input';
 import { SaveReservationRequest } from '../../../../entities/bookings/save-reservation-request';
 import { AdjustmentType } from '../../../../entities/enums/adjustment-type';
 import { DayPart } from '../../../../entities/enums/day-part';
 import { QuoteLineKind } from '../../../../entities/enums/quote-line-kind';
+import { ReservationServiceKind } from '../../../../entities/enums/reservation-service-kind';
 import { estimatedReservationOf, priceChangeOf } from './reservation-estimate';
 
 const day = (number: number) => `2026-07-${number}T00:00:00.000Z`;
@@ -106,6 +108,7 @@ describe('reservation estimate', () => {
         dayPart: DayPart.FullDay,
         seasonal: false,
         discountCode: 'ESTATE',
+        services: [],
         spots: [
           {
             spotId: 's1',
@@ -124,6 +127,7 @@ describe('reservation estimate', () => {
         dayPart: DayPart.FullDay,
         seasonal: false,
         discountCode: null,
+        services: [],
         spots: [
           {
             spotId: 's2',
@@ -322,5 +326,56 @@ describe('reservation estimate', () => {
     expect(isUncertain({ spots: withPackages })).toBe(true);
     expect(isUncertain({}, { ...BEFORE, priceOverride: 200 })).toBe(true);
     expect(isUncertain({ spots: withPackages, dayPart: DayPart.Morning })).toBe(false);
+  });
+
+  it('should price the services that change with the first stretch of days and keep what the others cost, with the automatic prices of the quote', () => {
+    const [read] = BOOKING.services;
+    const added = { ...new ReservationDetailService(), name: 'Pizza', date: day(12) };
+    const priceChange = priceChangeOf(
+      BOOKING,
+      BEFORE,
+      {
+        ...BEFORE,
+        services: [
+          { ...new ReservationServiceInput(), serviceId: 'b1', quantity: 1, manualPrice: 15 },
+          { ...new ReservationServiceInput(), serviceId: 'b2', quantity: 2, date: day(12) },
+        ],
+      },
+      BOOKING.lines,
+      [read, added],
+    );
+    const answers = (packageAmount: number) => [
+      quoteOf(
+        [
+          { kind: QuoteLineKind.Package, spotId: 's1', amount: packageAmount },
+          { kind: QuoteLineKind.Additional, refId: 'a1', spotId: 's1', amount: 10 },
+          { kind: QuoteLineKind.Service, refId: 'b1', amount: 18 },
+          { kind: QuoteLineKind.Service, refId: 'b2', amount: 6 },
+          { kind: QuoteLineKind.AutomaticPrice, refId: 'x1', description: 'Coperto', amount: 2 },
+        ],
+        20,
+      ),
+      quoteOf([{ kind: QuoteLineKind.Package, spotId: 's2', amount: 125 }]),
+    ];
+    const estimateOf = (packageAmount: number) =>
+      estimatedReservationOf(BOOKING, priceChange, answers(packageAmount), PACKAGES);
+
+    expect(
+      priceChange.requests.map(({ services }) => services.map(({ serviceId }) => serviceId)),
+    ).toEqual([['b1', 'b2'], []]);
+    // 125 + 10 + 10 out of the price list + 125 + 15 kept + 6 + 2 - 20, and 5 of extras.
+    expect(estimateOf(125)).toMatchObject({
+      services: [
+        { amount: 15 },
+        { name: 'Pizza', amount: 6 },
+        { kind: ReservationServiceKind.AutomaticPrice, name: 'Coperto', amount: 2 },
+      ],
+      amounts: { total: 278, balanceDue: 178 },
+    });
+    // The package does not cost today what it did: Salva may leave it as it is.
+    expect(estimateOf(130)).toMatchObject({
+      services: [{ amount: 15 }, { amount: 6 }, { amount: 2 }],
+      amounts: { total: null, balanceDue: null },
+    });
   });
 });

@@ -1,11 +1,14 @@
+import { comparableJson } from '../../components/shared/forms/text-comparison';
 import { Reservation } from '../../entities/bookings/reservation';
 import { ReservationDetailAmounts } from '../../entities/bookings/reservation-detail-amounts';
 import { ReservationDetailDraft } from '../../entities/bookings/reservation-detail-draft';
 import { ReservationDetailLine } from '../../entities/bookings/reservation-detail-line';
+import { ReservationDetailService } from '../../entities/bookings/reservation-detail-service';
 import { ReservationSpotDraft } from '../../entities/bookings/reservation-spot-draft';
 import { RepeatBlock } from '../../entities/bookings/repeat-block';
 import { DayPart } from '../../entities/enums/day-part';
 import { MarketingConsent } from '../../entities/enums/marketing-consent';
+import { ReservationServiceKind } from '../../entities/enums/reservation-service-kind';
 
 /** The empty choice of the agreements: the spot has none. */
 export const NO_AGREEMENT = '';
@@ -36,12 +39,45 @@ export function draftOf(reservation: Reservation): ReservationDetailDraft {
     guests: reservation.guests.map((guest) => ({ ...guest })),
     isDaily: false,
     seasonal: reservation.isSeasonal === true,
-    dayPart: reservation.lines.at(0)?.dayPart ?? null,
+    dayPart: reservation.lines.at(0)?.dayPart ?? DayPart.FullDay,
     spots: reservation.lines.map(spotDraftOf),
+    services: bookedServicesOf(reservation),
     customerTags: [...reservation.customerTags],
     priceOverride: amounts?.priceOverride ?? null,
     note: reservation.note,
   };
+}
+
+/** The services without the automatic prices, which the backend makes from them. */
+export function bookedServicesOf({ services }: Reservation): ReservationDetailService[] {
+  return services.filter(({ kind }) => kind !== ReservationServiceKind.AutomaticPrice);
+}
+
+/**
+ * The backend rewrites all the services with those it receives. One without its id, or an hourly one
+ * without its duration, cannot be sent back and would be lost. One no longer in the settings arrives as
+ * an automatic price, so also a real automatic price keeps the services as they are.
+ */
+export function canSendServices({ services }: Reservation): boolean {
+  return services.every(
+    ({ serviceId, kind, timeSlotId }) =>
+      serviceId !== null &&
+      kind !== ReservationServiceKind.AutomaticPrice &&
+      (kind !== ReservationServiceKind.Hourly || timeSlotId !== null),
+  );
+}
+
+/** A service of the form that is still as in the booking. */
+export function isServiceAsRead(
+  service: ReservationDetailService,
+  booked: readonly ReservationDetailService[],
+): boolean {
+  return (
+    service.id !== null &&
+    booked.some(
+      (other) => other.id === service.id && comparableJson(other) === comparableJson(service),
+    )
+  );
 }
 
 /** A spot of the form as its line, which is at `index` among those of the page. */

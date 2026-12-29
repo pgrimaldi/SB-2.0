@@ -6,6 +6,7 @@ import {
   isWebAddress,
   withWebScheme,
 } from '../../../components/shared/forms/validators';
+import { ReservationBarServiceItem } from '../../../entities/bookings/reservation-bar-service-item';
 import { ComboboxItem } from '../../../entities/combobox/combobox-item';
 import { BarServiceCategory } from '../../../entities/enums/bar-service-category';
 import { BarServiceIcon } from '../../../entities/enums/bar-service-icon';
@@ -1453,7 +1454,7 @@ const BAR_SERVICE_DETAILS = new Map<string, BarServiceAddItemRequest>([
       bookingOptions: [
         {
           dateFrom: '2026-07-01T00:00:00.000Z',
-          dateTo: '2026-07-31T00:00:00.000Z',
+          dateTo: '2027-08-31T00:00:00.000Z',
           managementStartTime: '08:00',
           managementEndTime: '12:00',
           onlineStartTime: '08:30',
@@ -1466,6 +1467,27 @@ const BAR_SERVICE_DETAILS = new Map<string, BarServiceAddItemRequest>([
           minItemPerBookingQuantity: 1,
           maxItemPerBookingQuantity: 4,
         },
+      ],
+    }),
+  ],
+  [
+    '8a2c4e6f-1b3d-4f5a-9c7e-2d4f6a8b0c02',
+    Object.assign(new BarServiceAddItemRequest(), {
+      translations: [
+        {
+          language: Language.It,
+          serviceName: 'Croissant',
+          description: 'Crema, cioccolato o vuoto.',
+        },
+      ],
+      category: BarServiceCategory.Desserts,
+      icon: BarServiceIcon.Croissant,
+      price: 1.4,
+      vatRate: 10,
+      variants: [
+        { variantName: 'Crema', price: 0.2 },
+        { variantName: 'Cioccolato', price: 0.2 },
+        { variantName: 'Integrale', price: 0 },
       ],
     }),
   ],
@@ -1674,6 +1696,51 @@ export const barServiceListMock = (request: HttpRequest<unknown>): Observable<Ht
   serviceListAnswer(request, BAR_SERVICE_TABLE, BarServiceItem, BAR_SERVICE_SORT_FIELDS, {
     category: Object.values(BarServiceCategory),
   });
+
+/** A bar service as a booking has it, in the language given; `null` when it is gone. */
+export function barServiceToBook(
+  idBarService: string | null,
+  language: string,
+): (ReservationBarServiceItem & Pick<BarServiceAddItemRequest, 'bookingOptions'>) | null {
+  const row = BAR_SERVICES.find((service) => service.idBarService === idBarService);
+  if (!row) {
+    return null;
+  }
+  const { translations, icon, variants, bookingOptions } = detailsOf(row);
+  const translation =
+    translations.find((other) => other.language === language) ??
+    translations.find((other) => other.language === Language.It);
+  const imageUrl = SERVICE_IMAGES.get(row.idBarService ?? '') ?? null;
+  return {
+    idBarService: row.idBarService,
+    serviceName: shownName(BAR_SERVICE_TABLE, row, language),
+    description: translation?.description ?? null,
+    category: row.category,
+    price: row.price,
+    icon: imageUrl ? null : icon,
+    imageUrl,
+    variants,
+    bookingOptions,
+  };
+}
+
+/**
+ * `POST /api/catalog/services/reservation-bar-service-list` (`{ date }`), requested: every bar service of
+ * the property by name, for the page of a booking; 401 without a valid access token.
+ */
+export const reservationBarServiceListMock = (
+  request: HttpRequest<unknown>,
+): Observable<HttpEvent<unknown>> => {
+  if (!isAuthorized(request)) {
+    return unauthorized(request);
+  }
+  const body = BAR_SERVICES.filter(({ propertyId }) => propertyId === DEMO_PROPERTY.id)
+    .map(({ idBarService }) => barServiceToBook(idBarService, languageOf(request)))
+    .filter((service) => service !== null)
+    .map((service) => onlyFieldsOf(ReservationBarServiceItem, service))
+    .sort((one, other) => naturalOrder(one.serviceName, other.serviceName));
+  return of(new HttpResponse({ status: 200, url: request.url, body })).pipe(delay(400));
+};
 
 type CreateBarServiceBody = Partial<BarServiceAddItemRequest>;
 

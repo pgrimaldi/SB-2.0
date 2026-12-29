@@ -4,6 +4,7 @@ import { isEmailAddress } from '../../../components/shared/forms/validators';
 import { MoveReservationRequest } from '../../../entities/bookings/move-reservation-request';
 import { QuoteLine } from '../../../entities/bookings/quote-line';
 import { QuoteRequest } from '../../../entities/bookings/quote-request';
+import { QuoteServiceRequest } from '../../../entities/bookings/quote-service-request';
 import { ReleaseDaysRequest } from '../../../entities/bookings/release-days-request';
 import { ReleasedDay } from '../../../entities/bookings/released-day';
 import { RepeatBlock } from '../../../entities/bookings/repeat-block';
@@ -16,6 +17,7 @@ import { ReservationDetailLine } from '../../../entities/bookings/reservation-de
 import { ReservationDetailService } from '../../../entities/bookings/reservation-detail-service';
 import { ReservationGuest } from '../../../entities/bookings/reservation-guest';
 import { ReservationMove } from '../../../entities/bookings/reservation-move';
+import { ReservationServiceInput } from '../../../entities/bookings/reservation-service-input';
 import { ReservationSpotInput } from '../../../entities/bookings/reservation-spot-input';
 import {
   CUSTOMER_NAME_MAX_LENGTH,
@@ -23,7 +25,9 @@ import {
   MAX_GUESTS,
   MAX_RESERVATION_PRICE,
   MAX_RESERVATION_DAYS,
+  MAX_RESERVATION_SERVICES,
   MAX_RESERVATION_SPOTS,
+  MAX_SERVICE_QUANTITY,
   NOTE_MAX_LENGTH,
   SaveReservationRequest,
 } from '../../../entities/bookings/save-reservation-request';
@@ -50,6 +54,7 @@ import { ReservationKind } from '../../../entities/enums/reservation-kind';
 import { ReservationServiceKind } from '../../../entities/enums/reservation-service-kind';
 import { ReservationStatus } from '../../../entities/enums/reservation-status';
 import { ResaleOfferState } from '../../../entities/enums/resale-offer-state';
+import { ServiceLimitRule } from '../../../entities/enums/service-limit-rule';
 import { ApiErrorCode } from '../../../entities/errors/api-error-codes';
 import { ApiSpotConflict, MAX_SPOT_CONFLICTS } from '../../../entities/errors/api-problem';
 import { SplitReservationRequest } from '../../../entities/bookings/split-reservation-request';
@@ -74,11 +79,12 @@ import {
   trashedBookings,
   typologyOf,
 } from '../database/database.mock';
+import { barServiceToBook } from '../catalog/catalog.mock';
 import { mapSpotIdNamed, mapSpotOf } from '../catalog/map.mock';
 import { SECTORS } from '../catalog/sectors-data.mock';
 import { packageIdNamed, packageToBook } from '../catalog/price-lists.mock';
 import { languageOf } from '../catalog/service-tables.mock';
-import { MockFieldError, problem } from '../errors/problem.mock';
+import { MockFieldError, MockServiceLimit, problem } from '../errors/problem.mock';
 import { DEMO_PROPERTY } from '../properties/properties.mock';
 import { areAbsencesSharing } from '../sharing/sharing.mock';
 import { codeDiscountOf, savedCodeOf } from '../vouchers/vouchers.mock';
@@ -100,6 +106,8 @@ const MIN_LINK_TIME = 5 * 60_000;
 const MAX_LINK_DAYS = 60;
 const HOUR = 3_600_000;
 const PACKAGE_NAME = 'Ombrellone e 2 lettini';
+const COFFEE = '8a2c4e6f-1b3d-4f5a-9c7e-2d4f6a8b0c01';
+const CROISSANT = '8a2c4e6f-1b3d-4f5a-9c7e-2d4f6a8b0c02';
 /** The second one comes from the old management system and is not in the price list. */
 const EXTRAS = [
   { priceListId: idOf('4d', 3), name: 'Sdraio' },
@@ -201,7 +209,10 @@ function agreementPartnerOf(row: ReservationRow): string | null {
     : null;
 }
 
-/** A coffee and a croissant, two hot showers or a pedal boat, on the first day (`SERVICES_PRICES`). */
+/**
+ * A coffee and a croissant, two hot showers (or one with an automatic price) or a pedal boat, on the
+ * first day (`SERVICES_PRICES`).
+ */
 function servicesOf(index: number, firstDay: number): ReservationDetailService[] {
   const service = (
     item: number,
@@ -221,15 +232,22 @@ function servicesOf(index: number, firstDay: number): ReservationDetailService[]
   });
   return [
     [
-      service(0, ReservationServiceKind.Bar, 'Caffè', 1, 1.1),
-      service(1, ReservationServiceKind.Bar, 'Cornetto', 1, 1.8),
+      { ...service(0, ReservationServiceKind.Bar, 'Caffè', 1, 1.1), serviceId: COFFEE },
+      { ...service(1, ReservationServiceKind.Bar, 'Croissant', 1, 1.8), serviceId: CROISSANT },
     ],
-    [service(0, ReservationServiceKind.Normal, 'Doccia calda', 2, 2)],
+    index % 7 === 1
+      ? [
+          service(0, ReservationServiceKind.Normal, 'Doccia calda', 1, 1),
+          service(1, ReservationServiceKind.AutomaticPrice, 'Coperto', 1, 1),
+        ]
+      : [service(0, ReservationServiceKind.Normal, 'Doccia calda', 2, 2)],
     [
       {
         ...service(0, ReservationServiceKind.Hourly, 'Pedalò', 1, 15),
         slotStart: '14:00:00',
         slotEnd: '15:00:00',
+        // Those from the old management system have no duration.
+        timeSlotId: index % 7 === 0 ? null : idOf('60', 0),
       },
     ],
   ][index % 3];
@@ -345,8 +363,10 @@ function reservationOf(row: ReservationRow): Reservation {
         {
           ...new ReservationDetailService(),
           id: idOf('5e', index),
-          serviceId: idOf('5f', 9),
-          kind: ReservationServiceKind.Normal,
+          // Some of those from the old management system have no service of the settings.
+          ...(index % 7 === 3
+            ? { serviceId: null, kind: ReservationServiceKind.AutomaticPrice }
+            : { serviceId: idOf('5f', 9), kind: ReservationServiceKind.Normal }),
           name: 'Ingresso piscina',
           quantity: 1,
           date: dayOf(firstDay),
@@ -690,6 +710,9 @@ function saveErrorsOf(body: SaveReservationRequest): MockFieldError[] {
     }
     errors.push(...contactErrorsOf(`guests[${index}]`, guest, GUEST_NAME_MAX_LENGTH));
   });
+  if (!body.spots.length && !body.services?.length) {
+    errors.push({ field: 'spots', code: ApiErrorCode.ValidationRequired });
+  }
   if (body.spots.length > MAX_RESERVATION_SPOTS) {
     errors.push({ field: 'spots', code: ApiErrorCode.ValidationInvalid });
   }
@@ -704,6 +727,21 @@ function saveErrorsOf(body: SaveReservationRequest): MockFieldError[] {
       errors.push({ field: `spots[${index}].to`, code: ApiErrorCode.ValidationEndBeforeStart });
     }
   });
+  const services = body.services ?? [];
+  if (services.length > MAX_RESERVATION_SERVICES) {
+    errors.push({ field: 'services', code: ApiErrorCode.ValidationInvalid });
+  }
+  services.forEach(({ quantity }, index) => {
+    if (!quantity || quantity > MAX_SERVICE_QUANTITY) {
+      errors.push({
+        field: `services[${index}].quantity`,
+        code: ApiErrorCode.ValidationOutOfRange,
+      });
+    }
+  });
+  if (services.some(({ date }) => date && (date < (body.from ?? '') || date > (body.to ?? '')))) {
+    errors.push({ field: 'services', code: ApiErrorCode.ValidationOutOfRange });
+  }
   if (
     body.priceOverride !== null &&
     (body.priceOverride < 0 || body.priceOverride > MAX_RESERVATION_PRICE)
@@ -736,15 +774,113 @@ function unpaidDaysOf(releasedDays: readonly ReleasedDay[]): number {
 }
 
 /**
+ * A line for each service, in the order asked, at the price of the settings; the bar services alone
+ * have one here. The code of the error when a service or its variant is gone.
+ */
+function serviceLinesOf(
+  services: readonly (QuoteServiceRequest | ReservationServiceInput)[],
+  language: string,
+): QuoteLine[] | ApiErrorCode {
+  const lines: QuoteLine[] = [];
+  for (const { serviceId, variant, quantity } of services) {
+    const service = barServiceToBook(serviceId, language);
+    const chosen = service?.variants.find(({ variantName }) => variantName === variant);
+    if (service && variant && !chosen) {
+      return ApiErrorCode.PricingVariantNotFound;
+    }
+    const unitPrice = (service?.price ?? 0) + (chosen?.price ?? 0);
+    lines.push({
+      kind: QuoteLineKind.Service,
+      refId: serviceId,
+      spotId: null,
+      description: [service?.serviceName, variant && `(${variant})`].filter(Boolean).join(' '),
+      quantity,
+      amount: round(unitPrice * (quantity ?? 1)),
+    });
+  }
+  return lines;
+}
+
+/** The limits of the bar services that the booking goes past, each service by day. */
+function serviceLimitsOf(
+  services: readonly ReservationServiceInput[],
+  language: string,
+): MockServiceLimit[] {
+  const days = new Map(
+    services.map(({ serviceId, date }) => [`${serviceId} ${date}`, { serviceId, date }]),
+  );
+  return [...days.values()].flatMap(({ serviceId, date }): MockServiceLimit[] => {
+    const service = barServiceToBook(serviceId, language);
+    if (!service?.bookingOptions.length) {
+      return [];
+    }
+    const day = date ?? '';
+    const limitOf = (
+      rule: ServiceLimitRule,
+      limit: number | null = null,
+      requested: number | null = null,
+    ): MockServiceLimit => ({
+      serviceId: serviceId ?? '',
+      name: service.serviceName ?? '',
+      date: day,
+      rule,
+      limit,
+      requested,
+    });
+    const option = service.bookingOptions.find(
+      ({ dateFrom, dateTo }) =>
+        (!dateFrom || dateFrom.slice(0, 10) <= day) && (!dateTo || day <= dateTo.slice(0, 10)),
+    );
+    if (!option) {
+      return [limitOf(ServiceLimitRule.NotAvailable)];
+    }
+    const requested = services
+      .filter((other) => other.serviceId === serviceId && other.date === date)
+      .reduce((sum, { quantity }) => sum + (quantity ?? 0), 0);
+    const max = option.maxItemPerBookingQuantity;
+    return max !== null && requested > max
+      ? [limitOf(ServiceLimitRule.MaxItems, max, requested)]
+      : [];
+  });
+}
+
+/**
+ * The services of the request in place of those of the booking: the amount sent, or the price of the
+ * settings.
+ */
+function savedServicesOf(
+  current: Reservation,
+  services: readonly ReservationServiceInput[],
+  language: string,
+): ReservationDetailService[] {
+  const lines = serviceLinesOf(services, language);
+  return services.map((service, index): ReservationDetailService => {
+    const read = current.services.find(({ id }) => id === service.lineId);
+    const line = Array.isArray(lines) ? lines[index] : null;
+    return {
+      ...(read ?? { ...new ReservationDetailService(), kind: ReservationServiceKind.Bar }),
+      id: idOf('5d', (current.version ?? 0) + 1, index),
+      serviceId: service.serviceId,
+      name: line?.description || (read?.name ?? null),
+      variant: service.variant,
+      quantity: service.quantity,
+      date: service.date,
+      amount: service.manualPrice ?? line?.amount ?? 0,
+    };
+  });
+}
+
+/**
  * `POST /api/catalog/quotes`, with the same prices as the save: 404 `pricing.price_list_not_found` for
- * a package that is gone, 422 `pricing.package_not_for_sector` for one sold in no sector and
- * `pricing.discount_not_valid` for a wrong code; 401 without a valid access token.
+ * a package that is gone and `pricing.variant_not_found` for a variant, 422
+ * `pricing.package_not_for_sector` for one sold in no sector and `pricing.discount_not_valid` for a
+ * wrong code; 401 without a valid access token.
  */
 export const quoteMock = (request: HttpRequest<unknown>): Observable<HttpEvent<unknown>> => {
   if (!isAuthorized(request)) {
     return unauthorized(request);
   }
-  const { from, to, dayPart, spots, discountCode } = request.body as QuoteRequest;
+  const { from, to, dayPart, spots, services, discountCode } = request.body as QuoteRequest;
   const chosen = spots.flatMap(({ priceListId }) =>
     priceListId ? [packageToBook(priceListId, languageOf(request))] : [],
   );
@@ -754,8 +890,13 @@ export const quoteMock = (request: HttpRequest<unknown>): Observable<HttpEvent<u
   if (chosen.some((item) => item?.isSold === false)) {
     return problem(request, 422, ApiErrorCode.PricingPackageNotForSector);
   }
-  const lines = spots.flatMap((spot): QuoteLine[] => [
+  const serviceLines = serviceLinesOf(services, languageOf(request));
+  if (!Array.isArray(serviceLines)) {
+    return problem(request, 404, serviceLines);
+  }
+  const spotLines = spots.flatMap((spot): QuoteLine[] => [
     {
+      ...new QuoteLine(),
       kind: QuoteLineKind.Package,
       refId: spot.priceListId ?? spot.agreementPriceListId,
       spotId: spot.spotId,
@@ -764,12 +905,14 @@ export const quoteMock = (request: HttpRequest<unknown>): Observable<HttpEvent<u
         packageAmountOf(spot.priceListId, from, to, dayPart, spot.absences.length),
     },
     ...spot.additionals.map(({ priceListId, quantity }) => ({
+      ...new QuoteLine(),
       kind: QuoteLineKind.Additional,
       refId: priceListId,
       spotId: spot.spotId,
       amount: (quantity ?? 1) * EXTRA_PRICE,
     })),
   ]);
+  const lines = [...spotLines, ...serviceLines];
   const subtotal = round(lines.reduce((sum, { amount }) => sum + (amount ?? 0), 0));
   const discount = discountCode ? codeDiscountOf(discountCode, subtotal) : 0;
   if (discount === null) {
@@ -962,11 +1105,12 @@ function savedOf(
   const spotsAmount = lines
     .flatMap((line) => [line, ...line.additionals])
     .reduce((sum, { amount }) => sum + (amount ?? 0), 0);
-  const subtotal = round(
-    current.services.reduce((sum, { amount }) => sum + (amount ?? 0), spotsAmount),
-  );
+  const services = body.services
+    ? savedServicesOf(current, body.services, language)
+    : current.services;
+  const subtotal = round(services.reduce((sum, { amount }) => sum + (amount ?? 0), spotsAmount));
   const codeDiscount = body.discountCode
-    ? (codeDiscountOf(body.discountCode, spotsAmount) ?? 0)
+    ? (codeDiscountOf(body.discountCode, body.services ? subtotal : spotsAmount) ?? 0)
     : 0;
   const manualDiscountAmount = Math.min(
     amountOf(body.manualDiscount, subtotal),
@@ -1013,6 +1157,7 @@ function savedOf(
     note: body.note,
     noteUpdatedAt: body.note === current.note ? current.noteUpdatedAt : now,
     customerTags: [...body.customerTags],
+    services,
     guests: body.guests.map((guest, index) => ({
       ...guest,
       id: guest.id ?? idOf('7c', (current.version ?? 0) + 1, index),
@@ -1047,8 +1192,10 @@ function savedOf(
  * `booking.customer_name_required` for a new contact without a name, `booking.package_required` for
  * a changed spot without a package and `pricing.package_not_for_sector` for a new package sold in no
  * sector, 404 `pricing.price_list_not_found` for one that is gone, 409 `booking.spot_unavailable` with
- * the days on which another booking has a spot and `booking.area_full` for more seats than an area
- * has, 404 `booking.spot_not_found` for a spot not on the map; 401 without a valid access token.
+ * the days on which another booking has a spot, `booking.area_full` for more seats than an area has
+ * and `booking.service_capacity_exceeded` for the services past their limits and not confirmed, 404
+ * `booking.spot_not_found` for a spot not on the map and `pricing.variant_not_found` for a variant of
+ * a service; 401 without a valid access token.
  */
 export const saveReservationMock = (
   request: HttpRequest<unknown>,
@@ -1129,6 +1276,17 @@ export const saveReservationMock = (
   const conflicts = spotConflictsOf(read, body.spots);
   if (conflicts.length) {
     return problem(request, 409, ApiErrorCode.BookingSpotUnavailable, { args: { conflicts } });
+  }
+  const services = body.services ?? [];
+  const serviceLines = serviceLinesOf(services, language);
+  if (!Array.isArray(serviceLines)) {
+    return problem(request, 404, serviceLines);
+  }
+  const violations = serviceLimitsOf(services, language);
+  if (violations.length && !body.confirmCapacity) {
+    return problem(request, 409, ApiErrorCode.BookingServiceCapacityExceeded, {
+      args: { violations },
+    });
   }
   const saved = savedOf(current, body, language);
   savedReservations.set(idReservation, saved);

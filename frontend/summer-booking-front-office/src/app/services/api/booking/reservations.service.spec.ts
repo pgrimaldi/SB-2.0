@@ -516,6 +516,19 @@ describe('ReservationsService', () => {
           additionals: [{ priceListId: 'a1', quantity: 2, dates: ['2026-07-15T00:00:00.000Z'] }],
         },
       ],
+      services: [
+        {
+          serviceId: 'h1',
+          quantity: 1,
+          variant: null,
+          date: '2026-07-15T00:00:00.000Z',
+          timeSlotId: 't1',
+          startTime: '14:00',
+          manualPrice: 15,
+          spotId: 's1',
+          lineId: 'e1',
+        },
+      ],
       note: 'Prima fila',
     };
     let saved: Reservation | undefined;
@@ -538,6 +551,7 @@ describe('ReservationsService', () => {
           additionals: [{ priceListId: 'a1', quantity: 2, dates: ['2026-07-15'] }],
         },
       ],
+      services: [{ ...request.services![0], date: '2026-07-15', startTime: '14:00:00' }],
     });
     put.flush({
       id: 'r/1',

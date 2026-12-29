@@ -1,0 +1,30 @@
+@use '../../../../shared/ui/dialogs/popup' as popup;
+
+@include popup.popup(reservation__variants__popup, app-reservation-variants-popup);
+
+.reservation__variants__popup {
+  align-items: stretch;
+  color: var(--color__main__theme__two);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  text-align: start;
+}
+
+.reservation__variants__popup__title {
+  margin-inline-end: 1.5rem;
+}
+
+.reservation__variants__popup__service {
+  font-weight: 600;
+}
+
+.reservation__variants__popup__actions {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 0.5rem;
+}
+
+.reservation__variants__popup__confirm {
+  flex: 1;
+}

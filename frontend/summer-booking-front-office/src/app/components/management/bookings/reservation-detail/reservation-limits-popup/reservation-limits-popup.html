@@ -1,0 +1,17 @@
+@let key = 'management.bookings.reservation_detail.limits_popup';
+<app-confirm-popup
+  [pathIcon]="closeIcon"
+  [title]="key + '.title' | translate"
+  [texts]="key | translate"
+  [(open)]="open"
+  (confirmed)="confirm()"
+>
+  <ul class="reservation__limits__popup__list">
+    @for (row of rows(); track $index) {
+      <li>
+        <strong dir="auto">{{ row.name }}</strong>
+        ({{ row.day }}): {{ key + '.rules.' + row.rule | translate: row }}
+      </li>
+    }
+  </ul>
+</app-confirm-popup>

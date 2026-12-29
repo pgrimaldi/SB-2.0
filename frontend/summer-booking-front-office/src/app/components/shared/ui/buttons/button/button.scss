@@ -3,9 +3,9 @@
 // Some things can be changed from outside with CSS variables, e.g. in a popup with smaller buttons:
 // --button-text-size (0.9375rem), --button-height (the height of the size, border included: it makes a
 // light button as high as a filled one), --button-padding (left and right of the text, the one of the
-// size), --button-icon-size (the side of the icon, 1.5625 times the text), --button-white-space (nowrap;
-// `normal` lets a long text wrap, with --button-height: auto) and, for the light appearance,
-// --button-border-color (the border grey of the theme).
+// size), --button-min-width (6rem), --button-icon-size (the side of the icon, 1.5625 times the text),
+// --button-white-space (nowrap; `normal` lets a long text wrap, with --button-height: auto) and, for
+// the light appearance, --button-border-color (the border grey of the theme).
 :host {
   display: inline-flex;
 
@@ -24,7 +24,7 @@
 }
 
 button {
-  min-width: 6rem;
+  min-width: var(--button-min-width, 6rem);
 }
 
 // A block, not inline: an inline box would sit on the text baseline and leave room below the icon.

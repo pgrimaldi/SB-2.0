@@ -32,6 +32,8 @@ import { toApiProblem } from '../../../../../services/api/errors/to-api-problem'
 import { Button, ButtonAppearance, ButtonSize } from '../../../../shared/ui/buttons/button/button';
 import { IconButton } from '../../../../shared/ui/buttons/icon-button/icon-button';
 import { DayCalendar } from '../../../../shared/ui/datepickers/day-calendar/day-calendar';
+import { CenteredMessagePopup } from '../../../../shared/ui/dialogs/centered-message-popup/centered-message-popup';
+import { ConfirmPopup } from '../../../../shared/ui/dialogs/confirm-popup/confirm-popup';
 import { FailurePopup } from '../../../../shared/ui/dialogs/failure-popup/failure-popup';
 import { Spinner } from '../../../../shared/ui/spinners/spinner/spinner';
 import {
@@ -62,7 +64,16 @@ interface MoveOutcome {
  */
 @Component({
   selector: 'app-reservation-move-days',
-  imports: [Button, DayCalendar, FailurePopup, IconButton, Spinner, TranslatePipe],
+  imports: [
+    Button,
+    CenteredMessagePopup,
+    ConfirmPopup,
+    DayCalendar,
+    FailurePopup,
+    IconButton,
+    Spinner,
+    TranslatePipe,
+  ],
   templateUrl: './reservation-move-days.html',
   styleUrl: './reservation-move-days.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -73,8 +84,10 @@ export class ReservationMoveDays implements UnsavedChanges, OnDestroy {
   /** The days of the line on which the chosen spot is taken. */
   readonly busyDays = input.required<ReadonlySet<string>>();
   readonly closeRequest = output<void>();
-  /** At least some of the days are on the other spot. */
+  /** All the chosen days are on the other spot. */
   readonly moved = output<void>();
+  /** The first of the days still on their spot after a move that did not take them all. */
+  readonly notMoved = output<string>();
 
   private readonly booking = inject(ReservationDetailBehaviour);
   private readonly reservations = inject(ReservationsService);
@@ -129,6 +142,11 @@ export class ReservationMoveDays implements UnsavedChanges, OnDestroy {
       isOff: !choice.days.length || choice.days.some((stayDay) => this.busyDays().has(stayDay)),
     }));
   });
+  /** The choice to confirm before its days are moved. */
+  protected readonly asked = signal<{
+    choice: ReservationMoveChoice;
+    days: readonly string[];
+  } | null>(null);
   /** The choice that is moving its days, for its spinner. */
   protected readonly movingChoice = signal<ReservationMoveChoice | null>(null);
 
@@ -152,6 +170,7 @@ export class ReservationMoveDays implements UnsavedChanges, OnDestroy {
   );
 
   private readonly outcome = signal<MoveOutcome>({ reservation: null, failures: [] });
+  protected readonly isMovedShown = signal(false);
   protected readonly isFailureShown = signal(false);
   protected readonly isPartlyMoved = computed(() => this.outcome().reservation !== null);
   protected readonly failureLines = computed(() => {
@@ -173,7 +192,7 @@ export class ReservationMoveDays implements UnsavedChanges, OnDestroy {
   }
 
   hasUnsavedChanges(): boolean {
-    return this.chosenDays().length > 0;
+    return !this.isMovedShown() && this.chosenDays().length > 0;
   }
 
   protected chooseDays(days: readonly string[]): void {
@@ -187,34 +206,53 @@ export class ReservationMoveDays implements UnsavedChanges, OnDestroy {
 
   protected confirm(): void {
     if (!this.isConfirmDisabled()) {
-      this.move(ReservationMoveChoice.Custom, this.chosenDays());
+      this.asked.set({ choice: ReservationMoveChoice.Custom, days: this.chosenDays() });
     }
   }
 
-  protected move(choice: ReservationMoveChoice, days: readonly string[]): void {
-    this.movingChoice.set(choice);
+  /** Nothing is moved, and the spot is to choose again. */
+  protected cancel(): void {
+    this.asked.set(null);
+    this.back();
+    this.closeRequest.emit();
+  }
+
+  protected move(): void {
+    const asked = this.asked();
+    if (!asked) {
+      return;
+    }
+    this.asked.set(null);
+    this.movingChoice.set(asked.choice);
     this.booking.send(
-      (idReservation) => fromPromise(this.movePeriods(idReservation, periodsOf(days))),
+      (idReservation) => fromPromise(this.movePeriods(idReservation, periodsOf(asked.days))),
       (outcome) => {
         this.outcome.set(outcome);
-        if (outcome.reservation && !outcome.failures.length) {
-          this.moved.emit();
-          this.booking.show(outcome.reservation);
-        } else {
-          this.isFailureShown.set(true);
-        }
+        const isMoved = outcome.reservation !== null && !outcome.failures.length;
+        (isMoved ? this.isMovedShown : this.isFailureShown).set(true);
       },
       () => this.booking.reload(),
     );
   }
 
-  /** The booking is read again as the backend has it, after an error that says it has changed too. */
+  /** The map closes on the booking as it is after the move. */
+  protected closeMoved(): void {
+    const { reservation } = this.outcome();
+    this.isMovedShown.set(false);
+    this.moved.emit();
+    if (reservation) {
+      this.booking.show(reservation);
+    }
+  }
+
+  /**
+   * The map stays open on the days still to move. The booking is read again as the backend has it,
+   * after an error that says it has changed too.
+   */
   protected closeFailure(): void {
     const { reservation, failures } = this.outcome();
     this.isFailureShown.set(false);
-    if (reservation) {
-      this.moved.emit();
-    }
+    this.notMoved.emit(failures[0].from);
     if (
       reservation ||
       failures.some(

@@ -9,6 +9,7 @@ import { RepeatBlock } from '../../entities/bookings/repeat-block';
 import { Reservation } from '../../entities/bookings/reservation';
 import { ReservationDetailDraft } from '../../entities/bookings/reservation-detail-draft';
 import { ReservationDetailLine } from '../../entities/bookings/reservation-detail-line';
+import { ReservationDetailService } from '../../entities/bookings/reservation-detail-service';
 import { ReservationSpotDraft } from '../../entities/bookings/reservation-spot-draft';
 import { SaveReservationRequest } from '../../entities/bookings/save-reservation-request';
 import { ReservationStatus } from '../../entities/enums/reservation-status';
@@ -26,7 +27,13 @@ import { ErrorTextBehaviour } from '../errors/error-text.behaviour';
 import { DropdownList } from '../forms/dropdown-list';
 import { PhonePrefixBehaviour } from '../i18n/phone-prefix.behaviour';
 import { firstFieldProblemOf } from '../validation/api-field-errors';
-import { draftOf, repeatedLinesOf, spotDraftOf } from './reservation-draft';
+import {
+  canSendServices,
+  draftOf,
+  isServiceAsRead,
+  repeatedLinesOf,
+  spotDraftOf,
+} from './reservation-draft';
 import { agreementPriceListOf, saveRequestOf } from './reservation-request';
 
 /** Someone else changed the booking, or what is saved with it, after it was read. */
@@ -85,6 +92,24 @@ export class ReservationDetailBehaviour implements OnDestroy {
   readonly savedDraft = this.savedDraftValue.asReadonly();
   /** The spots of the form without those taken away with the bin. */
   readonly spotsLeft = computed(() => this.draft().spots.filter(({ isRemoved }) => !isRemoved));
+  /** First and last day of the spots of the form, or of a booking of services alone. */
+  readonly stay = computed(() => {
+    const spots = this.spotsLeft();
+    const days = (spots.length ? spots : [this.reservation()])
+      .flatMap((period) => [period?.from ?? null, period?.to ?? null])
+      .filter((day): day is string => day !== null)
+      .sort();
+    return { from: days.at(0) ?? null, to: days.at(-1) ?? null };
+  });
+  /** The booking has services that cannot be sent back: they all stay as they are. */
+  readonly areServicesFixed = computed(() => {
+    const reservation = this.reservation();
+    return reservation !== null && !canSendServices(reservation);
+  });
+  /** Without spots nor services to send the backend refuses the booking: it needs a spot. */
+  readonly isSpotMissing = computed(
+    () => !this.spotsLeft().length && (this.areServicesFixed() || !this.draft().services.length),
+  );
   readonly hasUnsavedChanges = computed(
     () => comparableJson(this.draft()) !== comparableJson(this.savedDraft()),
   );
@@ -213,6 +238,20 @@ export class ReservationDetailBehaviour implements OnDestroy {
           ? [spotId]
           : [],
       ),
+    );
+  }
+
+  /**
+   * A service added or changed on a day that is not of the booking. The others keep their day also
+   * when the booking changes its own.
+   */
+  isServiceOutsideStay(service: ReservationDetailService): boolean {
+    const { from, to } = this.stay();
+    const { date } = service;
+    return (
+      date !== null &&
+      ((from !== null && date < from) || (to !== null && date > to)) &&
+      !isServiceAsRead(service, this.savedDraft().services)
     );
   }
 

@@ -319,6 +319,12 @@ function sentReservationOf(request: SaveReservationRequest): SaveReservationRequ
         dates: additional.dates.map(dayOf),
       })),
     })),
+    services:
+      request.services?.map((service) => ({
+        ...service,
+        date: sentDay(service.date),
+        startTime: service.startTime && `${service.startTime}:00`,
+      })) ?? null,
   };
 }
 

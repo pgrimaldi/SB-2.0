@@ -1,3 +1,4 @@
+import { ServiceLimitRule } from '../enums/service-limit-rule';
 import { ApiErrorCode } from './api-error-codes';
 
 /**
@@ -23,6 +24,15 @@ export interface ApiSpotConflict {
   readonly day: string;
 }
 
+/** A limit that a booking goes past, of a service or of the stock of an article. */
+export interface ApiServiceLimit {
+  readonly name: string;
+  readonly day: string;
+  readonly rule: ServiceLimitRule;
+  readonly limit: number | null;
+  readonly requested: number | null;
+}
+
 /**
  * `code` is the translation key under `error.` (e.g. `auth.invalid_credentials` →
  * `error.auth.invalid_credentials`): no conversion in between. `title` and `type` are for developers
@@ -36,6 +46,8 @@ export interface ApiProblem {
   readonly errors?: readonly ApiFieldError[];
   /** With `booking.spot_unavailable`, unless the spot was taken during the saving itself. */
   readonly conflicts?: readonly ApiSpotConflict[];
+  /** With `booking.service_capacity_exceeded`: who saves may confirm. */
+  readonly limits?: readonly ApiServiceLimit[];
   readonly traceId?: string;
   readonly type?: string;
   readonly title?: string;

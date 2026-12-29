@@ -89,6 +89,19 @@ export class ReservationMovePopup extends BasePopup implements OnDestroy {
   private readonly daysOverlay = viewChild(CdkConnectedOverlay);
 
   protected readonly ButtonSize = ButtonSize;
+  /** The place and a day of what a move has left where it was, until the map closes. */
+  private readonly leftDay = signal<{ spotId: string | null; day: string } | null>(null);
+  /** A move splits the line: the map goes on with the part still on its spot. */
+  protected readonly lineToMove = computed(() => {
+    const left = this.leftDay();
+    const lines = left ? (this.booking.reservation()?.lines ?? []) : [];
+    return (
+      lines.find(
+        ({ spotId, from, to }) =>
+          spotId === left?.spotId && !!from && !!to && from <= left.day && left.day <= to,
+      ) ?? this.line()
+    );
+  });
   protected readonly layout = signal<MapLayout | null>(null);
   private readonly error = signal<ApiProblem | null>(null);
   protected readonly errorMessage = this.errorText.message(this.error);
@@ -103,7 +116,7 @@ export class ReservationMovePopup extends BasePopup implements OnDestroy {
   /** For each spot of the map, the days of the line on which it is taken. */
   private readonly busyDays = signal<ReadonlyMap<string, ReadonlySet<string>>>(new Map());
   private readonly stayLength = computed(() => {
-    const { from, to } = this.line();
+    const { from, to } = this.lineToMove();
     return from && to ? eachDayOf(from, to).length : 0;
   });
   protected readonly occupiedSpotIds = computed(() =>
@@ -136,8 +149,8 @@ export class ReservationMovePopup extends BasePopup implements OnDestroy {
     // The map as it is now: read again at every opening, and when the booking is read again.
     effect(() => {
       const isOpen = this.open();
-      this.line();
-      untracked(() => (isOpen ? this.read() : this.selectedCells.set([])));
+      this.lineToMove();
+      untracked(() => (isOpen ? this.read() : this.reset()));
     });
     // The calendar is taller than the choices.
     afterRenderEffect(() => {
@@ -146,12 +159,17 @@ export class ReservationMovePopup extends BasePopup implements OnDestroy {
     });
   }
 
+  private reset(): void {
+    this.selectedCells.set([]);
+    this.leftDay.set(null);
+  }
+
   protected read(): void {
     this.reading?.unsubscribe();
     this.layout.set(null);
     this.error.set(null);
     this.selectedCells.set([]);
-    const { from, to, dayPart } = this.line();
+    const { from, to, dayPart } = this.lineToMove();
     if (!from || !to) {
       return;
     }
@@ -212,6 +230,10 @@ export class ReservationMovePopup extends BasePopup implements OnDestroy {
     const chosen = cells.slice(-1);
     const isAllowed = chosen.length > 0 || (await this.confirmDiscard());
     this.selectedCells.update((current) => (isAllowed ? chosen : [...current]));
+  }
+
+  protected stayOn(day: string): void {
+    this.leftDay.set({ spotId: this.lineToMove().spotId, day });
   }
 
   protected async leave(): Promise<void> {

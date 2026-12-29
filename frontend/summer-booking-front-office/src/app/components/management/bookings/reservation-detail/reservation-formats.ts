@@ -12,6 +12,8 @@ export interface ReservationFormats {
   /** The local time of an instant, as `13:12`. */
   time: (instant: string | null) => string | null;
   amount: (amount: number | null) => string | null;
+  /** As `+0,20 €`. */
+  signedAmount: (amount: number) => string;
 }
 
 export function reservationFormatsOf(locale: string): ReservationFormats {
@@ -22,11 +24,17 @@ export function reservationFormatsOf(locale: string): ReservationFormats {
   const localDay = new Intl.DateTimeFormat(locale, DATE_FORMATS.display.dateInput);
   const time = new Intl.DateTimeFormat(locale, DATE_FORMATS.display.timeInput);
   const price = new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR' });
+  const signedPrice = new Intl.NumberFormat(locale, {
+    style: 'currency',
+    currency: 'EUR',
+    signDisplay: 'exceptZero',
+  });
   return {
     day: (date) => (date ? day.format(new Date(date)) : null),
     localDay: (instant) => (instant ? localDay.format(new Date(instant)) : null),
     time: (instant) => (instant ? time.format(new Date(instant)) : null),
     amount: (amount) => (amount === null ? null : price.format(amount)),
+    signedAmount: (amount) => signedPrice.format(amount),
   };
 }
 

@@ -165,6 +165,8 @@
       "package_required": "位置 {{label}} 没有套餐：请选择一个以继续。",
       "pricing_forbidden": "你无权修改价格。",
       "service_capacity_exceeded": "部分服务或物品超出可用数量。",
+      "service_not_found": "预订中的某项服务已不存在。请移除后重试。",
+      "service_spot_not_in_reservation": "某项服务关联的位置已不在预订中。",
       "area_full": "区域 {{label}} 的位置不足。",
       "discount_exhausted": "该折扣码已无可用次数。",
       "export_too_large": "一次最多只能导出或打印 {max, number, integer} 条预订：请缩小时间范围、搜索或筛选条件后重试。",
@@ -270,7 +272,9 @@
       "additional_not_linked": "某个附加物品未关联到该套餐。",
       "too_many_additionals": "附加物品过多：最多 {{max}} 个。",
       "discount_not_valid": "该折扣码不适用于此预订。",
-      "discount_not_usable": "此折扣不能作为代金券发放：必须有代码、已启用、未过期且仍有剩余使用次数。"
+      "discount_not_usable": "此折扣不能作为代金券发放：必须有代码、已启用、未过期且仍有剩余使用次数。",
+      "variant_not_found": "所选规格已不存在。请移除该服务并另选规格。",
+      "time_slot_not_found": "为服务选择的时长已不存在。"
     },
     "inventory": {
       "item_not_found": "物品已不存在：可能已被删除。",
@@ -921,6 +925,15 @@
           "back": "返回",
           "confirm": "移动",
           "unsaved": "尚未保存的更改将会丢失。",
+          "ask": {
+            "title": "确定要进行移动吗？",
+            "cancel": "否",
+            "confirm": "是"
+          },
+          "moved": {
+            "text": "位置已成功移动。",
+            "close": "关闭"
+          },
           "failure": {
             "title": "以下日期未能移动",
             "others_moved": "其他所选日期已移动。",
@@ -1030,7 +1043,39 @@
           "title": "添加",
           "bar_services": "酒吧服务",
           "services": "服务",
-          "hourly_services": "按时服务"
+          "hourly_services": "按时服务",
+          "price_from": "{{price}} 起",
+          "add": "添加",
+          "pay_with_card": "用预付卡支付",
+          "fixed": "此预订的服务无法添加或更改：否则其中有些服务可能会丢失。",
+          "no_bar_services": "没有吧台服务。请在“设置”的“服务”中创建。"
+        },
+        "quantity": {
+          "less": "减少一个",
+          "more": "增加一个"
+        },
+        "variants_popup": {
+          "title": "选择规格",
+          "none": "不选规格",
+          "confirm": "确认"
+        },
+        "limits_popup": {
+          "title": "已超出部分限制。仍要保存吗？",
+          "cancel": "取消",
+          "confirm": "仍然保存",
+          "rules": {
+            "not_available": "这一天不可用。",
+            "outside_hours": "时间不在服务时段内。",
+            "slot_not_aligned": "时间与服务的时段不符。",
+            "max_per_day": "每天最多 {{limit}}，加上此预订为 {{requested}}。",
+            "max_per_hour": "每小时最多 {{limit}}，加上此预订为 {{requested}}。",
+            "max_per_slot": "每个时段最多 {{limit}}，加上此预订为 {{requested}}。",
+            "min_items": "每个预订至少 {{limit}}，此预订为 {{requested}}。",
+            "max_items": "每个预订最多 {{limit}}，此预订为 {{requested}}。",
+            "interval": "同一客户两次点单须间隔 {{limit}} 分钟，目前只过了 {{requested}} 分钟。",
+            "inventory": "可用 {{limit}}，加上此预订需要 {{requested}}。",
+            "other": "超出限制。"
+          }
         },
         "note": "备注",
         "summary": {
@@ -3271,7 +3316,11 @@
     "bookings": {
       "spots": {
         "overlap": "该位置在这些日期已在此预订中。",
+        "missing": "要保存，请至少添加一个位置。",
         "max_days": "一个预订最多可持续 {{max}} 天。"
+      },
+      "services": {
+        "outside_stay": "请选择预订期间的日期。"
       }
     },
     "vouchers": {

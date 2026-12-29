@@ -1,0 +1,11 @@
+.reservation__limits__popup__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  color: var(--color__main__theme__two);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  list-style: none;
+}

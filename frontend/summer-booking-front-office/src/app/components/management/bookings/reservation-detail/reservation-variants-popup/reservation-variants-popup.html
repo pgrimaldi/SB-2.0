@@ -1,0 +1,46 @@
+@let key = 'management.bookings.reservation_detail';
+<ng-template #content>
+  <div class="reservation__variants__popup">
+    <h2 class="reservation__variants__popup__title">
+      {{ key + '.variants_popup.title' | translate }}
+    </h2>
+    <span class="reservation__variants__popup__service">
+      <bdi>{{ service()?.serviceName }}</bdi> {{ price() }}
+    </span>
+    @for (variant of variants(); track $index) {
+      <app-checkbox
+        [checked]="chosen().includes(variant.name)"
+        (checkedChange)="choose(variant.name, $event)"
+      >
+        <bdi>{{ variant.name }}</bdi>
+        @if (variant.surcharge; as surcharge) {
+          &ngsp;(<bdi>{{ surcharge }}</bdi
+          >)
+        }
+      </app-checkbox>
+    }
+    <app-checkbox
+      [checked]="chosen().includes(NO_VARIANT)"
+      (checkedChange)="choose(NO_VARIANT, $event)"
+    >
+      {{ key + '.variants_popup.none' | translate }}
+    </app-checkbox>
+    <div class="reservation__variants__popup__actions">
+      <app-quantity-stepper
+        [min]="1"
+        [max]="maxQuantity"
+        [pathIcon]="quantityIcons"
+        [texts]="key + '.quantity' | translate"
+        [(value)]="quantity"
+      />
+      <app-button
+        class="reservation__variants__popup__confirm"
+        [isFullWidth]="true"
+        [disabled]="!chosen().length"
+        (clicked)="confirm()"
+      >
+        {{ key + '.variants_popup.confirm' | translate }}
+      </app-button>
+    </div>
+  </div>
+</ng-template>

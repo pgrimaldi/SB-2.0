@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { FilterField } from '../../../entities/enums/filter-field';
+import { ServiceLimitRule } from '../../../entities/enums/service-limit-rule';
 import { ApiErrorCode } from '../../../entities/errors/api-error-codes';
 import { FRONTEND_ERROR_CODES } from '../../../entities/errors/api-problem';
 import { toApiProblem } from './to-api-problem';
@@ -160,6 +161,31 @@ describe('toApiProblem', () => {
     ).toEqual([conflict]);
     expect(conflictsOf(Array.from({ length: 60 }, () => conflict))).toHaveLength(50);
     expect(conflictsOf('A1')).toBeUndefined();
+  });
+
+  it('should keep the well-formed limits that a booking goes past, also with a rule it does not know', () => {
+    const violation = {
+      name: 'Caffè',
+      rule: ServiceLimitRule.MaxItems,
+      limit: 4,
+      requested: 6,
+    };
+    const limit = { ...violation, day: '2026-07-14' };
+    const limitsOf = (violations: unknown) =>
+      toApiProblem(
+        answer(409, { code: ApiErrorCode.BookingServiceCapacityExceeded, args: { violations } }),
+      ).limits;
+
+    expect(
+      limitsOf([
+        { ...violation, date: limit.day, serviceId: 'b1' },
+        { ...violation, date: limit.day, rule: 'new_rule', limit: null },
+        { ...violation, date: 'domani' },
+        { ...violation, date: limit.day, name: { evil: true } },
+        null,
+      ]),
+    ).toEqual([limit, { ...limit, rule: ServiceLimitRule.Other, limit: null }]);
+    expect(limitsOf([])).toBeUndefined();
   });
 
   it('should keep at most 50 field errors', () => {

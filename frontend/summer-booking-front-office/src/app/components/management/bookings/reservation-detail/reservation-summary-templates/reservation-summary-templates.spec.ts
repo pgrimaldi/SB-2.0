@@ -72,7 +72,9 @@ describe('ReservationSummaryTemplates', () => {
       ...document.querySelectorAll<T>(selector),
     ];
     const settle = async () => {
-      await new Promise((resolve) => setTimeout(resolve, 10));
+      // Two turns: the first lets a call start, the second its answer arrive.
+      await new Promise((resolve) => setTimeout(resolve));
+      await new Promise((resolve) => setTimeout(resolve));
       await fixture.whenStable();
     };
     const click = async (selector: string, index = 0) => {

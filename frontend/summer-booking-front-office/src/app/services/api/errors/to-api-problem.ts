@@ -1,8 +1,10 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { ServiceLimitRule } from '../../../entities/enums/service-limit-rule';
 import {
   ApiFieldError,
   ApiProblem,
   ApiProblemArgs,
+  ApiServiceLimit,
   ApiSpotConflict,
   FRONTEND_ERROR_CODES,
   MAX_SPOT_CONFLICTS,
@@ -17,6 +19,7 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const TRACE_ID = /^[A-Za-z0-9._:-]{1,128}$/;
 const MAX_TEXT_LENGTH = 300;
 const MAX_FIELD_ERRORS = 50;
+const MAX_SERVICE_LIMITS = 50;
 /** Statuses the infrastructure (proxy, CDN) answers when our backend cannot. */
 const UNAVAILABLE_STATUSES = [502, 503, 504];
 
@@ -46,6 +49,7 @@ export function toApiProblem(error: unknown): ApiProblem {
   const args = readArgs(body['args']);
   const errors = readFieldErrors(body['errors']);
   const conflicts = readSpotConflicts(body['args']);
+  const limits = readServiceLimits(body['args']);
   const traceId = body['traceId'];
   const type = readText(body['type']);
   const title = readText(body['title']);
@@ -56,6 +60,7 @@ export function toApiProblem(error: unknown): ApiProblem {
     ...(args && { args }),
     ...(errors && { errors }),
     ...(conflicts && { conflicts }),
+    ...(limits && { limits }),
     ...(typeof traceId === 'string' && TRACE_ID.test(traceId) && { traceId }),
     ...(type && { type }),
     ...(title && { title }),
@@ -135,7 +140,6 @@ function readFieldErrors(value: unknown): readonly ApiFieldError[] | undefined {
   return errors.length ? errors : undefined;
 }
 
-/** The only list of objects read from the args. */
 function readSpotConflicts(args: unknown): readonly ApiSpotConflict[] | undefined {
   const list = isRecord(args) ? args['conflicts'] : undefined;
   if (!Array.isArray(list)) {
@@ -148,6 +152,35 @@ function readSpotConflicts(args: unknown): readonly ApiSpotConflict[] | undefine
     return spotId && label && isDay(day) ? [{ spotId, label: cutText(label), day }] : [];
   });
   return conflicts.length ? conflicts : undefined;
+}
+
+function readServiceLimits(args: unknown): readonly ApiServiceLimit[] | undefined {
+  const list = isRecord(args) ? args['violations'] : undefined;
+  if (!Array.isArray(list)) {
+    return;
+  }
+  const limits = list.slice(0, MAX_SERVICE_LIMITS).flatMap((item: unknown) => {
+    const name = isRecord(item) && readText(item['name']);
+    const day = isRecord(item) && item['date'];
+    return isRecord(item) && name && isDay(day)
+      ? [
+          {
+            name: cutText(name),
+            day,
+            rule:
+              Object.values(ServiceLimitRule).find((rule) => rule === item['rule']) ??
+              ServiceLimitRule.Other,
+            limit: readNumber(item['limit']),
+            requested: readNumber(item['requested']),
+          },
+        ]
+      : [];
+  });
+  return limits.length ? limits : undefined;
+}
+
+function readNumber(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) ? value : null;
 }
 
 function isDay(value: unknown): value is string {

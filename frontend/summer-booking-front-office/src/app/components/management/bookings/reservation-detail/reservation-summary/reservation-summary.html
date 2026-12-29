@@ -82,10 +82,33 @@
         {{ 'management.bookings.reservation_detail.summary.' + box.title | translate }}
       </span>
       @for (row of box.rows; track $index) {
-        <div class="reservation__summary__row">
+        <div class="reservation__summary__row reservation__summary__service">
+          @if (row.change; as change) {
+            <app-quantity-stepper
+              [min]="change.minQuantity"
+              [max]="maxQuantity"
+              [disabled]="form().services().disabled()"
+              [pathIcon]="quantityIcons"
+              [texts]="'management.bookings.reservation_detail.quantity' | translate"
+              [value]="change.quantity"
+              (valueChange)="changeQuantity(change.index, $event)"
+            />
+          }
           <div class="reservation__summary__item">
             <span class="reservation__summary__name" dir="auto">{{ row.label }}</span>
-            <span>{{ row.date }}</span>
+            @if (row.change; as change) {
+              @if (form().services[change.index]; as service) {
+                <app-filled-date-field
+                  class="reservation__summary__day"
+                  [formField]="service.date"
+                  [minDate]="change.minDate"
+                  [maxDate]="change.maxDate"
+                  [error]="validationText.text(service.date)"
+                />
+              }
+            } @else {
+              <span>{{ row.date }}</span>
+            }
           </div>
           <span class="reservation__summary__pill">{{ row.amount }}</span>
         </div>

@@ -1,0 +1,17 @@
+// --quantity-stepper-background: the grey of the fields, or `transparent` beside a text.
+:host {
+  --icon-button-background: transparent;
+  --icon-button-size: 1.625rem;
+  --icon-button-icon-size: 0.625rem;
+
+  display: inline-flex;
+  align-items: center;
+  border-radius: 0.25rem;
+  background: var(--quantity-stepper-background, var(--color__tertiary__theme));
+}
+
+.quantity__stepper__value {
+  min-width: 1.25rem;
+  color: var(--color__main__theme__two);
+  text-align: center;
+}

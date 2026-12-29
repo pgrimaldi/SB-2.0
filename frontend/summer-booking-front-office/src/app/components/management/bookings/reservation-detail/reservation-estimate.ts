@@ -1,15 +1,20 @@
 import { Quote } from '../../../../entities/bookings/quote';
 import { QuoteLine } from '../../../../entities/bookings/quote-line';
 import { QuoteRequest } from '../../../../entities/bookings/quote-request';
+import { QuoteServiceRequest } from '../../../../entities/bookings/quote-service-request';
 import { QuoteSpotRequest } from '../../../../entities/bookings/quote-spot-request';
 import { Reservation } from '../../../../entities/bookings/reservation';
 import { ReservationAdjustment } from '../../../../entities/bookings/reservation-adjustment';
 import { ReservationDetailLine } from '../../../../entities/bookings/reservation-detail-line';
+import { ReservationDetailService } from '../../../../entities/bookings/reservation-detail-service';
 import { ReservationSpotInput } from '../../../../entities/bookings/reservation-spot-input';
+import { ReservationServiceInput } from '../../../../entities/bookings/reservation-service-input';
 import { SaveReservationRequest } from '../../../../entities/bookings/save-reservation-request';
 import { AdjustmentType } from '../../../../entities/enums/adjustment-type';
 import { DayPart } from '../../../../entities/enums/day-part';
 import { QuoteLineKind } from '../../../../entities/enums/quote-line-kind';
+import { ReservationServiceKind } from '../../../../entities/enums/reservation-service-kind';
+import { onlyFieldsOf } from '../../../../services/api/only-fields-of';
 import { comparableJson } from '../../../shared/forms/text-comparison';
 import { SelectOption } from '../../../shared/ui/selects/select/select';
 import { daysOf } from './reservation-formats';
@@ -28,16 +33,24 @@ export interface PriceChange {
   after: SaveReservationRequest;
   /** The spots left, in the order of `after.spots`. */
   lines: readonly ReservationDetailLine[];
+  /** The services of the form, in the order of `after.services`. */
+  services: readonly ReservationDetailService[];
   isSpotRemoved: boolean;
+  areServicesChanged: boolean;
   /**
    * The spots whose price changes with the form: those that change and, with another part of the day
    * or Stagionale, all of them.
    */
   repriced: readonly boolean[];
   /**
-   * As Salva asks them: one quote for each stretch of days, the first with the discount code, then
-   * one for each spot of `stay`. None when no spot is to price again, or when one of them still
-   * misses its days or its package.
+   * The spots asked with their package: those of `repriced` or, when no spot changes and the services
+   * do, all of them, to see whether they still cost what they did.
+   */
+  asked: readonly boolean[];
+  /**
+   * As Salva asks them: one quote for each stretch of days, the first with the discount code and the
+   * services, then one for each spot of `stay`. None when nothing is to price again, or when a spot
+   * still misses its days or its package.
    */
   requests: readonly QuoteRequest[];
   /**
@@ -65,12 +78,16 @@ interface PackageSpot {
   priceListId: string;
 }
 
-/** `lines`: those of `after.spots`, in their order, of the booking or added by the form. */
+/**
+ * `lines` and `services`: those of `after.spots` and `after.services`, in their order, of the booking or
+ * added by the form.
+ */
 export function priceChangeOf(
   reservation: Reservation,
   before: SaveReservationRequest,
   after: SaveReservationRequest,
   lines: readonly ReservationDetailLine[] = reservation.lines,
+  services: readonly ReservationDetailService[] = [],
 ): PriceChange {
   const spotBefore = (line: ReservationDetailLine): ReservationSpotInput | undefined =>
     before.spots[reservation.lines.indexOf(line)];
@@ -85,38 +102,46 @@ export function priceChangeOf(
     isRepriced: isAllRepriced || comparableJson(spot) !== comparableJson(spotBefore(lines[index])),
   }));
   const isAnyRepriced = spots.some(({ isRepriced }) => isRepriced);
+  const areServicesChanged = comparableJson(before.services) !== comparableJson(after.services);
+  const isAsked = ({ spot, isRepriced }: { spot: ReservationSpotInput; isRepriced: boolean }) =>
+    isRepriced || (areServicesChanged && !isAnyRepriced && hasPackage(spot));
   const isUncertain =
     (isAnyRepriced ||
       isSpotRemoved ||
+      areServicesChanged ||
       (before.priceOverride !== null && after.priceOverride === null)) &&
-    spots.some(
-      ({ spot, isRepriced }) =>
-        !isRepriced && (spot.priceListId !== null || spot.agreementPriceListId !== null),
-    );
+    spots.some(({ spot, isRepriced }) => !isRepriced && hasPackage(spot));
   const requests = new Map<string, QuoteRequest>();
   let stay: readonly PackageSpot[] = [];
   let repeatedPackages: readonly string[] = [];
   if (
-    (isAnyRepriced || (isSpotRemoved && !isUncertain)) &&
+    (isAnyRepriced || areServicesChanged || (isSpotRemoved && !isUncertain)) &&
     spots.every(({ spot, isRepriced }) => isPriceable(spot, isRepriced))
   ) {
     const byDay = [...spots].sort((one, other) =>
       (one.spot.from ?? '').localeCompare(other.spot.from ?? ''),
     );
-    for (const { spot, line, isRepriced } of byDay) {
+    const requestOf = (from: string | null, to: string | null): QuoteRequest => ({
+      ...new QuoteRequest(),
+      from,
+      to,
+      dayPart: after.dayPart,
+      seasonal: after.seasonal,
+      discountCode: requests.size ? null : after.discountCode,
+      services:
+        areServicesChanged && !requests.size ? (after.services ?? []).map(quotedServiceOf) : [],
+    });
+    for (const asked of byDay) {
+      const { spot, line } = asked;
       const days = `${spot.from} ${spot.to}`;
-      const request = requests.get(days) ?? {
-        ...new QuoteRequest(),
-        from: spot.from,
-        to: spot.to,
-        dayPart: after.dayPart,
-        seasonal: after.seasonal,
-        discountCode: requests.size ? null : after.discountCode,
-      };
-      request.spots.push(isRepriced ? quotedSpotOf(spot, line) : pricedSpotOf(line));
+      const request = requests.get(days) ?? requestOf(spot.from, spot.to);
+      request.spots.push(isAsked(asked) ? quotedSpotOf(spot, line) : pricedSpotOf(line));
       requests.set(days, request);
     }
-    const priced = byDay.filter(({ isRepriced }) => isRepriced);
+    if (!spots.length && areServicesChanged) {
+      requests.set('', requestOf(after.from, after.to));
+    }
+    const priced = byDay.filter(isAsked);
     const packageSpots = priced.flatMap(({ spot, line }): PackageSpot[] =>
       spot.priceListId !== null &&
       spot.agreementPriceListId === null &&
@@ -141,8 +166,11 @@ export function priceChangeOf(
     before,
     after,
     lines,
+    services,
     isSpotRemoved,
+    areServicesChanged,
     repriced: spots.map(({ isRepriced }) => isRepriced),
+    asked: spots.map(isAsked),
     requests: [...requests.values(), ...stayRequests],
     stay: stay.map(({ index }) => index),
     repeatedPackages,
@@ -151,29 +179,55 @@ export function priceChangeOf(
 }
 
 /**
- * The booking as Salva would leave it, for the summary: days, packages, agreements and additionals of
- * the form, with the prices of `quotes`, the answers to `requests`; `null` where a price is not known.
+ * Whether Salva leaves the total that `answers` give: a spot that does not change keeps its price also
+ * when today's price list gives the same.
+ */
+export function isTotalKnown(priceChange: PriceChange, answers: readonly Quote[] | null): boolean {
+  const { after, lines, repriced, asked, requests, isUncertain } = priceChange;
+  if (!isUncertain || !answers) {
+    return !isUncertain;
+  }
+  const quotes = stretchQuotesOf(priceChange, answers);
+  return after.spots.every((spot, index) => {
+    if (repriced[index] || !hasPackage(spot)) {
+      return true;
+    }
+    const { amount, additionals } = lines[index];
+    const listed = additionals.filter(({ priceListId }) => priceListId !== null);
+    return (
+      asked[index] &&
+      cents(sumOf(quotedLinesOf(spot, requests, quotes) ?? [])) ===
+        cents((amount ?? 0) + sumOf(listed))
+    );
+  });
+}
+
+/**
+ * The booking as Salva would leave it, for the summary: days, packages, agreements, additionals and
+ * services of the form, with the prices of `answers`, those to `requests`; `null` where a price is not
+ * known.
  */
 export function estimatedReservationOf(
   reservation: Reservation,
   priceChange: PriceChange,
   answers: readonly Quote[] | null,
   packageOptions: readonly SelectOption[],
+  isKnown = isTotalKnown(priceChange, answers),
 ): Reservation {
-  const { before, after, repriced, requests, isSpotRemoved, isUncertain } = priceChange;
+  const { before, after, repriced, requests, isSpotRemoved, areServicesChanged } = priceChange;
   const { amounts } = reservation;
-  const isPriceChanged = isSpotRemoved || repriced.includes(true);
+  const isPriceChanged = isSpotRemoved || repriced.includes(true) || areServicesChanged;
   if (!isPriceChanged && after.priceOverride === before.priceOverride) {
     return reservation;
   }
-  const quotes = answers && stretchQuotesOf(priceChange, answers);
+  const quotes = answers && isKnown ? stretchQuotesOf(priceChange, answers) : null;
   const lines = priceChange.lines.map((line, index) =>
     repriced[index]
       ? estimatedLineOf(line, after.spots[index], requests, quotes, packageOptions)
       : line,
   );
   const total =
-    after.priceOverride ?? (isUncertain ? null : computedTotalOf(reservation, priceChange, quotes));
+    after.priceOverride ?? (isKnown ? computedTotalOf(reservation, priceChange, quotes) : null);
   const isStillToFill = reservation.id === null && total === null && !requests.length;
   const extras = sumOf(reservation.extras);
   const fullTotal = total === null ? null : cents(total + extras) / 100;
@@ -182,6 +236,7 @@ export function estimatedReservationOf(
     from: after.from === before.from ? reservation.from : after.from,
     to: after.to === before.to ? reservation.to : after.to,
     lines,
+    services: estimatedServicesOf(reservation, priceChange, answers?.at(0) ?? null),
     amounts:
       !amounts || isStillToFill
         ? amounts
@@ -193,13 +248,17 @@ export function estimatedReservationOf(
   };
 }
 
+function hasPackage({ priceListId, agreementPriceListId }: ReservationSpotInput): boolean {
+  return priceListId !== null || agreementPriceListId !== null;
+}
+
 function isPriceable(spot: ReservationSpotInput, isRepriced: boolean): boolean {
   return (
     spot.spotId !== null &&
     spot.from !== null &&
     spot.to !== null &&
     spot.from <= spot.to &&
-    (!isRepriced || spot.priceListId !== null || spot.agreementPriceListId !== null)
+    (!isRepriced || hasPackage(spot))
   );
 }
 
@@ -290,6 +349,67 @@ function pricedSpotOf(line: ReservationDetailLine): QuoteSpotRequest {
   };
 }
 
+function quotedServiceOf(service: ReservationServiceInput): QuoteServiceRequest {
+  return onlyFieldsOf(QuoteServiceRequest, service);
+}
+
+/** The lines of the quote for a spot. */
+function quotedLinesOf(
+  spot: ReservationSpotInput,
+  requests: readonly QuoteRequest[],
+  quotes: readonly Quote[] | null,
+): QuoteLine[] | null {
+  const index = requests.findIndex(({ from, to }) => from === spot.from && to === spot.to);
+  return quotes?.at(index)?.lines.filter(({ spotId }) => spotId === spot.spotId) ?? null;
+}
+
+function serviceLinesOf({ lines }: Quote, ofKind: QuoteLineKind): QuoteLine[] {
+  return lines.filter(({ kind }) => kind === ofKind);
+}
+
+/** Those of the form, then the automatic prices that the backend makes from them. */
+function estimatedServicesOf(
+  { services: read }: Reservation,
+  { after, services, areServicesChanged }: PriceChange,
+  quote: Quote | null,
+): ReservationDetailService[] {
+  if (!areServicesChanged) {
+    return read;
+  }
+  const quoted = quote && serviceLinesOf(quote, QuoteLineKind.Service);
+  return [
+    ...services.map((service, index) => ({
+      ...service,
+      amount: after.services?.[index].manualPrice ?? quoted?.at(index)?.amount ?? null,
+    })),
+    ...(quote
+      ? serviceLinesOf(quote, QuoteLineKind.AutomaticPrice).map(
+          ({ refId, description, quantity, amount }): ReservationDetailService => ({
+            ...new ReservationDetailService(),
+            serviceId: refId,
+            kind: ReservationServiceKind.AutomaticPrice,
+            name: description,
+            quantity,
+            date: services.at(0)?.date ?? null,
+            amount,
+          }),
+        )
+      : read
+          .filter(({ kind }) => kind === ReservationServiceKind.AutomaticPrice)
+          .map((service) => ({ ...service, amount: null }))),
+  ];
+}
+
+/** What the services that do not change cost more, or less, than in the quote. */
+function keptServicesDeltaOf(services: readonly ReservationServiceInput[], quote: Quote): number {
+  const quoted = serviceLinesOf(quote, QuoteLineKind.Service);
+  return services.reduce(
+    (sum, { manualPrice }, index) =>
+      manualPrice === null ? sum : sum + manualPrice - (quoted.at(index)?.amount ?? 0),
+    0,
+  );
+}
+
 function estimatedLineOf(
   line: ReservationDetailLine,
   spot: ReservationSpotInput,
@@ -297,8 +417,7 @@ function estimatedLineOf(
   quotes: readonly Quote[] | null,
   packageOptions: readonly SelectOption[],
 ): ReservationDetailLine {
-  const index = requests.findIndex(({ from, to }) => from === spot.from && to === spot.to);
-  const quoted = quotes?.at(index)?.lines.filter(({ spotId }) => spotId === spot.spotId) ?? null;
+  const quoted = quotedLinesOf(spot, requests, quotes);
   const isSamePartner = spot.agreementPartnerId === line.agreementPartnerId;
   const isSamePackage =
     spot.priceListId === line.priceListId &&
@@ -333,25 +452,29 @@ function estimatedLineOf(
 
 /**
  * The total as the backend makes it: code and manual discount both on the subtotal, then the
- * surcharge. The services and the additionals out of the price list are not in the quotes.
+ * surcharge. The services that do not change and the additionals out of the price list are not in the
+ * quotes.
  */
 function computedTotalOf(
   { amounts, services }: Reservation,
-  { after: { manualDiscount, surcharge }, lines, repriced, isSpotRemoved }: PriceChange,
+  { after, lines, repriced, asked, isSpotRemoved, areServicesChanged }: PriceChange,
   quotes: readonly Quote[] | null,
 ): number | null {
+  const { manualDiscount, surcharge } = after;
   let subtotal = amounts?.subtotal ?? 0;
   let codeDiscount = amounts?.codeDiscount ?? 0;
-  if (isSpotRemoved || repriced.includes(true)) {
+  if (isSpotRemoved || repriced.includes(true) || areServicesChanged) {
     if (!quotes?.length) {
       return null;
     }
     const unlisted = lines.flatMap(({ additionals }, index) =>
-      repriced[index] ? additionals.filter(({ priceListId }) => priceListId === null) : [],
+      asked[index] ? additionals.filter(({ priceListId }) => priceListId === null) : [],
     );
     subtotal =
       quotes.reduce((sum, quote) => sum + (quote.subtotal ?? 0), 0) +
-      sumOf(services) +
+      (areServicesChanged
+        ? keptServicesDeltaOf(after.services ?? [], quotes[0])
+        : sumOf(services)) +
       sumOf(unlisted);
     codeDiscount = quotes[0].discountAmount ?? 0;
   }
