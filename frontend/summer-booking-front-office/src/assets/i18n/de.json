@@ -167,7 +167,10 @@
       "service_capacity_exceeded": "Einige Leistungen oder Artikel übersteigen die Verfügbarkeit.",
       "area_full": "Der Bereich {{label}} hat nicht genug Plätze.",
       "discount_exhausted": "Der Rabattcode hat keine Nutzungen mehr.",
-      "export_too_large": "Höchstens {max, number, integer} Buchungen können auf einmal exportiert oder gedruckt werden: Schränke den Zeitraum, die Suche oder die Filter ein und versuche es erneut."
+      "export_too_large": "Höchstens {max, number, integer} Buchungen können auf einmal exportiert oder gedruckt werden: Schränke den Zeitraum, die Suche oder die Filter ein und versuche es erneut.",
+      "already_marked_paid": "Die Buchung ist bereits als bezahlt markiert.",
+      "not_marked_paid": "Die Buchung ist nicht mehr als bezahlt markiert.",
+      "nothing_to_pay": "Es ist nichts mehr zu zahlen."
     },
     "payment": {
       "property_required": "Dein Konto ist mit keinem Strandbad verbunden: Melde dich mit einem Konto des Strandbads an.",
@@ -177,7 +180,10 @@
       "online_unavailable": "Online-Zahlungen sind nicht aktiv: Verbinde zuerst das Stripe-Konto.",
       "payment_link_over_balance": "Der Betrag übersteigt den noch zu zahlenden Betrag: {balance, number, currency}.",
       "payment_link_expiry_invalid": "Die Frist ist ungültig: Der Link kann höchstens {{maxDays}} Tage gelten.",
-      "payment_link_without_email": "Die Buchung hat keine E-Mail, an die der Link gesendet werden kann."
+      "payment_link_without_email": "Die Buchung hat keine E-Mail, an die der Link gesendet werden kann.",
+      "entry_not_found": "Die Zahlung ist nicht mehr vorhanden.",
+      "entry_not_voidable": "Diese Zahlung kann nicht gelöscht werden.",
+      "entry_already_voided": "Die Zahlung wurde bereits gelöscht."
     },
     "notification": {
       "property_required": "Dein Konto ist mit keinem Strandbad verbunden: Melde dich mit einem Konto des Strandbads an.",
@@ -872,6 +878,25 @@
           "value": "Aufschlagswert",
           "apply": "Hinzufügen"
         },
+        "paid_popup": {
+          "title": "Als bezahlt markieren",
+          "text": "Noch zu zahlen: {{amount}}. Die Zahlung wird sofort mit dem heutigen Datum erfasst.",
+          "cancel": "Abbrechen",
+          "confirm": "Bestätigen"
+        },
+        "unpaid_popup": {
+          "title": "Bezahlt entfernen",
+          "text": "Die mit Bezahlt erfasste Zahlung wird gelöscht und der Betrag ist wieder offen.",
+          "text_receipt": "Die mit Bezahlt erfasste Zahlung wird gelöscht und der Betrag ist wieder offen. Der bereits ausgestellte Beleg muss separat storniert werden.",
+          "cancel": "Abbrechen",
+          "confirm": "Bestätigen"
+        },
+        "add_spot_popup": {
+          "spot": "Platz",
+          "choose_on_map": "Auf der Karte auswählen",
+          "add": "Hinzufügen",
+          "taken": "{{name}} ist nicht an allen gewählten Tagen frei: Wähle einen anderen Platz."
+        },
         "repeat_popup": {
           "title": "Buchung wiederholen",
           "text": "Wähle die Wochentage, an denen die Buchung im gewählten Zeitraum wiederholt werden soll",
@@ -978,6 +1003,7 @@
           "delete": "Platz löschen",
           "dates": "Daten",
           "days": "Tage: {{count}}",
+          "seats": "Plätze: {{count}}",
           "seasonal_link": "Andere Plätze je Saisonzeitraum →",
           "agreements": "Vereinbarungen",
           "no_agreement": "Keine Vereinbarung",
@@ -3062,6 +3088,7 @@
     },
     "map_spots_popup": {
       "title": "Plätze",
+      "seats": "Anzahl Plätze",
       "choose": "Auswählen"
     }
   },

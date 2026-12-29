@@ -22,6 +22,7 @@
     </div>
     <app-filled-number-field
       [label]="key + '.value' | translate"
+      [isMandatory]="true"
       [isDecimal]="true"
       [maxDecimals]="2"
       [formField]="surchargeForm.value"

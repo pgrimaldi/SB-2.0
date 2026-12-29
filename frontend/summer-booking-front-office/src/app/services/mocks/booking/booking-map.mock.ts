@@ -184,9 +184,9 @@ export const mapReservationsMock = (
 };
 
 /**
- * `GET /api/booking/availability?from=&to=&dayPart=`: the spots of the map, the booked ones of
+ * `GET /api/booking/availability?from=&to=&dayPart=&excludeReservationId=`: the spots of the map, the booked ones of
  * `bookedOccupants` occupied on the days asked that they have when their part of the day meets the one
- * asked, E14 held all the days, the others free. 422 `validation.out_of_range` with the days upside down or more than 366; 401 without
+ * asked, those of the booking left out free, E14 held all the days, the others free. 422 `validation.out_of_range` with the days upside down or more than 366; 401 without
  * a valid access token.
  */
 export const spotAvailabilityMock = (
@@ -198,6 +198,7 @@ export const spotAvailabilityMock = (
   const from = request.params.get('from') ?? '';
   const to = request.params.get('to') ?? '';
   const dayPart = request.params.get('dayPart') ?? DayPart.FullDay;
+  const excluded = request.params.get('excludeReservationId');
   const days = Math.round((Date.parse(to) - Date.parse(from)) / DAY_MS) + 1;
   if (!(days >= 1 && days <= MAX_STAY_DAYS)) {
     return problem(request, 422, ApiErrorCode.ValidationOutOfRange, {
@@ -209,9 +210,10 @@ export const spotAvailabilityMock = (
     bookedOccupants(from)
       .filter(
         (occupant) =>
-          dayPart === DayPart.FullDay ||
-          occupant.dayPart === DayPart.FullDay ||
-          occupant.dayPart === dayPart,
+          (excluded === null || occupant.reservationId !== excluded) &&
+          (dayPart === DayPart.FullDay ||
+            occupant.dayPart === DayPart.FullDay ||
+            occupant.dayPart === dayPart),
       )
       .map(({ spotId, from: first, to: last }) => [
         spotId,

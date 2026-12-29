@@ -6,7 +6,6 @@ import {
   computed,
   effect,
   inject,
-  input,
   signal,
 } from '@angular/core';
 import { MatDialogConfig } from '@angular/material/dialog';
@@ -16,7 +15,6 @@ import { ReservationDetailBehaviour } from '../../../../../behaviours/bookings/r
 import { DateLanguageBehaviour } from '../../../../../behaviours/i18n/date-language.behaviour';
 import { ReservationPrint } from '../../../../../entities/enums/reservation-print';
 import { ApiProblem } from '../../../../../entities/errors/api-problem';
-import { LedgerEntry } from '../../../../../entities/payment/ledger-entry';
 import { BathhouseGeneralInformation } from '../../../../../entities/settings/bathhouse-configuration/bathhouse-general-information';
 import { toApiProblem } from '../../../../../services/api/errors/to-api-problem';
 import { Button, ButtonAppearance, ButtonSize } from '../../../../shared/ui/buttons/button/button';
@@ -44,8 +42,6 @@ const CHANGES = ['discount', 'surcharge', 'adjustment'] as const;
   encapsulation: ViewEncapsulation.None,
 })
 export class ReservationPrintPopup extends BasePopup {
-  readonly entries = input<readonly LedgerEntry[]>([]);
-
   private readonly booking = inject(ReservationDetailBehaviour);
   private readonly window = inject(DOCUMENT).defaultView;
   private readonly dateLanguage = inject(DateLanguageBehaviour);
@@ -93,7 +89,7 @@ export class ReservationPrintPopup extends BasePopup {
     };
   });
   protected readonly payments = computed(() =>
-    printPaymentsOf(this.entries()).map(({ mode, amount }) => ({
+    printPaymentsOf(this.booking.entries()).map(({ mode, amount }) => ({
       mode,
       amount: this.amountOf(amount),
     })),

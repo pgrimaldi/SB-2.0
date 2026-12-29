@@ -2223,7 +2223,7 @@ Stato: 200 OK.
 
 ### GET `/api/booking/availability?from={from}&to={to}&dayPart={dayPart}`
 
-Dettaglio prenotazione: postazioni libere per una prenotazione nuova o da spostare (`BookingMapService.availability`), con `bookings.read`. La chiama "Scegli postazione" di "Nuova prenotazione" (popup `app-map-spots-popup`) a ogni apertura, in parallelo con `GET /api/catalog/map`: nel popup si scelgono le postazioni `free` e `held`; le `occupied` e quelle che la risposta non ha restano visibili, sbiadite e spente. La chiama anche "Sposta prenotazione" (popup `app-reservation-move-popup`), con i giorni salvati della postazione: lì una `occupied` con giorni fuori da `busyDays` è a strisce e si sceglie per quei giorni, ed è spenta anche la postazione attuale.
+Dettaglio prenotazione: postazioni libere per una prenotazione nuova o da spostare (`BookingMapService.availability`), con `bookings.read`. La chiamano "Scegli postazione" di "Nuova prenotazione" e "Scegli sulla mappa" di "Aggiungi postazione" (popup `app-map-spots-popup`) a ogni apertura, in parallelo con `GET /api/catalog/map`: nel popup si scelgono le postazioni `free` e `held`; le `occupied` e quelle che la risposta non ha restano visibili, sbiadite e spente. La chiama anche "Sposta prenotazione" (popup `app-reservation-move-popup`), con i giorni salvati della postazione: lì una `occupied` con giorni fuori da `busyDays` è a strisce e si sceglie per quei giorni, ed è spenta anche la postazione attuale. "Aggiungi postazione" la richiama quando le date cambiano dopo aver scelto la postazione.
 
 #### Payload
 
@@ -2238,6 +2238,9 @@ Nessun corpo: è una GET, giorni e parte del giorno vanno nella query string.
 | `from` | string (data, AAAA-MM-GG) | `2027-07-15` |
 | `to` | string (data, AAAA-MM-GG) | `2027-07-16` |
 | `dayPart` | string (enum DayPart) | `full_day` |
+| `excludeReservationId` | string (UUID), facoltativo | `0b6f1c2e-3a4d-4e5f-8a9b-1c2d3e4f5a21` |
+
+`excludeReservationId` lo manda solo "Aggiungi postazione" di una prenotazione già salvata: i suoi giorni non contano come occupati.
 
 Tutti i giorni insieme possono essere al massimo 366: oltre, o con `to` prima di `from`, 422 `validation.out_of_range` con `args.maxDays`.
 
@@ -3408,6 +3411,55 @@ Stato: 200 OK: lo stesso corpo di GET `/api/booking/reservations/{id}`, con `che
 404 `booking.reservation_not_found` (non c'è o è nel cestino), 409 `booking.reservation_cancelled` (cancellata): il
 messaggio resta nel popup di conferma e la pagina rilegge la prenotazione; 403 `auth.forbidden` senza
 `bookings.checkin`.
+
+### POST `/api/booking/reservations/{id}/mark-paid`
+
+Dettaglio prenotazione: interruttore Pagato acceso, dopo la conferma (`ReservationsService.markPaid`). Permesso
+`payments.record`. Il backend registra come pagamento tutto quello che resta da pagare, con la data di oggi, e annulla
+il link di pagamento ancora aperto. Subito dopo il frontend rilegge i movimenti (GET
+`/api/payment/reservations/{id}/entries`).
+
+#### Payload
+
+L'id della prenotazione va nell'indirizzo; il corpo ha solo il metodo di pagamento: `cash`, `credit_card`,
+`bank_transfer`, `other` o `null` (non indicato). L'importo non si manda: lo calcola il backend.
+
+```json
+{
+  "mode": "credit_card"
+}
+```
+
+#### Response
+
+Stato: 200 OK: lo stesso corpo di GET `/api/booking/reservations/{id}`, con `amounts.isMarkedPaid` a `true`,
+`amounts.balanceDue` a `0`, `amounts.paid`, `amounts.prevalentPaymentMode` e `paymentStatus` aggiornati e la nuova
+`version`. Errori (nel popup): 404 `booking.reservation_not_found`, 409 `booking.reservation_cancelled` e 409
+`booking.already_marked_paid`, dopo i quali la pagina rilegge la prenotazione; 422 `booking.nothing_to_pay` (non resta
+niente da pagare); 400 `validation.invalid` per un metodo diverso da quelli qui sopra; 403 `auth.forbidden` senza
+`payments.record`.
+
+### DELETE `/api/booking/reservations/{id}/mark-paid`
+
+Dettaglio prenotazione: interruttore Pagato spento, dopo la conferma (`ReservationsService.unmarkPaid`). Permesso
+`payments.record`. Annulla il pagamento registrato con Pagato; lo scontrino già emesso va annullato a parte, e il popup
+lo ricorda. Subito dopo il frontend rilegge i movimenti.
+
+#### Payload
+
+Nessun corpo: l'id della prenotazione va nell'indirizzo.
+
+```text
+/api/booking/reservations/0b6f1c2e-3a4d-4e5f-8a9b-1c2d3e4f5a05/mark-paid
+```
+
+#### Response
+
+Stato: 200 OK: lo stesso corpo di GET `/api/booking/reservations/{id}`, con `amounts.isMarkedPaid` a `false`, gli
+importi aggiornati e la nuova `version`. Errori (nel popup): 404 `booking.reservation_not_found`, 404
+`payment.entry_not_found`, 409 `booking.reservation_cancelled`, 409 `booking.not_marked_paid`, 409
+`payment.entry_not_voidable` e 409 `payment.entry_already_voided`, dopo i quali la pagina rilegge la prenotazione; 403
+`auth.forbidden` senza `payments.record`.
 
 ### POST `/api/booking/reservations/{id}/entrances`
 

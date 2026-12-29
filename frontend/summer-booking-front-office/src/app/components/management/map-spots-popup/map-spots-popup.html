@@ -32,6 +32,15 @@
     }
 
     <div class="map__spots__popup__buttons">
+      @if (!seatsForm.seats().hidden()) {
+        <app-filled-number-field
+          class="map__spots__popup__seats"
+          [label]="'management.map_spots_popup.seats' | translate"
+          [isMandatory]="true"
+          [formField]="seatsForm.seats"
+          [error]="seatsError()"
+        />
+      }
       <app-button [size]="ButtonSize.Small" [disabled]="!canChoose()" (clicked)="choose()">
         {{ 'management.map_spots_popup.choose' | translate }}
       </app-button>

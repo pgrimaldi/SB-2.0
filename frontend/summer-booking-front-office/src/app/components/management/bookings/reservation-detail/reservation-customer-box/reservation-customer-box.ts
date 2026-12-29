@@ -1,6 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { FieldTree, FormField } from '@angular/forms/signals';
+import { DateAdapter } from '@angular/material/core';
 import { TranslatePipe } from '@ngx-translate/core';
+import { ReservationDetailBehaviour } from '../../../../../behaviours/bookings/reservation-detail.behaviour';
+import { utcDayStart } from '../../../../../behaviours/dates/date-periods';
 import {
   PhoneCountry,
   PhonePrefixBehaviour,
@@ -44,6 +47,8 @@ import { ReservationGuestPopup } from '../reservation-guest-popup/reservation-gu
 export class ReservationCustomerBox {
   readonly form = input.required<FieldTree<ReservationDetailDraft>>();
 
+  protected readonly booking = inject(ReservationDetailBehaviour);
+  private readonly dateAdapter = inject<DateAdapter<Date>>(DateAdapter);
   private readonly phonePrefix = inject(PhonePrefixBehaviour);
   protected readonly validationText = inject(ValidationTextBehaviour);
 
@@ -55,6 +60,21 @@ export class ReservationCustomerBox {
   protected readonly addIcon = ['/assets/images/GeneralIcon_AddBlue.svg'] as const;
   protected readonly closeIcon = ['/assets/images/GeneralIcon_Close.svg'] as const;
 
+  protected readonly isNameMandatory = computed(
+    () => !this.booking.isCustomerFixed() && !this.form().isGeneric().value(),
+  );
+  /**
+   * A saved booking is daily with all its spots on one day, as on Mappa; a new one while it is still
+   * what the shortcut made it.
+   */
+  protected readonly isDaily = computed(() => {
+    const { isDaily, isGeneric, seasonal } = this.booking.draft();
+    const days = new Set(this.booking.spotsLeft().flatMap(({ from, to }) => [from, to]));
+    const isOneDay = !seasonal && days.size === 1 && !days.has(null);
+    return this.booking.isNew()
+      ? isDaily && isGeneric && isOneDay && days.has(this.today())
+      : isOneDay;
+  });
   protected readonly prefixOptions = this.phonePrefix.options;
   protected readonly phoneCountry = computed(() =>
     this.phonePrefix.countryOf(this.form().phoneCountryCode().value()),
@@ -75,6 +95,28 @@ export class ReservationCustomerBox {
     const index = this.guestIndex();
     return index === null ? null : (this.form().guests().value().at(index) ?? null);
   });
+
+  /** Someone passing by: Utente generico, with every spot today. Switched off, it leaves them so. */
+  protected setDaily(isDaily: boolean): void {
+    const today = this.today();
+    this.booking.draft.update((draft) =>
+      isDaily
+        ? {
+            ...draft,
+            isDaily,
+            isGeneric: true,
+            seasonal: false,
+            spots: draft.spots.map((spot) => ({ ...spot, from: today, to: today })),
+          }
+        : { ...draft, isDaily },
+    );
+    if (isDaily) {
+      for (const spot of this.form().spots) {
+        spot.from().markAsDirty();
+        spot.to().markAsDirty();
+      }
+    }
+  }
 
   protected setPhoneCountry(country: PhoneCountry): void {
     const prefix = this.form().phoneCountryCode();
@@ -102,6 +144,10 @@ export class ReservationCustomerBox {
     this.form()
       .guests()
       .value.update((guests) => guests.filter((_guest, index) => index !== removed));
+  }
+
+  private today(): string {
+    return utcDayStart(this.dateAdapter.today());
   }
 }
 

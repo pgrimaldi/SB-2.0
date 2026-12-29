@@ -30,6 +30,7 @@ import { SplitReservationRequest } from '../../../entities/bookings/split-reserv
 import { SpotHistoryItem } from '../../../entities/bookings/spot-history-item';
 import { ComboboxItem } from '../../../entities/combobox/combobox-item';
 import { DiscountVoucherComboboxItem } from '../../../entities/combobox/discount-voucher-combobox-item';
+import { PaymentMode } from '../../../entities/enums/payment-mode';
 import { Page, PageRequest } from '../../../entities/pagination/page';
 import { CreatePaymentLinkRequest } from '../../../entities/payment/create-payment-link-request';
 import { LedgerEntry } from '../../../entities/payment/ledger-entry';
@@ -129,6 +130,20 @@ export class ReservationsService {
   readonly checkOut = (idReservation: string): Observable<Reservation> =>
     this.httpClient
       .post<Reservation>(`${this.endpoint}/${encodeURIComponent(idReservation)}/check-out`, null)
+      .pipe(map(reservationOf));
+
+  /** "Pagato" on: what is left to pay is recorded at once as a payment of today; the mode may be missing. */
+  readonly markPaid = (idReservation: string, mode: PaymentMode | null): Observable<Reservation> =>
+    this.httpClient
+      .post<Reservation>(`${this.endpoint}/${encodeURIComponent(idReservation)}/mark-paid`, {
+        mode,
+      })
+      .pipe(map(reservationOf));
+
+  /** "Pagato" off: the payment it had recorded is voided. */
+  readonly unmarkPaid = (idReservation: string): Observable<Reservation> =>
+    this.httpClient
+      .delete<Reservation>(`${this.endpoint}/${encodeURIComponent(idReservation)}/mark-paid`)
       .pipe(map(reservationOf));
 
   /**

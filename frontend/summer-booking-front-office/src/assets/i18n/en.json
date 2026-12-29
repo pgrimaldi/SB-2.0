@@ -167,7 +167,10 @@
       "service_capacity_exceeded": "Some services or items exceed what is available.",
       "area_full": "Area {{label}} does not have enough places.",
       "discount_exhausted": "The discount code has no uses left.",
-      "export_too_large": "At most {max, number, integer} bookings can be exported or printed at a time: narrow the period, the search or the filters and try again."
+      "export_too_large": "At most {max, number, integer} bookings can be exported or printed at a time: narrow the period, the search or the filters and try again.",
+      "already_marked_paid": "The booking is already marked as paid.",
+      "not_marked_paid": "The booking is no longer marked as paid.",
+      "nothing_to_pay": "There is nothing left to pay."
     },
     "payment": {
       "property_required": "Your account is not linked to a property: sign in with an account of the property.",
@@ -177,7 +180,10 @@
       "online_unavailable": "Online payments are not active: connect the Stripe account first.",
       "payment_link_over_balance": "The amount is more than what is left to pay: {balance, number, currency}.",
       "payment_link_expiry_invalid": "The deadline is not valid: the link can last at most {{maxDays}} days.",
-      "payment_link_without_email": "The booking has no email to send the link to."
+      "payment_link_without_email": "The booking has no email to send the link to.",
+      "entry_not_found": "The payment is no longer there.",
+      "entry_not_voidable": "This payment cannot be deleted.",
+      "entry_already_voided": "The payment has already been deleted."
     },
     "notification": {
       "property_required": "Your account is not linked to a property: sign in with an account of the property.",
@@ -872,6 +878,25 @@
           "value": "Surcharge value",
           "apply": "Add"
         },
+        "paid_popup": {
+          "title": "Mark as paid",
+          "text": "{{amount}} left to pay: the payment is recorded right away, dated today.",
+          "cancel": "Cancel",
+          "confirm": "Confirm"
+        },
+        "unpaid_popup": {
+          "title": "Remove Paid",
+          "text": "The payment recorded with Paid will be deleted and the amount will be due again.",
+          "text_receipt": "The payment recorded with Paid will be deleted and the amount will be due again. The receipt already issued must be voided separately.",
+          "cancel": "Cancel",
+          "confirm": "Confirm"
+        },
+        "add_spot_popup": {
+          "spot": "Spot",
+          "choose_on_map": "Choose on the map",
+          "add": "Add",
+          "taken": "{{name}} is not free on all the days you chose: choose another spot."
+        },
         "repeat_popup": {
           "title": "Create a repeat booking",
           "text": "Choose the days of the week on which to repeat the booking within the selected period",
@@ -978,6 +1003,7 @@
           "delete": "Delete spot",
           "dates": "Dates",
           "days": "Days: {{count}}",
+          "seats": "Seats: {{count}}",
           "seasonal_link": "Set different spots per seasonal period →",
           "agreements": "Agreements",
           "no_agreement": "No agreement",
@@ -3062,6 +3088,7 @@
     },
     "map_spots_popup": {
       "title": "Spots",
+      "seats": "Seats",
       "choose": "Choose"
     }
   },

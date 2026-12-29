@@ -12,6 +12,7 @@
         (clicked)="isSpotChoiceOpen.set(true)"
       >
         {{ 'management.bookings.reservation_detail.spot.choose' | translate }}
+        <span class="reservation__spot__mandatory">*</span>
       </app-button>
     }
     <app-icon-button
@@ -24,9 +25,13 @@
   </div>
 
   <div class="reservation__spot__body">
+    @if (validationText.text(spot().spotId); as error) {
+      <p class="reservation__spot__error">{{ error }}</p>
+    }
     <div class="reservation__spot__group">
       <span class="reservation__spot__label">
         {{ 'management.bookings.reservation_detail.spot.dates' | translate }}
+        <span class="reservation__spot__mandatory">*</span>
       </span>
       <div class="reservation__spot__dates">
         <app-filled-date-field
@@ -41,9 +46,13 @@
           [error]="validationText.text(spot().to)"
         />
         @if (days() !== null) {
-          <span class="reservation__spot__label">
+          <div class="reservation__spot__label">
             {{ 'management.bookings.reservation_detail.spot.days' | translate: { count: days() } }}
-          </span>
+            @if (seats(); as count) {
+              <br />
+              {{ 'management.bookings.reservation_detail.spot.seats' | translate: { count } }}
+            }
+          </div>
         }
         <app-filled-select
           class="reservation__spot__day__part"
@@ -80,6 +89,7 @@
     <div class="reservation__spot__group">
       <app-section-title
         [text]="'management.bookings.reservation_detail.spot.package' | translate"
+        [isMandatory]="spot().priceListId().required()"
         [pathIcon]="packageIcon"
       />
       @if (isAgreementPackage()) {
@@ -93,7 +103,7 @@
           [placeholder]="'management.bookings.reservation_detail.summary.choose' | translate"
           [formField]="spot().priceListId"
           [options]="packageChoices()"
-          [error]="packages.loadError()"
+          [error]="packageError()"
           (openRequest)="packages.retry()"
         />
       }
@@ -210,7 +220,10 @@
     [spotIds]="chosenSpotIds()"
     [isSingleChoice]="true"
     [stay]="stay()"
-    [(open)]="isSpotChoiceOpen"
+    [takenSpotIds]="takenSpotIds()"
+    [seats]="seats()"
+    [open]="isSpotChoiceOpen()"
+    (openChange)="toggleSpotChoice($event)"
     (chosen)="chooseSpot($event)"
   />
 }

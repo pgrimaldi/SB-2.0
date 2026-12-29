@@ -147,6 +147,7 @@ describe('BookingMapService', () => {
         from: '2027-07-15T00:00:00.000Z',
         to: '2027-07-17T00:00:00.000Z',
         dayPart: DayPart.Afternoon,
+        excludeReservationId: 'r1',
       })
       .subscribe((read) => (answer = read));
 
@@ -154,7 +155,9 @@ describe('BookingMapService', () => {
       ({ method, url }) =>
         method === HttpMethod.Get && url === `${environment.apiBaseUrl}/booking/availability`,
     );
-    expect(call.request.params.toString()).toBe('from=2027-07-15&to=2027-07-17&dayPart=afternoon');
+    expect(call.request.params.toString()).toBe(
+      'from=2027-07-15&to=2027-07-17&dayPart=afternoon&excludeReservationId=r1',
+    );
     call.flush([{ spotId: 's1', status: 'occupied', busyDays: ['2027-07-16'], seatsFree: null }]);
     controller.verify();
     expect(answer).toEqual([

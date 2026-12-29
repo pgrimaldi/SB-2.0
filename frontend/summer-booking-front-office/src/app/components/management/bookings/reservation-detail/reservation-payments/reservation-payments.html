@@ -2,7 +2,12 @@
   <span class="reservation__payments__title">
     {{ 'management.bookings.reservation_detail.payments.entries' | translate }}
   </span>
-  @if (entriesShown().length) {
+  @if (entriesErrorMessage(); as error) {
+    <p class="reservation__payments__error">{{ error }}</p>
+    <app-button [size]="ButtonSize.Small" [isLoading]="isActing()" (clicked)="readEntriesAgain()">
+      {{ 'table.load_error.retry' | translate }}
+    </app-button>
+  } @else if (entriesShown().length) {
     <div class="reservation__payments__table reservation__payments__entries">
       <span></span>
       <span class="reservation__payments__label">
@@ -115,4 +120,4 @@
   }
 </div>
 
-<app-reservation-print-popup #printPopup [pathIcon]="closeIcon" [entries]="entries()" />
+<app-reservation-print-popup #printPopup [pathIcon]="closeIcon" />

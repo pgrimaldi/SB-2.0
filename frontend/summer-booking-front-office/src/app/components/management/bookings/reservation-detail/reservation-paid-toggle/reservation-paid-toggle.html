@@ -1,0 +1,35 @@
+@let paidKey = 'management.bookings.reservation_detail.paid_popup';
+@let unpaidKey = 'management.bookings.reservation_detail.unpaid_popup';
+<app-toggle [checked]="isOn()" [disabled]="isDisabled()" (checkedChange)="ask($event)" />
+<app-confirm-popup
+  [title]="paidKey + '.title' | translate"
+  [text]="paidKey + '.text' | translate: { amount: balanceDue() }"
+  [texts]="paidKey | translate"
+  [pathIcon]="closeIcon"
+  [isLoading]="isLoading()"
+  [error]="errorMessage()"
+  [open]="asked() === true"
+  (openChange)="asked.set(null)"
+  (confirmed)="confirm()"
+>
+  <app-filled-select
+    class="reservation__paid__mode"
+    [label]="'management.bookings.reservation_detail.summary.payment_mode' | translate"
+    [placeholder]="'management.bookings.reservation_detail.summary.choose' | translate"
+    [options]="paymentModeOptions()"
+    [disabled]="isLoading()"
+    [(value)]="paymentMode"
+  />
+</app-confirm-popup>
+<app-confirm-popup
+  [title]="unpaidKey + '.title' | translate"
+  [text]="unpaidKey + (hasReceipt() ? '.text_receipt' : '.text') | translate"
+  [texts]="unpaidKey | translate"
+  [danger]="true"
+  [pathIcon]="closeIcon"
+  [isLoading]="isLoading()"
+  [error]="errorMessage()"
+  [open]="asked() === false"
+  (openChange)="asked.set(null)"
+  (confirmed)="confirm()"
+/>

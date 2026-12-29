@@ -27,6 +27,7 @@ import {
   NOTE_MAX_LENGTH,
   SaveReservationRequest,
 } from '../../../entities/bookings/save-reservation-request';
+import { MapSpot } from '../../../entities/configuration/map-spot';
 import {
   AgreementBookingFilter,
   BookingTypologyFilter,
@@ -36,6 +37,7 @@ import { BookingChannel } from '../../../entities/enums/booking-channel';
 import { CustomerTag } from '../../../entities/enums/customer-tag';
 import { DayPart } from '../../../entities/enums/day-part';
 import { FilterField } from '../../../entities/enums/filter-field';
+import { HttpMethod } from '../../../entities/enums/http-method';
 import { LedgerEntryType } from '../../../entities/enums/ledger-entry-type';
 import { LedgerSource } from '../../../entities/enums/ledger-source';
 import { MarketingConsent } from '../../../entities/enums/marketing-consent';
@@ -484,14 +486,14 @@ function reservationOf(row: ReservationRow): Reservation {
   };
 }
 
-/** What "Dividi conto" moved from a booking to the others, after the payments it had. */
-const splitEntries = new Map<string, LedgerEntry[]>();
+/** The payments of the bookings that "Dividi conto" or "Pagato" changed. */
+const changedEntries = new Map<string, LedgerEntry[]>();
 
 /** The payments of `reservationOf`: the whole total when paid, half of it in cash as a deposit. */
 function entriesOf(row: ReservationRow): LedgerEntry[] {
-  const split = splitEntries.get(row.idBooking ?? '');
-  if (split) {
-    return split;
+  const changed = changedEntries.get(row.idBooking ?? '');
+  if (changed) {
+    return changed;
   }
   const reservation = reservationOf(row);
   const paid = reservation.amounts?.paid ?? 0;
@@ -777,9 +779,22 @@ export const quoteMock = (request: HttpRequest<unknown>): Observable<HttpEvent<u
   return of(new HttpResponse({ status: 200, url: request.url, body })).pipe(delay(300));
 };
 
+/** What a line keeps of its spot. */
+function lineSpotOf(spot: MapSpot): Partial<ReservationDetailLine> {
+  return {
+    spotId: spot.id,
+    spotLabel: spot.label,
+    spotType: spot.spotType,
+    sectorId: spot.sectorId,
+    sectorName: SECTORS.find(({ idSector }) => idSector === spot.sectorId)?.sectorName ?? null,
+    isArea: spot.isArea === true,
+  };
+}
+
 /**
  * The lines of the spots of the request, in its order: the others are taken away from the booking. A
- * spot already there, in more periods than before, has a new line for each period more.
+ * spot already there, in more periods than before, has a new line for each period more; a spot of the
+ * map that was not there has one too.
  */
 function linesLeftOf(
   lines: readonly ReservationDetailLine[],
@@ -793,6 +808,18 @@ function linesLeftOf(
       return left.splice(left.indexOf(line), 1);
     }
     const source = lines.find(({ spotId }) => spotId === spot.spotId);
+    const added = mapSpotOf(spot.spotId ?? '');
+    if (!source && added && added.beachElementId === null) {
+      return {
+        ...new ReservationDetailLine(),
+        ...lineSpotOf(added),
+        id: idOf('1a', newLines++),
+        lineNumber: String(index + 1),
+        from: spot.from,
+        to: spot.to,
+        seats: added.isArea ? (spot.seats ?? 1) : 1,
+      };
+    }
     return source
       ? {
           ...source,
@@ -850,6 +877,7 @@ function spotConflictsOf(
 
 /** The first spot without a package that changes: the price agreed for it stays only while it is the same. */
 function lineWithoutPackageOf(
+  read: Reservation,
   current: Reservation,
   body: SaveReservationRequest,
 ): ReservationDetailLine | undefined {
@@ -860,6 +888,7 @@ function lineWithoutPackageOf(
       spot.agreementPriceListId === null &&
       !(
         line.priceListId === null &&
+        read.lines.some(({ id }) => id === line.id) &&
         spot.from === line.from &&
         spot.to === line.to &&
         spot.manualPrice === null &&
@@ -1018,7 +1047,8 @@ function savedOf(
  * `booking.customer_name_required` for a new contact without a name, `booking.package_required` for
  * a changed spot without a package and `pricing.package_not_for_sector` for a new package sold in no
  * sector, 404 `pricing.price_list_not_found` for one that is gone, 409 `booking.spot_unavailable` with
- * the days on which another booking has a spot; 401 without a valid access token.
+ * the days on which another booking has a spot and `booking.area_full` for more seats than an area
+ * has, 404 `booking.spot_not_found` for a spot not on the map; 401 without a valid access token.
  */
 export const saveReservationMock = (
   request: HttpRequest<unknown>,
@@ -1051,7 +1081,10 @@ export const saveReservationMock = (
   if (customer && !customer.isGeneric && !customer.customerId && !customer.fullName?.trim()) {
     return problem(request, 422, ApiErrorCode.BookingCustomerNameRequired);
   }
-  const lineWithoutPackage = lineWithoutPackageOf(current, body);
+  if (current.lines.length !== body.spots.length) {
+    return problem(request, 404, ApiErrorCode.BookingSpotNotFound);
+  }
+  const lineWithoutPackage = lineWithoutPackageOf(read, current, body);
   if (lineWithoutPackage) {
     const { spotId, spotLabel } = lineWithoutPackage;
     return problem(request, 422, ApiErrorCode.BookingPackageRequired, {
@@ -1079,6 +1112,19 @@ export const saveReservationMock = (
     codeDiscountOf(body.discountCode, amounts.subtotal ?? 0) === null
   ) {
     return problem(request, 422, ApiErrorCode.PricingDiscountNotValid);
+  }
+  const full = current.lines.find(({ spotId, isArea, seats }) => {
+    const capacity = mapSpotOf(spotId ?? '')?.areaSeatCount ?? null;
+    return isArea && capacity !== null && (seats ?? 1) > capacity;
+  });
+  if (full) {
+    return problem(request, 409, ApiErrorCode.BookingAreaFull, {
+      args: {
+        spotId: full.spotId ?? '',
+        label: full.spotLabel ?? '',
+        capacity: mapSpotOf(full.spotId ?? '')?.areaSeatCount ?? 0,
+      },
+    });
   }
   const conflicts = spotConflictsOf(read, body.spots);
   if (conflicts.length) {
@@ -1188,6 +1234,96 @@ export const checkOutMock = (
   idReservation: string,
 ): Observable<HttpEvent<unknown>> => checkMock(request, idReservation, true);
 
+/** The mode that paid the most. */
+function prevalentModeOf(entries: readonly LedgerEntry[]): PaymentMode | null {
+  const paidWith = (mode: PaymentMode | null) =>
+    entries.reduce((sum, entry) => sum + (entry.mode === mode ? (entry.amount ?? 0) : 0), 0);
+  return entries
+    .map(({ mode }) => mode)
+    .reduce<PaymentMode | null>(
+      (best, mode) => (best && paidWith(best) >= paidWith(mode) ? best : mode),
+      null,
+    );
+}
+
+/**
+ * `POST /api/booking/reservations/{id}/mark-paid` (`{ mode }`) and its `DELETE`, as the backend: what is
+ * left to pay becomes a payment of now, the last of the booking, and the `DELETE` takes it away. 400 for a
+ * mode not chosen by hand, 404 and 409 as the check-in, 409 `booking.already_marked_paid` or
+ * `booking.not_marked_paid`, 422 `booking.nothing_to_pay`; 401 without a valid access token.
+ */
+export const markPaidMock = (
+  request: HttpRequest<unknown>,
+  idReservation: string,
+): Observable<HttpEvent<unknown>> => {
+  if (!isAuthorized(request)) {
+    return unauthorized(request);
+  }
+  const isPaid = request.method === HttpMethod.Post;
+  const { mode = null } = (request.body ?? {}) as { mode?: PaymentMode | null };
+  if (mode !== null && !MANUAL_PAYMENT_MODES.includes(mode)) {
+    return problem(request, 400, ApiErrorCode.ValidationFailed, {
+      errors: [{ field: 'mode', code: ApiErrorCode.ValidationInvalid }],
+    });
+  }
+  const row = UUID.test(idReservation) ? rowOf(idReservation) : null;
+  if (!row || trashedBookings.has(idReservation)) {
+    return problem(request, 404, ApiErrorCode.BookingReservationNotFound);
+  }
+  const current = currentReservationOf(row);
+  const { amounts } = current;
+  if (current.status === ReservationStatus.Cancelled) {
+    return problem(request, 409, ApiErrorCode.BookingReservationCancelled);
+  }
+  if (isPaid === (amounts?.isMarkedPaid === true)) {
+    return problem(
+      request,
+      409,
+      isPaid ? ApiErrorCode.BookingAlreadyMarkedPaid : ApiErrorCode.BookingNotMarkedPaid,
+    );
+  }
+  const balanceDue = amounts?.balanceDue ?? 0;
+  if (isPaid && balanceDue <= 0) {
+    return problem(request, 422, ApiErrorCode.BookingNothingToPay);
+  }
+  const entries = isPaid
+    ? [
+        ...entriesOf(row),
+        {
+          ...new LedgerEntry(),
+          id: crypto.randomUUID(),
+          reservationId: idReservation,
+          type: LedgerEntryType.Payment,
+          mode,
+          source: LedgerSource.Manual,
+          amount: balanceDue,
+          occurredAt: new Date().toISOString(),
+          recordedByUserId: idOf('7a', 0),
+        },
+      ]
+    : entriesOf(row).slice(0, -1);
+  const paid = round(entries.reduce((sum, { amount }) => sum + (amount ?? 0), 0));
+  const answer: Reservation = {
+    ...current,
+    paymentStatus: isPaid
+      ? PaymentStatus.Paid
+      : paid > 0
+        ? PaymentStatus.Partial
+        : PaymentStatus.Unpaid,
+    amounts: amounts && {
+      ...amounts,
+      paid,
+      balanceDue: round(balanceDue + (amounts.paid ?? 0) - paid),
+      prevalentPaymentMode: prevalentModeOf(entries),
+      isMarkedPaid: isPaid,
+    },
+    version: (current.version ?? 0) + 1,
+  };
+  changedEntries.set(idReservation, entries);
+  savedReservations.set(idReservation, answer);
+  return of(new HttpResponse({ status: 200, url: request.url, body: answer })).pipe(delay(400));
+};
+
 /**
  * `POST /api/booking/reservations/{id}/split` (`SplitReservationRequest`), as the backend: the booking
  * keeps its first spot and the services, each other spot goes to a new booking of the table. 400 for
@@ -1266,7 +1402,7 @@ export const splitReservationMock = (
     if (index) {
       RESERVATIONS.push(partRow);
       if (part.paid) {
-        splitEntries.set(partRow.idBooking ?? '', [transferOf(partRow.idBooking, part.paid)]);
+        changedEntries.set(partRow.idBooking ?? '', [transferOf(partRow.idBooking, part.paid)]);
         entries.push(transferOf(idReservation, -part.paid));
       }
     }
@@ -1318,7 +1454,7 @@ export const splitReservationMock = (
       version: index ? 1 : (current.version ?? 0) + 1,
     };
   });
-  splitEntries.set(idReservation, entries);
+  changedEntries.set(idReservation, entries);
   reservations.forEach((reservation) => savedReservations.set(reservation.id ?? '', reservation));
   return of(new HttpResponse({ status: 200, url: request.url, body: { reservations } })).pipe(
     delay(800),
@@ -1565,12 +1701,7 @@ export const moveReservationMock = (
     ...(first > lineFrom ? [pieceOf(lineFrom, dayOf(Date.parse(first) - DAY))] : []),
     {
       ...pieceOf(first, last),
-      spotId: spot.id,
-      spotLabel: spot.label,
-      spotType: spot.spotType,
-      sectorId: spot.sectorId,
-      sectorName: SECTORS.find(({ idSector }) => idSector === spot.sectorId)?.sectorName ?? null,
-      isArea: spot.isArea === true,
+      ...lineSpotOf(spot),
       manualPrice: null,
     },
     ...(last < lineTo ? [pieceOf(dayOf(Date.parse(last) + DAY), lineTo)] : []),

@@ -15,6 +15,7 @@ import { LedgerEntry } from '../../../entities/payment/ledger-entry';
 import { BookingListExportFormat } from '../../../entities/enums/booking-list-export-format';
 import { DayPart } from '../../../entities/enums/day-part';
 import { HttpMethod } from '../../../entities/enums/http-method';
+import { PaymentMode } from '../../../entities/enums/payment-mode';
 import { ReleaseKind } from '../../../entities/enums/release-kind';
 import { ReservationStatus } from '../../../entities/enums/reservation-status';
 import { SplitMode } from '../../../entities/enums/split-mode';
@@ -202,6 +203,27 @@ describe('ReservationsService', () => {
     });
     expect(booking).not.toHaveProperty('internalNote');
     controller.verify();
+  });
+
+  it('should record what is left to pay with the method chosen and take it away, giving back the booking with its days at UTC midnight', () => {
+    const { reservations, controller } = setup();
+    const answers: Reservation[] = [];
+    reservations.markPaid('r1', PaymentMode.Cash).subscribe((answer) => answers.push(answer));
+    reservations.unmarkPaid('r1').subscribe((answer) => answers.push(answer));
+
+    const url = `${environment.apiBaseUrl}/booking/reservations/r1/mark-paid`;
+    const paid = controller.expectOne({ method: HttpMethod.Post, url });
+    const unpaid = controller.expectOne({ method: HttpMethod.Delete, url });
+    expect([paid.request.body, unpaid.request.body]).toEqual([{ mode: 'cash' }, null]);
+    [paid, unpaid].forEach((call) =>
+      call.flush({ ...new Reservation(), id: 'r1', from: '2027-07-15' }),
+    );
+    controller.verify();
+
+    expect(answers.map(({ from }) => from)).toEqual([
+      '2027-07-15T00:00:00.000Z',
+      '2027-07-15T00:00:00.000Z',
+    ]);
   });
 
   it('should check a booking in and out with its own APIs, without a body, giving back the booking with its days at UTC midnight', () => {

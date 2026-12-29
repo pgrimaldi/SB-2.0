@@ -30,12 +30,14 @@ import {
   MAX_RESERVATION_SPOTS,
   SaveReservationRequest,
 } from '../../../../entities/bookings/save-reservation-request';
+import { ReservationSpotInput } from '../../../../entities/bookings/reservation-spot-input';
 import { SpotHistoryItem } from '../../../../entities/bookings/spot-history-item';
 import { AdjustmentType } from '../../../../entities/enums/adjustment-type';
 import { DayPart } from '../../../../entities/enums/day-part';
 import { SpotAvailabilityStatus } from '../../../../entities/enums/spot-availability-status';
 import { ReservationDetailOrigin } from '../../../../entities/enums/reservation-detail-origin';
 import { PaymentMode } from '../../../../entities/enums/payment-mode';
+import { LedgerEntry } from '../../../../entities/payment/ledger-entry';
 import { PaymentStatus } from '../../../../entities/enums/payment-status';
 import { ReleaseKind } from '../../../../entities/enums/release-kind';
 import { ResaleOfferState } from '../../../../entities/enums/resale-offer-state';
@@ -111,6 +113,20 @@ const BOOKING: Reservation = {
   version: 3,
 };
 
+/** `BOOKING` with "Pagato" on. */
+const PAID_BOOKING: Reservation = {
+  ...BOOKING,
+  amounts: {
+    ...BOOKING.amounts!,
+    paid: 150,
+    balanceDue: 0,
+    prevalentPaymentMode: PaymentMode.Cash,
+    isMarkedPaid: true,
+  },
+  version: 4,
+};
+const PAYMENT: LedgerEntry = { ...new LedgerEntry(), id: 'e1', amount: 150 };
+
 @Component({ template: '' })
 class ReservationsPage {}
 
@@ -173,6 +189,42 @@ const moveChoices = () => [
   ...document.querySelectorAll<HTMLButtonElement>('.reservation__move__days__choice'),
 ];
 
+const addSpotButton = (element: HTMLElement) =>
+  element.querySelector<HTMLButtonElement>('.reservation__detail__add__spot button')!;
+const addSpotPopup = () => document.querySelector<HTMLElement>('.reservation__add__spot__popup');
+const addSpotMapButton = () =>
+  document.querySelector<HTMLButtonElement>('.reservation__add__spot__popup__map button')!;
+const addSpotConfirm = () =>
+  document.querySelector<HTMLButtonElement>('.reservation__add__spot__popup__add button')!;
+
+/** Chooses a day in one of the two dates of Aggiungi postazione and gives back the days it offers. */
+async function chooseAddSpotDay(
+  harness: RouterTestingHarness,
+  date: 0 | 1,
+  day: number,
+): Promise<number[]> {
+  addSpotPopup()!.querySelectorAll<HTMLInputElement>('app-filled-date-field input')[date].click();
+  await harness.fixture.whenStable();
+  const days = [
+    ...document.querySelectorAll<HTMLElement>(
+      '.mat-calendar-body-cell:not(.mat-calendar-body-disabled)',
+    ),
+  ];
+  days.find(({ textContent }) => textContent?.trim() === String(day))!.click();
+  await harness.fixture.whenStable();
+  return days.map(({ textContent }) => Number(textContent));
+}
+
+/** Chooses on its map the second spot, the one free. */
+async function chooseAddSpotOnMap(harness: RouterTestingHarness): Promise<void> {
+  addSpotMapButton().click();
+  await harness.fixture.whenStable();
+  document.querySelectorAll<HTMLButtonElement>('.configuration__grid__spot')[1].click();
+  await harness.fixture.whenStable();
+  document.querySelector<HTMLButtonElement>('.map__spots__popup__buttons button')!.click();
+  await harness.fixture.whenStable();
+}
+
 async function chooseMoveDay(harness: RouterTestingHarness, day: number): Promise<void> {
   [...document.querySelectorAll<HTMLElement>('.reservation__move__days .mat-calendar-body-cell')]
     .find(({ textContent }) => textContent?.trim() === String(day))!
@@ -219,10 +271,12 @@ describe('ReservationDetail', () => {
     packagesAnswer?: Observable<ComboboxItem[]>;
   }) => {
     const reservation = vi.fn(() => answer);
-    const paymentEntries = vi.fn(() => of([]));
+    const paymentEntries = vi.fn((): Observable<LedgerEntry[]> => of([]));
     const saveReservation = vi.fn(() => saveAnswer);
     const checkIn = vi.fn(() => checkInAnswer);
     const checkOut = vi.fn(() => checkOutAnswer);
+    const markPaid = vi.fn((): Observable<Reservation> => of(PAID_BOOKING));
+    const unmarkPaid = vi.fn((): Observable<Reservation> => of({ ...BOOKING, version: 5 }));
     const reportEntrance = vi.fn(() => entranceAnswer);
     const renewReservations = vi.fn((): Observable<RenewResult> =>
       of({
@@ -299,6 +353,8 @@ describe('ReservationDetail', () => {
         saveReservation,
         checkIn,
         checkOut,
+        markPaid,
+        unmarkPaid,
         reportEntrance,
         renewReservations,
         deleteReservations,
@@ -578,6 +634,56 @@ describe('ReservationDetail', () => {
     expect(harness.routeDebugElement!.componentInstance.hasUnsavedChanges()).toBe(false);
   });
 
+  it('should never change the customer of a saved booking, and let one be entered where there is none', async () => {
+    const customerFields = (element: HTMLElement) => [
+      ...element.querySelectorAll<HTMLInputElement>(
+        '.reservation__customer__fields input:not([type="search"])',
+      ),
+    ];
+    const genericUser = (element: HTMLElement) =>
+      element.querySelector<HTMLButtonElement>(
+        '.reservation__customer__options app-toggle button',
+      )!;
+    const fixed = await setup({ answer: of(BOOKING) });
+
+    expect(customerFields(fixed.element).map(({ disabled }) => disabled)).toEqual([
+      true,
+      true,
+      true,
+    ]);
+    expect(genericUser(fixed.element).disabled).toBe(true);
+
+    TestBed.resetTestingModule();
+    const { harness, element, saveButtons, saveReservation } = await setup({
+      answer: of({ ...BOOKING, customer: null }),
+      saveAnswer: of({ ...BOOKING, version: 4 }),
+    });
+    genericUser(element).click();
+    await harness.fixture.whenStable();
+    const [name] = customerFields(element);
+    name.value = ' Anna Neri ';
+    name.dispatchEvent(new Event('input'));
+    await harness.fixture.whenStable();
+    saveButtons()[1].click();
+    await harness.fixture.whenStable();
+
+    expect(saveReservation).toHaveBeenCalledExactlyOnceWith(
+      ID_RESERVATION,
+      expect.objectContaining({
+        customer: {
+          customerId: null,
+          fullName: 'Anna Neri',
+          email: null,
+          phoneCountryCode: null,
+          phone: null,
+          isGeneric: false,
+        },
+      }),
+      3,
+    );
+    expect(customerFields(element).every(({ disabled }) => disabled)).toBe(true);
+  });
+
   it('should save with the booking the guests added with their name alone, changed and removed', async () => {
     const { harness, element, saveButtons, saveReservation } = await setup({ answer: of(BOOKING) });
     const guests = () =>
@@ -664,6 +770,146 @@ describe('ReservationDetail', () => {
       expect.objectContaining({ from, to: TO, spots: [expect.objectContaining({ spotId: 's2' })] }),
       3,
     );
+  });
+
+  it('should add a spot from Aggiungi postazione from today on, also on the days of the other spots, and book it only with Salva once it has a package', async () => {
+    const day = (number: number) => `2026-07-${number}T00:00:00.000Z`;
+    const page = await setup({
+      answer: of({ ...BOOKING, lines: [{ ...BOOKING.lines[0], from: day(20), to: day(22) }] }),
+    });
+    const { harness, element, saveButtons, availability, saveReservation } = page;
+    addSpotButton(element).click();
+    await harness.fixture.whenStable();
+    expect([addSpotMapButton().disabled, addSpotConfirm().disabled]).toEqual([true, true]);
+
+    const daysFrom = (first: number) =>
+      Array.from({ length: 32 - first }, (_, index) => first + index);
+    expect(await chooseAddSpotDay(harness, 0, 19)).toEqual(daysFrom(15));
+    expect(await chooseAddSpotDay(harness, 1, 21)).toEqual(daysFrom(19));
+    await chooseAddSpotOnMap(harness);
+    expect(availability).toHaveBeenCalledExactlyOnceWith({
+      from: day(19),
+      to: day(21),
+      dayPart: DayPart.FullDay,
+      excludeReservationId: ID_RESERVATION,
+    });
+    addSpotConfirm().click();
+    await harness.fixture.whenStable();
+
+    expect(addSpotPopup()).toBeNull();
+    expect(element.querySelectorAll('app-reservation-spot-box')).toHaveLength(2);
+    expect(element.textContent).toContain('invalidate.required');
+    expect(saveButtons()[1].disabled).toBe(true);
+
+    const added = element.querySelectorAll<HTMLElement>('app-reservation-spot-box')[1];
+    await choosePackage({ harness, element: added }, 0);
+    expect(element.textContent).not.toContain('invalidate.required');
+    saveButtons()[1].click();
+    await harness.fixture.whenStable();
+    expect(saveReservation).toHaveBeenCalledExactlyOnceWith(
+      ID_RESERVATION,
+      expect.objectContaining({
+        from: day(19),
+        to: day(22),
+        spots: [
+          expect.objectContaining({ spotId: 's1', from: day(20), to: day(22) }),
+          {
+            ...new ReservationSpotInput(),
+            spotId: 's2',
+            from: day(19),
+            to: day(21),
+            priceListId: 'p2',
+          },
+        ],
+      }),
+      3,
+    );
+  });
+
+  it('should not let choose nor keep in Aggiungi postazione a spot the booking already has on one of the days', async () => {
+    const { harness, element, availability } = await setup({
+      answer: of({ ...BOOKING, lines: [{ ...BOOKING.lines[0], to: '2026-07-22T00:00:00.000Z' }] }),
+    });
+    availability.mockReturnValue(
+      of(
+        ['s1', 's2'].map((spotId) => ({
+          spotId,
+          status: SpotAvailabilityStatus.Free,
+          busyDays: [],
+        })),
+      ),
+    );
+    const areSpotsOff = async () => {
+      addSpotMapButton().click();
+      await harness.fixture.whenStable();
+      return [...document.querySelectorAll<HTMLButtonElement>('.configuration__grid__spot')].map(
+        ({ disabled }) => disabled,
+      );
+    };
+    addSpotButton(element).click();
+    await harness.fixture.whenStable();
+    await chooseAddSpotDay(harness, 0, 23);
+    await chooseAddSpotDay(harness, 1, 24);
+    expect(await areSpotsOff()).toEqual([false, false]);
+    document.querySelectorAll<HTMLButtonElement>('.configuration__grid__spot')[0].click();
+    await harness.fixture.whenStable();
+    document.querySelector<HTMLButtonElement>('.map__spots__popup__buttons button')!.click();
+    await harness.fixture.whenStable();
+    expect(addSpotConfirm().disabled).toBe(false);
+
+    await chooseAddSpotDay(harness, 0, 22);
+    expect(addSpotPopup()!.querySelector('.reservation__add__spot__popup__error')).not.toBeNull();
+    expect(addSpotConfirm().disabled).toBe(true);
+    expect(await areSpotsOff()).toEqual([true, false]);
+  });
+
+  it('should empty the spot of Aggiungi postazione when it is not free in the days chosen after it, or when it is not known, and say why', async () => {
+    const { harness, element, availability } = await setup({ answer: of(BOOKING) });
+    const error = () =>
+      addSpotPopup()!.querySelector('.reservation__add__spot__popup__error')?.textContent?.trim();
+    const answers: ReturnType<typeof availability>[] = [
+      of([{ spotId: 's2', status: SpotAvailabilityStatus.Held, busyDays: [] }]),
+      of([{ spotId: 's2', status: SpotAvailabilityStatus.Occupied, busyDays: [FROM] }]),
+      refusal(500, ApiErrorCode.ServerUnexpected),
+    ];
+    addSpotButton(element).click();
+    await harness.fixture.whenStable();
+    await chooseAddSpotDay(harness, 0, 21);
+    await chooseAddSpotDay(harness, 1, 22);
+    await chooseAddSpotOnMap(harness);
+
+    availability.mockImplementationOnce(() => answers[0]);
+    await chooseAddSpotDay(harness, 1, 23);
+    expect([error(), addSpotConfirm().disabled]).toEqual([undefined, false]);
+
+    availability.mockImplementationOnce(() => answers[1]);
+    await chooseAddSpotDay(harness, 1, 24);
+    expect([error(), addSpotConfirm().disabled]).toEqual([
+      'management.bookings.reservation_detail.add_spot_popup.taken',
+      true,
+    ]);
+
+    await chooseAddSpotOnMap(harness);
+    expect([error(), addSpotConfirm().disabled]).toEqual([undefined, false]);
+    availability.mockImplementationOnce(() => answers[2]);
+    await chooseAddSpotDay(harness, 1, 25);
+    expect([error(), addSpotConfirm().disabled]).toEqual(['error.unknown', true]);
+  });
+
+  it('should ask a package of a spot read without one only when something of it changes', async () => {
+    const { harness, element, saveButtons } = await setup({
+      answer: of({ ...BOOKING, lines: [{ ...BOOKING.lines[0], priceListId: null }] }),
+    });
+    const seasonal = element.querySelectorAll<HTMLInputElement>(
+      '.reservation__customer__options input[type="checkbox"]',
+    )[0];
+    expect(element.textContent).not.toContain('invalidate.required');
+    expect(saveButtons()[1].disabled).toBe(false);
+
+    seasonal.click();
+    await harness.fixture.whenStable();
+    expect(element.textContent).toContain('invalidate.required');
+    expect(saveButtons()[1].disabled).toBe(true);
   });
 
   it('should book the spot from Prenotazione ripetuta on the days of the week chosen, without those occupied, and only with Salva', async () => {
@@ -1378,7 +1624,13 @@ describe('ReservationDetail', () => {
     );
   });
 
-  it('should switch on Giornaliero when all the spots are on one day, also with a table on another', async () => {
+  const toggleNamed = (element: HTMLElement, name: string) =>
+    [...element.querySelectorAll('app-toggle')]
+      .find(({ textContent }) => textContent?.includes(name))!
+      .querySelector<HTMLButtonElement>('[role="switch"]')!;
+  const isOn = (toggle: HTMLButtonElement) => toggle.getAttribute('aria-checked') === 'true';
+
+  it('should show Giornaliero on, only to read, when all the spots of a saved booking are on one day, also with a table on another', async () => {
     const day = '2026-07-14T00:00:00.000Z';
     const { element } = await setup({
       answer: of({
@@ -1388,29 +1640,53 @@ describe('ReservationDetail', () => {
         lines: BOOKING.lines.map((line) => ({ ...line, from: day, to: day })),
       }),
     });
-    const daily = [...element.querySelectorAll('app-toggle')].find((toggle) =>
-      toggle.textContent?.includes('customer.daily'),
-    );
+    const daily = toggleNamed(element, 'customer.daily');
 
-    expect(daily?.querySelector('[role="switch"]')?.getAttribute('aria-checked')).toBe('true');
+    expect([isOn(daily), daily.disabled]).toEqual([true, true]);
   });
 
-  it.each([
-    { mode: PaymentMode.Cash, quantity: 4 },
-    { mode: PaymentMode.OnlineCard, quantity: 5 },
-  ])(
-    'should offer the payment methods chosen by hand, and the one written by the backend only when it is the one of the booking: $quantity with $mode',
-    async ({ mode, quantity }) => {
-      const { harness, element } = await setup({
-        answer: of({ ...BOOKING, amounts: { ...BOOKING.amounts!, prevalentPaymentMode: mode } }),
-      });
-      element.querySelector<HTMLElement>('.reservation__summary__mode mat-select')!.click();
+  it('should make a new booking with Giornaliero one of Utente generico for today, until something of it changes', async () => {
+    const { harness, element } = await setup({ id: NEW_RESERVATION });
+    const daily = toggleNamed(element, 'customer.daily');
+    const generic = toggleNamed(element, 'customer.generic_user');
+    const dates = () =>
+      [
+        ...element.querySelectorAll<HTMLInputElement>(
+          'app-reservation-spot-box app-filled-date-field input',
+        ),
+      ].map(({ value }) => value);
+    const chooseLastDay = async () => {
+      element
+        .querySelectorAll<HTMLElement>('app-reservation-spot-box app-filled-date-field input')[1]
+        .click();
       await harness.fixture.whenStable();
+      [...document.querySelectorAll<HTMLElement>('.mat-calendar-body-cell')].at(-1)!.click();
+      await harness.fixture.whenStable();
+    };
+    const today = dates();
+    await chooseLastDay();
+    expect(dates()).not.toEqual(today);
 
-      expect(document.querySelectorAll('mat-option')).toHaveLength(quantity);
-      expect(document.querySelectorAll('mat-option.mdc-list-item--selected')).toHaveLength(1);
-    },
-  );
+    daily.click();
+    await harness.fixture.whenStable();
+    expect([isOn(daily), isOn(generic), dates()]).toEqual([true, true, today]);
+
+    await chooseLastDay();
+    expect([isOn(daily), isOn(generic)]).toEqual([false, true]);
+  });
+
+  it('should show as read only the payment method the backend takes from the payments', async () => {
+    const { element } = await setup({
+      answer: of({
+        ...BOOKING,
+        amounts: { ...BOOKING.amounts!, prevalentPaymentMode: PaymentMode.OnlineCard },
+      }),
+    });
+    const mode = element.querySelector<HTMLInputElement>('.reservation__summary__mode input')!;
+
+    expect(mode.value).toContain('payment_modes.online_card');
+    expect(mode.readOnly).toBe(true);
+  });
 
   it('should go back to the page that opened it after Salva ed esci', async () => {
     const { harness, saveButtons, saveReservation } = await setup({ answer: of(BOOKING) });
@@ -1500,6 +1776,130 @@ describe('ReservationDetail', () => {
       ),
     ).toEqual([true, true]);
     expect(await chooseAction(null)).toEqual([true, false, ...OTHER_ACTIONS_ON]);
+  });
+
+  const paidToggle = (element: HTMLElement) =>
+    element.querySelector<HTMLButtonElement>('app-reservation-paid-toggle button')!;
+  const paymentRows = (element: HTMLElement) =>
+    element.querySelectorAll('.reservation__payments__entries .reservation__payments__value');
+  const popupButtons = () => [
+    ...document.querySelectorAll<HTMLButtonElement>('.confirm__popup__actions button'),
+  ];
+
+  it('should record at once from Pagato what is left to pay, with the method chosen, only once confirmed, keeping the changes not saved yet and reading the payments again', async () => {
+    const { harness, element, markPaid, unmarkPaid, paymentEntries, saveReservation } = await setup(
+      {
+        answer: of(BOOKING),
+      },
+    );
+    const note = element.querySelector<HTMLTextAreaElement>('textarea')!;
+    note.value = 'Ombrellone vicino al mare';
+    note.dispatchEvent(new Event('input'));
+    await harness.fixture.whenStable();
+
+    paidToggle(element).click();
+    await harness.fixture.whenStable();
+    popupButtons()[0].click();
+    await harness.fixture.whenStable();
+    expect(markPaid).not.toHaveBeenCalled();
+    expect(paidToggle(element).getAttribute('aria-checked')).toBe('false');
+
+    paymentEntries.mockReturnValue(of([PAYMENT]));
+    paidToggle(element).click();
+    await harness.fixture.whenStable();
+    document
+      .querySelector<HTMLElement>('.reservation__paid__mode .mat-mdc-select-trigger')!
+      .click();
+    await harness.fixture.whenStable();
+    document.querySelectorAll<HTMLElement>('mat-option')[1].click();
+    await harness.fixture.whenStable();
+    popupButtons()[1].click();
+    await harness.fixture.whenStable();
+
+    expect(markPaid).toHaveBeenCalledExactlyOnceWith(ID_RESERVATION, PaymentMode.CreditCard);
+    expect(document.querySelector('.confirm__popup')).toBeNull();
+    expect(paidToggle(element).getAttribute('aria-checked')).toBe('true');
+    expect(paymentRows(element)).toHaveLength(1);
+    expect(note.value).toBe('Ombrellone vicino al mare');
+    expect(unmarkPaid).not.toHaveBeenCalled();
+    expect(saveReservation).not.toHaveBeenCalled();
+  });
+
+  it('should void from Pagato the payment only once confirmed, keeping its error in the question', async () => {
+    const { harness, element, unmarkPaid, paymentEntries } = await setup({
+      answer: of(PAID_BOOKING),
+    });
+    unmarkPaid.mockReturnValueOnce(refusal(500, ApiErrorCode.ServerUnexpected));
+
+    paidToggle(element).click();
+    await harness.fixture.whenStable();
+    expect(unmarkPaid).not.toHaveBeenCalled();
+    popupButtons()[1].click();
+    await harness.fixture.whenStable();
+    expect(document.querySelector('.confirm__popup__error')).not.toBeNull();
+    expect(paymentEntries).toHaveBeenCalledTimes(1);
+
+    popupButtons()[1].click();
+    await harness.fixture.whenStable();
+    expect(unmarkPaid).toHaveBeenLastCalledWith(ID_RESERVATION);
+    expect(document.querySelector('.confirm__popup')).toBeNull();
+    expect(paidToggle(element).getAttribute('aria-checked')).toBe('false');
+    expect(paymentEntries).toHaveBeenCalledTimes(2);
+  });
+
+  it('should say in Movimenti that the payments could not be read after Pagato, which is done, and read them again with Riprova', async () => {
+    const { harness, element, markPaid, paymentEntries } = await setup({ answer: of(BOOKING) });
+    paymentEntries.mockReturnValueOnce(refusal(500, ApiErrorCode.ServerUnexpected));
+
+    paidToggle(element).click();
+    await harness.fixture.whenStable();
+    popupButtons()[1].click();
+    await harness.fixture.whenStable();
+    expect(markPaid).toHaveBeenCalledExactlyOnceWith(ID_RESERVATION, null);
+    expect(paidToggle(element).getAttribute('aria-checked')).toBe('true');
+    const error = () => element.querySelector('.reservation__payments__error');
+    expect(error()).not.toBeNull();
+
+    paymentEntries.mockReturnValueOnce(of([PAYMENT]));
+    element
+      .querySelector<HTMLButtonElement>('.reservation__payments__error + app-button button')!
+      .click();
+    await harness.fixture.whenStable();
+    expect(error()).toBeNull();
+    expect(paymentRows(element)).toHaveLength(1);
+  });
+
+  it.each([
+    { booking: 'left to pay', answer: BOOKING, denied: [], isOff: false },
+    {
+      booking: 'left to pay, without the permission',
+      answer: BOOKING,
+      denied: [Permission.PaymentsRecord],
+      isOff: true,
+    },
+    { booking: 'marked as paid', answer: PAID_BOOKING, denied: [], isOff: false },
+    {
+      booking: 'paid in another way',
+      answer: { ...PAID_BOOKING, amounts: { ...PAID_BOOKING.amounts!, isMarkedPaid: false } },
+      denied: [],
+      isOff: true,
+    },
+    {
+      booking: 'cancelled',
+      answer: { ...BOOKING, status: ReservationStatus.Cancelled },
+      denied: [],
+      isOff: true,
+    },
+    {
+      booking: 'without its amounts',
+      answer: { ...BOOKING, amounts: null },
+      denied: [],
+      isOff: true,
+    },
+  ])('should offer Pagato only when the backend accepts it: $booking', async (example) => {
+    const { element } = await setup({ answer: of(example.answer), denied: example.denied });
+
+    expect(paidToggle(element).disabled).toBe(example.isOff);
   });
 
   it('should ask on which spot to report the entrance of today, all of them first, and then say it is done', async () => {

@@ -1,6 +1,7 @@
 import { HttpEvent, HttpRequest, HttpResponse } from '@angular/common/http';
 import { Observable, delay, of } from 'rxjs';
 import { isUploadable } from '../../../behaviours/files/uploadable-file';
+import { InventoryArticle } from '../../../entities/enums/inventory-article';
 import { MapBackgroundImage } from '../../../entities/enums/map-background-image';
 import { MapBeachElementCode } from '../../../entities/enums/map-beach-element-code';
 import { MapIconCategory } from '../../../entities/enums/map-icon-category';
@@ -148,7 +149,7 @@ function placedBeachElement(
 /**
  * Spots already on the map, invented (row and column from 1): the grid cannot get smaller than them.
  * Umbrellas E14, without a sector, and in the first sector A1-A9 in the first row, B1-B5, C4-C6 and
- * D10-D11; beach elements: a walkway down column 12, plants, a lawn of 2 x 2 cells, a shower and a lifeguard.
+ * D10-D11; Ticket, an area of 20 seats without a sector; beach elements: a walkway down column 12, plants, a lawn of 2 x 2 cells, a shower and a lifeguard.
  */
 let placedSpots: readonly MapSpot[] = [
   spot(placedSpotId(1), 5, 14, 'umbrella', 'E14'),
@@ -182,6 +183,11 @@ let placedSpots: readonly MapSpot[] = [
   ...[1, 2, 4, 5].map((column, index) =>
     spot(placedSpotId(32 + index), 2, column, 'umbrella', `B${column}`, FIRST_SECTOR),
   ),
+  {
+    ...spot(placedSpotId(36), 5, 10, InventoryArticle.Ticket, 'Ticket'),
+    isArea: true,
+    areaSeatCount: 20,
+  },
 ];
 /** The spots on the map now that can be booked (not the beach elements), for the other mocks. */
 export function mapSpotIds(): readonly string[] {

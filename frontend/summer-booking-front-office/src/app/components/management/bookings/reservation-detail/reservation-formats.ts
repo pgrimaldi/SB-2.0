@@ -30,10 +30,15 @@ export function reservationFormatsOf(locale: string): ReservationFormats {
   };
 }
 
+/** The day some days after, or before when negative, at UTC midnight. */
+export function dayAway(day: string, days: number): string {
+  return new Date(Date.parse(day) + days * DAY_MS).toISOString();
+}
+
 /** Every day from the first to the last, at UTC midnight. */
 export function eachDayOf(from: string, to: string): string[] {
   return Array.from({ length: Math.max(0, daysOf(from, to) ?? 0) }, (_, index) =>
-    new Date(Date.parse(from) + index * DAY_MS).toISOString(),
+    dayAway(from, index),
   );
 }
 

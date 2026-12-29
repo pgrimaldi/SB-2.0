@@ -116,7 +116,7 @@ describe('MapSpotsPopup', () => {
     await click(button(1));
     await click(choose());
     expect(fixture.componentInstance.chosen()).toEqual([
-      { ...LAYOUT.spots[1], sectorName: 'Fila 1' },
+      { ...LAYOUT.spots[1], sectorName: 'Fila 1', seats: null },
     ]);
     expect(fixture.componentInstance.open()).toBe(false);
 
@@ -161,7 +161,52 @@ describe('MapSpotsPopup', () => {
     await click(button(4));
     expect(selected()).toEqual([4]);
     await click(choose());
-    expect(fixture.componentInstance.chosen()).toEqual([{ ...LAYOUT.spots[2], sectorName: null }]);
+    expect(fixture.componentInstance.chosen()).toEqual([
+      { ...LAYOUT.spots[2], sectorName: null, seats: null },
+    ]);
+  });
+
+  it('should ask how many seats of an area to book, from 1 to those it has', async () => {
+    const area = { ...LAYOUT.spots[1], isArea: true, areaSeatCount: 20 };
+    const { fixture, open, click } = await setup(
+      [of({ ...LAYOUT, spots: [LAYOUT.spots[2], area] })],
+      of(
+        ['s2', 's3'].map((spotId) => ({
+          spotId,
+          status: SpotAvailabilityStatus.Free,
+          busyDays: [],
+        })),
+      ),
+    );
+    fixture.componentInstance.isSingleChoice.set(true);
+    fixture.componentInstance.stay.set({
+      from: '2027-07-15T00:00:00.000Z',
+      to: '2027-07-16T00:00:00.000Z',
+      dayPart: DayPart.FullDay,
+    });
+    const seats = () =>
+      document.querySelector<HTMLInputElement>('.map__spots__popup__buttons input');
+    await open(true);
+    await click(button(4));
+    expect(seats()).toBeNull();
+    expect(choose().disabled).toBe(false);
+
+    await click(button(3));
+    expect(choose().disabled).toBe(true);
+    for (const [value, isRefused] of [
+      ['0', true],
+      ['21', true],
+      ['20', false],
+    ] as const) {
+      seats()!.value = value;
+      seats()!.dispatchEvent(new Event('input'));
+      await fixture.whenStable();
+      expect(choose().disabled).toBe(isRefused);
+    }
+    await click(choose());
+    expect(fixture.componentInstance.chosen()).toEqual([
+      { ...area, sectorName: 'Fila 1', seats: 20 },
+    ]);
   });
 
   it('should show the read error with Riprova, which reads again, and no Riprova for 403', async () => {

@@ -37,6 +37,10 @@
   gap: 1rem;
 }
 
+.reservation__payment__link__popup__mandatory {
+  color: var(--color__layout__error);
+}
+
 .reservation__payment__link__popup__amount {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FieldTree, FormField } from '@angular/forms/signals';
-import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { Observable, catchError, forkJoin, map, of, switchMap, timer } from 'rxjs';
 import { PermissionBehaviour } from '../../../../../behaviours/auth/permission.behaviour';
 import { ReservationDetailBehaviour } from '../../../../../behaviours/bookings/reservation-detail.behaviour';
@@ -14,7 +14,6 @@ import { QuoteRequest } from '../../../../../entities/bookings/quote-request';
 import { ReservationDetailDraft } from '../../../../../entities/bookings/reservation-detail-draft';
 import { ReservationDetailService } from '../../../../../entities/bookings/reservation-detail-service';
 import { CustomerTag } from '../../../../../entities/enums/customer-tag';
-import { MANUAL_PAYMENT_MODES, PaymentMode } from '../../../../../entities/enums/payment-mode';
 import { ReservationServiceKind } from '../../../../../entities/enums/reservation-service-kind';
 import { ApiErrorCode } from '../../../../../entities/errors/api-error-codes';
 import { ApiProblem } from '../../../../../entities/errors/api-problem';
@@ -23,13 +22,12 @@ import { toApiProblem } from '../../../../../services/api/errors/to-api-problem'
 import { comparableJson, sameText } from '../../../../shared/forms/text-comparison';
 import { IconButton } from '../../../../shared/ui/buttons/icon-button/icon-button';
 import { FilledNumberField } from '../../../../shared/ui/inputs/filled-number-field/filled-number-field';
-import { FilledSelect } from '../../../../shared/ui/selects/filled-select/filled-select';
-import { SelectOption } from '../../../../shared/ui/selects/select/select';
+import { FilledTextField } from '../../../../shared/ui/inputs/filled-text-field/filled-text-field';
 import { NO_VALUE } from '../../../../shared/ui/texts/no-value';
 import { Spinner } from '../../../../shared/ui/spinners/spinner/spinner';
 import { SectionTitle } from '../../../../shared/ui/titles/section-title/section-title';
-import { Toggle } from '../../../../shared/ui/toggles/toggle/toggle';
 import { CUSTOMER_TAG_ICONS } from '../../../beachmap/booking-panel/booking-panel';
+import { ReservationPaidToggle } from '../reservation-paid-toggle/reservation-paid-toggle';
 import { EstimateState, estimatedReservationOf, priceChangeOf } from '../reservation-estimate';
 import { daysOf, reservationFormatsOf } from '../reservation-formats';
 
@@ -63,19 +61,19 @@ const NO_ESTIMATE_CODES: readonly string[] = [
 
 /**
  * What the booking costs: each spot, the services, the information icons, the price and the totals;
- * icons, price applied, Pagato and payment method in the form of the page. With changes not saved
- * yet it asks what they would cost and shows it, or why it is not known.
+ * icons and price applied in the form of the page. With changes not saved yet it asks what they
+ * would cost and shows it, or why it is not known.
  */
 @Component({
   selector: 'app-reservation-summary',
   imports: [
     FilledNumberField,
-    FilledSelect,
+    FilledTextField,
     FormField,
     IconButton,
+    ReservationPaidToggle,
     SectionTitle,
     Spinner,
-    Toggle,
     TranslatePipe,
   ],
   templateUrl: './reservation-summary.html',
@@ -89,7 +87,6 @@ export class ReservationSummary {
   private readonly priceLists = inject(PriceListService);
   private readonly errorText = inject(ErrorTextBehaviour);
   private readonly dateLanguage = inject(DateLanguageBehaviour);
-  private readonly translateService = inject(TranslateService);
   protected readonly validationText = inject(ValidationTextBehaviour);
   private readonly isAmountsDenied = inject(PermissionBehaviour).isDenied(
     Permission.BookingsAmounts,
@@ -99,11 +96,6 @@ export class ReservationSummary {
 
   protected readonly summaryIcon = ['/assets/images/Beachmap_Note.svg'] as const;
   private readonly formats = computed(() => reservationFormatsOf(this.dateLanguage.locale()));
-  private readonly paymentModeTexts = toSignal(
-    this.translateService.stream(
-      'management.bookings.reservation_detail.payment_modes',
-    ) as Observable<Record<PaymentMode, string>>,
-  );
 
   private readonly priceChange = computed(() => {
     const reservation = this.booking.reservation();
@@ -240,15 +232,10 @@ export class ReservationSummary {
       isOn: this.form().customerTags().value().includes(tag),
     })),
   );
-  /** Those chosen by hand, and the one of the booking when the backend has written it. */
-  protected readonly paymentModeOptions = computed<readonly SelectOption<PaymentMode>[]>(() => {
-    const read = this.reservation()?.amounts?.prevalentPaymentMode;
-    const modes =
-      read && !MANUAL_PAYMENT_MODES.includes(read)
-        ? [...MANUAL_PAYMENT_MODES, read]
-        : MANUAL_PAYMENT_MODES;
-    return modes.map((mode) => ({ value: mode, label: this.paymentModeTexts()?.[mode] ?? '' }));
-  });
+  /** From the payments: the one that paid the most. */
+  protected readonly paymentMode = computed(
+    () => this.reservation()?.amounts?.prevalentPaymentMode ?? null,
+  );
   protected readonly totals = computed(() => {
     const amounts = this.reservation()?.amounts;
     const amountOf = (value: number | null | undefined) =>

@@ -5,4 +5,6 @@ export interface SpotStay {
   from: string;
   to: string;
   dayPart: DayPart;
+  /** The booking whose own days do not count as taken. */
+  excludeReservationId?: string | null;
 }

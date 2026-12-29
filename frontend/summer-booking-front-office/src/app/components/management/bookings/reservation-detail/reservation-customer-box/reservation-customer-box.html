@@ -11,6 +11,7 @@
   <div class="reservation__customer__fields">
     <app-filled-text-field
       [label]="'management.bookings.reservation_detail.customer.full_name' | translate"
+      [isMandatory]="isNameMandatory()"
       autocomplete="off"
       [formField]="form().fullName"
       [error]="validationText.text(form().fullName)"
@@ -44,7 +45,11 @@
     <app-toggle [formField]="form().isGeneric">
       {{ 'management.bookings.reservation_detail.customer.generic_user' | translate }}
     </app-toggle>
-    <app-toggle [formField]="form().isDaily">
+    <app-toggle
+      [checked]="isDaily()"
+      [disabled]="!booking.isNew() || form().isDaily().disabled()"
+      (checkedChange)="setDaily($event)"
+    >
       {{ 'management.bookings.reservation_detail.customer.daily' | translate }}
     </app-toggle>
     <app-checkbox [formField]="form().seasonal" [hasLabelBefore]="true">

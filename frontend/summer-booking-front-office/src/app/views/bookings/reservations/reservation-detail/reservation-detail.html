@@ -62,7 +62,8 @@
             [size]="ButtonSize.Small"
             [isFullWidth]="true"
             [pathIcon]="addIcon"
-            [disabled]="true"
+            [disabled]="!canAddSpot()"
+            (clicked)="isAddSpotOpen.set(true)"
           >
             {{ 'management.bookings.reservation_detail.spot.add_spot' | translate }}
           </app-button>
@@ -122,7 +123,7 @@
       <aside class="reservation__detail__side">
         <app-reservation-summary [form]="detailForm" />
         @if (!isNew()) {
-          <app-reservation-payments [entries]="entries()" />
+          <app-reservation-payments />
           <app-reservation-last-entrance />
         }
         <div class="reservation__detail__links">
@@ -206,4 +207,5 @@
   [(open)]="saved"
 />
 <app-version-conflict-popup [pathIcon]="closeIcon" [(open)]="isConflictShown" />
+<app-reservation-add-spot-popup [pathIcon]="closeIcon" [(open)]="isAddSpotOpen" />
 <app-page-spinner [isLoading]="isLoading()" />

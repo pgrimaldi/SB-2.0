@@ -37,10 +37,20 @@ export class BookingMapService {
   };
 
   /** Which spots are free in the days asked (at most 366), in that part of the day, and when not. */
-  readonly availability = ({ from, to, dayPart }: SpotStay): Observable<SpotAvailability[]> =>
+  readonly availability = ({
+    from,
+    to,
+    dayPart,
+    excludeReservationId,
+  }: SpotStay): Observable<SpotAvailability[]> =>
     this.httpClient
       .get<SpotAvailability[]>(`${environment.apiBaseUrl}/booking/availability`, {
-        params: { from: dayOf(from), to: dayOf(to), dayPart },
+        params: {
+          from: dayOf(from),
+          to: dayOf(to),
+          dayPart,
+          ...(excludeReservationId ? { excludeReservationId } : {}),
+        },
       })
       .pipe(
         map((answers) =>

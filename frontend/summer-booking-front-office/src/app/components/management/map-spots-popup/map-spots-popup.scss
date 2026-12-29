@@ -43,8 +43,15 @@ app-map-spots-popup {
 
 .map__spots__popup__buttons {
   display: flex;
+  align-items: flex-end;
   justify-content: flex-end;
+  gap: 1rem;
   margin-top: 1rem;
+}
+
+.map__spots__popup__seats {
+  flex: 0 1 11rem;
+  min-width: 0;
 }
 
 .map__spots__popup__reading {

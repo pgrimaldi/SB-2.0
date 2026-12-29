@@ -16,6 +16,7 @@ import {
   splitReservationMock,
   checkOutMock,
   entranceMock,
+  markPaidMock,
   paymentEntriesMock,
   reservationMock,
   quoteMock,
@@ -227,6 +228,7 @@ const MAP_SPOT_URL = /^\/catalog\/map\/spots\/([^/]+)$/;
 const RESERVATION_URL = /^\/booking\/reservations\/([^/]+)$/;
 const RESERVATION_PDF_URL = /^\/booking\/reservations\/([^/]+)\/pdf$/;
 const RESERVATION_CHECK_URL = /^\/booking\/reservations\/([^/]+)\/(check-in|check-out)$/;
+const RESERVATION_PAID_URL = /^\/booking\/reservations\/([^/]+)\/mark-paid$/;
 const RESERVATION_SPLIT_URL = /^\/booking\/reservations\/([^/]+)\/split$/;
 const RESERVATION_ENTRANCE_URL = /^\/booking\/reservations\/([^/]+)\/entrances$/;
 const RESERVATION_MOVE_URL = /^\/booking\/reservations\/([^/]+)\/move$/;
@@ -730,6 +732,14 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
     return checkedReservation[2] === 'check-in'
       ? checkInMock(request, idReservation)
       : checkOutMock(request, idReservation);
+  }
+  const paidReservation =
+    (request.method === HttpMethod.Post || request.method === HttpMethod.Delete) &&
+    request.url.startsWith(environment.apiBaseUrl)
+      ? RESERVATION_PAID_URL.exec(request.url.slice(environment.apiBaseUrl.length))
+      : null;
+  if (paidReservation) {
+    return markPaidMock(request, decodeURIComponent(paidReservation[1]));
   }
   const splitReservation =
     request.method === HttpMethod.Post && request.url.startsWith(environment.apiBaseUrl)

@@ -123,17 +123,20 @@
       <span class="reservation__summary__label">
         {{ 'management.bookings.reservation_detail.summary.paid' | translate }}
       </span>
-      <app-toggle [formField]="form().isMarkedPaid" />
+      <app-reservation-paid-toggle />
     </div>
     <div class="reservation__summary__row">
       <span class="reservation__summary__label">
         {{ 'management.bookings.reservation_detail.summary.payment_mode' | translate }}
       </span>
-      <app-filled-select
+      <app-filled-text-field
         class="reservation__summary__mode"
-        [placeholder]="'management.bookings.reservation_detail.summary.choose' | translate"
-        [options]="paymentModeOptions()"
-        [formField]="form().paymentMode"
+        [readonly]="true"
+        [value]="
+          paymentMode()
+            ? ('management.bookings.reservation_detail.payment_modes.' + paymentMode() | translate)
+            : null
+        "
       />
     </div>
   </section>

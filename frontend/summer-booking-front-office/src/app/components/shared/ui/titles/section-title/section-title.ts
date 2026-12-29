@@ -16,6 +16,8 @@ import { resolveIcons } from '../../icons/icons';
 })
 export class SectionTitle {
   readonly text = input<string>();
+  /** Red asterisk after the text: what the section asks is mandatory. */
+  readonly isMandatory = input(false);
   /** Icons as Material icon names (Material Symbols font): [icon before the title]. */
   readonly matIcon = input<readonly string[] | null>();
   /** Icons as image paths, used when `matIcon` is not given: [icon before the title]. */

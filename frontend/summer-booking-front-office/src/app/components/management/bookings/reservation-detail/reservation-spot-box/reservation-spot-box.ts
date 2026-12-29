@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+} from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FieldTree, FormField } from '@angular/forms/signals';
 import { DateAdapter } from '@angular/material/core';
@@ -28,6 +37,7 @@ import { SelectOption } from '../../../../shared/ui/selects/select/select';
 import { SectionTitle } from '../../../../shared/ui/titles/section-title/section-title';
 import { Toggle } from '../../../../shared/ui/toggles/toggle/toggle';
 import { ChosenMapSpot, MapSpotsPopup } from '../../../map-spots-popup/map-spots-popup';
+import { lineSpotOf, spotNameOf } from '../chosen-spot';
 import { ReservationAbsencesPopup } from '../reservation-absences-popup/reservation-absences-popup';
 import { daysOf, reservationFormatsOf } from '../reservation-formats';
 import { ReservationMovePopup } from '../reservation-move-popup/reservation-move-popup';
@@ -97,8 +107,10 @@ export class ReservationSpotBox {
   );
 
   protected readonly label = computed(() =>
-    [this.line().spotLabel, this.line().sectorName].filter(Boolean).join(' - '),
+    spotNameOf(this.line().spotLabel, this.line().sectorName),
   );
+  /** Only an area is booked by seats. */
+  protected readonly seats = computed(() => (this.line().isArea ? this.line().seats : null));
   protected readonly days = computed(() =>
     daysOf(this.spot().from().value(), this.spot().to().value()),
   );
@@ -161,10 +173,12 @@ export class ReservationSpotBox {
     const to = this.spot().to().value();
     return from && to ? { from, to, dayPart: this.dayPart()().value() ?? DayPart.FullDay } : null;
   });
+  protected readonly takenSpotIds = computed(() => {
+    const { line, from, to } = this.spot()().value();
+    return this.booking.spotIdsTakenOn(from, to, line);
+  });
   /** The last spot stays: without it the booking is to cancel. */
-  protected readonly isRemovable = computed(
-    () => this.booking.draft().spots.filter(({ isRemoved }) => !isRemoved).length > 1,
-  );
+  protected readonly isRemovable = computed(() => this.booking.spotsLeft().length > 1);
 
   protected readonly isAbsencesOpen = signal(false);
   /** The days of a spot not saved yet are only in the form, and none of them is given away. */
@@ -195,6 +209,10 @@ export class ReservationSpotBox {
       this.spot().to().valid(),
   );
 
+  protected readonly packageError = computed(
+    () => this.packages.loadError() ?? this.validationText.text(this.spot().priceListId),
+  );
+
   protected readonly isMoveOpen = signal(false);
   /** The backend moves only the spots it has, of a booking neither cancelled nor in the trash. */
   protected readonly canMove = computed(
@@ -206,17 +224,28 @@ export class ReservationSpotBox {
       !this.booking.isSaving(),
   );
 
-  protected chooseSpot([spot]: readonly ChosenMapSpot[]): void {
-    const { id: spotId, label: spotLabel, spotType, sectorId, sectorName, isArea } = spot;
-    this.booking.changeLine(this.line(), {
-      spotId,
-      spotLabel,
-      spotType,
-      sectorId,
-      sectorName,
-      isArea,
+  constructor() {
+    // The package is asked by something else that changes: without its error Salva is off with no reason.
+    effect(() => {
+      const isMissing = this.spot().priceListId().invalid() && !this.booking.isNew();
+      const field = this.spot().priceListId();
+      if (isMissing) {
+        untracked(() => field.markAsTouched());
+      }
     });
-    this.spot().spotId().value.set(spotId);
+  }
+
+  protected chooseSpot([spot]: readonly ChosenMapSpot[]): void {
+    this.booking.changeLine(this.line(), lineSpotOf(spot));
+    this.spot().spotId().value.set(spot.id);
+  }
+
+  /** The map closed without a choice: the spot is still to choose. */
+  protected toggleSpotChoice(isOpen: boolean): void {
+    this.isSpotChoiceOpen.set(isOpen);
+    if (!isOpen) {
+      this.spot().spotId().markAsTouched();
+    }
   }
 
   /** Only Salva takes the spot away from the booking. */

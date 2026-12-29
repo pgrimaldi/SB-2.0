@@ -66,7 +66,7 @@ backend).
 - "Solo per le postazioni selezionate" acceso vuole almeno una postazione in `allowedSpotIds`: senza, sotto la riga
   compare "Scegli almeno una postazione." e Salva è spento (il backend rifiuterebbe ogni prenotazione online).
 - "Vedi postazioni", acceso con quell'interruttore, apre `app-map-spots-popup`
-  (`components/management/map-spots-popup/`, usato anche da "Scegli postazione" di una nuova prenotazione, vedi
+  (`components/management/map-spots-popup/`, usato anche per scegliere la postazione di una prenotazione, vedi
   `dettaglio-prenotazione.md`): la mappa com'è ora, letta a ogni apertura con `GET /api/catalog/map`
   (`MapService.layout`), con lo sfondo di Configura mappa (`mapBackgroundImageOf`) e il reticolo della pagina
   Configurazione (`app-configuration-grid` con `[choosesSpots]` e `[showsUmbrellaSlots]`: aree, articoli,

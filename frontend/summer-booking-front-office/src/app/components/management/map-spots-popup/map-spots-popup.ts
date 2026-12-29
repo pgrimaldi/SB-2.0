@@ -13,6 +13,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { FormField, form, hidden, max, min, required } from '@angular/forms/signals';
 import { MatDialogConfig } from '@angular/material/dialog';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Subscription, forkJoin, of } from 'rxjs';
@@ -21,8 +22,10 @@ import {
   UnsavedChanges,
   UnsavedChangesBehaviour,
 } from '../../../behaviours/forms/unsaved-changes.behaviour';
-import { MapSpot } from '../../../entities/configuration/map-spot';
+import { ValidationTextBehaviour } from '../../../behaviours/validation/validation-text.behaviour';
 import { SpotStay } from '../../../entities/beachmap/spot-stay';
+import { MAX_SEATS, MIN_SEATS } from '../../../entities/bookings/save-reservation-request';
+import { MapSpot } from '../../../entities/configuration/map-spot';
 import { SpotAvailabilityStatus } from '../../../entities/enums/spot-availability-status';
 import { ApiProblem } from '../../../entities/errors/api-problem';
 import { MapLayout } from '../../../entities/settings/map-configuration/map-layout';
@@ -31,6 +34,7 @@ import { MapService } from '../../../services/api/catalog/map.service';
 import { toApiProblem } from '../../../services/api/errors/to-api-problem';
 import { Button, ButtonSize } from '../../shared/ui/buttons/button/button';
 import { BasePopup } from '../../shared/ui/dialogs/base-popup/base-popup';
+import { FilledNumberField } from '../../shared/ui/inputs/filled-number-field/filled-number-field';
 import { Spinner } from '../../shared/ui/spinners/spinner/spinner';
 import { ConfigurationGrid } from '../configuration/configuration-grid/configuration-grid';
 import { mapBackgroundImageOf } from '../configuration/map-background';
@@ -38,15 +42,18 @@ import { mapBackgroundImageOf } from '../configuration/map-background';
 /** A spot chosen on the map, with the name of its sector. */
 export interface ChosenMapSpot extends MapSpot {
   sectorName: string | null;
+  /** How many seats of an area to book; `null` for the other spots. */
+  seats: number | null;
 }
 
 /**
  * The map of the property, where spots are chosen: more together, or one alone (`isSingleChoice`).
- * With `stay` it shows which spots are free in those days and only they can be chosen.
+ * With `stay` it shows which spots are free in those days and only they can be chosen; an area chosen
+ * alone asks how many of its seats to book.
  */
 @Component({
   selector: 'app-map-spots-popup',
-  imports: [Button, ConfigurationGrid, Spinner, TranslatePipe],
+  imports: [Button, ConfigurationGrid, FilledNumberField, FormField, Spinner, TranslatePipe],
   templateUrl: './map-spots-popup.html',
   styleUrl: './map-spots-popup.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -60,12 +67,17 @@ export class MapSpotsPopup extends BasePopup implements UnsavedChanges, OnDestro
   readonly isSingleChoice = input(false);
   /** The days, and the part of the day, in which the spots must be free. */
   readonly stay = input<SpotStay | null>(null);
+  /** Spots that cannot be chosen even if free in the days of `stay`. */
+  readonly takenSpotIds = input<ReadonlySet<string>>(new Set());
+  /** The seats already chosen of the area among `spotIds`. */
+  readonly seats = input<number | null>(null);
   readonly chosen = output<ChosenMapSpot[]>();
 
   private readonly mapService = inject(MapService);
   private readonly bookingMapService = inject(BookingMapService);
   private readonly errorText = inject(ErrorTextBehaviour);
   private readonly unsaved = inject(UnsavedChangesBehaviour);
+  private readonly validationText = inject(ValidationTextBehaviour);
   private readonly origin = inject(DOCUMENT).location.origin;
 
   protected readonly ButtonSize = ButtonSize;
@@ -98,11 +110,25 @@ export class MapSpotsPopup extends BasePopup implements UnsavedChanges, OnDestro
   private readonly selectedSpots = computed(() =>
     this.selectedCells().flatMap((cell) => this.spotsByCell().get(cell) ?? []),
   );
+  /** The area chosen alone for a stay: its seats are to say. */
+  private readonly area = computed(() => {
+    const spot = this.selectedSpots().at(0);
+    return this.isSingleChoice() && this.stay() && spot?.isArea ? spot : null;
+  });
+  private readonly seatsDraft = signal<{ seats: number | null }>({ seats: null });
+  protected readonly seatsForm = form(this.seatsDraft, ({ seats }) => {
+    hidden(seats, { when: () => this.area() === null });
+    required(seats);
+    min(seats, MIN_SEATS);
+    max(seats, () => Math.min(this.area()?.areaSeatCount ?? MAX_SEATS, MAX_SEATS));
+  });
+  protected readonly seatsError = this.validationText.message(this.seatsForm.seats);
   protected readonly canChoose = computed(
     () =>
       !this.readonly() &&
       this.layout() !== null &&
-      (!this.isSingleChoice() || this.selectedCells().length > 0),
+      (!this.isSingleChoice() || this.selectedCells().length > 0) &&
+      this.seatsForm().valid(),
   );
   private pristine = '';
   private reading?: Subscription;
@@ -119,7 +145,7 @@ export class MapSpotsPopup extends BasePopup implements UnsavedChanges, OnDestro
   }
 
   hasUnsavedChanges(): boolean {
-    return this.open() && !this.readonly() && keyOf(this.selectedSpots()) !== this.pristine;
+    return this.open() && !this.readonly() && this.choiceKey() !== this.pristine;
   }
 
   protected read(): void {
@@ -127,6 +153,8 @@ export class MapSpotsPopup extends BasePopup implements UnsavedChanges, OnDestro
     this.layout.set(null);
     this.error.set(null);
     this.selectedCells.set([]);
+    this.seatsDraft.set({ seats: this.seats() });
+    this.seatsForm().reset();
     this.pristine = '';
     const stay = this.stay();
     this.reading = forkJoin({
@@ -138,7 +166,11 @@ export class MapSpotsPopup extends BasePopup implements UnsavedChanges, OnDestro
           availabilities &&
           new Set(
             availabilities
-              .filter(({ status }) => status !== SpotAvailabilityStatus.Occupied)
+              .filter(
+                ({ spotId, status }) =>
+                  status !== SpotAvailabilityStatus.Occupied &&
+                  !this.takenSpotIds().has(spotId ?? ''),
+              )
               .map(({ spotId }) => spotId),
           );
         this.occupiedSpotIds.set(
@@ -151,7 +183,7 @@ export class MapSpotsPopup extends BasePopup implements UnsavedChanges, OnDestro
             id && chosen.has(id) && !this.occupiedSpotIds().has(id) ? [cell] : [],
           ),
         );
-        this.pristine = keyOf(this.selectedSpots());
+        this.pristine = this.choiceKey();
       },
       error: (error: unknown) => this.error.set(toApiProblem(error)),
     });
@@ -162,11 +194,13 @@ export class MapSpotsPopup extends BasePopup implements UnsavedChanges, OnDestro
   }
 
   protected choose(): void {
+    const seats = this.area() && this.seatsDraft().seats;
     const sectors = this.layout()?.sectors ?? [];
     this.chosen.emit(
       this.selectedSpots().map((spot) => ({
         ...spot,
         sectorName: sectors.find(({ id }) => id === spot.sectorId)?.name ?? null,
+        seats,
       })),
     );
     this.close();
@@ -192,17 +226,15 @@ export class MapSpotsPopup extends BasePopup implements UnsavedChanges, OnDestro
     };
   }
 
+  /** The order of the chosen spots means nothing. */
+  private choiceKey(): string {
+    const ids = this.selectedSpots().map(({ id }) => id);
+    return [...ids.sort(), this.area() && this.seatsDraft().seats].join();
+  }
+
   override ngOnDestroy(): void {
     this.unsaved.unwatch(this);
     this.reading?.unsubscribe();
     super.ngOnDestroy();
   }
-}
-
-/** The order of the chosen spots means nothing. */
-function keyOf(spots: readonly MapSpot[]): string {
-  return spots
-    .map(({ id }) => id)
-    .sort()
-    .join();
 }

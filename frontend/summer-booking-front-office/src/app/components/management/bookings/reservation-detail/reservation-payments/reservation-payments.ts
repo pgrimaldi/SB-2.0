@@ -1,9 +1,9 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ReservationDetailBehaviour } from '../../../../../behaviours/bookings/reservation-detail.behaviour';
+import { ErrorTextBehaviour } from '../../../../../behaviours/errors/error-text.behaviour';
 import { DateLanguageBehaviour } from '../../../../../behaviours/i18n/date-language.behaviour';
 import { ReservationPrint } from '../../../../../entities/enums/reservation-print';
-import { LedgerEntry } from '../../../../../entities/payment/ledger-entry';
 import { Button, ButtonAppearance, ButtonSize } from '../../../../shared/ui/buttons/button/button';
 import { IconButton } from '../../../../shared/ui/buttons/icon-button/icon-button';
 import { NO_VALUE } from '../../../../shared/ui/texts/no-value';
@@ -19,9 +19,8 @@ import { ReservationPrintPopup } from '../reservation-print-popup/reservation-pr
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ReservationPayments {
-  readonly entries = input<readonly LedgerEntry[]>([]);
-
   private readonly booking = inject(ReservationDetailBehaviour);
+  private readonly errorText = inject(ErrorTextBehaviour);
   private readonly dateLanguage = inject(DateLanguageBehaviour);
 
   protected readonly ButtonAppearance = ButtonAppearance;
@@ -33,13 +32,15 @@ export class ReservationPayments {
 
   private readonly formats = computed(() => reservationFormatsOf(this.dateLanguage.locale()));
   protected readonly entriesShown = computed(() =>
-    this.entries().map((entry) => ({
+    this.booking.entries().map((entry) => ({
       id: entry.id,
       amount: this.formats().amount(entry.amount) ?? NO_VALUE,
       type: entry.type,
       mode: entry.mode,
     })),
   );
+  protected readonly entriesErrorMessage = this.errorText.message(this.booking.entriesProblem);
+  protected readonly isActing = this.booking.isActing;
   protected readonly receiptsShown = computed(() =>
     (this.booking.reservation()?.receipts ?? []).map((receipt) => ({
       id: receipt.id,
@@ -50,6 +51,13 @@ export class ReservationPayments {
     })),
   );
   protected readonly canPrint = computed(
-    () => !this.booking.isGone() && !!this.booking.reservation()?.amounts,
+    () =>
+      !this.booking.isGone() &&
+      !!this.booking.reservation()?.amounts &&
+      this.booking.entriesProblem() === null,
   );
+
+  protected readEntriesAgain(): void {
+    this.booking.readEntriesAgain();
+  }
 }

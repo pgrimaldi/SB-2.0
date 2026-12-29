@@ -8,6 +8,9 @@
       }
     }
     {{ text() }}
+    @if (isMandatory()) {
+      <span class="section__title__mandatory">*</span>
+    }
   </h2>
   <div class="section__title__controls">
     <div class="section__title__aside"><ng-content select="[appSectionTitleAside]" /></div>

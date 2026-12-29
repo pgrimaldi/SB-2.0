@@ -26,7 +26,6 @@ export function newReservationOf(source: Reservation | null, day: string): Reser
 export function draftOf(reservation: Reservation): ReservationDetailDraft {
   const customer = reservation.customer;
   const amounts = reservation.amounts;
-  const spotDays = new Set(reservation.lines.flatMap(({ from, to }) => [from, to]));
   return {
     hasMarketingConsent: customer?.marketingConsent === MarketingConsent.Granted,
     isGeneric: customer === null,
@@ -35,25 +34,28 @@ export function draftOf(reservation: Reservation): ReservationDetailDraft {
     phone: customer?.phone ?? null,
     email: customer?.email ?? null,
     guests: reservation.guests.map((guest) => ({ ...guest })),
-    isDaily: !reservation.isSeasonal && spotDays.size === 1 && !spotDays.has(null),
+    isDaily: false,
     seasonal: reservation.isSeasonal === true,
     dayPart: reservation.lines.at(0)?.dayPart ?? null,
-    spots: reservation.lines.map((line, index): ReservationSpotDraft => ({
-      line: index,
-      spotId: line.spotId,
-      from: line.from,
-      to: line.to,
-      priceListId: line.priceListId,
-      agreementPartnerId: line.agreementPartnerId ?? NO_AGREEMENT,
-      hasVoucher: line.voucherPriceListId !== null,
-      additionalQuantities: line.additionals.map(({ quantity }) => quantity),
-      isRemoved: false,
-    })),
+    spots: reservation.lines.map(spotDraftOf),
     customerTags: [...reservation.customerTags],
     priceOverride: amounts?.priceOverride ?? null,
-    isMarkedPaid: amounts?.isMarkedPaid === true,
-    paymentMode: amounts?.prevalentPaymentMode ?? null,
     note: reservation.note,
+  };
+}
+
+/** A spot of the form as its line, which is at `index` among those of the page. */
+export function spotDraftOf(line: ReservationDetailLine, index: number): ReservationSpotDraft {
+  return {
+    line: index,
+    spotId: line.spotId,
+    from: line.from,
+    to: line.to,
+    priceListId: line.priceListId,
+    agreementPartnerId: line.agreementPartnerId ?? NO_AGREEMENT,
+    hasVoucher: line.voucherPriceListId !== null,
+    additionalQuantities: line.additionals.map(({ quantity }) => quantity),
+    isRemoved: false,
   };
 }
 

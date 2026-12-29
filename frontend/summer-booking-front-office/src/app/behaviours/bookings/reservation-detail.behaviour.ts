@@ -1,7 +1,8 @@
 import { HttpStatusCode } from '@angular/common/http';
 import { Injectable, OnDestroy, computed, effect, inject, signal, untracked } from '@angular/core';
-import { Observable, Subscription, defer, shareReplay } from 'rxjs';
+import { Observable, Subscription, catchError, defer, map, of, shareReplay, switchMap } from 'rxjs';
 import { comparableJson } from '../../components/shared/forms/text-comparison';
+import { rangesOverlap } from '../../components/shared/forms/validators';
 import { SelectOption } from '../../components/shared/ui/selects/select/select';
 import { Permission } from '../../entities/auth/permission';
 import { RepeatBlock } from '../../entities/bookings/repeat-block';
@@ -13,6 +14,7 @@ import { SaveReservationRequest } from '../../entities/bookings/save-reservation
 import { ReservationStatus } from '../../entities/enums/reservation-status';
 import { ApiErrorCode } from '../../entities/errors/api-error-codes';
 import { ApiProblem } from '../../entities/errors/api-problem';
+import { LedgerEntry } from '../../entities/payment/ledger-entry';
 import { ReservationsService } from '../../services/api/booking/reservations.service';
 import { CatalogService } from '../../services/api/catalog/catalog.service';
 import { PriceListService } from '../../services/api/catalog/price-list.service';
@@ -24,8 +26,8 @@ import { ErrorTextBehaviour } from '../errors/error-text.behaviour';
 import { DropdownList } from '../forms/dropdown-list';
 import { PhonePrefixBehaviour } from '../i18n/phone-prefix.behaviour';
 import { firstFieldProblemOf } from '../validation/api-field-errors';
-import { draftOf, repeatedLinesOf } from './reservation-draft';
-import { saveRequestOf } from './reservation-request';
+import { draftOf, repeatedLinesOf, spotDraftOf } from './reservation-draft';
+import { agreementPriceListOf, saveRequestOf } from './reservation-request';
 
 /** Someone else changed the booking, or what is saved with it, after it was read. */
 export function isVersionConflict({ code }: ApiProblem): boolean {
@@ -64,6 +66,8 @@ export class ReservationDetailBehaviour implements OnDestroy {
   ]);
   /** A booking not saved yet has no id. */
   readonly isNew = computed(() => this.reservation() !== null && this.idReservation() === null);
+  /** The customer of a saved booking never changes: its details are corrected in its card. */
+  readonly isCustomerFixed = computed(() => !this.isNew() && !!this.reservation()?.customer);
   /** In the trash or cancelled, or none open. */
   readonly isGone = computed(() => {
     const reservation = this.reservation();
@@ -79,6 +83,8 @@ export class ReservationDetailBehaviour implements OnDestroy {
   private readonly savedDraftValue = signal(this.draft());
   /** The form as the booking was read or saved. */
   readonly savedDraft = this.savedDraftValue.asReadonly();
+  /** The spots of the form without those taken away with the bin. */
+  readonly spotsLeft = computed(() => this.draft().spots.filter(({ isRemoved }) => !isRemoved));
   readonly hasUnsavedChanges = computed(
     () => comparableJson(this.draft()) !== comparableJson(this.savedDraft()),
   );
@@ -89,6 +95,13 @@ export class ReservationDetailBehaviour implements OnDestroy {
   /** A part of the page is making its call. */
   readonly isActing = this.isActingValue.asReadonly();
   private acting?: Subscription;
+
+  private readonly entriesValue = signal<readonly LedgerEntry[]>([]);
+  /** The payments of the booking, read with it. */
+  readonly entries = this.entriesValue.asReadonly();
+  private readonly entriesProblemValue = signal<ApiProblem | null>(null);
+  /** Why the payments could not be read again after a change. */
+  readonly entriesProblem = this.entriesProblemValue.asReadonly();
 
   private readonly reloadsValue = signal(0);
   /** Changes when the booking is to be read again. */
@@ -145,9 +158,15 @@ export class ReservationDetailBehaviour implements OnDestroy {
     this.reservationValue.set(reservation);
   }
 
+  showEntries(entries: readonly LedgerEntry[]): void {
+    this.entriesValue.set(entries);
+    this.entriesProblemValue.set(null);
+  }
+
   /** No booking open: its read failed. */
   clear(): void {
     this.reservationValue.set(null);
+    this.showEntries([]);
     this.discardChanges();
   }
 
@@ -164,6 +183,57 @@ export class ReservationDetailBehaviour implements OnDestroy {
       (reservation) => reservation && { ...reservation, lines: changed(reservation.lines) },
     );
     this.addedLines.update(changed);
+  }
+
+  /** A spot more in the form, with no package yet. The booking changes with Salva. */
+  addSpot(spot: Partial<ReservationDetailLine>): void {
+    const line = { ...new ReservationDetailLine(), dayPart: this.draft().dayPart, ...spot };
+    const index = this.lines().length;
+    this.addedLines.update((others) => [...others, line]);
+    this.draft.update((draft) => ({
+      ...draft,
+      spots: [...draft.spots, spotDraftOf(line, index)],
+    }));
+  }
+
+  /**
+   * The spots of the form with days in common with those given: the backend refuses the same spot
+   * twice in a day, even an area with seats left. `exceptLine` is the spot that asks.
+   */
+  spotIdsTakenOn(
+    startsOn: string | null,
+    endsOn: string | null,
+    exceptLine?: number,
+  ): ReadonlySet<string> {
+    return new Set(
+      this.spotsLeft().flatMap(({ line, spotId, from, to }) =>
+        spotId !== null &&
+        line !== exceptLine &&
+        rangesOverlap({ startsOn, endsOn }, { startsOn: from, endsOn: to })
+          ? [spotId]
+          : [],
+      ),
+    );
+  }
+
+  /**
+   * As the backend: a spot goes without a package only with the price list of an agreement, or when it
+   * was read without one, its price agreed in the old management system, and nothing of it changes.
+   */
+  needsPackage(spot: ReservationSpotDraft): boolean {
+    const line = this.lines()[spot.line];
+    if (!line || agreementPriceListOf(line, spot.agreementPartnerId)) {
+      return false;
+    }
+    const draft = this.draft();
+    const saved = this.savedDraft();
+    return (
+      line.id === null ||
+      line.priceListId !== null ||
+      draft.dayPart !== saved.dayPart ||
+      draft.seasonal !== saved.seasonal ||
+      comparableJson(spot) !== comparableJson(saved.spots.at(spot.line))
+    );
   }
 
   /**
@@ -239,6 +309,30 @@ export class ReservationDetailBehaviour implements OnDestroy {
     );
   }
 
+  /** As `run`, for a call that changes the payments too: they are read again before it ends. */
+  runPayment(
+    call: (idReservation: string) => Observable<Reservation>,
+    done: () => void,
+    failed: (problem: ApiProblem) => void,
+  ): void {
+    this.run(
+      (idReservation) =>
+        call(idReservation).pipe(
+          switchMap((reservation) => this.entriesOf(idReservation).pipe(map(() => reservation))),
+        ),
+      done,
+      failed,
+    );
+  }
+
+  readEntriesAgain(): void {
+    this.send(
+      (idReservation) => this.entriesOf(idReservation),
+      () => undefined,
+      () => undefined,
+    );
+  }
+
   /**
    * A call of a part of the page, apart from Salva and never together with another; a booking gone
    * (404) or cancelled meanwhile (409) is read again.
@@ -299,6 +393,17 @@ export class ReservationDetailBehaviour implements OnDestroy {
           failed(problem);
         }
       },
+    );
+  }
+
+  /** The change is already done: when only its payments cannot be read, the page says so in their box. */
+  private entriesOf(idReservation: string): Observable<void> {
+    return this.reservations.paymentEntries(idReservation).pipe(
+      map((entries) => this.showEntries(entries)),
+      catchError((error: unknown) => {
+        this.entriesProblemValue.set(toApiProblem(error));
+        return of(undefined);
+      }),
     );
   }
 

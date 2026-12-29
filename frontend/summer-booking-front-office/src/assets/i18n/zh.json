@@ -167,7 +167,10 @@
       "service_capacity_exceeded": "部分服务或物品超出可用数量。",
       "area_full": "区域 {{label}} 的位置不足。",
       "discount_exhausted": "该折扣码已无可用次数。",
-      "export_too_large": "一次最多只能导出或打印 {max, number, integer} 条预订：请缩小时间范围、搜索或筛选条件后重试。"
+      "export_too_large": "一次最多只能导出或打印 {max, number, integer} 条预订：请缩小时间范围、搜索或筛选条件后重试。",
+      "already_marked_paid": "该预订已标记为已付。",
+      "not_marked_paid": "该预订已不再标记为已付。",
+      "nothing_to_pay": "没有待付金额。"
     },
     "payment": {
       "property_required": "您的账户未关联任何浴场：请使用浴场的账户登录。",
@@ -177,7 +180,10 @@
       "online_unavailable": "在线支付未启用：请先关联 Stripe 账户。",
       "payment_link_over_balance": "金额超过待付金额：{balance, number, currency}。",
       "payment_link_expiry_invalid": "截止日期无效：链接最长有效 {{maxDays}} 天。",
-      "payment_link_without_email": "该预订没有可发送链接的邮箱。"
+      "payment_link_without_email": "该预订没有可发送链接的邮箱。",
+      "entry_not_found": "该付款已不存在。",
+      "entry_not_voidable": "该付款无法删除。",
+      "entry_already_voided": "该付款已被删除。"
     },
     "notification": {
       "property_required": "您的账户未关联任何浴场：请使用浴场的账户登录。",
@@ -872,6 +878,25 @@
           "value": "附加费金额",
           "apply": "添加"
         },
+        "paid_popup": {
+          "title": "标记为已付",
+          "text": "待付 {{amount}}：付款将立即登记，日期为今天。",
+          "cancel": "取消",
+          "confirm": "确认"
+        },
+        "unpaid_popup": {
+          "title": "取消已付",
+          "text": "通过“已付”登记的付款将被删除，该金额将重新变为待付。",
+          "text_receipt": "通过“已付”登记的付款将被删除，该金额将重新变为待付。已开具的收据需另行作废。",
+          "cancel": "取消",
+          "confirm": "确认"
+        },
+        "add_spot_popup": {
+          "spot": "位置",
+          "choose_on_map": "在地图上选择",
+          "add": "添加",
+          "taken": "{{name}} 在所选日期中并非每天都空闲：请选择其他位置。"
+        },
         "repeat_popup": {
           "title": "创建重复预订",
           "text": "选择在所选时间段内要重复预订的星期几",
@@ -978,6 +1003,7 @@
           "delete": "删除位置",
           "dates": "日期",
           "days": "天数：{{count}}",
+          "seats": "座位：{{count}}",
           "seasonal_link": "按季节时段设置不同位置 →",
           "agreements": "协议",
           "no_agreement": "无协议",
@@ -3062,6 +3088,7 @@
     },
     "map_spots_popup": {
       "title": "位置",
+      "seats": "座位",
       "choose": "选择"
     }
   },

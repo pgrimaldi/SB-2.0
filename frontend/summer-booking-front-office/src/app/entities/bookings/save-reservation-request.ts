@@ -15,6 +15,9 @@ export const MAX_RESERVATION_SPOTS = 50;
 export const GUEST_NAME_MAX_LENGTH = 160;
 export const MIN_ADDITIONAL_QUANTITY = 1;
 export const MAX_ADDITIONAL_QUANTITY = 100;
+/** The seats of an area booked together. */
+export const MIN_SEATS = 1;
+export const MAX_SEATS = 500;
 
 export class SaveReservationRequest {
   customer: ReservationCustomerInput | null = null;

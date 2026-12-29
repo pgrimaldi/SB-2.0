@@ -27,6 +27,8 @@ prenotazione con `GET /api/booking/reservations/{id}` e la salva con `PUT /api/b
 | 17 | POST | `/api/catalog/price-lists/spot-package-combobox` | Nuova: i pacchetti per la tendina "Pacchetto" di una postazione, ognuno con le file in cui vale |
 | 18 | POST | `/api/booking/reservations/{id}/price-preview` e `/api/booking/reservations/price-preview` | Nuove: il prezzo esatto che avrebbe la prenotazione con Salva, senza salvare |
 | 19 | Risposta | `/api/booking/reservations/{id}` e le altre rotte che danno un `ReservationDto` | Campo nuovo `lines[].freedDates`: i giorni della postazione già liberi dopo il check-out |
+| 20 | POST | `/api/booking/reservations/{id}/move` e `/api/booking/reservations/{id}/swap` | Un articolo comprato solo per certi giorni resta sui periodi che hanno quei giorni: oggi passa anche agli altri, per tutti i loro giorni, e la prenotazione costa di più |
+| 21 | GET, POST, PUT | `/api/booking/reservations` e `/api/booking/reservations/{id}` | Il consenso marketing del cliente si salva con la prenotazione (`customer.marketingConsent`), e la risposta dice quando non si può ridare (`customer.isMarketingConsentLocked`) |
 
 ## Scelte che l'agente chiede allo sviluppatore
 
@@ -65,6 +67,17 @@ prenotazione con `GET /api/booking/reservations/{id}` e la salva con `PUT /api/b
 - Sezione 19: se leggere i consumi solo quando la prenotazione ha il check-out, per non aggiungere una lettura alle
   altre, o sempre. Conta per le prenotazioni importate: se qualche loro giorno non ha un consumo in
   `booking.resource_consumptions`, `POST …/released-days` lo rifiuta anche senza check-out.
+- Sezione 20: se correggere le prenotazioni già divise con un articolo passato a tutto il periodo. Dalla riga sola non
+  si distinguono da quelle con l'articolo comprato per tutto il soggiorno.
+- Sezione 21:
+  - quale `consent_source` hanno i consensi dati da qui (per esempio `admin`) e cosa scrivere in
+    `consent_notice_version`, la versione dell'informativa accettata;
+  - se il contatto entra anche nella lista "Marketing" dello stabilimento, e se il cambio va nel registro attività;
+  - come salvare insieme prenotazione (Booking) e consenso (Notification): se il salvataggio della prenotazione non
+    riesce, il consenso deve restare com'era;
+  - `MarketingContact` e `MarketingSuppression` hanno solo il costruttore per EF: servono la creazione e le modifiche;
+  - come far valere di nuovo una disiscrizione già annullata: l'indice unico di `marketing_suppressions` su
+    stabilimento, indirizzo e canale conta anche le righe eliminate (`MarketingSuppressionConfiguration.cs:75-77`).
 - I nomi delle classi nuove li sceglie lo sviluppatore. Nomi e tipi dei campi della risposta sono fissi.
 
 L'agente chiede allo sviluppatore anche ogni altra cosa interna al backend che questo documento non fissa.
@@ -164,6 +177,20 @@ L'agente chiede allo sviluppatore anche ogni altra cosa interna al backend che q
   /api/booking/reservations/{id}/released-days` (`Module.Booking/Application/Services/SharingService.cs:137-141`).
   `checkedOutAt` non basta a saperlo: se dopo il check-out si cambia la postazione, il salvataggio rifà la riga e i suoi
   giorni tornano occupati (`ReservationWriter.cs:330` e `:352-354`), mentre `checkedOutAt` resta.
+- **Articoli di certi giorni quando una riga si divide**: "Sposta" di alcuni giorni (`MoveAsync`,
+  `Module.Booking/Application/Services/ReservationService.cs:159-196`) divide la riga in più periodi, ognuno con gli
+  articoli dati da `ReservationRequests.InputOf` (`ReservationRequests.cs:21-23`). `InputOf` tiene di `Dates` solo i
+  giorni del periodo, ma tiene l'articolo anche quando non ne resta nessuno. Una lista di giorni vuota vuol dire "tutto
+  il soggiorno" (`AdditionalInput`, `ReservationDtos.cs:113-114`; `QuoteService.cs:259`;
+  `Module.Booking/Domain/Entities/BookingLineAdditionalItem.cs:48`), quindi l'articolo vale, e si paga, per tutti i
+  giorni di quel periodo. Lo scambio di postazioni divide le righe allo stesso modo (`SwappedSpots`,
+  `ReservationService.cs:317-334`).
+- **Consenso marketing**: la `GET` lo legge (`ReservationCustomerDto`, `ReservationDtos.cs:266-267`), ma nessuna rotta
+  lo scrive. `CustomerInput` (`ReservationDtos.cs:107`) non ha il campo e `IMarketingConsents` sa solo leggere
+  (`Shared/Contracts/Notification/IMarketingConsents.cs:15-22`). La lettura guarda solo `marketing_contacts`
+  (`Module.Notification/Application/Services/MarketingConsents.cs:17-33`) e non `marketing_suppressions`, dove stanno
+  le disiscrizioni. Nel database locale i 7.181 contatti sono tutti `unknown`; 17 hanno un'email fra le 434
+  disiscrizioni importate, tutte con motivo `unsubscribe_link` e senza stabilimento, e la pagina non lo può sapere.
 
 ## 6. Gli articoli aggiuntivi delle righe importate
 
@@ -908,6 +935,130 @@ Una postazione prenotata dal 12 al 18 luglio, con il check-out fatto il 15 e un'
 |---|---|---|
 | `freedDates` | string[] (AAAA-MM-GG) | Mai `null` |
 
+## 20. "Sposta" e scambio: gli articoli comprati solo per certi giorni
+
+### Cosa ci serve
+
+- Quando una riga si divide in più periodi, un articolo con dei giorni precisi (`dates` non vuota) va solo sui periodi
+  che hanno almeno uno di quei giorni, con i soli giorni di quel periodo. Sugli altri periodi l'articolo non c'è.
+- Un articolo per tutto il soggiorno (`dates` vuota) resta su tutti i periodi, come oggi.
+- Vale per il periodo spostato e per quelli che restano sulla postazione di prima, con `POST
+  /api/booking/reservations/{id}/move` e con `POST /api/booking/reservations/{id}/swap`.
+- Gli articoli insieme costano quanto prima dello spostamento, se il loro prezzo al giorno non dipende dalla postazione
+  o dalla durata.
+- Richieste, risposte ed errori delle due rotte restano come oggi.
+- Basta che `InputOf` lasci fuori gli articoli con `Dates` non vuota che nel periodo non hanno nessun giorno. Chi la usa
+  con tutte le date della riga (giorni ceduti, "Dividi conto") non cambia, e "Rinnova prenotazione" passa già solo gli
+  articoli per tutto il soggiorno (`RenewalService.cs:117-121`).
+
+### Esempio
+
+Una prova fatta su DEV con "Sposta": la postazione L2 dal 20 al 24 luglio 2026, un pacchetto da 10 € al giorno e un
+lettino da 15 € al giorno comprato solo per il 21. In tutto 65 €. Si spostano il 23 e il 24 su L3:
+
+```json
+{
+  "lineId": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5b00",
+  "toSpotId": "3f2b8c1d-6a4e-4d7f-9b0c-5e6f7a8b9c03",
+  "from": "2026-07-23",
+  "to": "2026-07-24"
+}
+```
+
+| Riga dopo lo spostamento | Oggi | Come serve |
+|---|---|---|
+| L2, dal 20 al 22 | Lettino con `dates` `["2026-07-21"]`, 15 € | Uguale |
+| L3, dal 23 al 24 | Lettino con `dates` `[]`, 30 € | Nessun articolo, `additionals` `[]` |
+| Totale | 95 € | 65 €, come prima |
+
+Lo scambio usa la stessa funzione, ma è stato controllato solo nel codice.
+
+## 21. `customer.marketingConsent`: il consenso marketing si salva
+
+### Cosa ci serve
+
+- La casella "Marketing" di Informazioni cliente si salva insieme alla prenotazione. `customer` ha `marketingConsent`
+  anche nella **richiesta**, con gli stessi valori della risposta. Vale per tutte le richieste con
+  `SaveReservationRequest` (`POST /api/booking/reservations` e `PUT /api/booking/reservations/{id}`), con il loro stesso
+  permesso, `bookings.write`.
+- Un operatore può ridare il consenso tolto da un operatore, ma non quello tolto dal cliente con il link delle email. Lo
+  dice un campo nuovo della **risposta**, in tutte le rotte che danno un `ReservationDto`:
+
+| Campo di `customer` | Dove | Tipo | Regola |
+|---|---|---|---|
+| `marketingConsent` | Richiesta | string \| null | `granted`, `withdrawn`, `unknown` o `null`; se manca vale `null` |
+| `marketingConsent` | Risposta | string \| null | Come oggi, ma `withdrawn` anche per un cliente con l'email fra le disiscrizioni, pure se non è fra i contatti |
+| `isMarketingConsentLocked` | Risposta | boolean | `true` se il consenso non si può ridare da qui. Mai `null` |
+
+- Le disiscrizioni che contano sono le righe vive di `notification.marketing_suppressions` con quell'email, dello
+  stabilimento o di tutti (`property_id` `null`), per il canale `email` o `all`.
+- `isMarketingConsentLocked` è `true` se almeno una di quelle righe vale per tutti gli stabilimenti o ha un motivo
+  diverso da `manual_request` e `admin`. Negli altri casi è `false`, anche senza cliente fra i contatti e per chi non ha
+  `customers.contacts`, che in `marketingConsent` riceve `null` come oggi.
+
+### Cosa fa il salvataggio
+
+Il valore riguarda il cliente con cui la prenotazione viene salvata, anche quando è appena stato trovato o creato con i
+dati della richiesta:
+
+| Valore ricevuto | Cosa succede |
+|---|---|
+| Lo stesso che il cliente ha già | Niente: data e provenienza restano quelle di prima |
+| `granted` | Il contatto diventa `granted`, con la data di adesso in `consent_at`. Se non c'è si crea, con nome, cellulare e scheda del cliente. Le disiscrizioni dello stabilimento con motivo `manual_request` o `admin` non valgono più |
+| `granted`, ma il consenso è bloccato | Il consenso resta tolto e il resto si salva, senza errore: il cliente può essersi disiscritto mentre la prenotazione era aperta. La risposta ha `withdrawn` e `isMarketingConsentLocked` `true` |
+| `withdrawn` | Il contatto diventa `withdrawn`, con la data di adesso, e la sua email va fra le disiscrizioni dello stabilimento, per il canale `all` e con motivo `manual_request`. Se il cliente non è fra i contatti non succede niente |
+| `unknown` o `null` | Niente: il consenso resta com'era |
+
+- L'email del contatto è quella della scheda cliente; se la scheda non ce l'ha, quella della richiesta. Si salva in
+  minuscolo e senza spazi. Se nello stabilimento c'è già un contatto con quell'email si aggiorna quello.
+- Con `isGeneric` `true` il campo non conta.
+
+### Esempio
+
+`customer` nella richiesta, quando si dà il consenso:
+
+```json
+{
+  "customer": {
+    "customerId": "5e1a7c30-2b4d-4c6e-8f9a-000000000101",
+    "fullName": "Irene Galli",
+    "email": "irene.galli@example.com",
+    "phoneCountryCode": "+39",
+    "phone": "3405550101",
+    "isGeneric": false,
+    "marketingConsent": "granted"
+  }
+}
+```
+
+`customer` nella risposta:
+
+```json
+{
+  "customer": {
+    "id": "5e1a7c30-2b4d-4c6e-8f9a-000000000101",
+    "fullName": "Irene Galli",
+    "email": "irene.galli@example.com",
+    "phoneCountryCode": "+39",
+    "phone": "3405550101",
+    "isBlacklisted": false,
+    "marketingConsent": "granted",
+    "isMarketingConsentLocked": false
+  }
+}
+```
+
+### Errori
+
+400 `validation.failed`, con in `errors`:
+
+| Campo | Codice | Quando |
+|---|---|---|
+| `customer.marketingConsent` | `validation.invalid` | Un valore diverso da quelli della tabella |
+| `customer.email` | `validation.required` | Si dà il consenso a un cliente senza email, né nella scheda né nella richiesta |
+
+Gli altri errori di `POST` e `PUT` restano come oggi.
+
 ## API esistenti usate così come sono
 
 - `GET /api/payment/reservations/{reservationId}/entries` (`Module.Payment/Endpoints/Endpoints.cs:47-50`, permesso
@@ -956,6 +1107,15 @@ Una postazione prenotata dal 12 al 18 luglio, con il check-out fatto il 15 e un'
   /api/booking/reservations/{id}/released-days`. Nel calendario sono spenti i giorni di `releasedDays` e quelli di
   `freedDates` (sezione 19). Finché `freedDates` non c'è, dopo il check-out i giorni si possono scegliere e il popup
   mostra il messaggio di `booking.day_not_releasable`. Con i mock funziona già tutto.
+- "Sposta prenotazione" di ogni postazione chiama `POST /api/booking/reservations/{id}/move` una volta per ogni periodo
+  di giorni di fila e mostra la prenotazione della risposta, con gli articoli e i prezzi che dà il backend. Con la
+  sezione 20 non deve cambiare niente; con i mock gli articoli sono già come nella sezione 20. Lo scambio di postazioni
+  oggi il frontend non lo usa.
+- La casella "Marketing" è spuntata solo con `marketingConsent` `granted`. Oggi si può cambiare ma dopo Salva torna al
+  valore letto. Con la sezione 21 Salva manda `granted` o `withdrawn` quando l'operatore la cambia, altrimenti il valore
+  letto. La casella è spenta con `isMarketingConsentLocked` `true` e finché il campo Email è vuoto.
+- Il cliente di una prenotazione salvata non cambia: i suoi dati sono in sola lettura e Salva manda sempre il suo
+  `customerId`. Un cliente senza `customerId` arriva solo per una prenotazione nuova o senza cliente.
 - "Imposta modelli", nello stesso popup, legge la lista della sezione 11 e usa le altre quattro. Tornando al messaggio
   rilegge la tendina. Senza `catalog.settings` la lista si vede ma matita, cestino, casella e form sono spenti. Finché
   le API non ci sono, il frontend usa i suoi mock e con il backend vero mostra l'errore con Riprova.
@@ -1064,3 +1224,27 @@ Con un token che ha `bookings.read`, `bookings.amounts`, `customers.read` e `cus
 36. Dopo il check-out una `PUT` che allunga A5 di un giorno dà `freedDates` `[]`, e `POST …/released-days` accetta quei
     giorni. Con due postazioni, se ne cambia una sola, `freedDates` si svuota solo per quella.
 37. Dopo `DELETE /api/booking/reservations/{id}/check-in`, che toglie anche il check-out, `freedDates` è `[]`.
+38. Una prenotazione con la postazione L2 dal 20 al 24 luglio, un pacchetto da 10 € al giorno e un lettino da 15 € al
+    giorno con `dates` solo il 21 ha `amounts.total` 65. Dopo `POST /api/booking/reservations/{id}/move` del 23 e del 24
+    su L3 il totale è ancora 65: il lettino c'è solo su L2, con `dates` il 21, e L3 ha `additionals` `[]`.
+39. Nella stessa prenotazione di partenza lo spostamento del solo 21 su L3 lascia il lettino solo su L3, con `dates` il
+    21: le due righe di L2, il 20 e dal 22 al 24, hanno `additionals` `[]` e il totale è 65.
+40. Con `dates` il 21 e il 23 lo spostamento del 23 e del 24 lascia il lettino su L2 con il 21 e su L3 con il 23. Con
+    `dates` vuota il lettino è su tutte e due le righe, sempre con `dates` vuota, come oggi.
+41. `POST /api/booking/reservations/{id}/swap` fra due prenotazioni, per alcuni giorni soli, segue le stesse regole per
+    gli articoli di tutte e due.
+42. `PUT /api/booking/reservations/{id}` con `customer.marketingConsent` `granted`, per un cliente con l'email che non è
+    fra i contatti marketing, risponde 200 con `granted` e `isMarketingConsentLocked` `false`. In
+    `notification.marketing_contacts` c'è un contatto solo, con l'email in minuscolo e `consent_at`. Ripetuto uguale non
+    cambia `consent_at`.
+43. Lo stesso `PUT` con `withdrawn` risponde con `withdrawn` e `isMarketingConsentLocked` `false`, e l'email è fra le
+    disiscrizioni con motivo `manual_request`. Un altro `PUT` con `granted` ridà il consenso e la disiscrizione non vale
+    più.
+44. Per un cliente con l'email fra le disiscrizioni con motivo `unsubscribe_link`, anche senza stabilimento e anche se
+    non è fra i contatti, la `GET` dà `withdrawn` e `isMarketingConsentLocked` `true`. Un `PUT` con `granted` e una nota
+    nuova risponde 200: la nota è salvata e il consenso è ancora tolto.
+45. Un `PUT` con `null`, con `unknown` o senza il campo lascia il consenso com'era; lo stesso con un token senza
+    `customers.contacts`, che nella `GET` riceve `null`.
+46. `granted` per un cliente senza email dà 400 `validation.failed` con `validation.required` su `customer.email`; un
+    altro testo `validation.invalid` su `customer.marketingConsent`. Quando il salvataggio non riesce, per esempio con
+    409 `booking.spot_unavailable`, il consenso resta com'era.

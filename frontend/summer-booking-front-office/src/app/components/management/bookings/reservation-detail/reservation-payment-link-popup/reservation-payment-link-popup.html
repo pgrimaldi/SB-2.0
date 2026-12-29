@@ -11,7 +11,10 @@
       </span>
     </div>
     <div class="reservation__payment__link__popup__fields">
-      <span>{{ key + '.amount' | translate }}</span>
+      <span>
+        {{ key + '.amount' | translate }}
+        <span class="reservation__payment__link__popup__mandatory">*</span>
+      </span>
       <div class="reservation__payment__link__popup__amount">
         <app-filled-number-field
           placeholder="-"
@@ -22,7 +25,10 @@
         />
         <strong>€</strong>
       </div>
-      <span>{{ key + '.valid_until' | translate }}</span>
+      <span>
+        {{ key + '.valid_until' | translate }}
+        <span class="reservation__payment__link__popup__mandatory">*</span>
+      </span>
       <app-filled-date-field
         [minDate]="firstDay()"
         [maxDate]="lastDay()"

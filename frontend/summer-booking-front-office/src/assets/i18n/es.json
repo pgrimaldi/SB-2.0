@@ -167,7 +167,10 @@
       "service_capacity_exceeded": "Algunos servicios o artículos superan la disponibilidad.",
       "area_full": "El área {{label}} no tiene suficientes plazas.",
       "discount_exhausted": "El código de descuento ya no tiene usos disponibles.",
-      "export_too_large": "Se pueden exportar o imprimir como máximo {max, number, integer} reservas a la vez: reduce el periodo, la búsqueda o los filtros y vuelve a intentarlo."
+      "export_too_large": "Se pueden exportar o imprimir como máximo {max, number, integer} reservas a la vez: reduce el periodo, la búsqueda o los filtros y vuelve a intentarlo.",
+      "already_marked_paid": "La reserva ya está marcada como pagada.",
+      "not_marked_paid": "La reserva ya no está marcada como pagada.",
+      "nothing_to_pay": "No queda nada por pagar."
     },
     "payment": {
       "property_required": "Tu cuenta no está vinculada a ningún establecimiento: inicia sesión con una cuenta del establecimiento.",
@@ -177,7 +180,10 @@
       "online_unavailable": "Los pagos online no están activos: conecta primero la cuenta de Stripe.",
       "payment_link_over_balance": "El importe supera lo que queda por pagar: {balance, number, currency}.",
       "payment_link_expiry_invalid": "El vencimiento no es válido: el enlace puede durar como máximo {{maxDays}} días.",
-      "payment_link_without_email": "La reserva no tiene un email al que enviar el enlace."
+      "payment_link_without_email": "La reserva no tiene un email al que enviar el enlace.",
+      "entry_not_found": "El pago ya no existe.",
+      "entry_not_voidable": "Este pago no se puede eliminar.",
+      "entry_already_voided": "El pago ya se ha eliminado."
     },
     "notification": {
       "property_required": "Tu cuenta no está vinculada a ningún establecimiento: inicia sesión con una cuenta del establecimiento.",
@@ -872,6 +878,25 @@
           "value": "Valor del recargo",
           "apply": "Añadir"
         },
+        "paid_popup": {
+          "title": "Marcar como pagada",
+          "text": "Queda por pagar {{amount}}: el pago se registra enseguida, con la fecha de hoy.",
+          "cancel": "Cancelar",
+          "confirm": "Confirmar"
+        },
+        "unpaid_popup": {
+          "title": "Quitar Pagado",
+          "text": "El pago registrado con Pagado se eliminará y el importe volverá a estar pendiente.",
+          "text_receipt": "El pago registrado con Pagado se eliminará y el importe volverá a estar pendiente. El tique ya emitido se anula aparte.",
+          "cancel": "Cancelar",
+          "confirm": "Confirmar"
+        },
+        "add_spot_popup": {
+          "spot": "Puesto",
+          "choose_on_map": "Elegir en el mapa",
+          "add": "Añadir",
+          "taken": "{{name}} no está libre todos los días elegidos: elige otro puesto."
+        },
         "repeat_popup": {
           "title": "Crear una reserva repetida",
           "text": "Selecciona los días de la semana en los que quieres repetir la reserva dentro del período elegido",
@@ -978,6 +1003,7 @@
           "delete": "Eliminar puesto",
           "dates": "Fechas",
           "days": "Días: {{count}}",
+          "seats": "Plazas: {{count}}",
           "seasonal_link": "Configurar puestos distintos por periodo de temporada →",
           "agreements": "Convenios",
           "no_agreement": "Ningún convenio",
@@ -3062,6 +3088,7 @@
     },
     "map_spots_popup": {
       "title": "Puestos",
+      "seats": "Plazas",
       "choose": "Elegir"
     }
   },

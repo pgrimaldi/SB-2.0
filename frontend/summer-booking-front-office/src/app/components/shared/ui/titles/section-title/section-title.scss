@@ -38,6 +38,10 @@
   vertical-align: -0.25rem;
 }
 
+.section__title__mandatory {
+  color: var(--color__layout__error);
+}
+
 // Without an aside the action is an item of the title row of its own.
 .section__title__controls {
   display: contents;

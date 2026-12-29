@@ -1,0 +1,84 @@
+@let key = 'management.bookings.reservation_detail';
+<ng-template #content>
+  <div class="reservation__add__spot__popup">
+    <h2 class="reservation__add__spot__popup__title">{{ key + '.spot.add_spot' | translate }}</h2>
+    <div class="reservation__add__spot__popup__row">
+      <div>
+        <span class="reservation__add__spot__popup__label">
+          {{ key + '.spot.dates' | translate }}
+          <span class="reservation__add__spot__popup__mandatory">*</span>
+        </span>
+        <div class="reservation__add__spot__popup__dates">
+          <app-filled-date-field
+            [minDate]="firstDay()"
+            [maxDate]="lastDay()"
+            [pathIcon]="calendarIcon"
+            [formField]="daysForm.from"
+            [error]="fromError()"
+          />
+          <app-filled-date-field
+            [minDate]="days().from ?? firstDay()"
+            [maxDate]="lastDay()"
+            [pathIcon]="calendarIcon"
+            [formField]="daysForm.to"
+            [error]="toError()"
+          />
+        </div>
+      </div>
+      <div>
+        <span class="reservation__add__spot__popup__label">
+          {{ key + '.add_spot_popup.spot' | translate }}
+          <span class="reservation__add__spot__popup__mandatory">*</span>
+        </span>
+        <app-button
+          class="reservation__add__spot__popup__map"
+          [appearance]="ButtonAppearance.Light"
+          [size]="ButtonSize.Small"
+          [isFullWidth]="true"
+          [pathIcon]="mapIcon"
+          [disabled]="!stay() || isChecking()"
+          (clicked)="isMapOpen.set(true)"
+        >
+          {{ key + '.add_spot_popup.choose_on_map' | translate }}
+        </app-button>
+        @if (spotName(); as name) {
+          <span class="reservation__add__spot__popup__name">
+            <strong dir="auto">{{ name }}</strong>
+            @if (seats(); as count) {
+              <span>{{ key + '.spot.seats' | translate: { count } }}</span>
+            }
+          </span>
+        }
+      </div>
+    </div>
+    @if (takenSpotName(); as name) {
+      <p class="reservation__add__spot__popup__error">
+        {{ key + '.add_spot_popup.taken' | translate: { name } }}
+      </p>
+    } @else if (errorMessage(); as error) {
+      <p class="reservation__add__spot__popup__error">{{ error }}</p>
+    }
+    <app-button
+      class="reservation__add__spot__popup__add"
+      [appearance]="ButtonAppearance.Secondary"
+      [size]="ButtonSize.Small"
+      [pathIcon]="addIcon"
+      [hasIconAfter]="true"
+      [isLoading]="isChecking()"
+      [disabled]="isAddDisabled()"
+      (clicked)="add()"
+    >
+      {{ key + '.add_spot_popup.add' | translate }}
+    </app-button>
+  </div>
+</ng-template>
+<app-map-spots-popup
+  [pathIcon]="pathIcon()"
+  [spotIds]="spotIds()"
+  [isSingleChoice]="true"
+  [stay]="stay()"
+  [takenSpotIds]="takenSpotIds()"
+  [seats]="seats()"
+  [(open)]="isMapOpen"
+  (chosen)="choose($event)"
+/>

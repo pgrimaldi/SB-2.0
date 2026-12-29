@@ -692,7 +692,8 @@ Nessun payload.
 {
   "from": "string (data, AAAA-MM-GG)",
   "to": "string (data, AAAA-MM-GG)",
-  "dayPart": "string (enum DayPart)"
+  "dayPart": "string (enum DayPart)",
+  "excludeReservationId": "string (UUID), facoltativo"
 }
 ```
 
@@ -2152,6 +2153,48 @@ Nessun corpo: l'id della prenotazione va nell'indirizzo.
 Lo stesso corpo di GET `/api/booking/reservations/{id}`.
 
 ### POST `/api/booking/reservations/{id}/check-out`
+
+**Payload JSON**
+
+Nessun corpo: l'id della prenotazione va nell'indirizzo.
+
+**Response JSON**
+
+Lo stesso corpo di GET `/api/booking/reservations/{id}`.
+
+**Payload tabella**
+
+Nessun corpo: l'id della prenotazione va nell'indirizzo.
+
+**Response tabella**
+
+Lo stesso corpo di GET `/api/booking/reservations/{id}`.
+
+### POST `/api/booking/reservations/{id}/mark-paid`
+
+**Payload JSON**
+
+```json
+{
+  "mode": "string (enum PaymentMode: cash, credit_card, bank_transfer, other) | null"
+}
+```
+
+**Response JSON**
+
+Lo stesso corpo di GET `/api/booking/reservations/{id}`.
+
+**Payload tabella**
+
+| Campo | Tipo |
+|---|---|
+| `mode` | string (enum PaymentMode: cash, credit_card, bank_transfer, other) \| null |
+
+**Response tabella**
+
+Lo stesso corpo di GET `/api/booking/reservations/{id}`.
+
+### DELETE `/api/booking/reservations/{id}/mark-paid`
 
 **Payload JSON**
 
