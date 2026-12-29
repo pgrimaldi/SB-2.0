@@ -5771,6 +5771,49 @@ Stato: 200 OK.
 | `rows[].serviceName` | string \| null | `Doccia calda` |
 | `rows[].price` | number (decimale, €) \| null | `3` |
 
+### POST `/api/catalog/services/reservation-standard-service-list`
+
+Dettaglio prenotazione: le schede di Servizi in "Aggiungi" (`CatalogService.reservationStandardServiceList`), lette alla prima apertura e di nuovo se cambia il giorno in cui il servizio si aggiungerebbe (oggi, o il primo giorno della prenotazione). Permesso `catalog.read`. È chiesta al backend in `Dettaglio prenotazione - Frontend requests.md` (sezione 24): oggi risponde solo il mock. Se la chiamata fallisce, al posto delle schede compaiono il messaggio e Riprova.
+
+#### Payload
+
+```json
+{
+  "date": "2027-07-15"
+}
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `date` | string (data, AAAA-MM-GG) | `2027-07-15` |
+
+#### Response
+
+Stato: 200 OK. Un array con tutti i servizi dello stabilimento che non sono né bar né orari, senza paginazione.
+
+```json
+[
+  {
+    "idStandardService": "9b3d5f7a-2c4e-4a6b-8d0f-3e5a7b9c1d01",
+    "serviceName": "Doccia calda",
+    "description": "Acqua calda nelle docce dello stabilimento.",
+    "price": 3,
+    "icon": "Shower",
+    "imageUrl": null
+  }
+]
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `[]` | ReservationStandardServiceItem[] (array di oggetti, anche vuoto) | `[…]` |
+| `[].idStandardService` | string (UUID) | `9b3d5f7a-2c4e-4a6b-8d0f-3e5a7b9c1d01` |
+| `[].serviceName` | string | `Doccia calda` |
+| `[].description` | string \| null | `Acqua calda nelle docce dello stabilimento.` |
+| `[].price` | number (decimale, €; di quel giorno) | `3` |
+| `[].icon` | string \| null | `Shower` |
+| `[].imageUrl` | string (URL) \| null | `null` |
+
 ### POST `/api/catalog/services/create-standard-service`
 
 Servizi: creazione servizio.
@@ -6381,6 +6424,69 @@ Servizi: duplicazione servizi orari.
 Stato: 204 No Content (nessun corpo).
 
 Nessun corpo.
+
+### POST `/api/catalog/services/reservation-hourly-service-list`
+
+Dettaglio prenotazione: le schede di Servizi orari in "Aggiungi" (`CatalogService.reservationHourlyServiceList`), lette alla prima apertura e di nuovo se cambia il giorno in cui il servizio si aggiungerebbe (oggi, o il primo giorno della prenotazione); il popup di un servizio la legge ancora quando si sceglie un altro giorno. Permesso `catalog.read`. È chiesta al backend in `Dettaglio prenotazione - Frontend requests.md` (sezione 25): oggi risponde solo il mock. Se la chiamata fallisce, al posto delle schede, o delle durate nel popup, compaiono il messaggio e Riprova.
+
+#### Payload
+
+```json
+{
+  "date": "2027-07-15"
+}
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `date` | string (data, AAAA-MM-GG) | `2027-07-15` |
+
+#### Response
+
+Stato: 200 OK. Un array con tutti i servizi orari dello stabilimento, senza paginazione.
+
+```json
+[
+  {
+    "idHourlyService": "4c6e8a0b-3d5f-4b7c-9e1a-5f7b9d1e3a02",
+    "serviceName": "Pedalò",
+    "description": "Per quattro persone, con lo scivolo.",
+    "icon": "Sailing",
+    "imageUrl": null,
+    "availabilities": [
+      {
+        "startTime": "09:00:00",
+        "endTime": "12:00:00",
+        "timeSlots": [
+          {
+            "idTimeSlot": "7d9f1b3c-5e6a-4c8d-9f0b-1a2c3e4f5b01",
+            "durationMinutes": 60,
+            "price": 15,
+            "startTimes": ["09:00:00", "10:00:00", "11:00:00"]
+          }
+        ]
+      }
+    ]
+  }
+]
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `[]` | ReservationHourlyServiceItem[] (array di oggetti, anche vuoto) | `[…]` |
+| `[].idHourlyService` | string (UUID) | `4c6e8a0b-3d5f-4b7c-9e1a-5f7b9d1e3a02` |
+| `[].serviceName` | string | `Pedalò` |
+| `[].description` | string \| null | `Per quattro persone, con lo scivolo.` |
+| `[].icon` | string \| null | `Sailing` |
+| `[].imageUrl` | string (URL) \| null | `null` |
+| `[].availabilities[]` | ReservationHourlyAvailability[] (array di oggetti; vuoto se quel giorno il servizio non si può prenotare) | `[…]` |
+| `[].availabilities[].startTime` | string (ora, HH:mm:ss) \| null | `09:00:00` |
+| `[].availabilities[].endTime` | string (ora, HH:mm:ss) \| null | `12:00:00` |
+| `[].availabilities[].timeSlots[]` | ReservationHourlyTimeSlot[] (array di oggetti, almeno uno) | `[…]` |
+| `[].availabilities[].timeSlots[].idTimeSlot` | string (UUID) | `7d9f1b3c-5e6a-4c8d-9f0b-1a2c3e4f5b01` |
+| `[].availabilities[].timeSlots[].durationMinutes` | number (intero) | `60` |
+| `[].availabilities[].timeSlots[].price` | number (decimale, €; di quel giorno) | `15` |
+| `[].availabilities[].timeSlots[].startTimes` | string[] (ora, HH:mm:ss) \| null (null: a qualunque ora fra startTime ed endTime) | `["09:00:00", "10:00:00", "11:00:00"]` |
 
 ### POST `/api/catalog/services/create-hourly-service`
 

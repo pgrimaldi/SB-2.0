@@ -4,6 +4,8 @@ import { TestBed } from '@angular/core/testing';
 import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { ReservationBarServiceItem } from '../../../entities/bookings/reservation-bar-service-item';
+import { ReservationHourlyServiceItem } from '../../../entities/bookings/reservation-hourly-service-item';
+import { ReservationStandardServiceItem } from '../../../entities/bookings/reservation-standard-service-item';
 import { BarServiceCategory } from '../../../entities/enums/bar-service-category';
 import { BarServiceIcon } from '../../../entities/enums/bar-service-icon';
 import { HttpMethod } from '../../../entities/enums/http-method';
@@ -327,6 +329,67 @@ describe('CatalogService', () => {
     expect(call.request.body).toEqual({ date: '2026-07-14' });
     call.flush([{ ...service, vatRate: 10, variants: [{ ...service.variants[0], id: 'v1' }] }]);
     expect(services).toEqual([service]);
+    controller.verify();
+  });
+
+  it('should ask for the services to add to a booking with what they cost on a day, only their fields', () => {
+    const { catalog, controller } = setup();
+    const service: ReservationStandardServiceItem = {
+      idStandardService: 's1',
+      serviceName: 'Doccia calda',
+      description: null,
+      price: 1,
+      icon: StandardServiceIcon.Shower,
+      imageUrl: null,
+    };
+    let services: ReservationStandardServiceItem[] | undefined;
+
+    catalog
+      .reservationStandardServiceList('2026-07-14T00:00:00.000Z')
+      .subscribe((answer) => (services = answer));
+
+    const call = controller.expectOne({
+      method: HttpMethod.Post,
+      url: `${environment.apiBaseUrl}/catalog/services/reservation-standard-service-list`,
+    });
+    expect(call.request.body).toEqual({ date: '2026-07-14' });
+    call.flush([{ ...service, vatRate: 10 }]);
+    expect(services).toEqual([service]);
+    controller.verify();
+  });
+
+  it('should read the hourly services to add to a booking with the hours of the day, without the seconds', () => {
+    const { catalog, controller } = setup();
+    const service = (seconds = ''): ReservationHourlyServiceItem => ({
+      idHourlyService: 'h1',
+      serviceName: 'Pedalò',
+      description: null,
+      icon: StandardServiceIcon.Sailing,
+      imageUrl: null,
+      availabilities: [
+        {
+          startTime: `09:00${seconds}`,
+          endTime: null,
+          timeSlots: [
+            { idTimeSlot: 't1', durationMinutes: 60, price: 5, startTimes: [`09:00${seconds}`] },
+            { idTimeSlot: 't2', durationMinutes: 30, price: 3, startTimes: null },
+          ],
+        },
+      ],
+    });
+    let services: ReservationHourlyServiceItem[] | undefined;
+
+    catalog
+      .reservationHourlyServiceList('2026-07-14T00:00:00.000Z')
+      .subscribe((answer) => (services = answer));
+
+    const call = controller.expectOne({
+      method: HttpMethod.Post,
+      url: `${environment.apiBaseUrl}/catalog/services/reservation-hourly-service-list`,
+    });
+    expect(call.request.body).toEqual({ date: '2026-07-14' });
+    call.flush([{ ...service(':00'), vatRate: 10 }]);
+    expect(services).toEqual([service()]);
     controller.verify();
   });
 

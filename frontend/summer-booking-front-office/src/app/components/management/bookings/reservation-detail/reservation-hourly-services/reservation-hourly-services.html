@@ -1,0 +1,24 @@
+<app-reservation-service-list
+  [list]="services"
+  [emptyText]="'management.bookings.reservation_detail.add.no_hourly_services' | translate"
+>
+  <div class="reservation__hourly__services__cards">
+    @for (card of cards(); track card.service.idHourlyService) {
+      <app-reservation-service-card
+        [service]="card"
+        [iconPath]="iconPath"
+        [isStartingPrice]="card.price !== null"
+        [isAdded]="addedIds().has(card.service.idHourlyService)"
+        [disabled]="disabled()"
+        (added)="choose(card.service)"
+      />
+    }
+  </div>
+</app-reservation-service-list>
+<app-reservation-hourly-popup
+  [pathIcon]="closeIcon"
+  [service]="chosenService()"
+  [day]="day()"
+  [(open)]="isPopupOpen"
+  (confirmed)="added.emit($event)"
+/>

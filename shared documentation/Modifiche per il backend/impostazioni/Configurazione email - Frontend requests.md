@@ -132,7 +132,7 @@ Sono tutte API nuove.
   destinatari; niente log di protocollo della libreria SMTP e niente eccezioni con gli indirizzi.
 - **Registro**: classe `AuditActionCodes.Notification` (`Module` `notification`, `Targets.EmailSettings`
   `email_settings`), con la sua voce in `All` scritta come `new(codice, AuditCategory.Operator, Notification.Module)`:
-  l'helper `Operator(...)` mette il modulo `identity` (`Shared/Contracts/Audit/AuditActionCodes.cs:494`). Serve il testo
+  l'helper `Operator(...)` mette il modulo `identity` (`Shared/Contracts/Audit/AuditActionCodes.cs:496`). Serve il testo
   `Action_…` nei 7 `AuditExport*.resx`. La voce si scrive con `IAuditTrail` dopo il salvataggio, con `TargetId` uguale
   allo stabilimento (la tabella non ha un `public_id`). Una voce per salvataggio riuscito che cambia qualcosa, nessuna
   dopo un errore, nessuna per la prova. È un codice nuovo del registro: il frontend lo aggiungerà alle azioni del Log.

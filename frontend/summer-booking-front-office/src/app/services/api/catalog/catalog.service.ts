@@ -3,6 +3,10 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { ReservationBarServiceItem } from '../../../entities/bookings/reservation-bar-service-item';
+import { ReservationHourlyAvailability } from '../../../entities/bookings/reservation-hourly-availability';
+import { ReservationHourlyServiceItem } from '../../../entities/bookings/reservation-hourly-service-item';
+import { ReservationHourlyTimeSlot } from '../../../entities/bookings/reservation-hourly-time-slot';
+import { ReservationStandardServiceItem } from '../../../entities/bookings/reservation-standard-service-item';
 import { VatOptions } from '../../../entities/shared/vat-options';
 import { Country } from '../../../entities/shared/country';
 import { Page, PageRequest } from '../../../entities/pagination/page';
@@ -66,7 +70,7 @@ import { TableServiceTableGroup } from '../../../entities/settings/services/tabl
 import { TableServiceTimeSlot } from '../../../entities/settings/services/table-service-time-slot';
 import { TableServiceUpdateAvailabilityBookingsRequest } from '../../../entities/settings/services/table-service-update-availability-bookings-request';
 import { TableServiceUpdateGeneralRequest } from '../../../entities/settings/services/table-service-update-general-request';
-import { dayOf } from '../booking/booking-days';
+import { dayOf, timeOf } from '../booking/booking-days';
 import { onlyFieldsOf } from '../only-fields-of';
 import { ifMatch, versionOf } from '../versions/version-headers';
 
@@ -228,6 +232,32 @@ export class CatalogService {
           })),
         ),
       );
+
+  /** The services, neither bar nor hourly, to add to a booking, all of them, with what they cost on `day`. */
+  readonly reservationStandardServiceList = (
+    day: string,
+  ): Observable<ReservationStandardServiceItem[]> =>
+    this.httpClient
+      .post<ReservationStandardServiceItem[]>(
+        `${this.endpoint}/services/reservation-standard-service-list`,
+        { date: dayOf(day) },
+      )
+      .pipe(
+        map((services) =>
+          services.map((service) => onlyFieldsOf(ReservationStandardServiceItem, service)),
+        ),
+      );
+
+  /** The hourly services to add to a booking, all of them, with their hours and prices of `day`. */
+  readonly reservationHourlyServiceList = (
+    day: string,
+  ): Observable<ReservationHourlyServiceItem[]> =>
+    this.httpClient
+      .post<ReservationHourlyServiceItem[]>(
+        `${this.endpoint}/services/reservation-hourly-service-list`,
+        { date: dayOf(day) },
+      )
+      .pipe(map((services) => services.map(reservationHourlyServiceOf)));
 
   /** The Info Generali tab of a bar service, for the edit panel. */
   readonly barServiceGeneralInfo = (
@@ -792,6 +822,23 @@ export class CatalogService {
 }
 
 /** A text made only of spaces is not a text. */
+function reservationHourlyServiceOf(
+  service: ReservationHourlyServiceItem,
+): ReservationHourlyServiceItem {
+  return {
+    ...onlyFieldsOf(ReservationHourlyServiceItem, service),
+    availabilities: service.availabilities.map((availability) => ({
+      ...onlyFieldsOf(ReservationHourlyAvailability, availability),
+      startTime: timeOf(availability.startTime),
+      endTime: timeOf(availability.endTime),
+      timeSlots: availability.timeSlots.map((timeSlot) => ({
+        ...onlyFieldsOf(ReservationHourlyTimeSlot, timeSlot),
+        startTimes: timeSlot.startTimes?.flatMap((time) => timeOf(time) ?? []) ?? null,
+      })),
+    })),
+  };
+}
+
 function translationFields(translation: ServiceTranslation): ServiceTranslation {
   return {
     ...onlyFieldsOf(ServiceTranslation, translation),

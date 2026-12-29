@@ -9,6 +9,7 @@ import {
   output,
 } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
+import { durationText, minutesOf } from '../../../../behaviours/dates/times';
 import {
   DATE_FORMATS,
   DateLanguageBehaviour,
@@ -56,12 +57,6 @@ interface BookingPanelRow {
   slot: string | null;
   /** An article added to the package, in plain text under it. */
   isExtra: boolean;
-}
-
-/** Minutes between two times of the same day (`14:00`, `15:30`). */
-function minutesBetween(start: string, end: string): number {
-  const minutesOf = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
-  return minutesOf(end) - minutesOf(start);
 }
 
 /**
@@ -169,7 +164,7 @@ export class BookingPanel {
       date: dayOf(service.date),
       slot:
         service.slotStart && service.slotEnd
-          ? `${this.durationOf(service.slotStart, service.slotEnd, locale)} - ${service.slotStart} / ${service.slotEnd}`
+          ? `${durationText(minutesOf(service.slotEnd) - minutesOf(service.slotStart), locale)} - ${service.slotStart} / ${service.slotEnd}`
           : null,
       isExtra: false,
     });
@@ -209,25 +204,10 @@ export class BookingPanel {
     };
   });
 
-  /** As `1h` or `1h 30min`, in the language of the app. */
   protected openBooking(): void {
     const idReservation = this.reservation()?.id;
     if (idReservation) {
       this.openReservation.emit(idReservation);
     }
-  }
-
-  private durationOf(start: string, end: string, locale: string): string {
-    const minutes = minutesBetween(start, end);
-    const unit = (value: number, name: string) =>
-      new Intl.NumberFormat(locale, { style: 'unit', unit: name, unitDisplay: 'narrow' }).format(
-        value,
-      );
-    return [
-      minutes >= 60 ? unit(Math.floor(minutes / 60), 'hour') : null,
-      minutes % 60 ? unit(minutes % 60, 'minute') : null,
-    ]
-      .filter(Boolean)
-      .join(' ');
   }
 }

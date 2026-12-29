@@ -1,0 +1,5 @@
+@use '../reservation-box' as box;
+
+.reservation__standard__services__cards {
+  @include box.service-cards;
+}

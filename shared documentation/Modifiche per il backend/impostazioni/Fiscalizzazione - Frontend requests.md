@@ -90,7 +90,7 @@ Sono tutte API nuove.
 - **Registro**: classi `AuditActionCodes.FiscalPrint` (`Module` `fiscalprint`, `Targets.Printer` `printer`) e
   `AuditActionCodes.Fiskaly` (`Module` `fiskaly`, `Targets.Account` `account`), con le loro voci in `All` scritte come
   `new(codice, AuditCategory.Operator, <Classe>.Module)`: l'helper `Operator(...)` mette il modulo `identity`
-  (`Shared/Contracts/Audit/AuditActionCodes.cs:494`), e una voce con un modulo non previsto da `SourceModule`
+  (`Shared/Contracts/Audit/AuditActionCodes.cs:496`), e una voce con un modulo non previsto da `SourceModule`
   (`Module.Audit/Domain/Enums/SourceModule.cs`: `fiscalprint`, non `fiscal_print`) si scarta
   (`Module.Audit/Application/Services/AuditEntryRecordedHandler.cs:30-35`). Servono i testi `Action_…` nei 7
   `AuditExport*.resx`. Le voci si scrivono con `IAuditTrail` dopo il salvataggio, come `ReservationPayments`, con

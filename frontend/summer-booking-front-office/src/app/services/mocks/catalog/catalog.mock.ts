@@ -1,5 +1,6 @@
 import { HttpEvent, HttpRequest, HttpResponse } from '@angular/common/http';
 import { Observable, delay, of } from 'rxjs';
+import { minutesOf, timeAfter } from '../../../behaviours/dates/times';
 import { isUploadable } from '../../../behaviours/files/uploadable-file';
 import {
   isEmailAddress,
@@ -7,6 +8,9 @@ import {
   withWebScheme,
 } from '../../../components/shared/forms/validators';
 import { ReservationBarServiceItem } from '../../../entities/bookings/reservation-bar-service-item';
+import { ReservationHourlyServiceItem } from '../../../entities/bookings/reservation-hourly-service-item';
+import { ReservationHourlyTimeSlot } from '../../../entities/bookings/reservation-hourly-time-slot';
+import { ReservationStandardServiceItem } from '../../../entities/bookings/reservation-standard-service-item';
 import { ComboboxItem } from '../../../entities/combobox/combobox-item';
 import { BarServiceCategory } from '../../../entities/enums/bar-service-category';
 import { BarServiceIcon } from '../../../entities/enums/bar-service-icon';
@@ -24,6 +28,7 @@ import {
 import { BathhouseDocument } from '../../../entities/enums/bathhouse-document';
 import { BathhouseServiceGroup } from '../../../entities/enums/bathhouse-service-group';
 import { PetPolicy } from '../../../entities/enums/pet-policy';
+import { ReservationServiceKind } from '../../../entities/enums/reservation-service-kind';
 import {
   BathhouseMedia,
   MAX_BATHHOUSE_PDF_MEGABYTES,
@@ -57,11 +62,15 @@ import {
   MAX_CUSTOM_TIME_SLOT_MINUTES,
   ServiceAvailabilityOption,
 } from '../../../entities/settings/services/service-availability-option';
-import { MAX_SERVICE_BOOKING_QUANTITY } from '../../../entities/settings/services/service-booking-option';
+import {
+  MAX_SERVICE_BOOKING_QUANTITY,
+  ServiceBookingOption,
+} from '../../../entities/settings/services/service-booking-option';
 import { ServicePeriodAvailability } from '../../../entities/settings/services/service-period-availability';
 import { ServicePeriodPrice } from '../../../entities/settings/services/service-period-price';
 import { MAX_SERVICE_PRICE } from '../../../entities/settings/services/service-price';
 import { ServiceTranslation } from '../../../entities/settings/services/service-translation';
+import { ServiceVariant } from '../../../entities/settings/services/service-variant';
 import { StandardServiceAddItemRequest } from '../../../entities/settings/services/standard-service-add-item-request';
 import { StandardServiceItem } from '../../../entities/settings/services/standard-service-item';
 import { StandardServiceSelectedBookingOptions } from '../../../entities/settings/services/standard-service-selected-booking-options';
@@ -1697,31 +1706,188 @@ export const barServiceListMock = (request: HttpRequest<unknown>): Observable<Ht
     category: Object.values(BarServiceCategory),
   });
 
-/** A bar service as a booking has it, in the language given; `null` when it is gone. */
-export function barServiceToBook(
-  idBarService: string | null,
+/** The description, in the language given, and the image of a service of any kind, or its icon. */
+function shownDetailsOf<Icon>(
+  idService: string | null,
+  { translations, icon }: { translations: readonly ServiceTranslation[]; icon: Icon | null },
   language: string,
-): (ReservationBarServiceItem & Pick<BarServiceAddItemRequest, 'bookingOptions'>) | null {
-  const row = BAR_SERVICES.find((service) => service.idBarService === idBarService);
-  if (!row) {
-    return null;
-  }
-  const { translations, icon, variants, bookingOptions } = detailsOf(row);
+): { description: string | null; icon: Icon | null; imageUrl: string | null } {
   const translation =
     translations.find((other) => other.language === language) ??
     translations.find((other) => other.language === Language.It);
-  const imageUrl = SERVICE_IMAGES.get(row.idBarService ?? '') ?? null;
+  const imageUrl = SERVICE_IMAGES.get(idService ?? '') ?? null;
+  return {
+    description: translation?.description ?? null,
+    icon: imageUrl ? null : icon,
+    imageUrl,
+  };
+}
+
+function reservationBarServiceOf(row: BarServiceRow, language: string): ReservationBarServiceItem {
+  const details = detailsOf(row);
   return {
     idBarService: row.idBarService,
     serviceName: shownName(BAR_SERVICE_TABLE, row, language),
-    description: translation?.description ?? null,
     category: row.category,
     price: row.price,
-    icon: imageUrl ? null : icon,
-    imageUrl,
-    variants,
-    bookingOptions,
+    ...shownDetailsOf(row.idBarService, details, language),
+    variants: details.variants,
   };
+}
+
+function reservationStandardServiceOf(
+  row: StandardServiceRow,
+  language: string,
+): ReservationStandardServiceItem {
+  return {
+    idStandardService: row.idStandardService,
+    serviceName: shownName(STANDARD_SERVICE_TABLE, row, language),
+    price: row.price,
+    ...shownDetailsOf(row.idStandardService, standardDetailsOf(row), language),
+  };
+}
+
+/** The hourly service of `row` with what of it can be booked on `date`. */
+function reservationHourlyServiceOf(
+  row: HourlyServiceRow,
+  date: string,
+  language: string,
+): ReservationHourlyServiceItem {
+  const details = hourlyDetailsOf(row);
+  return {
+    idHourlyService: row.idHourlyService,
+    serviceName: shownName(HOURLY_SERVICE_TABLE, row, language),
+    ...shownDetailsOf(row.idHourlyService, details, language),
+    availabilities: hourlyAvailabilitiesOn(details, date)
+      .map((option) => ({
+        startTime: withSeconds(option.startTime),
+        endTime: withSeconds(option.endTime),
+        timeSlots: timeSlotsToBook(option, details.price).map(
+          ({ idTimeSlot, durationMinutes, price }): ReservationHourlyTimeSlot => ({
+            idTimeSlot,
+            durationMinutes,
+            price,
+            startTimes: startTimesOf(option, durationMinutes),
+          }),
+        ),
+      }))
+      .filter(({ timeSlots }) => timeSlots.length),
+  };
+}
+
+/** Those of the booking option that covers the day, otherwise those of the Prezzi tab, of any period. */
+function hourlyAvailabilitiesOn(
+  details: HourlyServiceAddItemRequest,
+  date: string,
+): ServiceAvailabilityOption[] {
+  const option = details.bookingOptions.find(
+    ({ dateFrom, dateTo, availabilityOptions }) =>
+      availabilityOptions.length > 0 &&
+      (!dateFrom || dateFrom.slice(0, 10) <= date) &&
+      (!dateTo || date <= dateTo.slice(0, 10)),
+  );
+  const weekday = new Date(date).getUTCDay() || 7;
+  return (option?.availabilityOptions ?? priceAvailabilitiesOf(details)).filter(
+    ({ daysOfWeek }) => !daysOfWeek.length || daysOfWeek.includes(weekday),
+  );
+}
+
+export interface TimeSlotToBook {
+  idTimeSlot: string;
+  durationMinutes: number;
+  price: number | null;
+  maxQuantity: number | null;
+}
+
+/** The time slots on of an availability, the shortest first; without a price, that of the service. */
+function timeSlotsToBook(
+  option: ServiceAvailabilityOption,
+  servicePrice: number | null,
+): TimeSlotToBook[] {
+  return timeSlotsOf(option)
+    .flatMap(({ idTimeSlot, timeSlot, durationMinutes }) => {
+      const isCustom = timeSlot === CUSTOM_TIME_SLOT;
+      const read = option.timeSlotPrices.find((other) => other.idTimeSlot === idTimeSlot);
+      const isOn = isCustom ? option.isCustomTimeSlotEnabled : read?.isEnabled;
+      const price = (isCustom ? option.customTimeSlotPrice : read?.price) ?? servicePrice;
+      return isOn
+        ? { idTimeSlot, durationMinutes, price, maxQuantity: option.maxBookingPerTimeSlotQuantity }
+        : [];
+    })
+    .sort((one, other) => one.durationMinutes - other.durationMinutes);
+}
+
+/** One after the other, as the fixed time slots want. */
+function startTimesOf(
+  { hasFixedTimeSlots, startTime, endTime }: ServiceAvailabilityOption,
+  durationMinutes: number,
+): string[] | null {
+  if (!hasFixedTimeSlots || !startTime) {
+    return null;
+  }
+  const quantity = Math.floor(
+    (minutesOf(endTime ?? '23:59') - minutesOf(startTime)) / durationMinutes,
+  );
+  return Array.from(
+    { length: quantity },
+    (_, index) => `${timeAfter(startTime, index * durationMinutes)}:00`,
+  );
+}
+
+function withSeconds(time: string | null): string | null {
+  return time && `${time}:00`;
+}
+
+export interface ServiceToBook {
+  kind: ReservationServiceKind;
+  serviceName: string | null;
+  price: number | null;
+  variants: readonly ServiceVariant[];
+  bookingOptions: readonly ServiceBookingOption[];
+  timeSlots: readonly TimeSlotToBook[];
+}
+
+/** A service of any kind as a booking has it, in the language given; `null` when it is gone. */
+export function serviceToBook(idService: string | null, language: string): ServiceToBook | null {
+  const bar = BAR_SERVICES.find(({ idBarService }) => idBarService === idService);
+  if (bar) {
+    const { variants, bookingOptions } = detailsOf(bar);
+    return {
+      kind: ReservationServiceKind.Bar,
+      serviceName: shownName(BAR_SERVICE_TABLE, bar, language),
+      price: bar.price,
+      variants,
+      bookingOptions,
+      timeSlots: [],
+    };
+  }
+  const hourly = HOURLY_SERVICES.find(({ idHourlyService }) => idHourlyService === idService);
+  if (hourly) {
+    const details = hourlyDetailsOf(hourly);
+    return {
+      kind: ReservationServiceKind.Hourly,
+      serviceName: shownName(HOURLY_SERVICE_TABLE, hourly, language),
+      price: details.price,
+      variants: [],
+      bookingOptions: details.bookingOptions,
+      timeSlots: availabilitiesOf(details).flatMap((option) =>
+        timeSlotsToBook(option, details.price),
+      ),
+    };
+  }
+  const standard = STANDARD_SERVICES.find(
+    ({ idStandardService }) => idStandardService === idService,
+  );
+  return standard
+    ? {
+        kind: ReservationServiceKind.Normal,
+        serviceName: shownName(STANDARD_SERVICE_TABLE, standard, language),
+        price: standard.price,
+        variants: [],
+        bookingOptions: standardDetailsOf(standard).bookingOptions,
+        timeSlots: [],
+      }
+    : null;
 }
 
 /**
@@ -1735,9 +1901,42 @@ export const reservationBarServiceListMock = (
     return unauthorized(request);
   }
   const body = BAR_SERVICES.filter(({ propertyId }) => propertyId === DEMO_PROPERTY.id)
-    .map(({ idBarService }) => barServiceToBook(idBarService, languageOf(request)))
-    .filter((service) => service !== null)
-    .map((service) => onlyFieldsOf(ReservationBarServiceItem, service))
+    .map((row) => reservationBarServiceOf(row, languageOf(request)))
+    .sort((one, other) => naturalOrder(one.serviceName, other.serviceName));
+  return of(new HttpResponse({ status: 200, url: request.url, body })).pipe(delay(400));
+};
+
+/**
+ * `POST /api/catalog/services/reservation-standard-service-list` (`{ date }`), requested: every service
+ * neither bar nor hourly of the property by name, for the page of a booking; 401 without a valid access
+ * token.
+ */
+export const reservationStandardServiceListMock = (
+  request: HttpRequest<unknown>,
+): Observable<HttpEvent<unknown>> => {
+  if (!isAuthorized(request)) {
+    return unauthorized(request);
+  }
+  const body = STANDARD_SERVICES.filter(({ propertyId }) => propertyId === DEMO_PROPERTY.id)
+    .map((row) => reservationStandardServiceOf(row, languageOf(request)))
+    .sort((one, other) => naturalOrder(one.serviceName, other.serviceName));
+  return of(new HttpResponse({ status: 200, url: request.url, body })).pipe(delay(400));
+};
+
+/**
+ * `POST /api/catalog/services/reservation-hourly-service-list` (`{ date }`), requested: every hourly
+ * service of the property by name, with its hours and prices of the day, for the page of a booking; 401
+ * without a valid access token.
+ */
+export const reservationHourlyServiceListMock = (
+  request: HttpRequest<unknown>,
+): Observable<HttpEvent<unknown>> => {
+  if (!isAuthorized(request)) {
+    return unauthorized(request);
+  }
+  const { date } = request.body as { date: string };
+  const body = HOURLY_SERVICES.filter(({ propertyId }) => propertyId === DEMO_PROPERTY.id)
+    .map((row) => reservationHourlyServiceOf(row, date, languageOf(request)))
     .sort((one, other) => naturalOrder(one.serviceName, other.serviceName));
   return of(new HttpResponse({ status: 200, url: request.url, body })).pipe(delay(400));
 };
@@ -2096,6 +2295,7 @@ const STANDARD_SERVICES: StandardServiceRow[] = (
     ['01', 'Doccia calda', 3],
     ['02', 'Cassetta di Sicurezza', 3],
     ['03', 'Parcheggio', 3],
+    ['04', 'Ingresso piscina', 10],
   ] as const
 ).map(([suffix, serviceName, price]) => ({
   propertyId: 1,
@@ -2681,8 +2881,8 @@ function priceAvailabilitiesOf(values: CreateHourlyServiceBody): ServiceAvailabi
 }
 
 /**
- * The data of the add panel of an hourly service, by id: those created with the panel and Sup; the
- * other example rows get theirs at the first read (see `hourlyDetailsOf`).
+ * The data of the add panel of an hourly service, by id: those created with the panel, Sup and Pedalò;
+ * the other example rows get theirs at the first read (see `hourlyDetailsOf`).
  */
 const HOURLY_SERVICE_DETAILS = new Map<string, HourlyServiceAddItemRequest>([
   [
@@ -2720,6 +2920,27 @@ const HOURLY_SERVICE_DETAILS = new Map<string, HourlyServiceAddItemRequest>([
           availabilityOptions: [exampleAvailability(2)],
         }),
       ],
+    }),
+  ],
+  [
+    '4c6e8a0b-3d5f-4b7c-9e1a-5f7b9d1e3a02',
+    Object.assign(new HourlyServiceAddItemRequest(), {
+      translations: [
+        {
+          language: Language.It,
+          serviceName: 'Pedalò',
+          description: 'Per quattro persone, con lo scivolo.',
+        },
+        {
+          language: Language.En,
+          serviceName: 'Pedal boat',
+          description: 'For four people, with a slide.',
+        },
+      ],
+      icon: StandardServiceIcon.Sailing,
+      price: 15,
+      vatRate: 22,
+      availabilityOptions: [{ ...exampleAvailability(), hasFixedTimeSlots: true }],
     }),
   ],
 ]);

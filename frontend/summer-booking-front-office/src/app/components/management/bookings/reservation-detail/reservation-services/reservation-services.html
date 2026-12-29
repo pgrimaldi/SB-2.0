@@ -9,7 +9,6 @@
           [appearance]="chosen() === item.kind ? ButtonAppearance.Primary : ButtonAppearance.Light"
           [size]="ButtonSize.Small"
           [isFullWidth]="true"
-          [disabled]="!item.isReady"
           (clicked)="toggle(item.kind)"
         >
           {{ key + '.' + item.text | translate }}
@@ -17,45 +16,34 @@
       }
     </div>
   </div>
-  @if (chosen() === ReservationServiceKind.Bar) {
-    @if (areServicesFixed()) {
-      <p class="reservation__services__text">{{ key + '.fixed' | translate }}</p>
-    }
-    @if (barServices.loadError(); as error) {
-      <p class="reservation__services__text reservation__services__error">{{ error }}</p>
-      <app-button [size]="ButtonSize.Small" (clicked)="barServices.retry()">
-        {{ 'table.load_error.retry' | translate }}
-      </app-button>
-    } @else if (!barServices.isRead()) {
-      <app-spinner class="reservation__services__spinner" [diameter]="24" />
-    } @else {
-      @for (group of categories(); track group.category) {
-        <div class="reservation__services__group">
-          @if (group.category; as category) {
-            <h3 class="reservation__services__category">
-              {{ 'management.settings.services.bar_services.categories.' + category | translate }}
-            </h3>
-          }
-          <div class="reservation__services__cards">
-            @for (service of group.services; track service.idBarService) {
-              <app-reservation-service-card
-                [service]="service"
-                [isAdded]="addedIds().has(service.idBarService)"
-                [disabled]="!canAdd()"
-                (added)="add(service)"
-              />
-            }
-          </div>
-        </div>
-      } @empty {
-        <p class="reservation__services__text">{{ key + '.no_bar_services' | translate }}</p>
-      }
-    }
+  @if (chosen() && areServicesFixed()) {
+    <p class="reservation__services__text">{{ key + '.fixed' | translate }}</p>
+  }
+  @if (opened().includes(ReservationServiceKind.Bar)) {
+    <app-reservation-bar-services
+      [hidden]="chosen() !== ReservationServiceKind.Bar"
+      [day]="day()"
+      [addedIds]="addedIds()"
+      [disabled]="!canAdd()"
+      (added)="add($event)"
+    />
+  }
+  @if (opened().includes(ReservationServiceKind.Normal)) {
+    <app-reservation-standard-services
+      [hidden]="chosen() !== ReservationServiceKind.Normal"
+      [day]="day()"
+      [addedIds]="addedIds()"
+      [disabled]="!canAdd()"
+      (added)="add($event)"
+    />
+  }
+  @if (opened().includes(ReservationServiceKind.Hourly)) {
+    <app-reservation-hourly-services
+      [hidden]="chosen() !== ReservationServiceKind.Hourly"
+      [day]="day()"
+      [addedIds]="addedIds()"
+      [disabled]="!canAdd()"
+      (added)="add($event)"
+    />
   }
 </section>
-<app-reservation-variants-popup
-  [pathIcon]="closeIcon"
-  [service]="variantsService()"
-  [(open)]="areVariantsOpen"
-  (confirmed)="addToBooking(variantsService()!, $event)"
-/>

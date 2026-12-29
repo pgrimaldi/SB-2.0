@@ -15,6 +15,13 @@
   line-height: 1.25rem;
 }
 
+// The cards of the services: three in a row, less where one would be too narrow for its two buttons.
+@mixin service-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(13rem, 100%), 1fr));
+  gap: 0.75rem;
+}
+
 // A small icon button without a background (edit, delete).
 @mixin small-icon-button {
   --icon-button-background: transparent;

@@ -1,0 +1,11 @@
+@use '../reservation-box' as box;
+
+.reservation__bar__services__category {
+  @include box.label;
+
+  margin: 0 0 0.5rem;
+}
+
+.reservation__bar__services__cards {
+  @include box.service-cards;
+}

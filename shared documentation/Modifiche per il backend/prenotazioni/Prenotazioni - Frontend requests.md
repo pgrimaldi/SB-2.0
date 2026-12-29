@@ -7,7 +7,8 @@ risposta, regole ed errori attesi.
 La pagina è `/bookings/reservations`, la prima della sezione Prenotazioni del gestionale, visibile con il permesso
 `bookings.list`. È una tabella: per ogni prenotazione dello stabilimento cognome e nome del cliente, primo e ultimo
 giorno, stato del pagamento, postazioni, totale e importo da incassare; sopra la tabella il periodo, il bottone Filtri
-(un popup con tendine), la ricerca e i bottoni Esporta e Stampa; su ogni riga il cestino.
+(un popup con tendine), la ricerca, "Vai al cestino" e i bottoni Esporta e Stampa; su ogni riga il cestino, "Rinnova
+prenotazione" e la freccia "Apri prenotazione".
 
 ## Riepilogo
 

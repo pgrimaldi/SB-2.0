@@ -122,8 +122,8 @@ Regole per i testi tradotti, le 7 lingue, l'arabo da destra a sinistra, le chiav
 ## Numeri con i decimali nei campi
 
 - `app-filled-number-field` scrive il separatore dei decimali come le tabelle (`7,5` in italiano, `7.5` in inglese): il
-  locale gli arriva da `NUMBER_LOCALE` (`components/shared/ui/data/number-locale.ts`), che in `app.config.ts` è quello di
-  `DateLanguageBehaviour`.
+  locale gli arriva da `NUMBER_LOCALE` (`components/shared/ui/data/number-locale.ts`), che in `app.config.ts` è quello
+  di `DateLanguageBehaviour`.
 - Mentre si scrive valgono sia la virgola sia il punto, in ogni lingua; al backend va sempre il numero.
 
 ## Stesso layout in tutte le lingue

@@ -150,8 +150,8 @@ Rotta `/bookings/reservations`, prima pagina della sezione Prenotazioni (vedi "S
     cambia mai lo sconto scelto.
   - "Genera voucher" è spenta senza `payments.refund`, come "Annulla le transazioni": il voucher è al posto del rimborso
     e il backend vuole lo stesso permesso (403 `booking.voucher_forbidden`).
-  - Conferma resta spento finché non c'è una percentuale valida o uno sconto scelto; a ogni apertura le caselle
-    ripartono vuote.
+  - Con "Genera voucher" spuntata Conferma resta spento finché non c'è una percentuale valida o uno sconto scelto; negli
+    altri casi è acceso. A ogni apertura le caselle ripartono vuote.
   - La tendina (`discount-combobox`) ha solo gli sconti che un cliente può ancora usare: con un codice, attivi, non
     scaduti e con utilizzi rimasti. I voucher dati con una cancellazione oggi ci sono ancora: toglierli è chiesto al
     backend (sezione 5 del documento delle richieste). Se nel frattempo lo sconto scelto non si può più usare il popup

@@ -5,7 +5,7 @@ vuole il frontend. Il documento è pensato per chi le implementa (anche un agent
 risposta, regole ed esempi.
 
 La pagina mostra e modifica una prenotazione intera: cliente, postazioni con date, convenzioni, pacchetti e articoli
-aggiuntivi, servizi, note, riepilogo degli importi, movimenti, scontrini emessi, ingressi, allegati. Si apre con la
+aggiuntivi, servizi, note, riepilogo degli importi, movimenti, scontrini emessi, ingressi. Si apre con la
 freccia "Apri prenotazione" di ogni riga della tabella Prenotazioni (`/bookings/reservations`) e dalla Mappa. Legge la
 prenotazione con `GET /api/booking/reservations/{id}` e la salva con `PUT /api/booking/reservations/{id}`.
 
@@ -1533,7 +1533,8 @@ prenota solo il sabato e la domenica.
 
 Gli orari hanno il formato di `slotStart` e `startTime` della prenotazione. Con gli orari fissi e senza `startTime`
 nelle Impostazioni `startTimes` è `null`, perché il salvataggio non ha un'ora da cui contare; senza `endTime` l'ultima
-ora di inizio è quella che finisce entro la mezzanotte.
+ora di inizio è quella che finisce prima di mezzanotte: una fascia che finisce alle 00:00 non si salva, perché il
+database vuole la fine dopo l'inizio (`BookingServiceTimeSlotConfiguration.cs:14`).
 
 ### Errori
 
@@ -1549,14 +1550,15 @@ ora di inizio è quella che finisce entro la mezzanotte.
 - `GET /api/payment/reservations/{reservationId}/entries` (`Module.Payment/Endpoints/Endpoints.cs:47-50`, permesso
   `bookings.amounts`): i movimenti del riquadro "Movimenti", con importo, tipo e metodo di pagamento.
 - `GET /api/booking/reservations/{id}/attachments` (`Module.Booking/Endpoints/Endpoints.cs:387-389`, permesso
-  `bookings.read`): i file di "Allega file".
+  `bookings.read`): i file di "Allega file". Oggi il bottone è spento e la pagina non la chiama ancora.
 - `POST /api/catalog/quotes` (`Module.Catalog/Endpoints/QuoteEndpoints.cs:15`, permesso `catalog.read`): il prezzo
   stimato nel Riepilogo prima di Salva, finché non c'è la rotta della sezione 18.
 
 ## Cosa fa il frontend
 
 - La pagina c'è (`/bookings/reservations/{id}`, aperta dalla tabella Prenotazioni e dalla Mappa). A ogni apertura
-  legge `GET /api/booking/reservations/{id}` e `GET /api/payment/reservations/{reservationId}/entries`; Salva chiama
+  legge `GET /api/booking/reservations/{id}` e, con `bookings.amounts`,
+  `GET /api/payment/reservations/{reservationId}/entries`; Salva chiama
   `PUT /api/booking/reservations/{id}` con tutta la prenotazione letta e le modifiche dell'utente.
 - La tendina "Pacchetto" ha tutti i pacchetti di `package-combobox`, più quello letto (`lines[].priceListId`, con il
   nome `packageName`) se non c'è. Se il gestore ne sceglie uno che non vale per la postazione, sotto i bottoni compare
@@ -1566,8 +1568,8 @@ ora di inizio è quella che finisce entro la mezzanotte.
   Quando il preventivo non basta a sapere il prezzo che farebbe Salva, mostra "Il prezzo si vede dopo Salva". Quando c'è
   la rotta della sezione 18 chiama quella al posto del preventivo, anche per una prenotazione nuova, e mostra sempre il
   prezzo.
-- Con `priceListId` `null` e senza una scelta Salva rimanda `null`: se la postazione non cambia si salva, altrimenti
-  sotto i bottoni compare il messaggio di `booking.package_required`, con il nome della postazione.
+- Con `priceListId` `null` e senza una scelta Salva rimanda `null` se la postazione non cambia. Se cambia, il pacchetto
+  è obbligatorio: l'errore compare sotto la tendina "Pacchetto" e Salva è spento finché non se ne sceglie uno.
 - Con il listino di una convenzione (`agreementPriceListId`) il pacchetto è quello della convenzione e si vede in sola
   lettura.
 - Gli articoli aggiuntivi si vedono tutti, con nome, quantità e giorni. La quantità si cambia solo per quelli con
@@ -1575,13 +1577,16 @@ ora di inizio è quella che finisce entro la mezzanotte.
   frontend non deve cambiare altro.
 - "Servizi bar" di "Aggiungi" legge la lista della sezione 22 quando si apre, con il giorno di oggi o il primo della
   prenotazione. I servizi scelti compaiono nel Riepilogo, dove si cambiano quantità e giorno, e si salvano con Salva: la
-  `PUT` manda in `services` tutti i servizi della prenotazione, `null` se non cambiano. Uno rimasto com'era va con
-  `lineId` e il suo prezzo in `manualPrice`. Con 409 `booking.service_capacity_exceeded` la pagina mostra i limiti
-  superati e, se il gestore conferma, ripete la `PUT` con `confirmCapacity` `true`. Finché la lista non c'è, il frontend
-  usa i suoi mock e con il backend vero mostra l'errore con Riprova.
-- "Servizi" e "Servizi orari" di "Aggiungi" oggi sono spenti. Faranno lo stesso con le liste delle sezioni 24 e 25. Un
-  servizio orario si aggiunge scegliendo durata e ora di inizio, che la `PUT` manda in `timeSlotId` e `startTime`; se il
-  gestore ne cambia il giorno, il frontend rilegge la lista di quel giorno.
+  `PUT` manda in `services` tutti i servizi della prenotazione, `null` se non cambiano (in una prenotazione di soli
+  servizi li manda sempre). Uno rimasto com'era va con `lineId` e il suo prezzo in `manualPrice`. Con 409
+  `booking.service_capacity_exceeded` la pagina mostra i limiti superati e, se il gestore conferma, ripete la `PUT` con
+  `confirmCapacity` `true`. Finché la lista non c'è, il frontend usa i suoi mock e con il backend vero mostra l'errore
+  con Riprova.
+- "Servizi" di "Aggiungi" fa lo stesso con la lista della sezione 24.
+- "Servizi orari" di "Aggiungi" fa lo stesso con la lista della sezione 25. Il gestore sceglie giorno, durata e una o
+  più ore di inizio: ognuna è una riga, che la `PUT` manda con `timeSlotId` e `startTime`. Se sceglie un altro giorno
+  della prenotazione, il frontend legge la lista di quel giorno. Nel Riepilogo di un servizio orario si cambia solo la
+  quantità.
 - Se la prenotazione ha un servizio con `serviceId` `null`, orario con `timeSlotId` `null` o con `kind`
   `automatic_price`, oggi la pagina non fa aggiungere né cambiare i servizi e manda `services` `null`, perché qualcuno
   andrebbe perso. Succede anche con un prezzo automatico vero, che non si distingue da un servizio eliminato. Con la
@@ -1778,7 +1783,8 @@ Con un token che ha `bookings.read`, `bookings.amounts`, `customers.read` e `cus
 55. Con i tre servizi orari dell'esempio, `POST /api/catalog/services/reservation-hourly-service-list` con un lunedì dà
     la risposta della sezione 25; con un sabato anche "Sup" ha una disponibilità. Una durata spenta non c'è, e una
     durata attiva senza prezzo ha il prezzo del servizio. `POST /api/catalog/quotes` con `timeSlotId` e lo stesso giorno
-    dà gli stessi prezzi.
+    dà gli stessi prezzi. Con una disponibilità a orari fissi dalle 09:00 e senza orario di fine, l'ultima ora della
+    durata di 60 minuti è le 22:00.
 56. Con un servizio orario che ha i prezzi per periodo attivi, la lista dà gli orari, le durate e i prezzi del periodo
     del giorno. Con un'opzione di prenotazione che copre il giorno e ha una disponibilità sua, dà solo quella; con una
     senza disponibilità e con gli orari del gestionale dalle 10 alle 16, dà quelle della tab Prezzi dalle 10 alle 16.

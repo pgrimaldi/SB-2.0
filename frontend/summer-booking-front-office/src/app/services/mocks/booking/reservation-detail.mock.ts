@@ -56,6 +56,7 @@ import { ReservationStatus } from '../../../entities/enums/reservation-status';
 import { ResaleOfferState } from '../../../entities/enums/resale-offer-state';
 import { ServiceLimitRule } from '../../../entities/enums/service-limit-rule';
 import { ApiErrorCode } from '../../../entities/errors/api-error-codes';
+import { Language } from '../../../entities/shared/language';
 import { ApiSpotConflict, MAX_SPOT_CONFLICTS } from '../../../entities/errors/api-problem';
 import { SplitReservationRequest } from '../../../entities/bookings/split-reservation-request';
 import { SpotHistoryItem } from '../../../entities/bookings/spot-history-item';
@@ -66,6 +67,7 @@ import { CreatePaymentLinkRequest } from '../../../entities/payment/create-payme
 import { LedgerEntry } from '../../../entities/payment/ledger-entry';
 import { DEFAULT_PAGE_SIZE } from '../../../entities/pagination/page';
 import { utcDayStart } from '../../../behaviours/dates/date-periods';
+import { timeAfter } from '../../../behaviours/dates/times';
 import { ifMatchOf } from '../../api/versions/version-headers';
 import { isAuthorized, unauthorized } from '../auth/auth.mock';
 import {
@@ -79,7 +81,7 @@ import {
   trashedBookings,
   typologyOf,
 } from '../database/database.mock';
-import { barServiceToBook } from '../catalog/catalog.mock';
+import { serviceToBook } from '../catalog/catalog.mock';
 import { mapSpotIdNamed, mapSpotOf } from '../catalog/map.mock';
 import { SECTORS } from '../catalog/sectors-data.mock';
 import { packageIdNamed, packageToBook } from '../catalog/price-lists.mock';
@@ -108,6 +110,9 @@ const HOUR = 3_600_000;
 const PACKAGE_NAME = 'Ombrellone e 2 lettini';
 const COFFEE = '8a2c4e6f-1b3d-4f5a-9c7e-2d4f6a8b0c01';
 const CROISSANT = '8a2c4e6f-1b3d-4f5a-9c7e-2d4f6a8b0c02';
+const HOT_SHOWER = '9b3d5f7a-2c4e-4a6b-8d0f-3e5a7b9c1d01';
+const PEDAL_BOAT = '4c6e8a0b-3d5f-4b7c-9e1a-5f7b9d1e3a02';
+const POOL_ENTRANCE = '9b3d5f7a-2c4e-4a6b-8d0f-3e5a7b9c1d04';
 /** The second one comes from the old management system and is not in the price list. */
 const EXTRAS = [
   { priceListId: idOf('4d', 3), name: 'Sdraio' },
@@ -230,24 +235,26 @@ function servicesOf(index: number, firstDay: number): ReservationDetailService[]
     date: dayOf(firstDay),
     amount,
   });
+  const shower = (quantity: number): ReservationDetailService => ({
+    ...service(0, ReservationServiceKind.Normal, 'Doccia calda', quantity, quantity),
+    serviceId: HOT_SHOWER,
+  });
   return [
     [
       { ...service(0, ReservationServiceKind.Bar, 'Caffè', 1, 1.1), serviceId: COFFEE },
       { ...service(1, ReservationServiceKind.Bar, 'Croissant', 1, 1.8), serviceId: CROISSANT },
     ],
     index % 7 === 1
-      ? [
-          service(0, ReservationServiceKind.Normal, 'Doccia calda', 1, 1),
-          service(1, ReservationServiceKind.AutomaticPrice, 'Coperto', 1, 1),
-        ]
-      : [service(0, ReservationServiceKind.Normal, 'Doccia calda', 2, 2)],
+      ? [shower(1), service(1, ReservationServiceKind.AutomaticPrice, 'Coperto', 1, 1)]
+      : [shower(2)],
     [
       {
         ...service(0, ReservationServiceKind.Hourly, 'Pedalò', 1, 15),
+        serviceId: PEDAL_BOAT,
         slotStart: '14:00:00',
         slotEnd: '15:00:00',
         // Those from the old management system have no duration.
-        timeSlotId: index % 7 === 0 ? null : idOf('60', 0),
+        timeSlotId: index % 7 === 0 ? null : timeSlotOf(PEDAL_BOAT, 60),
       },
     ],
   ][index % 3];
@@ -366,7 +373,7 @@ function reservationOf(row: ReservationRow): Reservation {
           // Some of those from the old management system have no service of the settings.
           ...(index % 7 === 3
             ? { serviceId: null, kind: ReservationServiceKind.AutomaticPrice }
-            : { serviceId: idOf('5f', 9), kind: ReservationServiceKind.Normal }),
+            : { serviceId: POOL_ENTRANCE, kind: ReservationServiceKind.Normal }),
           name: 'Ingresso piscina',
           quantity: 1,
           date: dayOf(firstDay),
@@ -773,22 +780,32 @@ function unpaidDaysOf(releasedDays: readonly ReleasedDay[]): number {
   return releasedDays.filter(({ excludesFromPrice }) => excludesFromPrice).length;
 }
 
+/** The time slot of an hourly service that lasts so many minutes. */
+function timeSlotOf(idService: string, minutes: number): string | null {
+  const timeSlots = serviceToBook(idService, Language.It)?.timeSlots;
+  return timeSlots?.find(({ durationMinutes }) => durationMinutes === minutes)?.idTimeSlot ?? null;
+}
+
 /**
- * A line for each service, in the order asked, at the price of the settings; the bar services alone
- * have one here. The code of the error when a service or its variant is gone.
+ * A line for each service, in the order asked, at the price of the settings. The code of the error when
+ * a variant or a duration is gone.
  */
 function serviceLinesOf(
   services: readonly (QuoteServiceRequest | ReservationServiceInput)[],
   language: string,
 ): QuoteLine[] | ApiErrorCode {
   const lines: QuoteLine[] = [];
-  for (const { serviceId, variant, quantity } of services) {
-    const service = barServiceToBook(serviceId, language);
+  for (const { serviceId, variant, quantity, timeSlotId } of services) {
+    const service = serviceToBook(serviceId, language);
     const chosen = service?.variants.find(({ variantName }) => variantName === variant);
     if (service && variant && !chosen) {
       return ApiErrorCode.PricingVariantNotFound;
     }
-    const unitPrice = (service?.price ?? 0) + (chosen?.price ?? 0);
+    const timeSlot = service?.timeSlots.find(({ idTimeSlot }) => idTimeSlot === timeSlotId);
+    if (service && timeSlotId && !timeSlot) {
+      return ApiErrorCode.PricingTimeSlotNotFound;
+    }
+    const unitPrice = (timeSlot?.price ?? service?.price ?? 0) + (chosen?.price ?? 0);
     lines.push({
       kind: QuoteLineKind.Service,
       refId: serviceId,
@@ -801,7 +818,7 @@ function serviceLinesOf(
   return lines;
 }
 
-/** The limits of the bar services that the booking goes past, each service by day. */
+/** The limits of the services that the booking goes past, each service by day. */
 function serviceLimitsOf(
   services: readonly ReservationServiceInput[],
   language: string,
@@ -810,8 +827,8 @@ function serviceLimitsOf(
     services.map(({ serviceId, date }) => [`${serviceId} ${date}`, { serviceId, date }]),
   );
   return [...days.values()].flatMap(({ serviceId, date }): MockServiceLimit[] => {
-    const service = barServiceToBook(serviceId, language);
-    if (!service?.bookingOptions.length) {
+    const service = serviceToBook(serviceId, language);
+    if (!service) {
       return [];
     }
     const day = date ?? '';
@@ -827,6 +844,18 @@ function serviceLimitsOf(
       limit,
       requested,
     });
+    const sameDay = services.filter(
+      (other) => other.serviceId === serviceId && other.date === date,
+    );
+    const slotLimits = sameDay.flatMap(({ timeSlotId, quantity }) => {
+      const slot = service.timeSlots.find(({ idTimeSlot }) => idTimeSlot === timeSlotId);
+      return slot && slot.maxQuantity !== null && (quantity ?? 0) > slot.maxQuantity
+        ? [limitOf(ServiceLimitRule.MaxPerSlot, slot.maxQuantity, quantity)]
+        : [];
+    });
+    if (!service.bookingOptions.length) {
+      return slotLimits;
+    }
     const option = service.bookingOptions.find(
       ({ dateFrom, dateTo }) =>
         (!dateFrom || dateFrom.slice(0, 10) <= day) && (!dateTo || day <= dateTo.slice(0, 10)),
@@ -834,13 +863,11 @@ function serviceLimitsOf(
     if (!option) {
       return [limitOf(ServiceLimitRule.NotAvailable)];
     }
-    const requested = services
-      .filter((other) => other.serviceId === serviceId && other.date === date)
-      .reduce((sum, { quantity }) => sum + (quantity ?? 0), 0);
+    const requested = sameDay.reduce((sum, { quantity }) => sum + (quantity ?? 0), 0);
     const max = option.maxItemPerBookingQuantity;
     return max !== null && requested > max
-      ? [limitOf(ServiceLimitRule.MaxItems, max, requested)]
-      : [];
+      ? [limitOf(ServiceLimitRule.MaxItems, max, requested), ...slotLimits]
+      : slotLimits;
   });
 }
 
@@ -856,15 +883,26 @@ function savedServicesOf(
   const lines = serviceLinesOf(services, language);
   return services.map((service, index): ReservationDetailService => {
     const read = current.services.find(({ id }) => id === service.lineId);
+    const booked = serviceToBook(service.serviceId, language);
+    const minutes = booked?.timeSlots.find(
+      ({ idTimeSlot }) => idTimeSlot === service.timeSlotId,
+    )?.durationMinutes;
     const line = Array.isArray(lines) ? lines[index] : null;
     return {
-      ...(read ?? { ...new ReservationDetailService(), kind: ReservationServiceKind.Bar }),
+      ...(read ?? {
+        ...new ReservationDetailService(),
+        kind: booked?.kind ?? null,
+      }),
       id: idOf('5d', (current.version ?? 0) + 1, index),
       serviceId: service.serviceId,
       name: line?.description || (read?.name ?? null),
       variant: service.variant,
       quantity: service.quantity,
       date: service.date,
+      timeSlotId: service.timeSlotId,
+      ...(service.startTime && minutes
+        ? { slotStart: service.startTime, slotEnd: `${timeAfter(service.startTime, minutes)}:00` }
+        : {}),
       amount: service.manualPrice ?? line?.amount ?? 0,
     };
   });

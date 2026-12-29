@@ -43,6 +43,8 @@ import {
   barServiceGeneralInfoMock,
   barServiceListMock,
   reservationBarServiceListMock,
+  reservationHourlyServiceListMock,
+  reservationStandardServiceListMock,
   barServicePricesMock,
   createBarServiceMock,
   updateBarServiceBookingMock,
@@ -962,6 +964,20 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
     request.url === `${environment.apiBaseUrl}/catalog/services/reservation-bar-service-list`
   ) {
     return reservationBarServiceListMock(request);
+  }
+
+  if (
+    request.method === HttpMethod.Post &&
+    request.url === `${environment.apiBaseUrl}/catalog/services/reservation-standard-service-list`
+  ) {
+    return reservationStandardServiceListMock(request);
+  }
+
+  if (
+    request.method === HttpMethod.Post &&
+    request.url === `${environment.apiBaseUrl}/catalog/services/reservation-hourly-service-list`
+  ) {
+    return reservationHourlyServiceListMock(request);
   }
 
   if (

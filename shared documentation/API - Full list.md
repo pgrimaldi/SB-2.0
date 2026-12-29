@@ -716,6 +716,7 @@ Nessun payload.
 | `from` | string (data, AAAA-MM-GG) |
 | `to` | string (data, AAAA-MM-GG) |
 | `dayPart` | string (enum DayPart) |
+| `excludeReservationId` | string (UUID), facoltativo |
 
 **Response tabella**
 
@@ -2254,6 +2255,141 @@ Lo stesso corpo di GET `/api/booking/reservations/{id}`.
 | Campo | Tipo |
 |---|---|
 | `lineId` | string (UUID) |
+
+**Response tabella**
+
+Lo stesso corpo di GET `/api/booking/reservations/{id}`.
+
+### POST `/api/booking/reservations/repeat-plan`
+
+**Payload JSON**
+
+```json
+{
+  "spotId": "string (UUID)",
+  "from": "string (data, AAAA-MM-GG)",
+  "to": "string (data, AAAA-MM-GG)",
+  "weekdays": ["number (intero, da 1 lunedì a 7 domenica)"],
+  "dayPart": "string (enum DayPart)",
+  "excludeReservationId": "string (UUID) | null"
+}
+```
+
+**Response JSON**
+
+```json
+{
+  "spotId": "string (UUID)",
+  "blocks": [
+    {
+      "from": "string (data, AAAA-MM-GG)",
+      "to": "string (data, AAAA-MM-GG)",
+      "busyDays": ["string (data, AAAA-MM-GG)"]
+    }
+  ]
+}
+```
+
+**Payload tabella**
+
+| Campo | Tipo |
+|---|---|
+| `spotId` | string (UUID) |
+| `from` | string (data, AAAA-MM-GG) |
+| `to` | string (data, AAAA-MM-GG) |
+| `weekdays[]` | number[] (interi, da 1 lunedì a 7 domenica) |
+| `dayPart` | string (enum DayPart) |
+| `excludeReservationId` | string (UUID) \| null |
+
+**Response tabella**
+
+| Campo | Tipo |
+|---|---|
+| `spotId` | string (UUID) |
+| `blocks[]` | RepeatBlock[] (array di oggetti) |
+| `blocks[].from` | string (data, AAAA-MM-GG) |
+| `blocks[].to` | string (data, AAAA-MM-GG) |
+| `blocks[].busyDays[]` | string[] (date, AAAA-MM-GG) |
+
+### POST `/api/booking/reservations/{id}/move`
+
+**Payload JSON**
+
+```json
+{
+  "lineId": "string (UUID)",
+  "toSpotId": "string (UUID)",
+  "from": "string (data, AAAA-MM-GG)",
+  "to": "string (data, AAAA-MM-GG)"
+}
+```
+
+**Response JSON**
+
+Lo stesso corpo di GET `/api/booking/reservations/{id}`.
+
+**Payload tabella**
+
+| Campo | Tipo |
+|---|---|
+| `lineId` | string (UUID) |
+| `toSpotId` | string (UUID) |
+| `from` | string (data, AAAA-MM-GG) |
+| `to` | string (data, AAAA-MM-GG) |
+
+**Response tabella**
+
+Lo stesso corpo di GET `/api/booking/reservations/{id}`.
+
+### POST `/api/booking/reservations/{id}/released-days`
+
+**Payload JSON**
+
+```json
+{
+  "kind": "string (enum ReleaseKind: sharing, absence)",
+  "lineId": "string (UUID)",
+  "dates": ["string (data, AAAA-MM-GG)"],
+  "recalculatePrice": "boolean"
+}
+```
+
+**Response JSON**
+
+Lo stesso corpo di GET `/api/booking/reservations/{id}`.
+
+**Payload tabella**
+
+| Campo | Tipo |
+|---|---|
+| `kind` | string (enum ReleaseKind: sharing, absence) |
+| `lineId` | string (UUID) |
+| `dates[]` | string[] (date, AAAA-MM-GG) |
+| `recalculatePrice` | boolean |
+
+**Response tabella**
+
+Lo stesso corpo di GET `/api/booking/reservations/{id}`.
+
+### POST `/api/booking/reservations/{id}/released-days/withdraw`
+
+**Payload JSON**
+
+```json
+{
+  "offerIds": ["string (UUID)"]
+}
+```
+
+**Response JSON**
+
+Lo stesso corpo di GET `/api/booking/reservations/{id}`.
+
+**Payload tabella**
+
+| Campo | Tipo |
+|---|---|
+| `offerIds[]` | string[] (UUID) |
 
 **Response tabella**
 
@@ -7245,6 +7381,110 @@ Nessun payload.
 | `[].variants[]` | ServiceVariant[] (array di oggetti) |
 | `[].variants[].variantName` | string |
 | `[].variants[].price` | number (decimale, €) |
+
+### POST `/api/catalog/services/reservation-standard-service-list`
+
+**Payload JSON**
+
+```json
+{
+  "date": "string (data, AAAA-MM-GG)"
+}
+```
+
+**Response JSON**
+
+```json
+[
+  {
+    "idStandardService": "string (UUID)",
+    "serviceName": "string",
+    "description": "string | null",
+    "price": "number (decimale, €)",
+    "icon": "string | null",
+    "imageUrl": "string (URL) | null"
+  }
+]
+```
+
+**Payload tabella**
+
+| Campo | Tipo |
+|---|---|
+| `date` | string (data, AAAA-MM-GG) |
+
+**Response tabella**
+
+| Campo | Tipo |
+|---|---|
+| `[].idStandardService` | string (UUID) |
+| `[].serviceName` | string |
+| `[].description` | string \| null |
+| `[].price` | number (decimale, €) |
+| `[].icon` | string \| null |
+| `[].imageUrl` | string (URL) \| null |
+
+### POST `/api/catalog/services/reservation-hourly-service-list`
+
+**Payload JSON**
+
+```json
+{
+  "date": "string (data, AAAA-MM-GG)"
+}
+```
+
+**Response JSON**
+
+```json
+[
+  {
+    "idHourlyService": "string (UUID)",
+    "serviceName": "string",
+    "description": "string | null",
+    "icon": "string | null",
+    "imageUrl": "string (URL) | null",
+    "availabilities": [
+      {
+        "startTime": "string (ora, HH:mm:ss) | null",
+        "endTime": "string (ora, HH:mm:ss) | null",
+        "timeSlots": [
+          {
+            "idTimeSlot": "string (UUID)",
+            "durationMinutes": "number (intero)",
+            "price": "number (decimale, €)",
+            "startTimes": "string[] (ora, HH:mm:ss) | null"
+          }
+        ]
+      }
+    ]
+  }
+]
+```
+
+**Payload tabella**
+
+| Campo | Tipo |
+|---|---|
+| `date` | string (data, AAAA-MM-GG) |
+
+**Response tabella**
+
+| Campo | Tipo |
+|---|---|
+| `[].idHourlyService` | string (UUID) |
+| `[].serviceName` | string |
+| `[].description` | string \| null |
+| `[].icon` | string \| null |
+| `[].imageUrl` | string (URL) \| null |
+| `[].availabilities[]` | ReservationHourlyAvailability[] (array di oggetti) |
+| `[].availabilities[].startTime` | string (ora, HH:mm:ss) \| null |
+| `[].availabilities[].endTime` | string (ora, HH:mm:ss) \| null |
+| `[].availabilities[].timeSlots[]` | ReservationHourlyTimeSlot[] (array di oggetti) |
+| `[].availabilities[].timeSlots[].idTimeSlot` | string (UUID) |
+| `[].availabilities[].timeSlots[].durationMinutes` | number (intero) |
+| `[].availabilities[].timeSlots[].price` | number (decimale, €) |
+| `[].availabilities[].timeSlots[].startTimes` | string[] (ora, HH:mm:ss) \| null |
 
 ### POST `/api/catalog/services/create-bar-service`
 

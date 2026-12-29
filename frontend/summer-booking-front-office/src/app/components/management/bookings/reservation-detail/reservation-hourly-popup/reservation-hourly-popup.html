@@ -1,0 +1,100 @@
+@let key = 'management.bookings.reservation_detail';
+<ng-template #content>
+  <div class="reservation__hourly__popup">
+    <h2 class="reservation__hourly__popup__title">
+      <bdi>{{ service()?.serviceName }}</bdi>
+    </h2>
+    <app-filled-date-field
+      [label]="key + '.hourly_popup.day' | translate"
+      [pathIcon]="calendarIcon"
+      [minDate]="stay().from"
+      [maxDate]="stay().to"
+      [disabled]="isLoading()"
+      [value]="chosenDay()"
+      (valueChange)="chooseDay($event)"
+    />
+    <h3 class="reservation__hourly__popup__subtitle">
+      {{ key + '.hourly_popup.time_slots' | translate }}
+    </h3>
+    <app-reservation-service-list
+      class="reservation__hourly__popup__durations"
+      [list]="durations"
+      [emptyText]="key + '.hourly_popup.not_bookable' | translate"
+    >
+      @for (duration of durationRows(); track duration.id) {
+        <div>
+          <div class="reservation__hourly__popup__duration">
+            <app-checkbox
+              [checked]="!!duration.starts"
+              (checkedChange)="chooseDuration(duration.id, $event)"
+            >
+              {{ duration.text }}
+            </app-checkbox>
+            <span>{{ duration.price }}</span>
+          </div>
+          @if (duration.starts; as starts) {
+            @if (duration.times; as times) {
+              <div class="reservation__hourly__popup__times">
+                @for (time of times; track time.start) {
+                  <app-button
+                    [appearance]="
+                      starts.includes(time.start)
+                        ? ButtonAppearance.Primary
+                        : ButtonAppearance.Light
+                    "
+                    [size]="ButtonSize.Small"
+                    [isFullWidth]="true"
+                    (clicked)="toggleTime(duration.id, time.start)"
+                  >
+                    {{ time.start }} - {{ time.end }}
+                  </app-button>
+                }
+              </div>
+            } @else {
+              <div class="reservation__hourly__popup__start">
+                <app-filled-time-field
+                  class="reservation__hourly__popup__start__time"
+                  [label]="key + '.hourly_popup.start_time' | translate"
+                  [value]="starts[0] ?? null"
+                  [error]="
+                    duration.isOutside
+                      ? (key + '.hourly_popup.start_range' | translate: duration.range)
+                      : null
+                  "
+                  (valueChange)="writeStart(duration.id, $event)"
+                />
+                @if (!duration.isOutside) {
+                  <span>
+                    {{ key + '.hourly_popup.start_range' | translate: duration.range }}
+                    @if (duration.end; as time) {
+                      <br />
+                      {{ key + '.hourly_popup.until' | translate: { time } }}
+                    }
+                  </span>
+                }
+              </div>
+            }
+          }
+        </div>
+      }
+    </app-reservation-service-list>
+    <div class="reservation__hourly__popup__actions">
+      <app-quantity-stepper
+        [min]="1"
+        [max]="maxQuantity"
+        [disabled]="isLoading()"
+        [pathIcon]="quantityIcons"
+        [texts]="key + '.quantity' | translate"
+        [(value)]="quantity"
+      />
+      <app-button
+        class="reservation__hourly__popup__confirm"
+        [isFullWidth]="true"
+        [disabled]="!canConfirm()"
+        (clicked)="confirm()"
+      >
+        {{ key + '.hourly_popup.confirm' | translate }}
+      </app-button>
+    </div>
+  </div>
+</ng-template>

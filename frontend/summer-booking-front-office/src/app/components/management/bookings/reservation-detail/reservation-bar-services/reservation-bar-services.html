@@ -1,0 +1,32 @@
+<app-reservation-service-list
+  [list]="services"
+  [emptyText]="'management.bookings.reservation_detail.add.no_bar_services' | translate"
+>
+  @for (group of categories(); track group.category) {
+    <div>
+      @if (group.category; as category) {
+        <h3 class="reservation__bar__services__category">
+          {{ 'management.settings.services.bar_services.categories.' + category | translate }}
+        </h3>
+      }
+      <div class="reservation__bar__services__cards">
+        @for (service of group.services; track service.idBarService) {
+          <app-reservation-service-card
+            [service]="service"
+            [iconPath]="iconPath"
+            [isStartingPrice]="service.variants.length > 0"
+            [isAdded]="addedIds().has(service.idBarService)"
+            [disabled]="disabled()"
+            (added)="add(service)"
+          />
+        }
+      </div>
+    </div>
+  }
+</app-reservation-service-list>
+<app-reservation-variants-popup
+  [pathIcon]="closeIcon"
+  [service]="variantsService()"
+  [(open)]="areVariantsOpen"
+  (confirmed)="addVariants(variantsService()!, $event)"
+/>

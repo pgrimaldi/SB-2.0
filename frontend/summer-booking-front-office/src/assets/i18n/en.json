@@ -1048,7 +1048,9 @@
           "add": "Add",
           "pay_with_card": "Pay with prepaid card",
           "fixed": "The services of this booking cannot be added or changed: some of them could be lost.",
-          "no_bar_services": "There are no bar services. They are created in Settings, Services."
+          "no_bar_services": "There are no bar services. They are created in Settings, Services.",
+          "no_services": "There are no services. They are created in Settings, Services.",
+          "no_hourly_services": "There are no hourly services. They are created in Settings, Services."
         },
         "quantity": {
           "less": "One less",
@@ -1057,6 +1059,15 @@
         "variants_popup": {
           "title": "Choose from the variants",
           "none": "No variant",
+          "confirm": "Confirm"
+        },
+        "hourly_popup": {
+          "day": "Date",
+          "time_slots": "Time slots",
+          "not_bookable": "The service cannot be booked on this day.",
+          "start_time": "Start time",
+          "start_range": "Starts from {{from}} to {{to}}",
+          "until": "Until {{time}}",
           "confirm": "Confirm"
         },
         "limits_popup": {
@@ -3320,7 +3331,8 @@
         "max_days": "A booking can last at most {{max}} days."
       },
       "services": {
-        "outside_stay": "Choose a day of the booking."
+        "outside_stay": "Choose a day of the booking.",
+        "hourly_outside_stay": "Not a day of the booking: remove the service."
       }
     },
     "vouchers": {

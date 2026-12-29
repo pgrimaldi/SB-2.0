@@ -70,6 +70,8 @@ Regole per le chiamate al backend: servizi e mock, ambienti, contratti, date e h
 - Confrontando una pagina con il backend, ogni differenza si decide con l'utente caso per caso: usare l'API del
   backend così com'è, adattando il frontend senza differenze per chi usa il gestionale, oppure chiedere una nuova
   API nel documento di richieste della pagina (`shared documentation/Modifiche per il backend/`).
+- Un bottone si spegne, o un valore si blocca, solo per una regola scritta davvero nel codice del backend. Una regola
+  soltanto dedotta (dal nome di un campo, dai dati, dal buon senso) si propone prima all'utente.
 - Le API usate così come sono stanno nella sezione "API esistenti usate così come sono" dello stesso documento.
 - Le rotte delle API nuove stanno sempre sotto la radice che il backend ha già per quei dati (es.
   `/api/catalog/services`, `/api/catalog/table-services`, `/api/catalog/sectors`), anche quelle di elenco, eliminazione
@@ -85,7 +87,8 @@ Regole per le chiamate al backend: servizi e mock, ambienti, contratti, date e h
 
 - Ogni documento `<Pagina> - Frontend requests.md` è **comprovato dal codice**: ogni frase su cosa fa oggi il backend
   corrisponde al suo codice (classi e metodi citati), e ogni frase su cosa manda, si aspetta o mostra il frontend
-  corrisponde al codice del frontend. Prima di dichiararlo finito si verifica sul codice, mai a memoria.
+  corrisponde al codice del frontend. Prima di dichiararlo finito si verifica sul codice, mai a memoria. Un difetto del
+  backend visto solo leggendo il codice si scrive come richiesta dopo una prova che lo mostra.
 - È scritto **per un agente che lavora sul backend**, che deve poterlo eseguire senza sbagliare: per ogni API rotta,
   metodo, permesso, corpo e risposta con tipi e nullabilità, validazioni con `code`, `field` e `args`, ordine dei
   controlli, modifiche al database con la migration, effetti (registro, sessioni), e una sezione Verifica con prove

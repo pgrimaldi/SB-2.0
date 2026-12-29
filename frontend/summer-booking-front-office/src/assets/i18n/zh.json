@@ -1048,7 +1048,9 @@
           "add": "添加",
           "pay_with_card": "用预付卡支付",
           "fixed": "此预订的服务无法添加或更改：否则其中有些服务可能会丢失。",
-          "no_bar_services": "没有吧台服务。请在“设置”的“服务”中创建。"
+          "no_bar_services": "没有吧台服务。请在“设置”的“服务”中创建。",
+          "no_services": "没有服务。请在“设置”的“服务”中创建。",
+          "no_hourly_services": "没有按时服务。请在“设置”的“服务”中创建。"
         },
         "quantity": {
           "less": "减少一个",
@@ -1057,6 +1059,15 @@
         "variants_popup": {
           "title": "选择规格",
           "none": "不选规格",
+          "confirm": "确认"
+        },
+        "hourly_popup": {
+          "day": "日期",
+          "time_slots": "时间段",
+          "not_bookable": "该服务在这一天无法预订。",
+          "start_time": "开始时间",
+          "start_range": "{{from}} 至 {{to}} 之间开始",
+          "until": "至 {{time}}",
           "confirm": "确认"
         },
         "limits_popup": {
@@ -3320,7 +3331,8 @@
         "max_days": "一个预订最多可持续 {{max}} 天。"
       },
       "services": {
-        "outside_stay": "请选择预订期间的日期。"
+        "outside_stay": "请选择预订期间的日期。",
+        "hourly_outside_stay": "不在预订日期内：请移除该服务。"
       }
     },
     "vouchers": {

@@ -42,28 +42,6 @@
   margin: 0;
 }
 
-.reservation__services__error {
-  color: var(--color__layout__error);
-}
-
-.reservation__services__spinner {
-  align-self: center;
-  width: auto;
-}
-
-.reservation__services__category {
-  @include box.label;
-
-  margin: 0 0 0.5rem;
-}
-
-// Three in a row, less where a card would be too narrow for its two buttons.
-.reservation__services__cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(13rem, 100%), 1fr));
-  gap: 0.75rem;
-}
-
 @media (width < 48rem) {
   .reservation__services__kinds {
     flex-basis: 100%;

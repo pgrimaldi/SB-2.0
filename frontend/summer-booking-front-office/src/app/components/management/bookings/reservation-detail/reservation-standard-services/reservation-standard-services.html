@@ -1,0 +1,16 @@
+<app-reservation-service-list
+  [list]="services"
+  [emptyText]="'management.bookings.reservation_detail.add.no_services' | translate"
+>
+  <div class="reservation__standard__services__cards">
+    @for (service of services.items(); track service.idStandardService) {
+      <app-reservation-service-card
+        [service]="service"
+        [iconPath]="iconPath"
+        [isAdded]="addedIds().has(service.idStandardService)"
+        [disabled]="disabled()"
+        (added)="add(service)"
+      />
+    }
+  </div>
+</app-reservation-service-list>

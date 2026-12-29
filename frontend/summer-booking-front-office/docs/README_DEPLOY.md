@@ -372,9 +372,9 @@ aws iam put-role-policy --role-name NOME_RUOLO --policy-name NOME_POLICY --polic
 
 ## 7. Cosa fa il deploy (`buildspec.yml`)
 
-Il workflow GitHub Actions `.github/workflows/frontend-ci.yml`, chiamato **Frontend CI**, esegue lo stesso controllo delle librerie e le stesse verifiche a ogni push su `dev` e `main` e a ogni pull request che tocca `frontend/`. Non pubblica e non accede ad AWS: segnala il problema sul commit, anche per DEV, dove il buildspec del template non li esegue.
+Il workflow GitHub Actions `.github/workflows/frontend-ci.yml`, chiamato **Frontend CI**, esegue lo stesso controllo delle librerie e le stesse verifiche a ogni push su `dev` e `main` e a ogni pull request che tocca `frontend/`. Non pubblica e non accede ad AWS: segnala il problema sul commit. Ha più memoria della build di AWS: i test possono riuscire lì e fermarsi su AWS con `JavaScript heap out of memory`.
 
-In DEV la build usa il buildspec del template dello stack (vedi "DEV oggi"): con una chiave Google Maps valida chiama `npm run build:codebuild`, altrimenti pubblica la build senza mappe. I passi qui sotto descrivono il `buildspec.yml` del repository.
+In DEV la build usa il buildspec del template dello stack (vedi "DEV oggi"): esegue `npm run verify` e, se fallisce, non pubblica nulla; con una chiave Google Maps valida chiama `npm run build:codebuild`, altrimenti pubblica la build senza mappe. I passi qui sotto descrivono il `buildspec.yml` del repository.
 
 1. **install**: installa la versione di Node indicata in `.nvmrc` ed esegue `npm ci`.
 2. **pre_build**: verifica che `BUILD_CONFIGURATION` sia `dev`, `dev-mockup` o `production` e che `S3_BUCKET`, `CLOUDFRONT_DISTRIBUTION_ID` e `GOOGLE_MAPS_API_KEY_DEV` siano impostate.

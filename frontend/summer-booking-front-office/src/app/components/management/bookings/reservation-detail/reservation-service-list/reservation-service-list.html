@@ -1,0 +1,12 @@
+@if (list().loadError(); as error) {
+  <p class="reservation__service__list__text reservation__service__list__error">{{ error }}</p>
+  <app-button [size]="ButtonSize.Small" (clicked)="list().retry()">
+    {{ 'table.load_error.retry' | translate }}
+  </app-button>
+} @else if (!list().isRead()) {
+  <app-spinner class="reservation__service__list__spinner" [diameter]="24" />
+} @else if (!list().items().length) {
+  <p class="reservation__service__list__text">{{ emptyText() }}</p>
+} @else {
+  <ng-content />
+}

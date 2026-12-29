@@ -56,9 +56,12 @@ interface SummaryRow {
 
 /** A service of the booking; `change` when the form changes it, with its place there. */
 interface ServiceRow extends SummaryRow {
+  time: string | null;
   change: {
     index: number;
     quantity: number;
+    /** The hours of an hourly service are those of its day: it stays. */
+    isDayFixed: boolean;
     minQuantity: number;
     minDate: string | null;
     maxDate: string | null;
@@ -267,17 +270,13 @@ export class ReservationSummary {
     const canChange = this.booking.isEditable() && !this.booking.areServicesFixed();
     const rowOf = (service: ReservationDetailService): ServiceRow => {
       const change =
-        canChange && service.kind === ReservationServiceKind.Bar
+        canChange && service.kind !== ReservationServiceKind.AutomaticPrice
           ? this.changeOf(service, inForm.indexOf(service))
           : null;
       const quantity = change ? '' : `${service.quantity ?? 1} `;
       return {
-        label:
-          service.kind === ReservationServiceKind.Hourly
-            ? [service.name, service.slotStart && `${service.slotStart} - ${service.slotEnd}`]
-                .filter(Boolean)
-                .join(' ')
-            : `${quantity}${service.name ?? ''}`,
+        label: `${quantity}${service.name ?? ''}`,
+        time: service.slotStart && `${service.slotStart} - ${service.slotEnd}`,
         amount: amount(service.amount) ?? NO_VALUE,
         date: day(service.date),
         change,
@@ -344,13 +343,14 @@ export class ReservationSummary {
   }
 
   /** The backend takes no booking without spots nor services: the last one stays. */
-  private changeOf({ quantity, date }: ReservationDetailService, index: number) {
+  private changeOf({ kind, quantity, date }: ReservationDetailService, index: number) {
     const { from, to } = this.booking.stay();
     const isLast = !this.booking.spotsLeft().length && this.booking.draft().services.length === 1;
     return {
       index,
       quantity: quantity ?? 1,
       minQuantity: isLast ? 1 : 0,
+      isDayFixed: kind === ReservationServiceKind.Hourly,
       // The field empties a day out of its limits: one already there stays, with its error.
       minDate: from && date && date < from ? date : from,
       maxDate: to && date && date > to ? date : to,

@@ -43,6 +43,18 @@ export function isVersionConflict({ code }: ApiProblem): boolean {
   );
 }
 
+/** The booking on the page is no longer there, or was cancelled after it was read. */
+export function isReservationGone({ code }: Pick<ApiProblem, 'code'>): boolean {
+  return (
+    code === ApiErrorCode.BookingReservationNotFound ||
+    code === ApiErrorCode.BookingReservationCancelled
+  );
+}
+
+function isNotFoundOrConflict({ status }: ApiProblem): boolean {
+  return status === HttpStatusCode.NotFound || status === HttpStatusCode.Conflict;
+}
+
 /**
  * Provided by the page of a booking: the booking open, its changes not saved yet and what more parts
  * of the page read. The page and its parts share one instance, which goes with the page; each part
@@ -331,6 +343,7 @@ export class ReservationDetailBehaviour implements OnDestroy {
     call: (idReservation: string) => Observable<Reservation>,
     done: () => void,
     failed: (problem: ApiProblem) => void,
+    isReadAgain = isNotFoundOrConflict,
   ): void {
     this.send(
       call,
@@ -345,6 +358,7 @@ export class ReservationDetailBehaviour implements OnDestroy {
         done();
       },
       failed,
+      isReadAgain,
     );
   }
 
@@ -373,13 +387,14 @@ export class ReservationDetailBehaviour implements OnDestroy {
   }
 
   /**
-   * A call of a part of the page, apart from Salva and never together with another; a booking gone
-   * (404) or cancelled meanwhile (409) is read again.
+   * A call of a part of the page, apart from Salva and never together with another. After the errors
+   * of `isReadAgain` the booking is read again, and the changes not saved yet are lost.
    */
   send<T>(
     call: (idReservation: string) => Observable<T>,
     done: (answer: T) => void,
     failed: (problem: ApiProblem) => void,
+    isReadAgain = isNotFoundOrConflict,
   ): void {
     const idReservation = this.idReservation();
     if (idReservation === null || this.isActing() || this.isSaving()) {
@@ -396,10 +411,7 @@ export class ReservationDetailBehaviour implements OnDestroy {
         const problem = firstFieldProblemOf(toApiProblem(error));
         this.isActingValue.set(false);
         failed(problem);
-        if (
-          problem.status === HttpStatusCode.NotFound ||
-          problem.status === HttpStatusCode.Conflict
-        ) {
+        if (isReadAgain(problem)) {
           this.reload();
         }
       },
@@ -408,7 +420,8 @@ export class ReservationDetailBehaviour implements OnDestroy {
 
   /**
    * Saves the booking as read, with only `change`: what the user changed and has not saved stays in
-   * the form, for Salva. A change made meanwhile by someone else reads the booking again, as Salva does.
+   * the form, for Salva, also after an error. The booking is read again only when someone else changed
+   * it meanwhile, as Salva does, or when it is gone.
    */
   saveAsRead(
     change: Partial<SaveReservationRequest>,
@@ -432,6 +445,7 @@ export class ReservationDetailBehaviour implements OnDestroy {
           failed(problem);
         }
       },
+      isReservationGone,
     );
   }
 

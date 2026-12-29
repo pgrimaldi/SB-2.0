@@ -137,6 +137,10 @@ Vale sempre, per ogni componente di dominio (tutto quello che sta in `components
   è davvero comune.
 - Un'azione usata da due pagine è un componente solo, con dentro la chiamata e i messaggi: es.
   `app-reservation-renew-popup` e `app-reservation-cancel-popup`, usati dalla tabella Prenotazioni e dal Dettaglio.
+- Parti con lo stesso aspetto ma di tipo diverso sono un componente per tipo, ognuno con la sua API; quello che hanno
+  uguale (la scheda, gli stati della lista) è un componente condiviso, mai copiato: es. `app-reservation-bar-services`,
+  `app-reservation-standard-services` e `app-reservation-hourly-services`, con `app-reservation-service-list` e
+  `app-reservation-service-card`.
 - Una pagina tiene la lettura dei suoi dati, il suo form con Salva e la navigazione. Se cresce azione dopo azione, si
   divide prima di andare avanti.
 

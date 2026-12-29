@@ -1048,7 +1048,9 @@
           "add": "Hinzufügen",
           "pay_with_card": "Mit Prepaid-Karte zahlen",
           "fixed": "In dieser Buchung können Leistungen weder hinzugefügt noch geändert werden: Einige könnten verloren gehen.",
-          "no_bar_services": "Es gibt keine Barleistungen. Sie werden unter Einstellungen, Leistungen angelegt."
+          "no_bar_services": "Es gibt keine Barleistungen. Sie werden unter Einstellungen, Leistungen angelegt.",
+          "no_services": "Es gibt keine Leistungen. Sie werden unter Einstellungen, Leistungen angelegt.",
+          "no_hourly_services": "Es gibt keine Leistungen pro Stunde. Sie werden unter Einstellungen, Leistungen angelegt."
         },
         "quantity": {
           "less": "Eins weniger",
@@ -1057,6 +1059,15 @@
         "variants_popup": {
           "title": "Varianten auswählen",
           "none": "Keine Variante",
+          "confirm": "Bestätigen"
+        },
+        "hourly_popup": {
+          "day": "Datum",
+          "time_slots": "Zeitfenster",
+          "not_bookable": "Die Leistung kann an diesem Tag nicht gebucht werden.",
+          "start_time": "Beginn",
+          "start_range": "Beginn von {{from}} bis {{to}}",
+          "until": "Bis {{time}}",
           "confirm": "Bestätigen"
         },
         "limits_popup": {
@@ -3320,7 +3331,8 @@
         "max_days": "Eine Buchung kann höchstens {{max}} Tage dauern."
       },
       "services": {
-        "outside_stay": "Wähle einen Tag der Buchung."
+        "outside_stay": "Wähle einen Tag der Buchung.",
+        "hourly_outside_stay": "Kein Tag der Buchung: Entfernen Sie die Leistung."
       }
     },
     "vouchers": {

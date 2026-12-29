@@ -96,15 +96,25 @@
           }
           <div class="reservation__summary__item">
             <span class="reservation__summary__name" dir="auto">{{ row.label }}</span>
+            @if (row.time; as time) {
+              <span>{{ time }}</span>
+            }
             @if (row.change; as change) {
               @if (form().services[change.index]; as service) {
-                <app-filled-date-field
-                  class="reservation__summary__day"
-                  [formField]="service.date"
-                  [minDate]="change.minDate"
-                  [maxDate]="change.maxDate"
-                  [error]="validationText.text(service.date)"
-                />
+                @if (change.isDayFixed) {
+                  <span>{{ row.date }}</span>
+                  @if (validationText.text(service.date); as error) {
+                    <span class="reservation__summary__error">{{ error }}</span>
+                  }
+                } @else {
+                  <app-filled-date-field
+                    class="reservation__summary__day"
+                    [formField]="service.date"
+                    [minDate]="change.minDate"
+                    [maxDate]="change.maxDate"
+                    [error]="validationText.text(service.date)"
+                  />
+                }
               }
             } @else {
               <span>{{ row.date }}</span>

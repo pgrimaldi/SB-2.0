@@ -23,6 +23,9 @@ import { ReleasedDay } from '../../../../entities/bookings/released-day';
 import { RepeatBlock } from '../../../../entities/bookings/repeat-block';
 import { Reservation } from '../../../../entities/bookings/reservation';
 import { ReservationBarServiceItem } from '../../../../entities/bookings/reservation-bar-service-item';
+import { ReservationHourlyServiceItem } from '../../../../entities/bookings/reservation-hourly-service-item';
+import { ReservationHourlyTimeSlot } from '../../../../entities/bookings/reservation-hourly-time-slot';
+import { ReservationStandardServiceItem } from '../../../../entities/bookings/reservation-standard-service-item';
 import { ReservationDetailAdditional } from '../../../../entities/bookings/reservation-detail-additional';
 import { ReservationDetailAmounts } from '../../../../entities/bookings/reservation-detail-amounts';
 import { ReservationDetailCustomer } from '../../../../entities/bookings/reservation-detail-customer';
@@ -145,6 +148,33 @@ const BAR_SERVICES: ReservationBarServiceItem[] = [
   },
 ];
 
+const STANDARD_SERVICES: ReservationStandardServiceItem[] = [
+  {
+    ...new ReservationStandardServiceItem(),
+    idStandardService: 'n1',
+    serviceName: 'Cassetta di sicurezza',
+    price: 2,
+  },
+];
+
+/** A pedal boat from 9 to 12, one hour long, at the times given or at any time. */
+const pedalBoatOf = (
+  timeSlot: Partial<ReservationHourlyTimeSlot>,
+): ReservationHourlyServiceItem => ({
+  ...new ReservationHourlyServiceItem(),
+  idHourlyService: 'h1',
+  serviceName: 'Pedalò',
+  availabilities: [
+    {
+      startTime: '09:00',
+      endTime: '12:00',
+      timeSlots: [
+        { ...new ReservationHourlyTimeSlot(), durationMinutes: 60, price: 5, ...timeSlot },
+      ],
+    },
+  ],
+});
+
 /** `BOOKING` with a coffee of 14 July. */
 const BOOKING_WITH_COFFEE: Reservation = {
   ...BOOKING,
@@ -231,13 +261,42 @@ async function answerMove(harness: RouterTestingHarness, isConfirmed: boolean): 
   await harness.fixture.whenStable();
 }
 
-const serviceKindButton = (element: HTMLElement) =>
-  element.querySelector<HTMLButtonElement>('.reservation__services__kind button')!;
+/** The buttons Servizi bar, Servizi and Servizi orari. */
+const serviceKindButtons = (element: HTMLElement) =>
+  element.querySelectorAll<HTMLButtonElement>('.reservation__services__kind button');
 const serviceAddButtons = (element: HTMLElement) => [
   ...element.querySelectorAll<HTMLButtonElement>(
     '.reservation__service__card__actions app-button:first-child button',
   ),
 ];
+const hourlyPopup = () => document.querySelector<HTMLElement>('.reservation__hourly__popup')!;
+const hourlyConfirm = () =>
+  hourlyPopup().querySelector<HTMLButtonElement>('.reservation__hourly__popup__confirm button')!;
+
+/** Opens the popup of the first hourly service. */
+async function openHourlyPopup(harness: RouterTestingHarness, element: HTMLElement): Promise<void> {
+  if (!element.querySelector('app-reservation-hourly-services')) {
+    serviceKindButtons(element)[2].click();
+    await harness.fixture.whenStable();
+  }
+  serviceAddButtons(element)[0].click();
+  await harness.fixture.whenStable();
+}
+
+async function chooseDuration(harness: RouterTestingHarness): Promise<void> {
+  hourlyPopup().querySelector<HTMLInputElement>('input[type="checkbox"]')!.click();
+  await harness.fixture.whenStable();
+}
+
+async function chooseHourlyDay(harness: RouterTestingHarness, day: number): Promise<void> {
+  hourlyPopup().querySelector<HTMLInputElement>('app-filled-date-field input')!.click();
+  await harness.fixture.whenStable();
+  [...document.querySelectorAll<HTMLElement>('.mat-calendar-body-cell')]
+    .find(({ textContent }) => textContent?.trim() === String(day))!
+    .click();
+  await harness.fixture.whenStable();
+}
+
 /** The buttons − and + of a service of the summary. */
 const quantityButtons = (element: HTMLElement, row: number) =>
   element
@@ -363,6 +422,11 @@ describe('ReservationDetail', () => {
     );
     const bathhouseConfigurationGeneral = vi.fn(() => bathhouseAnswer);
     const reservationBarServiceList = vi.fn((_day: string) => of(BAR_SERVICES));
+    const reservationStandardServiceList = vi.fn((_day: string) => of(STANDARD_SERVICES));
+    const reservationHourlyServiceList = vi.fn(
+      (_day: string): Observable<ReservationHourlyServiceItem[]> =>
+        of([pedalBoatOf({ idTimeSlot: 't1', startTimes: ['09:00', '10:00', '11:00'] })]),
+    );
     const packageCombobox = vi.fn((): Observable<ComboboxItem[]> => packagesAnswer);
     const quote = vi.fn(({ spots }: QuoteRequest): Observable<Quote> =>
       of({
@@ -427,7 +491,12 @@ describe('ReservationDetail', () => {
         discountCombobox: () => of([]),
         discountCodeCombobox: () => of([{ id: 'd1', value: 'PROMO10' }]),
       },
-      catalog: { bathhouseConfigurationGeneral, reservationBarServiceList },
+      catalog: {
+        bathhouseConfigurationGeneral,
+        reservationBarServiceList,
+        reservationStandardServiceList,
+        reservationHourlyServiceList,
+      },
       priceLists: { packageCombobox, quote, selectedPackage },
       notifications: { summaryTemplateCombobox },
       map: { layout },
@@ -2200,6 +2269,37 @@ describe('ReservationDetail', () => {
     );
   });
 
+  it.each([
+    [409, ApiErrorCode.BookingDiscountExhausted, false],
+    [404, ApiErrorCode.PricingPriceListNotFound, false],
+    [409, ApiErrorCode.BookingReservationCancelled, true],
+    [404, ApiErrorCode.BookingReservationNotFound, true],
+  ])(
+    'should lose the changes not saved yet after an error of Applica codice sconto only when the booking is gone (%s %s)',
+    async (status, code, isGone) => {
+      const { harness, element, chooseAction, reservation } = await setup({
+        answer: of({ ...BOOKING, amounts: { ...BOOKING.amounts!, discountCode: 'ESTATE10' } }),
+        saveAnswer: refusal(status, code),
+      });
+      const note = () => element.querySelector<HTMLTextAreaElement>('textarea')!;
+      note().value = 'Ombrellone vicino al mare';
+      note().dispatchEvent(new Event('input'));
+      await harness.fixture.whenStable();
+
+      await chooseAction(7);
+      document
+        .querySelector<HTMLButtonElement>('.reservation__discount__code__popup__buttons button')!
+        .click();
+      await harness.fixture.whenStable();
+
+      expect(document.querySelector('.reservation__discount__code__popup')?.textContent).toContain(
+        'error.unknown',
+      );
+      expect(reservation).toHaveBeenCalledTimes(isGone ? 2 : 1);
+      expect(note().value).toBe(isGone ? 'Prima fila' : 'Ombrellone vicino al mare');
+    },
+  );
+
   it('should save from Aggiungi incremento only the new surcharge, starting from the one of the booking and keeping its label', async () => {
     const { harness, chooseAction, saveReservation } = await setup({
       answer: of({
@@ -2845,7 +2945,7 @@ describe('ReservationDetail', () => {
     });
 
     await changeAndWait(harness, async () => {
-      serviceKindButton(element).click();
+      serviceKindButtons(element)[0].click();
       await harness.fixture.whenStable();
       serviceAddButtons(element)[0].click();
       await harness.fixture.whenStable();
@@ -2918,6 +3018,148 @@ describe('ReservationDetail', () => {
     );
   });
 
+  it('should add from Servizi a service, change its quantity in the summary and save it, reading the list once', async () => {
+    const { harness, element, saveButtons, saveReservation, reservationStandardServiceList } =
+      await setup({ answer: of(BOOKING) });
+    const kindButton = serviceKindButtons(element)[1];
+    for (let opening = 0; opening < 3; opening++) {
+      kindButton.click();
+      await harness.fixture.whenStable();
+    }
+    serviceAddButtons(element)[0].click();
+    await harness.fixture.whenStable();
+    quantityButtons(element, 0)[1].click();
+    await harness.fixture.whenStable();
+    saveButtons()[1].click();
+    await harness.fixture.whenStable();
+
+    expect(reservationStandardServiceList).toHaveBeenCalledExactlyOnceWith(STAY[1]);
+    expect(saveReservation).toHaveBeenCalledExactlyOnceWith(
+      ID_RESERVATION,
+      expect.objectContaining({
+        services: [
+          {
+            serviceId: 'n1',
+            quantity: 2,
+            variant: null,
+            date: STAY[1],
+            timeSlotId: null,
+            startTime: null,
+            manualPrice: null,
+            spotId: null,
+            lineId: null,
+          },
+        ],
+      }),
+      3,
+    );
+  });
+
+  it('should add from Servizi orari a line for each time chosen, once for the same time, and save them with their duration', async () => {
+    const { harness, element, saveButtons, saveReservation, reservationHourlyServiceList } =
+      await setup({ answer: of(BOOKING) });
+    const times = () =>
+      hourlyPopup().querySelectorAll<HTMLButtonElement>(
+        '.reservation__hourly__popup__times button',
+      );
+    await openHourlyPopup(harness, element);
+    await chooseDuration(harness);
+    expect(hourlyConfirm().disabled).toBe(true);
+    times()[1].click();
+    times()[0].click();
+    hourlyPopup().querySelectorAll<HTMLButtonElement>('app-quantity-stepper button')[1].click();
+    await harness.fixture.whenStable();
+    hourlyConfirm().click();
+    await harness.fixture.whenStable();
+
+    await openHourlyPopup(harness, element);
+    await chooseDuration(harness);
+    times()[0].click();
+    await harness.fixture.whenStable();
+    hourlyConfirm().click();
+    await harness.fixture.whenStable();
+    saveButtons()[1].click();
+    await harness.fixture.whenStable();
+
+    // The popup has the hours of the list: it does not read them again.
+    expect(reservationHourlyServiceList).toHaveBeenCalledExactlyOnceWith(STAY[1]);
+    const added = {
+      serviceId: 'h1',
+      variant: null,
+      date: STAY[1],
+      timeSlotId: 't1',
+      manualPrice: null,
+      spotId: null,
+      lineId: null,
+    };
+    expect(saveReservation).toHaveBeenCalledExactlyOnceWith(
+      ID_RESERVATION,
+      expect.objectContaining({
+        services: [
+          { ...added, quantity: 3, startTime: '09:00' },
+          { ...added, quantity: 2, startTime: '10:00' },
+        ],
+      }),
+      3,
+    );
+  });
+
+  it('should add an hourly service on another day with the hours of that day, at any time from the first to the last', async () => {
+    const { harness, element, saveButtons, saveReservation, reservationHourlyServiceList } =
+      await setup({ answer: of(BOOKING) });
+    await openHourlyPopup(harness, element);
+    reservationHourlyServiceList.mockReturnValueOnce(of([pedalBoatOf({ idTimeSlot: 't2' })]));
+    await chooseHourlyDay(harness, 16);
+    expect(reservationHourlyServiceList).toHaveBeenLastCalledWith(STAY[2]);
+
+    await chooseDuration(harness);
+    const write = async (time: string) => {
+      const input = hourlyPopup().querySelector<HTMLInputElement>('app-filled-time-field input')!;
+      input.value = time;
+      input.dispatchEvent(new Event('input'));
+      await harness.fixture.whenStable();
+    };
+    const canConfirm = [];
+    for (const time of ['08:30', '11:30', '11:00']) {
+      await write(time);
+      canConfirm.push(!hourlyConfirm().disabled);
+    }
+    expect(canConfirm).toEqual([false, false, true]);
+    hourlyConfirm().click();
+    await harness.fixture.whenStable();
+    saveButtons()[1].click();
+    await harness.fixture.whenStable();
+
+    expect(saveReservation).toHaveBeenCalledExactlyOnceWith(
+      ID_RESERVATION,
+      expect.objectContaining({
+        services: [
+          expect.objectContaining({ date: STAY[2], timeSlotId: 't2', startTime: '11:00' }),
+        ],
+      }),
+      3,
+    );
+  });
+
+  it('should say when the hours of another day cannot be read, read them again, and say when there are none', async () => {
+    const { harness, element, reservationHourlyServiceList } = await setup({
+      answer: of(BOOKING),
+    });
+    const list = () => hourlyPopup().querySelector('app-reservation-service-list')!;
+    await openHourlyPopup(harness, element);
+    reservationHourlyServiceList.mockReturnValueOnce(refusal(500, ApiErrorCode.ServerUnexpected));
+    await chooseHourlyDay(harness, 16);
+    expect(list().textContent).toContain('error.');
+
+    reservationHourlyServiceList.mockReturnValueOnce(
+      of([{ ...pedalBoatOf({}), availabilities: [] }]),
+    );
+    list().querySelector('button')!.click();
+    await harness.fixture.whenStable();
+    expect(list().textContent).toContain('not_bookable');
+    expect(hourlyConfirm().disabled).toBe(true);
+  });
+
   it('should save past the limits of the services only once confirmed', async () => {
     const violations = [
       { serviceId: 'b3', name: 'Caffè', date: '2026-07-14', rule: 'max_items', limit: 1 },
@@ -2947,23 +3189,29 @@ describe('ReservationDetail', () => {
     expect(harness.routeDebugElement!.componentInstance.hasUnsavedChanges()).toBe(false);
   });
 
-  it('should keep Salva off with a service changed on a day that is not of the booking, but not with one as read', async () => {
-    const [coffee] = BOOKING_WITH_COFFEE.services;
-    const { harness, element, saveButtons } = await setup({
-      answer: of({
-        ...BOOKING_WITH_COFFEE,
-        services: [{ ...coffee, date: '2026-07-25T00:00:00.000Z' }],
-      }),
-    });
-    expect(saveButtons()[1].disabled).toBe(false);
+  it.each([
+    [ReservationServiceKind.Bar, null, 'services.outside_stay'],
+    [ReservationServiceKind.Hourly, 't1', 'services.hourly_outside_stay'],
+  ])(
+    'should keep Salva off with a service (%s) changed on a day that is not of the booking, but not with one as read',
+    async (kind, timeSlotId, errorKind) => {
+      const [coffee] = BOOKING_WITH_COFFEE.services;
+      const { harness, element, saveButtons } = await setup({
+        answer: of({
+          ...BOOKING_WITH_COFFEE,
+          services: [{ ...coffee, kind, timeSlotId, date: '2026-07-25T00:00:00.000Z' }],
+        }),
+      });
+      expect(saveButtons()[1].disabled).toBe(false);
 
-    quantityButtons(element, 0)[1].click();
-    await harness.fixture.whenStable();
-    expect(saveButtons()[1].disabled).toBe(true);
-    expect(element.querySelector('.reservation__summary__day')?.textContent).toContain(
-      'outside_stay',
-    );
-  });
+      quantityButtons(element, 0)[1].click();
+      await harness.fixture.whenStable();
+      expect(saveButtons()[1].disabled).toBe(true);
+      expect(element.querySelector('.reservation__summary__service')?.textContent).toContain(
+        errorKind,
+      );
+    },
+  );
 
   it('should send the services of a booking without spots also when they do not change, and never let the last one go', async () => {
     const { harness, element, saveButtons, saveReservation } = await setup({
@@ -2991,7 +3239,7 @@ describe('ReservationDetail', () => {
         ],
       }),
     });
-    serviceKindButton(element).click();
+    serviceKindButtons(element)[0].click();
     await harness.fixture.whenStable();
 
     expect(element.querySelector('app-quantity-stepper')).toBeNull();
@@ -3034,14 +3282,16 @@ describe('ReservationDetail', () => {
     );
   });
 
-  it('should say why the bar services could not be read and read them again with Riprova', async () => {
+  it('should say why the services could not be read and read them again with Riprova', async () => {
     const { harness, element, reservationBarServiceList } = await setup({ answer: of(BOOKING) });
     reservationBarServiceList.mockReturnValueOnce(refusal(500, ApiErrorCode.ServerUnexpected));
-    serviceKindButton(element).click();
+    serviceKindButtons(element)[0].click();
     await harness.fixture.whenStable();
-    expect(element.querySelector('.reservation__services__error')).not.toBeNull();
+    expect(element.querySelector('.reservation__service__list__error')).not.toBeNull();
 
-    element.querySelector<HTMLButtonElement>('.reservation__services > app-button button')!.click();
+    element
+      .querySelector<HTMLButtonElement>('app-reservation-service-list > app-button button')!
+      .click();
     await harness.fixture.whenStable();
     expect(serviceAddButtons(element)).toHaveLength(2);
   });

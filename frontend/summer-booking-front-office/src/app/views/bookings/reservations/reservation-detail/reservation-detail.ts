@@ -98,6 +98,7 @@ import {
   NOTE_MAX_LENGTH,
 } from '../../../../entities/bookings/save-reservation-request';
 import { ReservationDetailOrigin } from '../../../../entities/enums/reservation-detail-origin';
+import { ReservationServiceKind } from '../../../../entities/enums/reservation-service-kind';
 import { ApiErrorCode } from '../../../../entities/errors/api-error-codes';
 import { ApiProblem, ApiServiceLimit } from '../../../../entities/errors/api-problem';
 import { PHONE_MAX_LENGTH } from '../../../../entities/settings/user-management/create-user-request';
@@ -136,6 +137,7 @@ const SPOT_OVERLAP_KIND = 'bookings.spots.overlap';
 const MAX_DAYS_KIND = 'bookings.spots.max_days';
 const SPOT_MISSING_KIND = 'bookings.spots.missing';
 const SERVICE_DAY_KIND = 'bookings.services.outside_stay';
+const HOURLY_SERVICE_DAY_KIND = 'bookings.services.hourly_outside_stay';
 
 /** The errors of the customer come named as in the request (`customer.email`). */
 const CUSTOMER_FIELD = /^customer\./;
@@ -317,7 +319,12 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
     applyEach(path.services, (service) => {
       validate(service.date, ({ valueOf }) =>
         this.booking.isServiceOutsideStay(valueOf(service))
-          ? { kind: SERVICE_DAY_KIND }
+          ? {
+              kind:
+                valueOf(service).kind === ReservationServiceKind.Hourly
+                  ? HOURLY_SERVICE_DAY_KIND
+                  : SERVICE_DAY_KIND,
+            }
           : undefined,
       );
     });

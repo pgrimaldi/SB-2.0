@@ -1048,7 +1048,9 @@
           "add": "Ajouter",
           "pay_with_card": "Payer par carte prépayée",
           "fixed": "Dans cette réservation, les services ne peuvent être ni ajoutés ni modifiés : certains pourraient être perdus.",
-          "no_bar_services": "Il n'y a pas de services bar. Ils se créent dans Paramètres, Services."
+          "no_bar_services": "Il n'y a pas de services bar. Ils se créent dans Paramètres, Services.",
+          "no_services": "Il n'y a pas de services. Ils se créent dans Paramètres, Services.",
+          "no_hourly_services": "Il n'y a pas de services à l'heure. Ils se créent dans Paramètres, Services."
         },
         "quantity": {
           "less": "Un de moins",
@@ -1057,6 +1059,15 @@
         "variants_popup": {
           "title": "Choisissez parmi les variantes",
           "none": "Aucune variante",
+          "confirm": "Confirmer"
+        },
+        "hourly_popup": {
+          "day": "Date",
+          "time_slots": "Plages horaires",
+          "not_bookable": "Le service ne peut pas être réservé ce jour-là.",
+          "start_time": "Heure de début",
+          "start_range": "Début entre {{from}} et {{to}}",
+          "until": "Jusqu'à {{time}}",
           "confirm": "Confirmer"
         },
         "limits_popup": {
@@ -3320,7 +3331,8 @@
         "max_days": "Une réservation peut durer au maximum {{max}} jours."
       },
       "services": {
-        "outside_stay": "Choisissez un jour de la réservation."
+        "outside_stay": "Choisissez un jour de la réservation.",
+        "hourly_outside_stay": "Ce n'est pas un jour de la réservation : retirez le service."
       }
     },
     "vouchers": {

@@ -1,12 +1,12 @@
 @use '../reservation-box' as box;
 
-// Image, texts and price on a row, under them the buttons at the bottom of the card.
+// Image and texts on a row, under them the buttons at the bottom of the card.
 :host {
   @include box.box;
 
   position: relative;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr);
   grid-template-rows: 1fr auto;
   align-items: start;
   gap: 0.75rem 0.5rem;
@@ -39,11 +39,21 @@
   overflow-wrap: anywhere;
 }
 
-.reservation__service__card__name,
-.reservation__service__card__price {
+.reservation__service__card__heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  column-gap: 0.25rem;
   font-size: 0.8125rem;
   font-weight: 600;
   line-height: 1.125rem;
+}
+
+// The price goes under the name when beside it the longest word would be broken.
+.reservation__service__card__name {
+  min-width: 0;
+  flex: 1 1 min-content;
+  overflow-wrap: break-word;
 }
 
 .reservation__service__card__price {

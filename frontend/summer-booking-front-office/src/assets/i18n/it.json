@@ -1048,7 +1048,9 @@
           "add": "Aggiungi",
           "pay_with_card": "Paga con tessera",
           "fixed": "In questa prenotazione i servizi non si possono aggiungere né cambiare: qualcuno potrebbe andare perso.",
-          "no_bar_services": "Non ci sono servizi bar. Si creano in Impostazioni, Servizi."
+          "no_bar_services": "Non ci sono servizi bar. Si creano in Impostazioni, Servizi.",
+          "no_services": "Non ci sono servizi. Si creano in Impostazioni, Servizi.",
+          "no_hourly_services": "Non ci sono servizi orari. Si creano in Impostazioni, Servizi."
         },
         "quantity": {
           "less": "Uno in meno",
@@ -1057,6 +1059,15 @@
         "variants_popup": {
           "title": "Scegli tra le varianti",
           "none": "Nessuna variante",
+          "confirm": "Conferma"
+        },
+        "hourly_popup": {
+          "day": "Data",
+          "time_slots": "Fasce orarie",
+          "not_bookable": "In questo giorno il servizio non si può prenotare.",
+          "start_time": "Ora di inizio",
+          "start_range": "Inizio dalle {{from}} alle {{to}}",
+          "until": "Fino alle {{time}}",
           "confirm": "Conferma"
         },
         "limits_popup": {
@@ -3320,7 +3331,8 @@
         "max_days": "Una prenotazione può durare al massimo {{max}} giorni."
       },
       "services": {
-        "outside_stay": "Scegli un giorno della prenotazione."
+        "outside_stay": "Scegli un giorno della prenotazione.",
+        "hourly_outside_stay": "Non è un giorno della prenotazione: togli il servizio."
       }
     },
     "vouchers": {

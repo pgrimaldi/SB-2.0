@@ -12,7 +12,10 @@ import { DateAdapter } from '@angular/material/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Observable } from 'rxjs';
 import { PermissionBehaviour } from '../../../../../behaviours/auth/permission.behaviour';
-import { ReservationDetailBehaviour } from '../../../../../behaviours/bookings/reservation-detail.behaviour';
+import {
+  ReservationDetailBehaviour,
+  isReservationGone,
+} from '../../../../../behaviours/bookings/reservation-detail.behaviour';
 import { utcDayStart } from '../../../../../behaviours/dates/date-periods';
 import { ErrorTextBehaviour } from '../../../../../behaviours/errors/error-text.behaviour';
 import { DateLanguageBehaviour } from '../../../../../behaviours/i18n/date-language.behaviour';
@@ -20,7 +23,6 @@ import { Permission } from '../../../../../entities/auth/permission';
 import { RenewResult } from '../../../../../entities/bookings/renew-result';
 import { PaymentStatus } from '../../../../../entities/enums/payment-status';
 import { ReservationDetailAction } from '../../../../../entities/enums/reservation-detail-action';
-import { ApiErrorCode } from '../../../../../entities/errors/api-error-codes';
 import { ApiProblem } from '../../../../../entities/errors/api-problem';
 import { BulkResult } from '../../../../../entities/shared/bulk-result';
 import { ReservationsService } from '../../../../../services/api/booking/reservations.service';
@@ -254,10 +256,7 @@ export class ReservationActions {
   }
 
   protected afterRenew({ failed: [failure] }: RenewResult): void {
-    if (
-      failure?.code === ApiErrorCode.BookingReservationNotFound ||
-      failure?.code === ApiErrorCode.BookingReservationCancelled
-    ) {
+    if (failure && isReservationGone(failure)) {
       this.booking.reload();
     }
   }
