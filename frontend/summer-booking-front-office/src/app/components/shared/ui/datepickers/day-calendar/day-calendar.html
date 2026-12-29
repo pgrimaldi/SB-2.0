@@ -2,6 +2,8 @@
   <mat-calendar
     class="day__calendar__calendar"
     [headerComponent]="Header"
+    [minDate]="minDay()"
+    [maxDate]="maxDay()"
     [dateFilter]="dateFilter()"
     [dateClass]="dateClass()"
     (selectedChange)="pick($event)"

@@ -286,7 +286,7 @@ describe('reservation estimate', () => {
         BOOKING,
         BEFORE,
         { ...BEFORE, from: day(16), spots: BEFORE.spots.filter((_, item) => item !== index) },
-        BEFORE.spots.map((_, item) => item === index),
+        BOOKING.lines.filter((_, item) => item !== index),
       );
     const change = without(0);
     const quotes = [quoteOf([{ kind: QuoteLineKind.Package, spotId: 's2', amount: 125 }], 10)];

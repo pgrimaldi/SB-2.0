@@ -150,6 +150,7 @@
       "renewal_period_missing": "在下一季节中，一个或多个预订的某些日期没有时段或价格。",
       "renewal_package_missing": "一个或多个预订的套餐已不在价目表中。",
       "line_not_found": "该位置已不属于此预订。",
+      "move_outside_line": "要移动的日期已不在该位置的日期范围内。",
       "day_not_in_reservation": "该日期不在预订的日期范围内。",
       "day_not_releasable": "已过去或已空闲的日期无法释放。",
       "day_already_released": "{day, date, medium} 已经释放。",
@@ -871,6 +872,37 @@
           "value": "附加费金额",
           "apply": "添加"
         },
+        "repeat_popup": {
+          "title": "创建重复预订",
+          "text": "选择在所选时间段内要重复预订的星期几",
+          "create": "创建预订",
+          "busy": "已被占用、将跳过的日期：{{days}}",
+          "all_busy": "所选日期均已被占用。",
+          "too_many": "一个预订最多可有 {{max}} 个位置：按这些日期将有 {{count}} 个。请减少天数或缩短时间段。"
+        },
+        "move_popup": {
+          "title": "点击要移至的位置",
+          "current": "当前",
+          "from_when": "从哪天开始移动预订？",
+          "choices": {
+            "whole": "整个预订",
+            "today": "今天",
+            "tomorrow": "明天",
+            "custom": "自定义"
+          },
+          "which_days": "要移动哪些日期？",
+          "hint": "点击日期即可选择或取消",
+          "too_many": "一个预订最多可有 {{max}} 个位置：按这些日期将有 {{count}} 个。请减少天数或选择连续的日期。",
+          "back": "返回",
+          "confirm": "移动",
+          "unsaved": "尚未保存的更改将会丢失。",
+          "failure": {
+            "title": "以下日期未能移动",
+            "others_moved": "其他所选日期已移动。",
+            "line": "{{days}}：{{reason}}",
+            "close": "确定"
+          }
+        },
         "absences_popup": {
           "day": "日期",
           "chosen": "已选日期",
@@ -960,7 +992,7 @@
           "moves": "已做的移动",
           "move_from": "从 {{date}}",
           "move_to": "至 {{date}}",
-          "move_spot": "在位置：{{label}}",
+          "move_spot": "原位置：{{label}}",
           "delete_move": "删除移动",
           "day_part": {
             "full_day": "全天",
@@ -3207,6 +3239,12 @@
       "tables": {
         "seats_taken": "座位数重复",
         "deposit_in_euro": "定金现以欧元计：请输入金额。"
+      }
+    },
+    "bookings": {
+      "spots": {
+        "overlap": "该位置在这些日期已在此预订中。",
+        "max_days": "一个预订最多可持续 {{max}} 天。"
       }
     },
     "vouchers": {

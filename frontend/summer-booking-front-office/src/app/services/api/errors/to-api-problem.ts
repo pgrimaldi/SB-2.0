@@ -3,7 +3,9 @@ import {
   ApiFieldError,
   ApiProblem,
   ApiProblemArgs,
+  ApiSpotConflict,
   FRONTEND_ERROR_CODES,
+  MAX_SPOT_CONFLICTS,
 } from '../../../entities/errors/api-problem';
 
 const CODE = /^[a-z0-9_]+(\.[a-z0-9_]+)+$/;
@@ -11,6 +13,7 @@ const MAX_CODE_LENGTH = 100;
 const ARG_NAME = /^[A-Za-z0-9_]{1,50}$/;
 const MAX_ARG_LENGTH = 200;
 const MAX_ARG_ITEMS = 20;
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const TRACE_ID = /^[A-Za-z0-9._:-]{1,128}$/;
 const MAX_TEXT_LENGTH = 300;
 const MAX_FIELD_ERRORS = 50;
@@ -42,6 +45,7 @@ export function toApiProblem(error: unknown): ApiProblem {
 
   const args = readArgs(body['args']);
   const errors = readFieldErrors(body['errors']);
+  const conflicts = readSpotConflicts(body['args']);
   const traceId = body['traceId'];
   const type = readText(body['type']);
   const title = readText(body['title']);
@@ -51,6 +55,7 @@ export function toApiProblem(error: unknown): ApiProblem {
     code: body['code'],
     ...(args && { args }),
     ...(errors && { errors }),
+    ...(conflicts && { conflicts }),
     ...(typeof traceId === 'string' && TRACE_ID.test(traceId) && { traceId }),
     ...(type && { type }),
     ...(title && { title }),
@@ -128,6 +133,25 @@ function readFieldErrors(value: unknown): readonly ApiFieldError[] | undefined {
       };
     });
   return errors.length ? errors : undefined;
+}
+
+/** The only list of objects read from the args. */
+function readSpotConflicts(args: unknown): readonly ApiSpotConflict[] | undefined {
+  const list = isRecord(args) ? args['conflicts'] : undefined;
+  if (!Array.isArray(list)) {
+    return;
+  }
+  const conflicts = list.slice(0, MAX_SPOT_CONFLICTS).flatMap((item: unknown) => {
+    const spotId = isRecord(item) && readText(item['spotId']);
+    const label = isRecord(item) && readText(item['label']);
+    const day = isRecord(item) && item['day'];
+    return spotId && label && isDay(day) ? [{ spotId, label: cutText(label), day }] : [];
+  });
+  return conflicts.length ? conflicts : undefined;
+}
+
+function isDay(value: unknown): value is string {
+  return typeof value === 'string' && DAY.test(value) && !Number.isNaN(Date.parse(value));
 }
 
 function readText(value: unknown): string | undefined {

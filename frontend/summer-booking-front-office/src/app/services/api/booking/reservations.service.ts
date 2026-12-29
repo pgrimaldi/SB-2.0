@@ -5,8 +5,11 @@ import { environment } from '../../../../environments/environment';
 import { BookingListExportRequest } from '../../../entities/bookings/booking-list-export-request';
 import { DeleteReservationsRequest } from '../../../entities/bookings/delete-reservations-request';
 import { DeleteReservationsResult } from '../../../entities/bookings/delete-reservations-result';
+import { MoveReservationRequest } from '../../../entities/bookings/move-reservation-request';
 import { ReleaseDaysRequest } from '../../../entities/bookings/release-days-request';
 import { ReleasedDay } from '../../../entities/bookings/released-day';
+import { RepeatBlock } from '../../../entities/bookings/repeat-block';
+import { RepeatPlanRequest } from '../../../entities/bookings/repeat-plan-request';
 import { RenewResult } from '../../../entities/bookings/renew-result';
 import { Reservation } from '../../../entities/bookings/reservation';
 import { ReservationAdjustment } from '../../../entities/bookings/reservation-adjustment';
@@ -137,6 +140,37 @@ export class ReservationsService {
       .post<Reservation>(`${this.endpoint}/${encodeURIComponent(idReservation)}/entrances`, {
         lineId: idLine,
       })
+      .pipe(map(reservationOf));
+
+  /** "Prenotazione ripetuta": the periods of a spot on the days of the week asked; it saves nothing. */
+  readonly repeatPlan = (request: RepeatPlanRequest): Observable<RepeatBlock[]> =>
+    this.httpClient
+      .post<{ blocks: RepeatBlock[] }>(`${this.endpoint}/repeat-plan`, {
+        ...request,
+        from: request.from && dayOf(request.from),
+        to: request.to && dayOf(request.to),
+      } satisfies RepeatPlanRequest)
+      .pipe(
+        map(({ blocks }) =>
+          blocks.map(({ from, to, busyDays }) => ({
+            from: utcMidnightOf(from) ?? '',
+            to: utcMidnightOf(to) ?? '',
+            busyDays: busyDays.flatMap((day) => utcMidnightOf(day) ?? []),
+          })),
+        ),
+      );
+
+  /** "Sposta prenotazione": some days in a row of a spot go to another one, priced again. */
+  readonly moveReservation = (
+    idReservation: string,
+    request: MoveReservationRequest,
+  ): Observable<Reservation> =>
+    this.httpClient
+      .post<Reservation>(`${this.endpoint}/${encodeURIComponent(idReservation)}/move`, {
+        ...request,
+        from: request.from && dayOf(request.from),
+        to: request.to && dayOf(request.to),
+      } satisfies MoveReservationRequest)
       .pipe(map(reservationOf));
 
   /** "Aggiungi assenze programmate": the days of a spot when the customer is not there. */

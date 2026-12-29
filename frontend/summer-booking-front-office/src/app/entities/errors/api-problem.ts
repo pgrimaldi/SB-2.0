@@ -13,6 +13,16 @@ export interface ApiFieldError {
   readonly args?: ApiProblemArgs;
 }
 
+/** As many as the backend sends at most. */
+export const MAX_SPOT_CONFLICTS = 50;
+
+/** A day on which a spot asked for is taken. */
+export interface ApiSpotConflict {
+  readonly spotId: string;
+  readonly label: string;
+  readonly day: string;
+}
+
 /**
  * `code` is the translation key under `error.` (e.g. `auth.invalid_credentials` →
  * `error.auth.invalid_credentials`): no conversion in between. `title` and `type` are for developers
@@ -24,6 +34,8 @@ export interface ApiProblem {
   readonly code: string;
   readonly args?: ApiProblemArgs;
   readonly errors?: readonly ApiFieldError[];
+  /** With `booking.spot_unavailable`, unless the spot was taken during the saving itself. */
+  readonly conflicts?: readonly ApiSpotConflict[];
   readonly traceId?: string;
   readonly type?: string;
   readonly title?: string;

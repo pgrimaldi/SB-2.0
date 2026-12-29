@@ -1,7 +1,11 @@
 import { HttpErrorResponse, HttpRequest } from '@angular/common/http';
 import { Observable, delay, throwError } from 'rxjs';
 import { ApiErrorCode } from '../../../entities/errors/api-error-codes';
-import { ApiFieldError, ApiProblemArgs } from '../../../entities/errors/api-problem';
+import {
+  ApiFieldError,
+  ApiProblemArgs,
+  ApiSpotConflict,
+} from '../../../entities/errors/api-problem';
 
 const STATUS_TEXTS: Readonly<Record<number, string>> = {
   400: 'Bad Request',
@@ -26,7 +30,12 @@ export interface MockFieldError<TField extends string = string> extends ApiField
 }
 
 export interface MockProblemDetails {
-  args?: Readonly<Record<string, ApiProblemArgs[string] | readonly string[] | readonly number[]>>;
+  args?: Readonly<
+    Record<
+      string,
+      ApiProblemArgs[string] | readonly string[] | readonly number[] | readonly ApiSpotConflict[]
+    >
+  >;
   errors?: readonly MockFieldError[];
 }
 

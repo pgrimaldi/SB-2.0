@@ -40,6 +40,7 @@ const SPINNER_SIZES: Record<ButtonSize, number> = {
     '[class.button__large]': 'size() === ButtonSize.Large',
     '[class.button__extralarge]': 'size() === ButtonSize.ExtraLarge',
     '[class.button__full__width]': 'isFullWidth()',
+    '[class.button__icon__after]': 'hasIconAfter()',
   },
 })
 export class Button {
@@ -50,9 +51,11 @@ export class Button {
   readonly isLoading = input(false);
   /** A submit button of its form instead of a plain button. */
   readonly isSubmitButton = input(false);
-  /** Icons as Material icon names (Material Symbols font): [icon before the text]. */
+  /** The icon after the text instead of before it. */
+  readonly hasIconAfter = input(false);
+  /** Icons as Material icon names (Material Symbols font): [icon beside the text]. */
   readonly matIcon = input<readonly string[] | null>();
-  /** Icons as image paths, used when `matIcon` is not given: [icon before the text]. */
+  /** Icons as image paths, used when `matIcon` is not given: [icon beside the text]. */
   readonly pathIcon = input<readonly string[] | null>();
   readonly clicked = output<void>();
 

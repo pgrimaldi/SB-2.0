@@ -158,7 +158,8 @@ Regole per le chiamate al backend: servizi e mock, ambienti, contratti, date e h
 - `toApiProblem` tiene solo `args` semplici (testi e numeri; un testo oltre 200 caratteri si taglia con "…"). Un elenco
   di testi o di numeri (es. i nomi dei listini di `pricing.period_in_use`, le aliquote di
   `catalog.vat_rate_not_allowed`) diventa un testo solo, separato da virgole: i primi 20, poi "…", tagliato con "…"
-  oltre i 200 caratteri.
+  oltre i 200 caratteri. Un elenco di oggetti si scarta, tranne `args.conflicts` di `booking.spot_unavailable`, letto e
+  controllato in `ApiProblem.conflicts` (postazione, etichetta e giorno; al massimo 50, `MAX_SPOT_CONFLICTS`).
 - **Il frontend riflette gli errori del backend**: per ogni API si leggono nel codice del backend tutti gli errori che
   può dare (validatori, `DomainException`, permessi) e ognuno va in `ApiErrorCode`, nelle 7 lingue, nei mock, nei
   contratti e collegato al punto giusto dello schermo (sotto il campo, sopra i bottoni, nell'avviso). Se il backend ha

@@ -150,6 +150,7 @@
       "renewal_period_missing": "In the next season some days of one or more bookings have no period or no price.",
       "renewal_package_missing": "The package of one or more bookings is no longer in the price list.",
       "line_not_found": "The spot is no longer part of the booking.",
+      "move_outside_line": "The days to move are no longer among those of the spot.",
       "day_not_in_reservation": "The day is not one of the days of the booking.",
       "day_not_releasable": "Days that are past or already free cannot be released.",
       "day_already_released": "{day, date, medium} has already been released.",
@@ -871,6 +872,37 @@
           "value": "Surcharge value",
           "apply": "Add"
         },
+        "repeat_popup": {
+          "title": "Create a repeat booking",
+          "text": "Choose the days of the week on which to repeat the booking within the selected period",
+          "create": "Create booking",
+          "busy": "Days already taken, which will be skipped: {{days}}",
+          "all_busy": "All the days you chose are already taken.",
+          "too_many": "A booking can have at most {{max}} spots: with these days there would be {{count}}. Choose fewer days or shorten the period."
+        },
+        "move_popup": {
+          "title": "Click where you want to move it",
+          "current": "Current",
+          "from_when": "From when do you want to move the booking?",
+          "choices": {
+            "whole": "Whole booking",
+            "today": "Today",
+            "tomorrow": "Tomorrow",
+            "custom": "Custom"
+          },
+          "which_days": "Which days do you want to move?",
+          "hint": "Click the days to choose or remove them",
+          "too_many": "A booking can have at most {{max}} spots: with these days there would be {{count}}. Choose fewer days or days in a row.",
+          "back": "Back",
+          "confirm": "Move",
+          "unsaved": "The changes not saved yet will be lost.",
+          "failure": {
+            "title": "These days have not been moved",
+            "others_moved": "The other chosen days have been moved.",
+            "line": "{{days}}: {{reason}}",
+            "close": "OK"
+          }
+        },
         "absences_popup": {
           "day": "Day",
           "chosen": "Chosen days",
@@ -960,7 +992,7 @@
           "moves": "Moves made",
           "move_from": "From {{date}}",
           "move_to": "to {{date}}",
-          "move_spot": "On spot: {{label}}",
+          "move_spot": "From spot: {{label}}",
           "delete_move": "Delete move",
           "day_part": {
             "full_day": "Full day",
@@ -3207,6 +3239,12 @@
       "tables": {
         "seats_taken": "Seats already used",
         "deposit_in_euro": "The deposit is now set in euros: enter the amount."
+      }
+    },
+    "bookings": {
+      "spots": {
+        "overlap": "This spot is already in the booking on these days.",
+        "max_days": "A booking can last at most {{max}} days."
       }
     },
     "vouchers": {

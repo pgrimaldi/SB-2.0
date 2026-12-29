@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { environment } from '../../../../environments/environment';
 import { BookingListExportRequest } from '../../../entities/bookings/booking-list-export-request';
 import { ReleasedDay } from '../../../entities/bookings/released-day';
+import { RepeatBlock } from '../../../entities/bookings/repeat-block';
 import { Reservation } from '../../../entities/bookings/reservation';
 import { ReservationDetailLine } from '../../../entities/bookings/reservation-detail-line';
 import { SaveReservationRequest } from '../../../entities/bookings/save-reservation-request';
@@ -12,6 +13,7 @@ import { SpotHistoryItem } from '../../../entities/bookings/spot-history-item';
 import { CreatePaymentLinkRequest } from '../../../entities/payment/create-payment-link-request';
 import { LedgerEntry } from '../../../entities/payment/ledger-entry';
 import { BookingListExportFormat } from '../../../entities/enums/booking-list-export-format';
+import { DayPart } from '../../../entities/enums/day-part';
 import { HttpMethod } from '../../../entities/enums/http-method';
 import { ReleaseKind } from '../../../entities/enums/release-kind';
 import { ReservationStatus } from '../../../entities/enums/reservation-status';
@@ -243,6 +245,49 @@ describe('ReservationsService', () => {
     controller.verify();
   });
 
+  it('should ask the periods of a repeated booking with plain days and read them at UTC midnight', () => {
+    const { reservations, controller } = setup();
+    const answers: RepeatBlock[][] = [];
+    reservations
+      .repeatPlan({
+        spotId: 's1',
+        from: '2027-07-14T00:00:00.000Z',
+        to: '2027-07-20T00:00:00.000Z',
+        weekdays: [6, 7],
+        dayPart: DayPart.FullDay,
+        excludeReservationId: 'r1',
+      })
+      .subscribe((answer) => answers.push(answer));
+
+    const call = controller.expectOne({
+      method: HttpMethod.Post,
+      url: `${environment.apiBaseUrl}/booking/reservations/repeat-plan`,
+    });
+    expect(call.request.body).toEqual({
+      spotId: 's1',
+      from: '2027-07-14',
+      to: '2027-07-20',
+      weekdays: [6, 7],
+      dayPart: 'full_day',
+      excludeReservationId: 'r1',
+    });
+    call.flush({
+      spotId: 's1',
+      blocks: [{ from: '2027-07-17', to: '2027-07-18', busyDays: ['2027-07-18'] }],
+    });
+    controller.verify();
+
+    expect(answers).toEqual([
+      [
+        {
+          from: '2027-07-17T00:00:00.000Z',
+          to: '2027-07-18T00:00:00.000Z',
+          busyDays: ['2027-07-18T00:00:00.000Z'],
+        },
+      ],
+    ]);
+  });
+
   it('should give away the days of a spot as the backend keeps them and take one back with only its offer', () => {
     const { reservations, controller } = setup();
     const answers: Reservation[] = [];
@@ -285,6 +330,33 @@ describe('ReservationsService', () => {
     });
     expect(withdraw.request.body).toEqual({ offerIds: ['o1'] });
     withdraw.flush({ ...new Reservation(), id: 'r1' });
+    controller.verify();
+  });
+
+  it('should move the days of a spot with plain days and give back the booking at UTC midnight', () => {
+    const { reservations, controller } = setup();
+    let moved: Reservation | undefined;
+    reservations
+      .moveReservation('r1', {
+        lineId: 'l1',
+        toSpotId: 's2',
+        from: '2027-07-15T00:00:00.000Z',
+        to: '2027-07-16T00:00:00.000Z',
+      })
+      .subscribe((answer) => (moved = answer));
+
+    const move = controller.expectOne({
+      method: HttpMethod.Post,
+      url: `${environment.apiBaseUrl}/booking/reservations/r1/move`,
+    });
+    expect(move.request.body).toEqual({
+      lineId: 'l1',
+      toSpotId: 's2',
+      from: '2027-07-15',
+      to: '2027-07-16',
+    });
+    move.flush({ ...new Reservation(), id: 'r1', from: '2027-07-15' });
+    expect(moved?.from).toBe('2027-07-15T00:00:00.000Z');
     controller.verify();
   });
 

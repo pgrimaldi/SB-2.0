@@ -80,6 +80,33 @@ $line: 1px solid var(--color__black);
   opacity: 0.4;
 }
 
+.configuration__grid__spot__partly__free {
+  display: grid;
+
+  > * {
+    grid-area: 1 / 1;
+  }
+}
+
+// Without an icon of its own when occupied, as for the spots occupied all the days.
+.configuration__grid__spot__partly__free__faded > :first-child {
+  opacity: 0.4;
+}
+
+// In the green of the free icons, from the bottom left to the top right, only inside the icon.
+.configuration__grid__spot__stripes {
+  background: repeating-linear-gradient(135deg, #13d620 0 0.25rem, transparent 0.25rem 0.5rem);
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: contain;
+}
+
+// Once for each of the four icons, with their gap in between.
+.configuration__grid__spot__stripes__area {
+  mask-repeat: space;
+  mask-size: calc(50% - 0.0625rem) calc(50% - 0.0625rem);
+}
+
 // Square or not (a walkway is taller than wide), the whole picture fits.
 .configuration__grid__spot__icon {
   width: 2rem;
@@ -111,6 +138,30 @@ $line: 1px solid var(--color__black);
   line-height: 1rem;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+// The balloon points at the icon from above.
+.configuration__grid__spot__current {
+  position: relative;
+  padding: 0 0.375rem;
+  margin-bottom: 0.125rem;
+  border-radius: 0.1875rem;
+  background: var(--color__main__theme__one);
+  color: var(--color__white);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1rem;
+  white-space: nowrap;
+
+  &::after {
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    border: 0.25rem solid transparent;
+    border-top-color: var(--color__main__theme__one);
+    content: '';
+    transform: translateX(-50%);
+  }
 }
 
 // Mappa: a free spot that a booking takes later has its name and that day in a white box, over the foot
@@ -154,6 +205,13 @@ $line: 1px solid var(--color__black);
     height: 3rem;
   }
 
+  // Smaller, so that the balloon stays in the cell and hides no name of the row before.
+  .configuration__grid__spot__current + .configuration__grid__spot__icon,
+  .configuration__grid__spot__current + .configuration__grid__spot__area {
+    width: 2.125rem;
+    height: 2.125rem;
+  }
+
   // Beach elements as big as the cell; walkways and lawn stretched to it, so that they join.
   .configuration__grid__spot__element {
     width: var(--map-cell-width);
@@ -164,9 +222,67 @@ $line: 1px solid var(--color__black);
     object-fit: fill;
   }
 
-  // Only the hand under the mouse, without the grey of Configurazione.
-  .configuration__grid__spot::before {
+  // A chosen spot has a blue ring that pulses around its icon and its name white on blue.
+  .configuration__grid__choosing .configuration__grid__cell__selected .configuration__grid__spot {
+    display: grid;
+    align-content: center;
+    justify-items: center;
+
+    &::before,
+    &::after {
+      position: static;
+      width: 3rem;
+      height: 3rem;
+      box-sizing: border-box;
+      border: 0.1875rem solid var(--color__main__theme__one);
+      border-radius: 50%;
+      content: '';
+      grid-area: 1 / 1;
+      pointer-events: none;
+    }
+
+    &::before {
+      background: color-mix(in srgb, var(--color__white) 55%, transparent);
+    }
+
+    &::after {
+      animation: configuration-grid-pulse 1.8s ease-out infinite;
+
+      @media (prefers-reduced-motion: reduce) {
+        animation: none;
+      }
+    }
+
+    .configuration__grid__spot__icon,
+    .configuration__grid__spot__area,
+    .configuration__grid__spot__partly__free {
+      grid-area: 1 / 1;
+    }
+
+    .configuration__grid__spot__label {
+      box-sizing: border-box;
+      padding: 0 0.375rem;
+      border-radius: 0.5rem;
+      background: var(--color__main__theme__one);
+      color: var(--color__white);
+    }
+  }
+
+  // Only the hand under the mouse, without the grey of Configurazione, unless spots are chosen.
+  .configuration__grid__map:not(.configuration__grid__choosing) .configuration__grid__spot::before {
     content: none;
+  }
+}
+
+@keyframes configuration-grid-pulse {
+  from {
+    opacity: 0.55;
+    transform: scale(0.85);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(1.35);
   }
 }
 

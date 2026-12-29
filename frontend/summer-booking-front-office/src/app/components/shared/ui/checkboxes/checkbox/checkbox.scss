@@ -20,3 +20,15 @@
 .checkbox {
   margin-inline-start: -0.1875rem;
 }
+
+// Material puts the label only before or after the box.
+.checkbox__label__below ::ng-deep {
+  .mat-internal-form-field {
+    flex-direction: column;
+  }
+
+  .mat-internal-form-field > .mat-internal-form-field-label {
+    margin: 0;
+    padding: 0;
+  }
+}

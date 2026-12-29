@@ -9,7 +9,9 @@ import { NO_AGREEMENT } from '../../../../../behaviours/bookings/reservation-dra
 import { agreementPriceListOf } from '../../../../../behaviours/bookings/reservation-request';
 import { utcDayStart } from '../../../../../behaviours/dates/date-periods';
 import { DateLanguageBehaviour } from '../../../../../behaviours/i18n/date-language.behaviour';
+import { PermissionBehaviour } from '../../../../../behaviours/auth/permission.behaviour';
 import { ValidationTextBehaviour } from '../../../../../behaviours/validation/validation-text.behaviour';
+import { Permission } from '../../../../../entities/auth/permission';
 import { SpotStay } from '../../../../../entities/beachmap/spot-stay';
 import { ReservationDetailAdditional } from '../../../../../entities/bookings/reservation-detail-additional';
 import { ReservationDetailLine } from '../../../../../entities/bookings/reservation-detail-line';
@@ -28,6 +30,8 @@ import { Toggle } from '../../../../shared/ui/toggles/toggle/toggle';
 import { ChosenMapSpot, MapSpotsPopup } from '../../../map-spots-popup/map-spots-popup';
 import { ReservationAbsencesPopup } from '../reservation-absences-popup/reservation-absences-popup';
 import { daysOf, reservationFormatsOf } from '../reservation-formats';
+import { ReservationMovePopup } from '../reservation-move-popup/reservation-move-popup';
+import { ReservationRepeatPopup } from '../reservation-repeat-popup/reservation-repeat-popup';
 
 /**
  * One spot of the booking for a stretch of days in the form of the page, with the moves that brought
@@ -45,6 +49,8 @@ import { daysOf, reservationFormatsOf } from '../reservation-formats';
     IconButton,
     MapSpotsPopup,
     ReservationAbsencesPopup,
+    ReservationMovePopup,
+    ReservationRepeatPopup,
     RowOrStack,
     SectionTitle,
     Toggle,
@@ -63,6 +69,7 @@ export class ReservationSpotBox {
   private readonly dateAdapter = inject<DateAdapter<Date>>(DateAdapter);
   private readonly dateLanguage = inject(DateLanguageBehaviour);
   private readonly translateService = inject(TranslateService);
+  private readonly isMoveDenied = inject(PermissionBehaviour).isDenied(Permission.BookingsMove);
   protected readonly validationText = inject(ValidationTextBehaviour);
 
   protected readonly ButtonAppearance = ButtonAppearance;
@@ -121,7 +128,9 @@ export class ReservationSpotBox {
   });
   /** The moves of the booking that brought here the days of this spot. */
   protected readonly movesShown = computed(() => {
-    const { spotId, from, to } = this.line();
+    const { spotId } = this.line();
+    const from = this.spot().from().value();
+    const to = this.spot().to().value();
     return (this.booking.reservation()?.moves ?? [])
       .filter(
         (move) =>
@@ -158,11 +167,16 @@ export class ReservationSpotBox {
   );
 
   protected readonly isAbsencesOpen = signal(false);
-  /** The days of a new booking are only in the form. */
+  /** The days of a spot not saved yet are only in the form, and none of them is given away. */
   protected readonly absencesLine = computed(() => {
     const line = this.line();
-    return this.booking.isNew()
-      ? { ...line, from: this.spot().from().value(), to: this.spot().to().value() }
+    return line.id === null
+      ? {
+          ...line,
+          from: this.spot().from().value(),
+          to: this.spot().to().value(),
+          releasedDays: [],
+        }
       : line;
   });
   /** From today on, and never on an area, whose seats are not given away. */
@@ -172,15 +186,36 @@ export class ReservationSpotBox {
     return spotId !== null && !isArea && to !== null && to >= today;
   });
 
+  protected readonly isRepeatOpen = signal(false);
+  protected readonly canRepeat = computed(
+    () =>
+      this.spot().spotId().value() !== null &&
+      (this.days() ?? 0) > 0 &&
+      this.spot().from().valid() &&
+      this.spot().to().valid(),
+  );
+
+  protected readonly isMoveOpen = signal(false);
+  /** The backend moves only the spots it has, of a booking neither cancelled nor in the trash. */
+  protected readonly canMove = computed(
+    () =>
+      this.line().id !== null &&
+      !this.isMoveDenied() &&
+      !this.booking.isGone() &&
+      !this.booking.isActing() &&
+      !this.booking.isSaving(),
+  );
+
   protected chooseSpot([spot]: readonly ChosenMapSpot[]): void {
     const { id: spotId, label: spotLabel, spotType, sectorId, sectorName, isArea } = spot;
-    const chosen = { spotId, spotLabel, spotType, sectorId, sectorName, isArea };
-    this.booking.change((reservation) => ({
-      ...reservation,
-      lines: reservation.lines.map((line) =>
-        line === this.line() ? { ...line, ...chosen } : line,
-      ),
-    }));
+    this.booking.changeLine(this.line(), {
+      spotId,
+      spotLabel,
+      spotType,
+      sectorId,
+      sectorName,
+      isArea,
+    });
     this.spot().spotId().value.set(spotId);
   }
 

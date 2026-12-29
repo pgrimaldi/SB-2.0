@@ -43,6 +43,9 @@ export class DayCalendar {
   readonly disabled = input(false);
   /** Days that cannot be chosen, greyed (e.g. chosen already), at midnight UTC as ISO strings. */
   readonly disabledDates = input<readonly string[]>([]);
+  /** The first and the last day that can be chosen, at midnight UTC as ISO strings. */
+  readonly minDate = input<string | null>(null);
+  readonly maxDate = input<string | null>(null);
   readonly texts = input<DayCalendarTexts | null>();
   /** Icons as Material icon names (Material Symbols font): [previous month, next month]. */
   readonly matIcon = input<readonly string[] | null>();
@@ -66,6 +69,8 @@ export class DayCalendar {
       day__calendar__chosen: view === 'month' && chosen.has(dayOf(utcDay(date))),
     });
   });
+  protected readonly minDay = computed(() => localDay(this.minDate()));
+  protected readonly maxDay = computed(() => localDay(this.maxDate()));
   private readonly calendar = viewChild(MatCalendar);
 
   constructor() {
@@ -93,6 +98,14 @@ export class DayCalendar {
 
 function utcDay(date: Date): string {
   return new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate())).toISOString();
+}
+
+function localDay(value: string | null): Date | null {
+  if (!value) {
+    return null;
+  }
+  const utc = new Date(value);
+  return new Date(utc.getUTCFullYear(), utc.getUTCMonth(), utc.getUTCDate());
 }
 
 /** The day of an ISO string, without its time. */

@@ -1,5 +1,6 @@
 <mat-checkbox
   class="checkbox"
+  [class.checkbox__label__below]="hasLabelBelow()"
   [name]="name() ?? null"
   [checked]="checked()"
   [disabled]="disabled()"

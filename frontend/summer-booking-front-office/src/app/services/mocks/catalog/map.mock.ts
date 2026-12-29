@@ -147,7 +147,7 @@ function placedBeachElement(
 
 /**
  * Spots already on the map, invented (row and column from 1): the grid cannot get smaller than them.
- * Umbrellas E14, without a sector, and in the first sector B3, A2-A9 in the first row, C4-C6 and
+ * Umbrellas E14, without a sector, and in the first sector A1-A9 in the first row, B1-B5, C4-C6 and
  * D10-D11; beach elements: a walkway down column 12, plants, a lawn of 2 x 2 cells, a shower and a lifeguard.
  */
 let placedSpots: readonly MapSpot[] = [
@@ -165,7 +165,7 @@ let placedSpots: readonly MapSpot[] = [
   ...Array.from({ length: 6 }, (_, index) =>
     placedBeachElement(16 + index, 1 + index, 12, MapBeachElementCode.Walkway1),
   ),
-  placedBeachElement(22, 2, 1, MapBeachElementCode.Plant),
+  placedBeachElement(22, 3, 1, MapBeachElementCode.Plant),
   placedBeachElement(23, 4, 1, MapBeachElementCode.Plant),
   placedBeachElement(24, 6, 16, MapBeachElementCode.Plant),
   placedBeachElement(25, 3, 13, MapBeachElementCode.Shower),
@@ -178,6 +178,10 @@ let placedSpots: readonly MapSpot[] = [
   ].map(([row, column], index) =>
     placedBeachElement(27 + index, row, column, MapBeachElementCode.Lawn),
   ),
+  spot(placedSpotId(31), 1, 1, 'umbrella', 'A1', FIRST_SECTOR),
+  ...[1, 2, 4, 5].map((column, index) =>
+    spot(placedSpotId(32 + index), 2, column, 'umbrella', `B${column}`, FIRST_SECTOR),
+  ),
 ];
 /** The spots on the map now that can be booked (not the beach elements), for the other mocks. */
 export function mapSpotIds(): readonly string[] {
@@ -189,6 +193,11 @@ export function mapSpotIds(): readonly string[] {
 /** A spot on the map, for the other mocks. */
 export function mapSpotOf(id: string): MapSpot | undefined {
   return placedSpots.find((placed) => placed.id === id);
+}
+
+/** The spot on the map with that name, for the bookings of the other mocks. */
+export function mapSpotIdNamed(name: string): string | undefined {
+  return placedSpots.find(({ label }) => label === name)?.id ?? undefined;
 }
 
 /** What the change of a spot writes: its version covers these data only. */

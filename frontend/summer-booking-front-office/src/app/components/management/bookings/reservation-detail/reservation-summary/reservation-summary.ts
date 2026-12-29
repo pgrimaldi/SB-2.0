@@ -5,7 +5,6 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Observable, catchError, forkJoin, map, of, switchMap, timer } from 'rxjs';
 import { PermissionBehaviour } from '../../../../../behaviours/auth/permission.behaviour';
 import { ReservationDetailBehaviour } from '../../../../../behaviours/bookings/reservation-detail.behaviour';
-import { draftOf } from '../../../../../behaviours/bookings/reservation-draft';
 import { ErrorTextBehaviour } from '../../../../../behaviours/errors/error-text.behaviour';
 import { DateLanguageBehaviour } from '../../../../../behaviours/i18n/date-language.behaviour';
 import { ValidationTextBehaviour } from '../../../../../behaviours/validation/validation-text.behaviour';
@@ -113,9 +112,11 @@ export class ReservationSummary {
       reservation &&
       priceChangeOf(
         reservation,
-        this.booking.requestOf(reservation, draftOf(reservation)),
+        this.booking.requestOf(reservation, this.booking.savedDraft()),
         this.booking.requestOf(reservation, draft),
-        draft.spots.map(({ isRemoved }) => isRemoved),
+        draft.spots
+          .filter(({ isRemoved }) => !isRemoved)
+          .map(({ line }) => this.booking.lines()[line]),
       )
     );
   });
@@ -192,7 +193,6 @@ export class ReservationSummary {
     const { day, amount } = this.formats();
     const amountOf = (value: number | null) => amount(value) ?? NO_VALUE;
     return (this.reservation()?.lines ?? []).map((line) => ({
-      id: line.id,
       label: [line.spotLabel, line.sectorName].filter(Boolean).join(' - ') || NO_VALUE,
       from: day(line.from),
       to: day(line.to),

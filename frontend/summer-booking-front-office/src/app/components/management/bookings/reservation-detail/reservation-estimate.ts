@@ -65,17 +65,16 @@ interface PackageSpot {
   priceListId: string;
 }
 
-/** `removed`: which spots of the booking are no longer in `after`. */
+/** `lines`: those of `after.spots`, in their order, of the booking or added by the form. */
 export function priceChangeOf(
   reservation: Reservation,
   before: SaveReservationRequest,
   after: SaveReservationRequest,
-  removed: readonly boolean[] = [],
+  lines: readonly ReservationDetailLine[] = reservation.lines,
 ): PriceChange {
-  const isLeft = (_: unknown, index: number) => !removed[index];
-  const lines = reservation.lines.filter(isLeft);
-  const spotsBefore = before.spots.filter(isLeft);
-  const isSpotRemoved = removed.includes(true);
+  const spotBefore = (line: ReservationDetailLine): ReservationSpotInput | undefined =>
+    before.spots[reservation.lines.indexOf(line)];
+  const isSpotRemoved = reservation.lines.some((line) => !lines.includes(line));
   const isAllRepriced =
     reservation.id === null ||
     before.dayPart !== after.dayPart ||
@@ -83,7 +82,7 @@ export function priceChangeOf(
   const spots = after.spots.map((spot, index) => ({
     spot,
     line: lines[index],
-    isRepriced: isAllRepriced || comparableJson(spot) !== comparableJson(spotsBefore[index]),
+    isRepriced: isAllRepriced || comparableJson(spot) !== comparableJson(spotBefore(lines[index])),
   }));
   const isAnyRepriced = spots.some(({ isRepriced }) => isRepriced);
   const isUncertain =

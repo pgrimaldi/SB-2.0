@@ -25,9 +25,12 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
   quello che è comune: la prenotazione aperta, le modifiche non salvate, una chiamata alla volta, la rilettura dopo un
   404 o un 409, le tendine Convenzioni e Pacchetto, i dati dello stabilimento. Accanto, `reservation-draft.ts` crea il
   form dalla lettura e `reservation-request.ts` il corpo della PUT.
+- Le postazioni del form sono `draft().spots`; ognuna dice con `line` a quale riga di `lines()` appartiene: quelle della
+  prenotazione letta e, dopo, quelle che ha solo il form (`addedLines`, senza `id`), create da Prenotazione ripetuta.
 - `app-reservation-actions` è "Cosa vuoi fare?": le voci, quando sono spente e i popup delle azioni, uno per componente.
-- `app-reservation-spot-box` (con le assenze e la mappa), `app-reservation-summary` (con il prezzo stimato),
-  `app-reservation-payments` (con le stampe) e `app-reservation-last-entrance` (con tutti gli ingressi) sono i riquadri.
+- `app-reservation-spot-box` (con le assenze, la prenotazione ripetuta e le mappe), `app-reservation-summary` (con il
+  prezzo stimato), `app-reservation-payments` (con le stampe) e `app-reservation-last-entrance` (con tutti gli ingressi)
+  sono i riquadri.
 - Rinnovo e cancellazione sono gli stessi componenti della tabella Prenotazioni (`app-reservation-renew-popup`,
   `app-reservation-cancel-popup`).
 
@@ -67,9 +70,9 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
   - Un riquadro per postazione (`app-reservation-spot-box`): "Postazione …" con il cestino (vedi Togliere una
     postazione); date, giorni, parte del giorno e "Configura postazioni diverse per periodo stagionale"; Convenzioni
     (gli hotel di `agreement-partner-combobox`) e Voucher; Pacchetto (vedi Pacchetto); gli articoli aggiuntivi della
-    postazione con quantità e giorni; Aggiungi assenze programmate (vedi sotto), Prenotazione ripetuta e Sposta
-    prenotazione, tutti in una riga o tutti uno sotto l'altro (`appRowOrStack`); "Spostamenti effettuati" (i `moves` che
-    arrivano su quella postazione nei suoi giorni) con il cestino.
+    postazione con quantità e giorni; Aggiungi assenze programmate, Prenotazione ripetuta e Sposta prenotazione (vedi
+    sotto), tutti in una riga o tutti uno sotto l'altro (`appRowOrStack`); "Spostamenti effettuati" (i `moves` che
+    arrivano su quella postazione nei giorni del form) con il cestino.
   - Aggiungi (Servizi bar, Servizi, Servizi orari) e Note.
 - Colonna di destra (18rem):
   - Riepilogo (`app-reservation-summary`): Totale giorni; una scheda per postazione (Dal, al, giorni, Convenzione,
@@ -125,7 +128,11 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
   modifiche (anche con Esci senza salvare) compare la domanda delle modifiche non salvate.
 - Controlli, con l'errore sotto il campo e Salva spento finché non passano: Nome e cognome obbligatorio per un contatto
   nuovo e al massimo 200 caratteri; Cellulare e Email come negli altri form; Dal e Al obbligatori (Al non prima di Dal);
-  quantità degli articoli aggiuntivi da 1 a 100; Prezzo applicato da 0 a 1.000.000; Note al massimo 4000 caratteri.
+  due periodi della stessa postazione senza giorni in comune (`invalidate.bookings.spots.overlap` sotto le date: il
+  backend li rifiuta); al massimo 366 giorni dal primo Dal all'ultimo Al (`MAX_RESERVATION_DAYS`,
+  `invalidate.bookings.spots.max_days` sotto la data cambiata, o sotto Al se la prenotazione è già oltre quando si apre:
+  il backend risponderebbe `validation.end_before_start`, lo stesso codice delle date al contrario); quantità degli
+  articoli aggiuntivi da 1 a 100; Prezzo applicato da 0 a 1.000.000; Note al massimo 4000 caratteri.
 - Un articolo aggiuntivo fuori listino (`priceListId` `null`, importato dal vecchio gestionale) si vede con nome,
   quantità e giorni, ma la quantità è in sola lettura (`isUnlistedAdditional`) e nella PUT non va. Che il backend lo
   tenga com'era a ogni salvataggio è chiesto nella sezione 6 di `Dettaglio prenotazione - Frontend requests.md`: oggi lo
@@ -149,9 +156,13 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
 - Pagato, Metodo di pagamento, Marketing e Giornaliero si possono cambiare ma non si salvano: la PUT non ha questi
   campi, e dopo il salvataggio tornano ai valori letti. Servizi e tavoli non si mandano (per il backend restano
   com'erano).
-- Errori: quelli dei campi di primo livello (nome, email, cellulare, prefisso, prezzo applicato, nota, anche
-  `booking.customer_name_required`) vanno sotto il campo; gli altri in un messaggio sotto i bottoni. Con
-  `booking.version_conflict` (412, o 409) la pagina rilegge la prenotazione e mostra `app-version-conflict-popup`.
+- Errori: quelli dei campi di primo livello (nome, email, cellulare, prezzo applicato, nota, anche
+  `booking.customer_name_required`) vanno sotto il campo; gli altri in un messaggio sotto i bottoni, anche quelli dei
+  campi senza un posto per il loro errore (`HIDDEN_FIELDS`: postazioni, fascia del giorno, stagionale, etichette,
+  prefisso), così Salva resta acceso. Con `booking.spot_unavailable` sotto il messaggio c'è una riga per ogni postazione
+  occupata con i suoi giorni, quelli di fila insieme (`busySpotsOf`: «B1: 10/08/2026 – 14/08/2026»); senza dettagli del
+  backend resta solo il messaggio. Con `booking.version_conflict` o `resource.version_conflict` (`isVersionConflict`)
+  la pagina rilegge la prenotazione e mostra `app-version-conflict-popup`.
 
 ## Ospiti
 
@@ -177,9 +188,9 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
 - La postazione si toglie davvero solo con Salva, che non la manda più in `spots`: il backend la libera e toglie i suoi
   articoli aggiuntivi. Servizi e tavoli restano. Quanto pagato in più non viene rimborsato: "Resta da pagare" va sotto
   zero.
-- Nel form resta al suo posto con `isRemoved` (`ReservationSpotDraft`), perché `spots` segue l'ordine di `lines`; il suo
-  campo è nascosto (`hidden`), quindi i suoi errori non bloccano Salva. Le azioni di "Cosa vuoi fare?" lavorano sulla
-  prenotazione salvata, che ha ancora la postazione.
+- Nel form resta al suo posto con `isRemoved` (`ReservationSpotDraft`); il suo campo è nascosto (`hidden`), quindi i
+  suoi errori non bloccano Salva. Le azioni di "Cosa vuoi fare?" lavorano sulla prenotazione salvata, che ha ancora la
+  postazione.
 - Con una sola postazione rimasta il cestino è spento: per togliere anche quella c'è Cancella prenotazione. È spento
   anche quando lo sono i campi della pagina.
 
@@ -201,8 +212,9 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
 ## Prezzo stimato
 
 - Quando cambia qualcosa che conta per il prezzo (pacchetto, giorni, parte del giorno, Stagionale, convenzione, voucher,
-  quantità degli aggiuntivi, una postazione tolta), il Riepilogo mostra il prezzo nuovo prima di Salva: lo chiede al
-  backend con il preventivo, `POST /api/catalog/quotes`, che non salva niente. Vale anche per la nuova prenotazione.
+  quantità degli aggiuntivi, una postazione tolta o ripetuta), il Riepilogo mostra il prezzo nuovo prima di Salva: lo
+  chiede al backend con il preventivo, `POST /api/catalog/quotes`, che non salva niente. Vale anche per la nuova
+  prenotazione.
 - Parte 400 ms dopo l'ultima modifica (`QUOTE_DEBOUNCE`). Finché arriva la risposta i prezzi sono «—» con lo spinner;
   poi nella scheda dei totali, sopra Saldo finale, c'è "Prezzo stimato". Con Salva la scritta va via e valgono gli
   importi della risposta.
@@ -302,8 +314,72 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
   Dopo il check-out resta acceso, con i giorni da oggi in poi spenti nel calendario: `freedDates` è chiesto al collega
   nella sezione 19 di `Dettaglio prenotazione - Frontend requests.md`. Finché non c'è, quei giorni si possono scegliere
   e il backend li rifiuta (`booking.day_not_releasable`).
-- Nella pagina nuova il bottone si accende quando la postazione è scelta e il Giorno segue le date del form. La
-  prenotazione non ha ancora un id, quindi Conferma non chiama l'API e il popup dice di salvarla prima (`save_first`).
+- Nella pagina nuova, quando la postazione è scelta, e sui periodi di Prenotazione ripetuta non ancora salvati il
+  Giorno segue le date del form. La riga non ha ancora un `id`, quindi Conferma non chiama l'API e il popup dice di
+  salvare prima la prenotazione (`save_first`).
+
+## Prenotazione ripetuta
+
+- Il bottone di ogni postazione apre il popup "Crea una prenotazione ripetuta" (`app-reservation-repeat-popup`, testi
+  `repeat_popup`): sette caselle con la lettera del giorno sotto, da lunedì, nella lingua dell'app. Il periodo è Dal e
+  Al della postazione nel form; i giorni della settimana che non ci cadono sono spenti.
+- Crea prenotazione, spento finché non c'è almeno un giorno, chiede i periodi al backend con `POST …/repeat-plan`, che
+  non salva niente. Poi il riquadro della postazione diventa uno per periodo (i giorni di fila insieme, per esempio
+  sabato e domenica), con lo stesso pacchetto, la stessa convenzione e gli stessi articoli aggiuntivi. Se il periodo è
+  uno solo cambiano solo le date.
+- Sono modifiche non salvate: il Riepilogo mostra i periodi e il prezzo stimato, Salva li conferma e Esci senza salvare
+  li scarta. Un periodo si può togliere con il suo cestino.
+- I giorni già occupati da altri (`busyDays`) compaiono nel popup e si saltano; Crea prenotazione, premuto di nuovo,
+  conferma. Se sono tutti occupati il bottone si spegne con il suo messaggio. Lo stesso quando la prenotazione avrebbe
+  più di 50 postazioni (`MAX_RESERVATION_SPOTS`).
+- Gli articoli aggiuntivi con giorni precisi vanno solo nei periodi che li contengono; quelli fuori listino restano solo
+  nel primo. Il prezzo concordato di una postazione importata si perde e, con Salva, anche le sue assenze programmate,
+  come quando se ne cambiano le date.
+- La X con dei giorni spuntati chiede prima di perderli. Durante la chiamata le caselle sono bloccate e il bottone
+  mostra lo spinner; l'errore resta nel popup, che si può riprovare.
+- Il bottone è spento senza postazione, con le date non valide e quando sono spenti i campi della pagina.
+
+## Sposta prenotazione
+
+- Il bottone di ogni postazione apre `app-reservation-move-popup` (testi `move_popup`): la mappa con lo sfondo su tutto
+  il popup, senza le righe del reticolo, e in alto al centro la X accanto a "Clicca dove desideri spostarla".
+- A ogni apertura legge insieme `GET /api/catalog/map` e `GET /api/booking/availability` con i giorni e la parte del
+  giorno della postazione com'è salvata: le date cambiate e non ancora salvate non contano.
+- Si clicca una postazione libera o in riserva almeno in uno di quei giorni. Quelle libere solo in alcuni giorni
+  (`busyDays`) hanno l'icona di quelle occupate con strisce diagonali verdi (`[partlyFreeSpotIds]`). Le altre restano
+  visibili, sbiadite e spente; i giorni in cui la prenotazione ha già una postazione valgono come occupati (un'area con
+  posti liberi risulta libera, ma non si prenota due volte).
+- La postazione attuale ha l'icona di quelle occupate, non sbiadita, sotto un fumetto blu "Attuale", e non si clicca
+  (`[currentSpot]` di `app-configuration-grid`). Una mappa più grande del popup si apre su quella postazione.
+- La postazione cliccata ha intorno un anello blu che pulsa e il nome bianco su blu. Se ne sceglie una sola: cliccandone
+  un'altra l'anello passa a quella, cliccando di nuovo la stessa si toglie.
+- Accanto alla postazione cliccata si apre il riquadro "Da quando vuoi spostare la prenotazione?"
+  (`app-reservation-move-days`), sotto o sopra quando di lato non c'è posto:
+  - Intera prenotazione: tutti i giorni della postazione;
+  - Giorno corrente e Giorno successivo: da oggi, o da domani, all'ultimo giorno; spenti se quel giorno non è della
+    postazione;
+  - Personalizzato: un calendario (`app-day-calendar`) con i soli giorni della postazione, dove si scelgono anche giorni
+    non di fila; Indietro torna alle scelte, Sposta conferma.
+- Una scelta con dentro un giorno occupato sulla nuova postazione è spenta; nel calendario quei giorni non si scelgono.
+- Il clic su una delle prime tre scelte, o su Sposta, sposta e salva subito, senza Salva: il backend ricalcola il prezzo
+  con il listino e la pagina mostra la prenotazione della risposta. Le modifiche della pagina non ancora salvate si
+  perdono, e il riquadro lo dice.
+- Ogni periodo di giorni di fila è una chiamata a `POST …/move`; i periodi si spostano uno dopo l'altro. Il backend
+  divide la riga, quindi dal secondo periodo l'id della riga si cerca nell'ultima risposta.
+- Se un periodo non si sposta gli altri vanno avanti lo stesso. Alla fine un popup (`app-failure-popup`) elenca i
+  periodi non spostati, ognuno con il messaggio del suo `code` e, con `booking.spot_unavailable`, i giorni occupati.
+  Chiuso il popup, la prenotazione si rilegge se qualcosa si è spostato o dopo un 404, un 409 o
+  `booking.move_outside_line`.
+- Con Personalizzato la prenotazione non può arrivare a più di 50 postazioni (`MAX_RESERVATION_SPOTS`, il limite di
+  Salva): il riquadro lo dice e Sposta è spento.
+- Esc e la X del riquadro tolgono la scelta della postazione, la X e Esc della mappa chiudono il popup; con dei giorni
+  scelti nel calendario chiedono prima di perderli. Durante lo spostamento mappa, riquadro e X sono bloccati e la scelta
+  cliccata mostra lo spinner.
+- Sulla parte spostata il prezzo scritto a mano si perde; le assenze programmate della riga, non ancora prese da altri,
+  si tolgono anche nei giorni che restano, perché il backend rifà tutta la riga.
+- Se la lettura fallisce, nel popup compaiono il messaggio del `code` e Riprova, tranne con 403.
+- Il bottone è spento senza `bookings.move`, per una postazione non ancora salvata (il backend sposta solo quelle che
+  ha), per le prenotazioni annullate o nel cestino e durante una chiamata.
 
 ## Vedi codice prenotazione
 
@@ -566,7 +642,7 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
   cancellate. Prezzo applicato è spento senza `bookings.pricing`.
 - Check-In, Check-Out e Segnala ingresso di "Cosa vuoi fare?" sono spente senza `bookings.checkin`, Storico senza
   `bookings.list`, Invia pagamento senza `payments.links`, Rinnova prenotazione senza `bookings.move`, Cancella
-  prenotazione senza `bookings.delete`.
+  prenotazione senza `bookings.delete`. Anche Sposta prenotazione delle postazioni vuole `bookings.move`.
 - Applica sconto e Aggiungi incremento sono spente come Salva e in più senza `bookings.pricing`; Applica codice sconto
   come Salva, e la sua tendina vuole `catalog.read`.
 
@@ -586,6 +662,12 @@ In `ReservationsService` (`services/api/booking/reservations.service.ts`):
 - `POST /api/booking/reservations/{id}/released-days` (`releaseDays`): corpo `ReleaseDaysRequest`
   (`entities/bookings/release-days-request.ts`), con i giorni come `AAAA-MM-GG`; `POST …/released-days/withdraw`
   (`withdrawReleasedDays`): corpo `{ offerIds }`. Risposta `Reservation`.
+- `POST /api/booking/reservations/repeat-plan` (`repeatPlan`): i periodi di Prenotazione ripetuta; corpo
+  `RepeatPlanRequest`, risposta `RepeatBlock[]` (`entities/bookings/repeat-plan-request.ts` e `repeat-block.ts`).
+  Calcola e basta. Vuole `bookings.write`.
+- `POST /api/booking/reservations/{id}/move` (`moveReservation`): corpo `MoveReservationRequest`
+  (`entities/bookings/move-reservation-request.ts`), con i giorni come `AAAA-MM-GG`; risposta `Reservation`. Vuole
+  `bookings.move`.
 - `GET /api/booking/reservations/{id}/pdf` (`reservationPdf`): il PDF di "Stampa", chiesto al backend.
 - `POST /api/catalog/quotes` (`PriceListService.quote`): il prezzo stimato; corpo `QuoteRequest`, risposta `Quote`
   (`entities/bookings/quote-request.ts` e `quote.ts`), con i soli campi che la pagina usa. Vuole `catalog.read`.

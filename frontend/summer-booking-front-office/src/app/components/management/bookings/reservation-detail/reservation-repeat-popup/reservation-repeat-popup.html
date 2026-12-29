@@ -1,0 +1,49 @@
+@let key = 'management.bookings.reservation_detail.repeat_popup';
+<ng-template #content>
+  <div class="reservation__repeat__popup">
+    <h2 class="reservation__repeat__popup__title">
+      <img [src]="repeatIcon" width="16" height="16" alt="" />
+      {{ key + '.title' | translate }}
+    </h2>
+    <p class="reservation__repeat__popup__text">{{ key + '.text' | translate }}</p>
+    <div class="reservation__repeat__popup__row">
+      <div class="reservation__repeat__popup__days">
+        @for (weekday of weekdays(); track weekday.number) {
+          <app-checkbox
+            [hasLabelBelow]="true"
+            [checked]="weekday.isChosen"
+            [disabled]="!weekday.isInStay || isLoading()"
+            (checkedChange)="toggleWeekday(weekday.number, $event)"
+          >
+            {{ weekday.name }}
+          </app-checkbox>
+        }
+      </div>
+      <app-button
+        class="reservation__repeat__popup__create"
+        [appearance]="ButtonAppearance.Secondary"
+        [size]="ButtonSize.Small"
+        [pathIcon]="createIcon"
+        [hasIconAfter]="true"
+        [disabled]="isCreateDisabled()"
+        [isLoading]="isLoading()"
+        (clicked)="create()"
+      >
+        {{ key + '.create' | translate }}
+      </app-button>
+    </div>
+    @if (isAllBusy()) {
+      <p class="reservation__repeat__popup__error">{{ key + '.all_busy' | translate }}</p>
+    } @else if (busyDays(); as days) {
+      <p class="reservation__repeat__popup__text">{{ key + '.busy' | translate: { days } }}</p>
+    }
+    @if (spotCount() > maxSpots) {
+      <p class="reservation__repeat__popup__error">
+        {{ key + '.too_many' | translate: { max: maxSpots, count: spotCount() } }}
+      </p>
+    }
+    @if (errorMessage(); as error) {
+      <p class="reservation__repeat__popup__error">{{ error }}</p>
+    }
+  </div>
+</ng-template>

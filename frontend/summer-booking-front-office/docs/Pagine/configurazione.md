@@ -8,16 +8,20 @@ circolare "Configurazione" dell'header, a sinistra dell'ingranaggio.
 - La pagina legge la mappa, mette lo sfondo e fa scorrere il reticolo. I suoi componenti sono in
   `components/management/configuration/`:
   - `app-configuration-grid` (`ConfigurationGrid`): il reticolo, con `[settings]`, `[spots]`, `[beachElements]`,
-    `[disabled]`, le caselle scelte `[(selectedCells)]`, le prenotazioni da mostrare `[bookings]` e l'aspetto
-    della mappa di riferimento `[isBookingMap]` (solo la pagina Mappa, dove la manina c'è sulle postazioni anche con
-    `[disabled]`), il menu delle postazioni libere `[spotMenu]` con le sue icone `[spotMenuIcons]` (solo la pagina
-    Mappa), `(bookingChosen)`, che al clic su una postazione prenotata manda il suo riquadro con la prenotazione e la
-    riga (`idReservation`, `idLine` di `SpotBooking`) e l'icona della postazione (`ChosenSpotBooking`, solo la pagina
-    Mappa), `(freeSpotChosen)` al clic su una postazione del menu delle libere (solo la pagina Mappa), il menu delle
-    postazioni prenotate `[bookedSpotMenu]` con le sue icone `[bookedSpotMenuIcons]` e la voce scelta
-    `(bookedSpotActionChosen)` (solo la pagina Mappa), `[showsUmbrellaSlots]`, che mostra gli ombrelloni come slot
-    (questa pagina e il popup "Vedi postazioni" di Prenotazioni online), e `[occupiedSpotIds]`, le postazioni con
-    l'icona di quelle occupate, sbiadite, che non si scelgono ("Scegli postazione" di una nuova prenotazione);
+    `[disabled]`, le caselle scelte `[(selectedCells)]`, le prenotazioni da mostrare `[bookings]` e l'aspetto della
+    mappa di riferimento `[isBookingMap]` (la pagina Mappa, dove la manina c'è sulle postazioni anche con `[disabled]`,
+    e il popup di "Sposta prenotazione"), il menu delle postazioni libere `[spotMenu]` con le sue icone
+    `[spotMenuIcons]` (solo la pagina Mappa), `(bookingChosen)`, che al clic su una postazione prenotata manda il suo
+    riquadro con la prenotazione e la riga (`idReservation`, `idLine` di `SpotBooking`) e l'icona della postazione
+    (`ChosenSpotBooking`, solo la pagina Mappa), `(freeSpotChosen)` al clic su una postazione del menu delle libere
+    (solo la pagina Mappa), il menu delle postazioni prenotate `[bookedSpotMenu]` con le sue icone
+    `[bookedSpotMenuIcons]` e la voce scelta `(bookedSpotActionChosen)` (solo la pagina Mappa), `[showsUmbrellaSlots]`,
+    che mostra gli ombrelloni come slot (questa pagina e il popup "Vedi postazioni" di Prenotazioni online),
+    `[occupiedSpotIds]`, le postazioni con l'icona di quelle occupate, sbiadite, che non si scelgono ("Scegli
+    postazione" di una nuova prenotazione e "Sposta prenotazione"), `[partlyFreeSpotIds]`, le postazioni libere solo in
+    alcuni giorni, che si scelgono e hanno l'icona di quelle occupate con strisce diagonali verdi ("Sposta
+    prenotazione"), e `[currentSpot]`, la postazione di adesso sotto un fumetto con il suo testo, che non si sceglie
+    ("Sposta prenotazione");
   - `app-configuration-panel` (`ConfigurationPanel`): il pannello laterale delle caselle scelte;
   - `app-configuration-article-tab` (`ConfigurationArticleTab`): la tab "Seleziona l'articolo" del pannello;
   - `app-configuration-beach-element-tab` (`ConfigurationBeachElementTab`): la tab "Seleziona elemento spiaggia";
@@ -26,7 +30,8 @@ circolare "Configurazione" dell'header, a sinistra dell'ingranaggio.
   - `map-background.ts`: lo sfondo scelto in Configura mappa (`mapBackgroundNameOf`, `mapBackgroundImageOf`).
 - Il reticolo e lo sfondo servono anche al popup della mappa `app-map-spots-popup` ("Vedi postazioni" di Prenotazioni
   online, vedi `prenotazioni-online.md`, e "Scegli postazione" di una nuova prenotazione, vedi
-  `dettaglio-prenotazione.md`) e alla pagina Mappa (vedi `mappa.md`).
+  `dettaglio-prenotazione.md`), a "Sposta prenotazione" (`app-reservation-move-popup`, stesso documento) e alla pagina
+  Mappa (vedi `mappa.md`).
 - Testi `management.configuration.*`.
 
 ## Permessi

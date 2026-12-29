@@ -1,4 +1,6 @@
 export class ReservationSpotDraft {
+  /** The place of its line among those of the page (`ReservationDetailBehaviour.lines`). */
+  line = 0;
   spotId: string | null = null;
   from: string | null = null;
   to: string | null = null;

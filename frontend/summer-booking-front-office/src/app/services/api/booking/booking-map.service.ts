@@ -36,13 +36,20 @@ export class BookingMapService {
     ]).pipe(map(([answer, reservations]) => mapDayOf(answer, reservations)));
   };
 
-  /** Which spots are free in all the days asked (at most 366), in that part of the day. */
+  /** Which spots are free in the days asked (at most 366), in that part of the day, and when not. */
   readonly availability = ({ from, to, dayPart }: SpotStay): Observable<SpotAvailability[]> =>
     this.httpClient
       .get<SpotAvailability[]>(`${environment.apiBaseUrl}/booking/availability`, {
         params: { from: dayOf(from), to: dayOf(to), dayPart },
       })
-      .pipe(map((answers) => answers.map((answer) => onlyFieldsOf(SpotAvailability, answer))));
+      .pipe(
+        map((answers) =>
+          answers.map((answer) => ({
+            ...onlyFieldsOf(SpotAvailability, answer),
+            busyDays: answer.busyDays.flatMap((day) => utcMidnightOf(day) ?? []),
+          })),
+        ),
+      );
 }
 
 function mapDayOf(

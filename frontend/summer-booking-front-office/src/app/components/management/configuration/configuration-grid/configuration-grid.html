@@ -47,9 +47,11 @@
                 class="configuration__grid__spot"
                 [class.configuration__grid__spot__occupied]="spot.isOccupied"
                 [disabled]="
-                  isBookingMap()
+                  isBookingMap() && !choosesSpots()
                     ? spot.isElement
-                    : !canChooseSpots() || (choosesSpots() && (spot.isElement || spot.isOccupied))
+                    : !canChooseSpots() ||
+                      (choosesSpots() &&
+                        (spot.isElement || spot.isOccupied || spot.currentText !== null))
                 "
                 (click)="spot.booking ? chooseBooking(spot.booking, spot.icon) : chooseSpot(cell)"
               >
@@ -82,19 +84,28 @@
 </ng-template>
 
 <ng-template #spotIcon let-spot>
-  @if (spot.isArea) {
-    <span class="configuration__grid__spot__area">
-      @for (areaIcon of areaIcons; track areaIcon) {
-        <img class="configuration__grid__spot__area__icon" [src]="spot.icon" alt="" />
-      }
+  @if (spot.currentText !== null) {
+    <span class="configuration__grid__spot__current">{{ spot.currentText }}</span>
+  }
+  @if (spot.isPartlyFree) {
+    <span
+      class="configuration__grid__spot__partly__free"
+      [class.configuration__grid__spot__partly__free__faded]="spot.icon === spot.occupiedIcon"
+    >
+      <ng-container
+        [ngTemplateOutlet]="picture"
+        [ngTemplateOutletContext]="{ $implicit: spot, icon: spot.occupiedIcon }"
+      />
+      <span
+        class="configuration__grid__spot__stripes"
+        [class.configuration__grid__spot__stripes__area]="spot.isArea"
+        [style.mask-image]="'url(' + spot.occupiedIcon + ')'"
+      ></span>
     </span>
   } @else {
-    <img
-      class="configuration__grid__spot__icon"
-      [class.configuration__grid__spot__element]="spot.isElement"
-      [class.configuration__grid__spot__surface]="spot.isSurface"
-      [src]="spot.icon"
-      alt=""
+    <ng-container
+      [ngTemplateOutlet]="picture"
+      [ngTemplateOutletContext]="{ $implicit: spot, icon: spot.icon }"
     />
   }
   @if (spot.freeDay) {
@@ -104,5 +115,23 @@
     </span>
   } @else if (spot.label) {
     <span class="configuration__grid__spot__label">{{ spot.label }}</span>
+  }
+</ng-template>
+
+<ng-template #picture let-spot let-icon="icon">
+  @if (spot.isArea) {
+    <span class="configuration__grid__spot__area">
+      @for (areaIcon of areaIcons; track areaIcon) {
+        <img class="configuration__grid__spot__area__icon" [src]="icon" alt="" />
+      }
+    </span>
+  } @else {
+    <img
+      class="configuration__grid__spot__icon"
+      [class.configuration__grid__spot__element]="spot.isElement"
+      [class.configuration__grid__spot__surface]="spot.isSurface"
+      [src]="icon"
+      alt=""
+    />
   }
 </ng-template>

@@ -150,6 +150,7 @@
       "renewal_period_missing": "In der nächsten Saison haben einige Tage einer oder mehrerer Buchungen keinen Zeitraum oder keinen Preis.",
       "renewal_package_missing": "Das Paket einer oder mehrerer Buchungen ist nicht mehr in der Preisliste.",
       "line_not_found": "Der Platz gehört nicht mehr zur Buchung.",
+      "move_outside_line": "Die zu verschiebenden Tage gehören nicht mehr zu denen des Platzes.",
       "day_not_in_reservation": "Der Tag gehört nicht zu den Tagen der Buchung.",
       "day_not_releasable": "Vergangene oder bereits freie Tage können nicht freigegeben werden.",
       "day_already_released": "Der {day, date, medium} wurde bereits freigegeben.",
@@ -871,6 +872,37 @@
           "value": "Aufschlagswert",
           "apply": "Hinzufügen"
         },
+        "repeat_popup": {
+          "title": "Buchung wiederholen",
+          "text": "Wähle die Wochentage, an denen die Buchung im gewählten Zeitraum wiederholt werden soll",
+          "create": "Buchung erstellen",
+          "busy": "Bereits belegte Tage, die übersprungen werden: {{days}}",
+          "all_busy": "Alle gewählten Tage sind bereits belegt.",
+          "too_many": "Eine Buchung kann höchstens {{max}} Plätze haben: Mit diesen Tagen wären es {{count}}. Wähle weniger Tage oder verkürze den Zeitraum."
+        },
+        "move_popup": {
+          "title": "Klicke auf den gewünschten neuen Platz",
+          "current": "Aktuell",
+          "from_when": "Ab wann möchtest du die Buchung verschieben?",
+          "choices": {
+            "whole": "Gesamte Buchung",
+            "today": "Heute",
+            "tomorrow": "Morgen",
+            "custom": "Benutzerdefiniert"
+          },
+          "which_days": "Welche Tage möchtest du verschieben?",
+          "hint": "Klicke auf die Tage, um sie auszuwählen oder zu entfernen",
+          "too_many": "Eine Buchung kann höchstens {{max}} Plätze haben: Mit diesen Tagen wären es {{count}}. Wähle weniger oder aufeinanderfolgende Tage.",
+          "back": "Zurück",
+          "confirm": "Verschieben",
+          "unsaved": "Nicht gespeicherte Änderungen gehen verloren.",
+          "failure": {
+            "title": "Diese Tage wurden nicht verschoben",
+            "others_moved": "Die anderen gewählten Tage wurden verschoben.",
+            "line": "{{days}}: {{reason}}",
+            "close": "OK"
+          }
+        },
         "absences_popup": {
           "day": "Tag",
           "chosen": "Gewählte Tage",
@@ -960,7 +992,7 @@
           "moves": "Erfolgte Verschiebungen",
           "move_from": "Vom {{date}}",
           "move_to": "bis {{date}}",
-          "move_spot": "Auf Platz: {{label}}",
+          "move_spot": "Von Platz: {{label}}",
           "delete_move": "Verschiebung löschen",
           "day_part": {
             "full_day": "Ganzer Tag",
@@ -3207,6 +3239,12 @@
       "tables": {
         "seats_taken": "Plätze schon verwendet",
         "deposit_in_euro": "Die Anzahlung wird jetzt in Euro angegeben: gib den Betrag ein."
+      }
+    },
+    "bookings": {
+      "spots": {
+        "overlap": "An diesen Tagen ist der Platz bereits in der Buchung.",
+        "max_days": "Eine Buchung kann höchstens {{max}} Tage dauern."
       }
     },
     "vouchers": {

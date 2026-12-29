@@ -4,8 +4,11 @@ import { Observable, Subscription, defer, shareReplay } from 'rxjs';
 import { comparableJson } from '../../components/shared/forms/text-comparison';
 import { SelectOption } from '../../components/shared/ui/selects/select/select';
 import { Permission } from '../../entities/auth/permission';
+import { RepeatBlock } from '../../entities/bookings/repeat-block';
 import { Reservation } from '../../entities/bookings/reservation';
 import { ReservationDetailDraft } from '../../entities/bookings/reservation-detail-draft';
+import { ReservationDetailLine } from '../../entities/bookings/reservation-detail-line';
+import { ReservationSpotDraft } from '../../entities/bookings/reservation-spot-draft';
 import { SaveReservationRequest } from '../../entities/bookings/save-reservation-request';
 import { ReservationStatus } from '../../entities/enums/reservation-status';
 import { ApiErrorCode } from '../../entities/errors/api-error-codes';
@@ -14,14 +17,22 @@ import { ReservationsService } from '../../services/api/booking/reservations.ser
 import { CatalogService } from '../../services/api/catalog/catalog.service';
 import { PriceListService } from '../../services/api/catalog/price-list.service';
 import { toApiProblem } from '../../services/api/errors/to-api-problem';
+import { onlyFieldsOf } from '../../services/api/only-fields-of';
 import { AuthBehaviour } from '../auth/auth.behaviour';
 import { PermissionBehaviour } from '../auth/permission.behaviour';
 import { ErrorTextBehaviour } from '../errors/error-text.behaviour';
 import { DropdownList } from '../forms/dropdown-list';
 import { PhonePrefixBehaviour } from '../i18n/phone-prefix.behaviour';
 import { firstFieldProblemOf } from '../validation/api-field-errors';
-import { draftOf } from './reservation-draft';
+import { draftOf, repeatedLinesOf } from './reservation-draft';
 import { saveRequestOf } from './reservation-request';
+
+/** Someone else changed the booking, or what is saved with it, after it was read. */
+export function isVersionConflict({ code }: ApiProblem): boolean {
+  return (
+    code === ApiErrorCode.BookingVersionConflict || code === ApiErrorCode.ResourceVersionConflict
+  );
+}
 
 /**
  * Provided by the page of a booking: the booking open, its changes not saved yet and what more parts
@@ -45,6 +56,12 @@ export class ReservationDetailBehaviour implements OnDestroy {
   private readonly reservationValue = signal<Reservation | null>(null);
   readonly reservation = this.reservationValue.asReadonly();
   readonly idReservation = computed(() => this.reservation()?.id ?? null);
+  private readonly addedLines = signal<readonly ReservationDetailLine[]>([]);
+  /** The lines of the booking, then those that only the form has; each spot of the form has its own. */
+  readonly lines = computed<readonly ReservationDetailLine[]>(() => [
+    ...(this.reservation()?.lines ?? []),
+    ...this.addedLines(),
+  ]);
   /** A booking not saved yet has no id. */
   readonly isNew = computed(() => this.reservation() !== null && this.idReservation() === null);
   /** In the trash or cancelled, or none open. */
@@ -124,6 +141,7 @@ export class ReservationDetailBehaviour implements OnDestroy {
   show(reservation: Reservation, draft = draftOf(reservation)): void {
     this.savedDraftValue.set(draft);
     this.draft.set(draft);
+    this.addedLines.set([]);
     this.reservationValue.set(reservation);
   }
 
@@ -135,11 +153,47 @@ export class ReservationDetailBehaviour implements OnDestroy {
 
   discardChanges(): void {
     this.draft.set(this.savedDraft());
+    this.addedLines.set([]);
   }
 
-  /** What a part of the page changes of a booking not saved yet; the form stays as it is. */
-  change(change: (reservation: Reservation) => Reservation): void {
-    this.reservationValue.update((reservation) => reservation && change(reservation));
+  /** What a part of the page changes of a line of a booking not saved yet; the form stays as it is. */
+  changeLine(line: ReservationDetailLine, change: Partial<ReservationDetailLine>): void {
+    const changed = (lines: readonly ReservationDetailLine[]) =>
+      lines.map((other) => (other === line ? { ...line, ...change } : other));
+    this.reservationValue.update(
+      (reservation) => reservation && { ...reservation, lines: changed(reservation.lines) },
+    );
+    this.addedLines.update(changed);
+  }
+
+  /**
+   * The spot of the form stays only in `periods`, one spot for each in its place, all as it was; with
+   * one period only its days change. The booking changes with Salva.
+   */
+  repeatSpot(
+    repeated: ReservationSpotDraft,
+    periods: readonly Pick<RepeatBlock, 'from' | 'to'>[],
+  ): void {
+    const lines = this.lines();
+    const added =
+      periods.length > 1 ? repeatedLinesOf(lines[repeated.line], repeated, periods) : [];
+    const spots = periods.map(({ from, to }, index): ReservationSpotDraft => {
+      const line = added.at(index);
+      return {
+        ...onlyFieldsOf(ReservationSpotDraft, repeated),
+        line: line ? lines.length + index : repeated.line,
+        from,
+        to,
+        additionalQuantities: line
+          ? line.additionals.map(({ quantity }) => quantity)
+          : [...repeated.additionalQuantities],
+      };
+    });
+    this.addedLines.update((others) => [...others, ...added]);
+    this.draft.update((draft) => ({
+      ...draft,
+      spots: draft.spots.flatMap((spot) => (spot.line === repeated.line ? spots : spot)),
+    }));
   }
 
   reload(): void {
@@ -160,7 +214,7 @@ export class ReservationDetailBehaviour implements OnDestroy {
   }
 
   requestOf(reservation: Reservation, draft: ReservationDetailDraft): SaveReservationRequest {
-    return saveRequestOf(reservation, draft, this.phonePrefix);
+    return saveRequestOf(reservation, this.lines(), draft, this.phonePrefix);
   }
 
   /** A call that answers with the booking: what the user changed and has not saved stays in the form. */
@@ -173,9 +227,11 @@ export class ReservationDetailBehaviour implements OnDestroy {
       call,
       (reservation) => {
         const draft = this.hasUnsavedChanges() ? this.draft() : null;
+        const addedLines = this.addedLines();
         this.show(reservation);
         if (draft) {
           this.draft.set(draft);
+          this.addedLines.set(addedLines);
         }
         done();
       },
@@ -236,7 +292,7 @@ export class ReservationDetailBehaviour implements OnDestroy {
         this.reservations.saveReservation(idReservation, request, reservation.version),
       done,
       (problem) => {
-        if (problem.code === ApiErrorCode.BookingVersionConflict) {
+        if (isVersionConflict(problem)) {
           this.reloadAfterConflict();
           done();
         } else {

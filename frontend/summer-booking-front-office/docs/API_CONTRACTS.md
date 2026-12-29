@@ -2223,7 +2223,7 @@ Stato: 200 OK.
 
 ### GET `/api/booking/availability?from={from}&to={to}&dayPart={dayPart}`
 
-Dettaglio prenotazione: postazioni libere per una prenotazione nuova (`BookingMapService.availability`), con `bookings.read`. La chiama "Scegli postazione" di "Nuova prenotazione" (popup `app-map-spots-popup`) a ogni apertura, in parallelo con `GET /api/catalog/map`: nel popup si scelgono le postazioni `free` e `held`; le `occupied` e quelle che la risposta non ha restano visibili, sbiadite e spente.
+Dettaglio prenotazione: postazioni libere per una prenotazione nuova o da spostare (`BookingMapService.availability`), con `bookings.read`. La chiama "Scegli postazione" di "Nuova prenotazione" (popup `app-map-spots-popup`) a ogni apertura, in parallelo con `GET /api/catalog/map`: nel popup si scelgono le postazioni `free` e `held`; le `occupied` e quelle che la risposta non ha restano visibili, sbiadite e spente. La chiama anche "Sposta prenotazione" (popup `app-reservation-move-popup`), con i giorni salvati della postazione: lì una `occupied` con giorni fuori da `busyDays` è a strisce e si sceglie per quei giorni, ed è spenta anche la postazione attuale.
 
 #### Payload
 
@@ -3229,6 +3229,11 @@ La chiama anche Aggiungi del popup "Aggiungi incremento manuale": la prenotazion
 `spots` ha le postazioni che restano: quelle che mancano il backend le toglie dalla prenotazione. La pagina ne lascia
 sempre almeno una.
 
+Una postazione nuova o cambiata che in quei giorni è di un'altra prenotazione dà 409 `booking.spot_unavailable` con
+`args.conflicts`: un oggetto `{ spotId, label, day }` per ogni giorno occupato (es. `{ "spotId":
+"5e1a7c30-2b4d-4c6e-8f9a-000000000202", "label": "B1", "day": "2027-07-20" }`), al massimo 50. `args` manca se la
+postazione viene occupata proprio durante il salvataggio.
+
 `guests` è sempre la lista intera: gli ospiti con `id` sono quelli letti, quelli con `id` null sono nuovi, quelli che
 mancano si tolgono. Gli oggetti sono chiesti al backend (`Dettaglio prenotazione - Frontend requests.md`, sezione 16):
 oggi accetta solo i nomi, quindi il salvataggio con almeno un ospite dà errore.
@@ -3318,7 +3323,7 @@ L'id della prenotazione va nell'indirizzo, la versione nell'header `If-Match` (e
 | `customer.phone` | string \| null (solo cifre e spazi, al massimo 32 caratteri) | `3401112206` |
 | `customer.isGeneric` | boolean | `false` |
 | `from` | string (data, AAAA-MM-GG) | `2027-07-14` |
-| `to` | string (data, AAAA-MM-GG) | `2027-08-14` |
+| `to` | string (data, AAAA-MM-GG; al massimo 366 giorni da `from`, compresi) | `2027-08-14` |
 | `dayPart` | string (enum DayPart: full_day, morning, afternoon) | `full_day` |
 | `seasonal` | boolean | `false` |
 | `spots[]` | ReservationSpotInput[] (array di oggetti, al massimo 50) | `[{"spotId": "5e1a7c30-2b4d-4c6e-8f9a-000000000202", "from": "2027-07-14", "to": "2027-07-29", "priceListId": "5e1a7c30-2b4d-4c6e-8f9a-000000000204", "agreementPartnerId": "5b1d2c3e-4f50-4a61-8b72-9c0d1e2f3a41", "agreementPriceListId": "5e1a7c30-2b4d-4c6e-8f9a-000000000205", "voucherPriceListId": "5e1a7c30-2b4d-4c6e-8f9a-000000000206", "manualPrice": 380.0, "seats": 1, "additionals": [{"priceListId": "5e1a7c30-2b4d-4c6e-8f9a-000000000301", "quantity": 2, "dates": ["2027-07-15"]}]}]` |
@@ -3431,6 +3436,98 @@ Stato: 200 OK: lo stesso corpo di GET `/api/booking/reservations/{id}`, con `ent
 `version` non cambia. Errori (in `app-alert-popup`): 404 `booking.reservation_not_found`, 404 `booking.line_not_found`
 e 409 `booking.reservation_cancelled`, dopo i quali la Mappa rilegge il giorno; 422 `booking.day_not_in_reservation`
 (oggi non è fra i giorni della riga); 403 `auth.forbidden` senza `bookings.checkin`.
+
+### POST `/api/booking/reservations/repeat-plan`
+
+Dettaglio prenotazione e Nuova prenotazione: "Crea prenotazione" del popup "Crea una prenotazione ripetuta" di una
+postazione (`ReservationsService.repeatPlan`). Permesso `bookings.write`. Dà i periodi della postazione nei giorni della
+settimana scelti, senza salvare niente: diventano postazioni del form e si salvano con PUT
+`/api/booking/reservations/{id}`.
+
+#### Payload
+
+```json
+{
+  "spotId": "5e1a7c30-2b4d-4c6e-8f9a-2b0000000100",
+  "from": "2027-07-14",
+  "to": "2027-07-27",
+  "weekdays": [6, 7],
+  "dayPart": "full_day",
+  "excludeReservationId": "0b6f1c2e-3a4d-4e5f-8a9b-1c2d3e4f5a05"
+}
+```
+
+| Property | Tipo | Esempio |
+| --- | --- | --- |
+| `spotId` | string (UUID), la postazione | `5e1a7c30-2b4d-4c6e-8f9a-2b0000000100` |
+| `from` | string (AAAA-MM-GG), Dal della postazione nel form | `2027-07-14` |
+| `to` | string (AAAA-MM-GG), Al della postazione nel form; al massimo 366 giorni | `2027-07-27` |
+| `weekdays` | number[], da 1 (lunedì) a 7 (domenica), almeno uno | `[6, 7]` |
+| `dayPart` | string (enum DayPart: full_day, morning, afternoon), della prenotazione | `full_day` |
+| `excludeReservationId` | string (UUID) o null: la prenotazione aperta, i cui giorni non contano come occupati; `null` nella pagina nuova | `0b6f1c2e-3a4d-4e5f-8a9b-1c2d3e4f5a05` |
+
+#### Response
+
+```json
+{
+  "spotId": "5e1a7c30-2b4d-4c6e-8f9a-2b0000000100",
+  "blocks": [
+    { "from": "2027-07-17", "to": "2027-07-18", "busyDays": ["2027-07-17"] },
+    { "from": "2027-07-24", "to": "2027-07-25", "busyDays": [] }
+  ]
+}
+```
+
+| Property | Tipo | Esempio |
+| --- | --- | --- |
+| `spotId` | string (UUID), la postazione della richiesta (il frontend non la legge) | `5e1a7c30-2b4d-4c6e-8f9a-2b0000000100` |
+| `blocks[].from`, `blocks[].to` | string (AAAA-MM-GG), primo e ultimo giorno di fila | `2027-07-17`, `2027-07-18` |
+| `blocks[].busyDays` | string[] (AAAA-MM-GG), i giorni del periodo già occupati da altri: il frontend li salta | `["2027-07-17"]` |
+
+Stato: 200 OK, anche con `blocks` vuoto se nessun giorno scelto cade nel periodo. Errori (nel popup): 404
+`booking.spot_not_found`; 422 `booking.spot_not_bookable` (`args.label`); 403 `booking.spot_not_allowed` (la postazione
+non è fra quelle dell'utente); 400 `validation.failed` con le date al contrario, più di 366 giorni o senza giorni della
+settimana; 403 `auth.forbidden` senza `bookings.write`.
+
+### POST `/api/booking/reservations/{id}/move`
+
+Dettaglio prenotazione: "Sposta prenotazione" di una postazione (`ReservationsService.moveReservation`), dal riquadro
+"Da quando vuoi spostare la prenotazione?" sulla mappa. Permesso `bookings.move`. Sposta su un'altra postazione i giorni
+di fila da `from` a `to` e salva subito, separata da Salva: i giorni prima e dopo restano sulla postazione di partenza,
+in righe nuove con un nuovo `id`, e il prezzo si ricalcola con il listino. Per giorni non di fila il frontend la chiama
+una volta per ogni periodo.
+
+#### Payload
+
+L'id della prenotazione va nell'indirizzo.
+
+```json
+{
+  "lineId": "9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5b00",
+  "toSpotId": "7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e03",
+  "from": "2027-07-15",
+  "to": "2027-07-16"
+}
+```
+
+| Property | Tipo | Esempio |
+| --- | --- | --- |
+| `lineId` | string (UUID), la riga della postazione (`lines[].id`) | `9c4e2a10-5b3d-4f6e-8a7b-1c2d3e4f5b00` |
+| `toSpotId` | string (UUID), la nuova postazione | `7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e03` |
+| `from` | string (AAAA-MM-GG), primo giorno da spostare; il backend accetta anche null: dal primo della riga | `2027-07-15` |
+| `to` | string (AAAA-MM-GG), ultimo giorno da spostare; il backend accetta anche null: fino all'ultimo della riga | `2027-07-16` |
+
+#### Response
+
+Stato: 200 OK: lo stesso corpo di GET `/api/booking/reservations/{id}`, con le righe nuove in `lines`, lo spostamento in
+`moves` e gli importi ricalcolati; la `version` della risposta è quella da mandare con Salva. Errori (nel popup dei
+giorni non spostati): 404 `booking.reservation_not_found`, 404 `booking.line_not_found`, 404 `booking.spot_not_found`,
+409 `booking.reservation_cancelled`, 409 `booking.spot_unavailable` (`args.conflicts`: `spotId`, `label`, `day`), 409
+`booking.area_full` (`args.label`) e 422 `booking.move_outside_line` (giorni che non sono più della riga), dopo i quali
+la pagina rilegge la prenotazione; 422 `booking.package_required` (`args.label`: una postazione importata non ha un
+pacchetto); 422 `pricing.package_not_for_sector` e `pricing.package_online_only` (`args.priceListName`); 403
+`booking.spot_not_allowed` (la postazione non è fra quelle dell'utente) e `booking.pricing_forbidden`; 400
+`validation.failed` con `to` prima di `from`; 403 `auth.forbidden` senza `bookings.move`.
 
 ### POST `/api/booking/reservations/{id}/released-days`
 

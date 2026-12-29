@@ -67,10 +67,10 @@
             {{ 'management.bookings.reservation_detail.spot.add_spot' | translate }}
           </app-button>
         </section>
-        @for (line of reservation.lines; track line.id) {
+        @for (spot of spots(); track spot.line) {
           @if (!detailForm.spots[$index]().hidden()) {
             <app-reservation-spot-box
-              [line]="line"
+              [line]="lines()[spot.line]"
               [spot]="detailForm.spots[$index]"
               [dayPart]="detailForm.dayPart"
             />
@@ -176,7 +176,13 @@
           </app-button>
         </div>
         @if (saveErrorMessage(); as saveErrorMessage) {
-          <p class="reservation__detail__error">{{ saveErrorMessage }}</p>
+          <p class="reservation__detail__error">
+            {{ saveErrorMessage }}
+            @for (spot of busySpots(); track $index) {
+              <br /><bdi>{{ spot.label }}</bdi
+              >: <bdi>{{ spot.days }}</bdi>
+            }
+          </p>
         }
         @if (updated(); as updated) {
           <p class="reservation__detail__updated">

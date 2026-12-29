@@ -25,6 +25,7 @@ import {
   min,
   required,
   submit,
+  validate,
 } from '@angular/forms/signals';
 import { DateAdapter } from '@angular/material/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -32,7 +33,10 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { Observable, Subscription, firstValueFrom, forkJoin, map, of } from 'rxjs';
 import { AuthBehaviour } from '../../../../behaviours/auth/auth.behaviour';
 import { PermissionBehaviour } from '../../../../behaviours/auth/permission.behaviour';
-import { ReservationDetailBehaviour } from '../../../../behaviours/bookings/reservation-detail.behaviour';
+import {
+  ReservationDetailBehaviour,
+  isVersionConflict,
+} from '../../../../behaviours/bookings/reservation-detail.behaviour';
 import { draftOf, newReservationOf } from '../../../../behaviours/bookings/reservation-draft';
 import { isSameContact } from '../../../../behaviours/bookings/reservation-request';
 import { utcDayStart } from '../../../../behaviours/dates/date-periods';
@@ -50,7 +54,11 @@ import {
 import { ValidationTextBehaviour } from '../../../../behaviours/validation/validation-text.behaviour';
 import { ReservationActions } from '../../../../components/management/bookings/reservation-detail/reservation-actions/reservation-actions';
 import { ReservationCustomerBox } from '../../../../components/management/bookings/reservation-detail/reservation-customer-box/reservation-customer-box';
-import { reservationFormatsOf } from '../../../../components/management/bookings/reservation-detail/reservation-formats';
+import {
+  busySpotsOf,
+  daysOf,
+  reservationFormatsOf,
+} from '../../../../components/management/bookings/reservation-detail/reservation-formats';
 import { ReservationLastEntrance } from '../../../../components/management/bookings/reservation-detail/reservation-last-entrance/reservation-last-entrance';
 import { ReservationPayments } from '../../../../components/management/bookings/reservation-detail/reservation-payments/reservation-payments';
 import { ReservationSpotBox } from '../../../../components/management/bookings/reservation-detail/reservation-spot-box/reservation-spot-box';
@@ -59,6 +67,7 @@ import { VersionConflictPopup } from '../../../../components/management/version-
 import {
   emailAddress,
   phoneNumber,
+  rangesOverlap,
   requiredText,
 } from '../../../../components/shared/forms/validators';
 import { RowOrStack } from '../../../../components/shared/layout/row-or-stack/row-or-stack';
@@ -75,9 +84,12 @@ import { PageSpinner } from '../../../../components/shared/ui/spinners/page-spin
 import { SectionTitle } from '../../../../components/shared/ui/titles/section-title/section-title';
 import { Permission } from '../../../../entities/auth/permission';
 import { Reservation } from '../../../../entities/bookings/reservation';
+import { ReservationDetailDraft } from '../../../../entities/bookings/reservation-detail-draft';
+import { ReservationSpotDraft } from '../../../../entities/bookings/reservation-spot-draft';
 import {
   CUSTOMER_NAME_MAX_LENGTH,
   MAX_ADDITIONAL_QUANTITY,
+  MAX_RESERVATION_DAYS,
   MAX_RESERVATION_PRICE,
   MIN_ADDITIONAL_QUANTITY,
   NOTE_MAX_LENGTH,
@@ -117,8 +129,21 @@ const LEAVE_TEXTS: Readonly<
   },
 };
 
+/** Two periods of the same spot with a day in common: the backend refuses them. */
+const SPOT_OVERLAP_KIND = 'bookings.spots.overlap';
+const MAX_DAYS_KIND = 'bookings.spots.max_days';
+
 /** The errors of the customer come named as in the request (`customer.email`). */
 const CUSTOMER_FIELD = /^customer\./;
+
+/** Fields with no place for their error under them: it goes to the general message. */
+const HIDDEN_FIELDS: readonly (keyof ReservationDetailDraft)[] = [
+  'spots',
+  'dayPart',
+  'seasonal',
+  'customerTags',
+  'phoneCountryCode',
+];
 
 /** Who opened the page, from the state of the navigation (kept by the browser on reload); the list by default. */
 function originOf(state: unknown): ReservationDetailOrigin {
@@ -209,6 +234,8 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
 
   protected readonly reservation = this.booking.reservation;
   protected readonly isNew = this.booking.isNew;
+  protected readonly lines = this.booking.lines;
+  protected readonly spots = computed(() => this.booking.draft().spots);
   protected readonly entries = signal<readonly LedgerEntry[]>([]);
   protected readonly isLoading = this.booking.isLoading;
   private readonly error = signal<ApiProblem | null>(null);
@@ -225,6 +252,12 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
   protected readonly isConflictShown = signal(false);
   private readonly saveError = signal<ApiProblem | null>(null);
   protected readonly saveErrorMessage = this.errorText.message(this.saveError);
+  protected readonly busySpots = computed(() =>
+    busySpotsOf(
+      this.saveError()?.conflicts ?? [],
+      reservationFormatsOf(this.dateLanguage.locale()),
+    ),
+  );
   /** A new contact without a name is refused by the backend; the same contact goes by its id. */
   private readonly isNewCustomer = computed(() => {
     const draft = this.booking.draft();
@@ -247,8 +280,15 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
     metadata(path.email, MAX_LENGTH, () => MAX_EMAIL_LENGTH);
     applyEach(path.spots, (spot) => {
       hidden(spot, { when: ({ value }) => value().isRemoved });
-      required(spot.from);
-      required(spot.to);
+      for (const day of [spot.from, spot.to]) {
+        required(day);
+        validate(day, ({ valueOf }) =>
+          this.overlapsOtherSpot(valueOf(spot)) ? { kind: SPOT_OVERLAP_KIND } : undefined,
+        );
+        validate(day, ({ value }) =>
+          this.isTooFar(value()) ? { kind: MAX_DAYS_KIND, max: MAX_RESERVATION_DAYS } : undefined,
+        );
+      }
       applyEach(spot.additionalQuantities, (quantity) => {
         disabled(quantity, ({ pathKeys }) => this.isUnlistedAdditional(pathKeys()));
         required(quantity);
@@ -310,7 +350,10 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
     });
     effect(() => {
       this.booking.savedDraft();
-      untracked(() => this.detailForm().reset());
+      untracked(() => {
+        this.detailForm().reset();
+        this.showDateErrorsAsRead();
+      });
     });
   }
 
@@ -358,7 +401,7 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
         }
       } catch (error: unknown) {
         const problem = toApiProblem(error);
-        if (problem.code === ApiErrorCode.BookingVersionConflict) {
+        if (isVersionConflict(problem)) {
           this.booking.discardChanges();
           this.booking.reloadAfterConflict();
           return undefined;
@@ -376,6 +419,7 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
           },
           this.detailForm,
           (general) => this.saveError.set(general),
+          HIDDEN_FIELDS,
         );
       } finally {
         this.isSaving.set(false);
@@ -458,8 +502,40 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
 
   /** Where the quantity is: `spots`, the spot, `additionalQuantities`, the additional. */
   private isUnlistedAdditional([, spot, , additional]: readonly string[]): boolean {
-    const line = this.reservation()?.lines[Number(spot)];
+    const line = this.lines()[this.spots()[Number(spot)]?.line];
     return line?.additionals[Number(additional)]?.priceListId === null;
+  }
+
+  /** From another day of the booking. */
+  private isTooFar(day: string | null): boolean {
+    return this.spots().some(
+      ({ isRemoved, from, to }) =>
+        !isRemoved &&
+        ((daysOf(from, day) ?? 0) > MAX_RESERVATION_DAYS ||
+          (daysOf(day, to) ?? 0) > MAX_RESERVATION_DAYS),
+    );
+  }
+
+  /** Errors that keep Salva off since the reading, with no field changed yet. */
+  private showDateErrorsAsRead(): void {
+    for (const { to } of this.detailForm.spots) {
+      if (to().errors().length) {
+        to().markAsTouched();
+      }
+    }
+  }
+
+  private overlapsOtherSpot({ line, spotId, from, to }: ReservationSpotDraft): boolean {
+    return (
+      spotId !== null &&
+      this.spots().some(
+        (other) =>
+          !other.isRemoved &&
+          other.line !== line &&
+          other.spotId === spotId &&
+          rangesOverlap({ startsOn: from, endsOn: to }, { startsOn: other.from, endsOn: other.to }),
+      )
+    );
   }
 
   ngOnDestroy(): void {

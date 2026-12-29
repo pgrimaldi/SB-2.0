@@ -135,7 +135,7 @@ describe('BookingMapService', () => {
     ]);
   });
 
-  it('should ask which spots are free with the days alone and give back only the known fields', () => {
+  it('should ask which spots are free with the days alone and give back only the known fields, the busy days at UTC midnight', () => {
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting()],
     });
@@ -155,8 +155,14 @@ describe('BookingMapService', () => {
         method === HttpMethod.Get && url === `${environment.apiBaseUrl}/booking/availability`,
     );
     expect(call.request.params.toString()).toBe('from=2027-07-15&to=2027-07-17&dayPart=afternoon');
-    call.flush([{ spotId: 's1', status: 'occupied', busyDays: ['2027-07-16'] }]);
+    call.flush([{ spotId: 's1', status: 'occupied', busyDays: ['2027-07-16'], seatsFree: null }]);
     controller.verify();
-    expect(answer).toEqual([{ spotId: 's1', status: SpotAvailabilityStatus.Occupied }]);
+    expect(answer).toEqual([
+      {
+        spotId: 's1',
+        status: SpotAvailabilityStatus.Occupied,
+        busyDays: ['2027-07-16T00:00:00.000Z'],
+      },
+    ]);
   });
 });

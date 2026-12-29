@@ -8,6 +8,10 @@ export const CUSTOMER_NAME_MAX_LENGTH = 200;
 export const NOTE_MAX_LENGTH = 4000;
 export const MAX_RESERVATION_PRICE = 1_000_000;
 export const MAX_GUESTS = 50;
+/** From the first day of its spots to the last, both counted. */
+export const MAX_RESERVATION_DAYS = 366;
+/** Also the periods of one spot count, each as a spot. */
+export const MAX_RESERVATION_SPOTS = 50;
 export const GUEST_NAME_MAX_LENGTH = 160;
 export const MIN_ADDITIONAL_QUANTITY = 1;
 export const MAX_ADDITIONAL_QUANTITY = 100;

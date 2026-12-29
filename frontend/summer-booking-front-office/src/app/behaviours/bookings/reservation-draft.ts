@@ -3,6 +3,7 @@ import { ReservationDetailAmounts } from '../../entities/bookings/reservation-de
 import { ReservationDetailDraft } from '../../entities/bookings/reservation-detail-draft';
 import { ReservationDetailLine } from '../../entities/bookings/reservation-detail-line';
 import { ReservationSpotDraft } from '../../entities/bookings/reservation-spot-draft';
+import { RepeatBlock } from '../../entities/bookings/repeat-block';
 import { DayPart } from '../../entities/enums/day-part';
 import { MarketingConsent } from '../../entities/enums/marketing-consent';
 
@@ -37,7 +38,8 @@ export function draftOf(reservation: Reservation): ReservationDetailDraft {
     isDaily: !reservation.isSeasonal && spotDays.size === 1 && !spotDays.has(null),
     seasonal: reservation.isSeasonal === true,
     dayPart: reservation.lines.at(0)?.dayPart ?? null,
-    spots: reservation.lines.map((line): ReservationSpotDraft => ({
+    spots: reservation.lines.map((line, index): ReservationSpotDraft => ({
+      line: index,
       spotId: line.spotId,
       from: line.from,
       to: line.to,
@@ -53,4 +55,31 @@ export function draftOf(reservation: Reservation): ReservationDetailDraft {
     paymentMode: amounts?.prevalentPaymentMode ?? null,
     note: reservation.note,
   };
+}
+
+/**
+ * The lines of a spot booked only in `periods`: in each one the articles bought for its days, with
+ * the quantities of the form; those out of the price list, which the backend keeps once, in the
+ * first. A price by hand is lost, as for every spot that changes its days.
+ */
+export function repeatedLinesOf(
+  line: ReservationDetailLine,
+  { additionalQuantities }: ReservationSpotDraft,
+  periods: readonly Pick<RepeatBlock, 'from' | 'to'>[],
+): ReservationDetailLine[] {
+  return periods.map(({ from, to }, period) => ({
+    ...line,
+    id: null,
+    from,
+    to,
+    manualPrice: null,
+    additionals: line.additionals.flatMap((additional, index) => {
+      if (additional.priceListId === null) {
+        return period === 0 ? additional : [];
+      }
+      const dates = additional.dates.filter((date) => from <= date && date <= to);
+      const quantity = additionalQuantities[index] ?? additional.quantity;
+      return additional.dates.length && !dates.length ? [] : { ...additional, quantity, dates };
+    }),
+  }));
 }

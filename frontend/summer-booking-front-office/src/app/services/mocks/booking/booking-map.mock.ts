@@ -185,8 +185,8 @@ export const mapReservationsMock = (
 
 /**
  * `GET /api/booking/availability?from=&to=&dayPart=`: the spots of the map, the booked ones of
- * `bookedOccupants` occupied all the days asked when their part of the day meets the one asked, E14 held,
- * the others free. 422 `validation.out_of_range` with the days upside down or more than 366; 401 without
+ * `bookedOccupants` occupied on the days asked that they have when their part of the day meets the one
+ * asked, E14 held all the days, the others free. 422 `validation.out_of_range` with the days upside down or more than 366; 401 without
  * a valid access token.
  */
 export const spotAvailabilityMock = (
@@ -205,7 +205,7 @@ export const spotAvailabilityMock = (
     });
   }
   const daysAsked = Array.from({ length: days }, (_, index) => dayAway(from, index));
-  const occupied = new Set(
+  const occupied = new Map(
     bookedOccupants(from)
       .filter(
         (occupant) =>
@@ -213,16 +213,20 @@ export const spotAvailabilityMock = (
           occupant.dayPart === DayPart.FullDay ||
           occupant.dayPart === dayPart,
       )
-      .map(({ spotId }) => spotId),
+      .map(({ spotId, from: first, to: last }) => [
+        spotId,
+        daysAsked.filter((day) => String(first) <= day && day <= String(last)),
+      ]),
   );
   const held = mapSpotIds().find((id) => !BOOKED_SPOT_IDS.includes(id));
   const body = mapSpotIds().map((spotId) => {
-    const status = occupied.has(spotId)
-      ? SpotAvailabilityStatus.Occupied
-      : spotId === held
-        ? SpotAvailabilityStatus.Held
-        : SpotAvailabilityStatus.Free;
-    return { spotId, status, busyDays: status === SpotAvailabilityStatus.Free ? [] : daysAsked };
+    const busyDays = occupied.get(spotId);
+    if (busyDays) {
+      return { spotId, status: SpotAvailabilityStatus.Occupied, busyDays };
+    }
+    return spotId === held
+      ? { spotId, status: SpotAvailabilityStatus.Held, busyDays: daysAsked }
+      : { spotId, status: SpotAvailabilityStatus.Free, busyDays: [] };
   });
   return of(new HttpResponse({ status: 200, url: request.url, body })).pipe(delay(150));
 };

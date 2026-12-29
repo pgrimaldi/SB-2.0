@@ -14,7 +14,7 @@
     }
   </div>
 
-  @for (line of lines(); track line.id) {
+  @for (line of lines(); track $index) {
     <section class="reservation__summary__card">
       <span class="reservation__summary__label" dir="auto">
         {{

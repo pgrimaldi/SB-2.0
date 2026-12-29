@@ -150,6 +150,7 @@
       "renewal_period_missing": "Pour la saison prochaine, certains jours d'une ou plusieurs réservations n'ont pas de période ou de prix.",
       "renewal_package_missing": "Le forfait d'une ou plusieurs réservations n'est plus dans la liste de prix.",
       "line_not_found": "L'emplacement ne fait plus partie de la réservation.",
+      "move_outside_line": "Les jours à déplacer ne font plus partie de ceux de l'emplacement.",
       "day_not_in_reservation": "Ce jour ne fait pas partie des jours de la réservation.",
       "day_not_releasable": "Les jours passés ou déjà libres ne peuvent pas être libérés.",
       "day_already_released": "Le {day, date, medium} a déjà été libéré.",
@@ -871,6 +872,37 @@
           "value": "Valeur du supplément",
           "apply": "Ajouter"
         },
+        "repeat_popup": {
+          "title": "Créer une réservation répétée",
+          "text": "Sélectionnez les jours de la semaine où répéter la réservation pendant la période choisie",
+          "create": "Créer la réservation",
+          "busy": "Jours déjà occupés, qui seront ignorés : {{days}}",
+          "all_busy": "Tous les jours choisis sont déjà occupés.",
+          "too_many": "Une réservation peut avoir au maximum {{max}} emplacements : avec ces jours, il y en aurait {{count}}. Choisissez moins de jours ou raccourcissez la période."
+        },
+        "move_popup": {
+          "title": "Cliquez où vous souhaitez la déplacer",
+          "current": "Actuel",
+          "from_when": "À partir de quand souhaitez-vous déplacer la réservation ?",
+          "choices": {
+            "whole": "Réservation entière",
+            "today": "Aujourd'hui",
+            "tomorrow": "Demain",
+            "custom": "Personnalisé"
+          },
+          "which_days": "Quels jours souhaitez-vous déplacer ?",
+          "hint": "Cliquez sur les jours pour les choisir ou les retirer",
+          "too_many": "Une réservation peut avoir au maximum {{max}} emplacements : avec ces jours, il y en aurait {{count}}. Choisissez moins de jours ou des jours consécutifs.",
+          "back": "Retour",
+          "confirm": "Déplacer",
+          "unsaved": "Les modifications non enregistrées seront perdues.",
+          "failure": {
+            "title": "Ces jours n'ont pas été déplacés",
+            "others_moved": "Les autres jours choisis ont été déplacés.",
+            "line": "{{days}} : {{reason}}",
+            "close": "OK"
+          }
+        },
         "absences_popup": {
           "day": "Jour",
           "chosen": "Jours choisis",
@@ -960,7 +992,7 @@
           "moves": "Déplacements effectués",
           "move_from": "Du {{date}}",
           "move_to": "au {{date}}",
-          "move_spot": "Sur l'emplacement : {{label}}",
+          "move_spot": "De l'emplacement : {{label}}",
           "delete_move": "Supprimer le déplacement",
           "day_part": {
             "full_day": "Journée entière",
@@ -3207,6 +3239,12 @@
       "tables": {
         "seats_taken": "Places déjà utilisées",
         "deposit_in_euro": "L'acompte s'indique désormais en euros : saisissez le montant."
+      }
+    },
+    "bookings": {
+      "spots": {
+        "overlap": "L'emplacement est déjà dans la réservation ces jours-là.",
+        "max_days": "Une réservation peut durer au maximum {{max}} jours."
       }
     },
     "vouchers": {

@@ -150,6 +150,7 @@
       "renewal_period_missing": "Nella prossima stagione alcuni giorni di una o più prenotazioni non hanno un periodo o un prezzo.",
       "renewal_package_missing": "Il pacchetto di una o più prenotazioni non è più nel listino.",
       "line_not_found": "La postazione non fa più parte della prenotazione.",
+      "move_outside_line": "I giorni da spostare non sono più fra quelli della postazione.",
       "day_not_in_reservation": "Il giorno non è fra i giorni della prenotazione.",
       "day_not_releasable": "Non si possono liberare giorni passati o già liberi.",
       "day_already_released": "Il {day, date, medium} è già stato liberato.",
@@ -871,6 +872,37 @@
           "value": "Valore incremento",
           "apply": "Aggiungi"
         },
+        "repeat_popup": {
+          "title": "Crea una prenotazione ripetuta",
+          "text": "Seleziona i giorni della settimana in cui vuoi ripetere la prenotazione entro il periodo selezionato",
+          "create": "Crea prenotazione",
+          "busy": "Giorni già occupati, che verranno saltati: {{days}}",
+          "all_busy": "Tutti i giorni scelti sono già occupati.",
+          "too_many": "Una prenotazione può avere al massimo {{max}} postazioni: con questi giorni sarebbero {{count}}. Scegli meno giorni o accorcia il periodo."
+        },
+        "move_popup": {
+          "title": "Clicca dove desideri spostarla",
+          "current": "Attuale",
+          "from_when": "Da quando vuoi spostare la prenotazione?",
+          "choices": {
+            "whole": "Intera prenotazione",
+            "today": "Giorno corrente",
+            "tomorrow": "Giorno successivo",
+            "custom": "Personalizzato"
+          },
+          "which_days": "Quali giorni vuoi spostare?",
+          "hint": "Clicca sui giorni per sceglierli o toglierli",
+          "too_many": "Una prenotazione può avere al massimo {{max}} postazioni: con questi giorni sarebbero {{count}}. Scegli meno giorni o giorni di fila.",
+          "back": "Indietro",
+          "confirm": "Sposta",
+          "unsaved": "Le modifiche non ancora salvate andranno perse.",
+          "failure": {
+            "title": "Questi giorni non sono stati spostati",
+            "others_moved": "Gli altri giorni scelti sono stati spostati.",
+            "line": "{{days}}: {{reason}}",
+            "close": "Ok"
+          }
+        },
         "absences_popup": {
           "day": "Giorno",
           "chosen": "Giorni scelti",
@@ -960,7 +992,7 @@
           "moves": "Spostamenti effettuati",
           "move_from": "Dal {{date}}",
           "move_to": "al {{date}}",
-          "move_spot": "Sulla postazione: {{label}}",
+          "move_spot": "Dalla postazione: {{label}}",
           "delete_move": "Elimina spostamento",
           "day_part": {
             "full_day": "Giornata intera",
@@ -3207,6 +3239,12 @@
       "tables": {
         "seats_taken": "Posti già usati",
         "deposit_in_euro": "La caparra ora si indica in euro: scrivi l'importo."
+      }
+    },
+    "bookings": {
+      "spots": {
+        "overlap": "In questi giorni la postazione è già nella prenotazione.",
+        "max_days": "Una prenotazione può durare al massimo {{max}} giorni."
       }
     },
     "vouchers": {

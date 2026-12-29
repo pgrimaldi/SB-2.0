@@ -1,0 +1,86 @@
+@let key = 'management.bookings.reservation_detail.move_popup';
+<div class="reservation__move__days">
+  <app-icon-button
+    class="reservation__move__days__close"
+    [pathIcon]="closeIcon"
+    [disabled]="isLoading()"
+    (click)="closeRequest.emit()"
+  />
+  @if (isCustom()) {
+    <h3 class="reservation__move__days__title">{{ key + '.which_days' | translate }}</h3>
+    <app-day-calendar
+      class="reservation__move__days__calendar"
+      [value]="chosenDays()"
+      [minDate]="line().from"
+      [maxDate]="line().to"
+      [disabledDates]="busyDates()"
+      [disabled]="isLoading()"
+      [texts]="{ hint: key + '.hint' | translate }"
+      [pathIcon]="calendarIcons"
+      (valueChange)="chooseDays($event)"
+    />
+    @if (spotCount() > maxSpots) {
+      <p class="reservation__move__days__error">
+        {{ key + '.too_many' | translate: { max: maxSpots, count: spotCount() } }}
+      </p>
+    }
+    <div class="reservation__move__days__buttons">
+      <app-button
+        [appearance]="ButtonAppearance.Light"
+        [size]="ButtonSize.Small"
+        [isFullWidth]="true"
+        [disabled]="isLoading()"
+        (clicked)="back()"
+      >
+        {{ key + '.back' | translate }}
+      </app-button>
+      <app-button
+        [size]="ButtonSize.Small"
+        [isFullWidth]="true"
+        [disabled]="isConfirmDisabled()"
+        [isLoading]="isLoading()"
+        (clicked)="confirm()"
+      >
+        {{ key + '.confirm' | translate }}
+      </app-button>
+    </div>
+  } @else {
+    <h3 class="reservation__move__days__title">{{ key + '.from_when' | translate }}</h3>
+    @for (choice of choices(); track choice.value) {
+      <button
+        class="reservation__move__days__choice"
+        type="button"
+        [disabled]="choice.isOff || isLoading()"
+        (click)="move(choice.value, choice.days)"
+      >
+        <span class="reservation__move__days__choice__text">
+          <strong>{{ key + '.choices.' + choice.value | translate }}</strong>
+          <bdi>({{ choice.text }})</bdi>
+        </span>
+        @if (isLoading() && movingChoice() === choice.value) {
+          <app-spinner />
+        }
+      </button>
+    }
+    <button
+      class="reservation__move__days__choice"
+      type="button"
+      [disabled]="isLoading()"
+      (click)="isCustom.set(true)"
+    >
+      <strong>{{ key + '.choices.' + MoveChoice.Custom | translate }}</strong>
+    </button>
+  }
+  @if (losesChanges()) {
+    <p class="reservation__move__days__text">{{ key + '.unsaved' | translate }}</p>
+  }
+</div>
+<app-failure-popup
+  [title]="key + '.failure.title' | translate"
+  [text]="isPartlyMoved() ? (key + '.failure.others_moved' | translate) : null"
+  [lines]="failureLines()"
+  [texts]="key + '.failure' | translate"
+  [pathIcon]="failureIcons"
+  [open]="isFailureShown()"
+  (openChange)="closeFailure()"
+/>

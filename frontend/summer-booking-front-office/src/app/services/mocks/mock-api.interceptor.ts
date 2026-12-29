@@ -19,7 +19,9 @@ import {
   paymentEntriesMock,
   reservationMock,
   quoteMock,
+  moveReservationMock,
   releaseDaysMock,
+  repeatPlanMock,
   reservationPdfMock,
   saveReservationMock,
   spotHistoryMock,
@@ -227,6 +229,7 @@ const RESERVATION_PDF_URL = /^\/booking\/reservations\/([^/]+)\/pdf$/;
 const RESERVATION_CHECK_URL = /^\/booking\/reservations\/([^/]+)\/(check-in|check-out)$/;
 const RESERVATION_SPLIT_URL = /^\/booking\/reservations\/([^/]+)\/split$/;
 const RESERVATION_ENTRANCE_URL = /^\/booking\/reservations\/([^/]+)\/entrances$/;
+const RESERVATION_MOVE_URL = /^\/booking\/reservations\/([^/]+)\/move$/;
 const RELEASED_DAYS_URL = /^\/booking\/reservations\/([^/]+)\/released-days(\/withdraw)?$/;
 const PAYMENT_ENTRIES_URL = /^\/payment\/reservations\/([^/]+)\/entries$/;
 const PAYMENT_LINKS_URL = /^\/payment\/reservations\/([^/]+)\/payment-links$/;
@@ -697,6 +700,12 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
   ) {
     return spotHistoryMock(request);
   }
+  if (
+    request.method === HttpMethod.Post &&
+    request.url === `${environment.apiBaseUrl}/booking/reservations/repeat-plan`
+  ) {
+    return repeatPlanMock(request);
+  }
 
   const reservation =
     request.method === HttpMethod.Get && request.url.startsWith(environment.apiBaseUrl)
@@ -735,6 +744,13 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
       : null;
   if (enteredReservation) {
     return entranceMock(request, decodeURIComponent(enteredReservation[1]));
+  }
+  const movedReservation =
+    request.method === HttpMethod.Post && request.url.startsWith(environment.apiBaseUrl)
+      ? RESERVATION_MOVE_URL.exec(request.url.slice(environment.apiBaseUrl.length))
+      : null;
+  if (movedReservation) {
+    return moveReservationMock(request, decodeURIComponent(movedReservation[1]));
   }
   const releasedReservation =
     request.method === HttpMethod.Post && request.url.startsWith(environment.apiBaseUrl)

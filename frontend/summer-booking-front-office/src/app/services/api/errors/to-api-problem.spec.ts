@@ -143,6 +143,25 @@ describe('toApiProblem', () => {
     });
   });
 
+  it('should keep the well-formed days on which a spot is taken', () => {
+    const conflict = { spotId: 'a1', label: 'A1', day: '2026-12-28' };
+    const conflictsOf = (conflicts: unknown) =>
+      toApiProblem(answer(409, { code: ApiErrorCode.BookingSpotUnavailable, args: { conflicts } }))
+        .conflicts;
+
+    expect(
+      conflictsOf([
+        { ...conflict, other: { evil: true } },
+        { ...conflict, day: '2026-13-28' },
+        { ...conflict, day: 'domani' },
+        { ...conflict, label: { evil: true } },
+        null,
+      ]),
+    ).toEqual([conflict]);
+    expect(conflictsOf(Array.from({ length: 60 }, () => conflict))).toHaveLength(50);
+    expect(conflictsOf('A1')).toBeUndefined();
+  });
+
   it('should keep at most 50 field errors', () => {
     const errors = Array.from({ length: 60 }, (_, index) => ({
       field: `field${index}`,

@@ -135,9 +135,13 @@ describe('MapSpotsPopup', () => {
     const { fixture, availability, open, click } = await setup(
       [of(LAYOUT)],
       of([
-        { spotId: 's1', status: SpotAvailabilityStatus.Occupied },
-        { spotId: 's2', status: SpotAvailabilityStatus.Free },
-        { spotId: 's3', status: SpotAvailabilityStatus.Held },
+        {
+          spotId: 's1',
+          status: SpotAvailabilityStatus.Occupied,
+          busyDays: ['2027-07-15T00:00:00.000Z'],
+        },
+        { spotId: 's2', status: SpotAvailabilityStatus.Free, busyDays: [] },
+        { spotId: 's3', status: SpotAvailabilityStatus.Held, busyDays: [] },
       ]),
     );
     fixture.componentInstance.isSingleChoice.set(true);

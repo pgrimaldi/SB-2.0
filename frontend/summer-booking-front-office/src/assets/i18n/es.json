@@ -150,6 +150,7 @@
       "renewal_period_missing": "En la próxima temporada algunos días de una o más reservas no tienen periodo o precio.",
       "renewal_package_missing": "El paquete de una o más reservas ya no está en la lista de precios.",
       "line_not_found": "El puesto ya no forma parte de la reserva.",
+      "move_outside_line": "Los días que quieres mover ya no están entre los del puesto.",
       "day_not_in_reservation": "El día no está entre los días de la reserva.",
       "day_not_releasable": "No se pueden liberar días pasados o ya libres.",
       "day_already_released": "El {day, date, medium} ya se ha liberado.",
@@ -871,6 +872,37 @@
           "value": "Valor del recargo",
           "apply": "Añadir"
         },
+        "repeat_popup": {
+          "title": "Crear una reserva repetida",
+          "text": "Selecciona los días de la semana en los que quieres repetir la reserva dentro del período elegido",
+          "create": "Crear reserva",
+          "busy": "Días ya ocupados, que se omitirán: {{days}}",
+          "all_busy": "Todos los días elegidos ya están ocupados.",
+          "too_many": "Una reserva puede tener como máximo {{max}} puestos: con estos días serían {{count}}. Elige menos días o acorta el período."
+        },
+        "move_popup": {
+          "title": "Haz clic donde quieras moverla",
+          "current": "Actual",
+          "from_when": "¿Desde cuándo quieres mover la reserva?",
+          "choices": {
+            "whole": "Reserva completa",
+            "today": "Hoy",
+            "tomorrow": "Mañana",
+            "custom": "Personalizado"
+          },
+          "which_days": "¿Qué días quieres mover?",
+          "hint": "Haz clic en los días para elegirlos o quitarlos",
+          "too_many": "Una reserva puede tener como máximo {{max}} puestos: con estos días serían {{count}}. Elige menos días o días seguidos.",
+          "back": "Volver",
+          "confirm": "Mover",
+          "unsaved": "Los cambios sin guardar se perderán.",
+          "failure": {
+            "title": "Estos días no se han movido",
+            "others_moved": "Los demás días elegidos se han movido.",
+            "line": "{{days}}: {{reason}}",
+            "close": "OK"
+          }
+        },
         "absences_popup": {
           "day": "Día",
           "chosen": "Días elegidos",
@@ -960,7 +992,7 @@
           "moves": "Cambios realizados",
           "move_from": "Del {{date}}",
           "move_to": "al {{date}}",
-          "move_spot": "En el puesto: {{label}}",
+          "move_spot": "Desde el puesto: {{label}}",
           "delete_move": "Eliminar cambio",
           "day_part": {
             "full_day": "Día completo",
@@ -3207,6 +3239,12 @@
       "tables": {
         "seats_taken": "Plazas ya usadas",
         "deposit_in_euro": "El depósito ahora se indica en euros: escribe el importe."
+      }
+    },
+    "bookings": {
+      "spots": {
+        "overlap": "En estos días el puesto ya está en la reserva.",
+        "max_days": "Una reserva puede durar como máximo {{max}} días."
       }
     },
     "vouchers": {

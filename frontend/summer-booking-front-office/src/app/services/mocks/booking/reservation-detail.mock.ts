@@ -1,10 +1,13 @@
 import { HttpEvent, HttpHeaders, HttpRequest, HttpResponse } from '@angular/common/http';
 import { Observable, delay, of } from 'rxjs';
 import { isEmailAddress } from '../../../components/shared/forms/validators';
+import { MoveReservationRequest } from '../../../entities/bookings/move-reservation-request';
 import { QuoteLine } from '../../../entities/bookings/quote-line';
 import { QuoteRequest } from '../../../entities/bookings/quote-request';
 import { ReleaseDaysRequest } from '../../../entities/bookings/release-days-request';
 import { ReleasedDay } from '../../../entities/bookings/released-day';
+import { RepeatBlock } from '../../../entities/bookings/repeat-block';
+import { RepeatPlanRequest } from '../../../entities/bookings/repeat-plan-request';
 import { Reservation } from '../../../entities/bookings/reservation';
 import { ReservationAdjustment } from '../../../entities/bookings/reservation-adjustment';
 import { ReservationCustomerInput } from '../../../entities/bookings/reservation-customer-input';
@@ -12,11 +15,15 @@ import { ReservationDetailCustomer } from '../../../entities/bookings/reservatio
 import { ReservationDetailLine } from '../../../entities/bookings/reservation-detail-line';
 import { ReservationDetailService } from '../../../entities/bookings/reservation-detail-service';
 import { ReservationGuest } from '../../../entities/bookings/reservation-guest';
+import { ReservationMove } from '../../../entities/bookings/reservation-move';
+import { ReservationSpotInput } from '../../../entities/bookings/reservation-spot-input';
 import {
   CUSTOMER_NAME_MAX_LENGTH,
   GUEST_NAME_MAX_LENGTH,
   MAX_GUESTS,
   MAX_RESERVATION_PRICE,
+  MAX_RESERVATION_DAYS,
+  MAX_RESERVATION_SPOTS,
   NOTE_MAX_LENGTH,
   SaveReservationRequest,
 } from '../../../entities/bookings/save-reservation-request';
@@ -42,6 +49,7 @@ import { ReservationServiceKind } from '../../../entities/enums/reservation-serv
 import { ReservationStatus } from '../../../entities/enums/reservation-status';
 import { ResaleOfferState } from '../../../entities/enums/resale-offer-state';
 import { ApiErrorCode } from '../../../entities/errors/api-error-codes';
+import { ApiSpotConflict, MAX_SPOT_CONFLICTS } from '../../../entities/errors/api-problem';
 import { SplitReservationRequest } from '../../../entities/bookings/split-reservation-request';
 import { SpotHistoryItem } from '../../../entities/bookings/spot-history-item';
 import { SplitMode } from '../../../entities/enums/split-mode';
@@ -64,6 +72,8 @@ import {
   trashedBookings,
   typologyOf,
 } from '../database/database.mock';
+import { mapSpotIdNamed, mapSpotOf } from '../catalog/map.mock';
+import { SECTORS } from '../catalog/sectors-data.mock';
 import { packageIdNamed, packageToBook } from '../catalog/price-lists.mock';
 import { languageOf } from '../catalog/service-tables.mock';
 import { MockFieldError, problem } from '../errors/problem.mock';
@@ -249,7 +259,7 @@ function linesOf(row: ReservationRow, index: number, extraCount: number): Reserv
       ...new ReservationDetailLine(),
       id: idOf('1a', index, line),
       lineNumber: String(line + 1),
-      spotId: idOf('2b', spotNumberOf(row), line),
+      spotId: mapSpotIdNamed(spotLabel) ?? idOf('2b', spotNumberOf(row), line),
       spotLabel,
       spotType: 'umbrella',
       sectorId: idOf('3c', line),
@@ -617,6 +627,9 @@ function pdfOf(texts: readonly string[]): string {
   ].join('\n');
 }
 
+/** How many lines `saveReservationMock` has added, for their ids. */
+let newLines = 1000;
+
 /** The bookings saved by `saveReservationMock`, in place of the ones made up from the list. */
 const savedReservations = new Map<string, Reservation>();
 
@@ -651,10 +664,16 @@ function contactErrorsOf(
 }
 
 /** The checks of the backend's `SaveReservationValidator` that the page can break. */
+/** The backend has one code for the days upside down and for too many days. */
+function isStayValid({ from, to }: { from: string | null; to: string | null }): boolean {
+  const days = daysOf(from, to) ?? 0;
+  return days > 0 && days <= MAX_RESERVATION_DAYS;
+}
+
 function saveErrorsOf(body: SaveReservationRequest): MockFieldError[] {
   const errors: MockFieldError[] = [];
   const customer = body.customer;
-  if (body.from && body.to && body.to < body.from) {
+  if (!isStayValid(body)) {
     errors.push({ field: 'to', code: ApiErrorCode.ValidationEndBeforeStart });
   }
   if (customer) {
@@ -669,6 +688,9 @@ function saveErrorsOf(body: SaveReservationRequest): MockFieldError[] {
     }
     errors.push(...contactErrorsOf(`guests[${index}]`, guest, GUEST_NAME_MAX_LENGTH));
   });
+  if (body.spots.length > MAX_RESERVATION_SPOTS) {
+    errors.push({ field: 'spots', code: ApiErrorCode.ValidationInvalid });
+  }
   body.spots.forEach((spot, index) => {
     if (spot.priceListId !== null && spot.agreementPriceListId !== null) {
       errors.push({ field: `spots[${index}].priceListId`, code: ApiErrorCode.ValidationRequired });
@@ -755,17 +777,75 @@ export const quoteMock = (request: HttpRequest<unknown>): Observable<HttpEvent<u
   return of(new HttpResponse({ status: 200, url: request.url, body })).pipe(delay(300));
 };
 
-/** The lines of the spots of the request, in its order: the others are taken away from the booking. */
+/**
+ * The lines of the spots of the request, in its order: the others are taken away from the booking. A
+ * spot already there, in more periods than before, has a new line for each period more.
+ */
 function linesLeftOf(
   lines: readonly ReservationDetailLine[],
   { spots }: SaveReservationRequest,
 ): ReservationDetailLine[] {
   const left = [...lines];
-  return spots.flatMap((spot) => {
+  return spots.flatMap((spot, index): ReservationDetailLine | ReservationDetailLine[] => {
     const same = left.filter(({ spotId }) => spotId === spot.spotId);
     const line = same.find(({ from, to }) => from === spot.from && to === spot.to) ?? same.at(0);
-    return line ? left.splice(left.indexOf(line), 1) : [];
+    if (line) {
+      return left.splice(left.indexOf(line), 1);
+    }
+    const source = lines.find(({ spotId }) => spotId === spot.spotId);
+    return source
+      ? {
+          ...source,
+          id: `${source.id?.slice(0, -4)}${String(newLines++).padStart(4, '0')}`,
+          lineNumber: String(index + 1),
+          additionals: source.additionals.filter(({ priceListId }) => priceListId !== null),
+          releasedDays: [],
+          freedDates: [],
+        }
+      : [];
   });
+}
+
+/** The lines on a spot of the bookings that are neither the one given nor cancelled or in the trash. */
+function linesOfOthersOn(
+  spotId: string | null,
+  idReservation: string | null,
+): ReservationDetailLine[] {
+  return RESERVATIONS.filter(
+    ({ propertyId, idBooking }) =>
+      propertyId === DEMO_PROPERTY.id &&
+      idBooking !== idReservation &&
+      !trashedBookings.has(idBooking ?? ''),
+  )
+    .map(currentReservationOf)
+    .filter(({ status }) => status !== ReservationStatus.Cancelled)
+    .flatMap(({ lines }) => lines.filter((line) => line.spotId === spotId));
+}
+
+/** The days, of the spots new or changed, on which another booking has them; an area has seats for more. */
+function spotConflictsOf(
+  read: Reservation,
+  spots: readonly Pick<ReservationSpotInput, 'spotId' | 'from' | 'to'>[],
+): ApiSpotConflict[] {
+  return spots
+    .filter(
+      ({ spotId, from, to }) =>
+        !read.lines.some((line) => line.spotId === spotId && line.from === from && line.to === to),
+    )
+    .flatMap(({ spotId, from, to }) =>
+      linesOfOthersOn(spotId, read.id)
+        .filter(({ isArea }) => !isArea)
+        .flatMap((line) => {
+          const days: ApiSpotConflict[] = [];
+          const last = Math.min(Date.parse(String(to)), Date.parse(String(line.to)));
+          const first = Math.max(Date.parse(String(from)), Date.parse(String(line.from)));
+          for (let day = first; day <= last; day += DAY) {
+            days.push({ spotId: spotId ?? '', label: line.spotLabel ?? '', day: dayOf(day) });
+          }
+          return days;
+        }),
+    )
+    .slice(0, MAX_SPOT_CONFLICTS);
 }
 
 /** The first spot without a package that changes: the price agreed for it stays only while it is the same. */
@@ -839,11 +919,14 @@ function savedOf(
         body.dayPart,
         unpaidDaysOf(releasedDays),
       ),
-      additionals: line.additionals.map((additional) => {
-        const quantity =
-          spot.additionals.find(({ priceListId }) => priceListId === additional.priceListId)
-            ?.quantity ?? additional.quantity;
-        return { ...additional, quantity, amount: (quantity ?? 1) * EXTRA_PRICE };
+      additionals: line.additionals.flatMap((additional) => {
+        const sent = spot.additionals.find(
+          ({ priceListId }) => priceListId === additional.priceListId,
+        );
+        if (additional.priceListId === null) {
+          return additional;
+        }
+        return sent ? { ...additional, ...sent, amount: (sent.quantity ?? 1) * EXTRA_PRICE } : [];
       }),
     };
   });
@@ -934,7 +1017,8 @@ function savedOf(
  * `If-Match` is not its version, 400 `validation.failed` with the errors of the fields, 422
  * `booking.customer_name_required` for a new contact without a name, `booking.package_required` for
  * a changed spot without a package and `pricing.package_not_for_sector` for a new package sold in no
- * sector, 404 `pricing.price_list_not_found` for one that is gone; 401 without a valid access token.
+ * sector, 404 `pricing.price_list_not_found` for one that is gone, 409 `booking.spot_unavailable` with
+ * the days on which another booking has a spot; 401 without a valid access token.
  */
 export const saveReservationMock = (
   request: HttpRequest<unknown>,
@@ -996,9 +1080,54 @@ export const saveReservationMock = (
   ) {
     return problem(request, 422, ApiErrorCode.PricingDiscountNotValid);
   }
+  const conflicts = spotConflictsOf(read, body.spots);
+  if (conflicts.length) {
+    return problem(request, 409, ApiErrorCode.BookingSpotUnavailable, { args: { conflicts } });
+  }
   const saved = savedOf(current, body, language);
   savedReservations.set(idReservation, saved);
   return of(new HttpResponse({ status: 200, url: request.url, body: saved })).pipe(delay(600));
+};
+
+/**
+ * `POST /api/booking/reservations/repeat-plan`: the days of the week asked, as periods of days in a
+ * row, with those taken by the other bookings of the spot. It saves nothing. 400 `validation.failed`
+ * with the days upside down or without a day of the week; 401 without a valid access token.
+ */
+export const repeatPlanMock = (request: HttpRequest<unknown>): Observable<HttpEvent<unknown>> => {
+  if (!isAuthorized(request)) {
+    return unauthorized(request);
+  }
+  const { spotId, from, to, weekdays, excludeReservationId } = request.body as RepeatPlanRequest;
+  const errors: MockFieldError[] = [];
+  if (!isStayValid({ from, to })) {
+    errors.push({ field: 'to', code: ApiErrorCode.ValidationEndBeforeStart });
+  }
+  if (!weekdays.length || weekdays.some((weekday) => weekday < 1 || weekday > 7)) {
+    errors.push({ field: 'weekdays', code: ApiErrorCode.ValidationInvalid });
+  }
+  if (errors.length) {
+    return problem(request, 400, ApiErrorCode.ValidationFailed, { errors });
+  }
+  const others = linesOfOthersOn(spotId, excludeReservationId);
+  const blocks: RepeatBlock[] = [];
+  for (let time = Date.parse(String(from)); time <= Date.parse(String(to)); time += DAY) {
+    if (!weekdays.includes(new Date(time).getUTCDay() || 7)) {
+      continue;
+    }
+    const day = dayOf(time);
+    if (blocks.at(-1)?.to !== dayOf(time - DAY)) {
+      blocks.push({ from: day, to: day, busyDays: [] });
+    }
+    const block = blocks[blocks.length - 1];
+    block.to = day;
+    if (others.some((line) => (line.from ?? '') <= day && day <= (line.to ?? ''))) {
+      block.busyDays.push(day);
+    }
+  }
+  return of(new HttpResponse({ status: 200, url: request.url, body: { spotId, blocks } })).pipe(
+    delay(500),
+  );
 };
 
 /** The days from today that the check-out frees, without those given away already. */
@@ -1336,8 +1465,8 @@ function repricedOf(current: Reservation): Reservation | ReservationDetailLine {
   };
 }
 
-/** The booking with the released days of its spots changed, priced again only when `isRepriced`. */
-function releasedAnswer(
+/** The booking with other lines, priced again only when `isRepriced`. */
+function linesAnswer(
   request: HttpRequest<unknown>,
   idReservation: string,
   current: Reservation,
@@ -1354,6 +1483,123 @@ function releasedAnswer(
   savedReservations.set(idReservation, answer);
   return of(new HttpResponse({ status: 200, url: request.url, body: answer })).pipe(delay(500));
 }
+
+/**
+ * `POST /api/booking/reservations/{id}/move` (`MoveReservationRequest`), as the backend: the days given
+ * of a line go to another spot, those before and after stay in new lines, each with the articles of its
+ * days (those out of the price list only in the first), and the booking is priced again. 400 with the days upside down, 404 and 409 as the check-in, 404 `booking.line_not_found`, 422
+ * `booking.move_outside_line` for days not of the line, 404 `booking.spot_not_found`, 422
+ * `validation.invalid` for a spot the booking has on those days, 409 `booking.spot_unavailable` with the
+ * days another booking has it, 422 `booking.package_required` for a spot without a package.
+ */
+export const moveReservationMock = (
+  request: HttpRequest<unknown>,
+  idReservation: string,
+): Observable<HttpEvent<unknown>> => {
+  if (!isAuthorized(request)) {
+    return unauthorized(request);
+  }
+  const { lineId, toSpotId, from, to } = request.body as MoveReservationRequest;
+  if (!from !== !to || (from && to && to < from)) {
+    return problem(request, 400, ApiErrorCode.ValidationFailed, {
+      errors: [{ field: 'to', code: ApiErrorCode.ValidationEndBeforeStart }],
+    });
+  }
+  const row = UUID.test(idReservation) ? rowOf(idReservation) : null;
+  if (!row || trashedBookings.has(idReservation)) {
+    return problem(request, 404, ApiErrorCode.BookingReservationNotFound);
+  }
+  const current = currentReservationOf(row);
+  if (current.status === ReservationStatus.Cancelled) {
+    return problem(request, 409, ApiErrorCode.BookingReservationCancelled);
+  }
+  const line = current.lines.find(({ id }) => id === lineId);
+  if (!line) {
+    return problem(request, 404, ApiErrorCode.BookingLineNotFound);
+  }
+  const lineFrom = String(line.from);
+  const lineTo = String(line.to);
+  const first = from ?? lineFrom;
+  const last = to ?? lineTo;
+  if (first < lineFrom || last > lineTo) {
+    return problem(request, 422, ApiErrorCode.BookingMoveOutsideLine);
+  }
+  const spot = mapSpotOf(toSpotId ?? '');
+  if (!spot || spot.beachElementId !== null) {
+    return problem(request, 404, ApiErrorCode.BookingSpotNotFound);
+  }
+  if (
+    current.lines.some(
+      (other) =>
+        other !== line &&
+        other.spotId === spot.id &&
+        String(other.from) <= last &&
+        first <= String(other.to),
+    )
+  ) {
+    return problem(request, 422, ApiErrorCode.ValidationInvalid, {
+      errors: [{ field: 'spots', code: ApiErrorCode.ValidationInvalid }],
+    });
+  }
+  const conflicts = spotConflictsOf(current, [{ spotId: spot.id, from: first, to: last }]);
+  if (conflicts.length) {
+    return problem(request, 409, ApiErrorCode.BookingSpotUnavailable, { args: { conflicts } });
+  }
+  const pieceOf = (pieceFrom: string, pieceTo: string): ReservationDetailLine => ({
+    ...line,
+    id: idOf('1a', newLines++),
+    from: pieceFrom,
+    to: pieceTo,
+    additionals: line.additionals.flatMap((additional) => {
+      const dates = additional.dates.filter((date) => pieceFrom <= date && date <= pieceTo);
+      const isInPiece =
+        additional.priceListId === null
+          ? pieceFrom === lineFrom
+          : !additional.dates.length || dates.length > 0;
+      return isInPiece ? { ...additional, dates } : [];
+    }),
+    releasedDays: [],
+    freedDates: [],
+  });
+  const pieces = [
+    ...(first > lineFrom ? [pieceOf(lineFrom, dayOf(Date.parse(first) - DAY))] : []),
+    {
+      ...pieceOf(first, last),
+      spotId: spot.id,
+      spotLabel: spot.label,
+      spotType: spot.spotType,
+      sectorId: spot.sectorId,
+      sectorName: SECTORS.find(({ idSector }) => idSector === spot.sectorId)?.sectorName ?? null,
+      isArea: spot.isArea === true,
+      manualPrice: null,
+    },
+    ...(last < lineTo ? [pieceOf(dayOf(Date.parse(last) + DAY), lineTo)] : []),
+  ];
+  const moves = [
+    ...current.moves,
+    {
+      ...new ReservationMove(),
+      id: crypto.randomUUID(),
+      from: first,
+      to: last,
+      fromSpotId: line.spotId,
+      fromSpotLabel: line.spotLabel,
+      fromSectorName: line.sectorName,
+      toSpotId: spot.id,
+      toSpotLabel: spot.label,
+      movedAt: new Date().toISOString(),
+    },
+  ];
+  return linesAnswer(
+    request,
+    idReservation,
+    { ...current, moves },
+    current.lines
+      .flatMap((other) => (other === line ? pieces : other))
+      .sort((one, other) => String(one.from).localeCompare(String(other.from))),
+    true,
+  );
+};
 
 /**
  * `POST /api/booking/reservations/{id}/released-days` (`ReleaseDaysRequest`), as the backend: the days
@@ -1423,7 +1669,7 @@ export const releaseDaysMock = (
       excludesFromPrice: recalculatePrice,
     })),
   ].sort((first, second) => String(first.date).localeCompare(String(second.date)));
-  return releasedAnswer(
+  return linesAnswer(
     request,
     idReservation,
     current,
@@ -1465,7 +1711,7 @@ export const withdrawReleasedDaysMock = (
       args: { offerId: taken.offerId ?? '', day: taken.date ?? '' },
     });
   }
-  return releasedAnswer(
+  return linesAnswer(
     request,
     idReservation,
     current,

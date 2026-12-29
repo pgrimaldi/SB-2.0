@@ -36,6 +36,10 @@ button {
   white-space: var(--button-white-space, nowrap);
 }
 
+:host(.button__icon__after) .button__label {
+  flex-direction: row-reverse;
+}
+
 .button__icon {
   width: 1em;
   height: 1em;

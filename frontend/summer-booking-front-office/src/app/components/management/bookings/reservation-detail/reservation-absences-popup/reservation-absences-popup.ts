@@ -162,7 +162,11 @@ export class ReservationAbsencesPopup extends BasePopup implements UnsavedChange
     }
     this.recalculates.set(recalculatePrice);
     this.error.set(null);
-    this.isSaveFirstShown.set(this.booking.isNew());
+    const isSaved = this.line().id !== null;
+    this.isSaveFirstShown.set(!isSaved);
+    if (!isSaved) {
+      return;
+    }
     this.booking.run(
       (idReservation) =>
         this.reservations.releaseDays(idReservation, {

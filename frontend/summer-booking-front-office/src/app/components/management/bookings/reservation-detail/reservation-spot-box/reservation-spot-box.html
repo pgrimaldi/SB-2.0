@@ -139,7 +139,8 @@
         [appearance]="ButtonAppearance.Secondary"
         [size]="ButtonSize.Small"
         [pathIcon]="repeatIcon"
-        [disabled]="true"
+        [disabled]="!canRepeat() || spot()().disabled()"
+        (clicked)="isRepeatOpen.set(true)"
       >
         {{ 'management.bookings.reservation_detail.spot.repeat' | translate }}
       </app-button>
@@ -147,7 +148,8 @@
         [appearance]="ButtonAppearance.Secondary"
         [size]="ButtonSize.Small"
         [pathIcon]="moveIcon"
-        [disabled]="true"
+        [disabled]="!canMove()"
+        (clicked)="isMoveOpen.set(true)"
       >
         {{ 'management.bookings.reservation_detail.spot.move' | translate }}
       </app-button>
@@ -195,6 +197,13 @@
   [line]="absencesLine()"
   [(open)]="isAbsencesOpen"
 />
+<app-reservation-repeat-popup
+  [pathIcon]="closeIcon"
+  [spot]="spot()().value()"
+  [dayPart]="dayPart()().value()"
+  [(open)]="isRepeatOpen"
+/>
+<app-reservation-move-popup [pathIcon]="closeIcon" [line]="line()" [(open)]="isMoveOpen" />
 @if (isSpotChoosable()) {
   <app-map-spots-popup
     [pathIcon]="closeIcon"

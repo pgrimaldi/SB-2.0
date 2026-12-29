@@ -12,18 +12,20 @@ import { onlyFieldsOf } from '../../services/api/only-fields-of';
 import { PhonePrefixBehaviour } from '../i18n/phone-prefix.behaviour';
 
 /**
- * The whole booking as read, with the changes of the form. Check-in, check-out, Pagato, payment
+ * The whole booking as read, with the changes of the form; `lines` are those the spots of the form
+ * refer to. Check-in, check-out, Pagato, payment
  * method, marketing consent and Giornaliero are not in this request; services and tables are left
  * out, which for the backend means unchanged.
  */
 export function saveRequestOf(
   reservation: Reservation,
+  lines: readonly ReservationDetailLine[],
   draft: ReservationDetailDraft,
   phonePrefix: PhonePrefixBehaviour,
 ): SaveReservationRequest {
-  const spots = reservation.lines.flatMap((line, index) =>
-    draft.spots[index].isRemoved ? [] : spotInputOf(line, draft.spots[index]),
-  );
+  const spots = draft.spots
+    .filter(({ isRemoved }) => !isRemoved)
+    .map((spot) => spotInputOf(lines[spot.line], spot));
   const days = spots
     .flatMap(({ from, to }) => [from, to])
     .filter((day): day is string => day !== null)

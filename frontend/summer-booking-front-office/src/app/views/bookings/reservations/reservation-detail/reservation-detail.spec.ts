@@ -15,16 +15,21 @@ import { PermissionBehaviour } from '../../../../behaviours/auth/permission.beha
 import { FileDownloadBehaviour } from '../../../../behaviours/files/file-download.behaviour';
 import { Permission } from '../../../../entities/auth/permission';
 import { MapSpot } from '../../../../entities/configuration/map-spot';
+import { MoveReservationRequest } from '../../../../entities/bookings/move-reservation-request';
 import { Quote } from '../../../../entities/bookings/quote';
 import { QuoteRequest } from '../../../../entities/bookings/quote-request';
 import { ReleasedDay } from '../../../../entities/bookings/released-day';
+import { RepeatBlock } from '../../../../entities/bookings/repeat-block';
 import { Reservation } from '../../../../entities/bookings/reservation';
 import { ReservationDetailAdditional } from '../../../../entities/bookings/reservation-detail-additional';
 import { ReservationDetailAmounts } from '../../../../entities/bookings/reservation-detail-amounts';
 import { ReservationDetailCustomer } from '../../../../entities/bookings/reservation-detail-customer';
 import { ReservationDetailLine } from '../../../../entities/bookings/reservation-detail-line';
 import { ReservationGuest } from '../../../../entities/bookings/reservation-guest';
-import { SaveReservationRequest } from '../../../../entities/bookings/save-reservation-request';
+import {
+  MAX_RESERVATION_SPOTS,
+  SaveReservationRequest,
+} from '../../../../entities/bookings/save-reservation-request';
 import { SpotHistoryItem } from '../../../../entities/bookings/spot-history-item';
 import { AdjustmentType } from '../../../../entities/enums/adjustment-type';
 import { DayPart } from '../../../../entities/enums/day-part';
@@ -64,6 +69,7 @@ import { ReservationDetail } from './reservation-detail';
 const ID_RESERVATION = 'r1';
 const FROM = '2026-07-14T00:00:00.000Z';
 const TO = '2026-07-20T00:00:00.000Z';
+const STAY = [14, 15, 16, 17, 18, 19, 20].map((day) => `2026-07-${day}T00:00:00.000Z`);
 
 const GUEST: ReservationGuest = {
   id: 'g1',
@@ -152,6 +158,28 @@ async function entranceItemOf(
   return state;
 }
 
+const moveButton = (element: HTMLElement) =>
+  element.querySelectorAll<HTMLButtonElement>('.reservation__spot__actions button')[2];
+
+/** Opens Sposta prenotazione and chooses the second spot of the map. */
+async function openMoveDays(harness: RouterTestingHarness, element: HTMLElement): Promise<void> {
+  moveButton(element).click();
+  await harness.fixture.whenStable();
+  document.querySelectorAll<HTMLButtonElement>('.configuration__grid__spot')[1].click();
+  await harness.fixture.whenStable();
+}
+
+const moveChoices = () => [
+  ...document.querySelectorAll<HTMLButtonElement>('.reservation__move__days__choice'),
+];
+
+async function chooseMoveDay(harness: RouterTestingHarness, day: number): Promise<void> {
+  [...document.querySelectorAll<HTMLElement>('.reservation__move__days .mat-calendar-body-cell')]
+    .find(({ textContent }) => textContent?.trim() === String(day))!
+    .click();
+  await harness.fixture.whenStable();
+}
+
 describe('ReservationDetail', () => {
   const setup = async ({
     id = ID_RESERVATION,
@@ -222,8 +250,12 @@ describe('ReservationDetail', () => {
     const deleteReservations = vi.fn((): Observable<DeleteReservationsResult> =>
       of({ ...new DeleteReservationsResult(), succeeded: [ID_RESERVATION] }),
     );
+    const repeatPlan = vi.fn((): Observable<RepeatBlock[]> => of([]));
     const releaseDays = vi.fn(() => releaseAnswer);
     const withdrawReleasedDays = vi.fn(() => withdrawAnswer);
+    const moveReservation = vi.fn(
+      (_id: string, _request: MoveReservationRequest): Observable<Reservation> => of(BOOKING),
+    );
     const splitReservation = vi.fn(() => splitAnswer);
     const spotHistory = vi.fn(() => historyAnswer);
     const createPaymentLink = vi.fn(() => linkAnswer);
@@ -253,7 +285,7 @@ describe('ReservationDetail', () => {
         { id: 't1', value: 'Default' },
       ]),
     );
-    const layout = vi.fn(() =>
+    const layout = vi.fn((): Observable<MapLayout> =>
       of({
         ...new MapLayout(),
         settings: { ...new MapLayout().settings, rows: 1, columns: 2 },
@@ -266,8 +298,8 @@ describe('ReservationDetail', () => {
     );
     const availability = vi.fn(() =>
       of([
-        { spotId: 's1', status: SpotAvailabilityStatus.Occupied },
-        { spotId: 's2', status: SpotAvailabilityStatus.Free },
+        { spotId: 's1', status: SpotAvailabilityStatus.Occupied, busyDays: STAY },
+        { spotId: 's2', status: SpotAvailabilityStatus.Free, busyDays: [] as string[] },
       ]),
     );
     TestBed.configureTestingModule({
@@ -291,8 +323,10 @@ describe('ReservationDetail', () => {
             reportEntrance,
             renewReservations,
             deleteReservations,
+            repeatPlan,
             releaseDays,
             withdrawReleasedDays,
+            moveReservation,
             splitReservation,
             spotHistory,
             createPaymentLink,
@@ -345,6 +379,7 @@ describe('ReservationDetail', () => {
       retry,
       saveButtons,
       chooseAction,
+      layout,
       availability,
       reservation,
       paymentEntries,
@@ -354,8 +389,10 @@ describe('ReservationDetail', () => {
       reportEntrance,
       renewReservations,
       deleteReservations,
+      repeatPlan,
       releaseDays,
       withdrawReleasedDays,
+      moveReservation,
       splitReservation,
       spotHistory,
       createPaymentLink,
@@ -630,6 +667,130 @@ describe('ReservationDetail', () => {
     );
   });
 
+  it('should book the spot from Prenotazione ripetuta on the days of the week chosen, without those occupied, and only with Salva', async () => {
+    const day = (number: number) => `2026-07-${number}T00:00:00.000Z`;
+    const answers = [
+      refusal(404, ApiErrorCode.BookingSpotNotFound),
+      of([
+        { from: day(15), to: day(15), busyDays: [] },
+        { from: day(18), to: day(19), busyDays: [day(18)] },
+      ]),
+    ];
+    const listed = { ...new ReservationDetailAdditional(), priceListId: 'a1', quantity: 1 };
+    const lines = [{ ...BOOKING.lines[0], additionals: [{ ...listed, dates: [day(19)] }] }];
+    const { harness, element, saveButtons, repeatPlan, saveReservation } = await setup({
+      answer: of({ ...BOOKING, lines }),
+    });
+    repeatPlan.mockImplementation(() => answers.shift()!);
+    const popup = () => document.querySelector('.reservation__repeat__popup');
+    const create = () =>
+      popup()!.querySelector<HTMLButtonElement>('.reservation__repeat__popup__create button')!;
+    element.querySelectorAll<HTMLButtonElement>('.reservation__spot__actions button')[1].click();
+    await harness.fixture.whenStable();
+    expect(create().disabled).toBe(true);
+
+    const weekdays = popup()!.querySelectorAll<HTMLInputElement>('input');
+    [2, 5, 6].forEach((index) => weekdays[index].click());
+    await harness.fixture.whenStable();
+    create().click();
+    await harness.fixture.whenStable();
+    expect(popup()!.querySelector('.reservation__repeat__popup__error')).not.toBeNull();
+
+    create().click();
+    await harness.fixture.whenStable();
+    expect(repeatPlan).toHaveBeenLastCalledWith({
+      spotId: 's1',
+      from: FROM,
+      to: TO,
+      weekdays: [3, 6, 7],
+      dayPart: DayPart.FullDay,
+      excludeReservationId: ID_RESERVATION,
+    });
+    expect(popup()!.querySelector('.reservation__repeat__popup__error')).toBeNull();
+    expect(element.querySelectorAll('app-reservation-spot-box')).toHaveLength(1);
+
+    create().click();
+    await harness.fixture.whenStable();
+    expect(popup()).toBeNull();
+    expect(repeatPlan).toHaveBeenCalledTimes(2);
+    expect(element.querySelectorAll('app-reservation-spot-box')).toHaveLength(2);
+    expect(element.querySelectorAll('.reservation__summary__dates')).toHaveLength(2);
+    expect(saveReservation).not.toHaveBeenCalled();
+
+    saveButtons()[1].click();
+    await harness.fixture.whenStable();
+    const spot = { spotId: 's1', priceListId: 'p1' };
+    expect(saveReservation).toHaveBeenCalledExactlyOnceWith(
+      ID_RESERVATION,
+      expect.objectContaining({
+        from: day(15),
+        to: day(19),
+        spots: [
+          expect.objectContaining({ ...spot, from: day(15), to: day(15), additionals: [] }),
+          expect.objectContaining({
+            ...spot,
+            from: day(19),
+            to: day(19),
+            additionals: [expect.objectContaining({ priceListId: 'a1', dates: [day(19)] })],
+          }),
+        ],
+      }),
+      3,
+    );
+  });
+
+  it('should not repeat the booking when all the days are occupied nor with more spots than a booking can have', async () => {
+    const answers: RepeatBlock[][] = [
+      [{ from: FROM, to: FROM, busyDays: [FROM] }],
+      Array.from({ length: MAX_RESERVATION_SPOTS + 1 }, () => ({
+        from: FROM,
+        to: FROM,
+        busyDays: [],
+      })),
+    ];
+    const { harness, element, repeatPlan } = await setup({ answer: of(BOOKING) });
+    repeatPlan.mockImplementation(() => of(answers.shift()!));
+    element.querySelectorAll<HTMLButtonElement>('.reservation__spot__actions button')[1].click();
+    await harness.fixture.whenStable();
+    const popup = document.querySelector('.reservation__repeat__popup')!;
+    const create = popup.querySelector<HTMLButtonElement>(
+      '.reservation__repeat__popup__create button',
+    )!;
+
+    for (const weekday of [1, 2]) {
+      popup.querySelectorAll<HTMLInputElement>('input')[weekday].click();
+      await harness.fixture.whenStable();
+      expect(create.disabled).toBe(false);
+      create.click();
+      await harness.fixture.whenStable();
+      expect(create.disabled).toBe(true);
+      expect(popup.querySelector('.reservation__repeat__popup__error')).not.toBeNull();
+    }
+    expect(element.querySelectorAll('app-reservation-spot-box')).toHaveLength(1);
+  });
+
+  it('should keep Salva and Prenotazione ripetuta off with more days than a booking can last', async () => {
+    const setupUntil = (to: string) =>
+      setup({ answer: of({ ...BOOKING, lines: [{ ...BOOKING.lines[0], to }] }) });
+    const states = ({ element, saveButtons }: Awaited<ReturnType<typeof setupUntil>>) => [
+      element.textContent?.includes('invalidate.bookings.spots.max_days'),
+      saveButtons()[1].disabled,
+      element.querySelectorAll<HTMLButtonElement>('.reservation__spot__actions button')[1].disabled,
+    ];
+    expect(states(await setupUntil('2027-07-14T00:00:00.000Z'))).toEqual([false, false, false]);
+    TestBed.resetTestingModule();
+    expect(states(await setupUntil('2027-07-15T00:00:00.000Z'))).toEqual([true, true, true]);
+  });
+
+  it('should keep Salva off while two periods of a spot have a day in common', async () => {
+    const [line] = BOOKING.lines;
+    const from = '2026-07-20T00:00:00.000Z';
+    const { saveButtons } = await setup({
+      answer: of({ ...BOOKING, lines: [line, { ...line, id: 'l2', from }] }),
+    });
+    expect(saveButtons()[1].disabled).toBe(true);
+  });
+
   it('should give away from Aggiungi assenze programmate the days chosen together, keeping the changes not saved yet, and show the error in the popup', async () => {
     const answers = [
       refusal(409, ApiErrorCode.BookingDayAlreadyReleased, { day: '2026-07-16' }),
@@ -674,6 +835,196 @@ describe('ReservationDetail', () => {
       recalculatePrice: false,
     });
     expect(popup()).toBeNull();
+  });
+
+  it('should offer in Sposta prenotazione the spots free or held in the saved days, not the one it has nor an area the booking has in those days, and choose one alone until it is clicked again', async () => {
+    const area = { ...BOOKING.lines[0], id: 'l2', spotId: 's5', isArea: true };
+    const { harness, element, layout, availability } = await setup({
+      answer: of({ ...BOOKING, lines: [{ ...BOOKING.lines[0], dayPart: DayPart.Morning }, area] }),
+    });
+    layout.mockReturnValue(
+      of({
+        ...new MapLayout(),
+        settings: { ...new MapLayout().settings, rows: 1, columns: 5 },
+        spots: ['s1', 's2', 's3', 's4', 's5'].map((id, index) => ({
+          ...new MapSpot(),
+          id,
+          row: 1,
+          column: index + 1,
+          isArea: id === 's5',
+        })),
+        sectors: [],
+      }),
+    );
+    availability.mockReturnValue(
+      of([
+        { spotId: 's1', status: SpotAvailabilityStatus.Occupied, busyDays: STAY },
+        { spotId: 's2', status: SpotAvailabilityStatus.Free, busyDays: [] },
+        { spotId: 's3', status: SpotAvailabilityStatus.Held, busyDays: STAY },
+        { spotId: 's4', status: SpotAvailabilityStatus.Occupied, busyDays: STAY },
+        { spotId: 's5', status: SpotAvailabilityStatus.Free, busyDays: [] },
+      ]),
+    );
+    const click = async (button: HTMLElement) => {
+      button.click();
+      await harness.fixture.whenStable();
+    };
+
+    await click(moveButton(element));
+    expect(availability).toHaveBeenCalledExactlyOnceWith({
+      from: FROM,
+      to: TO,
+      dayPart: DayPart.Morning,
+    });
+    const spots = [...document.querySelectorAll<HTMLButtonElement>('.configuration__grid__spot')];
+    expect(spots.map(({ disabled }) => disabled)).toEqual([true, false, false, true, true]);
+    expect(
+      spots.map((spot) => spot.querySelector('.configuration__grid__spot__current') !== null),
+    ).toEqual([true, false, false, false, false]);
+
+    const selected = () =>
+      [...document.querySelectorAll('.configuration__grid__cell')].map((cell) =>
+        cell.classList.contains('configuration__grid__cell__selected'),
+      );
+    await click(spots[1]);
+    await click(spots[2]);
+    expect(selected()).toEqual([false, false, true, false, false]);
+    await click(spots[2]);
+    expect(selected()).not.toContain(true);
+  });
+
+  it('should move from Sposta prenotazione the days from today to the last on a spot free only in those, and show the booking as it is after', async () => {
+    const { harness, element, availability, moveReservation, reservation } = await setup({
+      answer: of(BOOKING),
+    });
+    availability.mockReturnValue(
+      of([{ spotId: 's2', status: SpotAvailabilityStatus.Occupied, busyDays: [FROM] }]),
+    );
+    moveReservation.mockReturnValue(
+      of({
+        ...BOOKING,
+        lines: [
+          { ...BOOKING.lines[0], id: 'l8', to: FROM },
+          { ...BOOKING.lines[0], id: 'l9', spotId: 's2', from: STAY[1] },
+        ],
+      }),
+    );
+    await openMoveDays(harness, element);
+    expect(moveChoices().map(({ disabled }) => disabled)).toEqual([true, false, false, false]);
+
+    moveChoices()[1].click();
+    await harness.fixture.whenStable();
+
+    expect(moveReservation).toHaveBeenCalledExactlyOnceWith(ID_RESERVATION, {
+      lineId: 'l1',
+      toSpotId: 's2',
+      from: STAY[1],
+      to: TO,
+    });
+    expect(document.querySelector('.reservation__move__popup')).toBeNull();
+    expect(element.querySelectorAll('app-reservation-spot-box')).toHaveLength(2);
+    expect(reservation).toHaveBeenCalledOnce();
+  });
+
+  it('should move the days chosen on the calendar with a call for each period, on the spots left by the one before, and say which are not moved and why, then read the booking again', async () => {
+    const { harness, element, moveReservation, reservation } = await setup({
+      answer: of(BOOKING),
+    });
+    const translate = TestBed.inject(TranslateService);
+    translate.setTranslation('it', {
+      management: {
+        bookings: {
+          reservation_detail: { move_popup: { failure: { line: '{{days}}: {{reason}}' } } },
+        },
+      },
+      error: { booking: { spot_unavailable: 'Occupata.' } },
+    });
+    translate.use('it');
+    const left = (id: string, from: string) =>
+      of({ ...BOOKING, lines: [{ ...BOOKING.lines[0], id, from }] });
+    moveReservation
+      .mockReturnValueOnce(left('l8', STAY[2]))
+      .mockReturnValueOnce(
+        refusal(409, ApiErrorCode.BookingSpotUnavailable, {
+          conflicts: [{ spotId: 's2', label: '6', day: '2026-07-17' }],
+        }),
+      )
+      .mockReturnValueOnce(left('l9', TO));
+    await openMoveDays(harness, element);
+    moveChoices()[3].click();
+    await harness.fixture.whenStable();
+    for (const day of [19, 14, 17, 15]) {
+      await chooseMoveDay(harness, day);
+    }
+
+    document
+      .querySelectorAll<HTMLButtonElement>('.reservation__move__days__buttons button')[1]
+      .click();
+    await harness.fixture.whenStable();
+
+    expect(
+      moveReservation.mock.calls.map(([, { lineId, from, to }]) => [lineId, from, to]),
+    ).toEqual([
+      ['l1', STAY[0], STAY[1]],
+      ['l8', STAY[3], STAY[3]],
+      ['l8', STAY[5], STAY[5]],
+    ]);
+    const failure = document.querySelector('.failure__popup')!;
+    expect(failure.textContent).toContain('17/07/2026: Occupata. 6: 17/07/2026');
+    expect(failure.textContent).not.toContain('19/07/2026');
+    expect(reservation).toHaveBeenCalledOnce();
+
+    failure.querySelector<HTMLButtonElement>('button')!.click();
+    await harness.fixture.whenStable();
+    expect(reservation).toHaveBeenCalledTimes(2);
+    expect(document.querySelector('.reservation__move__popup')).toBeNull();
+  });
+
+  it('should ask before losing the days chosen to be moved', async () => {
+    const { harness, element } = await setup({ answer: of(BOOKING) });
+    const unsaved = TestBed.inject(UnsavedChangesBehaviour);
+    await openMoveDays(harness, element);
+    moveChoices()[3].click();
+    await harness.fixture.whenStable();
+    await chooseMoveDay(harness, 16);
+
+    document.querySelector<HTMLButtonElement>('.reservation__move__days__close button')!.click();
+    await harness.fixture.whenStable();
+    expect(unsaved.asking()).toBe(true);
+    expect(document.querySelector('.reservation__move__days')).not.toBeNull();
+
+    unsaved.answer(true);
+    await vi.waitFor(() => expect(document.querySelector('.reservation__move__days')).toBeNull());
+  });
+
+  it('should say why the map of Sposta prenotazione could not be read and read it again with Riprova', async () => {
+    const { harness, element, availability } = await setup({ answer: of(BOOKING) });
+    availability.mockReturnValueOnce(refusal(500, ApiErrorCode.ServerUnexpected));
+
+    moveButton(element).click();
+    await harness.fixture.whenStable();
+    document.querySelector<HTMLButtonElement>('.reservation__move__popup__error button')!.click();
+    await harness.fixture.whenStable();
+
+    expect(availability).toHaveBeenCalledTimes(2);
+    expect(document.querySelector('.reservation__move__popup__error')).toBeNull();
+    expect(document.querySelectorAll('.configuration__grid__spot')).toHaveLength(2);
+  });
+
+  it.each([
+    { booking: 'a new booking', options: { id: NEW_RESERVATION } },
+    {
+      booking: 'a cancelled booking',
+      options: { answer: of({ ...BOOKING, status: ReservationStatus.Cancelled }) },
+    },
+    {
+      booking: 'without the move permission',
+      options: { answer: of(BOOKING), denied: [Permission.BookingsMove] },
+    },
+  ])('should keep Sposta prenotazione off for $booking', async ({ options }) => {
+    const { element } = await setup(options);
+
+    expect(moveButton(element).disabled).toBe(true);
   });
 
   it('should ask in the popup to save a new booking before adding its absences', async () => {
@@ -1967,15 +2318,80 @@ describe('ReservationDetail', () => {
     expect(checkIn).not.toHaveBeenCalled();
   });
 
-  it('should read the booking again when someone else changed it in the meantime', async () => {
-    const { harness, saveButtons, reservation } = await setup({
+  it.each([
+    [412, ApiErrorCode.BookingVersionConflict],
+    [409, ApiErrorCode.ResourceVersionConflict],
+  ])(
+    'should read the booking again when someone else changed it in the meantime (%s %s)',
+    async (status, code) => {
+      const { harness, saveButtons, reservation } = await setup({
+        answer: of(BOOKING),
+        saveAnswer: refusal(status, code),
+      });
+      saveButtons()[1].click();
+      await harness.fixture.whenStable();
+
+      expect(reservation).toHaveBeenCalledTimes(2);
+    },
+  );
+
+  it('should say the error of a field without its own message and leave Salva on', async () => {
+    const { harness, element, saveButtons } = await setup({
       answer: of(BOOKING),
-      saveAnswer: refusal(412, ApiErrorCode.BookingVersionConflict),
+      saveAnswer: throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 400,
+            error: {
+              status: 400,
+              code: ApiErrorCode.ValidationFailed,
+              errors: [{ field: 'spots', code: ApiErrorCode.ValidationInvalid }],
+            },
+          }),
+      ),
+    });
+    const translate = TestBed.inject(TranslateService);
+    translate.setTranslation(
+      'it',
+      { error: { validation: { invalid: 'Valore non valido' } } },
+      true,
+    );
+    translate.use('it');
+    saveButtons()[1].click();
+    await harness.fixture.whenStable();
+
+    expect(element.querySelector('.reservation__detail__error')?.textContent?.trim()).toBe(
+      'Valore non valido',
+    );
+    expect(saveButtons()[1].disabled).toBe(false);
+  });
+
+  it('should say which spots are taken and on which days', async () => {
+    const conflicts = [
+      { spotId: 'a1', label: 'A1', day: '2026-12-29' },
+      { spotId: 'a1', label: 'A1', day: '2026-12-28' },
+      { spotId: 'a1', label: 'A1', day: '2026-12-28' },
+      { spotId: 'a1', label: 'A1', day: '2027-01-02' },
+      { spotId: 'b1', label: 'B1', day: '2027-01-05' },
+    ];
+    const { harness, element, saveButtons } = await setup({
+      answer: of(BOOKING),
+      saveAnswer: throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 409,
+            error: { status: 409, code: ApiErrorCode.BookingSpotUnavailable, args: { conflicts } },
+          }),
+      ),
     });
     saveButtons()[1].click();
     await harness.fixture.whenStable();
 
-    expect(reservation).toHaveBeenCalledTimes(2);
+    const text = element
+      .querySelector('.reservation__detail__error')
+      ?.textContent?.replace(/\s+/g, ' ');
+    expect(text).toContain('A1: 28/12/2026 – 29/12/2026, 02/01/2027');
+    expect(text).toContain('B1: 05/01/2027');
   });
 
   it('should keep Salva off without the write permission', async () => {
