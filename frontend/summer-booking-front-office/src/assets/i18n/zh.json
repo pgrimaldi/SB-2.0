@@ -174,6 +174,7 @@
       "not_marked_paid": "该预订已不再标记为已付。",
       "nothing_to_pay": "没有待付金额。",
       "payment_forbidden": "您没有登记付款的权限。",
+      "payment_exceeds_balance": "金额超过待付金额：{balanceDue, number, currency}。",
       "extra_not_found": "该额外费用已不存在。"
     },
     "payment": {
@@ -186,8 +187,9 @@
       "payment_link_expiry_invalid": "截止日期无效：链接最长有效 {{maxDays}} 天。",
       "payment_link_without_email": "该预订没有可发送链接的邮箱。",
       "entry_not_found": "该付款已不存在。",
-      "entry_not_voidable": "该付款无法删除。",
-      "entry_already_voided": "该付款已被删除。"
+      "entry_not_voidable": "该付款无法修改或删除。",
+      "entry_already_voided": "该付款已被修改或删除。",
+      "refund_not_voidable": "退款无法修改或删除。"
     },
     "notification": {
       "property_required": "您的账户未关联任何浴场：请使用浴场的账户登录。",
@@ -1156,7 +1158,7 @@
             "refund": "退款",
             "adjustment": "调整"
           },
-          "cancel_entry": "撤销款项",
+          "delete_entry": "删除款项",
           "edit_entry": "编辑款项",
           "no_entries": "无款项",
           "add_extra": "添加额外",
@@ -1177,10 +1179,32 @@
           "note": "备注：",
           "save": "保存"
         },
+        "payment_popup": {
+          "amount": "输入定金：",
+          "online": "该款项为在线支付：此处仅更改记录，不影响已收款项。",
+          "date": "输入日期：",
+          "note": "备注：",
+          "save": "保存",
+          "over_balance": {
+            "title": "定金超过待付金额",
+            "text": "定金超过待付金额（{{amount}}）。仍要登记吗？",
+            "edit_title": "金额超过待付金额",
+            "edit_text": "按此金额，该预订将多付 {{amount}}。仍要保存吗？",
+            "cancel": "取消",
+            "confirm": "仍然保存"
+          }
+        },
+        "delete_entry_popup": {
+          "text": "金额 {{amount}} 将从付款中移除，并重新变为待付。",
+          "online": "该款项为在线支付：不会退款给客户。",
+          "receipt": "如果该付款已开具收据，需另行作废。",
+          "cancel": "取消",
+          "confirm": "确认"
+        },
         "delete_extra_popup": {
           "title": "移除额外费用",
           "text": "将移除金额为 {{amount}} 的额外费用“{{description}}”，预订总额会相应减少。",
-          "text_paid": "将移除金额为 {{amount}} 的额外费用“{{description}}”，预订总额会相应减少。随该额外费用登记的付款仍保留在“款项”中。",
+          "text_paid": "将移除金额为 {{amount}} 的额外费用“{{description}}”，预订总额会相应减少。如果随该额外费用登记的付款仍存在，它会保留在“款项”中。",
           "cancel": "取消",
           "confirm": "确认"
         },

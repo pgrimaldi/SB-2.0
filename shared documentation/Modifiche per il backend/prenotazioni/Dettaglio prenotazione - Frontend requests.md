@@ -34,6 +34,7 @@ prenotazione con `GET /api/booking/reservations/{id}` e la salva con `PUT /api/b
 | 24 | POST | `/api/catalog/services/reservation-standard-service-list` | Nuova: i servizi da aggiungere a una prenotazione, con immagine, descrizione e il prezzo di un giorno |
 | 25 | POST | `/api/catalog/services/reservation-hourly-service-list` | Nuova: i servizi orari da aggiungere a una prenotazione, con immagine, descrizione e, per un giorno, gli orari e le durate con il loro prezzo |
 | 26 | POST | `/api/booking/reservations/{id}/split` | Le prenotazioni divise fanno insieme il totale di prima anche quando gli extra superano la quota della prima postazione: oggi fanno di più |
+| 27 | PUT | `/api/payment/entries/{id}` | La modifica di un pagamento chiede la conferma quando supera quanto resta da pagare, come la registrazione: campo nuovo `confirmOverBalance` |
 
 ## Scelte che l'agente chiede allo sviluppatore
 
@@ -245,6 +246,14 @@ L'agente chiede allo sviluppatore anche ogni altra cosa interna al backend che q
   extra superano la quota, il totale della prenotazione di partenza è la somma dei suoi extra e non la quota, e le
   prenotazioni divise insieme superano il totale di prima. È stato provato eseguendo `FixTotal` su una copia del codice,
   non con l'API.
+- **Pagamento oltre il residuo**: `POST /api/booking/reservations/{id}/payments` dà 409 `booking.payment_exceeds_balance`
+  quando l'importo supera `BalanceDue` e `confirmOverBalance` è `false` (`RecordPaymentAsync`,
+  `Module.Booking/Application/Services/ReservationService.cs:341-342`). `PUT /api/payment/entries/{id}` invece non
+  guarda il residuo: accetta qualunque importo fino a 1.000.000 € (`UpdateAsync`,
+  `Module.Payment/Application/Services/ReservationPayments.cs:140`), e `UpdateEntryRequest` non ha un campo per la
+  conferma (`Module.Payment/Application/Dtos/LedgerDtos.cs:27`). Payment legge già il residuo di una prenotazione con
+  `IReservationSummaries` per i link di pagamento (`PaymentLinkService.cs:80`). È stato controllato nel codice, non con
+  una prova.
 
 ## 6. Gli articoli aggiuntivi delle righe importate
 
@@ -1592,6 +1601,48 @@ Una prenotazione ha due postazioni da 25 € l'una e un extra da 60 €: in tutt
 | Prenotazione nuova | 55 € | 55 € |
 | Insieme | 115 € | 110 €, come prima |
 
+## 27. PUT `/api/payment/entries/{id}`: la conferma oltre il residuo
+
+### Cosa ci serve
+
+- La richiesta ha un campo in più, `confirmOverBalance` (boolean, `false` se manca), con lo stesso significato che ha in
+  `POST /api/booking/reservations/{id}/payments`.
+- Il limite è quanto resterebbe da pagare senza questo movimento: `amounts.balanceDue` della prenotazione più l'importo
+  attuale del movimento.
+- Se `amount` supera il limite, è più alto dell'importo attuale e `confirmOverBalance` è `false`, la risposta è 409
+  `booking.payment_exceeds_balance`, lo stesso codice della registrazione, con il limite in `args.balanceDue`. Niente
+  cambia, né il movimento né la prenotazione.
+- Con `confirmOverBalance` `true` il movimento si salva come oggi, e `amounts.balanceDue` può diventare negativo.
+- Un importo uguale o più basso di quello attuale non chiede mai la conferma, anche se la prenotazione risulta già
+  pagata in più: metodo, giorno e nota si possono sempre correggere.
+- Vale per tutti i movimenti che si possono modificare, anche online. Gli altri errori e la risposta restano come oggi.
+
+### Esempio
+
+Una prenotazione da 385 € ha un solo movimento, un acconto da 192,50 €: restano da pagare 192,50 € e il limite è 385 €.
+La richiesta è:
+
+```json
+{
+  "amount": 500,
+  "mode": "cash",
+  "confirmOverBalance": false,
+  "date": "2027-07-15",
+  "note": "Acconto alla prenotazione"
+}
+```
+
+La risposta è 409, con questi `code` e `args`:
+
+```json
+{
+  "code": "booking.payment_exceeds_balance",
+  "args": { "balanceDue": 385 }
+}
+```
+
+La stessa richiesta con `confirmOverBalance` `true` salva: la prenotazione ha `paid` 500 e `balanceDue` -115.
+
 ## API esistenti usate così come sono
 
 - `GET /api/payment/reservations/{reservationId}/entries` (`Module.Payment/Endpoints/Endpoints.cs:47-50`, permesso
@@ -1674,6 +1725,9 @@ Una prenotazione ha due postazioni da 25 € l'una e un extra da 60 €: in tutt
 
 - "Dividi conto" mostra le quote prima della conferma, calcolate come nel backend, e alla fine gli importi della
   risposta. Con la sezione 26 non deve cambiare niente; con i mock gli extra si dividono già così.
+- La matita di un pagamento nei Movimenti chiede la conferma con il residuo che la pagina ha letto, e poi manda
+  `confirmOverBalance` `true`. Oggi il backend non conosce il campo e lo ignora. Con la sezione 27 la domanda compare
+  anche quando il residuo è cambiato intanto; il frontend non deve cambiare niente.
 
 ## Verifica
 
@@ -1849,3 +1903,10 @@ Con un token che ha `bookings.read`, `bookings.amounts`, `customers.read` e `cus
     divisa con `manual` e quote 10 e 100 dà 10 e 100.
 60. Con due postazioni da 50 € l'una e un extra da 10 € la divisione dà 55 e 55, e l'extra resta tutto alla prenotazione
     di partenza, come oggi.
+61. Con un token che ha anche `payments.void`, una prenotazione da 385 € e un acconto da 192,50 €,
+    `PUT /api/payment/entries/{id}` con `amount` 500 e senza `confirmOverBalance` dà 409
+    `booking.payment_exceeds_balance` con `args.balanceDue` 385, e movimenti e importi restano com'erano. Con
+    `confirmOverBalance` `true` risponde 200 e la prenotazione ha `balanceDue` -115.
+62. Da lì, sempre senza conferma: con `amount` 500 e un'altra nota risponde 200; con 450 risponde 200 e `balanceDue` è
+    -65; poi con 451 dà 409 con `args.balanceDue` 385.
+63. Dalla prenotazione di partenza, `amount` 385 senza conferma risponde 200 e `balanceDue` è 0.

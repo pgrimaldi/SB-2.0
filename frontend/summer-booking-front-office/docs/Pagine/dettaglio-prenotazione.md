@@ -44,9 +44,9 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
   Permessi): campi, caselle, interruttori, tendine e icone del cliente sono attivi, tranne Check-in e Check-out (sempre
   in sola lettura), i dati del cliente di una prenotazione che ne ha già uno (vedi Modifica e salvataggio), Giornaliero
   di una prenotazione salvata e i giorni degli articoli aggiuntivi, che per ora si vedono soltanto. I bottoni che aprono
-  popup o chiamano API che la pagina non ha ancora (cestino degli "Spostamenti effettuati", Paga con
-  tessera, Allega file, Tessera, "Scheda cliente", "Configura postazioni diverse per periodo stagionale", Aggiungi
-  acconto, la matita e la X dei pagamenti nei Movimenti) restano spenti. L'header del gestionale resta com'è.
+  popup o chiamano API che la pagina non ha ancora (cestino degli "Spostamenti effettuati", Paga con tessera, Allega
+  file, Tessera, "Scheda cliente", "Configura postazioni diverse per periodo stagionale") restano spenti. L'header del
+  gestionale resta com'è.
 - In alto: la freccia, Check-in e Check-out, "Cosa vuoi fare?" (wrapper `app-button-menu`, un menu a tendina) e "Nuova
   prenotazione". Quando non stanno tutti in una riga (`appRowOrStack`) i due bottoni vanno sotto, larghi uguali:
   affiancati, o uno per riga sul telefono. Le due caselle (`app-readonly-checkbox`) sono sempre in sola lettura, ma con
@@ -88,8 +88,8 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
     allora lì gli aggiuntivi si vedono due volte.
   - Movimenti e Riepilogo scontrini emessi (`app-reservation-payments`) con Aggiungi extra, Aggiungi acconto, Stampa
     preconto e Stampa scontrino; gli scontrini annullati sono barrati con "Annullato". I Movimenti sono i pagamenti e
-    gli extra insieme, dal giorno più vecchio (vedi Aggiungi extra), con Importo, Tipo, Data e Metodo: la tabella scorre
-    di lato e i due bottoni di ogni riga restano fermi.
+    gli extra insieme, dal giorno più vecchio (vedi Aggiungi extra e Aggiungi acconto), con Importo, Tipo, Data e
+    Metodo: la tabella scorre di lato e i due bottoni di ogni riga restano fermi.
   - Ultimo ingresso (`app-reservation-last-entrance`) con "Vedi tutti", che apre il popup degli ingressi
     (`app-reservation-entrances-popup`: Giorno, Ora, Postazione); spento senza ingressi.
   - Allega file, Tessera, Esci senza salvare, Salva, Salva ed esci e "Ultima modifica" (giorno, ora e `updatedByName`).
@@ -442,7 +442,7 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
   già pagato, Pagamenti.
 - La matita apre "Modifica extra" con tutti i campi tranne Pagato e Metodo: il pagamento registrato con l'extra non
   cambia. La X chiede conferma ("Togli extra", testi `delete_extra_popup`, Conferma rossa) e toglie l'extra dal totale;
-  se era pagato avvisa che il pagamento resta nei Movimenti.
+  se era pagato avvisa che il pagamento, se c'è ancora, resta nei Movimenti.
 - Durante la chiamata il bottone mostra lo spinner, i campi sono bloccati e il popup non si chiude. Con dati scritti e
   non salvati il popup chiede prima di chiudersi.
 - Bottone, matita e X sono spenti senza `bookings.write` o `bookings.amounts`, per una prenotazione cancellata o nel
@@ -451,6 +451,55 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
 - Gli errori sui campi sono sotto i campi, gli altri nel popup: `booking.payment_forbidden` (Pagato senza il permesso),
   `booking.extra_not_found`, `booking.reservation_not_found`, `booking.reservation_cancelled`. Con un 404 o un 409 la
   pagina rilegge anche la prenotazione.
+
+## Aggiungi acconto
+
+- "Aggiungi acconto", sotto i Movimenti, apre `app-reservation-payment-popup`; il salvataggio è immediato, separato da
+  Salva, e le modifiche non salvate della pagina restano. Chiama `POST …/payments` con `isDeposit` `true`, poi i
+  Movimenti si rileggono (`runPayment`): c'è una riga in più con Tipo "Acconto", sale Acconto e scende Resta da pagare.
+- Campi (testi `payment_popup`): acconto e data obbligatori, note facoltative. La data parte da oggi. Limiti del
+  backend: importo da 0,01 a 1.000.000 € con due decimali, 500 caratteri per le note.
+- Il Metodo di pagamento sono quattro caselle (`MANUAL_PAYMENT_MODES`), una sola alla volta o nessuna: è facoltativo.
+- Con un importo più alto di quanto resta da pagare Salva chiede prima "Vuoi registrarlo lo stesso?" (testi
+  `payment_popup.over_balance`), e con "Salva lo stesso" manda `confirmOverBalance` `true`. Resta da pagare diventa
+  allora negativo, come nel backend. La stessa domanda compare se il backend risponde 409
+  `booking.payment_exceeds_balance`, perché intanto qualcun altro ha registrato un pagamento: dice il residuo dato dal
+  backend, e la pagina non rilegge la prenotazione.
+- Durante la chiamata il bottone mostra lo spinner, i campi sono bloccati e il popup non si chiude. Con dati scritti e
+  non salvati il popup chiede prima di chiudersi.
+- Il bottone è spento senza `payments.record` o `bookings.amounts`, per una prenotazione cancellata o nel cestino e
+  durante un'altra chiamata.
+- Gli errori sui campi sono sotto i campi, gli altri nel popup: `booking.reservation_not_found` e
+  `booking.reservation_cancelled`, dopo i quali la pagina rilegge anche la prenotazione.
+
+## Matita e X dei pagamenti
+
+- Nei Movimenti ogni pagamento ha la X ("Elimina movimento") e la matita ("Modifica movimento"), attive solo per quello
+  che il backend lascia cambiare (`PaymentRules.IsEditable`): acconti e pagamenti (`type`) registrati a mano, online o
+  con un link (`source`). Restano spente per rimborsi, spostamenti di "Dividi conto", tessera e incassi del vecchio
+  gestionale.
+- Sono spente anche senza `payments.void` o `bookings.amounts`, per una prenotazione cancellata o nel cestino e durante
+  un'altra chiamata. Al cassiere giornaliero la matita resta spenta sui pagamenti dei giorni prima: il backend non
+  glieli lascia modificare.
+- La matita apre lo stesso popup di Aggiungi acconto, già compilato, e chiama `PUT /api/payment/entries/{id}` con tutti
+  i campi. Il Tipo resta com'era. Per un pagamento online il metodo si vede soltanto (il backend lo tiene) e il popup
+  dice che cambia solo la registrazione, non i soldi incassati.
+- Alzando un pagamento oltre quanto resterebbe da pagare senza di lui, Salva dice prima di quanto la prenotazione
+  risulta pagata in più e chiede "Vuoi salvarlo lo stesso?" (`payment_popup.over_balance`, `edit_title` ed `edit_text`);
+  "Salva lo stesso" manda `confirmOverBalance` `true`. Un importo uguale o più basso non chiede niente, anche su una
+  prenotazione già pagata in più. Lo stesso controllo è chiesto al backend nella sezione 27 di `Dettaglio prenotazione -
+  Frontend requests.md`, con il 409 `booking.payment_exceeds_balance` di Aggiungi acconto, che il popup sa già gestire:
+  oggi il backend ignora il campo e salva qualunque importo.
+- La X chiede conferma (testi `delete_entry_popup`) e chiama `DELETE /api/payment/entries/{id}`. La domanda avvisa che
+  un pagamento online non viene rimborsato e, se la prenotazione ha uno scontrino non annullato, che va annullato a
+  parte.
+- Le due API non rispondono con la prenotazione: subito dopo il frontend la rilegge insieme ai Movimenti (`runEntry`), e
+  le modifiche non salvate della pagina restano. Se questa lettura fallisce il cambiamento è comunque fatto, e la pagina
+  si rilegge da capo.
+- Eliminando o abbassando un pagamento il backend spegne anche Pagato.
+- Gli errori sui campi sono sotto i campi, gli altri nel popup: `payment.entry_not_found`,
+  `payment.entry_already_voided`, `payment.entry_not_voidable` e `payment.refund_not_voidable`, dopo i quali la pagina
+  rilegge la prenotazione.
 
 ## Segnala ingresso
 
@@ -853,8 +902,9 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
   `bookings.list`, Invia pagamento senza `payments.links`, Rinnova prenotazione senza `bookings.move`, Cancella
   prenotazione senza `bookings.delete`, Dividi conto senza `bookings.write`. Anche Sposta prenotazione delle postazioni
   vuole `bookings.move`.
-- "Nuova prenotazione" è spento senza `bookings.write`, Pagato (nel Riepilogo e in Aggiungi extra) senza
-  `payments.record`; Imposta modelli è in sola lettura senza `catalog.settings`.
+- "Nuova prenotazione" è spento senza `bookings.write`, Pagato (nel Riepilogo e in Aggiungi extra) e Aggiungi acconto
+  senza `payments.record`, la matita e la X dei pagamenti senza `payments.void`; Imposta modelli è in sola lettura senza
+  `catalog.settings`.
 - Applica sconto e Aggiungi incremento sono spente come Salva e in più senza `bookings.pricing`; Applica codice sconto
   come Salva, e la sua tendina vuole `catalog.read`.
 
@@ -878,6 +928,9 @@ In `ReservationsService` (`services/api/booking/reservations.service.ts`):
   e `package-combobox` di `PriceListService` (`packageCombobox`).
 - `POST /api/booking/reservations/{id}/mark-paid` (`markPaid`): corpo `{ mode }`, anche `null`; `DELETE` sullo stesso
   indirizzo (`unmarkPaid`), senza corpo. Risposta `Reservation` con i nuovi importi. Vogliono `payments.record`.
+- `POST /api/booking/reservations/{id}/payments` (`recordPayment`): corpo `RecordPaymentRequest`
+  (`entities/bookings/record-payment-request.ts`), per Aggiungi acconto con `isDeposit` `true`. Risposta `Reservation`
+  con i nuovi importi. Vuole `payments.record`.
 - `POST /api/booking/reservations/{id}/extras` (`addExtra`): corpo `CreateExtraRequest`
   (`entities/bookings/create-extra-request.ts`); `PUT …/extras/{extraId}` (`updateExtra`): corpo `UpdateExtraRequest`
   (`entities/bookings/update-extra-request.ts`), tutto l'extra; `DELETE …/extras/{extraId}` (`deleteExtra`), senza
@@ -913,6 +966,9 @@ In `ReservationsService` (`services/api/booking/reservations.service.ts`):
   `SpotHistoryItem` (`entities/bookings/spot-history-item.ts`), con i soli campi che la tabella mostra.
 - `POST /api/payment/reservations/{id}/payment-links` (`createPaymentLink`): corpo `CreatePaymentLinkRequest`
   (`entities/payment/create-payment-link-request.ts`); della risposta il frontend legge solo se l'email è partita.
+- `PUT /api/payment/entries/{id}` (`updatePaymentEntry`): corpo `UpdateEntryRequest`
+  (`entities/payment/update-entry-request.ts`), risposta `LedgerEntry` con un `id` nuovo; `DELETE` sullo stesso
+  indirizzo (`deletePaymentEntry`), senza corpo né risposta. Vogliono `payments.void`.
 - `GET /api/payment/reservations/{id}/entries` (`paymentEntries`): risposta `LedgerEntry[]`
   (`entities/payment/ledger-entry.ts`), senza i movimenti annullati o sostituiti. La pagina non mostra ancora `online` e
   `note`.
@@ -920,6 +976,6 @@ In `ReservationsService` (`services/api/booking/reservations.service.ts`):
   con valori inventati. La PUT dei mock tiene in memoria la prenotazione salvata e risponde come il backend: 412 con un
   `If-Match` diverso, 409 per una prenotazione cancellata, 400 con i campi non validi, 422 per un contatto nuovo senza
   nome. Check-in e check-out dei mock aggiornano la stessa prenotazione in memoria, con 404 per una prenotazione che non
-  c'è o è nel cestino e 409 per una cancellata; così anche Pagato e gli extra, che cambiano anche i movimenti. Nora
-  Pervinca è sempre in corso (da tre giorni fa a dieci giorni da oggi), con due postazioni e metà da pagare: serve a
-  provare le azioni che dipendono da oggi, come assenze e ingressi.
+  c'è o è nel cestino e 409 per una cancellata; così anche Pagato, gli extra, gli acconti e la modifica dei pagamenti,
+  che cambiano anche i movimenti. Nora Pervinca è sempre in corso (da tre giorni fa a dieci giorni da oggi), con due
+  postazioni e metà da pagare: serve a provare le azioni che dipendono da oggi, come assenze e ingressi.

@@ -1,0 +1,88 @@
+@let key = 'management.bookings.reservation_detail';
+<ng-template #content>
+  <div class="reservation__payment__popup">
+    <h2 class="reservation__payment__popup__title">
+      {{ key + (entry() ? '.payments.edit_entry' : '.payments.add_deposit') | translate }}
+    </h2>
+    <div class="reservation__payment__popup__fields">
+      <span>
+        {{ key + (entry() ? '.extra_popup.amount' : '.payment_popup.amount') | translate }}
+        <span class="reservation__payment__popup__mandatory">*</span>
+      </span>
+      <div class="reservation__payment__popup__amount">
+        <app-filled-number-field
+          [isDecimal]="true"
+          [maxDecimals]="2"
+          [formField]="paymentForm.amount"
+          [error]="amountError()"
+        />
+        <strong>€</strong>
+      </div>
+      <span>
+        {{ key + '.payment_popup.date' | translate }}
+        <span class="reservation__payment__popup__mandatory">*</span>
+      </span>
+      <app-filled-date-field
+        class="reservation__payment__popup__date"
+        [pathIcon]="calendarIcon"
+        [formField]="paymentForm.date"
+        [error]="dateError()"
+      />
+      <span>{{ key + '.summary.payment_mode' | translate }}</span>
+      @if (entry()?.online) {
+        <div class="reservation__payment__popup__online">
+          @if (entry()?.mode; as mode) {
+            <strong>{{ key + '.payment_modes.' + mode | translate }}</strong>
+          }
+          <span>{{ key + '.payment_popup.online' | translate }}</span>
+        </div>
+      } @else {
+        <div class="reservation__payment__popup__modes">
+          @for (mode of paymentModes; track mode) {
+            <app-checkbox
+              [checked]="draft().mode === mode"
+              [disabled]="isLoading()"
+              (checkedChange)="chooseMode(mode, $event)"
+            >
+              {{ key + '.payment_modes.' + mode | translate }}
+            </app-checkbox>
+          }
+          @if (modeError(); as error) {
+            <p class="reservation__payment__popup__error">{{ error }}</p>
+          }
+        </div>
+      }
+      <span class="reservation__payment__popup__note">
+        {{ key + '.payment_popup.note' | translate }}
+      </span>
+      <app-filled-textarea
+        [rows]="4"
+        [isAutoDirection]="true"
+        [formField]="paymentForm.note"
+        [error]="noteError()"
+      />
+    </div>
+    @if (errorMessage(); as error) {
+      <p class="reservation__payment__popup__error">{{ error }}</p>
+    }
+    <app-button
+      class="reservation__payment__popup__save"
+      [size]="ButtonSize.Small"
+      [isLoading]="isLoading()"
+      [disabled]="isSaveDisabled()"
+      (clicked)="save()"
+    >
+      {{ key + '.payment_popup.save' | translate }}
+    </app-button>
+  </div>
+</ng-template>
+@let exceededKey = key + '.payment_popup.over_balance';
+<app-confirm-popup
+  [title]="exceededKey + (entry() ? '.edit_title' : '.title') | translate"
+  [text]="exceededKey + (entry() ? '.edit_text' : '.text') | translate: exceededText()"
+  [texts]="exceededKey | translate"
+  [pathIcon]="pathIcon()"
+  [open]="exceededBalance() !== null"
+  (openChange)="exceededBalance.set(null)"
+  (confirmed)="saveOverBalance()"
+/>

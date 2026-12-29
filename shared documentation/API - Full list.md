@@ -2252,6 +2252,40 @@ Nessun corpo: l'id della prenotazione va nell'indirizzo.
 
 Lo stesso corpo di GET `/api/booking/reservations/{id}`.
 
+### POST `/api/booking/reservations/{id}/payments`
+
+**Payload JSON**
+
+```json
+{
+  "amount": "number (decimale)",
+  "mode": "string (enum PaymentMode: cash, credit_card, bank_transfer, other) | null",
+  "isDeposit": "boolean",
+  "confirmOverBalance": "boolean",
+  "date": "string (data, AAAA-MM-GG)",
+  "note": "string | null"
+}
+```
+
+**Response JSON**
+
+Lo stesso corpo di GET `/api/booking/reservations/{id}`.
+
+**Payload tabella**
+
+| Campo | Tipo |
+|---|---|
+| `amount` | number (decimale) |
+| `mode` | string (enum PaymentMode: cash, credit_card, bank_transfer, other) \| null |
+| `isDeposit` | boolean |
+| `confirmOverBalance` | boolean |
+| `date` | string (data, AAAA-MM-GG) |
+| `note` | string \| null |
+
+**Response tabella**
+
+Lo stesso corpo di GET `/api/booking/reservations/{id}`.
+
 ### POST `/api/booking/reservations/{id}/extras`
 
 **Payload JSON**
@@ -2619,6 +2653,56 @@ Nessun payload.
 | `[].occurredAt` | string (ISO 8601, UTC) |
 | `[].note` | string \| null |
 | `[].recordedByUserId` | string (UUID) \| null |
+
+### PUT `/api/payment/entries/{id}`
+
+**Payload JSON**
+
+```json
+{
+  "amount": "number (decimale)",
+  "mode": "string (enum PaymentMode: cash, credit_card, bank_transfer, other) | null",
+  "confirmOverBalance": "boolean",
+  "date": "string (data, AAAA-MM-GG)",
+  "note": "string | null"
+}
+```
+
+**Response JSON**
+
+Una voce di GET `/api/payment/reservations/{id}/entries`.
+
+**Payload tabella**
+
+| Campo | Tipo |
+|---|---|
+| `amount` | number (decimale) |
+| `mode` | string (enum PaymentMode: cash, credit_card, bank_transfer, other) \| null |
+| `confirmOverBalance` | boolean |
+| `date` | string (data, AAAA-MM-GG) |
+| `note` | string \| null |
+
+**Response tabella**
+
+Una voce di GET `/api/payment/reservations/{id}/entries`.
+
+### DELETE `/api/payment/entries/{id}`
+
+**Payload JSON**
+
+Nessun corpo: l'id del pagamento va nell'indirizzo.
+
+**Response JSON**
+
+Nessun corpo (204).
+
+**Payload tabella**
+
+Nessun corpo: l'id del pagamento va nell'indirizzo.
+
+**Response tabella**
+
+Nessun corpo (204).
 
 # Magazzino
 

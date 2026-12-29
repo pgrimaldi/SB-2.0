@@ -41,6 +41,8 @@ import { ReservationSpotInput } from '../../../../entities/bookings/reservation-
 import { SpotHistoryItem } from '../../../../entities/bookings/spot-history-item';
 import { AdjustmentType } from '../../../../entities/enums/adjustment-type';
 import { DayPart } from '../../../../entities/enums/day-part';
+import { LedgerEntryType } from '../../../../entities/enums/ledger-entry-type';
+import { LedgerSource } from '../../../../entities/enums/ledger-source';
 import { SpotAvailabilityStatus } from '../../../../entities/enums/spot-availability-status';
 import { ReservationDetailOrigin } from '../../../../entities/enums/reservation-detail-origin';
 import { PaymentMode } from '../../../../entities/enums/payment-mode';
@@ -52,6 +54,7 @@ import { ReservationServiceKind } from '../../../../entities/enums/reservation-s
 import { ReservationStatus } from '../../../../entities/enums/reservation-status';
 import { QuoteLineKind } from '../../../../entities/enums/quote-line-kind';
 import { SplitMode } from '../../../../entities/enums/split-mode';
+import { UserRole } from '../../../../entities/enums/user-role';
 import { ApiErrorCode } from '../../../../entities/errors/api-error-codes';
 import { CancellationVoucher } from '../../../../entities/bookings/cancellation-voucher';
 import { DeleteReservationsResult } from '../../../../entities/bookings/delete-reservations-result';
@@ -134,6 +137,14 @@ const PAID_BOOKING: Reservation = {
   version: 4,
 };
 const PAYMENT: LedgerEntry = { ...new LedgerEntry(), id: 'e1', amount: 150 };
+const DEPOSIT: LedgerEntry = {
+  ...PAYMENT,
+  type: LedgerEntryType.Deposit,
+  mode: PaymentMode.Cash,
+  source: LedgerSource.Manual,
+  occurredAt: '2026-07-14T10:00:00.000Z',
+  note: 'Busta',
+};
 
 const EXTRA: ReservationExtra = {
   id: 'x1',
@@ -362,6 +373,7 @@ describe('ReservationDetail', () => {
   // Vitest keeps every mock until the last test: made here, none holds the page with it in memory.
   const apiMocks = ({
     answer = of({ ...new Reservation(), id: ID_RESERVATION }),
+    entries = [],
     saveAnswer = of(BOOKING),
     checkInAnswer = of({ ...BOOKING, checkedInAt: '2026-07-14T08:00:00.000Z', version: 4 }),
     checkOutAnswer = of(BOOKING),
@@ -384,6 +396,7 @@ describe('ReservationDetail', () => {
     ]),
   }: {
     answer?: Observable<Reservation>;
+    entries?: LedgerEntry[];
     saveAnswer?: Observable<Reservation>;
     checkInAnswer?: Observable<Reservation>;
     checkOutAnswer?: Observable<Reservation>;
@@ -397,12 +410,15 @@ describe('ReservationDetail', () => {
     packagesAnswer?: Observable<ComboboxItem[]>;
   }) => {
     const reservation = vi.fn(() => answer);
-    const paymentEntries = vi.fn((): Observable<LedgerEntry[]> => of([]));
+    const paymentEntries = vi.fn((): Observable<LedgerEntry[]> => of(entries));
     const saveReservation = vi.fn(() => saveAnswer);
     const checkIn = vi.fn(() => checkInAnswer);
     const checkOut = vi.fn(() => checkOutAnswer);
     const markPaid = vi.fn((): Observable<Reservation> => of(PAID_BOOKING));
     const unmarkPaid = vi.fn((): Observable<Reservation> => of({ ...BOOKING, version: 5 }));
+    const recordPayment = vi.fn((): Observable<Reservation> => of(BOOKING));
+    const updatePaymentEntry = vi.fn((): Observable<LedgerEntry> => of(DEPOSIT));
+    const deletePaymentEntry = vi.fn((): Observable<void> => of(undefined));
     const addExtra = vi.fn((): Observable<Reservation> => of(BOOKING_WITH_EXTRA));
     const updateExtra = vi.fn((): Observable<Reservation> => of(BOOKING_WITH_EXTRA));
     const deleteExtra = vi.fn((): Observable<Reservation> => of(BOOKING));
@@ -491,6 +507,9 @@ describe('ReservationDetail', () => {
         checkOut,
         markPaid,
         unmarkPaid,
+        recordPayment,
+        updatePaymentEntry,
+        deletePaymentEntry,
         addExtra,
         updateExtra,
         deleteExtra,
@@ -527,12 +546,14 @@ describe('ReservationDetail', () => {
     source,
     origin,
     denied = [],
+    role,
     ...answers
   }: {
     id?: string;
     source?: string;
     origin?: ReservationDetailOrigin;
     denied?: Permission[];
+    role?: UserRole;
   } & Parameters<typeof apiMocks>[0] = {}) => {
     // Today among the days of BOOKING.
     vi.useFakeTimers({ toFake: ['Date'] });
@@ -557,7 +578,7 @@ describe('ReservationDetail', () => {
         { provide: NotificationService, useValue: mocks.notifications },
         { provide: MapService, useValue: mocks.map },
         { provide: BookingMapService, useValue: mocks.bookingMap },
-        { provide: AuthBehaviour, useValue: { user: signal({ propertyId: 'p1' }) } },
+        { provide: AuthBehaviour, useValue: { user: signal({ propertyId: 'p1', role }) } },
         {
           provide: PermissionBehaviour,
           useValue: { isDenied: (permission: Permission) => signal(denied.includes(permission)) },
@@ -2269,6 +2290,311 @@ describe('ReservationDetail', () => {
     expect(
       [addExtraButton(element), ...rowButtons(element)].map(({ disabled }) => disabled),
     ).toEqual([example.isOff, example.isOff, example.isOff]);
+  });
+
+  const addDepositButton = (element: HTMLElement) =>
+    element.querySelectorAll<HTMLButtonElement>('.reservation__payments__actions button')[1];
+  const depositPopup = () => document.querySelector<HTMLElement>('.reservation__payment__popup');
+  const depositSave = () =>
+    depositPopup()!.querySelector<HTMLButtonElement>('.reservation__payment__popup__save button')!;
+
+  /** Opens the popup of a deposit, writes its amount and saves. */
+  async function saveDeposit(
+    harness: RouterTestingHarness,
+    element: HTMLElement,
+    amount: string,
+  ): Promise<void> {
+    addDepositButton(element).click();
+    await harness.fixture.whenStable();
+    const input = depositPopup()!.querySelector<HTMLInputElement>('input')!;
+    input.value = amount;
+    input.dispatchEvent(new Event('input'));
+    await harness.fixture.whenStable();
+    depositSave().click();
+    await harness.fixture.whenStable();
+  }
+
+  it('should record a deposit at once with one method at most, reading the payments again and keeping the changes not saved yet', async () => {
+    const { harness, element, recordPayment, paymentEntries, saveReservation } = await setup({
+      answer: of(BOOKING),
+    });
+    paymentEntries.mockReturnValue(of([PAYMENT]));
+    const note = element.querySelector<HTMLTextAreaElement>('textarea')!;
+    note.value = 'Ombrellone vicino al mare';
+    note.dispatchEvent(new Event('input'));
+
+    addDepositButton(element).click();
+    await harness.fixture.whenStable();
+    expect(depositSave().disabled).toBe(true);
+    for (const index of [0, 1]) {
+      depositPopup()!.querySelectorAll<HTMLInputElement>('[type=checkbox]')[index].click();
+      await harness.fixture.whenStable();
+    }
+    depositPopup()!.querySelector<HTMLInputElement>('input')!.value = '10';
+    depositPopup()!.querySelector('input')!.dispatchEvent(new Event('input'));
+    await harness.fixture.whenStable();
+    depositSave().click();
+    await harness.fixture.whenStable();
+
+    expect(recordPayment).toHaveBeenCalledExactlyOnceWith(ID_RESERVATION, {
+      amount: 10,
+      mode: PaymentMode.CreditCard,
+      isDeposit: true,
+      confirmOverBalance: false,
+      date: '2026-07-15T00:00:00.000Z',
+      note: null,
+    });
+    expect(depositPopup()).toBeNull();
+    expect(paymentEntries).toHaveBeenCalledTimes(2);
+    expect(paymentRows(element)).toHaveLength(1);
+    expect(note.value).toBe('Ombrellone vicino al mare');
+    expect(saveReservation).not.toHaveBeenCalled();
+  });
+
+  it('should ask before a deposit over what is left to pay, sending it only once confirmed', async () => {
+    const { harness, element, recordPayment } = await setup({ answer: of(BOOKING) });
+
+    await saveDeposit(harness, element, '100000');
+    expect(recordPayment).not.toHaveBeenCalled();
+    popupButtons()[1].click();
+    await harness.fixture.whenStable();
+
+    expect(recordPayment).toHaveBeenCalledExactlyOnceWith(
+      ID_RESERVATION,
+      expect.objectContaining({ amount: 100000, confirmOverBalance: true }),
+    );
+    expect(depositPopup()).toBeNull();
+  });
+
+  it('should ask also when only the backend knows that the deposit is too high, without reading the booking again', async () => {
+    const { harness, element, recordPayment, reservation } = await setup({ answer: of(BOOKING) });
+    recordPayment.mockReturnValueOnce(refusal(409, ApiErrorCode.BookingPaymentExceedsBalance));
+    const reads = reservation.mock.calls.length;
+
+    await saveDeposit(harness, element, '10');
+    expect(reservation).toHaveBeenCalledTimes(reads);
+    popupButtons()[1].click();
+    await harness.fixture.whenStable();
+
+    expect(recordPayment).toHaveBeenLastCalledWith(
+      ID_RESERVATION,
+      expect.objectContaining({ amount: 10, confirmOverBalance: true }),
+    );
+  });
+
+  it('should keep the popup of the deposit open with the error of the backend', async () => {
+    const { harness, element, recordPayment } = await setup({ answer: of(BOOKING) });
+    recordPayment.mockReturnValueOnce(refusal(403, ApiErrorCode.AuthForbidden));
+
+    await saveDeposit(harness, element, '10');
+
+    expect(depositPopup()!.querySelector('.reservation__payment__popup__error')).not.toBeNull();
+    expect(depositSave().disabled).toBe(false);
+  });
+
+  it.each([
+    { booking: 'confirmed', answer: BOOKING, denied: [], isOff: false },
+    {
+      booking: 'cancelled',
+      answer: { ...BOOKING, status: ReservationStatus.Cancelled },
+      denied: [],
+      isOff: true,
+    },
+    {
+      booking: 'without the permission',
+      answer: BOOKING,
+      denied: [Permission.PaymentsRecord],
+      isOff: true,
+    },
+  ])('should offer the deposit only when the backend accepts it: $booking', async (example) => {
+    const { element } = await setup({ answer: of(example.answer), denied: example.denied });
+
+    expect(addDepositButton(element).disabled).toBe(example.isOff);
+  });
+
+  it('should change a payment from its pencil with all its fields, reading the booking and its payments again and keeping the changes not saved yet', async () => {
+    const { harness, element, updatePaymentEntry, reservation, paymentEntries, saveReservation } =
+      await setup({ answer: of(BOOKING), entries: [DEPOSIT] });
+    const note = element.querySelector<HTMLTextAreaElement>('textarea')!;
+    note.value = 'Ombrellone vicino al mare';
+    note.dispatchEvent(new Event('input'));
+
+    rowButtons(element)[1].click();
+    await harness.fixture.whenStable();
+    const amount = depositPopup()!.querySelector<HTMLInputElement>('input')!;
+    amount.value = '100';
+    amount.dispatchEvent(new Event('input'));
+    await harness.fixture.whenStable();
+    depositSave().click();
+    await harness.fixture.whenStable();
+
+    expect(updatePaymentEntry).toHaveBeenCalledExactlyOnceWith(DEPOSIT.id, {
+      amount: 100,
+      mode: PaymentMode.Cash,
+      confirmOverBalance: false,
+      date: '2026-07-14T00:00:00.000Z',
+      note: 'Busta',
+    });
+    expect(depositPopup()).toBeNull();
+    expect(reservation).toHaveBeenCalledTimes(2);
+    expect(paymentEntries).toHaveBeenCalledTimes(2);
+    expect(note.value).toBe('Ombrellone vicino al mare');
+    expect(saveReservation).not.toHaveBeenCalled();
+  });
+
+  /** Opens the popup of the first payment, writes its amount and saves. */
+  async function changePayment(
+    harness: RouterTestingHarness,
+    element: HTMLElement,
+    amount: string,
+  ): Promise<void> {
+    rowButtons(element)[1].click();
+    await harness.fixture.whenStable();
+    const input = depositPopup()!.querySelector<HTMLInputElement>('input')!;
+    input.value = amount;
+    input.dispatchEvent(new Event('input'));
+    await harness.fixture.whenStable();
+    depositSave().click();
+    await harness.fixture.whenStable();
+  }
+
+  it.each([
+    { change: 'raised by what is left to pay', amount: '300', balanceDue: 150, isAsked: false },
+    { change: 'raised over what is left to pay', amount: '301', balanceDue: 150, isAsked: true },
+    { change: 'lowered on an overpaid booking', amount: '140', balanceDue: -10, isAsked: false },
+    { change: 'raised on an overpaid booking', amount: '151', balanceDue: -10, isAsked: true },
+  ])('should ask before a payment over what is left to pay: $change', async (example) => {
+    const { harness, element, updatePaymentEntry } = await setup({
+      answer: of({
+        ...BOOKING,
+        amounts: { ...BOOKING.amounts!, balanceDue: example.balanceDue },
+      }),
+      entries: [DEPOSIT],
+    });
+
+    await changePayment(harness, element, example.amount);
+    expect(updatePaymentEntry).toHaveBeenCalledTimes(example.isAsked ? 0 : 1);
+    if (example.isAsked) {
+      popupButtons()[1].click();
+      await harness.fixture.whenStable();
+    }
+
+    expect(updatePaymentEntry).toHaveBeenCalledExactlyOnceWith(
+      DEPOSIT.id,
+      expect.objectContaining({
+        amount: Number(example.amount),
+        confirmOverBalance: example.isAsked,
+      }),
+    );
+    expect(depositPopup()).toBeNull();
+  });
+
+  it('should ask also when only the backend knows that the changed payment is too high, without reading the booking again', async () => {
+    const { harness, element, updatePaymentEntry, reservation } = await setup({
+      answer: of(BOOKING),
+      entries: [DEPOSIT],
+    });
+    updatePaymentEntry.mockReturnValueOnce(refusal(409, ApiErrorCode.BookingPaymentExceedsBalance));
+
+    await changePayment(harness, element, '160');
+    expect(reservation).toHaveBeenCalledTimes(1);
+    popupButtons()[1].click();
+    await harness.fixture.whenStable();
+
+    expect(updatePaymentEntry).toHaveBeenLastCalledWith(
+      DEPOSIT.id,
+      expect.objectContaining({ amount: 160, confirmOverBalance: true }),
+    );
+  });
+
+  it('should not let the method of an online payment change', async () => {
+    const { harness, element, updatePaymentEntry } = await setup({
+      answer: of(BOOKING),
+      entries: [
+        { ...DEPOSIT, source: LedgerSource.OnlineGateway, online: true, mode: PaymentMode.Paypal },
+      ],
+    });
+
+    rowButtons(element)[1].click();
+    await harness.fixture.whenStable();
+    expect(depositPopup()!.querySelector('[type=checkbox]')).toBeNull();
+    depositSave().click();
+    await harness.fixture.whenStable();
+
+    expect(updatePaymentEntry).toHaveBeenCalledExactlyOnceWith(
+      DEPOSIT.id,
+      expect.objectContaining({ mode: null }),
+    );
+  });
+
+  it('should delete a payment from its X only once confirmed, keeping its error in the question', async () => {
+    const { harness, element, deletePaymentEntry, paymentEntries } = await setup({
+      answer: of(BOOKING),
+      entries: [DEPOSIT],
+    });
+    deletePaymentEntry.mockReturnValueOnce(refusal(500, ApiErrorCode.ServerUnexpected));
+    paymentEntries.mockReturnValue(of([]));
+
+    rowButtons(element)[0].click();
+    await harness.fixture.whenStable();
+    expect(deletePaymentEntry).not.toHaveBeenCalled();
+    popupButtons()[1].click();
+    await harness.fixture.whenStable();
+    expect(document.querySelector('.confirm__popup__error')).not.toBeNull();
+    expect(paymentRows(element)).toHaveLength(1);
+
+    popupButtons()[1].click();
+    await harness.fixture.whenStable();
+    expect(deletePaymentEntry).toHaveBeenLastCalledWith(DEPOSIT.id);
+    expect(document.querySelector('.confirm__popup')).toBeNull();
+    expect(paymentRows(element)).toHaveLength(0);
+  });
+
+  it('should read the page again when a payment was deleted but its booking cannot be read', async () => {
+    const { harness, element, reservation } = await setup({
+      answer: of(BOOKING),
+      entries: [DEPOSIT],
+    });
+    reservation.mockReturnValueOnce(refusal(500, ApiErrorCode.ServerUnexpected));
+
+    rowButtons(element)[0].click();
+    await harness.fixture.whenStable();
+    popupButtons()[1].click();
+    await harness.fixture.whenStable();
+
+    expect(document.querySelector('.confirm__popup')).toBeNull();
+    expect(reservation).toHaveBeenCalledTimes(3);
+  });
+
+  it.each([
+    { payment: 'a deposit', entry: DEPOSIT, off: [false, false] },
+    { payment: 'a refund', entry: { ...DEPOSIT, type: LedgerEntryType.Refund }, off: [true, true] },
+    {
+      payment: 'moved by a split',
+      entry: { ...DEPOSIT, source: LedgerSource.ReservationSplit },
+      off: [true, true],
+    },
+    {
+      payment: 'without the permission',
+      entry: DEPOSIT,
+      denied: [Permission.PaymentsVoid],
+      off: [true, true],
+    },
+    {
+      payment: 'of yesterday for the daily cashier',
+      entry: DEPOSIT,
+      role: UserRole.DailyCashOperator,
+      off: [false, true],
+    },
+  ])('should offer X and pencil only when the backend accepts them: $payment', async (example) => {
+    const { element } = await setup({
+      answer: of(BOOKING),
+      entries: [example.entry],
+      denied: example.denied,
+      role: example.role,
+    });
+
+    expect([...rowButtons(element)].map(({ disabled }) => disabled)).toEqual(example.off);
   });
 
   it('should ask on which spot to report the entrance of today, all of them first, and then say it is done', async () => {

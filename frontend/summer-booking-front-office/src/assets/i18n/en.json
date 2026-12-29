@@ -174,6 +174,7 @@
       "not_marked_paid": "The booking is no longer marked as paid.",
       "nothing_to_pay": "There is nothing left to pay.",
       "payment_forbidden": "You do not have permission to record payments.",
+      "payment_exceeds_balance": "The amount is more than what is left to pay: {balanceDue, number, currency}.",
       "extra_not_found": "The extra is no longer there."
     },
     "payment": {
@@ -186,8 +187,9 @@
       "payment_link_expiry_invalid": "The deadline is not valid: the link can last at most {{maxDays}} days.",
       "payment_link_without_email": "The booking has no email to send the link to.",
       "entry_not_found": "The payment is no longer there.",
-      "entry_not_voidable": "This payment cannot be deleted.",
-      "entry_already_voided": "The payment has already been deleted."
+      "entry_not_voidable": "This payment cannot be changed or deleted.",
+      "entry_already_voided": "The payment has already been changed or deleted.",
+      "refund_not_voidable": "A refund cannot be changed or deleted."
     },
     "notification": {
       "property_required": "Your account is not linked to a property: sign in with an account of the property.",
@@ -1156,7 +1158,7 @@
             "refund": "Refund",
             "adjustment": "Adjustment"
           },
-          "cancel_entry": "Cancel transaction",
+          "delete_entry": "Delete transaction",
           "edit_entry": "Edit transaction",
           "no_entries": "No transactions",
           "add_extra": "Add extra",
@@ -1177,10 +1179,32 @@
           "note": "Notes:",
           "save": "Save"
         },
+        "payment_popup": {
+          "amount": "Enter deposit:",
+          "online": "Paid online: only the record changes here, not the money collected.",
+          "date": "Enter date:",
+          "note": "Notes:",
+          "save": "Save",
+          "over_balance": {
+            "title": "Deposit over the balance",
+            "text": "The deposit is more than what is left to pay ({{amount}}). Do you want to record it anyway?",
+            "edit_title": "Amount over the balance",
+            "edit_text": "With this amount the booking is overpaid by {{amount}}. Do you want to save it anyway?",
+            "cancel": "Cancel",
+            "confirm": "Save anyway"
+          }
+        },
+        "delete_entry_popup": {
+          "text": "The amount of {{amount}} will be removed from the payments and will be due again.",
+          "online": "It was paid online: the customer is not refunded.",
+          "receipt": "If a receipt was already issued for this payment, it must be voided separately.",
+          "cancel": "Cancel",
+          "confirm": "Confirm"
+        },
         "delete_extra_popup": {
           "title": "Remove extra",
           "text": "The extra “{{description}}” of {{amount}} will be removed and the total of the booking will go down.",
-          "text_paid": "The extra “{{description}}” of {{amount}} will be removed and the total of the booking will go down. The payment recorded with the extra stays in Transactions.",
+          "text_paid": "The extra “{{description}}” of {{amount}} will be removed and the total of the booking will go down. If the payment recorded with the extra is still there, it stays in Transactions.",
           "cancel": "Cancel",
           "confirm": "Confirm"
         },

@@ -226,6 +226,53 @@ describe('ReservationsService', () => {
     ]);
   });
 
+  it('should record a deposit with its day, giving back the booking with its days at UTC midnight', () => {
+    const { reservations, controller } = setup();
+    const answers: Reservation[] = [];
+    const deposit = {
+      amount: 10,
+      mode: PaymentMode.Cash,
+      isDeposit: true,
+      confirmOverBalance: false,
+      date: '2027-07-15T00:00:00.000Z',
+      note: 'Busta',
+    };
+    reservations.recordPayment('r1', deposit).subscribe((answer) => answers.push(answer));
+
+    const call = controller.expectOne({
+      method: HttpMethod.Post,
+      url: `${environment.apiBaseUrl}/booking/reservations/r1/payments`,
+    });
+    expect(call.request.body).toEqual({ ...deposit, date: '2027-07-15' });
+    call.flush({ ...new Reservation(), id: 'r1', from: '2027-07-15' });
+    controller.verify();
+
+    expect(answers.map(({ from }) => from)).toEqual(['2027-07-15T00:00:00.000Z']);
+  });
+
+  it('should change a payment with its day, and delete it', () => {
+    const { reservations, controller } = setup();
+    const answers: unknown[] = [];
+    const payment = {
+      amount: 10,
+      mode: PaymentMode.Cash,
+      confirmOverBalance: false,
+      date: '2027-07-15T00:00:00.000Z',
+      note: 'Busta',
+    };
+    reservations.updatePaymentEntry('e1', payment).subscribe((answer) => answers.push(answer));
+    reservations.deletePaymentEntry('e1').subscribe((answer) => answers.push(answer));
+
+    const url = `${environment.apiBaseUrl}/payment/entries/e1`;
+    const changed = controller.expectOne({ method: HttpMethod.Put, url });
+    expect(changed.request.body).toEqual({ ...payment, date: '2027-07-15' });
+    changed.flush({ ...new LedgerEntry(), id: 'e2' });
+    controller.expectOne({ method: HttpMethod.Delete, url }).flush(null);
+    controller.verify();
+
+    expect(answers).toEqual([{ ...new LedgerEntry(), id: 'e2' }, null]);
+  });
+
   it('should add, change and remove an extra with its day, giving back the booking with the day of its extras at UTC midnight', () => {
     const { reservations, controller } = setup();
     const answers: Reservation[] = [];

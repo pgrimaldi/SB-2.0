@@ -1,6 +1,16 @@
 import { HttpStatusCode } from '@angular/common/http';
 import { Injectable, OnDestroy, computed, effect, inject, signal, untracked } from '@angular/core';
-import { Observable, Subscription, catchError, defer, map, of, shareReplay, switchMap } from 'rxjs';
+import {
+  Observable,
+  Subscription,
+  catchError,
+  defer,
+  forkJoin,
+  map,
+  of,
+  shareReplay,
+  switchMap,
+} from 'rxjs';
 import { comparableJson } from '../../components/shared/forms/text-comparison';
 import { rangesOverlap } from '../../components/shared/forms/validators';
 import { SelectOption } from '../../components/shared/ui/selects/select/select';
@@ -51,14 +61,15 @@ export function isReservationGone({ code }: Pick<ApiProblem, 'code'>): boolean {
   );
 }
 
-function isNotFoundOrConflict({ status }: ApiProblem): boolean {
+export function isNotFoundOrConflict({ status }: ApiProblem): boolean {
   return status === HttpStatusCode.NotFound || status === HttpStatusCode.Conflict;
 }
 
 /**
  * Provided by the page of a booking: the booking open, its changes not saved yet and what more parts
  * of the page read. The page and its parts share one instance, which goes with the page; each part
- * keeps its own logic and makes its calls with `run`, `send` or `saveAsRead`, one at a time.
+ * keeps its own logic and makes its calls with `run`, `runEntry`, `send` or `saveAsRead`, one at a
+ * time.
  */
 @Injectable()
 export class ReservationDetailBehaviour implements OnDestroy {
@@ -348,13 +359,7 @@ export class ReservationDetailBehaviour implements OnDestroy {
     this.send(
       call,
       (reservation) => {
-        const draft = this.hasUnsavedChanges() ? this.draft() : null;
-        const addedLines = this.addedLines();
-        this.show(reservation);
-        if (draft) {
-          this.draft.set(draft);
-          this.addedLines.set(addedLines);
-        }
+        this.showKeepingChanges(reservation);
         done();
       },
       failed,
@@ -367,6 +372,7 @@ export class ReservationDetailBehaviour implements OnDestroy {
     call: (idReservation: string) => Observable<Reservation>,
     done: () => void,
     failed: (problem: ApiProblem) => void,
+    isReadAgain = isNotFoundOrConflict,
   ): void {
     this.run(
       (idReservation) =>
@@ -375,6 +381,43 @@ export class ReservationDetailBehaviour implements OnDestroy {
         ),
       done,
       failed,
+      isReadAgain,
+    );
+  }
+
+  /**
+   * As `run`, for a call on a payment, which does not answer with the booking: it is read again with its
+   * payments. The change is done by then, so when that fails the page itself is read again.
+   */
+  runEntry(
+    call: Observable<unknown>,
+    done: () => void,
+    failed: (problem: ApiProblem) => void,
+    isReadAgain = isNotFoundOrConflict,
+  ): void {
+    this.send(
+      (idReservation) =>
+        call.pipe(
+          switchMap(() =>
+            forkJoin([
+              this.reservations.reservation(idReservation),
+              this.entriesOf(idReservation),
+            ]).pipe(
+              map(([reservation]) => reservation),
+              catchError(() => of(null)),
+            ),
+          ),
+        ),
+      (reservation) => {
+        if (reservation) {
+          this.showKeepingChanges(reservation);
+        } else {
+          this.reload();
+        }
+        done();
+      },
+      failed,
+      isReadAgain,
     );
   }
 
@@ -447,6 +490,16 @@ export class ReservationDetailBehaviour implements OnDestroy {
       },
       isReservationGone,
     );
+  }
+
+  private showKeepingChanges(reservation: Reservation): void {
+    const draft = this.hasUnsavedChanges() ? this.draft() : null;
+    const addedLines = this.addedLines();
+    this.show(reservation);
+    if (draft) {
+      this.draft.set(draft);
+      this.addedLines.set(addedLines);
+    }
   }
 
   /** The change is already done: when only its payments cannot be read, the page says so in their box. */

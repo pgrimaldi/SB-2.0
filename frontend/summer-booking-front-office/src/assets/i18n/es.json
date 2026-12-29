@@ -174,6 +174,7 @@
       "not_marked_paid": "La reserva ya no está marcada como pagada.",
       "nothing_to_pay": "No queda nada por pagar.",
       "payment_forbidden": "No tienes permiso para registrar pagos.",
+      "payment_exceeds_balance": "El importe supera lo que queda por pagar: {balanceDue, number, currency}.",
       "extra_not_found": "El extra ya no existe."
     },
     "payment": {
@@ -186,8 +187,9 @@
       "payment_link_expiry_invalid": "El vencimiento no es válido: el enlace puede durar como máximo {{maxDays}} días.",
       "payment_link_without_email": "La reserva no tiene un email al que enviar el enlace.",
       "entry_not_found": "El pago ya no existe.",
-      "entry_not_voidable": "Este pago no se puede eliminar.",
-      "entry_already_voided": "El pago ya se ha eliminado."
+      "entry_not_voidable": "Este pago no se puede modificar ni eliminar.",
+      "entry_already_voided": "El pago ya se ha modificado o eliminado.",
+      "refund_not_voidable": "Un reembolso no se puede modificar ni eliminar."
     },
     "notification": {
       "property_required": "Tu cuenta no está vinculada a ningún establecimiento: inicia sesión con una cuenta del establecimiento.",
@@ -1156,7 +1158,7 @@
             "refund": "Reembolso",
             "adjustment": "Ajuste"
           },
-          "cancel_entry": "Anular movimiento",
+          "delete_entry": "Eliminar movimiento",
           "edit_entry": "Editar movimiento",
           "no_entries": "Ningún movimiento",
           "add_extra": "Añadir extra",
@@ -1177,10 +1179,32 @@
           "note": "Notas:",
           "save": "Guardar"
         },
+        "payment_popup": {
+          "amount": "Introduce el anticipo:",
+          "online": "Se pagó online: aquí solo cambia el registro, no el dinero cobrado.",
+          "date": "Introduce la fecha:",
+          "note": "Notas:",
+          "save": "Guardar",
+          "over_balance": {
+            "title": "Anticipo mayor que lo pendiente",
+            "text": "El anticipo supera lo que queda por pagar ({{amount}}). ¿Quieres registrarlo igualmente?",
+            "edit_title": "Importe mayor que lo pendiente",
+            "edit_text": "Con este importe la reserva queda pagada {{amount}} de más. ¿Quieres guardarlo igualmente?",
+            "cancel": "Cancelar",
+            "confirm": "Guardar igualmente"
+          }
+        },
+        "delete_entry_popup": {
+          "text": "El importe de {{amount}} se quitará de los pagos y volverá a estar pendiente.",
+          "online": "Se pagó online: al cliente no se le devuelve el dinero.",
+          "receipt": "Si ya hay un tique de este pago, se anula aparte.",
+          "cancel": "Cancelar",
+          "confirm": "Confirmar"
+        },
         "delete_extra_popup": {
           "title": "Quitar extra",
           "text": "El extra “{{description}}” de {{amount}} se quitará y el total de la reserva bajará.",
-          "text_paid": "El extra “{{description}}” de {{amount}} se quitará y el total de la reserva bajará. El pago registrado con el extra se queda en Movimientos.",
+          "text_paid": "El extra “{{description}}” de {{amount}} se quitará y el total de la reserva bajará. Si el pago registrado con el extra sigue ahí, se queda en Movimientos.",
           "cancel": "Cancelar",
           "confirm": "Confirmar"
         },

@@ -89,6 +89,14 @@
   line-height: 1.375rem;
 }
 
+// In the question before deleting a payment, as its text.
+.reservation__payments__warning {
+  margin: 0 0 0.5rem;
+  color: var(--color__main__theme__two);
+  font-size: 0.875rem;
+  line-height: 1.375rem;
+}
+
 // Two buttons side by side, as wide as the column.
 .reservation__payments__actions {
   display: grid;

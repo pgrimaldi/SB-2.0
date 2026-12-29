@@ -60,6 +60,11 @@ import { ServiceLimitRule } from '../../../entities/enums/service-limit-rule';
 import { ApiErrorCode } from '../../../entities/errors/api-error-codes';
 import { Language } from '../../../entities/shared/language';
 import { ApiSpotConflict, MAX_SPOT_CONFLICTS } from '../../../entities/errors/api-problem';
+import {
+  PAYMENT_MAX_AMOUNT,
+  PAYMENT_NOTE_MAX_LENGTH,
+  RecordPaymentRequest,
+} from '../../../entities/bookings/record-payment-request';
 import { SplitReservationRequest } from '../../../entities/bookings/split-reservation-request';
 import { SpotHistoryItem } from '../../../entities/bookings/spot-history-item';
 import {
@@ -73,6 +78,7 @@ import { daysOf } from '../../../components/management/bookings/reservation-deta
 import { splitPartsOf } from '../../../components/management/bookings/reservation-detail/reservation-split-popup/split-parts';
 import { CreatePaymentLinkRequest } from '../../../entities/payment/create-payment-link-request';
 import { LedgerEntry } from '../../../entities/payment/ledger-entry';
+import { UpdateEntryRequest } from '../../../entities/payment/update-entry-request';
 import { DEFAULT_PAGE_SIZE } from '../../../entities/pagination/page';
 import { utcDayStart } from '../../../behaviours/dates/date-periods';
 import { timeAfter } from '../../../behaviours/dates/times';
@@ -1541,6 +1547,189 @@ function manualPaymentOf(
     recordedByUserId: idOf('7a', 0),
   };
 }
+
+function paymentErrorsOf(
+  { amount = null, mode = null, note = null }: Partial<UpdateEntryRequest>,
+  limitCode = ApiErrorCode.ValidationInvalid,
+): MockFieldError[] {
+  return [
+    (amount === null || amount <= 0 || amount > PAYMENT_MAX_AMOUNT) && {
+      field: 'amount',
+      code: limitCode,
+    },
+    amount !== null &&
+      round(amount) !== amount && { field: 'amount', code: ApiErrorCode.ValidationInvalid },
+    mode !== null &&
+      !MANUAL_PAYMENT_MODES.includes(mode) && {
+        field: 'mode',
+        code: ApiErrorCode.ValidationInvalid,
+      },
+    (note ?? '').length > PAYMENT_NOTE_MAX_LENGTH && {
+      field: 'note',
+      code: ApiErrorCode.ValidationMaxLength,
+      args: { max: PAYMENT_NOTE_MAX_LENGTH },
+    },
+  ].filter((error) => error !== false);
+}
+
+/** Now for today, else noon in Italy. */
+function occurredOn(date: string): string {
+  return date === todayOf() ? new Date().toISOString() : `${date}T10:00:00.000Z`;
+}
+
+/**
+ * `POST /api/booking/reservations/{id}/payments` (`RecordPaymentRequest`), as the backend: 400 for a
+ * wrong amount, mode or note, 404 and 409 as the check-in, 409 `booking.payment_exceeds_balance` for
+ * an amount over what is left to pay and not confirmed.
+ */
+export const recordPaymentMock = (
+  request: HttpRequest<unknown>,
+  idReservation: string,
+): Observable<HttpEvent<unknown>> => {
+  if (!isAuthorized(request)) {
+    return unauthorized(request);
+  }
+  const body = (request.body ?? {}) as Partial<RecordPaymentRequest>;
+  const { amount = null, mode = null, date = null, isDeposit = false } = body;
+  const note = body.note?.trim() || null;
+  const errors = paymentErrorsOf(body);
+  if (errors.length) {
+    return problem(request, 400, ApiErrorCode.ValidationFailed, { errors });
+  }
+  const row = UUID.test(idReservation) ? rowOf(idReservation) : null;
+  if (!row || trashedBookings.has(idReservation)) {
+    return problem(request, 404, ApiErrorCode.BookingReservationNotFound);
+  }
+  const current = currentReservationOf(row);
+  const { amounts } = current;
+  if (current.status === ReservationStatus.Cancelled) {
+    return problem(request, 409, ApiErrorCode.BookingReservationCancelled);
+  }
+  const balanceDue = amounts?.balanceDue ?? 0;
+  const taken = amount ?? 0;
+  if (taken > balanceDue && !body.confirmOverBalance) {
+    return problem(request, 409, ApiErrorCode.BookingPaymentExceedsBalance, {
+      args: { balanceDue },
+    });
+  }
+  const payment: LedgerEntry = {
+    ...manualPaymentOf(idReservation, taken, mode, note),
+    ...(isDeposit && { type: LedgerEntryType.Deposit }),
+    ...(date !== null && { occurredAt: occurredOn(date) }),
+  };
+  const entries = [...entriesOf(row), payment];
+  const left = round(balanceDue - taken);
+  const answer: Reservation = {
+    ...current,
+    paymentStatus: left > 0 ? PaymentStatus.Partial : PaymentStatus.Paid,
+    amounts: amounts && {
+      ...amounts,
+      paid: round((amounts.paid ?? 0) + taken),
+      deposit: round((amounts.deposit ?? 0) + (isDeposit ? taken : 0)),
+      balanceDue: left,
+      prevalentPaymentMode: prevalentModeOf(entries),
+    },
+    version: (current.version ?? 0) + 1,
+  };
+  changedEntries.set(idReservation, entries);
+  savedReservations.set(idReservation, answer);
+  return of(new HttpResponse({ status: 200, url: request.url, body: answer })).pipe(delay(400));
+};
+
+/**
+ * `PUT /api/payment/entries/{id}` (`UpdateEntryRequest`) and its `DELETE`, as the backend: the payment
+ * is written again under a new id, an online one with its mode, and "Pagato" goes off when the booking
+ * is paid less. 400 with the fields not valid, 404 `payment.entry_not_found`, 409 for a refund, for a
+ * payment that does not change (`payment.entry_not_voidable`) and, as asked in section 27 of the
+ * requests, for one raised over what is left to pay and not confirmed; 401 without a valid access token.
+ */
+export const paymentEntryMock = (
+  request: HttpRequest<unknown>,
+  idEntry: string,
+): Observable<HttpEvent<unknown>> => {
+  if (!isAuthorized(request)) {
+    return unauthorized(request);
+  }
+  const body = (request.body ?? {}) as Partial<UpdateEntryRequest>;
+  const isDeleted = request.method === HttpMethod.Delete;
+  const errors = isDeleted ? [] : paymentErrorsOf(body, ApiErrorCode.ValidationOutOfRange);
+  if (errors.length) {
+    return problem(request, 400, ApiErrorCode.ValidationFailed, { errors });
+  }
+  const row = RESERVATIONS.find((other) => entriesOf(other).some(({ id }) => id === idEntry));
+  const recorded = row ? entriesOf(row) : [];
+  const entry = recorded.find(({ id }) => id === idEntry);
+  if (!row || !entry) {
+    return problem(request, 404, ApiErrorCode.PaymentEntryNotFound);
+  }
+  if (entry.type === LedgerEntryType.Refund) {
+    return problem(request, 409, ApiErrorCode.PaymentRefundNotVoidable);
+  }
+  if (
+    (entry.type !== LedgerEntryType.Deposit && entry.type !== LedgerEntryType.Payment) ||
+    (entry.source !== LedgerSource.Manual &&
+      entry.source !== LedgerSource.OnlineGateway &&
+      entry.source !== LedgerSource.PaymentLink)
+  ) {
+    return problem(request, 409, ApiErrorCode.PaymentEntryNotVoidable);
+  }
+  const { amount = null, mode = null, date = null } = body;
+  const difference = round((isDeleted ? 0 : (amount ?? 0)) - (entry.amount ?? 0));
+  const current = currentReservationOf(row);
+  const { amounts } = current;
+  if (difference > Math.max(0, amounts?.balanceDue ?? 0) && !body.confirmOverBalance) {
+    return problem(request, 409, ApiErrorCode.BookingPaymentExceedsBalance, {
+      args: { balanceDue: round((amounts?.balanceDue ?? 0) + (entry.amount ?? 0)) },
+    });
+  }
+  const isSameDay =
+    entry.occurredAt !== null &&
+    date === dayOf(Date.parse(utcDayStart(new Date(entry.occurredAt))));
+  const changed: LedgerEntry = {
+    ...entry,
+    id: crypto.randomUUID(),
+    amount,
+    mode: entry.online ? entry.mode : mode,
+    occurredAt: isSameDay || date === null ? entry.occurredAt : occurredOn(date),
+    note: body.note?.trim() || null,
+    recordedByUserId: idOf('7a', 0),
+  };
+  const entries = recorded.flatMap((other) => (other !== entry ? other : isDeleted ? [] : changed));
+  const idBooking = row.idBooking ?? '';
+  const paid = round((amounts?.paid ?? 0) + difference);
+  const balanceDue = round((amounts?.balanceDue ?? 0) - difference);
+  if (difference < 0) {
+    paidMarks.set(idBooking, null);
+  } else if (paidMarks.get(idBooking) === idEntry) {
+    paidMarks.set(idBooking, changed.id);
+  }
+  changedEntries.set(idBooking, entries);
+  savedReservations.set(idBooking, {
+    ...current,
+    paymentStatus:
+      balanceDue <= 0
+        ? PaymentStatus.Paid
+        : paid > 0
+          ? PaymentStatus.Partial
+          : PaymentStatus.Unpaid,
+    amounts: amounts && {
+      ...amounts,
+      paid,
+      deposit: round(
+        (amounts.deposit ?? 0) + (entry.type === LedgerEntryType.Deposit ? difference : 0),
+      ),
+      balanceDue,
+      prevalentPaymentMode: prevalentModeOf(entries),
+      isMarkedPaid: amounts.isMarkedPaid && difference >= 0,
+    },
+    version: (current.version ?? 0) + 1,
+  });
+  return of(
+    isDeleted
+      ? new HttpResponse({ status: 204, url: request.url })
+      : new HttpResponse({ status: 200, url: request.url, body: changed }),
+  ).pipe(delay(400));
+};
 
 function extrasTotalOf(extras: readonly ReservationExtra[]): number {
   return round(extras.reduce((sum, { amount }) => sum + (amount ?? 0), 0));

@@ -3501,6 +3501,45 @@ importi aggiornati e la nuova `version`. Errori (nel popup): 404 `booking.reserv
 `payment.entry_not_voidable` e 409 `payment.entry_already_voided`, dopo i quali la pagina rilegge la prenotazione; 403
 `auth.forbidden` senza `payments.record`.
 
+### POST `/api/booking/reservations/{id}/payments`
+
+Dettaglio prenotazione: Salva di "Aggiungi acconto" (`ReservationsService.recordPayment`). Permesso `payments.record`.
+Registra un pagamento della prenotazione, qui sempre un acconto. Subito dopo il frontend rilegge i movimenti (GET
+`/api/payment/reservations/{id}/entries`).
+
+#### Payload
+
+L'id della prenotazione va nell'indirizzo.
+
+```json
+{
+  "amount": 10,
+  "mode": "cash",
+  "isDeposit": true,
+  "confirmOverBalance": false,
+  "date": "2027-07-15",
+  "note": null
+}
+```
+
+| Property | Tipo | Esempio |
+| --- | --- | --- |
+| `amount` | number, più di 0 e fino a 1.000.000, due decimali | `10` |
+| `mode` | string (enum PaymentMode: cash, credit_card, bank_transfer, other) o null | `cash` |
+| `isDeposit` | boolean: `true` per un acconto, che conta in `amounts.deposit` | `true` |
+| `confirmOverBalance` | boolean: `true` dopo la conferma di un importo più alto di `amounts.balanceDue` | `false` |
+| `date` | string (data, AAAA-MM-GG): il giorno del pagamento | `2027-07-15` |
+| `note` | string, al massimo 500 caratteri, o null | `null` |
+
+#### Response
+
+Stato: 200 OK: lo stesso corpo di GET `/api/booking/reservations/{id}`, con gli importi e `paymentStatus` aggiornati e
+la nuova `version`. Errori: 400 `validation.failed` con i campi in `errors[]` (sotto i campi: `validation.invalid`,
+`validation.max_length`); 409 `booking.payment_exceeds_balance` (`args.balanceDue`: quanto resta da pagare) se l'importo
+lo supera e `confirmOverBalance` è `false`, e il frontend chiede la conferma; nel popup 403 `auth.forbidden` senza
+`payments.record`, 404 `booking.reservation_not_found` e 409 `booking.reservation_cancelled`, dopo i quali la pagina
+rilegge la prenotazione.
+
 ### POST `/api/booking/reservations/{id}/extras`
 
 Dettaglio prenotazione: Salva di "Aggiungi extra" (`ReservationsService.addExtra`). Permessi `bookings.write` e
@@ -3942,6 +3981,68 @@ Stato: 200 OK.
 | `occurredAt` | string (ISO 8601, UTC) | `2027-07-14T11:10:00Z` |
 | `note` | string \| null | `Acconto alla prenotazione` |
 | `recordedByUserId` | string (UUID) \| null | `5e1a7c30-2b4d-4c6e-8f9a-000000000901` |
+
+### PUT `/api/payment/entries/{id}`
+
+Dettaglio prenotazione: Salva di "Modifica movimento", la matita di un pagamento nei Movimenti
+(`ReservationsService.updatePaymentEntry`). Permesso `payments.void`. Il backend annulla il pagamento e lo riscrive con
+un `id` nuovo, dello stesso tipo. La risposta non ha la prenotazione: subito dopo il frontend la rilegge insieme ai
+movimenti.
+
+#### Payload
+
+L'id del pagamento (`id` del movimento) va nell'indirizzo; il corpo ha tutti i campi che si modificano.
+
+```json
+{
+  "amount": 50,
+  "mode": "cash",
+  "confirmOverBalance": false,
+  "date": "2027-07-15",
+  "note": "Acconto alla prenotazione"
+}
+```
+
+| Property | Tipo | Esempio |
+| --- | --- | --- |
+| `amount` | number, più di 0 e fino a 1.000.000, due decimali | `50` |
+| `mode` | string (enum PaymentMode: cash, credit_card, bank_transfer, other) o null; `null` per un pagamento online, che tiene il suo | `cash` |
+| `confirmOverBalance` | boolean: `true` dopo la conferma di un importo più alto di quanto resterebbe da pagare senza questo pagamento | `false` |
+| `date` | string (data, AAAA-MM-GG): il giorno del pagamento | `2027-07-15` |
+| `note` | string, al massimo 500 caratteri, o null | `Acconto alla prenotazione` |
+
+#### Response
+
+Stato: 200 OK: il pagamento con i nuovi valori, come una voce di GET `/api/payment/reservations/{id}/entries`. Errori:
+400 `validation.failed` con i campi in `errors[]` (sotto i campi: `validation.out_of_range`, `validation.invalid`,
+`validation.max_length`); nel popup 403 `auth.forbidden` senza `payments.void`, 404 `payment.entry_not_found`, 409
+`payment.entry_not_voidable`, 409 `payment.refund_not_voidable` e 409 `payment.entry_already_voided`. Dopo un 404 o un
+409 la pagina rilegge la prenotazione.
+
+409 `booking.payment_exceeds_balance` (`args.balanceDue`: quanto resterebbe da pagare senza questo pagamento) se
+`amount` lo supera, è più alto di prima e `confirmOverBalance` è `false`: il frontend chiede la conferma, senza
+rileggere la prenotazione. Il campo e questo errore sono chiesti nella sezione 27 di `Dettaglio prenotazione - Frontend
+requests.md`: oggi il backend ignora il campo.
+
+### DELETE `/api/payment/entries/{id}`
+
+Dettaglio prenotazione: la X di un pagamento nei Movimenti, dopo la conferma (`ReservationsService.deletePaymentEntry`).
+Permesso `payments.void`. L'importo torna da pagare; un pagamento online non viene rimborsato e uno scontrino già emesso
+va annullato a parte. Subito dopo il frontend rilegge la prenotazione e i movimenti.
+
+#### Payload
+
+Nessun corpo: l'id del pagamento va nell'indirizzo.
+
+```text
+/api/payment/entries/5e1a7c30-2b4d-4c6e-8f9a-000000001001
+```
+
+#### Response
+
+Stato: 204 No Content. Errori (nel popup): 403 `auth.forbidden` senza `payments.void`, 404 `payment.entry_not_found`,
+409 `payment.entry_not_voidable`, 409 `payment.refund_not_voidable` e 409 `payment.entry_already_voided`. Dopo un 404 o
+un 409 la pagina rilegge la prenotazione.
 
 ## /catalog
 

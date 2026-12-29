@@ -174,6 +174,7 @@
       "not_marked_paid": "La prenotazione non è più segnata come pagata.",
       "nothing_to_pay": "Non resta niente da pagare.",
       "payment_forbidden": "Non hai il permesso di registrare i pagamenti.",
+      "payment_exceeds_balance": "L'importo supera quanto resta da pagare: {balanceDue, number, currency}.",
       "extra_not_found": "L'extra non c'è più."
     },
     "payment": {
@@ -186,8 +187,9 @@
       "payment_link_expiry_invalid": "La scadenza non è valida: il link può durare al massimo {{maxDays}} giorni.",
       "payment_link_without_email": "La prenotazione non ha un'email a cui inviare il link.",
       "entry_not_found": "Il pagamento non c'è più.",
-      "entry_not_voidable": "Questo pagamento non si può eliminare.",
-      "entry_already_voided": "Il pagamento è già stato eliminato."
+      "entry_not_voidable": "Questo pagamento non si può modificare né eliminare.",
+      "entry_already_voided": "Il pagamento è già stato modificato o eliminato.",
+      "refund_not_voidable": "Un rimborso non si può modificare né eliminare."
     },
     "notification": {
       "property_required": "Il tuo account non è collegato a uno stabilimento: accedi con un account dello stabilimento.",
@@ -1156,7 +1158,7 @@
             "refund": "Rimborso",
             "adjustment": "Rettifica"
           },
-          "cancel_entry": "Annulla movimento",
+          "delete_entry": "Elimina movimento",
           "edit_entry": "Modifica movimento",
           "no_entries": "Nessun movimento",
           "add_extra": "Aggiungi extra",
@@ -1177,10 +1179,32 @@
           "note": "Note:",
           "save": "Salva"
         },
+        "payment_popup": {
+          "amount": "Inserisci acconto:",
+          "online": "È stato pagato online: qui cambia solo la registrazione, non i soldi incassati.",
+          "date": "Inserisci data:",
+          "note": "Note:",
+          "save": "Salva",
+          "over_balance": {
+            "title": "Acconto oltre il dovuto",
+            "text": "L'acconto supera quanto resta da pagare ({{amount}}). Vuoi registrarlo lo stesso?",
+            "edit_title": "Importo oltre il dovuto",
+            "edit_text": "Con questo importo la prenotazione risulta pagata {{amount}} in più del dovuto. Vuoi salvarlo lo stesso?",
+            "cancel": "Annulla",
+            "confirm": "Salva lo stesso"
+          }
+        },
+        "delete_entry_popup": {
+          "text": "L'importo di {{amount}} verrà tolto dai pagamenti e tornerà da pagare.",
+          "online": "È stato pagato online: il cliente non viene rimborsato.",
+          "receipt": "Se per questo pagamento c'è già uno scontrino, va annullato a parte.",
+          "cancel": "Annulla",
+          "confirm": "Conferma"
+        },
         "delete_extra_popup": {
           "title": "Togli extra",
           "text": "L'extra “{{description}}” di {{amount}} verrà tolto e il totale della prenotazione si abbasserà.",
-          "text_paid": "L'extra “{{description}}” di {{amount}} verrà tolto e il totale della prenotazione si abbasserà. Il pagamento registrato insieme all'extra resta nei Movimenti.",
+          "text_paid": "L'extra “{{description}}” di {{amount}} verrà tolto e il totale della prenotazione si abbasserà. Se il pagamento registrato insieme all'extra c'è ancora, resta nei Movimenti.",
           "cancel": "Annulla",
           "confirm": "Conferma"
         },

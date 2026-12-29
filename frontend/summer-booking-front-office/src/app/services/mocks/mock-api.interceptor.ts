@@ -19,6 +19,8 @@ import {
   extraMock,
   markPaidMock,
   paymentEntriesMock,
+  paymentEntryMock,
+  recordPaymentMock,
   reservationMock,
   quoteMock,
   moveReservationMock,
@@ -233,12 +235,14 @@ const RESERVATION_URL = /^\/booking\/reservations\/([^/]+)$/;
 const RESERVATION_PDF_URL = /^\/booking\/reservations\/([^/]+)\/pdf$/;
 const RESERVATION_CHECK_URL = /^\/booking\/reservations\/([^/]+)\/(check-in|check-out)$/;
 const RESERVATION_PAID_URL = /^\/booking\/reservations\/([^/]+)\/mark-paid$/;
+const RESERVATION_PAYMENTS_URL = /^\/booking\/reservations\/([^/]+)\/payments$/;
 const RESERVATION_EXTRAS_URL = /^\/booking\/reservations\/([^/]+)\/extras(?:\/([^/]+))?$/;
 const RESERVATION_SPLIT_URL = /^\/booking\/reservations\/([^/]+)\/split$/;
 const RESERVATION_ENTRANCE_URL = /^\/booking\/reservations\/([^/]+)\/entrances$/;
 const RESERVATION_MOVE_URL = /^\/booking\/reservations\/([^/]+)\/move$/;
 const RELEASED_DAYS_URL = /^\/booking\/reservations\/([^/]+)\/released-days(\/withdraw)?$/;
 const PAYMENT_ENTRIES_URL = /^\/payment\/reservations\/([^/]+)\/entries$/;
+const PAYMENT_ENTRY_URL = /^\/payment\/entries\/([^/]+)$/;
 const PAYMENT_LINKS_URL = /^\/payment\/reservations\/([^/]+)\/payment-links$/;
 const INVENTORY_ITEM_URL = /^\/catalog\/inventory-items\/([^/]+)$/;
 const EDIT_WAREHOUSE_ITEM_URL = /^\/catalog\/inventory-items\/edit-warehouse-item\/([^/]+)$/;
@@ -746,6 +750,13 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
   if (paidReservation) {
     return markPaidMock(request, decodeURIComponent(paidReservation[1]));
   }
+  const paymentReservation =
+    request.method === HttpMethod.Post && request.url.startsWith(environment.apiBaseUrl)
+      ? RESERVATION_PAYMENTS_URL.exec(request.url.slice(environment.apiBaseUrl.length))
+      : null;
+  if (paymentReservation) {
+    return recordPaymentMock(request, decodeURIComponent(paymentReservation[1]));
+  }
   const extraReservation =
     request.method !== HttpMethod.Get && request.url.startsWith(environment.apiBaseUrl)
       ? RESERVATION_EXTRAS_URL.exec(request.url.slice(environment.apiBaseUrl.length))
@@ -809,6 +820,14 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
       : null;
   if (paymentEntries) {
     return paymentEntriesMock(request, decodeURIComponent(paymentEntries[1]));
+  }
+  const paymentEntry =
+    (request.method === HttpMethod.Put || request.method === HttpMethod.Delete) &&
+    request.url.startsWith(environment.apiBaseUrl)
+      ? PAYMENT_ENTRY_URL.exec(request.url.slice(environment.apiBaseUrl.length))
+      : null;
+  if (paymentEntry) {
+    return paymentEntryMock(request, decodeURIComponent(paymentEntry[1]));
   }
 
   if (

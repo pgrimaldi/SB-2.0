@@ -174,6 +174,7 @@
       "not_marked_paid": "La réservation n'est plus marquée comme payée.",
       "nothing_to_pay": "Il ne reste rien à payer.",
       "payment_forbidden": "Vous n'avez pas l'autorisation d'enregistrer des paiements.",
+      "payment_exceeds_balance": "Le montant dépasse le reste à payer : {balanceDue, number, currency}.",
       "extra_not_found": "L'extra n'existe plus."
     },
     "payment": {
@@ -186,8 +187,9 @@
       "payment_link_expiry_invalid": "L'échéance n'est pas valide : le lien peut durer au maximum {{maxDays}} jours.",
       "payment_link_without_email": "La réservation n'a pas d'e-mail où envoyer le lien.",
       "entry_not_found": "Le paiement n'existe plus.",
-      "entry_not_voidable": "Ce paiement ne peut pas être supprimé.",
-      "entry_already_voided": "Le paiement a déjà été supprimé."
+      "entry_not_voidable": "Ce paiement ne peut être ni modifié ni supprimé.",
+      "entry_already_voided": "Le paiement a déjà été modifié ou supprimé.",
+      "refund_not_voidable": "Un remboursement ne peut être ni modifié ni supprimé."
     },
     "notification": {
       "property_required": "Votre compte n'est lié à aucun établissement : connectez-vous avec un compte de l'établissement.",
@@ -1156,7 +1158,7 @@
             "refund": "Remboursement",
             "adjustment": "Correction"
           },
-          "cancel_entry": "Annuler le mouvement",
+          "delete_entry": "Supprimer le mouvement",
           "edit_entry": "Modifier le mouvement",
           "no_entries": "Aucun mouvement",
           "add_extra": "Ajouter un extra",
@@ -1177,10 +1179,32 @@
           "note": "Notes :",
           "save": "Enregistrer"
         },
+        "payment_popup": {
+          "amount": "Saisir l'acompte :",
+          "online": "Payé en ligne : seul l'enregistrement change ici, pas l'argent encaissé.",
+          "date": "Saisir la date :",
+          "note": "Notes :",
+          "save": "Enregistrer",
+          "over_balance": {
+            "title": "Acompte supérieur au solde",
+            "text": "L'acompte dépasse le reste à payer ({{amount}}). Voulez-vous l'enregistrer quand même ?",
+            "edit_title": "Montant supérieur au solde",
+            "edit_text": "Avec ce montant, la réservation est payée {{amount}} de trop. Voulez-vous l'enregistrer quand même ?",
+            "cancel": "Annuler",
+            "confirm": "Enregistrer quand même"
+          }
+        },
+        "delete_entry_popup": {
+          "text": "Le montant de {{amount}} sera retiré des paiements et sera de nouveau à payer.",
+          "online": "Payé en ligne : le client n'est pas remboursé.",
+          "receipt": "Si un ticket a déjà été émis pour ce paiement, il doit être annulé à part.",
+          "cancel": "Annuler",
+          "confirm": "Confirmer"
+        },
         "delete_extra_popup": {
           "title": "Retirer l'extra",
           "text": "L'extra “{{description}}” de {{amount}} sera retiré et le total de la réservation baissera.",
-          "text_paid": "L'extra “{{description}}” de {{amount}} sera retiré et le total de la réservation baissera. Le paiement enregistré avec l'extra reste dans les Mouvements.",
+          "text_paid": "L'extra “{{description}}” de {{amount}} sera retiré et le total de la réservation baissera. Si le paiement enregistré avec l'extra existe encore, il reste dans les Mouvements.",
           "cancel": "Annuler",
           "confirm": "Confirmer"
         },

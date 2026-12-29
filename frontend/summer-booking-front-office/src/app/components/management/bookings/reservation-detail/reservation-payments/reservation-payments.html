@@ -36,18 +36,21 @@
               [label]="'management.bookings.reservation_detail.extra_popup.edit_title' | translate"
               (click)="openExtra(extra)"
             />
-          } @else {
+          }
+          @if (movement.entry; as entry) {
             <app-icon-button
               class="reservation__payments__icon__button"
               [pathIcon]="cancelIcon"
-              [disabled]="true"
-              [label]="'management.bookings.reservation_detail.payments.cancel_entry' | translate"
+              [disabled]="!canDeleteEntry(entry)"
+              [label]="'management.bookings.reservation_detail.payments.delete_entry' | translate"
+              (click)="askDeleteEntry(entry)"
             />
             <app-icon-button
               class="reservation__payments__icon__button"
               [pathIcon]="editIcon"
-              [disabled]="true"
+              [disabled]="!canEditEntry(entry)"
               [label]="'management.bookings.reservation_detail.payments.edit_entry' | translate"
+              (click)="openPayment(entry)"
             />
           }
         </span>
@@ -92,7 +95,12 @@
   >
     {{ 'management.bookings.reservation_detail.payments.add_extra' | translate }}
   </app-button>
-  <app-button [appearance]="ButtonAppearance.Light" [size]="ButtonSize.Small" [disabled]="true">
+  <app-button
+    [appearance]="ButtonAppearance.Light"
+    [size]="ButtonSize.Small"
+    [disabled]="!canAddDeposit()"
+    (clicked)="openPayment(null)"
+  >
     {{ 'management.bookings.reservation_detail.payments.add_deposit' | translate }}
   </app-button>
 </div>
@@ -160,6 +168,31 @@
   [extra]="extraToEdit()"
   [(open)]="isExtraOpen"
 />
+<app-reservation-payment-popup
+  [pathIcon]="closeIcon"
+  [entry]="entryToEdit()"
+  [(open)]="isPaymentOpen"
+/>
+@let deleteEntryKey = 'management.bookings.reservation_detail.delete_entry_popup';
+<app-confirm-popup
+  [title]="'management.bookings.reservation_detail.payments.delete_entry' | translate"
+  [text]="deleteEntryKey + '.text' | translate: entryToDeleteText()"
+  [texts]="deleteEntryKey | translate"
+  [danger]="true"
+  [pathIcon]="closeIcon"
+  [isLoading]="isActing()"
+  [error]="deleteErrorMessage()"
+  [open]="entryToDelete() !== null"
+  (openChange)="entryToDelete.set(null)"
+  (confirmed)="deleteEntry()"
+>
+  @if (entryToDelete()?.online) {
+    <p class="reservation__payments__warning">{{ deleteEntryKey + '.online' | translate }}</p>
+  }
+  @if (hasReceipt()) {
+    <p class="reservation__payments__warning">{{ deleteEntryKey + '.receipt' | translate }}</p>
+  }
+</app-confirm-popup>
 @let deleteKey = 'management.bookings.reservation_detail.delete_extra_popup';
 <app-confirm-popup
   [title]="deleteKey + '.title' | translate"

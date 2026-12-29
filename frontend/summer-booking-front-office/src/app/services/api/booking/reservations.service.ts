@@ -7,6 +7,7 @@ import { CreateExtraRequest } from '../../../entities/bookings/create-extra-requ
 import { DeleteReservationsRequest } from '../../../entities/bookings/delete-reservations-request';
 import { DeleteReservationsResult } from '../../../entities/bookings/delete-reservations-result';
 import { MoveReservationRequest } from '../../../entities/bookings/move-reservation-request';
+import { RecordPaymentRequest } from '../../../entities/bookings/record-payment-request';
 import { ReleaseDaysRequest } from '../../../entities/bookings/release-days-request';
 import { ReleasedDay } from '../../../entities/bookings/released-day';
 import { RepeatBlock } from '../../../entities/bookings/repeat-block';
@@ -36,6 +37,7 @@ import { PaymentMode } from '../../../entities/enums/payment-mode';
 import { Page, PageRequest } from '../../../entities/pagination/page';
 import { CreatePaymentLinkRequest } from '../../../entities/payment/create-payment-link-request';
 import { LedgerEntry } from '../../../entities/payment/ledger-entry';
+import { UpdateEntryRequest } from '../../../entities/payment/update-entry-request';
 import { SaveReservationRequest } from '../../../entities/bookings/save-reservation-request';
 import { readBlobError } from '../errors/read-blob-error';
 import { onlyFieldsOf } from '../only-fields-of';
@@ -146,6 +148,21 @@ export class ReservationsService {
   readonly unmarkPaid = (idReservation: string): Observable<Reservation> =>
     this.httpClient
       .delete<Reservation>(`${this.endpoint}/${encodeURIComponent(idReservation)}/mark-paid`)
+      .pipe(map(reservationOf));
+
+  /**
+   * "Aggiungi acconto": a payment of the day chosen. Over what is left to pay it is refused (409
+   * `booking.payment_exceeds_balance`) until `confirmOverBalance`.
+   */
+  readonly recordPayment = (
+    idReservation: string,
+    request: RecordPaymentRequest,
+  ): Observable<Reservation> =>
+    this.httpClient
+      .post<Reservation>(`${this.endpoint}/${encodeURIComponent(idReservation)}/payments`, {
+        ...request,
+        date: request.date && dayOf(request.date),
+      } satisfies RecordPaymentRequest)
       .pipe(map(reservationOf));
 
   /** "Aggiungi extra": the answer, as those of its change and removal, is the booking with its new total. */
@@ -283,6 +300,21 @@ export class ReservationsService {
       )
       .pipe(map((entries) => entries.map((entry) => onlyFieldsOf(LedgerEntry, entry))));
 
+  /** Answers with the payment, under a new id: the backend writes it again. */
+  readonly updatePaymentEntry = (
+    idEntry: string,
+    request: UpdateEntryRequest,
+  ): Observable<LedgerEntry> =>
+    this.httpClient
+      .put<LedgerEntry>(paymentEntryUrl(idEntry), {
+        ...request,
+        date: request.date && dayOf(request.date),
+      })
+      .pipe(map((entry) => onlyFieldsOf(LedgerEntry, entry)));
+
+  readonly deletePaymentEntry = (idEntry: string): Observable<void> =>
+    this.httpClient.delete<void>(paymentEntryUrl(idEntry));
+
   readonly deleteReservations = ({
     ids,
     refund,
@@ -339,6 +371,10 @@ export class ReservationsService {
   private extrasUrl(idReservation: string): string {
     return `${this.endpoint}/${encodeURIComponent(idReservation)}/extras`;
   }
+}
+
+function paymentEntryUrl(idEntry: string): string {
+  return `${environment.apiBaseUrl}/payment/entries/${encodeURIComponent(idEntry)}`;
 }
 
 function sentReservationOf(request: SaveReservationRequest): SaveReservationRequest {

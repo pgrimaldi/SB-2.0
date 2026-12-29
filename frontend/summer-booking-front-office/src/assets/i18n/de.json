@@ -174,6 +174,7 @@
       "not_marked_paid": "Die Buchung ist nicht mehr als bezahlt markiert.",
       "nothing_to_pay": "Es ist nichts mehr zu zahlen.",
       "payment_forbidden": "Du hast keine Berechtigung, Zahlungen zu erfassen.",
+      "payment_exceeds_balance": "Der Betrag übersteigt den noch zu zahlenden Betrag: {balanceDue, number, currency}.",
       "extra_not_found": "Das Extra gibt es nicht mehr."
     },
     "payment": {
@@ -186,8 +187,9 @@
       "payment_link_expiry_invalid": "Die Frist ist ungültig: Der Link kann höchstens {{maxDays}} Tage gelten.",
       "payment_link_without_email": "Die Buchung hat keine E-Mail, an die der Link gesendet werden kann.",
       "entry_not_found": "Die Zahlung ist nicht mehr vorhanden.",
-      "entry_not_voidable": "Diese Zahlung kann nicht gelöscht werden.",
-      "entry_already_voided": "Die Zahlung wurde bereits gelöscht."
+      "entry_not_voidable": "Diese Zahlung kann weder geändert noch gelöscht werden.",
+      "entry_already_voided": "Die Zahlung wurde bereits geändert oder gelöscht.",
+      "refund_not_voidable": "Eine Erstattung kann weder geändert noch gelöscht werden."
     },
     "notification": {
       "property_required": "Dein Konto ist mit keinem Strandbad verbunden: Melde dich mit einem Konto des Strandbads an.",
@@ -1156,7 +1158,7 @@
             "refund": "Erstattung",
             "adjustment": "Korrektur"
           },
-          "cancel_entry": "Bewegung stornieren",
+          "delete_entry": "Bewegung löschen",
           "edit_entry": "Bewegung bearbeiten",
           "no_entries": "Keine Bewegungen",
           "add_extra": "Extra hinzufügen",
@@ -1177,10 +1179,32 @@
           "note": "Notizen:",
           "save": "Speichern"
         },
+        "payment_popup": {
+          "amount": "Anzahlung eingeben:",
+          "online": "Online bezahlt: Hier ändert sich nur der Eintrag, nicht das eingenommene Geld.",
+          "date": "Datum eingeben:",
+          "note": "Notizen:",
+          "save": "Speichern",
+          "over_balance": {
+            "title": "Anzahlung über dem Restbetrag",
+            "text": "Die Anzahlung übersteigt den noch zu zahlenden Betrag ({{amount}}). Trotzdem erfassen?",
+            "edit_title": "Betrag über dem Restbetrag",
+            "edit_text": "Mit diesem Betrag ist die Buchung um {{amount}} überzahlt. Trotzdem speichern?",
+            "cancel": "Abbrechen",
+            "confirm": "Trotzdem speichern"
+          }
+        },
+        "delete_entry_popup": {
+          "text": "Der Betrag von {{amount}} wird aus den Zahlungen entfernt und ist wieder offen.",
+          "online": "Online bezahlt: Der Kunde erhält keine Erstattung.",
+          "receipt": "Wurde für diese Zahlung schon ein Beleg ausgestellt, muss er separat storniert werden.",
+          "cancel": "Abbrechen",
+          "confirm": "Bestätigen"
+        },
         "delete_extra_popup": {
           "title": "Extra entfernen",
           "text": "Das Extra “{{description}}” über {{amount}} wird entfernt und der Gesamtbetrag der Buchung sinkt.",
-          "text_paid": "Das Extra “{{description}}” über {{amount}} wird entfernt und der Gesamtbetrag der Buchung sinkt. Die mit dem Extra erfasste Zahlung bleibt in den Bewegungen.",
+          "text_paid": "Das Extra “{{description}}” über {{amount}} wird entfernt und der Gesamtbetrag der Buchung sinkt. Ist die mit dem Extra erfasste Zahlung noch vorhanden, bleibt sie in den Bewegungen.",
           "cancel": "Abbrechen",
           "confirm": "Bestätigen"
         },
