@@ -31,6 +31,7 @@ import { ReservationDetailAmounts } from '../../../../entities/bookings/reservat
 import { ReservationDetailCustomer } from '../../../../entities/bookings/reservation-detail-customer';
 import { ReservationDetailLine } from '../../../../entities/bookings/reservation-detail-line';
 import { ReservationDetailService } from '../../../../entities/bookings/reservation-detail-service';
+import { ReservationExtra } from '../../../../entities/bookings/reservation-extra';
 import { ReservationGuest } from '../../../../entities/bookings/reservation-guest';
 import {
   MAX_RESERVATION_SPOTS,
@@ -133,6 +134,17 @@ const PAID_BOOKING: Reservation = {
   version: 4,
 };
 const PAYMENT: LedgerEntry = { ...new LedgerEntry(), id: 'e1', amount: 150 };
+
+const EXTRA: ReservationExtra = {
+  id: 'x1',
+  description: 'Telo mare',
+  amount: 10,
+  vatRate: 10,
+  date: FROM,
+  note: 'Blu',
+  isPaid: true,
+};
+const BOOKING_WITH_EXTRA: Reservation = { ...BOOKING, extras: [EXTRA] };
 
 const BAR_SERVICES: ReservationBarServiceItem[] = [
   { ...new ReservationBarServiceItem(), idBarService: 'b1', serviceName: 'Pizza', price: 3 },
@@ -391,6 +403,9 @@ describe('ReservationDetail', () => {
     const checkOut = vi.fn(() => checkOutAnswer);
     const markPaid = vi.fn((): Observable<Reservation> => of(PAID_BOOKING));
     const unmarkPaid = vi.fn((): Observable<Reservation> => of({ ...BOOKING, version: 5 }));
+    const addExtra = vi.fn((): Observable<Reservation> => of(BOOKING_WITH_EXTRA));
+    const updateExtra = vi.fn((): Observable<Reservation> => of(BOOKING_WITH_EXTRA));
+    const deleteExtra = vi.fn((): Observable<Reservation> => of(BOOKING));
     const reportEntrance = vi.fn(() => entranceAnswer);
     const renewReservations = vi.fn((): Observable<RenewResult> =>
       of({
@@ -476,6 +491,9 @@ describe('ReservationDetail', () => {
         checkOut,
         markPaid,
         unmarkPaid,
+        addExtra,
+        updateExtra,
+        deleteExtra,
         reportEntrance,
         renewReservations,
         deleteReservations,
@@ -1633,6 +1651,37 @@ describe('ReservationDetail', () => {
         '.reservation__summary__pill, .reservation__summary__card:last-child .reservation__summary__amount',
       ),
     ].map((amount) => amount.textContent!.trim().replace(/\s/g, ' '));
+  it.each([
+    { paid: 50, amounts: ['150,00 €', '50,00 €', '100,00 €'], label: null },
+    { paid: 60, amounts: ['150,00 €', '50,00 €', '10,00 €', '90,00 €'], label: 'payments' },
+    { paid: 30, amounts: ['150,00 €', '50,00 €', '-20,00 €', '120,00 €'], label: 'refunds' },
+  ])(
+    'should make the total, what was paid ($paid) and what is left to pay add up',
+    async (example) => {
+      const { element } = await setup({
+        answer: of({
+          ...BOOKING,
+          amounts: {
+            ...BOOKING.amounts!,
+            deposit: 50,
+            paid: example.paid,
+            balanceDue: 150 - example.paid,
+          },
+        }),
+      });
+      const labels = [...element.querySelectorAll('.reservation__summary__label')].map((label) =>
+        label.textContent!.trim(),
+      );
+
+      expect(summaryAmounts(element).slice(1)).toEqual(example.amounts);
+      expect(
+        ['payments', 'refunds'].filter((label) =>
+          labels.includes(`management.bookings.reservation_detail.summary.${label}`),
+        ),
+      ).toEqual(example.label ? [example.label] : []);
+    },
+  );
+
   const estimateNote = (element: HTMLElement) =>
     element.querySelector(
       '.reservation__summary__card:last-child > :first-child:not(:has(.reservation__summary__amount))',
@@ -1943,7 +1992,7 @@ describe('ReservationDetail', () => {
   const paidToggle = (element: HTMLElement) =>
     element.querySelector<HTMLButtonElement>('app-reservation-paid-toggle button')!;
   const paymentRows = (element: HTMLElement) =>
-    element.querySelectorAll('.reservation__payments__entries .reservation__payments__value');
+    element.querySelectorAll('.reservation__payments__type');
   const popupButtons = () => [
     ...document.querySelectorAll<HTMLButtonElement>('.confirm__popup__actions button'),
   ];
@@ -2062,6 +2111,164 @@ describe('ReservationDetail', () => {
     const { element } = await setup({ answer: of(example.answer), denied: example.denied });
 
     expect(paidToggle(element).disabled).toBe(example.isOff);
+  });
+
+  const addExtraButton = (element: HTMLElement) =>
+    element.querySelector<HTMLButtonElement>('.reservation__payments__actions button')!;
+  /** The X and the pencil of the first row of Movimenti. */
+  const rowButtons = (element: HTMLElement) =>
+    element.querySelectorAll<HTMLButtonElement>('.reservation__payments__icon__button button');
+  const extraPopup = () => document.querySelector<HTMLElement>('.reservation__extra__popup');
+  const extraSave = () =>
+    extraPopup()!.querySelector<HTMLButtonElement>('.reservation__extra__popup__save button')!;
+
+  /** Writes the details and the amount of the popup of an extra. */
+  async function writeExtra(
+    harness: RouterTestingHarness,
+    description: string,
+    amount: string,
+  ): Promise<void> {
+    const inputs = extraPopup()!.querySelectorAll<HTMLInputElement>('input');
+    [description, amount].forEach((text, index) => {
+      inputs[index].value = text;
+      inputs[index].dispatchEvent(new Event('input'));
+    });
+    await harness.fixture.whenStable();
+  }
+
+  it('should add an extra at once with the first rate, showing it in Movimenti and keeping the changes not saved yet', async () => {
+    const { harness, element, addExtra, paymentEntries, saveReservation } = await setup({
+      answer: of(BOOKING),
+    });
+    const note = element.querySelector<HTMLTextAreaElement>('textarea')!;
+    note.value = 'Ombrellone vicino al mare';
+    note.dispatchEvent(new Event('input'));
+    await harness.fixture.whenStable();
+
+    addExtraButton(element).click();
+    await harness.fixture.whenStable();
+    expect(extraSave().disabled).toBe(true);
+    await writeExtra(harness, ' Telo mare ', '10');
+    extraSave().click();
+    await harness.fixture.whenStable();
+
+    expect(addExtra).toHaveBeenCalledExactlyOnceWith(ID_RESERVATION, {
+      description: 'Telo mare',
+      amount: 10,
+      vatRate: 22,
+      date: '2026-07-15T00:00:00.000Z',
+      note: null,
+      paid: false,
+      mode: null,
+    });
+    expect(extraPopup()).toBeNull();
+    expect(paymentRows(element)[0].textContent).toContain('Telo mare');
+    expect(paymentEntries).toHaveBeenCalledTimes(1);
+    expect(note.value).toBe('Ombrellone vicino al mare');
+    expect(saveReservation).not.toHaveBeenCalled();
+  });
+
+  it('should add an extra already paid with its method, reading the payments again', async () => {
+    const { harness, element, addExtra, paymentEntries } = await setup({ answer: of(BOOKING) });
+    paymentEntries.mockReturnValue(of([PAYMENT]));
+
+    addExtraButton(element).click();
+    await harness.fixture.whenStable();
+    await writeExtra(harness, 'Telo mare', '10');
+    extraPopup()!.querySelector<HTMLButtonElement>('app-toggle button')!.click();
+    await harness.fixture.whenStable();
+    [...extraPopup()!.querySelectorAll<HTMLElement>('mat-select')].pop()!.click();
+    await harness.fixture.whenStable();
+    document.querySelectorAll<HTMLElement>('mat-option')[1].click();
+    await harness.fixture.whenStable();
+    extraSave().click();
+    await harness.fixture.whenStable();
+
+    expect(addExtra).toHaveBeenCalledExactlyOnceWith(
+      ID_RESERVATION,
+      expect.objectContaining({ paid: true, mode: PaymentMode.CreditCard }),
+    );
+    expect(paymentEntries).toHaveBeenCalledTimes(2);
+    expect(paymentRows(element)).toHaveLength(2);
+  });
+
+  it('should send the whole extra from its pencil, with the errors of the backend under its fields', async () => {
+    const { harness, element, updateExtra } = await setup({ answer: of(BOOKING_WITH_EXTRA) });
+    updateExtra.mockReturnValueOnce(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 400,
+            error: {
+              status: 400,
+              code: ApiErrorCode.ValidationFailed,
+              errors: [{ field: 'vatRate', code: ApiErrorCode.ValidationInvalid }],
+            },
+          }),
+      ),
+    );
+
+    rowButtons(element)[1].click();
+    await harness.fixture.whenStable();
+    expect(extraPopup()!.querySelector('app-toggle')).toBeNull();
+    await writeExtra(harness, 'Telo grande', '12.5');
+    extraSave().click();
+    await harness.fixture.whenStable();
+    expect(extraPopup()!.querySelector('.filled__select__error')).not.toBeNull();
+    expect(updateExtra).toHaveBeenCalledExactlyOnceWith(ID_RESERVATION, EXTRA.id, {
+      description: 'Telo grande',
+      amount: 12.5,
+      vatRate: 10,
+      date: FROM,
+      note: 'Blu',
+    });
+  });
+
+  it('should remove an extra from its X only once confirmed, keeping its error in the question', async () => {
+    const { harness, element, deleteExtra } = await setup({ answer: of(BOOKING_WITH_EXTRA) });
+    deleteExtra.mockReturnValueOnce(refusal(500, ApiErrorCode.ServerUnexpected));
+
+    rowButtons(element)[0].click();
+    await harness.fixture.whenStable();
+    expect(deleteExtra).not.toHaveBeenCalled();
+    popupButtons()[1].click();
+    await harness.fixture.whenStable();
+    expect(document.querySelector('.confirm__popup__error')).not.toBeNull();
+    expect(paymentRows(element)).toHaveLength(1);
+
+    popupButtons()[1].click();
+    await harness.fixture.whenStable();
+    expect(deleteExtra).toHaveBeenLastCalledWith(ID_RESERVATION, EXTRA.id);
+    expect(document.querySelector('.confirm__popup')).toBeNull();
+    expect(paymentRows(element)).toHaveLength(0);
+  });
+
+  it.each([
+    { booking: 'confirmed', answer: BOOKING_WITH_EXTRA, denied: [], isOff: false },
+    {
+      booking: 'cancelled',
+      answer: { ...BOOKING_WITH_EXTRA, status: ReservationStatus.Cancelled },
+      denied: [],
+      isOff: true,
+    },
+    {
+      booking: 'without its amounts',
+      answer: { ...BOOKING_WITH_EXTRA, amounts: null },
+      denied: [],
+      isOff: true,
+    },
+    {
+      booking: 'without the permission',
+      answer: BOOKING_WITH_EXTRA,
+      denied: [Permission.BookingsWrite],
+      isOff: true,
+    },
+  ])('should offer the extras only when the backend accepts them: $booking', async (example) => {
+    const { element } = await setup({ answer: of(example.answer), denied: example.denied });
+
+    expect(
+      [addExtraButton(element), ...rowButtons(element)].map(({ disabled }) => disabled),
+    ).toEqual([example.isOff, example.isOff, example.isOff]);
   });
 
   it('should ask on which spot to report the entrance of today, all of them first, and then say it is done', async () => {

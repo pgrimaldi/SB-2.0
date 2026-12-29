@@ -54,7 +54,8 @@ let templates: TemplateRow[] = [
     subject: 'La tua prenotazione è confermata',
     body:
       'Ciao @fullname,\n\nLa tua prenotazione è confermata.\n\n@date\n\nPacchetto:\n@package\n\n' +
-      'Totale: @total\nAcconto: @deposit\nResta da pagare: @remainstobepaid\n\n' +
+      'Saldo finale: @finalbalance\nAcconto: @deposit\nPagamenti: @payments\n' +
+      'Resta da pagare: @remainstobepaid\n\n' +
       'Per maggiori informazioni contatta direttamente la struttura,\n' +
       'il numero di telefono è: @phonenumber',
     isDefault: false,

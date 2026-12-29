@@ -1,6 +1,7 @@
 import { HttpEvent, HttpHeaders, HttpRequest, HttpResponse } from '@angular/common/http';
 import { Observable, delay, of } from 'rxjs';
 import { isEmailAddress } from '../../../components/shared/forms/validators';
+import { CreateExtraRequest } from '../../../entities/bookings/create-extra-request';
 import { MoveReservationRequest } from '../../../entities/bookings/move-reservation-request';
 import { QuoteLine } from '../../../entities/bookings/quote-line';
 import { QuoteRequest } from '../../../entities/bookings/quote-request';
@@ -15,6 +16,7 @@ import { ReservationCustomerInput } from '../../../entities/bookings/reservation
 import { ReservationDetailCustomer } from '../../../entities/bookings/reservation-detail-customer';
 import { ReservationDetailLine } from '../../../entities/bookings/reservation-detail-line';
 import { ReservationDetailService } from '../../../entities/bookings/reservation-detail-service';
+import { ReservationExtra } from '../../../entities/bookings/reservation-extra';
 import { ReservationGuest } from '../../../entities/bookings/reservation-guest';
 import { ReservationMove } from '../../../entities/bookings/reservation-move';
 import { ReservationServiceInput } from '../../../entities/bookings/reservation-service-input';
@@ -60,6 +62,12 @@ import { Language } from '../../../entities/shared/language';
 import { ApiSpotConflict, MAX_SPOT_CONFLICTS } from '../../../entities/errors/api-problem';
 import { SplitReservationRequest } from '../../../entities/bookings/split-reservation-request';
 import { SpotHistoryItem } from '../../../entities/bookings/spot-history-item';
+import {
+  EXTRA_DESCRIPTION_MAX_LENGTH,
+  EXTRA_MAX_AMOUNT,
+  EXTRA_NOTE_MAX_LENGTH,
+  EXTRA_VAT_RATES,
+} from '../../../entities/bookings/update-extra-request';
 import { SplitMode } from '../../../entities/enums/split-mode';
 import { daysOf } from '../../../components/management/bookings/reservation-detail/reservation-formats';
 import { splitPartsOf } from '../../../components/management/bookings/reservation-detail/reservation-split-popup/split-parts';
@@ -513,8 +521,10 @@ function reservationOf(row: ReservationRow): Reservation {
   };
 }
 
-/** The payments of the bookings that "Dividi conto" or "Pagato" changed. */
+/** The payments of the bookings that "Dividi conto", "Pagato" or an extra changed. */
 const changedEntries = new Map<string, LedgerEntry[]>();
+/** The payment recorded by "Pagato" of each booking; without one, its first payment. */
+const paidMarks = new Map<string, string | null>();
 
 /** The payments of `reservationOf`: the whole total when paid, half of it in cash as a deposit. */
 function entriesOf(row: ReservationRow): LedgerEntry[] {
@@ -1156,8 +1166,11 @@ function savedOf(
   );
   const surchargeAmount = amountOf(body.surcharge, subtotal);
   const total = amounts
-    ? (body.priceOverride ??
-      Math.max(0, round(subtotal - codeDiscount - manualDiscountAmount + surchargeAmount)))
+    ? round(
+        (body.priceOverride ??
+          Math.max(0, subtotal - codeDiscount - manualDiscountAmount + surchargeAmount)) +
+          extrasTotalOf(current.extras),
+      )
     : null;
   return {
     ...current,
@@ -1482,22 +1495,11 @@ export const markPaidMock = (
   if (isPaid && balanceDue <= 0) {
     return problem(request, 422, ApiErrorCode.BookingNothingToPay);
   }
-  const entries = isPaid
-    ? [
-        ...entriesOf(row),
-        {
-          ...new LedgerEntry(),
-          id: crypto.randomUUID(),
-          reservationId: idReservation,
-          type: LedgerEntryType.Payment,
-          mode,
-          source: LedgerSource.Manual,
-          amount: balanceDue,
-          occurredAt: new Date().toISOString(),
-          recordedByUserId: idOf('7a', 0),
-        },
-      ]
-    : entriesOf(row).slice(0, -1);
+  const recorded = entriesOf(row);
+  const payment = manualPaymentOf(idReservation, balanceDue, mode);
+  const paidMark = paidMarks.get(idReservation) ?? recorded.at(0)?.id;
+  const entries = isPaid ? [...recorded, payment] : recorded.filter(({ id }) => id !== paidMark);
+  paidMarks.set(idReservation, isPaid ? payment.id : null);
   const paid = round(entries.reduce((sum, { amount }) => sum + (amount ?? 0), 0));
   const answer: Reservation = {
     ...current,
@@ -1519,6 +1521,160 @@ export const markPaidMock = (
   savedReservations.set(idReservation, answer);
   return of(new HttpResponse({ status: 200, url: request.url, body: answer })).pipe(delay(400));
 };
+
+function manualPaymentOf(
+  idReservation: string,
+  amount: number | null,
+  mode: PaymentMode | null,
+  note: string | null = null,
+): LedgerEntry {
+  return {
+    ...new LedgerEntry(),
+    id: crypto.randomUUID(),
+    reservationId: idReservation,
+    type: LedgerEntryType.Payment,
+    mode,
+    source: LedgerSource.Manual,
+    amount,
+    occurredAt: new Date().toISOString(),
+    note,
+    recordedByUserId: idOf('7a', 0),
+  };
+}
+
+function extrasTotalOf(extras: readonly ReservationExtra[]): number {
+  return round(extras.reduce((sum, { amount }) => sum + (amount ?? 0), 0));
+}
+
+function extraErrorsOf(body: Partial<CreateExtraRequest>): MockFieldError[] {
+  const { amount = null, vatRate = null, mode = null } = body;
+  const description = body.description?.trim() ?? '';
+  const isTooLong = (text: string, max: number) => text.length > max;
+  return [
+    !description && { field: 'description', code: ApiErrorCode.ValidationRequired },
+    isTooLong(description, EXTRA_DESCRIPTION_MAX_LENGTH) && {
+      field: 'description',
+      code: ApiErrorCode.ValidationMaxLength,
+      args: { max: EXTRA_DESCRIPTION_MAX_LENGTH },
+    },
+    (amount === null || amount <= 0 || amount > EXTRA_MAX_AMOUNT || round(amount) !== amount) && {
+      field: 'amount',
+      code: ApiErrorCode.ValidationInvalid,
+    },
+    vatRate !== null &&
+      !EXTRA_VAT_RATES.includes(vatRate) && {
+        field: 'vatRate',
+        code: ApiErrorCode.ValidationInvalid,
+      },
+    isTooLong(body.note ?? '', EXTRA_NOTE_MAX_LENGTH) && {
+      field: 'note',
+      code: ApiErrorCode.ValidationMaxLength,
+      args: { max: EXTRA_NOTE_MAX_LENGTH },
+    },
+    mode !== null &&
+      !MANUAL_PAYMENT_MODES.includes(mode) && {
+        field: 'mode',
+        code: ApiErrorCode.ValidationInvalid,
+      },
+  ].filter((error) => error !== false);
+}
+
+/**
+ * `POST /api/booking/reservations/{id}/extras` (`CreateExtraRequest`), `PUT` (`UpdateExtraRequest`)
+ * and `DELETE …/extras/{extraId}`, as the backend: the total follows the extras and, with `paid`, a
+ * payment of the same amount is recorded, which stays when the extra changes or goes. 400 with the
+ * fields not valid, 404 and 409 as the check-in, 404 `booking.extra_not_found`; 401 without a valid
+ * access token.
+ */
+export const extraMock = (
+  request: HttpRequest<unknown>,
+  idReservation: string,
+  idExtra: string | null,
+): Observable<HttpEvent<unknown>> => {
+  if (!isAuthorized(request)) {
+    return unauthorized(request);
+  }
+  const body = (request.body ?? {}) as Partial<CreateExtraRequest>;
+  const isDeleted = request.method === HttpMethod.Delete;
+  const errors = isDeleted ? [] : extraErrorsOf(body);
+  if (errors.length) {
+    return problem(request, 400, ApiErrorCode.ValidationFailed, { errors });
+  }
+  const row = UUID.test(idReservation) ? rowOf(idReservation) : null;
+  if (!row || trashedBookings.has(idReservation)) {
+    return problem(request, 404, ApiErrorCode.BookingReservationNotFound);
+  }
+  const current = currentReservationOf(row);
+  const { amounts } = current;
+  if (current.status === ReservationStatus.Cancelled) {
+    return problem(request, 409, ApiErrorCode.BookingReservationCancelled);
+  }
+  const saved = current.extras.find(({ id }) => id === idExtra) ?? null;
+  if (idExtra !== null && !saved) {
+    return problem(request, 404, ApiErrorCode.BookingExtraNotFound);
+  }
+  const extra: ReservationExtra = {
+    id: saved?.id ?? crypto.randomUUID(),
+    description: body.description?.trim() ?? null,
+    amount: body.amount ?? null,
+    vatRate: body.vatRate ?? saved?.vatRate ?? EXTRA_VAT_RATES[0],
+    date: body.date ?? saved?.date ?? todayOf(),
+    note: body.note?.trim() || null,
+    isPaid: saved?.isPaid ?? body.paid === true,
+  };
+  const extras = isDeleted
+    ? current.extras.filter((other) => other !== saved)
+    : saved
+      ? current.extras.map((other) => (other === saved ? extra : other))
+      : [...current.extras, extra];
+  const entries = [
+    ...entriesOf(row),
+    ...(!saved && extra.isPaid
+      ? [manualPaymentOf(idReservation, extra.amount, body.mode ?? null, extra.description)]
+      : []),
+  ];
+  const paid = round(entries.reduce((sum, { amount }) => sum + (amount ?? 0), 0));
+  const total = round(
+    (amounts?.total ?? 0) + extrasTotalOf(extras) - extrasTotalOf(current.extras),
+  );
+  const answer: Reservation = {
+    ...current,
+    extras,
+    paymentStatus:
+      total <= paid ? PaymentStatus.Paid : paid > 0 ? PaymentStatus.Partial : PaymentStatus.Unpaid,
+    amounts: amounts && {
+      ...amounts,
+      total,
+      paid,
+      balanceDue: round(total - paid),
+      prevalentPaymentMode: prevalentModeOf(entries),
+    },
+    version: (current.version ?? 0) + 1,
+  };
+  changedEntries.set(idReservation, entries);
+  savedReservations.set(idReservation, answer);
+  return of(new HttpResponse({ status: 200, url: request.url, body: answer })).pipe(delay(400));
+};
+
+/**
+ * The extras of each part of a split booking: on the first one as far as they fit in its total, what
+ * is left on the next ones (section 26 of the requests).
+ */
+function splitExtrasOf(
+  extras: readonly ReservationExtra[],
+  totals: readonly number[],
+): ReservationExtra[][] {
+  const left = extras.map(({ amount }) => amount ?? 0);
+  return totals.map((total, part) => {
+    let room = total;
+    return extras.flatMap((extra, index) => {
+      const amount = round(Math.min(left[index], room));
+      left[index] = round(left[index] - amount);
+      room = round(room - amount);
+      return amount ? [{ ...extra, id: part ? crypto.randomUUID() : extra.id, amount }] : [];
+    });
+  });
+}
 
 /**
  * `POST /api/booking/reservations/{id}/split` (`SplitReservationRequest`), as the backend: the booking
@@ -1571,6 +1727,10 @@ export const splitReservationMock = (
   ) {
     return problem(request, 422, ApiErrorCode.BookingSplitSharesInvalid, { args: { total, paid } });
   }
+  const extras = splitExtrasOf(
+    current.extras,
+    parts.map((part) => part.total ?? 0),
+  );
   const entries = entriesOf(row);
   const [entry] = entries;
   const transferOf = (idBooking: string | null, amount: number): LedgerEntry => ({
@@ -1630,6 +1790,7 @@ export const splitReservationMock = (
       from: days[0],
       to: days.at(-1) ?? null,
       lines,
+      extras: extras[index],
       moves: [],
       paymentStatus,
       amounts: current.amounts && {
@@ -1640,7 +1801,7 @@ export const splitReservationMock = (
         manualDiscountAmount: 0,
         surcharge: null,
         surchargeAmount: 0,
-        priceOverride: partTotal,
+        priceOverride: round(partTotal - extrasTotalOf(extras[index])),
         total: partTotal,
         paid: partPaid,
         deposit: Math.min(current.amounts.deposit ?? 0, partPaid),
@@ -1784,7 +1945,9 @@ function repricedOf(current: Reservation): Reservation | ReservationDetailLine {
   const priceOf = (all: readonly ReservationDetailLine[]) =>
     all.reduce((sum, { amount }) => sum + (amount ?? 0), 0);
   const change = priceOf(lines) - priceOf(current.lines);
-  const total = amounts.priceOverride ?? Math.max(0, round((amounts.total ?? 0) + change));
+  const extrasTotal = extrasTotalOf(current.extras);
+  const price = (amounts.total ?? 0) - extrasTotal + change;
+  const total = round((amounts.priceOverride ?? Math.max(0, price)) + extrasTotal);
   return {
     ...current,
     lines,

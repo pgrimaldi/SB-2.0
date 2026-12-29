@@ -172,7 +172,9 @@
       "export_too_large": "Si possono esportare o stampare al massimo {max, number, integer} prenotazioni alla volta: restringi il periodo, la ricerca o i filtri e riprova.",
       "already_marked_paid": "La prenotazione è già segnata come pagata.",
       "not_marked_paid": "La prenotazione non è più segnata come pagata.",
-      "nothing_to_pay": "Non resta niente da pagare."
+      "nothing_to_pay": "Non resta niente da pagare.",
+      "payment_forbidden": "Non hai il permesso di registrare i pagamenti.",
+      "extra_not_found": "L'extra non c'è più."
     },
     "payment": {
       "property_required": "Il tuo account non è collegato a uno stabilimento: accedi con un account dello stabilimento.",
@@ -537,6 +539,8 @@
         "note_updated_by": "Ultima modifica: {{date}}, ore {{time}}, {{user}}",
         "total": "Saldo finale",
         "deposit": "Acconto",
+        "payments": "Pagamenti",
+        "refunds": "Rimborsi",
         "balance_due": "Resta da pagare",
         "group": "Gruppo",
         "group_count": "{count, plural, one {# prenotazione} other {# prenotazioni}}",
@@ -786,6 +790,8 @@
             "total": "Totale: **{{amount}}**",
             "final_balance": "Saldo finale: **{{amount}}**",
             "deposit": "Acconto: {{amount}}",
+            "payments": "Pagamenti: {{amount}}",
+            "refunds": "Rimborsi: {{amount}}",
             "balance_due": "Resta da pagare: **{{amount}}**",
             "contact": "Per maggiori informazioni contatta direttamente la struttura,\nil numero di telefono è:"
           },
@@ -816,6 +822,7 @@
             "total": "Totale: per far comparire il prezzo totale della prenotazione inserire:",
             "final_balance": "Saldo finale: per far comparire l'importo del saldo finale inserire:",
             "deposit": "Acconto: per far comparire l'importo dell'acconto inserire:",
+            "payments": "Pagamenti: per far comparire l'importo pagato oltre l'acconto inserire:",
             "balance_due": "Resto da pagare: per far comparire l'importo del resto da pagare inserire:",
             "property_phone": "Numero di telefono stabilimento: per far comparire il numero di telefono dello stabilimento inserire:"
           },
@@ -1108,6 +1115,8 @@
           "price_after_save": "Il prezzo si vede dopo Salva",
           "total": "Saldo finale",
           "deposit": "Acconto",
+          "payments": "Pagamenti",
+          "refunds": "Rimborsi",
           "balance_due": "Resta da pagare",
           "tags": {
             "pets": "Animali",
@@ -1140,6 +1149,7 @@
           "type": "Tipo",
           "mode": "Metodo",
           "types": {
+            "extra": "Extra",
             "deposit": "Acconto",
             "payment": "Pagamento",
             "expense": "Spesa",
@@ -1156,6 +1166,23 @@
           "time": "Ora",
           "cancelled": "Annullato",
           "no_receipts": "Nessuno scontrino"
+        },
+        "extra_popup": {
+          "add_title": "Aggiungi extra",
+          "edit_title": "Modifica extra",
+          "description": "Inserisci dettagli:",
+          "amount": "Inserisci importo:",
+          "vat_rate": "IVA:",
+          "date": "Inserisci data:",
+          "note": "Note:",
+          "save": "Salva"
+        },
+        "delete_extra_popup": {
+          "title": "Togli extra",
+          "text": "L'extra “{{description}}” di {{amount}} verrà tolto e il totale della prenotazione si abbasserà.",
+          "text_paid": "L'extra “{{description}}” di {{amount}} verrà tolto e il totale della prenotazione si abbasserà. Il pagamento registrato insieme all'extra resta nei Movimenti.",
+          "cancel": "Annulla",
+          "confirm": "Conferma"
         },
         "print_popup": {
           "titles": {

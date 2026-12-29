@@ -236,11 +236,12 @@ Rotta `/beachmap` · vista `views/beachmap/` (`Beachmap`, `app-beachmap`). È la
   Dal / al e il calendario, le Convenzioni in un campo in sola lettura, "Postazione: 91" e il Pacchetto con gli articoli
   aggiunti ("+ 1 sdraio"; `lines[].amount` è il prezzo del pacchetto senza di loro); un riquadro per ogni tipo di
   servizio che ha righe (Servizi bar; Servizi, anche quelli a prezzo automatico; Servizi orari con durata e fascia, come
-  "1h - 14:00 / 15:00"), con il giorno sotto ogni servizio;
-  le note (in sola lettura) con sotto, a fine riga, "Ultima modifica: 02/06/2026, ore 15:30, Luca Verdi"
-  (`noteUpdatedAt`, nel fuso del browser, e `noteUpdatedByName`); fra due linee Saldo finale (`total`), Acconto
-  (`deposit`) e Resta da pagare (`balanceDue`); il Gruppo con il nome e sotto il numero di prenotazioni; dopo una linea
-  le icone informative. Importi in euro e date scritti con `Intl` nella lingua scelta.
+  "1h - 14:00 / 15:00"), con il giorno sotto ogni servizio; le note (in sola lettura) con sotto, a fine riga, "Ultima
+  modifica: 02/06/2026, ore 15:30, Luca Verdi" (`noteUpdatedAt`, nel fuso del browser, e `noteUpdatedByName`); fra due
+  linee Saldo finale (`total`), Acconto (`deposit`), Pagamenti e Resta da pagare (`balanceDue`), dove Pagamenti è quello
+  che è stato pagato oltre l'acconto (vedi Totali del Riepilogo in `dettaglio-prenotazione.md`; qui `paid` non arriva ed
+  è `total` − `balanceDue`); il Gruppo con il nome e sotto il numero di prenotazioni; dopo una linea le icone
+  informative. Importi in euro e date scritti con `Intl` nella lingua scelta.
 - Il nome della convenzione è `agreementPartnerName` della riga, che il backend manda anche per una convenzione
   eliminata; senza convenzione c'è "-". Se c'è solo `agreementPartnerId`, senza il nome, c'è "Convenzione eliminata"
   (`management.beachmap.booking_panel.deleted_agreement`, `isAgreementDeleted`); il riquadro ha comunque l'etichetta

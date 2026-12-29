@@ -1056,7 +1056,7 @@ describe('Beachmap', () => {
           id: 'r1',
           customer: { id: 'c1', fullName: 'Mario Rossi' },
           paymentStatus: PaymentStatus.Unpaid,
-          amounts: { total: 76.1, deposit: 0, balanceDue: 76.1 },
+          amounts: { total: 76.1, deposit: 20, balanceDue: 50 },
           lines: [
             { ...line, id: 'l1', spotLabel: 'A2' },
             {
@@ -1097,8 +1097,10 @@ describe('Beachmap', () => {
     ).toEqual(['61,10 €', '15,00 €']);
     expect(textOf('.booking__panel__customer__name')).toBe('Mario Rossi');
     expect(
-      textOf('.booking__panel__totals .booking__panel__row:last-child .booking__panel__amount'),
-    ).toBe('76,10 €');
+      [...document.querySelectorAll('.booking__panel__totals .booking__panel__amount')].map(
+        (amount) => amount.textContent?.replace(/\s+/g, ' ').trim(),
+      ),
+    ).toEqual(['76,10 €', '20,00 €', '6,10 €', '50,00 €']);
 
     document.querySelector<HTMLButtonElement>('.popup__frame__close')!.click();
     await fixture.whenStable();

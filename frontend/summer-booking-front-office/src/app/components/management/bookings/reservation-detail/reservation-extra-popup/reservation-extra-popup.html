@@ -1,0 +1,88 @@
+@let key = 'management.bookings.reservation_detail';
+<ng-template #content>
+  <div class="reservation__extra__popup">
+    <h2 class="reservation__extra__popup__title">
+      {{ key + (extra() ? '.extra_popup.edit_title' : '.extra_popup.add_title') | translate }}
+    </h2>
+    <div class="reservation__extra__popup__fields">
+      <span>
+        {{ key + '.extra_popup.description' | translate }}
+        <span class="reservation__extra__popup__mandatory">*</span>
+      </span>
+      <app-filled-text-field
+        autocomplete="off"
+        [isAutoDirection]="true"
+        [formField]="extraForm.description"
+        [error]="descriptionError()"
+      />
+      <span>
+        {{ key + '.extra_popup.amount' | translate }}
+        <span class="reservation__extra__popup__mandatory">*</span>
+      </span>
+      <div class="reservation__extra__popup__amount">
+        <app-filled-number-field
+          [isDecimal]="true"
+          [maxDecimals]="2"
+          [formField]="extraForm.amount"
+          [error]="amountError()"
+        />
+        <strong>€</strong>
+      </div>
+      <span>
+        {{ key + '.extra_popup.vat_rate' | translate }}
+        <span class="reservation__extra__popup__mandatory">*</span>
+      </span>
+      <app-filled-select
+        class="reservation__extra__popup__short"
+        [options]="vatRateOptions()"
+        [formField]="extraForm.vatRate"
+        [error]="vatRateError()"
+      />
+      <span>
+        {{ key + '.extra_popup.date' | translate }}
+        <span class="reservation__extra__popup__mandatory">*</span>
+      </span>
+      <app-filled-date-field
+        class="reservation__extra__popup__short"
+        [pathIcon]="calendarIcon"
+        [formField]="extraForm.date"
+        [error]="dateError()"
+      />
+      @if (!extra()) {
+        <span>{{ key + '.summary.paid' | translate }}</span>
+        <app-toggle [formField]="extraForm.paid" />
+        @if (draft().paid) {
+          <span>{{ key + '.summary.payment_mode' | translate }}</span>
+          <app-filled-select
+            class="reservation__extra__popup__short"
+            [placeholder]="key + '.summary.choose' | translate"
+            [options]="paymentModeOptions()"
+            [formField]="extraForm.mode"
+            [error]="modeError()"
+          />
+        }
+      }
+      <span class="reservation__extra__popup__note">
+        {{ key + '.extra_popup.note' | translate }}
+      </span>
+      <app-filled-textarea
+        [rows]="4"
+        [isAutoDirection]="true"
+        [formField]="extraForm.note"
+        [error]="noteError()"
+      />
+    </div>
+    @if (errorMessage(); as error) {
+      <p class="reservation__extra__popup__error">{{ error }}</p>
+    }
+    <app-button
+      class="reservation__extra__popup__save"
+      [size]="ButtonSize.Small"
+      [isLoading]="isLoading()"
+      [disabled]="isSaveDisabled()"
+      (clicked)="save()"
+    >
+      {{ key + '.extra_popup.save' | translate }}
+    </app-button>
+  </div>
+</ng-template>

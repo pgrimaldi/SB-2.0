@@ -12,6 +12,7 @@ import { FieldTree, FormField } from '@angular/forms/signals';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Observable, catchError, forkJoin, map, of, switchMap, timer } from 'rxjs';
 import { PermissionBehaviour } from '../../../../../behaviours/auth/permission.behaviour';
+import { otherPaymentsOf } from '../../../../../behaviours/bookings/other-payments';
 import { ReservationDetailBehaviour } from '../../../../../behaviours/bookings/reservation-detail.behaviour';
 import { ErrorTextBehaviour } from '../../../../../behaviours/errors/error-text.behaviour';
 import { DateLanguageBehaviour } from '../../../../../behaviours/i18n/date-language.behaviour';
@@ -302,9 +303,12 @@ export class ReservationSummary {
     const amounts = this.reservation()?.amounts;
     const amountOf = (value: number | null | undefined) =>
       this.formats().amount(value ?? null) ?? NO_VALUE;
+    const payments = otherPaymentsOf(amounts?.paid ?? null, amounts?.deposit ?? null);
     return {
       total: amountOf(amounts?.total),
       deposit: amountOf(amounts?.deposit),
+      payments: payments === 0 ? null : amountOf(payments),
+      areRefunds: payments < 0,
       balanceDue: amountOf(amounts?.balanceDue),
     };
   });

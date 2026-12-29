@@ -15,6 +15,7 @@ export const SUMMARY_TEMPLATE_PLACEHOLDERS = {
   total: '@total',
   final_balance: '@finalbalance',
   deposit: '@deposit',
+  payments: '@payments',
   balance_due: '@remainstobepaid',
   property_phone: '@phonenumber',
 } as const;

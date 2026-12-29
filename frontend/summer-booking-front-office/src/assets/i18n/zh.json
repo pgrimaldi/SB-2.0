@@ -172,7 +172,9 @@
       "export_too_large": "一次最多只能导出或打印 {max, number, integer} 条预订：请缩小时间范围、搜索或筛选条件后重试。",
       "already_marked_paid": "该预订已标记为已付。",
       "not_marked_paid": "该预订已不再标记为已付。",
-      "nothing_to_pay": "没有待付金额。"
+      "nothing_to_pay": "没有待付金额。",
+      "payment_forbidden": "您没有登记付款的权限。",
+      "extra_not_found": "该额外费用已不存在。"
     },
     "payment": {
       "property_required": "您的账户未关联任何浴场：请使用浴场的账户登录。",
@@ -537,6 +539,8 @@
         "note_updated_by": "最后修改：{{date}} {{time}}，{{user}}",
         "total": "最终余额",
         "deposit": "定金",
+        "payments": "付款",
+        "refunds": "退款",
         "balance_due": "待付金额",
         "group": "组",
         "group_count": "{count, plural, other {# 个预订}}",
@@ -786,6 +790,8 @@
             "total": "总计： **{{amount}}**",
             "final_balance": "最终余额： **{{amount}}**",
             "deposit": "定金： {{amount}}",
+            "payments": "付款： {{amount}}",
+            "refunds": "退款： {{amount}}",
             "balance_due": "待付： **{{amount}}**",
             "contact": "如需更多信息，请直接联系浴场，\n电话号码："
           },
@@ -816,6 +822,7 @@
             "total": "总计：要显示预订的总价，请输入：",
             "final_balance": "最终余额：要显示最终余额，请输入：",
             "deposit": "定金：要显示定金金额，请输入：",
+            "payments": "付款：要显示定金以外的已付金额，请输入：",
             "balance_due": "待付：要显示待付金额，请输入：",
             "property_phone": "浴场电话号码：要显示浴场的电话号码，请输入："
           },
@@ -1108,6 +1115,8 @@
           "price_after_save": "保存后显示价格",
           "total": "最终余额",
           "deposit": "定金",
+          "payments": "付款",
+          "refunds": "退款",
           "balance_due": "待付",
           "tags": {
             "pets": "宠物",
@@ -1140,6 +1149,7 @@
           "type": "类型",
           "mode": "方式",
           "types": {
+            "extra": "额外费用",
             "deposit": "定金",
             "payment": "付款",
             "expense": "支出",
@@ -1156,6 +1166,23 @@
           "time": "时间",
           "cancelled": "已作废",
           "no_receipts": "无收据"
+        },
+        "extra_popup": {
+          "add_title": "添加额外",
+          "edit_title": "编辑额外费用",
+          "description": "输入详情：",
+          "amount": "输入金额：",
+          "vat_rate": "增值税：",
+          "date": "输入日期：",
+          "note": "备注：",
+          "save": "保存"
+        },
+        "delete_extra_popup": {
+          "title": "移除额外费用",
+          "text": "将移除金额为 {{amount}} 的额外费用“{{description}}”，预订总额会相应减少。",
+          "text_paid": "将移除金额为 {{amount}} 的额外费用“{{description}}”，预订总额会相应减少。随该额外费用登记的付款仍保留在“款项”中。",
+          "cancel": "取消",
+          "confirm": "确认"
         },
         "print_popup": {
           "titles": {

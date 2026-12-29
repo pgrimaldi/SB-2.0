@@ -172,7 +172,9 @@
       "export_too_large": "At most {max, number, integer} bookings can be exported or printed at a time: narrow the period, the search or the filters and try again.",
       "already_marked_paid": "The booking is already marked as paid.",
       "not_marked_paid": "The booking is no longer marked as paid.",
-      "nothing_to_pay": "There is nothing left to pay."
+      "nothing_to_pay": "There is nothing left to pay.",
+      "payment_forbidden": "You do not have permission to record payments.",
+      "extra_not_found": "The extra is no longer there."
     },
     "payment": {
       "property_required": "Your account is not linked to a property: sign in with an account of the property.",
@@ -537,6 +539,8 @@
         "note_updated_by": "Last edited: {{date}}, {{time}}, {{user}}",
         "total": "Final balance",
         "deposit": "Deposit",
+        "payments": "Payments",
+        "refunds": "Refunds",
         "balance_due": "Left to pay",
         "group": "Group",
         "group_count": "{count, plural, one {# booking} other {# bookings}}",
@@ -786,6 +790,8 @@
             "total": "Total: **{{amount}}**",
             "final_balance": "Final balance: **{{amount}}**",
             "deposit": "Deposit: {{amount}}",
+            "payments": "Payments: {{amount}}",
+            "refunds": "Refunds: {{amount}}",
             "balance_due": "Left to pay: **{{amount}}**",
             "contact": "For more information contact the property directly,\nthe phone number is:"
           },
@@ -816,6 +822,7 @@
             "total": "Total: to show the total price of the booking enter:",
             "final_balance": "Final balance: to show the amount of the final balance enter:",
             "deposit": "Deposit: to show the amount of the deposit enter:",
+            "payments": "Payments: to show the amount paid besides the deposit enter:",
             "balance_due": "Left to pay: to show the amount left to pay enter:",
             "property_phone": "Property phone number: to show the phone number of the property enter:"
           },
@@ -1108,6 +1115,8 @@
           "price_after_save": "The price appears after Save",
           "total": "Final balance",
           "deposit": "Deposit",
+          "payments": "Payments",
+          "refunds": "Refunds",
           "balance_due": "Left to pay",
           "tags": {
             "pets": "Pets",
@@ -1140,6 +1149,7 @@
           "type": "Type",
           "mode": "Method",
           "types": {
+            "extra": "Extra",
             "deposit": "Deposit",
             "payment": "Payment",
             "expense": "Expense",
@@ -1156,6 +1166,23 @@
           "time": "Time",
           "cancelled": "Cancelled",
           "no_receipts": "No receipts"
+        },
+        "extra_popup": {
+          "add_title": "Add extra",
+          "edit_title": "Edit extra",
+          "description": "Enter details:",
+          "amount": "Enter amount:",
+          "vat_rate": "VAT:",
+          "date": "Enter date:",
+          "note": "Notes:",
+          "save": "Save"
+        },
+        "delete_extra_popup": {
+          "title": "Remove extra",
+          "text": "The extra “{{description}}” of {{amount}} will be removed and the total of the booking will go down.",
+          "text_paid": "The extra “{{description}}” of {{amount}} will be removed and the total of the booking will go down. The payment recorded with the extra stays in Transactions.",
+          "cancel": "Cancel",
+          "confirm": "Confirm"
         },
         "print_popup": {
           "titles": {

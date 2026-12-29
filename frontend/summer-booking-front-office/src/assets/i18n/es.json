@@ -172,7 +172,9 @@
       "export_too_large": "Se pueden exportar o imprimir como máximo {max, number, integer} reservas a la vez: reduce el periodo, la búsqueda o los filtros y vuelve a intentarlo.",
       "already_marked_paid": "La reserva ya está marcada como pagada.",
       "not_marked_paid": "La reserva ya no está marcada como pagada.",
-      "nothing_to_pay": "No queda nada por pagar."
+      "nothing_to_pay": "No queda nada por pagar.",
+      "payment_forbidden": "No tienes permiso para registrar pagos.",
+      "extra_not_found": "El extra ya no existe."
     },
     "payment": {
       "property_required": "Tu cuenta no está vinculada a ningún establecimiento: inicia sesión con una cuenta del establecimiento.",
@@ -537,6 +539,8 @@
         "note_updated_by": "Última modificación: {{date}}, a las {{time}}, {{user}}",
         "total": "Saldo final",
         "deposit": "Anticipo",
+        "payments": "Pagos",
+        "refunds": "Reembolsos",
         "balance_due": "Pendiente de pago",
         "group": "Grupo",
         "group_count": "{count, plural, one {# reserva} other {# reservas}}",
@@ -786,6 +790,8 @@
             "total": "Total: **{{amount}}**",
             "final_balance": "Saldo final: **{{amount}}**",
             "deposit": "Anticipo: {{amount}}",
+            "payments": "Pagos: {{amount}}",
+            "refunds": "Reembolsos: {{amount}}",
             "balance_due": "Queda por pagar: **{{amount}}**",
             "contact": "Para más información contacta directamente con el establecimiento,\nel número de teléfono es:"
           },
@@ -816,6 +822,7 @@
             "total": "Total: para mostrar el precio total de la reserva escribe:",
             "final_balance": "Saldo final: para mostrar el importe del saldo final escribe:",
             "deposit": "Anticipo: para mostrar el importe del anticipo escribe:",
+            "payments": "Pagos: para mostrar el importe pagado además del anticipo escribe:",
             "balance_due": "Queda por pagar: para mostrar el importe que queda por pagar escribe:",
             "property_phone": "Teléfono del establecimiento: para mostrar el número de teléfono del establecimiento escribe:"
           },
@@ -1108,6 +1115,8 @@
           "price_after_save": "El precio aparece después de Guardar",
           "total": "Saldo final",
           "deposit": "Anticipo",
+          "payments": "Pagos",
+          "refunds": "Reembolsos",
           "balance_due": "Queda por pagar",
           "tags": {
             "pets": "Mascotas",
@@ -1140,6 +1149,7 @@
           "type": "Tipo",
           "mode": "Método",
           "types": {
+            "extra": "Extra",
             "deposit": "Anticipo",
             "payment": "Pago",
             "expense": "Gasto",
@@ -1156,6 +1166,23 @@
           "time": "Hora",
           "cancelled": "Anulado",
           "no_receipts": "Ningún tique"
+        },
+        "extra_popup": {
+          "add_title": "Añadir extra",
+          "edit_title": "Editar extra",
+          "description": "Introduce los detalles:",
+          "amount": "Introduce el importe:",
+          "vat_rate": "IVA:",
+          "date": "Introduce la fecha:",
+          "note": "Notas:",
+          "save": "Guardar"
+        },
+        "delete_extra_popup": {
+          "title": "Quitar extra",
+          "text": "El extra “{{description}}” de {{amount}} se quitará y el total de la reserva bajará.",
+          "text_paid": "El extra “{{description}}” de {{amount}} se quitará y el total de la reserva bajará. El pago registrado con el extra se queda en Movimientos.",
+          "cancel": "Cancelar",
+          "confirm": "Confirmar"
         },
         "print_popup": {
           "titles": {

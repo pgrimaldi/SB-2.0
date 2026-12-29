@@ -3,6 +3,7 @@ import { ReservationDetailAdditional } from '../../../../../entities/bookings/re
 import { ReservationDetailAmounts } from '../../../../../entities/bookings/reservation-detail-amounts';
 import { ReservationDetailLine } from '../../../../../entities/bookings/reservation-detail-line';
 import { ReservationDetailService } from '../../../../../entities/bookings/reservation-detail-service';
+import { ReservationExtra } from '../../../../../entities/bookings/reservation-extra';
 import { PaymentMode } from '../../../../../entities/enums/payment-mode';
 import { LedgerEntry } from '../../../../../entities/payment/ledger-entry';
 import { printContentOf, printPaymentsOf } from './print-content';
@@ -22,7 +23,7 @@ describe('printContentOf', () => {
       },
     ],
     services: [{ ...new ReservationDetailService(), name: 'Caffè', quantity: 1, amount: 1.1 }],
-    extras: [{ id: 'x1', description: 'Telo', amount: 10 }],
+    extras: [{ ...new ReservationExtra(), id: 'x1', description: 'Telo', amount: 10 }],
   });
 
   it('should list packages, additionals, services and extras and leave nothing over', () => {

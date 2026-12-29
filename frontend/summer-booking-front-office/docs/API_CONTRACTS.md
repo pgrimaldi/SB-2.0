@@ -3162,6 +3162,10 @@ Stato: 200 OK.
 | `extras[].id` | string (UUID) | `5e1a7c30-2b4d-4c6e-8f9a-000000000651` |
 | `extras[].description` | string | `Telo mare` |
 | `extras[].amount` | number (decimale) | `10.0` |
+| `extras[].vatRate` | number (percentuale: 22, 10, 4 o 0 se esente), IVA compresa nell'importo | `22` |
+| `extras[].date` | string (data, AAAA-MM-GG) | `2027-07-15` |
+| `extras[].note` | string \| null | `Consegnato in cassa` |
+| `extras[].isPaid` | boolean: il suo pagamento è stato registrato insieme all'extra | `false` |
 | `receipts[]` | ReservationReceipt[] (array di oggetti, anche vuoto) | `[{"id": "5e1a7c30-2b4d-4c6e-8f9a-000000000701", "issuedAt": "2027-07-14T11:12:00Z", "amount": 390.0, "isCancelled": false}]` |
 | `receipts[].id` | string (UUID) | `5e1a7c30-2b4d-4c6e-8f9a-000000000701` |
 | `receipts[].issuedAt` | string (ISO 8601, UTC) | `2027-07-14T11:12:00Z` |
@@ -3496,6 +3500,94 @@ importi aggiornati e la nuova `version`. Errori (nel popup): 404 `booking.reserv
 `payment.entry_not_found`, 409 `booking.reservation_cancelled`, 409 `booking.not_marked_paid`, 409
 `payment.entry_not_voidable` e 409 `payment.entry_already_voided`, dopo i quali la pagina rilegge la prenotazione; 403
 `auth.forbidden` senza `payments.record`.
+
+### POST `/api/booking/reservations/{id}/extras`
+
+Dettaglio prenotazione: Salva di "Aggiungi extra" (`ReservationsService.addExtra`). Permessi `bookings.write` e
+`bookings.amounts`; con `paid` a `true` anche `payments.record`. L'importo si somma ad `amounts.total`. Con `paid` il
+backend registra anche un pagamento dello stesso importo, con la data di oggi, e il frontend rilegge i movimenti (GET
+`/api/payment/reservations/{id}/entries`).
+
+#### Payload
+
+L'id della prenotazione va nell'indirizzo.
+
+```json
+{
+  "description": "Telo mare",
+  "amount": 10,
+  "vatRate": 22,
+  "date": "2027-07-15",
+  "note": null,
+  "paid": true,
+  "mode": "cash"
+}
+```
+
+| Property | Tipo | Esempio |
+| --- | --- | --- |
+| `description` | string, obbligatoria, al massimo 200 caratteri | `Telo mare` |
+| `amount` | number, più di 0 e fino a 1.000.000, due decimali | `10` |
+| `vatRate` | number: 22, 10, 4 o 0 (esente) | `22` |
+| `date` | string (data, AAAA-MM-GG) | `2027-07-15` |
+| `note` | string, al massimo 500 caratteri, o null | `null` |
+| `paid` | boolean: registra anche il pagamento | `true` |
+| `mode` | string (enum PaymentMode: cash, credit_card, bank_transfer, other) o null; `null` senza `paid` | `cash` |
+
+#### Response
+
+Stato: 200 OK: lo stesso corpo di GET `/api/booking/reservations/{id}`, con il nuovo extra in `extras[]`, gli importi e
+`paymentStatus` aggiornati e la nuova `version`. Errori: 400 `validation.failed` con i campi in `errors[]` (sotto i
+campi: `validation.required`, `validation.max_length`, `validation.invalid`); nel popup 403 `booking.payment_forbidden`
+(`paid` senza `payments.record`), 403 `auth.forbidden` senza gli altri permessi, 404 `booking.reservation_not_found` e
+409 `booking.reservation_cancelled`, dopo i quali la pagina rilegge la prenotazione.
+
+### PUT `/api/booking/reservations/{id}/extras/{extraId}`
+
+Dettaglio prenotazione: Salva di "Modifica extra", la matita di un extra nei Movimenti
+(`ReservationsService.updateExtra`). Permessi `bookings.write` e `bookings.amounts`. Il pagamento registrato con l'extra
+resta com'è.
+
+#### Payload
+
+L'id della prenotazione e quello dell'extra (`extras[].id`) vanno nell'indirizzo; il corpo ha tutto l'extra, con gli
+stessi limiti della POST.
+
+```json
+{
+  "description": "Telo mare grande",
+  "amount": 12.5,
+  "vatRate": 22,
+  "date": "2027-07-15",
+  "note": null
+}
+```
+
+#### Response
+
+Stato: 200 OK: lo stesso corpo di GET `/api/booking/reservations/{id}`, con l'extra e gli importi aggiornati e la nuova
+`version`. Errori: 400 come la POST; nel popup 403 `auth.forbidden`, 404 `booking.reservation_not_found`, 404
+`booking.extra_not_found` e 409 `booking.reservation_cancelled`, dopo i quali la pagina rilegge la prenotazione.
+
+### DELETE `/api/booking/reservations/{id}/extras/{extraId}`
+
+Dettaglio prenotazione: la X di un extra nei Movimenti, dopo la conferma (`ReservationsService.deleteExtra`). Permessi
+`bookings.write` e `bookings.amounts`. L'importo si toglie da `amounts.total`; il pagamento registrato con l'extra
+resta, e la conferma lo dice.
+
+#### Payload
+
+Nessun corpo: gli id vanno nell'indirizzo.
+
+```text
+/api/booking/reservations/0b6f1c2e-3a4d-4e5f-8a9b-1c2d3e4f5a05/extras/5e1a7c30-2b4d-4c6e-8f9a-000000000651
+```
+
+#### Response
+
+Stato: 200 OK: lo stesso corpo di GET `/api/booking/reservations/{id}`, senza l'extra, con gli importi aggiornati e la
+nuova `version`. Errori (nel popup): 403 `auth.forbidden`, 404 `booking.reservation_not_found`, 404
+`booking.extra_not_found` e 409 `booking.reservation_cancelled`, dopo i quali la pagina rilegge la prenotazione.
 
 ### POST `/api/booking/reservations/{id}/entrances`
 

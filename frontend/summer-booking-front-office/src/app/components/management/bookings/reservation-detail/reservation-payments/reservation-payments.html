@@ -2,14 +2,9 @@
   <span class="reservation__payments__title">
     {{ 'management.bookings.reservation_detail.payments.entries' | translate }}
   </span>
-  @if (entriesErrorMessage(); as error) {
-    <p class="reservation__payments__error">{{ error }}</p>
-    <app-button [size]="ButtonSize.Small" [isLoading]="isActing()" (clicked)="readEntriesAgain()">
-      {{ 'table.load_error.retry' | translate }}
-    </app-button>
-  } @else if (entriesShown().length) {
+  @if (movements().length) {
     <div class="reservation__payments__table reservation__payments__entries">
-      <span></span>
+      <span class="reservation__payments__buttons"></span>
       <span class="reservation__payments__label">
         {{ 'management.bookings.reservation_detail.payments.amount' | translate }}
       </span>
@@ -17,37 +12,71 @@
         {{ 'management.bookings.reservation_detail.payments.type' | translate }}
       </span>
       <span class="reservation__payments__label">
+        {{ 'management.bookings.reservation_detail.payments.date' | translate }}
+      </span>
+      <span class="reservation__payments__label">
         {{ 'management.bookings.reservation_detail.payments.mode' | translate }}
       </span>
-      @for (entry of entriesShown(); track entry.id) {
+      @for (movement of movements(); track movement.id) {
         <span class="reservation__payments__buttons">
-          <app-icon-button
-            class="reservation__payments__icon__button"
-            [pathIcon]="cancelIcon"
-            [disabled]="true"
-            [label]="'management.bookings.reservation_detail.payments.cancel_entry' | translate"
-          />
-          <app-icon-button
-            class="reservation__payments__icon__button"
-            [pathIcon]="editIcon"
-            [disabled]="true"
-            [label]="'management.bookings.reservation_detail.payments.edit_entry' | translate"
-          />
-        </span>
-        <span class="reservation__payments__value">{{ entry.amount }}</span>
-        <span>
-          @if (entry.type; as type) {
-            {{ 'management.bookings.reservation_detail.payments.types.' + type | translate }}
+          @if (movement.extra; as extra) {
+            <app-icon-button
+              class="reservation__payments__icon__button"
+              [pathIcon]="cancelIcon"
+              [disabled]="!canChangeExtras()"
+              [label]="
+                'management.bookings.reservation_detail.delete_extra_popup.title' | translate
+              "
+              (click)="askDeleteExtra(extra)"
+            />
+            <app-icon-button
+              class="reservation__payments__icon__button"
+              [pathIcon]="editIcon"
+              [disabled]="!canChangeExtras()"
+              [label]="'management.bookings.reservation_detail.extra_popup.edit_title' | translate"
+              (click)="openExtra(extra)"
+            />
+          } @else {
+            <app-icon-button
+              class="reservation__payments__icon__button"
+              [pathIcon]="cancelIcon"
+              [disabled]="true"
+              [label]="'management.bookings.reservation_detail.payments.cancel_entry' | translate"
+            />
+            <app-icon-button
+              class="reservation__payments__icon__button"
+              [pathIcon]="editIcon"
+              [disabled]="true"
+              [label]="'management.bookings.reservation_detail.payments.edit_entry' | translate"
+            />
           }
         </span>
-        <span>
-          @if (entry.mode; as mode) {
+        <span class="reservation__payments__value">{{ movement.amount }}</span>
+        <span class="reservation__payments__type">
+          @if (movement.type; as type) {
+            {{ 'management.bookings.reservation_detail.payments.types.' + type | translate }}
+          }
+          @if (movement.extra; as extra) {
+            <span class="reservation__payments__note">
+              <bdi>{{ extra.description }}</bdi>
+            </span>
+          }
+        </span>
+        <span class="reservation__payments__value">{{ movement.day }}</span>
+        <span class="reservation__payments__value">
+          @if (movement.mode; as mode) {
             {{ 'management.bookings.reservation_detail.payment_modes.' + mode | translate }}
           }
         </span>
       }
     </div>
-  } @else {
+  }
+  @if (entriesErrorMessage(); as error) {
+    <p class="reservation__payments__error">{{ error }}</p>
+    <app-button [size]="ButtonSize.Small" [isLoading]="isActing()" (clicked)="readEntriesAgain()">
+      {{ 'table.load_error.retry' | translate }}
+    </app-button>
+  } @else if (!movements().length) {
     <span class="reservation__payments__empty">
       {{ 'management.bookings.reservation_detail.payments.no_entries' | translate }}
     </span>
@@ -55,7 +84,12 @@
 </section>
 
 <div class="reservation__payments__actions">
-  <app-button [appearance]="ButtonAppearance.Light" [size]="ButtonSize.Small" [disabled]="true">
+  <app-button
+    [appearance]="ButtonAppearance.Light"
+    [size]="ButtonSize.Small"
+    [disabled]="!canChangeExtras()"
+    (clicked)="openExtra(null)"
+  >
     {{ 'management.bookings.reservation_detail.payments.add_extra' | translate }}
   </app-button>
   <app-button [appearance]="ButtonAppearance.Light" [size]="ButtonSize.Small" [disabled]="true">
@@ -121,3 +155,23 @@
 </div>
 
 <app-reservation-print-popup #printPopup [pathIcon]="closeIcon" />
+<app-reservation-extra-popup
+  [pathIcon]="closeIcon"
+  [extra]="extraToEdit()"
+  [(open)]="isExtraOpen"
+/>
+@let deleteKey = 'management.bookings.reservation_detail.delete_extra_popup';
+<app-confirm-popup
+  [title]="deleteKey + '.title' | translate"
+  [text]="
+    deleteKey + (extraToDelete()?.isPaid ? '.text_paid' : '.text') | translate: extraToDeleteText()
+  "
+  [texts]="deleteKey | translate"
+  [danger]="true"
+  [pathIcon]="closeIcon"
+  [isLoading]="isActing()"
+  [error]="deleteErrorMessage()"
+  [open]="extraToDelete() !== null"
+  (openChange)="extraToDelete.set(null)"
+  (confirmed)="deleteExtra()"
+/>

@@ -76,6 +76,8 @@ export enum ApiErrorCode {
   BookingAlreadyMarkedPaid = 'booking.already_marked_paid',
   BookingNotMarkedPaid = 'booking.not_marked_paid',
   BookingNothingToPay = 'booking.nothing_to_pay',
+  BookingPaymentForbidden = 'booking.payment_forbidden',
+  BookingExtraNotFound = 'booking.extra_not_found',
   BookingSplitNeedsTwoSpots = 'booking.split_needs_two_spots',
   BookingSplitSharesInvalid = 'booking.split_shares_invalid',
   BookingNextSeasonMissing = 'booking.next_season_missing',

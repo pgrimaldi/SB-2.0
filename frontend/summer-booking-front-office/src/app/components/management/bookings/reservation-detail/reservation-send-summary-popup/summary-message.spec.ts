@@ -68,6 +68,18 @@ describe('summary message', () => {
     });
   });
 
+  it.each([
+    { paid: 10, payments: '' },
+    { paid: 25, payments: 'payments **15 €**\n' },
+    { paid: 4, payments: 'refunds **-6 €**\n' },
+  ])('should write what was paid besides the deposit when $paid was paid', ({ paid, payments }) => {
+    const amounts = { ...booking.amounts!, paid, balanceDue: 60 - paid };
+
+    expect(messageOf({ ...booking, amounts }).booking).toContain(
+      `deposit **10 €**\n${payments}balance_due **${60 - paid} €**`,
+    );
+  });
+
   it('should leave out what the booking and the property do not have, and the amounts the user cannot see', () => {
     expect(
       messageOf({ ...booking, lines: [], amounts: null }, { ...bathhouse, phone: null }),

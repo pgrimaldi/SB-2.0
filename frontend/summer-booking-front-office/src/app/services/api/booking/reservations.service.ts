@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, map } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { BookingListExportRequest } from '../../../entities/bookings/booking-list-export-request';
+import { CreateExtraRequest } from '../../../entities/bookings/create-extra-request';
 import { DeleteReservationsRequest } from '../../../entities/bookings/delete-reservations-request';
 import { DeleteReservationsResult } from '../../../entities/bookings/delete-reservations-result';
 import { MoveReservationRequest } from '../../../entities/bookings/move-reservation-request';
@@ -28,6 +29,7 @@ import { ReservationGroup } from '../../../entities/beachmap/reservation-group';
 import { ReservationItem } from '../../../entities/bookings/reservation-item';
 import { SplitReservationRequest } from '../../../entities/bookings/split-reservation-request';
 import { SpotHistoryItem } from '../../../entities/bookings/spot-history-item';
+import { UpdateExtraRequest } from '../../../entities/bookings/update-extra-request';
 import { ComboboxItem } from '../../../entities/combobox/combobox-item';
 import { DiscountVoucherComboboxItem } from '../../../entities/combobox/discount-voucher-combobox-item';
 import { PaymentMode } from '../../../entities/enums/payment-mode';
@@ -144,6 +146,37 @@ export class ReservationsService {
   readonly unmarkPaid = (idReservation: string): Observable<Reservation> =>
     this.httpClient
       .delete<Reservation>(`${this.endpoint}/${encodeURIComponent(idReservation)}/mark-paid`)
+      .pipe(map(reservationOf));
+
+  /** "Aggiungi extra": the answer, as those of its change and removal, is the booking with its new total. */
+  readonly addExtra = (
+    idReservation: string,
+    request: CreateExtraRequest,
+  ): Observable<Reservation> =>
+    this.httpClient
+      .post<Reservation>(this.extrasUrl(idReservation), {
+        ...request,
+        date: request.date && dayOf(request.date),
+      })
+      .pipe(map(reservationOf));
+
+  /** The payment recorded with the extra stays as it is. */
+  readonly updateExtra = (
+    idReservation: string,
+    idExtra: string,
+    request: UpdateExtraRequest,
+  ): Observable<Reservation> =>
+    this.httpClient
+      .put<Reservation>(`${this.extrasUrl(idReservation)}/${encodeURIComponent(idExtra)}`, {
+        ...request,
+        date: request.date && dayOf(request.date),
+      })
+      .pipe(map(reservationOf));
+
+  /** The payment recorded with the extra stays. */
+  readonly deleteExtra = (idReservation: string, idExtra: string): Observable<Reservation> =>
+    this.httpClient
+      .delete<Reservation>(`${this.extrasUrl(idReservation)}/${encodeURIComponent(idExtra)}`)
       .pipe(map(reservationOf));
 
   /**
@@ -302,6 +335,10 @@ export class ReservationsService {
       `${environment.apiBaseUrl}/catalog/discounts/discount-code-combobox`,
       null,
     );
+
+  private extrasUrl(idReservation: string): string {
+    return `${this.endpoint}/${encodeURIComponent(idReservation)}/extras`;
+  }
 }
 
 function sentReservationOf(request: SaveReservationRequest): SaveReservationRequest {
@@ -384,7 +421,10 @@ function reservationOf(answer: Reservation): Reservation {
       slotEnd: timeOf(table.slotEnd),
       tableSeats: [...table.tableSeats],
     })),
-    extras: (answer.extras ?? []).map((extra) => onlyFieldsOf(ReservationExtra, extra)),
+    extras: (answer.extras ?? []).map((extra) => ({
+      ...onlyFieldsOf(ReservationExtra, extra),
+      date: utcMidnightOf(extra.date),
+    })),
     receipts: (answer.receipts ?? []).map((receipt) => onlyFieldsOf(ReservationReceipt, receipt)),
     entrances: (answer.entrances ?? []).map((entrance) =>
       onlyFieldsOf(ReservationEntrance, entrance),

@@ -203,6 +203,17 @@
       </span>
       <span class="reservation__summary__amount">{{ totals().deposit }}</span>
     </div>
+    @if (totals().payments; as payments) {
+      <div class="reservation__summary__row">
+        <span class="reservation__summary__label">
+          {{
+            'management.bookings.reservation_detail.summary.' +
+              (totals().areRefunds ? 'refunds' : 'payments') | translate
+          }}
+        </span>
+        <span class="reservation__summary__amount">{{ payments }}</span>
+      </div>
+    }
     <div class="reservation__summary__row">
       <span class="reservation__summary__label">
         {{ 'management.bookings.reservation_detail.summary.balance_due' | translate }}

@@ -226,6 +226,43 @@ describe('ReservationsService', () => {
     ]);
   });
 
+  it('should add, change and remove an extra with its day, giving back the booking with the day of its extras at UTC midnight', () => {
+    const { reservations, controller } = setup();
+    const answers: Reservation[] = [];
+    const extra = {
+      description: 'Telo mare',
+      amount: 10,
+      vatRate: 22,
+      date: '2027-07-15T00:00:00.000Z',
+      note: null,
+    };
+    reservations
+      .addExtra('r1', { ...extra, paid: true, mode: PaymentMode.Cash })
+      .subscribe((answer) => answers.push(answer));
+    reservations.updateExtra('r1', 'x1', extra).subscribe((answer) => answers.push(answer));
+    reservations.deleteExtra('r1', 'x1').subscribe((answer) => answers.push(answer));
+
+    const url = `${environment.apiBaseUrl}/booking/reservations/r1/extras`;
+    const added = controller.expectOne({ method: HttpMethod.Post, url });
+    const changed = controller.expectOne({ method: HttpMethod.Put, url: `${url}/x1` });
+    const removed = controller.expectOne({ method: HttpMethod.Delete, url: `${url}/x1` });
+    expect([added, changed, removed].map(({ request }) => request.body)).toEqual([
+      { ...extra, date: '2027-07-15', paid: true, mode: 'cash' },
+      { ...extra, date: '2027-07-15' },
+      null,
+    ]);
+    [added, changed, removed].forEach((call) =>
+      call.flush({ ...new Reservation(), id: 'r1', extras: [{ id: 'x1', date: '2027-07-15' }] }),
+    );
+    controller.verify();
+
+    expect(answers.map(({ extras }) => extras[0].date)).toEqual([
+      '2027-07-15T00:00:00.000Z',
+      '2027-07-15T00:00:00.000Z',
+      '2027-07-15T00:00:00.000Z',
+    ]);
+  });
+
   it('should check a booking in and out with its own APIs, without a body, giving back the booking with its days at UTC midnight', () => {
     const { reservations, controller } = setup();
     const answers: Reservation[] = [];

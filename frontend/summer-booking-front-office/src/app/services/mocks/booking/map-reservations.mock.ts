@@ -136,7 +136,12 @@ export function mapReservationsOf(occupants: readonly MapOccupant[]): MapReserva
         id: occupant.reservationId,
         customer: { id: idOf('6c', index), fullName: occupant.customerName },
         paymentStatus: occupant.paymentStatus,
-        amounts: { total, deposit: sumOf([total, -balanceDue]), balanceDue },
+        amounts: {
+          total,
+          deposit:
+            occupant.paymentStatus === PaymentStatus.Partial ? sumOf([total, -balanceDue]) : 0,
+          balanceDue,
+        },
         note: occupant.hasNote ? 'Cliente abituale: preferisce la prima fila.' : null,
         noteUpdatedAt: occupant.hasNote
           ? new Date(Date.parse(utcDayStart(new Date())) + NOTE_UPDATED_AFTER_MS).toISOString()

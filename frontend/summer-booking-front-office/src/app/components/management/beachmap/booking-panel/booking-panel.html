@@ -192,6 +192,17 @@
             </span>
             <span class="booking__panel__amount">{{ amounts.deposit }}</span>
           </div>
+          @if (amounts.payments; as payments) {
+            <div class="booking__panel__row">
+              <span class="booking__panel__total__label">
+                {{
+                  'management.beachmap.booking_panel.' +
+                    (amounts.areRefunds ? 'refunds' : 'payments') | translate
+                }}
+              </span>
+              <span class="booking__panel__amount">{{ payments }}</span>
+            </div>
+          }
           <div class="booking__panel__row">
             <span class="booking__panel__total__label">
               {{ 'management.beachmap.booking_panel.balance_due' | translate }}

@@ -172,7 +172,9 @@
       "export_too_large": "Höchstens {max, number, integer} Buchungen können auf einmal exportiert oder gedruckt werden: Schränke den Zeitraum, die Suche oder die Filter ein und versuche es erneut.",
       "already_marked_paid": "Die Buchung ist bereits als bezahlt markiert.",
       "not_marked_paid": "Die Buchung ist nicht mehr als bezahlt markiert.",
-      "nothing_to_pay": "Es ist nichts mehr zu zahlen."
+      "nothing_to_pay": "Es ist nichts mehr zu zahlen.",
+      "payment_forbidden": "Du hast keine Berechtigung, Zahlungen zu erfassen.",
+      "extra_not_found": "Das Extra gibt es nicht mehr."
     },
     "payment": {
       "property_required": "Dein Konto ist mit keinem Strandbad verbunden: Melde dich mit einem Konto des Strandbads an.",
@@ -537,6 +539,8 @@
         "note_updated_by": "Zuletzt geändert: {{date}}, {{time}} Uhr, {{user}}",
         "total": "Endsaldo",
         "deposit": "Anzahlung",
+        "payments": "Zahlungen",
+        "refunds": "Erstattungen",
         "balance_due": "Noch zu zahlen",
         "group": "Gruppe",
         "group_count": "{count, plural, one {# Buchung} other {# Buchungen}}",
@@ -786,6 +790,8 @@
             "total": "Summe: **{{amount}}**",
             "final_balance": "Endsaldo: **{{amount}}**",
             "deposit": "Anzahlung: {{amount}}",
+            "payments": "Zahlungen: {{amount}}",
+            "refunds": "Erstattungen: {{amount}}",
             "balance_due": "Noch zu zahlen: **{{amount}}**",
             "contact": "Für weitere Informationen wende dich direkt an das Strandbad,\ndie Telefonnummer ist:"
           },
@@ -816,6 +822,7 @@
             "total": "Summe: Um den Gesamtpreis der Buchung anzuzeigen, eingeben:",
             "final_balance": "Endsaldo: Um den Betrag des Endsaldos anzuzeigen, eingeben:",
             "deposit": "Anzahlung: Um den Betrag der Anzahlung anzuzeigen, eingeben:",
+            "payments": "Zahlungen: Um den zusätzlich zur Anzahlung gezahlten Betrag anzuzeigen, eingeben:",
             "balance_due": "Noch zu zahlen: Um den noch zu zahlenden Betrag anzuzeigen, eingeben:",
             "property_phone": "Telefonnummer des Strandbads: Um die Telefonnummer des Strandbads anzuzeigen, eingeben:"
           },
@@ -1108,6 +1115,8 @@
           "price_after_save": "Der Preis erscheint nach dem Speichern",
           "total": "Endsaldo",
           "deposit": "Anzahlung",
+          "payments": "Zahlungen",
+          "refunds": "Erstattungen",
           "balance_due": "Noch zu zahlen",
           "tags": {
             "pets": "Haustiere",
@@ -1140,6 +1149,7 @@
           "type": "Art",
           "mode": "Zahlart",
           "types": {
+            "extra": "Extra",
             "deposit": "Anzahlung",
             "payment": "Zahlung",
             "expense": "Ausgabe",
@@ -1156,6 +1166,23 @@
           "time": "Uhrzeit",
           "cancelled": "Storniert",
           "no_receipts": "Keine Belege"
+        },
+        "extra_popup": {
+          "add_title": "Extra hinzufügen",
+          "edit_title": "Extra bearbeiten",
+          "description": "Details eingeben:",
+          "amount": "Betrag eingeben:",
+          "vat_rate": "MwSt.:",
+          "date": "Datum eingeben:",
+          "note": "Notizen:",
+          "save": "Speichern"
+        },
+        "delete_extra_popup": {
+          "title": "Extra entfernen",
+          "text": "Das Extra “{{description}}” über {{amount}} wird entfernt und der Gesamtbetrag der Buchung sinkt.",
+          "text_paid": "Das Extra “{{description}}” über {{amount}} wird entfernt und der Gesamtbetrag der Buchung sinkt. Die mit dem Extra erfasste Zahlung bleibt in den Bewegungen.",
+          "cancel": "Abbrechen",
+          "confirm": "Bestätigen"
         },
         "print_popup": {
           "titles": {

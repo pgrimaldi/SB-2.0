@@ -1462,7 +1462,11 @@ Nessun payload.
     {
       "id": "string (UUID)",
       "description": "string",
-      "amount": "number (decimale)"
+      "amount": "number (decimale)",
+      "vatRate": "number (percentuale)",
+      "date": "string (data, AAAA-MM-GG)",
+      "note": "string | null",
+      "isPaid": "boolean"
     }
   ],
   "receipts": [
@@ -1634,6 +1638,10 @@ Nessun payload.
 | `extras[].id` | string (UUID) |
 | `extras[].description` | string |
 | `extras[].amount` | number (decimale) |
+| `extras[].vatRate` | number (percentuale) |
+| `extras[].date` | string (data, AAAA-MM-GG) |
+| `extras[].note` | string \| null |
+| `extras[].isPaid` | boolean |
 | `receipts[]` | ReservationReceipt[] (array di oggetti, anche vuoto) |
 | `receipts[].id` | string (UUID) |
 | `receipts[].issuedAt` | string (ISO 8601, UTC) |
@@ -1908,7 +1916,11 @@ File (binario), non JSON.
     {
       "id": "string (UUID)",
       "description": "string",
-      "amount": "number (decimale)"
+      "amount": "number (decimale)",
+      "vatRate": "number (percentuale)",
+      "date": "string (data, AAAA-MM-GG)",
+      "note": "string | null",
+      "isPaid": "boolean"
     }
   ],
   "receipts": [
@@ -2136,6 +2148,10 @@ File (binario), non JSON.
 | `extras[].id` | string (UUID) |
 | `extras[].description` | string |
 | `extras[].amount` | number (decimale) |
+| `extras[].vatRate` | number (percentuale) |
+| `extras[].date` | string (data, AAAA-MM-GG) |
+| `extras[].note` | string \| null |
+| `extras[].isPaid` | boolean |
 | `receipts[]` | ReservationReceipt[] (array di oggetti, anche vuoto) |
 | `receipts[].id` | string (UUID) |
 | `receipts[].issuedAt` | string (ISO 8601, UTC) |
@@ -2231,6 +2247,92 @@ Lo stesso corpo di GET `/api/booking/reservations/{id}`.
 **Payload tabella**
 
 Nessun corpo: l'id della prenotazione va nell'indirizzo.
+
+**Response tabella**
+
+Lo stesso corpo di GET `/api/booking/reservations/{id}`.
+
+### POST `/api/booking/reservations/{id}/extras`
+
+**Payload JSON**
+
+```json
+{
+  "description": "string",
+  "amount": "number (decimale)",
+  "vatRate": "number (percentuale: 22, 10, 4, 0)",
+  "date": "string (data, AAAA-MM-GG)",
+  "note": "string | null",
+  "paid": "boolean",
+  "mode": "string (enum PaymentMode: cash, credit_card, bank_transfer, other) | null"
+}
+```
+
+**Response JSON**
+
+Lo stesso corpo di GET `/api/booking/reservations/{id}`.
+
+**Payload tabella**
+
+| Campo | Tipo |
+|---|---|
+| `description` | string |
+| `amount` | number (decimale) |
+| `vatRate` | number (percentuale: 22, 10, 4, 0) |
+| `date` | string (data, AAAA-MM-GG) |
+| `note` | string \| null |
+| `paid` | boolean |
+| `mode` | string (enum PaymentMode: cash, credit_card, bank_transfer, other) \| null |
+
+**Response tabella**
+
+Lo stesso corpo di GET `/api/booking/reservations/{id}`.
+
+### PUT `/api/booking/reservations/{id}/extras/{extraId}`
+
+**Payload JSON**
+
+```json
+{
+  "description": "string",
+  "amount": "number (decimale)",
+  "vatRate": "number (percentuale: 22, 10, 4, 0)",
+  "date": "string (data, AAAA-MM-GG)",
+  "note": "string | null"
+}
+```
+
+**Response JSON**
+
+Lo stesso corpo di GET `/api/booking/reservations/{id}`.
+
+**Payload tabella**
+
+| Campo | Tipo |
+|---|---|
+| `description` | string |
+| `amount` | number (decimale) |
+| `vatRate` | number (percentuale: 22, 10, 4, 0) |
+| `date` | string (data, AAAA-MM-GG) |
+| `note` | string \| null |
+
+**Response tabella**
+
+Lo stesso corpo di GET `/api/booking/reservations/{id}`.
+
+### DELETE `/api/booking/reservations/{id}/extras/{extraId}`
+
+**Payload JSON**
+
+Nessun corpo: gli id della prenotazione e dell'extra vanno nell'indirizzo.
+
+**Response JSON**
+
+Lo stesso corpo di GET `/api/booking/reservations/{id}`.
+
+**Payload tabella**
+
+Nessun corpo: gli id della prenotazione e dell'extra vanno nell'indirizzo.
 
 **Response tabella**
 

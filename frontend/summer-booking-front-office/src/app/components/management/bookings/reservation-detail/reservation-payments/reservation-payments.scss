@@ -32,10 +32,11 @@
   gap: 0.25rem 0.75rem;
 }
 
-// Each column at least as wide as its longest word: without room for them the two buttons stack.
+// Without room for its columns the table scrolls sideways, under the two buttons.
 .reservation__payments__entries {
-  grid-template-columns: auto repeat(3, 1fr);
-  column-gap: 0.375rem;
+  grid-template-columns: auto auto minmax(6rem, 1fr) auto auto;
+  overflow-x: auto;
+  scrollbar-width: thin;
 }
 
 .reservation__payments__receipts {
@@ -43,8 +44,13 @@
 }
 
 .reservation__payments__buttons {
+  position: sticky;
+  z-index: 1;
+  inset-inline-start: 0;
   display: flex;
-  flex-wrap: wrap;
+  align-self: stretch;
+  align-items: center;
+  background: var(--color__layout__surface);
 }
 
 .reservation__payments__icon__button {
@@ -58,6 +64,12 @@
   display: flex;
   flex-direction: column;
   white-space: nowrap;
+}
+
+.reservation__payments__type {
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
 }
 
 .reservation__payments__cancelled {

@@ -33,6 +33,7 @@ prenotazione con `GET /api/booking/reservations/{id}` e la salva con `PUT /api/b
 | 23 | GET, PUT | `/api/booking/reservations/{id}` | Un servizio rimandato senza cambiamenti resta com'era, anche se non è più nelle Impostazioni; la risposta dà il suo tipo vero e non `automatic_price` |
 | 24 | POST | `/api/catalog/services/reservation-standard-service-list` | Nuova: i servizi da aggiungere a una prenotazione, con immagine, descrizione e il prezzo di un giorno |
 | 25 | POST | `/api/catalog/services/reservation-hourly-service-list` | Nuova: i servizi orari da aggiungere a una prenotazione, con immagine, descrizione e, per un giorno, gli orari e le durate con il loro prezzo |
+| 26 | POST | `/api/booking/reservations/{id}/split` | Le prenotazioni divise fanno insieme il totale di prima anche quando gli extra superano la quota della prima postazione: oggi fanno di più |
 
 ## Scelte che l'agente chiede allo sviluppatore
 
@@ -51,10 +52,10 @@ prenotazione con `GET /api/booking/reservations/{id}` e la salva con `PUT /api/b
 - Sezione 10: come aggiungere il modello di piattaforma "Default", che oggi nel database non c'è (per esempio con una
   migration), e cosa scrivere intanto nel suo `body`, che è obbligatorio: la tendina non lo usa.
 - Sezioni da 11 a 15:
-  - come chiamare i segnaposto `{{ … }}` delle 13 parole e quando metterli al posto delle parole nei testi importati
+  - come chiamare i segnaposto `{{ … }}` delle 14 parole e quando metterli al posto delle parole nei testi importati
     (per esempio una volta con uno script, o a ogni lettura);
   - cosa fare di `@row`, il settore o la fila (12 modelli importati nel database locale), e di `@QRcode` (9), che fra
-    le 13 parole non ci sono: finché non si decide restano nel testo come sono;
+    le 14 parole non ci sono: finché non si decide restano nel testo come sono;
   - se correggere nei modelli importati le parole scritte male (`@pakage`, `@resttobepaid`, `@remaintobepaid`,
     `@finalbalanc`, `@phonenumbere`, `@dates`: in uno o due modelli ciascuna);
   - `MessageTemplate` ha solo il costruttore per EF (`MessageTemplate.cs:31`): servono la creazione e le modifiche.
@@ -89,6 +90,9 @@ prenotazione con `GET /api/booking/reservations/{id}` e la salva con `PUT /api/b
     `booking.service_lines` nessun campo lo dice, c'è solo `sale_item_id`;
   - se il codice sconto si calcola anche sul prezzo dei servizi che restano com'erano. Oggi si calcola sul loro prezzo
     di listino, anche quando la riga ne tiene un altro.
+- Sezione 26: come dividere gli extra che non stanno nella quota della prima postazione (per esempio la parte che non ci
+  sta passa alle altre prenotazioni, con la stessa descrizione, IVA e giorno), e a quale prenotazione resta il movimento
+  di un extra già pagato (`payment_entry_id`), da cui dipende `extras[].isPaid`.
 - I nomi delle classi nuove li sceglie lo sviluppatore. Nomi e tipi dei campi della risposta sono fissi.
 
 L'agente chiede allo sviluppatore anche ogni altra cosa interna al backend che questo documento non fissa.
@@ -234,6 +238,13 @@ L'agente chiede allo sviluppatore anche ogni altra cosa interna al backend che q
   Una prenotazione di soli servizi con una di queste righe oggi non si salva per niente, nemmeno per cambiare la nota: i
   servizi non si possono rimandare, e senza postazioni né servizi la `PUT` dà 400 (`ReservationValidators.cs:44-45`).
   Nel database locale sono 1.280 su 6.199.
+- **Extra e "Dividi conto"**: gli extra restano tutti alla prenotazione di partenza e la sua quota li comprende.
+  `SplitAsync` fissa il totale di ogni prenotazione con `FixTotal`
+  (`Module.Booking/Application/Services/SplitService.cs:93-94`), che toglie gli extra dalla quota senza scendere sotto
+  zero (`Module.Booking/Domain/Entities/Reservation.cs:246-250`); poi `ApplyPricing` li riaggiunge (`:298`). Quando gli
+  extra superano la quota, il totale della prenotazione di partenza è la somma dei suoi extra e non la quota, e le
+  prenotazioni divise insieme superano il totale di prima. È stato provato eseguendo `FixTotal` su una copia del codice,
+  non con l'API.
 
 ## 6. Gli articoli aggiuntivi delle righe importate
 
@@ -501,9 +512,9 @@ esempio `prenotazione-LDM-0042.pdf`.
   - la lettura vuole `bookings.read`, come la tendina; le altre quattro `catalog.settings`
     (`Shared/Security/Permissions.cs:18`), come `Configurazione email`: il modello vale per tutto lo stabilimento;
   - come le altre scritture del backend, vanno nel registro attività.
-- **Le parole che diventano dati.** Nel testo e nell'oggetto il gestore scrive queste 13 parole; nel messaggio spedito
+- **Le parole che diventano dati.** Nel testo e nell'oggetto il gestore scrive queste 14 parole; nel messaggio spedito
   al loro posto ci sarà il dato della prenotazione. Sono **fisse e in inglese, uguali in tutte le lingue dell'app**: non
-  si traducono mai. Sono quelle del vecchio gestionale, più due nuove:
+  si traducono mai. Sono quelle del vecchio gestionale, più tre nuove:
 
 | Parola | Dato | Nei modelli importati |
 |---|---|---|
@@ -518,13 +529,17 @@ esempio `prenotazione-LDM-0042.pdf`.
 | `@total` | Il prezzo totale | sì |
 | `@finalbalance` | Il saldo finale | sì |
 | `@deposit` | L'acconto | sì |
+| `@payments` | Quanto è stato pagato oltre l'acconto | nuova |
 | `@remainstobepaid` | Quanto resta da pagare | sì |
 | `@phonenumber` | Il telefono dello stabilimento | sì |
 
 - Nelle API ci sono sempre queste parole, in lettura e in scrittura. Nel database vanno i segnaposto `{{ … }}` del
   progetto (`MessageTemplateConfiguration.cs:76`): li traduce il backend nei due sensi e tiene allineato
   `PlaceholderKeysUsed` (`:86`). `PlaceholderKey` (`Module.Notification/Domain/Enums/PlaceholderKey.cs:8-17`) oggi ha 7
-  valori e non copre tutte e 13 le parole.
+  valori e non copre tutte e 14 le parole.
+  - `@payments` è `paid` − `deposit` della prenotazione: per esempio un extra già pagato, o il saldo. Così
+    `@finalbalance` meno `@deposit` meno `@payments` fa `@remainstobepaid`. Senza altri pagamenti è 0; è negativo se è
+    stato restituito più di quanto pagato oltre l'acconto.
   - Una parola vale solo se è intera: dopo non c'è una lettera o una cifra (`@dates` resta testo) e prima non c'è una
     lettera o una cifra (`info@location.it` resta testo), a meno che lì finisca un'altra parola dell'elenco: alcuni
     modelli importati le scrivono attaccate, per esempio `@additionalitems@additionalservices`.
@@ -1545,6 +1560,38 @@ database vuole la fine dopo l'inizio (`BookingServiceTimeSlotConfiguration.cs:14
 | 403 | `auth.forbidden` | Senza `catalog.read` |
 | 403 | `catalog.property_required` | Token senza stabilimento |
 
+## 26. POST `/api/booking/reservations/{id}/split`: gli extra più alti di una quota
+
+### Cosa ci serve
+
+- Ogni prenotazione divisa ha in `amounts.total` la sua quota: quella in proporzione al prezzo delle postazioni, o
+  `shares[].total` con `mode` `manual`. Insieme fanno sempre `amounts.total` di prima della divisione.
+- Quando gli extra stanno nella quota della prima postazione non cambia niente: restano tutti alla prenotazione di
+  partenza, come oggi.
+- Quando non ci stanno, si dividono fra le prenotazioni:
+  - in ognuna `amounts.extrasTotal` non supera `amounts.total`. È sempre possibile, perché il totale di prima comprende
+    tutti gli extra;
+  - insieme gli extra fanno la stessa somma di prima.
+- Il già pagato si divide come oggi, e in ogni prenotazione `balanceDue` è `total` meno `paid`.
+- Richiesta, risposta ed errori restano come oggi.
+
+### Esempio
+
+Una prenotazione ha due postazioni da 25 € l'una e un extra da 60 €: in tutto 110 €. La richiesta è:
+
+```json
+{
+  "mode": "proportional",
+  "shares": null
+}
+```
+
+| `amounts.total` | Oggi | Come serve |
+|---|---|---|
+| Prenotazione di partenza | 60 € | 55 € |
+| Prenotazione nuova | 55 € | 55 € |
+| Insieme | 115 € | 110 €, come prima |
+
 ## API esistenti usate così come sono
 
 - `GET /api/payment/reservations/{reservationId}/entries` (`Module.Payment/Endpoints/Endpoints.cs:47-50`, permesso
@@ -1625,6 +1672,9 @@ database vuole la fine dopo l'inizio (`BookingServiceTimeSlotConfiguration.cs:14
   rilegge la tendina. Senza `catalog.settings` la lista si vede ma matita, cestino, casella e form sono spenti. Finché
   le API non ci sono, il frontend usa i suoi mock e con il backend vero mostra l'errore con Riprova.
 
+- "Dividi conto" mostra le quote prima della conferma, calcolate come nel backend, e alla fine gli importi della
+  risposta. Con la sezione 26 non deve cambiare niente; con i mock gli extra si dividono già così.
+
 ## Verifica
 
 Con un token che ha `bookings.read`, `bookings.amounts`, `customers.read` e `customers.contacts`:
@@ -1669,10 +1719,10 @@ Con un token che ha `bookings.read`, `bookings.amounts`, `customers.read` e `cus
 15. Con gli stessi tre modelli `GET /api/notification/templates/summary-templates` ne dà tre, nell'ordine
     `Codice prenotazione`, `Preventivo`, `Riepilogo 1`, senza `Default` e senza quelli di un altro stabilimento, di un
     altro tipo o eliminati. Un modello importato con `Ciao @fullname, @date` ha lo stesso `body`.
-16. `POST` con `body` `Ciao @fullname,\n@barservices @additionalservices\nScrivi a info@lido.it` risponde 201 e la lista
-    ridà lo stesso testo. Lo stesso `POST` con `title` ` RIEPILOGO 1 ` risponde 409 `notification.template_title_taken`;
-    senza `subject` 400 `validation.failed` con `validation.required` su `subject`; con 161 caratteri in `title`
-    `validation.max_length` con `max` 160.
+16. `POST` con `body` `Ciao @fullname,\n@barservices @additionalservices\n@payments\nScrivi a info@lido.it` risponde 201
+    e la lista ridà lo stesso testo. Lo stesso `POST` con `title` ` RIEPILOGO 1 ` risponde 409
+    `notification.template_title_taken`; senza `subject` 400 `validation.failed` con `validation.required` su `subject`;
+    con 161 caratteri in `title` `validation.max_length` con `max` 160.
 17. `PUT` di "Preventivo" con la sua versione e un testo nuovo risponde 204; ripetuto con la versione vecchia 409
     `resource.version_conflict`, senza `If-Match` 428 `resource.precondition_required`. Dopo aver cambiato il
     predefinito la versione letta prima vale ancora.
@@ -1793,3 +1843,9 @@ Con un token che ha `bookings.read`, `bookings.amounts`, `customers.read` e `cus
 58. Una durata e un'ora di `startTimes`, o un'ora libera dentro `startTime` ed `endTime`, mandate in `timeSlotId` e
     `startTime` nella `PUT` di una prenotazione si salvano, e la risposta le dà in `services[]` con `slotStart` e
     `slotEnd`.
+59. Una prenotazione con due postazioni da 25 € l'una e un extra da 60 €, divisa con `proportional`, dà due prenotazioni
+    con `amounts.total` 55 e 55. Gli `amounts.extrasTotal` insieme fanno 60 e nessuno supera il `total` della sua
+    prenotazione; `balanceDue` è `total` meno `paid`. La `GET` di ognuna dà gli stessi importi. La stessa prenotazione
+    divisa con `manual` e quote 10 e 100 dà 10 e 100.
+60. Con due postazioni da 50 € l'una e un extra da 10 € la divisione dà 55 e 55, e l'extra resta tutto alla prenotazione
+    di partenza, come oggi.

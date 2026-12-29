@@ -1,3 +1,4 @@
+import { otherPaymentsOf } from '../../../../../behaviours/bookings/other-payments';
 import { DEFAULT_PHONE_COUNTRY } from '../../../../../behaviours/i18n/phone-prefix.behaviour';
 import { Reservation } from '../../../../../entities/bookings/reservation';
 import { ReservationDetailCustomer } from '../../../../../entities/bookings/reservation-detail-customer';
@@ -14,6 +15,8 @@ export enum SummaryText {
   Total = 'total',
   FinalBalance = 'final_balance',
   Deposit = 'deposit',
+  Payments = 'payments',
+  Refunds = 'refunds',
   BalanceDue = 'balance_due',
   Contact = 'contact',
 }
@@ -52,12 +55,17 @@ export function summaryMessageOf(
   const packages = listOf(
     new Map(lines.map(({ spotId, packageName }) => [`${spotId} ${packageName}`, packageName])),
   );
+  const payments = otherPaymentsOf(amounts?.paid ?? null, amounts?.deposit ?? null);
+  const paymentRows: readonly (readonly [SummaryText, number])[] = payments
+    ? [[payments < 0 ? SummaryText.Refunds : SummaryText.Payments, payments]]
+    : [];
   const amountRows: readonly (readonly [SummaryText, number | null])[] = amounts
     ? [
         // The bookings of the old management system may have no subtotal.
         [SummaryText.Total, amounts.subtotal || amounts.total],
         [SummaryText.FinalBalance, amounts.total],
         [SummaryText.Deposit, amounts.deposit],
+        ...paymentRows,
         [SummaryText.BalanceDue, amounts.balanceDue],
       ]
     : [];

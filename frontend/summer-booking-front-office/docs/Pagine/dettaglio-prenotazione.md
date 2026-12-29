@@ -33,7 +33,8 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
 - `app-reservation-actions` è "Cosa vuoi fare?": le voci, quando sono spente e i popup delle azioni, uno per componente.
 - `app-reservation-spot-box` (con le assenze, la prenotazione ripetuta e le mappe), `app-reservation-services` (con un
   componente per ogni tipo di servizio, vedi Aggiungi servizi), `app-reservation-summary` (con il prezzo stimato),
-  `app-reservation-payments` (con le stampe) e `app-reservation-last-entrance` (con tutti gli ingressi) sono i riquadri.
+  `app-reservation-payments` (con gli extra e le stampe) e `app-reservation-last-entrance` (con tutti gli ingressi) sono
+  i riquadri.
 - Rinnovo e cancellazione sono gli stessi componenti della tabella Prenotazioni (`app-reservation-renew-popup`,
   `app-reservation-cancel-popup`).
 
@@ -44,8 +45,8 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
   in sola lettura), i dati del cliente di una prenotazione che ne ha già uno (vedi Modifica e salvataggio), Giornaliero
   di una prenotazione salvata e i giorni degli articoli aggiuntivi, che per ora si vedono soltanto. I bottoni che aprono
   popup o chiamano API che la pagina non ha ancora (cestino degli "Spostamenti effettuati", Paga con
-  tessera, Allega file, Tessera, "Scheda cliente", "Configura postazioni diverse per periodo stagionale", Aggiungi extra
-  e acconto, la matita e la X dei Movimenti) restano spenti. L'header del gestionale resta com'è.
+  tessera, Allega file, Tessera, "Scheda cliente", "Configura postazioni diverse per periodo stagionale", Aggiungi
+  acconto, la matita e la X dei pagamenti nei Movimenti) restano spenti. L'header del gestionale resta com'è.
 - In alto: la freccia, Check-in e Check-out, "Cosa vuoi fare?" (wrapper `app-button-menu`, un menu a tendina) e "Nuova
   prenotazione". Quando non stanno tutti in una riga (`appRowOrStack`) i due bottoni vanno sotto, larghi uguali:
   affiancati, o uno per riga sul telefono. Le due caselle (`app-readonly-checkbox`) sono sempre in sola lettura, ma con
@@ -81,12 +82,14 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
     Pacchetto con il prezzo, aggiuntivi); le schede dei servizi per tipo, con quantità e giorno dei servizi bar e dei
     servizi da cambiare (vedi Aggiungi servizi); le 11 icone del cliente (accese quelle di `customerTags`,
     `CUSTOMER_TAG_ICONS` del pannello della Mappa); Prezzo applicato, Pagato (`app-reservation-paid-toggle`) e Metodo di
-    pagamento, in sola lettura; Saldo finale, Acconto e Resta da pagare. Il prezzo del pacchetto è `lines[].amount`,
-    senza gli aggiuntivi. Le prenotazioni salvate dal backend nuovo oggi li hanno dentro: è chiesto di toglierli
-    (sezione 9 di `Dettaglio prenotazione - Frontend requests.md`), e fino ad allora lì gli aggiuntivi si vedono due
-    volte.
+    pagamento, in sola lettura; Saldo finale, Acconto, Pagamenti e Resta da pagare (vedi Totali del Riepilogo). Il
+    prezzo del pacchetto è `lines[].amount`, senza gli aggiuntivi. Le prenotazioni salvate dal backend nuovo oggi li
+    hanno dentro: è chiesto di toglierli (sezione 9 di `Dettaglio prenotazione - Frontend requests.md`), e fino ad
+    allora lì gli aggiuntivi si vedono due volte.
   - Movimenti e Riepilogo scontrini emessi (`app-reservation-payments`) con Aggiungi extra, Aggiungi acconto, Stampa
-    preconto e Stampa scontrino; gli scontrini annullati sono barrati con "Annullato".
+    preconto e Stampa scontrino; gli scontrini annullati sono barrati con "Annullato". I Movimenti sono i pagamenti e
+    gli extra insieme, dal giorno più vecchio (vedi Aggiungi extra), con Importo, Tipo, Data e Metodo: la tabella scorre
+    di lato e i due bottoni di ogni riga restano fermi.
   - Ultimo ingresso (`app-reservation-last-entrance`) con "Vedi tutti", che apre il popup degli ingressi
     (`app-reservation-entrances-popup`: Giorno, Ora, Postazione); spento senza ingressi.
   - Allega file, Tessera, Esci senza salvare, Salva, Salva ed esci e "Ultima modifica" (giorno, ora e `updatedByName`).
@@ -387,6 +390,17 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
   `booking.reservation_not_found` (404) o `booking.reservation_cancelled` (409) la pagina rilegge anche la
   prenotazione.
 
+## Totali del Riepilogo
+
+- Saldo finale meno Acconto meno Pagamenti fa Resta da pagare, come nel backend (`balanceDue` = `total` − `paid`). Resta
+  da pagare è quello letto, non ricalcolato: in poche prenotazioni il valore salvato nel database non corrisponde, e lì
+  i conti non tornano finché il backend non lo ricalcola. Acconto (`deposit`) sono solo i movimenti di tipo Acconto;
+  Pagamenti è il resto di `paid`, per esempio un extra già pagato o Pagato.
+- La riga Pagamenti c'è solo quando non è zero. Se è stato restituito più di quanto pagato oltre l'acconto diventa
+  "Rimborsi", con il segno meno.
+- La stessa riga (`otherPaymentsOf` in `behaviours/bookings/other-payments.ts`) è nel pannello della prenotazione della
+  Mappa e nel messaggio di "Invia riepilogo prenotazione".
+
 ## Pagato
 
 - L'interruttore Pagato del Riepilogo (`app-reservation-paid-toggle`) registra o toglie il pagamento subito, separato da
@@ -410,6 +424,33 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
 - Metodo di pagamento mostra `prevalentPaymentMode`, che il backend ricava dai pagamenti: uno dei quattro qui sopra o
   Tessera prepagata, Carta online, PayPal, Klarna, Satispay. Sono i codici fissi di `PaymentModeCodes`, in
   `PaymentMode`, con i testi `payment_modes` usati anche da Movimenti.
+
+## Aggiungi extra
+
+- Un extra è una spesa in più sul prezzo della prenotazione (es. un telo mare perso). "Aggiungi extra", sotto i
+  Movimenti, apre `app-reservation-extra-popup`; il salvataggio è immediato, separato da Salva, e le modifiche non
+  salvate della pagina restano.
+- Campi (testi `extra_popup`): dettagli, importo, IVA e data obbligatori, note facoltative. Limiti del backend: 200
+  caratteri per i dettagli, 500 per le note, importo da 0,01 a 1.000.000 € con due decimali.
+- IVA è una tendina con le sole aliquote che il backend accetta per un extra (`EXTRA_VAT_RATES`: 22%, 10%, 4% e
+  "Esente"), uguali per tutti gli stabilimenti, anche fuori dall'Italia; un nuovo extra parte da 22%.
+- Pagato, solo per un extra nuovo, registra anche il suo pagamento, con la data di oggi e il Metodo di pagamento, che
+  compare solo allora ed è facoltativo (`MANUAL_PAYMENT_MODES`). È spento senza `payments.record`. Dopo il salvataggio i
+  Movimenti si rileggono (`runPayment`).
+- Nei Movimenti l'extra ha Tipo "Extra", con i dettagli sotto più piccoli, la sua data e nessun metodo; il suo
+  pagamento è una riga a parte. Nel Riepilogo non ha una riga: sale il Saldo finale, e con lui Resta da pagare o, se è
+  già pagato, Pagamenti.
+- La matita apre "Modifica extra" con tutti i campi tranne Pagato e Metodo: il pagamento registrato con l'extra non
+  cambia. La X chiede conferma ("Togli extra", testi `delete_extra_popup`, Conferma rossa) e toglie l'extra dal totale;
+  se era pagato avvisa che il pagamento resta nei Movimenti.
+- Durante la chiamata il bottone mostra lo spinner, i campi sono bloccati e il popup non si chiude. Con dati scritti e
+  non salvati il popup chiede prima di chiudersi.
+- Bottone, matita e X sono spenti senza `bookings.write` o `bookings.amounts`, per una prenotazione cancellata o nel
+  cestino e durante un'altra chiamata. Nuova prenotazione non ha i Movimenti: gli extra si aggiungono dopo averla
+  salvata.
+- Gli errori sui campi sono sotto i campi, gli altri nel popup: `booking.payment_forbidden` (Pagato senza il permesso),
+  `booking.extra_not_found`, `booking.reservation_not_found`, `booking.reservation_cancelled`. Con un 404 o un 409 la
+  pagina rilegge anche la prenotazione.
 
 ## Segnala ingresso
 
@@ -561,6 +602,7 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
   (uno per postazione), importi, telefono, nome e indirizzo dello stabilimento.
   - Totale è il prezzo prima di sconti e incrementi (`amounts.subtotal`), Saldo finale quello dopo (`amounts.total`),
     come nel Riepilogo della pagina. Alcune prenotazioni importate hanno `subtotal` 0: Totale è allora il saldo finale.
+    Sotto Acconto c'è Pagamenti, o Rimborsi, con le stesse regole del Riepilogo.
   - Quello che manca non lascia righe vuote: senza postazioni, pacchetti o telefono dello stabilimento la loro parte non
     c'è, e chi non vede gli importi (`amounts` null) ha il messaggio senza importi.
 - Vale la prenotazione salvata: con modifiche non salvate una riga lo dice.
@@ -587,7 +629,7 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
   `deleteSummaryTemplate`, `setDefaultSummaryTemplate`), chieste al collega nelle sezioni da 11 a 15 di `Dettaglio
   prenotazione - Frontend requests.md`: fino ad allora, con il backend vero, la lista mostra l'errore con Riprova.
 - "Default", il modello di Summer Booking, non è nella lista: non si cambia e non si elimina.
-- Titolo (160 caratteri), Oggetto (255) e Testo (4000) sono obbligatori. Il testo è semplice: le 13 parole elencate
+- Titolo (160 caratteri), Oggetto (255) e Testo (4000) sono obbligatori. Il testo è semplice: le 14 parole elencate
   sotto il campo (`SUMMARY_TEMPLATE_PLACEHOLDERS`, per esempio `@fullname`) diventano i dati della prenotazione
   quando il messaggio si compone, e sono uguali in tutte le lingue. Ogni altra `@` resta testo.
 - Dopo Salva si resta lì: il form si svuota, la lista si rilegge e compare "Modello salvato con successo". Il titolo già
@@ -669,6 +711,9 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
   - a mano i campi partono da quegli importi. Dividi si accende solo quando le somme fanno `amounts.total` e
     `amounts.paid`; se no una riga rossa dice quanto devono fare e quanto fanno. Un campo vuoto vale 0. Senza niente di
     pagato il Già pagato non si scrive (`paid` `null`).
+- Gli extra restano alla prenotazione di partenza, dentro la sua quota. Quando la superano il backend le dà un totale
+  più alto della quota mostrata: è chiesto che gli extra in più passino alle altre prenotazioni (sezione 26 di
+  `Dettaglio prenotazione - Frontend requests.md`), come fanno già i mock.
 - Vale per la prenotazione salvata: con modifiche non ancora salvate il popup avvisa che andranno perse.
 - Chi non vede gli importi (senza `bookings.amounts`) divide solo in proporzione, senza la tabella degli importi.
 - Alla fine lo stesso popup diventa "Conto diviso", con numero, postazione, Totale e Già pagato di ogni prenotazione. La
@@ -808,8 +853,8 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
   `bookings.list`, Invia pagamento senza `payments.links`, Rinnova prenotazione senza `bookings.move`, Cancella
   prenotazione senza `bookings.delete`, Dividi conto senza `bookings.write`. Anche Sposta prenotazione delle postazioni
   vuole `bookings.move`.
-- "Nuova prenotazione" è spento senza `bookings.write`, Pagato senza `payments.record`; Imposta modelli è in sola
-  lettura senza `catalog.settings`.
+- "Nuova prenotazione" è spento senza `bookings.write`, Pagato (nel Riepilogo e in Aggiungi extra) senza
+  `payments.record`; Imposta modelli è in sola lettura senza `catalog.settings`.
 - Applica sconto e Aggiungi incremento sono spente come Salva e in più senza `bookings.pricing`; Applica codice sconto
   come Salva, e la sua tendina vuole `catalog.read`.
 
@@ -833,6 +878,11 @@ In `ReservationsService` (`services/api/booking/reservations.service.ts`):
   e `package-combobox` di `PriceListService` (`packageCombobox`).
 - `POST /api/booking/reservations/{id}/mark-paid` (`markPaid`): corpo `{ mode }`, anche `null`; `DELETE` sullo stesso
   indirizzo (`unmarkPaid`), senza corpo. Risposta `Reservation` con i nuovi importi. Vogliono `payments.record`.
+- `POST /api/booking/reservations/{id}/extras` (`addExtra`): corpo `CreateExtraRequest`
+  (`entities/bookings/create-extra-request.ts`); `PUT …/extras/{extraId}` (`updateExtra`): corpo `UpdateExtraRequest`
+  (`entities/bookings/update-extra-request.ts`), tutto l'extra; `DELETE …/extras/{extraId}` (`deleteExtra`), senza
+  corpo. La data va come `AAAA-MM-GG`; risposta `Reservation` con il nuovo totale. Vogliono `bookings.write` e
+  `bookings.amounts`; con `paid` anche `payments.record`.
 - `POST /api/booking/reservations/{id}/released-days` (`releaseDays`): corpo `ReleaseDaysRequest`
   (`entities/bookings/release-days-request.ts`), con i giorni come `AAAA-MM-GG`; `POST …/released-days/withdraw`
   (`withdrawReleasedDays`): corpo `{ offerIds }`. Risposta `Reservation`.
@@ -870,6 +920,6 @@ In `ReservationsService` (`services/api/booking/reservations.service.ts`):
   con valori inventati. La PUT dei mock tiene in memoria la prenotazione salvata e risponde come il backend: 412 con un
   `If-Match` diverso, 409 per una prenotazione cancellata, 400 con i campi non validi, 422 per un contatto nuovo senza
   nome. Check-in e check-out dei mock aggiornano la stessa prenotazione in memoria, con 404 per una prenotazione che non
-  c'è o è nel cestino e 409 per una cancellata; così anche Pagato, che cambia anche i movimenti. Nora Pervinca è sempre
-  in corso (da tre giorni fa a dieci giorni da oggi), con due postazioni e metà da pagare: serve a provare le azioni che
-  dipendono da oggi, come assenze e ingressi.
+  c'è o è nel cestino e 409 per una cancellata; così anche Pagato e gli extra, che cambiano anche i movimenti. Nora
+  Pervinca è sempre in corso (da tre giorni fa a dieci giorni da oggi), con due postazioni e metà da pagare: serve a
+  provare le azioni che dipendono da oggi, come assenze e ingressi.

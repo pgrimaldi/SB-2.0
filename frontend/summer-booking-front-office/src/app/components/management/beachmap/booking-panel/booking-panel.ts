@@ -9,6 +9,7 @@ import {
   output,
 } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
+import { otherPaymentsOf } from '../../../../behaviours/bookings/other-payments';
 import { durationText, minutesOf } from '../../../../behaviours/dates/times';
 import {
   DATE_FORMATS,
@@ -171,6 +172,10 @@ export class BookingPanel {
     const rowsOf = (...kinds: ReservationServiceKind[]) =>
       reservation.services.filter(({ kind }) => kind !== null && kinds.includes(kind)).map(rowOf);
     const amounts = reservation.amounts;
+    const payments = otherPaymentsOf(
+      amounts && (amounts.total ?? 0) - (amounts.balanceDue ?? 0),
+      amounts?.deposit ?? null,
+    );
     const noteUpdatedAt = reservation.noteUpdatedAt ? new Date(reservation.noteUpdatedAt) : null;
     return {
       title: [line?.sectorName, line?.spotLabel].filter(Boolean).join(' - '),
@@ -193,6 +198,8 @@ export class BookingPanel {
       amounts: amounts && {
         total: amountOf(amounts.total),
         deposit: amountOf(amounts.deposit),
+        payments: payments === 0 ? null : amountOf(payments),
+        areRefunds: payments < 0,
         balanceDue: amountOf(amounts.balanceDue),
       },
       group: reservation.group,
