@@ -54,6 +54,11 @@ della consegna.
 - Lo stesso file dà a `<dialog>` i metodi che jsdom non ha (`showModal`, `close`), che cambiano solo `open`: li usa
   `app-page-spinner`. Dà anche uno `scrollIntoView` che non fa niente: lo usa `showFirstError`.
 - Motivo: un oggetto globale lasciato a metà fa fallire a caso, secondo l'ordine dei file, i test di altri file.
+- Vitest tiene ogni `vi.fn` in memoria fino all'ultimo test, insieme alle variabili della funzione che l'ha creata e
+  all'oggetto su cui è stata chiamata. Nei test di una pagina le funzioni finte dei servizi si creano quindi in una
+  funzione a parte, che non vede la pagina (`apiMocks` in `reservation-detail.spec.ts`).
+- Motivo: se una funzione finta vede la pagina, ogni pagina creata resta in memoria e la build di pubblicazione si
+  ferma con `JavaScript heap out of memory`.
 
 ## Prettier
 

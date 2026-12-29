@@ -181,11 +181,8 @@ async function chooseMoveDay(harness: RouterTestingHarness, day: number): Promis
 }
 
 describe('ReservationDetail', () => {
-  const setup = async ({
-    id = ID_RESERVATION,
-    source,
-    origin,
-    denied = [],
+  // Vitest keeps every mock until the last test: made here, none holds the page with it in memory.
+  const apiMocks = ({
     answer = of({ ...new Reservation(), id: ID_RESERVATION }),
     saveAnswer = of(BOOKING),
     checkInAnswer = of({ ...BOOKING, checkedInAt: '2026-07-14T08:00:00.000Z', version: 4 }),
@@ -208,10 +205,6 @@ describe('ReservationDetail', () => {
       { id: 'p3', value: 'Lettino singolo' },
     ]),
   }: {
-    id?: string;
-    source?: string;
-    origin?: ReservationDetailOrigin;
-    denied?: Permission[];
     answer?: Observable<Reservation>;
     saveAnswer?: Observable<Reservation>;
     checkInAnswer?: Observable<Reservation>;
@@ -224,10 +217,7 @@ describe('ReservationDetail', () => {
     linkAnswer?: Observable<boolean>;
     bathhouseAnswer?: Observable<BathhouseSelectedGeneralInformation>;
     packagesAnswer?: Observable<ComboboxItem[]>;
-  } = {}) => {
-    // Today among the days of BOOKING.
-    vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date(2026, 6, 15, 10, 0));
+  }) => {
     const reservation = vi.fn(() => answer);
     const paymentEntries = vi.fn(() => of([]));
     const saveReservation = vi.fn(() => saveAnswer);
@@ -302,6 +292,52 @@ describe('ReservationDetail', () => {
         { spotId: 's2', status: SpotAvailabilityStatus.Free, busyDays: [] as string[] },
       ]),
     );
+    return {
+      reservations: {
+        reservation,
+        paymentEntries,
+        saveReservation,
+        checkIn,
+        checkOut,
+        reportEntrance,
+        renewReservations,
+        deleteReservations,
+        repeatPlan,
+        releaseDays,
+        withdrawReleasedDays,
+        moveReservation,
+        splitReservation,
+        spotHistory,
+        createPaymentLink,
+        reservationPdf,
+        agreementPartnerCombobox: () => of([]),
+        discountCombobox: () => of([]),
+        discountCodeCombobox: () => of([{ id: 'd1', value: 'PROMO10' }]),
+      },
+      catalog: { bathhouseConfigurationGeneral },
+      priceLists: { packageCombobox, quote, selectedPackage },
+      notifications: { summaryTemplateCombobox },
+      map: { layout },
+      bookingMap: { availability },
+    };
+  };
+
+  const setup = async ({
+    id = ID_RESERVATION,
+    source,
+    origin,
+    denied = [],
+    ...answers
+  }: {
+    id?: string;
+    source?: string;
+    origin?: ReservationDetailOrigin;
+    denied?: Permission[];
+  } & Parameters<typeof apiMocks>[0] = {}) => {
+    // Today among the days of BOOKING.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 6, 15, 10, 0));
+    const mocks = apiMocks(answers);
     TestBed.configureTestingModule({
       providers: [
         provideTranslateService(),
@@ -314,33 +350,13 @@ describe('ReservationDetail', () => {
         { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
         {
           provide: ReservationsService,
-          useValue: {
-            reservation,
-            paymentEntries,
-            saveReservation,
-            checkIn,
-            checkOut,
-            reportEntrance,
-            renewReservations,
-            deleteReservations,
-            repeatPlan,
-            releaseDays,
-            withdrawReleasedDays,
-            moveReservation,
-            splitReservation,
-            spotHistory,
-            createPaymentLink,
-            reservationPdf,
-            agreementPartnerCombobox: () => of([]),
-            discountCombobox: () => of([]),
-            discountCodeCombobox: () => of([{ id: 'd1', value: 'PROMO10' }]),
-          },
+          useValue: mocks.reservations,
         },
-        { provide: CatalogService, useValue: { bathhouseConfigurationGeneral } },
-        { provide: PriceListService, useValue: { packageCombobox, quote, selectedPackage } },
-        { provide: NotificationService, useValue: { summaryTemplateCombobox } },
-        { provide: MapService, useValue: { layout } },
-        { provide: BookingMapService, useValue: { availability } },
+        { provide: CatalogService, useValue: mocks.catalog },
+        { provide: PriceListService, useValue: mocks.priceLists },
+        { provide: NotificationService, useValue: mocks.notifications },
+        { provide: MapService, useValue: mocks.map },
+        { provide: BookingMapService, useValue: mocks.bookingMap },
         { provide: AuthBehaviour, useValue: { user: signal({ propertyId: 'p1' }) } },
         {
           provide: PermissionBehaviour,
@@ -379,29 +395,12 @@ describe('ReservationDetail', () => {
       retry,
       saveButtons,
       chooseAction,
-      layout,
-      availability,
-      reservation,
-      paymentEntries,
-      saveReservation,
-      checkIn,
-      checkOut,
-      reportEntrance,
-      renewReservations,
-      deleteReservations,
-      repeatPlan,
-      releaseDays,
-      withdrawReleasedDays,
-      moveReservation,
-      splitReservation,
-      spotHistory,
-      createPaymentLink,
-      reservationPdf,
-      bathhouseConfigurationGeneral,
-      packageCombobox,
-      quote,
-      selectedPackage,
-      summaryTemplateCombobox,
+      ...mocks.reservations,
+      ...mocks.catalog,
+      ...mocks.priceLists,
+      ...mocks.notifications,
+      ...mocks.map,
+      ...mocks.bookingMap,
     };
   };
 
