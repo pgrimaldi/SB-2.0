@@ -175,7 +175,11 @@
       "nothing_to_pay": "Il ne reste rien à payer.",
       "payment_forbidden": "Vous n'avez pas l'autorisation d'enregistrer des paiements.",
       "payment_exceeds_balance": "Le montant dépasse le reste à payer : {balanceDue, number, currency}.",
-      "extra_not_found": "L'extra n'existe plus."
+      "extra_not_found": "L'extra n'existe plus.",
+      "attachment_type": "Le fichier doit être au format PDF, JPEG ou PNG.",
+      "attachment_too_large": "Le fichier ne peut pas être vide ni dépasser 2 Mo.",
+      "attachment_limit": "Une réservation peut avoir au maximum {max, number, integer} fichiers : pour en charger un autre, supprimez-en un.",
+      "attachment_not_found": "Le fichier n'existe plus."
     },
     "payment": {
       "property_required": "Votre compte n'est lié à aucun établissement : connectez-vous avec un compte de l'établissement.",
@@ -303,6 +307,11 @@
   "alert": {
     "close": "J'ai compris",
     "error_title": "L'opération a échoué"
+  },
+  "file_upload": {
+    "drop": "Glissez un fichier ici ou cliquez pour le choisir",
+    "cancel": "Annuler",
+    "confirm": "Charger"
   },
   "hub": {
     "header": {
@@ -1233,7 +1242,19 @@
         "entrance_at": "{{date}} à {{time}}",
         "no_entrances": "Aucune entrée",
         "all_entrances": "Voir tout →",
-        "attach_file": "Joindre un fichier",
+        "attachments": {
+          "title": "Gérer les pièces jointes",
+          "allowed": "PDF, JPEG ou PNG, 2 Mo maximum",
+          "none": "Aucune pièce jointe",
+          "download": "Télécharger le fichier",
+          "unavailable": "Fichier plus disponible",
+          "delete": {
+            "title": "Supprimer le fichier",
+            "text": "Le fichier “{{fileName}}” sera supprimé de la réservation. Cette opération est irréversible.",
+            "cancel": "Annuler",
+            "confirm": "Supprimer"
+          }
+        },
         "card": "Carte →",
         "leave": "Quitter",
         "back_to_map": "Retour à la carte",

@@ -62,6 +62,11 @@ Regole per HTML e SCSS: nomi delle classi, dimensione dei file, stili condivisi,
   direttiva `appRowOrStack` (`components/shared/layout/row-or-stack/`), che mette `data-stacked` alla riga quando non
   ci stanno; lo stile della riga disegna i due casi. Niente larghezze fisse per decidere: le traduzioni cambiano. I
   bottoni in fondo a `app-side-panel` lo fanno da soli sui telefoni.
+- Lo sfondo che compare al passaggio del mouse è **sempre** un po' più grande del testo, e dell'icona se c'è: almeno
+  0.25rem per lato, di solito 0.5rem ai lati, mai a filo. Per i bottoni senza bordo (`ButtonAppearance.Secondary`) mai
+  `--button-padding: 0`: si dà il margine interno e si riprende lo stesso spazio con un margine negativo, così il testo
+  resta allineato al resto (nel Dettaglio prenotazione il mixin `text-buttons` di `_reservation-box.scss`). Il cerchio
+  di `app-icon-button` (`--icon-button-size`) è più grande della sua icona.
 - Spaziature uniformi: sezioni dello stesso tipo (es. i set di card `home__information`, gli intermezzi
   `home__intermezzo` come il booster e `home__growth`) condividono le stesse regole di margine e padding, anche quando
   il riferimento è incoerente.

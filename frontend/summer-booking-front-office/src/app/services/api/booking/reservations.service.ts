@@ -15,6 +15,7 @@ import { RepeatPlanRequest } from '../../../entities/bookings/repeat-plan-reques
 import { RenewResult } from '../../../entities/bookings/renew-result';
 import { Reservation } from '../../../entities/bookings/reservation';
 import { ReservationAdjustment } from '../../../entities/bookings/reservation-adjustment';
+import { ReservationAttachment } from '../../../entities/bookings/reservation-attachment';
 import { ReservationDetailAdditional } from '../../../entities/bookings/reservation-detail-additional';
 import { ReservationDetailAmounts } from '../../../entities/bookings/reservation-detail-amounts';
 import { ReservationDetailCustomer } from '../../../entities/bookings/reservation-detail-customer';
@@ -315,6 +316,31 @@ export class ReservationsService {
   readonly deletePaymentEntry = (idEntry: string): Observable<void> =>
     this.httpClient.delete<void>(paymentEntryUrl(idEntry));
 
+  readonly attachments = (idReservation: string): Observable<ReservationAttachment[]> =>
+    this.httpClient
+      .get<ReservationAttachment[]>(this.attachmentsUrl(idReservation))
+      .pipe(
+        map((attachments) =>
+          attachments.map((attachment) => onlyFieldsOf(ReservationAttachment, attachment)),
+        ),
+      );
+
+  readonly uploadAttachment = (
+    idReservation: string,
+    file: File,
+  ): Observable<ReservationAttachment> => {
+    const form = new FormData();
+    form.append('file', file);
+    return this.httpClient
+      .post<ReservationAttachment>(this.attachmentsUrl(idReservation), form)
+      .pipe(map((attachment) => onlyFieldsOf(ReservationAttachment, attachment)));
+  };
+
+  readonly deleteAttachment = (idReservation: string, idAttachment: string): Observable<void> =>
+    this.httpClient.delete<void>(
+      `${this.attachmentsUrl(idReservation)}/${encodeURIComponent(idAttachment)}`,
+    );
+
   readonly deleteReservations = ({
     ids,
     refund,
@@ -370,6 +396,10 @@ export class ReservationsService {
 
   private extrasUrl(idReservation: string): string {
     return `${this.endpoint}/${encodeURIComponent(idReservation)}/extras`;
+  }
+
+  private attachmentsUrl(idReservation: string): string {
+    return `${this.endpoint}/${encodeURIComponent(idReservation)}/attachments`;
   }
 }
 

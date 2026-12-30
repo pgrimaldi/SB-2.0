@@ -11,6 +11,7 @@ import {
   renewReservationsMock,
 } from './booking/reservations.mock';
 import {
+  attachmentsMock,
   checkInMock,
   createPaymentLinkMock,
   splitReservationMock,
@@ -242,6 +243,7 @@ const RESERVATION_ENTRANCE_URL = /^\/booking\/reservations\/([^/]+)\/entrances$/
 const RESERVATION_MOVE_URL = /^\/booking\/reservations\/([^/]+)\/move$/;
 const RELEASED_DAYS_URL = /^\/booking\/reservations\/([^/]+)\/released-days(\/withdraw)?$/;
 const PAYMENT_ENTRIES_URL = /^\/payment\/reservations\/([^/]+)\/entries$/;
+const RESERVATION_ATTACHMENTS_URL = /^\/booking\/reservations\/([^/]+)\/attachments(?:\/([^/]+))?$/;
 const PAYMENT_ENTRY_URL = /^\/payment\/entries\/([^/]+)$/;
 const PAYMENT_LINKS_URL = /^\/payment\/reservations\/([^/]+)\/payment-links$/;
 const INVENTORY_ITEM_URL = /^\/catalog\/inventory-items\/([^/]+)$/;
@@ -767,6 +769,17 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
       request,
       decodeURIComponent(idReservation),
       idExtra === undefined ? null : decodeURIComponent(idExtra),
+    );
+  }
+  const attachmentReservation = request.url.startsWith(environment.apiBaseUrl)
+    ? RESERVATION_ATTACHMENTS_URL.exec(request.url.slice(environment.apiBaseUrl.length))
+    : null;
+  if (attachmentReservation) {
+    const [, idReservation, idAttachment] = attachmentReservation;
+    return attachmentsMock(
+      request,
+      decodeURIComponent(idReservation),
+      idAttachment === undefined ? null : decodeURIComponent(idAttachment),
     );
   }
   const splitReservation =

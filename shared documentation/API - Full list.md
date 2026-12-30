@@ -2372,6 +2372,108 @@ Nessun corpo: gli id della prenotazione e dell'extra vanno nell'indirizzo.
 
 Lo stesso corpo di GET `/api/booking/reservations/{id}`.
 
+### GET `/api/booking/reservations/{id}/attachments`
+
+**Payload JSON**
+
+Nessun corpo: l'id della prenotazione va nell'indirizzo.
+
+**Response JSON**
+
+```json
+[
+  {
+    "id": "string (UUID)",
+    "fileName": "string",
+    "contentType": "string (application/pdf, image/jpeg, image/png)",
+    "sizeBytes": "number (intero)",
+    "createdAt": "string (ISO 8601, UTC)",
+    "uploadedBy": "string (UUID) | null",
+    "url": "string (URL) | null",
+    "fileDeletedAt": "string (ISO 8601, UTC) | null"
+  }
+]
+```
+
+**Payload tabella**
+
+Nessun corpo: l'id della prenotazione va nell'indirizzo.
+
+**Response tabella**
+
+| Campo | Tipo |
+|---|---|
+| `[].id` | string (UUID) |
+| `[].fileName` | string |
+| `[].contentType` | string (application/pdf, image/jpeg, image/png) |
+| `[].sizeBytes` | number (intero) |
+| `[].createdAt` | string (ISO 8601, UTC) |
+| `[].uploadedBy` | string (UUID) \| null |
+| `[].url` | string (URL) \| null |
+| `[].fileDeletedAt` | string (ISO 8601, UTC) \| null |
+
+### POST `/api/booking/reservations/{id}/attachments`
+
+**Payload JSON**
+
+```json
+{
+  "file": "file (multipart/form-data)"
+}
+```
+
+**Response JSON**
+
+```json
+{
+  "id": "string (UUID)",
+  "fileName": "string",
+  "contentType": "string (application/pdf, image/jpeg, image/png)",
+  "sizeBytes": "number (intero)",
+  "createdAt": "string (ISO 8601, UTC)",
+  "uploadedBy": "string (UUID) | null",
+  "url": "string (URL) | null",
+  "fileDeletedAt": "string (ISO 8601, UTC) | null"
+}
+```
+
+**Payload tabella**
+
+| Campo | Tipo |
+|---|---|
+| `file` | file (multipart/form-data) |
+
+**Response tabella**
+
+| Campo | Tipo |
+|---|---|
+| `id` | string (UUID) |
+| `fileName` | string |
+| `contentType` | string (application/pdf, image/jpeg, image/png) |
+| `sizeBytes` | number (intero) |
+| `createdAt` | string (ISO 8601, UTC) |
+| `uploadedBy` | string (UUID) \| null |
+| `url` | string (URL) \| null |
+| `fileDeletedAt` | string (ISO 8601, UTC) \| null |
+
+### DELETE `/api/booking/reservations/{id}/attachments/{attachmentId}`
+
+**Payload JSON**
+
+Nessun corpo: gli id della prenotazione e del file vanno nell'indirizzo.
+
+**Response JSON**
+
+Nessun corpo (204).
+
+**Payload tabella**
+
+Nessun corpo: gli id della prenotazione e del file vanno nell'indirizzo.
+
+**Response tabella**
+
+Nessun corpo (204).
+
 ### POST `/api/booking/reservations/{id}/entrances`
 
 **Payload JSON**

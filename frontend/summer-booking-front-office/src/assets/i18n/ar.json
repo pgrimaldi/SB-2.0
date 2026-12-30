@@ -175,7 +175,11 @@
       "nothing_to_pay": "لا يوجد مبلغ متبقٍّ للدفع.",
       "payment_forbidden": "ليس لديك إذن لتسجيل المدفوعات.",
       "payment_exceeds_balance": "المبلغ يتجاوز المتبقي للدفع: {balanceDue, number, currency}.",
-      "extra_not_found": "لم يعد المبلغ الإضافي موجودًا."
+      "extra_not_found": "لم يعد المبلغ الإضافي موجودًا.",
+      "attachment_type": "يجب أن يكون الملف بصيغة PDF أو JPEG أو PNG.",
+      "attachment_too_large": "لا يمكن أن يكون الملف فارغًا أو أن يتجاوز حجمه 2 ميغابايت.",
+      "attachment_limit": "يمكن أن يحتوي الحجز على {max, number, integer} ملفات كحد أقصى: لتحميل ملف آخر احذف أحدها.",
+      "attachment_not_found": "لم يعد الملف موجودًا."
     },
     "payment": {
       "property_required": "حسابك غير مرتبط بأي منشأة: سجّل الدخول بحساب المنشأة.",
@@ -303,6 +307,11 @@
   "alert": {
     "close": "فهمت",
     "error_title": "تعذّر إتمام العملية"
+  },
+  "file_upload": {
+    "drop": "اسحب ملفًا إلى هنا أو انقر لاختياره",
+    "cancel": "إلغاء",
+    "confirm": "تحميل"
   },
   "hub": {
     "header": {
@@ -1233,7 +1242,19 @@
         "entrance_at": "{{date}} الساعة {{time}}",
         "no_entrances": "لا يوجد دخول",
         "all_entrances": "عرض الكل ←",
-        "attach_file": "إرفاق ملف",
+        "attachments": {
+          "title": "إدارة المرفقات",
+          "allowed": "PDF أو JPEG أو PNG، بحد أقصى 2 ميغابايت",
+          "none": "لا توجد مرفقات",
+          "download": "تنزيل الملف",
+          "unavailable": "الملف لم يعد متاحًا",
+          "delete": {
+            "title": "حذف الملف",
+            "text": "سيتم حذف الملف “{{fileName}}” من الحجز. لا يمكن التراجع عن هذه العملية.",
+            "cancel": "إلغاء",
+            "confirm": "حذف"
+          }
+        },
         "card": "البطاقة ←",
         "leave": "خروج دون حفظ",
         "back_to_map": "العودة إلى الخريطة",

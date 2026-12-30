@@ -175,7 +175,11 @@
       "nothing_to_pay": "Es ist nichts mehr zu zahlen.",
       "payment_forbidden": "Du hast keine Berechtigung, Zahlungen zu erfassen.",
       "payment_exceeds_balance": "Der Betrag übersteigt den noch zu zahlenden Betrag: {balanceDue, number, currency}.",
-      "extra_not_found": "Das Extra gibt es nicht mehr."
+      "extra_not_found": "Das Extra gibt es nicht mehr.",
+      "attachment_type": "Die Datei muss ein PDF, JPEG oder PNG sein.",
+      "attachment_too_large": "Die Datei darf nicht leer und höchstens 2 MB groß sein.",
+      "attachment_limit": "Eine Buchung kann höchstens {max, number, integer} Dateien haben: Lösche eine, um eine weitere hochzuladen.",
+      "attachment_not_found": "Die Datei gibt es nicht mehr."
     },
     "payment": {
       "property_required": "Dein Konto ist mit keinem Strandbad verbunden: Melde dich mit einem Konto des Strandbads an.",
@@ -303,6 +307,11 @@
   "alert": {
     "close": "Verstanden",
     "error_title": "Vorgang fehlgeschlagen"
+  },
+  "file_upload": {
+    "drop": "Datei hierher ziehen oder zum Auswählen klicken",
+    "cancel": "Abbrechen",
+    "confirm": "Hochladen"
   },
   "hub": {
     "header": {
@@ -1233,7 +1242,19 @@
         "entrance_at": "{{date}} um {{time}}",
         "no_entrances": "Keine Eintritte",
         "all_entrances": "Alle ansehen →",
-        "attach_file": "Datei anhängen",
+        "attachments": {
+          "title": "Anhänge verwalten",
+          "allowed": "PDF, JPEG oder PNG, höchstens 2 MB",
+          "none": "Keine Anhänge",
+          "download": "Datei herunterladen",
+          "unavailable": "Datei nicht mehr verfügbar",
+          "delete": {
+            "title": "Datei löschen",
+            "text": "Die Datei “{{fileName}}” wird aus der Buchung gelöscht. Das kann nicht rückgängig gemacht werden.",
+            "cancel": "Abbrechen",
+            "confirm": "Löschen"
+          }
+        },
         "card": "Karte →",
         "leave": "Verlassen",
         "back_to_map": "Zurück zur Karte",

@@ -28,7 +28,7 @@
 }
 
 .reservation__spot__choose {
-  --button-padding: 0;
+  @include box.text-buttons;
 
   margin-inline-start: auto;
 }
@@ -84,7 +84,8 @@
 }
 
 .reservation__spot__link {
-  --button-padding: 0;
+  @include box.text-buttons;
+
   --button-height: auto;
   --button-white-space: normal;
 
@@ -104,16 +105,15 @@
   overflow-wrap: anywhere;
 }
 
-// The three actions side by side, or all one under the other (`appRowOrStack`). The margin takes back the
-// padding of the buttons: their texts stay in line with the box.
+// The three actions side by side, or all one under the other (`appRowOrStack`).
 .reservation__spot__actions {
+  @include box.text-buttons;
+
   --button-icon-size: 0.75rem;
-  --button-padding: 0.5rem;
 
   display: flex;
   justify-content: space-between;
   gap: 0.5rem 0;
-  margin-inline: -0.5rem;
 
   & > * {
     flex: none;

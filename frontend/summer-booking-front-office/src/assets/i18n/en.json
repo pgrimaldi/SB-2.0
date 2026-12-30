@@ -175,7 +175,11 @@
       "nothing_to_pay": "There is nothing left to pay.",
       "payment_forbidden": "You do not have permission to record payments.",
       "payment_exceeds_balance": "The amount is more than what is left to pay: {balanceDue, number, currency}.",
-      "extra_not_found": "The extra is no longer there."
+      "extra_not_found": "The extra is no longer there.",
+      "attachment_type": "The file must be PDF, JPEG or PNG.",
+      "attachment_too_large": "The file cannot be empty or larger than 2 MB.",
+      "attachment_limit": "A booking can have at most {max, number, integer} files: to upload another one, delete one.",
+      "attachment_not_found": "The file is no longer there."
     },
     "payment": {
       "property_required": "Your account is not linked to a property: sign in with an account of the property.",
@@ -303,6 +307,11 @@
   "alert": {
     "close": "Got it",
     "error_title": "Operation failed"
+  },
+  "file_upload": {
+    "drop": "Drag a file here or click to choose it",
+    "cancel": "Cancel",
+    "confirm": "Upload"
   },
   "hub": {
     "header": {
@@ -1233,7 +1242,19 @@
         "entrance_at": "{{date}} at {{time}}",
         "no_entrances": "No entrances",
         "all_entrances": "See all →",
-        "attach_file": "Attach file",
+        "attachments": {
+          "title": "Manage attachments",
+          "allowed": "PDF, JPEG or PNG, up to 2 MB",
+          "none": "No attachments",
+          "download": "Download file",
+          "unavailable": "File no longer available",
+          "delete": {
+            "title": "Delete file",
+            "text": "The file “{{fileName}}” will be deleted from the booking. This cannot be undone.",
+            "cancel": "Cancel",
+            "confirm": "Delete"
+          }
+        },
         "card": "Card →",
         "leave": "Leave",
         "back_to_map": "Back to map",

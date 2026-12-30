@@ -1,0 +1,71 @@
+@use '../reservation-box' as box;
+
+:host {
+  display: block;
+}
+
+.reservation__attachments__list,
+.reservation__attachments__note {
+  width: 100%;
+  margin: 0;
+  color: var(--color__main__theme__two);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+// With many files it scrolls: the popup stays in the screen.
+.reservation__attachments__list {
+  max-height: min(20rem, 40vh);
+  overflow-y: auto;
+  padding: 0;
+  list-style: none;
+  text-align: start;
+}
+
+.reservation__attachments__file {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding-block: 0.125rem;
+  border-bottom: 0.0625rem solid var(--color__layout__border);
+}
+
+.reservation__attachments__name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+
+  small {
+    display: block;
+    color: var(--color__layout__muted__strong);
+    font-size: 0.75rem;
+    line-height: 1rem;
+  }
+}
+
+.reservation__attachments__action {
+  @include box.small-icon-button;
+
+  --icon-button-icon-size: 0.875rem;
+
+  flex: none;
+}
+
+.reservation__attachments__delete {
+  --icon-button-icon-size: 0.75rem;
+}
+
+// In the place of the download button.
+.reservation__attachments__spinner {
+  flex: none;
+  justify-content: center;
+  width: 1.75rem;
+}
+
+.reservation__attachments__error {
+  color: var(--color__layout__error);
+}
+
+.reservation__attachments__retry {
+  --button-padding: 1rem;
+}

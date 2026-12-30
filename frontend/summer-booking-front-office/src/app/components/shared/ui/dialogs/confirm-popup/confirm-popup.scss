@@ -11,8 +11,9 @@
   color: var(--color__layout__error);
 }
 
-// A text on more lines keeps its line breaks.
+// A text on more lines keeps its line breaks; a long word (e.g. the name of a file) goes on more lines.
 .confirm__popup__text {
+  overflow-wrap: anywhere;
   white-space: pre-line;
 }
 

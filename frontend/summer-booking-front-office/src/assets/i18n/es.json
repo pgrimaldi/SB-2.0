@@ -175,7 +175,11 @@
       "nothing_to_pay": "No queda nada por pagar.",
       "payment_forbidden": "No tienes permiso para registrar pagos.",
       "payment_exceeds_balance": "El importe supera lo que queda por pagar: {balanceDue, number, currency}.",
-      "extra_not_found": "El extra ya no existe."
+      "extra_not_found": "El extra ya no existe.",
+      "attachment_type": "El archivo debe ser PDF, JPEG o PNG.",
+      "attachment_too_large": "El archivo no puede estar vacío ni superar los 2 MB.",
+      "attachment_limit": "Una reserva puede tener como máximo {max, number, integer} archivos: para subir otro, elimina uno.",
+      "attachment_not_found": "El archivo ya no existe."
     },
     "payment": {
       "property_required": "Tu cuenta no está vinculada a ningún establecimiento: inicia sesión con una cuenta del establecimiento.",
@@ -303,6 +307,11 @@
   "alert": {
     "close": "Entendido",
     "error_title": "La operación ha fallado"
+  },
+  "file_upload": {
+    "drop": "Arrastra un archivo aquí o haz clic para elegirlo",
+    "cancel": "Cancelar",
+    "confirm": "Subir"
   },
   "hub": {
     "header": {
@@ -1233,7 +1242,19 @@
         "entrance_at": "{{date}} a las {{time}}",
         "no_entrances": "Ninguna entrada",
         "all_entrances": "Ver todas →",
-        "attach_file": "Adjuntar archivo",
+        "attachments": {
+          "title": "Gestionar adjuntos",
+          "allowed": "PDF, JPEG o PNG, máximo 2 MB",
+          "none": "Ningún adjunto",
+          "download": "Descargar archivo",
+          "unavailable": "Archivo ya no disponible",
+          "delete": {
+            "title": "Eliminar archivo",
+            "text": "El archivo “{{fileName}}” se eliminará de la reserva. Esta operación no se puede deshacer.",
+            "cancel": "Cancelar",
+            "confirm": "Eliminar"
+          }
+        },
         "card": "Tarjeta →",
         "leave": "Salir sin guardar",
         "back_to_map": "Volver al mapa",

@@ -100,6 +100,7 @@ e i wrapper delle librerie ammesse.
 - Non se ne aggiungono altre: se una grafica chiede un'altezza diversa si usa la taglia più vicina o si propone
   all'utente un modo diverso di gestire le dimensioni dei bottoni.
 - Spinner sul bottone durante una chiamata (`[isLoading]`): vedi `form-e-validazioni.md`.
+- Sfondo al passaggio del mouse: vedi `html-scss-e-layout.md`, «Mockup e misure».
 
 ## Titolo di pagina
 
@@ -130,6 +131,8 @@ e i wrapper delle librerie ammesse.
 - La pagina mostra la mappa solo a script caricato; se lo script non arriva o la chiave manca, mostra un messaggio al
   posto della mappa.
 - Scelta dei file: `app-file-drop-zone` (`uploads/file-drop-zone/`) usa il campo del browser `<input type="file">`,
-  senza librerie. Come si caricano i file: vedi `api-e-mock.md`.
+  senza librerie. Il popup per caricare un file, uguale in tutta l'app, è `app-file-upload-popup`
+  (`dialogs/file-upload-popup/`): il riquadro, il nome del file scelto, Annulla e Carica; quello che gli si scrive
+  dentro (es. la lista dei file già caricati) sta sopra il riquadro. Come si caricano i file: vedi `api-e-mock.md`.
 - Perché queste librerie sono ammesse e con quali pacchetti: vedi `architettura.md`. Bandiere (`flag-icons`): vedi
   `asset-e-icone.md`.

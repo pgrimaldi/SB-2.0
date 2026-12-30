@@ -6,6 +6,7 @@ import { BookingListExportRequest } from '../../../entities/bookings/booking-lis
 import { ReleasedDay } from '../../../entities/bookings/released-day';
 import { RepeatBlock } from '../../../entities/bookings/repeat-block';
 import { Reservation } from '../../../entities/bookings/reservation';
+import { ReservationAttachment } from '../../../entities/bookings/reservation-attachment';
 import { ReservationDetailLine } from '../../../entities/bookings/reservation-detail-line';
 import { SaveReservationRequest } from '../../../entities/bookings/save-reservation-request';
 import { SplitReservationRequest } from '../../../entities/bookings/split-reservation-request';
@@ -271,6 +272,31 @@ describe('ReservationsService', () => {
     controller.verify();
 
     expect(answers).toEqual([{ ...new LedgerEntry(), id: 'e2' }, null]);
+  });
+
+  it('should read, upload and delete the files of a booking, keeping only what the page uses', () => {
+    const { reservations, controller } = setup();
+    const answers: unknown[] = [];
+    const attachment: ReservationAttachment = {
+      id: 'a1',
+      fileName: 'modulo.pdf',
+      url: 'https://files.example.test/modulo.pdf',
+    };
+    const sent = { ...attachment, sizeBytes: 3, uploadedBy: 'u1' };
+    const file = new File(['pdf'], 'modulo.pdf', { type: 'application/pdf' });
+    reservations.attachments('r1').subscribe((answer) => answers.push(answer));
+    reservations.uploadAttachment('r1', file).subscribe((answer) => answers.push(answer));
+    reservations.deleteAttachment('r1', 'a1').subscribe((answer) => answers.push(answer));
+
+    const url = `${environment.apiBaseUrl}/booking/reservations/r1/attachments`;
+    controller.expectOne({ method: HttpMethod.Get, url }).flush([sent]);
+    const uploaded = controller.expectOne({ method: HttpMethod.Post, url });
+    expect((uploaded.request.body as FormData).get('file')).toEqual(file);
+    uploaded.flush(sent);
+    controller.expectOne({ method: HttpMethod.Delete, url: `${url}/a1` }).flush(null);
+    controller.verify();
+
+    expect(answers).toEqual([[attachment], attachment, null]);
   });
 
   it('should add, change and remove an extra with its day, giving back the booking with the day of its extras at UTC midnight', () => {

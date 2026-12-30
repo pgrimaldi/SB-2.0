@@ -11,6 +11,12 @@ import { ReleasedDay } from '../../../entities/bookings/released-day';
 import { RepeatBlock } from '../../../entities/bookings/repeat-block';
 import { RepeatPlanRequest } from '../../../entities/bookings/repeat-plan-request';
 import { Reservation } from '../../../entities/bookings/reservation';
+import { ReservationAttachment } from '../../../entities/bookings/reservation-attachment';
+import {
+  MAX_RESERVATION_ATTACHMENTS,
+  MAX_RESERVATION_ATTACHMENT_MEGABYTES,
+  RESERVATION_ATTACHMENT_TYPES,
+} from '../../../entities/bookings/reservation-attachment-limits';
 import { ReservationAdjustment } from '../../../entities/bookings/reservation-adjustment';
 import { ReservationCustomerInput } from '../../../entities/bookings/reservation-customer-input';
 import { ReservationDetailCustomer } from '../../../entities/bookings/reservation-detail-customer';
@@ -57,7 +63,9 @@ import { ReservationServiceKind } from '../../../entities/enums/reservation-serv
 import { ReservationStatus } from '../../../entities/enums/reservation-status';
 import { ResaleOfferState } from '../../../entities/enums/resale-offer-state';
 import { ServiceLimitRule } from '../../../entities/enums/service-limit-rule';
+import { UploadContentType } from '../../../entities/enums/upload-content-type';
 import { ApiErrorCode } from '../../../entities/errors/api-error-codes';
+import { MEGABYTE } from '../../../entities/shared/image-upload-types';
 import { Language } from '../../../entities/shared/language';
 import { ApiSpotConflict, MAX_SPOT_CONFLICTS } from '../../../entities/errors/api-problem';
 import {
@@ -148,6 +156,7 @@ const MAX_ENTRANCES = 3;
 const CODE_LENGTH = 8;
 const CODE_CHARACTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const STAFF_NAME = 'Giulia Ferri';
+const WITH_ATTACHMENTS = '0b6f1c2e-3a4d-4e5f-8a9b-1c2d3e4f5a21';
 const CONSENTS = [MarketingConsent.Granted, MarketingConsent.Unknown, MarketingConsent.Withdrawn];
 /** How the bookings paid in full were paid, in turn: one every three bookings is paid. */
 const PAID_MODES = [
@@ -1843,6 +1852,79 @@ export const extraMock = (
   changedEntries.set(idReservation, entries);
   savedReservations.set(idReservation, answer);
   return of(new HttpResponse({ status: 200, url: request.url, body: answer })).pipe(delay(400));
+};
+
+/** The files of the bookings opened; at first only one booking has some. */
+const attachments = new Map<string, readonly ReservationAttachment[]>();
+
+function attachmentsOf(idReservation: string): readonly ReservationAttachment[] {
+  const files =
+    attachments.get(idReservation) ??
+    (idReservation === WITH_ATTACHMENTS
+      ? [
+          { id: crypto.randomUUID(), fileName: 'Ricevuta bonifico 2025.pdf', url: null },
+          {
+            id: crypto.randomUUID(),
+            fileName: 'Modulo firmato.pdf',
+            url: URL.createObjectURL(
+              new Blob([pdfOf(['Modulo firmato (dati finti)'])], { type: UploadContentType.Pdf }),
+            ),
+          },
+        ]
+      : []);
+  attachments.set(idReservation, files);
+  return files;
+}
+
+/**
+ * `GET` and `POST /api/booking/reservations/{id}/attachments` (multipart, field `file`) and `DELETE
+ * …/attachments/{attachmentId}`, also for a booking cancelled or in the trash. 422
+ * `booking.attachment_type`, `booking.attachment_too_large` and `booking.attachment_limit`; 404
+ * `booking.reservation_not_found` and `booking.attachment_not_found`; 401 without a valid access token.
+ */
+export const attachmentsMock = (
+  request: HttpRequest<unknown>,
+  idReservation: string,
+  idAttachment: string | null,
+): Observable<HttpEvent<unknown>> => {
+  if (!isAuthorized(request)) {
+    return unauthorized(request);
+  }
+  if (!UUID.test(idReservation) || !rowOf(idReservation)) {
+    return problem(request, 404, ApiErrorCode.BookingReservationNotFound);
+  }
+  const files = attachmentsOf(idReservation);
+  if (request.method === HttpMethod.Get) {
+    return of(new HttpResponse({ status: 200, url: request.url, body: files })).pipe(delay(400));
+  }
+  if (request.method === HttpMethod.Delete) {
+    const left = files.filter(({ id }) => id !== idAttachment);
+    if (left.length === files.length) {
+      return problem(request, 404, ApiErrorCode.BookingAttachmentNotFound);
+    }
+    attachments.set(idReservation, left);
+    return of(new HttpResponse({ status: 204, url: request.url })).pipe(delay(400));
+  }
+  const file = request.body instanceof FormData ? request.body.get('file') : null;
+  const maxBytes = MAX_RESERVATION_ATTACHMENT_MEGABYTES * MEGABYTE;
+  if (!(file instanceof File) || file.size === 0 || file.size > maxBytes) {
+    return problem(request, 422, ApiErrorCode.BookingAttachmentTooLarge, { args: { maxBytes } });
+  }
+  if (!RESERVATION_ATTACHMENT_TYPES.includes(file.type)) {
+    return problem(request, 422, ApiErrorCode.BookingAttachmentType);
+  }
+  if (files.length >= MAX_RESERVATION_ATTACHMENTS) {
+    return problem(request, 422, ApiErrorCode.BookingAttachmentLimit, {
+      args: { max: MAX_RESERVATION_ATTACHMENTS },
+    });
+  }
+  const added: ReservationAttachment = {
+    id: crypto.randomUUID(),
+    fileName: file.name,
+    url: URL.createObjectURL(file),
+  };
+  attachments.set(idReservation, [...files, added]);
+  return of(new HttpResponse({ status: 200, url: request.url, body: added })).pipe(delay(800));
 };
 
 /**

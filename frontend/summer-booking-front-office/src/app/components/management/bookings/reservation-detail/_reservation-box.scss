@@ -22,6 +22,15 @@
   gap: 0.75rem;
 }
 
+// Buttons without a border: under the mouse the highlight goes a little past the icon and the text,
+// which stay in line with the rest of the box.
+@mixin text-buttons {
+  --button-min-width: 0;
+  --button-padding: 0.5rem;
+
+  margin-inline: -0.5rem;
+}
+
 // A small icon button without a background (edit, delete).
 @mixin small-icon-button {
   --icon-button-background: transparent;

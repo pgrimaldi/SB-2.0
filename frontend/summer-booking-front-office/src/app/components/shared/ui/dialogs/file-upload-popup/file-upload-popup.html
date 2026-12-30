@@ -1,0 +1,42 @@
+<ng-template #content>
+  <div class="file__upload__popup">
+    <h2 class="file__upload__popup__title">{{ title() }}</h2>
+    <ng-content />
+    <app-file-drop-zone
+      class="file__upload__popup__box"
+      [accept]="accept()"
+      [text]="texts()?.drop"
+      [matIcon]="matBoxIcon()"
+      [pathIcon]="pathBoxIcon()"
+      [disabled]="disabled() || isLoading()"
+      (filesSelected)="choose($event)"
+    />
+    @if (note()) {
+      <p class="file__upload__popup__note">{{ note() }}</p>
+    }
+    @if (fileName(); as fileName) {
+      <p class="file__upload__popup__file">
+        <bdi>{{ fileName }}</bdi>
+      </p>
+    }
+    @if (error(); as error) {
+      <p class="file__upload__popup__error">{{ error }}</p>
+    }
+    <div class="file__upload__popup__actions">
+      <app-button
+        [appearance]="ButtonAppearance.Light"
+        [disabled]="isLoading()"
+        (clicked)="requestClose()"
+      >
+        {{ texts()?.cancel }}
+      </app-button>
+      <app-button
+        [disabled]="disabled() || !fileName()"
+        [isLoading]="isLoading()"
+        (clicked)="confirmed.emit()"
+      >
+        {{ texts()?.confirm }}
+      </app-button>
+    </div>
+  </div>
+</ng-template>

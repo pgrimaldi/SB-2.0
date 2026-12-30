@@ -21,10 +21,13 @@
 }
 
 .reservation__detail__links {
-  --button-padding: 0;
+  @include box.text-buttons;
+
+  --button-icon-size: 1rem;
 
   flex-wrap: wrap;
   justify-content: space-between;
+  gap: 0.75rem 0.5rem;
 }
 
 // One row, the two boxes and "Cosa vuoi fare?" in the middle. When it does not fit (`appRowOrStack`)

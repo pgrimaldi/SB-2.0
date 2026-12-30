@@ -218,6 +218,9 @@ Regole per le chiamate al backend: servizi e mock, ambienti, contratti, date e h
   `FileDownloadBehaviour.openTab` la apre vuota al clic, prima della chiamata, perché i browser aprono schede solo al
   clic; quando il file arriva `show` ce lo porta (`blob:` revocato dopo un minuto). Se la chiamata fallisce la scheda si
   chiude; se il browser non l'ha aperta il file si salva con `save`.
+- Un file che sta a un link di un altro dominio (es. gli allegati di una prenotazione) si scarica con
+  `FileDownloadBehaviour.saveLink`. Il browser lo salva solo se la risposta del link ha
+  `Content-Disposition: attachment`, da chiedere al backend; senza, lo apre in una nuova scheda.
 
 ## Combobox
 
@@ -262,6 +265,10 @@ Regole per le chiamate al backend: servizi e mock, ambienti, contratti, date e h
   `entities/shared/pdf-upload-types.ts`, con i tipi MIME dell'enum `UploadContentType`
   (`entities/enums/upload-content-type.ts`). Il peso massimo dei PDF sta nell'entità della pagina (es.
   `MAX_BATHHOUSE_PDF_MEGABYTES`). Gli stessi elenchi danno l'`accept` del campo che sceglie il file.
+- Un file che si carica da un bottone, senza un'area sempre visibile nella pagina (es. "Gestisci allegati" del
+  Dettaglio prenotazione), usa `app-file-upload-popup` con i testi comuni `file_upload`: il file parte con "Carica". I
+  file già caricati stanno nello stesso popup, sopra il riquadro, ognuno con scarica ed elimina. Chi lo usa controlla il
+  file scelto, mostra l'errore e chiede prima di perderlo.
 - Un form con un solo allegato manda invece il file insieme agli altri dati, con il suo Salva. Se il file ha una sua API
   che vuole l'id dell'elemento (es. l'immagine di un servizio), parte dopo i dati: la creazione risponde con il solo id
   (stringa JSON). Se il file fallisce i dati restano salvati: il form si chiude e un avviso dice perché.

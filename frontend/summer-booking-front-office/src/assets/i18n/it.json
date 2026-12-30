@@ -175,7 +175,11 @@
       "nothing_to_pay": "Non resta niente da pagare.",
       "payment_forbidden": "Non hai il permesso di registrare i pagamenti.",
       "payment_exceeds_balance": "L'importo supera quanto resta da pagare: {balanceDue, number, currency}.",
-      "extra_not_found": "L'extra non c'è più."
+      "extra_not_found": "L'extra non c'è più.",
+      "attachment_type": "Il file deve essere PDF, JPEG o PNG.",
+      "attachment_too_large": "Il file non può essere vuoto né superare i 2 MB.",
+      "attachment_limit": "I file di una prenotazione sono al massimo {max, number, integer}: per caricarne un altro eliminane uno.",
+      "attachment_not_found": "Il file non c'è più."
     },
     "payment": {
       "property_required": "Il tuo account non è collegato a uno stabilimento: accedi con un account dello stabilimento.",
@@ -303,6 +307,11 @@
   "alert": {
     "close": "Ho capito",
     "error_title": "Operazione non riuscita"
+  },
+  "file_upload": {
+    "drop": "Trascina un file qui o clicca per sceglierlo",
+    "cancel": "Annulla",
+    "confirm": "Carica"
   },
   "hub": {
     "header": {
@@ -1233,7 +1242,19 @@
         "entrance_at": "{{date}} alle {{time}}",
         "no_entrances": "Nessun ingresso",
         "all_entrances": "Vedi tutti →",
-        "attach_file": "Allega file",
+        "attachments": {
+          "title": "Gestisci allegati",
+          "allowed": "PDF, JPEG o PNG, massimo 2 MB",
+          "none": "Nessun allegato",
+          "download": "Scarica file",
+          "unavailable": "File non più disponibile",
+          "delete": {
+            "title": "Elimina file",
+            "text": "Il file “{{fileName}}” verrà eliminato dalla prenotazione. L'operazione non si può annullare.",
+            "cancel": "Annulla",
+            "confirm": "Elimina"
+          }
+        },
         "card": "Tessera →",
         "leave": "Esci senza salvare",
         "back_to_map": "Torna alla mappa",

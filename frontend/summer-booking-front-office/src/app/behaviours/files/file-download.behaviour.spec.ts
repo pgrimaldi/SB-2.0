@@ -68,4 +68,17 @@ describe('FileDownloadBehaviour', () => {
     vi.runAllTimers();
     expect(revokeObjectURL).toHaveBeenCalledWith('blob:list');
   });
+
+  it('should save the file of a link with its name, never leaving the app', () => {
+    const clicked: string[] = [];
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      clicked.push(this.href, this.download, this.target, this.rel);
+    });
+    const url = 'https://files.example.test/modulo.pdf';
+    TestBed.inject(FileDownloadBehaviour).saveLink(url, 'modulo.pdf');
+
+    expect(clicked).toEqual([url, 'modulo.pdf', '_blank', 'noopener noreferrer']);
+  });
 });

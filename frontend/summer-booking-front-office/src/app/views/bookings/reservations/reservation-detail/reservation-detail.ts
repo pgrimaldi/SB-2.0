@@ -54,6 +54,7 @@ import {
 import { ValidationTextBehaviour } from '../../../../behaviours/validation/validation-text.behaviour';
 import { ReservationAddSpotPopup } from '../../../../components/management/bookings/reservation-detail/reservation-add-spot-popup/reservation-add-spot-popup';
 import { ReservationActions } from '../../../../components/management/bookings/reservation-detail/reservation-actions/reservation-actions';
+import { ReservationAttachments } from '../../../../components/management/bookings/reservation-detail/reservation-attachments/reservation-attachments';
 import { ReservationCustomerBox } from '../../../../components/management/bookings/reservation-detail/reservation-customer-box/reservation-customer-box';
 import {
   busySpotsOf,
@@ -186,6 +187,7 @@ function sourceOf(state: unknown): string | null {
     PageSpinner,
     ReadonlyCheckbox,
     ReservationActions,
+    ReservationAttachments,
     ReservationAddSpotPopup,
     ReservationCustomerBox,
     ReservationLastEntrance,
@@ -226,7 +228,6 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
   protected readonly closeIcon = ['/assets/images/GeneralIcon_Close.svg'] as const;
   protected readonly addIcon = ['/assets/images/GeneralIcon_AddBlue.svg'] as const;
   protected readonly spotsIcon = ['/assets/images/Beachmap_Package.svg'] as const;
-  protected readonly attachIcon = ['/assets/images/UserManagement_ActionAttachment.svg'] as const;
 
   private readonly origin = originOf(this.location.getState());
   protected readonly backUrl = BACK_URLS[this.origin];

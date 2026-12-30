@@ -1,0 +1,98 @@
+@let key = 'management.bookings.reservation_detail.attachments';
+<app-button
+  [appearance]="ButtonAppearance.Secondary"
+  [size]="ButtonSize.Small"
+  [pathIcon]="attachIcon"
+  [disabled]="!canManage()"
+  (clicked)="manage()"
+>
+  {{ key + '.title' | translate }}
+</app-button>
+
+<app-file-upload-popup
+  [title]="key + '.title' | translate"
+  [note]="key + '.allowed' | translate"
+  [texts]="'file_upload' | translate"
+  [accept]="acceptedTypes"
+  [pathIcon]="uploadIcons"
+  [fileName]="file()?.name"
+  [disabled]="!canUpload()"
+  [isLoading]="isUploading()"
+  [error]="uploadErrorMessage()"
+  [(open)]="isOpen"
+  (fileSelected)="chooseFile($event)"
+  (closeRequest)="leave()"
+  (confirmed)="upload()"
+>
+  @if (readErrorMessage(); as error) {
+    <p class="reservation__attachments__note reservation__attachments__error">{{ error }}</p>
+    <app-button
+      class="reservation__attachments__retry"
+      [size]="ButtonSize.Small"
+      (clicked)="readFiles()"
+    >
+      {{ 'table.load_error.retry' | translate }}
+    </app-button>
+  } @else if (attachments(); as attachments) {
+    @if (attachments.length) {
+      <ul #list class="reservation__attachments__list">
+        @for (attachment of attachments; track attachment.id) {
+          <li class="reservation__attachments__file">
+            <span class="reservation__attachments__name">
+              <bdi>{{ attachment.fileName }}</bdi>
+              @if (!attachment.url) {
+                <small>{{ key + '.unavailable' | translate }}</small>
+              }
+            </span>
+            @if (idDownloading() === attachment.id) {
+              <app-spinner class="reservation__attachments__spinner" />
+            } @else if (attachment.url) {
+              <app-icon-button
+                class="reservation__attachments__action reservation__attachments__download"
+                [pathIcon]="downloadIcon"
+                [disabled]="isBusy()"
+                [label]="key + '.download' | translate"
+                (click)="download(attachment)"
+              />
+            }
+            <app-icon-button
+              class="reservation__attachments__action reservation__attachments__delete"
+              [pathIcon]="deleteIcon"
+              [disabled]="!canChange()"
+              [label]="key + '.delete.title' | translate"
+              (click)="askDelete(attachment)"
+            />
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="reservation__attachments__note">{{ key + '.none' | translate }}</p>
+    }
+    @if (isFull()) {
+      <p class="reservation__attachments__note">
+        {{ 'error.booking.attachment_limit' | translate: limitArgs }}
+      </p>
+    }
+  } @else {
+    <app-spinner />
+  }
+</app-file-upload-popup>
+<app-confirm-popup
+  [title]="key + '.delete.title' | translate"
+  [text]="key + '.delete.text' | translate: { fileName: attachmentToDelete()?.fileName }"
+  [texts]="key + '.delete' | translate"
+  [danger]="true"
+  [pathIcon]="closeIcon"
+  [isLoading]="isActing()"
+  [error]="deleteErrorMessage()"
+  [open]="attachmentToDelete() !== null"
+  (openChange)="attachmentToDelete.set(null)"
+  (confirmed)="delete()"
+/>
+<app-alert-popup
+  [title]="'alert.error_title' | translate"
+  [text]="downloadErrorMessage() ?? ''"
+  [texts]="'alert' | translate"
+  [pathIcon]="closeIcon"
+  [(open)]="isDownloadErrorShown"
+/>

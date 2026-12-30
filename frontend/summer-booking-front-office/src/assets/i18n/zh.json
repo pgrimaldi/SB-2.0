@@ -175,7 +175,11 @@
       "nothing_to_pay": "没有待付金额。",
       "payment_forbidden": "您没有登记付款的权限。",
       "payment_exceeds_balance": "金额超过待付金额：{balanceDue, number, currency}。",
-      "extra_not_found": "该额外费用已不存在。"
+      "extra_not_found": "该额外费用已不存在。",
+      "attachment_type": "文件必须是 PDF、JPEG 或 PNG。",
+      "attachment_too_large": "文件不能为空，且不能超过 2 MB。",
+      "attachment_limit": "每个预订最多可有 {max, number, integer} 个文件：如需上传新文件，请先删除一个。",
+      "attachment_not_found": "该文件已不存在。"
     },
     "payment": {
       "property_required": "您的账户未关联任何浴场：请使用浴场的账户登录。",
@@ -303,6 +307,11 @@
   "alert": {
     "close": "知道了",
     "error_title": "操作失败"
+  },
+  "file_upload": {
+    "drop": "将文件拖到此处或点击选择",
+    "cancel": "取消",
+    "confirm": "上传"
   },
   "hub": {
     "header": {
@@ -1233,7 +1242,19 @@
         "entrance_at": "{{date}} {{time}}",
         "no_entrances": "无入场",
         "all_entrances": "查看全部 →",
-        "attach_file": "附加文件",
+        "attachments": {
+          "title": "管理附件",
+          "allowed": "PDF、JPEG 或 PNG，最大 2 MB",
+          "none": "暂无附件",
+          "download": "下载文件",
+          "unavailable": "文件已不可用",
+          "delete": {
+            "title": "删除文件",
+            "text": "文件“{{fileName}}”将从预订中删除，此操作无法撤销。",
+            "cancel": "取消",
+            "confirm": "删除"
+          }
+        },
         "card": "会员卡 →",
         "leave": "不保存退出",
         "back_to_map": "返回地图",

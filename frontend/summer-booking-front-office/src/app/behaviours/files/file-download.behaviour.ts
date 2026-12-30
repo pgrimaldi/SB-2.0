@@ -49,6 +49,19 @@ export class FileDownloadBehaviour {
     tab.location.href = url;
     setTimeout(() => URL.revokeObjectURL(url), SHOWN_FILE_LIFETIME);
   }
+
+  /**
+   * Saves the file of a link (see `fileLinkOf`). On another site the browser follows only what its
+   * answer says: without `Content-Disposition: attachment` it shows the file, in a tab of its own.
+   */
+  saveLink(url: string, fileName: string): void {
+    const link = this.document.createElement('a');
+    link.href = url;
+    link.download = fileName;
+    link.target = NEW_TAB;
+    link.rel = 'noopener noreferrer';
+    link.click();
+  }
 }
 
 /** The server's name is not trusted: only its last part, without unsafe characters, is kept. */

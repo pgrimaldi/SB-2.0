@@ -19,5 +19,5 @@
 }
 
 .reservation__last__entrance__all {
-  --button-padding: 0;
+  @include box.text-buttons;
 }

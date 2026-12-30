@@ -3628,6 +3628,109 @@ Stato: 200 OK: lo stesso corpo di GET `/api/booking/reservations/{id}`, senza l'
 nuova `version`. Errori (nel popup): 403 `auth.forbidden`, 404 `booking.reservation_not_found`, 404
 `booking.extra_not_found` e 409 `booking.reservation_cancelled`, dopo i quali la pagina rilegge la prenotazione.
 
+### GET `/api/booking/reservations/{id}/attachments`
+
+Dettaglio prenotazione: i file del popup "Gestisci allegati" (`ReservationsService.attachments`), letti quando si apre e
+di nuovo quando se ne scarica uno, perché il link dura 15 minuti. Permesso `bookings.read`.
+
+#### Payload
+
+Nessun corpo: l'id della prenotazione va nell'indirizzo.
+
+```text
+/api/booking/reservations/0b6f1c2e-3a4d-4e5f-8a9b-1c2d3e4f5a21/attachments
+```
+
+#### Response
+
+Stato: 200 OK, dal più vecchio; array vuoto senza file. Il frontend tiene solo `id`, `fileName` e `url`. Dal 1° gennaio
+il backend cancella i file degli anni passati: `url` è `null` e `fileDeletedAt` dice quando.
+
+```json
+[
+  {
+    "id": "5e1a7c30-2b4d-4c6e-8f9a-000000001101",
+    "fileName": "Ricevuta bonifico 2026.pdf",
+    "contentType": "application/pdf",
+    "sizeBytes": 184320,
+    "createdAt": "2026-08-03T09:20:00Z",
+    "uploadedBy": "5e1a7c30-2b4d-4c6e-8f9a-000000000901",
+    "url": null,
+    "fileDeletedAt": "2027-01-01T03:00:00Z"
+  },
+  {
+    "id": "5e1a7c30-2b4d-4c6e-8f9a-000000001102",
+    "fileName": "Modulo firmato.pdf",
+    "contentType": "application/pdf",
+    "sizeBytes": 96256,
+    "createdAt": "2027-07-14T11:10:00Z",
+    "uploadedBy": "5e1a7c30-2b4d-4c6e-8f9a-000000000901",
+    "url": "https://files.example.com/allegati/modulo-firmato.pdf?X-Amz-Expires=900",
+    "fileDeletedAt": null
+  }
+]
+```
+
+Errori: 403 `auth.forbidden` e 404 `booking.reservation_not_found`. Al posto della lista compaiono il messaggio e
+Riprova; quando si scarica un file, il messaggio è in un altro popup.
+
+### POST `/api/booking/reservations/{id}/attachments`
+
+Dettaglio prenotazione: Carica del popup "Gestisci allegati" (`ReservationsService.uploadAttachment`), un file per
+chiamata. Permesso `bookings.write`. Vale anche per una prenotazione cancellata o nel cestino e non cambia la sua
+`version`.
+
+#### Payload
+
+`multipart/form-data` con il solo campo `file`: PDF, JPEG o PNG, non vuoto, al massimo 2 MB. L'id della prenotazione va
+nell'indirizzo.
+
+```json
+{
+  "file": "Modulo firmato.pdf (application/pdf, 0,1 MB)"
+}
+```
+
+#### Response
+
+Stato: 200 OK: il file allegato, come una voce della GET.
+
+```json
+{
+  "id": "5e1a7c30-2b4d-4c6e-8f9a-000000001102",
+  "fileName": "Modulo firmato.pdf",
+  "contentType": "application/pdf",
+  "sizeBytes": 96256,
+  "createdAt": "2027-07-14T11:10:00Z",
+  "uploadedBy": "5e1a7c30-2b4d-4c6e-8f9a-000000000901",
+  "url": "https://files.example.com/allegati/modulo-firmato.pdf?X-Amz-Expires=900",
+  "fileDeletedAt": null
+}
+```
+
+Errori (nel popup): 422 `booking.attachment_type`, 422 `booking.attachment_too_large` (`args.maxBytes`, anche per un
+file vuoto), 422 `booking.attachment_limit` (`args.max`, già 10 file: la lista si rilegge), 403 `auth.forbidden` e 404
+`booking.reservation_not_found`, dopo il quale la pagina rilegge la prenotazione. Tipo e peso li controlla prima il
+frontend, con gli stessi codici.
+
+### DELETE `/api/booking/reservations/{id}/attachments/{attachmentId}`
+
+Dettaglio prenotazione: la X di un file, dopo la conferma (`ReservationsService.deleteAttachment`). Permesso
+`bookings.write`. Vale anche per un file di cui resta solo il nome.
+
+#### Payload
+
+Nessun corpo: gli id vanno nell'indirizzo.
+
+```text
+/api/booking/reservations/0b6f1c2e-3a4d-4e5f-8a9b-1c2d3e4f5a21/attachments/5e1a7c30-2b4d-4c6e-8f9a-000000001102
+```
+
+#### Response
+
+Stato: 204 No Content, senza corpo. Errori (nel popup): 403 `auth.forbidden`, 404 `booking.attachment_not_found` (la
+lista si rilegge) e 404 `booking.reservation_not_found`, dopo il quale la pagina rilegge la prenotazione.
+
 ### POST `/api/booking/reservations/{id}/entrances`
 
 Mappa: "Segnala ingresso" del pannello della prenotazione, per la postazione cliccata. Dettaglio prenotazione: voce

@@ -35,6 +35,7 @@ prenotazione con `GET /api/booking/reservations/{id}` e la salva con `PUT /api/b
 | 25 | POST | `/api/catalog/services/reservation-hourly-service-list` | Nuova: i servizi orari da aggiungere a una prenotazione, con immagine, descrizione e, per un giorno, gli orari e le durate con il loro prezzo |
 | 26 | POST | `/api/booking/reservations/{id}/split` | Le prenotazioni divise fanno insieme il totale di prima anche quando gli extra superano la quota della prima postazione: oggi fanno di più |
 | 27 | PUT | `/api/payment/entries/{id}` | La modifica di un pagamento chiede la conferma quando supera quanto resta da pagare, come la registrazione: campo nuovo `confirmOverBalance` |
+| 28 | GET, POST | `/api/booking/reservations/{id}/attachments` | Il link `url` di un allegato fa scaricare il file con il suo nome, invece di aprirlo nel browser |
 
 ## Scelte che l'agente chiede allo sviluppatore
 
@@ -1643,12 +1644,43 @@ La risposta è 409, con questi `code` e `args`:
 
 La stessa richiesta con `confirmOverBalance` `true` salva: la prenotazione ha `paid` 500 e `balanceDue` -115.
 
+## 28. GET e POST `/api/booking/reservations/{id}/attachments`: il link fa scaricare il file
+
+### Cosa succede oggi
+
+`url` è un link firmato di S3 senza altre indicazioni
+(`BuildingBlocks.Infrastructure/Storage/ObjectStorage.cs:75-81`), e il file è salvato con il solo `ContentType` (righe
+64-70). Il browser quindi apre PDF e immagini in una scheda invece di scaricarli. Dal frontend non si può cambiare: il
+file sta su un altro dominio, dove il browser ignora l'attributo `download` del link.
+
+### Cosa ci serve
+
+- Aprendo `url`, la risposta di S3 ha l'intestazione `Content-Disposition: attachment` con il nome del file
+  (`fileName`), anche quando ha spazi o accenti: `filename*=UTF-8''…` con il nome codificato, più un `filename`
+  semplice.
+- Vale anche per i file già caricati. S3 lo permette nel link firmato, con il parametro `response-content-disposition`,
+  senza toccare i file.
+- Un nome con virgolette, a capo o altri caratteri speciali non deve poter cambiare l'intestazione.
+- I campi, la durata del link, i permessi e gli errori restano come oggi. Anche i link degli altri file che usano lo
+  stesso `GetDownloadUrl`, come quelli dei contratti (`ContractService.cs:93`), restano come oggi.
+
+### Esempio
+
+Il link di un allegato con `fileName` "Modulo firmato.pdf" risponde con:
+
+```text
+Content-Type: application/pdf
+Content-Disposition: attachment; filename="Modulo firmato.pdf"; filename*=UTF-8''Modulo%20firmato.pdf
+```
+
 ## API esistenti usate così come sono
 
 - `GET /api/payment/reservations/{reservationId}/entries` (`Module.Payment/Endpoints/Endpoints.cs:47-50`, permesso
   `bookings.amounts`): i movimenti del riquadro "Movimenti", con importo, tipo e metodo di pagamento.
-- `GET /api/booking/reservations/{id}/attachments` (`Module.Booking/Endpoints/Endpoints.cs:387-389`, permesso
-  `bookings.read`): i file di "Allega file". Oggi il bottone è spento e la pagina non la chiama ancora.
+- `GET` e `POST /api/booking/reservations/{id}/attachments` e `DELETE …/attachments/{attachmentId}`
+  (`Module.Booking/Endpoints/Endpoints.cs:387-406`, permessi `bookings.read` e `bookings.write`): i file di
+  "Gestisci allegati", letti all'apertura del popup, caricati uno alla volta (campo `file`) ed eliminati. Cambia solo il
+  link `url` (sezione 28).
 - `POST /api/catalog/quotes` (`Module.Catalog/Endpoints/QuoteEndpoints.cs:15`, permesso `catalog.read`): il prezzo
   stimato nel Riepilogo prima di Salva, finché non c'è la rotta della sezione 18.
 
@@ -1728,6 +1760,8 @@ La stessa richiesta con `confirmOverBalance` `true` salva: la prenotazione ha `p
 - La matita di un pagamento nei Movimenti chiede la conferma con il residuo che la pagina ha letto, e poi manda
   `confirmOverBalance` `true`. Oggi il backend non conosce il campo e lo ignora. Con la sezione 27 la domanda compare
   anche quando il residuo è cambiato intanto; il frontend non deve cambiare niente.
+- La freccia di un file in "Gestisci allegati" rilegge la lista e segue il link nuovo. Oggi il file si apre in una
+  scheda; con la sezione 28 si scarica e la pagina resta dov'è. Il frontend non deve cambiare niente.
 
 ## Verifica
 
@@ -1910,3 +1944,8 @@ Con un token che ha `bookings.read`, `bookings.amounts`, `customers.read` e `cus
 62. Da lì, sempre senza conferma: con `amount` 500 e un'altra nota risponde 200; con 450 risponde 200 e `balanceDue` è
     -65; poi con 451 dà 409 con `args.balanceDue` 385.
 63. Dalla prenotazione di partenza, `amount` 385 senza conferma risponde 200 e `balanceDue` è 0.
+64. Caricato un PDF di nome "Modulo firmato à.pdf", il link `url` della risposta e quello della `GET` rispondono 200 con
+    `Content-Type` `application/pdf` e `Content-Disposition` `attachment` con quel nome; seguito dal browser, il file si
+    scarica con quel nome. Lo stesso per una foto e per un file caricato prima della modifica.
+65. Un file con le virgolette nel nome dà una sola intestazione `Content-Disposition` valida. Il link di un contratto
+    risponde come prima.

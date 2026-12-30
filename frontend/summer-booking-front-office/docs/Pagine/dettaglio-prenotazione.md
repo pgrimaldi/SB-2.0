@@ -33,8 +33,8 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
 - `app-reservation-actions` è "Cosa vuoi fare?": le voci, quando sono spente e i popup delle azioni, uno per componente.
 - `app-reservation-spot-box` (con le assenze, la prenotazione ripetuta e le mappe), `app-reservation-services` (con un
   componente per ogni tipo di servizio, vedi Aggiungi servizi), `app-reservation-summary` (con il prezzo stimato),
-  `app-reservation-payments` (con gli extra e le stampe) e `app-reservation-last-entrance` (con tutti gli ingressi) sono
-  i riquadri.
+  `app-reservation-payments` (con gli extra e le stampe), `app-reservation-last-entrance` (con tutti gli ingressi) e
+  `app-reservation-attachments` (i file allegati) sono i riquadri.
 - Rinnovo e cancellazione sono gli stessi componenti della tabella Prenotazioni (`app-reservation-renew-popup`,
   `app-reservation-cancel-popup`).
 
@@ -44,9 +44,9 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
   Permessi): campi, caselle, interruttori, tendine e icone del cliente sono attivi, tranne Check-in e Check-out (sempre
   in sola lettura), i dati del cliente di una prenotazione che ne ha già uno (vedi Modifica e salvataggio), Giornaliero
   di una prenotazione salvata e i giorni degli articoli aggiuntivi, che per ora si vedono soltanto. I bottoni che aprono
-  popup o chiamano API che la pagina non ha ancora (cestino degli "Spostamenti effettuati", Paga con tessera, Allega
-  file, Tessera, "Scheda cliente", "Configura postazioni diverse per periodo stagionale") restano spenti. L'header del
-  gestionale resta com'è.
+  popup o chiamano API che la pagina non ha ancora (cestino degli "Spostamenti effettuati", Paga con tessera, Tessera,
+  "Scheda cliente", "Configura postazioni diverse per periodo stagionale") restano spenti. L'header del gestionale
+  resta com'è.
 - In alto: la freccia, Check-in e Check-out, "Cosa vuoi fare?" (wrapper `app-button-menu`, un menu a tendina) e "Nuova
   prenotazione". Quando non stanno tutti in una riga (`appRowOrStack`) i due bottoni vanno sotto, larghi uguali:
   affiancati, o uno per riga sul telefono. Le due caselle (`app-readonly-checkbox`) sono sempre in sola lettura, ma con
@@ -92,7 +92,8 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
     Metodo: la tabella scorre di lato e i due bottoni di ogni riga restano fermi.
   - Ultimo ingresso (`app-reservation-last-entrance`) con "Vedi tutti", che apre il popup degli ingressi
     (`app-reservation-entrances-popup`: Giorno, Ora, Postazione); spento senza ingressi.
-  - Allega file, Tessera, Esci senza salvare, Salva, Salva ed esci e "Ultima modifica" (giorno, ora e `updatedByName`).
+  - Gestisci allegati (`app-reservation-attachments`), Tessera, Esci senza salvare, Salva, Salva ed esci e "Ultima
+    modifica" (giorno, ora e `updatedByName`).
 - Sotto 64rem le due colonne stanno una sotto l'altra; sotto 48rem i campi del cliente (il Prefisso con il Cellulare) e
   i bottoni di Aggiungi vanno uno per riga.
 - Importi in euro e date nel formato della lingua; «—» (`NO_VALUE`) dove manca un valore, per esempio gli importi senza
@@ -501,6 +502,35 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
   `payment.entry_already_voided`, `payment.entry_not_voidable` e `payment.refund_not_voidable`, dopo i quali la pagina
   rilegge la prenotazione.
 
+## Gestisci allegati
+
+- "Gestisci allegati" apre `app-file-upload-popup` con la lista dei file della prenotazione, dal più vecchio, e sotto il
+  riquadro per caricarne un altro. I file si leggono quando il popup si apre e non fanno parte di Salva: ognuno si
+  carica o si elimina subito, e le modifiche non salvate della pagina restano.
+- Mentre legge c'è lo spinner; se la lettura fallisce compaiono l'errore e Riprova, e finché non riesce il riquadro è
+  spento. Senza file la lista dice "Nessun allegato"; con tanti file scorre e il popup resta nello schermo.
+- Ogni file ha due icone:
+  - la freccia lo scarica: il link del backend dura 15 minuti, quindi il clic rilegge la lista e usa il link nuovo
+    (`FileDownloadBehaviour.saveLink`), solo se https o del nostro dominio. Il file sta su un altro dominio, dove il
+    browser salva solo se la risposta lo chiede (`Content-Disposition: attachment`, sezione 28 delle richieste al
+    backend); senza, lo apre in una nuova scheda. Se intanto il file non c'è più lo dice `app-alert-popup`;
+  - la X lo elimina, dopo la conferma (testi `attachments.delete`), con `DELETE …/attachments/{attachmentId}`.
+- Dal 1° gennaio il backend cancella i file degli anni passati e lascia il nome (`url` `null`): la riga dice "File non
+  più disponibile" e ha solo la X.
+- "Carica" chiama `POST …/attachments`, un file alla volta, ed è spento finché non c'è un file valido. Poi il file
+  compare in fondo alla lista e il popup resta aperto. Con un file scelto e non caricato il popup chiede prima di
+  chiudersi. Durante il caricamento "Carica" mostra lo spinner e il popup non si chiude.
+- Limiti del backend (`entities/bookings/reservation-attachment-limits.ts`): PDF, JPEG o PNG, non vuoto, al massimo 2 MB
+  e 10 file per prenotazione. Tipo e peso si controllano appena il file è scelto, con i messaggi di
+  `booking.attachment_type` e `booking.attachment_too_large`; con 10 file il riquadro è spento e sotto la lista c'è il
+  messaggio di `booking.attachment_limit`.
+- Senza `bookings.write` il popup si apre lo stesso, per vedere e scaricare: riquadro e X sono spenti. "Gestisci
+  allegati" è spento durante un'altra chiamata e per una prenotazione non ancora salvata; resta attivo per le
+  prenotazioni cancellate o nel cestino, come nel backend.
+- Gli errori del caricamento e dell'eliminazione sono nel loro popup. Dopo `booking.attachment_limit` e
+  `booking.attachment_not_found` si rilegge la lista; solo dopo `booking.reservation_not_found` la pagina rilegge la
+  prenotazione.
+
 ## Segnala ingresso
 
 - Segna che il cliente è entrato oggi su una postazione: `POST /api/booking/reservations/{id}/entrances` con
@@ -903,8 +933,8 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
   prenotazione senza `bookings.delete`, Dividi conto senza `bookings.write`. Anche Sposta prenotazione delle postazioni
   vuole `bookings.move`.
 - "Nuova prenotazione" è spento senza `bookings.write`, Pagato (nel Riepilogo e in Aggiungi extra) e Aggiungi acconto
-  senza `payments.record`, la matita e la X dei pagamenti senza `payments.void`; Imposta modelli è in sola lettura senza
-  `catalog.settings`.
+  senza `payments.record`, la matita e la X dei pagamenti senza `payments.void`, il caricamento e la X degli allegati
+  senza `bookings.write`; Imposta modelli è in sola lettura senza `catalog.settings`.
 - Applica sconto e Aggiungi incremento sono spente come Salva e in più senza `bookings.pricing`; Applica codice sconto
   come Salva, e la sua tendina vuole `catalog.read`.
 
@@ -936,6 +966,10 @@ In `ReservationsService` (`services/api/booking/reservations.service.ts`):
   (`entities/bookings/update-extra-request.ts`), tutto l'extra; `DELETE …/extras/{extraId}` (`deleteExtra`), senza
   corpo. La data va come `AAAA-MM-GG`; risposta `Reservation` con il nuovo totale. Vogliono `bookings.write` e
   `bookings.amounts`; con `paid` anche `payments.record`.
+- `GET /api/booking/reservations/{id}/attachments` (`attachments`): risposta `ReservationAttachment[]`
+  (`entities/bookings/reservation-attachment.ts`), con i soli campi che la pagina usa; vuole `bookings.read`. `POST`
+  sullo stesso indirizzo (`uploadAttachment`): `multipart/form-data` con il campo `file`, risposta il file allegato;
+  `DELETE …/attachments/{attachmentId}` (`deleteAttachment`), senza corpo né risposta. Vogliono `bookings.write`.
 - `POST /api/booking/reservations/{id}/released-days` (`releaseDays`): corpo `ReleaseDaysRequest`
   (`entities/bookings/release-days-request.ts`), con i giorni come `AAAA-MM-GG`; `POST …/released-days/withdraw`
   (`withdrawReleasedDays`): corpo `{ offerIds }`. Risposta `Reservation`.
@@ -970,12 +1004,12 @@ In `ReservationsService` (`services/api/booking/reservations.service.ts`):
   (`entities/payment/update-entry-request.ts`), risposta `LedgerEntry` con un `id` nuovo; `DELETE` sullo stesso
   indirizzo (`deletePaymentEntry`), senza corpo né risposta. Vogliono `payments.void`.
 - `GET /api/payment/reservations/{id}/entries` (`paymentEntries`): risposta `LedgerEntry[]`
-  (`entities/payment/ledger-entry.ts`), senza i movimenti annullati o sostituiti. La pagina non mostra ancora `online` e
-  `note`.
+  (`entities/payment/ledger-entry.ts`), senza i movimenti annullati o sostituiti.
 - I mock sono in `services/mocks/booking/reservation-detail.mock.ts`, costruiti dalle righe della tabella Prenotazioni
   con valori inventati. La PUT dei mock tiene in memoria la prenotazione salvata e risponde come il backend: 412 con un
   `If-Match` diverso, 409 per una prenotazione cancellata, 400 con i campi non validi, 422 per un contatto nuovo senza
   nome. Check-in e check-out dei mock aggiornano la stessa prenotazione in memoria, con 404 per una prenotazione che non
   c'è o è nel cestino e 409 per una cancellata; così anche Pagato, gli extra, gli acconti e la modifica dei pagamenti,
   che cambiano anche i movimenti. Nora Pervinca è sempre in corso (da tre giorni fa a dieci giorni da oggi), con due
-  postazioni e metà da pagare: serve a provare le azioni che dipendono da oggi, come assenze e ingressi.
+  postazioni e metà da pagare: serve a provare le azioni che dipendono da oggi, come assenze e ingressi. È anche la sola
+  con dei file allegati, uno dei quali non più disponibile; quelli caricati restano in memoria.

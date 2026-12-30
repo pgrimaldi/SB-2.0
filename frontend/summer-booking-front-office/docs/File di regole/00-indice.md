@@ -51,6 +51,8 @@ descrizioni delle pagine in `docs/Pagine/`.
   perché e si cerca una soluzione insieme.
 - Testi mai tagliati né a capo a metà parola, in tutte e 7 le lingue (italiano, inglese, francese, spagnolo, tedesco,
   cinese, arabo da destra a sinistra).
+- Lo sfondo al passaggio del mouse è sempre un po' più grande del testo e dell'icona, mai a filo
+  (`html-scss-e-layout.md`, «Mockup e misure»).
 - Niente secret, password o chiavi nel codice, nei file versionati o in chat.
 - Commenti nel codice quasi assenti.
 - La documentazione descrive solo lo stato attuale: niente storia, date o provenienza (la storia la tiene git).
