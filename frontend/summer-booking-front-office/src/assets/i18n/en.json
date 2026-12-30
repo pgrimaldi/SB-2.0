@@ -286,6 +286,7 @@
       "not_a_package": "The chosen price list is not a package.",
       "package_not_for_sector": "The package does not apply to the spot's sector.",
       "voucher_not_found": "The voucher no longer exists.",
+      "voucher_min_days": "The voucher {{name}} is only for bookings of at least {{min}} days.",
       "not_an_additional": "An additional item is no longer among the additional items.",
       "additional_not_linked": "An additional item is not linked to the package.",
       "too_many_additionals": "Too many additional items: at most {{max}}.",
@@ -1074,7 +1075,11 @@
           "agreements": "Agreements",
           "no_agreement": "No agreement",
           "voucher": "Voucher",
+          "voucher_package": "Voucher package",
+          "voucher_additionals": "Additional items/services of the voucher",
+          "min_days": "{{name}} (at least {{count}} days)",
           "package": "Package",
+          "no_package": "No package",
           "additionals": "Additional items/services",
           "some_days": "Choose only for some days",
           "add_spot": "Add spot",
@@ -1091,6 +1096,11 @@
             "morning": "Morning",
             "afternoon": "Afternoon"
           }
+        },
+        "additional_days_popup": {
+          "hint": "Click the days when it is needed. With no days it counts for the whole stay.",
+          "cancel": "Cancel",
+          "confirm": "Confirm"
         },
         "add": {
           "title": "Add",
@@ -1173,6 +1183,7 @@
           "to": "to",
           "agreement": "Agreement",
           "package": "Package",
+          "voucher": "Voucher",
           "bar_services": "Bar services",
           "services": "Services",
           "hourly_services": "Hourly services",
@@ -3497,7 +3508,9 @@
         "overlap": "This spot is already in the booking on these days.",
         "missing": "To save, you need to add at least one spot.",
         "occupied": "The spot is not free on these days.",
-        "max_days": "A booking can last at most {{max}} days."
+        "max_days": "A booking can last at most {{max}} days.",
+        "additional_days": "Some days are no longer among those of the spot: choose them again.",
+        "voucher_min_days": "This voucher is only for bookings of at least {{count}} days."
       },
       "services": {
         "outside_stay": "Choose a day of the booking.",

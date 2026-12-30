@@ -186,6 +186,7 @@ export enum ApiErrorCode {
   PricingNotAPackage = 'pricing.not_a_package',
   PricingPackageNotForSector = 'pricing.package_not_for_sector',
   PricingVoucherNotFound = 'pricing.voucher_not_found',
+  PricingVoucherMinDays = 'pricing.voucher_min_days',
   PricingNotAnAdditional = 'pricing.not_an_additional',
   PricingAdditionalNotLinked = 'pricing.additional_not_linked',
   PricingTooManyAdditionals = 'pricing.too_many_additionals',

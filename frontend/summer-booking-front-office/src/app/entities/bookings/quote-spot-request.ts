@@ -9,4 +9,5 @@ export class QuoteSpotRequest {
   /** With no package it is the whole price of the spot. */
   manualPrice: number | null = null;
   additionals: ReservationAdditionalInput[] = [];
+  voucherAdditionals: ReservationAdditionalInput[] = [];
 }

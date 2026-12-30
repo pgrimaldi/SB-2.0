@@ -26,6 +26,8 @@ import { ReservationBarServiceItem } from '../../../../entities/bookings/reserva
 import { ReservationHourlyServiceItem } from '../../../../entities/bookings/reservation-hourly-service-item';
 import { ReservationHourlyTimeSlot } from '../../../../entities/bookings/reservation-hourly-time-slot';
 import { ReservationStandardServiceItem } from '../../../../entities/bookings/reservation-standard-service-item';
+import { AgreementPriceLists } from '../../../../entities/bookings/agreement-price-lists';
+import { PriceListAdditional } from '../../../../entities/bookings/price-list-additional';
 import { ReservationDetailAdditional } from '../../../../entities/bookings/reservation-detail-additional';
 import { ReservationDetailAmounts } from '../../../../entities/bookings/reservation-detail-amounts';
 import { ReservationDetailCustomer } from '../../../../entities/bookings/reservation-detail-customer';
@@ -125,6 +127,29 @@ const BOOKING: Reservation = {
   guests: [GUEST],
   version: 3,
 };
+
+/** Miramare has its price list, Sole only a voucher; Beach Hotel has none. */
+const AGREEMENT_PRICE_LISTS: AgreementPriceLists[] = [
+  {
+    idAgreementPartner: 'h1',
+    priceList: {
+      packages: [{ id: 'hp1', value: 'Pacchetto hotel' }],
+      additionals: [{ id: 'ha1', value: 'Lettino hotel', packages: [] }],
+    },
+    voucher: null,
+  },
+  {
+    idAgreementPartner: 'h2',
+    priceList: null,
+    voucher: {
+      packages: [
+        { id: 'hv1', value: 'Voucher', minBookingDays: null },
+        { id: 'hv2', value: 'Voucher settimana', minBookingDays: 7 },
+      ],
+      additionals: [{ id: 'hv3', value: 'Telo', packages: [], minBookingDays: null }],
+    },
+  },
+];
 
 /** The booking that "Nuova prenotazione" makes for the customer of `BOOKING`. */
 const CREATED_BOOKING: Reservation = {
@@ -449,6 +474,8 @@ describe('ReservationDetail', () => {
       { id: 'p2', value: 'Gazebo' },
       { id: 'p3', value: 'Lettino singolo' },
     ]),
+    additionals = [],
+    priceListsAnswer = of(AGREEMENT_PRICE_LISTS),
   }: {
     answer?: Observable<Reservation>;
     entries?: LedgerEntry[];
@@ -464,6 +491,8 @@ describe('ReservationDetail', () => {
     linkAnswer?: Observable<boolean>;
     bathhouseAnswer?: Observable<BathhouseSelectedGeneralInformation>;
     packagesAnswer?: Observable<ComboboxItem[]>;
+    additionals?: PriceListAdditional[];
+    priceListsAnswer?: Observable<AgreementPriceLists[]>;
   }) => {
     const reservation = vi.fn(() => answer);
     const paymentEntries = vi.fn((): Observable<LedgerEntry[]> => of(entries));
@@ -519,6 +548,10 @@ describe('ReservationDetail', () => {
         of([pedalBoatOf({ idTimeSlot: 't1', startTimes: ['09:00', '10:00', '11:00'] })]),
     );
     const packageCombobox = vi.fn((): Observable<ComboboxItem[]> => packagesAnswer);
+    const additionalItemCombobox = vi.fn((): Observable<PriceListAdditional[]> => of(additionals));
+    const agreementPriceListCombobox = vi.fn(
+      (): Observable<AgreementPriceLists[]> => priceListsAnswer,
+    );
     const quote = vi.fn(({ spots }: QuoteRequest): Observable<Quote> =>
       of({
         lines: spots.map(({ spotId, priceListId }) => ({
@@ -586,7 +619,12 @@ describe('ReservationDetail', () => {
         spotHistory,
         createPaymentLink,
         reservationPdf,
-        agreementPartnerCombobox: () => of([]),
+        agreementPartnerCombobox: () =>
+          of([
+            { id: 'h1', value: 'Hotel Miramare' },
+            { id: 'h2', value: 'Hotel Sole' },
+            { id: 'h3', value: 'Beach Hotel' },
+          ]),
         discountCombobox: () => of([]),
         discountCodeCombobox: () => of([{ id: 'd1', value: 'PROMO10' }]),
       },
@@ -596,7 +634,13 @@ describe('ReservationDetail', () => {
         reservationStandardServiceList,
         reservationHourlyServiceList,
       },
-      priceLists: { packageCombobox, quote, selectedPackage },
+      priceLists: {
+        packageCombobox,
+        additionalItemCombobox,
+        agreementPriceListCombobox,
+        quote,
+        selectedPackage,
+      },
       notifications: { summaryTemplateCombobox },
       map: { layout },
       bookingMap: { availability },
@@ -848,6 +892,7 @@ describe('ReservationDetail', () => {
             manualPrice: null,
             seats: null,
             additionals: [],
+            voucherAdditionals: [],
           },
         ],
         discountCode: null,
@@ -1862,8 +1907,8 @@ describe('ReservationDetail', () => {
         lines: BOOKING.lines.map((line) => ({ ...line, additionals: [unlisted, listed] })),
       }),
     });
-    const [unlistedQuantity, listedQuantity] = element.querySelectorAll<HTMLInputElement>(
-      '.reservation__spot__quantity input',
+    const [listedQuantity, unlistedQuantity] = element.querySelectorAll<HTMLInputElement>(
+      '.reservation__additionals__row input',
     );
     expect([unlistedQuantity.disabled, listedQuantity.disabled]).toEqual([true, false]);
 
@@ -1882,7 +1927,7 @@ describe('ReservationDetail', () => {
   });
 
   const packageGroup = (element: HTMLElement) =>
-    element.querySelectorAll<HTMLElement>('app-reservation-spot-box .reservation__spot__group')[2];
+    element.querySelector<HTMLElement>('.reservation__spot__prices__package')!;
   /** Opens the dropdown of the package, reads its options and chooses the one at `index`. */
   const choosePackage = async (
     { harness, element }: { harness: RouterTestingHarness; element: HTMLElement },
@@ -2288,29 +2333,298 @@ describe('ReservationDetail', () => {
     expect(summaryAmounts(element).at(-1)).toBe('—');
   });
 
-  it('should show as read only the package of an agreement, and ask one of the property when the agreement is removed', async () => {
+  /** Opens the dropdown of the hotels, or of the voucher, and chooses the option at `index`. */
+  const chooseIn = async (
+    { harness, element }: { harness: RouterTestingHarness; element: HTMLElement },
+    select: string,
+    index: number,
+  ) => {
+    element.querySelector<HTMLElement>(`app-reservation-spot-prices ${select} mat-select`)!.click();
+    await harness.fixture.whenStable();
+    const options = [...document.querySelectorAll<HTMLElement>('mat-option')];
+    const labels = options.map((option) => option.textContent!.trim());
+    options[index].click();
+    await harness.fixture.whenStable();
+    return { labels, isOff: options[index].classList.contains('mdc-list-item--disabled') };
+  };
+  const HOTELS = 'app-filled-select';
+  const VOUCHERS = '.reservation__spot__prices__voucher';
+  const writeQuantity = async (
+    { harness, element }: { harness: RouterTestingHarness; element: HTMLElement },
+    row: number,
+    quantity: string,
+  ) => {
+    const field = element.querySelectorAll<HTMLInputElement>(
+      '.reservation__additionals__row input',
+    )[row];
+    field.value = quantity;
+    field.dispatchEvent(new Event('input'));
+    await harness.fixture.whenStable();
+  };
+
+  it('should book with a hotel the package and the articles of its price list, to choose again', async () => {
+    const page = await setup({
+      answer: of(BOOKING),
+      additionals: [{ id: 'a1', value: 'Sdraio', packages: [] }],
+    });
+    await writeQuantity(page, 0, '1');
+    await chooseIn(page, HOTELS, 1);
+    expect(page.saveButtons()[1].disabled).toBe(true);
+
+    expect(await choosePackage(page, 0)).toEqual(['Pacchetto hotel']);
+    await writeQuantity(page, 0, '2');
+    page.saveButtons()[1].click();
+    await page.harness.fixture.whenStable();
+    expect(page.saveReservation).toHaveBeenCalledExactlyOnceWith(
+      ID_RESERVATION,
+      expect.objectContaining({
+        spots: [
+          expect.objectContaining({
+            priceListId: null,
+            agreementPartnerId: 'h1',
+            agreementPriceListId: 'hp1',
+            voucherPriceListId: null,
+            additionals: [{ priceListId: 'ha1', quantity: 2, dates: [] }],
+          }),
+        ],
+      }),
+      BOOKING.version,
+    );
+  });
+
+  it('should keep the package of the property with a hotel without a price list, next to its voucher', async () => {
+    const page = await setup({ answer: of(BOOKING) });
+    const { harness, element, saveButtons, saveReservation } = page;
+    await chooseIn(page, HOTELS, 2);
+    toggleNamed(element, 'voucher').click();
+    await harness.fixture.whenStable();
+    expect(saveButtons()[1].disabled).toBe(true);
+
+    await chooseIn(page, VOUCHERS, 0);
+    await writeQuantity(page, 0, '1');
+    saveButtons()[1].click();
+    await harness.fixture.whenStable();
+    expect(saveReservation).toHaveBeenCalledExactlyOnceWith(
+      ID_RESERVATION,
+      expect.objectContaining({
+        spots: [
+          expect.objectContaining({
+            priceListId: 'p1',
+            agreementPartnerId: 'h2',
+            agreementPriceListId: null,
+            voucherPriceListId: 'hv1',
+            additionals: [],
+            voucherAdditionals: [{ priceListId: 'hv3', quantity: 1, dates: [] }],
+          }),
+        ],
+      }),
+      BOOKING.version,
+    );
+  });
+
+  it('should let no other hotel be chosen while their price lists are not read', async () => {
+    const page = await setup({
+      answer: of({
+        ...BOOKING,
+        lines: BOOKING.lines.map((line) => ({ ...line, agreementPartnerId: 'h3' })),
+      }),
+      priceListsAnswer: refusal(500, ApiErrorCode.ServerUnexpected),
+    });
+    expect((await chooseIn(page, HOTELS, 1)).labels).toHaveLength(2);
+    expect(toggleNamed(page.element, 'voucher').disabled).toBe(true);
+  });
+
+  it('should not take to another hotel the articles of the price list of the one before', async () => {
     const page = await setup({
       answer: of({
         ...BOOKING,
         lines: BOOKING.lines.map((line) => ({
           ...line,
           priceListId: null,
-          packageName: 'Pacchetto hotel',
           agreementPartnerId: 'h1',
-          agreementPriceListId: 'a1',
+          voucherPriceListId: 'v1',
+          additionals: [{ ...new ReservationDetailAdditional(), priceListId: 'ha1', quantity: 1 }],
         })),
       }),
     });
-    expect(packageGroup(page.element).querySelector('mat-select')).toBeNull();
-    expect(packageGroup(page.element).querySelector('input')!.value).toBe('Pacchetto hotel');
+    await chooseIn(page, HOTELS, 3);
+    await choosePackage(page, 0);
+    page.saveButtons()[1].click();
+    await page.harness.fixture.whenStable();
+    expect(page.saveReservation).toHaveBeenCalledExactlyOnceWith(
+      ID_RESERVATION,
+      expect.objectContaining({
+        spots: [
+          expect.objectContaining({
+            agreementPartnerId: 'h3',
+            voucherPriceListId: null,
+            additionals: [],
+          }),
+        ],
+      }),
+      BOOKING.version,
+    );
+  });
 
+  it('should book a spot with the voucher alone', async () => {
+    const page = await setup({ answer: of(BOOKING) });
+    await chooseIn(page, HOTELS, 2);
+    toggleNamed(page.element, 'voucher').click();
+    await page.harness.fixture.whenStable();
+    await chooseIn(page, VOUCHERS, 0);
+    await choosePackage(page, 0);
+    page.saveButtons()[1].click();
+    await page.harness.fixture.whenStable();
+    expect(page.saveReservation).toHaveBeenCalledExactlyOnceWith(
+      ID_RESERVATION,
+      expect.objectContaining({
+        spots: [expect.objectContaining({ priceListId: null, voucherPriceListId: 'hv1' })],
+      }),
+      BOOKING.version,
+    );
+  });
+
+  it('should not book a voucher for fewer days than it needs, unless the booking already has it', async () => {
+    const lines = [
+      {
+        ...BOOKING.lines[0],
+        to: '2026-07-16T00:00:00.000Z',
+        agreementPartnerId: 'h2',
+        voucherPriceListId: 'hv2',
+      },
+    ];
+    const short = { ...BOOKING, to: '2026-07-16T00:00:00.000Z', lines };
+    const page = await setup({ answer: of(short) });
+    expect(page.saveButtons()[1].disabled).toBe(false);
+
+    const { labels } = await chooseIn(page, VOUCHERS, 0);
+    expect(labels).toEqual(['Voucher', 'Voucher settimana']);
+    TestBed.resetTestingModule();
+    const other = await setup({
+      answer: of({ ...short, lines: [{ ...lines[0], voucherPriceListId: 'hv1' }] }),
+    });
+    expect((await chooseIn(other, VOUCHERS, 1)).isOff).toBe(true);
+    other.saveButtons()[1].click();
+    await other.harness.fixture.whenStable();
+    expect(other.saveReservation).toHaveBeenCalledExactlyOnceWith(
+      ID_RESERVATION,
+      expect.objectContaining({ spots: [expect.objectContaining({ voucherPriceListId: 'hv1' })] }),
+      BOOKING.version,
+    );
+  });
+
+  it('should offer only the articles that go with the package, no more than it allows, on all its days or on some', async () => {
+    const page = await setup({
+      answer: of(BOOKING),
+      additionals: [
+        { id: 'a1', value: 'Sdraio', packages: [{ idPackage: 'p1', maxQuantity: 2 }] },
+        { id: 'a2', value: 'Lettino', packages: [] },
+        { id: 'a3', value: 'Tenda', packages: [{ idPackage: 'p2', maxQuantity: null }] },
+      ],
+    });
+    const { harness, element, saveButtons, saveReservation } = page;
+    const names = () =>
+      [...element.querySelectorAll('.reservation__additionals__name')].map(({ textContent }) =>
+        textContent!.trim(),
+      );
+    expect(names()).toEqual(['Sdraio', 'Lettino']);
+    await writeQuantity(page, 0, '3');
+    expect(saveButtons()[1].disabled).toBe(true);
+    await writeQuantity(page, 0, '2');
+    element.querySelector<HTMLButtonElement>('.reservation__additionals__days button')!.click();
+    await harness.fixture.whenStable();
+    const popup = document.querySelector('.reservation__additional__days__popup')!;
+    [...popup.querySelectorAll<HTMLElement>('.mat-calendar-body-cell')]
+      .find(({ textContent }) => textContent?.trim() === '16')!
+      .click();
+    await harness.fixture.whenStable();
+    popup.querySelectorAll<HTMLButtonElement>('app-button button')[1].click();
+    await harness.fixture.whenStable();
+    saveButtons()[1].click();
+    await harness.fixture.whenStable();
+    const additionals = [{ priceListId: 'a1', quantity: 2, dates: ['2026-07-16T00:00:00.000Z'] }];
+    expect(saveReservation).toHaveBeenCalledExactlyOnceWith(
+      ID_RESERVATION,
+      expect.objectContaining({ spots: [expect.objectContaining({ additionals })] }),
+      BOOKING.version,
+    );
+  });
+
+  it('should take away with the package the articles that do not go with the new one', async () => {
+    const page = await setup({
+      answer: of({
+        ...BOOKING,
+        lines: BOOKING.lines.map((line) => ({
+          ...line,
+          additionals: ['a1', 'a2'].map((priceListId) => ({
+            ...new ReservationDetailAdditional(),
+            priceListId,
+            quantity: 1,
+          })),
+        })),
+      }),
+      additionals: [
+        { id: 'a1', value: 'Sdraio', packages: [{ idPackage: 'p1', maxQuantity: null }] },
+        { id: 'a2', value: 'Lettino', packages: [] },
+      ],
+    });
+    await choosePackage(page, 1);
+    page.saveButtons()[1].click();
+    await page.harness.fixture.whenStable();
+    const additionals = [{ priceListId: 'a2', quantity: 1, dates: [] }];
+    expect(page.saveReservation).toHaveBeenCalledExactlyOnceWith(
+      ID_RESERVATION,
+      expect.objectContaining({ spots: [expect.objectContaining({ additionals })] }),
+      BOOKING.version,
+    );
+  });
+
+  it('should keep Salva off while an article is on a day that is no longer of its spot', async () => {
+    const dates = [TO];
+    const page = await setup({
+      answer: of({
+        ...BOOKING,
+        lines: BOOKING.lines.map((line) => ({
+          ...line,
+          additionals: [
+            { ...new ReservationDetailAdditional(), priceListId: 'a1', quantity: 1, dates },
+          ],
+        })),
+      }),
+    });
+    page.availability.mockReturnValue(
+      of([{ spotId: 's1', status: SpotAvailabilityStatus.Free, busyDays: [] }]),
+    );
+    expect(page.saveButtons()[1].disabled).toBe(false);
     page.element
-      .querySelectorAll<HTMLElement>('app-reservation-spot-box .reservation__spot__group')[1]
-      .querySelector<HTMLElement>('mat-select')!
+      .querySelectorAll<HTMLInputElement>(
+        '.reservation__spot__dates app-filled-date-field input',
+      )[1]
       .click();
     await page.harness.fixture.whenStable();
-    document.querySelector<HTMLElement>('mat-option')!.click();
+    [...document.querySelectorAll<HTMLElement>('.mat-calendar-body-cell')]
+      .find(({ textContent }) => textContent?.trim() === '18')!
+      .click();
     await page.harness.fixture.whenStable();
+    expect(page.saveButtons()[1].disabled).toBe(true);
+  });
+
+  it('should show the package of an agreement as read, and ask one of the property when the agreement is removed', async () => {
+    const page = await setup({
+      answer: of({
+        ...BOOKING,
+        lines: BOOKING.lines.map((line) => ({
+          ...line,
+          priceListId: null,
+          packageName: 'Pacchetto di una volta',
+          agreementPartnerId: 'h1',
+          agreementPriceListId: 'hp0',
+        })),
+      }),
+    });
+    expect(packageGroup(page.element).textContent).toContain('Pacchetto di una volta');
+
+    await chooseIn(page, HOTELS, 0);
     expect(await choosePackage(page, 0)).toEqual(['Gazebo', 'Lettino singolo']);
     page.saveButtons()[1].click();
     await page.harness.fixture.whenStable();

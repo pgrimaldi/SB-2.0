@@ -1,9 +1,8 @@
+import { spotTermsOf } from '../../../../../behaviours/bookings/reservation-draft';
 import { SpotAvailability } from '../../../../../entities/beachmap/spot-availability';
-import { ReservationDetailLine } from '../../../../../entities/bookings/reservation-detail-line';
 import { ReservationSpotDraft } from '../../../../../entities/bookings/reservation-spot-draft';
 import { SpotPeriod } from '../../../../../entities/bookings/spot-period';
 import { SpotAvailabilityStatus } from '../../../../../entities/enums/spot-availability-status';
-import { comparableJson } from '../../../../shared/forms/text-comparison';
 import { rangesOverlap } from '../../../../shared/forms/validators';
 import { DayPeriod, dayAway, daysOf, eachDayOf, periodsOf } from '../reservation-formats';
 
@@ -80,15 +79,12 @@ export function withoutChange(
   season: readonly SpotPeriod[],
   change: SpotPeriod,
   base: ReservationSpotDraft,
-  lines: readonly ReservationDetailLine[],
 ): SpotPeriod[] {
   const own = season.filter((period) => spotIdOf(period) === base.spotId);
   const before = own.find(({ to }) => daysOf(to, change.from) === NEXT_DAY);
   const next = own.find(({ from }) => daysOf(change.to, from) === NEXT_DAY);
   const after =
-    before && next && termsOf(before.source, lines) !== termsOf(next.source, lines)
-      ? undefined
-      : next;
+    before && next && spotTermsOf(before.source) !== spotTermsOf(next.source) ? undefined : next;
   return [
     ...season.filter((period) => period !== change && period !== before && period !== after),
     {
@@ -124,15 +120,4 @@ export function busyDaysOf(
 
 export function freePeriodsOf(stay: DayPeriod, busyDays: ReadonlySet<string>): DayPeriod[] {
   return periodsOf(eachDayOf(stay.from, stay.to).filter((day) => !busyDays.has(day)));
-}
-
-/** Package, agreement and articles of the price list, with their days. */
-function termsOf(spot: ReservationSpotDraft, lines: readonly ReservationDetailLine[]): string {
-  const { line, priceListId, agreementPartnerId, hasVoucher, additionalQuantities } = spot;
-  const articles = lines[line].additionals.flatMap((additional, index) =>
-    additional.priceListId === null
-      ? []
-      : [[additional.priceListId, additional.dates, additionalQuantities[index]]],
-  );
-  return comparableJson({ priceListId, agreementPartnerId, hasVoucher, articles });
 }

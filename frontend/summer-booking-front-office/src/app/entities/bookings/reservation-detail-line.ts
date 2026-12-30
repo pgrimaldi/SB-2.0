@@ -18,13 +18,17 @@ export class ReservationDetailLine {
   priceListId: string | null = null;
   packageName: string | null = null;
   manualPrice: number | null = null;
-  /** The price of the package, without the additionals. */
+  /** What the package costs the customer, without the additionals and without what the voucher covers. */
   amount: number | null = null;
   agreementPartnerId: string | null = null;
   agreementPriceListId: string | null = null;
-  agreementDiscount: number | null = null;
   voucherPriceListId: string | null = null;
+  voucherName: string | null = null;
+  /** How much of the package the voucher covers. */
+  voucherAmount: number | null = null;
   additionals: ReservationDetailAdditional[] = [];
+  /** Covered by the voucher: the customer does not pay them. */
+  voucherAdditionals: ReservationDetailAdditional[] = [];
   enteredToday: boolean | null = null;
   releasedDays: ReleasedDay[] = [];
   /** The days from today that the check-out has freed, without the released ones. */

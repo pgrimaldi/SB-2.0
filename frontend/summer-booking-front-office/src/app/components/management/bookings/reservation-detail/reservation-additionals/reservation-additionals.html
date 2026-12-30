@@ -1,0 +1,78 @@
+@let key = 'management.bookings.reservation_detail.spot';
+@if (rows().length || unlisted().length || error()) {
+  <div class="reservation__additionals">
+    <span class="reservation__additionals__title">{{ title() }}</span>
+    @if (error(); as error) {
+      <div class="reservation__additionals__failure">
+        <span class="reservation__additionals__error">{{ error }}</span>
+        <app-button
+          [appearance]="ButtonAppearance.Light"
+          [size]="ButtonSize.Small"
+          (clicked)="retryRequest.emit()"
+        >
+          {{ 'table.load_error.retry' | translate }}
+        </app-button>
+      </div>
+    }
+    @for (row of rows(); track row.id) {
+      <div class="reservation__additionals__row">
+        <span class="reservation__additionals__name" dir="auto">
+          {{
+            row.missingDays === null
+              ? row.name
+              : (key + '.min_days' | translate: { name: row.name, count: row.missingDays })
+          }}
+        </span>
+        <app-filled-number-field
+          placeholder="0"
+          [disabled]="isDisabled() || (row.missingDays !== null && !row.isChosen)"
+          [value]="row.quantity"
+          (valueChange)="changeQuantity(row, $event)"
+          (touch)="touch(row.id)"
+        />
+        <app-button
+          class="reservation__additionals__days"
+          [appearance]="ButtonAppearance.Light"
+          [size]="ButtonSize.Small"
+          [isFullWidth]="true"
+          [pathIcon]="calendarIcon"
+          [disabled]="isDisabled() || !row.isChosen"
+          (clicked)="idDaysOpen.set(row.id)"
+        >
+          {{ datesText(row.dates) || (key + '.some_days' | translate) }}
+        </app-button>
+        @if (row.error; as error) {
+          <span class="reservation__additionals__error reservation__additionals__row__error">{{
+            error
+          }}</span>
+        }
+      </div>
+    }
+    @for (additional of unlisted(); track $index) {
+      <div class="reservation__additionals__row">
+        <span class="reservation__additionals__name" dir="auto">{{ additional.name }}</span>
+        <app-filled-number-field [disabled]="true" [value]="additional.quantity" />
+        <app-button
+          class="reservation__additionals__days"
+          [appearance]="ButtonAppearance.Light"
+          [size]="ButtonSize.Small"
+          [isFullWidth]="true"
+          [pathIcon]="calendarIcon"
+          [disabled]="true"
+        >
+          {{ datesText(additional.dates) || (key + '.some_days' | translate) }}
+        </app-button>
+      </div>
+    }
+  </div>
+}
+<app-reservation-additional-days-popup
+  [pathIcon]="closeIcon"
+  [name]="daysRow()?.name ?? ''"
+  [from]="from()"
+  [to]="to()"
+  [dates]="daysRow()?.dates ?? []"
+  [open]="daysRow() !== null"
+  (openChange)="idDaysOpen.set(null)"
+  (chosen)="changeDates($event)"
+/>

@@ -36,6 +36,7 @@ import {
   withdrawReleasedDaysMock,
 } from './booking/reservation-detail.mock';
 import { loginMock, logoutMock, refreshMock } from './auth/auth.mock';
+import { agreementPriceListComboboxMock } from './catalog/agreement-price-lists.mock';
 import {
   automaticPriceListMock,
   automaticPriceGeneralInfoMock,
@@ -144,6 +145,7 @@ import {
   duplicateAdditionalItemsMock,
   duplicatePackageItemsMock,
   packageArticlesMock,
+  additionalItemComboboxMock,
   packageComboboxMock,
   packageListMock,
   selectedAdditionalItemMock,
@@ -1544,6 +1546,21 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
     request.url === `${environment.apiBaseUrl}/catalog/price-lists/package-combobox`
   ) {
     return packageComboboxMock(request);
+  }
+
+  if (
+    request.method === HttpMethod.Post &&
+    request.url === `${environment.apiBaseUrl}/catalog/price-lists/additional-item-combobox`
+  ) {
+    return additionalItemComboboxMock(request);
+  }
+
+  if (
+    request.method === HttpMethod.Post &&
+    request.url ===
+      `${environment.apiBaseUrl}/catalog/agreement-partners/agreement-price-list-combobox`
+  ) {
+    return agreementPriceListComboboxMock(request);
   }
 
   if (

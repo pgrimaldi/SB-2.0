@@ -11,4 +11,5 @@ export class ReservationSpotInput {
   manualPrice: number | null = null;
   seats: number | null = null;
   additionals: ReservationAdditionalInput[] = [];
+  voucherAdditionals: ReservationAdditionalInput[] = [];
 }

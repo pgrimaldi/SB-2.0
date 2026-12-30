@@ -1,5 +1,6 @@
 import { comparableJson, trimmedText } from '../../components/shared/forms/text-comparison';
 import { Reservation } from '../../entities/bookings/reservation';
+import { ReservationAdditionalInput } from '../../entities/bookings/reservation-additional-input';
 import { ReservationCustomerInput } from '../../entities/bookings/reservation-customer-input';
 import { ReservationDetailCustomer } from '../../entities/bookings/reservation-detail-customer';
 import { ReservationDetailDraft } from '../../entities/bookings/reservation-detail-draft';
@@ -67,16 +68,6 @@ export function isSameContact(
     comparableJson(contactOf(draft, phonePrefix)) ===
       comparableJson(contactOf(customer, phonePrefix))
   );
-}
-
-/** The price list of the agreement as read: it stays only with the same partner. */
-export function agreementPriceListOf(
-  line: ReservationDetailLine,
-  agreementPartnerId: string | null,
-): string | null {
-  return (agreementPartnerId || null) === line.agreementPartnerId
-    ? line.agreementPriceListId
-    : null;
 }
 
 /**
@@ -149,32 +140,26 @@ function contactOf(
 }
 
 /**
- * A spot as the backend saves it: the package only without the agreement's price list, which (with
- * the voucher) stays only with the same partner; manual price, seats and additionals as read.
+ * A spot as the backend saves it: manual price and seats as read; the additionals out of the price list
+ * are not sent, and the backend keeps them.
  */
 function spotInputOf(
   line: ReservationDetailLine,
   spot: ReservationSpotDraft,
 ): ReservationSpotInput {
-  const agreementPartnerId = spot.agreementPartnerId || null;
-  const isSamePartner = agreementPartnerId === line.agreementPartnerId;
-  const agreementPriceListId = agreementPriceListOf(line, agreementPartnerId);
   return {
     spotId: line.spotId,
     from: spot.from,
     to: spot.to,
-    priceListId: agreementPriceListId ? null : spot.priceListId,
-    agreementPartnerId,
-    agreementPriceListId,
-    voucherPriceListId: isSamePartner && spot.hasVoucher ? line.voucherPriceListId : null,
+    priceListId: spot.priceListId,
+    agreementPartnerId: spot.agreementPartnerId || null,
+    agreementPriceListId: spot.agreementPriceListId,
+    voucherPriceListId: spot.voucherPriceListId,
     manualPrice: line.manualPrice,
     seats: line.isArea ? line.seats : null,
-    additionals: line.additionals
-      .map((additional, index) => ({
-        priceListId: additional.priceListId,
-        quantity: spot.additionalQuantities[index] ?? additional.quantity,
-        dates: [...additional.dates],
-      }))
-      .filter(({ priceListId }) => priceListId !== null),
+    additionals: spot.additionals.map((item) => onlyFieldsOf(ReservationAdditionalInput, item)),
+    voucherAdditionals: spot.voucherAdditionals.map((item) =>
+      onlyFieldsOf(ReservationAdditionalInput, item),
+    ),
   };
 }

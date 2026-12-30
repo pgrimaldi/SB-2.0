@@ -30,7 +30,10 @@ export function printContentOf(reservation: Reservation): PrintContent {
   const hasManySpots = reservation.lines.length > 1;
   const packages = reservation.lines.flatMap((line) => [
     {
-      label: [line.packageName, hasManySpots && line.spotLabel && `(${line.spotLabel})`]
+      label: [
+        line.packageName ?? line.voucherName,
+        hasManySpots && line.spotLabel && `(${line.spotLabel})`,
+      ]
         .filter(Boolean)
         .join(' '),
       amount: line.amount ?? 0,

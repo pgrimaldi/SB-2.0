@@ -71,70 +71,7 @@
       </app-button>
     </div>
 
-    <div class="reservation__spot__group">
-      <app-section-title
-        [text]="'management.bookings.reservation_detail.spot.agreements' | translate"
-        [pathIcon]="agreementIcon"
-      />
-      <app-filled-select
-        [formField]="spot().agreementPartnerId"
-        [options]="agreementChoices()"
-        [error]="agreementPartners.loadError()"
-        (openRequest)="agreementPartners.retry()"
-      />
-      <app-toggle [formField]="spot().hasVoucher">
-        {{ 'management.bookings.reservation_detail.spot.voucher' | translate }}
-      </app-toggle>
-    </div>
-
-    <div class="reservation__spot__group">
-      <app-section-title
-        [text]="'management.bookings.reservation_detail.spot.package' | translate"
-        [isMandatory]="spot().priceListId().required()"
-        [pathIcon]="packageIcon"
-      />
-      @if (isAgreementPackage()) {
-        <app-filled-text-field
-          [readonly]="true"
-          [isAutoDirection]="true"
-          [value]="line().packageName"
-        />
-      } @else {
-        <app-filled-select
-          [placeholder]="'management.bookings.reservation_detail.summary.choose' | translate"
-          [formField]="spot().priceListId"
-          [options]="packageChoices()"
-          [error]="packageError()"
-          (openRequest)="packages.retry()"
-        />
-      }
-    </div>
-
-    @if (line().additionals.length) {
-      <div class="reservation__spot__group">
-        <span class="reservation__spot__label">
-          {{ 'management.bookings.reservation_detail.spot.additionals' | translate }}
-        </span>
-        @for (additional of line().additionals; track $index) {
-          <div class="reservation__spot__additional">
-            <span class="reservation__spot__additional__name" dir="auto">{{
-              additional.name
-            }}</span>
-            <app-filled-number-field
-              class="reservation__spot__quantity"
-              [formField]="spot().additionalQuantities[$index]"
-              [error]="validationText.text(spot().additionalQuantities[$index])"
-            />
-            <app-filled-text-field
-              [readonly]="true"
-              [value]="datesOf(additional)"
-              [placeholder]="'management.bookings.reservation_detail.spot.some_days' | translate"
-              [pathIcon]="calendarIcon"
-            />
-          </div>
-        }
-      </div>
-    }
+    <app-reservation-spot-prices [line]="line()" [spot]="spot()" />
 
     <div class="reservation__spot__actions" appRowOrStack>
       <app-button

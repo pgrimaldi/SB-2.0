@@ -20,6 +20,8 @@ import {
 } from '../../../entities/bookings/reservation-attachment-limits';
 import { ReservationAdjustment } from '../../../entities/bookings/reservation-adjustment';
 import { ReservationCustomerInput } from '../../../entities/bookings/reservation-customer-input';
+import { ReservationAdditionalInput } from '../../../entities/bookings/reservation-additional-input';
+import { ReservationDetailAdditional } from '../../../entities/bookings/reservation-detail-additional';
 import { ReservationDetailAmounts } from '../../../entities/bookings/reservation-detail-amounts';
 import { ReservationDetailCustomer } from '../../../entities/bookings/reservation-detail-customer';
 import { ReservationDetailLine } from '../../../entities/bookings/reservation-detail-line';
@@ -112,7 +114,21 @@ import {
 import { serviceToBook } from '../catalog/catalog.mock';
 import { mapSpotIdNamed, mapSpotOf } from '../catalog/map.mock';
 import { SECTORS } from '../catalog/sectors-data.mock';
-import { packageIdNamed, packageToBook } from '../catalog/price-lists.mock';
+import {
+  HOTEL_ARTICLE,
+  HOTEL_PACKAGE,
+  HOTEL_VOUCHER,
+  HOTEL_VOUCHER_PACKAGE,
+  agreementItemNameOf,
+  agreementPriceListsOf,
+  agreementPriceOf,
+} from '../catalog/agreement-price-lists.mock';
+import {
+  additionalItemIdNamed,
+  additionalItemNameOf,
+  packageIdNamed,
+  packageToBook,
+} from '../catalog/price-lists.mock';
 import { languageOf } from '../catalog/service-tables.mock';
 import { MockFieldError, MockServiceLimit, problem } from '../errors/problem.mock';
 import { DEMO_PROPERTY } from '../properties/properties.mock';
@@ -143,7 +159,7 @@ const PEDAL_BOAT = '4c6e8a0b-3d5f-4b7c-9e1a-5f7b9d1e3a02';
 const POOL_ENTRANCE = '9b3d5f7a-2c4e-4a6b-8d0f-3e5a7b9c1d04';
 /** The second one comes from the old management system and is not in the price list. */
 const EXTRAS = [
-  { priceListId: idOf('4d', 3), name: 'Sdraio' },
+  { priceListId: additionalItemIdNamed('Sdraio'), name: 'Sdraio' },
   { priceListId: null, name: 'Cassaforte' },
 ];
 /** Bookings have none, the first or both. */
@@ -156,8 +172,6 @@ const GUESTS: readonly Omit<ReservationGuest, 'id'>[] = [
   },
   { fullName: 'Tommaso Galli', phoneCountryCode: null, phone: null, email: null },
 ];
-/** The invented discount of the agreement: the backend has no such amount yet. */
-const AGREEMENT_DISCOUNT = -5;
 const MAX_ENTRANCES = 3;
 const CODE_LENGTH = 8;
 const CODE_CHARACTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -319,6 +333,11 @@ function linesOf(row: ReservationRow, index: number, extraCount: number): Reserv
   const hasVoucher = filterDataOf(row)[FilterField.VoucherBooking].includes(
     AgreementBookingFilter.Yes,
   );
+  const hotelPackage = !idAgreementPartner
+    ? null
+    : hasVoucher
+      ? HOTEL_VOUCHER_PACKAGE
+      : HOTEL_PACKAGE;
   // Some come from the old management system with a package that is no longer in the price list.
   const isPackageKnown = index % 7 !== 0;
   return spotLabels.map((spotLabel, line): ReservationDetailLine => {
@@ -340,20 +359,28 @@ function linesOf(row: ReservationRow, index: number, extraCount: number): Reserv
       seats: 2,
       isArea: false,
       priceListId: isPackageKnown && !idAgreementPartner ? packageIdNamed(PACKAGE_NAME) : null,
-      packageName: PACKAGE_NAME,
+      packageName: hotelPackage?.value ?? PACKAGE_NAME,
       amount: packagePriceOf(days, dayPartOf(row)),
       agreementPartnerId: idAgreementPartner,
-      agreementPriceListId: idAgreementPartner ? idOf('4d', 1) : null,
-      agreementDiscount: idAgreementPartner ? AGREEMENT_DISCOUNT : null,
-      voucherPriceListId: hasVoucher ? idOf('4d', 2) : null,
+      agreementPriceListId: hotelPackage?.id ?? null,
+      ...(hasVoucher && hotelPackage
+        ? {
+            voucherPriceListId: HOTEL_VOUCHER.id,
+            voucherName: HOTEL_VOUCHER.value,
+            voucherAmount: packageAmountOf(
+              HOTEL_VOUCHER.id,
+              dayOf(from),
+              dayOf(to),
+              dayPartOf(row),
+              0,
+            ),
+          }
+        : {}),
       additionals:
         line === 0
-          ? EXTRAS.slice(0, extraCount).map((extra) => ({
-              ...extra,
-              quantity: 1,
-              dates: [],
-              amount: EXTRA_PRICE,
-            }))
+          ? (hotelPackage ? [HOTEL_ARTICLE, ...EXTRAS.slice(1)] : EXTRAS)
+              .slice(0, extraCount)
+              .map((extra) => ({ ...extra, quantity: 1, dates: [], amount: EXTRA_PRICE }))
           : [],
       enteredToday: false,
       releasedDays: line === 0 ? releasedDaysOf(index, from, to) : [],
@@ -817,8 +844,33 @@ function packageAmountOf(
   dayPart: DayPart | null,
   unpaidDays: number,
 ): number {
+  const days = Math.max(0, (daysOf(from, to) ?? 0) - unpaidDays);
+  const price = agreementPriceOf(priceListId);
+  if (price !== undefined) {
+    return round((days * price) / (dayPart === null || dayPart === DayPart.FullDay ? 1 : 2));
+  }
   const isOther = priceListId !== null && priceListId !== packageIdNamed(PACKAGE_NAME);
-  return packagePriceOf(Math.max(0, (daysOf(from, to) ?? 0) - unpaidDays), dayPart, isOther);
+  return packagePriceOf(days, dayPart, isOther);
+}
+
+function additionalAmountOf({ priceListId, quantity }: ReservationAdditionalInput): number {
+  return round((quantity ?? 1) * (agreementPriceOf(priceListId) ?? EXTRA_PRICE));
+}
+
+/**
+ * The package of a spot, or its voucher when it is alone, and how much of it the voucher covers: never
+ * more than its price.
+ */
+function spotPriceOf(
+  spot: Pick<ReservationSpotInput, 'priceListId' | 'agreementPriceListId' | 'voucherPriceListId'>,
+  ...stay: [string | null, string | null, DayPart | null, number]
+): { price: number; covered: number } {
+  const { priceListId, agreementPriceListId, voucherPriceListId } = spot;
+  const price = packageAmountOf(priceListId ?? agreementPriceListId ?? voucherPriceListId, ...stay);
+  return {
+    price,
+    covered: voucherPriceListId ? Math.min(price, packageAmountOf(voucherPriceListId, ...stay)) : 0,
+  };
 }
 
 function unpaidDaysOf(releasedDays: readonly ReleasedDay[]): number {
@@ -987,24 +1039,34 @@ export const quoteMock = (request: HttpRequest<unknown>): Observable<HttpEvent<u
   if (!Array.isArray(serviceLines)) {
     return problem(request, 404, serviceLines);
   }
-  const spotLines = spots.flatMap((spot): QuoteLine[] => [
-    {
+  const spotLines = spots.flatMap((spot): QuoteLine[] => {
+    const { spotId, manualPrice, voucherPriceListId, voucherAdditionals } = spot;
+    const { price, covered } = spotPriceOf(spot, from, to, dayPart, spot.absences.length);
+    const lineOf = (kind: QuoteLineKind, refId: string | null, amount: number): QuoteLine => ({
       ...new QuoteLine(),
-      kind: QuoteLineKind.Package,
-      refId: spot.priceListId ?? spot.agreementPriceListId,
-      spotId: spot.spotId,
-      amount:
-        spot.manualPrice ??
-        packageAmountOf(spot.priceListId, from, to, dayPart, spot.absences.length),
-    },
-    ...spot.additionals.map(({ priceListId, quantity }) => ({
-      ...new QuoteLine(),
-      kind: QuoteLineKind.Additional,
-      refId: priceListId,
-      spotId: spot.spotId,
-      amount: (quantity ?? 1) * EXTRA_PRICE,
-    })),
-  ]);
+      kind,
+      refId,
+      spotId,
+      amount,
+    });
+    const articles = voucherAdditionals.map((item) =>
+      lineOf(QuoteLineKind.VoucherAdditional, item.priceListId, additionalAmountOf(item)),
+    );
+    return [
+      lineOf(
+        QuoteLineKind.Package,
+        spot.priceListId ?? spot.agreementPriceListId ?? voucherPriceListId,
+        manualPrice ?? price,
+      ),
+      ...(voucherPriceListId || articles.length
+        ? [lineOf(QuoteLineKind.Voucher, voucherPriceListId, -covered - amountOfAll(articles))]
+        : []),
+      ...articles,
+      ...spot.additionals.map((item) =>
+        lineOf(QuoteLineKind.Additional, item.priceListId, additionalAmountOf(item)),
+      ),
+    ];
+  });
   const lines = [...spotLines, ...serviceLines];
   const subtotal = round(lines.reduce((sum, { amount }) => sum + (amount ?? 0), 0));
   const discount = discountCode ? codeDiscountOf(discountCode, subtotal) : 0;
@@ -1141,6 +1203,7 @@ function lineWithoutPackageOf(
     return (
       spot?.priceListId === null &&
       spot.agreementPriceListId === null &&
+      spot.voucherPriceListId === null &&
       !(
         line.priceListId === null &&
         read.lines.some(({ id }) => id === line.id) &&
@@ -1179,7 +1242,7 @@ function savedOf(
   const amounts = current.amounts;
   const lines = current.lines.map((line, index) => {
     const spot = body.spots.at(index);
-    if (!spot || (!spot.priceListId && !spot.agreementPriceListId)) {
+    if (!spot || (!spot.priceListId && !spot.agreementPriceListId && !spot.voucherPriceListId)) {
       return line;
     }
     // A spot with other days or another part of the day is made again: the absences not taken are lost
@@ -1189,29 +1252,33 @@ function savedOf(
       spot.to === line.to &&
       (body.dayPart ?? DayPart.FullDay) === line.dayPart;
     const releasedDays = isKept ? line.releasedDays : [];
+    const { price, covered } = spotPriceOf(
+      spot,
+      spot.from,
+      spot.to,
+      body.dayPart,
+      unpaidDaysOf(releasedDays),
+    );
+    const savedAdditionalOf = (item: ReservationAdditionalInput): ReservationDetailAdditional => ({
+      ...item,
+      name: additionalItemNameOf(item.priceListId) ?? agreementItemNameOf(item.priceListId),
+      amount: additionalAmountOf(item),
+    });
     return {
       ...line,
       releasedDays,
       freedDates: isKept ? line.freedDates : [],
       packageName: spot.priceListId
         ? (packageToBook(spot.priceListId, language)?.name ?? null)
-        : line.packageName,
-      amount: packageAmountOf(
-        spot.priceListId,
-        spot.from,
-        spot.to,
-        body.dayPart,
-        unpaidDaysOf(releasedDays),
-      ),
-      additionals: line.additionals.flatMap((additional) => {
-        const sent = spot.additionals.find(
-          ({ priceListId }) => priceListId === additional.priceListId,
-        );
-        if (additional.priceListId === null) {
-          return additional;
-        }
-        return sent ? { ...additional, ...sent, amount: (sent.quantity ?? 1) * EXTRA_PRICE } : [];
-      }),
+        : agreementItemNameOf(spot.agreementPriceListId),
+      amount: round(price - covered),
+      voucherName: agreementItemNameOf(spot.voucherPriceListId),
+      voucherAmount: spot.voucherPriceListId ? covered : null,
+      additionals: [
+        ...spot.additionals.map(savedAdditionalOf),
+        ...line.additionals.filter(({ priceListId }) => priceListId === null),
+      ],
+      voucherAdditionals: spot.voucherAdditionals.map(savedAdditionalOf),
     };
   });
   const spotsAmount = lines
@@ -1295,7 +1362,6 @@ function savedOf(
             priceListId: spot.priceListId,
             agreementPartnerId: spot.agreementPartnerId,
             agreementPriceListId: spot.agreementPriceListId,
-            agreementDiscount: spot.agreementPartnerId ? AGREEMENT_DISCOUNT : null,
             voucherPriceListId: spot.voucherPriceListId,
           }
         : line;
@@ -1424,6 +1490,44 @@ function isBlacklisted({ customerId, email, phone }: ReservationCustomerInput): 
   );
 }
 
+/**
+ * As asked in section 33 of the requests: 404 for a package or a voucher that is not of the hotel of its
+ * spot, 422 `pricing.voucher_min_days` for a voucher in a booking shorter than it asks, unless it had it
+ * with the same days.
+ */
+function agreementProblemOf(
+  request: HttpRequest<unknown>,
+  read: Reservation,
+  body: SaveReservationRequest,
+): Observable<HttpEvent<unknown>> | null {
+  const days = daysOf(body.from, body.to) ?? 0;
+  const isSameStay = read.from === body.from && read.to === body.to;
+  const readVouchers = read.lines.map(({ voucherPriceListId }) => voucherPriceListId);
+  for (const { agreementPartnerId, agreementPriceListId, voucherPriceListId } of body.spots) {
+    const lists = agreementPriceListsOf(agreementPartnerId);
+    if (
+      agreementPriceListId &&
+      !lists?.priceList?.packages.some(({ id }) => id === agreementPriceListId)
+    ) {
+      return problem(request, 404, ApiErrorCode.PricingPriceListNotFound);
+    }
+    const voucher = lists?.voucher?.packages.find(({ id }) => id === voucherPriceListId);
+    if (voucherPriceListId && !voucher) {
+      return problem(request, 404, ApiErrorCode.PricingVoucherNotFound);
+    }
+    if (
+      voucher &&
+      days < (voucher.minBookingDays ?? 0) &&
+      !(isSameStay && readVouchers.includes(voucher.id))
+    ) {
+      return problem(request, 422, ApiErrorCode.PricingVoucherMinDays, {
+        args: { name: voucher.value, min: voucher.minBookingDays ?? 0 },
+      });
+    }
+  }
+  return null;
+}
+
 /** `read` with what the request changes, or the refusal of the backend. */
 function savedReservationOf(
   request: HttpRequest<unknown>,
@@ -1474,6 +1578,10 @@ function savedReservationOf(
     if (!chosen.isSold) {
       return problem(request, 422, ApiErrorCode.PricingPackageNotForSector);
     }
+  }
+  const agreementProblem = agreementProblemOf(request, read, body);
+  if (agreementProblem) {
+    return agreementProblem;
   }
   const amounts = current.amounts;
   if (
@@ -2355,20 +2463,26 @@ export const entranceMock = (
  * the discounts and the price by hand stay. The spot without a package that stops it, if any.
  */
 function repricedOf(current: Reservation): Reservation | ReservationDetailLine {
-  const unpriced = current.lines.find((line) => !line.priceListId && !line.agreementPriceListId);
+  const unpriced = current.lines.find(
+    (line) => !line.priceListId && !line.agreementPriceListId && !line.voucherPriceListId,
+  );
   if (unpriced) {
     return unpriced;
   }
-  const lines = current.lines.map((line) => ({
-    ...line,
-    amount: packageAmountOf(
-      line.priceListId,
+  const lines = current.lines.map((line) => {
+    const { price, covered } = spotPriceOf(
+      line,
       line.from,
       line.to,
       line.dayPart,
       unpaidDaysOf(line.releasedDays),
-    ),
-  }));
+    );
+    return {
+      ...line,
+      amount: round(price - covered),
+      voucherAmount: line.voucherPriceListId ? covered : null,
+    };
+  });
   const amounts = current.amounts;
   if (!amounts) {
     return { ...current, lines };
@@ -2545,6 +2659,7 @@ function joinedLineOf(
       line.priceListId,
       line.agreementPartnerId,
       line.agreementPriceListId,
+      line.voucherPriceListId,
       line.seats,
       line.additionals
         .filter(({ priceListId, dates }) => priceListId !== null && !dates.length)

@@ -286,6 +286,7 @@
       "not_a_package": "La liste de prix choisie n'est pas un forfait.",
       "package_not_for_sector": "Le forfait ne s'applique pas au secteur de l'emplacement.",
       "voucher_not_found": "Le bon n'existe plus.",
+      "voucher_min_days": "Le bon {{name}} n'est valable que pour les réservations d'au moins {{min}} jours.",
       "not_an_additional": "Un article supplémentaire ne fait plus partie des suppléments.",
       "additional_not_linked": "Un article supplémentaire n'est pas lié au forfait.",
       "too_many_additionals": "Trop d'articles supplémentaires : {{max}} au maximum.",
@@ -1074,7 +1075,11 @@
           "agreements": "Conventions",
           "no_agreement": "Aucune convention",
           "voucher": "Bon",
+          "voucher_package": "Forfait du bon",
+          "voucher_additionals": "Articles/services supplémentaires du bon",
+          "min_days": "{{name}} ({{count}} jours minimum)",
           "package": "Forfait",
+          "no_package": "Aucun forfait",
           "additionals": "Articles/services supplémentaires",
           "some_days": "Choisir seulement certains jours",
           "add_spot": "Ajouter un emplacement",
@@ -1091,6 +1096,11 @@
             "morning": "Matin",
             "afternoon": "Après-midi"
           }
+        },
+        "additional_days_popup": {
+          "hint": "Cliquez sur les jours où il est nécessaire. Sans jours, il vaut pour tout le séjour.",
+          "cancel": "Annuler",
+          "confirm": "Confirmer"
         },
         "add": {
           "title": "Ajouter",
@@ -1173,6 +1183,7 @@
           "to": "au",
           "agreement": "Convention",
           "package": "Forfait",
+          "voucher": "Bon",
           "bar_services": "Services bar",
           "services": "Services",
           "hourly_services": "Services horaires",
@@ -3497,7 +3508,9 @@
         "overlap": "L'emplacement est déjà dans la réservation ces jours-là.",
         "missing": "Pour pouvoir enregistrer, ajoutez au moins un emplacement.",
         "occupied": "L'emplacement n'est pas libre ces jours-là.",
-        "max_days": "Une réservation peut durer au maximum {{max}} jours."
+        "max_days": "Une réservation peut durer au maximum {{max}} jours.",
+        "additional_days": "Certains jours ne font plus partie de ceux de l'emplacement : choisissez-les à nouveau.",
+        "voucher_min_days": "Ce bon n'est valable que pour les réservations d'au moins {{count}} jours."
       },
       "services": {
         "outside_stay": "Choisissez un jour de la réservation.",

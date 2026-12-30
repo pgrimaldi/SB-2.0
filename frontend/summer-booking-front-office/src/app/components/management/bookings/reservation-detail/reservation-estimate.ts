@@ -5,7 +5,9 @@ import { QuoteRequest } from '../../../../entities/bookings/quote-request';
 import { QuoteServiceRequest } from '../../../../entities/bookings/quote-service-request';
 import { QuoteSpotRequest } from '../../../../entities/bookings/quote-spot-request';
 import { Reservation } from '../../../../entities/bookings/reservation';
+import { ReservationAdditionalInput } from '../../../../entities/bookings/reservation-additional-input';
 import { ReservationAdjustment } from '../../../../entities/bookings/reservation-adjustment';
+import { ReservationDetailAdditional } from '../../../../entities/bookings/reservation-detail-additional';
 import { ReservationDetailLine } from '../../../../entities/bookings/reservation-detail-line';
 import { ReservationDetailService } from '../../../../entities/bookings/reservation-detail-service';
 import { ReservationSpotInput } from '../../../../entities/bookings/reservation-spot-input';
@@ -17,7 +19,6 @@ import { QuoteLineKind } from '../../../../entities/enums/quote-line-kind';
 import { ReservationServiceKind } from '../../../../entities/enums/reservation-service-kind';
 import { onlyFieldsOf } from '../../../../services/api/only-fields-of';
 import { comparableJson } from '../../../shared/forms/text-comparison';
-import { SelectOption } from '../../../shared/ui/selects/select/select';
 import { daysOf } from './reservation-formats';
 import { cents } from './reservation-split-popup/split-parts';
 
@@ -206,13 +207,13 @@ export function isTotalKnown(priceChange: PriceChange, answers: readonly Quote[]
 /**
  * The booking as Salva would leave it, for the summary: days, packages, agreements, additionals and
  * services of the form, with the prices of `answers`, those to `requests`; `null` where a price is not
- * known.
+ * known. `names`: those of the packages and of the additionals, by their id.
  */
 export function estimatedReservationOf(
   reservation: Reservation,
   priceChange: PriceChange,
   answers: readonly Quote[] | null,
-  packageOptions: readonly SelectOption[],
+  names: ReadonlyMap<string, string>,
   isKnown = isTotalKnown(priceChange, answers),
 ): Reservation {
   const { before, after, repriced, requests, isSpotRemoved, areServicesChanged } = priceChange;
@@ -223,9 +224,7 @@ export function estimatedReservationOf(
   }
   const quotes = answers && isKnown ? stretchQuotesOf(priceChange, answers) : null;
   const lines = priceChange.lines.map((line, index) =>
-    repriced[index]
-      ? estimatedLineOf(line, after.spots[index], requests, quotes, packageOptions)
-      : line,
+    repriced[index] ? estimatedLineOf(line, after.spots[index], requests, quotes, names) : line,
   );
   const total =
     after.priceOverride ?? (isKnown ? computedTotalOf(reservation, priceChange, quotes) : null);
@@ -249,8 +248,10 @@ export function estimatedReservationOf(
   };
 }
 
-function hasPackage({ priceListId, agreementPriceListId }: ReservationSpotInput): boolean {
-  return priceListId !== null || agreementPriceListId !== null;
+/** Of the property, of the hotel or of its voucher. */
+function hasPackage(spot: ReservationSpotInput): boolean {
+  const { priceListId, agreementPriceListId, voucherPriceListId } = spot;
+  return priceListId !== null || agreementPriceListId !== null || voucherPriceListId !== null;
 }
 
 function isPriceable(spot: ReservationSpotInput, isRepriced: boolean): boolean {
@@ -338,6 +339,7 @@ function quotedSpotOf(spot: ReservationSpotInput, line: ReservationDetailLine): 
     ),
     manualPrice: from === line.from && to === line.to ? spot.manualPrice : null,
     additionals: spot.additionals,
+    voucherAdditionals: spot.voucherAdditionals,
   };
 }
 
@@ -420,38 +422,57 @@ function estimatedLineOf(
   spot: ReservationSpotInput,
   requests: readonly QuoteRequest[],
   quotes: readonly Quote[] | null,
-  packageOptions: readonly SelectOption[],
+  names: ReadonlyMap<string, string>,
 ): ReservationDetailLine {
   const quoted = quotedLinesOf(spot, requests, quotes);
-  const isSamePartner = spot.agreementPartnerId === line.agreementPartnerId;
-  const isSamePackage =
-    spot.priceListId === line.priceListId &&
-    spot.agreementPriceListId === line.agreementPriceListId;
+  const priceOf = (...kinds: QuoteLineKind[]) =>
+    quoted && sumOf(quoted.filter(({ kind }) => kind !== null && kinds.includes(kind)));
+  const additionalsOf = (
+    inputs: readonly ReservationAdditionalInput[],
+    read: readonly ReservationDetailAdditional[],
+    ofKind: QuoteLineKind,
+  ) =>
+    inputs.map((input): ReservationDetailAdditional => ({
+      ...input,
+      name:
+        read.find(({ priceListId }) => priceListId === input.priceListId)?.name ??
+        names.get(input.priceListId ?? '') ??
+        null,
+      amount:
+        quoted?.find(({ kind, refId }) => kind === ofKind && refId === input.priceListId)?.amount ??
+        null,
+    }));
+  const packageId = spot.priceListId ?? spot.agreementPriceListId;
+  const isSamePackage = packageId === (line.priceListId ?? line.agreementPriceListId);
+  const isSameVoucher = spot.voucherPriceListId === line.voucherPriceListId;
+  const amount = priceOf(
+    QuoteLineKind.Package,
+    QuoteLineKind.Voucher,
+    QuoteLineKind.VoucherAdditional,
+  );
   return {
     ...line,
     from: spot.from,
     to: spot.to,
-    packageName: isSamePackage
-      ? line.packageName
-      : (packageOptions.find(({ value }) => value === spot.priceListId)?.label ?? null),
-    amount: quoted && sumOf(quoted.filter(({ kind }) => kind !== QuoteLineKind.Additional)),
+    packageName: isSamePackage ? line.packageName : (names.get(packageId ?? '') ?? null),
+    amount,
     agreementPartnerId: spot.agreementPartnerId,
-    agreementDiscount: isSamePartner ? line.agreementDiscount : null,
-    additionals: line.additionals.map((additional) => {
-      const { priceListId } = additional;
-      return priceListId === null
-        ? additional
-        : {
-            ...additional,
-            quantity:
-              spot.additionals.find((input) => input.priceListId === priceListId)?.quantity ??
-              additional.quantity,
-            amount:
-              quoted?.find(
-                ({ kind, refId }) => kind === QuoteLineKind.Additional && refId === priceListId,
-              )?.amount ?? null,
-          };
-    }),
+    agreementPriceListId: spot.agreementPriceListId,
+    priceListId: spot.priceListId,
+    voucherPriceListId: spot.voucherPriceListId,
+    voucherName: isSameVoucher
+      ? line.voucherName
+      : (names.get(spot.voucherPriceListId ?? '') ?? null),
+    voucherAmount: amount === null ? null : (priceOf(QuoteLineKind.Package) ?? 0) - amount,
+    additionals: [
+      ...additionalsOf(spot.additionals, line.additionals, QuoteLineKind.Additional),
+      ...line.additionals.filter(({ priceListId }) => priceListId === null),
+    ],
+    voucherAdditionals: additionalsOf(
+      spot.voucherAdditionals,
+      line.voucherAdditionals,
+      QuoteLineKind.VoucherAdditional,
+    ),
   };
 }
 

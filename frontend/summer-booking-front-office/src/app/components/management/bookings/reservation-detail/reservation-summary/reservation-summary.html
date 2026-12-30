@@ -65,13 +65,38 @@
             <span class="reservation__summary__name" dir="auto">{{ package.label }}</span>
             <span class="reservation__summary__pill">{{ package.amount }}</span>
           </div>
-          @for (additional of line.additionals; track $index) {
+        </div>
+      } @else if (line.additionals.length) {
+        <span class="reservation__summary__label">
+          {{ 'management.bookings.reservation_detail.spot.additionals' | translate }}
+        </span>
+      }
+      @for (additional of line.additionals; track $index) {
+        <div class="reservation__summary__row">
+          <span dir="auto">{{ additional.label }}</span>
+          <span class="reservation__summary__pill">{{ additional.amount }}</span>
+        </div>
+      }
+      @if (line.voucher; as voucher) {
+        <div class="reservation__summary__item">
+          <span class="reservation__summary__label">
+            {{ 'management.bookings.reservation_detail.summary.voucher' | translate }}
+          </span>
+          @if (voucher.label; as label) {
             <div class="reservation__summary__row">
-              <span dir="auto">{{ additional.label }}</span>
-              <span class="reservation__summary__pill">{{ additional.amount }}</span>
+              <span class="reservation__summary__name" dir="auto">{{ label }}</span>
+              @if (voucher.amount; as amount) {
+                <span class="reservation__summary__pill">{{ amount }}</span>
+              }
             </div>
           }
         </div>
+        @for (additional of voucher.additionals; track $index) {
+          <div class="reservation__summary__row">
+            <span dir="auto">{{ additional.label }}</span>
+            <span class="reservation__summary__pill">{{ additional.amount }}</span>
+          </div>
+        }
       }
     </section>
   }

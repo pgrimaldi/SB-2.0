@@ -286,6 +286,7 @@
       "not_a_package": "所选价目表不是套餐。",
       "package_not_for_sector": "该套餐不适用于该位置所在的区域。",
       "voucher_not_found": "该代金券已不存在。",
+      "voucher_min_days": "代金券 {{name}} 仅适用于至少 {{min}} 天的预订。",
       "not_an_additional": "某个附加物品已不在附加物品中。",
       "additional_not_linked": "某个附加物品未关联到该套餐。",
       "too_many_additionals": "附加物品过多：最多 {{max}} 个。",
@@ -1074,7 +1075,11 @@
           "agreements": "协议",
           "no_agreement": "无协议",
           "voucher": "代金券",
+          "voucher_package": "代金券套餐",
+          "voucher_additionals": "代金券附加物品/服务",
+          "min_days": "{{name}}（至少 {{count}} 天）",
           "package": "套餐",
+          "no_package": "无套餐",
           "additionals": "附加物品/服务",
           "some_days": "仅选择部分日期",
           "add_spot": "添加位置",
@@ -1091,6 +1096,11 @@
             "morning": "上午",
             "afternoon": "下午"
           }
+        },
+        "additional_days_popup": {
+          "hint": "点击需要的日期。不选日期则适用于整个入住期间。",
+          "cancel": "取消",
+          "confirm": "确认"
         },
         "add": {
           "title": "添加",
@@ -1173,6 +1183,7 @@
           "to": "至",
           "agreement": "协议",
           "package": "套餐",
+          "voucher": "代金券",
           "bar_services": "酒吧服务",
           "services": "服务",
           "hourly_services": "按时服务",
@@ -3497,7 +3508,9 @@
         "overlap": "该位置在这些日期已在此预订中。",
         "missing": "要保存，请至少添加一个位置。",
         "occupied": "该位置在这些日期不空闲。",
-        "max_days": "一个预订最多可持续 {{max}} 天。"
+        "max_days": "一个预订最多可持续 {{max}} 天。",
+        "additional_days": "部分日期已不属于该位置：请重新选择。",
+        "voucher_min_days": "此代金券仅适用于至少 {{count}} 天的预订。"
       },
       "services": {
         "outside_stay": "请选择预订期间的日期。",

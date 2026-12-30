@@ -286,6 +286,7 @@
       "not_a_package": "Die gewählte Preisliste ist kein Paket.",
       "package_not_for_sector": "Das Paket gilt nicht für den Sektor des Platzes.",
       "voucher_not_found": "Der Gutschein existiert nicht mehr.",
+      "voucher_min_days": "Der Gutschein {{name}} gilt nur für Buchungen von mindestens {{min}} Tagen.",
       "not_an_additional": "Ein Zusatzartikel gehört nicht mehr zu den Zusatzartikeln.",
       "additional_not_linked": "Ein Zusatzartikel ist nicht mit dem Paket verknüpft.",
       "too_many_additionals": "Zu viele Zusatzartikel: höchstens {{max}}.",
@@ -1074,7 +1075,11 @@
           "agreements": "Vereinbarungen",
           "no_agreement": "Keine Vereinbarung",
           "voucher": "Gutschein",
+          "voucher_package": "Gutschein-Paket",
+          "voucher_additionals": "Zusätzliche Artikel/Leistungen des Gutscheins",
+          "min_days": "{{name}} (mindestens {{count}} Tage)",
           "package": "Paket",
+          "no_package": "Kein Paket",
           "additionals": "Zusätzliche Artikel/Leistungen",
           "some_days": "Nur für bestimmte Tage wählen",
           "add_spot": "Platz hinzufügen",
@@ -1091,6 +1096,11 @@
             "morning": "Vormittag",
             "afternoon": "Nachmittag"
           }
+        },
+        "additional_days_popup": {
+          "hint": "Klicke auf die Tage, an denen er gebraucht wird. Ohne Tage gilt er für den ganzen Aufenthalt.",
+          "cancel": "Abbrechen",
+          "confirm": "Bestätigen"
         },
         "add": {
           "title": "Hinzufügen",
@@ -1173,6 +1183,7 @@
           "to": "bis",
           "agreement": "Vereinbarung",
           "package": "Paket",
+          "voucher": "Gutschein",
           "bar_services": "Barleistungen",
           "services": "Leistungen",
           "hourly_services": "Stundenleistungen",
@@ -3497,7 +3508,9 @@
         "overlap": "An diesen Tagen ist der Platz bereits in der Buchung.",
         "missing": "Zum Speichern muss mindestens ein Platz hinzugefügt werden.",
         "occupied": "Der Platz ist an diesen Tagen nicht frei.",
-        "max_days": "Eine Buchung kann höchstens {{max}} Tage dauern."
+        "max_days": "Eine Buchung kann höchstens {{max}} Tage dauern.",
+        "additional_days": "Einige Tage gehören nicht mehr zum Platz: Wähle sie erneut.",
+        "voucher_min_days": "Dieser Gutschein gilt nur für Buchungen von mindestens {{count}} Tagen."
       },
       "services": {
         "outside_stay": "Wähle einen Tag der Buchung.",

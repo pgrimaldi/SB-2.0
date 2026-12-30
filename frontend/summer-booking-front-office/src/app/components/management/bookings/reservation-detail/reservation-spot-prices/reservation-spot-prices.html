@@ -1,0 +1,72 @@
+@let key = 'management.bookings.reservation_detail.spot';
+<div class="reservation__spot__prices__group">
+  <app-section-title [text]="key + '.agreements' | translate" [pathIcon]="agreementIcon" />
+  <app-filled-select
+    [value]="draft().agreementPartnerId ?? NO_AGREEMENT"
+    [options]="agreementChoices()"
+    [disabled]="isDisabled()"
+    [error]="agreementError()"
+    (valueChange)="chooseAgreement($event)"
+    (openRequest)="retryAgreements()"
+  />
+  <app-toggle
+    [checked]="draft().hasVoucher"
+    [disabled]="isDisabled() || !canUseVoucher()"
+    (checkedChange)="toggleVoucher($event)"
+  >
+    {{ key + '.voucher' | translate }}
+  </app-toggle>
+  @if (draft().hasVoucher) {
+    <app-filled-select
+      class="reservation__spot__prices__voucher"
+      [label]="key + '.voucher_package' | translate"
+      [isMandatory]="spot().voucherPriceListId().required()"
+      [placeholder]="'management.bookings.reservation_detail.summary.choose' | translate"
+      [value]="draft().voucherPriceListId"
+      [options]="voucherChoices()"
+      [disabled]="isDisabled()"
+      [error]="validationText.text(spot().voucherPriceListId)"
+      (valueChange)="chooseVoucher($event)"
+      (touch)="spot().voucherPriceListId().markAsTouched()"
+    />
+    <app-reservation-additionals
+      class="reservation__spot__prices__voucher__additionals"
+      [title]="key + '.voucher_additionals' | translate"
+      [items]="voucherAdditionals()"
+      [form]="spot().voucherAdditionals"
+      [from]="draft().from"
+      [to]="draft().to"
+      [missingDays]="missingDays()"
+    />
+  }
+</div>
+
+<div class="reservation__spot__prices__group">
+  <app-section-title
+    [text]="key + '.package' | translate"
+    [isMandatory]="packageField()().required()"
+    [pathIcon]="packageIcon"
+  />
+  <app-filled-select
+    class="reservation__spot__prices__package"
+    [placeholder]="'management.bookings.reservation_detail.summary.choose' | translate"
+    [value]="packageValue()"
+    [options]="packageChoices()"
+    [disabled]="isDisabled()"
+    [error]="packageError()"
+    (valueChange)="choosePackage($event)"
+    (touch)="packageField()().markAsTouched()"
+    (openRequest)="retryPackages()"
+  />
+</div>
+
+<app-reservation-additionals
+  [title]="key + '.additionals' | translate"
+  [items]="additionals()"
+  [form]="spot().additionals"
+  [from]="draft().from"
+  [to]="draft().to"
+  [unlisted]="unlisted()"
+  [error]="additionalsError()"
+  (retryRequest)="retryAdditionals()"
+/>

@@ -19,6 +19,7 @@ import { RenewResult } from '../../../entities/bookings/renew-result';
 import { Reservation } from '../../../entities/bookings/reservation';
 import { ReservationAdjustment } from '../../../entities/bookings/reservation-adjustment';
 import { ReservationAttachment } from '../../../entities/bookings/reservation-attachment';
+import { ReservationAdditionalInput } from '../../../entities/bookings/reservation-additional-input';
 import { ReservationDetailAdditional } from '../../../entities/bookings/reservation-detail-additional';
 import { ReservationDetailAmounts } from '../../../entities/bookings/reservation-detail-amounts';
 import { ReservationDetailCustomer } from '../../../entities/bookings/reservation-detail-customer';
@@ -463,13 +464,15 @@ function sentReservationOf(request: SaveReservationRequest): SaveReservationRequ
       ...spot,
       from: sentDay(spot.from),
       to: sentDay(spot.to),
-      additionals: spot.additionals.map((additional) => ({
-        ...additional,
-        dates: additional.dates.map(dayOf),
-      })),
+      additionals: spot.additionals.map(sentAdditionalOf),
+      voucherAdditionals: spot.voucherAdditionals.map(sentAdditionalOf),
     })),
     services: request.services?.map(sentServiceOf) ?? null,
   };
+}
+
+function sentAdditionalOf(additional: ReservationAdditionalInput): ReservationAdditionalInput {
+  return { ...additional, dates: additional.dates.map(dayOf) };
 }
 
 function sentServiceOf<T extends CardServiceInput>(service: T): T {
@@ -485,6 +488,13 @@ function guestOf(guest: ReservationGuest | string): ReservationGuest {
   return typeof guest === 'string'
     ? { ...new ReservationGuest(), fullName: guest }
     : onlyFieldsOf(ReservationGuest, guest);
+}
+
+function additionalOf(additional: ReservationDetailAdditional): ReservationDetailAdditional {
+  return {
+    ...onlyFieldsOf(ReservationDetailAdditional, additional),
+    dates: additional.dates.map((date) => utcMidnightOf(date) ?? date),
+  };
 }
 
 function reservationOf(answer: Reservation): Reservation {
@@ -509,11 +519,10 @@ function reservationOf(answer: Reservation): Reservation {
       ...onlyFieldsOf(ReservationDetailLine, line),
       from: utcMidnightOf(line.from),
       to: utcMidnightOf(line.to),
-      agreementDiscount: line.agreementDiscount ?? null,
-      additionals: line.additionals.map((additional) => ({
-        ...onlyFieldsOf(ReservationDetailAdditional, additional),
-        dates: additional.dates.map((date) => utcMidnightOf(date) ?? date),
-      })),
+      voucherName: line.voucherName ?? null,
+      voucherAmount: line.voucherAmount ?? null,
+      additionals: line.additionals.map(additionalOf),
+      voucherAdditionals: (line.voucherAdditionals ?? []).map(additionalOf),
       releasedDays: line.releasedDays.map((day) => ({
         ...onlyFieldsOf(ReleasedDay, day),
         date: utcMidnightOf(day.date),

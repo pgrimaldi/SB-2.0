@@ -15,15 +15,11 @@ import { DateAdapter } from '@angular/material/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Observable } from 'rxjs';
 import { ReservationDetailBehaviour } from '../../../../../behaviours/bookings/reservation-detail.behaviour';
-import { NO_AGREEMENT } from '../../../../../behaviours/bookings/reservation-draft';
-import { agreementPriceListOf } from '../../../../../behaviours/bookings/reservation-request';
 import { utcDayStart } from '../../../../../behaviours/dates/date-periods';
-import { DateLanguageBehaviour } from '../../../../../behaviours/i18n/date-language.behaviour';
 import { PermissionBehaviour } from '../../../../../behaviours/auth/permission.behaviour';
 import { ValidationTextBehaviour } from '../../../../../behaviours/validation/validation-text.behaviour';
 import { Permission } from '../../../../../entities/auth/permission';
 import { SpotStay } from '../../../../../entities/beachmap/spot-stay';
-import { ReservationDetailAdditional } from '../../../../../entities/bookings/reservation-detail-additional';
 import { ReservationDetailLine } from '../../../../../entities/bookings/reservation-detail-line';
 import { ReservationSpotDraft } from '../../../../../entities/bookings/reservation-spot-draft';
 import { DayPart } from '../../../../../entities/enums/day-part';
@@ -31,19 +27,16 @@ import { RowOrStack } from '../../../../shared/layout/row-or-stack/row-or-stack'
 import { Button, ButtonAppearance, ButtonSize } from '../../../../shared/ui/buttons/button/button';
 import { IconButton } from '../../../../shared/ui/buttons/icon-button/icon-button';
 import { FilledDateField } from '../../../../shared/ui/inputs/filled-date-field/filled-date-field';
-import { FilledNumberField } from '../../../../shared/ui/inputs/filled-number-field/filled-number-field';
-import { FilledTextField } from '../../../../shared/ui/inputs/filled-text-field/filled-text-field';
 import { FilledSelect } from '../../../../shared/ui/selects/filled-select/filled-select';
 import { SelectOption } from '../../../../shared/ui/selects/select/select';
-import { SectionTitle } from '../../../../shared/ui/titles/section-title/section-title';
-import { Toggle } from '../../../../shared/ui/toggles/toggle/toggle';
 import { ChosenMapSpot, MapSpotsPopup } from '../../../map-spots-popup/map-spots-popup';
 import { lineSpotOf, spotNameOf } from '../chosen-spot';
 import { ReservationAbsencesPopup } from '../reservation-absences-popup/reservation-absences-popup';
-import { daysOf, reservationFormatsOf } from '../reservation-formats';
+import { daysOf } from '../reservation-formats';
 import { ReservationMovePopup } from '../reservation-move-popup/reservation-move-popup';
 import { ReservationMoves } from '../reservation-moves/reservation-moves';
 import { ReservationRepeatPopup } from '../reservation-repeat-popup/reservation-repeat-popup';
+import { ReservationSpotPrices } from '../reservation-spot-prices/reservation-spot-prices';
 
 /**
  * One spot of the booking for a stretch of days in the form of the page, with the moves that brought
@@ -54,9 +47,7 @@ import { ReservationRepeatPopup } from '../reservation-repeat-popup/reservation-
   imports: [
     Button,
     FilledDateField,
-    FilledNumberField,
     FilledSelect,
-    FilledTextField,
     FormField,
     IconButton,
     MapSpotsPopup,
@@ -64,9 +55,8 @@ import { ReservationRepeatPopup } from '../reservation-repeat-popup/reservation-
     ReservationMovePopup,
     ReservationMoves,
     ReservationRepeatPopup,
+    ReservationSpotPrices,
     RowOrStack,
-    SectionTitle,
-    Toggle,
     TranslatePipe,
   ],
   templateUrl: './reservation-spot-box.html',
@@ -82,7 +72,6 @@ export class ReservationSpotBox {
 
   private readonly booking = inject(ReservationDetailBehaviour);
   private readonly dateAdapter = inject<DateAdapter<Date>>(DateAdapter);
-  private readonly dateLanguage = inject(DateLanguageBehaviour);
   private readonly translateService = inject(TranslateService);
   private readonly isMoveDenied = inject(PermissionBehaviour).isDenied(Permission.BookingsMove);
   protected readonly validationText = inject(ValidationTextBehaviour);
@@ -92,25 +81,15 @@ export class ReservationSpotBox {
   protected readonly closeIcon = ['/assets/images/GeneralIcon_Close.svg'] as const;
   protected readonly deleteIcon = ['/assets/images/GeneralIcon_Delete.svg'] as const;
   protected readonly calendarIcon = ['/assets/images/GeneralIcon_Calendar.svg'] as const;
-  protected readonly agreementIcon = ['/assets/images/Beachmap_Agreement.svg'] as const;
-  protected readonly packageIcon = ['/assets/images/Beachmap_Package.svg'] as const;
   protected readonly addIcon = ['/assets/images/GeneralIcon_AddBlue.svg'] as const;
   protected readonly repeatIcon = ['/assets/images/UserManagement_ActionRepeat.svg'] as const;
   protected readonly moveIcon = ['/assets/images/Beachmap_MoveBooking.svg'] as const;
 
-  private readonly formats = computed(() => reservationFormatsOf(this.dateLanguage.locale()));
   private readonly dayPartTexts = toSignal(
     this.translateService.stream(
       'management.bookings.reservation_detail.spot.day_part',
     ) as Observable<Record<DayPart, string>>,
   );
-  private readonly noAgreementText = toSignal(
-    this.translateService.stream(
-      'management.bookings.reservation_detail.spot.no_agreement',
-    ) as Observable<string>,
-    { initialValue: '' },
-  );
-
   protected readonly label = computed(() =>
     spotNameOf(this.line().spotLabel, this.line().sectorName),
   );
@@ -125,24 +104,6 @@ export class ReservationSpotBox {
       label: this.dayPartTexts()?.[dayPart] ?? '',
     })),
   );
-  protected readonly agreementPartners = this.booking.agreementPartners;
-  protected readonly packages = this.booking.packages;
-  protected readonly agreementChoices = computed<readonly SelectOption[]>(() => [
-    { value: NO_AGREEMENT, label: this.noAgreementText() },
-    ...this.booking.agreementOptions(),
-  ]);
-  /** The package of an agreement comes from its price list and is not among those of the property. */
-  protected readonly isAgreementPackage = computed(
-    () => agreementPriceListOf(this.line(), this.spot().agreementPartnerId().value()) !== null,
-  );
-  /** With the package as read, also when the property no longer has it. */
-  protected readonly packageChoices = computed<readonly SelectOption[]>(() => {
-    const { priceListId, packageName } = this.line();
-    const options = this.booking.packageOptions();
-    return !priceListId || options.some(({ value }) => value === priceListId)
-      ? options
-      : [{ value: priceListId, label: packageName ?? '' }, ...options];
-  });
   /** The spot of a new booking is chosen on the map, among those free in its days. */
   protected readonly isSpotChoosable = this.booking.isNew;
   protected readonly isSpotChoiceOpen = signal(false);
@@ -203,10 +164,6 @@ export class ReservationSpotBox {
     );
   });
 
-  protected readonly packageError = computed(
-    () => this.packages.loadError() ?? this.validationText.text(this.spot().priceListId),
-  );
-
   protected readonly isMoveOpen = signal(false);
   /** The backend moves only the spots it has, of a booking neither cancelled nor in the trash. */
   protected readonly canMove = computed(
@@ -219,14 +176,6 @@ export class ReservationSpotBox {
   );
 
   constructor() {
-    // The package is asked by something else that changes: without its error Salva is off with no reason.
-    effect(() => {
-      const isMissing = this.spot().priceListId().invalid() && !this.booking.isNew();
-      const field = this.spot().priceListId();
-      if (isMissing) {
-        untracked(() => field.markAsTouched());
-      }
-    });
     // The spot chosen is no longer free in the days that change.
     effect(() => {
       const field = this.spot().spotId();
@@ -256,10 +205,5 @@ export class ReservationSpotBox {
   /** Only Salva takes the spot away from the booking. */
   protected remove(): void {
     this.spot().isRemoved().value.set(true);
-  }
-
-  /** The days of an article bought only for some of them; none: all the stay of the spot. */
-  protected datesOf({ dates }: ReservationDetailAdditional): string {
-    return dates.map((date) => this.formats().day(date)).join(', ');
   }
 }

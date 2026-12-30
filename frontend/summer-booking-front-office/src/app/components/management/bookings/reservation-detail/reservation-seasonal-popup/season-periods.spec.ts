@@ -1,5 +1,3 @@
-import { ReservationDetailAdditional } from '../../../../../entities/bookings/reservation-detail-additional';
-import { ReservationDetailLine } from '../../../../../entities/bookings/reservation-detail-line';
 import { ReservationSpotDraft } from '../../../../../entities/bookings/reservation-spot-draft';
 import { seasonOf, withoutChange } from './season-periods';
 
@@ -24,16 +22,17 @@ describe('season-periods', () => {
   });
 
   it('should not lose the articles of the days after when a change is removed', () => {
-    const line = new ReservationDetailLine();
-    const article = { ...new ReservationDetailAdditional(), priceListId: 'a1', dates: [day(18)] };
-    const daysWith = (after: ReservationDetailLine) => {
-      const season = seasonOf(BEFORE, [BEFORE, CHANGE, AFTER]);
-      return withoutChange(season, season[1], BEFORE, [line, line, after]).map(
-        ({ from, to, source }) => [from, to, source.line],
-      );
+    const daysWith = (after: ReservationSpotDraft) => {
+      const season = seasonOf(BEFORE, [BEFORE, CHANGE, after]);
+      return withoutChange(season, season[1], BEFORE).map(({ from, to, source }) => [
+        from,
+        to,
+        source.line,
+      ]);
     };
-    expect(daysWith(line)).toEqual([[day(10), day(20), 0]]);
-    expect(daysWith({ ...line, additionals: [article] })).toEqual([
+    const article = { priceListId: 'a1', quantity: 1, dates: [day(18)] };
+    expect(daysWith(AFTER)).toEqual([[day(10), day(20), 0]]);
+    expect(daysWith({ ...AFTER, additionals: [article] })).toEqual([
       [day(10), day(16), 0],
       [day(17), day(20), 2],
     ]);

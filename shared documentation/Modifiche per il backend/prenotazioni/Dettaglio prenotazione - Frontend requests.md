@@ -38,6 +38,9 @@ prenotazione con `GET /api/booking/reservations/{id}` e la salva con `PUT /api/b
 | 28 | GET, POST | `/api/booking/reservations/{id}/attachments` | Il link `url` di un allegato fa scaricare il file con il suo nome, invece di aprirlo nel browser |
 | 29 | POST, DELETE | `/api/booking/reservations/{id}/card-services` e `/api/booking/reservations/{id}/card-services/{lineId}` | Nuove: aggiungono alla prenotazione uno o più servizi pagati subito con la tessera del cliente, e ne tolgono uno ridando il credito. Campo nuovo `services[].isPaidWithCard` |
 | 30 | DELETE | `/api/booking/reservations/{id}/moves/{moveId}` | Nuova: annulla uno spostamento. I giorni tornano sulla postazione di partenza, che si riunisce in una riga sola, o la risposta dice perché non si può |
+| 31 | POST | `/api/catalog/price-lists/additional-item-combobox` | Nuova: gli articoli aggiuntivi dello stabilimento da scegliere su una postazione, ognuno con i pacchetti con cui vale |
+| 32 | POST | `/api/catalog/agreement-partners/agreement-price-list-combobox` | Nuova: i listini e i voucher degli hotel convenzionati, per le tendine di una postazione. Serve anche alla cassa |
+| 33 | GET, POST, PUT | `/api/booking/reservations`, `/api/booking/reservations/{id}` e `/api/catalog/quotes` | Una postazione si prenota anche con il solo voucher e con gli articoli del voucher (`voucherAdditionals`), che paga l'hotel. Il listino e il voucher sono dell'hotel scelto, i giorni minimi del voucher si controllano, e la risposta dice quanto copre il voucher |
 
 ## Scelte che l'agente chiede allo sviluppatore
 
@@ -108,6 +111,11 @@ prenotazione con `GET /api/booking/reservations/{id}` e la salva con `PUT /api/b
   - cosa succede alle assenze programmate messe dopo lo spostamento sui periodi che si riuniscono: oggi, quando una riga
     si rifà, quelle non ancora prese da altri si tolgono (`LinesRemovedAsync`, `SharingLedger.cs:86-101`). Meglio se
     restano.
+- Sezione 33:
+  - dove salvare gli articoli del voucher, con quantità, giorni e prezzo: `booking.agreement_lines` ha la quantità ma
+    non i giorni, `booking.line_additional_items` ha tutto ma non dice che li paga l'hotel;
+  - come dividere il voucher fra le righe di una prenotazione che passa da una postazione all'altra, quando il
+    pacchetto si prezza come un periodo unico (`ContinuousPriceAsync`, che oggi non guarda i voucher).
 - I nomi delle classi nuove li sceglie lo sviluppatore. Nomi e tipi dei campi della risposta sono fissi.
 
 L'agente chiede allo sviluppatore anche ogni altra cosa interna al backend che questo documento non fissa.
@@ -292,6 +300,23 @@ L'agente chiede allo sviluppatore anche ogni altra cosa interna al backend che q
   `POST …/move` non basta: `MoveAsync` rimanda ogni riga con le sue date e `ReservationWriter.ApplyAsync` non riunisce
   quelle vicine, quindi la postazione resta divisa in più righe, e `moves` ha due spostamenti invece di nessuno. È stato
   controllato nel codice, non con una prova.
+- **Convenzioni e voucher** (controllato nel codice, non con una prova):
+  - **Listini degli hotel**: si leggono solo con `agreements.manage`
+    (`GET /api/catalog/agreement-partners/{id}/price-lists`, `Module.Catalog/Endpoints/AgreementEndpoints.cs:71-74`),
+    un hotel alla volta. Per prenotare basta invece `catalog.read`, con cui si leggono solo i nomi degli hotel
+    (`agreement-partner-combobox`, `:30`).
+  - **Voucher da solo**: il preventivo vuole sempre un pacchetto (`QuoteValidators.cs:30-32`) e il salvataggio risponde
+    422 `booking.package_required` (`ReservationWriter.cs:168-169`), tranne che per una riga importata che non cambia.
+    Con un pacchetto, il voucher si toglie dal suo prezzo fino a 0 (`QuoteService.cs:226-236`).
+  - **Articoli del voucher**: nessun campo li manda. Nel database locale i voucher sono 277 pacchetti e 25 articoli.
+  - **Hotel e listino**: il salvataggio controlla solo che un hotel ci sia (`ReservationValidators.cs:79-80`). I listini
+    si cercano fra tutti quelli dello stabilimento (`FindPriceListsAsync`, `AgreementRepository.cs:65-66`): passa anche
+    quello di un altro hotel, e in `agreementPriceListId` passa anche un voucher, perché il tipo si controlla solo per
+    `voucherPriceListId` (`QuoteService.cs:205-209` e `:229`).
+  - **Giorni minimi**: `AgreementPriceList.MinBookingDays` si imposta nella pagina delle convenzioni, ma né il
+    preventivo né il salvataggio lo leggono.
+  - **Risposta**: `ReservationLineDto` (`ReservationDtos.cs:245-249`) ha `voucherPriceListId` ma non il nome del voucher
+    né quanto copre, che è salvato in `booking.agreement_lines.applied_price` (`ReservationWriter.cs:230-231`).
 
 ## 6. Gli articoli aggiuntivi delle righe importate
 
@@ -977,6 +1002,7 @@ La prima rotta non vuole `If-Match`: calcola sulla prenotazione com'è salvata i
 | `lines` | object[] | Una voce per ogni postazione di `spots`, nello stesso ordine |
 | `lines[].amount` | number | Il prezzo della postazione senza gli articoli aggiuntivi, come nella sezione 9 |
 | `lines[].additionals` | object[] | Il prezzo di ogni articolo mandato in `spots[].additionals`. Quelli fuori listino non ci sono, ma contano in `total` |
+| `lines[].voucherAmount`, `lines[].voucherAdditionals` | number \| null, object[] | Con un voucher, come nella sezione 33: quanto copre del pacchetto, e il prezzo di ogni articolo mandato in `spots[].voucherAdditionals` |
 | `services` | object[] | Il prezzo di ogni servizio mandato in `services`, nello stesso ordine; `[]` se non si mandano |
 | `automaticPrices` | object[] | I prezzi automatici che il salvataggio aggiungerebbe per quei servizi; `[]` se `services` non si manda |
 | `total` | number | Come `amounts.total`: con sconti, incremento, prezzo applicato, servizi ed extra |
@@ -1935,6 +1961,271 @@ Se intanto un'altra prenotazione ha preso A1 il 6 luglio, la risposta è 409 e l
 
 Gli altri errori di prezzo e di magazzino sono quelli di `POST …/move`.
 
+## 31. POST `/api/catalog/price-lists/additional-item-combobox`
+
+### Cosa ci serve
+
+- La lista "Articoli/servizi aggiuntivi" di ogni riquadro Postazione: tutti gli articoli che si possono aggiungere al
+  pacchetto scelto, con quantità 0 finché il gestore non la cambia. Il frontend la legge una volta sola e in ogni
+  riquadro mostra quelli che valgono con il pacchetto della postazione.
+- Permesso `catalog.read`, senza corpo né paginazione, come `package-combobox`. Lo stabilimento è quello del token: il
+  frontend non lo manda mai.
+- Le voci sono i listini di tipo `additional` dello stabilimento, in ordine di nome, tranne quelli che si vendono solo
+  online (`SalesChannel` `OnlineOnly`), che il salvataggio rifiuta. Sono gli stessi che il salvataggio accetta in
+  `spots[].additionals` con un pacchetto dello stabilimento.
+- Un articolo legato solo a pacchetti eliminati non c'è: con `packages` vuoto varrebbe con tutti.
+
+### Richiesta
+
+`POST /api/catalog/price-lists/additional-item-combobox` senza corpo e senza parametri.
+
+### Risposta
+
+200 con un array, senza un oggetto che lo contiene; vuoto se lo stabilimento non ha articoli aggiuntivi.
+
+```json
+[
+  { "id": "8d3f1b20-6a4c-4b7e-9f10-2e3d4c5b6a22", "value": "Lettino", "packages": [] },
+  {
+    "id": "8d3f1b20-6a4c-4b7e-9f10-2e3d4c5b6a21",
+    "value": "Sdraio",
+    "packages": [
+      { "idPackage": "8d3f1b20-6a4c-4b7e-9f10-2e3d4c5b6a05", "maxQuantity": 2 },
+      { "idPackage": "8d3f1b20-6a4c-4b7e-9f10-2e3d4c5b6a11", "maxQuantity": null }
+    ]
+  }
+]
+```
+
+| Campo | Tipo | Regola |
+|---|---|---|
+| `id` | string (UUID) | `PublicId` dell'articolo: va in `spots[].additionals[].priceListId` della prenotazione |
+| `value` | string | Il nome nella lingua di `Accept-Language`, come in `package-combobox` |
+| `packages` | object[] | I pacchetti a cui è legato (`PackageLinks`); `[]` se vale con tutti |
+| `packages[].idPackage` | string (UUID) | `PublicId` del pacchetto |
+| `packages[].maxQuantity` | integer \| null | Quanti se ne possono aggiungere a quel pacchetto; `null` senza limite (0 nel database) |
+
+### Errori
+
+| Stato | Codice | Quando |
+|---|---|---|
+| 401 | `auth.unauthenticated` | Senza token valido |
+| 403 | `auth.forbidden` | Senza `catalog.read` |
+| 403 | `catalog.property_required` | Token senza stabilimento |
+
+## 32. POST `/api/catalog/agreement-partners/agreement-price-list-combobox`
+
+### Cosa ci serve
+
+- Le tendine di una postazione con un hotel convenzionato:
+  - **hotel con un suo listino**: "Pacchetto" e "Articoli/servizi aggiuntivi" mostrano le voci dell'hotel al posto di
+    quelle dello stabilimento;
+  - **hotel senza un suo listino**: restano le voci dello stabilimento;
+  - **hotel con i voucher**: sotto la casella "Voucher" compaiono anche i pacchetti e gli articoli del voucher.
+- Permesso `catalog.read`, senza corpo né paginazione: chi prenota non ha per forza `agreements.manage`. Per questo la
+  risposta non ha prezzi, che si vedono con il preventivo. `GET …/{id}/price-lists` resta com'è.
+- Lo stabilimento è quello del token: il frontend non lo manda mai.
+- Una voce per ogni hotel di `agreement-partner-combobox` che ha almeno un listino o un voucher. Gli altri non ci sono:
+  per loro valgono le voci dello stabilimento.
+
+### Richiesta
+
+`POST /api/catalog/agreement-partners/agreement-price-list-combobox` senza corpo e senza parametri.
+
+### Risposta
+
+200 con un array, senza un oggetto che lo contiene; vuoto se nessun hotel ha un listino. Nell'esempio il primo hotel ha
+il suo listino e i voucher, il secondo solo i voucher.
+
+```json
+[
+  {
+    "idAgreementPartner": "5b1d2c3e-4f50-4a61-8b72-9c0d1e2f3a41",
+    "priceList": {
+      "packages": [{ "id": "6e2f8b40-7a1c-4d3e-9b5a-0c1d2e3f4a01", "value": "Ombrellone e 2 lettini hotel" }],
+      "additionals": [
+        {
+          "id": "6e2f8b40-7a1c-4d3e-9b5a-0c1d2e3f4a04",
+          "value": "Sdraio hotel",
+          "packages": [{ "idPackage": "6e2f8b40-7a1c-4d3e-9b5a-0c1d2e3f4a01", "maxQuantity": 2 }]
+        }
+      ]
+    },
+    "voucher": {
+      "packages": [
+        { "id": "6e2f8b40-7a1c-4d3e-9b5a-0c1d2e3f4a05", "value": "Voucher ombrellone", "minBookingDays": 3 }
+      ],
+      "additionals": [
+        {
+          "id": "6e2f8b40-7a1c-4d3e-9b5a-0c1d2e3f4a07",
+          "value": "Lettino voucher",
+          "packages": [],
+          "minBookingDays": null
+        }
+      ]
+    }
+  },
+  {
+    "idAgreementPartner": "5b1d2c3e-4f50-4a61-8b72-9c0d1e2f3a42",
+    "priceList": null,
+    "voucher": {
+      "packages": [{ "id": "6e2f8b40-7a1c-4d3e-9b5a-0c1d2e3f4a08", "value": "Voucher base", "minBookingDays": 1 }],
+      "additionals": []
+    }
+  }
+]
+```
+
+| Campo | Tipo | Regola |
+|---|---|---|
+| `idAgreementPartner` | string (UUID) | `PublicId` dell'hotel: va in `spots[].agreementPartnerId` |
+| `priceList` | object \| null | Le voci con `ListType` `regular`; `null` se l'hotel non ha nessun pacchetto `regular`, anche se ha qualche articolo |
+| `priceList.packages` | object[] | I pacchetti in ordine di nome. `id` va in `spots[].agreementPriceListId` |
+| `priceList.additionals` | object[] | Gli articoli in ordine di nome, con `packages` come nella sezione 31. `id` va in `spots[].additionals[].priceListId` |
+| `voucher` | object \| null | Le voci con `ListType` `voucher`; `null` se l'hotel non ne ha |
+| `voucher.packages` | object[] | I pacchetti in ordine di nome. `id` va in `spots[].voucherPriceListId` |
+| `voucher.additionals` | object[] | Gli articoli in ordine di nome, con `packages` legati ai pacchetti del voucher. `id` va in `spots[].voucherAdditionals[].priceListId` |
+| `minBookingDays` | integer \| null | Solo nelle voci di `voucher`: i giorni minimi (`MinBookingDays`), `null` senza un minimo |
+
+### Errori
+
+| Stato | Codice | Quando |
+|---|---|---|
+| 401 | `auth.unauthenticated` | Senza token valido |
+| 403 | `auth.forbidden` | Senza `catalog.read` |
+| 403 | `catalog.property_required` | Token senza stabilimento |
+
+## 33. Il voucher di un hotel nel prezzo e nella prenotazione
+
+### Cosa ci serve
+
+Quello che il voucher copre lo paga l'hotel, il resto lo paga il cliente:
+
+- **solo il voucher**: il cliente paga 0 € per la postazione;
+- **voucher e un pacchetto**: il cliente paga la differenza, mai meno di 0 €, come oggi;
+- **articoli del voucher**: li copre tutti il voucher;
+- **articoli normali**: il cliente li paga per intero, anche con il voucher.
+
+Vale per `POST` e `PUT` della prenotazione, per `POST /api/catalog/quotes` e per la rotta della sezione 18.
+
+### Richiesta
+
+`spots[]` ha un campo in più, `voucherAdditionals`, con la stessa forma e le stesse regole di `additionals` (quantità da
+1 a 100, `dates` vuota per tutto il soggiorno). Senza il campo vale `[]`.
+
+```json
+{
+  "spotId": "2b7c9d10-4e5f-4a6b-8c7d-9e0f1a2b3c01",
+  "from": "2026-08-10",
+  "to": "2026-08-12",
+  "priceListId": "8d3f1b20-6a4c-4b7e-9f10-2e3d4c5b6a05",
+  "agreementPartnerId": "5b1d2c3e-4f50-4a61-8b72-9c0d1e2f3a41",
+  "agreementPriceListId": null,
+  "voucherPriceListId": "6e2f8b40-7a1c-4d3e-9b5a-0c1d2e3f4a05",
+  "manualPrice": null,
+  "seats": null,
+  "additionals": [{ "priceListId": "8d3f1b20-6a4c-4b7e-9f10-2e3d4c5b6a21", "quantity": 1, "dates": [] }],
+  "voucherAdditionals": [{ "priceListId": "6e2f8b40-7a1c-4d3e-9b5a-0c1d2e3f4a07", "quantity": 1, "dates": [] }]
+}
+```
+
+### Regole
+
+- **Voucher da solo**: una postazione con `voucherPriceListId` e senza `priceListId` né `agreementPriceListId` si salva,
+  e il preventivo la accetta. `booking.package_required` resta per chi non ha né un pacchetto né un voucher. Gli
+  articoli del voucher da soli non bastano: vogliono un pacchetto o il pacchetto del voucher.
+- **Da dove vengono gli articoli normali** (`additionals`): dal listino dello stabilimento con `priceListId`, da quello
+  dell'hotel con `agreementPriceListId`, come oggi. Con il voucher da solo vengono dal listino dell'hotel se l'hotel ha
+  almeno un pacchetto `regular`, altrimenti da quello dello stabilimento: è la stessa regola di `priceList` nella
+  sezione 32. Senza un pacchetto valgono solo gli articoli non legati a nessun pacchetto.
+- **Articoli del voucher**: sono voci `voucher` di tipo `additional` dello stesso hotel. Quelli legati a dei pacchetti
+  del voucher vogliono uno di quelli in `voucherPriceListId`, con la sua quantità massima.
+- **Le voci sono dell'hotel scelto**: `agreementPriceListId`, `voucherPriceListId` e gli articoli dell'hotel
+  appartengono ad `agreementPartnerId`, il primo è `regular` e il secondo `voucher`. Anche `voucherAdditionals` vuole
+  `agreementPartnerId`. Lo controlla il salvataggio, perché il preventivo non riceve l'hotel.
+- **Giorni minimi**: con `MinBookingDays` la prenotazione ha almeno quei giorni, contati da `from` a `to` della
+  prenotazione, estremi compresi. Vale per il pacchetto e per gli articoli del voucher. Non si controlla su una riga che
+  aveva già quella voce, se `from` e `to` della prenotazione non cambiano: nel database locale circa il 13% dei voucher
+  importati ha meno giorni del minimo, e quelle prenotazioni si devono poter salvare. Il preventivo non lo controlla,
+  perché riceve i giorni di un periodo e non quelli della prenotazione.
+- **Sconti**: il codice sconto e lo sconto manuale si calcolano su quello che paga il cliente. Gli articoli del voucher
+  e la parte del voucher che li copre si annullano, anche con un codice che vale solo per alcune categorie.
+- **Chi riscrive le righe** porta con sé anche `voucherAdditionals`, con le regole di `additionals`: "Sposta", scambio,
+  "Dividi conto", rinnovo, annullo di uno spostamento (sezione 30). `ReservationRequests.InputOf`
+  (`ReservationRequests.cs:16-26`) e `KeepsAgreedPrice` (`ReservationWriter.cs:437-456`) oggi non li conoscono. Queste
+  operazioni accettano il voucher da solo e non controllano i giorni minimi.
+- Il numero massimo di utilizzi per cliente a stagione (`MaxVoucherQuantity`) non fa parte di questa richiesta.
+
+### Risposta del preventivo
+
+Nell'esempio il pacchetto costa 60 €, il voucher vale 40 €, il lettino del voucher 8 € e la sdraio 10 €: il cliente paga
+30 €. Le righe si riconoscono da `kind`, `refId` e `spotId`; gli altri campi restano come oggi.
+
+| `kind` | `refId` | `amount` | Cos'è |
+|---|---|---|---|
+| `package` | il pacchetto | 60 | Il prezzo pieno del pacchetto |
+| `voucher` | il voucher, `null` se ci sono solo i suoi articoli | -48 | Quello che paga l'hotel: la parte del pacchetto, al massimo il suo prezzo, e tutti gli articoli del voucher |
+| `voucher_additional` | l'articolo | 8 | Nuovo. Il prezzo di ogni articolo del voucher |
+| `additional` | l'articolo | 10 | Come oggi |
+
+Con il voucher da solo la riga `package` ha come `refId` e come prezzo quelli del voucher: 40, -48, 8 e 10, quindi il
+cliente paga 10 €. `subtotal` è sempre la somma delle righe.
+
+### Risposta della prenotazione
+
+`lines[]` di ogni `ReservationDto` ha tre campi in più. Per l'esempio:
+
+```json
+{
+  "priceListId": "8d3f1b20-6a4c-4b7e-9f10-2e3d4c5b6a05",
+  "packageName": "Ombrellone e 3 lettini",
+  "amount": 20.0,
+  "agreementPartnerId": "5b1d2c3e-4f50-4a61-8b72-9c0d1e2f3a41",
+  "agreementPriceListId": null,
+  "voucherPriceListId": "6e2f8b40-7a1c-4d3e-9b5a-0c1d2e3f4a05",
+  "voucherName": "Voucher ombrellone",
+  "voucherAmount": 40.0,
+  "additionals": [
+    {
+      "priceListId": "8d3f1b20-6a4c-4b7e-9f10-2e3d4c5b6a21",
+      "name": "Sdraio",
+      "quantity": 1,
+      "dates": [],
+      "amount": 10.0
+    }
+  ],
+  "voucherAdditionals": [
+    {
+      "priceListId": "6e2f8b40-7a1c-4d3e-9b5a-0c1d2e3f4a07",
+      "name": "Lettino voucher",
+      "quantity": 1,
+      "dates": [],
+      "amount": 8.0
+    }
+  ]
+}
+```
+
+| Campo | Tipo | Regola |
+|---|---|---|
+| `amount` | number \| null | Quello che il cliente paga per il pacchetto, senza articoli (sezione 9) e senza la parte del voucher: 60 - 40. Con il voucher da solo è 0 |
+| `packageName` | string \| null | `null` con il voucher da solo |
+| `voucherName` | string \| null | Nuovo. Il nome del voucher com'era al salvataggio; `null` senza `voucherPriceListId` |
+| `voucherAmount` | number \| null | Nuovo. Quanto copre del pacchetto, senza gli articoli del voucher; con il voucher da solo è il suo prezzo. `null` senza `voucherPriceListId` e senza `bookings.amounts`. Per le righe importate è `applied_price` |
+| `voucherAdditionals` | object[] | Nuovo. Gli articoli del voucher con la forma di `additionals`; `amount` è quello che paga l'hotel, `null` senza `bookings.amounts`. `[]` se non ce ne sono |
+
+### Errori
+
+Gli altri errori restano quelli di oggi.
+
+| Stato | Codice | Quando |
+|---|---|---|
+| 404 | `pricing.price_list_not_found` | `agreementPriceListId` o un articolo non è dell'hotel scelto, non è del tipo giusto, è stato eliminato o è di un altro stabilimento |
+| 404 | `pricing.voucher_not_found` | Lo stesso per `voucherPriceListId` e per gli articoli di `voucherAdditionals` |
+| 422 | `pricing.additional_not_linked`, `pricing.not_an_additional`, `pricing.too_many_additionals` | Anche per gli articoli del voucher, con gli stessi `args` |
+| 422 | `pricing.voucher_min_days` | Nuovo. La prenotazione ha meno giorni di quelli che vuole il voucher. `args`: `name`, il nome della voce, e `min`, i giorni minimi |
+| 422 | `validation.required` | `voucherAdditionals` senza `agreementPartnerId` |
+
 ## API esistenti usate così come sono
 
 - `GET /api/payment/reservations/{reservationId}/entries` (`Module.Payment/Endpoints/Endpoints.cs:47-50`, permesso
@@ -1966,11 +2257,20 @@ Gli altri errori di prezzo e di magazzino sono quelli di `POST …/move`.
   prezzo.
 - Con `priceListId` `null` e senza una scelta Salva rimanda `null` se la postazione non cambia. Se cambia, il pacchetto
   è obbligatorio: l'errore compare sotto la tendina "Pacchetto" e Salva è spento finché non se ne sceglie uno.
-- Con il listino di una convenzione (`agreementPriceListId`) il pacchetto è quello della convenzione e si vede in sola
-  lettura.
-- Gli articoli aggiuntivi si vedono tutti, con nome, quantità e giorni. La quantità si cambia solo per quelli con
-  `priceListId`; quelli con `priceListId` `null` sono in sola lettura e non vanno nella PUT (sezione 6). È già così: il
-  frontend non deve cambiare altro.
+- "Convenzioni" fa scegliere l'hotel. Con un hotel che ha un suo listino, "Pacchetto" e "Articoli/servizi aggiuntivi"
+  mostrano quello (sezione 32) al posto di quello dello stabilimento. Con "Voucher" acceso compaiono anche il pacchetto
+  e gli articoli del voucher, e in "Pacchetto" si può scegliere "Nessun pacchetto". Un voucher che vuole più giorni di
+  quelli della prenotazione è spento nella tendina, con il minimo scritto accanto; se i giorni si accorciano dopo,
+  l'errore compare sotto il voucher e Salva è spento.
+- Nel Riepilogo la Convenzione ha in meno quello che copre il voucher (`voucherAmount` e gli articoli del voucher).
+- Finché la rotta della sezione 32 non c'è, con il backend vero sotto "Convenzioni" compare l'errore e si può solo
+  tenere o togliere l'hotel che c'è già: non si può scegliere un hotel senza sapere se i prezzi giusti sono i suoi. Con
+  i mock funziona già tutto.
+- "Articoli/servizi aggiuntivi" mostra tutti gli articoli della sezione 31 che valgono con il pacchetto, con quantità e
+  "Seleziona solo per determinati giorni". Quelli con quantità 0 non vanno nella `PUT`. Cambiando pacchetto si tolgono
+  quelli che non valgono con il nuovo. Quelli con `priceListId` `null` sono in sola lettura e non vanno nella `PUT`
+  (sezione 6). Finché la rotta non c'è, con il backend vero si vedono solo quelli già nella prenotazione, con l'errore e
+  Riprova.
 - "Servizi bar" di "Aggiungi" legge la lista della sezione 22 quando si apre, con il giorno di oggi o il primo della
   prenotazione. I servizi scelti compaiono nel Riepilogo, dove si cambiano quantità e giorno, e si salvano con Salva: la
   `PUT` manda in `services` tutti i servizi della prenotazione, `null` se non cambiano (in una prenotazione di soli
@@ -2267,3 +2567,30 @@ Con un token che ha `bookings.read`, `bookings.amounts`, `customers.read` e `cus
     prima dello spostamento.
 83. Con l'id di uno spostamento di un'altra prenotazione risponde 404 `booking.move_not_found`, senza `bookings.move`
     403 `auth.forbidden`, senza token valido 401 `auth.unauthenticated`.
+84. Con `catalog.read`, `POST /api/catalog/price-lists/additional-item-combobox` dà gli articoli dello stabilimento in
+    ordine di nome, con i pacchetti a cui sono legati e la quantità massima. Non ci sono quelli solo online né quelli
+    legati solo a pacchetti eliminati. Con `Accept-Language` `en` i nomi sono in inglese.
+85. Con `catalog.read` e senza `agreements.manage`, `POST …/agreement-partners/agreement-price-list-combobox` risponde
+    200: un hotel con listino e voucher ha tutti e due, uno con i soli voucher ha `priceList` `null`, uno senza niente
+    non c'è. Nella risposta non c'è nessun prezzo.
+86. Tutte e due le rotte, senza `catalog.read`, rispondono 403 `auth.forbidden`; senza token valido 401
+    `auth.unauthenticated`. Non danno mai voci di un altro stabilimento.
+87. Con i valori della sezione 33 (pacchetto 60 €, voucher 40 €, lettino del voucher 8 €, sdraio 10 €) il preventivo ha
+    `subtotal` 30 e una riga `voucher` di -48. La `PUT` dà `lines[0].amount` 20, `voucherAmount` 40 e `amounts.total`
+    30, e la `GET` dà lo stesso.
+88. La stessa postazione senza pacchetto (`priceListId` `null`) si salva: `amount` 0, `packageName` `null`,
+    `voucherAmount` 40 e `amounts.total` 10. Senza sdraio il totale è 0.
+89. Con un pacchetto da 30 € e il voucher da 40 €, `amount` è 0 e `voucherAmount` 30.
+90. Con un pacchetto e solo un articolo del voucher, senza `voucherPriceListId`, il cliente paga il pacchetto intero e
+    non paga l'articolo. Senza pacchetto e senza `voucherPriceListId` risponde 422 `booking.package_required`.
+91. Un `agreementPriceListId` o un `voucherPriceListId` di un altro hotel dello stesso stabilimento risponde 404, e così
+    un voucher mandato come `agreementPriceListId`. La prenotazione resta com'era.
+92. Un voucher con minimo 3 su una prenotazione di 2 giorni risponde 422 `pricing.voucher_min_days` con `min` 3; con 3
+    giorni si salva. Una prenotazione importata di 2 giorni che ha già quel voucher si salva cambiando solo la nota, e
+    dà 422 se si cambiano i suoi giorni in altri 2.
+93. Una prenotazione importata con il solo voucher, letta e rimandata uguale, resta com'era; con un giorno in più si
+    salva e il cliente paga 0.
+94. Dopo "Sposta", scambio, "Dividi conto" e rinnovo di una prenotazione con il voucher da solo e un suo articolo,
+    hotel, voucher e articolo ci sono ancora, e il totale non aumenta.
+95. Con un codice sconto del 10% sulla prenotazione della verifica 87, lo sconto è 3 € e il totale 27.
+96. Senza `bookings.amounts`, `voucherAmount` e `voucherAdditionals[].amount` sono `null`, `voucherName` c'è.

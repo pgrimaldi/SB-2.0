@@ -23,7 +23,9 @@ import { ValidationTextBehaviour } from '../../../../../behaviours/validation/va
 import { Permission } from '../../../../../entities/auth/permission';
 import { Quote } from '../../../../../entities/bookings/quote';
 import { QuoteRequest } from '../../../../../entities/bookings/quote-request';
+import { ReservationDetailAdditional } from '../../../../../entities/bookings/reservation-detail-additional';
 import { ReservationDetailDraft } from '../../../../../entities/bookings/reservation-detail-draft';
+import { ReservationDetailLine } from '../../../../../entities/bookings/reservation-detail-line';
 import { ReservationDetailService } from '../../../../../entities/bookings/reservation-detail-service';
 import { MAX_SERVICE_QUANTITY } from '../../../../../entities/bookings/save-reservation-request';
 import { CustomerTag } from '../../../../../entities/enums/customer-tag';
@@ -73,6 +75,32 @@ interface ServiceRow extends SummaryRow {
     minDate: string | null;
     maxDate: string | null;
   } | null;
+}
+
+function hasVoucher({ voucherPriceListId, voucherAdditionals }: ReservationDetailLine): boolean {
+  return voucherPriceListId !== null || voucherAdditionals.length > 0;
+}
+
+/** Of the property or of the hotel; one from the old management system may have only its name. */
+function hasPackage(line: ReservationDetailLine): boolean {
+  return (
+    line.priceListId !== null ||
+    line.agreementPriceListId !== null ||
+    (line.voucherPriceListId === null && (line.id !== null || line.packageName !== null))
+  );
+}
+
+/** The price of the package before the voucher. */
+function fullPriceOf({ amount, voucherAmount }: ReservationDetailLine): number | null {
+  return amount === null ? null : amount + (voucherAmount ?? 0);
+}
+
+/** What the voucher takes off, with its articles; `null` when it is not known. */
+function coveredBy({ voucherAmount, voucherAdditionals }: ReservationDetailLine): number | null {
+  const amounts = [voucherAmount, ...voucherAdditionals.map(({ amount }) => amount)];
+  return amounts.includes(null)
+    ? null
+    : -amounts.reduce<number>((sum, item) => sum + (item ?? 0), 0);
 }
 
 /** The services of the booking by kind, each kind in its box, in this order. */
@@ -237,7 +265,7 @@ export class ReservationSummary {
         reservation,
         { ...priceChange, requests: this.quoteRequests() },
         this.quoteAnswer()?.quotes ?? null,
-        this.booking.packageOptions(),
+        this.booking.priceListNames(),
         this.isKnown(),
       )
     );
@@ -249,6 +277,11 @@ export class ReservationSummary {
   protected readonly lines = computed(() => {
     const { day, amount } = this.formats();
     const amountOf = (value: number | null) => amount(value) ?? NO_VALUE;
+    const rowOf = (additional: ReservationDetailAdditional): SummaryRow => ({
+      label: `+ ${additional.quantity ?? 1} ${additional.name ?? ''}`,
+      amount: amountOf(additional.amount),
+      date: null,
+    });
     return (this.reservation()?.lines ?? []).map((line) => ({
       label: [line.spotLabel, line.sectorName].filter(Boolean).join(' - ') || NO_VALUE,
       from: day(line.from),
@@ -258,17 +291,17 @@ export class ReservationSummary {
         name:
           this.booking.agreementOptions().find(({ value }) => value === line.agreementPartnerId)
             ?.label ?? NO_VALUE,
-        amount: line.agreementDiscount === null ? null : amountOf(line.agreementDiscount),
+        amount: hasVoucher(line) ? amountOf(coveredBy(line)) : null,
       },
-      package:
-        line.id === null && line.packageName === null
-          ? null
-          : { label: line.packageName ?? NO_VALUE, amount: amountOf(line.amount) },
-      additionals: line.additionals.map((additional): SummaryRow => ({
-        label: `+ ${additional.quantity ?? 1} ${additional.name ?? ''}`,
-        amount: amountOf(additional.amount),
-        date: null,
-      })),
+      voucher: hasVoucher(line) && {
+        label: line.voucherName,
+        amount: hasPackage(line) ? null : amountOf(fullPriceOf(line)),
+        additionals: line.voucherAdditionals.map(rowOf),
+      },
+      package: hasPackage(line)
+        ? { label: line.packageName ?? NO_VALUE, amount: amountOf(fullPriceOf(line)) }
+        : null,
+      additionals: line.additionals.map(rowOf),
     }));
   });
   protected readonly serviceBoxes = computed(() => {

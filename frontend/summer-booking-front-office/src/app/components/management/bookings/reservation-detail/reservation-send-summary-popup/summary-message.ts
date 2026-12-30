@@ -43,7 +43,12 @@ export function summaryMessageOf(
   // A spot booked in more periods is written once.
   const spots = listOf(new Map(lines.map(({ spotId, spotLabel }) => [spotId, spotLabel])));
   const packages = listOf(
-    new Map(lines.map(({ spotId, packageName }) => [`${spotId} ${packageName}`, packageName])),
+    new Map(
+      lines.map(({ spotId, packageName, voucherName }) => {
+        const name = packageName ?? voucherName;
+        return [`${spotId} ${name}`, name];
+      }),
+    ),
   );
   const payments = otherPaymentsOf(amounts?.paid ?? null, amounts?.deposit ?? null);
   const paymentRows: readonly (readonly [SummaryText, number])[] = payments

@@ -1389,6 +1389,9 @@ Nessun payload.
       "agreementPartnerId": "string (UUID) | null",
       "agreementPriceListId": "string (UUID) | null",
       "voucherPriceListId": "string (UUID) | null",
+      "voucherName": "string | null",
+      "voucherAmount": "number (decimale) | null",
+      "voucherAdditionals": "ReservationAdditional[] (come additionals)",
       "additionals": [
         {
           "priceListId": "string (UUID) | null",
@@ -1581,6 +1584,9 @@ Nessun payload.
 | `lines[].agreementPartnerId` | string (UUID) \| null |
 | `lines[].agreementPriceListId` | string (UUID) \| null |
 | `lines[].voucherPriceListId` | string (UUID) \| null |
+| `lines[].voucherName` | string \| null |
+| `lines[].voucherAmount` | number (decimale) \| null |
+| `lines[].voucherAdditionals[]` | ReservationAdditional[] (array di oggetti, anche vuoto) |
 | `lines[].additionals[]` | ReservationAdditional[] (array di oggetti, anche vuoto) |
 | `lines[].additionals[].priceListId` | string (UUID) \| null |
 | `lines[].additionals[].name` | string |
@@ -1731,12 +1737,13 @@ Lo stesso corpo di GET `/api/booking/reservations/{id}`.
       "spotId": "string (UUID)",
       "from": "string (data, AAAA-MM-GG)",
       "to": "string (data, AAAA-MM-GG)",
-      "priceListId": "string (UUID) | null (null con agreementPriceListId)",
+      "priceListId": "string (UUID) | null (null con agreementPriceListId o con il voucher da solo)",
       "agreementPartnerId": "string (UUID) | null",
       "agreementPriceListId": "string (UUID) | null (null con priceListId)",
       "voucherPriceListId": "string (UUID) | null",
       "manualPrice": "number (decimale) | null",
       "seats": "number (intero, 1-500) | null",
+      "voucherAdditionals": "AdditionalInput[] (come additionals)",
       "additionals": [
         {
           "priceListId": "string (UUID)",
@@ -1869,6 +1876,9 @@ Lo stesso corpo di GET `/api/booking/reservations/{id}`.
       "agreementPartnerId": "string (UUID) | null",
       "agreementPriceListId": "string (UUID) | null",
       "voucherPriceListId": "string (UUID) | null",
+      "voucherName": "string | null",
+      "voucherAmount": "number (decimale) | null",
+      "voucherAdditionals": "ReservationAdditional[] (come additionals)",
       "additionals": [
         {
           "priceListId": "string (UUID) | null",
@@ -2002,7 +2012,7 @@ Lo stesso corpo di GET `/api/booking/reservations/{id}`.
 | `spots[].spotId` | string (UUID) |
 | `spots[].from` | string (data, AAAA-MM-GG) |
 | `spots[].to` | string (data, AAAA-MM-GG) |
-| `spots[].priceListId` | string (UUID) \| null (null con agreementPriceListId) |
+| `spots[].priceListId` | string (UUID) \| null (null con agreementPriceListId o con il voucher da solo) |
 | `spots[].agreementPartnerId` | string (UUID) \| null |
 | `spots[].agreementPriceListId` | string (UUID) \| null (null con priceListId) |
 | `spots[].voucherPriceListId` | string (UUID) \| null |
@@ -2012,6 +2022,7 @@ Lo stesso corpo di GET `/api/booking/reservations/{id}`.
 | `spots[].additionals[].priceListId` | string (UUID) |
 | `spots[].additionals[].quantity` | number (intero, 1-100) |
 | `spots[].additionals[].dates` | string[] (date, AAAA-MM-GG; vuoto = tutto il soggiorno) |
+| `spots[].voucherAdditionals[]` | AdditionalInput[] (array di oggetti, anche vuoto) |
 | `discountCode` | string \| null |
 | `manualDiscount` | AdjustmentInput (oggetto) \| null |
 | `manualDiscount.type` | string (enum AdjustmentType: percentage, amount) |
@@ -2117,6 +2128,9 @@ Lo stesso corpo di GET `/api/booking/reservations/{id}`.
 | `lines[].agreementPartnerId` | string (UUID) \| null |
 | `lines[].agreementPriceListId` | string (UUID) \| null |
 | `lines[].voucherPriceListId` | string (UUID) \| null |
+| `lines[].voucherName` | string \| null |
+| `lines[].voucherAmount` | number (decimale) \| null |
+| `lines[].voucherAdditionals[]` | ReservationAdditional[] (array di oggetti, anche vuoto) |
 | `lines[].additionals[]` | ReservationAdditional[] (array di oggetti, anche vuoto) |
 | `lines[].additionals[].priceListId` | string (UUID) \| null |
 | `lines[].additionals[].name` | string |
@@ -6665,6 +6679,43 @@ Nessun payload.
 | `[].id` | string (UUID) |
 | `[].value` | string |
 
+### POST `/api/catalog/price-lists/additional-item-combobox`
+
+**Payload JSON**
+
+Nessun payload.
+
+**Response JSON**
+
+```json
+[
+  {
+    "id": "string (UUID)",
+    "value": "string",
+    "packages": [
+      {
+        "idPackage": "string (UUID)",
+        "maxQuantity": "number (intero) | null"
+      }
+    ]
+  }
+]
+```
+
+**Payload tabella**
+
+Nessun payload.
+
+**Response tabella**
+
+| Campo | Tipo |
+|---|---|
+| `[].id` | string (UUID) |
+| `[].value` | string |
+| `[].packages[]` | AdditionalPackageLink[] (vuoto = tutti) |
+| `[].packages[].idPackage` | string (UUID) |
+| `[].packages[].maxQuantity` | number (intero) \| null |
+
 ### POST `/api/catalog/inventory-items/article-combobox`
 
 **Payload JSON**
@@ -6710,6 +6761,7 @@ Nessun payload.
       "agreementPriceListId": "string (UUID) | null",
       "voucherPriceListId": "string (UUID) | null",
       "absences": ["string (data, AAAA-MM-GG)"],
+      "voucherAdditionals": "ReservationAdditionalInput[] (come additionals)",
       "manualPrice": "number (decimale, €) | null",
       "additionals": [
         {
@@ -6773,6 +6825,7 @@ Nessun payload.
 | `spots[].additionals[].priceListId` | string (UUID) |
 | `spots[].additionals[].quantity` | number (intero) |
 | `spots[].additionals[].dates` | string[] (date AAAA-MM-GG) |
+| `spots[].voucherAdditionals` | ReservationAdditionalInput[] |
 | `services[]` | QuoteServiceRequest[] (array di oggetti) |
 | `services[].serviceId` | string (UUID) |
 | `services[].quantity` | number (intero) |
@@ -11974,6 +12027,82 @@ Nessun payload.
 |---|---|
 | `[].id` | string (UUID) |
 | `[].value` | string |
+
+### POST `/api/catalog/agreement-partners/agreement-price-list-combobox`
+
+**Payload JSON**
+
+Nessun payload.
+
+**Response JSON**
+
+```json
+[
+  {
+    "idAgreementPartner": "string (UUID)",
+    "priceList": {
+      "packages": [
+        {
+          "id": "string (UUID)",
+          "value": "string"
+        }
+      ],
+      "additionals": [
+        {
+          "id": "string (UUID)",
+          "value": "string",
+          "packages": [
+            {
+              "idPackage": "string (UUID)",
+              "maxQuantity": "number (intero) | null"
+            }
+          ]
+        }
+      ]
+    },
+    "voucher": {
+      "packages": [
+        {
+          "id": "string (UUID)",
+          "value": "string",
+          "minBookingDays": "number (intero) | null"
+        }
+      ],
+      "additionals": [
+        {
+          "id": "string (UUID)",
+          "value": "string",
+          "packages": [
+            {
+              "idPackage": "string (UUID)",
+              "maxQuantity": "number (intero) | null"
+            }
+          ],
+          "minBookingDays": "number (intero) | null"
+        }
+      ]
+    }
+  }
+]
+```
+
+**Payload tabella**
+
+Nessun payload.
+
+**Response tabella**
+
+| Campo | Tipo |
+|---|---|
+| `[].idAgreementPartner` | string (UUID) |
+| `[].priceList` | AgreementPriceList (oggetto) \| null |
+| `[].priceList.packages[]` | ComboboxItem[] |
+| `[].priceList.additionals[]` | PriceListAdditional[] |
+| `[].voucher` | VoucherPriceList (oggetto) \| null |
+| `[].voucher.packages[]` | ComboboxItem[] con minBookingDays |
+| `[].voucher.packages[].minBookingDays` | number (intero) \| null |
+| `[].voucher.additionals[]` | PriceListAdditional[] con minBookingDays |
+| `[].voucher.additionals[].minBookingDays` | number (intero) \| null |
 
 ### POST `/api/booking/cleanup/move-to-trash`
 

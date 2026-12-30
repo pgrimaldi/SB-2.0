@@ -17,7 +17,7 @@ import { ReservationServiceKind } from '../../../../entities/enums/reservation-s
 import { estimatedReservationOf, priceChangeOf } from './reservation-estimate';
 
 const day = (number: number) => `2026-07-${number}T00:00:00.000Z`;
-const PACKAGES = [{ value: 'p2', label: 'Gazebo' }];
+const PACKAGES = new Map([['p2', 'Gazebo']]);
 
 /** 11 to 15 July on a spot with two additionals, one out of the price list, then 16 to 20 on another. */
 const BOOKING: Reservation = {
@@ -118,6 +118,7 @@ describe('reservation estimate', () => {
             absences: [day(12)],
             manualPrice: null,
             additionals: [{ priceListId: 'a1', quantity: 1, dates: [] }],
+            voucherAdditionals: [],
           },
         ],
       },
@@ -137,10 +138,49 @@ describe('reservation estimate', () => {
             absences: [],
             manualPrice: 125,
             additionals: [],
+            voucherAdditionals: [],
           },
         ],
       },
     ]);
+  });
+
+  it('should show what the voucher covers of the package and of its articles, and only the difference to pay', () => {
+    const articles = [{ priceListId: 'v2', quantity: 1, dates: [] }];
+    const estimateOf = (
+      spot: Partial<ReservationSpotInput>,
+      ...lines: [kind: QuoteLineKind, amount: number, refId?: string][]
+    ) => {
+      const change = priceChangeOf(BOOKING, BEFORE, changed(spot));
+      const quotes = [
+        quoteOf(lines.map(([kind, amount, refId]) => ({ kind, amount, refId, spotId: 's1' }))),
+        quoteOf([{ kind: QuoteLineKind.Package, spotId: 's2', amount: 125 }]),
+      ];
+      const names = new Map([['v1', 'Voucher']]);
+      return estimatedReservationOf(BOOKING, change, quotes, names).lines[0];
+    };
+    const { Package, Voucher, VoucherAdditional } = QuoteLineKind;
+
+    expect(
+      estimateOf(
+        { voucherPriceListId: 'v1', voucherAdditionals: articles, additionals: [] },
+        [Package, 125],
+        [Voucher, -105],
+        [VoucherAdditional, 5, 'v2'],
+      ),
+    ).toMatchObject({
+      amount: 25,
+      voucherName: 'Voucher',
+      voucherAmount: 100,
+      voucherAdditionals: [{ priceListId: 'v2', amount: 5 }],
+    });
+    expect(
+      estimateOf(
+        { priceListId: null, voucherPriceListId: 'v1', additionals: [] },
+        [Package, 100],
+        [Voucher, -100],
+      ),
+    ).toMatchObject({ amount: 0, voucherAmount: 100 });
   });
 
   it('should ask nothing when the price does not change or a spot to price again has no package', () => {

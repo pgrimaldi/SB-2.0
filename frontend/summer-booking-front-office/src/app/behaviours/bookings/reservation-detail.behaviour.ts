@@ -16,6 +16,7 @@ import { rangesOverlap } from '../../components/shared/forms/validators';
 import { SelectOption } from '../../components/shared/ui/selects/select/select';
 import { Permission } from '../../entities/auth/permission';
 import { SpotStay } from '../../entities/beachmap/spot-stay';
+import { AgreementPriceLists } from '../../entities/bookings/agreement-price-lists';
 import { RepeatBlock } from '../../entities/bookings/repeat-block';
 import { Reservation } from '../../entities/bookings/reservation';
 import { ReservationDetailDraft } from '../../entities/bookings/reservation-detail-draft';
@@ -44,11 +45,12 @@ import {
   canSendServices,
   draftOf,
   isServiceAsRead,
+  periodAdditionalsOf,
   periodLineOf,
   spotDraftOf,
   spotTermsOf,
 } from './reservation-draft';
-import { agreementPriceListOf, saveRequestOf } from './reservation-request';
+import { saveRequestOf } from './reservation-request';
 
 /** Someone else changed the booking, or what is saved with it, after it was read. */
 export function isVersionConflict({ code }: ApiProblem): boolean {
@@ -208,6 +210,27 @@ export class ReservationDetailBehaviour implements OnDestroy {
   readonly packageOptions = computed<readonly SelectOption[]>(() =>
     this.packages.items().map((item) => ({ value: item.id, label: item.value })),
   );
+  /** The additional items of the property, for the menu of its packages. */
+  readonly additionalItems = new DropdownList(
+    () => this.priceLists.additionalItemCombobox(),
+    this.errorText,
+  );
+  readonly agreementPriceLists = new DropdownList(
+    () => this.priceLists.agreementPriceListCombobox(),
+    this.errorText,
+  );
+  /** The names of the packages and of the additional items, of the property and of the hotels. */
+  readonly priceListNames = computed<ReadonlyMap<string, string>>(() => {
+    const ofHotels = this.agreementPriceLists
+      .items()
+      .flatMap(({ priceList, voucher }) => [priceList, voucher])
+      .flatMap((list) => (list ? [...list.packages, ...list.additionals] : []));
+    return new Map(
+      [...this.packages.items(), ...this.additionalItems.items(), ...ofHotels].map(
+        ({ id, value }) => [id, value],
+      ),
+    );
+  });
   /** The data of the property, read once for the popups that show them; after an error it is read again. */
   readonly bathhouse = defer(() => this.catalog.bathhouseConfigurationGeneral()).pipe(
     shareReplay(1),
@@ -219,6 +242,8 @@ export class ReservationDetailBehaviour implements OnDestroy {
         untracked(() => {
           this.agreementPartners.load();
           this.packages.load();
+          this.additionalItems.load();
+          this.agreementPriceLists.load();
         });
       }
     });
@@ -326,12 +351,13 @@ export class ReservationDetailBehaviour implements OnDestroy {
   }
 
   /**
-   * As the backend: a spot goes without a package only with the price list of an agreement, or when it
-   * was read without one, its price agreed in the old management system, and nothing of it changes.
+   * As the backend: a spot goes without a package, of the property or of the hotel, only with a voucher,
+   * or when it was read without one, its price agreed in the old management system, and nothing of it
+   * changes.
    */
   needsPackage(spot: ReservationSpotDraft): boolean {
     const line = this.lines()[spot.line];
-    if (!line || agreementPriceListOf(line, spot.agreementPartnerId)) {
+    if (!line || spot.hasVoucher) {
       return false;
     }
     const draft = this.draft();
@@ -339,9 +365,28 @@ export class ReservationDetailBehaviour implements OnDestroy {
     return (
       line.id === null ||
       line.priceListId !== null ||
+      line.agreementPriceListId !== null ||
+      line.voucherPriceListId !== null ||
       draft.dayPart !== saved.dayPart ||
       draft.seasonal !== saved.seasonal ||
       comparableJson(spot) !== comparableJson(saved.spots.at(spot.line))
+    );
+  }
+
+  /** The price lists of a hotel; `null` when it has none, or they are not read yet. */
+  priceListsOf(agreementPartnerId: string | null): AgreementPriceLists | null {
+    return (
+      this.agreementPriceLists
+        .items()
+        .find(({ idAgreementPartner }) => idAgreementPartner === agreementPartnerId) ?? null
+    );
+  }
+
+  /** The package of a spot is one of the hotel, or is to be chosen among them. */
+  usesAgreementPriceList(spot: ReservationSpotDraft): boolean {
+    return (
+      spot.agreementPriceListId !== null ||
+      (spot.priceListId === null && !!this.priceListsOf(spot.agreementPartnerId)?.priceList)
     );
   }
 
@@ -418,7 +463,8 @@ export class ReservationDetailBehaviour implements OnDestroy {
         spotId,
         from,
         to,
-        additionalQuantities: line.additionals.map(({ quantity }) => quantity),
+        additionals: periodAdditionalsOf(source.additionals, period),
+        voucherAdditionals: periodAdditionalsOf(source.voucherAdditionals, period),
       };
     });
     const [first, ...others] = replaced.map(({ line }) => line);

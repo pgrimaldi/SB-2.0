@@ -62,6 +62,12 @@ import {
   daysOf,
   reservationFormatsOf,
 } from '../../../../components/management/bookings/reservation-detail/reservation-formats';
+import {
+  maxQuantityOf,
+  missingVoucherDaysOf,
+  spotMenuOf,
+  voucherMenuOf,
+} from '../../../../components/management/bookings/reservation-detail/spot-menus';
 import { ReservationLastEntrance } from '../../../../components/management/bookings/reservation-detail/reservation-last-entrance/reservation-last-entrance';
 import { ReservationLimitsPopup } from '../../../../components/management/bookings/reservation-detail/reservation-limits-popup/reservation-limits-popup';
 import { ReservationPayments } from '../../../../components/management/bookings/reservation-detail/reservation-payments/reservation-payments';
@@ -93,10 +99,10 @@ import { SectionTitle } from '../../../../components/shared/ui/titles/section-ti
 import { Permission } from '../../../../entities/auth/permission';
 import { Reservation } from '../../../../entities/bookings/reservation';
 import { ReservationDetailDraft } from '../../../../entities/bookings/reservation-detail-draft';
+import { ReservationAdditionalInput } from '../../../../entities/bookings/reservation-additional-input';
 import { ReservationSpotDraft } from '../../../../entities/bookings/reservation-spot-draft';
 import {
   CUSTOMER_NAME_MAX_LENGTH,
-  MAX_ADDITIONAL_QUANTITY,
   MAX_RESERVATION_DAYS,
   MAX_RESERVATION_PRICE,
   MAX_RESERVATION_SPOTS,
@@ -145,6 +151,8 @@ const LEAVE_TEXTS: Readonly<
 const SPOT_OVERLAP_KIND = 'bookings.spots.overlap';
 const MAX_DAYS_KIND = 'bookings.spots.max_days';
 const SPOT_MISSING_KIND = 'bookings.spots.missing';
+const ADDITIONAL_DAYS_KIND = 'bookings.spots.additional_days';
+const VOUCHER_MIN_DAYS_KIND = 'bookings.spots.voucher_min_days';
 const SPOT_OCCUPIED_KIND = 'bookings.spots.occupied';
 const SERVICE_DAY_KIND = 'bookings.services.outside_stay';
 const HOURLY_SERVICE_DAY_KIND = 'bookings.services.hourly_outside_stay';
@@ -340,8 +348,29 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
         onError: () => undefined,
       });
       required(spot.priceListId, {
-        when: ({ valueOf }) => this.booking.needsPackage(valueOf(spot)),
+        when: ({ valueOf }) =>
+          this.booking.needsPackage(valueOf(spot)) &&
+          !this.booking.usesAgreementPriceList(valueOf(spot)),
       });
+      required(spot.agreementPriceListId, {
+        when: ({ valueOf }) =>
+          this.booking.needsPackage(valueOf(spot)) &&
+          this.booking.usesAgreementPriceList(valueOf(spot)),
+      });
+      // Its articles alone are enough next to a package that the customer pays.
+      required(spot.voucherPriceListId, {
+        when: ({ valueOf }) => {
+          const { hasVoucher, priceListId, agreementPriceListId, voucherAdditionals } =
+            valueOf(spot);
+          return (
+            hasVoucher &&
+            !(voucherAdditionals.length && (priceListId !== null || agreementPriceListId !== null))
+          );
+        },
+      });
+      validate(spot.voucherPriceListId, ({ value, valueOf }) =>
+        this.voucherDaysError(valueOf(spot), value()),
+      );
       for (const day of [spot.from, spot.to]) {
         required(day);
         validate(day, ({ valueOf }) =>
@@ -351,11 +380,27 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
           this.isTooFar(value()) ? { kind: MAX_DAYS_KIND, max: MAX_RESERVATION_DAYS } : undefined,
         );
       }
-      applyEach(spot.additionalQuantities, (quantity) => {
-        disabled(quantity, ({ pathKeys }) => this.isUnlistedAdditional(pathKeys()));
-        required(quantity);
-        min(quantity, MIN_ADDITIONAL_QUANTITY);
-        max(quantity, MAX_ADDITIONAL_QUANTITY);
+      for (const [additionals, menuOf] of [
+        [spot.additionals, spotMenuOf],
+        [spot.voucherAdditionals, voucherMenuOf],
+      ] as const) {
+        applyEach(additionals, (additional) => {
+          required(additional.quantity);
+          min(additional.quantity, MIN_ADDITIONAL_QUANTITY);
+          max(additional.quantity, ({ valueOf }) =>
+            maxQuantityOf(valueOf(additional.priceListId), menuOf(this.booking, valueOf(spot))),
+          );
+          validate(additional.dates, ({ valueOf }) =>
+            this.isOutsideSpot(valueOf(additional), valueOf(spot))
+              ? { kind: ADDITIONAL_DAYS_KIND }
+              : undefined,
+          );
+        });
+      }
+      applyEach(spot.voucherAdditionals, (additional) => {
+        validate(additional.quantity, ({ valueOf }) =>
+          this.voucherDaysError(valueOf(spot), valueOf(additional.priceListId)),
+        );
       });
     });
     disabled(path.services, () => this.booking.areServicesFixed());
@@ -616,10 +661,12 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
     });
   }
 
-  /** Where the quantity is: `spots`, the spot, `additionalQuantities`, the additional. */
-  private isUnlistedAdditional([, spot, , additional]: readonly string[]): boolean {
-    const line = this.lines()[this.spots()[Number(spot)]?.line];
-    return line?.additionals[Number(additional)]?.priceListId === null;
+  /** Some of the days chosen for an article are no longer of its spot. */
+  private isOutsideSpot(
+    { dates }: ReservationAdditionalInput,
+    { from, to }: ReservationSpotDraft,
+  ): boolean {
+    return dates.some((date) => !from || !to || date < from || date > to);
   }
 
   /** From another day of the booking. */
@@ -643,6 +690,12 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
         to().markAsTouched();
       }
     }
+  }
+
+  /** The booking is shorter than the voucher asks. */
+  private voucherDaysError(spot: ReservationSpotDraft, priceListId: string | null) {
+    const count = missingVoucherDaysOf(this.booking, spot, priceListId);
+    return count === null ? undefined : { kind: VOUCHER_MIN_DAYS_KIND, count };
   }
 
   private overlapsOtherSpot({ line, spotId, from, to }: ReservationSpotDraft): boolean {

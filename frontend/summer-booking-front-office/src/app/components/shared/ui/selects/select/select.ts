@@ -6,6 +6,8 @@ export interface SelectOption<K extends string = string> {
   label: string;
   /** Image path shown before the name, in `app-filled-select` and `app-filled-multi-select`. */
   icon?: string;
+  /** Shown but not to be chosen, in `app-filled-select`. */
+  isDisabled?: boolean;
 }
 
 @Component({

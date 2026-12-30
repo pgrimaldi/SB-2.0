@@ -4,7 +4,10 @@ import { Observable, map } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { Quote } from '../../../entities/bookings/quote';
 import { QuoteLine } from '../../../entities/bookings/quote-line';
+import { AgreementPriceLists } from '../../../entities/bookings/agreement-price-lists';
+import { PriceListAdditional } from '../../../entities/bookings/price-list-additional';
 import { QuoteRequest } from '../../../entities/bookings/quote-request';
+import { ReservationAdditionalInput } from '../../../entities/bookings/reservation-additional-input';
 import { ComboboxItem } from '../../../entities/combobox/combobox-item';
 import { AdditionalItem } from '../../../entities/settings/catalog/additional-item';
 import { AdditionalItemAddItemRequest } from '../../../entities/settings/catalog/additional-item-add-item-request';
@@ -45,6 +48,20 @@ export class PriceListService {
   /** Every package of the property, in its order: `id` is the idPackage, `value` the name. */
   readonly packageCombobox = (): Observable<ComboboxItem[]> =>
     this.httpClient.post<ComboboxItem[]>(`${this.endpoint}/price-lists/package-combobox`, null);
+
+  /** Every additional item of the property that can be booked by hand, with the packages it goes with. */
+  readonly additionalItemCombobox = (): Observable<PriceListAdditional[]> =>
+    this.httpClient.post<PriceListAdditional[]>(
+      `${this.endpoint}/price-lists/additional-item-combobox`,
+      null,
+    );
+
+  /** The price lists and the vouchers of the hotels with an agreement. */
+  readonly agreementPriceListCombobox = (): Observable<AgreementPriceLists[]> =>
+    this.httpClient.post<AgreementPriceLists[]>(
+      `${this.endpoint}/agreement-partners/agreement-price-list-combobox`,
+      null,
+    );
 
   /** What the spots of a booking cost in a stretch of days: nothing is saved. */
   readonly quote = (request: QuoteRequest): Observable<Quote> =>
@@ -205,16 +222,18 @@ function sentQuoteOf(request: QuoteRequest): QuoteRequest {
     spots: request.spots.map((spot) => ({
       ...spot,
       absences: spot.absences.map(dayOf),
-      additionals: spot.additionals.map((additional) => ({
-        ...additional,
-        dates: additional.dates.map(dayOf),
-      })),
+      additionals: spot.additionals.map(sentAdditionalOf),
+      voucherAdditionals: spot.voucherAdditionals.map(sentAdditionalOf),
     })),
     services: request.services.map((service) => ({
       ...service,
       date: service.date && dayOf(service.date),
     })),
   };
+}
+
+function sentAdditionalOf(additional: ReservationAdditionalInput): ReservationAdditionalInput {
+  return { ...additional, dates: additional.dates.map(dayOf) };
 }
 
 /** A text made only of spaces is not a text. */

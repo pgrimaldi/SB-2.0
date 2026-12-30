@@ -286,6 +286,7 @@
       "not_a_package": "La tarifa elegida no es un paquete.",
       "package_not_for_sector": "El paquete no vale para el sector del puesto.",
       "voucher_not_found": "El bono ya no existe.",
+      "voucher_min_days": "El vale {{name}} solo sirve para reservas de al menos {{min}} días.",
       "not_an_additional": "Un artículo adicional ya no está entre los adicionales.",
       "additional_not_linked": "Un artículo adicional no está vinculado al paquete.",
       "too_many_additionals": "Demasiados artículos adicionales: como máximo {{max}}.",
@@ -1074,7 +1075,11 @@
           "agreements": "Convenios",
           "no_agreement": "Ningún convenio",
           "voucher": "Vale",
+          "voucher_package": "Paquete del vale",
+          "voucher_additionals": "Artículos/servicios adicionales del vale",
+          "min_days": "{{name}} (mínimo {{count}} días)",
           "package": "Paquete",
+          "no_package": "Ningún paquete",
           "additionals": "Artículos/servicios adicionales",
           "some_days": "Elegir solo algunos días",
           "add_spot": "Añadir puesto",
@@ -1091,6 +1096,11 @@
             "morning": "Mañana",
             "afternoon": "Tarde"
           }
+        },
+        "additional_days_popup": {
+          "hint": "Haz clic en los días en que se necesita. Sin días vale para toda la estancia.",
+          "cancel": "Cancelar",
+          "confirm": "Confirmar"
         },
         "add": {
           "title": "Añadir",
@@ -1173,6 +1183,7 @@
           "to": "al",
           "agreement": "Convenio",
           "package": "Paquete",
+          "voucher": "Vale",
           "bar_services": "Servicios de bar",
           "services": "Servicios",
           "hourly_services": "Servicios por horas",
@@ -3497,7 +3508,9 @@
         "overlap": "En estos días el puesto ya está en la reserva.",
         "missing": "Para poder guardar, añade al menos un puesto.",
         "occupied": "El puesto no está libre en estos días.",
-        "max_days": "Una reserva puede durar como máximo {{max}} días."
+        "max_days": "Una reserva puede durar como máximo {{max}} días.",
+        "additional_days": "Algunos días ya no son del puesto: elígelos de nuevo.",
+        "voucher_min_days": "Este vale solo sirve para reservas de al menos {{count}} días."
       },
       "services": {
         "outside_stay": "Elige un día de la reserva.",

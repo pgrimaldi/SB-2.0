@@ -28,7 +28,7 @@
     (keydown.space)="requestOpen()"
   >
     @for (option of options(); track option.value) {
-      <mat-option [value]="option.value">
+      <mat-option [value]="option.value" [disabled]="option.isDisabled">
         @if (option.icon) {
           <img class="select__option__icon" [src]="option.icon" width="16" height="16" alt="" />
         }

@@ -2,6 +2,7 @@ import { HttpEvent, HttpRequest, HttpResponse } from '@angular/common/http';
 import { Observable, delay, of } from 'rxjs';
 import { ApiErrorCode } from '../../../entities/errors/api-error-codes';
 import { DEFAULT_PAGE_SIZE, Page, PageRequest } from '../../../entities/pagination/page';
+import { PriceListAdditional } from '../../../entities/bookings/price-list-additional';
 import { ComboboxItem } from '../../../entities/combobox/combobox-item';
 import { AdditionalItem } from '../../../entities/settings/catalog/additional-item';
 import { AdditionalItemAddItemRequest } from '../../../entities/settings/catalog/additional-item-add-item-request';
@@ -1258,6 +1259,40 @@ export const packageComboboxMock = (
     .sort((first, second) => naturalOrder(first.value, second.value));
   return of(new HttpResponse({ status: 200, url: request.url, body: items })).pipe(delay(150));
 };
+
+/** The additional items of the property with the packages each one goes with, by name. */
+function additionalsToBook(): PriceListAdditional[] {
+  return ADDITIONAL_ITEMS.filter(({ propertyId }) => propertyId === DEMO_PROPERTY.id)
+    .map(({ idAdditionalItem, additionalItemName }) => ({
+      id: idAdditionalItem ?? '',
+      value: additionalItemName ?? '',
+      packages: (ADDITIONAL_ITEM_DETAILS.get(idAdditionalItem ?? '')?.idPackages ?? []).map(
+        (idPackage) => ({ idPackage, maxQuantity: null }),
+      ),
+    }))
+    .sort((first, second) => naturalOrder(first.value, second.value));
+}
+
+export function additionalItemNameOf(id: string | null): string | null {
+  return additionalsToBook().find((item) => item.id === id)?.value ?? null;
+}
+
+export function additionalItemIdNamed(name: string): string | null {
+  return additionalsToBook().find(({ value }) => value === name)?.id ?? null;
+}
+
+/**
+ * `POST /api/catalog/price-lists/additional-item-combobox` without a body, as asked in section 31 of
+ * the requests: the additional items of the property. 401 without a valid access token.
+ */
+export const additionalItemComboboxMock = (
+  request: HttpRequest<unknown>,
+): Observable<HttpEvent<unknown>> =>
+  isAuthorized(request)
+    ? of(new HttpResponse({ status: 200, url: request.url, body: additionalsToBook() })).pipe(
+        delay(150),
+      )
+    : unauthorized(request);
 
 type CreateAdditionalItemBody = Partial<AdditionalItemAddItemRequest> & { idFirstSector?: unknown };
 

@@ -126,6 +126,7 @@ describe('PriceListService', () => {
             ...new QuoteSpotRequest(),
             absences: [FROM],
             additionals: [{ priceListId: 'a1', quantity: 2, dates: [FROM] }],
+            voucherAdditionals: [{ priceListId: 'v1', quantity: 1, dates: [FROM] }],
           },
         ],
         services: [{ ...new QuoteServiceRequest(), serviceId: 'b1', quantity: 1, date: FROM }],
@@ -136,7 +137,13 @@ describe('PriceListService', () => {
     expect(call.request.body).toMatchObject({
       from: '2026-07-14',
       to: '2026-07-14',
-      spots: [{ absences: ['2026-07-14'], additionals: [{ dates: ['2026-07-14'] }] }],
+      spots: [
+        {
+          absences: ['2026-07-14'],
+          additionals: [{ dates: ['2026-07-14'] }],
+          voucherAdditionals: [{ dates: ['2026-07-14'] }],
+        },
+      ],
       services: [{ serviceId: 'b1', quantity: 1, date: '2026-07-14' }],
     });
     call.flush({

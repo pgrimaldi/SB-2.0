@@ -1,0 +1,29 @@
+@let key = 'management.bookings.reservation_detail.additional_days_popup';
+<ng-template #content>
+  <div class="reservation__additional__days__popup">
+    <h2 class="reservation__additional__days__popup__title">
+      <bdi>{{ name() }}</bdi>
+    </h2>
+    <app-day-calendar
+      class="reservation__additional__days__popup__calendar"
+      [minDate]="from()"
+      [maxDate]="to()"
+      [texts]="{ hint: key + '.hint' | translate }"
+      [pathIcon]="calendarIcons"
+      [(value)]="days"
+    />
+    <div class="reservation__additional__days__popup__buttons">
+      <app-button
+        [appearance]="ButtonAppearance.Light"
+        [size]="ButtonSize.Small"
+        [isFullWidth]="true"
+        (clicked)="leave()"
+      >
+        {{ key + '.cancel' | translate }}
+      </app-button>
+      <app-button [size]="ButtonSize.Small" [isFullWidth]="true" (clicked)="confirm()">
+        {{ key + '.confirm' | translate }}
+      </app-button>
+    </div>
+  </div>
+</ng-template>

@@ -316,7 +316,7 @@ export class ReservationSeasonalPopup extends BasePopup implements UnsavedChange
 
   private seasonWithout(change: SpotPeriod): SpotPeriod[] {
     const spot = this.spot();
-    return spot ? withoutChange(this.season(), change, spot, this.booking.lines()) : [];
+    return spot ? withoutChange(this.season(), change, spot) : [];
   }
 
   private arrange(season: readonly SpotPeriod[]): void {

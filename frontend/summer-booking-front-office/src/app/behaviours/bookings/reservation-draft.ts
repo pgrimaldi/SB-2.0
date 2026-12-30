@@ -1,5 +1,7 @@
 import { comparableJson } from '../../components/shared/forms/text-comparison';
 import { Reservation } from '../../entities/bookings/reservation';
+import { ReservationAdditionalInput } from '../../entities/bookings/reservation-additional-input';
+import { ReservationDetailAdditional } from '../../entities/bookings/reservation-detail-additional';
 import { ReservationDetailAmounts } from '../../entities/bookings/reservation-detail-amounts';
 import { ReservationDetailDraft } from '../../entities/bookings/reservation-detail-draft';
 import { ReservationDetailLine } from '../../entities/bookings/reservation-detail-line';
@@ -96,6 +98,15 @@ export function isServiceAsRead(
   );
 }
 
+/** Those of a price list: the others stay as they are in the booking. */
+function additionalInputsOf(
+  additionals: readonly ReservationDetailAdditional[],
+): ReservationAdditionalInput[] {
+  return additionals
+    .filter(({ priceListId }) => priceListId !== null)
+    .map(({ priceListId, quantity, dates }) => ({ priceListId, quantity, dates: [...dates] }));
+}
+
 /** A spot of the form as its line, which is at `index` among those of the page. */
 export function spotDraftOf(line: ReservationDetailLine, index: number): ReservationSpotDraft {
   return {
@@ -105,20 +116,23 @@ export function spotDraftOf(line: ReservationDetailLine, index: number): Reserva
     to: line.to,
     priceListId: line.priceListId,
     agreementPartnerId: line.agreementPartnerId ?? NO_AGREEMENT,
-    hasVoucher: line.voucherPriceListId !== null,
-    additionalQuantities: line.additionals.map(({ quantity }) => quantity),
+    agreementPriceListId: line.agreementPriceListId,
+    hasVoucher: line.voucherPriceListId !== null || line.voucherAdditionals.length > 0,
+    voucherPriceListId: line.voucherPriceListId,
+    additionals: additionalInputsOf(line.additionals),
+    voucherAdditionals: additionalInputsOf(line.voucherAdditionals),
     isRemoved: false,
   };
 }
 
 /**
- * `line`, of the spot `source` of the form, booked in a period: with the articles bought for its days,
- * in the quantities of the form. Those out of the price list, which the backend keeps once, go only in
- * the first period (`isFirst`). A price by hand is lost, as for every spot that changes its days.
+ * `line`, of a spot of the form, booked in a period. The articles out of the price list, which the
+ * backend keeps once, go only in the first period (`isFirst`). A price by hand is lost, as for every
+ * spot that changes its days.
  */
 export function periodLineOf(
   line: ReservationDetailLine,
-  { from, to, spot, source: { additionalQuantities } }: SpotPeriod,
+  { from, to, spot }: SpotPeriod,
   isFirst: boolean,
 ): ReservationDetailLine {
   return {
@@ -128,19 +142,31 @@ export function periodLineOf(
     from,
     to,
     manualPrice: null,
-    additionals: line.additionals.flatMap((additional, index) => {
-      if (additional.priceListId === null) {
-        return isFirst ? additional : [];
-      }
-      const dates = additional.dates.filter((date) => from <= date && date <= to);
-      const quantity = additionalQuantities[index] ?? additional.quantity;
-      return additional.dates.length && !dates.length ? [] : { ...additional, quantity, dates };
-    }),
+    additionals: line.additionals.filter(({ priceListId }) => priceListId !== null || isFirst),
   };
 }
 
-/** What a spot of the form costs besides its days: package, agreement, voucher and quantities. */
+/** The articles of a spot in a period: those bought for some days only with the days it has. */
+export function periodAdditionalsOf(
+  additionals: readonly ReservationAdditionalInput[],
+  { from, to }: Pick<SpotPeriod, 'from' | 'to'>,
+): ReservationAdditionalInput[] {
+  return additionals.flatMap((additional) => {
+    const dates = additional.dates.filter((date) => from <= date && date <= to);
+    return additional.dates.length && !dates.length ? [] : { ...additional, dates };
+  });
+}
+
+/** What a spot of the form costs besides its days: package, agreement, voucher and articles. */
 export function spotTermsOf(spot: ReservationSpotDraft): string {
-  const { priceListId, agreementPartnerId, hasVoucher, additionalQuantities } = spot;
-  return comparableJson({ priceListId, agreementPartnerId, hasVoucher, additionalQuantities });
+  const { priceListId, agreementPartnerId, agreementPriceListId, voucherPriceListId } = spot;
+  const { additionals, voucherAdditionals } = spot;
+  return comparableJson({
+    priceListId,
+    agreementPartnerId,
+    agreementPriceListId,
+    voucherPriceListId,
+    additionals,
+    voucherAdditionals,
+  });
 }

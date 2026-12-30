@@ -1,0 +1,64 @@
+@use '../reservation-box' as box;
+
+:host {
+  display: contents;
+}
+
+.reservation__additionals {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.reservation__additionals__title {
+  @include box.label;
+}
+
+// Name, quantity and days of an article.
+.reservation__additionals__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 5rem minmax(0, 1.75fr);
+  align-items: center;
+  gap: 0.25rem 1rem;
+}
+
+.reservation__additionals__name {
+  overflow-wrap: anywhere;
+}
+
+// As high as the quantity, or more when the days take more than one row.
+.reservation__additionals__days {
+  --button-height: auto;
+  --button-white-space: normal;
+  --button-padding: 0.625rem;
+  --button-text-size: 0.8125rem;
+  --button-icon-size: 1.125em;
+
+  min-height: 1.625rem;
+}
+
+.reservation__additionals__error {
+  color: var(--color__layout__error);
+}
+
+.reservation__additionals__row__error {
+  grid-column: 1 / -1;
+}
+
+.reservation__additionals__failure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+@media (width < 48rem) {
+  .reservation__additionals__row {
+    grid-template-columns: minmax(0, 1fr) 5rem;
+    padding-bottom: 0.25rem;
+  }
+
+  .reservation__additionals__days {
+    grid-column: 1 / -1;
+  }
+}

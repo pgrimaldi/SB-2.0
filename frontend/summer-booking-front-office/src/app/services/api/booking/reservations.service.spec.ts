@@ -179,7 +179,8 @@ describe('ReservationsService', () => {
       lines: [
         {
           from: '2026-07-14T00:00:00.000Z',
-          agreementDiscount: null,
+          voucherAmount: null,
+          voucherAdditionals: [],
           additionals: [{ dates: ['2026-07-15T00:00:00.000Z'] }],
           freedDates: ['2026-07-28T00:00:00.000Z'],
         },
@@ -686,6 +687,9 @@ describe('ReservationsService', () => {
           manualPrice: null,
           seats: null,
           additionals: [{ priceListId: 'a1', quantity: 2, dates: ['2026-07-15T00:00:00.000Z'] }],
+          voucherAdditionals: [
+            { priceListId: 'v1', quantity: 1, dates: ['2026-07-16T00:00:00.000Z'] },
+          ],
         },
       ],
       services: [
@@ -721,6 +725,7 @@ describe('ReservationsService', () => {
           from: '2026-07-14',
           to: '2026-07-29',
           additionals: [{ priceListId: 'a1', quantity: 2, dates: ['2026-07-15'] }],
+          voucherAdditionals: [{ priceListId: 'v1', quantity: 1, dates: ['2026-07-16'] }],
         },
       ],
       services: [{ ...request.services![0], date: '2026-07-15', startTime: '14:00:00' }],

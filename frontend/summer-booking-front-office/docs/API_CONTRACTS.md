@@ -967,6 +967,80 @@ Stato: 200 OK.
 | `id` | string (UUID) | `5b1d2c3e-4f50-4a61-8b72-9c0d1e2f3a41` |
 | `value` | string | `Hotel Miramare` |
 
+### POST `/api/catalog/agreement-partners/agreement-price-list-combobox`
+
+Dettaglio prenotazione e Nuova prenotazione: i listini e i voucher degli hotel convenzionati (`PriceListService.agreementPriceListCombobox`), letti all'apertura della pagina. Con un hotel che ha un suo listino, Pacchetto e articoli aggiuntivi della postazione sono i suoi; con il Voucher si scelgono anche il pacchetto e gli articoli del voucher. Non ha prezzi: si vedono con `POST /api/catalog/quotes`. Permesso `catalog.read`. È chiesta al backend (sezione 32 di `Dettaglio prenotazione - Frontend requests.md`): finché non c'è, con il backend vero si può solo tenere o togliere l'hotel che c'è già.
+
+#### Payload
+
+Nessun corpo né parametri: lo stabilimento viene dal token.
+
+#### Response
+
+Stato: 200 OK.
+
+```json
+[
+  {
+    "idAgreementPartner": "5b1d2c3e-4f50-4a61-8b72-9c0d1e2f3a41",
+    "priceList": {
+      "packages": [
+        {
+          "id": "6e2f8b40-7a1c-4d3e-9b5a-0c1d2e3f4a01",
+          "value": "Ombrellone e 2 lettini hotel"
+        }
+      ],
+      "additionals": [
+        {
+          "id": "6e2f8b40-7a1c-4d3e-9b5a-0c1d2e3f4a04",
+          "value": "Sdraio hotel",
+          "packages": [
+            {
+              "idPackage": "6e2f8b40-7a1c-4d3e-9b5a-0c1d2e3f4a01",
+              "maxQuantity": 2
+            }
+          ]
+        }
+      ]
+    },
+    "voucher": {
+      "packages": [
+        {
+          "id": "6e2f8b40-7a1c-4d3e-9b5a-0c1d2e3f4a05",
+          "value": "Voucher ombrellone",
+          "minBookingDays": 3
+        }
+      ],
+      "additionals": []
+    }
+  },
+  {
+    "idAgreementPartner": "5b1d2c3e-4f50-4a61-8b72-9c0d1e2f3a42",
+    "priceList": null,
+    "voucher": {
+      "packages": [
+        {
+          "id": "6e2f8b40-7a1c-4d3e-9b5a-0c1d2e3f4a08",
+          "value": "Voucher base",
+          "minBookingDays": null
+        }
+      ],
+      "additionals": []
+    }
+  }
+]
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `idAgreementPartner` | string (UUID) | `5b1d2c3e-4f50-4a61-8b72-9c0d1e2f3a41` |
+| `priceList` | AgreementPriceList (oggetto) \| null (senza pacchetti suoi) | `{…}` |
+| `priceList.packages` | ComboboxItem[] (`id` e `value`) | `[…]` |
+| `priceList.additionals` | PriceListAdditional[] (come in `additional-item-combobox`) | `[…]` |
+| `voucher` | VoucherPriceList (oggetto) \| null (senza voucher) | `{…}` |
+| `voucher.packages`, `voucher.additionals` | come in `priceList`, con in più `minBookingDays` | `[…]` |
+| `minBookingDays` | number (intero) \| null (i giorni minimi della prenotazione) | `3` |
+
 ### POST `/api/booking/cleanup/move-to-trash`
 
 Database: conferma della cancellazione con la password.
@@ -2921,6 +2995,9 @@ Stato: 200 OK.
       "agreementPartnerId": "5b1d2c3e-4f50-4a61-8b72-9c0d1e2f3a41",
       "agreementPriceListId": "5e1a7c30-2b4d-4c6e-8f9a-000000000205",
       "voucherPriceListId": "5e1a7c30-2b4d-4c6e-8f9a-000000000206",
+      "voucherName": "Voucher ombrellone",
+      "voucherAmount": 15.0,
+      "voucherAdditionals": [],
       "additionals": [
         {
           "priceListId": "5e1a7c30-2b4d-4c6e-8f9a-000000000301",
@@ -3084,7 +3161,7 @@ Stato: 200 OK.
 | `guests[].phoneCountryCode` | string \| null | `+39` |
 | `guests[].phone` | string \| null | `3405550101` |
 | `guests[].email` | string \| null | `marta.viola@example.com` |
-| `lines[]` | ReservationLine[] (array di oggetti) | `[{"id": "5e1a7c30-2b4d-4c6e-8f9a-000000000201", "lineNumber": "1", "spotId": "5e1a7c30-2b4d-4c6e-8f9a-000000000202", "spotLabel": "A6", "spotType": "umbrella", "sectorId": "5e1a7c30-2b4d-4c6e-8f9a-000000000203", "sectorName": "Fila 1", "from": "2027-07-14", "to": "2027-07-29", "dayPart": "full_day", "seats": 1, "isArea": false, "priceListId": "5e1a7c30-2b4d-4c6e-8f9a-000000000204", "packageName": "Ombrellone e 2 lettini", "manualPrice": 380.0, "amount": 385.0, "agreementPartnerId": "5b1d2c3e-4f50-4a61-8b72-9c0d1e2f3a41", "agreementPriceListId": "5e1a7c30-2b4d-4c6e-8f9a-000000000205", "voucherPriceListId": "5e1a7c30-2b4d-4c6e-8f9a-000000000206", "additionals": [{"priceListId": "5e1a7c30-2b4d-4c6e-8f9a-000000000301", "name": "Sdraio", "quantity": 1, "dates": ["2027-07-15"], "amount": 20.0}], "enteredToday": true, "releasedDays": [{"offerId": "5e1a7c30-2b4d-4c6e-8f9a-000000000401", "date": "2027-07-20", "dayPart": "full_day", "kind": "sharing", "state": "reassigned", "excludesFromPrice": true, "takenByReservationId": "5e1a7c30-2b4d-4c6e-8f9a-000000000402"}]}]` |
+| `lines[]` | ReservationLine[] (array di oggetti) | `[{"id": "5e1a7c30-2b4d-4c6e-8f9a-000000000201", "lineNumber": "1", "spotId": "5e1a7c30-2b4d-4c6e-8f9a-000000000202", "spotLabel": "A6", "spotType": "umbrella", "sectorId": "5e1a7c30-2b4d-4c6e-8f9a-000000000203", "sectorName": "Fila 1", "from": "2027-07-14", "to": "2027-07-29", "dayPart": "full_day", "seats": 1, "isArea": false, "priceListId": "5e1a7c30-2b4d-4c6e-8f9a-000000000204", "packageName": "Ombrellone e 2 lettini", "manualPrice": 380.0, "amount": 385.0, "agreementPartnerId": "5b1d2c3e-4f50-4a61-8b72-9c0d1e2f3a41", "agreementPriceListId": "5e1a7c30-2b4d-4c6e-8f9a-000000000205", "voucherPriceListId": "5e1a7c30-2b4d-4c6e-8f9a-000000000206", "voucherName": "Voucher ombrellone", "voucherAmount": 15.0, "voucherAdditionals": [], "additionals": [{"priceListId": "5e1a7c30-2b4d-4c6e-8f9a-000000000301", "name": "Sdraio", "quantity": 1, "dates": ["2027-07-15"], "amount": 20.0}], "enteredToday": true, "releasedDays": [{"offerId": "5e1a7c30-2b4d-4c6e-8f9a-000000000401", "date": "2027-07-20", "dayPart": "full_day", "kind": "sharing", "state": "reassigned", "excludesFromPrice": true, "takenByReservationId": "5e1a7c30-2b4d-4c6e-8f9a-000000000402"}]}]` |
 | `lines[].id` | string (UUID) | `5e1a7c30-2b4d-4c6e-8f9a-000000000201` |
 | `lines[].lineNumber` | string | `1` |
 | `lines[].spotId` | string (UUID) \| null | `5e1a7c30-2b4d-4c6e-8f9a-000000000202` |
@@ -3100,10 +3177,13 @@ Stato: 200 OK.
 | `lines[].priceListId` | string (UUID) \| null | `5e1a7c30-2b4d-4c6e-8f9a-000000000204` |
 | `lines[].packageName` | string \| null | `Ombrellone e 2 lettini` |
 | `lines[].manualPrice` | number (decimale) \| null | `380.0` |
-| `lines[].amount` | number (decimale; prezzo del pacchetto, senza gli aggiuntivi) \| null | `385.0` |
+| `lines[].amount` | number (decimale; quello che il cliente paga per il pacchetto, senza gli aggiuntivi e senza quello che copre il voucher) \| null | `385.0` |
 | `lines[].agreementPartnerId` | string (UUID) \| null | `5b1d2c3e-4f50-4a61-8b72-9c0d1e2f3a41` |
 | `lines[].agreementPriceListId` | string (UUID) \| null | `5e1a7c30-2b4d-4c6e-8f9a-000000000205` |
 | `lines[].voucherPriceListId` | string (UUID) \| null | `5e1a7c30-2b4d-4c6e-8f9a-000000000206` |
+| `lines[].voucherName` | string \| null (chiesto al backend con i due che seguono, sezione 33 di `Dettaglio prenotazione - Frontend requests.md`) | `Voucher ombrellone` |
+| `lines[].voucherAmount` | number (decimale; quanto del pacchetto copre il voucher) \| null | `15.0` |
+| `lines[].voucherAdditionals[]` | ReservationAdditional[] (array di oggetti, anche vuoto; gli articoli del voucher, che paga l'hotel) | `[]` |
 | `lines[].additionals[]` | ReservationAdditional[] (array di oggetti, anche vuoto) | `[{"priceListId": "5e1a7c30-2b4d-4c6e-8f9a-000000000301", "name": "Sdraio", "quantity": 1, "dates": ["2027-07-15"], "amount": 20.0}]` |
 | `lines[].additionals[].priceListId` | string (UUID) \| null | `5e1a7c30-2b4d-4c6e-8f9a-000000000301` |
 | `lines[].additionals[].name` | string | `Sdraio` |
@@ -3224,7 +3304,7 @@ quale la pagina rilegge la prenotazione; 500 `server.unexpected`.
 Dettaglio prenotazione: Salva e Salva ed esci di "Nuova prenotazione" (`ReservationsService.createReservation`).
 Permesso `bookings.write`. In `reservation` c'è lo stesso corpo di PUT `/api/booking/reservations/{id}`, con le stesse
 regole. Per il backend sono obbligatori il cliente (`fullName` di un contatto nuovo, il `customerId` di uno che c'è già
-o `isGeneric`), `from` e `to`, una postazione e il suo pacchetto; email e cellulare no. Il corpo del backend ha anche
+o `isGeneric`), `from` e `to`, una postazione e il suo pacchetto o voucher; email e cellulare no. Il corpo del backend ha anche
 `paidWith` (il metodo di "Pagato"), facoltativo: il frontend non lo manda, perché Pagato si accende a prenotazione
 salvata. Dopo Salva la pagina passa all'indirizzo della prenotazione creata senza rileggerla.
 
@@ -3256,6 +3336,7 @@ salvata. Dopo Salva la pagina passa all'indirizzo della prenotazione creata senz
         "voucherPriceListId": null,
         "manualPrice": null,
         "seats": null,
+        "voucherAdditionals": [],
         "additionals": []
       }
     ],
@@ -3361,6 +3442,7 @@ L'id della prenotazione va nell'indirizzo, la versione nell'header `If-Match` (e
       "voucherPriceListId": "5e1a7c30-2b4d-4c6e-8f9a-000000000206",
       "manualPrice": 380.0,
       "seats": 1,
+      "voucherAdditionals": [],
       "additionals": [
         {
           "priceListId": "5e1a7c30-2b4d-4c6e-8f9a-000000000301",
@@ -3429,13 +3511,13 @@ L'id della prenotazione va nell'indirizzo, la versione nell'header `If-Match` (e
 | `to` | string (data, AAAA-MM-GG; al massimo 366 giorni da `from`, compresi) | `2027-08-14` |
 | `dayPart` | string (enum DayPart: full_day, morning, afternoon) | `full_day` |
 | `seasonal` | boolean | `false` |
-| `spots[]` | ReservationSpotInput[] (array di oggetti, al massimo 50) | `[{"spotId": "5e1a7c30-2b4d-4c6e-8f9a-000000000202", "from": "2027-07-14", "to": "2027-07-29", "priceListId": "5e1a7c30-2b4d-4c6e-8f9a-000000000204", "agreementPartnerId": "5b1d2c3e-4f50-4a61-8b72-9c0d1e2f3a41", "agreementPriceListId": "5e1a7c30-2b4d-4c6e-8f9a-000000000205", "voucherPriceListId": "5e1a7c30-2b4d-4c6e-8f9a-000000000206", "manualPrice": 380.0, "seats": 1, "additionals": [{"priceListId": "5e1a7c30-2b4d-4c6e-8f9a-000000000301", "quantity": 2, "dates": ["2027-07-15"]}]}]` |
+| `spots[]` | ReservationSpotInput[] (array di oggetti, al massimo 50) | `[{"spotId": "5e1a7c30-2b4d-4c6e-8f9a-000000000202", "from": "2027-07-14", "to": "2027-07-29", "priceListId": "5e1a7c30-2b4d-4c6e-8f9a-000000000204", "agreementPartnerId": "5b1d2c3e-4f50-4a61-8b72-9c0d1e2f3a41", "agreementPriceListId": "5e1a7c30-2b4d-4c6e-8f9a-000000000205", "voucherPriceListId": "5e1a7c30-2b4d-4c6e-8f9a-000000000206", "manualPrice": 380.0, "seats": 1, "voucherAdditionals": [], "additionals": [{"priceListId": "5e1a7c30-2b4d-4c6e-8f9a-000000000301", "quantity": 2, "dates": ["2027-07-15"]}]}]` |
 | `spots[].spotId` | string (UUID) | `5e1a7c30-2b4d-4c6e-8f9a-000000000202` |
 | `spots[].from` | string (data, AAAA-MM-GG) | `2027-07-14` |
 | `spots[].to` | string (data, AAAA-MM-GG) | `2027-07-29` |
-| `spots[].priceListId` | string (UUID) \| null (null con agreementPriceListId) | `5e1a7c30-2b4d-4c6e-8f9a-000000000204` |
+| `spots[].priceListId` | string (UUID) \| null (null con agreementPriceListId o con il voucher da solo) | `5e1a7c30-2b4d-4c6e-8f9a-000000000204` |
 | `spots[].agreementPartnerId` | string (UUID) \| null | `5b1d2c3e-4f50-4a61-8b72-9c0d1e2f3a41` |
-| `spots[].agreementPriceListId` | string (UUID) \| null (null con priceListId) | `5e1a7c30-2b4d-4c6e-8f9a-000000000205` |
+| `spots[].agreementPriceListId` | string (UUID) \| null (il pacchetto dell'hotel, se ha un suo listino) | `5e1a7c30-2b4d-4c6e-8f9a-000000000205` |
 | `spots[].voucherPriceListId` | string (UUID) \| null | `5e1a7c30-2b4d-4c6e-8f9a-000000000206` |
 | `spots[].manualPrice` | number (decimale) \| null | `380.0` |
 | `spots[].seats` | number (intero, 1-500) \| null | `1` |
@@ -3443,6 +3525,7 @@ L'id della prenotazione va nell'indirizzo, la versione nell'header `If-Match` (e
 | `spots[].additionals[].priceListId` | string (UUID) | `5e1a7c30-2b4d-4c6e-8f9a-000000000301` |
 | `spots[].additionals[].quantity` | number (intero, 1-100) | `2` |
 | `spots[].additionals[].dates` | string[] (date, AAAA-MM-GG; vuoto = tutto il soggiorno) | `["2027-07-15"]` |
+| `spots[].voucherAdditionals[]` | AdditionalInput[] (array di oggetti, anche vuoto; gli articoli del voucher, con la forma di `additionals`: sezione 33 di `Dettaglio prenotazione - Frontend requests.md`) | `[]` |
 | `discountCode` | string \| null | `ESTATE10` |
 | `manualDiscount` | AdjustmentInput (oggetto) \| null | `{"type": "percentage", "value": 5.0, "label": null}` |
 | `manualDiscount.type` | string (enum AdjustmentType: percentage, amount) | `percentage` |
@@ -11780,6 +11863,46 @@ Stato: 200 OK.
 | `id` | string (UUID) | `8d3f1b20-6a4c-4b7e-9f10-2e3d4c5b6a01` |
 | `value` | string | `Ombrellone e 2 lettini` |
 
+### POST `/api/catalog/price-lists/additional-item-combobox`
+
+Dettaglio prenotazione e Nuova prenotazione: gli articoli aggiuntivi da scegliere su una postazione (`PriceListService.additionalItemCombobox`), letti all'apertura della pagina. Ogni riquadro mostra quelli che valgono con il suo pacchetto; quelli con una quantità vanno in `spots[].additionals` di `PUT /api/booking/reservations/{id}`. Permesso `catalog.read`. È chiesta al backend (sezione 31 di `Dettaglio prenotazione - Frontend requests.md`): finché non c'è, con il backend vero si vedono solo gli articoli già nella prenotazione, con l'errore e Riprova.
+
+#### Payload
+
+Nessun corpo né parametri: lo stabilimento viene dal token.
+
+#### Response
+
+Stato: 200 OK.
+
+```json
+[
+  {
+    "id": "4b7e9a31-2c5d-4f8e-a1b2-3c4d5e6f7a02",
+    "value": "Lettino",
+    "packages": []
+  },
+  {
+    "id": "4b7e9a31-2c5d-4f8e-a1b2-3c4d5e6f7a01",
+    "value": "Sdraio",
+    "packages": [
+      {
+        "idPackage": "8d3f1b20-6a4c-4b7e-9f10-2e3d4c5b6a01",
+        "maxQuantity": 2
+      }
+    ]
+  }
+]
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `id` | string (UUID) | `4b7e9a31-2c5d-4f8e-a1b2-3c4d5e6f7a01` |
+| `value` | string | `Sdraio` |
+| `packages` | AdditionalPackageLink[] (i pacchetti con cui vale; vuoto = tutti) | `[…]` |
+| `packages[].idPackage` | string (UUID) | `8d3f1b20-6a4c-4b7e-9f10-2e3d4c5b6a01` |
+| `packages[].maxQuantity` | number (intero) \| null (senza limite) | `2` |
+
 ### POST `/api/catalog/quotes`
 
 Dettaglio prenotazione e Nuova prenotazione: il prezzo stimato nel Riepilogo, prima di Salva (`PriceListService.quote`). Parte a ogni modifica che conta per il prezzo, dopo 400 ms, una chiamata per ogni gruppo di postazioni con gli stessi giorni, più una su tutti i giorni per ogni postazione di chi cambia postazione con lo stesso pacchetto; non salva niente. I servizi vanno, tutti, solo nella prima chiamata e solo quando cambiano. Permesso `catalog.read`. Un errore (`pricing.package_not_for_sector`, `pricing.package_online_only`, `pricing.additional_not_linked`, `pricing.price_list_not_found`, …) compare nel Riepilogo; con `pricing.discount_not_valid`, senza permesso o quando il prezzo di Salva non è certo c'è "Il prezzo si vede dopo Salva".
@@ -11800,6 +11923,7 @@ Dettaglio prenotazione e Nuova prenotazione: il prezzo stimato nel Riepilogo, pr
       "voucherPriceListId": null,
       "absences": [],
       "manualPrice": null,
+      "voucherAdditionals": [],
       "additionals": [
         {
           "priceListId": "8d3f1b20-6a4c-4b7e-9f10-2e3d4c5b6b01",
@@ -11831,13 +11955,14 @@ Dettaglio prenotazione e Nuova prenotazione: il prezzo stimato nel Riepilogo, pr
 | `spots[].spotId` | string (UUID) | `7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e02` |
 | `spots[].priceListId` | string (UUID) \| null (il pacchetto) | `8d3f1b20-6a4c-4b7e-9f10-2e3d4c5b6a01` |
 | `spots[].agreementPriceListId` | string (UUID) \| null (al posto di `priceListId`) | `null` |
-| `spots[].voucherPriceListId` | string (UUID) \| null | `null` |
+| `spots[].voucherPriceListId` | string (UUID) \| null (il pacchetto del voucher, anche da solo) | `null` |
 | `spots[].absences` | string[] (date AAAA-MM-GG, giorni da non pagare) | `[]` |
 | `spots[].manualPrice` | number (decimale, €) \| null (senza pacchetto è il prezzo di tutta la postazione) | `null` |
 | `spots[].additionals` | ReservationAdditionalInput[] (array di oggetti) | `[…]` |
 | `spots[].additionals[].priceListId` | string (UUID) | `8d3f1b20-6a4c-4b7e-9f10-2e3d4c5b6b01` |
 | `spots[].additionals[].quantity` | number (intero, da 1 a 100) | `2` |
 | `spots[].additionals[].dates` | string[] (date AAAA-MM-GG; vuoto = tutti i giorni) | `[]` |
+| `spots[].voucherAdditionals[]` | ReservationAdditionalInput[] (array di oggetti, anche vuoto; gli articoli del voucher, con la forma di `additionals`: sezione 33 di `Dettaglio prenotazione - Frontend requests.md`) | `[]` |
 | `services` | QuoteServiceRequest[] (array di oggetti, anche vuoto) | `[…]` |
 | `services[].serviceId` | string (UUID) | `8a2c4e6f-1b3d-4f5a-9c7e-2d4f6a8b0c02` |
 | `services[].quantity` | number (intero, da 1 a 500) | `2` |
@@ -11888,12 +12013,12 @@ Stato: 200 OK. La risposta ha anche altri campi, che il frontend non legge.
 | Property | Tipo | Esempio |
 |---|---|---|
 | `lines` | QuoteLine[] (array di oggetti) | `[…]` |
-| `lines[].kind` | string (enum QuoteLineKind: package, additional, voucher, service, automatic_price; i servizi nell'ordine della richiesta, poi i prezzi automatici) | `package` |
+| `lines[].kind` | string (enum QuoteLineKind: package, additional, voucher, voucher_additional, service, automatic_price; i servizi nell'ordine della richiesta, poi i prezzi automatici) | `package` |
 | `lines[].refId` | string (UUID) \| null (la voce di listino, il servizio o il prezzo automatico) | `8d3f1b20-6a4c-4b7e-9f10-2e3d4c5b6a01` |
 | `lines[].spotId` | string (UUID) \| null | `7d1e5a20-4c3b-4a9f-8e2d-1b0c9a8f7e02` |
 | `lines[].description` | string \| null | `Ombrellone e 2 lettini` |
 | `lines[].quantity` | number (intero) | `1` |
-| `lines[].amount` | number (decimale, €; negativo per il voucher) | `120.0` |
+| `lines[].amount` | number (decimale, €; negativo per il voucher, che è quello che paga l'hotel: la sua parte del pacchetto e tutti i `voucher_additional`) | `120.0` |
 | `subtotal` | number (decimale, €) | `163.2` |
 | `discount` | object \| null (senza sconto) | `{…}` |
 | `discount.amount` | number (decimale, €) | `16.32` |
