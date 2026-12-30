@@ -5,6 +5,7 @@ import { environment } from '../../../../environments/environment';
 import { BookingListExportRequest } from '../../../entities/bookings/booking-list-export-request';
 import { CardServiceInput } from '../../../entities/bookings/card-service-input';
 import { CreateExtraRequest } from '../../../entities/bookings/create-extra-request';
+import { CreateReservationRequest } from '../../../entities/bookings/create-reservation-request';
 import { DeleteReservationsRequest } from '../../../entities/bookings/delete-reservations-request';
 import { DeleteReservationsResult } from '../../../entities/bookings/delete-reservations-result';
 import { MoveReservationRequest } from '../../../entities/bookings/move-reservation-request';
@@ -106,6 +107,14 @@ export class ReservationsService {
         responseType: 'blob',
       })
       .pipe(catchError(readBlobError));
+
+  /** "Nuova prenotazione": the answer is the booking with its id, number and prices. */
+  readonly createReservation = (request: SaveReservationRequest): Observable<Reservation> =>
+    this.httpClient
+      .post<Reservation>(this.endpoint, {
+        reservation: sentReservationOf(request),
+      } satisfies CreateReservationRequest)
+      .pipe(map(reservationOf));
 
   /**
    * Saves the whole booking with the version it was read with (`If-Match`); its days go as the

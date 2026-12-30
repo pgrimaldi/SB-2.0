@@ -1857,11 +1857,12 @@ Nella risposta `services[]` ha questa voce:
 - La pagina c'è (`/bookings/reservations/{id}`, aperta dalla tabella Prenotazioni e dalla Mappa). A ogni apertura
   legge `GET /api/booking/reservations/{id}` e, con `bookings.amounts`,
   `GET /api/payment/reservations/{reservationId}/entries`; Salva chiama
-  `PUT /api/booking/reservations/{id}` con tutta la prenotazione letta e le modifiche dell'utente.
+  `PUT /api/booking/reservations/{id}` con tutta la prenotazione letta e le modifiche dell'utente. "Nuova prenotazione"
+  (`/bookings/reservations/new`) è la stessa pagina e Salva chiama `POST /api/booking/reservations`, senza `paidWith`.
 - La tendina "Pacchetto" ha tutti i pacchetti di `package-combobox`, più quello letto (`lines[].priceListId`, con il
-  nome `packageName`) se non c'è. Se il gestore ne sceglie uno che non vale per la postazione, sotto i bottoni compare
-  il messaggio di `pricing.package_not_for_sector` o `pricing.package_online_only` e niente cambia. Quando c'è la rotta
-  della sezione 17 legge quella e mostra solo i pacchetti validi.
+  nome `packageName`) se non c'è. Se il gestore ne sceglie uno che non vale per la postazione, il preventivo risponde
+  `pricing.package_not_for_sector` o `pricing.package_online_only`: il messaggio compare nel Riepilogo e Salva è spento.
+  Quando c'è la rotta della sezione 17 legge quella e mostra solo i pacchetti validi.
 - A ogni modifica che conta per il prezzo il Riepilogo chiede il preventivo e mostra "Prezzo stimato" prima di Salva.
   Quando il preventivo non basta a sapere il prezzo che farebbe Salva, mostra "Il prezzo si vede dopo Salva". Quando c'è
   la rotta della sezione 18 chiama quella al posto del preventivo, anche per una prenotazione nuova, e mostra sempre il

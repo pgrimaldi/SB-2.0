@@ -729,4 +729,41 @@ describe('ReservationsService', () => {
     expect(saved).toMatchObject({ from: '2026-07-14T00:00:00.000Z', version: 4 });
     controller.verify();
   });
+
+  it('should create a booking with its days as the backend keeps them', () => {
+    const { reservations, controller } = setup();
+    const request: SaveReservationRequest = {
+      ...new SaveReservationRequest(),
+      from: '2026-07-14T00:00:00.000Z',
+      to: '2026-07-14T00:00:00.000Z',
+    };
+    let created: Reservation | undefined;
+    reservations.createReservation(request).subscribe((answer) => (created = answer));
+
+    const post = controller.expectOne({
+      method: HttpMethod.Post,
+      url: `${environment.apiBaseUrl}/booking/reservations`,
+    });
+    expect(post.request.body).toEqual({
+      reservation: { ...request, from: '2026-07-14', to: '2026-07-14' },
+    });
+    post.flush(
+      {
+        id: 'r9',
+        from: '2026-07-14',
+        to: '2026-07-14',
+        customerTags: [],
+        guests: [],
+        warnings: [],
+        tables: [],
+        lines: [],
+        services: [],
+        version: 1,
+      },
+      { status: 201, statusText: 'Created' },
+    );
+
+    expect(created).toMatchObject({ id: 'r9', from: '2026-07-14T00:00:00.000Z', version: 1 });
+    controller.verify();
+  });
 });

@@ -1099,8 +1099,8 @@
         },
         "limits_popup": {
           "title": "Se superan algunos límites. ¿Quieres guardar igualmente?",
-          "cancel": "Cancelar",
-          "confirm": "Guardar igualmente",
+          "cancel": "No",
+          "confirm": "Sí, guardar",
           "rules": {
             "not_available": "no está disponible ese día.",
             "outside_hours": "la hora está fuera del horario del servicio.",
@@ -1114,6 +1114,11 @@
             "inventory": "disponibles {{limit}}, con esta reserva hacen falta {{requested}}.",
             "other": "supera un límite."
           }
+        },
+        "blacklist_popup": {
+          "title": "El cliente está en la lista negra. ¿Quieres guardar igualmente?",
+          "cancel": "No",
+          "confirm": "Sí, guardar"
         },
         "card_payment_popup": {
           "title": "Pagar con tarjeta prepago",
@@ -1227,8 +1232,8 @@
             "text": "El anticipo supera lo que queda por pagar ({{amount}}). ¿Quieres registrarlo igualmente?",
             "edit_title": "Importe mayor que lo pendiente",
             "edit_text": "Con este importe la reserva queda pagada {{amount}} de más. ¿Quieres guardarlo igualmente?",
-            "cancel": "Cancelar",
-            "confirm": "Guardar igualmente"
+            "cancel": "No",
+            "confirm": "Sí, guardar"
           }
         },
         "delete_entry_popup": {
@@ -1337,6 +1342,7 @@
         "saved": {
           "title": "Reserva guardada",
           "text": "Los cambios de la reserva se han guardado.",
+          "created": "La reserva se ha creado.",
           "close": "Cerrar"
         }
       }
@@ -3464,6 +3470,7 @@
       "spots": {
         "overlap": "En estos días el puesto ya está en la reserva.",
         "missing": "Para poder guardar, añade al menos un puesto.",
+        "occupied": "El puesto no está libre en estos días.",
         "max_days": "Una reserva puede durar como máximo {{max}} días."
       },
       "services": {

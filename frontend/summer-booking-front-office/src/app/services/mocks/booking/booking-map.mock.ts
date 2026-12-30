@@ -20,6 +20,7 @@ import { RESERVATIONS } from '../database/database.mock';
 import { problem } from '../errors/problem.mock';
 import { DEMO_PROPERTY } from '../properties/properties.mock';
 import { mapReservationsOf } from './map-reservations.mock';
+import { daysOfOthersOn } from './reservation-detail.mock';
 
 const CUSTOMERS = [
   'Giulia Ferri',
@@ -184,10 +185,11 @@ export const mapReservationsMock = (
 };
 
 /**
- * `GET /api/booking/availability?from=&to=&dayPart=&excludeReservationId=`: the spots of the map, the booked ones of
- * `bookedOccupants` occupied on the days asked that they have when their part of the day meets the one
- * asked, those of the booking left out free, E14 held all the days, the others free. 422 `validation.out_of_range` with the days upside down or more than 366; 401 without
- * a valid access token.
+ * `GET /api/booking/availability?from=&to=&dayPart=&excludeReservationId=`: the spots of the map, those
+ * of `bookedOccupants` and of the bookings of the list occupied on the days asked that they have when
+ * their part of the day meets the one asked, without the booking left out, E14 held all the days, the
+ * others free. 422 `validation.out_of_range` with the days upside down or more than 366; 401 without a
+ * valid access token.
  */
 export const spotAvailabilityMock = (
   request: HttpRequest<unknown>,
@@ -222,8 +224,8 @@ export const spotAvailabilityMock = (
   );
   const held = mapSpotIds().find((id) => !BOOKED_SPOT_IDS.includes(id));
   const body = mapSpotIds().map((spotId) => {
-    const busyDays = occupied.get(spotId);
-    if (busyDays) {
+    const busyDays = occupied.get(spotId) ?? daysOfOthersOn(spotId, daysAsked, dayPart, excluded);
+    if (busyDays.length) {
       return { spotId, status: SpotAvailabilityStatus.Occupied, busyDays };
     }
     return spotId === held

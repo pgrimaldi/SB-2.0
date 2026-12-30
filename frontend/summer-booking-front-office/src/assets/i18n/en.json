@@ -1115,6 +1115,11 @@
             "other": "exceeds a limit."
           }
         },
+        "blacklist_popup": {
+          "title": "The customer is on the blacklist. Do you want to save anyway?",
+          "cancel": "Cancel",
+          "confirm": "Save anyway"
+        },
         "card_payment_popup": {
           "title": "Pay with prepaid card",
           "question": "{count, plural, one {Are you sure you want to pay for this service with the credit on the linked card?} other {Are you sure you want to pay for these services with the credit on the linked card?}}",
@@ -1337,6 +1342,7 @@
         "saved": {
           "title": "Booking saved",
           "text": "The changes to the booking have been saved.",
+          "created": "The booking has been created.",
           "close": "Close"
         }
       }
@@ -3464,6 +3470,7 @@
       "spots": {
         "overlap": "This spot is already in the booking on these days.",
         "missing": "To save, you need to add at least one spot.",
+        "occupied": "The spot is not free on these days.",
         "max_days": "A booking can last at most {{max}} days."
       },
       "services": {

@@ -1099,8 +1099,8 @@
         },
         "limits_popup": {
           "title": "Einige Grenzen sind überschritten. Trotzdem speichern?",
-          "cancel": "Abbrechen",
-          "confirm": "Trotzdem speichern",
+          "cancel": "Nein",
+          "confirm": "Ja, speichern",
           "rules": {
             "not_available": "an diesem Tag nicht verfügbar.",
             "outside_hours": "die Uhrzeit liegt außerhalb der Zeiten der Leistung.",
@@ -1114,6 +1114,11 @@
             "inventory": "{{limit}} verfügbar, mit dieser Buchung werden {{requested}} benötigt.",
             "other": "überschreitet eine Grenze."
           }
+        },
+        "blacklist_popup": {
+          "title": "Der Kunde steht auf der schwarzen Liste. Trotzdem speichern?",
+          "cancel": "Nein",
+          "confirm": "Ja, speichern"
         },
         "card_payment_popup": {
           "title": "Mit Prepaid-Karte zahlen",
@@ -1227,8 +1232,8 @@
             "text": "Die Anzahlung übersteigt den noch zu zahlenden Betrag ({{amount}}). Trotzdem erfassen?",
             "edit_title": "Betrag über dem Restbetrag",
             "edit_text": "Mit diesem Betrag ist die Buchung um {{amount}} überzahlt. Trotzdem speichern?",
-            "cancel": "Abbrechen",
-            "confirm": "Trotzdem speichern"
+            "cancel": "Nein",
+            "confirm": "Ja, speichern"
           }
         },
         "delete_entry_popup": {
@@ -1337,6 +1342,7 @@
         "saved": {
           "title": "Buchung gespeichert",
           "text": "Die Änderungen an der Buchung wurden gespeichert.",
+          "created": "Die Buchung wurde erstellt.",
           "close": "Schließen"
         }
       }
@@ -3464,6 +3470,7 @@
       "spots": {
         "overlap": "An diesen Tagen ist der Platz bereits in der Buchung.",
         "missing": "Zum Speichern muss mindestens ein Platz hinzugefügt werden.",
+        "occupied": "Der Platz ist an diesen Tagen nicht frei.",
         "max_days": "Eine Buchung kann höchstens {{max}} Tage dauern."
       },
       "services": {

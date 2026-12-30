@@ -29,6 +29,7 @@ import {
   releaseDaysMock,
   repeatPlanMock,
   reservationPdfMock,
+  createReservationMock,
   saveReservationMock,
   spotHistoryMock,
   withdrawReleasedDaysMock,
@@ -728,6 +729,13 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
     request.url === `${environment.apiBaseUrl}/booking/reservations/repeat-plan`
   ) {
     return repeatPlanMock(request);
+  }
+
+  if (
+    request.method === HttpMethod.Post &&
+    request.url === `${environment.apiBaseUrl}/booking/reservations`
+  ) {
+    return createReservationMock(request);
   }
 
   const reservation =

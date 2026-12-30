@@ -2,6 +2,7 @@ import { HttpEvent, HttpHeaders, HttpRequest, HttpResponse } from '@angular/comm
 import { Observable, delay, of } from 'rxjs';
 import { isEmailAddress } from '../../../components/shared/forms/validators';
 import { CreateExtraRequest } from '../../../entities/bookings/create-extra-request';
+import { CreateReservationRequest } from '../../../entities/bookings/create-reservation-request';
 import { MoveReservationRequest } from '../../../entities/bookings/move-reservation-request';
 import { QuoteLine } from '../../../entities/bookings/quote-line';
 import { QuoteRequest } from '../../../entities/bookings/quote-request';
@@ -19,6 +20,7 @@ import {
 } from '../../../entities/bookings/reservation-attachment-limits';
 import { ReservationAdjustment } from '../../../entities/bookings/reservation-adjustment';
 import { ReservationCustomerInput } from '../../../entities/bookings/reservation-customer-input';
+import { ReservationDetailAmounts } from '../../../entities/bookings/reservation-detail-amounts';
 import { ReservationDetailCustomer } from '../../../entities/bookings/reservation-detail-customer';
 import { ReservationDetailLine } from '../../../entities/bookings/reservation-detail-line';
 import { ReservationDetailService } from '../../../entities/bookings/reservation-detail-service';
@@ -161,6 +163,8 @@ const CODE_LENGTH = 8;
 const CODE_CHARACTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const STAFF_NAME = 'Giulia Ferri';
 const WITH_ATTACHMENTS = '0b6f1c2e-3a4d-4e5f-8a9b-1c2d3e4f5a21';
+/** The booking whose customer is in the blacklist. */
+const WITH_BLACKLISTED_CUSTOMER = '0b6f1c2e-3a4d-4e5f-8a9b-1c2d3e4f5a08';
 const CONSENTS = [MarketingConsent.Granted, MarketingConsent.Unknown, MarketingConsent.Withdrawn];
 /** How the bookings paid in full were paid, in turn: one every three bookings is paid. */
 const PAID_MODES = [
@@ -232,6 +236,10 @@ export function rowOf(idReservation: string): ReservationRow | null {
 
 /** A customer of the bookings of the property, by the id the bookings give it. */
 export function mockCustomerOf(idCustomer: string): ReservationDetailCustomer | null {
+  const saved = [...savedReservations.values()].find(({ customer }) => customer?.id === idCustomer);
+  if (saved) {
+    return saved.customer;
+  }
   const row = RESERVATIONS.find(
     (other, index) => idOf('6f', index) === idCustomer && other.propertyId === DEMO_PROPERTY.id,
   );
@@ -441,7 +449,7 @@ function reservationOf(row: ReservationRow): Reservation {
           email: customerEmailOf(row),
           phoneCountryCode: '+39',
           phone: `34011122${number}`,
-          isBlacklisted: false,
+          isBlacklisted: row.idBooking === WITH_BLACKLISTED_CUSTOMER,
           marketingConsent: CONSENTS[index % CONSENTS.length],
         }
       : null,
@@ -1077,6 +1085,25 @@ function linesOfOthersOn(
     .flatMap(({ lines }) => lines.filter((line) => line.spotId === spotId));
 }
 
+/** The days, among those asked, on which another booking of the list has the spot. */
+export function daysOfOthersOn(
+  spotId: string,
+  days: readonly string[],
+  dayPart: string,
+  idExcluded: string | null,
+): string[] {
+  const lines = linesOfOthersOn(spotId, idExcluded).filter(
+    (line) =>
+      !line.isArea &&
+      (dayPart === DayPart.FullDay || line.dayPart === DayPart.FullDay || line.dayPart === dayPart),
+  );
+  return days.filter((day) =>
+    lines.some(
+      ({ from, to }) => String(from).slice(0, 10) <= day && day <= String(to).slice(0, 10),
+    ),
+  );
+}
+
 /** The days, of the spots new or changed, on which another booking has them; an area has seats for more. */
 function spotConflictsOf(
   read: Reservation,
@@ -1222,8 +1249,10 @@ function savedOf(
     customer:
       !customer || customer.isGeneric
         ? null
-        : customer.customerId && customer.customerId === current.customer?.id
-          ? current.customer
+        : customer.customerId
+          ? customer.customerId === current.customer?.id
+            ? current.customer
+            : mockCustomerOf(customer.customerId)
           : {
               ...new ReservationDetailCustomer(),
               id: idOf('6f', RESERVATIONS.length + savedReservations.size),
@@ -1311,15 +1340,117 @@ export const saveReservationMock = (
       args: { version: read.version ?? 0 },
     });
   }
-  const body = request.body as SaveReservationRequest;
+  const saved = savedReservationOf(request, read, request.body as SaveReservationRequest);
+  if (saved instanceof Observable) {
+    return saved;
+  }
+  savedReservations.set(idReservation, saved);
+  return of(new HttpResponse({ status: 200, url: request.url, body: saved })).pipe(delay(600));
+};
+
+/**
+ * `POST /api/booking/reservations`: a new booking confirmed, not paid, with the checks and the errors of
+ * `saveReservationMock`, whose fields start with `reservation.`; it stays in the list and on its page
+ * until the page is reloaded. 422 `booking.customer_name_required` also without a customer; 401 without
+ * a valid access token.
+ */
+export const createReservationMock = (
+  request: HttpRequest<unknown>,
+): Observable<HttpEvent<unknown>> => {
+  if (!isAuthorized(request)) {
+    return unauthorized(request);
+  }
+  const { reservation: body } = request.body as CreateReservationRequest;
+  if (!body.customer) {
+    return problem(request, 422, ApiErrorCode.BookingCustomerNameRequired);
+  }
+  const now = new Date().toISOString();
+  const created = savedReservationOf(
+    request,
+    {
+      ...new Reservation(),
+      id: crypto.randomUUID(),
+      status: ReservationStatus.Confirmed,
+      channel: BookingChannel.Manager,
+      kind: body.spots.length ? ReservationKind.Spot : ReservationKind.Service,
+      paymentStatus: PaymentStatus.Unpaid,
+      amounts: { ...new ReservationDetailAmounts(), paid: 0, deposit: 0, isMarkedPaid: false },
+      createdAt: now,
+      createdBy: idOf('7a', 0),
+    },
+    body,
+    'reservation.',
+  );
+  if (created instanceof Observable) {
+    return created;
+  }
+  const row: ReservationRow = {
+    propertyId: DEMO_PROPERTY.id,
+    idBooking: created.id,
+    customerName: created.customer?.fullName ?? null,
+    reservationKind: created.kind,
+    dateFrom: `${created.from}T00:00:00.000Z`,
+    dateTo: `${created.to}T00:00:00.000Z`,
+    agreementName: null,
+    reservationStatus: created.status,
+  };
+  RESERVATIONS.push(row);
+  changedEntries.set(created.id ?? '', []);
+  splitItems.set(created.id ?? '', {
+    spotLabels: created.lines.flatMap(({ spotLabel }) => spotLabel ?? []),
+    total: created.amounts?.total ?? null,
+    balanceDue: created.amounts?.balanceDue ?? null,
+    paymentStatus: PaymentStatus.Unpaid,
+  });
+  const saved: Reservation = {
+    ...created,
+    bookingNumber: hiddenDataOf(row).bookingNumber,
+    reservationCode: codeOf(RESERVATIONS.indexOf(row)),
+  };
+  savedReservations.set(created.id ?? '', saved);
+  return of(new HttpResponse({ status: 201, url: request.url, body: saved })).pipe(delay(600));
+};
+
+/** In the blacklist, by its id or by the email or the phone of a new contact. */
+function isBlacklisted({ customerId, email, phone }: ReservationCustomerInput): boolean {
+  const row = rowOf(WITH_BLACKLISTED_CUSTOMER);
+  const listed = row && reservationOf(row).customer;
+  return (
+    !!listed &&
+    (customerId
+      ? customerId === listed.id
+      : (!!email && email.toLowerCase() === listed.email?.toLowerCase()) ||
+        (!!phone && phone === listed.phone))
+  );
+}
+
+/** `read` with what the request changes, or the refusal of the backend. */
+function savedReservationOf(
+  request: HttpRequest<unknown>,
+  read: Reservation,
+  body: SaveReservationRequest,
+  fieldPrefix = '',
+): Reservation | Observable<HttpEvent<unknown>> {
   const current = { ...read, lines: linesLeftOf(read.lines, body) };
-  const errors = saveErrorsOf(body);
+  const errors = saveErrorsOf(body).map((error) => ({
+    ...error,
+    field: `${fieldPrefix}${error.field}`,
+  }));
   if (errors.length) {
     return problem(request, 400, ApiErrorCode.ValidationFailed, { errors });
   }
   const customer = body.customer;
   if (customer && !customer.isGeneric && !customer.customerId && !customer.fullName?.trim()) {
     return problem(request, 422, ApiErrorCode.BookingCustomerNameRequired);
+  }
+  if (
+    customer &&
+    !customer.isGeneric &&
+    !body.confirmBlacklisted &&
+    !(customer.customerId && customer.customerId === read.customer?.id) &&
+    isBlacklisted(customer)
+  ) {
+    return problem(request, 409, ApiErrorCode.BookingCustomerBlacklisted);
   }
   if (current.lines.length !== body.spots.length) {
     return problem(request, 404, ApiErrorCode.BookingSpotNotFound);
@@ -1384,10 +1515,8 @@ export const saveReservationMock = (
       args: { violations },
     });
   }
-  const saved = savedOf(current, body, language);
-  savedReservations.set(idReservation, saved);
-  return of(new HttpResponse({ status: 200, url: request.url, body: saved })).pipe(delay(600));
-};
+  return savedOf(current, body, language);
+}
 
 /**
  * `POST /api/booking/reservations/repeat-plan`: the days of the week asked, as periods of days in a

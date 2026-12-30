@@ -158,7 +158,12 @@
 <app-message-popup
   [pathIcon]="closeIcon"
   [title]="'management.bookings.reservation_detail.saved.title' | translate"
-  [text]="'management.bookings.reservation_detail.saved.text' | translate"
+  [text]="
+    (isCreated()
+      ? 'management.bookings.reservation_detail.saved.created'
+      : 'management.bookings.reservation_detail.saved.text'
+    ) | translate
+  "
   [texts]="'management.bookings.reservation_detail.saved' | translate"
   [(open)]="saved"
 />
@@ -166,7 +171,14 @@
 <app-reservation-limits-popup
   [limits]="limits()"
   [(open)]="areLimitsShown"
-  (confirmed)="save(leavesAfterSave(), true)"
+  (confirmed)="saveConfirmed({ confirmCapacity: true })"
+/>
+<app-confirm-popup
+  [pathIcon]="closeIcon"
+  [title]="'management.bookings.reservation_detail.blacklist_popup.title' | translate"
+  [texts]="'management.bookings.reservation_detail.blacklist_popup' | translate"
+  [(open)]="isBlacklistShown"
+  (confirmed)="isBlacklistShown.set(false); saveConfirmed({ confirmBlacklisted: true })"
 />
 <app-reservation-add-spot-popup [pathIcon]="closeIcon" [(open)]="isAddSpotOpen" />
 <app-page-spinner [isLoading]="isLoading()" />

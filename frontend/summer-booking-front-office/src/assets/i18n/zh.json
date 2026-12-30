@@ -1115,6 +1115,11 @@
             "other": "超出限制。"
           }
         },
+        "blacklist_popup": {
+          "title": "该客户在黑名单中。仍要保存吗？",
+          "cancel": "取消",
+          "confirm": "仍然保存"
+        },
         "card_payment_popup": {
           "title": "用预付卡支付",
           "question": "{count, plural, one {确定要用关联会员卡的余额支付这项服务吗？} other {确定要用关联会员卡的余额支付这些服务吗？}}",
@@ -1337,6 +1342,7 @@
         "saved": {
           "title": "预订已保存",
           "text": "预订的修改已保存。",
+          "created": "预订已创建。",
           "close": "关闭"
         }
       }
@@ -3464,6 +3470,7 @@
       "spots": {
         "overlap": "该位置在这些日期已在此预订中。",
         "missing": "要保存，请至少添加一个位置。",
+        "occupied": "该位置在这些日期不空闲。",
         "max_days": "一个预订最多可持续 {{max}} 天。"
       },
       "services": {

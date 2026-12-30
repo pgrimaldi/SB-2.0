@@ -15,6 +15,7 @@ import { comparableJson } from '../../components/shared/forms/text-comparison';
 import { rangesOverlap } from '../../components/shared/forms/validators';
 import { SelectOption } from '../../components/shared/ui/selects/select/select';
 import { Permission } from '../../entities/auth/permission';
+import { SpotStay } from '../../entities/beachmap/spot-stay';
 import { RepeatBlock } from '../../entities/bookings/repeat-block';
 import { Reservation } from '../../entities/bookings/reservation';
 import { ReservationDetailDraft } from '../../entities/bookings/reservation-detail-draft';
@@ -22,6 +23,7 @@ import { ReservationDetailLine } from '../../entities/bookings/reservation-detai
 import { ReservationDetailService } from '../../entities/bookings/reservation-detail-service';
 import { ReservationSpotDraft } from '../../entities/bookings/reservation-spot-draft';
 import { SaveReservationRequest } from '../../entities/bookings/save-reservation-request';
+import { DayPart } from '../../entities/enums/day-part';
 import { ReservationStatus } from '../../entities/enums/reservation-status';
 import { ApiErrorCode } from '../../entities/errors/api-error-codes';
 import { ApiProblem } from '../../entities/errors/api-problem';
@@ -63,6 +65,13 @@ export function isReservationGone({ code }: Pick<ApiProblem, 'code'>): boolean {
 
 export function isNotFoundOrConflict({ status }: ApiProblem): boolean {
   return status === HttpStatusCode.NotFound || status === HttpStatusCode.Conflict;
+}
+
+/** The days, and the part of the day, in which a spot is booked. */
+type SpotDays = Pick<ReservationDetailLine, 'spotId' | 'from' | 'to' | 'dayPart'>;
+
+function spotDaysKey({ spotId, from, to, dayPart }: SpotDays): string {
+  return [spotId, from, to, dayPart ?? DayPart.FullDay].join();
 }
 
 /**
@@ -134,6 +143,10 @@ export class ReservationDetailBehaviour implements OnDestroy {
   readonly isSpotMissing = computed(
     () => !this.spotsLeft().length && (this.areServicesFixed() || !this.draft().services.length),
   );
+  /** The spots known to be free in their days: those of the booking as saved and those just chosen among the free ones. */
+  private readonly freeSpotDays = signal<ReadonlySet<string>>(new Set());
+  /** What the spots cost with the changes of the form is refused, for a reason that Salva would repeat. */
+  readonly isPriceRefused = signal(false);
   readonly hasUnsavedChanges = computed(
     () => comparableJson(this.draft()) !== comparableJson(this.savedDraft()),
   );
@@ -214,6 +227,9 @@ export class ReservationDetailBehaviour implements OnDestroy {
     this.savedDraftValue.set(draft);
     this.draft.set(draft);
     this.addedLines.set([]);
+    const { dayPart } = draft;
+    const saved = reservation.lines.filter(({ id }) => id !== null);
+    this.freeSpotDays.set(new Set(saved.map((line) => spotDaysKey({ ...line, dayPart }))));
     this.reservationValue.set(reservation);
   }
 
@@ -244,10 +260,28 @@ export class ReservationDetailBehaviour implements OnDestroy {
     this.addedLines.update(changed);
   }
 
-  /** A spot more in the form, with no package yet. The booking changes with Salva. */
+  /** Chosen among the free ones: it is not asked again whether it is, until its days change. */
+  keepAsFree(...spots: readonly SpotDays[]): void {
+    this.freeSpotDays.update((free) => new Set([...free, ...spots.map(spotDaysKey)]));
+  }
+
+  /** The days for which to ask whether the spot of the form is free; none when it is already known. */
+  stayToCheck({ spotId, from, to }: ReservationSpotDraft): SpotStay | undefined {
+    const dayPart = this.draft().dayPart ?? DayPart.FullDay;
+    return !spotId ||
+      !from ||
+      !to ||
+      to < from ||
+      this.freeSpotDays().has(spotDaysKey({ spotId, from, to, dayPart }))
+      ? undefined
+      : { from, to, dayPart, excludeReservationId: this.idReservation() };
+  }
+
+  /** A spot more in the form, free in its days, with no package yet. The booking changes with Salva. */
   addSpot(spot: Partial<ReservationDetailLine>): void {
     const line = { ...new ReservationDetailLine(), dayPart: this.draft().dayPart, ...spot };
     const index = this.lines().length;
+    this.keepAsFree(line);
     this.addedLines.update((others) => [...others, line]);
     this.draft.update((draft) => ({
       ...draft,
@@ -310,8 +344,8 @@ export class ReservationDetailBehaviour implements OnDestroy {
   }
 
   /**
-   * The spot of the form stays only in `periods`, one spot for each in its place, all as it was; with
-   * one period only its days change. The booking changes with Salva.
+   * The spot of the form stays only in `periods`, in which it is free, one spot for each in its place,
+   * all as it was; with one period only its days change. The booking changes with Salva.
    */
   repeatSpot(
     repeated: ReservationSpotDraft,
@@ -332,6 +366,8 @@ export class ReservationDetailBehaviour implements OnDestroy {
           : [...repeated.additionalQuantities],
       };
     });
+    const { dayPart } = this.draft();
+    this.keepAsFree(...spots.map(({ spotId, from, to }) => ({ spotId, from, to, dayPart })));
     this.addedLines.update((others) => [...others, ...added]);
     this.draft.update((draft) => ({
       ...draft,

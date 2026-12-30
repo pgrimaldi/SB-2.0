@@ -1115,6 +1115,11 @@
             "other": "supera un limite."
           }
         },
+        "blacklist_popup": {
+          "title": "Il cliente è nella blacklist. Vuoi salvare lo stesso?",
+          "cancel": "Annulla",
+          "confirm": "Salva lo stesso"
+        },
         "card_payment_popup": {
           "title": "Paga con tessera",
           "question": "{count, plural, one {Sei sicuro di voler pagare questo servizio scalando il credito dalla tessera collegata?} other {Sei sicuro di voler pagare questi servizi scalando il credito dalla tessera collegata?}}",
@@ -1337,6 +1342,7 @@
         "saved": {
           "title": "Prenotazione salvata",
           "text": "Le modifiche alla prenotazione sono state salvate.",
+          "created": "La prenotazione è stata creata.",
           "close": "Chiudi"
         }
       }
@@ -3464,6 +3470,7 @@
       "spots": {
         "overlap": "In questi giorni la postazione è già nella prenotazione.",
         "missing": "Per poter salvare è necessario aggiungere almeno una postazione.",
+        "occupied": "La postazione non è libera in questi giorni.",
         "max_days": "Una prenotazione può durare al massimo {{max}} giorni."
       },
       "services": {

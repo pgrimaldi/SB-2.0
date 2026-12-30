@@ -2223,7 +2223,7 @@ Stato: 200 OK.
 
 ### GET `/api/booking/availability?from={from}&to={to}&dayPart={dayPart}`
 
-Dettaglio prenotazione: postazioni libere per una prenotazione nuova o da spostare (`BookingMapService.availability`), con `bookings.read`. La chiamano "Scegli postazione" di "Nuova prenotazione" e "Scegli sulla mappa" di "Aggiungi postazione" (popup `app-map-spots-popup`) a ogni apertura, in parallelo con `GET /api/catalog/map`: nel popup si scelgono le postazioni `free` e `held`; le `occupied` e quelle che la risposta non ha restano visibili, sbiadite e spente. La chiama anche "Sposta prenotazione" (popup `app-reservation-move-popup`), con i giorni salvati della postazione: lì una `occupied` con giorni fuori da `busyDays` è a strisce e si sceglie per quei giorni, ed è spenta anche la postazione attuale. "Aggiungi postazione" la richiama quando le date cambiano dopo aver scelto la postazione.
+Dettaglio prenotazione: postazioni libere per una prenotazione nuova o da spostare (`BookingMapService.availability`), con `bookings.read`. La chiamano "Scegli postazione" di "Nuova prenotazione" e "Scegli sulla mappa" di "Aggiungi postazione" (popup `app-map-spots-popup`) a ogni apertura, in parallelo con `GET /api/catalog/map`: nel popup si scelgono le postazioni `free` e `held`; le `occupied` e quelle che la risposta non ha restano visibili, sbiadite e spente. La chiama anche "Sposta prenotazione" (popup `app-reservation-move-popup`), con i giorni salvati della postazione: lì una `occupied` con giorni fuori da `busyDays` è a strisce e si sceglie per quei giorni, ed è spenta anche la postazione attuale. "Aggiungi postazione" la richiama quando le date cambiano dopo aver scelto la postazione. La pagina la chiama quando cambiano i giorni o la parte del giorno di una postazione: se è `occupied` l'errore compare nel suo riquadro e Salva è spento.
 
 #### Payload
 
@@ -2240,7 +2240,7 @@ Nessun corpo: è una GET, giorni e parte del giorno vanno nella query string.
 | `dayPart` | string (enum DayPart) | `full_day` |
 | `excludeReservationId` | string (UUID), facoltativo | `0b6f1c2e-3a4d-4e5f-8a9b-1c2d3e4f5a21` |
 
-`excludeReservationId` lo manda solo "Aggiungi postazione" di una prenotazione già salvata: i suoi giorni non contano come occupati.
+`excludeReservationId` lo mandano "Aggiungi postazione" e il controllo dei giorni cambiati di una prenotazione già salvata: i suoi giorni non contano come occupati.
 
 Tutti i giorni insieme possono essere al massimo 366: oltre, o con `to` prima di `from`, 422 `validation.out_of_range` con `args.maxDays`.
 
@@ -3219,6 +3219,70 @@ Il corpo è il file (binario), non JSON.
 Errori (in `app-alert-popup`): 403 `auth.forbidden` senza `bookings.read`; 404 `booking.reservation_not_found`, dopo il
 quale la pagina rilegge la prenotazione; 500 `server.unexpected`.
 
+### POST `/api/booking/reservations`
+
+Dettaglio prenotazione: Salva e Salva ed esci di "Nuova prenotazione" (`ReservationsService.createReservation`).
+Permesso `bookings.write`. In `reservation` c'è lo stesso corpo di PUT `/api/booking/reservations/{id}`, con le stesse
+regole. Per il backend sono obbligatori il cliente (`fullName` di un contatto nuovo, il `customerId` di uno che c'è già
+o `isGeneric`), `from` e `to`, una postazione e il suo pacchetto; email e cellulare no. Il corpo del backend ha anche
+`paidWith` (il metodo di "Pagato"), facoltativo: il frontend non lo manda, perché Pagato si accende a prenotazione
+salvata. Dopo Salva la pagina passa all'indirizzo della prenotazione creata senza rileggerla.
+
+#### Payload
+
+```json
+{
+  "reservation": {
+    "customer": {
+      "customerId": null,
+      "fullName": "Paolo Viola",
+      "email": "cliente06@example.com",
+      "phoneCountryCode": "+39",
+      "phone": "3401112206",
+      "isGeneric": false
+    },
+    "from": "2027-07-14",
+    "to": "2027-07-15",
+    "dayPart": "full_day",
+    "seasonal": false,
+    "spots": [
+      {
+        "spotId": "5e1a7c30-2b4d-4c6e-8f9a-000000000202",
+        "from": "2027-07-14",
+        "to": "2027-07-15",
+        "priceListId": "5e1a7c30-2b4d-4c6e-8f9a-000000000204",
+        "agreementPartnerId": null,
+        "agreementPriceListId": null,
+        "voucherPriceListId": null,
+        "manualPrice": null,
+        "seats": null,
+        "additionals": []
+      }
+    ],
+    "discountCode": null,
+    "manualDiscount": null,
+    "surcharge": null,
+    "priceOverride": null,
+    "note": null,
+    "customerTags": [],
+    "guests": [],
+    "services": null,
+    "confirmBlacklisted": false,
+    "confirmCapacity": false
+  }
+}
+```
+
+| Property | Tipo | Esempio |
+|---|---|---|
+| `reservation` | SaveReservationRequest (oggetto): il corpo di PUT `/api/booking/reservations/{id}` | vedi sopra |
+
+#### Response
+
+Stato: 201 Created: lo stesso corpo di GET `/api/booking/reservations/{id}`, con `id`, `bookingNumber`,
+`reservationCode`, i prezzi e la `version` della prenotazione creata. Errori: quelli della PUT, tranne quelli di
+versione; nel 400 `validation.failed` i campi cominciano con `reservation.` (es. `reservation.customer.email`).
+
 ### PUT `/api/booking/reservations/{id}`
 
 Dettaglio prenotazione: Salva e Salva ed esci (`ReservationsService.saveReservation`). Permesso `bookings.write`. Il
@@ -3255,6 +3319,10 @@ con `args.violations`: un oggetto `{ serviceId, name, date, rule, limit, request
 "serviceId": "8a2c4e6f-1b3d-4f5a-9c7e-2d4f6a8b0c01", "name": "Caffè", "date": "2027-07-15", "rule": "max_items",
 "limit": 4, "requested": 6 }`). La pagina li elenca e, con "Salva lo stesso", ripete la chiamata con `confirmCapacity`
 `true`. Un servizio che non c'è più dà 404 `booking.service_not_found`, una variante 404 `pricing.variant_not_found`.
+
+Un cliente in lista nera, diverso da quello che la prenotazione ha già, dà 409 `booking.customer_blacklisted` finché
+`confirmBlacklisted` è `false`. La pagina chiede "Vuoi salvare lo stesso?" e, con "Salva lo stesso", ripete la chiamata
+con `confirmBlacklisted` `true`.
 
 `guests` è sempre la lista intera: gli ospiti con `id` sono quelli letti, quelli con `id` null sono nuovi, quelli che
 mancano si tolgono. Gli oggetti sono chiesti al backend (`Dettaglio prenotazione - Frontend requests.md`, sezione 16):
@@ -3839,7 +3907,7 @@ e 409 `booking.reservation_cancelled`, dopo i quali la Mappa rilegge il giorno; 
 Dettaglio prenotazione e Nuova prenotazione: "Crea prenotazione" del popup "Crea una prenotazione ripetuta" di una
 postazione (`ReservationsService.repeatPlan`). Permesso `bookings.write`. Dà i periodi della postazione nei giorni della
 settimana scelti, senza salvare niente: diventano postazioni del form e si salvano con PUT
-`/api/booking/reservations/{id}`.
+`/api/booking/reservations/{id}` (POST `/api/booking/reservations` per una prenotazione nuova).
 
 #### Payload
 

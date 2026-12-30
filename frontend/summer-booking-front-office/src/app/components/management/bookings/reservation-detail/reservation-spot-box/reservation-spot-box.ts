@@ -233,9 +233,20 @@ export class ReservationSpotBox {
         untracked(() => field.markAsTouched());
       }
     });
+    // The spot chosen is no longer free in the days that change.
+    effect(() => {
+      const field = this.spot().spotId();
+      if (field.value() !== null && field.errors().length) {
+        untracked(() => field.markAsTouched());
+      }
+    });
   }
 
   protected chooseSpot([spot]: readonly ChosenMapSpot[]): void {
+    const stay = this.stay();
+    if (stay) {
+      this.booking.keepAsFree({ ...stay, spotId: spot.id });
+    }
     this.booking.changeLine(this.line(), lineSpotOf(spot));
     this.spot().spotId().value.set(spot.id);
   }

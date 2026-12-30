@@ -126,6 +126,26 @@ const BOOKING: Reservation = {
   version: 3,
 };
 
+/** The booking that "Nuova prenotazione" makes for the customer of `BOOKING`. */
+const CREATED_BOOKING: Reservation = {
+  ...BOOKING,
+  id: 'r9',
+  from: '2026-07-15T00:00:00.000Z',
+  to: '2026-07-15T00:00:00.000Z',
+  lines: [
+    {
+      ...BOOKING.lines[0],
+      spotId: 's2',
+      from: '2026-07-15T00:00:00.000Z',
+      to: '2026-07-15T00:00:00.000Z',
+      priceListId: 'p2',
+    },
+  ],
+  note: null,
+  guests: [],
+  version: 1,
+};
+
 /** `BOOKING` with "Pagato" on. */
 const PAID_BOOKING: Reservation = {
   ...BOOKING,
@@ -377,6 +397,7 @@ describe('ReservationDetail', () => {
     answer = of({ ...new Reservation(), id: ID_RESERVATION }),
     entries = [],
     saveAnswer = of(BOOKING),
+    createAnswers = [of(CREATED_BOOKING)],
     checkInAnswer = of({ ...BOOKING, checkedInAt: '2026-07-14T08:00:00.000Z', version: 4 }),
     checkOutAnswer = of(BOOKING),
     entranceAnswer = of({
@@ -400,6 +421,7 @@ describe('ReservationDetail', () => {
     answer?: Observable<Reservation>;
     entries?: LedgerEntry[];
     saveAnswer?: Observable<Reservation>;
+    createAnswers?: Observable<Reservation>[];
     checkInAnswer?: Observable<Reservation>;
     checkOutAnswer?: Observable<Reservation>;
     entranceAnswer?: Observable<Reservation>;
@@ -414,6 +436,9 @@ describe('ReservationDetail', () => {
     const reservation = vi.fn(() => answer);
     const paymentEntries = vi.fn((): Observable<LedgerEntry[]> => of(entries));
     const saveReservation = vi.fn(() => saveAnswer);
+    const createReservation = vi.fn((_request: SaveReservationRequest): Observable<Reservation> =>
+      createAnswers.shift()!,
+    );
     const checkIn = vi.fn(() => checkInAnswer);
     const checkOut = vi.fn(() => checkOutAnswer);
     const markPaid = vi.fn((): Observable<Reservation> => of(PAID_BOOKING));
@@ -506,6 +531,7 @@ describe('ReservationDetail', () => {
         reservation,
         paymentEntries,
         saveReservation,
+        createReservation,
         checkIn,
         checkOut,
         markPaid,
@@ -1751,7 +1777,7 @@ describe('ReservationDetail', () => {
     expect(quote).toHaveBeenCalledOnce();
   });
 
-  it('should say in the summary why the price of the changes is not known, but not of a discount code that Salva may accept', async () => {
+  it('should say in the summary why the price of the changes is not known, with Salva off when it would be refused too, but not of a discount code that Salva may accept', async () => {
     const page = await setup({ answer: of(BOOKING) });
     const { harness, element, quote } = page;
     const error = () => element.querySelector('.reservation__summary__error');
@@ -1760,11 +1786,18 @@ describe('ReservationDetail', () => {
     await changeAndWait(harness, () => choosePackage(page, 1));
     expect(error()).not.toBeNull();
     expect(summaryAmounts(element)).toEqual(['—', '—', '—', '—']);
+    expect(page.saveButtons()[1].disabled).toBe(true);
+
+    quote.mockReturnValueOnce(refusal(500, ApiErrorCode.ServerUnexpected));
+    await changeAndWait(harness, () => choosePackage(page, 2));
+    expect(error()).not.toBeNull();
     expect(page.saveButtons()[1].disabled).toBe(false);
 
+    await changeAndWait(harness, () => choosePackage(page, 0));
     quote.mockReturnValueOnce(refusal(422, ApiErrorCode.PricingDiscountNotValid));
     await changeAndWait(harness, () => choosePackage(page, 2));
     expect(error()).toBeNull();
+    expect(page.saveButtons()[1].disabled).toBe(false);
     expect(estimateNote(element)!.textContent).toContain('price_after_save');
   });
 
@@ -1799,6 +1832,201 @@ describe('ReservationDetail', () => {
     quote.mockReturnValueOnce(refusal(422, ApiErrorCode.PricingPackageNotForSector));
     await changeAndWait(harness, () => choosePackage(page, 2));
     expect(element.querySelector('.reservation__summary__error')).not.toBeNull();
+    expect(page.saveButtons()[1].disabled).toBe(false);
+  });
+
+  /** Chooses the free spot and a package: what "Nuova prenotazione" lacks besides the customer. */
+  const fillNewBooking = async (page: Awaited<ReturnType<typeof setup>>) => {
+    const { harness, element } = page;
+    const click = async (button: HTMLButtonElement) => {
+      button.click();
+      await harness.fixture.whenStable();
+    };
+    await click(element.querySelector<HTMLButtonElement>('.reservation__spot__choose button')!);
+    await click(document.querySelectorAll<HTMLButtonElement>('.configuration__grid__spot')[1]);
+    await click(document.querySelector<HTMLButtonElement>('.map__spots__popup__buttons button')!);
+    expect(page.saveButtons()[1].disabled).toBe(true);
+    await choosePackage(page, 0);
+  };
+
+  it('should create from Nuova prenotazione the booking once it has all that the backend asks, then show it at its own address without reading it', async () => {
+    const page = await setup({
+      id: NEW_RESERVATION,
+      source: ID_RESERVATION,
+      origin: ReservationDetailOrigin.Beachmap,
+      answer: of(BOOKING),
+    });
+    const { harness, element, saveButtons, createReservation, availability } = page;
+    await fillNewBooking(page);
+    expect(availability).toHaveBeenCalledOnce();
+    expect(saveButtons()[1].disabled).toBe(false);
+
+    saveButtons()[1].click();
+    await harness.fixture.whenStable();
+    const day = '2026-07-15T00:00:00.000Z';
+    expect(createReservation).toHaveBeenCalledExactlyOnceWith({
+      ...new SaveReservationRequest(),
+      customer: {
+        customerId: 'c1',
+        fullName: 'Anna Neri',
+        email: 'anna@example.com',
+        phoneCountryCode: '+39',
+        phone: '3401112223',
+        isGeneric: false,
+      },
+      from: day,
+      to: day,
+      dayPart: DayPart.FullDay,
+      spots: [
+        { ...new ReservationSpotInput(), spotId: 's2', from: day, to: day, priceListId: 'p2' },
+      ],
+    });
+    expect(TestBed.inject(Location).path()).toBe(`${RESERVATIONS_URL}/r9`);
+    expect(page.reservation).toHaveBeenCalledExactlyOnceWith(ID_RESERVATION);
+    expect(document.querySelector('.message__popup')?.textContent).toContain('saved.created');
+    expect(element.querySelector('app-reservation-payments')).not.toBeNull();
+    expect(element.querySelector('.reservation__detail__back')?.getAttribute('href')).toBe(
+      '/beachmap',
+    );
+    expect(harness.routeDebugElement!.componentInstance.hasUnsavedChanges()).toBe(false);
+
+    saveButtons()[1].click();
+    await harness.fixture.whenStable();
+    expect(page.saveReservation).toHaveBeenCalledExactlyOnceWith('r9', expect.anything(), 1);
+    expect(createReservation).toHaveBeenCalledOnce();
+  });
+
+  it('should ask a name or Utente generico for a new booking and go back to the list after Salva ed esci', async () => {
+    const page = await setup({ id: NEW_RESERVATION });
+    const { harness, element, saveButtons, createReservation } = page;
+    await fillNewBooking(page);
+    expect(saveButtons()[2].disabled).toBe(true);
+
+    element
+      .querySelector<HTMLButtonElement>('.reservation__customer__options app-toggle button')!
+      .click();
+    await harness.fixture.whenStable();
+    saveButtons()[2].click();
+    await harness.fixture.whenStable();
+
+    expect(createReservation).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ customer: expect.objectContaining({ isGeneric: true }) }),
+    );
+    expect(TestBed.inject(Router).url).toBe(RESERVATIONS_URL);
+  });
+
+  it('should create a booking for a customer in the blacklist and past the limits only once both are confirmed', async () => {
+    const violations = [
+      { serviceId: 'b3', name: 'Caffè', date: '2026-07-15', rule: 'max_items', limit: 1 },
+    ];
+    const page = await setup({
+      id: NEW_RESERVATION,
+      source: ID_RESERVATION,
+      answer: of(BOOKING),
+      createAnswers: [
+        refusal(409, ApiErrorCode.BookingCustomerBlacklisted),
+        refusal(409, ApiErrorCode.BookingCustomerBlacklisted),
+        refusal(409, ApiErrorCode.BookingServiceCapacityExceeded, { violations }),
+        of(CREATED_BOOKING),
+      ],
+    });
+    const { harness, saveButtons, createReservation } = page;
+    const confirmations = () =>
+      createReservation.mock.calls.map(([{ confirmBlacklisted, confirmCapacity }]) => [
+        confirmBlacklisted,
+        confirmCapacity,
+      ]);
+    await fillNewBooking(page);
+    saveButtons()[1].click();
+    await harness.fixture.whenStable();
+    await answerMove(harness, false);
+    expect(confirmations()).toEqual([[false, false]]);
+
+    saveButtons()[1].click();
+    await harness.fixture.whenStable();
+    await answerMove(harness, true);
+    await answerMove(harness, true);
+    expect(confirmations()).toEqual([
+      [false, false],
+      [false, false],
+      [true, false],
+      [true, true],
+    ]);
+    expect(TestBed.inject(Location).path()).toBe(`${RESERVATIONS_URL}/r9`);
+  });
+
+  it('should show under its field an error of the customer of a new booking', async () => {
+    const page = await setup({
+      id: NEW_RESERVATION,
+      source: ID_RESERVATION,
+      answer: of(BOOKING),
+      createAnswers: [
+        throwError(
+          () =>
+            new HttpErrorResponse({
+              status: 400,
+              error: {
+                status: 400,
+                code: ApiErrorCode.ValidationFailed,
+                errors: [
+                  { field: 'reservation.customer.email', code: ApiErrorCode.ValidationEmail },
+                ],
+              },
+            }),
+        ),
+      ],
+    });
+    const translate = TestBed.inject(TranslateService);
+    translate.setTranslation('it', { error: { validation: { email: 'Email non valida' } } }, true);
+    translate.use('it');
+    await fillNewBooking(page);
+    page.saveButtons()[1].click();
+    await page.harness.fixture.whenStable();
+
+    expect(page.element.querySelector('.reservation__customer__fields')?.textContent).toContain(
+      'Email non valida',
+    );
+    expect(page.element.querySelector('.reservation__detail__error')).toBeNull();
+    expect(TestBed.inject(Location).path()).toBe(`${RESERVATIONS_URL}/${NEW_RESERVATION}`);
+  });
+
+  it('should keep Salva off while the spot is not free in the days changed, asking it once, and leave it to Salva when it is not known', async () => {
+    const page = await setup({ answer: of(BOOKING) });
+    const { harness, element, saveButtons, availability } = page;
+    const chooseLastDay = async (day: number) => {
+      element
+        .querySelectorAll<HTMLInputElement>(
+          '.reservation__spot__dates app-filled-date-field input',
+        )[1]
+        .click();
+      await harness.fixture.whenStable();
+      [...document.querySelectorAll<HTMLElement>('.mat-calendar-body-cell')]
+        .find(({ textContent }) => textContent?.trim() === String(day))!
+        .click();
+      await harness.fixture.whenStable();
+    };
+    const isOccupied = () => element.textContent?.includes('invalidate.bookings.spots.occupied');
+
+    await chooseLastDay(22);
+    expect(availability).toHaveBeenCalledExactlyOnceWith({
+      from: FROM,
+      to: '2026-07-22T00:00:00.000Z',
+      dayPart: DayPart.FullDay,
+      excludeReservationId: ID_RESERVATION,
+    });
+    expect([isOccupied(), saveButtons()[1].disabled]).toEqual([true, true]);
+
+    await choosePackage(page, 1);
+    expect(availability).toHaveBeenCalledOnce();
+    await choosePackage(page, 0);
+    await chooseLastDay(20);
+    expect(availability).toHaveBeenCalledOnce();
+    expect([isOccupied(), saveButtons()[1].disabled]).toEqual([false, false]);
+
+    availability.mockReturnValueOnce(refusal(500, ApiErrorCode.ServerUnexpected));
+    await chooseLastDay(23);
+    expect(availability).toHaveBeenCalledTimes(2);
+    expect([isOccupied(), saveButtons()[1].disabled]).toEqual([false, false]);
   });
 
   it('should leave to Salva the price of a cumulative package on a spot booked again after some days', async () => {

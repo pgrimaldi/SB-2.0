@@ -1684,6 +1684,30 @@ Nessun payload.
 
 File (binario), non JSON.
 
+### POST `/api/booking/reservations`
+
+**Payload JSON**
+
+```json
+{
+  "reservation": "SaveReservationRequest (il corpo di PUT /api/booking/reservations/{id})"
+}
+```
+
+**Response JSON**
+
+Lo stesso corpo di GET `/api/booking/reservations/{id}`.
+
+**Payload** (properties)
+
+| Property | Tipo |
+| --- | --- |
+| `reservation` | SaveReservationRequest (oggetto, il corpo di PUT `/api/booking/reservations/{id}`) |
+
+**Response** (properties)
+
+Lo stesso corpo di GET `/api/booking/reservations/{id}`.
+
 ### PUT `/api/booking/reservations/{id}`
 
 **Payload JSON**

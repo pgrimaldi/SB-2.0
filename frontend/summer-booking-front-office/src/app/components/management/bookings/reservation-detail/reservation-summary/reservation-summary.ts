@@ -1,3 +1,4 @@
+import { HttpStatusCode } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -162,8 +163,8 @@ export class ReservationSummary {
   private readonly quoteRequests = computed<readonly QuoteRequest[]>(
     () =>
       (!this.isAmountsDenied() &&
-        this.form().spots().valid() &&
-        this.form().services().valid() &&
+        !this.form().spots().invalid() &&
+        !this.form().services().invalid() &&
         this.priceChange()?.requests) ||
       [],
     { equal: (one, other) => comparableJson(one) === comparableJson(other) },
@@ -220,12 +221,11 @@ export class ReservationSummary {
         ? EstimateState.Ready
         : EstimateState.Unavailable;
   });
-  protected readonly estimateErrorMessage = this.errorText.message(
-    computed(() => {
-      const problem = this.quoteAnswer()?.problem ?? null;
-      return problem && this.isKnownAfterSave(problem) ? null : problem;
-    }),
-  );
+  private readonly estimateProblem = computed(() => {
+    const problem = this.quoteAnswer()?.problem ?? null;
+    return problem && this.isKnownAfterSave(problem) ? null : problem;
+  });
+  protected readonly estimateErrorMessage = this.errorText.message(this.estimateProblem);
   /** The booking with the changes of the form and what they would cost, before Salva. */
   private readonly reservation = computed(() => {
     const reservation = this.booking.reservation();
@@ -332,6 +332,14 @@ export class ReservationSummary {
           untracked(() => date().markAsTouched());
         }
       }
+    });
+    // A spot that does not change may keep the price agreed before, which only Salva knows.
+    effect(() => {
+      const status = this.estimateProblem()?.status;
+      this.booking.isPriceRefused.set(
+        this.priceChange()?.isUncertain === false &&
+          (status === HttpStatusCode.NotFound || status === HttpStatusCode.UnprocessableEntity),
+      );
     });
   }
 

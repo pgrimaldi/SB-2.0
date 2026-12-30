@@ -1099,8 +1099,8 @@
         },
         "limits_popup": {
           "title": "Certaines limites sont dépassées. Enregistrer quand même ?",
-          "cancel": "Annuler",
-          "confirm": "Enregistrer quand même",
+          "cancel": "Non",
+          "confirm": "Oui, enregistrer",
           "rules": {
             "not_available": "indisponible ce jour-là.",
             "outside_hours": "l'heure est en dehors des horaires du service.",
@@ -1114,6 +1114,11 @@
             "inventory": "{{limit}} disponibles, {{requested}} nécessaires avec cette réservation.",
             "other": "dépasse une limite."
           }
+        },
+        "blacklist_popup": {
+          "title": "Le client figure sur la liste noire. Enregistrer quand même ?",
+          "cancel": "Non",
+          "confirm": "Oui, enregistrer"
         },
         "card_payment_popup": {
           "title": "Payer par carte prépayée",
@@ -1227,8 +1232,8 @@
             "text": "L'acompte dépasse le reste à payer ({{amount}}). Voulez-vous l'enregistrer quand même ?",
             "edit_title": "Montant supérieur au solde",
             "edit_text": "Avec ce montant, la réservation est payée {{amount}} de trop. Voulez-vous l'enregistrer quand même ?",
-            "cancel": "Annuler",
-            "confirm": "Enregistrer quand même"
+            "cancel": "Non",
+            "confirm": "Oui, enregistrer"
           }
         },
         "delete_entry_popup": {
@@ -1337,6 +1342,7 @@
         "saved": {
           "title": "Réservation enregistrée",
           "text": "Les modifications de la réservation ont été enregistrées.",
+          "created": "La réservation a été créée.",
           "close": "Fermer"
         }
       }
@@ -3464,6 +3470,7 @@
       "spots": {
         "overlap": "L'emplacement est déjà dans la réservation ces jours-là.",
         "missing": "Pour pouvoir enregistrer, ajoutez au moins un emplacement.",
+        "occupied": "L'emplacement n'est pas libre ces jours-là.",
         "max_days": "Une réservation peut durer au maximum {{max}} jours."
       },
       "services": {

@@ -120,7 +120,12 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
   quelle occupate restano visibili, sbiadite e spente. È spento finché manca una data. La postazione scelta conta
   come modifica non salvata. Per un'area il popup chiede i posti (vedi Aggiungi postazione). La postazione è
   obbligatoria: l'errore compare se la mappa si chiude senza sceglierla.
-- Salva e Salva ed esci sono spenti: quello che manca per salvarla è in `docs/TODO.md`.
+- Salva e Salva ed esci si accendono quando c'è tutto quello che il backend vuole e i controlli passano (vedi Modifica
+  e salvataggio): Nome e cognome, oppure Utente generico; la postazione; Dal e al; il Pacchetto. Cellulare ed Email sono
+  facoltativi.
+- Chiamano `POST /api/booking/reservations` (`createReservation`). Dopo Salva compare "La prenotazione è stata creata" e
+  la pagina passa all'indirizzo della prenotazione creata, senza rileggerla: da lì è una prenotazione salvata, con
+  tutti i suoi bottoni, e la freccia torna alla pagina di provenienza. Salva ed esci torna subito lì.
 
 ## Lettura
 
@@ -146,6 +151,14 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
   `invalidate.bookings.spots.max_days` sotto la data cambiata, o sotto Al se la prenotazione è già oltre quando si apre:
   il backend risponderebbe `validation.end_before_start`, lo stesso codice delle date al contrario); quantità degli
   articoli aggiuntivi da 1 a 100; Prezzo applicato da 0 a 1.000.000; Note al massimo 4000 caratteri.
+- La postazione deve essere libera nei suoi giorni. Quando cambiano i giorni o la parte del giorno la pagina lo chiede a
+  `GET /api/booking/availability` (`stayToCheck`): se è occupata l'errore `invalidate.bookings.spots.occupied` compare
+  in cima al riquadro e Salva è spento. Non lo chiede per i giorni già salvati, né per una postazione appena scelta fra
+  le libere (mappa, Aggiungi postazione, Prenotazione ripetuta). Se la chiamata fallisce decide Salva.
+- Salva è spento anche quando il preventivo rifiuta il prezzo (vedi Prezzo stimato).
+- Con un cliente in lista nera il backend risponde 409 `booking.customer_blacklisted`: un popup chiede "Vuoi salvare lo
+  stesso?" e, con "Salva lo stesso", la chiamata si ripete con `confirmBlacklisted` `true`. Le conferme già date (questa
+  e quella dei limiti dei servizi) restano per la chiamata ripetuta.
 - Un articolo aggiuntivo fuori listino (`priceListId` `null`, importato dal vecchio gestionale) si vede con nome,
   quantità e giorni, ma la quantità è in sola lettura (`isUnlistedAdditional`) e nella PUT non va. Che il backend lo
   tenga com'era a ogni salvataggio è chiesto nella sezione 6 di `Dettaglio prenotazione - Frontend requests.md`: oggi lo
@@ -368,7 +381,10 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
 - Parte 400 ms dopo l'ultima modifica (`QUOTE_DEBOUNCE`). Nella scheda dei totali, sopra Saldo finale, compare
   "Prezzo stimato": finché arriva la risposta con lo spinner e i prezzi «—», poi con i prezzi nuovi. Con Salva la
   scritta va via e valgono gli importi della risposta.
-- Un errore del preventivo compare in rosso nello stesso posto, con i prezzi «—». Salva resta acceso.
+- Un errore del preventivo compare in rosso nello stesso posto, con i prezzi «—». Se è un rifiuto che farebbe anche
+  Salva (404 o 422, per esempio un pacchetto che non vale per il settore) Salva è spento (`isPriceRefused`). Resta
+  acceso quando il preventivo non risponde e quando c'è una postazione che non cambia, che può tenere il prezzo di
+  prima.
 - Il prezzo si mostra solo quando è di sicuro quello che farebbe Salva. Negli altri casi i prezzi sono «—» con la
   scritta "Il prezzo si vede dopo Salva":
   - una postazione con un pacchetto non cambia mentre ne cambia o se ne toglie un'altra (`isUncertain`): il backend al

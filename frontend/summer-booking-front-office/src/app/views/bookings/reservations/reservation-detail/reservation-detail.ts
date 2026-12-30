@@ -10,7 +10,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import {
   FormField,
   MAX_LENGTH,
@@ -26,6 +26,7 @@ import {
   required,
   submit,
   validate,
+  validateAsync,
 } from '@angular/forms/signals';
 import { DateAdapter } from '@angular/material/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -69,6 +70,7 @@ import { ReservationServices } from '../../../../components/management/bookings/
 import { ReservationSpotBox } from '../../../../components/management/bookings/reservation-detail/reservation-spot-box/reservation-spot-box';
 import { ReservationSummary } from '../../../../components/management/bookings/reservation-detail/reservation-summary/reservation-summary';
 import { VersionConflictPopup } from '../../../../components/management/version-conflict-popup/version-conflict-popup';
+import { comparableJson } from '../../../../components/shared/forms/text-comparison';
 import {
   emailAddress,
   phoneNumber,
@@ -82,6 +84,7 @@ import {
 } from '../../../../components/shared/ui/buttons/button/button';
 import { ReadonlyCheckbox } from '../../../../components/shared/ui/checkboxes/readonly-checkbox/readonly-checkbox';
 import { DATA_RELOAD } from '../../../../components/shared/ui/data/data-reload';
+import { ConfirmPopup } from '../../../../components/shared/ui/dialogs/confirm-popup/confirm-popup';
 import { MessagePopup } from '../../../../components/shared/ui/dialogs/message-popup/message-popup';
 import { FilledTextarea } from '../../../../components/shared/ui/inputs/filled-textarea/filled-textarea';
 import { PageSpinner } from '../../../../components/shared/ui/spinners/page-spinner/page-spinner';
@@ -98,13 +101,16 @@ import {
   MAX_RESERVATION_SPOTS,
   MIN_ADDITIONAL_QUANTITY,
   NOTE_MAX_LENGTH,
+  SaveReservationRequest,
 } from '../../../../entities/bookings/save-reservation-request';
 import { ReservationDetailOrigin } from '../../../../entities/enums/reservation-detail-origin';
 import { ReservationServiceKind } from '../../../../entities/enums/reservation-service-kind';
+import { SpotAvailabilityStatus } from '../../../../entities/enums/spot-availability-status';
 import { ApiErrorCode } from '../../../../entities/errors/api-error-codes';
 import { ApiProblem, ApiServiceLimit } from '../../../../entities/errors/api-problem';
 import { PHONE_MAX_LENGTH } from '../../../../entities/settings/user-management/create-user-request';
 import { MAX_EMAIL_LENGTH } from '../../../../entities/shared/email-address';
+import { BookingMapService } from '../../../../services/api/booking/booking-map.service';
 import { ReservationsService } from '../../../../services/api/booking/reservations.service';
 import { toApiProblem } from '../../../../services/api/errors/to-api-problem';
 import {
@@ -138,11 +144,17 @@ const LEAVE_TEXTS: Readonly<
 const SPOT_OVERLAP_KIND = 'bookings.spots.overlap';
 const MAX_DAYS_KIND = 'bookings.spots.max_days';
 const SPOT_MISSING_KIND = 'bookings.spots.missing';
+const SPOT_OCCUPIED_KIND = 'bookings.spots.occupied';
 const SERVICE_DAY_KIND = 'bookings.services.outside_stay';
 const HOURLY_SERVICE_DAY_KIND = 'bookings.services.hourly_outside_stay';
 
-/** The errors of the customer come named as in the request (`customer.email`). */
-const CUSTOMER_FIELD = /^customer\./;
+/** The errors come named as in the request: `customer.email`, `reservation.customer.email` for a new booking. */
+const FORM_FIELD_PREFIX = /^(?:reservation\.)?(?:customer\.)?/;
+
+/** What goes past a check of the backend, once who saves confirms it. */
+type SaveConfirmation = Partial<
+  Pick<SaveReservationRequest, 'confirmBlacklisted' | 'confirmCapacity'>
+>;
 
 /** Fields with no place for their error under them: it goes to the general message. */
 const HIDDEN_FIELDS: readonly (keyof ReservationDetailDraft)[] = [
@@ -182,6 +194,7 @@ function sourceOf(state: unknown): string | null {
   selector: 'app-reservation-detail',
   imports: [
     Button,
+    ConfirmPopup,
     FilledTextarea,
     FormField,
     MessagePopup,
@@ -215,6 +228,7 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
   private readonly router = inject(Router);
   private readonly location = inject(Location);
   private readonly reservations = inject(ReservationsService);
+  private readonly bookingMap = inject(BookingMapService);
   private readonly errorText = inject(ErrorTextBehaviour);
   private readonly validationText = inject(ValidationTextBehaviour);
   private readonly unsaved = inject(UnsavedChangesBehaviour);
@@ -260,10 +274,15 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
   protected readonly isSaving = this.booking.isSaving;
   protected readonly leavesAfterSave = signal(false);
   protected readonly saved = signal(false);
+  protected readonly isCreated = signal(false);
+  /** Just created on this page: at its own address it is not read again. */
+  private idCreated: string | null = null;
   protected readonly isConflictShown = signal(false);
   /** The limits that Salva goes past, to confirm. */
   protected readonly limits = signal<readonly ApiServiceLimit[]>([]);
   protected readonly areLimitsShown = signal(false);
+  protected readonly isBlacklistShown = signal(false);
+  private confirmation: SaveConfirmation = {};
   private readonly saveError = signal<ApiProblem | null>(null);
   protected readonly saveErrorMessage = this.errorText.message(this.saveError);
   protected readonly busySpots = computed(() =>
@@ -299,6 +318,25 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
     applyEach(path.spots, (spot) => {
       hidden(spot, { when: ({ value }) => value().isRemoved });
       required(spot.spotId, { when: () => this.isNew() });
+      validateAsync(spot.spotId, {
+        params: ({ valueOf }) => this.booking.stayToCheck(valueOf(spot)),
+        factory: (params) =>
+          rxResource({
+            params: computed(params, {
+              equal: (one, other) => comparableJson(one) === comparableJson(other),
+            }),
+            stream: ({ params: stay }) => this.bookingMap.availability(stay),
+          }),
+        onSuccess: (availabilities, { value }) =>
+          availabilities?.some(
+            ({ spotId, status }) =>
+              spotId === value() && status === SpotAvailabilityStatus.Occupied,
+          )
+            ? { kind: SPOT_OCCUPIED_KIND }
+            : undefined,
+        // Salva says whether it is free.
+        onError: () => undefined,
+      });
       required(spot.priceListId, {
         when: ({ valueOf }) => this.booking.needsPackage(valueOf(spot)),
       });
@@ -341,9 +379,9 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
   protected readonly canSave = computed(
     () =>
       this.booking.isEditable() &&
-      !this.isNew() &&
       !this.isSaving() &&
       !this.booking.isActing() &&
+      !this.booking.isPriceRefused() &&
       this.detailForm().valid(),
   );
 
@@ -386,6 +424,10 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
       if (this.idProperty() === null || idParam === null) {
         return;
       }
+      if (idParam === this.idCreated) {
+        this.idCreated = null;
+        return;
+      }
       const subscription = untracked(() =>
         idParam === NEW_RESERVATION ? this.start() : this.load(idParam, isAmountsDenied),
       );
@@ -418,33 +460,42 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
     this.leave();
   }
 
-  /** `confirmCapacity`: also past the limits of the services and of the stock. */
-  protected save(andLeave: boolean, confirmCapacity = false): void {
+  /** The same Salva again, with what is confirmed now and before. */
+  protected saveConfirmed(confirmation: SaveConfirmation): void {
+    this.save(this.leavesAfterSave(), { ...this.confirmation, ...confirmation });
+  }
+
+  protected save(andLeave: boolean, confirmation: SaveConfirmation = {}): void {
     const reservation = this.reservation();
-    const idReservation = this.booking.idReservation();
-    if (!this.canSave() || !reservation || idReservation === null) {
+    if (!this.canSave() || !reservation) {
       return;
     }
+    const idReservation = reservation.id;
+    this.confirmation = confirmation;
     void submit(this.detailForm, async (): Promise<TreeValidationResult> => {
       this.isSaving.set(true);
       this.leavesAfterSave.set(andLeave);
       this.saveError.set(null);
       try {
+        const request = {
+          ...this.booking.requestOf(reservation, this.booking.draft()),
+          ...confirmation,
+        };
         const saved = await firstValueFrom(
-          this.reservations.saveReservation(
-            idReservation,
-            {
-              ...this.booking.requestOf(reservation, this.booking.draft()),
-              confirmCapacity,
-            },
-            reservation.version,
-          ),
+          idReservation === null
+            ? this.reservations.createReservation(request)
+            : this.reservations.saveReservation(idReservation, request, reservation.version),
         );
         this.booking.show(saved);
         if (andLeave) {
           this.leave();
-        } else {
-          this.saved.set(true);
+          return undefined;
+        }
+        this.isCreated.set(idReservation === null);
+        this.saved.set(true);
+        if (idReservation === null && saved.id !== null) {
+          this.idCreated = saved.id;
+          this.openReservation(saved.id, true);
         }
       } catch (error: unknown) {
         const problem = toApiProblem(error);
@@ -458,6 +509,10 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
           this.areLimitsShown.set(true);
           return undefined;
         }
+        if (problem.code === ApiErrorCode.BookingCustomerBlacklisted) {
+          this.isBlacklistShown.set(true);
+          return undefined;
+        }
         if (problem.code === ApiErrorCode.BookingCustomerNameRequired) {
           return apiFieldError(this.detailForm.fullName, problem.code);
         }
@@ -466,7 +521,7 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
             ...problem,
             errors: problem.errors?.map((fieldError) => ({
               ...fieldError,
-              field: fieldError.field.replace(CUSTOMER_FIELD, ''),
+              field: fieldError.field.replace(FORM_FIELD_PREFIX, ''),
             })),
           },
           this.detailForm,
@@ -490,8 +545,9 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
   }
 
   /** Another booking takes the place of this one, which asks first about the changes not saved. */
-  protected openReservation(idReservation: string): void {
+  protected openReservation(idReservation: string, replaceUrl = false): void {
     void this.router.navigate(reservationDetailUrl(idReservation), {
+      replaceUrl,
       state: { [RESERVATION_ORIGIN_STATE]: this.origin },
     });
   }
