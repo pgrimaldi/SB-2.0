@@ -1,0 +1,155 @@
+@let key = 'management.bookings.reservation_detail';
+<ng-template #content>
+  <div class="reservation__seasonal__popup">
+    <h2 class="reservation__seasonal__popup__title">
+      {{ key + '.seasonal_popup.title' | translate }}
+    </h2>
+    <p class="reservation__seasonal__popup__text">{{ key + '.seasonal_popup.text' | translate }}</p>
+    <div class="reservation__seasonal__popup__row">
+      <div class="reservation__seasonal__popup__group">
+        <span class="reservation__seasonal__popup__label">
+          {{ key + '.spot.dates' | translate }}
+          <span class="reservation__seasonal__popup__mandatory">*</span>
+        </span>
+        <div class="reservation__seasonal__popup__dates">
+          <app-filled-date-field
+            [minDate]="firstDay()"
+            [maxDate]="seasonEnd()"
+            [disabledPeriods]="takenPeriods()"
+            [pathIcon]="calendarIcon"
+            [formField]="daysForm.from"
+            [error]="fromError()"
+          />
+          <app-filled-date-field
+            [minDate]="days().from ?? firstDay()"
+            [maxDate]="lastDay()"
+            [disabledPeriods]="takenPeriods()"
+            [pathIcon]="calendarIcon"
+            [formField]="daysForm.to"
+            [error]="toError()"
+          />
+        </div>
+      </div>
+      <div class="reservation__seasonal__popup__group">
+        <span class="reservation__seasonal__popup__label">
+          {{ key + '.add_spot_popup.spot' | translate }}
+          <span class="reservation__seasonal__popup__mandatory">*</span>
+        </span>
+        <app-button
+          class="reservation__seasonal__popup__map"
+          [appearance]="ButtonAppearance.Light"
+          [size]="ButtonSize.Small"
+          [isFullWidth]="true"
+          [pathIcon]="mapIcon"
+          [disabled]="!stay() || isChecking()"
+          (clicked)="isMapOpen.set(true)"
+        >
+          {{ key + '.add_spot_popup.choose_on_map' | translate }}
+        </app-button>
+        @if (spotName(); as name) {
+          <span class="reservation__seasonal__popup__name">
+            <strong dir="auto">{{ name }}</strong>
+            @if (seats(); as count) {
+              <span>{{ key + '.spot.seats' | translate: { count } }}</span>
+            }
+          </span>
+        }
+        @for (days of partlyFreeDays(); track $index) {
+          <span class="reservation__seasonal__popup__days">
+            {{ key + '.seasonal_popup.days' | translate: days }}
+          </span>
+          @if ($last) {
+            <span class="reservation__seasonal__popup__days">
+              {{ key + '.seasonal_popup.partly_free' | translate: { name: leftSpotName() } }}
+            </span>
+          }
+        }
+      </div>
+      <div class="reservation__seasonal__popup__buttons">
+        @if (edited()) {
+          <app-button
+            [appearance]="ButtonAppearance.Secondary"
+            [size]="ButtonSize.Small"
+            [disabled]="isChecking()"
+            (clicked)="edit(null)"
+          >
+            {{ key + '.seasonal_popup.cancel' | translate }}
+          </app-button>
+        }
+        <app-button
+          class="reservation__seasonal__popup__add"
+          [appearance]="ButtonAppearance.Secondary"
+          [size]="ButtonSize.Small"
+          [pathIcon]="addIcon"
+          [hasIconAfter]="true"
+          [isLoading]="isChecking()"
+          [disabled]="isAddDisabled()"
+          (clicked)="add()"
+        >
+          {{
+            (edited() ? key + '.seasonal_popup.update' : key + '.add_spot_popup.add') | translate
+          }}
+        </app-button>
+      </div>
+    </div>
+    @if (takenSpotName(); as name) {
+      <p class="reservation__seasonal__popup__error">
+        {{ key + '.seasonal_popup.taken' | translate: { name } }}
+      </p>
+    } @else if (errorMessage(); as error) {
+      <p class="reservation__seasonal__popup__error">{{ error }}</p>
+    } @else if (spotCount() > maxSpots) {
+      <p class="reservation__seasonal__popup__error">
+        {{ key + '.seasonal_popup.too_many' | translate: { max: maxSpots, count: spotCount() } }}
+      </p>
+    }
+    @if (rows().length) {
+      <span class="reservation__seasonal__popup__label">
+        {{ key + '.seasonal_popup.added' | translate }}
+      </span>
+      <ul class="reservation__seasonal__popup__list">
+        @for (row of rows(); track row.change) {
+          <li
+            class="reservation__seasonal__popup__change"
+            [class.reservation__seasonal__popup__change--edited]="row.change === edited()"
+          >
+            <span>
+              {{ key + '.seasonal_popup.days' | translate: { from: row.from, to: row.to } }}
+            </span>
+            <span dir="auto">
+              {{ key + '.seasonal_popup.spot' | translate: { name: row.name } }}
+              @if (row.seats; as count) {
+                ({{ key + '.spot.seats' | translate: { count } }})
+              }
+            </span>
+            <span class="reservation__seasonal__popup__actions">
+              <app-icon-button
+                [pathIcon]="editIcon"
+                [disabled]="isChecking()"
+                [label]="key + '.seasonal_popup.edit' | translate"
+                (click)="edit(row.change)"
+              />
+              <app-icon-button
+                [pathIcon]="deleteIcon"
+                [disabled]="isChecking()"
+                [label]="key + '.seasonal_popup.delete' | translate"
+                (click)="remove(row.change)"
+              />
+            </span>
+          </li>
+        }
+      </ul>
+    }
+  </div>
+</ng-template>
+<app-reservation-season-map
+  [pathIcon]="pathIcon()"
+  [stay]="stay()"
+  [leftSpotId]="spot()?.spotId ?? null"
+  [leftSpotName]="leftSpotName()"
+  [ownSpots]="ownSpots()"
+  [spotId]="chosen()?.spotId ?? null"
+  [seats]="seats()"
+  [(open)]="isMapOpen"
+  (chosen)="choose($event)"
+/>

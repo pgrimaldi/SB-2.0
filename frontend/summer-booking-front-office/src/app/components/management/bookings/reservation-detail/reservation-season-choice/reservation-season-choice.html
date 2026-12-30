@@ -1,0 +1,33 @@
+@let key = 'management.bookings.reservation_detail.seasonal_popup';
+<div class="reservation__move__days">
+  <app-icon-button
+    class="reservation__move__days__close"
+    [pathIcon]="closeIcon"
+    (click)="closeRequest.emit()"
+  />
+  <h3 class="reservation__move__days__title">
+    <bdi>{{ name() }}</bdi>
+  </h3>
+  @for (days of periodDays(); track $index) {
+    <p class="reservation__move__days__text">{{ key + '.days' | translate: days }}</p>
+  }
+  @if (otherDaysSpotName(); as name) {
+    <p class="reservation__move__days__text">{{ key + '.partly_free' | translate: { name } }}</p>
+  }
+  @if (!seatsForm.seats().hidden()) {
+    <app-filled-number-field
+      [label]="'management.map_spots_popup.seats' | translate"
+      [isMandatory]="true"
+      [formField]="seatsForm.seats"
+      [error]="seatsError()"
+    />
+  }
+  <app-button
+    [size]="ButtonSize.Small"
+    [isFullWidth]="true"
+    [disabled]="!seatsForm().valid()"
+    (clicked)="choose()"
+  >
+    {{ 'management.map_spots_popup.choose' | translate }}
+  </app-button>
+</div>

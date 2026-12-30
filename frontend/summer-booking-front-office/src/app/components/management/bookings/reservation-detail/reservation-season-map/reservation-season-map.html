@@ -1,0 +1,56 @@
+@let key = 'management.bookings.reservation_detail.move_popup';
+<ng-template #content>
+  <div class="reservation__move__popup" [style.background-image]="backgroundImage()">
+    <h2 class="reservation__move__popup__title">{{ key + '.title' | translate }}</h2>
+
+    @if (errorMessage(); as errorMessage) {
+      <div class="reservation__move__popup__error">
+        <p class="reservation__move__popup__error__text">{{ errorMessage }}</p>
+        @if (!isRetryUseless()) {
+          <app-button [size]="ButtonSize.Small" (clicked)="read()">
+            {{ 'table.load_error.retry' | translate }}
+          </app-button>
+        }
+      </div>
+    } @else if (layout(); as layout) {
+      <div class="reservation__move__popup__map" cdkScrollable #map>
+        <app-configuration-grid
+          [settings]="layout.settings"
+          [spots]="layout.spots"
+          [beachElements]="layout.beachElements"
+          [isBookingMap]="true"
+          [choosesSpots]="true"
+          [occupiedSpotIds]="occupiedSpotIds()"
+          [partlyFreeSpotIds]="partlyFreeSpotIds()"
+          [currentSpot]="{ spotId: leftSpotId(), text: key + '.current' | translate }"
+          [selectedCells]="selectedCells()"
+          (selectedCellsChange)="select($event)"
+        />
+      </div>
+      @if (selected(); as selected) {
+        <ng-template
+          cdkConnectedOverlay
+          [cdkConnectedOverlayOrigin]="selected.element"
+          [cdkConnectedOverlayOpen]="true"
+          [cdkConnectedOverlayPositions]="choicePositions"
+          [cdkConnectedOverlayPush]="true"
+          [cdkConnectedOverlayDisableClose]="true"
+          cdkConnectedOverlayPanelClass="reservation__move__popup__days"
+          (overlayKeydown)="choiceKeyPressed($event)"
+        >
+          <app-reservation-season-choice
+            [spot]="selected.spot"
+            [name]="selected.name"
+            [periods]="selected.periods"
+            [otherDaysSpotName]="selected.busyDays.size ? leftSpotName() : null"
+            [seats]="selected.seats"
+            (closeRequest)="select([])"
+            (chosen)="choose(selected, $event)"
+          />
+        </ng-template>
+      }
+    } @else {
+      <app-spinner class="reservation__move__popup__reading" [diameter]="32" />
+    }
+  </div>
+</ng-template>

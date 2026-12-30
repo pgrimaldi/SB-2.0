@@ -928,6 +928,20 @@
           "add": "Ajouter",
           "taken": "{{name}} n'est pas libre tous les jours choisis : choisissez un autre emplacement."
         },
+        "seasonal_popup": {
+          "title": "Paramètres saisonniers",
+          "text": "Configurez les changements d'emplacement pendant la réservation saisonnière.",
+          "added": "Emplacements ajoutés",
+          "days": "Du {{from}} au {{to}}",
+          "spot": "Emplacement : {{name}}",
+          "edit": "Modifier le changement d'emplacement",
+          "delete": "Supprimer le changement d'emplacement",
+          "update": "Mettre à jour",
+          "cancel": "Annuler",
+          "too_many": "Une réservation peut avoir au maximum {{max}} emplacements : avec ce changement, il y en aurait {{count}}.",
+          "partly_free": "Il n'est libre que ces jours-ci : les autres jours, le client reste sur {{name}}.",
+          "taken": "{{name}} n'est libre aucun des jours choisis : choisissez un autre emplacement."
+        },
         "repeat_popup": {
           "title": "Créer une réservation répétée",
           "text": "Sélectionnez les jours de la semaine où répéter la réservation pendant la période choisie",

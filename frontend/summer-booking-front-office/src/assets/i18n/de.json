@@ -928,6 +928,20 @@
           "add": "Hinzufügen",
           "taken": "{{name}} ist nicht an allen gewählten Tagen frei: Wähle einen anderen Platz."
         },
+        "seasonal_popup": {
+          "title": "Saisoneinstellungen",
+          "text": "Lege die Platzwechsel innerhalb der Saisonbuchung fest.",
+          "added": "Hinzugefügte Plätze",
+          "days": "Vom {{from}} bis {{to}}",
+          "spot": "Platz: {{name}}",
+          "edit": "Platzwechsel bearbeiten",
+          "delete": "Platzwechsel löschen",
+          "update": "Aktualisieren",
+          "cancel": "Abbrechen",
+          "too_many": "Eine Buchung kann höchstens {{max}} Plätze haben: Mit diesem Wechsel wären es {{count}}.",
+          "partly_free": "Er ist nur an diesen Tagen frei: An den anderen bleibt der Kunde auf {{name}}.",
+          "taken": "{{name}} ist an keinem der gewählten Tage frei: Wähle einen anderen Platz."
+        },
         "repeat_popup": {
           "title": "Buchung wiederholen",
           "text": "Wähle die Wochentage, an denen die Buchung im gewählten Zeitraum wiederholt werden soll",

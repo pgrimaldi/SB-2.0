@@ -361,8 +361,9 @@ async function chooseAddSpotDay(
   harness: RouterTestingHarness,
   date: 0 | 1,
   day: number,
+  popup = addSpotPopup()!,
 ): Promise<number[]> {
-  addSpotPopup()!.querySelectorAll<HTMLInputElement>('app-filled-date-field input')[date].click();
+  popup.querySelectorAll<HTMLInputElement>('app-filled-date-field input')[date].click();
   await harness.fixture.whenStable();
   const days = [
     ...document.querySelectorAll<HTMLElement>(
@@ -383,6 +384,37 @@ async function chooseAddSpotOnMap(harness: RouterTestingHarness): Promise<void> 
   document.querySelector<HTMLButtonElement>('.map__spots__popup__buttons button')!.click();
   await harness.fixture.whenStable();
 }
+
+const seasonLink = (element: HTMLElement) =>
+  element.querySelector<HTMLButtonElement>('.reservation__spot__link button')!;
+const seasonPopup = () => document.querySelector<HTMLElement>('.reservation__seasonal__popup')!;
+const seasonMapButton = () =>
+  seasonPopup().querySelector<HTMLButtonElement>('.reservation__seasonal__popup__map button')!;
+const seasonAdd = () =>
+  seasonPopup().querySelector<HTMLButtonElement>('.reservation__seasonal__popup__add button')!;
+/** Chooses on its map the second spot, confirmed in the box beside it. */
+async function chooseSeasonSpot(harness: RouterTestingHarness): Promise<void> {
+  seasonMapButton().click();
+  await harness.fixture.whenStable();
+  document.querySelectorAll<HTMLButtonElement>('.configuration__grid__spot')[1].click();
+  await harness.fixture.whenStable();
+  document
+    .querySelector<HTMLButtonElement>('app-reservation-season-choice app-button button')!
+    .click();
+  await harness.fixture.whenStable();
+}
+/** Closes it with Esc, leaving what is not added yet. */
+async function closeSeason(harness: RouterTestingHarness): Promise<void> {
+  seasonPopup().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  TestBed.inject(UnsavedChangesBehaviour).answer(true);
+  await harness.fixture.whenStable();
+}
+/** The pencil and the bin of the changes of spot. */
+const seasonRowButtons = () => [
+  ...seasonPopup().querySelectorAll<HTMLButtonElement>(
+    '.reservation__seasonal__popup__actions button',
+  ),
+];
 
 async function chooseMoveDay(harness: RouterTestingHarness, day: number): Promise<void> {
   [...document.querySelectorAll<HTMLElement>('.reservation__move__days .mat-calendar-body-cell')]
@@ -1024,6 +1056,205 @@ describe('ReservationDetail', () => {
       }),
       3,
     );
+  });
+
+  it('should put at once in the form a change of spot of a seasonal booking, on the days still free of the season from today, and book it only with Salva', async () => {
+    const day = (number: number) => `2026-07-${number}T00:00:00.000Z`;
+    const article = { ...new ReservationDetailAdditional(), priceListId: 'a1', quantity: 2 };
+    const lines = [
+      { ...BOOKING.lines[0], from: day(10), to: day(25), additionals: [article] },
+      { ...BOOKING.lines[0], id: 'l2', spotId: 's3', from: day(14), to: day(14) },
+    ];
+    const page = await setup({ answer: of({ ...BOOKING, isSeasonal: true, lines }) });
+    const { harness, element, saveButtons, saveReservation } = page;
+    seasonLink(element).click();
+    await harness.fixture.whenStable();
+    expect([seasonMapButton().disabled, seasonAdd().disabled]).toEqual([true, true]);
+
+    expect(await chooseAddSpotDay(harness, 0, 19, seasonPopup())).toEqual([
+      15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25,
+    ]);
+    expect(await chooseAddSpotDay(harness, 1, 21, seasonPopup())).toEqual([
+      19, 20, 21, 22, 23, 24, 25,
+    ]);
+    await chooseSeasonSpot(harness);
+    seasonAdd().click();
+    await harness.fixture.whenStable();
+    expect(seasonRowButtons()).toHaveLength(2);
+    expect(element.querySelectorAll('app-reservation-spot-box')).toHaveLength(4);
+    expect(saveReservation).not.toHaveBeenCalled();
+    expect(await chooseAddSpotDay(harness, 0, 17, seasonPopup())).toEqual([
+      15, 16, 17, 18, 22, 23, 24, 25,
+    ]);
+    expect(await chooseAddSpotDay(harness, 1, 18, seasonPopup())).toEqual([17, 18]);
+    await closeSeason(harness);
+    expect(seasonPopup()).toBeNull();
+
+    saveButtons()[1].click();
+    await harness.fixture.whenStable();
+    const terms = {
+      priceListId: 'p1',
+      additionals: [expect.objectContaining({ priceListId: 'a1', quantity: 2 })],
+    };
+    expect(saveReservation).toHaveBeenCalledExactlyOnceWith(
+      ID_RESERVATION,
+      expect.objectContaining({
+        seasonal: true,
+        spots: [
+          expect.objectContaining({ ...terms, spotId: 's1', from: day(10), to: day(18) }),
+          expect.objectContaining({ ...terms, spotId: 's2', from: day(19), to: day(21) }),
+          expect.objectContaining({ ...terms, spotId: 's1', from: day(22), to: day(25) }),
+          expect.objectContaining({ spotId: 's3', from: day(14), to: day(14) }),
+        ],
+      }),
+      3,
+    );
+  });
+
+  it('should list the changes of spot of a seasonal booking already saved and change the days of one', async () => {
+    const day = (number: number) => `2026-07-${number}T00:00:00.000Z`;
+    const [line] = BOOKING.lines;
+    const lines = [
+      { ...line, from: day(10), to: day(18) },
+      { ...line, id: 'l2', spotId: 's2', spotLabel: 'B2', from: day(19), to: day(21) },
+      { ...line, id: 'l3', from: day(22), to: day(25) },
+    ];
+    const { harness, element, saveButtons, availability, saveReservation } = await setup({
+      answer: of({ ...BOOKING, isSeasonal: true, lines }),
+    });
+    seasonLink(element).click();
+    await harness.fixture.whenStable();
+    seasonRowButtons()[0].click();
+    await harness.fixture.whenStable();
+    expect(seasonPopup().textContent).toContain('B2');
+    expect(availability).not.toHaveBeenCalled();
+
+    await chooseAddSpotDay(harness, 1, 23, seasonPopup());
+    expect(availability).toHaveBeenCalledExactlyOnceWith({
+      from: day(19),
+      to: day(23),
+      dayPart: DayPart.FullDay,
+      excludeReservationId: ID_RESERVATION,
+    });
+    seasonAdd().click();
+    await harness.fixture.whenStable();
+    await closeSeason(harness);
+    saveButtons()[1].click();
+    await harness.fixture.whenStable();
+    expect(saveReservation).toHaveBeenCalledExactlyOnceWith(
+      ID_RESERVATION,
+      expect.objectContaining({
+        spots: [
+          expect.objectContaining({ spotId: 's1', from: day(10), to: day(18) }),
+          expect.objectContaining({ spotId: 's2', from: day(19), to: day(23) }),
+          expect.objectContaining({ spotId: 's1', from: day(24), to: day(25) }),
+        ],
+      }),
+      3,
+    );
+  });
+
+  it('should give back to the seasonal spot the days of a change removed, keeping its data as saved', async () => {
+    const page = await setup({ answer: of({ ...BOOKING, isSeasonal: true }) });
+    const { harness, element, saveReservation, saveButtons } = page;
+    seasonLink(element).click();
+    await harness.fixture.whenStable();
+    await chooseAddSpotDay(harness, 0, 16, seasonPopup());
+    await chooseAddSpotDay(harness, 1, 17, seasonPopup());
+    await chooseSeasonSpot(harness);
+    seasonAdd().click();
+    await harness.fixture.whenStable();
+    expect(element.querySelectorAll('app-reservation-spot-box')).toHaveLength(3);
+
+    seasonRowButtons()[1].click();
+    await harness.fixture.whenStable();
+    expect(seasonRowButtons()).toHaveLength(0);
+    expect(element.querySelectorAll('app-reservation-spot-box')).toHaveLength(1);
+    expect(await TestBed.inject(UnsavedChangesBehaviour).confirmLeave()).toBe(true);
+    await closeSeason(harness);
+    saveButtons()[1].click();
+    await harness.fixture.whenStable();
+    expect(saveReservation).toHaveBeenCalledExactlyOnceWith(
+      ID_RESERVATION,
+      expect.objectContaining({
+        spots: [expect.objectContaining({ spotId: 's1', from: FROM, to: TO })],
+      }),
+      3,
+    );
+  });
+
+  it('should book a spot free only on some days of a seasonal change on those days alone, and leave the others to the spot of the season', async () => {
+    const day = (number: number) => `2026-07-${number}T00:00:00.000Z`;
+    const [line] = BOOKING.lines;
+    const { harness, element, saveButtons, availability, saveReservation } = await setup({
+      answer: of({
+        ...BOOKING,
+        isSeasonal: true,
+        lines: [{ ...line, from: day(15), to: day(25) }],
+      }),
+    });
+    availability.mockReturnValue(
+      of([{ spotId: 's2', status: SpotAvailabilityStatus.Occupied, busyDays: [day(18)] }]),
+    );
+    seasonLink(element).click();
+    await harness.fixture.whenStable();
+    await chooseAddSpotDay(harness, 0, 16, seasonPopup());
+    await chooseAddSpotDay(harness, 1, 19, seasonPopup());
+    await chooseSeasonSpot(harness);
+    expect(seasonPopup().textContent).toContain('partly_free');
+    seasonAdd().click();
+    await harness.fixture.whenStable();
+    expect(seasonRowButtons()).toHaveLength(4);
+
+    await closeSeason(harness);
+    saveButtons()[1].click();
+    await harness.fixture.whenStable();
+    expect(saveReservation).toHaveBeenCalledExactlyOnceWith(
+      ID_RESERVATION,
+      expect.objectContaining({
+        spots: [
+          expect.objectContaining({ spotId: 's1', from: day(15), to: day(15) }),
+          expect.objectContaining({ spotId: 's2', from: day(16), to: day(17) }),
+          expect.objectContaining({ spotId: 's1', from: day(18), to: day(18) }),
+          expect.objectContaining({ spotId: 's2', from: day(19), to: day(19) }),
+          expect.objectContaining({ spotId: 's1', from: day(20), to: day(25) }),
+        ],
+      }),
+      3,
+    );
+  });
+
+  it('should empty the spot of a seasonal change when it is free on none of the days chosen after it, or when it is not known, and say why', async () => {
+    const { harness, element, availability } = await setup({
+      answer: of({ ...BOOKING, isSeasonal: true }),
+    });
+    seasonLink(element).click();
+    await harness.fixture.whenStable();
+    await chooseAddSpotDay(harness, 0, 16, seasonPopup());
+    await chooseAddSpotDay(harness, 1, 17, seasonPopup());
+    const answers: Observable<never[]>[] = [of([]), refusal(500, ApiErrorCode.ServerUnexpected)];
+    for (const [index, answer] of answers.entries()) {
+      await chooseSeasonSpot(harness);
+      expect(seasonAdd().disabled).toBe(false);
+      availability.mockReturnValueOnce(answer);
+      await chooseAddSpotDay(harness, 1, 18 + index, seasonPopup());
+      expect(seasonAdd().disabled).toBe(true);
+      expect(
+        seasonPopup().querySelector('.reservation__seasonal__popup__error')?.textContent,
+      ).toContain(index ? 'error.' : 'taken');
+    }
+  });
+
+  it('should keep the changes of spot off without Stagionale and when the season is over', async () => {
+    const isLinkOff = async (booking: Partial<Reservation>) => {
+      TestBed.resetTestingModule();
+      const { element } = await setup({ answer: of({ ...BOOKING, ...booking }) });
+      return seasonLink(element).disabled;
+    };
+    const lines = [{ ...BOOKING.lines[0], to: FROM }];
+    expect(await isLinkOff({ isSeasonal: true })).toBe(false);
+    expect(await isLinkOff({})).toBe(true);
+    expect(await isLinkOff({ isSeasonal: true, lines })).toBe(true);
   });
 
   it('should not let choose nor keep in Aggiungi postazione a spot the booking already has on one of the days', async () => {

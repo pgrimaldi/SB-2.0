@@ -23,6 +23,7 @@ import { ReservationDetailLine } from '../../entities/bookings/reservation-detai
 import { ReservationDetailService } from '../../entities/bookings/reservation-detail-service';
 import { ReservationSpotDraft } from '../../entities/bookings/reservation-spot-draft';
 import { SaveReservationRequest } from '../../entities/bookings/save-reservation-request';
+import { SpotPeriod } from '../../entities/bookings/spot-period';
 import { DayPart } from '../../entities/enums/day-part';
 import { ReservationStatus } from '../../entities/enums/reservation-status';
 import { ApiErrorCode } from '../../entities/errors/api-error-codes';
@@ -43,8 +44,9 @@ import {
   canSendServices,
   draftOf,
   isServiceAsRead,
-  repeatedLinesOf,
+  periodLineOf,
   spotDraftOf,
+  spotTermsOf,
 } from './reservation-draft';
 import { agreementPriceListOf, saveRequestOf } from './reservation-request';
 
@@ -351,28 +353,83 @@ export class ReservationDetailBehaviour implements OnDestroy {
     repeated: ReservationSpotDraft,
     periods: readonly Pick<RepeatBlock, 'from' | 'to'>[],
   ): void {
-    const lines = this.lines();
-    const added =
-      periods.length > 1 ? repeatedLinesOf(lines[repeated.line], repeated, periods) : [];
-    const spots = periods.map(({ from, to }, index): ReservationSpotDraft => {
-      const line = added.at(index);
-      return {
-        ...onlyFieldsOf(ReservationSpotDraft, repeated),
-        line: line ? lines.length + index : repeated.line,
-        from,
-        to,
-        additionalQuantities: line
-          ? line.additionals.map(({ quantity }) => quantity)
-          : [...repeated.additionalQuantities],
-      };
-    });
+    if (periods.length > 1) {
+      this.arrangeSpots(
+        [repeated],
+        periods.map(({ from, to }) => ({ from: from ?? '', to: to ?? '', source: repeated })),
+      );
+      return;
+    }
+    const [{ from, to }] = periods;
     const { dayPart } = this.draft();
-    this.keepAsFree(...spots.map(({ spotId, from, to }) => ({ spotId, from, to, dayPart })));
-    this.addedLines.update((others) => [...others, ...added]);
+    this.keepAsFree({ spotId: repeated.spotId, from, to, dayPart });
     this.draft.update((draft) => ({
       ...draft,
-      spots: draft.spots.flatMap((spot) => (spot.line === repeated.line ? spots : spot)),
+      spots: draft.spots.map((spot) =>
+        spot.line === repeated.line ? { ...spot, from, to } : spot,
+      ),
     }));
+  }
+
+  /**
+   * `replaced`, spots of the form, give way to `periods` in the place of the first one. A spot left as
+   * it was, or back as in the booking saved, keeps all its data. The booking changes with Salva.
+   * Returns the spots that took their place.
+   */
+  arrangeSpots(
+    replaced: readonly ReservationSpotDraft[],
+    periods: readonly SpotPeriod[],
+  ): readonly ReservationSpotDraft[] {
+    const lines = this.lines();
+    const { dayPart } = this.draft();
+    const added: ReservationDetailLine[] = [];
+    const sources = new Set<number>();
+    const spots = periods.map((period): ReservationSpotDraft => {
+      const { from, to, source, spot } = period;
+      const isFirst = !sources.has(source.line);
+      sources.add(source.line);
+      const kept = [source, ...this.savedDraft().spots].find(
+        (other) =>
+          !spot &&
+          other.spotId === source.spotId &&
+          other.from === from &&
+          other.to === to &&
+          spotTermsOf(other) === spotTermsOf(source),
+      );
+      if (kept) {
+        return kept;
+      }
+      const line = periodLineOf(lines[source.line], period, isFirst);
+      const { spotId } = line;
+      const isLeft = replaced.some(
+        (other) =>
+          other.spotId === spotId &&
+          other.from !== null &&
+          other.to !== null &&
+          other.from <= from &&
+          to <= other.to,
+      );
+      if (spot || isLeft) {
+        this.keepAsFree({ spotId, from, to, dayPart });
+      }
+      return {
+        ...onlyFieldsOf(ReservationSpotDraft, source),
+        line: lines.length + added.push(line) - 1,
+        spotId,
+        from,
+        to,
+        additionalQuantities: line.additionals.map(({ quantity }) => quantity),
+      };
+    });
+    const [first, ...others] = replaced.map(({ line }) => line);
+    this.addedLines.update((before) => [...before, ...added]);
+    this.draft.update((draft) => ({
+      ...draft,
+      spots: draft.spots.flatMap((spot) =>
+        spot.line === first ? spots : others.includes(spot.line) ? [] : spot,
+      ),
+    }));
+    return spots;
   }
 
   reload(): void {

@@ -928,6 +928,20 @@
           "add": "Aggiungi",
           "taken": "{{name}} non è libera in tutti i giorni scelti: scegli un'altra postazione."
         },
+        "seasonal_popup": {
+          "title": "Impostazioni stagionale",
+          "text": "Configura i cambi di postazione all'interno della prenotazione stagionale.",
+          "added": "Postazioni aggiunte",
+          "days": "Dal {{from}} al {{to}}",
+          "spot": "Postazione: {{name}}",
+          "edit": "Modifica cambio di postazione",
+          "delete": "Elimina cambio di postazione",
+          "update": "Aggiorna",
+          "cancel": "Annulla",
+          "too_many": "Una prenotazione può avere al massimo {{max}} postazioni: con questo cambio sarebbero {{count}}.",
+          "partly_free": "È libera solo in questi giorni: negli altri il cliente resta su {{name}}.",
+          "taken": "{{name}} non è libera in nessuno dei giorni scelti: scegli un'altra postazione."
+        },
         "repeat_popup": {
           "title": "Crea una prenotazione ripetuta",
           "text": "Seleziona i giorni della settimana in cui vuoi ripetere la prenotazione entro il periodo selezionato",

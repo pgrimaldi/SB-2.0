@@ -2223,7 +2223,7 @@ Stato: 200 OK.
 
 ### GET `/api/booking/availability?from={from}&to={to}&dayPart={dayPart}`
 
-Dettaglio prenotazione: postazioni libere per una prenotazione nuova o da spostare (`BookingMapService.availability`), con `bookings.read`. La chiamano "Scegli postazione" di "Nuova prenotazione" e "Scegli sulla mappa" di "Aggiungi postazione" (popup `app-map-spots-popup`) a ogni apertura, in parallelo con `GET /api/catalog/map`: nel popup si scelgono le postazioni `free` e `held`; le `occupied` e quelle che la risposta non ha restano visibili, sbiadite e spente. La chiama anche "Sposta prenotazione" (popup `app-reservation-move-popup`), con i giorni salvati della postazione: lì una `occupied` con giorni fuori da `busyDays` è a strisce e si sceglie per quei giorni, ed è spenta anche la postazione attuale. "Aggiungi postazione" la richiama quando le date cambiano dopo aver scelto la postazione. La pagina la chiama quando cambiano i giorni o la parte del giorno di una postazione: se è `occupied` l'errore compare nel suo riquadro e Salva è spento.
+Dettaglio prenotazione: postazioni libere per una prenotazione nuova o da spostare (`BookingMapService.availability`), con `bookings.read`. La chiamano "Scegli postazione" di "Nuova prenotazione" e "Scegli sulla mappa" di "Aggiungi postazione" (popup `app-map-spots-popup`) a ogni apertura, in parallelo con `GET /api/catalog/map`: nel popup si scelgono le postazioni `free` e `held`; le `occupied` e quelle che la risposta non ha restano visibili, sbiadite e spente. La chiama anche "Sposta prenotazione" (popup `app-reservation-move-popup`), con i giorni salvati della postazione: lì una `occupied` con giorni fuori da `busyDays` è a strisce e si sceglie per quei giorni, ed è spenta anche la postazione attuale. Allo stesso modo la usa la mappa di "Impostazioni stagionale" (popup `app-reservation-season-map`), con i giorni scelti per il cambio di postazione. "Aggiungi postazione" e "Impostazioni stagionale" la richiamano quando le date cambiano dopo aver scelto la postazione. La pagina la chiama quando cambiano i giorni o la parte del giorno di una postazione: se è `occupied` l'errore compare nel suo riquadro e Salva è spento.
 
 #### Payload
 
@@ -2240,7 +2240,7 @@ Nessun corpo: è una GET, giorni e parte del giorno vanno nella query string.
 | `dayPart` | string (enum DayPart) | `full_day` |
 | `excludeReservationId` | string (UUID), facoltativo | `0b6f1c2e-3a4d-4e5f-8a9b-1c2d3e4f5a21` |
 
-`excludeReservationId` lo mandano "Aggiungi postazione" e il controllo dei giorni cambiati di una prenotazione già salvata: i suoi giorni non contano come occupati.
+`excludeReservationId` lo mandano "Aggiungi postazione", "Impostazioni stagionale" e il controllo dei giorni cambiati di una prenotazione già salvata: i suoi giorni non contano come occupati.
 
 Tutti i giorni insieme possono essere al massimo 366: oltre, o con `to` prima di `from`, 422 `validation.out_of_range` con `args.maxDays`.
 

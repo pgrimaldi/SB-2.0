@@ -5,7 +5,7 @@ import { ReservationDetailDraft } from '../../entities/bookings/reservation-deta
 import { ReservationDetailLine } from '../../entities/bookings/reservation-detail-line';
 import { ReservationDetailService } from '../../entities/bookings/reservation-detail-service';
 import { ReservationSpotDraft } from '../../entities/bookings/reservation-spot-draft';
-import { RepeatBlock } from '../../entities/bookings/repeat-block';
+import { SpotPeriod } from '../../entities/bookings/spot-period';
 import { DayPart } from '../../entities/enums/day-part';
 import { MarketingConsent } from '../../entities/enums/marketing-consent';
 import { ReservationServiceKind } from '../../entities/enums/reservation-service-kind';
@@ -112,28 +112,35 @@ export function spotDraftOf(line: ReservationDetailLine, index: number): Reserva
 }
 
 /**
- * The lines of a spot booked only in `periods`: in each one the articles bought for its days, with
- * the quantities of the form; those out of the price list, which the backend keeps once, in the
- * first. A price by hand is lost, as for every spot that changes its days.
+ * `line`, of the spot `source` of the form, booked in a period: with the articles bought for its days,
+ * in the quantities of the form. Those out of the price list, which the backend keeps once, go only in
+ * the first period (`isFirst`). A price by hand is lost, as for every spot that changes its days.
  */
-export function repeatedLinesOf(
+export function periodLineOf(
   line: ReservationDetailLine,
-  { additionalQuantities }: ReservationSpotDraft,
-  periods: readonly Pick<RepeatBlock, 'from' | 'to'>[],
-): ReservationDetailLine[] {
-  return periods.map(({ from, to }, period) => ({
+  { from, to, spot, source: { additionalQuantities } }: SpotPeriod,
+  isFirst: boolean,
+): ReservationDetailLine {
+  return {
     ...line,
+    ...spot,
     id: null,
     from,
     to,
     manualPrice: null,
     additionals: line.additionals.flatMap((additional, index) => {
       if (additional.priceListId === null) {
-        return period === 0 ? additional : [];
+        return isFirst ? additional : [];
       }
       const dates = additional.dates.filter((date) => from <= date && date <= to);
       const quantity = additionalQuantities[index] ?? additional.quantity;
       return additional.dates.length && !dates.length ? [] : { ...additional, quantity, dates };
     }),
-  }));
+  };
+}
+
+/** What a spot of the form costs besides its days: package, agreement, voucher and quantities. */
+export function spotTermsOf(spot: ReservationSpotDraft): string {
+  const { priceListId, agreementPartnerId, hasVoucher, additionalQuantities } = spot;
+  return comparableJson({ priceListId, agreementPartnerId, hasVoucher, additionalQuantities });
 }

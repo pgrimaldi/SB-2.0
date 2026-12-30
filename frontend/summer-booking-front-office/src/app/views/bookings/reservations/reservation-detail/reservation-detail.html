@@ -74,6 +74,7 @@
               [line]="lines()[spot.line]"
               [spot]="detailForm.spots[$index]"
               [dayPart]="detailForm.dayPart"
+              (seasonalRequest)="configureSeason($event)"
             />
           }
         }
@@ -181,4 +182,9 @@
   (confirmed)="isBlacklistShown.set(false); saveConfirmed({ confirmBlacklisted: true })"
 />
 <app-reservation-add-spot-popup [pathIcon]="closeIcon" [(open)]="isAddSpotOpen" />
+<app-reservation-seasonal-popup
+  [pathIcon]="closeIcon"
+  [spot]="seasonalSpot()"
+  [(open)]="isSeasonOpen"
+/>
 <app-page-spinner [isLoading]="isLoading()" />

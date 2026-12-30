@@ -26,8 +26,8 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
   404 o un 409, le tendine Convenzioni e Pacchetto, i dati dello stabilimento. Accanto, `reservation-draft.ts` crea il
   form dalla lettura e `reservation-request.ts` il corpo della PUT.
 - Le postazioni del form sono `draft().spots`; ognuna dice con `line` a quale riga di `lines()` appartiene: quelle della
-  prenotazione letta e, dopo, quelle che ha solo il form (`addedLines`, senza `id`), create da Aggiungi postazione e da
-  Prenotazione ripetuta.
+  prenotazione letta e, dopo, quelle che ha solo il form (`addedLines`, senza `id`), create da Aggiungi postazione, da
+  Prenotazione ripetuta e da Impostazioni stagionale.
 - Quando la pagina rilegge la prenotazione dopo un errore il form riparte da quello letto: le modifiche non salvate si
   perdono. Ogni sezione dice con quali errori la rilegge.
 - `app-reservation-actions` è "Cosa vuoi fare?": le voci, quando sono spente e i popup delle azioni, uno per componente.
@@ -45,8 +45,8 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
   Permessi): campi, caselle, interruttori, tendine e icone del cliente sono attivi, tranne Check-in e Check-out (sempre
   in sola lettura), i dati del cliente di una prenotazione che ne ha già uno (vedi Modifica e salvataggio), Giornaliero
   di una prenotazione salvata e i giorni degli articoli aggiuntivi, che per ora si vedono soltanto. I bottoni che aprono
-  popup o chiamano API che la pagina non ha ancora (cestino degli "Spostamenti effettuati", "Scheda cliente", "Configura
-  postazioni diverse per periodo stagionale") restano spenti. L'header del gestionale resta com'è.
+  popup o chiamano API che la pagina non ha ancora (cestino degli "Spostamenti effettuati", "Scheda cliente") restano
+  spenti. L'header del gestionale resta com'è.
 - In alto: la freccia, Check-in e Check-out, "Cosa vuoi fare?" (wrapper `app-button-menu`, un menu a tendina) e "Nuova
   prenotazione". Quando non stanno tutti in una riga (`appRowOrStack`) i due bottoni vanno sotto, larghi uguali:
   affiancati, o uno per riga sul telefono. Le due caselle (`app-readonly-checkbox`) sono sempre in sola lettura, ma con
@@ -72,10 +72,11 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
   - Aggiungi, con il solo bottone Aggiungi postazione (vedi sotto): accanto al titolo, sotto dove non ci sta.
   - Un riquadro per postazione (`app-reservation-spot-box`): "Postazione …" con il cestino (vedi Togliere una
     postazione); date, giorni (sotto, i posti di un'area), parte del giorno e "Configura postazioni diverse per periodo
-    stagionale"; Convenzioni (gli hotel di `agreement-partner-combobox`) e Voucher; Pacchetto (vedi Pacchetto); gli
-    articoli aggiuntivi della postazione con quantità e giorni; Aggiungi assenze programmate, Prenotazione ripetuta e
-    Sposta prenotazione (vedi sotto), tutti in una riga o tutti uno sotto l'altro (`appRowOrStack`); "Spostamenti
-    effettuati" (i `moves` che arrivano su quella postazione nei giorni del form) con il cestino.
+    stagionale" (vedi Impostazioni stagionale); Convenzioni (gli hotel di `agreement-partner-combobox`) e Voucher;
+    Pacchetto (vedi Pacchetto); gli articoli aggiuntivi della postazione con quantità e giorni; Aggiungi assenze
+    programmate, Prenotazione ripetuta e Sposta prenotazione (vedi sotto), tutti in una riga o tutti uno sotto l'altro
+    (`appRowOrStack`); "Spostamenti effettuati" (i `moves` che arrivano su quella postazione nei giorni del form) con il
+    cestino.
   - Aggiungi (`app-reservation-services`: Servizi bar, Servizi, Servizi orari; vedi Aggiungi servizi) e Note.
 - Colonna di destra (18rem):
   - Riepilogo (`app-reservation-summary`): Totale giorni; una scheda per postazione (Dal, al, giorni, Convenzione,
@@ -683,6 +684,45 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
 - La X con dei giorni spuntati chiede prima di perderli. Durante la chiamata le caselle sono bloccate e il bottone
   mostra lo spinner; l'errore resta nel popup, che si può riprovare.
 - Il bottone è spento senza postazione, con le date non valide e quando sono spenti i campi della pagina.
+
+## Impostazioni stagionale
+
+- "Configura postazioni diverse per periodo stagionale" di una postazione apre `app-reservation-seasonal-popup` (testi
+  `seasonal_popup`), per il cliente stagionale che in alcuni giorni cambia postazione. È acceso solo con Stagionale
+  spuntato, postazione e date valide, almeno un giorno da oggi in poi e i campi della pagina attivi. Il popup sta nella
+  pagina e non nel riquadro, che può sparire con le modifiche.
+- Si scelgono Dal e al, la postazione con "Scegli sulla mappa" e Aggiungi. La postazione di partenza lascia quei
+  giorni: A1 dal 01/06 al 15/09 con B3 a luglio diventa A1 dal 01/06 al 30/06, B3 dal 01/07 al 31/07 e A1 dal 01/08 al
+  15/09. Pacchetto, convenzione e articoli aggiuntivi si copiano, con le stesse regole di Prenotazione ripetuta per gli
+  articoli con giorni precisi e per quelli fuori listino.
+- La mappa (`app-reservation-season-map`) è uguale a quella di Sposta prenotazione, di cui usa gli stili e i testi:
+  sfondo su tutto il popup, "Clicca dove desideri spostarla", "Attuale" sulla postazione di partenza, che non si clicca,
+  e l'anello blu su quella cliccata. Mostra le postazioni libere nei giorni scelti; se una è già scelta si apre su
+  quella.
+- Accanto alla postazione cliccata un riquadro (`app-reservation-season-choice`) mostra nome e giorni e la conferma con
+  Scegli. Per un'area (Ticket compreso) chiede anche i Posti, con i limiti di Aggiungi postazione.
+- Una postazione libera solo in alcuni dei giorni scelti ha le strisce verdi e si può scegliere: il cambio vale solo per
+  i giorni liberi, uno per ogni periodo di giorni di fila, e negli altri il cliente resta sulla postazione di partenza.
+  Il riquadro e il popup dicono quali sono. I giorni in cui la prenotazione ha già quella postazione valgono come
+  occupati.
+- "Postazioni aggiunte" elenca i cambi, con matita e cestino. La matita porta il cambio nei campi, con Aggiorna e
+  Annulla; il cestino rende subito i suoi giorni alla postazione di partenza, che torna un riquadro solo se quello prima
+  e quello dopo hanno lo stesso pacchetto, la stessa convenzione e gli stessi articoli (`season-periods.ts`).
+- Ogni Aggiungi, Aggiorna e cestino cambia subito i riquadri e il Riepilogo sotto il popup (`arrangeSpots`); la X chiude
+  soltanto e chiede conferma se nei campi c'è qualcosa di non aggiunto. Sono modifiche non salvate: si prenotano con
+  Salva. Un riquadro rimasto o tornato come nella prenotazione salvata tiene tutti i suoi dati; gli altri perdono prezzo
+  concordato e assenze programmate, come quando se ne cambiano le date.
+- I cambi non hanno un campo del backend: il popup li ricava dalle postazioni del form che si seguono senza un giorno in
+  mezzo, e si ritrovano anche dopo Salva. La postazione di partenza è quella del riquadro da cui si apre. Se per i
+  giorni dopo ci sono due postazioni possibili, l'elenco si ferma lì.
+- Nei calendari ci sono i giorni della stagione da oggi in poi (con la matita, dal primo giorno di un cambio già
+  iniziato), senza quelli degli altri cambi.
+- Cambiando le date dopo la scelta si chiede di nuovo la disponibilità, con lo spinner su Aggiungi e i campi bloccati:
+  la postazione resta per i giorni in cui è libera; se non lo è in nessuno la scelta si svuota e un messaggio lo spiega.
+  Se la chiamata fallisce si svuota e compare l'errore. Con più di 50 postazioni (`MAX_RESERVATION_SPOTS`) Aggiungi è
+  spento e un messaggio lo dice.
+- Se la lettura della mappa fallisce compaiono il messaggio del `code` e Riprova, tranne con 403. La X della mappa e
+  quella del riquadro chiedono conferma solo con dei Posti scritti e non confermati.
 
 ## Sposta prenotazione
 

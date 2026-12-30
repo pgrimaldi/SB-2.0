@@ -66,6 +66,7 @@ import { ReservationLastEntrance } from '../../../../components/management/booki
 import { ReservationLimitsPopup } from '../../../../components/management/bookings/reservation-detail/reservation-limits-popup/reservation-limits-popup';
 import { ReservationPayments } from '../../../../components/management/bookings/reservation-detail/reservation-payments/reservation-payments';
 import { ReservationPrepaidCard } from '../../../../components/management/bookings/reservation-detail/reservation-prepaid-card/reservation-prepaid-card';
+import { ReservationSeasonalPopup } from '../../../../components/management/bookings/reservation-detail/reservation-seasonal-popup/reservation-seasonal-popup';
 import { ReservationServices } from '../../../../components/management/bookings/reservation-detail/reservation-services/reservation-services';
 import { ReservationSpotBox } from '../../../../components/management/bookings/reservation-detail/reservation-spot-box/reservation-spot-box';
 import { ReservationSummary } from '../../../../components/management/bookings/reservation-detail/reservation-summary/reservation-summary';
@@ -208,6 +209,7 @@ function sourceOf(state: unknown): string | null {
     ReservationLimitsPopup,
     ReservationPayments,
     ReservationPrepaidCard,
+    ReservationSeasonalPopup,
     ReservationServices,
     ReservationSpotBox,
     ReservationSummary,
@@ -391,6 +393,8 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
       !this.detailForm.spots().disabled() &&
       this.booking.spotsLeft().length < MAX_RESERVATION_SPOTS,
   );
+  protected readonly isSeasonOpen = signal(false);
+  protected readonly seasonalSpot = signal<ReservationSpotDraft | null>(null);
 
   /** "Nuova prenotazione": another booking for the customer of this one. */
   protected readonly canCreate = computed(
@@ -535,6 +539,12 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
   }
 
   /** An empty booking takes the place of this one, with its customer as saved. */
+  /** "Configura postazioni diverse per periodo stagionale" of a spot. */
+  protected configureSeason(spot: ReservationSpotDraft): void {
+    this.seasonalSpot.set(spot);
+    this.isSeasonOpen.set(true);
+  }
+
   protected createReservation(): void {
     void this.router.navigate(reservationDetailUrl(NEW_RESERVATION), {
       state: {

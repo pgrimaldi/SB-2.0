@@ -64,7 +64,8 @@
         class="reservation__spot__link"
         [appearance]="ButtonAppearance.Secondary"
         [size]="ButtonSize.Small"
-        [disabled]="true"
+        [disabled]="!canConfigureSeason() || spot()().disabled()"
+        (clicked)="seasonalRequest.emit(spot()().value())"
       >
         {{ 'management.bookings.reservation_detail.spot.seasonal_link' | translate }}
       </app-button>

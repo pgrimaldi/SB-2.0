@@ -5,6 +5,7 @@ import {
   effect,
   inject,
   input,
+  output,
   signal,
   untracked,
 } from '@angular/core';
@@ -74,6 +75,8 @@ export class ReservationSpotBox {
   readonly line = input.required<ReservationDetailLine>();
   readonly spot = input.required<FieldTree<ReservationSpotDraft>>();
   readonly dayPart = input.required<FieldTree<DayPart | null>>();
+  /** Its popup stays in the page: the changes of spot can take this one away. */
+  readonly seasonalRequest = output<ReservationSpotDraft>();
 
   private readonly booking = inject(ReservationDetailBehaviour);
   private readonly dateAdapter = inject<DateAdapter<Date>>(DateAdapter);
@@ -208,6 +211,18 @@ export class ReservationSpotBox {
       this.spot().from().valid() &&
       this.spot().to().valid(),
   );
+
+  /** Only a seasonal spot, free in its days, that has some left from today on. */
+  protected readonly canConfigureSeason = computed(() => {
+    const to = this.spot().to().value();
+    return (
+      this.booking.draft().seasonal &&
+      this.canRepeat() &&
+      this.spot().spotId().valid() &&
+      to !== null &&
+      to >= utcDayStart(this.dateAdapter.today())
+    );
+  });
 
   protected readonly packageError = computed(
     () => this.packages.loadError() ?? this.validationText.text(this.spot().priceListId),

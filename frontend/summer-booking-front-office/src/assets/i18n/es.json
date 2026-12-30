@@ -928,6 +928,20 @@
           "add": "Añadir",
           "taken": "{{name}} no está libre todos los días elegidos: elige otro puesto."
         },
+        "seasonal_popup": {
+          "title": "Ajustes de temporada",
+          "text": "Configura los cambios de puesto dentro de la reserva de temporada.",
+          "added": "Puestos añadidos",
+          "days": "Del {{from}} al {{to}}",
+          "spot": "Puesto: {{name}}",
+          "edit": "Editar cambio de puesto",
+          "delete": "Eliminar cambio de puesto",
+          "update": "Actualizar",
+          "cancel": "Cancelar",
+          "too_many": "Una reserva puede tener como máximo {{max}} puestos: con este cambio serían {{count}}.",
+          "partly_free": "Solo está libre estos días: los demás días el cliente se queda en {{name}}.",
+          "taken": "{{name}} no está libre ninguno de los días elegidos: elige otro puesto."
+        },
         "repeat_popup": {
           "title": "Crear una reserva repetida",
           "text": "Selecciona los días de la semana en los que quieres repetir la reserva dentro del período elegido",

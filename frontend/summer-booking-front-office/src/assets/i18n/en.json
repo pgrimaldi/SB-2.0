@@ -928,6 +928,20 @@
           "add": "Add",
           "taken": "{{name}} is not free on all the days you chose: choose another spot."
         },
+        "seasonal_popup": {
+          "title": "Seasonal settings",
+          "text": "Set the spot changes within the seasonal booking.",
+          "added": "Added spots",
+          "days": "From {{from}} to {{to}}",
+          "spot": "Spot: {{name}}",
+          "edit": "Edit spot change",
+          "delete": "Delete spot change",
+          "update": "Update",
+          "cancel": "Cancel",
+          "too_many": "A booking can have at most {{max}} spots: with this change there would be {{count}}.",
+          "partly_free": "It is free only on these days: on the others the customer stays on {{name}}.",
+          "taken": "{{name}} is not free on any of the chosen days: choose another spot."
+        },
         "repeat_popup": {
           "title": "Create a repeat booking",
           "text": "Choose the days of the week on which to repeat the booking within the selected period",
