@@ -1,0 +1,36 @@
+@let key = 'management.bookings.reservation_detail';
+<div class="reservation__prepaid__card__credit__fields">
+  <span>
+    {{ key + '.prepaid_card.amount' | translate }}
+    <span class="reservation__prepaid__card__credit__mandatory">*</span>
+  </span>
+  <div class="reservation__prepaid__card__credit__amount">
+    <app-filled-number-field
+      [isDecimal]="true"
+      [maxDecimals]="2"
+      [formField]="creditForm.amount"
+      [error]="amountError()"
+    />
+    <strong>€</strong>
+  </div>
+  <span>{{ key + '.prepaid_card.payment_mode' | translate }}</span>
+  <app-filled-select
+    class="reservation__prepaid__card__credit__mode"
+    [placeholder]="key + '.summary.choose' | translate"
+    [options]="paymentModeOptions()"
+    [formField]="creditForm.mode"
+    [error]="modeError()"
+  />
+</div>
+@if (errorMessage(); as error) {
+  <p class="reservation__prepaid__card__credit__error">{{ error }}</p>
+}
+<app-button
+  class="reservation__prepaid__card__credit__add"
+  [size]="ButtonSize.Small"
+  [isLoading]="isLoading()"
+  [disabled]="creditForm().invalid()"
+  (clicked)="add()"
+>
+  {{ key + '.prepaid_card.add_credit' | translate }}
+</app-button>

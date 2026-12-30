@@ -43,7 +43,10 @@ export class ReservationBarServices implements OnDestroy {
   readonly day = input.required<string>();
   readonly addedIds = input.required<ReadonlySet<string | null>>();
   readonly disabled = input(false);
+  readonly isPayDisabled = input(false);
   readonly added = output<ReservationDetailService[]>();
+  /** To pay with the prepaid card. */
+  readonly paid = output<ReservationDetailService[]>();
 
   private readonly catalog = inject(CatalogService);
   private readonly errorText = inject(ErrorTextBehaviour);
@@ -65,6 +68,8 @@ export class ReservationBarServices implements OnDestroy {
   );
   protected readonly variantsService = signal<ReservationBarServiceItem | null>(null);
   protected readonly areVariantsOpen = signal(false);
+  /** The variants asked are to pay, not to add. */
+  private isPaying = false;
 
   constructor() {
     effect(() => {
@@ -74,21 +79,23 @@ export class ReservationBarServices implements OnDestroy {
     });
   }
 
-  protected add(service: ReservationBarServiceItem): void {
+  protected choose(service: ReservationBarServiceItem, isPaying: boolean): void {
+    this.isPaying = isPaying;
     if (service.variants.length) {
       this.variantsService.set(service);
       this.areVariantsOpen.set(true);
     } else {
-      this.addVariants(service, { variants: [null], quantity: 1 });
+      this.confirm(service, { variants: [null], quantity: 1 });
     }
   }
 
-  protected addVariants(
-    { idBarService, serviceName }: ReservationBarServiceItem,
+  protected confirm(
+    { idBarService, serviceName, price, variants: allVariants }: ReservationBarServiceItem,
     { variants, quantity }: ChosenVariants,
   ): void {
-    this.added.emit(
-      variants.map((variant) => ({
+    const services = variants.map((variant): ReservationDetailService => {
+      const surcharge = allVariants.find(({ variantName }) => variantName === variant)?.price ?? 0;
+      return {
         ...new ReservationDetailService(),
         serviceId: idBarService,
         kind: ReservationServiceKind.Bar,
@@ -96,8 +103,10 @@ export class ReservationBarServices implements OnDestroy {
         variant,
         quantity,
         date: this.day(),
-      })),
-    );
+        amount: price === null ? null : (price + surcharge) * quantity,
+      };
+    });
+    (this.isPaying ? this.paid : this.added).emit(services);
   }
 
   ngOnDestroy(): void {

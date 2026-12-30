@@ -31,7 +31,10 @@ export class ReservationStandardServices implements OnDestroy {
   readonly day = input.required<string>();
   readonly addedIds = input.required<ReadonlySet<string | null>>();
   readonly disabled = input(false);
+  readonly isPayDisabled = input(false);
   readonly added = output<ReservationDetailService[]>();
+  /** To pay with the prepaid card. */
+  readonly paid = output<ReservationDetailService[]>();
 
   private readonly catalog = inject(CatalogService);
   private readonly errorText = inject(ErrorTextBehaviour);
@@ -51,17 +54,20 @@ export class ReservationStandardServices implements OnDestroy {
     });
   }
 
-  protected add({ idStandardService, serviceName }: ReservationStandardServiceItem): void {
-    this.added.emit([
-      {
-        ...new ReservationDetailService(),
-        serviceId: idStandardService,
-        kind: ReservationServiceKind.Normal,
-        name: serviceName,
-        quantity: 1,
-        date: this.day(),
-      },
-    ]);
+  protected bookedOf({
+    idStandardService,
+    serviceName,
+    price,
+  }: ReservationStandardServiceItem): ReservationDetailService {
+    return {
+      ...new ReservationDetailService(),
+      serviceId: idStandardService,
+      kind: ReservationServiceKind.Normal,
+      name: serviceName,
+      quantity: 1,
+      date: this.day(),
+      amount: price,
+    };
   }
 
   ngOnDestroy(): void {

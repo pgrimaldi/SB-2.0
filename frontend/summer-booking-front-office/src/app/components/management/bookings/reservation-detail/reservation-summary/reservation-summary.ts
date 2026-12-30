@@ -5,6 +5,7 @@ import {
   effect,
   inject,
   input,
+  signal,
   untracked,
 } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -14,6 +15,7 @@ import { Observable, catchError, forkJoin, map, of, switchMap, timer } from 'rxj
 import { PermissionBehaviour } from '../../../../../behaviours/auth/permission.behaviour';
 import { otherPaymentsOf } from '../../../../../behaviours/bookings/other-payments';
 import { ReservationDetailBehaviour } from '../../../../../behaviours/bookings/reservation-detail.behaviour';
+import { isFormService } from '../../../../../behaviours/bookings/reservation-draft';
 import { ErrorTextBehaviour } from '../../../../../behaviours/errors/error-text.behaviour';
 import { DateLanguageBehaviour } from '../../../../../behaviours/i18n/date-language.behaviour';
 import { ValidationTextBehaviour } from '../../../../../behaviours/validation/validation-text.behaviour';
@@ -39,6 +41,7 @@ import { NO_VALUE } from '../../../../shared/ui/texts/no-value';
 import { Spinner } from '../../../../shared/ui/spinners/spinner/spinner';
 import { SectionTitle } from '../../../../shared/ui/titles/section-title/section-title';
 import { CUSTOMER_TAG_ICONS } from '../../../beachmap/booking-panel/booking-panel';
+import { ReservationCardServiceDeletePopup } from '../reservation-card-service-delete-popup/reservation-card-service-delete-popup';
 import { ReservationPaidToggle } from '../reservation-paid-toggle/reservation-paid-toggle';
 import {
   EstimateState,
@@ -58,6 +61,8 @@ interface SummaryRow {
 /** A service of the booking; `change` when the form changes it, with its place there. */
 interface ServiceRow extends SummaryRow {
   time: string | null;
+  /** Paid with the prepaid card: it only goes away. */
+  paidWithCard: ReservationDetailService | null;
   change: {
     index: number;
     quantity: number;
@@ -104,6 +109,7 @@ const NO_ESTIMATE_CODES: readonly string[] = [
     FormField,
     IconButton,
     QuantityStepper,
+    ReservationCardServiceDeletePopup,
     ReservationPaidToggle,
     SectionTitle,
     Spinner,
@@ -129,6 +135,7 @@ export class ReservationSummary {
   protected readonly maxQuantity = MAX_SERVICE_QUANTITY;
 
   protected readonly summaryIcon = ['/assets/images/Beachmap_Note.svg'] as const;
+  protected readonly deleteIcon = ['/assets/images/GeneralIcon_Delete.svg'] as const;
   protected readonly quantityIcons = [
     '/assets/images/GeneralIcon_RemoveBlue.svg',
     '/assets/images/GeneralIcon_AddBlue.svg',
@@ -267,11 +274,11 @@ export class ReservationSummary {
   protected readonly serviceBoxes = computed(() => {
     const { day, amount } = this.formats();
     const services = this.reservation()?.services ?? [];
-    const inForm = services.filter(({ kind }) => kind !== ReservationServiceKind.AutomaticPrice);
+    const inForm = services.filter(isFormService);
     const canChange = this.booking.isEditable() && !this.booking.areServicesFixed();
     const rowOf = (service: ReservationDetailService): ServiceRow => {
       const change =
-        canChange && service.kind !== ReservationServiceKind.AutomaticPrice
+        canChange && isFormService(service)
           ? this.changeOf(service, inForm.indexOf(service))
           : null;
       const quantity = change ? '' : `${service.quantity ?? 1} `;
@@ -280,6 +287,7 @@ export class ReservationSummary {
         time: service.slotStart && `${service.slotStart} - ${service.slotEnd}`,
         amount: amount(service.amount) ?? NO_VALUE,
         date: day(service.date),
+        paidWithCard: service.isPaidWithCard ? service : null,
         change,
       };
     };
@@ -288,6 +296,9 @@ export class ReservationSummary {
       rows: services.filter(({ kind }) => kind !== null && kinds.includes(kind)).map(rowOf),
     })).filter(({ rows }) => rows.length);
   });
+  protected readonly canPayWithCard = this.booking.canPayWithCard;
+  protected readonly serviceToDelete = signal<ReservationDetailService | null>(null);
+
   protected readonly tags = computed(() =>
     Object.values(CustomerTag).map((tag) => ({
       tag,

@@ -10,7 +10,9 @@
         [isStartingPrice]="card.price !== null"
         [isAdded]="addedIds().has(card.service.idHourlyService)"
         [disabled]="disabled()"
-        (added)="choose(card.service)"
+        [isPayDisabled]="isPayDisabled()"
+        (added)="choose(card.service, false)"
+        (paid)="choose(card.service, true)"
       />
     }
   </div>
@@ -20,5 +22,5 @@
   [service]="chosenService()"
   [day]="day()"
   [(open)]="isPopupOpen"
-  (confirmed)="added.emit($event)"
+  (confirmed)="confirm($event)"
 />

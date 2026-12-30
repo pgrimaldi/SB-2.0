@@ -1442,7 +1442,8 @@ Nessun payload.
       "slotEnd": "string (ora, HH:mm:ss) | null",
       "timeSlotId": "string (UUID) | null",
       "amount": "number (decimale) | null",
-      "spotId": "string (UUID) | null"
+      "spotId": "string (UUID) | null",
+      "isPaidWithCard": "boolean"
     }
   ],
   "tables": [
@@ -1624,6 +1625,7 @@ Nessun payload.
 | `services[].timeSlotId` | string (UUID) \| null |
 | `services[].amount` | number (decimale) \| null |
 | `services[].spotId` | string (UUID) \| null |
+| `services[].isPaidWithCard` | boolean |
 | `tables[]` | ReservationTable[] (array di oggetti) |
 | `tables[].id` | string (UUID) |
 | `tables[].tableServiceId` | string (UUID) |
@@ -1896,7 +1898,8 @@ File (binario), non JSON.
       "slotEnd": "string (ora, HH:mm:ss) | null",
       "timeSlotId": "string (UUID) | null",
       "amount": "number (decimale) | null",
-      "spotId": "string (UUID) | null"
+      "spotId": "string (UUID) | null",
+      "isPaidWithCard": "boolean"
     }
   ],
   "tables": [
@@ -2134,6 +2137,7 @@ File (binario), non JSON.
 | `services[].timeSlotId` | string (UUID) \| null |
 | `services[].amount` | number (decimale) \| null |
 | `services[].spotId` | string (UUID) \| null |
+| `services[].isPaidWithCard` | boolean |
 | `tables[]` | ReservationTable[] (array di oggetti) |
 | `tables[].id` | string (UUID) |
 | `tables[].tableServiceId` | string (UUID) |
@@ -2367,6 +2371,65 @@ Lo stesso corpo di GET `/api/booking/reservations/{id}`.
 **Payload tabella**
 
 Nessun corpo: gli id della prenotazione e dell'extra vanno nell'indirizzo.
+
+**Response tabella**
+
+Lo stesso corpo di GET `/api/booking/reservations/{id}`.
+
+### POST `/api/booking/reservations/{id}/card-services`
+
+**Payload JSON**
+
+```json
+{
+  "services": [
+    {
+      "serviceId": "string (UUID)",
+      "quantity": "number (intero)",
+      "variant": "string | null",
+      "date": "string (data, AAAA-MM-GG)",
+      "timeSlotId": "string (UUID) | null",
+      "startTime": "string (ora, HH:mm:ss) | null"
+    }
+  ],
+  "confirmCapacity": "boolean"
+}
+```
+
+**Response JSON**
+
+Lo stesso corpo di GET `/api/booking/reservations/{id}`.
+
+**Payload tabella**
+
+| Campo | Tipo |
+|---|---|
+| `services[]` | CardServiceInput[] (array di oggetti) |
+| `services[].serviceId` | string (UUID) |
+| `services[].quantity` | number (intero) |
+| `services[].variant` | string \| null |
+| `services[].date` | string (data, AAAA-MM-GG) |
+| `services[].timeSlotId` | string (UUID) \| null |
+| `services[].startTime` | string (ora, HH:mm:ss) \| null |
+| `confirmCapacity` | boolean |
+
+**Response tabella**
+
+Lo stesso corpo di GET `/api/booking/reservations/{id}`.
+
+### DELETE `/api/booking/reservations/{id}/card-services/{lineId}`
+
+**Payload JSON**
+
+Nessun corpo: gli id della prenotazione e del servizio vanno nell'indirizzo.
+
+**Response JSON**
+
+Lo stesso corpo di GET `/api/booking/reservations/{id}`.
+
+**Payload tabella**
+
+Nessun corpo: gli id della prenotazione e del servizio vanno nell'indirizzo.
 
 **Response tabella**
 
@@ -2807,6 +2870,162 @@ Nessun corpo: l'id del pagamento va nell'indirizzo.
 Nessun corpo (204).
 
 # Magazzino
+
+### GET `/api/payment/prepaid-cards/by-customer/{customerId}`
+
+**Payload JSON**
+
+Nessun corpo: l'id del cliente va nell'indirizzo.
+
+**Response JSON**
+
+```json
+{
+  "id": "string (UUID)",
+  "cardNumber": "string",
+  "customerId": "string (UUID)",
+  "customerName": "string | null",
+  "email": "string | null",
+  "balance": "number (decimale, €)",
+  "openedAt": "string (ISO 8601, UTC)",
+  "lastMovementAt": "string (ISO 8601, UTC) | null",
+  "movements": [
+    {
+      "id": "string (UUID)",
+      "source": "string (enum PrepaidCardMovementSource: top_up, service_consumption, resale_credit_earned, reservation_settlement, reversal, adjustment, expiry)",
+      "amount": "number (decimale, €)",
+      "balanceAfter": "number (decimale, €)",
+      "occurredAt": "string (ISO 8601, UTC)",
+      "items": [
+        {
+          "description": "string",
+          "quantity": "number (intero)",
+          "unitPrice": "number (decimale, €)",
+          "lineTotal": "number (decimale, €)"
+        }
+      ],
+      "reversible": "boolean"
+    }
+  ]
+}
+```
+
+Senza tessera, nessun corpo (204).
+
+**Payload tabella**
+
+Nessun corpo: l'id del cliente va nell'indirizzo.
+
+**Response tabella**
+
+| Campo | Tipo |
+|---|---|
+| `id` | string (UUID) |
+| `cardNumber` | string |
+| `customerId` | string (UUID) |
+| `customerName` | string \| null |
+| `email` | string \| null |
+| `balance` | number (decimale, €) |
+| `openedAt` | string (ISO 8601, UTC) |
+| `lastMovementAt` | string (ISO 8601, UTC) \| null |
+| `movements[].id` | string (UUID) |
+| `movements[].source` | string (enum PrepaidCardMovementSource: top_up, service_consumption, resale_credit_earned, reservation_settlement, reversal, adjustment, expiry) |
+| `movements[].amount` | number (decimale, €) |
+| `movements[].balanceAfter` | number (decimale, €) |
+| `movements[].occurredAt` | string (ISO 8601, UTC) |
+| `movements[].items[].description` | string |
+| `movements[].items[].quantity` | number (intero) |
+| `movements[].items[].unitPrice` | number (decimale, €) |
+| `movements[].items[].lineTotal` | number (decimale, €) |
+| `movements[].reversible` | boolean |
+
+### POST `/api/payment/prepaid-cards`
+
+**Payload JSON**
+
+```json
+{
+  "customerId": "string (UUID)"
+}
+```
+
+**Response JSON**
+
+Lo stesso corpo di GET `/api/payment/prepaid-cards/by-customer/{customerId}`.
+
+**Payload tabella**
+
+| Campo | Tipo |
+|---|---|
+| `customerId` | string (UUID) |
+
+**Response tabella**
+
+Lo stesso corpo di GET `/api/payment/prepaid-cards/by-customer/{customerId}`.
+
+### POST `/api/payment/prepaid-cards/{id}/top-ups`
+
+**Payload JSON**
+
+```json
+{
+  "amount": "number (decimale, €)",
+  "mode": "string (enum PaymentMode: cash, credit_card, bank_transfer, other) | null"
+}
+```
+
+**Response JSON**
+
+Lo stesso corpo di GET `/api/payment/prepaid-cards/by-customer/{customerId}`.
+
+**Payload tabella**
+
+| Campo | Tipo |
+|---|---|
+| `amount` | number (decimale, €) |
+| `mode` | string (enum PaymentMode: cash, credit_card, bank_transfer, other) \| null |
+
+**Response tabella**
+
+Lo stesso corpo di GET `/api/payment/prepaid-cards/by-customer/{customerId}`.
+
+### POST `/api/payment/prepaid-cards/{id}/send`
+
+**Payload JSON**
+
+Nessun corpo: l'id della tessera va nell'indirizzo.
+
+**Response JSON**
+
+Nessun corpo (204).
+
+**Payload tabella**
+
+Nessun corpo: l'id della tessera va nell'indirizzo.
+
+**Response tabella**
+
+Nessun corpo (204).
+
+### DELETE `/api/payment/prepaid-cards/{id}`
+
+**Payload JSON**
+
+Nessun corpo: l'id della tessera va nell'indirizzo e `confirm` (boolean) nella query.
+
+**Response JSON**
+
+Nessun corpo (204).
+
+**Payload tabella**
+
+| Campo | Tipo |
+|---|---|
+| `confirm` (nella query) | boolean |
+
+**Response tabella**
+
+Nessun corpo (204).
 
 ## POST `/api/catalog/inventory-items/warehouse-list`
 

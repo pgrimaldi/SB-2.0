@@ -3,10 +3,12 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, map } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { BookingListExportRequest } from '../../../entities/bookings/booking-list-export-request';
+import { CardServiceInput } from '../../../entities/bookings/card-service-input';
 import { CreateExtraRequest } from '../../../entities/bookings/create-extra-request';
 import { DeleteReservationsRequest } from '../../../entities/bookings/delete-reservations-request';
 import { DeleteReservationsResult } from '../../../entities/bookings/delete-reservations-result';
 import { MoveReservationRequest } from '../../../entities/bookings/move-reservation-request';
+import { PayServicesWithCardRequest } from '../../../entities/bookings/pay-services-with-card-request';
 import { RecordPaymentRequest } from '../../../entities/bookings/record-payment-request';
 import { ReleaseDaysRequest } from '../../../entities/bookings/release-days-request';
 import { ReleasedDay } from '../../../entities/bookings/released-day';
@@ -195,6 +197,29 @@ export class ReservationsService {
   readonly deleteExtra = (idReservation: string, idExtra: string): Observable<Reservation> =>
     this.httpClient
       .delete<Reservation>(`${this.extrasUrl(idReservation)}/${encodeURIComponent(idExtra)}`)
+      .pipe(map(reservationOf));
+
+  /** "Paga con tessera": the services join the booking already paid by the card of its customer. */
+  readonly payServicesWithCard = (
+    idReservation: string,
+    { services, confirmCapacity }: PayServicesWithCardRequest,
+  ): Observable<Reservation> =>
+    this.httpClient
+      .post<Reservation>(this.cardServicesUrl(idReservation), {
+        services: services.map(sentServiceOf),
+        confirmCapacity,
+      } satisfies PayServicesWithCardRequest)
+      .pipe(map(reservationOf));
+
+  /** What the service cost goes back on the card. */
+  readonly deleteCardService = (
+    idReservation: string,
+    idService: string,
+  ): Observable<Reservation> =>
+    this.httpClient
+      .delete<Reservation>(
+        `${this.cardServicesUrl(idReservation)}/${encodeURIComponent(idService)}`,
+      )
       .pipe(map(reservationOf));
 
   /**
@@ -398,6 +423,10 @@ export class ReservationsService {
     return `${this.endpoint}/${encodeURIComponent(idReservation)}/extras`;
   }
 
+  private cardServicesUrl(idReservation: string): string {
+    return `${this.endpoint}/${encodeURIComponent(idReservation)}/card-services`;
+  }
+
   private attachmentsUrl(idReservation: string): string {
     return `${this.endpoint}/${encodeURIComponent(idReservation)}/attachments`;
   }
@@ -422,12 +451,15 @@ function sentReservationOf(request: SaveReservationRequest): SaveReservationRequ
         dates: additional.dates.map(dayOf),
       })),
     })),
-    services:
-      request.services?.map((service) => ({
-        ...service,
-        date: sentDay(service.date),
-        startTime: service.startTime && `${service.startTime}:00`,
-      })) ?? null,
+    services: request.services?.map(sentServiceOf) ?? null,
+  };
+}
+
+function sentServiceOf<T extends CardServiceInput>(service: T): T {
+  return {
+    ...service,
+    date: service.date && dayOf(service.date),
+    startTime: service.startTime && `${service.startTime}:00`,
   };
 }
 
@@ -479,6 +511,7 @@ function reservationOf(answer: Reservation): Reservation {
       date: utcMidnightOf(service.date),
       slotStart: timeOf(service.slotStart),
       slotEnd: timeOf(service.slotEnd),
+      isPaidWithCard: service.isPaidWithCard ?? false,
     })),
     tables: answer.tables.map((table) => ({
       ...onlyFieldsOf(ReservationTable, table),

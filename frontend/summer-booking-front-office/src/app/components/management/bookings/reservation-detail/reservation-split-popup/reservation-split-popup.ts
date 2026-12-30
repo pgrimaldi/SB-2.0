@@ -26,7 +26,7 @@ import { FilledNumberField } from '../../../../shared/ui/inputs/filled-number-fi
 import { TextPart, boldParts } from '../../../../shared/ui/texts/bold-text';
 import { NO_VALUE } from '../../../../shared/ui/texts/no-value';
 import { reservationFormatsOf } from '../reservation-formats';
-import { cents, spotLabelOf, splitPartsOf } from './split-parts';
+import { cardServicesAmountOf, cents, splitPartsOf, spotLabelOf } from './split-parts';
 
 interface SplitDraft {
   mode: SplitMode;
@@ -100,8 +100,24 @@ export class ReservationSplitPopup extends BasePopup {
         )
       : null,
   );
+  /** What the first booking keeps at least, written less by hand: the services paid with the card. */
+  protected readonly cardServicesMismatch = computed(() => {
+    const reservation = this.reservation();
+    const amount = reservation ? cardServicesAmountOf(reservation) : 0;
+    const first = this.draft().shares.at(0);
+    const paid = Math.min(amount, Math.max(0, reservation?.amounts?.paid ?? 0));
+    return this.mode() === SplitMode.Manual &&
+      first &&
+      (cents(first.total) < cents(amount) || cents(first.paid) < cents(paid))
+      ? { amount: this.formats().amount(amount) }
+      : null;
+  });
   protected readonly isConfirmDisabled = computed(
-    () => this.isLoading() || !!this.totalMismatch() || !!this.paidMismatch(),
+    () =>
+      this.isLoading() ||
+      !!this.totalMismatch() ||
+      !!this.paidMismatch() ||
+      !!this.cardServicesMismatch(),
   );
   protected readonly doneRows = computed(() =>
     this.splitReservations().map(({ id, bookingNumber, lines, amounts }) => ({

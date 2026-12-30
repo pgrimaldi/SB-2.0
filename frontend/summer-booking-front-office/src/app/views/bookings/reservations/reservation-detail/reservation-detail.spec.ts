@@ -47,6 +47,7 @@ import { SpotAvailabilityStatus } from '../../../../entities/enums/spot-availabi
 import { ReservationDetailOrigin } from '../../../../entities/enums/reservation-detail-origin';
 import { PaymentMode } from '../../../../entities/enums/payment-mode';
 import { LedgerEntry } from '../../../../entities/payment/ledger-entry';
+import { PrepaidCard } from '../../../../entities/payment/prepaid-card';
 import { PaymentStatus } from '../../../../entities/enums/payment-status';
 import { ReleaseKind } from '../../../../entities/enums/release-kind';
 import { ResaleOfferState } from '../../../../entities/enums/resale-offer-state';
@@ -70,6 +71,7 @@ import { MapService } from '../../../../services/api/catalog/map.service';
 import { PackageSelectedItem } from '../../../../entities/settings/catalog/package-selected-item';
 import { PriceListService } from '../../../../services/api/catalog/price-list.service';
 import { NotificationService } from '../../../../services/api/notification/notification.service';
+import { PaymentService } from '../../../../services/api/payment/payment.service';
 import { QUOTE_DEBOUNCE } from '../../../../components/management/bookings/reservation-detail/reservation-summary/reservation-summary';
 import {
   NEW_RESERVATION,
@@ -422,6 +424,7 @@ describe('ReservationDetail', () => {
     const addExtra = vi.fn((): Observable<Reservation> => of(BOOKING_WITH_EXTRA));
     const updateExtra = vi.fn((): Observable<Reservation> => of(BOOKING_WITH_EXTRA));
     const deleteExtra = vi.fn((): Observable<Reservation> => of(BOOKING));
+    const payServicesWithCard = vi.fn((): Observable<Reservation> => of(BOOKING));
     const reportEntrance = vi.fn(() => entranceAnswer);
     const renewReservations = vi.fn((): Observable<RenewResult> =>
       of({
@@ -513,6 +516,7 @@ describe('ReservationDetail', () => {
         addExtra,
         updateExtra,
         deleteExtra,
+        payServicesWithCard,
         reportEntrance,
         renewReservations,
         deleteReservations,
@@ -578,6 +582,10 @@ describe('ReservationDetail', () => {
         { provide: NotificationService, useValue: mocks.notifications },
         { provide: MapService, useValue: mocks.map },
         { provide: BookingMapService, useValue: mocks.bookingMap },
+        {
+          provide: PaymentService,
+          useValue: { prepaidCardOf: () => of({ ...new PrepaidCard(), balance: 20 }) },
+        },
         { provide: AuthBehaviour, useValue: { user: signal({ propertyId: 'p1', role }) } },
         {
           provide: PermissionBehaviour,
@@ -3757,6 +3765,109 @@ describe('ReservationDetail', () => {
     expect(saveReservation).toHaveBeenCalledExactlyOnceWith(
       ID_RESERVATION,
       expect.objectContaining({ services: [expect.objectContaining({ lineId: 'e1' })] }),
+      3,
+    );
+  });
+
+  it('should pay with the card the service of a list, asking its variants or its times first, without adding it to the form', async () => {
+    const { harness, element, payServicesWithCard } = await setup({ answer: of(BOOKING) });
+    const click = async (button: HTMLElement | null | undefined) => {
+      button!.click();
+      await harness.fixture.whenStable();
+    };
+    const payButton = (index: number) =>
+      element.querySelectorAll<HTMLButtonElement>(
+        '.reservation__service__card__actions app-button:last-child button',
+      )[index];
+    const paymentPopup = '.reservation__card__payment__popup';
+    const confirm = () =>
+      click(
+        document.querySelector<HTMLElement>(
+          `${paymentPopup}__buttons app-button:last-child button`,
+        ),
+      );
+    const amounts = () =>
+      [...document.querySelectorAll(`${paymentPopup}__amount`)].map(({ textContent }) =>
+        textContent.trim().replace(/\s/g, ' '),
+      );
+
+    await click(serviceKindButtons(element)[0]);
+    await click(payButton(1));
+    const variants = document.querySelector<HTMLElement>('.reservation__variants__popup')!;
+    await click(variants.querySelectorAll<HTMLElement>('input[type="checkbox"]')[0]);
+    await click(variants.querySelectorAll<HTMLElement>('input[type="checkbox"]')[1]);
+    await click(
+      variants.querySelector<HTMLElement>('.reservation__variants__popup__confirm button'),
+    );
+    // 1,40 of the croissant with the 0,20 of its cream, then without a surcharge.
+    expect(amounts()).toEqual(['1,60 €', '1,40 €', '3,00 €', '20,00 €']);
+    await confirm();
+
+    await click(serviceKindButtons(element)[2]);
+    await click(payButton(2));
+    await chooseDuration(harness);
+    await click(
+      hourlyPopup().querySelector<HTMLElement>('.reservation__hourly__popup__times button'),
+    );
+    await click(hourlyConfirm());
+    expect(amounts()).toEqual(['5,00 €', '20,00 €']);
+    await confirm();
+
+    const service = {
+      quantity: 1,
+      variant: null,
+      date: STAY[1],
+      timeSlotId: null,
+      startTime: null,
+    };
+    expect(payServicesWithCard.mock.calls).toEqual([
+      [
+        ID_RESERVATION,
+        {
+          services: ['Crema', 'Integrale'].map((variant) => ({
+            ...service,
+            serviceId: 'b2',
+            variant,
+          })),
+          confirmCapacity: false,
+        },
+      ],
+      [
+        ID_RESERVATION,
+        {
+          services: [{ ...service, serviceId: 'h1', timeSlotId: 't1', startTime: '09:00' }],
+          confirmCapacity: false,
+        },
+      ],
+    ]);
+    expect(element.querySelector('app-quantity-stepper')).toBeNull();
+  });
+
+  it('should keep in the summary the services paid with the card, never sending them with Salva', async () => {
+    const [coffee] = BOOKING_WITH_COFFEE.services;
+    const { harness, element, saveButtons, saveReservation } = await setup({
+      answer: of({
+        ...BOOKING_WITH_COFFEE,
+        services: [
+          coffee,
+          { ...coffee, id: 'e2', name: 'Pizza', serviceId: null, amount: 3, isPaidWithCard: true },
+        ],
+      }),
+    });
+    const [, paid] = element.querySelectorAll('.reservation__summary__service');
+    expect(paid.textContent).toContain('Pizza');
+    expect(paid.textContent).toContain('paid_with_card');
+    expect(paid.querySelector('app-quantity-stepper')).toBeNull();
+
+    quantityButtons(element, 0)[1].click();
+    await harness.fixture.whenStable();
+    saveButtons()[1].click();
+    await harness.fixture.whenStable();
+    expect(saveReservation).toHaveBeenCalledExactlyOnceWith(
+      ID_RESERVATION,
+      expect.objectContaining({
+        services: [expect.objectContaining({ lineId: 'e1', quantity: 2 })],
+      }),
       3,
     );
   });

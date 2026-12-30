@@ -85,6 +85,10 @@
   background: var(--color__tertiary__theme);
 }
 
+.reservation__summary__delete {
+  @include box.small-icon-button;
+}
+
 .reservation__summary__tags {
   display: flex;
   flex-wrap: wrap;

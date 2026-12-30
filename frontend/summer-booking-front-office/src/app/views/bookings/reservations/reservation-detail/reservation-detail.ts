@@ -64,6 +64,7 @@ import {
 import { ReservationLastEntrance } from '../../../../components/management/bookings/reservation-detail/reservation-last-entrance/reservation-last-entrance';
 import { ReservationLimitsPopup } from '../../../../components/management/bookings/reservation-detail/reservation-limits-popup/reservation-limits-popup';
 import { ReservationPayments } from '../../../../components/management/bookings/reservation-detail/reservation-payments/reservation-payments';
+import { ReservationPrepaidCard } from '../../../../components/management/bookings/reservation-detail/reservation-prepaid-card/reservation-prepaid-card';
 import { ReservationServices } from '../../../../components/management/bookings/reservation-detail/reservation-services/reservation-services';
 import { ReservationSpotBox } from '../../../../components/management/bookings/reservation-detail/reservation-spot-box/reservation-spot-box';
 import { ReservationSummary } from '../../../../components/management/bookings/reservation-detail/reservation-summary/reservation-summary';
@@ -193,6 +194,7 @@ function sourceOf(state: unknown): string | null {
     ReservationLastEntrance,
     ReservationLimitsPopup,
     ReservationPayments,
+    ReservationPrepaidCard,
     ReservationServices,
     ReservationSpotBox,
     ReservationSummary,

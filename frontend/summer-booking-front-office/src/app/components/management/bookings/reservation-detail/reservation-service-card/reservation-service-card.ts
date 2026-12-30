@@ -30,7 +30,10 @@ export class ReservationServiceCard {
   readonly isStartingPrice = input(false);
   readonly isAdded = input(false);
   readonly disabled = input(false);
+  readonly isPayDisabled = input(false);
   readonly added = output<void>();
+  /** "Paga con tessera". */
+  readonly paid = output<void>();
 
   private readonly dateLanguage = inject(DateLanguageBehaviour);
 

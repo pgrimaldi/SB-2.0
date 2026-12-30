@@ -83,6 +83,7 @@ export class ReservationDetailBehaviour implements OnDestroy {
   private readonly isPricingDenied = inject(PermissionBehaviour).isDenied(
     Permission.BookingsPricing,
   );
+  private readonly isWalletDenied = inject(PermissionBehaviour).isDenied(Permission.WalletUse);
 
   private readonly idProperty = computed(() => this.auth.user()?.propertyId ?? null);
   private readonly reservationValue = signal<Reservation | null>(null);
@@ -170,6 +171,16 @@ export class ReservationDetailBehaviour implements OnDestroy {
   );
   /** The manual discount and the surcharge are prices: they need what Salva needs and `bookings.pricing`. */
   readonly canChangePrices = computed(() => this.isEditable() && !this.isPricingDenied());
+  /** The prepaid card of the customer can pay services of a saved booking, or get back what it paid. */
+  readonly canPayWithCard = computed(
+    () =>
+      this.isEditable() &&
+      !this.isNew() &&
+      !!this.reservation()?.customer?.id &&
+      !this.isActing() &&
+      !this.isSaving() &&
+      !this.isWalletDenied(),
+  );
 
   readonly agreementPartners = new DropdownList(
     () => this.reservations.agreementPartnerCombobox(),

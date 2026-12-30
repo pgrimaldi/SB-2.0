@@ -167,6 +167,7 @@
       "service_capacity_exceeded": "Alcuni servizi o articoli superano la disponibilità.",
       "service_not_found": "Un servizio della prenotazione non esiste più. Toglilo e riprova.",
       "service_spot_not_in_reservation": "Un servizio è legato a una postazione che non è più nella prenotazione.",
+      "card_service_not_found": "Il servizio non c'è più: forse è già stato tolto.",
       "area_full": "L'area {{label}} non ha abbastanza posti.",
       "discount_exhausted": "Il codice sconto non ha più utilizzi disponibili.",
       "export_too_large": "Si possono esportare o stampare al massimo {max, number, integer} prenotazioni alla volta: restringi il periodo, la ricerca o i filtri e riprova.",
@@ -190,6 +191,13 @@
       "payment_link_over_balance": "L'importo supera quanto resta da pagare: {balance, number, currency}.",
       "payment_link_expiry_invalid": "La scadenza non è valida: il link può durare al massimo {{maxDays}} giorni.",
       "payment_link_without_email": "La prenotazione non ha un'email a cui inviare il link.",
+      "prepaid_card_not_found": "La tessera non c'è più: forse è già stata eliminata.",
+      "prepaid_card_exists": "Il cliente ha già una tessera.",
+      "prepaid_card_customer_not_found": "Il cliente non c'è più.",
+      "prepaid_card_customer_without_contacts": "Per creare la tessera il cliente deve avere un'email o un telefono.",
+      "prepaid_card_has_credit": "La tessera ha ancora credito: eliminandola si perde.",
+      "prepaid_card_without_email": "Il cliente non ha un'email a cui inviare la tessera.",
+      "prepaid_card_insufficient_credit": "Il credito della tessera non basta: ci sono {balance, number, currency}.",
       "entry_not_found": "Il pagamento non c'è più.",
       "entry_not_voidable": "Questo pagamento non si può modificare né eliminare.",
       "entry_already_voided": "Il pagamento è già stato modificato o eliminato.",
@@ -871,6 +879,7 @@
           "paid": "Già pagato",
           "total_mismatch": "I totali devono fare {{expected}}: ora fanno {{sum}}.",
           "paid_mismatch": "Il già pagato deve fare {{expected}}: ora fa {{sum}}.",
+          "card_services": "I servizi pagati con tessera restano alla prima prenotazione: il suo totale e il già pagato devono essere almeno {{amount}}.",
           "cancel": "Annulla",
           "confirm": "Dividi",
           "done_title": "Conto diviso",
@@ -1106,6 +1115,24 @@
             "other": "supera un limite."
           }
         },
+        "card_payment_popup": {
+          "title": "Paga con tessera",
+          "question": "{count, plural, one {Sei sicuro di voler pagare questo servizio scalando il credito dalla tessera collegata?} other {Sei sicuro di voler pagare questi servizi scalando il credito dalla tessera collegata?}}",
+          "total": "Totale",
+          "balance": "Credito sulla tessera",
+          "no_card": "Il cliente non ha ancora una tessera.",
+          "close": "Ok",
+          "low_credit": "Credito insufficiente: sulla tessera ci sono {{amount}}.",
+          "unsaved_day": "Il {{day}} non è ancora fra i giorni della prenotazione: prima premi Salva.",
+          "cancel": "No",
+          "confirm": "Sì"
+        },
+        "delete_card_service_popup": {
+          "title": "Togli servizio",
+          "text": "“{{name}}” verrà tolto dalla prenotazione e l'importo di {{amount}} tornerà sulla tessera del cliente.",
+          "cancel": "Annulla",
+          "confirm": "Conferma"
+        },
         "note": "Note",
         "summary": {
           "title": "Riepilogo",
@@ -1118,6 +1145,7 @@
           "bar_services": "Servizi bar",
           "services": "Servizi",
           "hourly_services": "Servizi orari",
+          "paid_with_card": "Pagato con tessera",
           "applied_price": "Prezzo applicato",
           "paid": "Pagato",
           "payment_mode": "Metodo di pagamento",
@@ -1255,7 +1283,43 @@
             "confirm": "Elimina"
           }
         },
-        "card": "Tessera →",
+        "prepaid_card": {
+          "open": "Tessera →",
+          "title": "Tessera",
+          "back": "Torna alla tessera",
+          "none": "Il cliente non ha ancora una tessera.",
+          "create": "Crea tessera",
+          "balance": "Saldo:",
+          "number": "Identificativo:",
+          "send_email": "Invia email",
+          "send_whatsapp": "Invia Whatsapp",
+          "whatsapp_message": "Ciao,\n\necco la tua tessera prepagata di **{{name}}**.\n\nNumero della tessera: **{{number}}**\nCredito: **{{amount}}**\n\nMostra il numero allo stabilimento per usarla.",
+          "delete": "Elimina tessera",
+          "movements": "Movimenti",
+          "no_movements": "Nessun movimento",
+          "add_credit": "Aggiungi credito",
+          "amount": "Importo:",
+          "payment_mode": "Metodo di pagamento:",
+          "delete_popup": {
+            "title": "Vuoi eliminare la tessera?",
+            "text": "Il credito di {{amount}} andrà perso.",
+            "cancel": "No",
+            "confirm": "Sì"
+          },
+          "done": {
+            "text": "Operazione completata",
+            "close": "Ok"
+          },
+          "sources": {
+            "top_up": "Ricarica",
+            "service_consumption": "Addebito",
+            "resale_credit_earned": "Credito sharing",
+            "reservation_settlement": "Prenotazione online",
+            "reversal": "Storno",
+            "adjustment": "Rettifica",
+            "expiry": "Credito scaduto"
+          }
+        },
         "leave": "Esci senza salvare",
         "back_to_map": "Torna alla mappa",
         "save": "Salva",

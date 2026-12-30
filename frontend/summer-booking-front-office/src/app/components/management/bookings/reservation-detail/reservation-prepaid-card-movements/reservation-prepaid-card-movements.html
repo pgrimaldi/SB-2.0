@@ -1,0 +1,20 @@
+@let key = 'management.bookings.reservation_detail.prepaid_card';
+@if (rows().length) {
+  <ul class="reservation__prepaid__card__movements">
+    @for (row of rows(); track $index) {
+      <li>
+        <span
+          ><bdi>{{ row.item ?? (key + '.sources.' + row.source | translate) }}</bdi></span
+        >
+        <span class="reservation__prepaid__card__movements__amount"
+          ><bdi>{{ row.amount }}</bdi></span
+        >
+        <span>{{ row.day }}</span>
+      </li>
+    }
+  </ul>
+} @else {
+  <p class="reservation__prepaid__card__movements__none">
+    {{ key + '.no_movements' | translate }}
+  </p>
+}

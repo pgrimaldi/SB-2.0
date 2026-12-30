@@ -31,4 +31,6 @@ export enum Permission {
   PaymentsRefund = 'payments.refund',
   PaymentsStripe = 'payments.stripe',
   PaymentsLinks = 'payments.links',
+  WalletUse = 'wallet.use',
+  WalletManage = 'wallet.manage',
 }

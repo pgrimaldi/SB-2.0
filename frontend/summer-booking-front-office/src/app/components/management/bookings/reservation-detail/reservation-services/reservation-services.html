@@ -25,7 +25,9 @@
       [day]="day()"
       [addedIds]="addedIds()"
       [disabled]="!canAdd()"
+      [isPayDisabled]="!canPayWithCard()"
       (added)="add($event)"
+      (paid)="askPayment($event)"
     />
   }
   @if (opened().includes(ReservationServiceKind.Normal)) {
@@ -34,7 +36,9 @@
       [day]="day()"
       [addedIds]="addedIds()"
       [disabled]="!canAdd()"
+      [isPayDisabled]="!canPayWithCard()"
       (added)="add($event)"
+      (paid)="askPayment($event)"
     />
   }
   @if (opened().includes(ReservationServiceKind.Hourly)) {
@@ -43,7 +47,14 @@
       [day]="day()"
       [addedIds]="addedIds()"
       [disabled]="!canAdd()"
+      [isPayDisabled]="!canPayWithCard()"
       (added)="add($event)"
+      (paid)="askPayment($event)"
     />
   }
 </section>
+<app-reservation-card-payment-popup
+  [pathIcon]="closeIcon"
+  [services]="servicesToPay()"
+  [(open)]="isPaymentOpen"
+/>

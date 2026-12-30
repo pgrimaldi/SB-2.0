@@ -1,0 +1,9 @@
+<app-button
+  [appearance]="ButtonAppearance.Secondary"
+  [size]="ButtonSize.Small"
+  [disabled]="!canOpen()"
+  (clicked)="isOpen.set(true)"
+>
+  {{ 'management.bookings.reservation_detail.prepaid_card.open' | translate }}
+</app-button>
+<app-reservation-prepaid-card-popup [pathIcon]="closeIcon" [(open)]="isOpen" />

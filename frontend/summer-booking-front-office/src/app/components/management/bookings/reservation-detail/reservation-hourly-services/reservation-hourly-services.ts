@@ -33,7 +33,10 @@ export class ReservationHourlyServices implements OnDestroy {
   readonly day = input.required<string>();
   readonly addedIds = input.required<ReadonlySet<string | null>>();
   readonly disabled = input(false);
+  readonly isPayDisabled = input(false);
   readonly added = output<ReservationDetailService[]>();
+  /** To pay with the prepaid card. */
+  readonly paid = output<ReservationDetailService[]>();
 
   private readonly catalog = inject(CatalogService);
   private readonly errorText = inject(ErrorTextBehaviour);
@@ -57,6 +60,8 @@ export class ReservationHourlyServices implements OnDestroy {
   );
   protected readonly chosenService = signal<ReservationHourlyServiceItem | null>(null);
   protected readonly isPopupOpen = signal(false);
+  /** The times asked are to pay, not to add. */
+  private isPaying = false;
 
   constructor() {
     effect(() => {
@@ -66,9 +71,14 @@ export class ReservationHourlyServices implements OnDestroy {
     });
   }
 
-  protected choose(service: ReservationHourlyServiceItem): void {
+  protected choose(service: ReservationHourlyServiceItem, isPaying: boolean): void {
+    this.isPaying = isPaying;
     this.chosenService.set(service);
     this.isPopupOpen.set(true);
+  }
+
+  protected confirm(services: ReservationDetailService[]): void {
+    (this.isPaying ? this.paid : this.added).emit(services);
   }
 
   ngOnDestroy(): void {

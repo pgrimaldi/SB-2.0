@@ -25,7 +25,8 @@
     [appearance]="ButtonAppearance.Secondary"
     [size]="ButtonSize.Small"
     [pathIcon]="addIcon"
-    [disabled]="true"
+    [disabled]="isPayDisabled()"
+    (clicked)="paid.emit()"
   >
     {{ key + '.pay_with_card' | translate }}
   </app-button>

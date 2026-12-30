@@ -13,4 +13,6 @@ export class ReservationDetailService {
   timeSlotId: string | null = null;
   amount: number | null = null;
   spotId: string | null = null;
+  /** With the prepaid card of the customer, when it was added: it only goes away, giving the credit back. */
+  isPaidWithCard = false;
 }

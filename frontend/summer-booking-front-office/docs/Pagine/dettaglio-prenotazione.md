@@ -33,8 +33,9 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
 - `app-reservation-actions` è "Cosa vuoi fare?": le voci, quando sono spente e i popup delle azioni, uno per componente.
 - `app-reservation-spot-box` (con le assenze, la prenotazione ripetuta e le mappe), `app-reservation-services` (con un
   componente per ogni tipo di servizio, vedi Aggiungi servizi), `app-reservation-summary` (con il prezzo stimato),
-  `app-reservation-payments` (con gli extra e le stampe), `app-reservation-last-entrance` (con tutti gli ingressi) e
-  `app-reservation-attachments` (i file allegati) sono i riquadri.
+  `app-reservation-payments` (con gli extra e le stampe), `app-reservation-last-entrance` (con tutti gli ingressi),
+  `app-reservation-attachments` (i file allegati) e `app-reservation-prepaid-card` (la tessera del cliente) sono i
+  riquadri.
 - Rinnovo e cancellazione sono gli stessi componenti della tabella Prenotazioni (`app-reservation-renew-popup`,
   `app-reservation-cancel-popup`).
 
@@ -44,9 +45,8 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
   Permessi): campi, caselle, interruttori, tendine e icone del cliente sono attivi, tranne Check-in e Check-out (sempre
   in sola lettura), i dati del cliente di una prenotazione che ne ha già uno (vedi Modifica e salvataggio), Giornaliero
   di una prenotazione salvata e i giorni degli articoli aggiuntivi, che per ora si vedono soltanto. I bottoni che aprono
-  popup o chiamano API che la pagina non ha ancora (cestino degli "Spostamenti effettuati", Paga con tessera, Tessera,
-  "Scheda cliente", "Configura postazioni diverse per periodo stagionale") restano spenti. L'header del gestionale
-  resta com'è.
+  popup o chiamano API che la pagina non ha ancora (cestino degli "Spostamenti effettuati", "Scheda cliente", "Configura
+  postazioni diverse per periodo stagionale") restano spenti. L'header del gestionale resta com'è.
 - In alto: la freccia, Check-in e Check-out, "Cosa vuoi fare?" (wrapper `app-button-menu`, un menu a tendina) e "Nuova
   prenotazione". Quando non stanno tutti in una riga (`appRowOrStack`) i due bottoni vanno sotto, larghi uguali:
   affiancati, o uno per riga sul telefono. Le due caselle (`app-readonly-checkbox`) sono sempre in sola lettura, ma con
@@ -92,8 +92,8 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
     Metodo: la tabella scorre di lato e i due bottoni di ogni riga restano fermi.
   - Ultimo ingresso (`app-reservation-last-entrance`) con "Vedi tutti", che apre il popup degli ingressi
     (`app-reservation-entrances-popup`: Giorno, Ora, Postazione); spento senza ingressi.
-  - Gestisci allegati (`app-reservation-attachments`), Tessera, Esci senza salvare, Salva, Salva ed esci e "Ultima
-    modifica" (giorno, ora e `updatedByName`).
+  - Gestisci allegati (`app-reservation-attachments`), Tessera (`app-reservation-prepaid-card`), Esci senza salvare,
+    Salva, Salva ed esci e "Ultima modifica" (giorno, ora e `updatedByName`).
 - Sotto 64rem le due colonne stanno una sotto l'altra; sotto 48rem i campi del cliente (il Prefisso con il Cellulare) e
   i bottoni di Aggiungi vanno uno per riga.
 - Importi in euro e date nel formato della lingua; «—» (`NO_VALUE`) dove manca un valore, per esempio gli importi senza
@@ -243,7 +243,7 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
   orari). `app-reservation-services` dà a tutti il giorno e i servizi già presi, e mette nella prenotazione quelli
   scelti.
 - Le schede (`app-reservation-service-card`) sono le stesse per tutti, quante ne stanno in una riga da 13rem in su:
-  immagine o icona, nome, prezzo, descrizione, "Aggiungi" e "Paga con tessera", ancora spento. Con le varianti il prezzo
+  immagine o icona, nome, prezzo, descrizione, "Aggiungi" e "Paga con tessera" (vedi sotto). Con le varianti il prezzo
   è "da 1,40 €"; per un servizio orario è quello della durata che costa meno, o "—" se quel giorno non si può prenotare.
   Il prezzo va sotto il nome quando accanto spezzerebbe la parola più lunga. La barra blu a sinistra dice che il
   servizio è già nella prenotazione. I servizi bar sono divisi per categoria (quelle del backend, `BarServiceCategory`;
@@ -301,6 +301,32 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
   (`ApiServiceLimit`, da `args.violations`, regole in `ServiceLimitRule`). "Salva lo stesso" ripete il salvataggio con
   `confirmCapacity: true`.
 - Al massimo 200 servizi in una prenotazione (`MAX_RESERVATION_SERVICES`): poi "Aggiungi" delle schede è spento.
+
+## Paga con tessera
+
+- È su ogni servizio di Aggiungi. Un servizio con le varianti o con gli orari apre prima il suo popup, come "Aggiungi";
+  poi `app-reservation-card-payment-popup` (testi `card_payment_popup`) legge la tessera del cliente e chiede "Sei
+  sicuro di voler pagare questo servizio scalando il credito dalla tessera collegata?", con i servizi, quanto si scala e
+  il credito.
+- Con un servizio solo la quantità si cambia lì (`app-quantity-stepper`, da 1 a 500). Con più varianti o più orari
+  insieme restano le quantità già scelte, con il Totale.
+- No torna alla pagina. Sì chiama `POST /api/booking/reservations/{id}/card-services`: il servizio entra subito nella
+  prenotazione già pagato, senza Salva, e le modifiche non salvate restano. Alla fine compare "Operazione completata".
+- Si aggiornano il Riepilogo, i Movimenti (una riga "Tessera prepagata") e il credito della tessera. Saldo finale e
+  Pagamenti salgono dello stesso importo, quindi Resta da pagare non cambia.
+- Il popup spegne Sì, e dice perché, con il credito insufficiente e con un giorno che la prenotazione ha solo nelle
+  modifiche non salvate. Senza tessera c'è solo Ok, con "Il cliente non ha ancora una tessera". Oltre i limiti dei
+  servizi chiede conferma `app-reservation-limits-popup`, come Salva.
+- Una prenotazione ha un cliente solo e un cliente ha al massimo una tessera: non c'è da scegliere quale usare.
+- "Paga con tessera" è spento in una prenotazione nuova, senza cliente, quando non si può cambiare (vedi Permessi) e
+  durante un'altra chiamata. Resta acceso anche quando "Aggiungi" è spento, perché gli altri servizi non si toccano.
+- I servizi pagati con tessera hanno `isPaidWithCard`. Nel Riepilogo sono in sola lettura, con "Pagato con tessera" e un
+  cestino. Non sono nel form: Salva non li manda e il backend li lascia com'erano.
+- Il cestino (`app-reservation-card-service-delete-popup`, testi `delete_card_service_popup`) chiede conferma e chiama
+  `DELETE …/card-services/{lineId}`: il servizio esce dalla prenotazione e il suo importo torna sulla tessera.
+- Il prezzo è quello di listino del giorno: sconti, incremento e prezzi automatici non li contano.
+- Le due API sono chieste nella sezione 29 di `Dettaglio prenotazione - Frontend requests.md`: finché non ci sono, con
+  il backend vero il popup mostra l'errore e non cambia niente.
 
 ## Togliere una postazione
 
@@ -366,8 +392,9 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
   postazioni con gli stessi giorni, il codice sconto solo nel primo; una postazione importata senza pacchetto che non
   cambia tiene il suo prezzo (`manualPrice`); extra, sconto manuale e incremento li somma il frontend, perché nel
   preventivo non ci sono. I servizi vanno nel primo preventivo, tutti, solo quando cambiano: quelli rimasti com'erano
-  tengono il loro prezzo e i prezzi automatici sono quelli della risposta. I giorni liberati con il ricalcolo del prezzo
-  vanno in `absences`.
+  tengono il loro prezzo e i prezzi automatici sono quelli della risposta. I servizi pagati con tessera non vanno nel
+  preventivo: il loro importo si somma al totale come gli extra, anche con un Prezzo applicato. I giorni liberati con il
+  ricalcolo del prezzo vanno in `absences`.
 - Chi passa da una postazione all'altra senza giorni in mezzo, con lo stesso pacchetto, paga il prezzo del soggiorno
   intero (`stay`): c'è un preventivo in più per ogni postazione, su tutti i giorni, e ognuna ne prende la parte dei suoi
   giorni.
@@ -530,6 +557,37 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
 - Gli errori del caricamento e dell'eliminazione sono nel loro popup. Dopo `booking.attachment_limit` e
   `booking.attachment_not_found` si rilegge la lista; solo dopo `booking.reservation_not_found` la pagina rilegge la
   prenotazione.
+
+## Tessera
+
+- "Tessera" apre `app-reservation-prepaid-card-popup` con la tessera prepagata del cliente: è del cliente, non della
+  prenotazione, e ne ha una per stabilimento. Si legge quando il popup si apre, con lo spinner; se la lettura fallisce
+  compaiono l'errore e Riprova. Tutto si fa subito, separato da Salva, e la prenotazione non si rilegge mai: le
+  modifiche non salvate della pagina restano.
+- Senza tessera il popup dice "Il cliente non ha ancora una tessera" e ha "Crea tessera": la tessera nasce con credito
+  0,00 € e compare al suo posto. Se intanto l'ha creata un altro (`payment.prepaid_card_exists`) la si rilegge.
+- Con la tessera mostra Saldo e Identificativo: il numero è scritto anche come codice a barre Code 128, disegnato in SVG
+  da `code128Of` (`code-128.ts`), senza librerie, con le barre nere su bianco e larghe almeno un pixel.
+- "Invia email" chiama `POST …/send`: il testo lo scrive il backend. È spento se il cliente non ha un'email. "Invia
+  Whatsapp" apre in una nuova scheda la chat del cliente (`whatsappChatOf` in `whatsapp-chat.ts`, la stessa di Invia
+  riepilogo prenotazione) con stabilimento, numero e credito (testo `prepaid_card.whatsapp_message`, nella lingua
+  dell'app): lo invia il gestore. È spento senza un cellulare valido.
+- "Movimenti" e "Aggiungi credito" cambiano la schermata dello stesso popup, con la freccia per tornare:
+  - i movimenti (`app-reservation-prepaid-card-movements`) arrivano già con la tessera, dal più recente, al massimo 200.
+    C'è una riga per ogni cosa comprata, con quantità e nome; gli altri si chiamano come la loro origine
+    (`PrepaidCardMovementSource`: Ricarica, Addebito, Storno…). Importo con il segno e giorno; con tanti movimenti la
+    lista scorre;
+  - il credito (`app-reservation-prepaid-card-credit`) vuole Importo, più di 0 e fino a 1.000.000, e il Metodo di
+    pagamento, facoltativo, fra `MANUAL_PAYMENT_MODES`. Il backend lo registra anche come incasso di oggi. Freccia e X
+    chiedono prima di perdere quello che è scritto.
+- "Elimina tessera" chiede conferma: No bianco a sinistra, Sì blu a destra. Se c'è credito il popup dice quanto se ne
+  perde e la chiamata va con `confirm=true`. Se il credito è arrivato intanto (`payment.prepaid_card_has_credit`) il
+  popup mostra quello nuovo e chiede ancora.
+- Dopo Aggiungi credito, Elimina tessera e Invia email compare "Operazione completata" (`app-centered-message-popup`).
+- Gli errori di Aggiungi credito sono sotto i campi, quelli di Elimina tessera e di Crea tessera nel loro popup, quelli
+  dell'email in `app-alert-popup`. Se la tessera non c'è più (`payment.prepaid_card_not_found`) lo dice
+  `app-alert-popup` e il popup si rilegge.
+- È spento per una prenotazione nuova, senza cliente, senza `wallet.use` e durante un'altra chiamata.
 
 ## Segnala ingresso
 
@@ -793,6 +851,9 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
 - Gli extra restano alla prenotazione di partenza, dentro la sua quota. Quando la superano il backend le dà un totale
   più alto della quota mostrata: è chiesto che gli extra in più passino alle altre prenotazioni (sezione 26 di
   `Dettaglio prenotazione - Frontend requests.md`), come fanno già i mock.
+- Anche i servizi pagati con tessera restano alla prenotazione di partenza, insieme al loro incasso
+  (`cardServicesAmountOf`). In proporzione si divide il resto; a mano Dividi è spento, con una riga rossa, se la quota
+  della prima postazione è più bassa di quell'importo.
 - Vale per la prenotazione salvata: con modifiche non ancora salvate il popup avvisa che andranno perse.
 - Chi non vede gli importi (senza `bookings.amounts`) divide solo in proporzione, senza la tabella degli importi.
 - Alla fine lo stesso popup diventa "Conto diviso", con numero, postazione, Totale e Già pagato di ogni prenotazione. La
@@ -935,6 +996,9 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
 - "Nuova prenotazione" è spento senza `bookings.write`, Pagato (nel Riepilogo e in Aggiungi extra) e Aggiungi acconto
   senza `payments.record`, la matita e la X dei pagamenti senza `payments.void`, il caricamento e la X degli allegati
   senza `bookings.write`; Imposta modelli è in sola lettura senza `catalog.settings`.
+- Paga con tessera e il cestino dei servizi pagati così sono spenti come Salva e in più senza `wallet.use`.
+- Tessera è spento senza `wallet.use`; senza `wallet.manage` si vede e si ricarica, ma Crea tessera, Elimina tessera e
+  Invia email sono spenti.
 - Applica sconto e Aggiungi incremento sono spente come Salva e in più senza `bookings.pricing`; Applica codice sconto
   come Salva, e la sua tendina vuole `catalog.read`.
 
@@ -966,6 +1030,10 @@ In `ReservationsService` (`services/api/booking/reservations.service.ts`):
   (`entities/bookings/update-extra-request.ts`), tutto l'extra; `DELETE …/extras/{extraId}` (`deleteExtra`), senza
   corpo. La data va come `AAAA-MM-GG`; risposta `Reservation` con il nuovo totale. Vogliono `bookings.write` e
   `bookings.amounts`; con `paid` anche `payments.record`.
+- `POST /api/booking/reservations/{id}/card-services` (`payServicesWithCard`): corpo `PayServicesWithCardRequest`
+  (`entities/bookings/pay-services-with-card-request.ts`), con i giorni come `AAAA-MM-GG` e le ore con i secondi;
+  `DELETE …/card-services/{lineId}` (`deleteCardService`), senza corpo. Risposta `Reservation`. Vogliono
+  `bookings.write`, `bookings.amounts` e `wallet.use`. I mock sono in `services/mocks/booking/card-services.mock.ts`.
 - `GET /api/booking/reservations/{id}/attachments` (`attachments`): risposta `ReservationAttachment[]`
   (`entities/bookings/reservation-attachment.ts`), con i soli campi che la pagina usa; vuole `bookings.read`. `POST`
   sullo stesso indirizzo (`uploadAttachment`): `multipart/form-data` con il campo `file`, risposta il file allegato;
@@ -1005,6 +1073,13 @@ In `ReservationsService` (`services/api/booking/reservations.service.ts`):
   indirizzo (`deletePaymentEntry`), senza corpo né risposta. Vogliono `payments.void`.
 - `GET /api/payment/reservations/{id}/entries` (`paymentEntries`): risposta `LedgerEntry[]`
   (`entities/payment/ledger-entry.ts`), senza i movimenti annullati o sostituiti.
+- Tessera, in `PaymentService` (`services/api/payment/payment.service.ts`), sotto `/api/payment/prepaid-cards`:
+  `GET …/by-customer/{customerId}` (`prepaidCardOf`), `POST` (`createPrepaidCard`, corpo `{ customerId }`),
+  `POST …/{id}/top-ups` (`topUpPrepaidCard`, corpo `TopUpPrepaidCardRequest`), `POST …/{id}/send` (`sendPrepaidCard`) e
+  `DELETE …/{id}?confirm=` (`deletePrepaidCard`). Lettura, creazione e ricarica rispondono `PrepaidCard`
+  (`entities/payment/prepaid-card.ts`) con i soli campi che la pagina usa; la lettura dà 204, cioè `null`, senza
+  tessera. Lettura e ricarica vogliono `wallet.use`, le altre `wallet.manage`. I mock sono in
+  `services/mocks/payment/prepaid-cards.mock.ts`: ha la tessera solo Nora Pervinca.
 - I mock sono in `services/mocks/booking/reservation-detail.mock.ts`, costruiti dalle righe della tabella Prenotazioni
   con valori inventati. La PUT dei mock tiene in memoria la prenotazione salvata e risponde come il backend: 412 con un
   `If-Match` diverso, 409 per una prenotazione cancellata, 400 con i campi non validi, 422 per un contatto nuovo senza

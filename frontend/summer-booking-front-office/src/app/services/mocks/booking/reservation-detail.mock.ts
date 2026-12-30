@@ -83,11 +83,15 @@ import {
 } from '../../../entities/bookings/update-extra-request';
 import { SplitMode } from '../../../entities/enums/split-mode';
 import { daysOf } from '../../../components/management/bookings/reservation-detail/reservation-formats';
-import { splitPartsOf } from '../../../components/management/bookings/reservation-detail/reservation-split-popup/split-parts';
+import {
+  cardServicesAmountOf,
+  splitPartsOf,
+} from '../../../components/management/bookings/reservation-detail/reservation-split-popup/split-parts';
 import { CreatePaymentLinkRequest } from '../../../entities/payment/create-payment-link-request';
 import { LedgerEntry } from '../../../entities/payment/ledger-entry';
 import { UpdateEntryRequest } from '../../../entities/payment/update-entry-request';
 import { DEFAULT_PAGE_SIZE } from '../../../entities/pagination/page';
+import { cardServicesOf } from '../../../behaviours/bookings/reservation-draft';
 import { utcDayStart } from '../../../behaviours/dates/date-periods';
 import { timeAfter } from '../../../behaviours/dates/times';
 import { ifMatchOf } from '../../api/versions/version-headers';
@@ -197,7 +201,7 @@ function todayOf(): string {
   return dayOf(Date.parse(utcDayStart(new Date())));
 }
 
-function round(amount: number): number {
+export function round(amount: number): number {
   return Math.round(amount * 100) / 100;
 }
 
@@ -218,12 +222,20 @@ function isSpotStarted(row: ReservationRow, today: number): boolean {
   );
 }
 
-function rowOf(idReservation: string): ReservationRow | null {
+export function rowOf(idReservation: string): ReservationRow | null {
   return (
     RESERVATIONS.find(
       (row) => row.idBooking === idReservation && row.propertyId === DEMO_PROPERTY.id,
     ) ?? null
   );
+}
+
+/** A customer of the bookings of the property, by the id the bookings give it. */
+export function mockCustomerOf(idCustomer: string): ReservationDetailCustomer | null {
+  const row = RESERVATIONS.find(
+    (other, index) => idOf('6f', index) === idCustomer && other.propertyId === DEMO_PROPERTY.id,
+  );
+  return row ? reservationOf(row).customer : null;
 }
 
 /**
@@ -537,12 +549,12 @@ function reservationOf(row: ReservationRow): Reservation {
 }
 
 /** The payments of the bookings that "Dividi conto", "Pagato" or an extra changed. */
-const changedEntries = new Map<string, LedgerEntry[]>();
+export const changedEntries = new Map<string, LedgerEntry[]>();
 /** The payment recorded by "Pagato" of each booking; without one, its first payment. */
 const paidMarks = new Map<string, string | null>();
 
 /** The payments of `reservationOf`: the whole total when paid, half of it in cash as a deposit. */
-function entriesOf(row: ReservationRow): LedgerEntry[] {
+export function entriesOf(row: ReservationRow): LedgerEntry[] {
   const changed = changedEntries.get(row.idBooking ?? '');
   if (changed) {
     return changed;
@@ -685,9 +697,9 @@ function pdfOf(texts: readonly string[]): string {
 let newLines = 1000;
 
 /** The bookings saved by `saveReservationMock`, in place of the ones made up from the list. */
-const savedReservations = new Map<string, Reservation>();
+export const savedReservations = new Map<string, Reservation>();
 
-function currentReservationOf(row: ReservationRow): Reservation {
+export function currentReservationOf(row: ReservationRow): Reservation {
   return savedReservations.get(row.idBooking ?? '') ?? reservationOf(row);
 }
 
@@ -815,7 +827,7 @@ function timeSlotOf(idService: string, minutes: number): string | null {
  * A line for each service, in the order asked, at the price of the settings. The code of the error when
  * a variant or a duration is gone.
  */
-function serviceLinesOf(
+export function serviceLinesOf(
   services: readonly (QuoteServiceRequest | ReservationServiceInput)[],
   language: string,
 ): QuoteLine[] | ApiErrorCode {
@@ -843,8 +855,18 @@ function serviceLinesOf(
   return lines;
 }
 
+/** A service of the booking as the limits count it. */
+export function serviceInputOf({
+  serviceId,
+  quantity,
+  date,
+  timeSlotId,
+}: ReservationDetailService): ReservationServiceInput {
+  return { ...new ReservationServiceInput(), serviceId, quantity, date, timeSlotId };
+}
+
 /** The limits of the services that the booking goes past, each service by day. */
-function serviceLimitsOf(
+export function serviceLimitsOf(
   services: readonly ReservationServiceInput[],
   language: string,
 ): MockServiceLimit[] {
@@ -900,7 +922,7 @@ function serviceLimitsOf(
  * The services of the request in place of those of the booking: the amount sent, or the price of the
  * settings.
  */
-function savedServicesOf(
+export function savedServicesOf(
   current: Reservation,
   services: readonly ReservationServiceInput[],
   language: string,
@@ -1168,10 +1190,14 @@ function savedOf(
   const spotsAmount = lines
     .flatMap((line) => [line, ...line.additionals])
     .reduce((sum, { amount }) => sum + (amount ?? 0), 0);
-  const services = body.services
+  const formServices = body.services
     ? savedServicesOf(current, body.services, language)
-    : current.services;
-  const subtotal = round(services.reduce((sum, { amount }) => sum + (amount ?? 0), spotsAmount));
+    : current.services.filter(({ isPaidWithCard }) => !isPaidWithCard);
+  const cardServices = cardServicesOf(current);
+  const services = [...formServices, ...cardServices];
+  const subtotal = round(
+    formServices.reduce((sum, { amount }) => sum + (amount ?? 0), spotsAmount),
+  );
   const codeDiscount = body.discountCode
     ? (codeDiscountOf(body.discountCode, body.services ? subtotal : spotsAmount) ?? 0)
     : 0;
@@ -1184,7 +1210,8 @@ function savedOf(
     ? round(
         (body.priceOverride ??
           Math.max(0, subtotal - codeDiscount - manualDiscountAmount + surchargeAmount)) +
-          extrasTotalOf(current.extras),
+          amountOfAll(current.extras) +
+          amountOfAll(cardServices),
       )
     : null;
   return {
@@ -1348,7 +1375,10 @@ export const saveReservationMock = (
   if (!Array.isArray(serviceLines)) {
     return problem(request, 404, serviceLines);
   }
-  const violations = serviceLimitsOf(services, language);
+  const violations = serviceLimitsOf(
+    [...services, ...cardServicesOf(current).map(serviceInputOf)],
+    language,
+  );
   if (violations.length && !body.confirmCapacity) {
     return problem(request, 409, ApiErrorCode.BookingServiceCapacityExceeded, {
       args: { violations },
@@ -1459,7 +1489,7 @@ export const checkOutMock = (
 ): Observable<HttpEvent<unknown>> => checkMock(request, idReservation, true);
 
 /** The mode that paid the most. */
-function prevalentModeOf(entries: readonly LedgerEntry[]): PaymentMode | null {
+export function prevalentModeOf(entries: readonly LedgerEntry[]): PaymentMode | null {
   const paidWith = (mode: PaymentMode | null) =>
     entries.reduce((sum, entry) => sum + (entry.mode === mode ? (entry.amount ?? 0) : 0), 0);
   return entries
@@ -1740,8 +1770,8 @@ export const paymentEntryMock = (
   ).pipe(delay(400));
 };
 
-function extrasTotalOf(extras: readonly ReservationExtra[]): number {
-  return round(extras.reduce((sum, { amount }) => sum + (amount ?? 0), 0));
+function amountOfAll(items: readonly { amount: number | null }[]): number {
+  return round(items.reduce((sum, { amount }) => sum + (amount ?? 0), 0));
 }
 
 function extraErrorsOf(body: Partial<CreateExtraRequest>): MockFieldError[] {
@@ -1832,9 +1862,7 @@ export const extraMock = (
       : []),
   ];
   const paid = round(entries.reduce((sum, { amount }) => sum + (amount ?? 0), 0));
-  const total = round(
-    (amounts?.total ?? 0) + extrasTotalOf(extras) - extrasTotalOf(current.extras),
-  );
+  const total = round((amounts?.total ?? 0) + amountOfAll(extras) - amountOfAll(current.extras));
   const answer: Reservation = {
     ...current,
     extras,
@@ -1994,13 +2022,14 @@ export const splitReservationMock = (
   if (
     (shares && shares.length !== parts.length) ||
     sumOf('total') !== round(total) ||
-    sumOf('paid') !== round(paid)
+    sumOf('paid') !== round(paid) ||
+    (parts[0].total ?? 0) < cardServicesAmountOf(current)
   ) {
     return problem(request, 422, ApiErrorCode.BookingSplitSharesInvalid, { args: { total, paid } });
   }
   const extras = splitExtrasOf(
     current.extras,
-    parts.map((part) => part.total ?? 0),
+    parts.map((part, index) => (part.total ?? 0) - (index ? 0 : cardServicesAmountOf(current))),
   );
   const entries = entriesOf(row);
   const [entry] = entries;
@@ -2072,7 +2101,9 @@ export const splitReservationMock = (
         manualDiscountAmount: 0,
         surcharge: null,
         surchargeAmount: 0,
-        priceOverride: round(partTotal - extrasTotalOf(extras[index])),
+        priceOverride: round(
+          partTotal - amountOfAll(extras[index]) - (index ? 0 : cardServicesAmountOf(current)),
+        ),
         total: partTotal,
         paid: partPaid,
         deposit: Math.min(current.amounts.deposit ?? 0, partPaid),
@@ -2216,9 +2247,9 @@ function repricedOf(current: Reservation): Reservation | ReservationDetailLine {
   const priceOf = (all: readonly ReservationDetailLine[]) =>
     all.reduce((sum, { amount }) => sum + (amount ?? 0), 0);
   const change = priceOf(lines) - priceOf(current.lines);
-  const extrasTotal = extrasTotalOf(current.extras);
-  const price = (amounts.total ?? 0) - extrasTotal + change;
-  const total = round((amounts.priceOverride ?? Math.max(0, price)) + extrasTotal);
+  const asideTotal = amountOfAll([...current.extras, ...cardServicesOf(current)]);
+  const price = (amounts.total ?? 0) - asideTotal + change;
+  const total = round((amounts.priceOverride ?? Math.max(0, price)) + asideTotal);
   return {
     ...current,
     lines,

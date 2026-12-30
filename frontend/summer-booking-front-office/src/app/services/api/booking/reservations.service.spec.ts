@@ -336,6 +336,53 @@ describe('ReservationsService', () => {
     ]);
   });
 
+  it('should add the services paid with the card, with their day and time as the backend takes them, and take one away', () => {
+    const { reservations, controller } = setup();
+    const answers: Reservation[] = [];
+    const service = {
+      serviceId: 's1',
+      quantity: 1,
+      variant: null,
+      date: '2027-07-15T00:00:00.000Z',
+      timeSlotId: 't1',
+      startTime: '10:00',
+    };
+    reservations
+      .payServicesWithCard('r1', { services: [service], confirmCapacity: true })
+      .subscribe((answer) => answers.push(answer));
+    reservations.deleteCardService('r1', 'e1').subscribe((answer) => answers.push(answer));
+
+    const url = `${environment.apiBaseUrl}/booking/reservations/r1/card-services`;
+    const added = controller.expectOne({ method: HttpMethod.Post, url });
+    const removed = controller.expectOne({ method: HttpMethod.Delete, url: `${url}/e1` });
+    expect([added, removed].map(({ request }) => request.body)).toEqual([
+      {
+        services: [{ ...service, date: '2027-07-15', startTime: '10:00:00' }],
+        confirmCapacity: true,
+      },
+      null,
+    ]);
+    const booked = { id: 'e1', date: '2027-07-15', slotStart: '10:00:00', slotEnd: '11:00:00' };
+    added.flush({
+      ...new Reservation(),
+      id: 'r1',
+      services: [
+        { ...booked, isPaidWithCard: true },
+        { ...booked, id: 'e2' },
+      ],
+    });
+    removed.flush({ ...new Reservation(), id: 'r1', services: [] });
+    controller.verify();
+
+    expect(answers.map(({ services }) => services)).toEqual([
+      [
+        expect.objectContaining({ id: 'e1', slotStart: '10:00', isPaidWithCard: true }),
+        expect.objectContaining({ id: 'e2', slotStart: '10:00', isPaidWithCard: false }),
+      ],
+      [],
+    ]);
+  });
+
   it('should check a booking in and out with its own APIs, without a body, giving back the booking with its days at UTC midnight', () => {
     const { reservations, controller } = setup();
     const answers: Reservation[] = [];

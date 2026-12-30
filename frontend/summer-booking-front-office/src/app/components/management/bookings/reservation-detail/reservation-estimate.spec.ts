@@ -378,4 +378,39 @@ describe('reservation estimate', () => {
       amounts: { total: null, balanceDue: null },
     });
   });
+
+  it('should leave the services paid with the card out of the price, and add them to the total as the extras', () => {
+    const paid = { ...new ReservationDetailService(), id: 'e9', amount: 3, isPaidWithCard: true };
+    const [read] = BOOKING.services;
+    const booking = { ...BOOKING, services: [read, paid] };
+    const estimateOf = (
+      change: Partial<SaveReservationRequest>,
+      services: ReservationDetailService[],
+      answers: Quote[] | null,
+    ) =>
+      estimatedReservationOf(
+        booking,
+        priceChangeOf(booking, BEFORE, { ...BEFORE, ...change }, booking.lines, services),
+        answers,
+        PACKAGES,
+      );
+
+    expect(estimateOf({ priceOverride: 200 }, [read], null).amounts?.total).toBe(208);
+    // 130 + 10 + 10 out of the price list + 125 + 15 - 20, then 5 of extras and 3 paid with the card.
+    const spotQuotes = [
+      quoteOf(
+        [
+          { kind: QuoteLineKind.Package, spotId: 's1', amount: 130 },
+          { kind: QuoteLineKind.Additional, refId: 'a1', spotId: 's1', amount: 10 },
+        ],
+        20,
+      ),
+      quoteOf([{ kind: QuoteLineKind.Package, spotId: 's2', amount: 125 }]),
+    ];
+    expect(
+      estimateOf({ spots: changed({ priceListId: 'p2' }).spots }, [read], spotQuotes).amounts
+        ?.total,
+    ).toBe(278);
+    expect(estimateOf({ services: [] }, [], null).services).toEqual([paid]);
+  });
 });

@@ -1,0 +1,139 @@
+@use '@angular/material' as mat;
+@use '../../../../shared/ui/dialogs/popup' as popup;
+@use '../reservation-box' as box;
+
+@include popup.popup(reservation__prepaid__card__popup, app-reservation-prepaid-card-popup);
+
+.reservation__prepaid__card__popup {
+  --button-border-color: var(--color__main__theme__one);
+
+  position: relative;
+  // On a lower screen the popup scrolls.
+  max-height: calc(100vh - 2rem);
+  align-items: stretch;
+  gap: 1.5rem;
+  overflow-y: auto;
+  padding-top: 1.25rem;
+  color: var(--color__main__theme__one);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  text-align: start;
+}
+
+.reservation__prepaid__card__popup > * {
+  flex: none;
+}
+
+.reservation__prepaid__card__popup__title {
+  margin-inline: 1.5rem;
+  font-size: 1rem;
+  line-height: 1.5rem;
+  text-align: center;
+}
+
+// On the line of the title, across from the X.
+.reservation__prepaid__card__popup__back {
+  --icon-button-background: none;
+  --icon-button-size: 1.5rem;
+  --icon-button-icon-size: 0.875rem;
+
+  position: absolute;
+  top: 1.25rem;
+  inset-inline-start: 1.5rem;
+}
+
+[dir='rtl'] .reservation__prepaid__card__popup__back {
+  transform: scaleX(-1);
+}
+
+.reservation__prepaid__card__popup__none,
+.reservation__prepaid__card__popup__error {
+  margin: 0;
+  text-align: center;
+}
+
+.reservation__prepaid__card__popup__error {
+  color: var(--color__layout__error);
+}
+
+.reservation__prepaid__card__popup__single {
+  align-self: center;
+}
+
+.reservation__prepaid__card__popup__data {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.reservation__prepaid__card__popup__number {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 1.5rem;
+}
+
+// The bars are black on white, one pixel each module, for the readers.
+.reservation__prepaid__card__popup__code {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  user-select: all;
+
+  svg {
+    max-width: 100%;
+    height: 3.5rem;
+    fill: var(--color__black);
+    shape-rendering: crispedges;
+  }
+}
+
+.reservation__prepaid__card__popup__sends {
+  @include box.text-buttons;
+
+  --button-icon-size: 1rem;
+
+  display: flex;
+  gap: 0.5rem;
+
+  &[data-stacked] {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+.reservation__prepaid__card__popup__buttons {
+  --button-height: 1.875rem;
+  --button-padding: 1rem;
+
+  display: grid;
+  grid-template-columns: repeat(3, minmax(max-content, 1fr));
+  gap: 0.5rem 1.5rem;
+
+  &[data-stacked] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.reservation__prepaid__card__popup__delete button {
+  @include mat.button-overrides(
+    (
+      filled-container-color: var(--color__layout__error),
+    )
+  );
+}
+
+// On phones each label goes over its value.
+@media (width < 40rem) {
+  .reservation__prepaid__card__popup__data {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0.25rem;
+
+    > :nth-child(2) {
+      margin-bottom: 0.75rem;
+    }
+  }
+}

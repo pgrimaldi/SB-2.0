@@ -1,3 +1,4 @@
+import { cardServicesOf } from '../../../../behaviours/bookings/reservation-draft';
 import { Quote } from '../../../../entities/bookings/quote';
 import { QuoteLine } from '../../../../entities/bookings/quote-line';
 import { QuoteRequest } from '../../../../entities/bookings/quote-request';
@@ -229,8 +230,8 @@ export function estimatedReservationOf(
   const total =
     after.priceOverride ?? (isKnown ? computedTotalOf(reservation, priceChange, quotes) : null);
   const isStillToFill = reservation.id === null && total === null && !requests.length;
-  const extras = sumOf(reservation.extras);
-  const fullTotal = total === null ? null : cents(total + extras) / 100;
+  const aside = sumOf([...reservation.extras, ...cardServicesOf(reservation)]);
+  const fullTotal = total === null ? null : cents(total + aside) / 100;
   return {
     ...reservation,
     from: after.from === before.from ? reservation.from : after.from,
@@ -367,7 +368,10 @@ function serviceLinesOf({ lines }: Quote, ofKind: QuoteLineKind): QuoteLine[] {
   return lines.filter(({ kind }) => kind === ofKind);
 }
 
-/** Those of the form, then the automatic prices that the backend makes from them. */
+/**
+ * Those of the form, then the automatic prices that the backend makes from them and those paid with the
+ * prepaid card.
+ */
 function estimatedServicesOf(
   { services: read }: Reservation,
   { after, services, areServicesChanged }: PriceChange,
@@ -397,6 +401,7 @@ function estimatedServicesOf(
       : read
           .filter(({ kind }) => kind === ReservationServiceKind.AutomaticPrice)
           .map((service) => ({ ...service, amount: null }))),
+    ...cardServicesOf({ services: read }),
   ];
 }
 
@@ -474,7 +479,7 @@ function computedTotalOf(
       quotes.reduce((sum, quote) => sum + (quote.subtotal ?? 0), 0) +
       (areServicesChanged
         ? keptServicesDeltaOf(after.services ?? [], quotes[0])
-        : sumOf(services)) +
+        : sumOf(services.filter(({ isPaidWithCard }) => !isPaidWithCard))) +
       sumOf(unlisted);
     codeDiscount = quotes[0].discountAmount ?? 0;
   }

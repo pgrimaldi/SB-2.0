@@ -1,0 +1,38 @@
+:host {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem 1.5rem;
+}
+
+.reservation__prepaid__card__credit__fields {
+  display: grid;
+  grid-template-columns: auto minmax(0, 11rem);
+  align-items: center;
+  gap: 1rem 1.5rem;
+}
+
+.reservation__prepaid__card__credit__mandatory {
+  color: var(--color__layout__error);
+}
+
+.reservation__prepaid__card__credit__amount {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0.375rem;
+}
+
+// Under the fields, before the button.
+.reservation__prepaid__card__credit__error {
+  flex: 1 0 100%;
+  margin: 0;
+  color: var(--color__layout__error);
+}
+
+.reservation__prepaid__card__credit__add {
+  --button-padding: 1.5rem;
+
+  margin-inline-start: auto;
+}

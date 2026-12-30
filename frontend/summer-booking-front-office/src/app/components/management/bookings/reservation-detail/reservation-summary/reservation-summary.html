@@ -95,7 +95,9 @@
             />
           }
           <div class="reservation__summary__item">
-            <span class="reservation__summary__name" dir="auto">{{ row.label }}</span>
+            <span class="reservation__summary__name"
+              ><bdi>{{ row.label }}</bdi></span
+            >
             @if (row.time; as time) {
               <span>{{ time }}</span>
             }
@@ -119,8 +121,24 @@
             } @else {
               <span>{{ row.date }}</span>
             }
+            @if (row.paidWithCard) {
+              <span class="reservation__summary__soft">
+                {{ 'management.bookings.reservation_detail.summary.paid_with_card' | translate }}
+              </span>
+            }
           </div>
           <span class="reservation__summary__pill">{{ row.amount }}</span>
+          @if (row.paidWithCard; as service) {
+            <app-icon-button
+              class="reservation__summary__delete"
+              [pathIcon]="deleteIcon"
+              [disabled]="!canPayWithCard()"
+              [label]="
+                'management.bookings.reservation_detail.delete_card_service_popup.title' | translate
+              "
+              (click)="serviceToDelete.set(service)"
+            />
+          }
         </div>
       }
     </section>
@@ -222,3 +240,4 @@
     </div>
   </section>
 </div>
+<app-reservation-card-service-delete-popup [(service)]="serviceToDelete" />

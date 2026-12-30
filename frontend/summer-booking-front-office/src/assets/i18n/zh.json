@@ -167,6 +167,7 @@
       "service_capacity_exceeded": "部分服务或物品超出可用数量。",
       "service_not_found": "预订中的某项服务已不存在。请移除后重试。",
       "service_spot_not_in_reservation": "某项服务关联的位置已不在预订中。",
+      "card_service_not_found": "该服务已不存在：可能已被移除。",
       "area_full": "区域 {{label}} 的位置不足。",
       "discount_exhausted": "该折扣码已无可用次数。",
       "export_too_large": "一次最多只能导出或打印 {max, number, integer} 条预订：请缩小时间范围、搜索或筛选条件后重试。",
@@ -190,6 +191,13 @@
       "payment_link_over_balance": "金额超过待付金额：{balance, number, currency}。",
       "payment_link_expiry_invalid": "截止日期无效：链接最长有效 {{maxDays}} 天。",
       "payment_link_without_email": "该预订没有可发送链接的邮箱。",
+      "prepaid_card_not_found": "会员卡已不存在：可能已被删除。",
+      "prepaid_card_exists": "该客户已有会员卡。",
+      "prepaid_card_customer_not_found": "该客户已不存在。",
+      "prepaid_card_customer_without_contacts": "创建会员卡前，客户必须有邮箱或电话。",
+      "prepaid_card_has_credit": "会员卡仍有余额：删除后余额将丢失。",
+      "prepaid_card_without_email": "该客户没有可接收会员卡的邮箱。",
+      "prepaid_card_insufficient_credit": "会员卡余额不足：剩余 {balance, number, currency}。",
       "entry_not_found": "该付款已不存在。",
       "entry_not_voidable": "该付款无法修改或删除。",
       "entry_already_voided": "该付款已被修改或删除。",
@@ -871,6 +879,7 @@
           "paid": "已付",
           "total_mismatch": "总计之和必须为 {{expected}}：目前为 {{sum}}。",
           "paid_mismatch": "已付之和必须为 {{expected}}：目前为 {{sum}}。",
+          "card_services": "用会员卡支付的服务留在第一个预订中：其总额和已付金额必须至少为 {{amount}}。",
           "cancel": "取消",
           "confirm": "分摊",
           "done_title": "账单已分摊",
@@ -1106,6 +1115,24 @@
             "other": "超出限制。"
           }
         },
+        "card_payment_popup": {
+          "title": "用预付卡支付",
+          "question": "{count, plural, one {确定要用关联会员卡的余额支付这项服务吗？} other {确定要用关联会员卡的余额支付这些服务吗？}}",
+          "total": "合计",
+          "balance": "会员卡余额",
+          "no_card": "该客户还没有会员卡。",
+          "close": "好的",
+          "low_credit": "余额不足：会员卡上有 {{amount}}。",
+          "unsaved_day": "{{day}} 还不在预订的日期内：请先点击“保存”。",
+          "cancel": "否",
+          "confirm": "是"
+        },
+        "delete_card_service_popup": {
+          "title": "移除服务",
+          "text": "将从预订中移除“{{name}}”，{{amount}} 会退回到客户的会员卡。",
+          "cancel": "取消",
+          "confirm": "确认"
+        },
         "note": "备注",
         "summary": {
           "title": "摘要",
@@ -1118,6 +1145,7 @@
           "bar_services": "酒吧服务",
           "services": "服务",
           "hourly_services": "按时服务",
+          "paid_with_card": "已用预付卡支付",
           "applied_price": "适用价格",
           "paid": "已付",
           "payment_mode": "付款方式",
@@ -1255,7 +1283,43 @@
             "confirm": "删除"
           }
         },
-        "card": "会员卡 →",
+        "prepaid_card": {
+          "open": "会员卡 →",
+          "title": "会员卡",
+          "back": "返回会员卡",
+          "none": "该客户还没有会员卡。",
+          "create": "创建会员卡",
+          "balance": "余额：",
+          "number": "卡号：",
+          "send_email": "发送邮件",
+          "send_whatsapp": "发送 WhatsApp",
+          "whatsapp_message": "您好，\n\n这是您在 **{{name}}** 的预付卡。\n\n卡号：**{{number}}**\n余额：**{{amount}}**\n\n使用时请向浴场出示卡号。",
+          "delete": "删除会员卡",
+          "movements": "交易记录",
+          "no_movements": "暂无交易记录",
+          "add_credit": "充值",
+          "amount": "金额：",
+          "payment_mode": "付款方式：",
+          "delete_popup": {
+            "title": "要删除会员卡吗？",
+            "text": "余额 {{amount}} 将会丢失。",
+            "cancel": "否",
+            "confirm": "是"
+          },
+          "done": {
+            "text": "操作已完成",
+            "close": "好的"
+          },
+          "sources": {
+            "top_up": "充值",
+            "service_consumption": "扣款",
+            "resale_credit_earned": "共享返还",
+            "reservation_settlement": "在线预订",
+            "reversal": "冲正",
+            "adjustment": "调整",
+            "expiry": "余额过期"
+          }
+        },
         "leave": "不保存退出",
         "back_to_map": "返回地图",
         "save": "保存",

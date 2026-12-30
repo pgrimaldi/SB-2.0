@@ -167,6 +167,7 @@
       "service_capacity_exceeded": "Einige Leistungen oder Artikel übersteigen die Verfügbarkeit.",
       "service_not_found": "Eine Leistung der Buchung gibt es nicht mehr. Entferne sie und versuche es erneut.",
       "service_spot_not_in_reservation": "Eine Leistung gehört zu einem Platz, der nicht mehr in der Buchung ist.",
+      "card_service_not_found": "Die Leistung gibt es nicht mehr: Vielleicht wurde sie schon entfernt.",
       "area_full": "Der Bereich {{label}} hat nicht genug Plätze.",
       "discount_exhausted": "Der Rabattcode hat keine Nutzungen mehr.",
       "export_too_large": "Höchstens {max, number, integer} Buchungen können auf einmal exportiert oder gedruckt werden: Schränke den Zeitraum, die Suche oder die Filter ein und versuche es erneut.",
@@ -190,6 +191,13 @@
       "payment_link_over_balance": "Der Betrag übersteigt den noch zu zahlenden Betrag: {balance, number, currency}.",
       "payment_link_expiry_invalid": "Die Frist ist ungültig: Der Link kann höchstens {{maxDays}} Tage gelten.",
       "payment_link_without_email": "Die Buchung hat keine E-Mail, an die der Link gesendet werden kann.",
+      "prepaid_card_not_found": "Die Karte gibt es nicht mehr: Vielleicht wurde sie schon gelöscht.",
+      "prepaid_card_exists": "Der Kunde hat schon eine Karte.",
+      "prepaid_card_customer_not_found": "Den Kunden gibt es nicht mehr.",
+      "prepaid_card_customer_without_contacts": "Für die Karte braucht der Kunde eine E-Mail oder eine Telefonnummer.",
+      "prepaid_card_has_credit": "Die Karte hat noch Guthaben: Beim Löschen geht es verloren.",
+      "prepaid_card_without_email": "Der Kunde hat keine E-Mail, an die die Karte gesendet werden kann.",
+      "prepaid_card_insufficient_credit": "Das Guthaben der Karte reicht nicht: Es sind noch {balance, number, currency}.",
       "entry_not_found": "Die Zahlung ist nicht mehr vorhanden.",
       "entry_not_voidable": "Diese Zahlung kann weder geändert noch gelöscht werden.",
       "entry_already_voided": "Die Zahlung wurde bereits geändert oder gelöscht.",
@@ -871,6 +879,7 @@
           "paid": "Schon bezahlt",
           "total_mismatch": "Die Summe muss {{expected}} ergeben: Jetzt sind es {{sum}}.",
           "paid_mismatch": "Schon bezahlt muss {{expected}} ergeben: Jetzt sind es {{sum}}.",
+          "card_services": "Die mit der Karte bezahlten Leistungen bleiben in der ersten Buchung: Ihr Gesamtbetrag und das schon Bezahlte müssen mindestens {{amount}} betragen.",
           "cancel": "Abbrechen",
           "confirm": "Teilen",
           "done_title": "Rechnung geteilt",
@@ -1106,6 +1115,24 @@
             "other": "überschreitet eine Grenze."
           }
         },
+        "card_payment_popup": {
+          "title": "Mit Prepaid-Karte zahlen",
+          "question": "{count, plural, one {Möchtest du diese Leistung wirklich mit dem Guthaben der verknüpften Karte zahlen?} other {Möchtest du diese Leistungen wirklich mit dem Guthaben der verknüpften Karte zahlen?}}",
+          "total": "Gesamt",
+          "balance": "Guthaben auf der Karte",
+          "no_card": "Der Kunde hat noch keine Karte.",
+          "close": "Ok",
+          "low_credit": "Guthaben reicht nicht: Auf der Karte sind {{amount}}.",
+          "unsaved_day": "Der {{day}} gehört noch nicht zu den Tagen der Buchung: Drücke zuerst Speichern.",
+          "cancel": "Nein",
+          "confirm": "Ja"
+        },
+        "delete_card_service_popup": {
+          "title": "Leistung entfernen",
+          "text": "“{{name}}” wird aus der Buchung entfernt und der Betrag von {{amount}} geht zurück auf die Karte des Kunden.",
+          "cancel": "Abbrechen",
+          "confirm": "Bestätigen"
+        },
         "note": "Notizen",
         "summary": {
           "title": "Übersicht",
@@ -1118,6 +1145,7 @@
           "bar_services": "Barleistungen",
           "services": "Leistungen",
           "hourly_services": "Stundenleistungen",
+          "paid_with_card": "Mit Prepaid-Karte bezahlt",
           "applied_price": "Angewandter Preis",
           "paid": "Bezahlt",
           "payment_mode": "Zahlungsart",
@@ -1255,7 +1283,43 @@
             "confirm": "Löschen"
           }
         },
-        "card": "Karte →",
+        "prepaid_card": {
+          "open": "Karte →",
+          "title": "Karte",
+          "back": "Zurück zur Karte",
+          "none": "Der Kunde hat noch keine Karte.",
+          "create": "Karte erstellen",
+          "balance": "Guthaben:",
+          "number": "Kartennummer:",
+          "send_email": "E-Mail senden",
+          "send_whatsapp": "WhatsApp senden",
+          "whatsapp_message": "Hallo,\n\nhier ist deine Prepaid-Karte von **{{name}}**.\n\nKartennummer: **{{number}}**\nGuthaben: **{{amount}}**\n\nZeig die Nummer im Strandbad, um sie zu benutzen.",
+          "delete": "Karte löschen",
+          "movements": "Bewegungen",
+          "no_movements": "Keine Bewegungen",
+          "add_credit": "Guthaben aufladen",
+          "amount": "Betrag:",
+          "payment_mode": "Zahlungsart:",
+          "delete_popup": {
+            "title": "Möchtest du die Karte löschen?",
+            "text": "Das Guthaben von {{amount}} geht verloren.",
+            "cancel": "Nein",
+            "confirm": "Ja"
+          },
+          "done": {
+            "text": "Vorgang abgeschlossen",
+            "close": "Ok"
+          },
+          "sources": {
+            "top_up": "Aufladung",
+            "service_consumption": "Abbuchung",
+            "resale_credit_earned": "Sharing-Guthaben",
+            "reservation_settlement": "Online-Buchung",
+            "reversal": "Storno",
+            "adjustment": "Korrektur",
+            "expiry": "Verfallenes Guthaben"
+          }
+        },
         "leave": "Verlassen",
         "back_to_map": "Zurück zur Karte",
         "save": "Speichern",

@@ -36,6 +36,7 @@ prenotazione con `GET /api/booking/reservations/{id}` e la salva con `PUT /api/b
 | 26 | POST | `/api/booking/reservations/{id}/split` | Le prenotazioni divise fanno insieme il totale di prima anche quando gli extra superano la quota della prima postazione: oggi fanno di più |
 | 27 | PUT | `/api/payment/entries/{id}` | La modifica di un pagamento chiede la conferma quando supera quanto resta da pagare, come la registrazione: campo nuovo `confirmOverBalance` |
 | 28 | GET, POST | `/api/booking/reservations/{id}/attachments` | Il link `url` di un allegato fa scaricare il file con il suo nome, invece di aprirlo nel browser |
+| 29 | POST, DELETE | `/api/booking/reservations/{id}/card-services` e `/api/booking/reservations/{id}/card-services/{lineId}` | Nuove: aggiungono alla prenotazione uno o più servizi pagati subito con la tessera del cliente, e ne tolgono uno ridando il credito. Campo nuovo `services[].isPaidWithCard` |
 
 ## Scelte che l'agente chiede allo sviluppatore
 
@@ -95,6 +96,9 @@ prenotazione con `GET /api/booking/reservations/{id}` e la salva con `PUT /api/b
 - Sezione 26: come dividere gli extra che non stanno nella quota della prima postazione (per esempio la parte che non ci
   sta passa alle altre prenotazioni, con la stessa descrizione, IVA e giorno), e a quale prenotazione resta il movimento
   di un extra già pagato (`payment_entry_id`), da cui dipende `extras[].isPaid`.
+- Sezione 29: come salvare insieme prenotazione (Booking) e tessera (Payment), che devono riuscire o non riuscire tutte
+  e due; dove tenere la somma dei servizi pagati con tessera, che nel totale si aggiunge dopo gli sconti come gli extra;
+  se le due operazioni vanno nel registro attività con voci nuove o con quelle della tessera che ci sono già.
 - I nomi delle classi nuove li sceglie lo sviluppatore. Nomi e tipi dei campi della risposta sono fissi.
 
 L'agente chiede allo sviluppatore anche ogni altra cosa interna al backend che questo documento non fissa.
@@ -247,14 +251,32 @@ L'agente chiede allo sviluppatore anche ogni altra cosa interna al backend che q
   extra superano la quota, il totale della prenotazione di partenza è la somma dei suoi extra e non la quota, e le
   prenotazioni divise insieme superano il totale di prima. È stato provato eseguendo `FixTotal` su una copia del codice,
   non con l'API.
-- **Pagamento oltre il residuo**: `POST /api/booking/reservations/{id}/payments` dà 409 `booking.payment_exceeds_balance`
-  quando l'importo supera `BalanceDue` e `confirmOverBalance` è `false` (`RecordPaymentAsync`,
-  `Module.Booking/Application/Services/ReservationService.cs:341-342`). `PUT /api/payment/entries/{id}` invece non
-  guarda il residuo: accetta qualunque importo fino a 1.000.000 € (`UpdateAsync`,
-  `Module.Payment/Application/Services/ReservationPayments.cs:140`), e `UpdateEntryRequest` non ha un campo per la
-  conferma (`Module.Payment/Application/Dtos/LedgerDtos.cs:27`). Payment legge già il residuo di una prenotazione con
-  `IReservationSummaries` per i link di pagamento (`PaymentLinkService.cs:80`). È stato controllato nel codice, non con
-  una prova.
+- **Pagamento oltre il residuo**: `POST /api/booking/reservations/{id}/payments` dà 409
+  `booking.payment_exceeds_balance` quando l'importo supera `BalanceDue` e `confirmOverBalance` è `false`
+  (`RecordPaymentAsync`, `Module.Booking/Application/Services/ReservationService.cs:341-342`).
+  `PUT /api/payment/entries/{id}` invece non guarda il residuo: accetta qualunque importo fino a 1.000.000 €
+  (`UpdateAsync`, `Module.Payment/Application/Services/ReservationPayments.cs:140`), e `UpdateEntryRequest` non ha un
+  campo per la conferma (`Module.Payment/Application/Dtos/LedgerDtos.cs:27`). Payment legge già il residuo di una
+  prenotazione con `IReservationSummaries` per i link di pagamento (`PaymentLinkService.cs:80`). È stato controllato nel
+  codice, non con una prova.
+- **Servizi pagati con la tessera**: `POST /api/payment/prepaid-cards/{id}/charges`
+  (`Module.Payment/Endpoints/Endpoints.cs:178`, `PrepaidCardService.ChargeAsync`,
+  `Module.Payment/Application/Services/PrepaidCardService.cs:147-174`) scala il credito ma non tocca la prenotazione: il
+  servizio non compare, e per un servizio orario la sua ora resta libera per gli altri. I pezzi che servono però ci sono
+  già:
+  - la colonna `booking.service_lines.is_paid_with_wallet`, "la riga è stata pagata col borsellino/tessera prepagata"
+    (`Module.Booking/Infrastructure/Configurations/BookingServiceLineConfiguration.cs:112-116`). Nessuno la scrive: nel
+    database locale è `false` in tutte le righe;
+  - il pagamento di una prenotazione con la tessera, che oggi si fa solo dal sito: `OnlinePrepaidCards.PayAsync`
+    (`Module.Payment/Application/Services/OnlinePrepaidCards.cs:38-71`) in una transazione scala il credito, registra
+    l'incasso con metodo `prepaid_card` e origine `wallet`, li collega e aggiorna gli importi della prenotazione;
+  - il ritorno del credito: per un addebito `ReverseChargeAsync` (`PrepaidCardService.cs:177-199`), per una prenotazione
+    annullata `RefundAllAsync`, che registra anche l'uscita
+    (`Module.Payment/Application/Services/ReservationPayments.cs:244-258`).
+
+  Un cliente ha al massimo una tessera attiva in uno stabilimento (indice unico `uq_payment_wallet_accounts_scope`,
+  `Module.Payment/Infrastructure/Configurations/WalletAccountConfiguration.cs:96-99`), quindi una prenotazione ne ha al
+  massimo una: non serve scegliere quale.
 
 ## 6. Gli articoli aggiuntivi delle righe importate
 
@@ -1673,6 +1695,149 @@ Content-Type: application/pdf
 Content-Disposition: attachment; filename="Modulo firmato.pdf"; filename*=UTF-8''Modulo%20firmato.pdf
 ```
 
+## 29. POST `/api/booking/reservations/{id}/card-services` e DELETE `…/card-services/{lineId}`
+
+### Cosa ci serve
+
+"Paga con tessera", su ogni servizio di "Aggiungi": il servizio entra nella prenotazione già pagato con la tessera del
+suo cliente. Succede subito, senza Salva, e tutto insieme: se una parte non riesce non cambia niente, né la prenotazione
+né la tessera.
+
+`POST` fa tre cose:
+
+- **Aggiunge i servizi** alla prenotazione, una riga per ogni voce di `services`, con `is_paid_with_wallet` `true` e gli
+  stessi consumi degli altri servizi: l'ora di un servizio orario risulta occupata. Le righe che ci sono già non
+  cambiano.
+- **Scala il credito** della tessera attiva del cliente della prenotazione, con un movimento solo: `source`
+  `reservation_settlement`, collegato alla prenotazione, con una voce in `items` per ogni servizio (nome, quantità,
+  prezzo di uno).
+- **Registra l'incasso** nella prenotazione, come `OnlinePrepaidCards.PayAsync`: `type` `payment`, `mode`
+  `prepaid_card`, `source` `wallet`, con i nomi dei servizi in `note`.
+
+`DELETE` fa il contrario per un servizio solo: toglie la riga e i suoi consumi, rimette il suo importo sulla tessera
+(`source` `reversal`, con la stessa voce in `items`) e registra l'uscita, come fa `RefundAllAsync` per l'annullo.
+
+### Regole
+
+- **Prezzo**: quello di listino del giorno, con la variante o la durata, lo stesso di `POST /api/catalog/quotes`. Sui
+  servizi pagati con tessera non si calcolano codice sconto, sconto manuale, incremento e prezzi automatici: si scala
+  esattamente quello che il gestore ha visto e confermato.
+- **Importi**: `amounts.total` e `amounts.paid` crescono dello stesso importo, quindi `amounts.balanceDue` non cambia.
+  La somma dei servizi pagati con tessera si aggiunge a `amounts.total` come `extrasTotal`, anche con un prezzo
+  applicato, e non entra in `amounts.subtotal`. Il loro importo si legge in `services[].amount`.
+- **Con `DELETE`** `total` e `paid` calano insieme, e la spunta "Pagato" resta com'era: `ApplyPayments` la toglie quando
+  l'incassato cala (`Module.Booking/Domain/Entities/Reservation.cs:312-316`), ma qui non resta niente da pagare in più.
+- **Limiti**: gli stessi della `PUT`, con 409 `booking.service_capacity_exceeded` e `confirmCapacity`. Nella `PUT` e in
+  questa `POST` contano insieme tutti i servizi della prenotazione, pagati con tessera e no: oggi quelli salvati si
+  lasciano fuori, perché la `PUT` li rimanda tutti (`ListServiceUsageAsync`,
+  `Module.Booking/Infrastructure/Repositories/ReservationRepository.cs:332-342`).
+- **Gli altri salvataggi non li toccano**: la `PUT` non li riceve in `services` e li lascia com'erano, anche con
+  `services` `[]` o se cambiano le date. Lo stesso vale per "Sposta", scambio, assenze e per la rotta della sezione 18,
+  che li conta nel totale.
+- **"Dividi conto"**: restano alla prenotazione di partenza insieme al loro incasso, che non passa alle altre. Con
+  `proportional` si dividono `total` e `paid` senza di loro, e poi il loro importo si aggiunge alla prenotazione di
+  partenza. Con `manual` le quote sommano a `total` e `paid` interi, come oggi; se la quota della prenotazione di
+  partenza è più bassa dei suoi servizi pagati con tessera la risposta è 422 `booking.split_shares_invalid`.
+- **Annullo con rimborso**: il credito torna tutto, come oggi con `RefundAllAsync`. Quei servizi non sono più pagati con
+  tessera (`isPaidWithCard` `false`): se la prenotazione si ripristina, contano nel conto come gli altri.
+- **Tessera**: il movimento `reservation_settlement` resta non annullabile dalla tessera (`reversible` `false`), come
+  oggi: il credito torna solo da qui, così prenotazione e tessera dicono sempre la stessa cosa. Se intanto la tessera è
+  stata eliminata e il cliente ne ha una nuova, il credito torna su quella.
+
+Permessi, tutti e tre: `bookings.write`, `bookings.amounts` e `wallet.use`.
+
+### Richiesta
+
+`POST`:
+
+| Campo | Tipo | Obbligatorio | Significato |
+|---|---|---|---|
+| `services` | lista, da 1 a 100 | sì | I servizi da aggiungere e pagare |
+| `services[].serviceId` | guid | sì | Il servizio delle Impostazioni |
+| `services[].quantity` | intero, da 1 a 500 | sì | Quanti |
+| `services[].variant` | string, `null` | no | La variante di un servizio bar, come nella `PUT` |
+| `services[].date` | `YYYY-MM-DD` | sì | Il giorno, fra `from` e `to` della prenotazione |
+| `services[].timeSlotId` | guid, `null` | per un servizio orario | La durata |
+| `services[].startTime` | `HH:mm:ss`, `null` | per un servizio orario | L'ora di inizio |
+| `confirmCapacity` | boolean, `false` se manca | no | Il gestore conferma di superare i limiti, come nella `PUT` |
+
+`DELETE` non ha corpo. `lineId` è `services[].id` della prenotazione.
+
+### Risposta
+
+200 con il `ReservationDto` aggiornato, per tutte e due, come le rotte degli extra. In `services[]` c'è un campo in più,
+in tutte le risposte che danno un `ReservationDto`:
+
+| Campo | Tipo | Significato |
+|---|---|---|
+| `isPaidWithCard` | boolean | Il servizio è stato pagato con la tessera e il suo credito non è tornato |
+
+### Esempio
+
+Una prenotazione da 385 € ha un acconto da 192,50 €; la tessera del cliente ha 5 € di credito e un caffè costa 1,50 €.
+La `POST` è:
+
+```json
+{
+  "services": [
+    {
+      "serviceId": "8a2c4e6f-1b3d-4f5a-9c7e-2d4f6a8b0c01",
+      "quantity": 2,
+      "variant": null,
+      "date": "2027-07-15",
+      "timeSlotId": null,
+      "startTime": null
+    }
+  ],
+  "confirmCapacity": false
+}
+```
+
+Nella risposta `services[]` ha questa voce:
+
+```json
+{
+  "id": "6d1f3a5c-7e9b-4c2d-8f4a-0b1c2d3e4f10",
+  "serviceId": "8a2c4e6f-1b3d-4f5a-9c7e-2d4f6a8b0c01",
+  "kind": "bar",
+  "name": "Caffè",
+  "variant": null,
+  "quantity": 2,
+  "date": "2027-07-15",
+  "slotStart": null,
+  "slotEnd": null,
+  "timeSlotId": null,
+  "amount": 3.0,
+  "spotId": null,
+  "isPaidWithCard": true
+}
+```
+
+| | Prima | Dopo la `POST` | Dopo la `DELETE` |
+|---|---|---|---|
+| `amounts.subtotal` | 385 € | 385 € | 385 € |
+| `amounts.total` | 385 € | 388 € | 385 € |
+| `amounts.paid` | 192,50 € | 195,50 € | 192,50 € |
+| `amounts.balanceDue` | 192,50 € | 192,50 € | 192,50 € |
+| Credito della tessera | 5 € | 2 € | 5 € |
+
+### Errori
+
+| Stato | Codice | Quando |
+|---|---|---|
+| 400 | `validation.failed` | `services` vuota (`validation.required`) o con più di 100 voci (`validation.invalid`); quantità fuori da 1-500 o giorno fuori dalla prenotazione (`validation.out_of_range`); giorno mancante, o uno solo fra `timeSlotId` e `startTime` (`validation.required`) |
+| 401 | `auth.unauthenticated` | Token mancante o scaduto |
+| 403 | `auth.forbidden` | Manca uno dei tre permessi |
+| 404 | `booking.reservation_not_found` | La prenotazione non c'è, è di un altro stabilimento o è nel cestino |
+| 404 | `booking.service_not_found`, `pricing.variant_not_found` | `POST`: servizio, durata o variante che non ci sono più |
+| 404 | `booking.card_service_not_found` | Nuovo. `DELETE`: `lineId` non è un servizio di questa prenotazione pagato con la tessera, o è già stato tolto |
+| 404 | `payment.prepaid_card_not_found` | La prenotazione non ha un cliente, o il cliente non ha una tessera attiva. Con `DELETE` il servizio resta |
+| 409 | `booking.reservation_cancelled` | La prenotazione è annullata |
+| 409 | `booking.service_capacity_exceeded` | `POST` senza `confirmCapacity`: in `args.violations` i limiti superati, come nella `PUT` |
+| 422 | `payment.prepaid_card_insufficient_credit` | `POST`: il credito non basta, e `args.balance` dice quanto ce n'è |
+| 422 | `payment.invalid_amount` | `POST`: i servizi insieme costano 0 €, non c'è niente da pagare |
+| 422 | `validation.required` | `POST`: servizio orario senza `timeSlotId`, come nella `PUT` |
+
 ## API esistenti usate così come sono
 
 - `GET /api/payment/reservations/{reservationId}/entries` (`Module.Payment/Endpoints/Endpoints.cs:47-50`, permesso
@@ -1681,6 +1846,9 @@ Content-Disposition: attachment; filename="Modulo firmato.pdf"; filename*=UTF-8'
   (`Module.Booking/Endpoints/Endpoints.cs:387-406`, permessi `bookings.read` e `bookings.write`): i file di
   "Gestisci allegati", letti all'apertura del popup, caricati uno alla volta (campo `file`) ed eliminati. Cambia solo il
   link `url` (sezione 28).
+- `GET /api/payment/prepaid-cards/by-customer/{customerId}`, `POST /api/payment/prepaid-cards`, `POST …/{id}/top-ups`,
+  `POST …/{id}/send` e `DELETE …/{id}?confirm=` (`Module.Payment/Endpoints/Endpoints.cs:144-202`, permessi `wallet.use`
+  e `wallet.manage`): la tessera prepagata del cliente nel popup "Tessera", con i suoi movimenti.
 - `POST /api/catalog/quotes` (`Module.Catalog/Endpoints/QuoteEndpoints.cs:15`, permesso `catalog.read`): il prezzo
   stimato nel Riepilogo prima di Salva, finché non c'è la rotta della sezione 18.
 
@@ -1762,6 +1930,11 @@ Content-Disposition: attachment; filename="Modulo firmato.pdf"; filename*=UTF-8'
   anche quando il residuo è cambiato intanto; il frontend non deve cambiare niente.
 - La freccia di un file in "Gestisci allegati" rilegge la lista e segue il link nuovo. Oggi il file si apre in una
   scheda; con la sezione 28 si scarica e la pagina resta dov'è. Il frontend non deve cambiare niente.
+- "Paga con tessera" di ogni servizio legge la tessera del cliente e chiede conferma con quanto verrà scalato e il
+  credito che c'è; con Sì chiama la `POST` della sezione 29 e rilegge i movimenti. Nel Riepilogo i servizi con
+  `isPaidWithCard` sono in sola lettura, con "Pagato con tessera" e un cestino che, dopo la conferma, chiama la
+  `DELETE`. La `PUT` non li manda. Le modifiche non salvate della pagina restano. Finché le rotte non ci sono, il
+  frontend usa i suoi mock e con il backend vero mostra l'errore nel popup.
 
 ## Verifica
 
@@ -1949,3 +2122,28 @@ Con un token che ha `bookings.read`, `bookings.amounts`, `customers.read` e `cus
     scarica con quel nome. Lo stesso per una foto e per un file caricato prima della modifica.
 65. Un file con le virgolette nel nome dà una sola intestazione `Content-Disposition` valida. Il link di un contratto
     risponde come prima.
+66. Con un token che ha anche `bookings.write` e `wallet.use`, `POST /api/booking/reservations/{id}/card-services`
+    dell'esempio dà gli importi della tabella della sezione 29 e una voce di `services[]` con `isPaidWithCard` `true`.
+    In `GET /api/payment/reservations/{id}/entries` c'è un movimento in più da 3 €, con `type` `payment`, `mode`
+    `prepaid_card` e `source` `wallet`; in `GET /api/payment/prepaid-cards/by-customer/{customerId}` il credito è 2 € e
+    il primo movimento è `reservation_settlement`, con `reversible` `false` e la voce "Caffè", quantità 2.
+67. Da lì `DELETE …/card-services/{lineId}` riporta importi e credito a prima; i due movimenti nuovi sono un `refund` da
+    3 € nella prenotazione e un `reversal` sulla tessera. Ripetuta risponde 404 `booking.card_service_not_found`, come
+    con l'id di un servizio non pagato con tessera.
+68. Con 5 € di credito e servizi per 6 € la `POST` risponde 422 `payment.prepaid_card_insufficient_credit` con
+    `args.balance` 5; per un cliente senza tessera 404 `payment.prepaid_card_not_found`. In tutti e due i casi
+    prenotazione, movimenti e tessera restano com'erano.
+69. Due `POST` insieme da 3 € con 5 € di credito: una risponde 200 e l'altra 422, e il credito resta 2 €.
+70. Un pedalò pagato con tessera alle 10:00 occupa quell'ora: con un massimo di 1 per fascia un'altra prenotazione alle
+    10:00 dà 409 `booking.service_capacity_exceeded`, e così la `PUT` della stessa prenotazione che ne aggiunge un
+    altro. Dopo la `DELETE` l'ora è libera.
+71. Dopo la `POST` una `PUT` con `services` `null`, con `services` `[]`, con altre date o con un prezzo applicato lascia
+    il servizio pagato con tessera con lo stesso `id` e lo stesso prezzo, e `total` lo comprende. Un codice sconto del
+    10% o uno sconto manuale in percentuale non cambiano il suo prezzo né si calcolano su di esso.
+72. Con la spunta "Pagato" attiva, `POST` e `DELETE` la lasciano attiva, e `balanceDue` è sempre 0.
+73. Una prenotazione con due postazioni da 50 € e due caffè pagati con tessera (3 €), divisa con `proportional`, dà 53 e
+    50: servizi e incasso della tessera sono nella prima, che ha `paid` 3, e la seconda ha `paid` 0.
+74. L'annullo con rimborso ridà i 3 € alla tessera; dopo il ripristino il servizio ha `isPaidWithCard` `false` e `total`
+    è lo stesso.
+75. Senza uno dei tre permessi `POST` e `DELETE` rispondono 403 `auth.forbidden`, senza token valido 401
+    `auth.unauthenticated`.

@@ -167,6 +167,7 @@
       "service_capacity_exceeded": "بعض الخدمات أو المواد تتجاوز الكمية المتاحة.",
       "service_not_found": "إحدى خدمات الحجز لم تعد موجودة. أزلها وحاول مرة أخرى.",
       "service_spot_not_in_reservation": "إحدى الخدمات مرتبطة بمكان لم يعد في الحجز.",
+      "card_service_not_found": "لم تعد الخدمة موجودة: ربما أُزيلت بالفعل.",
       "area_full": "المنطقة {{label}} لا تحتوي على أماكن كافية.",
       "discount_exhausted": "لم يعد لرمز الخصم أي استخدامات متاحة.",
       "export_too_large": "يمكن تصدير أو طباعة {max, number, integer} حجز كحد أقصى في كل مرة: ضيّق الفترة أو البحث أو عوامل التصفية ثم أعد المحاولة.",
@@ -190,6 +191,13 @@
       "payment_link_over_balance": "المبلغ يتجاوز المتبقي للدفع: {balance, number, currency}.",
       "payment_link_expiry_invalid": "المهلة غير صالحة: يمكن أن يستمر الرابط {{maxDays}} يومًا كحد أقصى.",
       "payment_link_without_email": "لا يوجد بريد إلكتروني للحجز لإرسال الرابط إليه.",
+      "prepaid_card_not_found": "لم تعد البطاقة موجودة: ربما حُذفت من قبل.",
+      "prepaid_card_exists": "لدى العميل بطاقة بالفعل.",
+      "prepaid_card_customer_not_found": "لم يعد العميل موجودًا.",
+      "prepaid_card_customer_without_contacts": "لإنشاء البطاقة يجب أن يكون لدى العميل بريد إلكتروني أو هاتف.",
+      "prepaid_card_has_credit": "لا يزال في البطاقة رصيد: سيُفقد إذا حذفتها.",
+      "prepaid_card_without_email": "ليس لدى العميل بريد إلكتروني لإرسال البطاقة إليه.",
+      "prepaid_card_insufficient_credit": "رصيد البطاقة لا يكفي: المتبقي {balance, number, currency}.",
       "entry_not_found": "لم تعد الدفعة موجودة.",
       "entry_not_voidable": "لا يمكن تعديل هذه الدفعة أو حذفها.",
       "entry_already_voided": "عُدّلت الدفعة أو حُذفت بالفعل.",
@@ -871,6 +879,7 @@
           "paid": "المدفوع",
           "total_mismatch": "يجب أن يكون مجموع الإجماليات {{expected}}: وهو الآن {{sum}}.",
           "paid_mismatch": "يجب أن يكون مجموع المدفوع {{expected}}: وهو الآن {{sum}}.",
+          "card_services": "تبقى الخدمات المدفوعة بالبطاقة في الحجز الأول: يجب ألا يقل إجماليه والمبلغ المدفوع فيه عن {{amount}}.",
           "cancel": "إلغاء",
           "confirm": "تقسيم",
           "done_title": "تم تقسيم الفاتورة",
@@ -1106,6 +1115,24 @@
             "other": "يتجاوز أحد الحدود."
           }
         },
+        "card_payment_popup": {
+          "title": "الدفع بالبطاقة المسبقة",
+          "question": "{count, plural, one {هل أنت متأكد من أنك تريد دفع هذه الخدمة من رصيد البطاقة المرتبطة؟} other {هل أنت متأكد من أنك تريد دفع هذه الخدمات من رصيد البطاقة المرتبطة؟}}",
+          "total": "الإجمالي",
+          "balance": "الرصيد على البطاقة",
+          "no_card": "ليس لدى العميل بطاقة بعد.",
+          "close": "حسنًا",
+          "low_credit": "الرصيد غير كافٍ: يوجد على البطاقة {{amount}}.",
+          "unsaved_day": "{{day}} ليس بعد ضمن أيام الحجز: اضغط أولاً على حفظ.",
+          "cancel": "لا",
+          "confirm": "نعم"
+        },
+        "delete_card_service_popup": {
+          "title": "إزالة الخدمة",
+          "text": "ستتم إزالة “{{name}}” من الحجز وسيعود المبلغ {{amount}} إلى بطاقة العميل.",
+          "cancel": "إلغاء",
+          "confirm": "تأكيد"
+        },
         "note": "ملاحظات",
         "summary": {
           "title": "الملخص",
@@ -1118,6 +1145,7 @@
           "bar_services": "خدمات البار",
           "services": "الخدمات",
           "hourly_services": "الخدمات بالساعة",
+          "paid_with_card": "مدفوع بالبطاقة المسبقة",
           "applied_price": "السعر المطبق",
           "paid": "مدفوع",
           "payment_mode": "طريقة الدفع",
@@ -1255,7 +1283,43 @@
             "confirm": "حذف"
           }
         },
-        "card": "البطاقة ←",
+        "prepaid_card": {
+          "open": "البطاقة ←",
+          "title": "البطاقة",
+          "back": "العودة إلى البطاقة",
+          "none": "ليس لدى العميل بطاقة بعد.",
+          "create": "إنشاء بطاقة",
+          "balance": "الرصيد:",
+          "number": "رقم البطاقة:",
+          "send_email": "إرسال بريد",
+          "send_whatsapp": "إرسال واتساب",
+          "whatsapp_message": "مرحبًا،\n\nهذه بطاقتك المسبقة الدفع لدى **{{name}}**.\n\nرقم البطاقة: **{{number}}**\nالرصيد: **{{amount}}**\n\nأظهر الرقم في المنشأة لاستخدامها.",
+          "delete": "حذف البطاقة",
+          "movements": "الحركات",
+          "no_movements": "لا توجد حركات",
+          "add_credit": "إضافة رصيد",
+          "amount": "المبلغ:",
+          "payment_mode": "طريقة الدفع:",
+          "delete_popup": {
+            "title": "هل تريد حذف البطاقة؟",
+            "text": "سيُفقد الرصيد البالغ {{amount}}.",
+            "cancel": "لا",
+            "confirm": "نعم"
+          },
+          "done": {
+            "text": "اكتملت العملية",
+            "close": "حسنًا"
+          },
+          "sources": {
+            "top_up": "شحن",
+            "service_consumption": "خصم",
+            "resale_credit_earned": "رصيد المشاركة",
+            "reservation_settlement": "حجز عبر الإنترنت",
+            "reversal": "إلغاء حركة",
+            "adjustment": "تصحيح",
+            "expiry": "رصيد منتهي"
+          }
+        },
         "leave": "خروج دون حفظ",
         "back_to_map": "العودة إلى الخريطة",
         "save": "حفظ",

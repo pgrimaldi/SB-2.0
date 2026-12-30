@@ -1,3 +1,4 @@
+import { cardServicesOf } from '../../../../../behaviours/bookings/reservation-draft';
 import { Reservation } from '../../../../../entities/bookings/reservation';
 import { ReservationDetailLine } from '../../../../../entities/bookings/reservation-detail-line';
 
@@ -11,9 +12,12 @@ export interface SplitPart {
 
 /**
  * The spots of the booking, each with the part the backend gives it: the total in proportion to the
- * prices of the spots, what is paid in proportion to those parts.
+ * prices of the spots, what is paid in proportion to those parts. The services paid with the prepaid
+ * card stay on the first one with their payment.
  */
-export function splitPartsOf({ lines, amounts }: Reservation): SplitPart[] {
+export function splitPartsOf(reservation: Reservation): SplitPart[] {
+  const { lines, amounts } = reservation;
+  const paidWithCard = cardServicesAmountOf(reservation);
   const spots = new Map<string, ReservationDetailLine[]>();
   for (const line of lines) {
     if (line.spotId) {
@@ -22,16 +26,22 @@ export function splitPartsOf({ lines, amounts }: Reservation): SplitPart[] {
   }
   const groups = [...spots];
   const totals = distributed(
-    amounts?.total,
+    (amounts?.total ?? 0) - paidWithCard,
     groups.map(([, spotLines]) => spotLines.reduce((sum, { amount }) => sum + cents(amount), 0)),
   );
-  const paid = distributed(Math.max(0, amounts?.paid ?? 0), totals.map(cents));
+  const allPaid = Math.max(0, amounts?.paid ?? 0);
+  const paidAside = Math.min(allPaid, paidWithCard);
+  const paid = distributed(allPaid - paidAside, totals.map(cents));
   return groups.map(([spotId, [line]], index) => ({
     spotId,
     label: spotLabelOf(line),
-    total: amounts && totals[index],
-    paid: amounts && paid[index],
+    total: amounts && sumOf(totals[index], index ? 0 : paidWithCard),
+    paid: amounts && sumOf(paid[index], index ? 0 : paidAside),
   }));
+}
+
+export function cardServicesAmountOf(reservation: Reservation): number {
+  return cardServicesOf(reservation).reduce((sum, { amount }) => sumOf(sum, amount), 0);
 }
 
 export function spotLabelOf({ spotLabel, sectorName }: ReservationDetailLine): string {
@@ -51,6 +61,10 @@ function distributed(amount: number | null | undefined, weights: readonly number
     left -= share;
     return share / 100;
   });
+}
+
+function sumOf(one: number, other: number | null): number {
+  return (cents(one) + cents(other)) / 100;
 }
 
 export function cents(amount: number | null | undefined): number {

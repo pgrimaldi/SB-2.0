@@ -1,10 +1,9 @@
 import { otherPaymentsOf } from '../../../../../behaviours/bookings/other-payments';
-import { DEFAULT_PHONE_COUNTRY } from '../../../../../behaviours/i18n/phone-prefix.behaviour';
 import { Reservation } from '../../../../../entities/bookings/reservation';
 import { ReservationDetailCustomer } from '../../../../../entities/bookings/reservation-detail-customer';
-import { PhonePrefix } from '../../../../../entities/enums/phone-prefix';
 import { BathhouseGeneralInformation } from '../../../../../entities/settings/bathhouse-configuration/bathhouse-general-information';
 import { ReservationFormats } from '../reservation-formats';
+import { whatsappChatOf } from '../whatsapp-chat';
 
 /** Keys of `management.bookings.reservation_detail.send_summary_popup.message`. */
 export enum SummaryText {
@@ -32,15 +31,6 @@ export interface SummaryMessage {
 const LINE_BREAK = '\n';
 const BLANK_LINE = '\n\n';
 const LIST_SEPARATOR = ', ';
-const BOLD_MARK = '**';
-const WHATSAPP_BOLD_MARK = '*';
-const WHATSAPP_URL = 'https://wa.me/';
-/** A phone kept with its own prefix, as some of those of the old management system. */
-const INTERNATIONAL_PHONE = /^(\+|00)/;
-const NOT_DIGITS = /\D/g;
-/** Digits of a number with its prefix, the longest by E.164: the others are not phones. */
-const MIN_PHONE_DIGITS = 7;
-const MAX_PHONE_DIGITS = 15;
 
 /** The amounts only for who can see them; no line for what the booking or the property does not have. */
 export function summaryMessageOf(
@@ -94,19 +84,10 @@ export function whatsappUrlOf(
   customer: ReservationDetailCustomer | null,
   { booking, contact, phone, signature }: SummaryMessage,
 ): string | null {
-  const customerPhone = customer?.phone?.trim() ?? '';
-  const number = INTERNATIONAL_PHONE.test(customerPhone)
-    ? customerPhone.replace(/^00/, '')
-    : `${customer?.phoneCountryCode ?? PhonePrefix[DEFAULT_PHONE_COUNTRY]}${customerPhone}`;
-  const digits = number.replace(NOT_DIGITS, '');
-  if (digits.length < MIN_PHONE_DIGITS || digits.length > MAX_PHONE_DIGITS) {
-    return null;
-  }
-  const text = [booking, contact && `${contact} ${phone}`, signature]
-    .filter(Boolean)
-    .join(BLANK_LINE)
-    .replaceAll(BOLD_MARK, WHATSAPP_BOLD_MARK);
-  return `${WHATSAPP_URL}${digits}?text=${encodeURIComponent(text)}`;
+  return whatsappChatOf(
+    customer,
+    [booking, contact && `${contact} ${phone}`, signature].filter(Boolean).join(BLANK_LINE),
+  );
 }
 
 function listOf(names: ReadonlyMap<string | null, string | null>): string {

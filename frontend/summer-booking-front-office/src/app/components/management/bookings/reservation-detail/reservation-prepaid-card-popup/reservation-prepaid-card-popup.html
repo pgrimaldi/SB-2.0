@@ -1,0 +1,148 @@
+<ng-template #content>
+  <div class="reservation__prepaid__card__popup">
+    @if (view() !== PrepaidCardView.Card) {
+      <app-icon-button
+        class="reservation__prepaid__card__popup__back"
+        [pathIcon]="backIcon"
+        [label]="key + '.back' | translate"
+        [disabled]="isActing()"
+        (click)="goBack()"
+      />
+    }
+    <h2 class="reservation__prepaid__card__popup__title">{{ key + '.' + view() | translate }}</h2>
+    @if (readErrorMessage(); as error) {
+      <p class="reservation__prepaid__card__popup__error">{{ error }}</p>
+      <app-button
+        class="reservation__prepaid__card__popup__single"
+        [size]="ButtonSize.Small"
+        (clicked)="read()"
+      >
+        {{ 'table.load_error.retry' | translate }}
+      </app-button>
+    } @else if (isReading()) {
+      <app-spinner class="reservation__prepaid__card__popup__single" />
+    } @else if (card(); as card) {
+      @switch (view()) {
+        @case (PrepaidCardView.Movements) {
+          <app-reservation-prepaid-card-movements [movements]="card.movements" />
+        }
+        @case (PrepaidCardView.Credit) {
+          <app-reservation-prepaid-card-credit
+            [idCard]="card.id"
+            (added)="creditAdded($event)"
+            (gone)="showAlert($event)"
+          />
+        }
+        @default {
+          <div class="reservation__prepaid__card__popup__data">
+            <span>{{ key + '.balance' | translate }}</span>
+            <strong
+              ><bdi>{{ balance() }}</bdi></strong
+            >
+            <span>{{ key + '.number' | translate }}</span>
+            <div class="reservation__prepaid__card__popup__number">
+              <div class="reservation__prepaid__card__popup__code">
+                @if (barcode(); as barcode) {
+                  <svg
+                    preserveAspectRatio="none"
+                    [attr.viewBox]="'0 0 ' + barcode.width + ' 1'"
+                    [attr.width]="barcode.width"
+                  >
+                    <path [attr.d]="barcode.path" />
+                  </svg>
+                }
+                <span dir="ltr">{{ card.cardNumber }}</span>
+              </div>
+              <div class="reservation__prepaid__card__popup__sends" appRowOrStack>
+                <app-button
+                  [appearance]="ButtonAppearance.Secondary"
+                  [size]="ButtonSize.Small"
+                  [pathIcon]="emailIcon"
+                  [isLoading]="isSending()"
+                  [disabled]="isActing() || isManageDenied() || !card.email"
+                  (clicked)="sendEmail()"
+                >
+                  {{ key + '.send_email' | translate }}
+                </app-button>
+                <app-button
+                  [appearance]="ButtonAppearance.Secondary"
+                  [size]="ButtonSize.Small"
+                  [pathIcon]="whatsappIcon"
+                  [disabled]="isActing() || !whatsappUrl()"
+                  (clicked)="sendWhatsapp()"
+                >
+                  {{ key + '.send_whatsapp' | translate }}
+                </app-button>
+              </div>
+            </div>
+          </div>
+          <div class="reservation__prepaid__card__popup__buttons" appRowOrStack>
+            <app-button
+              class="reservation__prepaid__card__popup__delete"
+              [size]="ButtonSize.Small"
+              [isFullWidth]="true"
+              [disabled]="isActing() || isManageDenied()"
+              (clicked)="askDelete()"
+            >
+              {{ key + '.delete' | translate }}
+            </app-button>
+            <app-button
+              [appearance]="ButtonAppearance.Light"
+              [size]="ButtonSize.Small"
+              [isFullWidth]="true"
+              [disabled]="isActing()"
+              (clicked)="view.set(PrepaidCardView.Movements)"
+            >
+              {{ key + '.movements' | translate }}
+            </app-button>
+            <app-button
+              [size]="ButtonSize.Small"
+              [isFullWidth]="true"
+              [disabled]="isActing()"
+              (clicked)="view.set(PrepaidCardView.Credit)"
+            >
+              {{ key + '.add_credit' | translate }}
+            </app-button>
+          </div>
+        }
+      }
+    } @else {
+      <p class="reservation__prepaid__card__popup__none">{{ key + '.none' | translate }}</p>
+      @if (createErrorMessage(); as error) {
+        <p class="reservation__prepaid__card__popup__error">{{ error }}</p>
+      }
+      <app-button
+        class="reservation__prepaid__card__popup__single"
+        [size]="ButtonSize.Small"
+        [isLoading]="isActing()"
+        [disabled]="isManageDenied()"
+        (clicked)="create()"
+      >
+        {{ key + '.create' | translate }}
+      </app-button>
+    }
+  </div>
+</ng-template>
+<app-confirm-popup
+  [title]="key + '.delete_popup.title' | translate"
+  [text]="hasCredit() ? (key + '.delete_popup.text' | translate: { amount: balance() }) : ''"
+  [texts]="key + '.delete_popup' | translate"
+  [pathIcon]="pathIcon()"
+  [isLoading]="isActing()"
+  [error]="deleteErrorMessage()"
+  [(open)]="isDeleteAsked"
+  (confirmed)="delete()"
+/>
+<app-alert-popup
+  [title]="'alert.error_title' | translate"
+  [text]="alertMessage() ?? ''"
+  [texts]="'alert' | translate"
+  [pathIcon]="pathIcon()"
+  [(open)]="isAlertShown"
+/>
+<app-centered-message-popup
+  [text]="key + '.done.text' | translate"
+  [texts]="key + '.done' | translate"
+  [pathIcon]="pathIcon()"
+  [(open)]="isDone"
+/>

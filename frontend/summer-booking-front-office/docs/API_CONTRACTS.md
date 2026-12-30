@@ -2979,7 +2979,8 @@ Stato: 200 OK.
       "slotEnd": "15:00:00",
       "timeSlotId": "5e1a7c30-2b4d-4c6e-8f9a-000000000503",
       "amount": 15.0,
-      "spotId": "5e1a7c30-2b4d-4c6e-8f9a-000000000202"
+      "spotId": "5e1a7c30-2b4d-4c6e-8f9a-000000000202",
+      "isPaidWithCard": false
     }
   ],
   "tables": [
@@ -3135,7 +3136,7 @@ Stato: 200 OK.
 | `isRenewal` | boolean | `false` |
 | `isSplitPart` | boolean | `false` |
 | `kind` | string (enum ReservationKind: spot, service) | `spot` |
-| `services[]` | ReservationService[] (array di oggetti) | `[{"id": "5e1a7c30-2b4d-4c6e-8f9a-000000000501", "serviceId": "5e1a7c30-2b4d-4c6e-8f9a-000000000502", "kind": "hourly", "name": "Pedalò", "variant": "Due posti", "quantity": 1, "date": "2027-07-14", "slotStart": "14:00:00", "slotEnd": "15:00:00", "timeSlotId": "5e1a7c30-2b4d-4c6e-8f9a-000000000503", "amount": 15.0, "spotId": "5e1a7c30-2b4d-4c6e-8f9a-000000000202"}]` |
+| `services[]` | ReservationService[] (array di oggetti) | `[{"id": "5e1a7c30-2b4d-4c6e-8f9a-000000000501", "serviceId": "5e1a7c30-2b4d-4c6e-8f9a-000000000502", "kind": "hourly", "name": "Pedalò", "variant": "Due posti", "quantity": 1, "date": "2027-07-14", "slotStart": "14:00:00", "slotEnd": "15:00:00", "timeSlotId": "5e1a7c30-2b4d-4c6e-8f9a-000000000503", "amount": 15.0, "spotId": "5e1a7c30-2b4d-4c6e-8f9a-000000000202", "isPaidWithCard": false}]` |
 | `services[].id` | string (UUID) | `5e1a7c30-2b4d-4c6e-8f9a-000000000501` |
 | `services[].serviceId` | string (UUID) \| null | `5e1a7c30-2b4d-4c6e-8f9a-000000000502` |
 | `services[].kind` | string (enum ServiceKind: bar, normal, hourly, automatic_price) | `hourly` |
@@ -3148,6 +3149,7 @@ Stato: 200 OK.
 | `services[].timeSlotId` | string (UUID) \| null | `5e1a7c30-2b4d-4c6e-8f9a-000000000503` |
 | `services[].amount` | number (decimale) \| null | `15.0` |
 | `services[].spotId` | string (UUID) \| null | `5e1a7c30-2b4d-4c6e-8f9a-000000000202` |
+| `services[].isPaidWithCard` | boolean: pagato con la tessera, già in `amounts.total` e `amounts.paid` ma non in `amounts.subtotal`; se manca vale `false` (chiesto al backend, sezione 29) | `false` |
 | `tables[]` | ReservationTable[] (array di oggetti) | `[{"id": "5e1a7c30-2b4d-4c6e-8f9a-000000000601", "tableServiceId": "5e1a7c30-2b4d-4c6e-8f9a-000000000602", "name": "Pranzo in terrazza", "date": "2027-07-15", "slotStart": "13:00:00", "slotEnd": "14:30:00", "covers": 4, "tableSeats": [4], "depositDue": 20.0}]` |
 | `tables[].id` | string (UUID) | `5e1a7c30-2b4d-4c6e-8f9a-000000000601` |
 | `tables[].tableServiceId` | string (UUID) | `5e1a7c30-2b4d-4c6e-8f9a-000000000602` |
@@ -3627,6 +3629,79 @@ Nessun corpo: gli id vanno nell'indirizzo.
 Stato: 200 OK: lo stesso corpo di GET `/api/booking/reservations/{id}`, senza l'extra, con gli importi aggiornati e la
 nuova `version`. Errori (nel popup): 403 `auth.forbidden`, 404 `booking.reservation_not_found`, 404
 `booking.extra_not_found` e 409 `booking.reservation_cancelled`, dopo i quali la pagina rilegge la prenotazione.
+
+### POST `/api/booking/reservations/{id}/card-services`
+
+Dettaglio prenotazione: Sì di "Paga con tessera", su un servizio di "Aggiungi"
+(`ReservationsService.payServicesWithCard`). Permessi `bookings.write`, `bookings.amounts` e `wallet.use`. In un colpo
+solo aggiunge i servizi alla prenotazione, scala il loro prezzo dalla tessera del cliente e registra l'incasso:
+`amounts.total` e `amounts.paid` salgono uguale, `amounts.balanceDue` non cambia. È separata dal Salva della pagina, e
+dopo il frontend rilegge i movimenti (GET `/api/payment/reservations/{id}/entries`). È chiesta al backend in `Dettaglio
+prenotazione - Frontend requests.md` (sezione 29): oggi risponde solo il mock.
+
+#### Payload
+
+L'id della prenotazione va nell'indirizzo.
+
+```json
+{
+  "services": [
+    {
+      "serviceId": "8a2c4e6f-1b3d-4f5a-9c7e-2d4f6a8b0c01",
+      "quantity": 2,
+      "variant": null,
+      "date": "2027-07-15",
+      "timeSlotId": null,
+      "startTime": null
+    }
+  ],
+  "confirmCapacity": false
+}
+```
+
+| Property | Tipo | Esempio |
+| --- | --- | --- |
+| `services[]` | CardServiceInput[] (array di oggetti, da 1 a 100) | vedi sopra |
+| `services[].serviceId` | string (UUID) | `8a2c4e6f-1b3d-4f5a-9c7e-2d4f6a8b0c01` |
+| `services[].quantity` | number (intero, da 1 a 500) | `2` |
+| `services[].variant` | string, il nome della variante, o null | `null` |
+| `services[].date` | string (data, AAAA-MM-GG), un giorno della prenotazione | `2027-07-15` |
+| `services[].timeSlotId` | string (UUID) o null: la durata di un servizio orario | `null` |
+| `services[].startTime` | string (ora, HH:mm:ss) o null: l'inizio di un servizio orario | `null` |
+| `confirmCapacity` | boolean: supera i limiti dei servizi, dopo la conferma | `false` |
+
+#### Response
+
+Stato: 200 OK: lo stesso corpo di GET `/api/booking/reservations/{id}`, con i nuovi servizi in `services[]`
+(`isPaidWithCard` a `true`), gli importi aggiornati e la nuova `version`. Errori (nel popup): 409
+`booking.service_capacity_exceeded` (`args.violations`: compaiono i limiti superati, e "Salva lo stesso" ripete la
+chiamata con `confirmCapacity` a `true`); 422 `payment.prepaid_card_insufficient_credit` (`args.balance`: il popup
+mostra il credito di adesso e spegne Sì); 404 `payment.prepaid_card_not_found` (il popup dice che il cliente non ha una
+tessera); 400 `validation.failed`, 404 `booking.service_not_found` e `pricing.variant_not_found`, 422
+`payment.invalid_amount`, 403 `auth.forbidden`; 404 `booking.reservation_not_found` e 409
+`booking.reservation_cancelled`, dopo i quali la pagina rilegge la prenotazione.
+
+### DELETE `/api/booking/reservations/{id}/card-services/{lineId}`
+
+Dettaglio prenotazione: il cestino di un servizio pagato con tessera nel Riepilogo, dopo la conferma
+(`ReservationsService.deleteCardService`). Permessi `bookings.write`, `bookings.amounts` e `wallet.use`. Il servizio
+esce dalla prenotazione, il suo importo torna sulla tessera e nei movimenti c'è l'uscita: `amounts.total` e
+`amounts.paid` scendono uguale. È chiesta nella sezione 29, come la POST.
+
+#### Payload
+
+Nessun corpo: gli id della prenotazione e del servizio (`services[].id`) vanno nell'indirizzo.
+
+```text
+/api/booking/reservations/0b6f1c2e-3a4d-4e5f-8a9b-1c2d3e4f5a21/card-services/6d1f3a5c-7e9b-4c2d-8f4a-0b1c2d3e4f10
+```
+
+#### Response
+
+Stato: 200 OK: lo stesso corpo di GET `/api/booking/reservations/{id}`, senza il servizio, con gli importi aggiornati e
+la nuova `version`. Errori (nel popup): 403 `auth.forbidden` e 404 `payment.prepaid_card_not_found` (il servizio resta);
+404 `booking.card_service_not_found`, 404 `booking.reservation_not_found` e 409 `booking.reservation_cancelled`, dopo i
+quali la pagina rilegge la prenotazione.
 
 ### GET `/api/booking/reservations/{id}/attachments`
 
@@ -12409,6 +12484,148 @@ Il corpo è solo l'id del conto Stripe collegato, come stringa JSON (tra virgole
 ```json
 "acct_1QmDemo4Fz8Lw2Xc"
 ```
+
+### GET `/api/payment/prepaid-cards/by-customer/{customerId}`
+
+Dettaglio prenotazione: la tessera prepagata del cliente (`PaymentService.prepaidCardOf`), letta quando si apre il popup
+"Tessera". Permesso `wallet.use`.
+
+#### Payload
+
+Nessun corpo: l'id del cliente della prenotazione va nell'indirizzo.
+
+```text
+/api/payment/prepaid-cards/by-customer/5e1a7c30-2b4d-4c6e-8f9a-6f0000002000
+```
+
+#### Response
+
+Stato: 200 OK, con gli ultimi 200 movimenti dal più recente; 204 No Content, senza corpo, se il cliente non ha una
+tessera. `amount` è negativo per un addebito e `items` è vuoto per ricariche, storni e molti movimenti del vecchio
+gestionale. `source` è uno fra `top_up`, `service_consumption`, `resale_credit_earned`, `reservation_settlement`,
+`reversal`, `adjustment` ed `expiry`. Il frontend non legge `customerId`, `customerName`, `openedAt`, `lastMovementAt`,
+`balanceAfter`, `reversible`, `unitPrice` e gli id dei movimenti.
+
+```json
+{
+  "id": "5e1a7c30-2b4d-4c6e-8f9a-000000002001",
+  "cardNumber": "0A1B2C3D4E5F6071",
+  "customerId": "5e1a7c30-2b4d-4c6e-8f9a-6f0000002000",
+  "customerName": "Nora Pervinca",
+  "email": "cliente21@example.com",
+  "balance": 7.5,
+  "openedAt": "2027-05-30T08:00:00Z",
+  "lastMovementAt": "2027-06-01T08:40:00Z",
+  "movements": [
+    {
+      "id": "5e1a7c30-2b4d-4c6e-8f9a-000000002102",
+      "source": "service_consumption",
+      "amount": -2.5,
+      "balanceAfter": 7.5,
+      "occurredAt": "2027-06-01T08:40:00Z",
+      "items": [
+        {
+          "description": "caffè",
+          "quantity": 2,
+          "unitPrice": 1.25,
+          "lineTotal": 2.5
+        }
+      ],
+      "reversible": true
+    },
+    {
+      "id": "5e1a7c30-2b4d-4c6e-8f9a-000000002101",
+      "source": "top_up",
+      "amount": 10,
+      "balanceAfter": 10,
+      "occurredAt": "2027-05-30T08:05:00Z",
+      "items": [],
+      "reversible": false
+    }
+  ]
+}
+```
+
+Errori: 403 `auth.forbidden`. Nel popup compaiono il messaggio e Riprova.
+
+### POST `/api/payment/prepaid-cards`
+
+Dettaglio prenotazione: "Crea tessera" del popup "Tessera" (`PaymentService.createPrepaidCard`), per un cliente che non
+ne ha. Permesso `wallet.manage`.
+
+#### Payload
+
+```json
+{
+  "customerId": "5e1a7c30-2b4d-4c6e-8f9a-6f0000002000"
+}
+```
+
+#### Response
+
+Stato: 201 Created: la tessera nuova, come nella GET, con `balance` 0 e `movements` vuoto. Errori (nel popup): 404
+`payment.prepaid_card_customer_not_found`, 422 `payment.prepaid_card_customer_without_contacts` (il cliente non ha né
+email né telefono), 409 `payment.prepaid_card_exists` (il frontend rilegge la tessera) e 403 `auth.forbidden`.
+
+### POST `/api/payment/prepaid-cards/{id}/top-ups`
+
+Dettaglio prenotazione: "Aggiungi credito" del popup "Tessera" (`PaymentService.topUpPrepaidCard`). Permesso
+`wallet.use`. Il backend registra anche un incasso con la data di oggi.
+
+#### Payload
+
+L'id della tessera va nell'indirizzo. `amount` è più di 0 e fino a 1.000.000, con due decimali; `mode` è `cash`,
+`credit_card`, `bank_transfer`, `other` o `null`. Il backend accetta anche `date` e `note`, che il frontend non manda.
+
+```json
+{
+  "amount": 20,
+  "mode": "cash"
+}
+```
+
+#### Response
+
+Stato: 200 OK: la tessera come nella GET, con il nuovo `balance` e la ricarica come primo movimento. Errori: 400
+`validation.failed` (sotto i campi), 404 `payment.prepaid_card_not_found` (il frontend rilegge la tessera) e 403
+`auth.forbidden`.
+
+### POST `/api/payment/prepaid-cards/{id}/send`
+
+Dettaglio prenotazione: "Invia email" del popup "Tessera" (`PaymentService.sendPrepaidCard`). Permesso `wallet.manage`.
+Il backend manda numero e credito all'email del cliente.
+
+#### Payload
+
+Nessun corpo: l'id della tessera va nell'indirizzo.
+
+```text
+/api/payment/prepaid-cards/5e1a7c30-2b4d-4c6e-8f9a-000000002001/send
+```
+
+#### Response
+
+Stato: 204 No Content, senza corpo. Errori (in `app-alert-popup`): 422 `payment.prepaid_card_without_email` (il frontend
+tiene spento il bottone), 404 `payment.prepaid_card_not_found` (il frontend rilegge la tessera) e 403 `auth.forbidden`.
+
+### DELETE `/api/payment/prepaid-cards/{id}`
+
+Dettaglio prenotazione: il Sì di "Vuoi eliminare la tessera?" (`PaymentService.deletePrepaidCard`). Permesso
+`wallet.manage`. Il credito rimasto si perde.
+
+#### Payload
+
+Nessun corpo: l'id va nell'indirizzo e `confirm` nella query, `true` quando il popup ha detto quanto credito si perde.
+
+```text
+/api/payment/prepaid-cards/5e1a7c30-2b4d-4c6e-8f9a-000000002001?confirm=true
+```
+
+#### Response
+
+Stato: 204 No Content, senza corpo. Errori: 409 `payment.prepaid_card_has_credit` (c'è credito e `confirm` è `false`,
+con il credito in `args.balance`: il popup lo mostra e chiede ancora), 404 `payment.prepaid_card_not_found` (il frontend
+rilegge la tessera) e 403 `auth.forbidden`.
 
 ## /notification
 

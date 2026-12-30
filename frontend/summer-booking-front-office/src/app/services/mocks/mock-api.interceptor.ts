@@ -3,6 +3,7 @@ import { environment } from '../../../environments/environment';
 import { HttpMethod } from '../../entities/enums/http-method';
 import { entriesListMock } from './audit/audit.mock';
 import { mapDayMock, mapReservationsMock, spotAvailabilityMock } from './booking/booking-map.mock';
+import { cardServiceMock } from './booking/card-services.mock';
 import { groupComboboxMock } from './booking/groups.mock';
 import {
   bookingListMock,
@@ -178,6 +179,11 @@ import {
   updateSeasonPeriodMock,
 } from './seasons/seasons.mock';
 import { stripeInformationMock } from './payment/payment.mock';
+import {
+  createPrepaidCardMock,
+  customerPrepaidCardMock,
+  prepaidCardMock,
+} from './payment/prepaid-cards.mock';
 import { saveSharingSettingsMock, sharingSettingsMock } from './sharing/sharing.mock';
 import {
   addVoucherItemMock,
@@ -237,6 +243,8 @@ const RESERVATION_PDF_URL = /^\/booking\/reservations\/([^/]+)\/pdf$/;
 const RESERVATION_CHECK_URL = /^\/booking\/reservations\/([^/]+)\/(check-in|check-out)$/;
 const RESERVATION_PAID_URL = /^\/booking\/reservations\/([^/]+)\/mark-paid$/;
 const RESERVATION_PAYMENTS_URL = /^\/booking\/reservations\/([^/]+)\/payments$/;
+const RESERVATION_CARD_SERVICES_URL =
+  /^\/booking\/reservations\/([^/]+)\/card-services(?:\/([^/]+))?$/;
 const RESERVATION_EXTRAS_URL = /^\/booking\/reservations\/([^/]+)\/extras(?:\/([^/]+))?$/;
 const RESERVATION_SPLIT_URL = /^\/booking\/reservations\/([^/]+)\/split$/;
 const RESERVATION_ENTRANCE_URL = /^\/booking\/reservations\/([^/]+)\/entrances$/;
@@ -245,6 +253,8 @@ const RELEASED_DAYS_URL = /^\/booking\/reservations\/([^/]+)\/released-days(\/wi
 const PAYMENT_ENTRIES_URL = /^\/payment\/reservations\/([^/]+)\/entries$/;
 const RESERVATION_ATTACHMENTS_URL = /^\/booking\/reservations\/([^/]+)\/attachments(?:\/([^/]+))?$/;
 const PAYMENT_ENTRY_URL = /^\/payment\/entries\/([^/]+)$/;
+const CUSTOMER_PREPAID_CARD_URL = /^\/payment\/prepaid-cards\/by-customer\/([^/]+)$/;
+const PREPAID_CARD_URL = /^\/payment\/prepaid-cards\/([^/]+)(?:\/(top-ups|send))?$/;
 const PAYMENT_LINKS_URL = /^\/payment\/reservations\/([^/]+)\/payment-links$/;
 const INVENTORY_ITEM_URL = /^\/catalog\/inventory-items\/([^/]+)$/;
 const EDIT_WAREHOUSE_ITEM_URL = /^\/catalog\/inventory-items\/edit-warehouse-item\/([^/]+)$/;
@@ -771,6 +781,19 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
       idExtra === undefined ? null : decodeURIComponent(idExtra),
     );
   }
+  const cardServiceReservation =
+    (request.method === HttpMethod.Post || request.method === HttpMethod.Delete) &&
+    request.url.startsWith(environment.apiBaseUrl)
+      ? RESERVATION_CARD_SERVICES_URL.exec(request.url.slice(environment.apiBaseUrl.length))
+      : null;
+  if (cardServiceReservation) {
+    const [, idReservation, idService] = cardServiceReservation;
+    return cardServiceMock(
+      request,
+      decodeURIComponent(idReservation),
+      idService === undefined ? null : decodeURIComponent(idService),
+    );
+  }
   const attachmentReservation = request.url.startsWith(environment.apiBaseUrl)
     ? RESERVATION_ATTACHMENTS_URL.exec(request.url.slice(environment.apiBaseUrl.length))
     : null;
@@ -781,6 +804,27 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
       decodeURIComponent(idReservation),
       idAttachment === undefined ? null : decodeURIComponent(idAttachment),
     );
+  }
+  if (
+    request.method === HttpMethod.Post &&
+    request.url === `${environment.apiBaseUrl}/payment/prepaid-cards`
+  ) {
+    return createPrepaidCardMock(request);
+  }
+  const customerCard =
+    request.method === HttpMethod.Get && request.url.startsWith(environment.apiBaseUrl)
+      ? CUSTOMER_PREPAID_CARD_URL.exec(request.url.slice(environment.apiBaseUrl.length))
+      : null;
+  if (customerCard) {
+    return customerPrepaidCardMock(request, decodeURIComponent(customerCard[1]));
+  }
+  const prepaidCard =
+    request.method !== HttpMethod.Get && request.url.startsWith(environment.apiBaseUrl)
+      ? PREPAID_CARD_URL.exec(request.url.slice(environment.apiBaseUrl.length))
+      : null;
+  if (prepaidCard) {
+    const [, idCard, action = null] = prepaidCard;
+    return prepaidCardMock(request, decodeURIComponent(idCard), action);
   }
   const splitReservation =
     request.method === HttpMethod.Post && request.url.startsWith(environment.apiBaseUrl)

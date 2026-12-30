@@ -167,6 +167,7 @@
       "service_capacity_exceeded": "Some services or items exceed what is available.",
       "service_not_found": "A service of the booking no longer exists. Remove it and try again.",
       "service_spot_not_in_reservation": "A service is linked to a spot that is no longer in the booking.",
+      "card_service_not_found": "The service is no longer there: it may already have been removed.",
       "area_full": "Area {{label}} does not have enough places.",
       "discount_exhausted": "The discount code has no uses left.",
       "export_too_large": "At most {max, number, integer} bookings can be exported or printed at a time: narrow the period, the search or the filters and try again.",
@@ -190,6 +191,13 @@
       "payment_link_over_balance": "The amount is more than what is left to pay: {balance, number, currency}.",
       "payment_link_expiry_invalid": "The deadline is not valid: the link can last at most {{maxDays}} days.",
       "payment_link_without_email": "The booking has no email to send the link to.",
+      "prepaid_card_not_found": "The card is no longer there: it may have already been deleted.",
+      "prepaid_card_exists": "The customer already has a card.",
+      "prepaid_card_customer_not_found": "The customer is no longer there.",
+      "prepaid_card_customer_without_contacts": "To create the card the customer needs an email or a phone number.",
+      "prepaid_card_has_credit": "The card still has credit: it is lost if you delete it.",
+      "prepaid_card_without_email": "The customer has no email to send the card to.",
+      "prepaid_card_insufficient_credit": "There is not enough credit on the card: {balance, number, currency} left.",
       "entry_not_found": "The payment is no longer there.",
       "entry_not_voidable": "This payment cannot be changed or deleted.",
       "entry_already_voided": "The payment has already been changed or deleted.",
@@ -871,6 +879,7 @@
           "paid": "Already paid",
           "total_mismatch": "The totals must add up to {{expected}}: now they are {{sum}}.",
           "paid_mismatch": "What is already paid must add up to {{expected}}: now it is {{sum}}.",
+          "card_services": "The services paid with the card stay on the first booking: its total and what is already paid must be at least {{amount}}.",
           "cancel": "Cancel",
           "confirm": "Split",
           "done_title": "Bill split",
@@ -1106,6 +1115,24 @@
             "other": "exceeds a limit."
           }
         },
+        "card_payment_popup": {
+          "title": "Pay with prepaid card",
+          "question": "{count, plural, one {Are you sure you want to pay for this service with the credit on the linked card?} other {Are you sure you want to pay for these services with the credit on the linked card?}}",
+          "total": "Total",
+          "balance": "Credit on the card",
+          "no_card": "The customer has no card yet.",
+          "close": "Ok",
+          "low_credit": "Not enough credit: there is {{amount}} on the card.",
+          "unsaved_day": "{{day}} is not one of the days of the booking yet: press Save first.",
+          "cancel": "No",
+          "confirm": "Yes"
+        },
+        "delete_card_service_popup": {
+          "title": "Remove service",
+          "text": "“{{name}}” will be removed from the booking and the amount of {{amount}} will go back on the customer's card.",
+          "cancel": "Cancel",
+          "confirm": "Confirm"
+        },
         "note": "Notes",
         "summary": {
           "title": "Summary",
@@ -1118,6 +1145,7 @@
           "bar_services": "Bar services",
           "services": "Services",
           "hourly_services": "Hourly services",
+          "paid_with_card": "Paid with prepaid card",
           "applied_price": "Applied price",
           "paid": "Paid",
           "payment_mode": "Payment method",
@@ -1255,7 +1283,43 @@
             "confirm": "Delete"
           }
         },
-        "card": "Card →",
+        "prepaid_card": {
+          "open": "Card →",
+          "title": "Card",
+          "back": "Back to the card",
+          "none": "The customer has no card yet.",
+          "create": "Create card",
+          "balance": "Balance:",
+          "number": "Card number:",
+          "send_email": "Send email",
+          "send_whatsapp": "Send WhatsApp",
+          "whatsapp_message": "Hi,\n\nhere is your prepaid card of **{{name}}**.\n\nCard number: **{{number}}**\nCredit: **{{amount}}**\n\nShow the number at the beach club to use it.",
+          "delete": "Delete card",
+          "movements": "Transactions",
+          "no_movements": "No transactions",
+          "add_credit": "Add credit",
+          "amount": "Amount:",
+          "payment_mode": "Payment method:",
+          "delete_popup": {
+            "title": "Do you want to delete the card?",
+            "text": "The credit of {{amount}} will be lost.",
+            "cancel": "No",
+            "confirm": "Yes"
+          },
+          "done": {
+            "text": "Operation completed",
+            "close": "Ok"
+          },
+          "sources": {
+            "top_up": "Top-up",
+            "service_consumption": "Charge",
+            "resale_credit_earned": "Sharing credit",
+            "reservation_settlement": "Online booking",
+            "reversal": "Reversal",
+            "adjustment": "Adjustment",
+            "expiry": "Expired credit"
+          }
+        },
         "leave": "Leave",
         "back_to_map": "Back to map",
         "save": "Save",

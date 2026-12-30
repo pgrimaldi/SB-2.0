@@ -48,9 +48,24 @@ export function draftOf(reservation: Reservation): ReservationDetailDraft {
   };
 }
 
-/** The services without the automatic prices, which the backend makes from them. */
+/** The services of the form. */
 export function bookedServicesOf({ services }: Reservation): ReservationDetailService[] {
-  return services.filter(({ kind }) => kind !== ReservationServiceKind.AutomaticPrice);
+  return services.filter(isFormService);
+}
+
+/**
+ * Not an automatic price, which the backend makes from the services, nor a service already paid with
+ * the prepaid card, which Salva leaves as it is.
+ */
+export function isFormService({ kind, isPaidWithCard }: ReservationDetailService): boolean {
+  return kind !== ReservationServiceKind.AutomaticPrice && !isPaidWithCard;
+}
+
+/** On top of the price of the booking, as its extras: no discount touches them. */
+export function cardServicesOf({
+  services,
+}: Pick<Reservation, 'services'>): ReservationDetailService[] {
+  return services.filter(({ isPaidWithCard }) => isPaidWithCard);
 }
 
 /**
@@ -60,10 +75,11 @@ export function bookedServicesOf({ services }: Reservation): ReservationDetailSe
  */
 export function canSendServices({ services }: Reservation): boolean {
   return services.every(
-    ({ serviceId, kind, timeSlotId }) =>
-      serviceId !== null &&
-      kind !== ReservationServiceKind.AutomaticPrice &&
-      (kind !== ReservationServiceKind.Hourly || timeSlotId !== null),
+    ({ serviceId, kind, timeSlotId, isPaidWithCard }) =>
+      isPaidWithCard ||
+      (serviceId !== null &&
+        kind !== ReservationServiceKind.AutomaticPrice &&
+        (kind !== ReservationServiceKind.Hourly || timeSlotId !== null)),
   );
 }
 

@@ -192,7 +192,7 @@ export class ReservationHourlyPopup extends BasePopup implements UnsavedChanges,
       return;
     }
     this.confirmed.emit(
-      this.durations.items().flatMap(({ id, minutes }) =>
+      this.durations.items().flatMap(({ id, minutes, price }) =>
         [...(this.chosen().get(id) ?? [])].sort().map((start) => ({
           ...new ReservationDetailService(),
           serviceId: this.service()?.idHourlyService ?? null,
@@ -203,6 +203,7 @@ export class ReservationHourlyPopup extends BasePopup implements UnsavedChanges,
           slotStart: start,
           slotEnd: timeAfter(start, minutes),
           timeSlotId: id,
+          amount: price === null ? null : price * this.quantity(),
         })),
       ),
     );

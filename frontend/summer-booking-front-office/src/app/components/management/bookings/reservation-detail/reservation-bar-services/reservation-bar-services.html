@@ -17,7 +17,9 @@
             [isStartingPrice]="service.variants.length > 0"
             [isAdded]="addedIds().has(service.idBarService)"
             [disabled]="disabled()"
-            (added)="add(service)"
+            [isPayDisabled]="isPayDisabled()"
+            (added)="choose(service, false)"
+            (paid)="choose(service, true)"
           />
         }
       </div>
@@ -28,5 +30,5 @@
   [pathIcon]="closeIcon"
   [service]="variantsService()"
   [(open)]="areVariantsOpen"
-  (confirmed)="addVariants(variantsService()!, $event)"
+  (confirmed)="confirm(variantsService()!, $event)"
 />

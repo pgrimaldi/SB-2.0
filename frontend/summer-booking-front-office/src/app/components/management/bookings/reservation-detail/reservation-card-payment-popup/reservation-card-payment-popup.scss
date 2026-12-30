@@ -1,0 +1,60 @@
+@use '../../../../shared/ui/dialogs/popup' as popup;
+
+@include popup.popup(reservation__card__payment__popup, app-reservation-card-payment-popup);
+
+.reservation__card__payment__popup {
+  // On a lower screen the popup scrolls.
+  max-height: calc(100vh - 2rem);
+  gap: 1rem;
+  overflow-y: auto;
+}
+
+.reservation__card__payment__popup > * {
+  flex: none;
+}
+
+.reservation__card__payment__popup__text,
+.reservation__card__payment__popup__error {
+  margin: 0;
+}
+
+.reservation__card__payment__popup__error {
+  color: var(--color__layout__error);
+  font-size: 0.875rem;
+  line-height: 1.375rem;
+}
+
+.reservation__card__payment__popup__rows {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  gap: 0.75rem;
+  color: var(--color__main__theme__two);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  text-align: start;
+}
+
+.reservation__card__payment__popup__row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.reservation__card__payment__popup__service {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+
+.reservation__card__payment__popup__amount {
+  white-space: nowrap;
+}
+
+.reservation__card__payment__popup__buttons {
+  display: flex;
+  justify-content: center;
+  gap: 0.75rem;
+}

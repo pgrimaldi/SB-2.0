@@ -9,7 +9,9 @@
         [iconPath]="iconPath"
         [isAdded]="addedIds().has(service.idStandardService)"
         [disabled]="disabled()"
-        (added)="add(service)"
+        [isPayDisabled]="isPayDisabled()"
+        (added)="added.emit([bookedOf(service)])"
+        (paid)="paid.emit([bookedOf(service)])"
       />
     }
   </div>

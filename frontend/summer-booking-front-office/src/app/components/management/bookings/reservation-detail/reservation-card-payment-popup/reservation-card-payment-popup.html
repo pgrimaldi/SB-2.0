@@ -1,0 +1,103 @@
+@let key = 'management.bookings.reservation_detail.card_payment_popup';
+<ng-template #content>
+  <div class="reservation__card__payment__popup">
+    <h2 class="reservation__card__payment__popup__title">{{ key + '.title' | translate }}</h2>
+    @if (readErrorMessage(); as error) {
+      <p class="reservation__card__payment__popup__error">{{ error }}</p>
+      <app-button class="reservation__card__payment__popup__single" (clicked)="read()">
+        {{ 'table.load_error.retry' | translate }}
+      </app-button>
+    } @else if (isReading()) {
+      <app-spinner class="reservation__card__payment__popup__single" />
+    } @else if (!card()) {
+      <p class="reservation__card__payment__popup__text">{{ key + '.no_card' | translate }}</p>
+      <app-button class="reservation__card__payment__popup__single" (clicked)="close()">
+        {{ key + '.close' | translate }}
+      </app-button>
+    } @else {
+      <p class="reservation__card__payment__popup__text">
+        {{ key + '.question' | translate: { count: rows().length } }}
+      </p>
+      <div class="reservation__card__payment__popup__rows">
+        @for (row of rows(); track $index) {
+          <div class="reservation__card__payment__popup__row">
+            @if (rows().length === 1) {
+              <app-quantity-stepper
+                [min]="1"
+                [max]="maxQuantity"
+                [disabled]="isPaying()"
+                [pathIcon]="quantityIcons"
+                [texts]="'management.bookings.reservation_detail.quantity' | translate"
+                [(value)]="quantity"
+              />
+            } @else {
+              <span>{{ row.quantity }}</span>
+            }
+            <div class="reservation__card__payment__popup__service">
+              <strong
+                ><bdi>{{ row.name }}</bdi></strong
+              >
+              @if (row.time; as time) {
+                <span>{{ time }}</span>
+              }
+              <span>{{ row.day }}</span>
+            </div>
+            <span class="reservation__card__payment__popup__amount">{{ row.amount }}</span>
+          </div>
+        }
+        @if (rows().length > 1) {
+          <div class="reservation__card__payment__popup__row">
+            <strong class="reservation__card__payment__popup__service">
+              {{ key + '.total' | translate }}
+            </strong>
+            <strong class="reservation__card__payment__popup__amount">{{ totalText() }}</strong>
+          </div>
+        }
+        <div class="reservation__card__payment__popup__row">
+          <span class="reservation__card__payment__popup__service">
+            {{ key + '.balance' | translate }}
+          </span>
+          <span class="reservation__card__payment__popup__amount">{{ balance() }}</span>
+        </div>
+      </div>
+      @if (unsavedDay(); as day) {
+        <p class="reservation__card__payment__popup__error">
+          {{ key + '.unsaved_day' | translate: { day } }}
+        </p>
+      } @else if (isCreditLow()) {
+        <p class="reservation__card__payment__popup__error">
+          {{ key + '.low_credit' | translate: { amount: balance() } }}
+        </p>
+      } @else if (errorMessage(); as error) {
+        <p class="reservation__card__payment__popup__error">{{ error }}</p>
+      }
+      <div class="reservation__card__payment__popup__buttons">
+        <app-button
+          [appearance]="ButtonAppearance.Light"
+          [disabled]="isPaying()"
+          (clicked)="close()"
+        >
+          {{ key + '.cancel' | translate }}
+        </app-button>
+        <app-button
+          [isLoading]="isPaying()"
+          [disabled]="isCreditLow() || unsavedDay() !== null"
+          (clicked)="pay()"
+        >
+          {{ key + '.confirm' | translate }}
+        </app-button>
+      </div>
+    }
+  </div>
+</ng-template>
+<app-reservation-limits-popup
+  [limits]="limits()"
+  [(open)]="areLimitsShown"
+  (confirmed)="pay(true)"
+/>
+<app-centered-message-popup
+  [text]="'management.bookings.reservation_detail.prepaid_card.done.text' | translate"
+  [texts]="'management.bookings.reservation_detail.prepaid_card.done' | translate"
+  [pathIcon]="pathIcon()"
+  [(open)]="isDone"
+/>

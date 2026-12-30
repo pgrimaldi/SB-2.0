@@ -1,0 +1,19 @@
+@let key = 'management.bookings.reservation_detail.delete_card_service_popup';
+<app-confirm-popup
+  [title]="key + '.title' | translate"
+  [text]="key + '.text' | translate: textParams()"
+  [texts]="key | translate"
+  [danger]="true"
+  [pathIcon]="closeIcon"
+  [isLoading]="isDeleting()"
+  [error]="errorMessage()"
+  [open]="service() !== null"
+  (openChange)="service.set(null)"
+  (confirmed)="delete()"
+/>
+<app-centered-message-popup
+  [text]="'management.bookings.reservation_detail.prepaid_card.done.text' | translate"
+  [texts]="'management.bookings.reservation_detail.prepaid_card.done' | translate"
+  [pathIcon]="closeIcon"
+  [(open)]="isDone"
+/>

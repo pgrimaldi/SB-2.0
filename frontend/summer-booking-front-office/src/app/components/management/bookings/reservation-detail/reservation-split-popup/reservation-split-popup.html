@@ -103,6 +103,11 @@
           {{ key + '.paid_mismatch' | translate: mismatch }}
         </p>
       }
+      @if (cardServicesMismatch(); as mismatch) {
+        <p class="reservation__split__popup__error">
+          {{ key + '.card_services' | translate: mismatch }}
+        </p>
+      }
       @if (errorMessage(); as error) {
         <p class="reservation__split__popup__error">{{ error }}</p>
       }

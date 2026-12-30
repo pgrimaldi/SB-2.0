@@ -167,6 +167,7 @@
       "service_capacity_exceeded": "Certains services ou articles dépassent la disponibilité.",
       "service_not_found": "Un service de la réservation n'existe plus. Retirez-le et réessayez.",
       "service_spot_not_in_reservation": "Un service est lié à un emplacement qui n'est plus dans la réservation.",
+      "card_service_not_found": "Le service n'existe plus : il a peut-être déjà été retiré.",
       "area_full": "La zone {{label}} n'a pas assez de places.",
       "discount_exhausted": "Le code de réduction n'a plus d'utilisations disponibles.",
       "export_too_large": "On peut exporter ou imprimer au maximum {max, number, integer} réservations à la fois : réduisez la période, la recherche ou les filtres et réessayez.",
@@ -190,6 +191,13 @@
       "payment_link_over_balance": "Le montant dépasse le reste à payer : {balance, number, currency}.",
       "payment_link_expiry_invalid": "L'échéance n'est pas valide : le lien peut durer au maximum {{maxDays}} jours.",
       "payment_link_without_email": "La réservation n'a pas d'e-mail où envoyer le lien.",
+      "prepaid_card_not_found": "La carte n'existe plus : elle a peut-être déjà été supprimée.",
+      "prepaid_card_exists": "Le client a déjà une carte.",
+      "prepaid_card_customer_not_found": "Le client n'existe plus.",
+      "prepaid_card_customer_without_contacts": "Pour créer la carte, le client doit avoir un e-mail ou un téléphone.",
+      "prepaid_card_has_credit": "La carte a encore du crédit : il sera perdu si vous la supprimez.",
+      "prepaid_card_without_email": "Le client n'a pas d'e-mail auquel envoyer la carte.",
+      "prepaid_card_insufficient_credit": "Le crédit de la carte ne suffit pas : il reste {balance, number, currency}.",
       "entry_not_found": "Le paiement n'existe plus.",
       "entry_not_voidable": "Ce paiement ne peut être ni modifié ni supprimé.",
       "entry_already_voided": "Le paiement a déjà été modifié ou supprimé.",
@@ -871,6 +879,7 @@
           "paid": "Déjà payé",
           "total_mismatch": "Les totaux doivent faire {{expected}} : ils font {{sum}}.",
           "paid_mismatch": "Le déjà payé doit faire {{expected}} : il fait {{sum}}.",
+          "card_services": "Les services payés par carte restent sur la première réservation : son total et le déjà payé doivent être d'au moins {{amount}}.",
           "cancel": "Annuler",
           "confirm": "Partager",
           "done_title": "Addition partagée",
@@ -1106,6 +1115,24 @@
             "other": "dépasse une limite."
           }
         },
+        "card_payment_popup": {
+          "title": "Payer par carte prépayée",
+          "question": "{count, plural, one {Voulez-vous vraiment payer ce service avec le crédit de la carte associée ?} other {Voulez-vous vraiment payer ces services avec le crédit de la carte associée ?}}",
+          "total": "Total",
+          "balance": "Crédit sur la carte",
+          "no_card": "Le client n'a pas encore de carte.",
+          "close": "Ok",
+          "low_credit": "Crédit insuffisant : il y a {{amount}} sur la carte.",
+          "unsaved_day": "Le {{day}} ne fait pas encore partie des jours de la réservation : appuyez d'abord sur Enregistrer.",
+          "cancel": "Non",
+          "confirm": "Oui"
+        },
+        "delete_card_service_popup": {
+          "title": "Retirer le service",
+          "text": "“{{name}}” sera retiré de la réservation et le montant de {{amount}} reviendra sur la carte du client.",
+          "cancel": "Annuler",
+          "confirm": "Confirmer"
+        },
         "note": "Notes",
         "summary": {
           "title": "Récapitulatif",
@@ -1118,6 +1145,7 @@
           "bar_services": "Services bar",
           "services": "Services",
           "hourly_services": "Services horaires",
+          "paid_with_card": "Payé par carte prépayée",
           "applied_price": "Prix appliqué",
           "paid": "Payé",
           "payment_mode": "Mode de paiement",
@@ -1255,7 +1283,43 @@
             "confirm": "Supprimer"
           }
         },
-        "card": "Carte →",
+        "prepaid_card": {
+          "open": "Carte →",
+          "title": "Carte",
+          "back": "Retour à la carte",
+          "none": "Le client n'a pas encore de carte.",
+          "create": "Créer la carte",
+          "balance": "Solde :",
+          "number": "Identifiant :",
+          "send_email": "Envoyer e-mail",
+          "send_whatsapp": "Envoyer WhatsApp",
+          "whatsapp_message": "Bonjour,\n\nvoici votre carte prépayée de **{{name}}**.\n\nNuméro de la carte : **{{number}}**\nCrédit : **{{amount}}**\n\nMontrez le numéro à la plage pour l'utiliser.",
+          "delete": "Supprimer la carte",
+          "movements": "Mouvements",
+          "no_movements": "Aucun mouvement",
+          "add_credit": "Ajouter du crédit",
+          "amount": "Montant :",
+          "payment_mode": "Mode de paiement :",
+          "delete_popup": {
+            "title": "Voulez-vous supprimer la carte ?",
+            "text": "Le crédit de {{amount}} sera perdu.",
+            "cancel": "Non",
+            "confirm": "Oui"
+          },
+          "done": {
+            "text": "Opération terminée",
+            "close": "Ok"
+          },
+          "sources": {
+            "top_up": "Recharge",
+            "service_consumption": "Débit",
+            "resale_credit_earned": "Crédit sharing",
+            "reservation_settlement": "Réservation en ligne",
+            "reversal": "Annulation",
+            "adjustment": "Rectification",
+            "expiry": "Crédit expiré"
+          }
+        },
         "leave": "Quitter",
         "back_to_map": "Retour à la carte",
         "save": "Enregistrer",
