@@ -64,7 +64,7 @@ import { MAX_BULK_ITEMS, PageFilter } from '../../../entities/pagination/page';
 import { DateRange } from '../../../entities/shared/date-range';
 import { ReservationsService } from '../../../services/api/booking/reservations.service';
 import { toApiProblem } from '../../../services/api/errors/to-api-problem';
-import { RESERVATION_ORIGIN_STATE, reservationDetailUrl } from '../bookings-pages';
+import { NEW_RESERVATION, RESERVATION_ORIGIN_STATE, reservationDetailUrl } from '../bookings-pages';
 import { DATABASE_TRASH_URL, TRASH_ORIGIN_STATE } from '../../settings/settings-pages';
 
 interface ReservationsTexts {
@@ -168,6 +168,7 @@ export class Reservations {
   protected readonly isDownloadErrorShown = signal(false);
   protected readonly closeIcon = ['/assets/images/GeneralIcon_Close.svg'] as const;
   protected readonly trashIcon = '/assets/images/GeneralIcon_DeleteWhite.svg';
+  protected readonly addIcon = ['/assets/images/GeneralIcon_Add.svg'] as const;
   /** "Rinnova selezione", beside the buttons of the chosen rows. */
   protected readonly renewSelectedIcon = ['/assets/images/GeneralIcon_RenewSelected.svg'] as const;
   /** [X, warning]. */
@@ -298,6 +299,8 @@ export class Reservations {
     { initialValue: '' },
   );
   private readonly isReadDenied = inject(PermissionBehaviour).isDenied(Permission.BookingsRead);
+  private readonly isWriteDenied = inject(PermissionBehaviour).isDenied(Permission.BookingsWrite);
+  protected readonly canCreate = computed(() => !this.isReadDenied() && !this.isWriteDenied());
   protected readonly isRenewDenied = inject(PermissionBehaviour).isDenied(Permission.BookingsMove);
   protected readonly isRenewAsked = signal(false);
   protected readonly idBookingsToRenew = signal<readonly string[]>([]);
@@ -440,6 +443,11 @@ export class Reservations {
     } finally {
       this.exportingFormat.set(null);
     }
+  }
+
+  /** "Nuova prenotazione": all of it is to fill in, customer and spot too. */
+  protected createReservation(): void {
+    this.open(NEW_RESERVATION);
   }
 
   private open(idBooking: string): void {

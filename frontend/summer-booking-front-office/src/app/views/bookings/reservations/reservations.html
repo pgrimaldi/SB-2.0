@@ -79,6 +79,16 @@
     >
       {{ 'management.bookings.reservations.print' | translate }}
     </app-button>
+    <app-button
+      appTableHeadingAction
+      class="reservations__new"
+      [size]="ButtonSize.Small"
+      [pathIcon]="addIcon"
+      [disabled]="!canCreate()"
+      (clicked)="createReservation()"
+    >
+      {{ 'management.bookings.reservation_detail.new_booking' | translate }}
+    </app-button>
     @if (idSelectedBookings().length > 1) {
       <app-icon-button
         appTableIconAction

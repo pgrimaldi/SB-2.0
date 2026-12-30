@@ -108,16 +108,19 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
 - Nello `state` della navigazione passa solo l'id della prenotazione di partenza (`RESERVATION_SOURCE_STATE`), mai i
   dati del cliente. Nome, prefisso, cellulare ed email sono quelli salvati della prenotazione ancora aperta; con la
   ricarica si rilegge con `GET /api/booking/reservations/{id}`. Quel cliente non si cambia: i suoi dati, Utente generico
-  e Giornaliero sono spenti, come in una prenotazione salvata. Per un altro cliente si parte dalla Mappa. Una
-  prenotazione senza cliente parte con Utente generico, che si può spegnere per inserirne uno; l'indirizzo aperto a mano
-  parte senza cliente. Si copia anche la spunta Marketing; icone del cliente, ospiti e note no.
+  e Giornaliero sono spenti, come in una prenotazione salvata. Per un altro cliente si parte dalla Mappa o da
+  Prenotazioni. Una prenotazione senza cliente parte con Utente generico, che si può spegnere per inserirne uno;
+  l'indirizzo aperto a mano parte senza cliente. Si copia anche la spunta Marketing; icone del cliente, ospiti e note
+  no.
 - Dalla Mappa si apre con "Nuova prenotazione" del menu di una postazione libera: cliente vuoto e quella postazione già
   scelta, nel giorno e nella parte del giorno mostrati lì (`RESERVATION_SPOT_STATE`). Resta anche ricaricando la
   pagina. Se intanto la postazione non è più libera compare l'errore e Salva è spento. Di un'area (Ticket compreso)
   mancano i posti: la mappa di "Scegli postazione" si apre da sola con l'area già scelta e li chiede.
-- Dal Dettaglio parte con una postazione da scegliere, Dal e al di oggi, Giornata intera e gli importi a 0,00 €. Non ci
-  sono Movimenti, scontrini, Ultimo ingresso e "Ultima modifica"; "Cosa vuoi fare?" è spento. Il Riepilogo segue il
-  form: postazione («—» finché manca), giorni e il Pacchetto con il suo prezzo stimato (vedi Prezzo stimato).
+- Da "Nuova prenotazione" della pagina Prenotazioni parte tutta vuota: cliente e postazione si inseriscono qui.
+- Dal Dettaglio e da Prenotazioni parte con una postazione da scegliere, Dal e al di oggi, Giornata intera e gli importi
+  a 0,00 €. Non ci sono Movimenti, scontrini, Ultimo ingresso e "Ultima modifica"; "Cosa vuoi fare?" è spento. Il
+  Riepilogo segue il form: postazione («—» finché manca), giorni e il Pacchetto con il suo prezzo stimato (vedi Prezzo
+  stimato).
 - "Scegli postazione", nella testata del riquadro, apre la mappa in un popup (`app-map-spots-popup`, lo stesso di "Vedi
   postazioni" di Prenotazioni online) con `[isSingleChoice]` e `[stay]` (Dal, al, parte del giorno). Legge insieme
   `GET /api/catalog/map` e `GET /api/booking/availability`: si sceglie una postazione sola fra le libere e le riserve;

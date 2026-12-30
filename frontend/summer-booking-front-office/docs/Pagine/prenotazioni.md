@@ -9,7 +9,10 @@ Rotta `/bookings/reservations`, prima pagina della sezione Prenotazioni (vedi "S
 - Nella riga della ricerca, da sinistra: la scelta del periodo (11rem, 13,5rem da 1920px), il bottone "Filtri", la
   ricerca (16rem, 20rem da 1920px: più corte che nelle altre tabelle, perché la riga tenga anche il bottone del
   cestino), subito dopo "Vai al cestino" e, in fondo a destra, "Esporta" e "Stampa" (`app-button` chiari con il
-  bordo blu, alti quanto la ricerca, come nel Log di Gestione utenti).
+  bordo blu, alti quanto la ricerca, come nel Log di Gestione utenti) e "Nuova prenotazione" (blu, con il "+").
+- "Nuova prenotazione" apre la pagina di una prenotazione nuova (`/bookings/reservations/new`, vedi "Nuova
+  prenotazione" in `docs/Pagine/dettaglio-prenotazione.md`) tutta da compilare, anche il cliente e la postazione, con
+  la provenienza `reservations`. È spento senza `bookings.write` o `bookings.read`.
 - "Vai al cestino" (`management.bookings.reservations.go_to_trash`) è un `app-button` blu alto quanto gli altri, con
   il cestino bianco (`GeneralIcon_DeleteWhite.svg`) dopo il testo: apre il Cestino della pagina Database
   (`/settings/database/trash`) dicendogli che arriva da qui (`TRASH_ORIGIN_STATE`, `TrashOrigin.Reservations`), così la
@@ -45,6 +48,7 @@ Rotta `/bookings/reservations`, prima pagina della sezione Prenotazioni (vedi "S
 - Lettura con `bookings.list`: chi non ce l'ha non vede la voce nel pannello e la rotta lo porta alla prima pagina della
   sezione che può leggere (`bookingsPageGuard`).
 - Eliminazione con `bookings.delete`: senza, il cestino delle righe e quello delle righe scelte sono spenti.
+- "Nuova prenotazione" con `bookings.write` e `bookings.read`: senza, il bottone è spento.
 - Rinnovo con `bookings.move`: senza, "Rinnova prenotazione" delle righe e "Rinnova selezione" sono spenti.
 - Cognome e nome si ordina solo con `customers.read`, Totale e Da incassare solo con `bookings.amounts`: senza, il
   backend non manda quei dati e a quell'ordinamento risponde 403.
@@ -105,7 +109,8 @@ Rotta `/bookings/reservations`, prima pagina della sezione Prenotazioni (vedi "S
   cambiate e non applicate chiedono prima, come ogni form (`UnsavedChanges`).
 - "Azzera filtri" (`app-button` blu, alto quanto gli altri) compare subito dopo "Filtri" con almeno un filtro, un
   periodo o una ricerca, e li toglie tutti insieme con un solo caricamento da pagina 1. Lo spazio lo prende dalla
-  ricerca, che si stringe fino a 8rem, così a 1280px i bottoni restano su una riga in ogni lingua.
+  ricerca, che si stringe fino a 7rem, e dai margini interni dei bottoni, così a 1280px restano su una riga in ogni
+  lingua.
 - "Esporta" e "Stampa" chiamano `export-booking-list` con quello che la tabella sta mostrando (`search`, `filters`,
   `sortField`, `sortDirection` da `currentRequest()` della tabella, senza pagina) e il formato: `xlsx` per "Esporta",
   `pdf` per "Stampa" (`BookingListExportFormat`). Un file alla volta: il bottone premuto mostra lo spinner e l'altro è
@@ -221,10 +226,10 @@ Rotta `/bookings/reservations`, prima pagina della sezione Prenotazioni (vedi "S
 
 ## Telefono
 
-- Sotto 48rem la pagina ha solo 1rem sopra il titolo; sotto il titolo tre righe intere: periodo (si allarga) con Filtri,
-  la ricerca (si allarga) con "Vai al cestino" (margini interni di 1rem, perché ci stia in ogni lingua), "Esporta" e
-  "Stampa" a metà ciascuno. Con "Azzera filtri" il periodo ha una riga sua e sotto stanno "Filtri" e "Azzera filtri" a
-  metà ciascuno.
+- Sotto 48rem la pagina ha solo 1rem sopra il titolo; sotto il titolo quattro righe intere: periodo (si allarga) con
+  Filtri, la ricerca (si allarga) con "Vai al cestino" (margini interni di 1rem, perché ci stia in ogni lingua),
+  "Esporta" e "Stampa" a metà ciascuno e "Nuova prenotazione" su tutta la riga sotto. Con "Azzera filtri" il periodo ha
+  una riga sua e sotto stanno "Filtri" e "Azzera filtri" a metà ciascuno.
 
 ## API
 

@@ -7,21 +7,25 @@ import { Router, provideRouter } from '@angular/router';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { Observable, of, throwError } from 'rxjs';
 import { AuthBehaviour } from '../../../behaviours/auth/auth.behaviour';
+import { PermissionBehaviour } from '../../../behaviours/auth/permission.behaviour';
 import { FileDownloadBehaviour } from '../../../behaviours/files/file-download.behaviour';
 import { ReservationFiltersPopup } from '../../../components/management/bookings/reservation-filters-popup/reservation-filters-popup';
 import { SearchField } from '../../../components/shared/ui/inputs/search-field/search-field';
+import { Permission } from '../../../entities/auth/permission';
 import { CancellationVoucher } from '../../../entities/bookings/cancellation-voucher';
 import { DeleteReservationsResult } from '../../../entities/bookings/delete-reservations-result';
 import { RenewResult } from '../../../entities/bookings/renew-result';
 import { BookingPaymentFilter } from '../../../entities/enums/booking-payment-filter';
 import { DiscountType } from '../../../entities/enums/discount-type';
 import { PaymentStatus } from '../../../entities/enums/payment-status';
+import { ReservationDetailOrigin } from '../../../entities/enums/reservation-detail-origin';
 import { ReservationStatus } from '../../../entities/enums/reservation-status';
 import { TrashOrigin } from '../../../entities/enums/trash-origin';
 import { ApiErrorCode } from '../../../entities/errors/api-error-codes';
 import { BulkResult } from '../../../entities/shared/bulk-result';
 import { ReservationsService } from '../../../services/api/booking/reservations.service';
 import { DATABASE_TRASH_URL, TRASH_ORIGIN_STATE } from '../../settings/settings-pages';
+import { NEW_RESERVATION, RESERVATION_ORIGIN_STATE, reservationDetailUrl } from '../bookings-pages';
 import { Reservations } from './reservations';
 
 describe('Reservations', () => {
@@ -186,6 +190,30 @@ describe('Reservations', () => {
     expect(navigate).toHaveBeenCalledWith(DATABASE_TRASH_URL, {
       state: { [TRASH_ORIGIN_STATE]: TrashOrigin.Reservations },
     });
+  });
+
+  it('should open an empty new booking from "Nuova prenotazione", with neither a customer nor a spot, only for who can write bookings', async () => {
+    const { fixture } = await setup({ succeeded: [], failed: [] });
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const button: HTMLButtonElement = fixture.nativeElement.querySelector(
+      '.reservations__new button',
+    );
+    button.click();
+    expect(navigate).toHaveBeenCalledExactlyOnceWith(reservationDetailUrl(NEW_RESERVATION), {
+      state: { [RESERVATION_ORIGIN_STATE]: ReservationDetailOrigin.Reservations },
+    });
+
+    TestBed.resetTestingModule();
+    TestBed.overrideProvider(PermissionBehaviour, {
+      useValue: {
+        can: () => true,
+        isDenied: (permission: Permission) => signal(permission === Permission.BookingsWrite),
+      },
+    });
+    const denied = await setup({ succeeded: [], failed: [] });
+    expect(denied.fixture.nativeElement.querySelector('.reservations__new button').disabled).toBe(
+      true,
+    );
   });
 
   it('should move the bookings to the trash only once confirmed, then say which were gone and read the table again', async () => {

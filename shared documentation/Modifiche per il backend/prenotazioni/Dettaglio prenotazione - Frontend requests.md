@@ -318,8 +318,8 @@ L'agente chiede allo sviluppatore anche ogni altra cosa interna al backend che q
     si cercano fra tutti quelli dello stabilimento (`FindPriceListsAsync`, `AgreementRepository.cs:65-66`): passa anche
     quello di un altro hotel, e in `agreementPriceListId` passa anche un voucher, perché il tipo si controlla solo per
     `voucherPriceListId` (`QuoteService.cs:205-209` e `:229`).
-  - **Giorni minimi**: `AgreementPriceList.MinBookingDays` si imposta nella pagina delle convenzioni, ma né il
-    preventivo né il salvataggio lo leggono.
+  - **Giorni minimi**: `AgreementPriceList.MinBookingDays` si imposta con le API delle convenzioni, ma né il preventivo
+    né il salvataggio lo leggono.
   - **Risposta**: `ReservationLineDto` (`ReservationDtos.cs:245-249`) ha `voucherPriceListId` ma non il nome del voucher
     né quanto copre, che è salvato in `booking.agreement_lines.applied_price` (`ReservationWriter.cs:230-231`).
 
@@ -2629,7 +2629,7 @@ L'oggetto dell'email non c'è, perché il popup non lo usa: cosa deve fare "Invi
   letto. La casella è spenta con `isMarketingConsentLocked` `true` e finché il campo Email è vuoto.
 - Il cliente di una prenotazione salvata, o di una nuova aperta da questa, non cambia: i suoi dati sono in sola lettura
   e Salva manda sempre il suo `customerId`. Un cliente senza `customerId` arriva solo per una prenotazione nuova aperta
-  dalla Mappa o per una senza cliente.
+  dalla Mappa o dalla tabella Prenotazioni, o per una senza cliente.
 - "Imposta modelli", nello stesso popup, legge la lista della sezione 11 e usa le altre quattro. Tornando al messaggio
   rilegge la tendina. Senza `catalog.settings` la lista si vede ma matita, cestino, casella e form sono spenti. Finché
   le API non ci sono, il frontend usa i suoi mock e con il backend vero mostra l'errore con Riprova.

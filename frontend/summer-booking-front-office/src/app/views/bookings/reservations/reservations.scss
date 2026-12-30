@@ -11,9 +11,9 @@
   --search-field-width: 16rem;
 }
 
-// Azzera filtri takes its room from the search, so the buttons stay on their row.
+// The search gives its room to the buttons, so that they stay on its row.
 @media (width >= 48rem) {
-  .reservations:has(.reservations__clear) ::ng-deep .table__search {
+  .reservations ::ng-deep .table__search {
     flex: 1 1 8rem;
     max-width: var(--search-field-width);
   }
@@ -36,6 +36,7 @@
 
 .reservations__clear,
 .reservations__export,
+.reservations__new,
 .reservations__print,
 .reservations__trash {
   --button-height: var(--date-range-select-height, 1.625rem);
@@ -46,15 +47,42 @@
   --button-padding: 1rem;
 }
 
-// Vai al cestino right after the search (blue, the trash after the text), Esporta and Stampa at the
-// end of the row.
+// Vai al cestino right after the search (blue, the trash after the text), Esporta, Stampa and Nuova
+// prenotazione (blue) at the end of the row.
 .reservations__export,
+.reservations__new,
 .reservations__print,
 .reservations__trash {
-  --button-padding: 2rem;
+  --button-padding: 1.25rem;
   --button-border-color: var(--color__main__theme__one);
 
   order: 1;
+}
+
+.reservations__new {
+  --button-icon-size: 0.625rem;
+}
+
+// With Azzera filtri the buttons are narrower, so that they all stay on one row from 1280px.
+@media (48rem <= width < 120rem) {
+  .reservations:has(.reservations__clear) {
+    .reservations__clear,
+    .reservations__export,
+    .reservations__new,
+    .reservations__print,
+    .reservations__trash {
+      --button-min-width: 0;
+      --button-padding: 0.75rem;
+    }
+
+    .reservations__filters {
+      padding-inline: 1rem;
+    }
+
+    ::ng-deep .table__search {
+      flex-basis: 7rem;
+    }
+  }
 }
 
 .reservations__export {
@@ -68,7 +96,7 @@
 }
 
 // Phone: under the title one row for the period with Filtri, one for the search with Vai al cestino
-// and one for Esporta with Stampa (half each). With Azzera filtri the period has a row of its own,
+// and one for Esporta with Stampa (half each), over Nuova prenotazione. With Azzera filtri the period has a row of its own,
 // over Filtri and Azzera filtri (half each).
 @media (width < 48rem) {
   .reservations {
@@ -111,6 +139,7 @@
   }
 
   .reservations__export,
+  .reservations__new,
   .reservations__print {
     flex: 1;
     order: 2;
@@ -122,6 +151,10 @@
 
   .reservations__export {
     margin-inline-start: 0;
+  }
+
+  .reservations__new {
+    flex-basis: 100%;
   }
 }
 
