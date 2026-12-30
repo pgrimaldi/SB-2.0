@@ -142,6 +142,7 @@ import {
   dayPartOf,
   filterDataOf,
   isPaidWithoutMode,
+  linkedAtCreation,
   packagePriceOf,
   splitItems,
 } from './reservations.mock';
@@ -2378,7 +2379,7 @@ export const createPaymentLinkMock = (
   if (status === ReservationStatus.Cancelled) {
     return problem(request, 409, ApiErrorCode.PaymentReservationNotActive);
   }
-  const { amount, expiresAt, cancelReservationOnExpiry, sendEmail } =
+  const { amount, expiresAt, cancelReservationOnExpiry, sendEmail, atBookingCreation } =
     request.body as CreatePaymentLinkRequest;
   const balance = amounts?.balanceDue ?? 0;
   if (amount <= 0) {
@@ -2395,6 +2396,9 @@ export const createPaymentLinkMock = (
   }
   if (sendEmail && !customer?.email) {
     return problem(request, 422, ApiErrorCode.PaymentLinkWithoutEmail);
+  }
+  if (atBookingCreation) {
+    linkedAtCreation.add(idReservation);
   }
   const id = crypto.randomUUID();
   const now = new Date().toISOString();

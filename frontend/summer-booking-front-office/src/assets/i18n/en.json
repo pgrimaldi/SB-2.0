@@ -796,7 +796,7 @@
           "cancel_on_expiry": "Cancel the booking if not paid by the deadline",
           "send_email": "Send email",
           "send_whatsapp": "Send WhatsApp",
-          "no_email": "The booking has no email: write it and save to send the link.",
+          "no_email": "The booking has no email: the link cannot be sent.",
           "email_not_sent": "The link was created, but the email was not sent. Please try again shortly.",
           "sent": "The payment link has been sent.",
           "close": "OK"
@@ -1367,6 +1367,8 @@
         "save": "Save",
         "save_and_leave": "Save and leave",
         "save_and_back_to_map": "Save and return to map",
+        "save_and_send_link": "Save and send payment link",
+        "link_needs_email": "To send the payment link you need the customer's email.",
         "updated": "Last change: {{date}}, {{time}}",
         "updated_by": "Last change: {{date}}, {{time}}, {{user}}",
         "entrances": {
@@ -1380,6 +1382,7 @@
           "title": "Booking saved",
           "text": "The changes to the booking have been saved.",
           "created": "The booking has been created.",
+          "created_nothing_due": "The booking has been created. There is nothing left to pay, so the payment link is not needed.",
           "close": "Close"
         }
       }

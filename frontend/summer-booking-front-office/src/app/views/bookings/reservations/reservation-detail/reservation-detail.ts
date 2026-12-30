@@ -68,6 +68,7 @@ import {
   spotMenuOf,
   voucherMenuOf,
 } from '../../../../components/management/bookings/reservation-detail/spot-menus';
+import { ReservationPaymentLinkPopup } from '../../../../components/management/bookings/reservation-detail/reservation-payment-link-popup/reservation-payment-link-popup';
 import { ReservationLastEntrance } from '../../../../components/management/bookings/reservation-detail/reservation-last-entrance/reservation-last-entrance';
 import { ReservationLimitsPopup } from '../../../../components/management/bookings/reservation-detail/reservation-limits-popup/reservation-limits-popup';
 import { ReservationPayments } from '../../../../components/management/bookings/reservation-detail/reservation-payments/reservation-payments';
@@ -77,7 +78,7 @@ import { ReservationServices } from '../../../../components/management/bookings/
 import { ReservationSpotBox } from '../../../../components/management/bookings/reservation-detail/reservation-spot-box/reservation-spot-box';
 import { ReservationSummary } from '../../../../components/management/bookings/reservation-detail/reservation-summary/reservation-summary';
 import { VersionConflictPopup } from '../../../../components/management/version-conflict-popup/version-conflict-popup';
-import { comparableJson } from '../../../../components/shared/forms/text-comparison';
+import { comparableJson, trimmedText } from '../../../../components/shared/forms/text-comparison';
 import {
   emailAddress,
   phoneNumber,
@@ -165,6 +166,18 @@ type SaveConfirmation = Partial<
   Pick<SaveReservationRequest, 'confirmBlacklisted' | 'confirmCapacity'>
 >;
 
+/** What comes once the booking is saved. */
+enum AfterSave {
+  Stay = 'stay',
+  Leave = 'leave',
+  SendLink = 'send_link',
+}
+
+const SAVED_TEXT = 'management.bookings.reservation_detail.saved.text';
+const CREATED_TEXT = 'management.bookings.reservation_detail.saved.created';
+/** Created with "Salva e invia link di pagamento", but it costs nothing. */
+const NOTHING_DUE_TEXT = 'management.bookings.reservation_detail.saved.created_nothing_due';
+
 /** Fields with no place for their error under them: it goes to the general message. */
 const HIDDEN_FIELDS: readonly (keyof ReservationDetailDraft)[] = [
   'spots',
@@ -215,6 +228,7 @@ function sourceOf(state: unknown): string | null {
     ReservationCustomerBox,
     ReservationLastEntrance,
     ReservationLimitsPopup,
+    ReservationPaymentLinkPopup,
     ReservationPayments,
     ReservationPrepaidCard,
     ReservationSeasonalPopup,
@@ -267,6 +281,7 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
   private readonly isAmountsDenied = this.permissions.isDenied(Permission.BookingsAmounts);
   private readonly isWriteDenied = this.permissions.isDenied(Permission.BookingsWrite);
   private readonly isPricingDenied = this.permissions.isDenied(Permission.BookingsPricing);
+  private readonly isLinksDenied = this.permissions.isDenied(Permission.PaymentsLinks);
 
   protected readonly reservation = this.booking.reservation;
   protected readonly isNew = this.booking.isNew;
@@ -282,9 +297,12 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
   });
 
   protected readonly isSaving = this.booking.isSaving;
-  protected readonly leavesAfterSave = signal(false);
+  protected readonly AfterSave = AfterSave;
+  protected readonly afterSave = signal(AfterSave.Stay);
   protected readonly saved = signal(false);
-  protected readonly isCreated = signal(false);
+  protected readonly savedText = signal(SAVED_TEXT);
+  /** The payment link of the booking just created. */
+  protected readonly isLinkOpen = signal(false);
   /** Just created on this page: at its own address it is not read again. */
   private idCreated: string | null = null;
   protected readonly isConflictShown = signal(false);
@@ -431,6 +449,14 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
       !this.booking.isPriceRefused() &&
       this.detailForm().valid(),
   );
+  /** The payment link of a new booking goes to its customer by email. */
+  protected readonly isLinkEmailMissing = computed(() => {
+    const { isGeneric, email } = this.booking.draft();
+    return this.isNew() && !this.isLinksDenied() && (isGeneric || !trimmedText(email));
+  });
+  protected readonly canSendLink = computed(
+    () => this.canSave() && !this.isLinksDenied() && !this.isLinkEmailMissing(),
+  );
 
   protected readonly isAddSpotOpen = signal(false);
   protected readonly canAddSpot = computed(
@@ -511,10 +537,10 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
 
   /** The same Salva again, with what is confirmed now and before. */
   protected saveConfirmed(confirmation: SaveConfirmation): void {
-    this.save(this.leavesAfterSave(), { ...this.confirmation, ...confirmation });
+    this.save(this.afterSave(), { ...this.confirmation, ...confirmation });
   }
 
-  protected save(andLeave: boolean, confirmation: SaveConfirmation = {}): void {
+  protected save(afterSave: AfterSave, confirmation: SaveConfirmation = {}): void {
     const reservation = this.reservation();
     if (!this.canSave() || !reservation) {
       return;
@@ -523,7 +549,7 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
     this.confirmation = confirmation;
     void submit(this.detailForm, async (): Promise<TreeValidationResult> => {
       this.isSaving.set(true);
-      this.leavesAfterSave.set(andLeave);
+      this.afterSave.set(afterSave);
       this.saveError.set(null);
       try {
         const request = {
@@ -536,12 +562,11 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
             : this.reservations.saveReservation(idReservation, request, reservation.version),
         );
         this.booking.show(saved);
-        if (andLeave) {
+        if (afterSave === AfterSave.Leave) {
           this.leave();
           return undefined;
         }
-        this.isCreated.set(idReservation === null);
-        this.saved.set(true);
+        this.showSaved(afterSave, idReservation === null, saved);
         if (idReservation === null && saved.id !== null) {
           this.idCreated = saved.id;
           this.openReservation(saved.id, true);
@@ -583,13 +608,13 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
     });
   }
 
-  /** An empty booking takes the place of this one, with its customer as saved. */
   /** "Configura postazioni diverse per periodo stagionale" of a spot. */
   protected configureSeason(spot: ReservationSpotDraft): void {
     this.seasonalSpot.set(spot);
     this.isSeasonOpen.set(true);
   }
 
+  /** An empty booking takes the place of this one, with its customer as saved. */
   protected createReservation(): void {
     void this.router.navigate(reservationDetailUrl(NEW_RESERVATION), {
       state: {
@@ -605,6 +630,16 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
       replaceUrl,
       state: { [RESERVATION_ORIGIN_STATE]: this.origin },
     });
+  }
+
+  private showSaved(afterSave: AfterSave, isCreated: boolean, { amounts }: Reservation): void {
+    const sendsLink = afterSave === AfterSave.SendLink;
+    if (sendsLink && (amounts?.balanceDue ?? 0) > 0) {
+      this.isLinkOpen.set(true);
+      return;
+    }
+    this.savedText.set(sendsLink ? NOTHING_DUE_TEXT : isCreated ? CREATED_TEXT : SAVED_TEXT);
+    this.saved.set(true);
   }
 
   private load(idReservation: string, isAmountsDenied: boolean): Subscription {

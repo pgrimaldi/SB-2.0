@@ -7,4 +7,6 @@ export interface CreatePaymentLinkRequest {
   /** Not paid in time, the backend cancels the booking. */
   cancelReservationOnExpiry: boolean;
   sendEmail: boolean;
+  /** Asked while the booking is made: the list of the bookings finds it as one with a payment link. */
+  atBookingCreation: boolean;
 }

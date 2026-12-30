@@ -2172,23 +2172,22 @@ describe('ReservationDetail', () => {
     expect(createReservation).toHaveBeenCalledOnce();
   });
 
-  it('should ask a name or Utente generico for a new booking and go back to the list after Salva ed esci', async () => {
+  it('should ask a name or Utente generico for a new booking', async () => {
     const page = await setup({ id: NEW_RESERVATION });
     const { harness, element, saveButtons, createReservation } = page;
     await fillNewBooking(page);
-    expect(saveButtons()[2].disabled).toBe(true);
+    expect(saveButtons()[1].disabled).toBe(true);
 
     element
       .querySelector<HTMLButtonElement>('.reservation__customer__options app-toggle button')!
       .click();
     await harness.fixture.whenStable();
-    saveButtons()[2].click();
+    saveButtons()[1].click();
     await harness.fixture.whenStable();
 
     expect(createReservation).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ customer: expect.objectContaining({ isGeneric: true }) }),
     );
-    expect(TestBed.inject(Router).url).toBe(RESERVATIONS_URL);
   });
 
   it('should create a booking for a customer in the blacklist and past the limits only once both are confirmed', async () => {
@@ -4019,9 +4018,66 @@ describe('ReservationDetail', () => {
       expiresAt: new Date(2026, 6, 16, 23, 59).toISOString(),
       cancelReservationOnExpiry: true,
       sendEmail: true,
+      atBookingCreation: false,
     });
     expect(linkPopup()).toBeNull();
     expect(document.querySelector('.centered__message__popup')).not.toBeNull();
+  });
+
+  const NEW_BOOKING = { id: NEW_RESERVATION, source: ID_RESERVATION, answer: of(BOOKING) };
+  const saveWithLink = async (page: Awaited<ReturnType<typeof setup>>) => {
+    await fillNewBooking(page);
+    page.saveButtons()[2].click();
+    await page.harness.fixture.whenStable();
+  };
+
+  it('should create a booking and send its payment link in one go, then leave', async () => {
+    const page = await setup(NEW_BOOKING);
+    const { harness, createReservation, createPaymentLink } = page;
+    await saveWithLink(page);
+    expect(createReservation).toHaveBeenCalledOnce();
+    expect(linkPopup()!.textContent).toContain('saved.created');
+
+    await writeAmount(harness, '50');
+    linkButtons()[0].click();
+    await harness.fixture.whenStable();
+    expect(createPaymentLink).toHaveBeenCalledExactlyOnceWith(
+      'r9',
+      expect.objectContaining({ amount: 50, atBookingCreation: true }),
+    );
+    expect(TestBed.inject(Location).path()).toBe(`${RESERVATIONS_URL}/r9`);
+    document.querySelector<HTMLButtonElement>('.centered__message__popup button')!.click();
+    await harness.fixture.whenStable();
+    expect(TestBed.inject(Router).url).toBe(RESERVATIONS_URL);
+  });
+
+  it('should stay on the booking created when its payment link is not sent', async () => {
+    const page = await setup(NEW_BOOKING);
+    await saveWithLink(page);
+    document.querySelector<HTMLButtonElement>('.popup__frame__close')!.click();
+    await page.harness.fixture.whenStable();
+    expect(linkPopup()).toBeNull();
+    expect(page.createPaymentLink).not.toHaveBeenCalled();
+    expect(TestBed.inject(Location).path()).toBe(`${RESERVATIONS_URL}/r9`);
+  });
+
+  it('should ask no payment link for a new booking that costs nothing', async () => {
+    const amounts = { ...BOOKING.amounts!, total: 0, balanceDue: 0 };
+    const page = await setup({
+      ...NEW_BOOKING,
+      createAnswers: [of({ ...CREATED_BOOKING, amounts })],
+    });
+    await saveWithLink(page);
+    expect(linkPopup()).toBeNull();
+    expect(document.querySelector('.message__popup')!.textContent).toContain('nothing_due');
+  });
+
+  it('should create a booking without a payment link when the customer has no email', async () => {
+    const customer = { ...BOOKING.customer!, email: null };
+    const page = await setup({ ...NEW_BOOKING, answer: of({ ...BOOKING, customer }) });
+    await fillNewBooking(page);
+    expect([...page.saveButtons()].map(({ disabled }) => disabled)).toEqual([false, false, true]);
+    expect(page.element.textContent).toContain('link_needs_email');
   });
 
   it('should keep the payment link open when its email did not leave, to send it again', async () => {

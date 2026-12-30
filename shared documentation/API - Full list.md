@@ -2802,7 +2802,8 @@ Lo stesso corpo di GET `/api/booking/reservations/{id}`.
   "amount": "number (€)",
   "expiresAt": "string (data e ora UTC, ISO 8601)",
   "cancelReservationOnExpiry": "boolean",
-  "sendEmail": "boolean"
+  "sendEmail": "boolean",
+  "atBookingCreation": "boolean"
 }
 ```
 
@@ -2823,6 +2824,7 @@ Lo stesso corpo di GET `/api/booking/reservations/{id}`.
 | `expiresAt` | string (data e ora UTC, ISO 8601) |
 | `cancelReservationOnExpiry` | boolean |
 | `sendEmail` | boolean |
+| `atBookingCreation` | boolean |
 
 **Response tabella**
 

@@ -796,7 +796,7 @@
           "cancel_on_expiry": "Cancelar la reserva si no se paga a tiempo",
           "send_email": "Enviar email",
           "send_whatsapp": "Enviar WhatsApp",
-          "no_email": "La reserva no tiene email: escríbelo y guarda para enviar el enlace.",
+          "no_email": "La reserva no tiene email: el enlace no se puede enviar.",
           "email_not_sent": "El enlace se ha creado, pero el email no se ha enviado. Inténtalo de nuevo en breve.",
           "sent": "El enlace de pago se ha enviado.",
           "close": "OK"
@@ -1367,6 +1367,8 @@
         "save": "Guardar",
         "save_and_leave": "Guardar y salir",
         "save_and_back_to_map": "Guardar y volver al mapa",
+        "save_and_send_link": "Guardar y enviar enlace de pago",
+        "link_needs_email": "Para enviar el enlace de pago hace falta el email del cliente.",
         "updated": "Última modificación: {{date}}, {{time}}",
         "updated_by": "Última modificación: {{date}}, {{time}}, {{user}}",
         "entrances": {
@@ -1380,6 +1382,7 @@
           "title": "Reserva guardada",
           "text": "Los cambios de la reserva se han guardado.",
           "created": "La reserva se ha creado.",
+          "created_nothing_due": "La reserva se ha creado. No queda nada por pagar, así que el enlace de pago no hace falta.",
           "close": "Cerrar"
         }
       }

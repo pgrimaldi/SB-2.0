@@ -430,7 +430,7 @@ export function filterDataOf(row: ReservationRow): Record<string, readonly strin
     [FilterField.Online]: [
       index % 5 === 0
         ? OnlineFilter.Yes
-        : index % 5 === 3
+        : index % 5 === 3 || linkedAtCreation.has(row.idBooking ?? '')
           ? OnlineFilter.PaymentLink
           : OnlineFilter.No,
     ],
@@ -438,6 +438,9 @@ export function filterDataOf(row: ReservationRow): Record<string, readonly strin
     [FilterField.ReservationKind]: row.reservationKind ? [row.reservationKind] : [],
   };
 }
+
+/** Created with "Salva e invia link di pagamento". */
+export const linkedAtCreation = new Set<string>();
 
 function isCancelled(row: ReservationRow): boolean {
   return row.reservationStatus === ReservationStatus.Cancelled;

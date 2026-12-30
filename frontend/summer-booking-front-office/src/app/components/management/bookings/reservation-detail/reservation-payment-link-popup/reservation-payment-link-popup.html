@@ -2,6 +2,11 @@
 <ng-template #content>
   <div class="reservation__payment__link__popup">
     <h2 class="reservation__payment__link__popup__title">{{ key + '.title' | translate }}</h2>
+    @if (isAtCreation()) {
+      <p class="reservation__payment__link__popup__note">
+        {{ 'management.bookings.reservation_detail.saved.created' | translate }}
+      </p>
+    }
     <div class="reservation__payment__link__popup__amounts">
       <span>
         {{ key + '.total' | translate }} <strong>{{ total() }}</strong>
@@ -70,5 +75,6 @@
   [pathIcon]="pathIcon()"
   [text]="key + '.sent' | translate"
   [texts]="key | translate"
-  [(open)]="isSent"
+  [open]="isSent()"
+  (openChange)="showSent($event)"
 />

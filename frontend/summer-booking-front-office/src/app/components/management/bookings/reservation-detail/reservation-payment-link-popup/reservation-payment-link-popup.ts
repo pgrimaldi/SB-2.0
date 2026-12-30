@@ -5,6 +5,8 @@ import {
   computed,
   effect,
   inject,
+  input,
+  output,
   signal,
   untracked,
 } from '@angular/core';
@@ -65,6 +67,11 @@ const DEFAULT_LINK_DAYS = 1;
   encapsulation: ViewEncapsulation.None,
 })
 export class ReservationPaymentLinkPopup extends BasePopup {
+  /** For a booking just created, which says so and is told to the backend. */
+  readonly isAtCreation = input(false);
+  /** Sent, once the message that says it is closed. */
+  readonly sent = output<void>();
+
   private readonly booking = inject(ReservationDetailBehaviour);
   private readonly reservations = inject(ReservationsService);
   private readonly errorText = inject(ErrorTextBehaviour);
@@ -145,6 +152,7 @@ export class ReservationPaymentLinkPopup extends BasePopup {
           expiresAt: endOfDay(validUntil),
           cancelReservationOnExpiry: isCancelledOnExpiry,
           sendEmail: true,
+          atBookingCreation: this.isAtCreation(),
         }),
       (isEmailSent) => {
         this.isEmailNotSent.set(!isEmailSent);
@@ -160,6 +168,13 @@ export class ReservationPaymentLinkPopup extends BasePopup {
         }
       },
     );
+  }
+
+  protected showSent(isSent: boolean): void {
+    this.isSent.set(isSent);
+    if (!isSent) {
+      this.sent.emit();
+    }
   }
 
   protected override isCloseDisabled(): boolean {

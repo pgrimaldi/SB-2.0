@@ -796,7 +796,7 @@
           "cancel_on_expiry": "Buchung stornieren, wenn nicht rechtzeitig bezahlt",
           "send_email": "E-Mail senden",
           "send_whatsapp": "WhatsApp senden",
-          "no_email": "Die Buchung hat keine E-Mail: Trage sie ein und speichere, um den Link zu senden.",
+          "no_email": "Die Buchung hat keine E-Mail: Der Link kann nicht gesendet werden.",
           "email_not_sent": "Der Link wurde erstellt, aber die E-Mail wurde nicht gesendet. Versuche es in Kürze erneut.",
           "sent": "Der Zahlungslink wurde gesendet.",
           "close": "OK"
@@ -1367,6 +1367,8 @@
         "save": "Speichern",
         "save_and_leave": "Speichern und verlassen",
         "save_and_back_to_map": "Speichern und zurück zur Karte",
+        "save_and_send_link": "Speichern und Zahlungslink senden",
+        "link_needs_email": "Um den Zahlungslink zu senden, wird die E-Mail des Kunden benötigt.",
         "updated": "Letzte Änderung: {{date}}, {{time}}",
         "updated_by": "Letzte Änderung: {{date}}, {{time}}, {{user}}",
         "entrances": {
@@ -1380,6 +1382,7 @@
           "title": "Buchung gespeichert",
           "text": "Die Änderungen an der Buchung wurden gespeichert.",
           "created": "Die Buchung wurde erstellt.",
+          "created_nothing_due": "Die Buchung wurde erstellt. Es ist nichts mehr zu zahlen, der Zahlungslink ist also nicht nötig.",
           "close": "Schließen"
         }
       }

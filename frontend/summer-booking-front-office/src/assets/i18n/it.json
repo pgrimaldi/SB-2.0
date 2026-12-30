@@ -796,7 +796,7 @@
           "cancel_on_expiry": "Cancella prenotazione se non pagata entro la scadenza",
           "send_email": "Invia email",
           "send_whatsapp": "Invia Whatsapp",
-          "no_email": "La prenotazione non ha un'email: scrivila e salva per inviare il link.",
+          "no_email": "La prenotazione non ha un'email: il link non si può inviare.",
           "email_not_sent": "Il link è stato creato, ma l'email non è partita. Riprova tra poco.",
           "sent": "Il link di pagamento è stato inviato.",
           "close": "Ok"
@@ -1367,6 +1367,8 @@
         "save": "Salva",
         "save_and_leave": "Salva ed esci",
         "save_and_back_to_map": "Salva e torna alla mappa",
+        "save_and_send_link": "Salva e invia link di pagamento",
+        "link_needs_email": "Per inviare il link di pagamento serve l'email del cliente.",
         "updated": "Ultima modifica: {{date}}, ore {{time}}",
         "updated_by": "Ultima modifica: {{date}}, ore {{time}}, {{user}}",
         "entrances": {
@@ -1380,6 +1382,7 @@
           "title": "Prenotazione salvata",
           "text": "Le modifiche alla prenotazione sono state salvate.",
           "created": "La prenotazione è stata creata.",
+          "created_nothing_due": "La prenotazione è stata creata. Non resta niente da pagare, quindi il link di pagamento non serve.",
           "close": "Chiudi"
         }
       }

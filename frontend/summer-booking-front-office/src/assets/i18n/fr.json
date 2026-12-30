@@ -796,7 +796,7 @@
           "cancel_on_expiry": "Annuler la réservation si elle n'est pas payée à temps",
           "send_email": "Envoyer e-mail",
           "send_whatsapp": "Envoyer WhatsApp",
-          "no_email": "La réservation n'a pas d'e-mail : saisissez-le et enregistrez pour envoyer le lien.",
+          "no_email": "La réservation n'a pas d'e-mail : le lien ne peut pas être envoyé.",
           "email_not_sent": "Le lien a été créé, mais l'e-mail n'est pas parti. Réessayez dans quelques instants.",
           "sent": "Le lien de paiement a été envoyé.",
           "close": "OK"
@@ -1367,6 +1367,8 @@
         "save": "Enregistrer",
         "save_and_leave": "Enregistrer et quitter",
         "save_and_back_to_map": "Enregistrer et revenir à la carte",
+        "save_and_send_link": "Enregistrer et envoyer le lien",
+        "link_needs_email": "Pour envoyer le lien de paiement, il faut l'e-mail du client.",
         "updated": "Dernière modification : {{date}}, {{time}}",
         "updated_by": "Dernière modification : {{date}}, {{time}}, {{user}}",
         "entrances": {
@@ -1380,6 +1382,7 @@
           "title": "Réservation enregistrée",
           "text": "Les modifications de la réservation ont été enregistrées.",
           "created": "La réservation a été créée.",
+          "created_nothing_due": "La réservation a été créée. Il ne reste rien à payer, le lien de paiement n'est donc pas nécessaire.",
           "close": "Fermer"
         }
       }

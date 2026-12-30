@@ -637,6 +637,7 @@ describe('ReservationsService', () => {
         expiresAt: '2027-07-02T21:59:00.000Z',
         cancelReservationOnExpiry: true,
         sendEmail: true,
+        atBookingCreation: false,
       };
       let answer: boolean | undefined;
       reservations.createPaymentLink('r1', request).subscribe((sent) => (answer = sent));

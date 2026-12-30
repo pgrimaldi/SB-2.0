@@ -114,22 +114,40 @@
             [size]="ButtonSize.Small"
             [isFullWidth]="true"
             [disabled]="!canSave()"
-            [isLoading]="isSaving() && !leavesAfterSave()"
-            (clicked)="save(false)"
+            [isLoading]="isSaving() && afterSave() === AfterSave.Stay"
+            (clicked)="save(AfterSave.Stay)"
           >
             {{ 'management.bookings.reservation_detail.save' | translate }}
           </app-button>
-          <app-button
-            class="reservation__detail__save__leave"
-            [size]="ButtonSize.Small"
-            [isFullWidth]="true"
-            [disabled]="!canSave()"
-            [isLoading]="isSaving() && leavesAfterSave()"
-            (clicked)="save(true)"
-          >
-            {{ leaveTexts.saveAndLeave | translate }}
-          </app-button>
+          @if (isNew()) {
+            <app-button
+              class="reservation__detail__save__leave"
+              [size]="ButtonSize.Small"
+              [isFullWidth]="true"
+              [disabled]="!canSendLink()"
+              [isLoading]="isSaving() && afterSave() === AfterSave.SendLink"
+              (clicked)="save(AfterSave.SendLink)"
+            >
+              {{ 'management.bookings.reservation_detail.save_and_send_link' | translate }}
+            </app-button>
+          } @else {
+            <app-button
+              class="reservation__detail__save__leave"
+              [size]="ButtonSize.Small"
+              [isFullWidth]="true"
+              [disabled]="!canSave()"
+              [isLoading]="isSaving() && afterSave() === AfterSave.Leave"
+              (clicked)="save(AfterSave.Leave)"
+            >
+              {{ leaveTexts.saveAndLeave | translate }}
+            </app-button>
+          }
         </div>
+        @if (isLinkEmailMissing()) {
+          <p class="reservation__detail__link__note">
+            {{ 'management.bookings.reservation_detail.link_needs_email' | translate }}
+          </p>
+        }
         @if (spotsError(); as spotsError) {
           <p class="reservation__detail__error">{{ spotsError }}</p>
         }
@@ -159,14 +177,15 @@
 <app-message-popup
   [pathIcon]="closeIcon"
   [title]="'management.bookings.reservation_detail.saved.title' | translate"
-  [text]="
-    (isCreated()
-      ? 'management.bookings.reservation_detail.saved.created'
-      : 'management.bookings.reservation_detail.saved.text'
-    ) | translate
-  "
+  [text]="savedText() | translate"
   [texts]="'management.bookings.reservation_detail.saved' | translate"
   [(open)]="saved"
+/>
+<app-reservation-payment-link-popup
+  [pathIcon]="closeIcon"
+  [isAtCreation]="true"
+  [(open)]="isLinkOpen"
+  (sent)="leave()"
 />
 <app-version-conflict-popup [pathIcon]="closeIcon" [(open)]="isConflictShown" />
 <app-reservation-limits-popup

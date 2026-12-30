@@ -796,7 +796,7 @@
           "cancel_on_expiry": "逾期未付则取消预订",
           "send_email": "发送邮件",
           "send_whatsapp": "发送 WhatsApp",
-          "no_email": "该预订没有邮箱：请填写并保存后再发送链接。",
+          "no_email": "该预订没有邮箱：无法发送链接。",
           "email_not_sent": "链接已创建，但邮件未发出。请稍后重试。",
           "sent": "付款链接已发送。",
           "close": "确定"
@@ -1367,6 +1367,8 @@
         "save": "保存",
         "save_and_leave": "保存并退出",
         "save_and_back_to_map": "保存并返回地图",
+        "save_and_send_link": "保存并发送付款链接",
+        "link_needs_email": "发送付款链接需要客户的邮箱。",
         "updated": "最后修改：{{date}}，{{time}}",
         "updated_by": "最后修改：{{date}}，{{time}}，{{user}}",
         "entrances": {
@@ -1380,6 +1382,7 @@
           "title": "预订已保存",
           "text": "预订的修改已保存。",
           "created": "预订已创建。",
+          "created_nothing_due": "预订已创建。没有待付金额，因此无需付款链接。",
           "close": "关闭"
         }
       }

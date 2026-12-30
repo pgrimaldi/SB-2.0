@@ -119,12 +119,22 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
   quelle occupate restano visibili, sbiadite e spente. È spento finché manca una data. La postazione scelta conta
   come modifica non salvata. Per un'area il popup chiede i posti (vedi Aggiungi postazione). La postazione è
   obbligatoria: l'errore compare se la mappa si chiude senza sceglierla.
-- Salva e Salva ed esci si accendono quando c'è tutto quello che il backend vuole e i controlli passano (vedi Modifica
-  e salvataggio): Nome e cognome, oppure Utente generico; la postazione; Dal e al; il Pacchetto. Cellulare ed Email sono
-  facoltativi.
-- Chiamano `POST /api/booking/reservations` (`createReservation`). Dopo Salva compare "La prenotazione è stata creata" e
+- Al posto di "Salva ed esci" c'è "Salva e invia link di pagamento" (vedi sotto). Salva si accende quando c'è tutto
+  quello che il backend vuole e i controlli passano (vedi Modifica e salvataggio): Nome e cognome, oppure Utente
+  generico; la postazione; Dal e al; il Pacchetto. Cellulare ed Email sono facoltativi.
+- Chiama `POST /api/booking/reservations` (`createReservation`). Dopo Salva compare "La prenotazione è stata creata" e
   la pagina passa all'indirizzo della prenotazione creata, senza rileggerla: da lì è una prenotazione salvata, con
-  tutti i suoi bottoni, e la freccia torna alla pagina di provenienza. Salva ed esci torna subito lì.
+  tutti i suoi bottoni, e la freccia torna alla pagina di provenienza.
+- "Salva e invia link di pagamento" (`AfterSave.SendLink`) salva allo stesso modo e apre subito il popup di Invia
+  pagamento, che in alto dice "La prenotazione è stata creata". Inviata l'email, l'Ok del messaggio torna alla pagina di
+  provenienza. Chiudendo il popup senza inviare si resta sulla prenotazione creata: il link si manda anche dopo, da
+  Invia pagamento.
+  - Il link va al cliente per email: senza (anche con Utente generico) il bottone è spento e una riga sotto lo dice. È
+    spento anche senza `payments.links`.
+  - Se non c'è niente da pagare, per esempio con il solo voucher di un hotel, il popup non si apre: "Prenotazione
+    salvata" dice che il link non serve.
+  - La chiamata manda `atBookingCreation` `true`: la prenotazione si trova in Prenotazioni con il filtro Online → "Link
+    di pagamento".
 
 ## Lettura
 
@@ -1191,6 +1201,7 @@ In `ReservationsService` (`services/api/booking/reservations.service.ts`):
   `SpotHistoryItem` (`entities/bookings/spot-history-item.ts`), con i soli campi che la tabella mostra.
 - `POST /api/payment/reservations/{id}/payment-links` (`createPaymentLink`): corpo `CreatePaymentLinkRequest`
   (`entities/payment/create-payment-link-request.ts`); della risposta il frontend legge solo se l'email è partita.
+  `atBookingCreation` è `true` solo da "Salva e invia link di pagamento".
 - `PUT /api/payment/entries/{id}` (`updatePaymentEntry`): corpo `UpdateEntryRequest`
   (`entities/payment/update-entry-request.ts`), risposta `LedgerEntry` con un `id` nuovo; `DELETE` sullo stesso
   indirizzo (`deletePaymentEntry`), senza corpo né risposta. Vogliono `payments.void`.

@@ -3301,7 +3301,8 @@ quale la pagina rilegge la prenotazione; 500 `server.unexpected`.
 
 ### POST `/api/booking/reservations`
 
-Dettaglio prenotazione: Salva e Salva ed esci di "Nuova prenotazione" (`ReservationsService.createReservation`).
+Dettaglio prenotazione: Salva e Salva e invia link di pagamento di "Nuova prenotazione"
+(`ReservationsService.createReservation`).
 Permesso `bookings.write`. In `reservation` c'è lo stesso corpo di PUT `/api/booking/reservations/{id}`, con le stesse
 regole. Per il backend sono obbligatori il cliente (`fullName` di un contatto nuovo, il `customerId` di uno che c'è già
 o `isGeneric`), `from` e `to`, una postazione e il suo pacchetto o voucher; email e cellulare no. Il corpo del backend ha anche
@@ -4242,7 +4243,7 @@ postazione importata senza pacchetto, perché la divisione rifà le righe con il
 ### POST `/api/payment/reservations/{id}/payment-links`
 
 Dettaglio prenotazione: "Invia pagamento" di "Cosa vuoi fare?" (`ReservationsService.createPaymentLink`), dal popup
-`app-reservation-payment-link-popup`. Crea il link con cui il cliente paga online e lo manda per email all'indirizzo
+`app-reservation-payment-link-popup`, e "Salva e invia link di pagamento" di "Nuova prenotazione". Crea il link con cui il cliente paga online e lo manda per email all'indirizzo
 del cliente. Un link nuovo annulla quello ancora aperto della stessa prenotazione. Promemoria, scadenza e annullo della
 prenotazione li gestisce il backend. Permesso `payments.links`; serve il conto Stripe collegato.
 
@@ -4255,7 +4256,8 @@ L'id della prenotazione va nell'indirizzo.
   "amount": 200.5,
   "expiresAt": "2027-07-02T21:59:00.000Z",
   "cancelReservationOnExpiry": true,
-  "sendEmail": true
+  "sendEmail": true,
+  "atBookingCreation": false
 }
 ```
 
@@ -4265,9 +4267,9 @@ L'id della prenotazione va nell'indirizzo.
 | `expiresAt` | string (data e ora UTC, ISO 8601; al massimo fra 60 giorni) | `2027-07-02T21:59:00.000Z` |
 | `cancelReservationOnExpiry` | boolean (non pagato in tempo, la prenotazione si annulla) | `true` |
 | `sendEmail` | boolean (sempre `true`) | `true` |
+| `atBookingCreation` | boolean (`true` da "Nuova prenotazione": in Prenotazioni la trova il filtro Online → "Link di pagamento") | `false` |
 
-Il backend accetta anche `email`, `language` e `atBookingCreation`, che questa pagina non manda: valgono l'email e la
-lingua del cliente, e il link non è nato con la prenotazione.
+Il backend accetta anche `email` e `language`, che questa pagina non manda: valgono l'email e la lingua del cliente.
 
 #### Response
 
