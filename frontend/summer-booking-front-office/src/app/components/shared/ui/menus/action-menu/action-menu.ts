@@ -12,7 +12,7 @@ import {
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule, MatMenuTrigger } from '@angular/material/menu';
 import { resolveIcons } from '../../icons/icons';
-import { DropdownMenuItem } from '../dropdown-menu/dropdown-menu';
+import { ButtonMenuItem } from '../button-menu/button-menu';
 
 /** A menu of actions: a click on what it holds opens it, an item says which action was chosen. */
 @Component({
@@ -25,7 +25,7 @@ import { DropdownMenuItem } from '../dropdown-menu/dropdown-menu';
   encapsulation: ViewEncapsulation.None,
 })
 export class ActionMenu {
-  readonly items = input.required<readonly DropdownMenuItem[]>();
+  readonly items = input.required<readonly ButtonMenuItem[]>();
   /** Icons as Material icon names (Material Symbols font): one per item, in the order of `items`. */
   readonly matIcon = input<readonly string[] | null>();
   /** Icons as image paths, used when `matIcon` is not given: one per item, in the order of `items`. */

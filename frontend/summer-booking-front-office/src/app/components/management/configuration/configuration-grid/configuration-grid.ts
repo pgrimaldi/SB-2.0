@@ -16,7 +16,7 @@ import { MapUmbrellaIcon } from '../../../../entities/enums/map-umbrella-icon';
 import { ActionMenu } from '../../../shared/ui/menus/action-menu/action-menu';
 import { BookedSpot, BookedSpotContent } from '../../beachmap/booked-spot/booked-spot';
 import { BookingBox } from '../../beachmap/booking-box/booking-box';
-import { DropdownMenuItem } from '../../../shared/ui/menus/dropdown-menu/dropdown-menu';
+import { ButtonMenuItem } from '../../../shared/ui/menus/button-menu/button-menu';
 import {
   ARTICLE_FREE_ICONS,
   ARTICLE_OCCUPIED_ICONS,
@@ -111,11 +111,11 @@ export class ConfigurationGrid {
   /** How many times bigger the whole map is drawn (the zoom of Mappa): 1 is its size. */
   readonly zoom = input(1);
   /** Spots neither booked nor beach elements open this menu on a click (Mappa), even when `disabled`. */
-  readonly spotMenu = input<readonly DropdownMenuItem[]>([]);
+  readonly spotMenu = input<readonly ButtonMenuItem[]>([]);
   /** Icons of `spotMenu` as image paths, one per item. */
   readonly spotMenuIcons = input<readonly string[]>([]);
   /** Booked spots open this menu on a click, besides `bookingChosen` (Mappa), even when `disabled`. */
-  readonly bookedSpotMenu = input<readonly DropdownMenuItem[]>([]);
+  readonly bookedSpotMenu = input<readonly ButtonMenuItem[]>([]);
   /** Icons of `bookedSpotMenu` as image paths, one per item. */
   readonly bookedSpotMenuIcons = input<readonly string[]>([]);
   /** Umbrellas, also in areas, shown as the slot where they stand, neither free nor occupied. */
@@ -131,8 +131,10 @@ export class ConfigurationGrid {
   readonly choosesSpots = input(false);
   /** Row by row from the top left. */
   readonly selectedCells = model<readonly number[]>([]);
-  /** A spot of `spotMenu` was clicked (Mappa), even when `disabled`. */
-  readonly freeSpotChosen = output<void>();
+  /** A spot of `spotMenu` was clicked (Mappa), even when `disabled`: its id. */
+  readonly freeSpotChosen = output<string | null>();
+  /** An item of `spotMenu` was chosen (its value), on the spot of the last `freeSpotChosen`. */
+  readonly freeSpotActionChosen = output<string>();
   /** A booked spot was clicked (Mappa), even when `disabled`. */
   readonly bookingChosen = output<ChosenSpotBooking>();
   /** An item of `bookedSpotMenu` was chosen (its value), on the spot of the last `bookingChosen`. */
@@ -166,6 +168,7 @@ export class ConfigurationGrid {
     const corners = new Map<
       number,
       {
+        id: string | null;
         icon: string;
         occupiedIcon: string;
         label: string | null;
@@ -212,6 +215,7 @@ export class ConfigurationGrid {
           ? UMBRELLA_SLOT_ICON
           : iconOf(spotType, icons, isOccupied || currentText !== null));
       corners.set((row - 1) * columns + column - 1, {
+        id,
         icon,
         occupiedIcon:
           isPartlyFree || (booking && !booking.isShared) ? iconOf(spotType, icons, true) : icon,

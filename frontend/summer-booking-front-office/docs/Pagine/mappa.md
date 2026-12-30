@@ -25,8 +25,13 @@ Rotta `/beachmap` · vista `views/beachmap/` (`Beachmap`, `app-beachmap`). È la
   sul centro della casella, il menu delle azioni (`[spotMenu]` e `[spotMenuIcons]` di `app-configuration-grid`,
   wrapper `app-action-menu`): "Nuova prenotazione", "Prenota subito" e "Riserva" con il "+", "Storico" con il
   documento e "Miniplanner" con il calendario (`SpotMenuAction`, testi in `management.beachmap.spot_menu`, icone
-  `Beachmap_Add.svg`, `Beachmap_History.svg` e `GeneralIcon_Calendar.svg`). Per ora le voci chiudono soltanto il menu.
-  Il clic chiude il pannello della prenotazione, se è aperto (`(freeSpotChosen)` di `app-configuration-grid`).
+  `Beachmap_Add.svg`, `Beachmap_History.svg` e `GeneralIcon_Calendar.svg`). Il clic chiude il pannello della
+  prenotazione, se è aperto (`(freeSpotChosen)` di `app-configuration-grid`, con l'id della postazione).
+- "Nuova prenotazione" (`(freeSpotActionChosen)`, spenta senza `bookings.write`) apre la pagina di una prenotazione
+  nuova (vedi "Nuova prenotazione" in `docs/Pagine/dettaglio-prenotazione.md`) con quella postazione già scelta, nel
+  giorno mostrato e nella parte del giorno dell'header. Nello `state` passano la provenienza `beachmap` e la postazione
+  (`RESERVATION_SPOT_STATE`), mai nell'indirizzo. La pagina torna alla mappa, che resta su quel giorno. Le altre voci
+  per ora chiudono soltanto il menu.
 - Le postazioni (ombrelloni, articoli e aree, libere o prenotate) sotto il mouse mostrano la manina, senza il grigio di
   Configurazione. Gli elementi spiaggia (passerelle, piante, docce...) si vedono, con le loro icone, ma non sono mai
   cliccabili né prenotabili: niente manina, come sulle caselle vuote.

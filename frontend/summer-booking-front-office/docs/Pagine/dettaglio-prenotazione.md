@@ -13,9 +13,9 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
   `reservations`.
 - La freccia in alto a sinistra torna alla pagina di provenienza: `/bookings/reservations` o `/beachmap`. In arabo punta
   a destra.
-- Dalla Mappa i bottoni in fondo sono "Torna alla mappa" al posto di "Esci senza salvare" e "Salva e torna alla mappa"
-  al posto di "Salva ed esci" (`LEAVE_TEXTS`, testi `management.bookings.reservation_detail.back_to_map` e
-  `save_and_back_to_map`); fanno le stesse cose.
+- I bottoni in fondo hanno sempre lo stesso nome: "Esci senza salvare", "Salva ed esci" e, in una prenotazione nuova,
+  "Salva e invia link di pagamento" tornano da soli alla pagina di provenienza, senza dire quale. "Salva" resta sulla
+  prenotazione.
 
 ## Com'è divisa
 
@@ -107,19 +107,24 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
   uscita. È spento senza `bookings.write`, durante una chiamata e nella pagina nuova.
 - Nello `state` della navigazione passa solo l'id della prenotazione di partenza (`RESERVATION_SOURCE_STATE`), mai i
   dati del cliente. Nome, prefisso, cellulare ed email sono quelli salvati della prenotazione ancora aperta; con la
-  ricarica si rilegge con `GET /api/booking/reservations/{id}`. Una prenotazione senza cliente parte con Utente
-  generico; l'indirizzo aperto a mano parte senza cliente. Si copia anche la spunta Marketing; icone del cliente, ospiti
-  e note no.
-- Parte con una postazione da scegliere, Dal e al di oggi, Giornata intera e gli importi a 0,00 €. Non ci sono
-  Movimenti, scontrini, Ultimo ingresso e "Ultima modifica"; "Cosa vuoi fare?" è spento. Il Riepilogo segue il form:
-  postazione («—» finché manca), giorni e il Pacchetto con il suo prezzo stimato (vedi Prezzo stimato).
+  ricarica si rilegge con `GET /api/booking/reservations/{id}`. Quel cliente non si cambia: i suoi dati, Utente generico
+  e Giornaliero sono spenti, come in una prenotazione salvata. Per un altro cliente si parte dalla Mappa. Una
+  prenotazione senza cliente parte con Utente generico, che si può spegnere per inserirne uno; l'indirizzo aperto a mano
+  parte senza cliente. Si copia anche la spunta Marketing; icone del cliente, ospiti e note no.
+- Dalla Mappa si apre con "Nuova prenotazione" del menu di una postazione libera: cliente vuoto e quella postazione già
+  scelta, nel giorno e nella parte del giorno mostrati lì (`RESERVATION_SPOT_STATE`). Resta anche ricaricando la
+  pagina. Se intanto la postazione non è più libera compare l'errore e Salva è spento. Di un'area (Ticket compreso)
+  mancano i posti: la mappa di "Scegli postazione" si apre da sola con l'area già scelta e li chiede.
+- Dal Dettaglio parte con una postazione da scegliere, Dal e al di oggi, Giornata intera e gli importi a 0,00 €. Non ci
+  sono Movimenti, scontrini, Ultimo ingresso e "Ultima modifica"; "Cosa vuoi fare?" è spento. Il Riepilogo segue il
+  form: postazione («—» finché manca), giorni e il Pacchetto con il suo prezzo stimato (vedi Prezzo stimato).
 - "Scegli postazione", nella testata del riquadro, apre la mappa in un popup (`app-map-spots-popup`, lo stesso di "Vedi
   postazioni" di Prenotazioni online) con `[isSingleChoice]` e `[stay]` (Dal, al, parte del giorno). Legge insieme
   `GET /api/catalog/map` e `GET /api/booking/availability`: si sceglie una postazione sola fra le libere e le riserve;
   quelle occupate restano visibili, sbiadite e spente. È spento finché manca una data. La postazione scelta conta
   come modifica non salvata. Per un'area il popup chiede i posti (vedi Aggiungi postazione). La postazione è
   obbligatoria: l'errore compare se la mappa si chiude senza sceglierla.
-- Al posto di "Salva ed esci" c'è "Salva e invia link di pagamento" (vedi sotto). Salva si accende quando c'è tutto
+- Oltre a Salva e Salva ed esci c'è "Salva e invia link di pagamento" (vedi sotto). Si accendono quando c'è tutto
   quello che il backend vuole e i controlli passano (vedi Modifica e salvataggio): Nome e cognome, oppure Utente
   generico; la postazione; Dal e al; il Pacchetto. Cellulare ed Email sono facoltativi.
 - Chiama `POST /api/booking/reservations` (`createReservation`). Dopo Salva compare "La prenotazione è stata creata" e
@@ -182,12 +187,12 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
 - Salva e Salva ed esci chiamano `PUT /api/booking/reservations/{id}` con tutta la prenotazione letta, le modifiche
   dell'utente e il resto com'era (`requestOf`): il bottone premuto mostra lo spinner e i campi sono bloccati. Salva
   resta sulla pagina con il popup "Prenotazione salvata"; Salva ed esci torna alla pagina di provenienza.
-- Il cliente di una prenotazione salvata non cambia mai: nome, prefisso, cellulare, email e Utente generico sono in sola
-  lettura (`isCustomerFixed`) e va sempre il suo `customerId`. I suoi dati si correggeranno solo dalla Scheda cliente,
-  che non c'è ancora; se la persona è sbagliata la prenotazione si annulla e si rifà.
+- Il cliente di una prenotazione salvata, o di una nuova aperta da questa, non cambia mai: nome, prefisso, cellulare,
+  email e Utente generico sono in sola lettura (`isCustomerFixed`) e va sempre il suo `customerId`. Un errore del
+  backend su quei campi va sotto i bottoni, perché sotto un campo spento non si vede. I suoi dati si correggeranno solo
+  dalla Scheda cliente, che non c'è ancora; se la persona è sbagliata la prenotazione si annulla e si rifà.
 - Una prenotazione senza cliente ha Utente generico acceso: spento, si inserisce il cliente, che va senza id. Il backend
   cerca il contatto per email o cellulare o ne crea uno nuovo; dopo il salvataggio anche quel cliente è in sola lettura.
-  In "Nuova prenotazione" i dati copiati dalla prenotazione di partenza si possono cambiare.
 - Pagato e Metodo di pagamento non fanno parte del form: vedi Pagato.
 - Marketing si può cambiare ma non si salva: la PUT non ha questo campo, e dopo il salvataggio torna al valore letto.
   I servizi vanno solo quando cambiano (vedi Aggiungi servizi); i tavoli non si mandano mai (per il backend restano
@@ -204,10 +209,10 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
 
 - È una scorciatoia della pagina per il cliente di passaggio: il backend non ha un campo per Giornaliero, che non si
   manda.
-- In "Nuova prenotazione", acceso: accende Utente generico, spegne Stagionale e porta Dal e al di tutte le postazioni a
-  oggi. Spento a mano, lascia tutto com'è. Si spegne da solo se poi si spegne Utente generico, si spunta Stagionale o si
-  cambia una data. Se la stessa postazione era presa in giorni diversi, sotto le date compare l'errore delle
-  postazioni ripetute.
+- In "Nuova prenotazione" è spento quando c'è già il cliente della prenotazione di partenza. Altrimenti, acceso: accende
+  Utente generico, spegne Stagionale e porta Dal e al di tutte le postazioni a oggi. Spento a mano, lascia tutto com'è.
+  Si spegne da solo se poi si spegne Utente generico, si spunta Stagionale o si cambia una data. Se la stessa postazione
+  era presa in giorni diversi, sotto le date compare l'errore delle postazioni ripetute.
 - In una prenotazione salvata è in sola lettura: acceso se non è stagionale e tutte le sue postazioni sono nello stesso
   giorno, con le date del form; servizi e tavoli non contano, come sulla Mappa.
 
@@ -876,7 +881,9 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
   modello predefinito dello stabilimento o "Default", quello di Summer Booking. È chiesta al collega (sezione 10 di
   `Dettaglio prenotazione - Frontend requests.md`): fino ad allora, con il backend vero, sotto c'è l'errore. Il
   modello scelto nella tendina vale solo per quel messaggio e non si salva: si salva solo il predefinito.
-- Per ora il testo è sempre quello "Default" del frontend, qualunque modello si scelga. Invia email è acceso ma il clic
+- Per ora il testo è sempre quello "Default" del frontend, qualunque modello si scelga. Il messaggio già scritto con i
+  dati della prenotazione, per ogni modello e anche per "Default", è chiesto al backend nella sezione 34: quando c'è il
+  popup mostra quello, e quello del frontend si toglie. Invia email è acceso ma il clic
   non fa ancora niente: cosa deve fare, come Stampa e Invia Whatsapp, lo decide il committente. Vedi `docs/TODO.md`.
 
 ### Imposta modelli

@@ -3301,7 +3301,7 @@ quale la pagina rilegge la prenotazione; 500 `server.unexpected`.
 
 ### POST `/api/booking/reservations`
 
-Dettaglio prenotazione: Salva e Salva e invia link di pagamento di "Nuova prenotazione"
+Dettaglio prenotazione: Salva, Salva ed esci e "Salva e invia link di pagamento" di "Nuova prenotazione"
 (`ReservationsService.createReservation`).
 Permesso `bookings.write`. In `reservation` c'è lo stesso corpo di PUT `/api/booking/reservations/{id}`, con le stesse
 regole. Per il backend sono obbligatori il cliente (`fullName` di un contatto nuovo, il `customerId` di uno che c'è già

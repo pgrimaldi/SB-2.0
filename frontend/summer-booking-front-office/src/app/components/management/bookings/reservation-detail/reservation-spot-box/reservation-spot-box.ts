@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  OnInit,
   computed,
   effect,
   inject,
@@ -63,7 +64,7 @@ import { ReservationSpotPrices } from '../reservation-spot-prices/reservation-sp
   styleUrl: './reservation-spot-box.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ReservationSpotBox {
+export class ReservationSpotBox implements OnInit {
   readonly line = input.required<ReservationDetailLine>();
   readonly spot = input.required<FieldTree<ReservationSpotDraft>>();
   readonly dayPart = input.required<FieldTree<DayPart | null>>();
@@ -107,8 +108,9 @@ export class ReservationSpotBox {
   /** The spot of a new booking is chosen on the map, among those free in its days. */
   protected readonly isSpotChoosable = this.booking.isNew;
   protected readonly isSpotChoiceOpen = signal(false);
+  /** The area clicked on Mappa, without its seats, is only proposed. */
   protected readonly chosenSpotIds = computed(() => {
-    const spotId = this.spot().spotId().value();
+    const spotId = this.spot().spotId().value() ?? this.line().spotId;
     return spotId === null ? [] : [spotId];
   });
   protected readonly stay = computed<SpotStay | null>(() => {
@@ -183,6 +185,12 @@ export class ReservationSpotBox {
         untracked(() => field.markAsTouched());
       }
     });
+  }
+
+  ngOnInit(): void {
+    if (this.isSpotChoosable() && this.line().isArea && this.spot().spotId().value() === null) {
+      this.isSpotChoiceOpen.set(true);
+    }
   }
 
   protected chooseSpot([spot]: readonly ChosenMapSpot[]): void {

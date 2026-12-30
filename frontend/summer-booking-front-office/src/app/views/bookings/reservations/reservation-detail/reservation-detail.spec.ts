@@ -80,6 +80,7 @@ import {
   RESERVATIONS_URL,
   RESERVATION_ORIGIN_STATE,
   RESERVATION_SOURCE_STATE,
+  RESERVATION_SPOT_STATE,
 } from '../../bookings-pages';
 import { ReservationDetail } from './reservation-detail';
 
@@ -650,6 +651,7 @@ describe('ReservationDetail', () => {
   const setup = async ({
     id = ID_RESERVATION,
     source,
+    spot,
     origin,
     denied = [],
     role,
@@ -657,6 +659,7 @@ describe('ReservationDetail', () => {
   }: {
     id?: string;
     source?: string;
+    spot?: Partial<ReservationDetailLine>;
     origin?: ReservationDetailOrigin;
     denied?: Permission[];
     role?: UserRole;
@@ -672,6 +675,7 @@ describe('ReservationDetail', () => {
         provideNativeDateAdapter(),
         provideRouter([
           { path: 'bookings/reservations', component: ReservationsPage },
+          { path: 'beachmap', component: ReservationsPage },
           { path: 'bookings/reservations/:idReservation', component: ReservationDetail },
         ]),
         { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
@@ -697,7 +701,11 @@ describe('ReservationDetail', () => {
     });
     const harness = await RouterTestingHarness.create();
     await TestBed.inject(Router).navigateByUrl(`${RESERVATIONS_URL}/${id}`, {
-      state: { [RESERVATION_ORIGIN_STATE]: origin, [RESERVATION_SOURCE_STATE]: source },
+      state: {
+        [RESERVATION_ORIGIN_STATE]: origin,
+        [RESERVATION_SOURCE_STATE]: source,
+        [RESERVATION_SPOT_STATE]: spot,
+      },
     });
     await harness.fixture.whenStable();
     const element: HTMLElement = harness.routeNativeElement!;
@@ -735,8 +743,8 @@ describe('ReservationDetail', () => {
     };
   };
 
-  it('should read the booking with its payments and go back to the map that opened it, saying so on its buttons', async () => {
-    const { element, saveButtons, reservation, paymentEntries } = await setup({
+  it('should read the booking with its payments and go back to the map that opened it', async () => {
+    const { element, reservation, paymentEntries } = await setup({
       origin: ReservationDetailOrigin.Beachmap,
     });
 
@@ -746,11 +754,6 @@ describe('ReservationDetail', () => {
     expect(element.querySelector('.reservation__detail__back')?.getAttribute('href')).toBe(
       '/beachmap',
     );
-    expect([...saveButtons()].map((button) => button.textContent?.trim())).toEqual([
-      'management.bookings.reservation_detail.back_to_map',
-      'management.bookings.reservation_detail.save',
-      'management.bookings.reservation_detail.save_and_back_to_map',
-    ]);
   });
 
   it('should not read the payments without the amounts permission and go back to the list by default', async () => {
@@ -807,7 +810,7 @@ describe('ReservationDetail', () => {
     expect(element.querySelector('.reservation__detail__entrance')).toBeNull();
     expect(newButton(element).disabled).toBe(true);
     expect(element.querySelector<HTMLButtonElement>('app-button-menu button')!.disabled).toBe(true);
-    expect([...saveButtons()].map(({ disabled }) => disabled)).toEqual([false, true, true]);
+    expect([...saveButtons()].map(({ disabled }) => disabled)).toEqual([false, true, true, true]);
 
     await click(element.querySelector<HTMLButtonElement>('.reservation__spot__choose button')!);
     expect(availability).toHaveBeenCalledExactlyOnceWith({
@@ -835,6 +838,13 @@ describe('ReservationDetail', () => {
 
     expect(reloaded.reservation).toHaveBeenCalledExactlyOnceWith(ID_RESERVATION);
     expect(customerOf(reloaded.element)[0]).toBe('Anna Neri');
+    expect(
+      [
+        ...reloaded.element.querySelectorAll<HTMLInputElement | HTMLButtonElement>(
+          '.reservation__customer__fields input:not([type="search"]), .reservation__customer__options app-toggle button',
+        ),
+      ].map(({ disabled }) => disabled),
+    ).toEqual([true, true, true, true, true]);
 
     TestBed.resetTestingModule();
     const empty = await setup({ id: NEW_RESERVATION });
@@ -2172,6 +2182,54 @@ describe('ReservationDetail', () => {
     expect(createReservation).toHaveBeenCalledOnce();
   });
 
+  it('should start from Mappa a new booking with the spot clicked, in the day and part of the day shown there, and go back to Mappa', async () => {
+    const day = '2026-08-03T00:00:00.000Z';
+    const { harness, element, saveButtons, createReservation, availability, ...page } = await setup(
+      {
+        id: NEW_RESERVATION,
+        origin: ReservationDetailOrigin.Beachmap,
+        spot: { spotId: 's2', spotLabel: 'A2', from: day, to: day, dayPart: DayPart.Morning },
+      },
+    );
+    expect(harness.routeDebugElement!.componentInstance.hasUnsavedChanges()).toBe(false);
+    expect(availability).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ from: day, to: day, dayPart: DayPart.Morning }),
+    );
+    expect(element.querySelector('.reservation__detail__back')?.getAttribute('href')).toBe(
+      '/beachmap',
+    );
+    element
+      .querySelector<HTMLButtonElement>('.reservation__customer__options app-toggle button')!
+      .click();
+    await harness.fixture.whenStable();
+    await choosePackage({ ...page, harness, element }, 0);
+    saveButtons()[2].click();
+    await harness.fixture.whenStable();
+    expect(createReservation).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        from: day,
+        to: day,
+        dayPart: DayPart.Morning,
+        spots: [expect.objectContaining({ spotId: 's2', from: day, to: day })],
+      }),
+    );
+    expect(TestBed.inject(Router).url).toBe('/beachmap');
+  });
+
+  it('should ask the seats of the area clicked on Mappa before it is in the new booking', async () => {
+    const day = '2026-08-03T00:00:00.000Z';
+    const { harness, element, saveButtons } = await setup({
+      id: NEW_RESERVATION,
+      spot: { spotId: 's2', spotLabel: 'Ticket', isArea: true, from: day, to: day },
+    });
+    const popup = document.querySelector<HTMLElement>('.map__spots__popup')!;
+    expect(popup).not.toBeNull();
+    document.querySelector<HTMLButtonElement>('.popup__frame__close')!.click();
+    await harness.fixture.whenStable();
+    expect(element.querySelector('.reservation__spot__error')).not.toBeNull();
+    expect(saveButtons()[1].disabled).toBe(true);
+  });
+
   it('should ask a name or Utente generico for a new booking', async () => {
     const page = await setup({ id: NEW_RESERVATION });
     const { harness, element, saveButtons, createReservation } = page;
@@ -2230,10 +2288,13 @@ describe('ReservationDetail', () => {
     expect(TestBed.inject(Location).path()).toBe(`${RESERVATIONS_URL}/r9`);
   });
 
-  it('should show under its field an error of the customer of a new booking', async () => {
+  it.each([
+    { source: undefined, place: '.reservation__customer__fields' },
+    { source: ID_RESERVATION, place: '.reservation__detail__error' },
+  ])('should show an error of the customer of a new booking in $place', async (customer) => {
     const page = await setup({
       id: NEW_RESERVATION,
-      source: ID_RESERVATION,
+      source: customer.source,
       answer: of(BOOKING),
       createAnswers: [
         throwError(
@@ -2255,13 +2316,18 @@ describe('ReservationDetail', () => {
     translate.setTranslation('it', { error: { validation: { email: 'Email non valida' } } }, true);
     translate.use('it');
     await fillNewBooking(page);
+    if (!customer.source) {
+      const name = page.element.querySelector<HTMLInputElement>(
+        '.reservation__customer__fields input',
+      )!;
+      name.value = 'Anna Neri';
+      name.dispatchEvent(new Event('input'));
+      await page.harness.fixture.whenStable();
+    }
     page.saveButtons()[1].click();
     await page.harness.fixture.whenStable();
 
-    expect(page.element.querySelector('.reservation__customer__fields')?.textContent).toContain(
-      'Email non valida',
-    );
-    expect(page.element.querySelector('.reservation__detail__error')).toBeNull();
+    expect(page.element.querySelector(customer.place)?.textContent).toContain('Email non valida');
     expect(TestBed.inject(Location).path()).toBe(`${RESERVATIONS_URL}/${NEW_RESERVATION}`);
   });
 
@@ -4027,7 +4093,7 @@ describe('ReservationDetail', () => {
   const NEW_BOOKING = { id: NEW_RESERVATION, source: ID_RESERVATION, answer: of(BOOKING) };
   const saveWithLink = async (page: Awaited<ReturnType<typeof setup>>) => {
     await fillNewBooking(page);
-    page.saveButtons()[2].click();
+    page.saveButtons()[3].click();
     await page.harness.fixture.whenStable();
   };
 
@@ -4076,7 +4142,12 @@ describe('ReservationDetail', () => {
     const customer = { ...BOOKING.customer!, email: null };
     const page = await setup({ ...NEW_BOOKING, answer: of({ ...BOOKING, customer }) });
     await fillNewBooking(page);
-    expect([...page.saveButtons()].map(({ disabled }) => disabled)).toEqual([false, false, true]);
+    expect([...page.saveButtons()].map(({ disabled }) => disabled)).toEqual([
+      false,
+      false,
+      false,
+      true,
+    ]);
     expect(page.element.textContent).toContain('link_needs_email');
   });
 

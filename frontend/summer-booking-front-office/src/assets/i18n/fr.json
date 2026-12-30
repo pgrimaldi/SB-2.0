@@ -1363,10 +1363,8 @@
           }
         },
         "leave": "Quitter",
-        "back_to_map": "Retour à la carte",
         "save": "Enregistrer",
         "save_and_leave": "Enregistrer et quitter",
-        "save_and_back_to_map": "Enregistrer et revenir à la carte",
         "save_and_send_link": "Enregistrer et envoyer le lien",
         "link_needs_email": "Pour envoyer le lien de paiement, il faut l'e-mail du client.",
         "updated": "Dernière modification : {{date}}, {{time}}",

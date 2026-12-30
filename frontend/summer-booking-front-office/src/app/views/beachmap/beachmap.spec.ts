@@ -14,7 +14,14 @@ import { MapDay } from '../../entities/beachmap/map-day';
 import { MapOccupant } from '../../entities/beachmap/map-occupant';
 import { MapReleased } from '../../entities/beachmap/map-released';
 import { ReservationDetailOrigin } from '../../entities/enums/reservation-detail-origin';
-import { RESERVATION_ORIGIN_STATE, reservationDetailUrl } from '../bookings/bookings-pages';
+import {
+  NEW_RESERVATION,
+  RESERVATION_ORIGIN_STATE,
+  RESERVATION_SPOT_STATE,
+  reservationDetailUrl,
+} from '../bookings/bookings-pages';
+import { Permission } from '../../entities/auth/permission';
+import { Sector } from '../../entities/settings/rows-and-sectors/sector';
 import { MapReservation } from '../../entities/beachmap/map-reservation';
 import { ReservationLine } from '../../entities/beachmap/reservation-line';
 import { BookingChannel } from '../../entities/enums/booking-channel';
@@ -896,6 +903,46 @@ describe('Beachmap', () => {
 
     expect(document.querySelectorAll('.action__menu__panel [mat-menu-item]')).toHaveLength(4);
     expect(document.querySelector('.booking__panel')).toBeNull();
+  });
+
+  it('should open from Nuova prenotazione of a free spot a new booking with that spot, in the day and part of the day shown, only for who can write bookings', async () => {
+    const layout: MapLayout = {
+      ...LAYOUT,
+      spots: [{ ...LAYOUT.spots[0], sectorId: 'f1', isArea: false }],
+      sectors: [{ ...new Sector(), id: 'f1', name: 'Fila 1' }],
+    };
+    const me = signal<Me | null | undefined>({ ...new Me(), permissions: [] });
+    const fixture = setUp(layout, new MapDay(), signal(BookingDayType.Morning), me);
+    TestBed.inject(ManagementFiltersBehaviour).day.set(new Date(2027, 7, 3));
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    await fixture.whenStable();
+    fixture.nativeElement.querySelector('app-action-menu button').click();
+    await fixture.whenStable();
+    const newBooking = () =>
+      document.querySelector<HTMLButtonElement>('.action__menu__panel [mat-menu-item]')!;
+    expect(newBooking().disabled).toBe(true);
+
+    me.set({ ...new Me(), permissions: [Permission.BookingsWrite] });
+    await fixture.whenStable();
+    newBooking().click();
+    const day = '2027-08-03T00:00:00.000Z';
+    expect(navigate).toHaveBeenCalledExactlyOnceWith(reservationDetailUrl(NEW_RESERVATION), {
+      state: {
+        [RESERVATION_ORIGIN_STATE]: ReservationDetailOrigin.Beachmap,
+        [RESERVATION_SPOT_STATE]: {
+          spotId: 's1',
+          spotLabel: 'A1',
+          spotType: 'umbrella',
+          sectorId: 'f1',
+          sectorName: 'Fila 1',
+          isArea: false,
+          seats: null,
+          from: day,
+          to: day,
+          dayPart: DayPart.Morning,
+        },
+      },
+    });
   });
 
   it('should open the page of the booking from Apri prenotazione of the panel and of the menu of the spot, telling it the map opened it', async () => {

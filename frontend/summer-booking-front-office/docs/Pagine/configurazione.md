@@ -13,15 +13,15 @@ circolare "Configurazione" dell'header, a sinistra dell'ingranaggio.
     e il popup di "Sposta prenotazione"), il menu delle postazioni libere `[spotMenu]` con le sue icone
     `[spotMenuIcons]` (solo la pagina Mappa), `(bookingChosen)`, che al clic su una postazione prenotata manda il suo
     riquadro con la prenotazione e la riga (`idReservation`, `idLine` di `SpotBooking`) e l'icona della postazione
-    (`ChosenSpotBooking`, solo la pagina Mappa), `(freeSpotChosen)` al clic su una postazione del menu delle libere
-    (solo la pagina Mappa), il menu delle postazioni prenotate `[bookedSpotMenu]` con le sue icone
-    `[bookedSpotMenuIcons]` e la voce scelta `(bookedSpotActionChosen)` (solo la pagina Mappa), `[showsUmbrellaSlots]`,
-    che mostra gli ombrelloni come slot (questa pagina e il popup "Vedi postazioni" di Prenotazioni online),
-    `[occupiedSpotIds]`, le postazioni con l'icona di quelle occupate, sbiadite, che non si scelgono ("Scegli
-    postazione" di una nuova prenotazione e "Sposta prenotazione"), `[partlyFreeSpotIds]`, le postazioni libere solo in
-    alcuni giorni, che si scelgono e hanno l'icona di quelle occupate con strisce diagonali verdi ("Sposta
-    prenotazione"), e `[currentSpot]`, la postazione di adesso sotto un fumetto con il suo testo, che non si sceglie
-    ("Sposta prenotazione");
+    (`ChosenSpotBooking`, solo la pagina Mappa), `(freeSpotChosen)` al clic su una postazione del menu delle libere, con
+    il suo id, e la voce scelta `(freeSpotActionChosen)` (solo la pagina Mappa), il menu delle postazioni prenotate
+    `[bookedSpotMenu]` con le sue icone `[bookedSpotMenuIcons]` e la voce scelta `(bookedSpotActionChosen)` (solo la
+    pagina Mappa), `[showsUmbrellaSlots]`, che mostra gli ombrelloni come slot (questa pagina e il popup "Vedi
+    postazioni" di Prenotazioni online), `[occupiedSpotIds]`, le postazioni con l'icona di quelle occupate, sbiadite,
+    che non si scelgono ("Scegli postazione" di una nuova prenotazione e "Sposta prenotazione"), `[partlyFreeSpotIds]`,
+    le postazioni libere solo in alcuni giorni, che si scelgono e hanno l'icona di quelle occupate con strisce diagonali
+    verdi ("Sposta prenotazione"), e `[currentSpot]`, la postazione di adesso sotto un fumetto con il suo testo, che non
+    si sceglie ("Sposta prenotazione");
   - `app-configuration-panel` (`ConfigurationPanel`): il pannello laterale delle caselle scelte;
   - `app-configuration-article-tab` (`ConfigurationArticleTab`): la tab "Seleziona l'articolo" del pannello;
   - `app-configuration-beach-element-tab` (`ConfigurationBeachElementTab`): la tab "Seleziona elemento spiaggia";

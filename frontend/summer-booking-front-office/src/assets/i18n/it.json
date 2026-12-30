@@ -1363,10 +1363,8 @@
           }
         },
         "leave": "Esci senza salvare",
-        "back_to_map": "Torna alla mappa",
         "save": "Salva",
         "save_and_leave": "Salva ed esci",
-        "save_and_back_to_map": "Salva e torna alla mappa",
         "save_and_send_link": "Salva e invia link di pagamento",
         "link_needs_email": "Per inviare il link di pagamento serve l'email del cliente.",
         "updated": "Ultima modifica: {{date}}, ore {{time}}",

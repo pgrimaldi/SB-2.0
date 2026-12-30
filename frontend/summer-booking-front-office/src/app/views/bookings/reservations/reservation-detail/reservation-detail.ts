@@ -100,6 +100,8 @@ import { SectionTitle } from '../../../../components/shared/ui/titles/section-ti
 import { Permission } from '../../../../entities/auth/permission';
 import { Reservation } from '../../../../entities/bookings/reservation';
 import { ReservationDetailDraft } from '../../../../entities/bookings/reservation-detail-draft';
+import { ReservationDetailLine } from '../../../../entities/bookings/reservation-detail-line';
+import { DayPart } from '../../../../entities/enums/day-part';
 import { ReservationAdditionalInput } from '../../../../entities/bookings/reservation-additional-input';
 import { ReservationSpotDraft } from '../../../../entities/bookings/reservation-spot-draft';
 import {
@@ -127,25 +129,13 @@ import {
   RESERVATION_ID_PARAM,
   RESERVATION_ORIGIN_STATE,
   RESERVATION_SOURCE_STATE,
+  RESERVATION_SPOT_STATE,
   reservationDetailUrl,
 } from '../../bookings-pages';
 
 const BACK_URLS: Readonly<Record<ReservationDetailOrigin, string>> = {
   [ReservationDetailOrigin.Reservations]: RESERVATIONS_URL,
   [ReservationDetailOrigin.Beachmap]: '/beachmap',
-};
-/** The texts of the buttons that leave the page, by the page they go back to. */
-const LEAVE_TEXTS: Readonly<
-  Record<ReservationDetailOrigin, Readonly<{ leave: string; saveAndLeave: string }>>
-> = {
-  [ReservationDetailOrigin.Reservations]: {
-    leave: 'management.bookings.reservation_detail.leave',
-    saveAndLeave: 'management.bookings.reservation_detail.save_and_leave',
-  },
-  [ReservationDetailOrigin.Beachmap]: {
-    leave: 'management.bookings.reservation_detail.back_to_map',
-    saveAndLeave: 'management.bookings.reservation_detail.save_and_back_to_map',
-  },
 };
 
 /** Two periods of the same spot with a day in common: the backend refuses them. */
@@ -187,6 +177,13 @@ const HIDDEN_FIELDS: readonly (keyof ReservationDetailDraft)[] = [
   'customerTags',
   'phoneCountryCode',
 ];
+/** As well, when the customer cannot be changed: a field that is off does not show its error. */
+const FIXED_CUSTOMER_FIELDS: readonly (keyof ReservationDetailDraft)[] = [
+  ...HIDDEN_FIELDS,
+  'fullName',
+  'phone',
+  'email',
+];
 
 /** Who opened the page, from the state of the navigation (kept by the browser on reload); the list by default. */
 function originOf(state: unknown): ReservationDetailOrigin {
@@ -201,6 +198,14 @@ function originOf(state: unknown): ReservationDetailOrigin {
 function sourceOf(state: unknown): string | null {
   const source = (state as Record<string, unknown> | null)?.[RESERVATION_SOURCE_STATE];
   return typeof source === 'string' ? source : null;
+}
+
+/** The spot clicked on Mappa, with its days; none when the new booking starts elsewhere. */
+function spotOf(state: unknown): Partial<ReservationDetailLine> | null {
+  const spot = (state as Record<string, Partial<ReservationDetailLine>> | null)?.[
+    RESERVATION_SPOT_STATE
+  ];
+  return typeof spot?.spotId === 'string' ? spot : null;
 }
 
 /**
@@ -271,7 +276,6 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
 
   private readonly origin = originOf(this.location.getState());
   protected readonly backUrl = BACK_URLS[this.origin];
-  protected readonly leaveTexts = LEAVE_TEXTS[this.origin];
   /** The id in the address, or `NEW_RESERVATION`. */
   private readonly idParam = toSignal(
     inject(ActivatedRoute).paramMap.pipe(map((params) => params.get(RESERVATION_ID_PARAM))),
@@ -600,7 +604,7 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
           },
           this.detailForm,
           (general) => this.saveError.set(general),
-          HIDDEN_FIELDS,
+          this.booking.isCustomerFixed() ? FIXED_CUSTOMER_FIELDS : HIDDEN_FIELDS,
         );
       } finally {
         this.isSaving.set(false);
@@ -670,10 +674,13 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
 
   /**
    * A new booking for today, with the customer of the booking it was opened from: the one still on
-   * the page, or read again when the page is reloaded.
+   * the page, or read again when the page is reloaded. From Mappa it has the spot clicked, in the day
+   * shown there; of an area the seats are still to say, and until then it is not chosen.
    */
   private start(): Subscription {
-    const idSource = sourceOf(this.location.getState());
+    const state = this.location.getState();
+    const idSource = sourceOf(state);
+    const spot = spotOf(state);
     const shown = this.reservation();
     const source: Observable<Reservation | null> =
       idSource === null || shown?.id === idSource
@@ -684,10 +691,20 @@ export class ReservationDetail implements UnsavedChanges, OnDestroy {
     this.isLoading.set(true);
     return source.subscribe({
       next: (read) => {
-        const reservation = newReservationOf(read, utcDayStart(this.dateAdapter.today()));
+        const today = utcDayStart(this.dateAdapter.today());
+        const reservation = newReservationOf(read, {
+          from: today,
+          to: today,
+          dayPart: DayPart.FullDay,
+          ...spot,
+        });
+        const draft = draftOf(reservation);
         this.booking.show(reservation, {
-          ...draftOf(reservation),
+          ...draft,
           isGeneric: read !== null && read.customer === null,
+          spots: spot?.isArea
+            ? draft.spots.map((area) => ({ ...area, spotId: null }))
+            : draft.spots,
         });
         this.booking.showEntries([]);
         this.isLoading.set(false);

@@ -15,15 +15,19 @@ import { ReservationServiceKind } from '../../entities/enums/reservation-service
 /** The empty choice of the agreements: the spot has none. */
 export const NO_AGREEMENT = '';
 
-/** A booking not saved yet: one day, the whole of it, on a spot still to choose. */
-export function newReservationOf(source: Reservation | null, day: string): Reservation {
+/** A booking not saved yet, for the customer of `source`, in the days of `spot`: it may be still to choose. */
+export function newReservationOf(
+  source: Reservation | null,
+  spot: Partial<ReservationDetailLine>,
+): Reservation {
+  const line = { ...new ReservationDetailLine(), ...spot };
   return {
     ...new Reservation(),
-    from: day,
-    to: day,
+    from: line.from,
+    to: line.to,
     customer: source?.customer ?? null,
     amounts: { ...new ReservationDetailAmounts(), total: 0, deposit: 0, balanceDue: 0 },
-    lines: [{ ...new ReservationDetailLine(), from: day, to: day, dayPart: DayPart.FullDay }],
+    lines: [line],
   };
 }
 

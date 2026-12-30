@@ -1363,10 +1363,8 @@
           }
         },
         "leave": "Salir sin guardar",
-        "back_to_map": "Volver al mapa",
         "save": "Guardar",
         "save_and_leave": "Guardar y salir",
-        "save_and_back_to_map": "Guardar y volver al mapa",
         "save_and_send_link": "Guardar y enviar enlace de pago",
         "link_needs_email": "Para enviar el enlace de pago hace falta el email del cliente.",
         "updated": "Última modificación: {{date}}, {{time}}",

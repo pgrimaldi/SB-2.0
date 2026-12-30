@@ -55,7 +55,7 @@ import { DATA_RELOAD } from '../../components/shared/ui/data/data-reload';
 import { DayBar } from '../../components/shared/ui/datepickers/day-bar/day-bar';
 import { AlertPopup } from '../../components/shared/ui/dialogs/alert-popup/alert-popup';
 import { SIDE_PANEL_POPUP } from '../../components/shared/ui/dialogs/side-panel-config';
-import { DropdownMenuItem } from '../../components/shared/ui/menus/dropdown-menu/dropdown-menu';
+import { ButtonMenuItem } from '../../components/shared/ui/menus/button-menu/button-menu';
 import { Spinner } from '../../components/shared/ui/spinners/spinner/spinner';
 import { Permission } from '../../entities/auth/permission';
 import { MapDay } from '../../entities/beachmap/map-day';
@@ -76,7 +76,14 @@ import { ApiProblem } from '../../entities/errors/api-problem';
 import { MapSettings } from '../../entities/settings/map-configuration/map-settings';
 import { BookingMapService } from '../../services/api/booking/booking-map.service';
 import { ReservationsService } from '../../services/api/booking/reservations.service';
-import { RESERVATION_ORIGIN_STATE, reservationDetailUrl } from '../bookings/bookings-pages';
+import {
+  NEW_RESERVATION,
+  RESERVATION_ORIGIN_STATE,
+  RESERVATION_SPOT_STATE,
+  reservationDetailUrl,
+} from '../bookings/bookings-pages';
+import { lineSpotOf } from '../../components/management/bookings/reservation-detail/chosen-spot';
+import { Sector } from '../../entities/settings/rows-and-sectors/sector';
 import { MapService } from '../../services/api/catalog/map.service';
 import { toApiProblem } from '../../services/api/errors/to-api-problem';
 import { NO_VALUE } from '../../components/shared/ui/texts/no-value';
@@ -161,6 +168,7 @@ export class Beachmap implements OnDestroy {
   protected readonly settings = signal<MapSettings | null>(null);
   protected readonly spots = signal<readonly MapSpot[]>([]);
   protected readonly beachElements = signal<readonly MapBeachElement[]>([]);
+  private readonly sectors = signal<readonly Sector[]>([]);
   /**
    * The day shown, today at first and then kept by the management layout, and the month of the day
    * bar: January to December of this year.
@@ -303,11 +311,16 @@ export class Beachmap implements OnDestroy {
   private readonly spotMenuTexts = toSignal(
     this.translateService.stream('management.beachmap.spot_menu') as Observable<SpotMenuTexts>,
   );
+  private readonly isWriteDenied = inject(PermissionBehaviour).isDenied(Permission.BookingsWrite);
+  /** The free spot clicked last. */
+  private idFreeSpot: string | null = null;
   protected readonly spotMenu = computed(() => {
     const texts = this.spotMenuTexts();
-    return SPOT_MENU_ACTIONS.map((action): DropdownMenuItem => ({
+    const isWriteDenied = this.isWriteDenied();
+    return SPOT_MENU_ACTIONS.map((action): ButtonMenuItem => ({
       value: action,
       label: texts?.[action] ?? '',
+      disabled: action === SpotMenuAction.NewBooking && isWriteDenied,
     }));
   });
   protected readonly spotMenuIcons = SPOT_MENU_ACTIONS.map((action) => SPOT_MENU_ICONS[action]);
@@ -328,7 +341,7 @@ export class Beachmap implements OnDestroy {
   );
   protected readonly bookedSpotMenu = computed(() => {
     const texts = this.bookedSpotMenuTexts();
-    return this.bookedSpotMenuActions().map((action): DropdownMenuItem => ({
+    return this.bookedSpotMenuActions().map((action): ButtonMenuItem => ({
       value: action,
       label: texts?.[action] ?? '',
     }));
@@ -425,9 +438,10 @@ export class Beachmap implements OnDestroy {
         this.isReadingLayout.set(true);
         this.hasLayoutFailed = false;
         return this.mapService.layout().subscribe({
-          next: ({ settings, spots, beachElements }) => {
+          next: ({ settings, spots, sectors, beachElements }) => {
             this.settings.set(settings);
             this.spots.set(spots);
+            this.sectors.set(sectors);
             this.beachElements.set(beachElements);
             this.isReadingLayout.set(false);
           },
@@ -484,8 +498,15 @@ export class Beachmap implements OnDestroy {
   }
 
   /** A free spot: the panel of the booking clicked before closes. */
-  protected chooseFreeSpot(): void {
+  protected chooseFreeSpot(idSpot: string | null): void {
+    this.idFreeSpot = idSpot;
     this.isPanelOpen.set(false);
+  }
+
+  protected actOnFreeSpot(action: string): void {
+    if (action === SpotMenuAction.NewBooking) {
+      this.createReservation();
+    }
   }
 
   protected chooseBooking(booking: ChosenSpotBooking): void {
@@ -501,6 +522,27 @@ export class Beachmap implements OnDestroy {
     } else if (action === BookedSpotMenuAction.OpenBooking) {
       this.openReservation(this.chosenBooking()?.idReservation ?? null);
     }
+  }
+
+  /** The page of a new booking, with the spot clicked in the day and the part of the day shown. */
+  private createReservation(): void {
+    const spot = this.spots().find(({ id }) => id === this.idFreeSpot);
+    if (!spot?.id) {
+      return;
+    }
+    const sectorName = this.sectors().find(({ id }) => id === spot.sectorId)?.name ?? null;
+    const day = utcDayStart(this.shownDay());
+    void this.router.navigate(reservationDetailUrl(NEW_RESERVATION), {
+      state: {
+        [RESERVATION_ORIGIN_STATE]: ReservationDetailOrigin.Beachmap,
+        [RESERVATION_SPOT_STATE]: {
+          ...lineSpotOf({ ...spot, sectorName, seats: null }),
+          from: day,
+          to: day,
+          dayPart: DAY_PARTS[this.filters.period()],
+        },
+      },
+    });
   }
 
   /** The page of the whole booking, which knows it was opened from the map. */

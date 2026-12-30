@@ -47,7 +47,7 @@
     </app-toggle>
     <app-toggle
       [checked]="isDaily()"
-      [disabled]="!booking.isNew() || form().isDaily().disabled()"
+      [disabled]="!booking.isNew() || booking.isCustomerFixed() || form().isDaily().disabled()"
       (checkedChange)="setDaily($event)"
     >
       {{ 'management.bookings.reservation_detail.customer.daily' | translate }}

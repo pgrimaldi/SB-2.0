@@ -23,6 +23,11 @@ export const NEW_RESERVATION = 'new';
 export const RESERVATION_ORIGIN_STATE = 'reservationOrigin';
 /** Key of the navigation state with the id of the booking whose customer a new one starts with. */
 export const RESERVATION_SOURCE_STATE = 'reservationSource';
+/**
+ * Key of the navigation state with the spot a new booking starts with, its days and part of the day
+ * (`Partial<ReservationDetailLine>`).
+ */
+export const RESERVATION_SPOT_STATE = 'reservationSpot';
 
 /** The page of a booking, under the list of the bookings. */
 export function reservationDetailUrl(idReservation: string): string[] {

@@ -110,8 +110,11 @@ export class ReservationDetailBehaviour implements OnDestroy {
   ]);
   /** A booking not saved yet has no id. */
   readonly isNew = computed(() => this.reservation() !== null && this.idReservation() === null);
-  /** The customer of a saved booking never changes: its details are corrected in its card. */
-  readonly isCustomerFixed = computed(() => !this.isNew() && !!this.reservation()?.customer);
+  /**
+   * The customer of a booking, also of a new one started from it, never changes: its details are
+   * corrected in its card.
+   */
+  readonly isCustomerFixed = computed(() => !!this.reservation()?.customer);
   /** In the trash or cancelled, or none open. */
   readonly isGone = computed(() => {
     const reservation = this.reservation();

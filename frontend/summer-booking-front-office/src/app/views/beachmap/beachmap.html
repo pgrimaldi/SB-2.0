@@ -81,7 +81,8 @@
           [bookedSpotMenu]="bookedSpotMenu()"
           [bookedSpotMenuIcons]="bookedSpotMenuIcons()"
           [disabled]="true"
-          (freeSpotChosen)="chooseFreeSpot()"
+          (freeSpotChosen)="chooseFreeSpot($event)"
+          (freeSpotActionChosen)="actOnFreeSpot($event)"
           (bookingChosen)="chooseBooking($event)"
           (bookedSpotActionChosen)="actOnBookedSpot($event)"
         />

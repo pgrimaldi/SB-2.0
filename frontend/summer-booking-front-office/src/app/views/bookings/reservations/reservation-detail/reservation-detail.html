@@ -106,7 +106,7 @@
             [disabled]="isSaving()"
             (clicked)="leave()"
           >
-            {{ leaveTexts.leave | translate }}
+            {{ 'management.bookings.reservation_detail.leave' | translate }}
           </app-button>
           <app-button
             class="reservation__detail__outlined"
@@ -119,9 +119,20 @@
           >
             {{ 'management.bookings.reservation_detail.save' | translate }}
           </app-button>
+          <app-button
+            class="reservation__detail__save__leave"
+            [size]="ButtonSize.Small"
+            [isFullWidth]="true"
+            [disabled]="!canSave()"
+            [isLoading]="isSaving() && afterSave() === AfterSave.Leave"
+            (clicked)="save(AfterSave.Leave)"
+          >
+            {{ 'management.bookings.reservation_detail.save_and_leave' | translate }}
+          </app-button>
           @if (isNew()) {
             <app-button
-              class="reservation__detail__save__leave"
+              class="reservation__detail__outlined reservation__detail__save__leave"
+              [appearance]="ButtonAppearance.Light"
               [size]="ButtonSize.Small"
               [isFullWidth]="true"
               [disabled]="!canSendLink()"
@@ -129,17 +140,6 @@
               (clicked)="save(AfterSave.SendLink)"
             >
               {{ 'management.bookings.reservation_detail.save_and_send_link' | translate }}
-            </app-button>
-          } @else {
-            <app-button
-              class="reservation__detail__save__leave"
-              [size]="ButtonSize.Small"
-              [isFullWidth]="true"
-              [disabled]="!canSave()"
-              [isLoading]="isSaving() && afterSave() === AfterSave.Leave"
-              (clicked)="save(AfterSave.Leave)"
-            >
-              {{ leaveTexts.saveAndLeave | translate }}
             </app-button>
           }
         </div>

@@ -6,7 +6,7 @@
 
 <mat-menu #menu class="action__menu__panel" (closed)="button.focus()">
   @for (item of items(); track item.value) {
-    <button mat-menu-item (click)="chosen.emit(item.value)">
+    <button mat-menu-item [disabled]="item.disabled" (click)="chosen.emit(item.value)">
       <!-- One element per block, so that the menu item puts it before the text. -->
       @if (icons().material && icons().list[$index]; as icon) {
         <mat-icon class="action__menu__icon">{{ icon }}</mat-icon>

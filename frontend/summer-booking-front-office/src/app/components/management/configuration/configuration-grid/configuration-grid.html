@@ -21,7 +21,8 @@
                 class="configuration__grid__spot"
                 [items]="spotMenu()"
                 [pathIcon]="spotMenuIcons()"
-                (click)="freeSpotChosen.emit()"
+                (click)="freeSpotChosen.emit(spot.id)"
+                (chosen)="freeSpotActionChosen.emit($event)"
               >
                 <ng-container
                   [ngTemplateOutlet]="spotIcon"

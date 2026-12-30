@@ -41,6 +41,7 @@ prenotazione con `GET /api/booking/reservations/{id}` e la salva con `PUT /api/b
 | 31 | POST | `/api/catalog/price-lists/additional-item-combobox` | Nuova: gli articoli aggiuntivi dello stabilimento da scegliere su una postazione, ognuno con i pacchetti con cui vale |
 | 32 | POST | `/api/catalog/agreement-partners/agreement-price-list-combobox` | Nuova: i listini e i voucher degli hotel convenzionati, per le tendine di una postazione. Serve anche alla cassa |
 | 33 | GET, POST, PUT | `/api/booking/reservations`, `/api/booking/reservations/{id}` e `/api/catalog/quotes` | Una postazione si prenota anche con il solo voucher e con gli articoli del voucher (`voucherAdditionals`), che paga l'hotel. Il listino e il voucher sono dell'hotel scelto, i giorni minimi del voucher si controllano, e la risposta dice quanto copre il voucher |
+| 34 | GET | `/api/booking/reservations/{id}/summary-message` | Nuova: il messaggio di "Invia riepilogo prenotazione" già scritto dal backend, con il modello scelto e i dati della prenotazione. Il testo di `Default` si salva nel database, in sette lingue |
 
 ## Scelte che l'agente chiede allo sviluppatore
 
@@ -56,8 +57,12 @@ prenotazione con `GET /api/booking/reservations/{id}` e la salva con `PUT /api/b
   l'esportazione della tabella Prenotazioni. Il risultato atteso è quello della sezione.
 - Sezione 9: come sistemare chi oggi usa `LinePrice` come prezzo di tutta la postazione, e le righe già salvate con gli
   aggiuntivi dentro. Il risultato atteso è quello della sezione.
-- Sezione 10: come aggiungere il modello di piattaforma "Default", che oggi nel database non c'è (per esempio con una
-  migration), e cosa scrivere intanto nel suo `body`, che è obbligatorio: la tendina non lo usa.
+- Sezioni 10 e 34:
+  - come aggiungere le sette righe di `Default`, che oggi nel database non ci sono (per esempio con una migration);
+  - come chiamare il segnaposto nuovo dell'indirizzo dello stabilimento, e come far sparire in `Default` i blocchi senza
+    dati e cambiare "Pagamenti" in "Rimborsi";
+  - come Booking, che ha la prenotazione, riceve il modello da Notification e nome, indirizzo e telefono dello
+    stabilimento da Catalog (gli stessi della sezione 8).
 - Sezioni da 11 a 15:
   - come chiamare i segnaposto `{{ … }}` delle 14 parole e quando metterli al posto delle parole nei testi importati
     (per esempio una volta con uno script, o a ogni lettura);
@@ -528,8 +533,9 @@ esempio `prenotazione-LDM-0042.pdf`.
   - quelli dello **stabilimento del token**, di qualunque canale: il popup ha un messaggio solo per email, WhatsApp e
     stampa;
   - quello **di piattaforma** (`PropertyId` `null`, `:14`), con titolo `Default`: è il messaggio di Summer Booking,
-    uguale per tutti gli stabilimenti. Oggi non c'è e va aggiunto, così la tendina ha una voce anche per chi non ha
-    modelli suoi.
+    uguale per tutti gli stabilimenti. Oggi non c'è e va aggiunto, con i testi della sezione 34, così la tendina ha una
+    voce anche per chi non ha modelli suoi. È salvato in sette lingue: la tendina dà solo quello nella lingua di
+    `Accept-Language`.
 - In quest'ordine:
   1. il modello **predefinito** dello stabilimento (`IsDefault`, `:23`), se c'è. L'indice ne permette uno per canale: se
      fossero di più, qui va quello modificato per ultimo e gli altri stanno al punto 3;
@@ -584,9 +590,9 @@ esempio `prenotazione-LDM-0042.pdf`.
   - la lettura vuole `bookings.read`, come la tendina; le altre quattro `catalog.settings`
     (`Shared/Security/Permissions.cs:18`), come `Configurazione email`: il modello vale per tutto lo stabilimento;
   - come le altre scritture del backend, vanno nel registro attività.
-- **Le parole che diventano dati.** Nel testo e nell'oggetto il gestore scrive queste 14 parole; nel messaggio spedito
-  al loro posto ci sarà il dato della prenotazione. Sono **fisse e in inglese, uguali in tutte le lingue dell'app**: non
-  si traducono mai. Sono quelle del vecchio gestionale, più tre nuove:
+- **Le parole che diventano dati.** Nel testo e nell'oggetto il gestore scrive queste 14 parole; nel messaggio al loro
+  posto c'è il dato della prenotazione (sezione 34). Sono **fisse e in inglese, uguali in tutte le lingue dell'app**:
+  non si traducono mai. Sono quelle del vecchio gestionale, più tre nuove:
 
 | Parola | Dato | Nei modelli importati |
 |---|---|---|
@@ -2226,6 +2232,311 @@ Gli altri errori restano quelli di oggi.
 | 422 | `pricing.voucher_min_days` | Nuovo. La prenotazione ha meno giorni di quelli che vuole il voucher. `args`: `name`, il nome della voce, e `min`, i giorni minimi |
 | 422 | `validation.required` | `voucherAdditionals` senza `agreementPartnerId` |
 
+## 34. GET `/api/booking/reservations/{id}/summary-message`: il messaggio già scritto
+
+### Cosa ci serve
+
+- Il testo del popup "Invia riepilogo prenotazione": il modello scelto nella tendina (sezione 10) con i dati della
+  prenotazione al posto delle parole. Lo compone tutto il backend; il frontend lo mostra e basta, senza sostituire
+  niente. È la regola di `shared documentation/backend/progettazione/03-gestione-dati.md`: un solo renderer sul server,
+  mai nel browser.
+- Vale per tutti i modelli della tendina, anche per `Default`, che è un modello salvato nel database come gli altri
+  (vedi sotto).
+- Il frontend la chiama all'apertura del popup, con la prima voce della tendina, e ogni volta che il gestore cambia
+  modello.
+- Permesso `bookings.read`. Trova le stesse prenotazioni di `GET /api/booking/reservations/{id}`, anche per chi ha le
+  postazioni limitate. Lo stabilimento è quello del token: il frontend non lo manda mai.
+- Usa la prenotazione com'è salvata. Non scrive niente e non spedisce niente.
+
+### `Default` nel database
+
+- `Default` è il messaggio di Summer Booking: righe di `notification.templates` con `property_id` `null`,
+  `template_kind` `reservation_summary`, `channel` `any`, `title` `Default`, `is_active` `true` e `is_default` `false`.
+- Le righe sono sette, una per lingua (`culture`), con i testi qui sotto. La tendina ne dà una sola, quella nella lingua
+  di `Accept-Language`, e il suo `id` porta al testo in quella lingua. Una lingua che non c'è usa l'italiano.
+- Oltre alle parole della sezione 11 usa quattro segnaposto che i gestori non vedono: nome e indirizzo dello
+  stabilimento, primo e ultimo giorno. Tre ci sono già in `PlaceholderKey` (`EstablishmentName`, `BookingDateFrom`,
+  `BookingDateTo`), l'indirizzo è nuovo.
+- `**…**` è il grassetto e resta così nella risposta: il frontend lo mostra in grassetto e lo cambia in `*…*` per
+  WhatsApp.
+- La riga dei pagamenti non c'è quando `@payments` è 0. Quando è negativo comincia con:
+  `it` "Rimborsi:"; `en` "Refunds:"; `fr` "Remboursements :"; `es` "Reembolsos:"; `de` "Erstattungen:";
+  `zh` "退款："; `ar` "المبالغ المستردة:".
+
+**Italiano** (`it`)
+
+```text
+Ciao,
+ti confermiamo la tua prenotazione presso **{{ EstablishmentName }}**
+
+Dal: **{{ BookingDateFrom }}** al **{{ BookingDateTo }}**
+
+Postazione:
+**@location**
+
+Pacchetto:
+**@package**
+
+Totale: **@total**
+Saldo finale: **@finalbalance**
+Acconto: @deposit
+Pagamenti: @payments
+Resta da pagare: **@remainstobepaid**
+
+Per maggiori informazioni contatta direttamente la struttura,
+il numero di telefono è:
+@phonenumber
+
+{{ EstablishmentName }},
+
+{{ EstablishmentAddress }}
+```
+
+**Inglese** (`en`)
+
+```text
+Hi,
+we confirm your booking at **{{ EstablishmentName }}**
+
+From: **{{ BookingDateFrom }}** to **{{ BookingDateTo }}**
+
+Spot:
+**@location**
+
+Package:
+**@package**
+
+Total: **@total**
+Final balance: **@finalbalance**
+Deposit: @deposit
+Payments: @payments
+Left to pay: **@remainstobepaid**
+
+For more information contact the property directly,
+the phone number is:
+@phonenumber
+
+{{ EstablishmentName }},
+
+{{ EstablishmentAddress }}
+```
+
+**Francese** (`fr`)
+
+```text
+Bonjour,
+nous vous confirmons votre réservation chez **{{ EstablishmentName }}**
+
+Du : **{{ BookingDateFrom }}** au **{{ BookingDateTo }}**
+
+Emplacement :
+**@location**
+
+Forfait :
+**@package**
+
+Total : **@total**
+Solde final : **@finalbalance**
+Acompte : @deposit
+Paiements : @payments
+Reste à payer : **@remainstobepaid**
+
+Pour plus d'informations, contactez directement l'établissement,
+le numéro de téléphone est :
+@phonenumber
+
+{{ EstablishmentName }},
+
+{{ EstablishmentAddress }}
+```
+
+**Spagnolo** (`es`)
+
+```text
+Hola,
+te confirmamos tu reserva en **{{ EstablishmentName }}**
+
+Del: **{{ BookingDateFrom }}** al **{{ BookingDateTo }}**
+
+Puesto:
+**@location**
+
+Paquete:
+**@package**
+
+Total: **@total**
+Saldo final: **@finalbalance**
+Anticipo: @deposit
+Pagos: @payments
+Queda por pagar: **@remainstobepaid**
+
+Para más información contacta directamente con el establecimiento,
+el número de teléfono es:
+@phonenumber
+
+{{ EstablishmentName }},
+
+{{ EstablishmentAddress }}
+```
+
+**Tedesco** (`de`)
+
+```text
+Hallo,
+wir bestätigen dir deine Buchung bei **{{ EstablishmentName }}**
+
+Vom: **{{ BookingDateFrom }}** bis **{{ BookingDateTo }}**
+
+Platz:
+**@location**
+
+Paket:
+**@package**
+
+Summe: **@total**
+Endsaldo: **@finalbalance**
+Anzahlung: @deposit
+Zahlungen: @payments
+Noch zu zahlen: **@remainstobepaid**
+
+Für weitere Informationen wende dich direkt an das Strandbad,
+die Telefonnummer ist:
+@phonenumber
+
+{{ EstablishmentName }},
+
+{{ EstablishmentAddress }}
+```
+
+**Cinese** (`zh`)
+
+```text
+您好，
+我们确认您在 **{{ EstablishmentName }}** 的预订
+
+从： **{{ BookingDateFrom }}** 至 **{{ BookingDateTo }}**
+
+位置：
+**@location**
+
+套餐：
+**@package**
+
+总计： **@total**
+最终余额： **@finalbalance**
+定金： @deposit
+付款： @payments
+待付： **@remainstobepaid**
+
+如需更多信息，请直接联系浴场，
+电话号码：
+@phonenumber
+
+{{ EstablishmentName }},
+
+{{ EstablishmentAddress }}
+```
+
+**Arabo** (`ar`)
+
+```text
+مرحبًا،
+نؤكد حجزك لدى **{{ EstablishmentName }}**
+
+من: **{{ BookingDateFrom }}** إلى **{{ BookingDateTo }}**
+
+الموقع:
+**@location**
+
+الباقة:
+**@package**
+
+المجموع: **@total**
+الرصيد النهائي: **@finalbalance**
+العربون: @deposit
+الدفعات: @payments
+المتبقي للدفع: **@remainstobepaid**
+
+لمزيد من المعلومات تواصل مباشرة مع المنشأة،
+رقم الهاتف هو:
+@phonenumber
+
+{{ EstablishmentName }},
+
+{{ EstablishmentAddress }}
+```
+
+### Le regole
+
+- **Una parola diventa il suo dato**, come nella tabella. Le sostituzioni si fanno una volta sola: un cliente che si
+  chiama "@total" resta "@total".
+- **Una riga senza dati si toglie**: se una riga ha delle parole e nessuna ha un dato, sparisce tutta, come nel vecchio
+  gestionale. Per esempio "Servizi bar: @barservices" senza servizi bar. Se almeno una ha un dato la riga resta, e le
+  altre diventano vuote.
+- In `Default` vale anche per il blocco: se nessuna parola fra due righe vuote ha un dato, si toglie anche il suo titolo
+  ("Postazione:", "Pacchetto:", "Per maggiori informazioni…"). Nei modelli dei gestori no: il blocco può avere testo
+  loro.
+- Le righe vuote rimaste di fila diventano una sola, e all'inizio e alla fine non ce ne sono.
+- Tutto il resto è testo dei gestori e resta com'è: anche le `@` che non sono parole. La risposta è testo semplice, e
+  niente si interpreta come HTML.
+- Giorni come `dd/MM/yyyy` e importi in euro con due decimali e i separatori della lingua di `Accept-Language`, per
+  esempio `1.234,50 €` in italiano. In arabo telefono, giorni e importi vanno fra U+2066 e U+2069, così si leggono da
+  sinistra a destra.
+
+| Parola | Cosa diventa | Senza dato |
+|---|---|---|
+| `@fullname` | `customer.fullName` | Utente generico |
+| `@location` | I nomi delle postazioni (`lines[].spotLabel`), ognuno una volta: `A1, B3` | Solo servizi |
+| `@date` | `10/08/2026 - 15/08/2026`; un giorno solo: `10/08/2026` | Mai |
+| `@package` | I pacchetti, uno per postazione: `Ombrellone e 2 lettini, Gazebo`. Con il voucher da solo, il suo nome (sezione 33) | Nessun pacchetto |
+| `@additionalitems` | Quantità e nome di ogni articolo, uno per postazione, anche quelli del voucher: `2 Sdraio, 1 Lettino` | Nessun articolo |
+| `@barservices` | Quantità, nome e variante; lo stesso servizio in più giorni si somma: `2 Croissant (Crema), 1 Caffè` | Nessun servizio bar |
+| `@additionalservices` | Come sopra, per i servizi normali e i prezzi automatici | Nessun servizio |
+| `@hourlyservices` | Quantità, nome, giorno e orario: `1 Pedalò 10/08/2026 14:00 - 15:00` | Nessun servizio orario |
+| `@total` | `amounts.subtotal`; se è 0 (qualche prenotazione importata) `amounts.total` | Senza `bookings.amounts` |
+| `@finalbalance` | `amounts.total` | Senza `bookings.amounts` |
+| `@deposit` | `amounts.deposit` | Senza `bookings.amounts` |
+| `@payments` | `amounts.paid` meno `amounts.deposit` | Senza `bookings.amounts` |
+| `@remainstobepaid` | `amounts.balanceDue` | Senza `bookings.amounts` |
+| `@phonenumber` | Il telefono dello stabilimento | Se manca |
+| Nome dello stabilimento | Lo stesso della sezione 8 | Mai |
+| Indirizzo dello stabilimento | Indirizzo, CAP e città: `Lungomare 1, 47921, Rimini`; quello che manca si salta | Se mancano tutti |
+
+Un importo a 0 è un dato: `0,00 €`.
+
+### Richiesta
+
+`GET /api/booking/reservations/{id}/summary-message?idTemplate=6a4f1c30-2d5b-4e7a-9c1d-3e5f7a9b1c01`
+
+`idTemplate` è obbligatorio: è l'`id` di una voce della tendina.
+
+### Risposta
+
+200. Per una prenotazione di A1 dal 10 al 15 agosto con un acconto, e `Default` in italiano:
+
+```json
+{
+  "body": "Ciao,\nti confermiamo la tua prenotazione presso **Lido Azzurro**\n\nDal: **10/08/2026** al **15/08/2026**\n\nPostazione:\n**A1**\n\nPacchetto:\n**Ombrellone e 2 lettini**\n\nTotale: **300,00 €**\nSaldo finale: **270,00 €**\nAcconto: 100,00 €\nResta da pagare: **170,00 €**\n\nPer maggiori informazioni contatta direttamente la struttura,\nil numero di telefono è:\n0541000000\n\nLido Azzurro,\n\nLungomare 1, 47921, Rimini"
+}
+```
+
+| Campo | Tipo | Regola |
+|---|---|---|
+| `body` | string | Il messaggio completo, con gli a capo `\n`. Non c'è un limite di lunghezza |
+
+L'oggetto dell'email non c'è, perché il popup non lo usa: cosa deve fare "Invia email" è ancora da decidere.
+
+### Errori
+
+| Stato | Codice | Quando |
+|---|---|---|
+| 400 | `validation.failed` con `errors[]` | `validation.required` su `idTemplate` se manca, `validation.invalid` se non è un UUID |
+| 401 | `auth.unauthenticated` | Senza token valido |
+| 403 | `auth.forbidden` | Senza `bookings.read` |
+| 403 | `booking.property_required` | Token senza stabilimento |
+| 404 | `booking.reservation_not_found` | La prenotazione non c'è, è di un altro stabilimento o non è visibile a chi ha le postazioni limitate |
+| 404 | `notification.template_not_found` | Il modello non è fra quelli della tendina: eliminato, non attivo, di un altro tipo o di un altro stabilimento |
+
 ## API esistenti usate così come sono
 
 - `GET /api/payment/reservations/{reservationId}/entries` (`Module.Payment/Endpoints/Endpoints.cs:47-50`, permesso
@@ -2298,8 +2609,9 @@ Gli altri errori restano quelli di oggi.
   "Stampa" della tabella Prenotazioni. La voce è spenta per le prenotazioni annullate o nel cestino. Finché la rotta non
   c'è, il frontend usa un PDF finto dei suoi mock e con il backend vero mostra l'errore.
 - "Invia riepilogo prenotazione" legge la tendina della sezione 10 a ogni apertura del popup e sceglie la prima voce. Il
-  testo del messaggio per ora lo scrive il frontend ed è lo stesso con ogni modello. Finché la tendina non c'è, il
-  frontend usa i suoi mock e con il backend vero mostra l'errore sotto la tendina.
+  testo del messaggio per ora lo scrive il frontend ed è lo stesso con ogni modello: con la sezione 34 mostra quello del
+  backend e il suo si toglie. Finché la tendina non c'è, il frontend usa i suoi mock e con il backend vero mostra
+  l'errore sotto la tendina.
 - "Aggiungi ospiti" apre un popup con nome, cellulare ed email. Gli ospiti compaiono in una lista sotto il cliente, con
   matita e cestino, e si salvano con Salva insieme alla prenotazione: la `PUT` manda tutti gli ospiti come nella sezione
   16. In lettura il frontend accetta anche i nomi soli di oggi; finché il backend non cambia, salvare una prenotazione
@@ -2315,8 +2627,9 @@ Gli altri errori restano quelli di oggi.
 - La casella "Marketing" è spuntata solo con `marketingConsent` `granted`. Oggi si può cambiare ma dopo Salva torna al
   valore letto. Con la sezione 21 Salva manda `granted` o `withdrawn` quando l'operatore la cambia, altrimenti il valore
   letto. La casella è spenta con `isMarketingConsentLocked` `true` e finché il campo Email è vuoto.
-- Il cliente di una prenotazione salvata non cambia: i suoi dati sono in sola lettura e Salva manda sempre il suo
-  `customerId`. Un cliente senza `customerId` arriva solo per una prenotazione nuova o senza cliente.
+- Il cliente di una prenotazione salvata, o di una nuova aperta da questa, non cambia: i suoi dati sono in sola lettura
+  e Salva manda sempre il suo `customerId`. Un cliente senza `customerId` arriva solo per una prenotazione nuova aperta
+  dalla Mappa o per una senza cliente.
 - "Imposta modelli", nello stesso popup, legge la lista della sezione 11 e usa le altre quattro. Tornando al messaggio
   rilegge la tendina. Senza `catalog.settings` la lista si vede ma matita, cestino, casella e form sono spenti. Finché
   le API non ci sono, il frontend usa i suoi mock e con il backend vero mostra l'errore con Riprova.
@@ -2594,3 +2907,20 @@ Con un token che ha `bookings.read`, `bookings.amounts`, `customers.read` e `cus
     hotel, voucher e articolo ci sono ancora, e il totale non aumenta.
 95. Con un codice sconto del 10% sulla prenotazione della verifica 87, lo sconto è 3 € e il totale 27.
 96. Senza `bookings.amounts`, `voucherAmount` e `voucherAdditionals[].amount` sono `null`, `voucherName` c'è.
+97. Con `Accept-Language` `it` la tendina ha un solo `Default`, e `GET …/summary-message` con il suo `id` dà il testo
+    italiano della sezione 34 con i dati della prenotazione. Con `en` l'`id` e il testo sono quelli inglesi, e così per
+    le altre lingue.
+98. Con un modello `Ciao @fullname,\nServizi bar: @barservices\nTotale: @total` e una prenotazione senza servizi bar, il
+    messaggio ha due righe: `Ciao Anna Neri,` e `Totale: 300,00 €`.
+99. Una prenotazione di soli servizi, con `Default`, non ha i blocchi "Postazione:" e "Pacchetto:"; uno stabilimento
+    senza telefono non ha il blocco "Per maggiori informazioni…". Non ci sono mai due righe vuote di fila.
+100. Con un acconto di 100 € e nient'altro pagato, `Default` non ha la riga "Pagamenti". Con altri 50 € pagati c'è
+     "Pagamenti: 50,00 €"; con 20 € restituiti oltre l'acconto c'è "Rimborsi: -20,00 €".
+101. Con un token senza `bookings.amounts` nel messaggio non c'è nessun importo e nessuna riga di importi.
+102. Un modello con `Scrivi a info@lido.it, @row` lascia tutti e due i testi com'erano. Un cliente con `@total` nel nome
+     lo tiene nel messaggio.
+103. Senza `idTemplate` risponde 400 `validation.failed`; con un modello eliminato o di un altro stabilimento 404
+     `notification.template_not_found`; con una prenotazione di un altro stabilimento 404
+     `booking.reservation_not_found`; senza `bookings.read` 403 `auth.forbidden`.
+104. Dopo la chiamata la `GET` della prenotazione dà la stessa `version`, e nel registro attività non c'è niente di
+     nuovo.
