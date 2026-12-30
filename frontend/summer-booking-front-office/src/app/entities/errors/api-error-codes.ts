@@ -91,6 +91,8 @@ export enum ApiErrorCode {
   BookingRenewalPackageMissing = 'booking.renewal_package_missing',
   BookingLineNotFound = 'booking.line_not_found',
   BookingMoveOutsideLine = 'booking.move_outside_line',
+  BookingMoveNotFound = 'booking.move_not_found',
+  BookingMoveNotReversible = 'booking.move_not_reversible',
   BookingDayNotInReservation = 'booking.day_not_in_reservation',
   BookingDayNotReleasable = 'booking.day_not_releasable',
   BookingDayAlreadyReleased = 'booking.day_already_released',

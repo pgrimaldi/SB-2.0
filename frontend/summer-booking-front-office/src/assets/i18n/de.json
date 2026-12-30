@@ -151,6 +151,8 @@
       "renewal_package_missing": "Das Paket einer oder mehrerer Buchungen ist nicht mehr in der Preisliste.",
       "line_not_found": "Der Platz gehört nicht mehr zur Buchung.",
       "move_outside_line": "Die zu verschiebenden Tage gehören nicht mehr zu denen des Platzes.",
+      "move_not_found": "Die Verschiebung gibt es nicht mehr: Vielleicht wurde sie schon rückgängig gemacht.",
+      "move_not_reversible": "Die Verschiebung lässt sich nicht mehr rückgängig machen: Die Buchung hat sich geändert. Wurden dieselben Tage erneut verschoben, mache zuerst die neueste Verschiebung rückgängig.",
       "day_not_in_reservation": "Der Tag gehört nicht zu den Tagen der Buchung.",
       "day_not_releasable": "Vergangene oder bereits freie Tage können nicht freigegeben werden.",
       "day_already_released": "Der {day, date, medium} wurde bereits freigegeben.",
@@ -982,6 +984,16 @@
             "close": "OK"
           }
         },
+        "undo_move_popup": {
+          "title": "Möchtest du die Verschiebung rückgängig machen?",
+          "text": "Diese Tage gehen zurück auf den Platz {{name}}: {{days}}. Der Preis wird neu berechnet.",
+          "cancel": "Nein",
+          "confirm": "Ja",
+          "undone": {
+            "text": "Die Verschiebung wurde rückgängig gemacht.",
+            "close": "Schließen"
+          }
+        },
         "absences_popup": {
           "day": "Tag",
           "chosen": "Gewählte Tage",
@@ -1073,7 +1085,7 @@
           "move_from": "Vom {{date}}",
           "move_to": "bis {{date}}",
           "move_spot": "Von Platz: {{label}}",
-          "delete_move": "Verschiebung löschen",
+          "delete_move": "Verschiebung rückgängig machen",
           "day_part": {
             "full_day": "Ganzer Tag",
             "morning": "Vormittag",

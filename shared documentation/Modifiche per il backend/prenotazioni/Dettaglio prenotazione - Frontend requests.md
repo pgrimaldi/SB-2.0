@@ -37,6 +37,7 @@ prenotazione con `GET /api/booking/reservations/{id}` e la salva con `PUT /api/b
 | 27 | PUT | `/api/payment/entries/{id}` | La modifica di un pagamento chiede la conferma quando supera quanto resta da pagare, come la registrazione: campo nuovo `confirmOverBalance` |
 | 28 | GET, POST | `/api/booking/reservations/{id}/attachments` | Il link `url` di un allegato fa scaricare il file con il suo nome, invece di aprirlo nel browser |
 | 29 | POST, DELETE | `/api/booking/reservations/{id}/card-services` e `/api/booking/reservations/{id}/card-services/{lineId}` | Nuove: aggiungono alla prenotazione uno o più servizi pagati subito con la tessera del cliente, e ne tolgono uno ridando il credito. Campo nuovo `services[].isPaidWithCard` |
+| 30 | DELETE | `/api/booking/reservations/{id}/moves/{moveId}` | Nuova: annulla uno spostamento. I giorni tornano sulla postazione di partenza, che si riunisce in una riga sola, o la risposta dice perché non si può |
 
 ## Scelte che l'agente chiede allo sviluppatore
 
@@ -99,6 +100,14 @@ prenotazione con `GET /api/booking/reservations/{id}` e la salva con `PUT /api/b
 - Sezione 29: come salvare insieme prenotazione (Booking) e tessera (Payment), che devono riuscire o non riuscire tutte
   e due; dove tenere la somma dei servizi pagati con tessera, che nel totale si aggiunge dopo gli sconti come gli extra;
   se le due operazioni vanno nel registro attività con voci nuove o con quelle della tessera che ci sono già.
+- Sezione 30:
+  - se lo spostamento annullato si cancella da `booking.reservation_moves` o resta segnato come annullato: il commento
+    della tabella dice che è uno storico e non cambia con la prenotazione. Nella risposta non c'è più in tutti e due i
+    casi;
+  - se l'annullamento va nel registro attività con una voce nuova o con `booking.reservation_moved`;
+  - cosa succede alle assenze programmate messe dopo lo spostamento sui periodi che si riuniscono: oggi, quando una riga
+    si rifà, quelle non ancora prese da altri si tolgono (`LinesRemovedAsync`, `SharingLedger.cs:86-101`). Meglio se
+    restano.
 - I nomi delle classi nuove li sceglie lo sviluppatore. Nomi e tipi dei campi della risposta sono fissi.
 
 L'agente chiede allo sviluppatore anche ogni altra cosa interna al backend che questo documento non fissa.
@@ -277,6 +286,12 @@ L'agente chiede allo sviluppatore anche ogni altra cosa interna al backend che q
   Un cliente ha al massimo una tessera attiva in uno stabilimento (indice unico `uq_payment_wallet_accounts_scope`,
   `Module.Payment/Infrastructure/Configurations/WalletAccountConfiguration.cs:96-99`), quindi una prenotazione ne ha al
   massimo una: non serve scegliere quale.
+- **Annullare uno spostamento**: "Sposta" divide la riga e scrive uno spostamento in `booking.reservation_moves`
+  (`MoveAsync`, `Module.Booking/Application/Services/ReservationService.cs:159-196`, e `ReservationMove.Record`), che la
+  risposta dà in `moves` (`:726-727`). Nessuna rotta lo toglie. Riportare i giorni indietro con un altro
+  `POST …/move` non basta: `MoveAsync` rimanda ogni riga con le sue date e `ReservationWriter.ApplyAsync` non riunisce
+  quelle vicine, quindi la postazione resta divisa in più righe, e `moves` ha due spostamenti invece di nessuno. È stato
+  controllato nel codice, non con una prova.
 
 ## 6. Gli articoli aggiuntivi delle righe importate
 
@@ -1838,6 +1853,88 @@ Nella risposta `services[]` ha questa voce:
 | 422 | `payment.invalid_amount` | `POST`: i servizi insieme costano 0 €, non c'è niente da pagare |
 | 422 | `validation.required` | `POST`: servizio orario senza `timeSlotId`, come nella `PUT` |
 
+## 30. DELETE `/api/booking/reservations/{id}/moves/{moveId}`: annulla uno spostamento
+
+### Cosa ci serve
+
+Il cestino di ogni riga di "Spostamenti effettuati": lo spostamento si annulla e la prenotazione torna com'era prima.
+Succede subito, senza Salva, e tutto insieme: se non si può non cambia niente.
+
+- **I giorni tornano**: quelli dello spostamento (da `from` a `to`) passano da `toSpotId` a `fromSpotId`, con il
+  pacchetto, la convenzione e gli articoli che hanno adesso, come in `POST …/move`. Gli altri giorni di `toSpotId`, se
+  ci sono, restano dove sono.
+- **La postazione si riunisce**: i giorni tornati fanno una riga sola con i periodi di `fromSpotId` che finiscono il
+  giorno prima e cominciano il giorno dopo, se hanno lo stesso pacchetto, la stessa convenzione, lo stesso voucher, gli
+  stessi posti e gli stessi articoli aggiuntivi. Un periodo che intanto è cambiato resta una riga a parte.
+- **Gli articoli di certi giorni** (`dates` non vuota) nella riga riunita hanno i giorni di tutti i periodi che la
+  formano, e non impediscono di riunirla. Uno che c'è solo in un periodo resta con i suoi giorni. Serve la sezione 20:
+  senza, uno spostamento lascia l'articolo anche sui periodi che non hanno i suoi giorni, con `dates` `[]`.
+- **Lo spostamento sparisce** da `moves`, in tutte le risposte che danno un `ReservationDto`.
+- **Il prezzo** si ricalcola come in `POST …/move`. Un prezzo scritto a mano o concordato e le assenze programmate, che
+  lo spostamento aveva già tolto, non tornano.
+- Il resto della prenotazione non cambia: altre postazioni, servizi, extra, sconti, note e pagamenti.
+
+Permesso `bookings.move`, come `POST …/move`. Nessun corpo e nessun `If-Match`. `moveId` è `moves[].id`.
+
+### Quando non si può annullare
+
+409 `booking.move_not_reversible` (nuovo), quando la prenotazione è cambiata dopo lo spostamento:
+
+- uno spostamento più recente parte da `toSpotId` e ha almeno uno di quei giorni: si annulla prima quello;
+- almeno uno di quei giorni non è più su `toSpotId`, per esempio perché con Salva sono cambiate le date o la postazione;
+- la prenotazione ha già `fromSpotId` in almeno uno di quei giorni.
+
+409 `booking.spot_unavailable` o `booking.area_full`, con gli stessi `args` di `POST …/move`, quando in quei giorni
+`fromSpotId` è di un'altra prenotazione. Una riserva invece si toglie, come in `POST …/move`.
+
+### Risposta
+
+200 con il `ReservationDto` aggiornato, come `POST …/move`.
+
+### Esempio
+
+A1 dal 1 al 10 luglio 2027, con un pacchetto da 10 € al giorno. Il 5 e il 6 si spostano su B3, che costa 15 € al
+giorno. Poi `DELETE /api/booking/reservations/{id}/moves/{moveId}`, senza corpo:
+
+| | Dopo lo spostamento | Dopo la `DELETE` |
+|---|---|---|
+| Righe di A1 | dal 1 al 4 e dal 7 al 10 | una, dal 1 al 10 |
+| Righe di B3 | dal 5 al 6 | nessuna |
+| `moves` | uno, da A1 a B3 | `[]` |
+| `amounts.total` | 110 € | 100 € |
+
+Se intanto un'altra prenotazione ha preso A1 il 6 luglio, la risposta è 409 e la prenotazione resta com'era:
+
+```json
+{
+  "status": 409,
+  "code": "booking.spot_unavailable",
+  "args": {
+    "conflicts": [
+      { "spotId": "5e1a7c30-2b4d-4c6e-8f9a-000000000201", "label": "A1", "day": "2027-07-06" }
+    ]
+  }
+}
+```
+
+### Errori
+
+| Stato | Codice | Quando |
+|---|---|---|
+| 401 | `auth.unauthenticated` | Token mancante o scaduto |
+| 403 | `auth.forbidden` | Senza `bookings.move` |
+| 403 | `booking.spot_not_allowed` | `fromSpotId` o `toSpotId` non è fra le postazioni che l'utente può usare |
+| 404 | `booking.reservation_not_found` | La prenotazione non c'è, è nel cestino, è di un altro stabilimento o non è visibile a chi ha le postazioni limitate |
+| 404 | `booking.move_not_found` | Nuovo. `moveId` non è uno spostamento di questa prenotazione, o è già stato annullato |
+| 404 | `booking.spot_not_found` | `fromSpotId` non è più sulla mappa |
+| 409 | `booking.reservation_cancelled` | La prenotazione è annullata |
+| 409 | `booking.move_not_reversible` | Nuovo. La prenotazione è cambiata dopo lo spostamento, nei tre casi scritti sopra |
+| 409 | `booking.spot_unavailable` | `fromSpotId` è occupata in quei giorni: in `args.conflicts` postazione e giorni |
+| 409 | `booking.area_full` | `fromSpotId` è un'area senza abbastanza posti in quei giorni |
+| 422 | `booking.spot_not_bookable` | `fromSpotId` non si prenota più |
+
+Gli altri errori di prezzo e di magazzino sono quelli di `POST …/move`.
+
 ## API esistenti usate così come sono
 
 - `GET /api/payment/reservations/{reservationId}/entries` (`Module.Payment/Endpoints/Endpoints.cs:47-50`, permesso
@@ -1936,6 +2033,11 @@ Nella risposta `services[]` ha questa voce:
   `isPaidWithCard` sono in sola lettura, con "Pagato con tessera" e un cestino che, dopo la conferma, chiama la
   `DELETE`. La `PUT` non li manda. Le modifiche non salvate della pagina restano. Finché le rotte non ci sono, il
   frontend usa i suoi mock e con il backend vero mostra l'errore nel popup.
+- "Spostamenti effettuati", in fondo al riquadro di una postazione, elenca i `moves` che arrivano su quella postazione.
+  Il cestino di ogni riga chiede conferma, chiama la `DELETE` della sezione 30 e mostra la prenotazione della risposta;
+  se non si può annullare mostra il messaggio del `code`, con i giorni occupati di `args.conflicts`. Le modifiche non
+  salvate della pagina si perdono, e il popup lo dice. Finché la rotta non c'è, il frontend usa i suoi mock e con il
+  backend vero mostra l'errore nel popup.
 
 ## Verifica
 
@@ -2148,3 +2250,20 @@ Con un token che ha `bookings.read`, `bookings.amounts`, `customers.read` e `cus
     è lo stesso.
 75. Senza uno dei tre permessi `POST` e `DELETE` rispondono 403 `auth.forbidden`, senza token valido 401
     `auth.unauthenticated`.
+76. Con un token che ha anche `bookings.move`, dopo lo spostamento dell'esempio della sezione 30
+    `DELETE /api/booking/reservations/{id}/moves/{moveId}` risponde 200 con una riga sola di A1 dal 1 al 10, nessuna di
+    B3, `moves` `[]` e `amounts.total` 100. La `GET` dà lo stesso, e il 5 e il 6 B3 è di nuovo libera. Ripetuta risponde
+    404 `booking.move_not_found`.
+77. Lo stesso spostando i primi due giorni, gli ultimi due o tutti: A1 torna sempre una riga sola dal 1 al 10.
+78. Con A1 presa da un'altra prenotazione il 6 risponde 409 `booking.spot_unavailable`, con il 6 in `args.conflicts`, e
+    righe, `moves` e importi restano com'erano. Con una riserva su A1 il 6 risponde 200 e la riserva non c'è più.
+79. Spostati il 5 e il 6 da A1 a B3 e poi il 6 da B3 a C2, annullare il primo spostamento dà 409
+    `booking.move_not_reversible`. Annullato prima il secondo, si annulla anche il primo e A1 torna una riga sola.
+80. Dopo lo spostamento, con B3 accorciata al solo 5 con la `PUT`, annullarlo dà 409 `booking.move_not_reversible`.
+81. Se dopo lo spostamento il pacchetto di A1 dal 7 al 10 è un altro, la `DELETE` risponde 200 con due righe di A1, dal
+    1 al 6 e dal 7 al 10, ognuna con il suo pacchetto.
+82. Con un lettino comprato per il 3 e uno sdraio per tutto il soggiorno, dopo spostamento e `DELETE` A1 ha una riga
+    sola con il lettino, `dates` il 3, e lo sdraio, `dates` `[]`. Con la sezione 20 fatta, tutti e due costano quanto
+    prima dello spostamento.
+83. Con l'id di uno spostamento di un'altra prenotazione risponde 404 `booking.move_not_found`, senza `bookings.move`
+    403 `auth.forbidden`, senza token valido 401 `auth.unauthenticated`.

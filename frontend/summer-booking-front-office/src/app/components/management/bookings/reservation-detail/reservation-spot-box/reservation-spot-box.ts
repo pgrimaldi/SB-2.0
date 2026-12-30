@@ -42,6 +42,7 @@ import { lineSpotOf, spotNameOf } from '../chosen-spot';
 import { ReservationAbsencesPopup } from '../reservation-absences-popup/reservation-absences-popup';
 import { daysOf, reservationFormatsOf } from '../reservation-formats';
 import { ReservationMovePopup } from '../reservation-move-popup/reservation-move-popup';
+import { ReservationMoves } from '../reservation-moves/reservation-moves';
 import { ReservationRepeatPopup } from '../reservation-repeat-popup/reservation-repeat-popup';
 
 /**
@@ -61,6 +62,7 @@ import { ReservationRepeatPopup } from '../reservation-repeat-popup/reservation-
     MapSpotsPopup,
     ReservationAbsencesPopup,
     ReservationMovePopup,
+    ReservationMoves,
     ReservationRepeatPopup,
     RowOrStack,
     SectionTitle,
@@ -141,29 +143,6 @@ export class ReservationSpotBox {
       ? options
       : [{ value: priceListId, label: packageName ?? '' }, ...options];
   });
-  /** The moves of the booking that brought here the days of this spot. */
-  protected readonly movesShown = computed(() => {
-    const { spotId } = this.line();
-    const from = this.spot().from().value();
-    const to = this.spot().to().value();
-    return (this.booking.reservation()?.moves ?? [])
-      .filter(
-        (move) =>
-          move.toSpotId === spotId &&
-          !!from &&
-          !!to &&
-          !!move.from &&
-          from <= move.from &&
-          move.from <= to,
-      )
-      .map((move) => ({
-        id: move.id,
-        from: this.formats().day(move.from),
-        to: this.formats().day(move.to),
-        spotLabel: move.fromSpotLabel,
-      }));
-  });
-
   /** The spot of a new booking is chosen on the map, among those free in its days. */
   protected readonly isSpotChoosable = this.booking.isNew;
   protected readonly isSpotChoiceOpen = signal(false);

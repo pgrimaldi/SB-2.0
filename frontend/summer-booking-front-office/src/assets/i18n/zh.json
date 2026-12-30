@@ -151,6 +151,8 @@
       "renewal_package_missing": "一个或多个预订的套餐已不在价目表中。",
       "line_not_found": "该位置已不属于此预订。",
       "move_outside_line": "要移动的日期已不在该位置的日期范围内。",
+      "move_not_found": "该移动已不存在：可能已被撤销。",
+      "move_not_reversible": "该移动已无法撤销：预订已更改。如果相同日期再次被移动，请先撤销最近的一次移动。",
       "day_not_in_reservation": "该日期不在预订的日期范围内。",
       "day_not_releasable": "已过去或已空闲的日期无法释放。",
       "day_already_released": "{day, date, medium} 已经释放。",
@@ -982,6 +984,16 @@
             "close": "确定"
           }
         },
+        "undo_move_popup": {
+          "title": "要撤销此次移动吗？",
+          "text": "这些日期将回到位置 {{name}}：{{days}}。价格将重新计算。",
+          "cancel": "否",
+          "confirm": "是",
+          "undone": {
+            "text": "移动已撤销。",
+            "close": "关闭"
+          }
+        },
         "absences_popup": {
           "day": "日期",
           "chosen": "已选日期",
@@ -1073,7 +1085,7 @@
           "move_from": "从 {{date}}",
           "move_to": "至 {{date}}",
           "move_spot": "原位置：{{label}}",
-          "delete_move": "删除移动",
+          "delete_move": "撤销移动",
           "day_part": {
             "full_day": "全天",
             "morning": "上午",

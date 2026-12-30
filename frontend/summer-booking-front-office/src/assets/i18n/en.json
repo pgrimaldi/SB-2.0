@@ -151,6 +151,8 @@
       "renewal_package_missing": "The package of one or more bookings is no longer in the price list.",
       "line_not_found": "The spot is no longer part of the booking.",
       "move_outside_line": "The days to move are no longer among those of the spot.",
+      "move_not_found": "The move is no longer there: it may already have been undone.",
+      "move_not_reversible": "The move can no longer be undone: the booking has changed. If the same days were moved again, undo the most recent move first.",
       "day_not_in_reservation": "The day is not one of the days of the booking.",
       "day_not_releasable": "Days that are past or already free cannot be released.",
       "day_already_released": "{day, date, medium} has already been released.",
@@ -982,6 +984,16 @@
             "close": "OK"
           }
         },
+        "undo_move_popup": {
+          "title": "Do you want to undo the move?",
+          "text": "These days will go back to spot {{name}}: {{days}}. The price will be recalculated.",
+          "cancel": "No",
+          "confirm": "Yes",
+          "undone": {
+            "text": "The move has been undone.",
+            "close": "Close"
+          }
+        },
         "absences_popup": {
           "day": "Day",
           "chosen": "Chosen days",
@@ -1073,7 +1085,7 @@
           "move_from": "From {{date}}",
           "move_to": "to {{date}}",
           "move_spot": "From spot: {{label}}",
-          "delete_move": "Delete move",
+          "delete_move": "Undo move",
           "day_part": {
             "full_day": "Full day",
             "morning": "Morning",

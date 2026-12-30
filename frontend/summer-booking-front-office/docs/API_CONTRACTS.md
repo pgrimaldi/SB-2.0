@@ -3994,6 +3994,31 @@ pacchetto); 422 `pricing.package_not_for_sector` e `pricing.package_online_only`
 `booking.spot_not_allowed` (la postazione non è fra quelle dell'utente) e `booking.pricing_forbidden`; 400
 `validation.failed` con `to` prima di `from`; 403 `auth.forbidden` senza `bookings.move`.
 
+### DELETE `/api/booking/reservations/{id}/moves/{moveId}`
+
+Dettaglio prenotazione: il cestino di una riga di "Spostamenti effettuati", dopo la conferma
+(`ReservationsService.deleteMove`). Permesso `bookings.move`. Annulla lo spostamento e salva subito, separata da Salva:
+i giorni tornano sulla postazione di partenza, in una riga sola con quelli che ha subito prima e subito dopo se hanno le
+stesse condizioni, e il prezzo si ricalcola con il listino. È chiesta al backend nella sezione 30 di
+`Dettaglio prenotazione - Frontend requests.md`: oggi risponde solo il mock.
+
+#### Payload
+
+Nessun corpo: gli id della prenotazione e dello spostamento (`moves[].id`) vanno nell'indirizzo.
+
+```text
+/api/booking/reservations/0b6f1c2e-3a4d-4e5f-8a9b-1c2d3e4f5a21/moves/5e1a7c30-2b4d-4c6e-8f9a-000000000801
+```
+
+#### Response
+
+Stato: 200 OK: lo stesso corpo di GET `/api/booking/reservations/{id}`, senza lo spostamento in `moves`, con le righe
+riunite in `lines`, gli importi ricalcolati e la nuova `version`. Errori (nel popup): 409 `booking.spot_unavailable`
+(`args.conflicts`: `spotId`, `label`, `day`), 409 `booking.area_full` (`args.label`), 404 `booking.spot_not_found`, 422
+`booking.spot_not_bookable`, 403 `booking.spot_not_allowed` e 403 `auth.forbidden`; 409 `booking.move_not_reversible`
+(la prenotazione è cambiata dopo lo spostamento), 404 `booking.move_not_found`, 404 `booking.reservation_not_found` e
+409 `booking.reservation_cancelled`, dopo i quali la pagina rilegge la prenotazione quando si chiude il popup.
+
 ### POST `/api/booking/reservations/{id}/released-days`
 
 Dettaglio prenotazione: "Conferma e ricalcola prezzo" e "Conferma e non ricalcolare il prezzo" del popup "Aggiungi

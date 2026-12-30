@@ -25,6 +25,7 @@ import {
   recordPaymentMock,
   reservationMock,
   quoteMock,
+  deleteMoveMock,
   moveReservationMock,
   releaseDaysMock,
   repeatPlanMock,
@@ -250,6 +251,7 @@ const RESERVATION_EXTRAS_URL = /^\/booking\/reservations\/([^/]+)\/extras(?:\/([
 const RESERVATION_SPLIT_URL = /^\/booking\/reservations\/([^/]+)\/split$/;
 const RESERVATION_ENTRANCE_URL = /^\/booking\/reservations\/([^/]+)\/entrances$/;
 const RESERVATION_MOVE_URL = /^\/booking\/reservations\/([^/]+)\/move$/;
+const RESERVATION_MOVES_URL = /^\/booking\/reservations\/([^/]+)\/moves\/([^/]+)$/;
 const RELEASED_DAYS_URL = /^\/booking\/reservations\/([^/]+)\/released-days(\/withdraw)?$/;
 const PAYMENT_ENTRIES_URL = /^\/payment\/reservations\/([^/]+)\/entries$/;
 const RESERVATION_ATTACHMENTS_URL = /^\/booking\/reservations\/([^/]+)\/attachments(?:\/([^/]+))?$/;
@@ -854,6 +856,17 @@ export const mockApiInterceptor: HttpInterceptorFn = (request, next) => {
       : null;
   if (movedReservation) {
     return moveReservationMock(request, decodeURIComponent(movedReservation[1]));
+  }
+  const deletedMove =
+    request.method === HttpMethod.Delete && request.url.startsWith(environment.apiBaseUrl)
+      ? RESERVATION_MOVES_URL.exec(request.url.slice(environment.apiBaseUrl.length))
+      : null;
+  if (deletedMove) {
+    return deleteMoveMock(
+      request,
+      decodeURIComponent(deletedMove[1]),
+      decodeURIComponent(deletedMove[2]),
+    );
   }
   const releasedReservation =
     request.method === HttpMethod.Post && request.url.startsWith(environment.apiBaseUrl)

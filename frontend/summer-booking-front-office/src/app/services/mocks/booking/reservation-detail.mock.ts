@@ -2411,6 +2411,42 @@ function linesAnswer(
 }
 
 /**
+ * `line` with the days given on another spot, and those before and after in lines of their own, each
+ * with the articles of its days (those out of the price list only in the first). They are still to price
+ * again: together they cost what `line` does.
+ */
+function movedLinesOf(
+  line: ReservationDetailLine,
+  first: string,
+  last: string,
+  spot: ReturnType<typeof lineSpotOf>,
+): ReservationDetailLine[] {
+  const lineFrom = String(line.from);
+  const lineTo = String(line.to);
+  const pieceOf = (pieceFrom: string, pieceTo: string): ReservationDetailLine => ({
+    ...line,
+    id: idOf('1a', newLines++),
+    from: pieceFrom,
+    to: pieceTo,
+    additionals: line.additionals.flatMap((additional) => {
+      const dates = additional.dates.filter((date) => pieceFrom <= date && date <= pieceTo);
+      const isInPiece =
+        additional.priceListId === null
+          ? pieceFrom === lineFrom
+          : !additional.dates.length || dates.length > 0;
+      return isInPiece ? { ...additional, dates } : [];
+    }),
+    releasedDays: [],
+    freedDates: [],
+  });
+  return [
+    ...(first > lineFrom ? [pieceOf(lineFrom, dayOf(Date.parse(first) - DAY))] : []),
+    { ...pieceOf(first, last), ...spot, manualPrice: null },
+    ...(last < lineTo ? [pieceOf(dayOf(Date.parse(last) + DAY), lineTo)] : []),
+  ].map((piece, index) => ({ ...piece, amount: index ? 0 : line.amount }));
+}
+
+/**
  * `POST /api/booking/reservations/{id}/move` (`MoveReservationRequest`), as the backend: the days given
  * of a line go to another spot, those before and after stay in new lines, each with the articles of its
  * days (those out of the price list only in the first), and the booking is priced again. 400 with the days upside down, 404 and 409 as the check-in, 404 `booking.line_not_found`, 422
@@ -2471,31 +2507,7 @@ export const moveReservationMock = (
   if (conflicts.length) {
     return problem(request, 409, ApiErrorCode.BookingSpotUnavailable, { args: { conflicts } });
   }
-  const pieceOf = (pieceFrom: string, pieceTo: string): ReservationDetailLine => ({
-    ...line,
-    id: idOf('1a', newLines++),
-    from: pieceFrom,
-    to: pieceTo,
-    additionals: line.additionals.flatMap((additional) => {
-      const dates = additional.dates.filter((date) => pieceFrom <= date && date <= pieceTo);
-      const isInPiece =
-        additional.priceListId === null
-          ? pieceFrom === lineFrom
-          : !additional.dates.length || dates.length > 0;
-      return isInPiece ? { ...additional, dates } : [];
-    }),
-    releasedDays: [],
-    freedDates: [],
-  });
-  const pieces = [
-    ...(first > lineFrom ? [pieceOf(lineFrom, dayOf(Date.parse(first) - DAY))] : []),
-    {
-      ...pieceOf(first, last),
-      ...lineSpotOf(spot),
-      manualPrice: null,
-    },
-    ...(last < lineTo ? [pieceOf(dayOf(Date.parse(last) + DAY), lineTo)] : []),
-  ];
+  const pieces = movedLinesOf(line, first, last, lineSpotOf(spot));
   const moves = [
     ...current.moves,
     {
@@ -2518,6 +2530,122 @@ export const moveReservationMock = (
     current.lines
       .flatMap((other) => (other === line ? pieces : other))
       .sort((one, other) => String(one.from).localeCompare(String(other.from))),
+    true,
+  );
+};
+
+/** Two lines of a spot, one just after the other, as one when they cost the same; `null` when not. */
+function joinedLineOf(
+  one: ReservationDetailLine,
+  other: ReservationDetailLine,
+): ReservationDetailLine | null {
+  const termsOf = (line: ReservationDetailLine) =>
+    JSON.stringify([
+      line.spotId,
+      line.priceListId,
+      line.agreementPartnerId,
+      line.agreementPriceListId,
+      line.seats,
+      line.additionals
+        .filter(({ priceListId, dates }) => priceListId !== null && !dates.length)
+        .map(({ priceListId, quantity }) => [priceListId, quantity]),
+    ]);
+  if (
+    dayOf(Date.parse(String(one.to)) + DAY) !== String(other.from) ||
+    termsOf(one) !== termsOf(other)
+  ) {
+    return null;
+  }
+  const additionals = [...one.additionals];
+  for (const additional of other.additionals) {
+    const index = additionals.findIndex(
+      ({ priceListId, quantity }) =>
+        priceListId !== null &&
+        priceListId === additional.priceListId &&
+        quantity === additional.quantity,
+    );
+    if (index < 0) {
+      additionals.push(additional);
+    } else {
+      const dates = [...additionals[index].dates, ...additional.dates];
+      additionals[index] = { ...additionals[index], dates };
+    }
+  }
+  return {
+    ...one,
+    to: other.to,
+    additionals,
+    amount: (one.amount ?? 0) + (other.amount ?? 0),
+  };
+}
+
+/**
+ * `DELETE /api/booking/reservations/{id}/moves/{moveId}`, as asked in section 30 of the requests: the
+ * days go back to the spot they came from, in one line with those it has just before and after, and the
+ * move is no longer there. 404 and 409 as the check-in, 404 `booking.move_not_found` and
+ * `booking.spot_not_found`, 409 `booking.move_not_reversible` when the booking has changed after the
+ * move, 409 `booking.spot_unavailable` with the days another booking has the spot.
+ */
+export const deleteMoveMock = (
+  request: HttpRequest<unknown>,
+  idReservation: string,
+  idMove: string,
+): Observable<HttpEvent<unknown>> => {
+  if (!isAuthorized(request)) {
+    return unauthorized(request);
+  }
+  const row = UUID.test(idReservation) ? rowOf(idReservation) : null;
+  if (!row || trashedBookings.has(idReservation)) {
+    return problem(request, 404, ApiErrorCode.BookingReservationNotFound);
+  }
+  const current = currentReservationOf(row);
+  if (current.status === ReservationStatus.Cancelled) {
+    return problem(request, 409, ApiErrorCode.BookingReservationCancelled);
+  }
+  const index = current.moves.findIndex(({ id }) => id === idMove);
+  if (index < 0) {
+    return problem(request, 404, ApiErrorCode.BookingMoveNotFound);
+  }
+  const { from, to, fromSpotId, toSpotId } = current.moves[index];
+  const first = String(from);
+  const last = String(to);
+  const spot = mapSpotOf(fromSpotId ?? '');
+  if (!spot || spot.beachElementId !== null) {
+    return problem(request, 404, ApiErrorCode.BookingSpotNotFound);
+  }
+  const hasDays = (period: Pick<ReservationDetailLine, 'from' | 'to'>) =>
+    String(period.from) <= last && first <= String(period.to);
+  const line = current.lines.find(
+    (other) => other.spotId === toSpotId && String(other.from) <= first && last <= String(other.to),
+  );
+  const isMovedAgain = current.moves
+    .slice(index + 1)
+    .some((move) => move.fromSpotId === toSpotId && hasDays(move));
+  if (
+    !line ||
+    isMovedAgain ||
+    current.lines.some((other) => other.spotId === spot.id && hasDays(other))
+  ) {
+    return problem(request, 409, ApiErrorCode.BookingMoveNotReversible);
+  }
+  const conflicts = spotConflictsOf(current, [{ spotId: spot.id, from: first, to: last }]);
+  if (conflicts.length) {
+    return problem(request, 409, ApiErrorCode.BookingSpotUnavailable, { args: { conflicts } });
+  }
+  const lines = current.lines
+    .flatMap((other) =>
+      other === line ? movedLinesOf(line, first, last, lineSpotOf(spot)) : other,
+    )
+    .sort((one, other) => String(one.from).localeCompare(String(other.from)));
+  return linesAnswer(
+    request,
+    idReservation,
+    { ...current, moves: current.moves.filter(({ id }) => id !== idMove) },
+    lines.reduce<ReservationDetailLine[]>((joined, next) => {
+      const before = joined.find((other) => joinedLineOf(other, next) !== null);
+      const whole = before && joinedLineOf(before, next);
+      return whole ? joined.map((other) => (other === before ? whole : other)) : [...joined, next];
+    }, []),
     true,
   );
 };

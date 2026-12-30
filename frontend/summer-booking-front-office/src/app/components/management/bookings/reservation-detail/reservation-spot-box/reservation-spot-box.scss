@@ -125,22 +125,6 @@
   }
 }
 
-.reservation__spot__moves {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  padding: 0.75rem 1rem;
-  border: 0.0625rem solid var(--color__layout__border);
-  border-radius: 0.25rem;
-}
-
-.reservation__spot__move {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
-  align-items: center;
-  gap: 1rem;
-}
-
 @media (width < 48rem) {
   .reservation__spot__header {
     gap: 0.5rem;
@@ -152,9 +136,5 @@
 
   .reservation__spot__additional app-filled-text-field {
     grid-column: 1 / -1;
-  }
-
-  .reservation__spot__move {
-    grid-template-columns: minmax(0, 1fr) auto;
   }
 }

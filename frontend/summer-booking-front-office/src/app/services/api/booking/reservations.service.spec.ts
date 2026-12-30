@@ -539,6 +539,21 @@ describe('ReservationsService', () => {
     controller.verify();
   });
 
+  it('should undo a move by its id and give back the booking', () => {
+    const { reservations, controller } = setup();
+    let undone: Reservation | undefined;
+    reservations.deleteMove('r1', 'm1').subscribe((answer) => (undone = answer));
+
+    const call = controller.expectOne({
+      method: HttpMethod.Delete,
+      url: `${environment.apiBaseUrl}/booking/reservations/r1/moves/m1`,
+    });
+    expect(call.request.body).toBeNull();
+    call.flush({ ...new Reservation(), id: 'r1', from: '2027-07-15' });
+    expect(undone?.from).toBe('2027-07-15T00:00:00.000Z');
+    controller.verify();
+  });
+
   it('should split a booking with only its shares and give back all its bookings', () => {
     const { reservations, controller } = setup();
     const request: SplitReservationRequest = {

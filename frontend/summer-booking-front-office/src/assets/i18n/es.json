@@ -151,6 +151,8 @@
       "renewal_package_missing": "El paquete de una o más reservas ya no está en la lista de precios.",
       "line_not_found": "El puesto ya no forma parte de la reserva.",
       "move_outside_line": "Los días que quieres mover ya no están entre los del puesto.",
+      "move_not_found": "El cambio de puesto ya no existe: quizá ya se haya deshecho.",
+      "move_not_reversible": "El cambio de puesto ya no se puede deshacer: la reserva ha cambiado. Si los mismos días se han movido de nuevo, deshaz antes el cambio más reciente.",
       "day_not_in_reservation": "El día no está entre los días de la reserva.",
       "day_not_releasable": "No se pueden liberar días pasados o ya libres.",
       "day_already_released": "El {day, date, medium} ya se ha liberado.",
@@ -982,6 +984,16 @@
             "close": "OK"
           }
         },
+        "undo_move_popup": {
+          "title": "¿Quieres deshacer el cambio de puesto?",
+          "text": "Estos días volverán al puesto {{name}}: {{days}}. El precio se recalculará.",
+          "cancel": "No",
+          "confirm": "Sí",
+          "undone": {
+            "text": "El cambio de puesto se ha deshecho.",
+            "close": "Cerrar"
+          }
+        },
         "absences_popup": {
           "day": "Día",
           "chosen": "Días elegidos",
@@ -1073,7 +1085,7 @@
           "move_from": "Del {{date}}",
           "move_to": "al {{date}}",
           "move_spot": "Desde el puesto: {{label}}",
-          "delete_move": "Eliminar cambio",
+          "delete_move": "Deshacer cambio",
           "day_part": {
             "full_day": "Día completo",
             "morning": "Mañana",

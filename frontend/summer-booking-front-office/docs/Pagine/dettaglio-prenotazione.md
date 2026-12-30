@@ -31,11 +31,11 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
 - Quando la pagina rilegge la prenotazione dopo un errore il form riparte da quello letto: le modifiche non salvate si
   perdono. Ogni sezione dice con quali errori la rilegge.
 - `app-reservation-actions` è "Cosa vuoi fare?": le voci, quando sono spente e i popup delle azioni, uno per componente.
-- `app-reservation-spot-box` (con le assenze, la prenotazione ripetuta e le mappe), `app-reservation-services` (con un
-  componente per ogni tipo di servizio, vedi Aggiungi servizi), `app-reservation-summary` (con il prezzo stimato),
-  `app-reservation-payments` (con gli extra e le stampe), `app-reservation-last-entrance` (con tutti gli ingressi),
-  `app-reservation-attachments` (i file allegati) e `app-reservation-prepaid-card` (la tessera del cliente) sono i
-  riquadri.
+- `app-reservation-spot-box` (con le assenze, la prenotazione ripetuta, le mappe e gli spostamenti di
+  `app-reservation-moves`), `app-reservation-services` (con un componente per ogni tipo di servizio, vedi Aggiungi
+  servizi), `app-reservation-summary` (con il prezzo stimato), `app-reservation-payments` (con gli extra e le stampe),
+  `app-reservation-last-entrance` (con tutti gli ingressi), `app-reservation-attachments` (i file allegati) e
+  `app-reservation-prepaid-card` (la tessera del cliente) sono i riquadri.
 - Rinnovo e cancellazione sono gli stessi componenti della tabella Prenotazioni (`app-reservation-renew-popup`,
   `app-reservation-cancel-popup`).
 
@@ -45,8 +45,8 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
   Permessi): campi, caselle, interruttori, tendine e icone del cliente sono attivi, tranne Check-in e Check-out (sempre
   in sola lettura), i dati del cliente di una prenotazione che ne ha già uno (vedi Modifica e salvataggio), Giornaliero
   di una prenotazione salvata e i giorni degli articoli aggiuntivi, che per ora si vedono soltanto. I bottoni che aprono
-  popup o chiamano API che la pagina non ha ancora (cestino degli "Spostamenti effettuati", "Scheda cliente") restano
-  spenti. L'header del gestionale resta com'è.
+  popup o chiamano API che la pagina non ha ancora ("Scheda cliente") restano spenti. L'header del gestionale resta
+  com'è.
 - In alto: la freccia, Check-in e Check-out, "Cosa vuoi fare?" (wrapper `app-button-menu`, un menu a tendina) e "Nuova
   prenotazione". Quando non stanno tutti in una riga (`appRowOrStack`) i due bottoni vanno sotto, larghi uguali:
   affiancati, o uno per riga sul telefono. Le due caselle (`app-readonly-checkbox`) sono sempre in sola lettura, ma con
@@ -76,7 +76,7 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
     Pacchetto (vedi Pacchetto); gli articoli aggiuntivi della postazione con quantità e giorni; Aggiungi assenze
     programmate, Prenotazione ripetuta e Sposta prenotazione (vedi sotto), tutti in una riga o tutti uno sotto l'altro
     (`appRowOrStack`); "Spostamenti effettuati" (i `moves` che arrivano su quella postazione nei giorni del form) con il
-    cestino.
+    cestino (vedi Annulla uno spostamento).
   - Aggiungi (`app-reservation-services`: Servizi bar, Servizi, Servizi orari; vedi Aggiungi servizi) e Note.
 - Colonna di destra (18rem):
   - Riepilogo (`app-reservation-summary`): Totale giorni; una scheda per postazione (Dal, al, giorni, Convenzione,
@@ -775,6 +775,26 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
 - Il bottone è spento senza `bookings.move`, per una postazione non ancora salvata (il backend sposta solo quelle che
   ha), per le prenotazioni annullate o nel cestino e durante una chiamata.
 
+## Annulla uno spostamento
+
+- Il cestino di ogni riga di "Spostamenti effettuati" (`app-reservation-moves`, testi `undo_move_popup`) chiede "Vuoi
+  annullare lo spostamento?", con i giorni e la postazione dove tornano (`app-confirm-popup`). No, la X, Esc o un clic
+  fuori non cambiano niente.
+- Sì chiama `DELETE …/moves/{moveId}` e salva subito, senza Salva: i giorni tornano sulla postazione di partenza, che il
+  backend riunisce in un riquadro solo, e il prezzo si ricalcola con il listino. Le modifiche della pagina non ancora
+  salvate si perdono, e il popup lo dice.
+- Alla fine compare "Lo spostamento è stato annullato." (`app-centered-message-popup`): chiuso quello, la pagina mostra
+  la prenotazione della risposta.
+- Se non si può, il messaggio del `code` resta nel popup, che si può riprovare; con `booking.spot_unavailable` ci sono
+  anche i giorni occupati. Dopo `booking.move_not_found`, `booking.move_not_reversible` o se la prenotazione non c'è più
+  la pagina la rilegge, ma solo quando si chiude il popup, per far leggere il messaggio.
+- Con gli stessi giorni spostati due volte si annulla prima lo spostamento più recente: lo decide il backend, e il
+  messaggio lo spiega.
+- Il cestino è spento come Sposta prenotazione: senza `bookings.move`, per le prenotazioni annullate o nel cestino e
+  durante una chiamata.
+- L'API è chiesta al backend (sezione 30 di `Dettaglio prenotazione - Frontend requests.md`): oggi funziona con i mock,
+  con il backend vero mostra l'errore.
+
 ## Vedi codice prenotazione
 
 - Apre "Codice prenotazione" (`app-reservation-code-popup`, testi `booking_code_popup`): il codice della prenotazione
@@ -1048,7 +1068,7 @@ Prenotazioni e "Apri prenotazione" della Mappa (pannello della prenotazione e me
 - Check-In, Check-Out e Segnala ingresso di "Cosa vuoi fare?" sono spente senza `bookings.checkin`, Storico senza
   `bookings.list`, Invia pagamento senza `payments.links`, Rinnova prenotazione senza `bookings.move`, Cancella
   prenotazione senza `bookings.delete`, Dividi conto senza `bookings.write`. Anche Sposta prenotazione delle postazioni
-  vuole `bookings.move`.
+  e il cestino degli spostamenti vogliono `bookings.move`.
 - "Nuova prenotazione" è spento senza `bookings.write`, Pagato (nel Riepilogo e in Aggiungi extra) e Aggiungi acconto
   senza `payments.record`, la matita e la X dei pagamenti senza `payments.void`, il caricamento e la X degli allegati
   senza `bookings.write`; Imposta modelli è in sola lettura senza `catalog.settings`.
@@ -1104,6 +1124,8 @@ In `ReservationsService` (`services/api/booking/reservations.service.ts`):
 - `POST /api/booking/reservations/{id}/move` (`moveReservation`): corpo `MoveReservationRequest`
   (`entities/bookings/move-reservation-request.ts`), con i giorni come `AAAA-MM-GG`; risposta `Reservation`. Vuole
   `bookings.move`.
+- `DELETE /api/booking/reservations/{id}/moves/{moveId}` (`deleteMove`): annulla uno spostamento, senza corpo; risposta
+  `Reservation`. Vuole `bookings.move`. È chiesta nella sezione 30 di `Dettaglio prenotazione - Frontend requests.md`.
 - `GET /api/booking/reservations/{id}/pdf` (`reservationPdf`): il PDF di "Stampa", chiesto al backend.
 - `POST /api/catalog/quotes` (`PriceListService.quote`): il prezzo stimato; corpo `QuoteRequest`, risposta `Quote`
   (`entities/bookings/quote-request.ts` e `quote.ts`), con i soli campi che la pagina usa. Vuole `catalog.read`.

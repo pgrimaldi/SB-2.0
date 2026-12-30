@@ -273,6 +273,14 @@ export class ReservationsService {
       } satisfies MoveReservationRequest)
       .pipe(map(reservationOf));
 
+  /** The days of a move go back to the spot they came from, joined to those it still has. */
+  readonly deleteMove = (idReservation: string, idMove: string): Observable<Reservation> =>
+    this.httpClient
+      .delete<Reservation>(
+        `${this.endpoint}/${encodeURIComponent(idReservation)}/moves/${encodeURIComponent(idMove)}`,
+      )
+      .pipe(map(reservationOf));
+
   /** "Aggiungi assenze programmate": the days of a spot when the customer is not there. */
   readonly releaseDays = (
     idReservation: string,

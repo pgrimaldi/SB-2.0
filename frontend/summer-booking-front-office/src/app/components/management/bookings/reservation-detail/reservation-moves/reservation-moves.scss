@@ -1,0 +1,37 @@
+@use '../reservation-box' as box;
+
+:host {
+  display: contents;
+}
+
+.reservation__moves {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border: 0.0625rem solid var(--color__layout__border);
+  border-radius: 0.25rem;
+}
+
+.reservation__moves__label {
+  @include box.label;
+}
+
+.reservation__moves__row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  align-items: center;
+  gap: 1rem;
+}
+
+.reservation__moves__delete {
+  @include box.small-icon-button;
+
+  justify-self: end;
+}
+
+@media (width < 48rem) {
+  .reservation__moves__row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}

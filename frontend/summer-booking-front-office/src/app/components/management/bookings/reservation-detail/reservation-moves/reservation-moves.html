@@ -1,0 +1,43 @@
+@let key = 'management.bookings.reservation_detail';
+@if (rows().length) {
+  <div class="reservation__moves">
+    <span class="reservation__moves__label">{{ key + '.spot.moves' | translate }}</span>
+    @for (row of rows(); track row.move.id) {
+      <div class="reservation__moves__row">
+        <span>{{ key + '.spot.move_from' | translate: { date: row.from } }}</span>
+        <span>{{ key + '.spot.move_to' | translate: { date: row.to } }}</span>
+        <span dir="auto">
+          {{ key + '.spot.move_spot' | translate: { label: row.move.fromSpotLabel } }}
+        </span>
+        <app-icon-button
+          class="reservation__moves__delete"
+          [pathIcon]="deleteIcon"
+          [disabled]="!canUndo()"
+          [label]="key + '.spot.delete_move' | translate"
+          (click)="canUndo() && ask(row.move)"
+        />
+      </div>
+    }
+  </div>
+}
+<app-confirm-popup
+  [title]="key + '.undo_move_popup.title' | translate"
+  [text]="
+    (key + '.undo_move_popup.text' | translate: askedTexts()) +
+    (losesChanges() ? ' ' + (key + '.move_popup.unsaved' | translate) : '')
+  "
+  [texts]="key + '.undo_move_popup' | translate"
+  [pathIcon]="closeIcon"
+  [isLoading]="isActing()"
+  [error]="errorMessage()"
+  [open]="asked() !== null"
+  (openChange)="closeAsked()"
+  (confirmed)="undo()"
+/>
+<app-centered-message-popup
+  [text]="key + '.undo_move_popup.undone.text' | translate"
+  [texts]="key + '.undo_move_popup.undone' | translate"
+  [pathIcon]="closeIcon"
+  [open]="undone() !== null"
+  (openChange)="closeUndone()"
+/>

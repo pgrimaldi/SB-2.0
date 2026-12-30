@@ -2666,6 +2666,24 @@ Lo stesso corpo di GET `/api/booking/reservations/{id}`.
 
 Lo stesso corpo di GET `/api/booking/reservations/{id}`.
 
+### DELETE `/api/booking/reservations/{id}/moves/{moveId}`
+
+**Payload JSON**
+
+Nessun corpo: gli id della prenotazione e dello spostamento vanno nell'indirizzo.
+
+**Response JSON**
+
+Lo stesso corpo di GET `/api/booking/reservations/{id}`.
+
+**Payload tabella**
+
+Nessun corpo: gli id della prenotazione e dello spostamento vanno nell'indirizzo.
+
+**Response tabella**
+
+Lo stesso corpo di GET `/api/booking/reservations/{id}`.
+
 ### POST `/api/booking/reservations/{id}/released-days`
 
 **Payload JSON**

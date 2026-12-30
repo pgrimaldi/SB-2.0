@@ -151,6 +151,8 @@
       "renewal_package_missing": "Le forfait d'une ou plusieurs réservations n'est plus dans la liste de prix.",
       "line_not_found": "L'emplacement ne fait plus partie de la réservation.",
       "move_outside_line": "Les jours à déplacer ne font plus partie de ceux de l'emplacement.",
+      "move_not_found": "Le déplacement n'existe plus : il a peut-être déjà été annulé.",
+      "move_not_reversible": "Le déplacement ne peut plus être annulé : la réservation a changé. Si les mêmes jours ont été déplacés à nouveau, annulez d'abord le déplacement le plus récent.",
       "day_not_in_reservation": "Ce jour ne fait pas partie des jours de la réservation.",
       "day_not_releasable": "Les jours passés ou déjà libres ne peuvent pas être libérés.",
       "day_already_released": "Le {day, date, medium} a déjà été libéré.",
@@ -982,6 +984,16 @@
             "close": "OK"
           }
         },
+        "undo_move_popup": {
+          "title": "Voulez-vous annuler le déplacement ?",
+          "text": "Ces jours reviendront sur l'emplacement {{name}} : {{days}}. Le prix sera recalculé.",
+          "cancel": "Non",
+          "confirm": "Oui",
+          "undone": {
+            "text": "Le déplacement a été annulé.",
+            "close": "Fermer"
+          }
+        },
         "absences_popup": {
           "day": "Jour",
           "chosen": "Jours choisis",
@@ -1073,7 +1085,7 @@
           "move_from": "Du {{date}}",
           "move_to": "au {{date}}",
           "move_spot": "De l'emplacement : {{label}}",
-          "delete_move": "Supprimer le déplacement",
+          "delete_move": "Annuler le déplacement",
           "day_part": {
             "full_day": "Journée entière",
             "morning": "Matin",
